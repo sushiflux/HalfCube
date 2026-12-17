@@ -3,7 +3,7 @@
 import type { DocumentStore } from "../../document/store.ts";
 import type { BodyFaceRef, ShellFeature } from "../../document/types.ts";
 import type { HalfCubeModel } from "../../model/index.ts";
-import { nextNumber } from "../../model/doc-edit.ts";
+import { newStepBase, nextNumber, type StepBase } from "../../model/doc-edit.ts";
 import { editorHostOf, type ModelPreviewHost } from "../../model/preview-host.ts";
 import { FEATURE_START_LENGTH_MM } from "../../ui/feature-dialog/index.ts";
 import { ShellEditor, type ShellDraft } from "./editor.ts";
@@ -35,7 +35,7 @@ export function defaultDraft(input: { body?: string | null; openFaces?: readonly
 export function startShell(host: ShellHost, draft: ShellDraft): ShellEditor {
   const doc = host.store.getSnapshot();
   const id = host.store.newId("f");
-  return new ShellEditor({ store: host.store, sync: host.sync }, { id, name: host.names.step(nextNumber(doc, "shell")), rest: {}, draft, editing: false });
+  return new ShellEditor({ store: host.store, sync: host.sync }, { id, name: host.names.step(nextNumber(doc, "shell")), rest: newStepBase(host.store), draft, editing: false });
 }
 
 /** The draft an existing step stands for. */
@@ -48,6 +48,6 @@ export function editShell(host: ShellHost, featureId: string): ShellEditor {
   const feature = shellStep(host.store.getSnapshot(), featureId);
   if (!feature) throw new Error(`The document has no shell step "${featureId}".`);
   // What the draft does not carry stays as the step has it.
-  const rest: Partial<ShellFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
+  const rest: StepBase<ShellFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
   return new ShellEditor({ store: host.store, sync: host.sync }, { id: feature.id, name: feature.name, rest, draft: draftOf(feature), editing: true });
 }

@@ -1,4 +1,4 @@
-// Expressions for value fields and parameters: "2 * d0", "L/2 - 10", "10 mm + 1 in", "sin(30 deg) * 5 cm". A tokenizer, a
+// Expressions for value fields and parameters: "2 * d0", "L/2 - 10", "10 mm + 1 in", "if(Width >= 200 mm; 2; 1)". A tokenizer, a
 // recursive-descent parser to an AST and an evaluator with dimensional analysis. Pure functions, no document access, no
 // eval: the text is only ever read by the code in this file. The engine never sees an expression, only the number the
 // evaluator returns.
@@ -6,11 +6,15 @@
 // Internal units are the document's: lengths in mm, angles in DEGREES (what quantity.ts stores), plain numbers as they are.
 //
 // Grammar (lowest to highest precedence):
+//   value   := and ("or" and)*
+//   and     := not ("and" not)*
+//   not     := "not" not | compare
+//   compare := sum [("=" | "<>" | "<" | "<=" | ">" | ">=") sum]      also == != ≤ ≥ ≠; no chains: "1 < x < 3" is an error
 //   sum     := product (("+" | "-") product)*
 //   product := unary (("*" | "/") unary)*              also the unicode signs of multiplication, middle dot and division
 //   unary   := ("-" | "+") unary | power
 //   power   := primary ("^" unary)?                    right-associative: 2^3^2 = 2^9; -2^2 = -4; 2^-2 = 0.25
-//   primary := number [unit] | name | function "(" args ")" | "(" sum ")"
+//   primary := number [unit] | name | function "(" args ")" | "if" "(" value ";" value ";" value ")" | "(" value ")"
 // There is no implicit multiplication ("2 d0" is an error): a name or a bracket right after a number would be ambiguous with
 // a unit. A unit belongs to a number literal only ("(1+2) mm" is not read; write "(1+2) * 1 mm").
 //
@@ -18,6 +22,21 @@
 // angle (0,1); length*length is an area (2,0) and sqrt turns it back into a length. Adding or subtracting needs equal
 // dimensions, except for "bare" numbers (below). "length / length" is a plain number. Anything a field cannot hold (an area
 // as the final result) is an error that names the dimensions: "Länge + Winkel geht nicht".
+//
+// Conditions: if(condition; then; else), nestable. The condition is a comparison, or several joined by "and", "or" and "not". These
+// words stand between the comparisons and are no functions ("Width >= 200 mm and Height > 300 mm"), because that is how one says it
+// and how most programming languages write it; "and(a; b)" gets an error that shows the right form. The language is the same in every
+// UI language, so a file reads the same everywhere; a German word in its place ("wenn", "und") is answered with the right one.
+//   - Both values of an "if" must have the same dimension, and so must the two sides of a comparison; a bare number adapts as in a sum.
+//   - A comparison gives a TRUTH VALUE, which only a condition can use: it is no number, cannot be calculated with and is no result.
+//   - Equal means equal within COMPARE_ABSOLUTE / COMPARE_RELATIVE, so 20 cm = 200 mm and 0.1 + 0.2 = 0.3 hold; "<" and ">" exclude
+//     what is equal in this sense, "<=" and ">=" include it.
+//   - The value that is not chosen must still make sense: its text must parse, its names must exist and its dimension must fit. Only
+//     its calculation errors (division by zero, sqrt(-1), overflow) do not count, so "if(n = 0; 0; 10 / n)" works. The same holds for
+//     the right side of "and" and "or" when the left side has decided. An exponent of a length must be known even there, because it
+//     decides the dimension. The names in BOTH values count as used: for the dependency graph, the cycle check and renaming. So which
+//     values depend on which never changes with a value, and a loop is found before it can happen.
+// Stored text has one spelling of these signs and words (canonicalExpression): <=, >=, <>, = and lower case.
 //
 // Bare numbers (owner, 2026-11-25): a number typed without a unit, or arithmetic of such numbers only, takes the
 // dimension of what it is added to or compared with. "20 cm + 20 m + 2" is 2 DOCUMENT UNITS long (options.settings), "30 + 15 deg"
@@ -39,7 +58,10 @@
 //
 // Names: letters (also umlauts), digits and "_", not starting with a digit, at most 64 characters, compared ignoring case
 // and Unicode composition (as in parameters.ts). Reserved: unit words, function names, "pi", and d + digits (the automatic
-// dimension names; they are looked up like any name, the document supplies them).
+// dimension names; they are looked up like any name, the document supplies them). "if", "and", "or" and "not" are reserved for new
+// names too, but a document may already have a parameter called that. They are therefore read by their place: "if" is the condition
+// only right before "(", "and" and "or" only where an operator belongs, "not" only when an operand follows. All of these were syntax
+// errors before the words existed, so every older formula keeps its meaning and nothing has to be migrated.
 //
 // Limits against hostile files: MAX_EXPRESSION_LENGTH characters and MAX_EXPRESSION_DEPTH nested brackets, calls and
 // unary/power chains. Both are checked before the work they guard, so the cost of any input stays linear in its length.
@@ -84,6 +106,16 @@ export const EXPRESSION_ERROR_CODES = [
   "tooManyArguments", // more than MAX_FUNCTION_ARGUMENTS
   "dimensionMismatch", // "length + angle"
   "argumentKinds", // min/max over values of different dimensions
+  "ifParts", // "if" without exactly three parts
+  "ifNeedsParen", // "if" without brackets
+  "wordNeedsValues", // "and", "or" or "not" where a value belongs, or written like a function
+  "foreignWord", // "wenn", "und" ...: the word of the formula language is another one
+  "elseWord", // "else", "sonst", "then", "dann": the parts of "if" are separated by semicolons
+  "chainedComparison", // "1 < x < 3"
+  "branchKinds", // the two values of an "if" have different dimensions
+  "conditionNeeded", // a number where a condition belongs
+  "truthNotNumber", // a comparison where a number belongs
+  "truthResult", // the whole formula is a condition
   "functionArgumentKind", // "sin(10 mm)"
   "sqrtDimension", // sqrt of a length
   "exponentNotScalar", // "2 ^ 3 mm"
@@ -96,13 +128,18 @@ export const EXPRESSION_ERROR_CODES = [
   "tooLarge", // beyond the model limits
   "notPositive",
   "zero",
+  "countNotWhole", // a count (EvaluateOptions.count) that is no whole number
+  "countTooSmall",
+  "countTooLarge",
+  "countLimit", // a count the sketch has no room for (a limit of the sketch other than the range of the count)
+  "countInUse", // fewer copies or sides would take away something another value or element needs
   "outOfRange", // graph: the result lies outside the range the value may have (an angle between two lines: 0 to 180 degrees)
   "cycle", // graph: the value depends on itself
   "dependencyFailed", // graph: a value it uses has an error
 ] as const;
 export type ExpressionErrorCode = (typeof EXPRESSION_ERROR_CODES)[number];
 
-export type ExpressionMessageKey = `expression.error.${ExpressionErrorCode}` | `expression.dimension.${DimensionId}`;
+export type ExpressionMessageKey = `expression.error.${ExpressionErrorCode}` | `expression.dimension.${DimensionId}` | "expression.decimalSign";
 export type ExpressionArgs = Readonly<Record<string, string | number>>;
 
 export interface ExpressionError {
@@ -118,12 +155,15 @@ export interface ExpressionError {
 
 /** Arguments that hold a DimensionId and are translated through "expression.dimension.*". */
 const DIMENSION_ARGS: ReadonlySet<string> = new Set(["left", "right", "found", "expected"]);
+/** Arguments that hold a number: a check of the document knows no language, so the sign of the text's language is set here. */
+const NUMBER_ARGS: ReadonlySet<string> = new Set(["value", "max", "maxLength"]);
 
 /** The message of an error. translate is the i18n function (or any function with this shape). */
 export function expressionErrorText(error: ExpressionError, translate: (key: ExpressionMessageKey, params?: ExpressionArgs) => string): string {
   const params: Record<string, string | number> = {};
   for (const [name, value] of Object.entries(error.args)) {
     params[name] = DIMENSION_ARGS.has(name) && typeof value === "string" ? translate(`expression.dimension.${value as DimensionId}`) : value;
+    if (NUMBER_ARGS.has(name) && /\d\.\d/.test(String(value)) && translate("expression.decimalSign") === ",") params[name] = String(value).replace(".", ",");
   }
   return translate(error.messageKey, params);
 }
@@ -164,8 +204,18 @@ const DIMENSION_NAME = /^d\d+$/i;
 const UNIT_SYMBOLS: ReadonlySet<string> = new Set(["°", ...LENGTH_UNITS.flatMap((u) => u.aliases)]);
 const UNIT_WORDS: ReadonlySet<string> = new Set([...LENGTH_UNITS.map((u) => u.label), "deg", "rad"]);
 export const CONSTANT_NAMES: readonly string[] = ["pi"];
+/** The words of conditions. New names may not use them; a formula reads them by their place (see the header). */
+export const CONDITION_WORDS: readonly string[] = ["if", "and", "or", "not"];
+/** Words somebody may type instead, with the word of the formula language. They stay free as names. */
+const FOREIGN_WORDS: ReadonlyMap<string, string> = new Map([
+  ["wenn", "if"],
+  ["und", "and"],
+  ["oder", "or"],
+  ["nicht", "not"],
+]);
+const ELSE_WORDS: ReadonlySet<string> = new Set(["then", "else", "dann", "sonst"]);
 
-export type ExpressionNameError = "empty" | "tooLong" | "notIdentifier" | "reservedFunction" | "reservedConstant" | "reservedUnit" | "reservedDimension";
+export type ExpressionNameError = "empty" | "tooLong" | "notIdentifier" | "reservedFunction" | "reservedWord" | "reservedConstant" | "reservedUnit" | "reservedDimension";
 
 /** The automatic dimension names: d0, d1 ... (any case). */
 export const isDimensionName = (name: string): boolean => DIMENSION_NAME.test(name);
@@ -179,6 +229,7 @@ export function expressionNameError(name: string): ExpressionNameError | null {
   if (DIMENSION_NAME.test(key)) return "reservedDimension";
   if (UNIT_WORDS.has(key)) return "reservedUnit";
   if (FUNCTIONS.has(key)) return "reservedFunction";
+  if (CONDITION_WORDS.includes(key)) return "reservedWord";
   if (CONSTANT_NAMES.includes(key)) return "reservedConstant";
   return null;
 }
@@ -216,7 +267,19 @@ const OPERATORS: ReadonlyMap<string, string> = new Map([
   [")", ")"],
   [";", ";"],
   [",", ","],
+  ["=", "="],
+  ["==", "="],
+  ["<>", "<>"],
+  ["!=", "<>"],
+  ["≠", "<>"],
+  ["<", "<"],
+  ["<=", "<="],
+  ["≤", "<="],
+  [">", ">"],
+  [">=", ">="],
+  ["≥", ">="],
 ]);
+const COMPARISONS: ReadonlySet<string> = new Set(["=", "<>", "<", "<=", ">", ">="]);
 const isDigit = (c: string | undefined): boolean => c !== undefined && c >= "0" && c <= "9";
 
 function tokenize(text: string): Token[] {
@@ -254,10 +317,12 @@ function tokenize(text: string): Token[] {
       i++;
       continue;
     }
-    const op = OPERATORS.get(ch);
+    const pair = text.slice(i, i + 2);
+    const sign = OPERATORS.has(pair) ? pair : ch;
+    const op = OPERATORS.get(sign);
     if (op !== undefined) {
-      push("op", i, i + 1, op);
-      i++;
+      push("op", i, i + sign.length, op);
+      i += sign.length;
       continue;
     }
     WORD_AT.lastIndex = i;
@@ -326,9 +391,41 @@ interface CallNode extends Span {
   readonly key: string;
   readonly args: readonly ExprNode[];
 }
-export type ExprNode = NumberNode | RefNode | UnaryNode | BinaryNode | CallNode;
+export type ComparisonOperator = "=" | "<>" | "<" | "<=" | ">" | ">=";
+interface CompareNode extends Span {
+  readonly type: "compare";
+  readonly op: ComparisonOperator;
+  readonly left: ExprNode;
+  readonly right: ExprNode;
+  readonly opStart: number;
+  readonly opEnd: number;
+}
+interface LogicNode extends Span {
+  readonly type: "logic";
+  readonly op: "and" | "or";
+  readonly left: ExprNode;
+  readonly right: ExprNode;
+}
+interface NotNode extends Span {
+  readonly type: "not";
+  readonly arg: ExprNode;
+}
+interface IfNode extends Span {
+  readonly type: "if";
+  readonly condition: ExprNode;
+  readonly then: ExprNode;
+  readonly otherwise: ExprNode;
+}
+export type ExprNode = NumberNode | RefNode | UnaryNode | BinaryNode | CallNode | CompareNode | LogicNode | NotNode | IfNode;
 
-export type ParseResult = { ok: true; ast: ExprNode; references: readonly ExpressionReference[] } | { ok: false; error: ExpressionError };
+/** A sign or word that is stored in another spelling than it was typed (canonicalExpression). */
+interface Respelling extends Span {
+  readonly text: string;
+}
+
+export type ParseResult =
+  | { ok: true; ast: ExprNode; references: readonly ExpressionReference[]; text: string; respellings: readonly Respelling[] }
+  | { ok: false; error: ExpressionError };
 
 interface FnSpec {
   readonly min: number;
@@ -342,17 +439,18 @@ export function parseExpression(text: string): ParseResult {
     if (text.trim() === "") fail("empty", 0, 0);
     if (text.length > MAX_EXPRESSION_LENGTH) fail("tooLong", 0, text.length, { max: MAX_EXPRESSION_LENGTH });
     const tokens = tokenize(text);
-    return parseTokens(tokens);
+    return parseTokens(tokens, text);
   } catch (e) {
     if (e instanceof Failure) return { ok: false, error: e.error };
     throw e;
   }
 }
 
-function parseTokens(tokens: readonly Token[]): ParseResult {
+function parseTokens(tokens: readonly Token[], text: string): ParseResult {
   let i = 0;
   let depth = 0;
   const references: ExpressionReference[] = [];
+  const respellings: Respelling[] = [];
   const peek = (): Token => tokens[i] ?? (tokens[tokens.length - 1] as Token);
   const take = (): Token => {
     const t = peek();
@@ -360,6 +458,18 @@ function parseTokens(tokens: readonly Token[]): ParseResult {
     return t;
   };
   const isOp = (t: Token, op: string): boolean => t.t === "op" && t.text === op;
+  const isWord = (t: Token, word: string): boolean => t.t === "id" && nameKey(t.text) === word;
+  /** Remembers the stored spelling of a sign or word when it was typed differently. */
+  const spell = (t: Token, stored: string): void => {
+    if (text.slice(t.start, t.end) !== stored) respellings.push({ start: t.start, end: t.end, text: stored });
+  };
+  /** Fails for a word that stands where a word of the formula language belongs ("und" for "and"). */
+  const refuseForeign = (t: Token): void => {
+    if (t.t !== "id") return;
+    const word = FOREIGN_WORDS.get(nameKey(t.text));
+    if (word !== undefined) fail("foreignWord", t.start, t.end, { typed: t.text, word });
+    if (ELSE_WORDS.has(nameKey(t.text))) fail("elseWord", t.start, t.end, { typed: t.text });
+  };
   const enter = (at: Token): void => {
     depth++;
     if (depth > MAX_EXPRESSION_DEPTH) fail("tooDeep", at.start, at.end, { max: MAX_EXPRESSION_DEPTH });
@@ -370,11 +480,67 @@ function parseTokens(tokens: readonly Token[]): ParseResult {
     const before = tokens[i - 1];
     if (t.t === "eof") return fail("unexpectedEnd", t.start, t.end);
     if (t.t === "unit") return fail("unexpectedUnit", t.start, t.end, { unit: t.text });
+    refuseForeign(t);
+    // "else 2": the word was read as a name, and the value behind it is what does not fit.
+    if (before?.t === "id" && ELSE_WORDS.has(nameKey(before.text))) return fail("elseWord", before.start, before.end, { typed: before.text });
+    if (isWord(t, "not")) return fail("wordNeedsValues", t.start, t.end, { name: "not" });
+    if (isWord(t, "if")) return fail("unexpectedToken", t.start, t.end, { token: t.text });
     // A word right behind a number is a unit the program does not know ("40 yd"), not a missing operator.
     if (t.t === "id" && before?.t === "num") return fail("unknownUnit", t.start, t.end, unknownUnitArgs(t.text));
     if (t.t === "id" && (UNIT_WORDS.has(nameKey(t.text)) || ANGLE_UNITS.has(nameKey(t.text)))) return fail("unexpectedUnit", t.start, t.end, { unit: t.text });
     return fail("unexpectedToken", t.start, t.end, { token: t.text });
   };
+
+  /** A whole expression, condition or value: what stands in brackets, in an argument and in the field. */
+  function parseValue(): ExprNode {
+    let left = parseAnd();
+    for (let t = peek(); isWord(t, "or"); t = peek()) {
+      take();
+      spell(t, "or");
+      const right = parseAnd();
+      left = { type: "logic", op: "or", left, right, start: left.start, end: right.end };
+    }
+    return left;
+  }
+
+  function parseAnd(): ExprNode {
+    let left = parseNot();
+    for (let t = peek(); isWord(t, "and"); t = peek()) {
+      take();
+      spell(t, "and");
+      const right = parseNot();
+      left = { type: "logic", op: "and", left, right, start: left.start, end: right.end };
+    }
+    return left;
+  }
+
+  function parseNot(): ExprNode {
+    const t = peek();
+    const next = tokens[i + 1];
+    const operandFollows = next !== undefined && (next.t === "num" || next.t === "id" || isOp(next, "("));
+    // A name followed by "and" or "or" is a name ("not and Width > 1" belongs to a parameter called "not", if there is one).
+    if (!operandFollows || (next.t === "id" && (isWord(next, "and") || isWord(next, "or")))) return parseCompare();
+    if (isWord(t, "nicht")) refuseForeign(t);
+    if (!isWord(t, "not")) return parseCompare();
+    take();
+    spell(t, "not");
+    enter(t);
+    const arg = parseNot();
+    depth--;
+    return { type: "not", arg, start: t.start, end: arg.end };
+  }
+
+  function parseCompare(): ExprNode {
+    const left = parseSum();
+    const t = peek();
+    if (t.t !== "op" || !COMPARISONS.has(t.text)) return left;
+    take();
+    spell(t, t.text);
+    const right = parseSum();
+    const more = peek();
+    if (more.t === "op" && COMPARISONS.has(more.text)) return fail("chainedComparison", more.start, more.end);
+    return { type: "compare", op: t.text as ComparisonOperator, left, right, start: left.start, end: right.end, opStart: t.start, opEnd: t.end };
+  }
 
   function parseSum(): ExprNode {
     let left = parseProduct();
@@ -447,7 +613,7 @@ function parseTokens(tokens: readonly Token[]): ParseResult {
       return { type: "number", n: t.value * factor, kind: "angle", bare: false, start: t.start, end: u.end };
     }
     if (isOp(t, "(")) {
-      const inner = parseBracketed(t, parseSum);
+      const inner = parseBracketed(t, parseValue);
       expectClose(t);
       return inner;
     }
@@ -455,12 +621,16 @@ function parseTokens(tokens: readonly Token[]): ParseResult {
       const key = nameKey(t.text);
       if (isOp(peek(), "(")) {
         const spec = FUNCTIONS.get(key);
-        if (!spec) return fail("unknownFunction", t.start, t.end, { name: t.text });
+        if (!spec && key !== "if") {
+          refuseForeign(t);
+          if (CONDITION_WORDS.includes(key)) return fail("wordNeedsValues", t.start, t.end, { name: key });
+          return fail("unknownFunction", t.start, t.end, { name: t.text });
+        }
         const open = take();
         const args: ExprNode[] = [];
         if (!isOp(peek(), ")")) {
           for (;;) {
-            args.push(parseBracketed(open, parseSum));
+            args.push(parseBracketed(open, parseValue));
             const s = peek();
             if (isOp(s, ";") || isOp(s, ",")) {
               take();
@@ -471,6 +641,12 @@ function parseTokens(tokens: readonly Token[]): ParseResult {
           }
         }
         const close = expectClose(open);
+        if (!spec) {
+          const [condition, then, otherwise] = args;
+          if (args.length !== 3 || !condition || !then || !otherwise) return fail("ifParts", t.start, close.end, { found: args.length });
+          spell(t, "if");
+          return { type: "if", condition, then, otherwise, start: t.start, end: close.end };
+        }
         if (args.length < spec.min || args.length > spec.max) {
           if (spec.max === 1) fail("argumentCount", t.start, close.end, { name: t.text, found: args.length });
           fail("argumentCountMin", t.start, close.end, { name: t.text, found: args.length });
@@ -488,10 +664,10 @@ function parseTokens(tokens: readonly Token[]): ParseResult {
     return unexpected(t);
   }
 
-  const ast = parseSum();
+  const ast = parseValue();
   const rest = peek();
   if (rest.t !== "eof") unexpected(rest);
-  return { ok: true, ast, references };
+  return { ok: true, ast, references, text, respellings };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -503,8 +679,13 @@ interface Val {
   readonly l: number;
   readonly a: number;
   readonly bare: boolean;
-  /** Bare values only: the part of the text that produced it, so a coerced one can be pinned to a unit (EvaluateResult.pins). */
-  readonly span?: Span;
+  /**
+   * Bare values only: the parts of the text that produced it, so a coerced one can be pinned to a unit (EvaluateResult.pins). One part,
+   * except for an "if", whose two values are pinned each on its own.
+   */
+  readonly spans?: readonly Span[];
+  /** The result of a comparison (n is 1 or 0): only a condition can use it. */
+  readonly truth?: true;
 }
 
 /** What a reference stands for: mm, degrees or a plain number. */
@@ -522,8 +703,16 @@ export interface EvaluateOptions {
   resolve?: (key: string) => ScopeValue | undefined;
   /** As in quantity.ts: "positive": > 0, "nonZero": any sign but not 0. Default any. */
   sign?: "positive" | "nonZero" | "any";
+  /** The field holds a count (expected "scalar"): the result must be a whole number in this range. It is never rounded, only freed of float noise. */
+  count?: CountRange;
   /** Messages name limits with a decimal comma. */
   decimalComma?: boolean;
+}
+
+/** The smallest and the largest count a field takes. */
+export interface CountRange {
+  readonly min: number;
+  readonly max: number;
 }
 
 /** A part of the text as UTF-16 indexes: start inclusive, end exclusive. */
@@ -552,7 +741,21 @@ interface Ctx {
   readonly resolve: (key: string) => ScopeValue | undefined;
   /** The parts of the text that were read as lengths in the document unit (a number without a unit met a length). */
   readonly pins: Span[];
+  /** The text, for messages that quote a part of it. */
+  readonly text: string;
+  /** Above 0 inside a value that is not chosen: calculation errors give NaN there instead of failing (valueFail). */
+  quiet: number;
 }
+
+/** At most this many characters of the formula are quoted in a message. */
+const MAX_QUOTED = 40;
+const quoted = (at: Span, ctx: Ctx): string => {
+  const part = ctx.text.slice(at.start, at.end);
+  return part.length > MAX_QUOTED ? `${Array.from(part).slice(0, MAX_QUOTED).join("")}…` : part;
+};
+
+/** A calculation error: fails, or gives NaN inside a value that is not chosen (its result is never used). */
+const valueFail = (ctx: Ctx, code: ExpressionErrorCode, start: number, end: number, args?: ExpressionArgs): number => (ctx.quiet > 0 ? Number.NaN : fail(code, start, end, args));
 
 const isScalar = (v: Pick<Val, "l" | "a">): boolean => v.l === 0 && v.a === 0;
 const isLength = (v: Pick<Val, "l" | "a">): boolean => v.l === 1 && v.a === 0;
@@ -579,7 +782,7 @@ const tidy = (n: number): number => {
 function coerceBare(v: Val, target: Pick<Val, "l" | "a">, ctx: Ctx): Val {
   if (!isLength(target)) return { n: v.n, l: 0, a: 1, bare: false };
   // Only lengths depend on the document unit (an angle is always degrees): remember where the unit was assumed.
-  if (v.span) ctx.pins.push(v.span);
+  if (v.spans) ctx.pins.push(...v.spans);
   return { n: unitToMm(v.n, ctx.unit), l: 1, a: 0, bare: false };
 }
 
@@ -591,7 +794,7 @@ function align(x: Val, y: Val, ctx: Ctx): readonly [Val, Val] | null {
   return null;
 }
 
-const finite = (v: Val, at: Span): Val => (Number.isFinite(v.n) ? v : fail("notFinite", at.start, at.end));
+const finite = (v: Val, at: Span, ctx: Ctx): Val => (Number.isFinite(v.n) ? v : { ...v, n: valueFail(ctx, "notFinite", at.start, at.end) });
 
 function checkDims(l: number, a: number, at: Span): void {
   if (Math.abs(l) > MAX_DIMENSION_EXPONENT || Math.abs(a) > MAX_DIMENSION_EXPONENT) fail("dimensionTooHigh", at.start, at.end, { max: MAX_DIMENSION_EXPONENT });
@@ -613,11 +816,11 @@ function trig(name: string, fn: (x: number) => number): FnSpec {
   return {
     min: 1,
     max: 1,
-    apply: (args, nodes, _ctx, call) => {
+    apply: (args, nodes, ctx, call) => {
       const v = args[0] as Val;
       const x = radians(name, v, nodes[0] as Span);
       // tan(90°) and its kin are not numbers: the float result is huge instead of infinite.
-      if (name === "tan" && Math.abs(Math.cos(x)) < 1e-12) fail("domain", call.start, call.end, { name });
+      if (name === "tan" && Math.abs(Math.cos(x)) < 1e-12) return scalarVal(valueFail(ctx, "domain", call.start, call.end, { name }), v.bare);
       const r = fn(x);
       // sin(180°) and cos(90°) are 1e-16 in floating point, not 0.
       return scalarVal(Math.abs(r) < 1e-14 ? 0 : tidy(r), v.bare);
@@ -629,13 +832,12 @@ function inverseTrig(name: string, fn: (x: number) => number, inDomain: (x: numb
   return {
     min: 1,
     max: 1,
-    apply: (args, nodes, _ctx, call) => {
+    apply: (args, nodes, ctx, call) => {
       const v = args[0] as Val;
       if (!isScalar(v)) return kindError(name, "scalar", v, nodes[0] as Span);
       // A hair over 1 (1.0000000000001 from a division) is rounding noise, not a domain error.
       const x = Math.abs(v.n) - 1 < 1e-12 && Math.abs(v.n) > 1 ? Math.sign(v.n) : v.n;
-      if (!inDomain(x)) fail("domain", call.start, call.end, { name });
-      return angleVal(fn(x));
+      return angleVal(inDomain(x) ? fn(x) : valueFail(ctx, "domain", call.start, call.end, { name }));
     },
   };
 }
@@ -686,11 +888,10 @@ const FUNCTIONS: ReadonlyMap<string, FnSpec> = new Map<string, FnSpec>([
     {
       min: 1,
       max: 1,
-      apply: (args, nodes, _ctx, call) => {
+      apply: (args, nodes, ctx, call) => {
         const v = args[0] as Val;
         if (v.l % 2 !== 0 || v.a % 2 !== 0) return fail("sqrtDimension", (nodes[0] as Span).start, (nodes[0] as Span).end, { found: dimensionOf(v) });
-        if (v.n < 0) fail("domain", call.start, call.end, { name: call.name });
-        return { n: Math.sqrt(v.n), l: v.l / 2, a: v.a / 2, bare: v.bare };
+        return { n: v.n < 0 ? valueFail(ctx, "domain", call.start, call.end, { name: call.name }) : Math.sqrt(v.n), l: v.l / 2, a: v.a / 2, bare: v.bare };
       },
     },
   ],
@@ -704,9 +905,77 @@ const FUNCTIONS: ReadonlyMap<string, FnSpec> = new Map<string, FnSpec>([
 
 export const FUNCTION_NAMES: readonly string[] = [...FUNCTIONS.keys()];
 
+/** Two values are equal when they differ by no more than this (mm, degrees or a plain number) ... */
+const COMPARE_ABSOLUTE = 1e-9;
+/** ... or by this share of the larger one. Stored values are kept to 12 digits (tidy), so sums of them may differ in the 12th. */
+const COMPARE_RELATIVE = 1e-11;
+
+function compareNumbers(op: ComparisonOperator, x: number, y: number): boolean {
+  const equal = Math.abs(x - y) <= Math.max(COMPARE_ABSOLUTE, COMPARE_RELATIVE * Math.max(Math.abs(x), Math.abs(y)));
+  switch (op) {
+    case "=":
+      return equal;
+    case "<>":
+      return !equal;
+    case "<":
+      return !equal && x < y;
+    case "<=":
+      return equal || x < y;
+    case ">":
+      return !equal && x > y;
+    case ">=":
+      return equal || x > y;
+  }
+}
+
+/** A number, length or angle; a truth value is refused. */
 function evalNode(node: ExprNode, ctx: Ctx): Val {
+  const v = evalAny(node, ctx);
+  return v.truth ? fail("truthNotNumber", node.start, node.end, { part: quoted(node, ctx) }) : v;
+}
+
+/** A condition; a number is refused. */
+function evalTruth(node: ExprNode, ctx: Ctx): boolean {
+  const v = evalAny(node, ctx);
+  return v.truth ? v.n === 1 : fail("conditionNeeded", node.start, node.end, { part: quoted(node, ctx) });
+}
+
+/** Calculates a part whose value may be one that is not used: then its calculation errors do not count. */
+function evalWhen<T>(used: boolean, ctx: Ctx, calculate: () => T): T {
+  if (used) return calculate();
+  ctx.quiet++;
+  const result = calculate();
+  ctx.quiet--;
+  return result;
+}
+
+const truthVal = (value: boolean): Val => ({ n: value ? 1 : 0, l: 0, a: 0, bare: false, truth: true });
+
+function evalAny(node: ExprNode, ctx: Ctx): Val {
   const v = evalNodeValue(node, ctx);
-  return v.bare ? { ...v, span: node } : v;
+  // An "if" keeps the parts of its two values.
+  return v.bare && node.type !== "if" ? { ...v, spans: [node] } : v;
+}
+
+function evalIf(node: IfNode, ctx: Ctx): Val {
+  const chosen = evalTruth(node.condition, ctx);
+  const x = evalWhen(chosen, ctx, () => evalNode(node.then, ctx));
+  const y = evalWhen(!chosen, ctx, () => evalNode(node.otherwise, ctx));
+  const pair = align(x, y, ctx);
+  if (!pair) return fail("branchKinds", node.otherwise.start, node.otherwise.end, { left: dimensionOf(x), right: dimensionOf(y) });
+  const [p, q] = pair;
+  const bare = p.bare && q.bare;
+  return { n: chosen ? p.n : q.n, l: p.l, a: p.a, bare, ...(bare ? { spans: [...(p.spans ?? []), ...(q.spans ?? [])] } : {}) };
+}
+
+/** A name nothing has. A word of the formula language, or one typed for it, is answered with how it is used. */
+function unknownName(node: RefNode): never {
+  const word = FOREIGN_WORDS.get(node.key);
+  if (word !== undefined) return fail("foreignWord", node.start, node.end, { typed: node.name, word });
+  if (ELSE_WORDS.has(node.key)) return fail("elseWord", node.start, node.end, { typed: node.name });
+  if (node.key === "if") return fail("ifNeedsParen", node.start, node.end);
+  if (CONDITION_WORDS.includes(node.key)) return fail("wordNeedsValues", node.start, node.end, { name: node.key });
+  return fail("unknownName", node.start, node.end, { name: node.name });
 }
 
 function evalNodeValue(node: ExprNode, ctx: Ctx): Val {
@@ -715,7 +984,7 @@ function evalNodeValue(node: ExprNode, ctx: Ctx): Val {
       return { n: node.n, ...VALUE_KIND_DIMS[node.kind], bare: node.bare };
     case "ref": {
       const found = ctx.resolve(node.key);
-      if (found === undefined || !Number.isFinite(found.value)) return fail("unknownName", node.start, node.end, { name: node.name });
+      if (found === undefined || !Number.isFinite(found.value)) return unknownName(node);
       return { n: found.value, ...VALUE_KIND_DIMS[found.kind], bare: false };
     }
     case "unary": {
@@ -725,10 +994,27 @@ function evalNodeValue(node: ExprNode, ctx: Ctx): Val {
     case "call": {
       const spec = FUNCTIONS.get(node.key) as FnSpec;
       const args = node.args.map((arg) => evalNode(arg, ctx));
-      return finite(spec.apply(args, node.args, ctx, node), node);
+      return finite(spec.apply(args, node.args, ctx, node), node, ctx);
     }
     case "binary":
-      return finite(evalBinary(node, ctx), node);
+      return finite(evalBinary(node, ctx), node, ctx);
+    case "if":
+      return evalIf(node, ctx);
+    case "not":
+      return truthVal(!evalTruth(node.arg, ctx));
+    case "logic": {
+      const x = evalTruth(node.left, ctx);
+      const open = node.op === "and" ? x : !x;
+      const y = evalWhen(open, ctx, () => evalTruth(node.right, ctx));
+      return truthVal(open ? y : x);
+    }
+    case "compare": {
+      const x = evalNode(node.left, ctx);
+      const y = evalNode(node.right, ctx);
+      const pair = align(x, y, ctx);
+      if (!pair) return fail("dimensionMismatch", node.opStart, node.opEnd, { left: dimensionOf(x), right: dimensionOf(y), op: node.op });
+      return truthVal(compareNumbers(node.op, pair[0].n, pair[1].n));
+    }
   }
 }
 
@@ -749,18 +1035,17 @@ function evalBinary(node: BinaryNode, ctx: Ctx): Val {
       return { n: x.n * y.n, l: x.l + y.l, a: x.a + y.a, bare: x.bare && y.bare };
     }
     case "/": {
-      if (y.n === 0) return fail("divisionByZero", node.right.start, node.right.end);
       checkDims(x.l - y.l, x.a - y.a, node);
-      return { n: x.n / y.n, l: x.l - y.l, a: x.a - y.a, bare: x.bare && y.bare };
+      return { n: y.n === 0 ? valueFail(ctx, "divisionByZero", node.right.start, node.right.end) : x.n / y.n, l: x.l - y.l, a: x.a - y.a, bare: x.bare && y.bare };
     }
     case "^": {
       if (!isScalar(y)) return fail("exponentNotScalar", node.right.start, node.right.end, { found: dimensionOf(y) });
       const bare = x.bare && y.bare;
       if (isScalar(x)) {
         const n = x.n ** y.n;
-        if (Number.isNaN(n)) return fail("domain", node.start, node.end, { name: "^" });
-        if (n === Infinity || n === -Infinity) return x.n === 0 ? fail("divisionByZero", node.start, node.end) : fail("notFinite", node.start, node.end);
-        return { n, l: 0, a: 0, bare };
+        if (Number.isNaN(n)) return scalarVal(valueFail(ctx, "domain", node.start, node.end, { name: "^" }), bare);
+        if (n === Infinity || n === -Infinity) return scalarVal(valueFail(ctx, x.n === 0 ? "divisionByZero" : "notFinite", node.start, node.end), bare);
+        return scalarVal(n, bare);
       }
       if (!Number.isInteger(y.n)) return fail("exponentNotInteger", node.right.start, node.right.end);
       checkDims(x.l * y.n, x.a * y.n, node);
@@ -771,18 +1056,19 @@ function evalBinary(node: BinaryNode, ctx: Ctx): Val {
 
 /** Evaluates an expression that parseExpression accepted. */
 export function evaluateParsed(parsed: Extract<ParseResult, { ok: true }>, options: EvaluateOptions = {}): EvaluateResult {
-  const ctx: Ctx = { unit: lengthUnitOf(options.settings), resolve: options.resolve ?? (() => undefined), pins: [] };
+  const ctx: Ctx = { unit: lengthUnitOf(options.settings), resolve: options.resolve ?? (() => undefined), pins: [], text: parsed.text, quiet: 0 };
   try {
     const root = parsed.ast;
-    let v = evalNode(root, ctx);
     const expected = options.expected;
+    let v = evalAny(root, ctx);
+    if (v.truth) return fail("truthResult", root.start, root.end, { expected: expected ?? "lengthAngleOrScalar" });
     // A bare result is read in the unit of the field.
     if (v.bare && expected !== undefined && expected !== "scalar") v = coerceBare(v, VALUE_KIND_DIMS[expected], ctx);
     const kind: ValueKind | null = isScalar(v) ? "scalar" : isLength(v) ? "length" : isAngle(v) ? "angle" : null;
     if (kind === null || (expected !== undefined && kind !== expected)) {
       return fail("resultKind", root.start, root.end, { expected: expected ?? "lengthAngleOrScalar", found: dimensionOf(v) });
     }
-    const value = tidy(v.n);
+    const value = options.count ? countOf(v.n, options.count, root, options) : tidy(v.n);
     if (kind === "length" && Math.abs(value) > MAX_MODEL_EXTENT_MM) return tooLarge(root, ctx.unit, options);
     if (kind === "angle" && Math.abs(value) > MAX_ANGLE_DEG) return tooLarge(root, ctx.unit, options);
     const sign = options.sign ?? "any";
@@ -793,6 +1079,17 @@ export function evaluateParsed(parsed: Extract<ParseResult, { ok: true }>, optio
     if (e instanceof Failure) return { ok: false, error: e.error };
     throw e;
   }
+}
+
+/** The whole number a count field gets. Float noise is dropped (6 * 0.5 + 1e-13 is 3), anything else that is not whole is refused. */
+function countOf(n: number, range: CountRange, root: Span, options: EvaluateOptions): number {
+  const value = tidy(n);
+  const whole = Math.round(value);
+  const shown = options.decimalComma ? String(value).replace(".", ",") : String(value);
+  if (Math.abs(value - whole) > Math.max(COMPARE_ABSOLUTE, COMPARE_RELATIVE * Math.abs(value))) return fail("countNotWhole", root.start, root.end, { value: shown });
+  if (whole < range.min) return fail("countTooSmall", root.start, root.end, { value: whole, min: range.min });
+  if (whole > range.max) return fail("countTooLarge", root.start, root.end, { value: shown, max: range.max });
+  return whole === 0 ? 0 : whole;
 }
 
 function tooLarge(root: Span, unit: LengthUnit, options: EvaluateOptions): never {
@@ -818,8 +1115,24 @@ export function pinBareLengths(text: string, pins: readonly TextSpan[], unit: Le
   return out;
 }
 
+/** The text with the signs and words of conditions in their stored spelling ("≥" and "AND" become ">=" and "and"); other text as it is. */
+export function canonicalExpression(text: string): string {
+  const parsed = parseExpression(text);
+  if (!parsed.ok) return text;
+  let out = text;
+  for (const { start, end, text: stored } of [...parsed.respellings].sort((a, b) => b.start - a.start)) out = out.slice(0, start) + stored + out.slice(end);
+  // "≥" grows by one character: at the limit the typed text is kept, so what was accepted stays readable.
+  return out.length > MAX_EXPRESSION_LENGTH ? text : out;
+}
+
 /** Parses and evaluates in one go; the usual entry point for a value field. */
 export function evaluateExpression(text: string, options: EvaluateOptions = {}): EvaluateResult {
   const parsed = parseExpression(text);
-  return parsed.ok ? evaluateParsed(parsed, options) : parsed;
+  if (parsed.ok) return evaluateParsed(parsed, options);
+  const { error } = parsed;
+  // "und" where an operator belongs is the hint of refuseForeign, unless the document has a name like that: then a sign is missing.
+  if ((error.code === "foreignWord" || error.code === "elseWord") && options.resolve?.(nameKey(String(error.args.typed))) !== undefined) {
+    return { ok: false, error: makeExpressionError("unexpectedToken", error.position, error.length, { token: String(error.args.typed) }) };
+  }
+  return parsed;
 }

@@ -10,6 +10,7 @@ import type { HalfCubeDocument, MeshPlacement, Quantity } from "../../document/t
 import { i18n } from "../../i18n/runtime.ts";
 import { MAX_DOCUMENT_MESH_BYTES } from "../../model/meshes.ts";
 import { featureNames } from "../../model/texts.ts";
+import { newComponentFor, newComponentParam } from "../common/new-component-param.ts";
 import type { MeshImportEditor } from "./editor.ts";
 import { meshImportStep, type MeshDraft } from "./feature.ts";
 import { tooManyMeshBytes } from "./file.ts";
@@ -64,13 +65,14 @@ export function defineMeshImportCommands(registry: CommandRegistry): void {
   registry.define({
     id: "meshImport.create",
     title: "commands.meshImport.create",
-    params: object({ checksum, format, unit, ...placement }),
+    params: object({ checksum, format, unit, ...placement, newComponent: newComponentParam }),
     available: needsNoOpenSketch,
     run: async (ctx, raw) => {
-      const p = raw as Given & Required<Pick<Given, "checksum" | "format" | "unit">>;
+      const p = raw as Given & Required<Pick<Given, "checksum" | "format" | "unit">> & { newComponent?: string };
+      const into = newComponentFor(ctx, p.newComponent, true);
       const host = hostFor(ctx);
       checkFile(host, ctx.store.getSnapshot(), p.checksum);
-      return commit(startMeshImport(host, { checksum: p.checksum, format: p.format, unit: p.unit, placement: placementOf(p, ORIGIN_PLACEMENT) }));
+      return into(startMeshImport(host, { checksum: p.checksum, format: p.format, unit: p.unit, placement: placementOf(p, ORIGIN_PLACEMENT) }), commit);
     },
   });
 

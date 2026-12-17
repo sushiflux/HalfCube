@@ -4,7 +4,7 @@
 // the picked steps and the entries of the group menu. Targets: 4.5:1 for text and 3:1 for meaningful UI parts; the High-contrast theme must reach 7:1 and 4.5:1.
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support/fixtures.ts";
-import { lostFaceDocument, openWithDocument, timelineDocument } from "../support/timeline-document.ts";
+import { GROUPS_ON, lostFaceDocument, openWithDocument, timelineDocument } from "../support/timeline-document.ts";
 
 const THEMES = ["praezision", "kontrast"] as const;
 const MODES = ["light", "dark"] as const;
@@ -91,7 +91,7 @@ for (const theme of THEMES) {
     test(`timeline arranging contrast: ${theme} ${mode}`, async ({ app }) => {
       test.setTimeout(180_000);
       const query = `?screen=main&lang=en&theme=${theme}&mode=${mode}`;
-      const page = await openWithDocument(app, timelineDocument(), query);
+      const page = await openWithDocument(app, timelineDocument(), query, undefined, GROUPS_ON);
       const track = tid("timeline-track");
       expect((await run(page, "timeline.group", { steps: ["f7", "f8"], name: "Blech" })).ok).toBe(true);
       const group = (await page.evaluate(() => (window as unknown as { __halfcube: { model: { document: { getSnapshot(): { stepGroups: { id: string }[] } } } } }).__halfcube.model.document.getSnapshot().stepGroups[0]!.id));
@@ -179,7 +179,7 @@ for (const theme of THEMES) {
       await expect(page.locator(menu)).toHaveCount(0);
 
       // A second document: a failed step on a folded group (red frame and dot).
-      await openWithDocument(app, lostFaceDocument(), query, 1);
+      await openWithDocument(app, lostFaceDocument(), query, 1, GROUPS_ON);
       await expect(page.locator(tid("timeline-step-f3"))).toHaveAttribute("data-state", "error", { timeout: 30_000 });
       expect((await run(page, "timeline.group", { steps: ["f2", "f3"], name: "Kasten" })).ok).toBe(true);
       const failed = (await page.evaluate(() => (window as unknown as { __halfcube: { model: { document: { getSnapshot(): { stepGroups: { id: string }[] } } } } }).__halfcube.model.document.getSnapshot().stepGroups[0]!.id));

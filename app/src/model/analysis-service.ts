@@ -4,12 +4,15 @@
 // it was computed on; the caller drops an answer whose key is not the one of the body the window shows (see analysis-state.ts).
 import type { CommandInput, Reply, RequestOptions } from "../engine/client.ts";
 import type { BodyEdgeRef, CombCurve, CurvatureFace, EdgeCombResult, SurfaceCurvatureResult } from "../engine/generated/protocol.ts";
-import { MODEL_SYNC_TIMEOUT_MS, type EngineLink } from "./engine-link.ts";
+import { MODEL_STALL_TIMEOUT_MS, type EngineLink } from "./engine-link.ts";
 import { floats, uints, xyzWithOrigin } from "./payload.ts";
 import type { XyzArray } from "../viewport/render-origin.ts";
 
-/** The time limit of one analysis request (a fine mesh of a big body takes a while, but never minutes). */
-export const ANALYSIS_TIMEOUT_MS = MODEL_SYNC_TIMEOUT_MS;
+/**
+ * How long the engine may go without progress on one request. The same as for a rebuild: an expired limit stops the engine, and with it goes
+ * everything it has computed of the document, so it must only ever hit an engine that hangs.
+ */
+export const ANALYSIS_TIMEOUT_MS = MODEL_STALL_TIMEOUT_MS;
 
 export interface SurfaceRequest {
   body: string;

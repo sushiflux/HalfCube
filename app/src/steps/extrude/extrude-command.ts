@@ -428,9 +428,9 @@ export class ExtrudeCommand {
 
   /**
    * A click on an area of the sketch with Shift or Ctrl: the area joins the extruded ones, or leaves them when it was chosen (the first area
-   * is replaced by the next one when it is taken out; the last one stays). The areas of one extrusion are all of one sketch.
+   * is replaced by the next one when it is taken out; the last one stays). The areas of one extrusion are all of one sketch. tooMany: MAX_EXTRUDE_REGIONS are chosen already, nothing changed.
    */
-  toggleRegion(ref: ProfileRef): "added" | "removed" | "otherSketch" | "kept" {
+  toggleRegion(ref: ProfileRef): "added" | "removed" | "otherSketch" | "kept" | "tooMany" {
     const s = this.state;
     if (s.phase !== "dialog" || s.confirming || !this.editor || s.profile === null || s.face !== null) return "otherSketch";
     if (ref.sketchId !== s.profile.sketchId) return "otherSketch";
@@ -452,7 +452,7 @@ export class ExtrudeCommand {
       this.refresh();
       return "removed";
     }
-    if (s.regions.length + 1 >= MAX_EXTRUDE_REGIONS) return "kept";
+    if (s.regions.length + 1 >= MAX_EXTRUDE_REGIONS) return "tooMany";
     const regions = [...s.regions, ref.regionId];
     this.editor.set({ regions });
     this.set({ regions });

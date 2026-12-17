@@ -3,6 +3,7 @@
 // it when the document is another one (`replace`), which retires the old entry before the new one starts.
 import type { DocumentStore } from "../document/store.ts";
 import type { Translate } from "../i18n/core.ts";
+import type { Language } from "../i18n/types.ts";
 import { EngineCrashedError, EngineNotRunningError } from "../engine/errors.ts";
 import { MeshFilesPending } from "./backup-pack.ts";
 import type { FileEngine } from "./file-engine.ts";
@@ -10,6 +11,8 @@ import { AutosaveScheduler, type AutosaveOptions, type AutosaveOutcome, type Aut
 import { createRecoveryWriter } from "./autosave-writer.ts";
 import type { AutosaveControl } from "./flow.ts";
 import type { NoticeStore } from "./notices.ts";
+import { HistoryTooLong } from "./pack.ts";
+import { limitValues } from "./problem.ts";
 import type { RecoveryBridge } from "./types.ts";
 
 export const AUTOSAVE_NOTICE_KEY = "autosave";
@@ -24,7 +27,7 @@ export interface DocumentAutosaveOptions {
   notices: NoticeStore;
   /** The name and file token of the open document (they change with save and open). */
   getFile: () => { displayName: string; token: string | null };
-  text: () => { t: Translate };
+  text: () => { t: Translate; language: Language };
   /** Timing overrides for tests. */
   scheduler?: Pick<AutosaveOptions, "now" | "timers" | "quietMs" | "maxWaitMs" | "retryMs">;
   log?: (line: string) => void;
@@ -114,13 +117,19 @@ export class DocumentAutosave implements AutosaveControl {
     this.running = null;
   }
 
-  /** The engine being away for a moment, or mesh files that are still being fetched, are no autosave problem: the scheduler tries again soon. */
+  /**
+   * The engine being away for a moment, or mesh files that are still being fetched, are no autosave problem: the scheduler tries again soon. A document
+   * too large for a project file keeps its two sizes, so the notice can say what is wrong: the user learns it here, before he wants to save.
+   */
   private async guardedWrite(write: Promise<AutosaveOutcome>): Promise<AutosaveOutcome> {
     try {
       return await write;
     } catch (error) {
       if (error instanceof EngineNotRunningError || error instanceof EngineCrashedError || error instanceof MeshFilesPending) {
         return { ok: false, soon: true, error: { code: "HC-FILE-020", systemCode: NOT_YET_CODE, systemText: error.message, path: "" } };
+      }
+      if (error instanceof HistoryTooLong) {
+        return { ok: false, error: { code: "HC-FILE-020", systemCode: "", systemText: error.message, path: "", size: error.limit.actual, maxSize: error.limit.allowed } };
       }
       throw error;
     }
@@ -134,13 +143,15 @@ export class DocumentAutosave implements AutosaveControl {
       return;
     }
     if (error.systemCode === NOT_YET_CODE) return;
-    const { t } = text();
+    const { t, language } = text();
+    const name = getFile().displayName;
+    const tooLong = error.size !== undefined && error.maxSize !== undefined ? limitValues({ what: "historyBytes", actual: error.size, allowed: error.maxSize }, language) : null;
     notices.show({
       key: AUTOSAVE_NOTICE_KEY,
       code: error.code,
-      headline: t("files.notice.autosaveTitle"),
+      headline: t(tooLong ? "files.notice.autosaveTooLongTitle" : "files.notice.autosaveTitle"),
       details: [
-        { kind: "text", text: t("files.notice.autosaveText", { name: getFile().displayName, shortcut: t("files.menu.shortcutSave") }) },
+        { kind: "text", text: tooLong ? t("files.notice.autosaveTooLongText", { name, ...tooLong }) : t("files.notice.autosaveText", { name, shortcut: t("files.menu.shortcutSave") }) },
         ...(error.systemCode ? [{ kind: "code" as const, text: `${t("files.problem.systemCode")}: ${error.systemCode}` }] : []),
         ...(error.systemText ? [{ kind: "code" as const, text: `${t("files.problem.systemText")}: ${error.systemText}` }] : []),
       ],

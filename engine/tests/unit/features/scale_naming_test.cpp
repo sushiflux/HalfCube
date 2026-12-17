@@ -189,7 +189,7 @@ TEST_CASE("scale naming: a scale step beside an extrusion leaves its key as it w
     // The same mesh key for b1 with a scaled body beside it, and the recorded one of the extrusion itself (the key text of features/extrude.cpp, hashed):
     // it never changes for a document of an earlier version.
     CHECK(meshKeyOf(with, "b1") == meshKeyOf(plain, "b1"));
-    CHECK(meshKeyOf(plain, "b1") == "6c669f5cfb44d03d");
+    CHECK(meshKeyOf(plain, "b1") == "a65a41728724317f32191811029094c94e02514e74a0d2b0a1f0020c7ee793df");
     // The scaled body is another body than before.
     CHECK(meshKeyOf(with, "b2") != meshKeyOf(plain, "b2"));
 }

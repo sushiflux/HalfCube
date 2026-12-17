@@ -49,9 +49,9 @@ describe("project file constants", () => {
     expect(MAX_ENTRY_NAME_BYTES).toBe(255);
   });
 
-  it("a project file fits into one message; format 3 since the formulas, new kinds, materials and appearances", () => {
+  it("a project file fits into one message; format 4 since the tree of components", () => {
     expect(MAX_PROJECT_FILE_BYTES).toBeLessThanOrEqual(MAX_PAYLOAD_BYTES);
-    expect(DOCUMENT_FORMAT).toBe(3);
+    expect(DOCUMENT_FORMAT).toBe(4);
   });
 
   it("names the new error codes", () => {
@@ -62,8 +62,8 @@ describe("project file constants", () => {
 });
 
 describe("document.pack and document.unpack", () => {
-  it("are payload commands with their own answers; besides them only the readers of outside files take a payload", () => {
-    expect([...PAYLOAD_COMMAND_TYPES]).toEqual(["document.pack", "document.unpack", "mesh.load", "cad.read", "shape.load"]);
+  it("are payload commands with their own answers; besides them only the readers of outside files and of saved steps take a payload", () => {
+    expect([...PAYLOAD_COMMAND_TYPES]).toEqual(["document.pack", "document.unpack", "mesh.load", "model.loadSteps", "cad.read", "shape.load"]);
     expect(REPLY_TYPES["document.pack"]).toBe("documentPackResult");
     expect(REPLY_TYPES["document.unpack"]).toBe("documentUnpackResult");
     for (const type of PAYLOAD_COMMAND_TYPES) {

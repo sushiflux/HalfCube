@@ -15,6 +15,7 @@ import {
   makeExpressionError,
   nameKey,
   parseExpression,
+  type CountRange,
   type EvaluateOptions,
   type ExpressionError,
   type ExpressionReference,
@@ -37,6 +38,8 @@ export interface GraphNodeInput {
   readonly sign?: "positive" | "nonZero" | "any";
   /** The range the result of the expression must lie in (inclusive), in mm, degrees or as a plain number. */
   readonly range?: { readonly min: number; readonly max: number };
+  /** The value is a count: the result of the expression must be a whole number in this range (EvaluateOptions.count). */
+  readonly count?: CountRange;
 }
 
 export type GraphProblem =
@@ -232,7 +235,7 @@ function evaluateNode(graph: ExpressionGraph, id: string, results: ReadonlyMap<s
     const used = dependency === undefined ? undefined : results.get(dependency);
     return used?.ok ? { value: used.value, kind: used.kind } : undefined;
   };
-  const result = evaluateParsed(parsed, { ...options, expected: input.kind, resolve, ...(input.sign ? { sign: input.sign } : {}) });
+  const result = evaluateParsed(parsed, { ...options, expected: input.kind, resolve, ...(input.sign ? { sign: input.sign } : {}), ...(input.count ? { count: input.count } : {}) });
   if (!result.ok) return failure(result.error);
   const { range } = input;
   if (range && (result.value < range.min || result.value > range.max)) {

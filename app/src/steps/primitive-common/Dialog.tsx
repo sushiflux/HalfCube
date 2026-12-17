@@ -20,6 +20,7 @@ import { failureText, messageReserve, invalidWords } from "./messages.ts";
 import { failureReserve } from "../common/message-reserve.ts";
 import { endedBodyWords } from "../common/ended-body.ts";
 import { bodiesOfRefs, referenceProblemOf } from "../common/reference-problem.ts";
+import { useNewComponent } from "../common/use-new-component.ts";
 import { PRIMITIVES, type PrimitiveType, type SizeField } from "./spec.ts";
 
 export interface PrimitivePanelProps {
@@ -40,6 +41,7 @@ function planeText(t: ReturnType<typeof useI18n>["t"], plane: PlaneRef, doc: Hal
 
 export function PrimitivePanel({ type, command, state, doc }: PrimitivePanelProps) {
   const { t, language } = useI18n();
+  const newComponent = useNewComponent({ featureId: state.featureId, mode: state.mode, makesBody: state.operation === "newBody" });
   const spec = PRIMITIVES[type];
   const comma = language === "de";
   const failure = state.failure;
@@ -179,6 +181,7 @@ export function PrimitivePanel({ type, command, state, doc }: PrimitivePanelProp
         message={message}
         messageReserve={messageReserve(t, type, comma)}
         messageAfter={spec.sizes[spec.sizes.length - 1]?.field ?? "plane"}
+        newComponent={newComponent}
         focusKey={focusKey}
         canConfirm={canConfirm}
         confirming={state.confirming}

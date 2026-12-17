@@ -174,18 +174,18 @@ TEST_CASE("combine naming: a face of a tool that ended with the step is not foun
 
 TEST_CASE("combine naming: the combine leaves the keys of the steps before it as they were") {
     // The recorded key of the plain box b1 (the same as naming_regression_test.cpp and the other naming tests record).
-    checkMeshKey(boxDocument(), "b1", "6c669f5cfb44d03d");
+    checkMeshKey(boxDocument(), "b1", "a65a41728724317f32191811029094c94e02514e74a0d2b0a1f0020c7ee793df");
 
     Client c;
     const Reply plain = c.sync(boxDocument(toolBox(), Json::array({body("b2", "f4")})));
     REQUIRE(plain.header["outcome"] == "ok");
-    CHECK(meshKeyOf(plain, "b1") == "6c669f5cfb44d03d");
+    CHECK(meshKeyOf(plain, "b1") == "a65a41728724317f32191811029094c94e02514e74a0d2b0a1f0020c7ee793df");
 
     // A combine that is switched off changes nothing: b1 is as it was.
     Json off = combined("join");
     stepOf(off, "f5")["suppressed"] = true;
     const Reply suppressed = c.sync(off);
-    CHECK(meshKeyOf(suppressed, "b1") == "6c669f5cfb44d03d");
+    CHECK(meshKeyOf(suppressed, "b1") == "a65a41728724317f32191811029094c94e02514e74a0d2b0a1f0020c7ee793df");
     CHECK(meshKeyOf(suppressed, "b2") == meshKeyOf(plain, "b2"));
 
     // A tool that is kept is the same body as without the combine, key and mesh.
@@ -199,7 +199,7 @@ TEST_CASE("combine naming: the combine leaves the keys of the steps before it as
     const Json doc = combined("join");
     const Reply first = c.sync(doc);
     const Reply again = c.sync(doc);
-    CHECK(meshKeyOf(first, "b1") != "6c669f5cfb44d03d");
+    CHECK(meshKeyOf(first, "b1") != "a65a41728724317f32191811029094c94e02514e74a0d2b0a1f0020c7ee793df");
     CHECK(meshKeyOf(again, "b1") == meshKeyOf(first, "b1"));
     CHECK(again.payload == first.payload);
 }

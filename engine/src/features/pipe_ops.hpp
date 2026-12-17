@@ -10,7 +10,9 @@
 // The cross-section is centred on the path at its start (its centroid on the path point) and stands perpendicular to the path there.
 // Its first side direction is the world Z axis projected into that plane (the world X axis when the path runs along Z), so a pipe
 // that is drawn the same way always sits the same way. The profile turns with the path (the corrected Frenet frame, no flips at
-// inflection points); the corners of a chain with corners are mitred (BRepBuilderAPI_RightCorner).
+// inflection points); the corners of a chain with corners are mitred (BRepBuilderAPI_RightCorner). Where that frame breaks on a
+// free-form path and the pipe fails its checks, the whole pipe is built once more with a steadier frame (features/path_frame.hpp) and
+// has to pass the same checks.
 //
 // Sections (mm, `size` is the diameter, the side of the square, the side of the equilateral triangle):
 //   circular     a circle of diameter size

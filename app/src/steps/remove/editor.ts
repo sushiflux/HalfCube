@@ -9,6 +9,7 @@ import type { DocumentStore } from "../../document/store.ts";
 import type { HalfCubeDocument, RemoveFeature } from "../../document/types.ts";
 import type { Reply } from "../../engine/client.ts";
 import type { StepStatus } from "../../engine/generated/protocol.ts";
+import type { StepBase } from "../../model/doc-edit.ts";
 import type { EditOutcome } from "../../model/editors.ts";
 import type { LatestResult } from "../../model/latest-only.ts";
 import type { ModelPreviewHost } from "../../model/preview-host.ts";
@@ -51,7 +52,7 @@ export interface RemoveStart {
   id: string;
   name: string;
   /** What an existing step has besides the draft's values (its component, `suppressed`). */
-  rest: Partial<RemoveFeature>;
+  rest: StepBase<RemoveFeature>;
   draft: RemoveDraft;
   editing: boolean;
 }

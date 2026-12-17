@@ -64,10 +64,24 @@ const EXPRESSION_ARGS: Readonly<Partial<Record<ExpressionErrorCode, () => Expres
   domain: () => ({ name: "asin" }),
   resultKind: () => ({ expected: SAMPLE_DIMENSION, found: SAMPLE_DIMENSION }),
   tooLarge: () => ({ maxLength: "500000 mm", maxAngle: "3600°" }),
+  ifParts: () => ({ found: 2 }),
+  wordNeedsValues: () => ({ name: "and" }),
+  foreignWord: () => ({ word: "not", typed: "nicht" }),
+  elseWord: () => ({ typed: "sonst" }),
+  branchKinds: () => ({ left: SAMPLE_DIMENSION, right: SAMPLE_DIMENSION }),
+  conditionNeeded: () => ({ part: SAMPLE_NAME }),
+  truthNotNumber: () => ({ part: SAMPLE_NAME }),
+  truthResult: () => ({ expected: SAMPLE_DIMENSION }),
+  countNotWhole: () => ({ value: "12,345" }),
+  countTooSmall: () => ({ value: 0, min: 1 }),
+  countTooLarge: () => ({ value: 12345, max: 1000 }),
   outOfRange: () => ({ min: "0°", max: "180°" }),
   cycle: () => ({ cycle: `Skizze12 · d3 → Extrusion12 · ${SAMPLE_NAME} → Skizze12 · d3` }),
   dependencyFailed: () => ({ name: SAMPLE_NAME }),
 };
+
+/** Errors that only a change elsewhere can cause: they stand in the message of that change, never under a field. */
+const ONLY_AFTER_A_CHANGE: ReadonlySet<ExpressionErrorCode> = new Set(["countLimit", "countInUse"]);
 
 /**
  * Every error a formula in a value field can show (expression.error.*), in the active language: they appear while the user types, so the room
@@ -75,7 +89,7 @@ const EXPRESSION_ARGS: Readonly<Partial<Record<ExpressionErrorCode, () => Expres
  * call this directly.
  */
 export function expressionReserve(t: Translate): string[] {
-  return EXPRESSION_ERROR_CODES.map((code) => expressionErrorText(makeExpressionError(code, 0, 0, EXPRESSION_ARGS[code]?.() ?? {}), (key, params) => t(key, params)));
+  return EXPRESSION_ERROR_CODES.filter((code) => !ONLY_AFTER_A_CHANGE.has(code)).map((code) => expressionErrorText(makeExpressionError(code, 0, 0, EXPRESSION_ARGS[code]?.() ?? {}), (key, params) => t(key, params)));
 }
 
 /** The step kinds whose dialogs name their failure with `<kind>.previewFailedTitle`, `commitFailedTitle`, `engineTitle` and `invalidTitle`. */

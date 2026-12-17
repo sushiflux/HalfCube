@@ -6,18 +6,19 @@
 // direction, an axis or a path curve can be): a command never works one out from the geometry. Whether they exist and serve is the engine's
 // answer when the step is previewed (upstream_failed, reference_unsuitable, pattern_directions_parallel, pattern_path_too_short, ...).
 import { expectOk, sketchIsOpen } from "../../commands/common.ts";
-import { array, nullable, number, object, oneOf, optional, quantityInput, resolveQuantity, string, type ParseEnv, type QuantityInput } from "../../commands/params.ts";
+import { array, count, nullable, number, object, oneOf, optional, quantityInput, resolveQuantity, string, type ParseEnv, type QuantityInput } from "../../commands/params.ts";
 import { fail, failParams, type AvailabilityContext, type CommandContext, type CommandRegistry, type Unavailable } from "../../commands/registry.ts";
 import { documentScope } from "../../document/expression-bindings.ts";
 import { bodiesBefore } from "../../document/extrude-input.ts";
-import type { GeomRef, Quantity } from "../../document/types.ts";
+import type { GeomRef, Quantity, Scalar } from "../../document/types.ts";
 import { i18n } from "../../i18n/runtime.ts";
 import { featureNames } from "../../model/index.ts";
+import { newComponentFor, newComponentParam } from "../common/new-component-param.ts";
 import { geomRef } from "../construction-common/params.ts";
 import type { PatternDraft, PatternEditor } from "./pattern-editor.ts";
 import { patternStep, type PatternDistribution, type PatternLayout, type PatternOrientation, type PatternPlace, type PatternSource } from "./pattern-feature.ts";
 import { PATTERN_MIN_SIZE } from "../../document/kinds/pattern.ts";
-import { PATTERN_COUNT_RULE } from "./pattern-form.ts";
+import { PATTERN_COUNT_RULE, PATTERN_FORMULA_COUNT } from "./pattern-form.ts";
 import { defaultDraft, draftOf, editPattern, hostOf, layoutStart, startPattern } from "./pattern-start.ts";
 
 const SOURCES = ["bodies", "steps"] as const satisfies readonly PatternSource[];
@@ -26,7 +27,7 @@ const DISTRIBUTIONS = ["spacing", "extent"] as const satisfies readonly PatternD
 const ORIENTATIONS = ["identical", "path"] as const satisfies readonly PatternOrientation[];
 const OPERATIONS = ["newBody", "join", "cut", "intersect"] as const;
 
-const count = (what: string) => number({ integer: true, min: PATTERN_COUNT_RULE.min, max: PATTERN_COUNT_RULE.max, description: `${what}, the source's place included; a whole number of at least 2.` });
+const places = (what: string) => count({ min: PATTERN_COUNT_RULE.min, formulaMin: PATTERN_FORMULA_COUNT.min, max: PATTERN_COUNT_RULE.max, description: `${what}, the source's place included; a whole number of at least 2, or a formula (it may also give 1).` });
 
 const shape = {
   source: optional(oneOf(SOURCES, { description: "bodies (default): copies bodies as they are; steps: copies what earlier body steps made (their tool bodies) and applies it again." })),
@@ -38,8 +39,8 @@ const shape = {
   path: optional(array(geomRef("curve"), { minItems: 1, description: "path: the curves of the path in order (sketch curves or body edges)." })),
   orientation: optional(oneOf(ORIENTATIONS, { description: "path only: identical (default) keeps every copy turned as the source is; path turns each copy with the path." })),
   distribution: optional(oneOf(DISTRIBUTIONS, { description: "spacing: spacing1/spacing2 from one place to the next; extent: from the first place to the last (circular: 360° spreads the copies all around). Default: spacing, circular extent." })),
-  count1: optional(count("Places along the first direction (around the axis, along the path)")),
-  count2: optional(count("rectangular with direction2: places along it")),
+  count1: optional(places("Places along the first direction (around the axis, along the path)")),
+  count2: optional(places("rectangular with direction2: places along it")),
   spacing1: optional(quantityInput({ description: "A length (circular: an angle), not 0; the sign is the direction (a path: a negative value measures from its end). Default 10 mm, circular 360°." })),
   spacing2: optional(quantityInput({ description: "rectangular with direction2: a length, not 0. Default 10 mm." })),
   sizeStart: optional(number({ min: PATTERN_MIN_SIZE, description: "rectangular and circular: the size at the first place in percent of the source (100: as it is), at least 1. The size changes evenly to sizeEnd at the last place of the first direction; the source itself is never changed. Default 100." })),
@@ -79,8 +80,8 @@ interface Given {
   path?: GeomRef[];
   orientation?: PatternOrientation;
   distribution?: PatternDistribution;
-  count1?: number;
-  count2?: number;
+  count1?: Scalar;
+  count2?: Scalar;
   spacing1?: QuantityInput;
   spacing2?: QuantityInput;
   sizeStart?: number;
@@ -141,7 +142,7 @@ function draftFrom(ctx: CommandContext, featureId: string | null, g: Given, befo
   const direction2 = g.direction2 ?? (relaid ? null : before.direction2);
   if ((g.count2 !== undefined || g.spacing2 !== undefined) && !direction2) failParams([{ path: "direction2", message: "count2 and spacing2 need direction2.", code: "required" }]);
   // A count not given keeps the step's own, its formula included.
-  const count1 = g.count1 !== undefined ? { value: g.count1 } : before.count1;
+  const count1 = g.count1 ?? before.count1;
   if (layout === "circular") {
     const turn = distribution === "spacing" ? (count1.value - 1) * Math.abs(spacing1.value) >= 360 : Math.abs(spacing1.value) > 360;
     if (turn) failParams([{ path: "spacing1", message: "Together the copies reach beyond a full turn; a total angle (distribution extent) of exactly 360° spreads them all around.", code: "turnTooLarge" }]);
@@ -173,7 +174,7 @@ function draftFrom(ctx: CommandContext, featureId: string | null, g: Given, befo
     orientation: g.orientation ?? (relaid ? "identical" : before.orientation),
     distribution,
     count1,
-    count2: g.count2 !== undefined ? { value: g.count2 } : before.count2,
+    count2: g.count2 ?? before.count2,
     spacing1,
     spacing2,
     sizeStart: g.sizeStart !== undefined ? { value: g.sizeStart } : before.sizeStart,
@@ -201,12 +202,13 @@ export function definePatternCommands(registry: CommandRegistry): void {
   registry.define({
     id: "pattern.create",
     title: "commands.pattern.create",
-    params: object(shape),
+    params: object({ ...shape, newComponent: newComponentParam }),
     available: needsBody,
     run: async (ctx, p) => {
       const g = given(p);
       const draft = draftFrom(ctx, null, g, defaultDraft({ ...(g.layout ? { layout: g.layout } : {}) }));
-      return commit(startPattern(hostFor(ctx), draft));
+      const into = newComponentFor(ctx, p.newComponent, draft.choice.operation === "newBody");
+      return into(startPattern(hostFor(ctx), draft), commit);
     },
   });
 

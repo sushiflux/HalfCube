@@ -59,6 +59,13 @@ the SVG outline of `../../branding/wordmark` (large file from 28 px, like the pr
 `../../branding/branding.json`, the logo from `../../branding/source/logo-square.png`; the logo is shown as it is,
 never redrawn.
 
+## Fonts
+
+`fonts/` holds one static file per weight the style sheet uses, cut out of the variable Geist and Geist Mono of
+`app/src/assets/fonts` with fontTools (`fontTools.varLib.instancer`, axis `wght`). A variable font must not be used here:
+Chromium embeds it as Type 3 drawings instead of a font, and the files get larger. A new weight in `render.mjs` needs its
+file in `fonts/` and its entry in `theme.json`.
+
 ## Files
 
 | File | Job |
@@ -66,5 +73,6 @@ never redrawn.
 | `build.mjs`, `build-docs.mjs` | command line, version and date, HTML assembly, starting Electron |
 | `render.mjs` | Markdown to HTML and the style sheet |
 | `print.cjs` | Electron job: load the page, draw the diagrams, print twice (the second time with page numbers) |
+| `compact.mjs` | last step: rewrites the file container (packed objects, better compression, every picture once); pictures, texts, tags, links and bookmarks stay as printed |
 | `pdfjs-host.cjs`, `pdf-to-png.cjs`, `preview.mjs` | read a PDF with pdf.js (page of every heading, pages as PNG) |
 | `bootstrap.cjs`, `run-electron.mjs` | start Electron without any error dialog, wait for it, end it when it hangs |

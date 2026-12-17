@@ -4,6 +4,7 @@
 #include "sketch/sketch_check.hpp"
 #include "sketch/sketch_curves.hpp"
 #include "sketch/sketch_explain.hpp"
+#include "sketch/sketch_steps.hpp"
 #include "sketch/sketch_system.hpp"
 
 #include <Eigen/Core>
@@ -1131,14 +1132,102 @@ namespace detail {
 
 // ------------------------------------------------------------------------------------------------ the planegcs model
 
-PlanegcsModel::PlanegcsModel(const Sketch& s, const RelationPlan& plan, const std::vector<DragTarget>& dragged)
-    : sketch_(s), plan_(plan), params_(countParameters(s, plan, dragged.size())) {
-    sys.debugMode = GCS::NoDebug;
+PlanegcsModel::PlanegcsModel(const Sketch& s, const RelationPlan& plan, const std::vector<DragTarget>& dragged, Vec2 zero, const Sketch* planAt)
+    : sketch_(s), plan_(plan), dragged_(dragged), zero_(zero), planAt_(planAt ? *planAt : s), params_(countParameters(s, plan, dragged.size())) {
+    std::size_t values = 0;
+    for (const Point& p : s.points) values += p.fixed ? 0u : 2u;
+    for (const Circle& c : s.circles) values += c.fixed ? 0u : 1u;
+    for (const Arc& a : s.arcs) values += a.fixed ? 0u : 3u;
+    if (values < groupsApartFrom()) {
+        build(false);
+        return;
+    }
+    elements_ = connectedElements(s);
+    build(true);
+    // Constraints between fixed geometry alone: they belong to no unknown, and only the whole sketch names them as planegcs does.
+    if (std::any_of(groups_.begin(), groups_.end(), [](const Group& g) { return g.sys && g.unknowns.empty(); })) build(false);
+}
+
+std::size_t& groupsApartFrom() {
+    static std::size_t unknowns = kGroupsApartFrom;
+    return unknowns;
+}
+
+void PlanegcsModel::select(const std::string& id) {
+    if (!apart_) return;
+    const auto [it, added] = groupOf_.emplace(elements_.find(id), groups_.size());
+    if (added) groups_.emplace_back();
+    current_ = it->second;
+}
+
+GCS::System& PlanegcsModel::sys() {
+    Group& g = groups_[current_];
+    if (!g.sys) {
+        g.sys = std::make_unique<GCS::System>();
+        g.sys->debugMode = GCS::NoDebug;
+    }
+    return *g.sys;
+}
+
+void PlanegcsModel::initSolution() {
+    for (Group& g : groups_)
+        if (g.sys) g.sys->initSolution(GCS::DogLeg);
+    if (!apart_ || diagnosed_) return;
+    diagnosed_ = true;
+    if (unknowns_.size() >= kNamesFromWholeBelow) return;
+    const bool named = std::any_of(groups_.begin(), groups_.end(), [](const Group& g) {
+        return g.sys && (g.sys->hasConflicting() || g.sys->hasRedundant() || g.sys->hasPartiallyRedundant());
+    });
+    if (!named) return;
+    // Drag targets may have moved since the block was filled; everything else is filled with the same values again.
+    const std::vector<double> values = params_.values();
+    build(false);
+    params_.assign(values);
+    groups_.front().sys->initSolution(GCS::DogLeg);
+}
+
+int PlanegcsModel::solve() {
+    int code = GCS::Success;
+    for (Group& g : groups_)
+        if (g.sys) code = std::max(code, g.sys->solve(true, GCS::DogLeg));
+    return code;
+}
+
+void PlanegcsModel::applySolution() {
+    for (Group& g : groups_)
+        if (g.sys) g.sys->applySolution();
+}
+
+void PlanegcsModel::build(bool apart) {
+    const Sketch& s = sketch_;
+    apart_ = apart;
+    current_ = 0;
+    solverConstraints = 0;
+    groups_.clear();  // first: the constraints of planegcs refer to the curves and the parameters
+    groupOf_.clear();
+    params_.clear();
+    unknowns_.clear();
+    dragTargets_.clear();
+    points_.clear();
+    lines_.clear();
+    circles_.clear();
+    arcs_.clear();
+    ellipses_.clear();
+    ellipseArcs_.clear();
+    splines_.clear();
+    naturalZero_.clear();
+    curveParameters_.clear();
+    impossibleCurvature_.clear();
+    mirrorEquations_.clear();
+    if (!apart) {
+        groups_.emplace_back();
+        sys();
+    }
     if (usesReserved(s)) {
         // Fixed references first, as constants: origin, end of the u axis, end of the v axis.
-        GCS::Point origin(constant(0.0), constant(0.0));
-        GCS::Point uEnd(constant(1.0), constant(0.0));
-        GCS::Point vEnd(constant(0.0), constant(1.0));
+        GCS::Point origin(constant(0.0 - zero_.x), constant(0.0 - zero_.y));
+        GCS::Point uEnd(constant(1.0 - zero_.x), constant(0.0 - zero_.y));
+        GCS::Point vEnd(constant(0.0 - zero_.x), constant(1.0 - zero_.y));
         points_[std::string(kOrigin)] = origin;
         GCS::Line u, v;
         u.p1 = origin;
@@ -1149,13 +1238,11 @@ PlanegcsModel::PlanegcsModel(const Sketch& s, const RelationPlan& plan, const st
         lines_[std::string(kAxisV)] = v;
     }
     for (const Point& p : s.points) {
-        double* x = params_.add(p.x);
-        double* y = params_.add(p.y);
+        select(p.id);
         // A fixed point is no unknown (as FreeCAD's FixParameters).
-        if (!p.fixed) {
-            unknowns_.push_back(x);
-            unknowns_.push_back(y);
-        }
+        const double px = p.x - zero_.x, py = p.y - zero_.y;
+        double* x = p.fixed ? constant(px) : unknown(px);
+        double* y = p.fixed ? constant(py) : unknown(py);
         points_[p.id] = GCS::Point(x, y);
     }
     for (const Line& l : s.lines) {
@@ -1165,6 +1252,7 @@ PlanegcsModel::PlanegcsModel(const Sketch& s, const RelationPlan& plan, const st
         lines_[l.id] = g;
     }
     for (const Circle& c : s.circles) {
+        select(c.id);
         GCS::Circle g;
         g.center = points_.at(c.center);
         // The radius of fixed geometry is a constant, like the coordinates of a fixed point.
@@ -1175,6 +1263,7 @@ PlanegcsModel::PlanegcsModel(const Sketch& s, const RelationPlan& plan, const st
         // As FreeCAD's Sketch::addArc: start, end and centre points plus radius, start and end angle are
         // parameters, tied together by the arc rules (tag 0). Counter-clockwise: end angle > start angle. A fixed arc (projected)
         // has the three as constants and no arc rules, as its points are constants: the same block entries, nothing to solve.
+        select(a.id);
         GCS::Arc g;
         g.center = points_.at(a.center);
         g.start = points_.at(a.start);
@@ -1189,37 +1278,44 @@ PlanegcsModel::PlanegcsModel(const Sketch& s, const RelationPlan& plan, const st
         g.endAngle = value(endAngle);
         arcs_[a.id] = g;
     }
-    for (const Arc& a : s.arcs)
-        if (!a.fixed) sys.addConstraintArcRules(arcs_.at(a.id), 0, true);
+    for (const Arc& a : s.arcs) {
+        if (a.fixed) continue;
+        select(a.id);
+        sys().addConstraintArcRules(arcs_.at(a.id), 0, true);
+    }
     addCurves();
-    for (std::size_t i = 0; i < plan.equations.size(); ++i)
-        if (!plan.equations[i].pattern) mirrorEquations_[plan.equations[i].owner].push_back(i);
+    for (std::size_t i = 0; i < plan_.equations.size(); ++i)
+        if (!plan_.equations[i].pattern) mirrorEquations_[plan_.equations[i].owner].push_back(i);
     for (std::size_t i = 0; i < s.constraints.size(); ++i) {
         const Constraint& c = s.constraints[i];
         if (!c.driving) continue;  // reference dimensions never reach planegcs
+        select(c.id);
         addConstraint(c, i, static_cast<int>(i) + 1);
         ++solverConstraints;
     }
     addPatterns();
     // Temporary constraints of a drag, as FreeCAD's Sketch::initMove: the point is pulled to a constant target in
     // the soft second subsystem (negative tag), which is solved after the real constraints.
-    for (const DragTarget& d : dragged) {
-        double* tx = constant(d.x);
-        double* ty = constant(d.y);
+    for (const DragTarget& d : dragged_) {
+        select(d.point);
+        double* tx = constant(d.x - zero_.x);
+        double* ty = constant(d.y - zero_.y);
         dragTargets_.emplace_back(tx, ty);
         GCS::Point target(tx, ty);
-        sys.addConstraintP2PCoincident(target, points_.at(d.point), GCS::DefaultTemporaryConstraint, true);
+        sys().addConstraintP2PCoincident(target, points_.at(d.point), GCS::DefaultTemporaryConstraint, true);
     }
     if (params_.size() != params_.limit())
         throw std::logic_error("sketch solver: " + std::to_string(params_.size()) + " parameters created, " + std::to_string(params_.limit()) + " counted");
-    sys.declareUnknowns(unknowns_);
+    for (Group& g : groups_)
+        if (g.sys) g.sys->declareUnknowns(g.unknowns);
 }
 
 void PlanegcsModel::readBack(Sketch& out) const {
     for (Point& p : out.points) {
+        if (p.fixed) continue;  // a constant: it stays to the last bit
         const GCS::Point& g = points_.at(p.id);
-        p.x = *g.x;
-        p.y = *g.y;
+        p.x = *g.x + zero_.x;
+        p.y = *g.y + zero_.y;
     }
     for (Circle& c : out.circles) c.radius = *circles_.at(c.id).rad;
     for (Arc& a : out.arcs) a.radius = *arcs_.at(a.id).rad;
@@ -1240,15 +1336,31 @@ std::vector<std::string> PlanegcsModel::idsOfTags(const GCS::VEC_I& tags) const 
 
 void PlanegcsModel::diagnosis(SolveResult& r) const {
     GCS::VEC_I conflicting, redundant, partial;
-    sys.getConflicting(conflicting);
-    sys.getRedundant(redundant);
-    sys.getPartiallyRedundant(partial);
+    // What can still move, and how many rows the groups without any freedom have too many (planegcs counts those below 0). As for one
+    // system, the surplus only shows when nothing can move at all.
+    int free = 0, surplus = 0;
+    const auto append = [](GCS::VEC_I& to, const GCS::VEC_I& tags) { to.insert(to.end(), tags.begin(), tags.end()); };
+    for (const Group& g : groups_) {
+        if (!g.sys) {
+            free += static_cast<int>(g.unknowns.size());
+            continue;
+        }
+        GCS::VEC_I tags;
+        g.sys->getConflicting(tags);
+        append(conflicting, tags);
+        g.sys->getRedundant(tags);
+        append(redundant, tags);
+        g.sys->getPartiallyRedundant(tags);
+        append(partial, tags);
+        const int dofs = g.sys->dofsNumber();
+        (dofs > 0 ? free : surplus) += dofs;
+    }
     // A curvature constraint between a line and an arc, ellipse arc or conic can never hold: it has no
     // row in planegcs and is named here, in sketch order with the rest.
     for (const std::string& id : impossibleCurvature_)
         for (std::size_t i = 0; i < sketch_.constraints.size(); ++i)
             if (sketch_.constraints[i].id == id) conflicting.push_back(static_cast<int>(i) + 1);
-    r.dof = sys.dofsNumber();
+    r.dof = free > 0 ? free : surplus;
     r.conflicting = idsOfTags(conflicting);
     r.redundant = idsOfTags(redundant);
     r.partiallyRedundant = idsOfTags(partial);
@@ -1294,10 +1406,15 @@ void PlanegcsModel::freedom(SolveResult& r) const {
     r.freeRadii.clear();
     r.freeCurves.clear();
     r.diagnosed = true;
-    const bool all = sys.isEmptyDiagnoseMatrix() || solverConstraints == 0;
-    GCS::VEC_pD dependent;
-    sys.getDependentParams(dependent);
-    const std::set<double*> free(dependent.begin(), dependent.end());
+    const auto unconstrained = [](const Group& g) { return !g.sys || g.sys->isEmptyDiagnoseMatrix(); };
+    const bool all = std::all_of(groups_.begin(), groups_.end(), unconstrained) || solverConstraints == 0;
+    std::set<double*> free;
+    for (const Group& g : groups_) {
+        GCS::VEC_pD dependent;
+        if (unconstrained(g)) dependent = g.unknowns;
+        else g.sys->getDependentParams(dependent);
+        free.insert(dependent.begin(), dependent.end());
+    }
     const auto isFree = [&](double* p) { return all || free.count(p) > 0; };
     for (const Point& p : sketch_.points) {
         if (p.fixed) continue;
@@ -1347,8 +1464,8 @@ void PlanegcsModel::needRound(const Constraint& c, std::size_t i) const {
 }
 
 void PlanegcsModel::fixPoint(GCS::Point& p, int tag) {
-    sys.addConstraintCoordinateX(p, constant(*p.x), tag, true);
-    sys.addConstraintCoordinateY(p, constant(*p.y), tag, true);
+    sys().addConstraintCoordinateX(p, constant(*p.x), tag, true);
+    sys().addConstraintCoordinateY(p, constant(*p.y), tag, true);
 }
 
 namespace {
@@ -1364,28 +1481,28 @@ void PlanegcsModel::addLineAngle(const Constraint& c, double value, int tag) {
     const bool fixed1 = c.refs[0] == kAxisU || c.refs[0] == kAxisV, fixed2 = c.refs[1] == kAxisU || c.refs[1] == kAxisV;
     // Against a fixed axis the angle is the absolute direction of the other line: the 6-argument
     // addConstraintP2PAngle (keeps the tag) with the axis direction as its offset.
-    if (fixed1) sys.addConstraintP2PAngle(l2.p1, l2.p2, constant(value), axisAngle(c.refs[0]), tag, true);
-    else if (fixed2) sys.addConstraintP2PAngle(l1.p1, l1.p2, constant(-value), axisAngle(c.refs[1]), tag, true);
-    else sys.addConstraintL2LAngle(l1, l2, constant(value), tag, true);
+    if (fixed1) sys().addConstraintP2PAngle(l2.p1, l2.p2, constant(value), axisAngle(c.refs[0]), tag, true);
+    else if (fixed2) sys().addConstraintP2PAngle(l1.p1, l1.p2, constant(-value), axisAngle(c.refs[1]), tag, true);
+    else sys().addConstraintL2LAngle(l1, l2, constant(value), tag, true);
 }
 
 void PlanegcsModel::addConstraint(const Constraint& c, std::size_t index, int tag) {
     switch (c.type) {
-    case ConstraintType::Coincident: sys.addConstraintP2PCoincident(Pt(c, 0), Pt(c, 1), tag, true); return;
-    case ConstraintType::Horizontal: sys.addConstraintHorizontal(L(c, 0), tag, true); return;
-    case ConstraintType::Vertical: sys.addConstraintVertical(L(c, 0), tag, true); return;
+    case ConstraintType::Coincident: sys().addConstraintP2PCoincident(Pt(c, 0), Pt(c, 1), tag, true); return;
+    case ConstraintType::Horizontal: sys().addConstraintHorizontal(L(c, 0), tag, true); return;
+    case ConstraintType::Vertical: sys().addConstraintVertical(L(c, 0), tag, true); return;
     case ConstraintType::Parallel:
     case ConstraintType::Perpendicular:
         // Two lines: an angle row locked to the nearer of the two angles (lockedLineAngle). planegcs' products only for a line without
         // a direction to measure.
         if (const std::optional<double> locked = lockedLineAngle(sketch_, c)) addLineAngle(c, *locked, tag);
-        else if (c.type == ConstraintType::Parallel) sys.addConstraintParallel(L(c, 0), L(c, 1), tag, true);
-        else sys.addConstraintPerpendicular(L(c, 0), L(c, 1), tag, true);
+        else if (c.type == ConstraintType::Parallel) sys().addConstraintParallel(L(c, 0), L(c, 1), tag, true);
+        else sys().addConstraintPerpendicular(L(c, 0), L(c, 1), tag, true);
         return;
-    case ConstraintType::PointOnLine: sys.addConstraintPointOnLine(Pt(c, 0), L(c, 1), tag, true); return;
-    case ConstraintType::PointOnCircle: sys.addConstraintPointOnCircle(Pt(c, 0), C(c, 1), tag, true); return;
-    case ConstraintType::EqualLength: sys.addConstraintEqualLength(L(c, 0), L(c, 1), tag, true); return;
-    case ConstraintType::EqualRadius: sys.addConstraintEqualRadius(C(c, 0), C(c, 1), tag, true); return;
+    case ConstraintType::PointOnLine: sys().addConstraintPointOnLine(Pt(c, 0), L(c, 1), tag, true); return;
+    case ConstraintType::PointOnCircle: sys().addConstraintPointOnCircle(Pt(c, 0), C(c, 1), tag, true); return;
+    case ConstraintType::EqualLength: sys().addConstraintEqualLength(L(c, 0), L(c, 1), tag, true); return;
+    case ConstraintType::EqualRadius: sys().addConstraintEqualRadius(C(c, 0), C(c, 1), tag, true); return;
     case ConstraintType::Fix: {
         // Holds the element where it is now: coordinate constraints with this tag, so a conflict names the fixing.
         const std::string& r = c.refs[0];
@@ -1395,7 +1512,7 @@ void PlanegcsModel::addConstraint(const Constraint& c, std::size_t index, int ta
             fixPoint(l->second.p2, tag);
         } else if (auto ci = circles_.find(r); ci != circles_.end()) {
             fixPoint(ci->second.center, tag);
-            sys.addConstraintCircleRadius(ci->second, constant(*ci->second.rad), tag, true);
+            sys().addConstraintCircleRadius(ci->second, constant(*ci->second.rad), tag, true);
         } else {
             fixCurve(c, tag);
         }
@@ -1405,17 +1522,17 @@ void PlanegcsModel::addConstraint(const Constraint& c, std::size_t index, int ta
     case ConstraintType::Distance:
         if (c.refs.size() == 1) {
             GCS::Line& l = L(c, 0);
-            sys.addConstraintP2PDistance(l.p1, l.p2, constant(c.value), tag, true);
+            sys().addConstraintP2PDistance(l.p1, l.p2, constant(c.value), tag, true);
         } else {
-            sys.addConstraintP2PDistance(Pt(c, 0), Pt(c, 1), constant(c.value), tag, true);
+            sys().addConstraintP2PDistance(Pt(c, 0), Pt(c, 1), constant(c.value), tag, true);
         }
         return;
-    case ConstraintType::DistanceX: sys.addConstraintDifference(Pt(c, 0).x, Pt(c, 1).x, constant(c.value), tag, true); return;
-    case ConstraintType::DistanceY: sys.addConstraintDifference(Pt(c, 0).y, Pt(c, 1).y, constant(c.value), tag, true); return;
+    case ConstraintType::DistanceX: sys().addConstraintDifference(Pt(c, 0).x, Pt(c, 1).x, constant(c.value), tag, true); return;
+    case ConstraintType::DistanceY: sys().addConstraintDifference(Pt(c, 0).y, Pt(c, 1).y, constant(c.value), tag, true); return;
     case ConstraintType::LineAngle: {
         GCS::Line& l = L(c, 0);
         // The 6-argument overload keeps the tag; the 5-argument one drops it and the conflict could not be named.
-        sys.addConstraintP2PAngle(l.p1, l.p2, constant(c.value), 0.0, tag, true);
+        sys().addConstraintP2PAngle(l.p1, l.p2, constant(c.value), 0.0, tag, true);
         return;
     }
     case ConstraintType::LineLineAngle:
@@ -1423,26 +1540,26 @@ void PlanegcsModel::addConstraint(const Constraint& c, std::size_t index, int ta
         // one of the two rays runs against its line.
         addLineAngle(c, c.value + (c.rays && c.reverse1 != c.reverse2 ? std::numbers::pi : 0.0), tag);
         return;
-    case ConstraintType::DistancePointLine: sys.addConstraintP2LDistance(Pt(c, 0), L(c, 1), constant(c.value), tag, true); return;
-    case ConstraintType::DistanceLineLine: sys.addConstraintP2LDistance(L(c, 0).p1, L(c, 1), constant(c.value), tag, true); return;
+    case ConstraintType::DistancePointLine: sys().addConstraintP2LDistance(Pt(c, 0), L(c, 1), constant(c.value), tag, true); return;
+    case ConstraintType::DistanceLineLine: sys().addConstraintP2LDistance(L(c, 0).p1, L(c, 1), constant(c.value), tag, true); return;
     // An arc is measured like its whole circle (its rim).
-    case ConstraintType::DistancePointCircle: sys.addConstraintP2CDistance(Pt(c, 0), C(c, 1), constant(c.value), tag, true); return;
-    case ConstraintType::DistanceCircleLine: sys.addConstraintC2LDistance(C(c, 0), L(c, 1), constant(c.value), tag, true); return;
-    case ConstraintType::DistanceCircleCircle: sys.addConstraintC2CDistance(C(c, 0), C(c, 1), constant(c.value), tag, true); return;
+    case ConstraintType::DistancePointCircle: sys().addConstraintP2CDistance(Pt(c, 0), C(c, 1), constant(c.value), tag, true); return;
+    case ConstraintType::DistanceCircleLine: sys().addConstraintC2LDistance(C(c, 0), L(c, 1), constant(c.value), tag, true); return;
+    case ConstraintType::DistanceCircleCircle: sys().addConstraintC2CDistance(C(c, 0), C(c, 1), constant(c.value), tag, true); return;
     case ConstraintType::Radius:
-        if (auto a = arcs_.find(c.refs[0]); a != arcs_.end()) sys.addConstraintArcRadius(a->second, constant(c.value), tag, true);
-        else if (auto ci = circles_.find(c.refs[0]); ci != circles_.end()) sys.addConstraintCircleRadius(ci->second, constant(c.value), tag, true);
+        if (auto a = arcs_.find(c.refs[0]); a != arcs_.end()) sys().addConstraintArcRadius(a->second, constant(c.value), tag, true);
+        else if (auto ci = circles_.find(c.refs[0]); ci != circles_.end()) sys().addConstraintCircleRadius(ci->second, constant(c.value), tag, true);
         else needRound(c, 0);
         return;
     case ConstraintType::Diameter:
         // The value is a constant: as an unknown, planegcs' equality reduction would drop the factor 0.5.
-        if (auto a = arcs_.find(c.refs[0]); a != arcs_.end()) sys.addConstraintArcDiameter(a->second, constant(c.value), tag, true);
-        else if (auto ci = circles_.find(c.refs[0]); ci != circles_.end()) sys.addConstraintCircleDiameter(ci->second, constant(c.value), tag, true);
+        if (auto a = arcs_.find(c.refs[0]); a != arcs_.end()) sys().addConstraintArcDiameter(a->second, constant(c.value), tag, true);
+        else if (auto ci = circles_.find(c.refs[0]); ci != circles_.end()) sys().addConstraintCircleDiameter(ci->second, constant(c.value), tag, true);
         else needRound(c, 0);
         return;
     case ConstraintType::Midpoint: {
         GCS::Line& l = L(c, 1);
-        sys.addConstraintP2PSymmetric(l.p1, l.p2, Pt(c, 0), tag, true);
+        sys().addConstraintP2PSymmetric(l.p1, l.p2, Pt(c, 0), tag, true);
         return;
     }
     case ConstraintType::Collinear: {
@@ -1459,7 +1576,7 @@ void PlanegcsModel::addConstraint(const Constraint& c, std::size_t index, int ta
         int added = 0;
         for (std::size_t k = 0; k < 2; ++k) {
             if (std::find(first.begin(), first.end(), second[k]) != first.end()) continue;
-            sys.addConstraintPointOnLine(k == 0 ? l2.p1 : l2.p2, l1, tag, true);
+            sys().addConstraintPointOnLine(k == 0 ? l2.p1 : l2.p2, l1, tag, true);
             ++added;
         }
         if (added == 0) throw SketchError("Constraint \"" + c.id + "\" (collinear) needs two different lines, got \"" + c.refs[0] + "\" and \"" + c.refs[1] + "\".");
@@ -1467,15 +1584,15 @@ void PlanegcsModel::addConstraint(const Constraint& c, std::size_t index, int ta
     }
     case ConstraintType::Symmetric:
         // A point that is its own mirror image lies on the axis.
-        if (c.refs[0] == c.refs[1]) sys.addConstraintPointOnLine(Pt(c, 0), L(c, 2), tag, true);
-        else sys.addConstraintP2PSymmetric(Pt(c, 0), Pt(c, 1), L(c, 2), tag, true);
+        if (c.refs[0] == c.refs[1]) sys().addConstraintPointOnLine(Pt(c, 0), L(c, 2), tag, true);
+        else sys().addConstraintP2PSymmetric(Pt(c, 0), Pt(c, 1), L(c, 2), tag, true);
         return;
     case ConstraintType::SymmetricPoint:
         // Degenerate cases as the equivalent coincidence: the same point twice lies on the centre, a point that is the
         // centre has its partner there too.
-        if (c.refs[0] == c.refs[1]) sys.addConstraintP2PCoincident(Pt(c, 0), Pt(c, 2), tag, true);
-        else if (c.refs[2] == c.refs[0] || c.refs[2] == c.refs[1]) sys.addConstraintP2PCoincident(Pt(c, 0), Pt(c, 1), tag, true);
-        else sys.addConstraintP2PSymmetric(Pt(c, 0), Pt(c, 1), Pt(c, 2), tag, true);
+        if (c.refs[0] == c.refs[1]) sys().addConstraintP2PCoincident(Pt(c, 0), Pt(c, 2), tag, true);
+        else if (c.refs[2] == c.refs[0] || c.refs[2] == c.refs[1]) sys().addConstraintP2PCoincident(Pt(c, 0), Pt(c, 1), tag, true);
+        else sys().addConstraintP2PSymmetric(Pt(c, 0), Pt(c, 1), Pt(c, 2), tag, true);
         return;
     case ConstraintType::SymmetricCurves: addMirror(index, tag); return;
     case ConstraintType::MidpointArc:
@@ -1609,14 +1726,14 @@ void nameCollapseIfAsked(const Sketch& sketch, const SolveOptions& options, Solv
 // code stands. A Converged of the drag's SQP (the real constraints not met) gets the same second try, which can only end in a
 // solution that meets them.
 int solveSystem(PlanegcsModel& m) {
-    const int code = m.sys.solve(true, GCS::DogLeg);
+    const int code = m.solve();
     if (code != GCS::Converged) return code;
     const std::vector<double> before = m.parameterValues();
-    m.sys.applySolution();
-    m.sys.initSolution(GCS::DogLeg);
-    if (m.sys.solve(true, GCS::DogLeg) == GCS::Success) return GCS::Success;
+    m.applySolution();
+    m.initSolution();
+    if (m.solve() == GCS::Success) return GCS::Success;
     m.setParameterValues(before);
-    m.sys.initSolution(GCS::DogLeg);
+    m.initSolution();
     return code;
 }
 
@@ -1661,7 +1778,7 @@ void dragSteps(const Sketch& sketch, const SolveOptions& options, SolveResult& r
         const Point* p = sketch.point(active[i].point);
         m.setDragTarget(i, p->x, p->y);
     }
-    m.sys.initSolution(GCS::DogLeg);
+    m.initSolution();
     m.diagnosis(r);
     checkCancelled(options);
     if (!r.conflicting.empty()) {
@@ -1671,7 +1788,7 @@ void dragSteps(const Sketch& sketch, const SolveOptions& options, SolveResult& r
         PlanegcsModel plain(sketch, plan);
         checkCancelled(options);
         SolveResult second;
-        plain.sys.initSolution(GCS::DogLeg);
+        plain.initSolution();
         plain.diagnosis(second);
         checkCancelled(options);
         if (second.conflicting.empty() && second.redundant.empty()) {
@@ -1709,11 +1826,11 @@ void dragSteps(const Sketch& sketch, const SolveOptions& options, SolveResult& r
         // tried twice has its first solution as planegcs' start.
         const auto tryStep = [&](double t, bool init) -> std::optional<bool> {
             aim(t);
-            if (init) m.sys.initSolution(GCS::DogLeg);
+            if (init) m.initSolution();
             checkCancelled(options);
             const std::vector<double> before = m.parameterValues();
             if (solveSystem(m) != GCS::Success) return std::nullopt;
-            m.sys.applySolution();
+            m.applySolution();
             if (!m.beyondEnd()) return true;
             m.setParameterValues(before);
             return false;
@@ -1749,9 +1866,9 @@ void dragSteps(const Sketch& sketch, const SolveOptions& options, SolveResult& r
             // Not a bit of the way keeps the point on its curve: the drag is refused and names the constraint.
             if (outcome.steps == 0) {
                 aim(t);
-                m.sys.initSolution(GCS::DogLeg);
+                m.initSolution();
                 if (solveSystem(m) == GCS::Success) {
-                    m.sys.applySolution();
+                    m.applySolution();
                     rejectBeyondEnd(sketch, m, r);
                 }
             }
@@ -2001,11 +2118,185 @@ void solveModel(const Sketch& input, PlanegcsModel& m, SolveResult& r, const Sol
         return;
     }
     checkCancelled(options);
-    m.sys.applySolution();
+    m.applySolution();
     if (rejectBeyondEnd(input, m, r)) return;
     m.readBack(r.geometry);
     r.status = SolveStatus::Solved;
     checkSolved(input, r);
+}
+
+// How far from the origin (mm, the larger coordinate) the middle of a figure lies before the solver gets its coordinates measured from that
+// middle. planegcs accepts a solution when the squares of all its errors sum up to 1e-20, whatever the size of the numbers: with
+// coordinates of a few thousand millimetres in both directions its products of two coordinates round by more than that, and it then
+// refuses even a sketch that holds exactly. Measured from the middle of the figure the numbers are as small as the figure.
+constexpr double kFarFigureMm = 1000.0;
+
+// The middle of the box of the own points of a sketch that lies far from the origin, otherwise (0, 0).
+Vec2 figureMiddle(const Sketch& s) {
+    double x0 = 0.0, y0 = 0.0, x1 = 0.0, y1 = 0.0;
+    bool any = false;
+    for (const Point& p : s.points) {
+        if (p.fixed) continue;
+        x0 = any ? std::min(x0, p.x) : p.x;
+        x1 = any ? std::max(x1, p.x) : p.x;
+        y0 = any ? std::min(y0, p.y) : p.y;
+        y1 = any ? std::max(y1, p.y) : p.y;
+        any = true;
+    }
+    const Vec2 middle{0.5 * (x0 + x1), 0.5 * (y0 + y1)};
+    return std::max(std::abs(middle.x), std::abs(middle.y)) > kFarFigureMm ? middle : Vec2{0.0, 0.0};
+}
+
+// One solve of `start`, judged against itself, with the coordinates measured from the middle of a figure that lies far from the origin.
+// held: the sketch at the geometry that holds and that `start` was carried on from (PlanegcsModel, planAt).
+SolveResult solvedNearFigure(const Sketch& start, const Sketch& held, const SolveResult& diagnosed, const SolveOptions& options) {
+    SolveResult found = diagnosed;
+    found.geometry = start;
+    const RelationPlan plan = planRelations(start);
+    PlanegcsModel m(start, plan, {}, figureMiddle(start), &held);
+    m.initSolution();
+    checkCancelled(options);
+    solveModel(start, m, found, options);
+    return found;
+}
+
+// True for a conflict that was read off a solution, not found by the diagnosis: planegcs found a solution, and it does not pass a check.
+// The equations have no sign, so after a far jump such a solution can simply be the wrong one of several.
+bool conflictOfSolution(const SolveResult& r) { return r.status == SolveStatus::Conflicting && (r.unsatisfied || r.offsetTurned || r.beyondEnd); }
+
+// Whether the conflict a short step was refused with holds for the sketch, not only for the place the way led to. With degrees of freedom
+// left the figure can end up where a copy has no room although a free radius or a free length would give it some: a copy line that
+// turned over is no proof then, and an offset only when none of its round copies is free at `held`, the last geometry that holds.
+bool tellsConflict(const Sketch& held, const SolveResult& refused, int dof, const SolveOptions& options) {
+    if (dof <= 0) return true;
+    if (refused.offsetTurned && refused.offsetTurned->turn != OffsetTurn::Radius) return false;
+    const std::set<std::string> named(refused.conflicting.begin(), refused.conflicting.end());
+    const auto isNamedOffset = [&](const Constraint& c) { return c.type == ConstraintType::Offset && named.count(c.id) > 0; };
+    if (std::none_of(held.constraints.begin(), held.constraints.end(), isNamedOffset)) return true;
+    checkCancelled(options);
+    const RelationPlan plan = planRelations(held);
+    PlanegcsModel m(held, plan);
+    m.initSolution();
+    SolveResult at;
+    m.diagnosis(at);
+    m.freedom(at);
+    for (const Constraint& c : held.constraints) {
+        if (!isNamedOffset(c)) continue;
+        for (std::size_t n = 1; n < c.refs.size(); n += 2)
+            if (at.freeRadii.count(c.refs[n]) || at.freeCurves.count(c.refs[n])) return false;
+    }
+    return true;
+}
+
+// Makes r the refusal `by` gives (status and what it names), with the geometry and the diagnosis r has.
+void refuseAs(SolveResult& r, const SolveResult& by) {
+    r.status = by.status;
+    r.conflicting = by.conflicting;
+    r.unsatisfied = by.unsatisfied;
+    r.offsetTurned = by.offsetTurned;
+    r.beyondEnd = by.beyondEnd;
+}
+
+// The most solves of one way in steps, and the first step as a part of the way. A figure that only moves and grows needs two: one short
+// step shows where every point goes, and the rest of the way is a straight line. The shortest step stops a way that leads nowhere.
+// A large sketch gets fewer solves, because each of them takes longer the more unknowns there are (0.1 s with 400, 1 s with 1,000).
+constexpr int kMaxStepSolves = 40;
+constexpr int kMinStepSolves = 4;
+constexpr int kStepSolvesTimesUnknowns = 4000;
+constexpr double kFirstStep = 1.0 / 64.0;
+constexpr double kShortestStep = 1.0 / 16384.0;
+// On a way of many metres a step that is a small part of it can still be longer than the figure: steps get shorter until no dimension
+// changes by more than this in one (mm or rad).
+constexpr double kShortestStepLength = 0.1;
+// A refused step tells a contradiction only when it was short: at most the first step as a part of the way, and at most this long.
+constexpr double kTellingStepLength = 1.0;
+
+// The second try of a solve that found no solution, or one that turned a part of the figure over, when only dimensions changed: their
+// values are led from what the sketch measures to what they ask for (sketch_steps.hpp). Every step starts where the step before ended,
+// carried on along its way, and has to pass every check of a solve without turning anything over; a step that does not is tried again
+// shorter. The end has to pass the checks against the sketch as sent as well. Then r is replaced.
+// When the way does not reach its end, a conflict that was read off the direct solution (conflictOfSolution) says nothing by itself: the
+// direct solve may only have run into a wrong solution. It is a conflict when the last, short step was refused as one too, right
+// beside dimensions that hold, and that step names it; otherwise the answer is that no solution was found.
+// diagnosed: r as the diagnosis left it.
+void solveInSteps(const Sketch& sketch, const SolveOptions& options, const SolveResult& diagnosed, SolveResult& r) {
+    if (!options.inSteps) return;
+    const bool conflict = conflictOfSolution(r);
+    const bool stuck = conflict || (r.status == SolveStatus::Failed && !r.extent);
+    const bool turned = r.status == SolveStatus::Solved && detail::turnedOver(sketch, r.geometry);
+    if (!stuck && !turned) return;
+    if (const Vec2 middle = figureMiddle(sketch); stuck && (middle.x != 0.0 || middle.y != 0.0)) {
+        checkCancelled(options);
+        SolveResult near = solvedNearFigure(sketch, sketch, diagnosed, options);
+        if (near.status == SolveStatus::Solved && !detail::turnedOver(sketch, near.geometry)) {
+            r = std::move(near);
+            return;
+        }
+    }
+    const std::optional<detail::DimensionWay> way = detail::dimensionWay(sketch);
+    if (!way) return;
+
+    const int most = std::clamp(kStepSolvesTimesUnknowns / std::max(1, static_cast<int>(r.unknownCount)), kMinStepSolves, kMaxStepSolves);
+    Sketch before = sketch, last = sketch;
+    double done = 0.0, lastStep = 0.0, step = kFirstStep;
+    const double longest = way->longest();
+    std::optional<SolveResult> refused;  // the last step that did not hold, and its length
+    double refusedStep = 0.0;
+    for (int solves = 0; done < 1.0 && solves < most; ++solves) {
+        checkCancelled(options);
+        const double to = done + step >= 1.0 - 1e-12 ? 1.0 : done + step;
+        const Sketch start = way->placed(lastStep > 0.0 ? detail::carriedOn(before, last, (to - done) / lastStep) : detail::movedAlong(sketch, *way, to), sketch, to);
+        SolveResult found = solvedNearFigure(start, last, diagnosed, options);
+        // Against the last step that holds, not only against the start: carried on too far, the start itself can have a copy turned over.
+        if (found.status == SolveStatus::Solved) {
+            if (std::optional<OffsetTurned> t = turnedOffset(last, found.geometry)) {
+                found.status = SolveStatus::Conflicting;
+                found.conflicting = {t->constraint};
+                found.offsetTurned = std::move(t);
+            }
+        }
+        if (found.status != SolveStatus::Solved || detail::turnedOver(last, found.geometry)) {
+            refused = std::move(found);
+            refusedStep = to - done;
+            step = refusedStep / 4.0;
+            if (step < kShortestStep && step * longest < kShortestStepLength) break;
+            continue;
+        }
+        // The first step that holds shows the way: the next one tries all the rest of it, later ones grow.
+        const bool first = lastStep == 0.0;
+        before = std::move(last);
+        last = std::move(found.geometry);
+        lastStep = to - done;
+        done = to;
+        step = first ? 1.0 : 4.0 * lastStep;
+    }
+    const Sketch held = last;
+    if (done >= 1.0) {
+        SolveResult end = diagnosed;
+        end.geometry = std::move(last);
+        end.status = SolveStatus::Solved;
+        checkSolved(sketch, end);
+        if (end.status == SolveStatus::Solved && turned && detail::turnedOver(sketch, end.geometry)) return;
+        if (end.status == SolveStatus::Solved) {
+            r = std::move(end);
+            return;
+        }
+        refused = std::move(end);
+        refusedStep = 0.0;
+    }
+    if (!stuck) return;
+    if (refused && conflictOfSolution(*refused) && refusedStep <= kFirstStep && refusedStep * longest <= kTellingStepLength &&
+        tellsConflict(held, *refused, diagnosed.dof, options)) {
+        // Named where the way ends; a curve the direct solve collapsed stays the answer (nameCollapseIfAsked finds what collapses it).
+        if (!r.collapsed && !r.degenerate) {
+            r.nonPositiveRadius.reset();
+            refuseAs(r, *refused);
+        }
+    } else if (conflict) {
+        SolveResult nothing;
+        nothing.status = SolveStatus::Failed;
+        refuseAs(r, nothing);
+    }
 }
 
 // The solve without drag (see solve()). Throws SketchUnsupported before anything is solved.
@@ -2026,7 +2317,7 @@ void solveOnce(const Sketch& sketch, const SolveOptions& options, SolveResult& r
             r.diagnosed = true;
         } else {
             // As FreeCAD: diagnose with DogLeg in initSolution; refuse to solve conflicting or redundant sketches.
-            m.sys.initSolution(GCS::DogLeg);
+            m.initSolution();
             m.diagnosis(r);
             checkCancelled(options);
             if (!r.conflicting.empty()) {
@@ -2041,8 +2332,9 @@ void solveOnce(const Sketch& sketch, const SolveOptions& options, SolveResult& r
                 // to turn keeps its length exactly); otherwise the solve from the input stands as it is.
                 if (const std::optional<Sketch> start = turnedStart(sketch)) {
                     checkCancelled(options);
-                    PlanegcsModel t(*start, planRelations(*start));
-                    t.sys.initSolution(GCS::DogLeg);
+                    const RelationPlan turnedPlan = planRelations(*start);  // the model refers to it as long as it lives
+                    PlanegcsModel t(*start, turnedPlan);
+                    t.initSolution();
                     checkCancelled(options);
                     SolveResult turned = diagnosed;
                     solveModel(sketch, t, turned, options);
@@ -2050,6 +2342,7 @@ void solveOnce(const Sketch& sketch, const SolveOptions& options, SolveResult& r
                         (r.status != SolveStatus::Solved || lengthChange(sketch, turned.geometry) < lengthChange(sketch, r.geometry) - 1e-9))
                         r = std::move(turned);
                 }
+                solveInSteps(sketch, options, diagnosed, r);
             }
             // Not solved: the states belong to the given geometry, diagnosed above.
             if (r.status != SolveStatus::Solved && options.diagnose && options.freedom) m.freedom(r);
@@ -2060,7 +2353,7 @@ void solveOnce(const Sketch& sketch, const SolveOptions& options, SolveResult& r
         // parameters of the solved sketch are therefore diagnosed on a second system built from the solved geometry.
         PlanegcsModel m(r.geometry, plan);
         checkCancelled(options);
-        m.sys.initSolution(GCS::DogLeg);
+        m.initSolution();
         m.diagnosis(r);
         if (options.freedom) m.freedom(r);
     }

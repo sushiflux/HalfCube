@@ -24,7 +24,7 @@ import type { ImportedDocument } from "./import.ts";
 import { problemFromBridge, problemFromDocumentCheck, problemFromPack, problemFromRefusal, problemFromUnpack, type FileProblem } from "./problem.ts";
 import type { Asker, SaveContext } from "./prompts.ts";
 import { RecoveryDialogModel } from "./recovery-model.ts";
-import type { DialogLabels, FileErrorCode, FilesBridge, RecoveryBridge, RecoveryEntryInfo } from "./types.ts";
+import type { DialogLabels, FileErrorCode, FileSaveResult, FilesBridge, RecoveryBridge, RecoveryEntryInfo } from "./types.ts";
 import { PROJECT_FILE_EXTENSION } from "./types.ts";
 
 /** What an operation ended with. "failed" means a problem was shown. */
@@ -126,6 +126,7 @@ export class FileFlow {
   private recoveryId: string;
   private host: FileHost = {};
   private chain: Promise<unknown> = Promise.resolve();
+  private savingSince: number | null = null;
   private readonly listeners = new Set<() => void>();
   private readonly offDirty: () => void;
 
@@ -146,6 +147,11 @@ export class FileFlow {
   // ---- state -------------------------------------------------------------------------------------------------------
 
   getState = (): FileState => this.state;
+
+  /**
+   * Since when a save has been at work (performance.now), null when none is. While the user chooses a file or answers a question nothing is at work.
+   */
+  getSavingSince = (): number | null => this.savingSince;
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
@@ -562,6 +568,7 @@ export class FileFlow {
     const name = this.name;
     const labels = this.dialogLabels();
 
+    const done = this.savingStarted();
     let thumbnail: Uint8Array | undefined;
     try {
       thumbnail = (await this.host.thumbnail?.(THUMBNAIL_MAX_SIDE)) ?? undefined;
@@ -580,13 +587,22 @@ export class FileFlow {
         bytes = await engine.pack(snapshot);
       }
     } catch (error) {
+      done();
       await this.showProblem(problemFromPack(error, name));
       return "failed";
     }
 
     // Save as without a token asks the main process for a file (its dialog); with a token it writes to that file.
     const suggestedName = `${baseName(name)}${PROJECT_FILE_EXTENSION}`;
-    let result = await bridge.save({ token: token ?? before.token, saveAs: saveAs && token === undefined, bytes, suggestedName, labels: labels.save });
+    const target = token ?? before.token;
+    const asksForFile = (saveAs && token === undefined) || target === null;
+    if (asksForFile) done();
+    let result: FileSaveResult;
+    try {
+      result = await bridge.save({ token: target, saveAs: saveAs && token === undefined, bytes, suggestedName, labels: labels.save });
+    } finally {
+      done();
+    }
     while (result.kind === "locked") {
       const choice = await this.deps.asker.ask<"lock">({ kind: "lock", action: "save", name: result.displayName, path: result.displayPath, holder: result.holder });
       if (choice === "cancel") {
@@ -608,6 +624,18 @@ export class FileFlow {
     store.markSaved(snapshot);
     if (result.lock === "unavailable") this.lockNotice(result.displayName);
     return "saved";
+  }
+
+  /** Marks a save as being at work; the returned function ends it (more than once does no harm). */
+  private savingStarted(): () => void {
+    const since = performance.now();
+    this.savingSince = since;
+    this.emitState();
+    return () => {
+      if (this.savingSince !== since) return;
+      this.savingSince = null;
+      this.emitState();
+    };
   }
 
   /** Puts a document into the window: the old file is let go, the autosave entry of the old document goes, the new one starts. */
@@ -646,6 +674,10 @@ export class FileFlow {
   private setState(next: FileState): void {
     this.state = next;
     this.persist();
+    this.emitState();
+  }
+
+  private emitState(): void {
     for (const l of [...this.listeners]) l();
   }
 

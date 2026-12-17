@@ -19,7 +19,8 @@ const AT = {
 
 async function start(app: AppUnderTest, o: OpenInspect & { settings?: Record<string, unknown> } = {}): Promise<Page> {
   const { page } = app;
-  await openScene(app, await page.context().newCDPSession(page), measureScene(o.settings), 2, { scale: 1, ...o });
+  // The places to click are aimed at in the perspective view (the program starts orthographic, where the hint lies over some of them).
+  await openScene(app, await page.context().newCDPSession(page), measureScene(o.settings), 2, { scale: 1, ...o, set: { startProjection: "perspective", ...o.set } });
   // The scene left of the palette and above the strip.
   await look(page, [30, -25, 0], [0.45, -0.75, 0.6], 230);
   await page.getByTestId("tool-measure").click();

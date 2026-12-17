@@ -218,5 +218,5 @@ TEST_CASE("pipe naming: a pipe in the document leaves the mesh keys of the extru
     CHECK(vertexNames(a, "b1") == vertexNames(b, "b1"));
     // And the recorded key of the extrusion itself (the key text of features/extrude.cpp, hashed): it never changes for a document of an
     // earlier version.
-    CHECK(meshKeyOf(c.sync(boxDocument()), "b1") == "6c669f5cfb44d03d");
+    CHECK(meshKeyOf(c.sync(boxDocument()), "b1") == "a65a41728724317f32191811029094c94e02514e74a0d2b0a1f0020c7ee793df");
 }

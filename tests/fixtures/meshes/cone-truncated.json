@@ -22,36 +22,62 @@
    "name": "face1",
    "surface": "cone",
    "triangleStart": 0,
-   "triangleCount": 401
+   "triangleCount": 91
   },
   {
    "name": "face2",
    "surface": "plane",
-   "triangleStart": 401,
-   "triangleCount": 34
+   "triangleStart": 91,
+   "triangleCount": 34,
+   "plane": {
+    "point": {
+     "x": 8.881784197001252e-16,
+     "y": -4.930098259193752e-16,
+     "z": 20.0
+    },
+    "normal": {
+     "x": 0.0,
+     "y": 0.0,
+     "z": 1.0
+    }
+   }
   },
   {
    "name": "face3",
    "surface": "plane",
-   "triangleStart": 435,
-   "triangleCount": 43
+   "triangleStart": 125,
+   "triangleCount": 43,
+   "plane": {
+    "point": {
+     "x": 1.7763568394002505e-15,
+     "y": -9.860196518387504e-16,
+     "z": 0.0
+    },
+    "normal": {
+     "x": -0.0,
+     "y": -0.0,
+     "z": -1.0
+    }
+   }
   }
  ],
  "edges": [
   {
    "name": "edge1",
+   "curve": "circle",
    "pointStart": 0,
    "pointCount": 37
   },
   {
    "name": "edge3",
+   "curve": "circle",
    "pointStart": 37,
    "pointCount": 46
   }
  ],
  "mesh": {
-  "vertexCount": 329,
-  "triangleCount": 478,
+  "vertexCount": 174,
+  "triangleCount": 168,
   "edgePointCount": 83,
   "origin": {
    "x": 0.0,
@@ -60,23 +86,39 @@
   },
   "positions": {
    "offset": 0,
-   "byteLength": 3948
+   "byteLength": 2088
   },
   "normals": {
-   "offset": 3952,
-   "byteLength": 3948
+   "offset": 2096,
+   "byteLength": 2088
   },
   "indices": {
-   "offset": 7904,
-   "byteLength": 5736
+   "offset": 4192,
+   "byteLength": 2016
   },
   "triangleFace": {
-   "offset": 13648,
-   "byteLength": 1912
+   "offset": 6208,
+   "byteLength": 672
   },
   "edgePoints": {
-   "offset": 15568,
+   "offset": 6880,
    "byteLength": 996
+  }
+ },
+ "vertices": [],
+ "mass": {
+  "center": {
+   "x": -1.9851507771846956e-15,
+   "y": 2.0686833348814985e-16,
+   "z": 7.857142857142859
+  },
+  "inertia": {
+   "xx": 169702.10316266416,
+   "yy": 169702.10316266224,
+   "zz": 121736.71532660528,
+   "xy": -3.878812547964962e-12,
+   "xz": -4.4175456943256616e-12,
+   "yz": 3.5913941987803053e-12
   }
  }
 }

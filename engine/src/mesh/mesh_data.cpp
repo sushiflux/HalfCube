@@ -8,6 +8,8 @@ std::size_t TriangleMesh::bytes() const {
     std::size_t sum = points.size() * sizeof(Point) + triangles.size() * sizeof(Triangle);
     for (const MeshPart& part : parts)
         if (part.mesh) sum += part.mesh->bytes();
+    for (const MeshPart& part : split)
+        if (part.mesh) sum += part.mesh->bytes();
     return sum;
 }
 

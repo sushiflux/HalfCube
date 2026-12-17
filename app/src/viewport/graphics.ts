@@ -105,12 +105,21 @@ export const graphicsEqual = (a: GraphicsOptions, b: GraphicsOptions): boolean =
 /** True when the options need the rest pipeline (three-quality.ts) instead of drawing straight to the screen. */
 export const needsRestPipeline = (g: GraphicsOptions): boolean => g.restSamples > 0 || g.ambientOcclusion || g.reflections;
 
+/**
+ * Where the sky light of the bodies comes from: straight above. The world is Z up; a hemisphere light looks along +Y unless it is moved,
+ * and the faces that face up would then get no more of the sky than the ones that face to the side.
+ */
+export const SKY_DIRECTION: Vec3 = [0, 0, 1];
+
 // --- tone curve ---------------------------------------------------------------------------------------------------
 
 /** Linear value below which colours pass unchanged (the start of compression of Khronos PBR Neutral, 0.8 - 0.04). */
 export const TONE_KNEE = 0.76;
-/** How much a compressed highlight is pulled towards white (Khronos PBR Neutral's desaturation). */
-export const TONE_DESATURATION = 0.15;
+/**
+ * How much a compressed highlight is pulled towards white. Khronos PBR Neutral uses 0.15; that turns a bright saturated colour visibly
+ * paler and moves its hue (an orange face by about 4 degrees), and bodies are lit up to the knee and beyond, so the pull is kept small.
+ */
+export const TONE_DESATURATION = 0.04;
 
 /**
  * The tone curve of the body shader, in linear RGB, after `exposure`: the identity while the brightest channel is below TONE_KNEE;
@@ -312,6 +321,18 @@ export function aoRadiusMm(share: number, viewDistance: number): number {
 /** How far a reflected ray reaches (mm): the theme's share of the bodies' size (half the diagonal of their box). */
 export function reflectionReachMm(share: number, bodiesRadius: number): number {
   return Math.max(1e-3, share * Math.max(bodiesRadius, 1e-3));
+}
+
+/** From the first to the second roughness the screen-space reflections of an appearance fade out. */
+const REFLECTING_ROUGHNESS = [0.3, 0.6] as const;
+
+/**
+ * The share of the theme's reflection strength a surface of this roughness keeps. The reflections are a sharp mirror picture, which only a smooth surface
+ * shows: polished and satin surfaces mirror in full, plaster, concrete and raw wood not at all. A blurred mirror picture would need further passes per frame.
+ */
+export function reflectionShare(roughness: number): number {
+  const t = Math.min(1, Math.max(0, (roughness - REFLECTING_ROUGHNESS[0]) / (REFLECTING_ROUGHNESS[1] - REFLECTING_ROUGHNESS[0])));
+  return 1 - t * t * (3 - 2 * t);
 }
 
 const reflectDir = (i: Vec3, n: Vec3): Vec3 => {

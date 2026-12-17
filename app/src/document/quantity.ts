@@ -136,7 +136,8 @@ export interface CountRule {
 }
 
 export type CountParse =
-  | { ok: true; count: number }
+  /** expression: the formula that gives the count, where the field takes one (expression-input.ts reads it). */
+  | { ok: true; count: number; expression?: string }
   | {
       ok: false;
       /**

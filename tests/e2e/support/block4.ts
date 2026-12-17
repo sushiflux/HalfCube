@@ -14,7 +14,8 @@ export const mm = (value: number): Q => ({ value, unit: "mm" });
 /** Opens the main window past the welcome screen in `lang` and waits until the engine and the 3D view are ready. */
 export async function openMain(app: AppUnderTest, lang: Lang, search = ""): Promise<Page> {
   const { page } = app;
-  await app.open(`?screen=main&lang=${lang}${search}`);
+  // These specs aim at the free (perspective) view with the camera framing of lookAt, so they ask for that start projection (the program starts orthographic).
+  await app.open(`?screen=main&lang=${lang}${search}`, { "settings.startProjection": "perspective" });
   await expect(page.getByTestId("loading-screen")).toHaveCount(0, { timeout: 60_000 });
   await expect(page.getByTestId("tool-sketch")).toBeEnabled({ timeout: 60_000 });
   await expect.poll(() => page.evaluate(() => Boolean((window as unknown as { __halfcube?: { viewport?: unknown } }).__halfcube?.viewport)), { timeout: 30_000 }).toBe(true);
@@ -70,15 +71,19 @@ export const shown = (page: Page) =>
       .bodies.map((b) => ({ id: b.id, preview: b.preview, volume: b.volume, bbox: b.bbox, faces: b.faces.map((f) => f.name) })),
   );
 
-/** Puts the camera on `target` from the direction of the start view, `distance` mm away; waits until it stood still. */
+/**
+ * Puts the camera on `target` from the direction of the start view, `distance` mm away; waits until it stood still. The visible height of the orthographic
+ * view goes with the distance, in the program's own proportion (the distance alone changes nothing on the screen there).
+ */
 export async function lookAt(page: Page, target: V3, distance = 110): Promise<void> {
   await page.evaluate(
     ([t, d]) => {
-      const vp = (window as unknown as { __halfcube: { viewport: { getCameraPose(): Record<string, unknown>; setCameraPose(p: unknown, animate: boolean): void } } }).__halfcube.viewport;
+      const vp = (window as unknown as { __halfcube: { viewport: { getCameraPose(): { target: V3; eye: V3; orthoHeight: number }; setCameraPose(p: unknown, animate: boolean): void } } }).__halfcube.viewport;
       const pose = vp.getCameraPose();
       const dir = [0.36, -0.72, 0.6] as const;
       const eye = [t[0] + dir[0] * d, t[1] + dir[1] * d, t[2] + dir[2] * d];
-      vp.setCameraPose({ ...pose, target: t, eye }, false);
+      const orthoHeight = (pose.orthoHeight * Math.hypot(...dir) * d) / Math.hypot(...pose.eye.map((v, i) => v - pose.target[i]!));
+      vp.setCameraPose({ ...pose, target: t, eye, orthoHeight }, false);
     },
     [target, distance] as const,
   );
@@ -163,13 +168,14 @@ export async function frameRow(page: Page, from: V3, to: V3): Promise<void> {
   const mid: V3 = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2];
   let distance = 120;
   let target = mid;
+  const windowWidth = await page.evaluate(() => document.documentElement.clientWidth);
   for (let i = 0; i < 6; i++) {
     await lookAt(page, target, distance);
     const a = await clientNow(page, from);
     const b = await clientNow(page, to);
     const left = Math.min(a.x, b.x);
     const right = Math.max(a.x, b.x);
-    const free = { left: 720, right: 1380 };
+    const free = { left: 720, right: Math.min(1380, windowWidth - 60) };
     if (right - left > free.right - free.left - 30) {
       distance *= (right - left) / (free.right - free.left - 60);
       continue;

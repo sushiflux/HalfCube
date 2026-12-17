@@ -179,7 +179,7 @@ TEST_CASE("shell naming: a rebuild gives the same bytes, in a fresh engine and f
 TEST_CASE("shell naming: the box before the shell keeps its key, a shell step after it changes nothing of the extrusion") {
     Client c;
     const Reply plain = c.sync(boxDocument());
-    CHECK(meshKeyOf(plain, "b1") == "6c669f5cfb44d03d");
+    CHECK(meshKeyOf(plain, "b1") == "a65a41728724317f32191811029094c94e02514e74a0d2b0a1f0020c7ee793df");
     const Reply shelled = c.sync(boxDocument(Json::array({shellStep("f3", {"f2:end"}, 2, "inside")})));
     REQUIRE(stateOf(shelled, "f3") == "ok");
     CHECK(stepResult(shelled, "f2")["cached"] == true);

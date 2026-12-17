@@ -341,6 +341,8 @@ test.describe("the window is low or roomy", () => {
     });
   }
 
+  // The failure card lies over the lower part of the fields (there is no room for it elsewhere in this window). The window, its buttons and the rows among
+  // each other never move; only when the card would cover the field that is being typed into, the fields scroll just far enough to keep it in sight.
   test("coil: a value that does not fit the type moves nothing in the dialog", async ({ app }) => {
     const page = await openMain(app, "en");
     await openFromMenu(page, "create", "coil");
@@ -357,16 +359,40 @@ test.describe("the window is low or roomy", () => {
         ok: page.getByTestId("coil-ok"),
         cancel: page.getByTestId("coil-cancel"),
       });
+    const fields = ["diameter", "revolutions", "height", "angle", "sectionSize"];
     const before = await targets();
     const height = page.getByTestId("coil-height");
+    const card = page.getByTestId("coil-failure");
+    /** The boxes as if nothing were scrolled, and how far the fields are scrolled, both of one moment. */
+    const unscrolled = async () => {
+      const read = () => page.getByTestId("coil-dialog").evaluate((root) => [...root.querySelectorAll<HTMLElement>("*")].find((el) => getComputedStyle(el).overflowY === "auto")!.scrollTop);
+      for (;;) {
+        const scrolled = await read();
+        const now = await targets();
+        // The preview's answer may come between two readings; then they are read again.
+        if ((await read()) !== scrolled) continue;
+        for (const name of fields) now[name]!.y = Math.round((now[name]!.y + scrolled) * 100) / 100;
+        return { now, scrolled };
+      }
+    };
     await height.click();
     await height.fill("");
     // A text that is not a value, then one that is too small for the turns; the message may come, the rows must not move.
     for (const typed of ["abc", "0", "-5", "1e9"]) {
       await height.pressSequentially(typed);
       await expect(height).toHaveValue(typed);
-      expect(await targets(), `after typing ${typed}`).toEqual(before);
+      expect((await unscrolled()).now, `after typing ${typed}`).toEqual(before);
       await height.fill("");
     }
+    // A height that cannot hold the turns: the engine's refusal stays, and the field with the keyboard is not under its card.
+    await height.pressSequentially("1");
+    await expect(card).toBeVisible({ timeout: 30_000 });
+    await settleMotion(page);
+    const { now, scrolled } = await unscrolled();
+    expect(now, "with the card").toEqual(before);
+    const field = (await height.boundingBox())!;
+    const top = (await card.boundingBox())!.y;
+    expect(field.y + field.height, "the field is above the card").toBeLessThanOrEqual(top);
+    if (scrolled > 0) expect(field.y + field.height, "and the fields are not scrolled further than that asks for").toBeGreaterThan(top - 12);
   });
 });

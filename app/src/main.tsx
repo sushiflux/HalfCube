@@ -6,6 +6,9 @@ import "./index.css";
 import { getDesktopBridge } from "./platform.ts";
 import { ErrorBoundary } from "./screens/crash/ErrorBoundary.tsx";
 import { installKeyRecording } from "./keys/key-recording.ts";
+import { installMouseInput } from "./keys/mouse-input.ts";
+// The mouse buttons the user chose for the view, before the first view exists.
+import "./keys/mouse-runtime.ts";
 // Choosing the theme and the language has to happen before the first render (it sets the attributes on <html>).
 import "./i18n/runtime.ts";
 import "./theme/runtime.ts";
@@ -16,6 +19,8 @@ import "./theme/line-styles-runtime.ts";
 // channel except dev, so no other build ever loads this code.
 const DemoViewport = lazy(() => import("./dev/viewport-demo.tsx").then((m) => ({ default: m.DemoViewport })));
 
+// Which keys are held for the mouse view (keys/mouse-input.ts): it only watches, and it has to see a key even while one is recorded.
+installMouseInput(window);
 // Recording a key on the settings page "Tastatur" listens first: before any key handler of the app exists (keys/key-recording.ts).
 installKeyRecording(window);
 

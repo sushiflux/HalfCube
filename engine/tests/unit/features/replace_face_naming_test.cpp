@@ -189,5 +189,5 @@ TEST_CASE("replace face naming: a failed replace leaves the key of the body as i
     CHECK(stateOf(failed, "f3") == "error");
     CHECK(meshKeyOf(failed, "b1") == meshKeyOf(plain, "b1"));
     // Byte for byte, in a fresh engine and from the cache.
-    checkMeshKey(boxDocument(Json::array({offsetPlane("f3", originPlane("xy"), 15), replaceStep("f4", {"f2:end"}, construction("f3"))})), "b1", "6c09076d369be08e");
+    checkMeshKey(boxDocument(Json::array({offsetPlane("f3", originPlane("xy"), 15), replaceStep("f4", {"f2:end"}, construction("f3"))})), "b1", "829b067fd62c8331b778b24cfa424bb6ffdebd2a2c363dac64bd33bb5532bbed");
 }

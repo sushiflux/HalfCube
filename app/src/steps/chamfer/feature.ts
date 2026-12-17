@@ -1,7 +1,7 @@
 // The chamfer step as a document value: made from the dialog's values, and put into a document. Small immutable edits only (the generic ones are
 // in model/doc-edit.ts); no engine, no React. A chamfer changes its body in place and makes none, so there is no body record.
 import type { BodyEdgeRef, ChamferFeature, ChamferSet, Feature, HalfCubeDocument, Quantity } from "../../document/types.ts";
-import { appendFeature, findFeature, replaceFeature, ROOT_COMPONENT } from "../../model/doc-edit.ts";
+import { appendFeature, findFeature, replaceFeature, type StepBase } from "../../model/doc-edit.ts";
 import { isChamferFeature, type ChamferKind } from "./spec.ts";
 
 /**
@@ -41,8 +41,8 @@ export function chamferSet(draft: ChamferSetDraft): ChamferSet {
 }
 
 /** The step for these values; `rest` carries what the step has besides them when it is an edit (its component, `suppressed`). */
-export function chamferFeature(v: ChamferValues, rest: Partial<Feature> = {}): ChamferFeature {
-  return { component: ROOT_COMPONENT, ...rest, id: v.id, type: "chamfer", name: v.name, sets: v.sets.map(chamferSet) };
+export function chamferFeature(v: ChamferValues, rest: StepBase<Feature>): ChamferFeature {
+  return { ...rest, id: v.id, type: "chamfer", name: v.name, sets: v.sets.map(chamferSet) };
 }
 
 export function chamferStep(doc: HalfCubeDocument, id: string): ChamferFeature | undefined {

@@ -2,7 +2,7 @@
 // need from the model (its document, the engine side, the default name) as a host, so no model class holds split rules.
 import type { DocumentStore } from "../../document/store.ts";
 import type { BodyFaceRef, SplitFaceFeature } from "../../document/types.ts";
-import { nextNumber } from "../../model/doc-edit.ts";
+import { newStepBase, nextNumber, type StepBase } from "../../model/doc-edit.ts";
 import type { HalfCubeModel } from "../../model/index.ts";
 import { editorHostOf, type ModelPreviewHost } from "../../model/preview-host.ts";
 import type { SplitCommandKind } from "../split-common/command.ts";
@@ -55,7 +55,7 @@ export function draftOf(feature: SplitFaceFeature): SplitFaceDraft {
 export function startSplitFace(host: SplitFaceHost, draft: SplitFaceDraft): SplitEditor<SplitFaceDraft, SplitFaceFeature> {
   const doc = host.store.getSnapshot();
   const id = host.store.newId("f");
-  return new SplitEditor({ store: host.store, sync: host.sync }, splitFaceAdapter, { id, name: host.names.step(nextNumber(doc, "splitFace")), rest: {}, draft, bodies: [], editing: false });
+  return new SplitEditor({ store: host.store, sync: host.sync }, splitFaceAdapter, { id, name: host.names.step(nextNumber(doc, "splitFace")), rest: newStepBase(host.store), draft, bodies: [], editing: false });
 }
 
 /** The editor of an existing step. */
@@ -63,7 +63,7 @@ export function editSplitFace(host: SplitFaceHost, featureId: string): SplitEdit
   const feature = splitFaceStep(host.store.getSnapshot(), featureId);
   if (!feature) throw new Error(`The document has no split face step "${featureId}".`);
   // What the draft does not carry stays as the step has it.
-  const rest: Partial<SplitFaceFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
+  const rest: StepBase<SplitFaceFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
   return new SplitEditor({ store: host.store, sync: host.sync }, splitFaceAdapter, { id: feature.id, name: feature.name, rest, draft: draftOf(feature), bodies: [], editing: true });
 }
 

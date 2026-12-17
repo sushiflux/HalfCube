@@ -2,6 +2,7 @@
 // and the references that lead nowhere (gaps). Pure functions of the document that know nothing of the kinds of entries, so the rules of the
 // kinds (analyses/<kind>/rules.ts) can use them. What the kinds make of them (who displaces whom, the cleanup) is in analysis-targets.ts, which also
 // says how dangling references are treated.
+import { bodiesInSubtree, hasComponent, hiddenBodyIds } from "./components.ts";
 import { curveElements } from "./sketch-elements.ts";
 import type { BodiesTarget, BodyEdgeRef, CombTarget, HalfCubeDocument, SketchData, SketchFeature, SurfaceTarget } from "./types.ts";
 
@@ -26,7 +27,6 @@ export function sketchStepOf(doc: HalfCubeDocument, id: string): SketchFeature |
 
 /** The ids of every body the document lists. */
 export const bodyIdsOfDocument = (doc: HalfCubeDocument): Set<string> => new Set(doc.components.flatMap((c) => c.bodies.map((b) => b.id)));
-const hiddenBodyIds = (doc: HalfCubeDocument): Set<string> => new Set(doc.components.flatMap((c) => c.bodies.filter((b) => !b.visible).map((b) => b.id)));
 
 /** Adds a gap once. */
 export function pushGap(gaps: TargetGap[], gap: TargetGap): void {
@@ -49,26 +49,26 @@ export interface ResolvedSurfaceTarget {
 }
 
 /**
- * The bodies a zebra or curvature map covers. component: every body of that component (the components have no occurrences yet;
- * when they do, all of them belong here: the entry keeps its component when another one is activated). allBodies: every
- * visible body. faces: the bodies of the named faces, limited to those faces. The persistent face names are not checked here;
+ * The bodies a zebra or curvature map covers. component: every body of that component and of the components below it (the entry keeps its
+ * component when another one is activated). allBodies: every visible body. faces: the bodies of the named faces, limited to those faces. The persistent face names are not checked here;
  * only the engine knows its faces.
  */
 export function resolveSurfaceTarget(doc: HalfCubeDocument, target: SurfaceTarget, options: ResolveOptions = {}): ResolvedSurfaceTarget {
   const gaps: TargetGap[] = [];
-  const hidden = options.visibleOnly ? hiddenBodyIds(doc) : new Set<string>();
+  const hidden = new Set(options.visibleOnly ? hiddenBodyIds(doc) : []);
   const keep = (ids: Iterable<string>): string[] => [...new Set(ids)].filter((id) => !hidden.has(id));
   switch (target.kind) {
     case "component": {
-      const component = doc.components.find((c) => c.id === target.component);
-      if (!component) {
+      if (!hasComponent(doc, target.component)) {
         gaps.push({ kind: "component", id: target.component });
         return { bodies: [], faces: null, gaps };
       }
-      return { bodies: keep(component.bodies.map((b) => b.id)), faces: null, gaps };
+      return { bodies: keep(bodiesInSubtree(doc, target.component).map((b) => b.id)), faces: null, gaps };
     }
-    case "allBodies":
-      return { bodies: keep(doc.components.flatMap((c) => c.bodies.filter((b) => b.visible).map((b) => b.id))), faces: null, gaps };
+    case "allBodies": {
+      const off = new Set(hiddenBodyIds(doc));
+      return { bodies: [...bodyIdsOfDocument(doc)].filter((id) => !off.has(id)), faces: null, gaps };
+    }
     case "faces": {
       const known = bodyIdsOfDocument(doc);
       const faces = new Map<string, string[]>();
@@ -94,7 +94,7 @@ export interface ResolvedBodiesTarget {
   gaps: TargetGap[];
 }
 
-/** The bodies an entry about whole bodies covers: every body of a component, every visible body, or the listed ones. */
+/** The bodies an entry about whole bodies covers: every body of a component and of those below it, every visible body, or the listed ones. */
 export function resolveBodiesTarget(doc: HalfCubeDocument, target: BodiesTarget, options: ResolveOptions = {}): ResolvedBodiesTarget {
   if (target.kind !== "bodies") {
     const { bodies, gaps } = resolveSurfaceTarget(doc, target, options);
@@ -102,7 +102,7 @@ export function resolveBodiesTarget(doc: HalfCubeDocument, target: BodiesTarget,
   }
   const gaps: TargetGap[] = [];
   const known = bodyIdsOfDocument(doc);
-  const hidden = options.visibleOnly ? hiddenBodyIds(doc) : new Set<string>();
+  const hidden = new Set(options.visibleOnly ? hiddenBodyIds(doc) : []);
   const listed = [...new Set(target.bodies)];
   for (const id of listed) if (!known.has(id)) pushGap(gaps, { kind: "body", id });
   return { bodies: listed.filter((id) => known.has(id) && !hidden.has(id)), gaps };

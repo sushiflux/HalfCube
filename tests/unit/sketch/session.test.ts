@@ -156,6 +156,59 @@ describe("line tool", () => {
     expect(args[2]).toEqual({ length: { value: 20, unit: "mm" }, angle: { value: 90, unit: "deg" } });
   });
 
+  it("\"=\" opens the field for a formula, empty, so it can begin with a letter; without a shape in progress, and once the field is open, the key is not taken", async () => {
+    session.setTool("line");
+    expect(key("=")).toBe(false);
+    await click(5, 5);
+    await move(30, 5);
+    // A letter is still no typing: it stays free for the tools.
+    key("i");
+    expect(session.getState().typed?.typing ?? false).toBe(false);
+    expect(key("=")).toBe(true);
+    expect(session.getState().typed).toMatchObject({ typing: true, active: "length" });
+    expect(session.getState().typed?.fields[0]?.text).toBe("");
+    expect(key("=")).toBe(false);
+    session.setTyped("length", "if(3 > 2; 20; 10)");
+    expect(layer.preview?.lines?.[0]).toEqual({ a: [5, 5], b: [25, 5] });
+  });
+
+  it("a letter over a waiting field is never lost without a word: it says how a formula begins, and after Tab it goes into the chosen field", async () => {
+    session.setTool("line");
+    await click(5, 5);
+    await move(30, 5);
+    // No command has the key: the hint line answers, until the next key.
+    expect(key("w")).toBe(true);
+    expect(session.getState()).toMatchObject({ notice: "formulaKey", typed: { typing: false } });
+    expect(key("Tab")).toBe(true);
+    expect(session.getState()).toMatchObject({ notice: null, prompt: "fieldPicked", typed: { typing: false, active: "angle" } });
+    // Also the letter of a tool (L is the line).
+    expect(key("l")).toBe(true);
+    expect(session.getState()).toMatchObject({ tool: "line", prompt: "typing", typed: { typing: true, active: "angle" } });
+    expect(session.getState().typed?.fields.find((f) => f.id === "angle")?.text).toBe("l");
+    // Taken back, the letters are the tools' again.
+    session.cancelTyped();
+    expect(session.getState().prompt).toBe("lineEnd");
+    key("c");
+    expect(session.getState().tool).toBe("circle");
+    expect(key("w")).toBe(false);
+    // The tools with fields of their own order take part too.
+    for (const tool of ["polygonInner", "polygonEdge", "arcCenter"] as const) {
+      session.setTool(tool);
+      await click(5, 5);
+      await move(30, 5);
+      if (tool === "arcCenter") {
+        await click(30, 5);
+        await move(5, 30);
+      }
+      expect(session.getState().typed).not.toBeNull();
+      if (session.getState().typed!.fields.length < 2) continue;
+      key("Tab");
+      expect(session.getState().prompt).toBe("fieldPicked");
+      key("c");
+      expect(session.getState()).toMatchObject({ tool, typed: { typing: true } });
+    }
+  });
+
   it("a click while values are typed is Enter at the click position: the typed values win (a typed length keeps the direction of the pointer)", async () => {
     session.setTool("line");
     await click(5, 5);
@@ -376,6 +429,19 @@ describe("dimension tool", () => {
     await click(20, 8);
     await session.commitDimEdit();
     expect(calls("setDimension")).toHaveLength(0);
+  });
+
+  it("a typed value counts exactly, also when the box showed the same text rounded; an untouched one keeps the measured value", async () => {
+    editor.seed({ points: [["p1", 0, 0], ["p2", 25.99997, 0]], lines: [["l1", "p1", "p2"]] });
+    layer.setSketch(editor.view, { highlight: "band", colour: "green", showConstraints: true, showDimensions: true });
+    session.setTool("dimension");
+    await click(13, 0);
+    await click(13, 8);
+    const edit = session.getState().dimEdit!;
+    expect(edit.text).toBe("26");
+    session.setDimText("26");
+    await session.commitDimEdit();
+    expect(calls("setDimension")[0]!.args).toEqual([edit.id, { value: 26, unit: "mm" }]);
   });
 
   it("two points: above the points the horizontal distance, beside them the vertical one, inside the aligned one", async () => {

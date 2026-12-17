@@ -121,8 +121,9 @@ test("a STEP and a 3MF file open as new documents: one base step with exact soli
   await expect(page.getByTestId("import-unit")).toContainText("Millimetres");
   await expect(page.getByTestId("import-target-insert")).toHaveAttribute("aria-checked", "false");
   await expect(page.getByTestId("import-target-new")).toHaveAttribute("aria-checked", "true");
-  await expect(page.getByTestId("import-layout-flat")).toHaveAttribute("aria-checked", "true");
-  await expect(page.getByTestId("import-layout-keep")).toBeDisabled();
+  // The component of the exported part is the one assembly of the file: it becomes the new document itself, with its name.
+  await expect(page.getByTestId("import-layout-keep")).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByTestId("import-component")).toHaveCount(1);
   await expect(page.getByTestId("import-report-foot")).toContainText("Nothing was repaired");
   await runImport(page);
   await expect(page.getByTestId("save-discard")).toHaveCount(0);

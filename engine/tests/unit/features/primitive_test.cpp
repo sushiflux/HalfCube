@@ -530,9 +530,9 @@ TEST_CASE("primitive steps: the shared plane resolver keeps every key and messag
         return key;
     };
     // An origin plane, a body face and a construction plane.
-    CHECK(recorded(withStep(boxStep("f3", planeXy(), 100, 0, 20, 30, 40)), "b2") == "193b5974cbd4b4fd");
-    CHECK(recorded(withStep(cylinderStep("f3", planeFace("b1", "f2:end"), 30, 20, 10, 5)), "b2") == "71ca3d02864c0ee3");
-    CHECK(recorded(onConstruction, "b2") == "3dc465d72de9ec37");
+    CHECK(recorded(withStep(boxStep("f3", planeXy(), 100, 0, 20, 30, 40)), "b2") == "b82e488a9fe490ed7d0d4f6207184bbf060b2e9fdb707c54989cad6d8f73716e");
+    CHECK(recorded(withStep(cylinderStep("f3", planeFace("b1", "f2:end"), 30, 20, 10, 5)), "b2") == "c1e547b795264622ea646c1351e3e96f69181409429063a91a346fd280ef0236");
+    CHECK(recorded(onConstruction, "b2") == "cca34f9f82a358eb88a27e0b321a1a8033ddb078cde6bc7d746e9a51d0b06bb1");
 
     const auto problem = [](const Json& doc, const char* step) {
         Client c;

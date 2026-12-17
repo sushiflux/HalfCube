@@ -31,7 +31,7 @@ describeUnless(skipUnlessNativeRelease, "the chamfer step against the real engin
   });
 
   /** The box b1 and the box b2 of the samples, with a chamfer step f11 after them. */
-  const documentWith = (...sets: ChamferSetDraft[]) => withChamfer(KIND_SAMPLES.box(), chamferFeature({ id: "f11", name: "Fase1", sets }));
+  const documentWith = (...sets: ChamferSetDraft[]) => withChamfer(KIND_SAMPLES.box(), chamferFeature({ id: "f11", name: "Fase1", sets }, { component: "root" }));
   const sync = async (document: unknown, purpose: "commit" | "preview" = "commit", previewFeatures?: string[]): Promise<ModelResult> => {
     const reply = await engine.client.request({
       type: "model.sync",

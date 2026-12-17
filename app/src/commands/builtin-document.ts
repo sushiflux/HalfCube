@@ -1,8 +1,7 @@
 // Commands on the document as a whole: undo and redo, the document settings, the named parameters, and the file commands
 // (declared now; they run once the desktop program provides its file service).
 import { refusalMessage } from "../document/expression-bindings.ts";
-import { parseQuantity } from "../document/quantity.ts";
-import { addParameter, removeParameter, renameParameter, setParameterValue, type ParameterResult, type RemoveResult } from "../document/parameters.ts";
+import { addParameter, inferParameterKind, removeParameter, renameParameter, setParameterValue, type ParameterResult, type RemoveResult } from "../document/parameters.ts";
 import { changeDocumentSettings } from "../document/settings.ts";
 import { MAX_DECIMALS, LENGTH_UNITS } from "../document/units.ts";
 import type { LengthUnit, Parameter } from "../document/types.ts";
@@ -91,12 +90,12 @@ export function defineDocumentCommands(registry: CommandRegistry): void {
     title: "commands.parameter.add",
     params: object({
       name: string({ description: "Letters, digits and underscores, starting with a letter or underscore." }),
-      value: quantityInput({ description: "A length, or an angle with kind \"angle\". Text may be a formula over other parameters and dimensions (\"2 * d1\", \"Breite / 2\")." }),
-      kind: optional(oneOf(["length", "angle"] as const, { description: "Default: an angle when the value names an angle unit, else a length. Name angle for a formula that gives an angle." })),
+      value: quantityInput({ description: "A length, an angle with kind \"angle\", or a plain number (a count) with kind \"number\". Text may be a formula over other parameters and dimensions (\"2 * d1\", \"Breite / 2\")." }),
+      kind: optional(oneOf(["length", "angle", "number"] as const, { description: "Default: an angle when the value names an angle unit, a number when a formula can only give one, else a length. Name angle for a formula that gives an angle, and number for a count." })),
     }),
     run: (ctx, p) => {
       const text = quantityText(p.value);
-      const kind = p.kind ?? (!parseQuantity(text, "length").ok && parseQuantity(text, "angle").ok ? "angle" : "length");
+      const kind = p.kind === undefined ? inferParameterKind(ctx.store.getSnapshot(), text) : p.kind === "number" ? "scalar" : p.kind;
       return parameterAnswer(addParameter(ctx.store, p.name, text, kind));
     },
   });
@@ -112,7 +111,7 @@ export function defineDocumentCommands(registry: CommandRegistry): void {
   registry.define({
     id: "parameter.set",
     title: "commands.parameter.set",
-    params: object({ id: string({ minLength: 1 }), value: quantityInput({ description: "The parameter keeps its kind (length or angle)." }) }),
+    params: object({ id: string({ minLength: 1 }), value: quantityInput({ description: "The parameter keeps its kind (length, angle or number)." }) }),
     available: needsParameters,
     run: (ctx, p) => parameterAnswer(setParameterValue(ctx.store, p.id, quantityText(p.value))),
   });

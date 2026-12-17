@@ -4,8 +4,14 @@
   "brandingFile": "../../branding/branding.json",
   "logoFile": "../../branding/source/logo-square.png",
   "fonts": {
-    "sans": { "family": "Geist", "file": "fonts/Geist-Variable.woff2" },
-    "mono": { "family": "Geist Mono", "file": "fonts/GeistMono-Variable.woff2" }
+    "sans": {
+      "family": "Geist",
+      "files": { "400": "fonts/Geist-400.woff2", "600": "fonts/Geist-600.woff2", "650": "fonts/Geist-650.woff2", "700": "fonts/Geist-700.woff2", "750": "fonts/Geist-750.woff2" }
+    },
+    "mono": {
+      "family": "Geist Mono",
+      "files": { "400": "fonts/GeistMono-400.woff2", "650": "fonts/GeistMono-650.woff2", "700": "fonts/GeistMono-700.woff2" }
+    }
   },
   "colors": {
     "navy": "#16476e",

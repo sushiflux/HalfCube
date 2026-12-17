@@ -1,16 +1,17 @@
 // The words for what formulas say about a change: which value a formula belongs to, why a change is refused because of one, and the
 // quiet line after opening a document whose values were calculated again. Pure: text in, text out.
 import { expressionErrorText } from "../document/expressions.ts";
-import { PATTERN_FIELDS, patternFieldName, type BindingRefusal, type BindingWhere, type PatternFieldName } from "../document/expression-bindings.ts";
+import { PATTERN_FIELDS, patternFieldName, SKETCH_COUNT_FIELD_NAMES, type BindingRefusal, type SketchCountFieldName, type BindingWhere, type PatternFieldName } from "../document/expression-bindings.ts";
 import type { DocumentValueProblem } from "../document/value-refusal.ts";
 import type { Translate } from "../i18n/core.ts";
 
 /** The field names the catalogue knows (expression.binding.fieldName.*); any other field is named by its own key. */
-const KNOWN_FIELDS: ReadonlySet<string> = new Set(["distance", ...PATTERN_FIELDS.map(patternFieldName)]);
+type KnownField = "distance" | "count1" | "count2" | PatternFieldName | SketchCountFieldName;
+const KNOWN_FIELDS: ReadonlySet<string> = new Set<KnownField>(["distance", "count1", "count2", ...PATTERN_FIELDS.map(patternFieldName), ...SKETCH_COUNT_FIELD_NAMES]);
 
 /** The name of the field in the texts below: "Abstand" / "Distance" for the distance of a step, any other field by its own key. */
 export function bindingFieldText(t: Translate, field: string): string {
-  return KNOWN_FIELDS.has(field) ? t(`expression.binding.fieldName.${field as "distance" | PatternFieldName}`) : field;
+  return KNOWN_FIELDS.has(field) ? t(`expression.binding.fieldName.${field as KnownField}`) : field;
 }
 
 /**
@@ -43,10 +44,6 @@ export function bindingSubjectText(t: Translate, where: BindingWhere): string {
 /** The sentence of a problem of the document a changed value would cause (document/value-refusal.ts). */
 function documentProblemText(t: Translate, problem: DocumentValueProblem): string {
   switch (problem.code) {
-    case "patternCountNotWhole":
-      return t("expression.binding.document.patternCountNotWhole", { field: t(`steps.pattern.${problem.field}`), step: problem.stepName });
-    case "patternCountSmall":
-      return t("expression.binding.document.patternCountSmall", { field: t(`steps.pattern.${problem.field}`), step: problem.stepName, value: problem.value });
     case "patternNoCopy":
       return t("expression.binding.document.patternNoCopy", { step: problem.stepName });
     case "step":

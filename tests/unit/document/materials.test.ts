@@ -27,7 +27,7 @@ import { DocumentStore } from "../../../app/src/document/store.ts";
 import type { Appearance, Body, HalfCubeDocument, PhysicalMaterial } from "../../../app/src/document/types.ts";
 import { documentProblems, serializeDocument } from "../../../app/src/document/validate.ts";
 
-const body = (id: string, extra: Partial<Body> = {}): Body => ({ id, name: `Körper ${id}`, createdBy: "f1", visible: true, ...extra });
+const body = (id: string, extra: Partial<Body> = {}): Body => ({ id, name: `Körper ${id}`, createdBy: id === "b3" || id === "b4" ? "f2" : "f1", visible: true, ...extra });
 const material = (id: string, extra: Partial<PhysicalMaterial> = {}): PhysicalMaterial => ({ id, name: `Stoff ${id}`, density: 7.85, source: "custom", ...extra });
 const appearance = (id: string, extra: Partial<Appearance> = {}): Appearance => ({ id, name: `Look ${id}`, baseColor: "#336699", metalness: 0, roughness: 0.5, source: "custom", ...extra });
 

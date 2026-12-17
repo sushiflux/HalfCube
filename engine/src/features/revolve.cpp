@@ -81,7 +81,7 @@ public:
         for (const protocol::ProfileRef& p : f.profiles) {
             const std::optional<StepRecord> source = ctx.step(p.sketch);
             if (!source) throw EngineError(protocol::err::kInternal, "Revolution " + f.id + ": its sketch " + p.sketch + " was not built before it.");
-            k.text += "profile " + shortHash(source->key) + " " + p.region + "\n";
+            k.text += "profile " + source->keyHash + " " + p.region + "\n";
         }
         k.text += f.extent + "\n" + exactNumber(f.angle.value) + "\n" + (f.angle2 ? exactNumber(f.angle2->value) : std::string("-")) + "\n" + resolved->axis.key + "\n" + f.id +
                   "\n" + bodyOperationKey(bodyOperationOf(f), ctx);

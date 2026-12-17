@@ -4,6 +4,7 @@ import { ipcMain, MessageChannelMain, type WebContents } from "electron";
 import { IPC_ENGINE_PORT, IPC_SETUP_CHOICES, IPC_START_ENGINE, type StartEngineResult } from "../../app/src/engine/bridge.ts";
 import type { SetupChoices } from "../../app/src/setup-choices.ts";
 import { EngineHost, type EngineLocation, type UiChannel } from "./engine-host.ts";
+import type { StepsStore } from "./steps/steps-store.ts";
 
 export interface EngineIpcOptions {
   locate: () => EngineLocation;
@@ -11,6 +12,8 @@ export interface EngineIpcOptions {
   isTrustedFrame: (frame: { url: string; parent: unknown } | null) => boolean;
   /** Validated content of the installer's first-start file, or null. */
   setupChoices: SetupChoices | null;
+  /** Where computed steps of documents are kept (steps/steps-main.ts). */
+  steps: StepsStore;
   log: (line: string) => void;
 }
 
@@ -47,7 +50,7 @@ export function installEngineIpc(opts: EngineIpcOptions): EngineIpc {
     const target = event.sender;
     let host = hosts.get(target.id);
     if (!host) {
-      host = new EngineHost({ locate: opts.locate, createChannel: () => channelTo(target), log: opts.log });
+      host = new EngineHost({ locate: opts.locate, createChannel: () => channelTo(target), steps: opts.steps, log: opts.log });
       hosts.set(target.id, host);
       const owned = host;
       target.once("destroyed", () => {

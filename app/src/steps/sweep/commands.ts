@@ -14,6 +14,7 @@ import type { ProfileRef, Quantity } from "../../document/types.ts";
 import { repeatedProfile } from "../../document/kinds/refs.ts";
 import { i18n } from "../../i18n/runtime.ts";
 import { featureNames } from "../../model/index.ts";
+import { newComponentFor, newComponentParam } from "../common/new-component-param.ts";
 import { geomRef } from "../construction-common/params.ts";
 import type { SweepDraft, SweepEditor } from "./sweep-editor.ts";
 import { sweepStep, type SweepOrientation } from "./sweep-feature.ts";
@@ -115,7 +116,7 @@ export function defineSweepCommands(registry: CommandRegistry): void {
   registry.define({
     id: "sweep.create",
     title: "commands.sweep.create",
-    params: object(shape),
+    params: object({ ...shape, newComponent: newComponentParam }),
     available: needsSketchStep,
     run: async (ctx, p) => {
       const given: Given = {
@@ -127,7 +128,9 @@ export function defineSweepCommands(registry: CommandRegistry): void {
         ...(p.operation ? { operation: p.operation } : {}),
         ...(p.targets ? { targets: p.targets } : {}),
       };
-      return commit(startSweep(hostFor(ctx), draftFrom(ctx, null, given, defaultDraft())));
+      const draft = draftFrom(ctx, null, given, defaultDraft());
+      const into = newComponentFor(ctx, p.newComponent, draft.choice.operation === "newBody");
+      return into(startSweep(hostFor(ctx), draft), commit);
     },
   });
 

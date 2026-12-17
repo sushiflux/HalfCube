@@ -547,7 +547,7 @@ std::optional<CurveEnds> endsOf(const TopoDS_Edge& edge) {
     return CurveEnds{BRep_Tool::Pnt(v0), BRep_Tool::Pnt(v1), std::max(BRep_Tool::Tolerance(v0), BRep_Tool::Tolerance(v1))};
 }
 
-// What a few points of a curve do not fix, as a short hash after a space: the poles, weights and knots of a B-spline or Bezier curve,
+// What a few points of a curve do not fix, as a hash after a space: the poles, weights and knots of a B-spline or Bezier curve,
 // of which a part can move while the points at the quarters stay (only the spans next to a pole follow it), and points all along a
 // curve of another kind. Nothing for a line, a circle, an ellipse, a parabola or a hyperbola: the points of curveKey fix those.
 std::string shapeKey(const BRepAdaptor_Curve& c) {
@@ -589,7 +589,7 @@ std::string shapeKey(const BRepAdaptor_Curve& c) {
     }
     add(c.FirstParameter());
     add(c.LastParameter());
-    return " " + shortHash(text);
+    return " " + hashOfKey(text);
 }
 
 // The curve as exact text: its start, two inner points and its end as the edge is oriented (three distinct points fix a
@@ -660,7 +660,7 @@ std::vector<ResolvedCurve> curve3dPieces(const protocol::Curve3dGeomRef& r, cons
         throw EngineError(protocol::err::kInternal, site.what + ": its 3D curve " + r.step + " was not built before it.");
     }
     const std::optional<StepRecord> record = ctx.step(r.step);
-    const std::string stepKey = record ? shortHash(record->key) : std::string("-");
+    const std::string stepKey = record ? record->keyHash : std::string("-");
     std::vector<ResolvedCurve> out;
     for (const Curve3dPiece& piece : data->pieces) {
         ResolvedCurve c;

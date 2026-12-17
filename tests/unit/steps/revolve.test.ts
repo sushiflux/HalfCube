@@ -55,7 +55,7 @@ describe("the form", () => {
   });
 
   it("keeps the exact value of a text the program wrote, and shows a symmetric total unsigned", () => {
-    const step = revolveFeature({ id: "f9", name: "X", profiles: [region], axis: yAxis, extent: "twoSides", angle: degQ(33.3333333), angle2: degQ(12.5), bodyId: "b9", choice: { operation: "newBody", targets: [] } });
+    const step = revolveFeature({ id: "f9", name: "X", profiles: [region], axis: yAxis, extent: "twoSides", angle: degQ(33.3333333), angle2: degQ(12.5), bodyId: "b9", choice: { operation: "newBody", targets: [] } }, { component: "root" });
     const form = formOfFeature(step, ctx);
     expect(readForm(form, ctx)).toMatchObject({ ok: true, angle: degQ(33.3333333), angle2: degQ(12.5) });
     form.texts.angle = "20";
@@ -67,22 +67,22 @@ describe("the step as a document value", () => {
   const base = { id: "f9", name: "Drehung1", profiles: [region], axis: yAxis, angle: degQ(90), angle2: degQ(30), bodyId: "b9", choice: { operation: "newBody" as const, targets: [] } };
 
   it("stores the second angle only for two sides, and a cut with its targets", () => {
-    expect(revolveFeature({ ...base, extent: "angle" })).not.toHaveProperty("angle2");
-    expect(revolveFeature({ ...base, extent: "twoSides" })).toMatchObject({ type: "revolve", extent: "twoSides", angle2: degQ(30), operation: "newBody", body: "b9", component: "root" });
-    expect(revolveFeature({ ...base, extent: "full", choice: { operation: "cut", targets: ["b1", "b2"] } })).toMatchObject({ operation: "cut", body: "b1", moreTargets: ["b2"] });
+    expect(revolveFeature({ ...base, extent: "angle" }, { component: "root" })).not.toHaveProperty("angle2");
+    expect(revolveFeature({ ...base, extent: "twoSides" }, { component: "root" })).toMatchObject({ type: "revolve", extent: "twoSides", angle2: degQ(30), operation: "newBody", body: "b9", component: "root" });
+    expect(revolveFeature({ ...base, extent: "full", choice: { operation: "cut", targets: ["b1", "b2"] } }, { component: "root" })).toMatchObject({ operation: "cut", body: "b1", moreTargets: ["b2"] });
   });
 
   it("adds the body record with a new body and leaves none behind when an edit turns it into a cut", () => {
     const doc = faceJoinDocument();
     const made = { id: "b9", name: "Körper9", createdBy: "f9", visible: true };
-    const added = withRevolve(doc, revolveFeature({ ...base, extent: "angle" }), made);
+    const added = withRevolve(doc, revolveFeature({ ...base, extent: "angle" }, { component: "root" }), made);
     expect(bodyIds(added)).toContain("b9");
     expect(last(added).id).toBe("f9");
     expect(stepProblems(added, "revolve")).toEqual([]);
-    const cut = withRevolve(added, revolveFeature({ ...base, extent: "angle", choice: { operation: "cut", targets: ["b1"] } }), null);
+    const cut = withRevolve(added, revolveFeature({ ...base, extent: "angle", choice: { operation: "cut", targets: ["b1"] } }, { component: "root" }), null);
     expect(bodyIds(cut)).not.toContain("b9");
     expect(cut.timeline.filter((f) => f.id === "f9")).toHaveLength(1);
-    expect(() => withRevolve(doc, revolveFeature({ ...base, extent: "angle" }), null)).toThrow("no body record");
+    expect(() => withRevolve(doc, revolveFeature({ ...base, extent: "angle" }, { component: "root" }), null)).toThrow("no body record");
   });
 });
 

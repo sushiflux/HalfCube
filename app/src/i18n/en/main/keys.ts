@@ -59,7 +59,7 @@ const texts: MainTexts<"keys"> = {
     swapTip: "“{other}” gets {key}",
     rejected: "{key} cannot be used: {reason} Still recording: press another key or Esc.",
     unsupported: "This key cannot be assigned. Still recording: press another key or Esc.",
-    dropped: "These keys of the preset stay free because one of your own changes uses them: {list}.",
+    dropped: "These keys of the preset stay free because one of your own changes or the mouse uses them: {list}.",
     reserved: {
       space: "The Space bar always repeats the last action; no other function may use it.",
       digits: "The digits 0 to 9 jump to saved views.",
@@ -71,6 +71,7 @@ const texts: MainTexts<"keys"> = {
       delete: "Del and Backspace delete the selection.",
       rename: "F2 renames in the tree and the timeline.",
       alt: "Alt belongs to the mouse (Alt + drag orbits the view), holding AltGr shows the see-through look.",
+      mouse: "This key belongs to the mouse: held with a mouse button it moves the view (Settings › Navigation).",
     },
     provisional: "The digits and the Ctrl shortcuts stay fixed.",
     empty: "No matches. Change the search or the filter.",

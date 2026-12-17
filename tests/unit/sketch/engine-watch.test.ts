@@ -108,6 +108,21 @@ describe("the still computing notice", () => {
     expect(busyNoticeText(t, busy("model"), 5999, context)?.title).toBe("Das Modell wird berechnet … 4 s");
   });
 
+  it("says how far the engine is once it tells: the step, body or pair it works on now", () => {
+    const at = (phase: "steps" | "bodies" | "pairs", done: number, total: number) => ({ progress: { phase, done, total } });
+    expect(busyNoticeText(t, busy("open", at("steps", 211, 545)), 46_000, context)).toEqual({
+      title: "Halter.hcube wird berechnet … 45 s · Schritt 212 von 545",
+      hint: "Abbrechen schließt das Dokument wieder; die Datei bleibt unverändert.",
+      cancelling: false,
+    });
+    expect(busyNoticeText(t, busy("model", at("bodies", 0, 315)), 4000, context)?.title).toBe("Das Modell wird berechnet … 3 s · Körper 1 von 315");
+    expect(busyNoticeText(t, busy("other", at("pairs", 11, 240)), 4000, context)?.title).toBe("Die Engine rechnet … 3 s · Körperpaar 12 von 240");
+    const en = makeState("en").t;
+    expect(busyNoticeText(en, busy("open", at("steps", 211, 545)), 46_000, context)?.title).toBe("Computing Halter.hcube … 45 s · Step 212 of 545");
+    // Never earlier than without progress.
+    expect(busyNoticeText(t, busy("open", at("steps", 211, 545)), 2999, context)).toBeNull();
+  });
+
   it("says that a state ModelSync brought back stays as it is when it is cancelled", () => {
     expect(busyNoticeText(t, busy("restored"), 4000, context)).toEqual({
       title: "Das Modell wird berechnet … 3 s",

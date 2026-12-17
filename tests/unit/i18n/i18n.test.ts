@@ -206,6 +206,9 @@ describe("catalogue parity (the type system already rejects a missing key; this 
       // The largest and smallest value under a value field: "max." and "min." with the number are the same in both languages.
       "featureDialog.limit.max",
       "featureDialog.limit.min",
+      // Components: the field "Name" is the same word in both languages; the tooltip of a step only joins its name and its component.
+      "steps.component.nameLabel",
+      "steps.component.stepOf",
     ]);
     const unexpected = same.map(([key]) => key).filter((key) => !allowed.has(key));
     expect(unexpected).toEqual([]);

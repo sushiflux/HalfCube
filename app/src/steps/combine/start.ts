@@ -3,7 +3,7 @@
 import type { DocumentStore } from "../../document/store.ts";
 import type { CombineFeature } from "../../document/types.ts";
 import type { HalfCubeModel } from "../../model/index.ts";
-import { nextNumber } from "../../model/doc-edit.ts";
+import { newStepBase, nextNumber, type StepBase } from "../../model/doc-edit.ts";
 import { editorHostOf, type ModelPreviewHost } from "../../model/preview-host.ts";
 import { CombineEditor, type CombineDraft } from "./editor.ts";
 import { combineStep } from "./feature.ts";
@@ -31,7 +31,7 @@ export function startCombine(host: CombineHost, draft: CombineDraft): CombineEdi
   const doc = host.store.getSnapshot();
   return new CombineEditor(
     { store: host.store, sync: host.sync },
-    { id: host.store.newId("f"), name: host.names.step(nextNumber(doc, "combine")), rest: {}, draft, editing: false },
+    { id: host.store.newId("f"), name: host.names.step(nextNumber(doc, "combine")), rest: newStepBase(host.store), draft, editing: false },
   );
 }
 
@@ -45,6 +45,6 @@ export function editCombine(host: CombineHost, featureId: string): CombineEditor
   const feature = combineStep(host.store.getSnapshot(), featureId);
   if (!feature) throw new Error(`The document has no combine step "${featureId}".`);
   // What the draft does not carry stays as the step has it.
-  const rest: Partial<CombineFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
+  const rest: StepBase<CombineFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
   return new CombineEditor({ store: host.store, sync: host.sync }, { id: feature.id, name: feature.name, rest, draft: draftOf(feature), editing: true });
 }

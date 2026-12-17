@@ -112,6 +112,13 @@ struct SolveOptions {
     // the constraints that contradict each other (horizontal and vertical on one line) instead of only the curve. The trials of
     // sketch_explain.cpp switch it off: they are judged by their status only and must not search again.
     bool nameCollapse = true;
+    // A solve without drag that finds no solution, or one that turns a part of the figure over, of a sketch that holds in everything but
+    // changed dimensions: lead the dimensions to their values in steps (sketch_steps.hpp) and take that solution when there is one. A
+    // solution that fails a check (an offset copy turned over, a constraint not met, a point beyond the end of its curve) counts as none
+    // found; it is answered as a conflict only when the way ends at one too, otherwise as Failed. The solve of a figure far from the origin
+    // is also tried once more with its coordinates measured from its middle.
+    // The trials of sketch_explain.cpp switch it off: they ask whether constraints contradict each other, not how far a figure moved.
+    bool inSteps = true;
 };
 
 // What a drag step did with each dragged point.

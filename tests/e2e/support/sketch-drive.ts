@@ -36,9 +36,9 @@ export interface Hooks {
   };
 }
 
-export async function openMain(app: AppUnderTest, search: string): Promise<void> {
+export async function openMain(app: AppUnderTest, search: string, settings: Record<string, string> = {}): Promise<void> {
   const { page } = app;
-  await app.open(`?screen=main&${search}`);
+  await app.open(`?screen=main&${search}`, settings);
   await expect(page.getByTestId("loading-screen")).toHaveCount(0, { timeout: 60_000 });
   await expect(page.getByTestId("tool-sketch")).toBeEnabled({ timeout: 60_000 });
 }
@@ -66,9 +66,9 @@ export async function settled(page: Page): Promise<void> {
 }
 
 /** Opens the main window and a sketch on the top plane; waits until the tools and the palette are there. */
-export async function openSketch(app: AppUnderTest, search = "lang=en"): Promise<Page> {
+export async function openSketch(app: AppUnderTest, search = "lang=en", settings: Record<string, string> = {}): Promise<Page> {
   const { page } = app;
-  await openMain(app, search);
+  await openMain(app, search, settings);
   await page.getByTestId("tool-sketch").click();
   await page.getByTestId("tree-row-plane:xy").click();
   await expect(page.getByTestId("sketch-palette")).toBeVisible({ timeout: 30_000 });

@@ -3,7 +3,8 @@
 import type { SectionHandle, SectionSide } from "./section-handle.ts";
 import type { Bounds, Vec3 } from "./math.ts";
 import type { XyzArray } from "./render-origin.ts";
-import type { AxisKey, OrbitMode, Projection, StandardViewName, StartDirection, TipDirection, TurnDirection, ViewState } from "./camera.ts";
+import type { OrbitMark } from "./orbit-state.ts";
+import type { AxisKey, OrbitMode, PageRect, Projection, StandardViewName, StartDirection, TipDirection, TurnDirection, ViewState } from "./camera.ts";
 import type { Modifiers, NavigationPreset, WheelZoomDirection } from "./navigation.ts";
 import type { LineKind, ViewportStyle } from "./style.ts";
 import type { SketchLayer } from "./sketch/types.ts";
@@ -11,6 +12,7 @@ import type { GraphicsOptions } from "./graphics.ts";
 import type { HitEntry, SelectFilter } from "./select-model.ts";
 import type { Region } from "./region-select.ts";
 import type { ConstructionPickable } from "./construction-pick.ts";
+import type { PaleContent } from "./pale.ts";
 import type { CrossingMarks, CrossingScreenMark } from "./crossing-marks.ts";
 import type { SystemMark } from "./coordinate-system-view.ts";
 import type { CosmeticThread } from "./thread-cosmetic.ts";
@@ -419,6 +421,10 @@ export const displayStyles: readonly DisplayStyle[] = ["shaded", "shadedHidden",
 /** Perspective or orthographic, and the two orbit modes (declared with the camera math in camera.ts). */
 export type { OrbitMode, Projection };
 
+export const orbitPivotModes = ["auto", "pointer", "target"] as const;
+/** What an orbit turns around: "auto": the middle of the content while all of it is in sight, else the spot under the pointer; "pointer": always that spot; "target": the view centre. */
+export type OrbitPivotMode = (typeof orbitPivotModes)[number];
+
 /**
  * A camera as plain world data, independent of how the viewport parametrises it internally: what a saved view (camera slot,
  * named view) stores in the document.
@@ -485,8 +491,8 @@ export interface ViewportOptions {
   orbitMode?: OrbitMode;
   /** Start display style (later the settings dialog's start value); default "shadedEdges". */
   displayStyle?: DisplayStyle;
-  /** True (default): an orbit started over a body turns around the surface point under the pointer, otherwise around the view target. */
-  orbitAroundPointer?: boolean;
+  /** What an orbit turns around; default "auto". Where its point cannot be told (nothing under the pointer) it is the view target. */
+  orbitPivotMode?: OrbitPivotMode;
   /** Start graphics options (graphics.ts); missing values are those of BASE_GRAPHICS (everything off, the look before the graphics options existed). */
   graphics?: Partial<GraphicsOptions>;
   /**
@@ -628,7 +634,7 @@ export interface Viewport {
   /**
    * Off by default (see setPreview: a preview is never pickable). On: the bodies of the preview can be hovered and picked, and highlighted, like the
    * committed ones (a preview body stands in the place of the committed body with its id), for a dialog whose preview holds what the user clicks (the copies of a
-   * pattern). The host that turns it on turns it off again when its command ends.
+   * pattern, or the rest of the body further edges and faces are chosen on). The host that turns it on turns it off again when its command ends.
    */
   setPreviewPickable(on: boolean): void;
   /**
@@ -694,6 +700,11 @@ export interface Viewport {
   /** The opacity of a body (null for an unknown id). */
   getBodyOpacity(bodyId: string): number | null;
   /**
+   * The bodies and finished sketches that are drawn pale (pale.ts): those of the components that are not being worked in. Drawing only: picking, the
+   * section and every stored value stay as they are, nothing is uploaded again. Unknown ids are kept for content that comes later.
+   */
+  setPale(pale: PaleContent): void;
+  /**
    * The appearance of the bodies by body id: a body in the map is drawn with its look (colour, metalness, roughness; its own on every face and other
    * looks on single faces), a body that is not in the map follows the theme's colour. The map replaces the one before and is kept, so a body that is
    * made later starts with its look. Display only: nothing is uploaded again, and what lies over a look (a preview, an analysis colour, hovering and
@@ -738,6 +749,12 @@ export interface Viewport {
   setCosmeticThreads(items: readonly CosmeticThread[] | null): void;
   /** Which kinds of things picking may return (null = all). */
   setPickKinds(kinds: readonly PickKind[] | null): void;
+  /**
+   * The host names a thing itself that a click in the view could have named too (a row of the browser tree for a plane): while a command restricts the
+   * picks and takes this kind, the listeners of "pick" get it like a click on it, whether it is drawn or not. False (nothing happens) at rest and for any
+   * other kind.
+   */
+  offerPick(ref: EntityRef): boolean;
   /**
    * The selection filters (Körper, Fläche, Kante, Ecke, Komponente, Skizze): what a click, the hover and a region may return while no
    * setPickKinds restriction is set. A surface hit turns into the most specific enabled kind (face, body, component). Origin planes
@@ -798,31 +815,38 @@ export interface Viewport {
    */
   showStartView(): void;
   fitAll(animate?: boolean): void;
+  /**
+   * Shows the whole content in the part of the view a window over it leaves free (the wider strip beside it; `window` in CSS pixels of the page). Nothing
+   * moves when the window does not lie over the view or leaves no strip worth using, and a coupled view stays as it is. Returns whether the view moved.
+   */
+  fitBeside(window: PageRect, animate?: boolean): boolean;
   /** The given view moved and zoomed so that the whole content is shown (an empty scene shows 200 mm around the origin). Moves nothing. */
   fittedView(view: ViewState): ViewState;
   /** Frames the selection; with an empty selection it does nothing and returns false. */
   zoomToSelection(animate?: boolean): boolean;
   /** Frames a whole body, component or sketch of the content (the item selected in the browser tree), like zoomToSelection; false when it has no extent. */
   zoomToTarget(target: FitTarget, animate?: boolean): boolean;
-  /** Same effect as a drag of the mouse by these CSS pixels. */
+  /** Same effect as a drag of the mouse by these CSS pixels (between beginOrbit and endOrbit: one drag, in steps of 15 degrees while their key is held). */
   orbitBy(dxPx: number, dyPx: number): void;
   panBy(dxPx: number, dyPx: number): void;
   /** factor < 1 zooms in towards the given client point (or the view centre). */
   zoomBy(factor: number, clientX?: number, clientY?: number): void;
   /**
-   * A fixed point every orbit turns around (null = none: an orbit started over a body turns around the surface point under the
-   * pointer while orbitAroundPointer is on, otherwise around the view target).
+   * A fixed point every orbit turns around (null = none: the orbit pivot mode decides).
    */
   setOrbitPivot(point: Vec3 | null): void;
-  /** Whether an orbit started over a body turns around the surface point under the pointer (default true). Nothing marks the point. */
-  setOrbitAroundPointer(on: boolean): void;
-  getOrbitAroundPointer(): boolean;
+  setOrbitPivotMode(mode: OrbitPivotMode): void;
+  getOrbitPivotMode(): OrbitPivotMode;
   /**
    * For a host that runs its own orbit drag (the orbit mode of the navigation bar): call at the press with its client point, then
-   * orbitBy for the moves, then endOrbit. The pivot is chosen once, at the press, as for the viewport's own drags.
+   * orbitBy for the moves, then endOrbit. The pivot is chosen once, at the press (without a point: the middle of the content in sight, else the view target), as for the viewport's own drags, and endOrbit makes a view
+   * that is almost straight exactly straight like their release.
    */
-  beginOrbit(clientX: number, clientY: number): void;
+  beginOrbit(clientX?: number, clientY?: number): void;
   endOrbit(): void;
+  /** The view before the last drag, jump or zoom, and the way forward again. False: there is none. */
+  previousView(animate?: boolean): boolean;
+  nextView(animate?: boolean): boolean;
   /** Perspective or orthographic; the target keeps its size on the screen when it changes (the switch itself is instant). */
   setProjection(projection: Projection, animate?: boolean): void;
   getProjection(): Projection;
@@ -862,7 +886,7 @@ export interface Viewport {
 
   requestRender(): void;
   /** What the renderer holds right now: geometries, textures and the bytes of vertex and index buffers (for tests that watch for leaks). */
-  resourceStats(): { geometries: number; textures: number; bufferBytes: number };
+  resourceStats(): { geometries: number; textures: number; buffers: number; bufferBytes: number };
   frameStats(): FrameStats;
   resetFrameStats(): void;
   /** Takes the canvas off the page and frees every GPU resource, listener and observer. */
@@ -891,6 +915,9 @@ export interface PaneViewport extends Viewport {
   getSectionShown(): boolean;
   /** New content fits the view again by itself until the user or the host moves the camera (as at the start). */
   followContent(): void;
+  /** The mark and the hint of a running orbit, or null; the same object while nothing about them changes. */
+  orbitMark(): OrbitMark | null;
+  onOrbitMark(listener: () => void): () => void;
   followsContent(): boolean;
   /**
    * What the labels over this view need (CoordinateSystemLabels, CrossingLabels): where the parts of the coordinate systems and the crossings are on the

@@ -3,6 +3,7 @@
 #include "features/body_operation.hpp"
 #include "features/combine_ops.hpp"
 #include "features/feature.hpp"
+#include "features/path_frame.hpp"
 #include "kernel/curve_length.hpp"
 #include "kernel/interrupt.hpp"
 #include "kernel/shape_check.hpp"
@@ -305,12 +306,12 @@ struct NamingFailed : std::runtime_error {
 
 // Sweeps one section along the path: ONE MakePipeShell over the whole wire, then the solid and its names. capTag is appended to the
 // names of the cap faces only (the caps of an inner section vanish with the cut; the rings and corners keep their own side names).
-BodyShape sweepSection(const Cross& cross, const Route& route, const Params& p, const std::string& what, const std::string& capTag, kernel::Interrupt& interrupt) {
+BodyShape sweepSection(const Cross& cross, const Route& route, const Params& p, PathFrame frame, const std::string& what, const std::string& capTag, kernel::Interrupt& interrupt) {
     const std::string& f = p.step;
     const auto stopHere = [&] { interrupt.throwIfStopped(what); };
 
     BRepOffsetAPI_MakePipeShell shell(route.wire);
-    shell.SetMode(false);  // the corrected Frenet frame: no flips where the path changes its bending side
+    setPathFrame(shell, route.wire, frame);
     // Corners of the chain are mitred; the default mode folds the profile over itself on the inside of a corner.
     shell.SetTransitionMode(BRepBuilderAPI_RightCorner);
     shell.Add(cross.wire, false, false);
@@ -413,13 +414,13 @@ BodyShape sweepSection(const Cross& cross, const Route& route, const Params& p, 
 }
 
 // Why a pipe that came out invalid or short of its volume is a self-intersection: the path elements that bend tighter than the section
-// reaches, the elements that meet at a corner, and the elements that cross each other. Empty when none.
-std::vector<std::string> selfIntersectionSuspects(const Route& route, const Params& p, double reach) {
+// reaches, the elements that meet at a corner (unless corners is false), and the elements that cross each other. Empty when none.
+std::vector<std::string> selfIntersectionSuspects(const Route& route, const Params& p, double reach, bool corners = true) {
     std::set<int> found;
     const std::vector<double> radii = route.minRadii();
     for (std::size_t i = 0; i < radii.size(); ++i)
         if (radii[i] < reach) found.insert(route.pieces[i].element);
-    for (std::size_t i = 0; i < route.pieces.size(); ++i)
+    for (std::size_t i = 0; corners && i < route.pieces.size(); ++i)
         if (route.turnAfter(i) > kSmoothTurn) {
             found.insert(route.pieces[i].element);
             found.insert(route.pieces[(i + 1) % route.pieces.size()].element);
@@ -471,8 +472,13 @@ double innerSize(Section section, double size, double wall) { return section == 
 
 double wallLimit(Section section, double size) { return section == Section::Triangular ? size / (2.0 * kSqrt3) : size / 2.0; }
 
-Outcome buildPipe(const Params& p, const std::string& what) {
+namespace {
+
+// One attempt at the pipe with the given frame. frameFailed: the pipe failed in a way the frame can be the reason for, so another
+// frame is worth an attempt: the kernel gave up, or its result is broken although the path neither bends too tightly nor crosses itself.
+Outcome buildWith(PathFrame frame, const Params& p, const std::string& what, bool& frameFailed) {
     Outcome out;
+    frameFailed = false;
     const std::string& f = p.step;
     kernel::Interrupt interrupt(p.cancelled);
     const auto stopHere = [&] { interrupt.throwIfStopped(what); };
@@ -493,12 +499,12 @@ Outcome buildPipe(const Params& p, const std::string& what) {
         const gp_Dir up(upVec);
 
         const Cross outer = crossSection(p.section, p.size, start.p, tangent, up, "o");
-        BodyShape body = sweepSection(outer, route, p, what, "", interrupt);
+        BodyShape body = sweepSection(outer, route, p, frame, what, "", interrupt);
         double area = areaOf(p.section, p.size);
         if (p.hollow) {
             const double inside = innerSize(p.section, p.size, p.wall);
             const Cross inner = crossSection(p.section, inside, start.p, tangent, up, "i");
-            BodyShape hole = sweepSection(inner, route, p, what, ":in", interrupt);
+            BodyShape hole = sweepSection(inner, route, p, frame, what, ":in", interrupt);
             CombineParams cp;
             cp.step = f;
             cp.targetId = f;
@@ -507,6 +513,8 @@ Outcome buildPipe(const Params& p, const std::string& what) {
             cp.cancelled = p.cancelled;
             CombineOutcome cut = combine(body, hole, CombineOp::Cut, cp);
             if (cut.problem) {
+                // Two bodies whose walls wander can fail to be cut from each other as well.
+                frameFailed = selfIntersectionSuspects(route, p, reachOf(p.section, p.size), false).empty();
                 out.problem = std::move(cut.problem);
                 out.check = std::move(cut.check);
                 return out;
@@ -547,7 +555,10 @@ Outcome buildPipe(const Params& p, const std::string& what) {
             // A kernel result that is broken where the path bends tighter than the section is wide, turns at a corner or crosses itself says so.
             const bool broken = checked.problem->code == protocol::problem::kResultInvalid || checked.problem->code == protocol::problem::kResultImplausible;
             std::vector<std::string> suspects;
-            if (broken) suspects = selfIntersectionSuspects(route, p, reachOf(p.section, p.size));
+            if (broken) {
+                suspects = selfIntersectionSuspects(route, p, reachOf(p.section, p.size));
+                frameFailed = suspects.empty() || selfIntersectionSuspects(route, p, reachOf(p.section, p.size), false).empty();
+            }
             if (!suspects.empty()) {
                 out.problem = makeProblem(protocol::problem::kSweepSelfIntersects,
                                           what + ": the pipe runs into itself; the path bends tighter than the section is wide, or crosses itself (the path elements " + joined(suspects) +
@@ -575,15 +586,29 @@ Outcome buildPipe(const Params& p, const std::string& what) {
         out.problem = makeProblem(protocol::problem::kKernelFailed, e.message);
     } catch (const NamingFailed& e) {
         stopHere();
+        frameFailed = true;
         out.problem = makeProblem(protocol::problem::kKernelFailed, e.what());
     } catch (const naming::NamingLost& e) {
         stopHere();
+        frameFailed = true;
         out.problem = makeProblem(protocol::problem::kKernelFailed, what + ": " + e.what() + ".");
     } catch (const Standard_Failure&) {
         stopHere();
+        frameFailed = true;
         out.problem = makeProblem(protocol::problem::kKernelFailed, what + ": the kernel failed (" + model::detail::describeFailure() + ").");
     }
     return out;
+}
+
+} // namespace
+
+Outcome buildPipe(const Params& p, const std::string& what) {
+    bool frameFailed = false;
+    Outcome first = buildWith(PathFrame::Corrected, p, what, frameFailed);
+    if (!first.problem || !frameFailed) return first;
+    Outcome second = buildWith(PathFrame::Steady, p, what, frameFailed);
+    // The first finding stays when neither frame gives a sound pipe.
+    return second.problem ? std::move(first) : std::move(second);
 }
 
 } // namespace hc::features::pipe

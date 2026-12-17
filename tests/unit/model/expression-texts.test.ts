@@ -25,6 +25,11 @@ const invalid = (where: BindingWhere, expression = "d0 - 30"): BindingRefusal =>
 describe("where a formula belongs, in German", () => {
   const t = translate("de");
 
+  it("writes a calculated number with the decimal sign of the language", () => {
+    const refusal: BindingRefusal = { kind: "invalid", problems: [{ id: "x", where: parameter, expression: "n", error: makeExpressionError("countNotWhole", 0, 1, { value: "2.5" }) }] };
+    expect(bindingRefusalText(translate("de"), refusal)).toContain("die Formel ergibt 2,5.");
+    expect(bindingRefusalText(translate("en"), refusal)).toContain("the formula gives 2.5.");
+  });
   it("is the dative with its preposition at the end of a phrase, for every kind", () => {
     expect(bindingWhereText(t, parameter)).toBe("vom Parameter „Breite“");
     expect(bindingWhereText(t, dimension)).toBe("vom Maß d3 in Skizze1");

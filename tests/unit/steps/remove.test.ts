@@ -46,7 +46,7 @@ function severalBodies(): HalfCubeDocument {
 /** A step after the remove f5 that works on b2 (a join of the disc extruded once more); a remove that takes b2 before it would pull its base away. */
 const laterUse: Feature = { id: "f6", type: "extrude", name: "Extrusion3", component: "root", profile: { sketch: "f3", region: "c1" }, extent: "oneSide", distance: { value: 3, unit: "mm" }, operation: "join", body: "b2" };
 
-const removeOf = (id: string, bodies: string[], over: Partial<RemoveFeature> = {}): RemoveFeature => removeFeature({ id, name: `Entfernen-${id}`, bodies }, over);
+const removeOf = (id: string, bodies: string[], over: Partial<RemoveFeature> = {}): RemoveFeature => removeFeature({ id, name: `Entfernen-${id}`, bodies }, { component: "root", ...over });
 
 describe("the register", () => {
   it("is in the group Ändern with its place and has its commands", () => {
@@ -64,7 +64,7 @@ describe("the register", () => {
 
 describe("the step as a document value", () => {
   it("is made from its values and keeps what an edit passes on", () => {
-    expect(removeFeature({ id: "f9", name: "Entfernen1", bodies: ["b1", "b2"] })).toEqual({ id: "f9", type: "remove", name: "Entfernen1", component: "root", bodies: ["b1", "b2"] });
+    expect(removeFeature({ id: "f9", name: "Entfernen1", bodies: ["b1", "b2"] }, { component: "root" })).toEqual({ id: "f9", type: "remove", name: "Entfernen1", component: "root", bodies: ["b1", "b2"] });
     expect(removeOf("f9", ["b1"], { component: "c7", suppressed: true })).toMatchObject({ component: "c7", suppressed: true, bodies: ["b1"] });
   });
 

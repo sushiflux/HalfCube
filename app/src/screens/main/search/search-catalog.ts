@@ -50,6 +50,8 @@ export interface CatalogInput {
     undo: () => void;
     redo: () => void;
   };
+  /** Going back and forward through the views of the 3D view. */
+  views: { previous: () => void; next: () => void };
   /** Opens the settings dialog on the row's tab and brings the row into view. */
   openSettings: (target: SettingsTarget) => void;
 }
@@ -148,6 +150,21 @@ export function buildCatalog(input: CatalogInput): SearchEntry[] {
       run: () => menu.redo(),
     },
   );
+
+  // The earlier views of the 3D view (its fixed keys are no commands of the key map).
+  for (const way of ["previous", "next"] as const) {
+    entries.push({
+      id: `menu:${way}View`,
+      kind: "menu",
+      glyph: way === "previous" ? "undo" : "redo",
+      name: t(`main.mouse.${way}`),
+      alias: t("main.mouse.historyAlias"),
+      where: t("main.mouse.viewsPlace"),
+      keys: t(`main.mouse.${way}Keys`),
+      unavailable: null,
+      run: () => input.views[way](),
+    });
+  }
 
   // The settings: opening the dialog on the row; the setting itself is changed there and nowhere else.
   for (const setting of SETTINGS_INDEX) {

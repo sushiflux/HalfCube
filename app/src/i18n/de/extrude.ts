@@ -29,6 +29,7 @@ const extrude = {
   profileGone: "Die gewählte Fläche gibt es nicht mehr, weil sich die Skizze geändert hat. Wähle sie in der Ansicht neu.",
   profileSwitch: "Eine andere Fläche in der Ansicht anklicken wechselt das Profil. Mit Umschalt oder Strg kommen weitere Flächen derselben Skizze dazu.",
   otherSketch: "Diese Fläche gehört zu einer anderen Skizze. Eine Extrusion zieht Flächen einer Skizze.",
+  tooManyRegions: "Eine Extrusion nimmt höchstens {max} Flächen. Lege für weitere Flächen eine zweite Extrusion an.",
   toObjectWrongKind: "Das ist keine Ebene. Wähle eine Ursprungsebene, eine Konstruktionsebene oder eine ebene Körperfläche.",
   regionsTip: "Mit Umschalt oder Strg weitere Flächen derselben Skizze hinzufügen oder wieder herausnehmen.",
   direction: "Richtung",

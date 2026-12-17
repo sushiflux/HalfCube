@@ -7,9 +7,11 @@ import {
   EngineCrashedError,
   EngineNotRunningError,
   EngineRefusedError,
+  EngineRequestTooLargeError,
   EngineSupersededError,
   EngineUserCancelledError,
   isCancelled,
+  tooLargeForMessage,
 } from "../../../app/src/engine/errors.ts";
 import { fingerprint } from "../../../app/src/engine/hang-guard.ts";
 import { PROTOCOL_ID, PROTOCOL_VERSION, type EngineMessage } from "../../../app/src/engine/generated/protocol.ts";
@@ -135,6 +137,34 @@ describe("EngineClient requests", () => {
     const err = await client.request({ type: "diagnostics.solverSelftest" }).reply.catch((e: unknown) => e);
     expect(err).toBeInstanceOf(EngineCommandError);
     expect(err).toMatchObject({ code: "internal", message: "Command failed inside the engine.", detail: "std::bad_alloc", command: "diagnostics.solverSelftest" });
+  });
+
+  it("carries the size of an answer that was too large to be sent, and goes on", async () => {
+    const { client, current, exits } = setup();
+    await client.start();
+    current().autoReply = (cmd, t) =>
+      t.say({ type: "error", replyTo: cmd.id, code: "answer_too_large", message: "too large", command: cmd.type, answer: { part: "header", bytes: 300, allowed: 200 } });
+    const err = await client.request({ type: "diagnostics.solverSelftest" }).reply.catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(EngineCommandError);
+    expect(tooLargeForMessage(err)).toEqual({ direction: "answer", bytes: 300, allowed: 200 });
+    expect(client.state).toBe("running");
+    expect(exits).toEqual([]);
+  });
+
+  it("does not send a request that is too large, and the connection stays", async () => {
+    const { client, current, exits } = setup({ maxHeaderBytes: 1000 });
+    await client.start();
+    const sent = current().sent.length;
+    // Counted in bytes as sent: 400 characters of three bytes each.
+    const err = await client.request({ type: "cad.read", file: { offset: 0, byteLength: 1 }, format: "\u20ac".repeat(400) } as never).reply.catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(EngineRequestTooLargeError);
+    expect(tooLargeForMessage(err)).toMatchObject({ direction: "request", allowed: 1000 });
+    expect((err as EngineRequestTooLargeError).bytes).toBeGreaterThan(1200);
+    expect(current().sent).toHaveLength(sent);
+    expect(client.pendingCount).toBe(0);
+    expect(client.state).toBe("running");
+    expect(exits).toEqual([]);
+    expect(tooLargeForMessage(new Error("other"))).toBeNull();
   });
 
   it("recognises a cancelled command", async () => {
@@ -384,6 +414,34 @@ describe("EngineClient hang watchdog", () => {
     clock.advance(1000);
     expect(exits).toHaveLength(1);
     await r.reply.catch(() => {});
+  });
+
+  it("bounds the time without progress, never the whole command, and names the last progress when the engine hangs", async () => {
+    const { client, current, clock, exits } = setup();
+    await client.start();
+    current().autoReply = null;
+    const r = client.request({ type: "diagnostics.hang", mode: "busy" }, { timeoutMs: 1000, busy: { kind: "open" } });
+    const outcome = r.reply.catch((e: unknown) => e);
+    let told = 0;
+    client.subscribeBusy(() => told++);
+    expect(client.getBusy()?.progress).toBeUndefined();
+    // 545 steps of 900 ms each: more than 8 minutes with a limit of 1 s.
+    for (let done = 0; done < 545; done++) {
+      current().say({ type: "progress", replyTo: r.id, phase: "steps", done, total: 545 });
+      expect(client.getBusy()?.progress).toEqual({ phase: "steps", done, total: 545 });
+      clock.advance(900);
+    }
+    expect(told).toBe(545);
+    expect(exits).toEqual([]);
+    expect(client.pendingCount).toBe(1);
+    clock.advance(100);
+    const info = ((await outcome) as EngineCrashedError).info;
+    expect(info.kind).toBe("hang");
+    expect(info.message).toBe(
+      `The engine made no progress on diagnostics.hang (request ${r.id}) for 1 s (last report: steps, 544 of 545 finished; waited 490.6 s in all) and was stopped.`,
+    );
+    expect(info.culprit).toMatchObject({ id: r.id, strikes: 1 });
+    expect(client.getBusy()).toBeNull();
   });
 
   it("answers ping on the native engine even while it computes (direct lane, 5 s limit)", async () => {

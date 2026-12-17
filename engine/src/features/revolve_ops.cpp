@@ -3,6 +3,7 @@
 #include "features/combine_ops.hpp"
 #include "features/feature.hpp"
 #include "features/problem_reason.hpp"
+#include "features/several_parts.hpp"
 #include "kernel/interrupt.hpp"
 #include "kernel/shape_check.hpp"
 #include "model/shape_tools.hpp"
@@ -13,10 +14,8 @@
 #include <BRepAlgoAPI_Common.hxx>
 #include <BRepBndLib.hxx>
 #include <BRepBuilderAPI_MakeFace.hxx>
-#include <BRepExtrema_DistShapeShape.hxx>
 #include <BRepGProp.hxx>
 #include <BRepPrimAPI_MakeRevol.hxx>
-#include <BRep_Builder.hxx>
 #include <Bnd_Box.hxx>
 #include <GProp_GProps.hxx>
 #include <Precision.hxx>
@@ -27,7 +26,6 @@
 #include <TopExp_Explorer.hxx>
 #include <TopTools_ShapeMapHasher.hxx>
 #include <TopoDS.hxx>
-#include <TopoDS_Compound.hxx>
 #include <gp_Ax3.hxx>
 #include <gp_Lin.hxx>
 #include <gp_Trsf.hxx>
@@ -258,11 +256,9 @@ RevolveOutcome revolveProfiles(const std::vector<SketchProfile>& profiles, const
             const model::ProfileFace& pf = *checked.face;
             // The axis in the plane of this profile (the axis itself when it lies in the plane).
             const gp_Ax1 flat = axisInPlane(axis, start);
-            GProp_GProps whole;
-            if (kernel::hasFreeForm(pf.face)) BRepGProp::SurfaceProperties(pf.face, whole, 1e-9);
-            else BRepGProp::SurfaceProperties(pf.face, whole);
+            const kernel::PlanarMeasure whole = kernel::measurePlanarFace(pf.face);
             stopHere();
-            const double area = whole.Mass();
+            const double area = whole.area;
             // A sweep that moves the farthest point of the profile by less than the kernel's precision moves nothing.
             if (farthestFrom(pf.face, axis) * sweepRad < 10.0 * Precision::Confusion()) {
                 out.problem = makeProblem(protocol::problem::kRevolveZeroAngle,
@@ -410,7 +406,7 @@ RevolveOutcome revolveProfiles(const std::vector<SketchProfile>& profiles, const
 
             Revolved part;
             part.body = std::move(book.body);
-            part.volume = sweepRad * area * gp_Lin(flat).Distance(whole.CentreOfMass());
+            part.volume = sweepRad * area * gp_Lin(flat).Distance(whole.centre);
             part.faces = offAxis + (range.full ? 0 : 2);
             parts.push_back(std::move(part));
         }
@@ -430,57 +426,20 @@ RevolveOutcome revolveProfiles(const std::vector<SketchProfile>& profiles, const
         for (const Revolved& part : parts) expectedVolume += part.volume;
         std::vector<BodyShape> solids;
         for (Revolved& part : parts) solids.push_back(std::move(part.body));
-        const auto touching = [&](const BodyShape& a, const BodyShape& b) {
-            BRepExtrema_DistShapeShape distance(a.shape, b.shape);
-            return distance.IsDone() && distance.Value() < 10.0 * Precision::Confusion();
-        };
-        for (bool again = true; again && solids.size() > 1;) {
-            again = false;
-            for (std::size_t i = 0; i < solids.size() && !again; ++i)
-                for (std::size_t j = i + 1; j < solids.size() && !again; ++j) {
-                    if (!touching(solids[i], solids[j])) continue;
-                    CombineParams cp;
-                    cp.step = f;
-                    cp.targetId = f;
-                    cp.label = what + " (joining the profiles that touch)";
-                    cp.toolWhat = "a profile";
-                    cp.cancelled = p.cancelled;
-                    CombineOutcome fused = combine(solids[i], solids[j], CombineOp::Join, cp);
-                    if (fused.problem) {
-                        out.problem = std::move(fused.problem);
-                        out.check = std::move(fused.check);
-                        return out;
-                    }
-                    solids[i] = std::move(*fused.body);
-                    solids.erase(solids.begin() + static_cast<std::ptrdiff_t>(j));
-                    again = true;
-                }
+        JoinedParts together = joinTouchingParts(std::move(solids), profiles, f, what, p.cancelled);
+        if (!together.body) {
+            out.problem = std::move(together.problem);
+            out.check = std::move(together.check);
+            return out;
         }
-
-        BodyShape body;
-        if (solids.size() == 1) {
-            body = std::move(solids.front());
-        } else {
-            BRep_Builder builder;
-            TopoDS_Compound compound;
-            builder.MakeCompound(compound);
-            for (BodyShape& s : solids) {
-                builder.Add(compound, s.shape);
-                body.faces.insert(body.faces.end(), s.faces.begin(), s.faces.end());
-                body.edges.insert(body.edges.end(), s.edges.begin(), s.edges.end());
-                body.vertices.insert(body.vertices.end(), s.vertices.begin(), s.vertices.end());
-                body.history.entries.insert(body.history.entries.end(), s.history.entries.begin(), s.history.entries.end());
-            }
-            body.shape = compound;
-        }
-        body.history.step = f;
+        BodyShape body = std::move(*together.body);
         model::detail::verifyNames(body, what);
 
         const kernel::ShapeFacts facts = kernel::inspectShape(body.shape);
         stopHere();
         kernel::Expectation expect;
         expect.volume = expectedVolume;
-        expect.solidCount = static_cast<int>(solids.size());
+        expect.solidCount = together.solids;
         // The faces are known exactly for one profile (its curves off the axis and the caps); joined profiles merge faces.
         if (single) expect.faceCount = singleFaces;
         protocol::StepCheck check;

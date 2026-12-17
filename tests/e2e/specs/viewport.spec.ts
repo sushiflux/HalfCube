@@ -414,7 +414,8 @@ test.describe("mouse presets", () => {
     const v1 = await getView(page);
     expect(v1.azimuth).toBeCloseTo(v0.azimuth - 100 * 0.0065, 3);
     expect(v1.elevation).toBeCloseTo(v0.elevation + 40 * 0.0065, 3);
-    expect(v1.target).toEqual(v0.target);
+    // The view turns about a pivot of its own and the target is turned back to its place, so it is the same up to the rounding of that.
+    v0.target.forEach((value, i) => expect(v1.target[i], `target ${"xyz"[i]}`).toBeCloseTo(value, 9));
 
     await dragWith(app, "middle", [], 80, -30);
     const v2 = await getView(page);

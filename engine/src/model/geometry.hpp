@@ -28,15 +28,14 @@
 namespace hc::model {
 
 // How finely curved faces and edges are cut for display: the maximum chord deviation (mm) and the maximum angle (deg)
-// between neighbouring segments of a triangulation. Both only go to OCCT's mesher; the geometry itself is never changed
-// by them, and no mesh format of our own exists besides the buffers of the reply.
+// between neighbouring segments of a triangulation. Both only go to the mesher (kernel/surface_mesher.hpp); the geometry itself is
+// never changed by them, and no mesh format of our own exists besides the buffers of the reply.
 struct MeshQuality {
     double deflection;
     double angleDeg;
 };
 
-// The levels of the protocol field model.sync.displayAccuracy. Normal is what the engine always used, so the meshes and mesh
-// keys of existing documents stay exactly as they were.
+// The levels of the protocol field model.sync.displayAccuracy. Normal is the one a command without the field gets.
 enum class DisplayAccuracy { Normal, Fine, VeryFine };
 
 MeshQuality meshQuality(DisplayAccuracy accuracy);

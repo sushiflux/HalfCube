@@ -5,6 +5,7 @@ import type { CDPSession, Page } from "@playwright/test";
 import { createEmptyDocument } from "../../../app/src/document/index.ts";
 import type { HalfCubeDocument } from "../../../app/src/document/types.ts";
 import { serializeDocument } from "../../../app/src/document/validate.ts";
+import { DEFAULT_FOV_Y } from "../../../app/src/viewport/camera.ts";
 import { dialogSettings } from "./settings.ts";
 import { expect, type AppUnderTest } from "./fixtures.ts";
 import { restImageDone, SESSION_KEY, VIEWPORT } from "./manual-shots.ts";
@@ -247,14 +248,15 @@ export async function command(page: Page, name: string, params: unknown): Promis
 
 /** The camera at `target`, from a direction, so far away that a sphere of this radius fills the view. */
 export async function look(page: Page, target: V3, from: V3, distance: number): Promise<void> {
+  // An orthographic view has no distance but a visible height: the one a perspective view shows at the target from that distance, so a scene has the same size in both.
   await page.evaluate(
-    ([t, f, d]) => {
+    ([t, f, d, height]) => {
       const vp = (window as unknown as SectionHooks).__halfcube.viewport;
       const n = Math.hypot(...f);
       const eye = [t[0] + (f[0] / n) * d, t[1] + (f[1] / n) * d, t[2] + (f[2] / n) * d] as V3;
-      vp.setCameraPose({ ...vp.getCameraPose(), target: t, eye }, false);
+      vp.setCameraPose({ ...vp.getCameraPose(), target: t, eye, orthoHeight: height }, false);
     },
-    [target, from, distance] as const,
+    [target, from, distance, 2 * distance * Math.tan(DEFAULT_FOV_Y / 2)] as const,
   );
   await idle(page);
 }

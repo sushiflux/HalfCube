@@ -1,4 +1,4 @@
-// The drawn part of the parameter dialog, rendered to static markup (no browser in the unit tests): the one flat table with its seven columns and the
+// The drawn part of the parameter window, rendered to static markup (no browser in the unit tests): the one flat table with its six columns and the
 // filter bar with counts, the views and the search text, the row that is chosen, the actions Add, Copy and Delete with their reasons, a field that is
 // marked wrong with aria-invalid, the one message line whose room is the same with and without a message, the model values that are locked while a
 // sketch is open, the row that makes a new parameter, the texts for an empty table. The keyboard (Enter, Esc, blur) and "nothing moves" in a real
@@ -48,6 +48,7 @@ function document(): HalfCubeDocument {
 
 const noop = () => undefined;
 const actions = {
+  onTab: noop,
   onDraft: noop,
   onCommit: noop,
   onRevert: noop,
@@ -85,6 +86,7 @@ function view(over: Record<string, unknown> = {}, rows: ParameterRows = buildRow
     adding: null,
     addCheck: null,
     addKind: "length",
+    tab: "usage",
     message: note,
     copyText: "",
     decimalComma: true,
@@ -101,30 +103,26 @@ function view(over: Record<string, unknown> = {}, rows: ParameterRows = buildRow
   return renderToStaticMarkup(createElement(ParametersView, props));
 }
 const heightClass = (html: string) => /data-testid="param-message"[^>]*class="[^"]*(h-\[84px\])/.exec(html)?.[1] ?? /class="[^"]*(h-\[84px\])[^"]*"[^>]*data-testid="param-message"/.exec(html)?.[1];
-const tag = (html: string, id: string) => new RegExp(`<(?:input|button|tr)[^>]*data-testid="${id}"[^>]*>`).exec(html)?.[0] ?? "";
+const tag = (html: string, id: string) => new RegExp(`<(?:input|textarea|button|tr)[^>]*data-testid="${id}"[^>]*>`).exec(html)?.[0] ?? "";
 /** The testids of the rows in the order of the table. */
 const rowIds = (html: string) => Array.from(html.matchAll(/data-testid="(param-row-[^"]+)"/g), (m) => m[1]!);
 
 describe("the table", () => {
-  it("is one flat table: the seven columns in the owner's order, no group rows", () => {
+  it("is one flat table: star, name, expression, value, unit, no group rows", () => {
     const html = view();
     const heads = Array.from(html.matchAll(/data-testid="param-col-([a-z]+)"/g), (m) => m[1]);
-    expect(heads).toEqual(["favorite", "name", "unit", "expression", "value", "comment", "source"]);
-    for (const word of ["Name", "Einheit", "Ausdruck", "Wert", "Kommentar", "Quelle", "Favorit"]) expect(html).toContain(word);
+    expect(heads).toEqual(["favorite", "name", "expression", "value", "unit"]);
+    for (const word of ["Name", "Einheit", "Ausdruck", "Wert", "Favorit"]) expect(html).toContain(word);
     expect(html).not.toContain("param-group-");
     expect(html).not.toContain("Modellparameter");
   });
 
-  it("lists the user parameters in document order (the favourite among them), then the model values, each row with its source", () => {
+  it("lists the user parameters in document order (the favourite among them), then the model values, each named with its step", () => {
     const rows = buildRows(document(), { decimalComma: true, sketchOpen: false });
     const html = view();
     expect(rowIds(html)).toEqual(rows.all.map((r) => `param-row-${r.id}`));
-    expect(html.match(/<td[^>]*>Benutzer<\/td>/g)).toHaveLength(2);
-    expect(html).toContain("Skizze1");
-    expect(html).toContain("Extrusion1");
-    // A model value is named by what it is called inside its step; the step stands in the source column.
-    expect(html).toContain(">d5<");
-    expect(html).toContain(">Abstand<");
+    expect(html).toContain(">Skizze1 › d5<");
+    expect(html).toContain(">Extrusion1 › Abstand<");
   });
 
   it("has the filter bar Alle | Favoriten | Benutzer | Modell with the counts, the chosen view marked, and a wide search field", () => {
@@ -152,7 +150,7 @@ describe("the table", () => {
     const html = view({}, rows);
     expect(html).toContain('aria-label="Name von Breite"');
     expect(html).toContain('aria-label="Ausdruck von Breite"');
-    expect(html).toContain('aria-label="Kommentar zu Breite"');
+    expect(view({ tab: "comment", selectedKey: rows.user[0]!.key }, rows)).toContain('aria-label="Kommentar zu Breite"');
     expect(tag(html, `param-favorite-${fav}`)).toContain('aria-label="Höhe als Favorit"');
     expect(tag(html, `param-favorite-${fav}`)).toContain('aria-pressed="true"');
     expect(tag(html, `param-favorite-${plain}`)).toContain('aria-pressed="false"');
@@ -223,12 +221,11 @@ describe("a field that is wrong", () => {
     const bad = rows.favorite[0]!;
     const key = `${bad.key}|expression`;
     const html = view({ drafts: { [key]: "2 * Wandstaerke" }, problems: { [key]: { kind: "gone" } } }, rows);
-    const field = (id: string) => new RegExp(`<input[^>]*data-testid="${id}"[^>]*>`).exec(html)![0];
+    const field = (id: string) => new RegExp(`<(?:input|textarea)[^>]*data-testid="${id}"[^>]*>`).exec(html)![0];
     expect(field(`param-expression-${bad.id}`)).toContain('aria-invalid="true"');
-    expect(field(`param-expression-${bad.id}`)).toContain('value="2 * Wandstaerke"');
+    expect(html).toContain(">2 * Wandstaerke</textarea>");
     expect(field(`param-expression-${bad.id}`)).toContain("border-destructive");
     expect(field(`param-name-${bad.id}`)).toContain('aria-invalid="false"');
-    expect(field(`param-comment-${bad.id}`)).toContain('aria-invalid="false"');
     expect(field(`param-name-${bad.id}`)).not.toContain("border-destructive");
   });
 
@@ -260,8 +257,8 @@ describe("the message line", () => {
     expect(info).toContain("= 80 mm");
   });
 
-  it("keeps the height of the table fixed whatever the view shows, so a filter never changes the size of the dialog", () => {
-    const fixed = (html: string) => /<div class="[^"]*h-\[clamp\(168px,calc\(66vh-210px\),392px\)\][^"]*"/.test(html);
+  it("gives the table its share of the height whatever the view shows, so a filter never moves what stands under it", () => {
+    const fixed = (html: string) => /class="[^"]*h-\[max\(112px,56%\)\] flex-none/.test(html);
     expect(fixed(view())).toBe(true);
     expect(fixed(view({ filter: "favorite" }))).toBe(true);
     expect(fixed(view({ query: "Zylinder" }))).toBe(true);
@@ -273,7 +270,7 @@ describe("the model values", () => {
     const rows = buildRows(document(), { decimalComma: true, sketchOpen: false });
     const open = buildRows(document(), { decimalComma: true, sketchOpen: true });
     const slot = rows.model[0]!.key;
-    const input = (html: string) => new RegExp(`<input[^>]*data-testid="param-expression-${slot.replace(/[:/]/g, ".")}"[^>]*>`).exec(html)![0];
+    const input = (html: string) => new RegExp(`<textarea[^>]*data-testid="param-expression-${slot.replace(/[:/]/g, ".")}"[^>]*>`).exec(html)![0];
     expect(input(view({}, rows))).not.toContain('readOnly=""');
     const locked = input(view({ sketchOpen: true }, open));
     expect(locked).toContain('readOnly=""');
@@ -338,7 +335,7 @@ describe("the CSV buttons and the automatic calculation", () => {
     const user = rows.all.find((r) => r.kind === "user")!;
     const html = view({ auto: false, pending: { [user.key]: "55 mm" }, previews: { [user.key]: { from: user.value, to: "55" } } }, rows);
     const input = tag(html, `param-expression-${user.id}`);
-    expect(input).toContain('value="55 mm"');
+    expect(html).toContain(">55 mm</textarea>");
     expect(input).toContain('data-queued="true"');
     expect(html).toMatch(new RegExp(`data-testid="param-preview-${user.id}"[^>]*><s[^>]*>${user.value}</s>`));
     expect(html).toContain("<b");

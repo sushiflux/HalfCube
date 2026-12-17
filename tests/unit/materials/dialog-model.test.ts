@@ -53,7 +53,9 @@ describe("the targets", () => {
 
   it("come from the row selected in the tree when nothing is selected in the view", () => {
     expect(targetsOf(doc, [], { kind: "body", bodyId: "b4" }).bodyIds).toEqual(["b4"]);
-    expect(targetsOf(doc, [], { kind: "component", componentId: "root" }).bodyIds).toEqual(["b1", "b2"]);
+    expect(targetsOf(doc, [], { kind: "component", componentId: "c2" }).bodyIds).toEqual(["b3", "b4"]);
+    // The top component stands for everything below it.
+    expect(targetsOf(doc, [], { kind: "component", componentId: "root" }).bodyIds).toEqual(["b1", "b2", "b3", "b4"]);
     expect(targetsOf(doc, [], { kind: "sketch" }).bodyIds).toEqual([]);
     // What the view selects wins over the tree row.
     expect(targetsOf(doc, [{ kind: "body", bodyId: "b1" }], { kind: "body", bodyId: "b4" }).bodyIds).toEqual(["b1"]);

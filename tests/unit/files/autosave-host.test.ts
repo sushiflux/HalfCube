@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { DocumentStore } from "../../../app/src/document/store.ts";
 import { EngineNotRunningError } from "../../../app/src/engine/errors.ts";
 import { AUTOSAVE_NOTICE_KEY, DocumentAutosave } from "../../../app/src/files/autosave-host.ts";
+import { HistoryTooLong } from "../../../app/src/files/pack.ts";
 import { MeshFilesPending } from "../../../app/src/files/backup-pack.ts";
 import { NoticeStore } from "../../../app/src/files/notices.ts";
 import { sessionIdentityStore } from "../../../app/src/files/host.ts";
@@ -55,7 +56,7 @@ function setup(pack: () => Promise<Uint8Array>) {
     engine: { pack },
     notices,
     getFile: () => ({ displayName: "Halter.hcube", token: "tok-1" }),
-    text: () => ({ t }),
+    text: () => ({ t, language: "de" as const }),
     scheduler: { now: time.now, timers: time.timers, quietMs: 3000, maxWaitMs: 60_000, retryMs: 60_000 },
   });
   return { store, bridge, notices, time, autosave };
@@ -97,6 +98,21 @@ describe("DocumentAutosave", () => {
     edit(store, "in");
     await time.advance(3000);
     expect(notices.getNotices()).toHaveLength(1);
+  });
+
+  it("a document too large for a project file: the notice names both sizes and says that saving fails too", async () => {
+    const { store, bridge, notices, time, autosave } = setup(async () => {
+      throw new HistoryTooLong(20_971_520);
+    });
+    autosave.start("doc-1");
+    edit(store);
+    await time.advance(3000);
+    const shown = notices.getNotices()[0]!;
+    expect(shown.code).toBe("HC-FILE-020");
+    expect(shown.headline).toContain("zu groß");
+    expect(shown.details[0]!.text).toContain("20 MiB");
+    expect(shown.details[0]!.text).toContain("12 MiB");
+    expect(bridge.recovery.write).not.toHaveBeenCalled();
   });
 
   it("the engine being away for a moment is no notice", async () => {

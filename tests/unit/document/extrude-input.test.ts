@@ -75,7 +75,7 @@ describe("extrusion inputs", () => {
 
   it("writes the face after the profile slot, in the fixed key order of the type description", () => {
     const text = serializeDocument(faceJoinDocument());
-    const step = text.slice(text.indexOf('"id": "f3"'));
+    const step = text.slice(text.indexOf('"id":"f3"'));
     expect(step.indexOf('"component"')).toBeLessThan(step.indexOf('"face"'));
     expect(step.indexOf('"face"')).toBeLessThan(step.indexOf('"extent"'));
     expect(step).not.toContain('"profile"');

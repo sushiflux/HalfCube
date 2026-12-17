@@ -105,6 +105,18 @@ export class DesktopTransport implements EngineTransport {
     this.port.postMessage(message);
   }
 
+  loadSteps(document: string, accuracy: string): void {
+    this.tell({ kind: "loadSteps", document, accuracy });
+  }
+
+  saveSteps(document: string, accuracy: string): void {
+    this.tell({ kind: "saveSteps", document, accuracy });
+  }
+
+  private tell(message: ToMain): void {
+    if (this.port && !this.dead) this.port.postMessage(message);
+  }
+
   kill(): void {
     if (!this.port || this.dead) return;
     this.dead = true;

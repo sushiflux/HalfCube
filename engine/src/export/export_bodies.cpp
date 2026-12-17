@@ -3,10 +3,10 @@
 #include "export/export.hpp"
 
 #include "kernel/interrupt.hpp"
+#include "kernel/surface_mesher.hpp"
 #include "model/payload.hpp"
 
 #include <BRepBuilderAPI_Copy.hxx>
-#include <BRepMesh_IncrementalMesh.hxx>
 #include <BRep_Tool.hxx>
 #include <Poly_Triangulation.hxx>
 #include <TopAbs.hxx>
@@ -109,20 +109,14 @@ void checkExportSize(std::uint64_t bytes, const std::string& format) {
 }
 
 ExportMesh meshOfSolid(const model::BodyShape& body, const ExportQuality& quality, const CancelCheck& cancelled, const std::string& what) {
-    // BRepMesh_IncrementalMesh stores its triangulation on the faces in place, and the body's faces carry the display triangulation: a finer
+    // The mesher stores its triangulation on the faces in place, and the body's faces carry the display triangulation: a finer
     // one left there would be reused by the next display mesh of a coarser level. So the copy gets its own faces and edges; the surfaces are
     // shared and not changed (as model/analysis.cpp does it).
     BRepBuilderAPI_Copy copier(body.shape, false, false);
     const TopoDS_Shape copy = copier.Shape();
     throwIfCancelled(cancelled, what);
     kernel::Interrupt interrupt(cancelled);
-    BRepMesh_IncrementalMesh mesher;
-    mesher.SetShape(copy);
-    mesher.ChangeParameters().Deflection = quality.deflection;
-    mesher.ChangeParameters().Angle = quality.angleDeg * std::numbers::pi / 180.0;
-    mesher.ChangeParameters().Relative = false;
-    mesher.ChangeParameters().InParallel = false;
-    mesher.Perform(interrupt.range());
+    kernel::meshSurfaces(copy, quality.deflection, quality.angleDeg * std::numbers::pi / 180.0, interrupt.range());
     interrupt.throwIfStopped(what);
 
     ExportMesh out;
@@ -156,6 +150,47 @@ ExportMesh meshOfSolid(const model::BodyShape& body, const ExportQuality& qualit
     return out;
 }
 
+namespace {
+
+// The tree of components of the request, checked, and the place of each component in it by its id.
+struct Nesting {
+    ExportTree tree;
+    std::map<std::string, std::size_t> byId;
+};
+
+Nesting nestingOf(const protocol::ExportBodiesCommand& command) {
+    Nesting out;
+    if (!command.components) return out;
+    if (command.components->size() > protocol::kMaxImportComponents)
+        throw EngineError(protocol::err::kLimitExceeded, "The export names " + std::to_string(command.components->size()) + " components; at most " +
+                                                             std::to_string(protocol::kMaxImportComponents) + " are written.")
+            .withLimit(LimitInfo{"importComponents", static_cast<double>(command.components->size()), static_cast<double>(protocol::kMaxImportComponents)});
+    std::vector<std::size_t> depth;
+    for (std::size_t i = 0; i < command.components->size(); ++i) {
+        const protocol::ExportComponent& c = (*command.components)[i];
+        const std::string at = "components[" + std::to_string(i) + "]";
+        checkName(c.id, at + ".id");
+        checkName(c.name, at + ".name");
+        ExportTree::Node node;
+        node.name = c.name.empty() ? c.id : c.name;
+        depth.push_back(1);
+        if (c.parent) {
+            const auto found = out.byId.find(*c.parent);
+            if (found == out.byId.end()) bad("The field \"" + at + ".parent\" names component " + *c.parent + ", which does not stand before it in the list.");
+            node.parent = found->second;
+            depth.back() = depth[found->second] + 1;
+        }
+        // One more than in a document: its top component is a component of the file like any other.
+        if (depth.back() > protocol::kMaxComponentDepth + 1)
+            bad("The field \"" + at + "\" lies " + std::to_string(depth.back()) + " levels deep; at most " + std::to_string(protocol::kMaxComponentDepth + 1) + " are written.");
+        if (!out.byId.emplace(c.id, i).second) bad("The field \"" + at + ".id\" names component " + c.id + " a second time.");
+        out.tree.nodes.push_back(std::move(node));
+    }
+    return out;
+}
+
+} // namespace
+
 model::Answer<protocol::ExportResult> exportBodies(const protocol::ExportBodiesCommand& command, const inspect::InspectContext& context) {
     const auto t0 = Clock::now();
     const std::string& format = command.format;
@@ -173,6 +208,15 @@ model::Answer<protocol::ExportResult> exportBodies(const protocol::ExportBodiesC
         context.body(b.body);  // unknown_body when the last model.sync did not build it
     }
     const ExportQuality quality = exportQuality(command.quality);
+    const Nesting nesting = nestingOf(command);
+    // The component of a body in the tree; without a tree none has one.
+    const auto nodeOf = [&](const protocol::ExportBody& b, std::size_t i) -> std::optional<std::size_t> {
+        if (!command.components || !b.componentId) return std::nullopt;
+        const auto found = nesting.byId.find(*b.componentId);
+        if (found == nesting.byId.end()) bad("The field \"bodies[" + std::to_string(i) + "].componentId\" names component " + *b.componentId + ", which is not in components.");
+        return found->second;
+    };
+    for (std::size_t i = 0; i < command.bodies.size(); ++i) nodeOf(command.bodies[i], i);  // refused before anything is cut into triangles
 
     model::Answer<protocol::ExportResult> out;
     protocol::ExportResult& r = out.message;
@@ -195,6 +239,7 @@ model::Answer<protocol::ExportResult> exportBodies(const protocol::ExportBodiesC
             if (b.color) cad.color = parseColor(*b.color);
             cad.component = b.component;
             cad.componentId = b.componentId;
+            cad.node = nodeOf(b, static_cast<std::size_t>(&b - command.bodies.data()));
             cad.shape = &built.shape->shape;
             bodies.push_back(std::move(cad));
             r.bodies.push_back({b.body, built.meshKey()});
@@ -202,19 +247,21 @@ model::Answer<protocol::ExportResult> exportBodies(const protocol::ExportBodiesC
         if (bodies.empty())
             throw EngineError(protocol::err::kUnsuitableBody, "Every body of the request is a mesh body; " + std::string(formatName(format)) +
                                                                    " holds exact faces only, so there is nothing to write. Export mesh bodies as STL, 3MF or OBJ.");
-        bytes = format == "step" ? writeStep(bodies, command.title, context.cancelled()) : writeIges(bodies, context.cancelled());
+        bytes = format == "step" ? writeStep(bodies, command.title, context.cancelled(), nesting.tree) : writeIges(bodies, context.cancelled());
     } else {
         std::vector<ExportMesh> meshes;
         std::uint64_t triangles = 0, points = 0;
         for (const protocol::ExportBody& b : command.bodies) {
             const inspect::BuiltBody& built = context.body(b.body);
             const std::string what = context.what() + " (body " + b.body + ")";
+            reportProgress(context.progress(), "bodies", meshes.size(), command.bodies.size());
             ExportMesh m = built.isMesh() ? meshOfMeshBody(*built.shape->mesh) : meshOfSolid(*built.shape, quality, context.cancelled(), what);
             if (m.triangles.empty())
                 throw EngineError(protocol::err::kExportFailed, "Body " + b.body + " has no triangles at the mesh quality \"" + command.quality + "\"; the " +
                                                                     formatName(format) + " file was not written.");
             m.name = nameOf(b);
             if (b.color) m.color = parseColor(*b.color);
+            m.node = nodeOf(b, static_cast<std::size_t>(&b - command.bodies.data()));
             triangles += m.triangles.size();
             points += m.points.size();
             // What the file has at least follows from the counts (exactly for STL): refused here, before more bodies are meshed and held for a
@@ -225,8 +272,8 @@ model::Answer<protocol::ExportResult> exportBodies(const protocol::ExportBodiesC
         }
         r.triangleCount = static_cast<std::int64_t>(triangles);
         if (format == "stl") bytes = writeStl(meshes, context.cancelled());
-        else if (format == "3mf") bytes = write3mf(meshes, command.title, context.cancelled());
-        else bytes = writeObj(meshes, command.title, context.cancelled());
+        else if (format == "3mf") bytes = write3mf(meshes, command.title, context.cancelled(), nesting.tree);
+        else bytes = writeObj(meshes, command.title, context.cancelled(), nesting.tree);
     }
     checkExportSize(bytes.size(), formatName(format));
     model::PayloadWriter payload;

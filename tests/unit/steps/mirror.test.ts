@@ -41,31 +41,31 @@ describe("the step as a document value", () => {
   const record = (id: string, createdBy = "f9"): Body => ({ id, name: `Körper ${id}`, createdBy, visible: true });
 
   it("stores the objects, the plane and the operation", () => {
-    expect(mirrorFeature(values())).toMatchObject({ type: "mirror", source: "bodies", objects: ["b1"], plane: yz, operation: "newBody", body: "b5", component: "root" });
-    expect(mirrorFeature(values({ choice: { operation: "cut", targets: ["b1", "b2"] } }))).toMatchObject({ operation: "cut", body: "b1", moreTargets: ["b2"] });
-    expect(mirrorFeature(values({ choice: { operation: "join", targets: ["b1"] } }))).not.toHaveProperty("moreTargets");
+    expect(mirrorFeature(values(), { component: "root" })).toMatchObject({ type: "mirror", source: "bodies", objects: ["b1"], plane: yz, operation: "newBody", body: "b5", component: "root" });
+    expect(mirrorFeature(values({ choice: { operation: "cut", targets: ["b1", "b2"] } }), { component: "root" })).toMatchObject({ operation: "cut", body: "b1", moreTargets: ["b2"] });
+    expect(mirrorFeature(values({ choice: { operation: "join", targets: ["b1"] } }), { component: "root" })).not.toHaveProperty("moreTargets");
   });
 
   it("puts one body record per object into the document and takes the ones it no longer makes out again", () => {
     // An earlier mirror (f8) makes b5, so the second object exists.
-    const doc = withMirror(faceJoinDocument(), mirrorFeature(values({ id: "f8", name: "Spiegeln0", bodyIds: ["b5"] })), [record("b5", "f8")]);
-    const two = mirrorFeature(values({ objects: ["b1", "b5"], bodyIds: ["b6", "b7"] }));
+    const doc = withMirror(faceJoinDocument(), mirrorFeature(values({ id: "f8", name: "Spiegeln0", bodyIds: ["b5"] }), { component: "root" }), [record("b5", "f8")]);
+    const two = mirrorFeature(values({ objects: ["b1", "b5"], bodyIds: ["b6", "b7"] }), { component: "root" });
     expect(bodiesNeeded(two)).toBe(2);
     const added = withMirror(doc, two, ["b6", "b7"].map((id) => record(id)));
     expect(madeBy(added, "f9").map((b) => b.id)).toEqual(["b6", "b7"]);
     expect(last(added).id).toBe("f9");
     expect(stepProblems(added, "mirror")).toEqual([]);
-    const fewer = withMirror(added, mirrorFeature(values({ bodyIds: ["b6"] })), [record("b6")]);
+    const fewer = withMirror(added, mirrorFeature(values({ bodyIds: ["b6"] }), { component: "root" }), [record("b6")]);
     expect(madeBy(fewer, "f9").map((b) => b.id)).toEqual(["b6"]);
     expect(fewer.timeline.filter((f) => f.id === "f9")).toHaveLength(1);
-    const cut = withMirror(fewer, mirrorFeature(values({ choice: { operation: "cut", targets: ["b1"] } })), []);
+    const cut = withMirror(fewer, mirrorFeature(values({ choice: { operation: "cut", targets: ["b1"] } }), { component: "root" }), []);
     expect(madeBy(cut, "f9")).toEqual([]);
     expect(() => withMirror(doc, two, [record("b6")])).toThrow("makes 2 bodies");
   });
 
   it("is refused by the document check with a body count that does not fit", () => {
     const doc = faceJoinDocument();
-    const broken = { ...doc, timeline: [...doc.timeline, mirrorFeature(values())] };
+    const broken = { ...doc, timeline: [...doc.timeline, mirrorFeature(values(), { component: "root" })] };
     expect(stepProblems(broken, "mirror").join(" ")).toContain("makes 1 new bodies");
   });
 });
@@ -225,7 +225,7 @@ describe("the defaults", () => {
   });
 
   it("an existing step gives back its values", () => {
-    const f = mirrorFeature({ id: "f9", name: "S", source: "steps", objects: ["f3"], plane: face, bodyIds: [], choice: { operation: "cut", targets: ["b1", "b2"] } });
+    const f = mirrorFeature({ id: "f9", name: "S", source: "steps", objects: ["f3"], plane: face, bodyIds: [], choice: { operation: "cut", targets: ["b1", "b2"] } }, { component: "root" });
     expect(draftOf(f)).toEqual({ source: "steps", objects: ["f3"], plane: face, choice: { operation: "cut", targets: ["b1", "b2"] } });
   });
 });

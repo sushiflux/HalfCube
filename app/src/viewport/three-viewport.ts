@@ -13,10 +13,10 @@ import * as THREE from "three/webgpu";
 import { lights, modelViewProjection, uniform, vec4 } from "three/tsl";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import {
-  cameraBasis, DEFAULT_FOV_Y, defaultView, easeInOutCubic, fitBounds, focalPlanePoint, homeView, interpolateView, isOrthographic, levelView,
+  cameraBasis, DEFAULT_FOV_Y, defaultView, coveredSides, easeInOutCubic, fitBounds, fitBoundsBeside, focalPlanePoint, homeView, interpolateView, isOrthographic, levelView,
   orbitInMode, orthographicDepthRange, panByPixels, pixelsPerWorldAt, poseOfView, screenRay, startDirectionView, tanHalfFov, viewAfterAxisClick, viewAfterTip, viewAfterTurn, viewFromAxis, viewOfPose,
   screenProjector, viewFromOppositeSide, viewsAreEqual, withProjection, withRoll, worldToScreen, zoomAbout,
-  axisOfViewName, type AxisKey, type Lens, type Ray, type StandardViewName, type StartDirection, type TipDirection, type TurnDirection, type ViewState,
+  axisOfViewName, type AxisKey, type Lens, type PageRect, type Ray, type StandardViewName, type StartDirection, type TipDirection, type TurnDirection, type ViewState,
 } from "./camera.ts";
 import {
   arcScaleOfLevel, bodyBounds, bodyEdgeSegments, buildFaceIndex, copyTriangles, largestPixelScale, nextArcLevel, originPlaneFrame, planeNormal, planeToWorld, segmentBounds,
@@ -26,8 +26,12 @@ import { DEFAULT_DISPLAY_STYLE, displayLook, drawnLook, seeThroughOpacity, type 
 import { MAX_CHAINED_CANDIDATES, SilhouetteDashPhases, silhouetteDashPhase, viewerOf, type ScreenProjector, type SilhouetteCandidates, type SilhouetteViewer } from "./silhouette.ts";
 import { silhouetteJobs } from "./silhouette-jobs.ts";
 import { boundsCenter, boundsRadius, distance, dot, emptyBounds, expandBounds, isEmptyBounds, unionBounds, type Bounds, type Vec3 } from "./math.ts";
-import { classifyPointerDrag, classifyWheel, wheelDeltaInPixels, wheelZoomFactor, zoomEaseStep, type Modifiers, type NavigationPreset, type WheelZoomDirection } from "./navigation.ts";
-import { choosePick, nearestSegment, nearOwners, nearPoints, rayHitsBounds, rayPlane, VERTEX_PICK_PX, type PickCandidate, type PointHit } from "./picking.ts";
+import { CLICK_SLOP_PX, mousePressOf, stepsHeldNow, swallowNextMenu } from "../keys/mouse-input.ts";
+import { OrbitDrag, STRAIGHTEN_MS } from "./orbit-drag.ts";
+import { centreInSight, sameOrbitMark, type OrbitMark } from "./orbit-state.ts";
+import { ViewHistory } from "./view-history.ts";
+import { classifyWheel, wheelDeltaInPixels, wheelZoomFactor, zoomEaseStep, type Modifiers, type NavigationPreset, type WheelZoomDirection } from "./navigation.ts";
+import { byPointer, choosePick, nearestSegment, nearOwners, nearPoints, rayHitsBounds, rayPlane, VERTEX_PICK_PX, type PickCandidate, type PointHit } from "./picking.ts";
 import { constructionCandidates, constructionHits, type ConstructionPickable } from "./construction-pick.ts";
 import { datumCamera, isOriginPointStepId, ORIGIN_POINT_STEP_ID, originAxisOfStepId, originAxisStepId } from "./construction.ts";
 import { fieldAsksForPlanes, fieldTakesPlanes, nextReveal, pickableItems, splitCoordinateSystems, systemOfRef, systemsUnderRay, type RevealInput } from "./coordinate-system-view.ts";
@@ -52,8 +56,9 @@ import { mmPerPixelAt } from "./sketch/frame.ts";
 import { linearAlpha } from "./sketch/band-colour.ts";
 import { bodyDepthSlot, FACE_OFFSET_FACTOR, FACE_OFFSET_UNITS, GRID_DEPTH_SLOT, perspectiveDepthRange } from "./depth.ts";
 import { setDepthSlot } from "./three-depth-bias.ts";
-import { aoRadiusMm, BASE_GRAPHICS, bodyOpacity, graphicsEqual, groundPlacement, needsRestPipeline, normalizeGraphics, reflectionReachMm, shadowFrustum, translucentOrder, type GraphicsOptions, type GroundPlacement } from "./graphics.ts";
+import { aoRadiusMm, BASE_GRAPHICS, bodyOpacity, graphicsEqual, groundPlacement, needsRestPipeline, normalizeGraphics, reflectionReachMm, reflectionShare, shadowFrustum, SKY_DIRECTION, translucentOrder, type GraphicsOptions, type GroundPlacement } from "./graphics.ts";
 import { accumulationWeight, jitterNdc, REST_DELAY_MS, RestAccumulator, restJitter, type FramePlan } from "./accumulation.ts";
+import { NOTHING_PALE, paleLine, paleOpacity, samePale, type PaleContent } from "./pale.ts";
 import { PREPASS_LAYER, REFLECT_PROPERTY, RestPipeline } from "./three-quality.ts";
 import { rebase, xyzFrom, type XyzArray } from "./render-origin.ts";
 import { BodyMaterial, makeToneUniforms, type ToneUniforms } from "./three-body-material.ts";
@@ -62,6 +67,12 @@ import { chooseRims, type Rim } from "./selection-rim.ts";
 import { blendOver, chooseTint, TINT_RULES } from "./selection-tint.ts";
 import { triangleOutline } from "./highlight-lines.ts";
 import { hasAppearance, sameViewLook, type AppearanceLook, type BodyViewLook } from "../materials/appearance.ts";
+import { CLEAR_OPACITY, type GlassKind } from "../materials/glass.ts";
+import { edgeSharesOf, GLASS, glassShadow, roomOf, type GlassShadow } from "./glass.ts";
+import { disposeGlassShadowLight, makeGlassShadowLight, setGlassCaster } from "./three-glass-shadow.ts";
+import { BATCH_FROM_BODIES } from "./batch.ts";
+import { BodyBatches, type BatchWish, type FaceRange } from "./three-batch.ts";
+import { EDGE_ATTRIBUTE, makeRoomUniforms, placeRoom, setGlassBlending } from "./three-glass.ts";
 import { allHits, nearestHit, type SolidHit, type SolidTarget } from "./pick-solid.ts";
 import { meshTrees } from "./mesh-tree.ts";
 import { VEIL_SHARE } from "./analysis-interference.ts";
@@ -78,7 +89,7 @@ import { LineLayer } from "./three-lines.ts";
 import { ThreeSketchLayer } from "./sketch/three-sketch-layer.ts";
 import type { SketchLayer } from "./sketch/types.ts";
 import {
-  planeIds, refKey, refsEqual, type BackendInfo, type BodyData, type CameraPose, type DirectionLock, type DisplayStyle, type EntityRef, type FitTarget, type FrameStats, type GraphicsEvent, type OrbitMode, type OriginHover, type OriginInfo, type OriginParts, type PickKind, type PickResult, type Projection,
+  planeIds, refKey, refsEqual, type BackendInfo, type BodyData, type CameraPose, type DirectionLock, type DisplayStyle, type EntityRef, type FitTarget, type FrameStats, type GraphicsEvent, type OrbitMode, type OrbitPivotMode, type OriginHover, type OriginInfo, type OriginParts, type PickKind, type PickResult, type Projection,
   type AnalysisContent, type AnalysisSection, type AnalysisSurface, type ExtrudeHandle, type HitStackInfo, type MoveHandlesData, type OverlayMarks, type RegionDragEvent, type PlaneFrame, type PlaneId, type PlanePoint, type PreviewData, type SurfaceHit, type ProfileData, type ProfileOptions, type RendererRequest, type ScreenBox, type SketchData, type PaneViewport, type ViewportEvents, type ViewportOptions,
 } from "./types.ts";
 
@@ -89,8 +100,6 @@ const AXIS_NAMES = ["x", "y", "z"] as const;
 const axisIndexOf = (axis: "x" | "y" | "z"): AxisIndex => AXIS_NAMES.indexOf(axis) as AxisIndex;
 /** A selected origin axis is drawn this many plane edges to each side of the origin (the axes fade out at four). */
 const ORIGIN_AXIS_DRAW_EDGES = 2;
-/** A click is a press and release that moved less than this many CSS pixels. */
-const CLICK_SLOP_PX = 4;
 const EDGE_PICK_PX = 5;
 /** A body with more triangles than this is hovered only once its tree is there (mesh-tree.ts); below it looking through all of them takes a fraction of a frame. */
 const HOVER_WAITS_FROM = 150_000;
@@ -100,10 +109,21 @@ const IDLE_GAP_MS = 250;
 const MAX_FRAME_SAMPLES = 1200;
 /** Wheel events (a two-finger swipe) closer together than this belong to one gesture: the orbit pivot is chosen once for it. */
 const WHEEL_GESTURE_GAP_MS = 250;
+/** Wheel zooms within this distance of each other are one entry of the view history. */
+const ZOOM_PLACE_PX = 24;
 /** A device that is lost again this soon after it was restored is not restored a second time: the view shows HC-VIEW-003. */
 const RECOVERY_WINDOW_MS = 30_000;
 /** The device pixel ratio the view draws at is capped here (more costs fill rate and gains little). */
 const MAX_PIXEL_RATIO = 2;
+
+/** Bodies are merged into chunks (batch.ts) when their content has stood still this long, in slices that stay below the second number. */
+const BATCH_DELAY_MS = 200;
+const BATCH_SLICE_MS = 8;
+/**
+ * How long a body must have been drawn by chunks before its own buffers on the graphics card are freed. Every buffer takes at least 64 KB there, however small it is, so
+ * the buffers of a thousand small bodies take far more than their data. The time lets someone switch the see-through look on and off without uploading all of it again.
+ */
+const FREE_DELAY_MS = 4000;
 
 const pixelRatioNow = (): number => Math.min(typeof window === "undefined" ? 1 : window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
 
@@ -121,8 +141,8 @@ function boxSegments(b: Bounds): XyzArray {
   return xyzFrom(pairs.flatMap(([a, d]) => [...c[a]!, ...c[d]!]));
 }
 
-/** The blending of a face that is solid, translucent in the transparent pass, or a ghost in the opaque one (applyBodyOpacity). */
-function setFaceMode(m: THREE.Material, mode: FaceMode): void {
+/** The blending of a face that is solid, translucent in the transparent pass (`glass`: as glass), or a ghost in the opaque one (applyBodyOpacity). */
+function setFaceMode(m: THREE.Material, mode: FaceMode, glass = false): void {
   m.transparent = mode === "translucent";
   m.depthWrite = mode === "opaque";
   m.depthTest = mode !== "ghost";
@@ -134,15 +154,20 @@ function setFaceMode(m: THREE.Material, mode: FaceMode): void {
     m.blendDst = THREE.OneMinusSrcAlphaFactor;
     m.blendSrcAlpha = THREE.ZeroFactor;
     m.blendDstAlpha = THREE.OneFactor;
+  } else if (glass) {
+    setGlassBlending(m);
   } else {
     m.blending = THREE.NormalBlending;
   }
   m.needsUpdate = true;
 }
 
-/** How strongly a material reflects (three-quality.ts reads it per material in its depth and normal pass). */
+/**
+ * How strongly a material reflects (three-quality.ts reads it per material in its depth and normal pass). Never 0: three.js makes the program of a material
+ * again when one of its numbers becomes zero.
+ */
 function setReflect(material: THREE.Material, value: number): void {
-  (material as unknown as Record<string, number>)[REFLECT_PROPERTY] = value;
+  (material as unknown as Record<string, number>)[REFLECT_PROPERTY] = Math.max(value, 1e-6);
 }
 
 /** What the device-lost callback of three.js hands over. */
@@ -203,6 +228,9 @@ interface BodyView {
   /** The outline of the curved faces (silhouette.ts), tested on the GPU every frame; and its part behind faces (shared buffers). */
   silhouetteLayer: LineLayer | null;
   silhouetteHiddenLayer: LineLayer | null;
+  silhouetteCandidates: SilhouetteCandidates | null;
+  /** No analysis surface that covers the body asks for its lines to be left out. */
+  linesWanted: boolean;
   /**
    * Where the dashes of the outline run on along it for the current view (silhouette.ts, SilhouetteDashPhases): the candidates are kept
    * for it, and the phases are made the first time a dashed outline is drawn, in pixels on the screen (`inPixels`; the layers then draw
@@ -215,8 +243,12 @@ interface BodyView {
   holes: { key: string; geometry: THREE.BufferGeometry; faceIds: Uint32Array } | null;
   /** How the material is set up now (applyBodyOpacity). */
   faceMode: FaceMode;
+  /** The light shadow the body throws while it is drawn as glass; null: it throws the full one. */
+  glassShadow: GlassShadow | null;
   /** The two further passes of the see-through look, made when a body first needs them; they share the geometry of `mesh`. */
   ghost: { depth: THREE.Mesh; reset: THREE.Mesh } | null;
+  /** In the see-through look a body that is in a chunk draws its faces from the buffers of the chunk: this mesh has them instead of `mesh`. Null until then. */
+  part: THREE.Mesh | null;
   /** The closed cut while a section cuts the body (three-section.ts); made the first time and kept. */
   cap: CapView | null;
   /** The section the closed cut was worked out for; null while there is none. The same section and the same body give the same cut. */
@@ -294,6 +326,9 @@ function makeCanvas(): HTMLCanvasElement {
   canvas.style.touchAction = "none";
   return canvas;
 }
+
+/** Frees what the renderer keeps for drawing an object (its values on the graphics card); it is made again when the object is next drawn. */
+const freeDrawing = (object: THREE.Object3D): void => object.dispatchEvent({ type: "dispose" } as unknown as { type: "added" });
 
 /** A renderer on the canvas, initialised, and what it runs on. Throws when neither WebGPU nor WebGL2 starts. */
 async function createRenderer(canvas: HTMLCanvasElement, requested: RendererRequest, gpuTiming = false): Promise<{ renderer: THREE.WebGPURenderer; info: BackendInfo }> {
@@ -407,6 +442,18 @@ class ThreeViewport implements PaneViewport {
   private contentSignature = "";
   private readonly overlayListeners = new Set<() => void>();
   private readonly bodyGroup = new THREE.Group();
+  /** The bodies of a large model merged into chunks (three-batch.ts); null until a model is large enough. What a chunk draws hangs in `restingGroup`, which is never drawn. */
+  private batches: BodyBatches<BodyView> | null = null;
+  private readonly restingGroup = new THREE.Group();
+  /** Something changed that decides which bodies a chunk may draw, or how (syncBatches before the next frame). */
+  private batchesStale = false;
+  private batchFrom = BATCH_FROM_BODIES;
+  private batchTimer: ReturnType<typeof setTimeout> | null = null;
+  private freeTimer: ReturnType<typeof setTimeout> | null = null;
+  /** What may have been drawn alone since it was last freed, so it has buffers of its own on the graphics card. */
+  private readonly onCard = new WeakSet<THREE.Object3D>();
+  /** So many outlines are new that they are not drawn alone until they are in chunks. */
+  private outlinesWait = false;
   private readonly previewGroup = new THREE.Group();
   private readonly sketchGroup = new THREE.Group();
   private readonly planeGroup = new THREE.Group();
@@ -500,6 +547,9 @@ class ThreeViewport implements PaneViewport {
   /** The lights of bodies and previews: sky and key light only (the ground-shadow light never lights a body). */
   private readonly bodyLights: THREE.LightsNode;
   private readonly tone: ToneUniforms = makeToneUniforms();
+  /** The room every body of glass mirrors: its place in the world (updateGround) and, per frame, relative to the eye. */
+  private readonly glassRoom = makeRoomUniforms();
+  private roomPlace = roomOf(emptyBounds());
   /** The environment the metallic looks reflect (three-appearance.ts); made the first time one is needed. */
   private readonly lookEnvironment = new LookEnvironment();
   /** The looks the host gave the bodies by body id (setBodyLooks), kept so a body that is made later starts with its look. */
@@ -508,6 +558,10 @@ class ThreeViewport implements PaneViewport {
   private graphics: GraphicsOptions = BASE_GRAPHICS;
   /** The light straight above that casts the bodies' shadows onto the ground; fixed in the world, never a sun position. */
   private readonly shadowLight = new THREE.DirectionalLight(new THREE.Color().setScalar(1), 1);
+  /** The same light for the light shadow of glass; it exists while a body throws one. */
+  private glassShadowLight: THREE.DirectionalLight | null = null;
+  /** A body became glass or stopped being it, or its glass changed: the ground is made again with the next frame. */
+  private shadowStale = false;
   private readonly ground: THREE.Mesh;
   private readonly groundMaterial: THREE.ShadowNodeMaterial;
   private groundPlace: GroundPlacement | null = null;
@@ -541,12 +595,19 @@ class ThreeViewport implements PaneViewport {
   private lens: Lens = { fovY: DEFAULT_FOV_Y, width: 1, height: 1 };
   /** A fixed pivot set by the host (setOrbitPivot); wins over the point under the pointer. */
   private orbitPivot: Vec3 | null = null;
-  private orbitAroundPointer: boolean;
-  /** The pivot of a host-run orbit drag (beginOrbit .. endOrbit). */
-  private gesturePivot: Vec3 | null = null;
-  /** A two-finger swipe (orbit by wheel events): its pivot and when its last event came. */
-  private wheelOrbit: { pivot: Vec3 | null; lastAt: number } | null = null;
-  private animation: { from: ViewState; to: ViewState; start: number; duration: number } | null = null;
+  private orbitPivotMode: OrbitPivotMode;
+  /** Where the running orbit was pressed (client px; null: no point), whoever runs it: this view's own drag, the host or a swipe. Null between orbits. */
+  private orbitPress: { at: { x: number; y: number } | null } | null = null;
+  /** The running orbit from its first move on (orbit-drag.ts). */
+  private orbit: OrbitDrag | null = null;
+  /** Ends a two-finger swipe (orbit by wheel events) when no event has come for a while. */
+  private wheelOrbit: ReturnType<typeof setTimeout> | null = null;
+  private mark: OrbitMark | null = null;
+  private readonly markListeners = new Set<() => void>();
+  /** The views before this one ("Vorherige Ansicht"). */
+  private readonly history = new ViewHistory();
+  private zoomPlace = { x: 0, y: 0, n: 0 };
+  private animation: { from: ViewState; to: ViewState; start: number; duration: number; ease?: (t: number) => number } | null = null;
   /** Wheel zoom that is still to be applied: the logarithm of the distance factor left, about the world point under the pointer. */
   private zoomEase: { anchor: Vec3; pendingLn: number; lastAt: number } | null = null;
 
@@ -576,6 +637,8 @@ class ThreeViewport implements PaneViewport {
   private displayStyle: DisplayStyle = DEFAULT_DISPLAY_STYLE;
   /** The right Alt key is held (setSeeThrough): bodies are drawn by SEE_THROUGH_LOOK. Display only; picking never reads it. */
   private seeThrough = false;
+  /** The bodies and sketches of the components that are not being worked in (pale.ts). */
+  private pale: PaleContent = NOTHING_PALE;
   private projection: Projection;
   private orbitMode: OrbitMode;
   private pickKinds: ReadonlySet<PickKind> | null = null;
@@ -618,7 +681,9 @@ class ThreeViewport implements PaneViewport {
   private perfRunning = false;
   private lastFrameAt = 0;
 
-  private drag: { pointerId: number; action: "orbit" | "pan"; x: number; y: number; pivot: Vec3 | null } | null = null;
+  private drag: { pointerId: number; button: number; action: "orbit" | "pan"; x: number; y: number; moved: boolean } | null = null;
+  /** A press that navigates once the pointer moves, and is a click until then (mouse-binding.ts). */
+  private navPress: { pointerId: number; button: number; action: "orbit" | "pan"; x: number; y: number } | null = null;
   /** An arrow is being dragged (arrows): its value and the axis position at the grab, the last value sent and the newest pointer position. */
   private handleDrag: { arrow: DragArrow; pointerId: number; startValue: number; grab: number; last: number; pending: { x: number; y: number } | null; raf: number; off: AbortController } | null = null;
   private press: { pointerId: number; x: number; y: number; moved: boolean } | null = null;
@@ -655,12 +720,13 @@ class ThreeViewport implements PaneViewport {
     this.reducedMotion = options.reducedMotion ?? "auto";
     this.projection = options.projection ?? "perspective";
     this.orbitMode = options.orbitMode ?? "turntable";
-    this.orbitAroundPointer = options.orbitAroundPointer ?? true;
+    this.orbitPivotMode = options.orbitPivotMode ?? "auto";
     this.displayStyle = options.displayStyle ?? DEFAULT_DISPLAY_STYLE;
     this.view = withProjection(this.view, this.projection);
 
     // Neutral lights: the colours of the surfaces come from the style, the strengths from its lighting (applyStyle).
     this.hemisphere = new THREE.HemisphereLight(new THREE.Color().setScalar(1), new THREE.Color().setScalar(1), 1);
+    this.hemisphere.position.set(...SKY_DIRECTION);
     this.keyLight = new THREE.DirectionalLight(new THREE.Color().setScalar(1), 1);
     this.keyLight.position.set(-0.5, 0.35, 1); // in camera space: from the upper left, the lamp travels with the camera
     this.keyLight.target.position.set(0, 0, -1);
@@ -761,11 +827,9 @@ class ThreeViewport implements PaneViewport {
 
   // --- style ----------------------------------------------------------------------------------------------------
 
-  /** `index` is the body's place in the list: it picks its own depth offset, so coplanar faces of two bodies never flicker (depth.ts). */
-  private makeBodyMaterial(color: string, preview: boolean, index: number): BodyMaterial {
-    const material = new BodyMaterial(this.tone, this.bodyLights, {
-      color,
-      roughness: this.style.lighting.roughness,
+  /** What every body material has in common. */
+  private bodyParameters(preview: boolean): THREE.MeshStandardNodeMaterialParameters {
+    return {
       metalness: 0,
       side: THREE.DoubleSide,
       transparent: preview,
@@ -778,7 +842,12 @@ class ThreeViewport implements PaneViewport {
       polygonOffset: true,
       polygonOffsetFactor: preview ? -2 : FACE_OFFSET_FACTOR,
       polygonOffsetUnits: preview ? -2 : FACE_OFFSET_UNITS,
-    });
+    };
+  }
+
+  /** `index` is the body's place in the list: it picks its own depth offset, so coplanar faces of two bodies never flicker (depth.ts). */
+  private makeBodyMaterial(color: string, preview: boolean, index: number): BodyMaterial {
+    const material = new BodyMaterial(this.tone, this.glassRoom, this.bodyLights, { ...this.bodyParameters(preview), color, roughness: this.style.lighting.roughness });
     // Each body in its own depth slot, pushed back by it in the vertex shader; the preview stays in slot 0 (depth.ts).
     if (!preview) setDepthSlot(material, bodyDepthSlot(index), this.backendInfo.reversedDepth);
     setReflect(material, this.style.lighting.reflectionBody);
@@ -799,6 +868,7 @@ class ThreeViewport implements PaneViewport {
       if (!b.preview) for (const m of this.materialsOf(b)) setDepthSlot(m, bodyDepthSlot(i), reversed);
       this.styleCap(b, i);
     });
+    this.batchesStale = true;
   }
 
   /** The look that is drawn now: the display style's, or the see-through look while the key is held. Picking never asks this one. */
@@ -806,9 +876,45 @@ class ThreeViewport implements PaneViewport {
     return drawnLook(this.displayStyle, this.seeThrough);
   }
 
-  /** The opacity a body is drawn with: its own (setBodyOpacity), or at most the see-through opacity while that look holds. */
+  /**
+   * The opacity of a body without the see-through look: its own (setBodyOpacity), or at most the pale one. A body of glass from the library is clear by
+   * itself (materials/glass.ts) and only gets clearer with its own.
+   */
+  private restOpacity(b: BodyView): number {
+    const own = b.look?.body?.clear === undefined ? b.opacity : b.opacity * CLEAR_OPACITY;
+    return !b.preview && this.pale.bodies.has(b.data.id) ? paleOpacity(own) : own;
+  }
+
+  /**
+   * What a material of a translucent body is as glass; undefined: it is drawn plain. A pale body is only a hint of what is around and stays plain. A face
+   * with a look of its own on a body of clear glass is glass only when it is so itself: a print on a pane is not.
+   */
+  private slotGlass(b: BodyView, slot: number): GlassKind | undefined {
+    if (this.pale.bodies.has(b.data.id)) return undefined;
+    const look = slot > 0 ? b.slots?.extras[slot - 1] : b.look?.body;
+    return look?.clear !== undefined || b.opacity < 1 ? look?.glass : undefined;
+  }
+
+  /** The opacity a material of a body is drawn with: the one of the body; what is not clear itself on a body of clear glass keeps the one the user gave the body. */
+  private slotOpacity(b: BodyView, slot: number): number {
+    const shown = this.shownOpacity(b);
+    if (slot === 0 || b.look?.body?.clear === undefined) return shown;
+    if (b.slots?.extras[slot - 1]?.clear !== undefined || this.seeThrough || this.pale.bodies.has(b.data.id)) return shown;
+    return b.opacity;
+  }
+
+  /** The cut edges of a body that is drawn as glass (glass.ts, edgeShares), worked out once per mesh. */
+  private markGlassEdges(b: BodyView): void {
+    for (const g of b.holes ? [b.geometry, b.holes.geometry] : [b.geometry]) {
+      if (g.hasAttribute(EDGE_ATTRIBUTE)) continue;
+      const ready = b.geometry.getAttribute(EDGE_ATTRIBUTE);
+      g.setAttribute(EDGE_ATTRIBUTE, ready ?? new THREE.BufferAttribute(edgeSharesOf(b.data), 1));
+    }
+  }
+
+  /** The opacity a body is drawn with: the one at rest, or at most the see-through opacity while that look holds. */
   private shownOpacity(b: BodyView): number {
-    return b.preview || !this.seeThrough ? b.opacity : seeThroughOpacity(b.opacity);
+    return b.preview || !this.seeThrough ? this.restOpacity(b) : seeThroughOpacity(this.restOpacity(b));
   }
 
   /**
@@ -819,23 +925,57 @@ class ThreeViewport implements PaneViewport {
    */
   private applyBodyOpacity(b: BodyView): void {
     if (b.preview) return;
-    const mode: FaceMode = this.seeThrough ? "ghost" : b.opacity < 1 ? "translucent" : "opaque";
+    this.batchesStale = true;
+    const mode: FaceMode = this.seeThrough ? "ghost" : this.restOpacity(b) < 1 ? "translucent" : "opaque";
     const materials = this.materialsOf(b);
     if (b.faceMode !== mode) {
       b.faceMode = mode;
-      for (const m of materials) setFaceMode(m, mode);
+      for (const m of materials) setFaceMode(m, mode, m.glass !== "");
     }
     // Every material is as opaque as the body, whatever its own colour: the translucent blend works on the colour the face has.
     materials.forEach((m, i) => {
-      m.opacity = mode === "opaque" ? 1 : linearAlpha(this.slotColour(b, i), this.style.background, this.shownOpacity(b));
+      const glass = mode === "translucent" ? this.slotGlass(b, i) : undefined;
+      const shading = glass === undefined ? "" : this.graphics.environment ? "full" : "simple";
+      if (m.glass !== shading) {
+        if ((m.glass === "") !== (shading === "")) setFaceMode(m, mode, shading !== "");
+        m.glass = shading;
+        m.needsUpdate = true;
+      }
+      if (glass === undefined) {
+        m.opacity = mode === "opaque" ? 1 : linearAlpha(this.slotColour(b, i), this.style.background, this.slotOpacity(b, i));
+        return;
+      }
+      // The glass shader works out what it covers from the opacity itself.
+      m.opacity = 1;
+      m.setGlassValues(glass, this.slotOpacity(b, i));
+      this.markGlassEdges(b);
     });
     if (mode === "opaque") b.mesh.renderOrder = 0;
+    const kind = mode === "translucent" ? this.slotGlass(b, 0) : undefined;
+    const { r, g, b: blue } = b.material.color;
+    const shadow = kind === undefined ? null : glassShadow({ color: [r, g, blue], kind, roughness: b.material.roughness, opacity: this.slotOpacity(b, 0) });
+    if (shadow?.face !== b.glassShadow?.face || shadow?.edge !== b.glassShadow?.edge) {
+      b.glassShadow = shadow;
+      this.shadowStale = true;
+    }
     this.applyCapOpacity(b);
     // The visible edges of a translucent body write depth, so its faces (drawn after them) do not tint them; the edges at its back
     // lie behind its front faces and are seen through them, tinted. A ghost needs none of that: the visible edges come after its faces.
     b.edgeLayer?.setWritesDepth(mode === "translucent");
     b.silhouetteLayer?.setWritesDepth(mode === "translucent");
     this.updatePrepassLayer(b);
+    this.updateInside(b);
+  }
+
+  /**
+   * Whether the inside of a body can be seen: through its faces, where the section cuts it, or through a hole in the surface of a mesh file. The bodies of
+   * the engine are closed solids. See BodyMaterial.insideVisible.
+   */
+  private updateInside(b: BodyView): void {
+    if (b.preview) return;
+    this.batchesStale = true;
+    const inside = b.faceMode !== "opaque" || b.data.mesh === true || this.isCut(b) ? 1 : 0;
+    for (const m of this.materialsOf(b)) m.insideVisible = inside;
   }
 
   /** The closed cut of a body is as opaque as the body, in its own colour. */
@@ -847,7 +987,9 @@ class ThreeViewport implements PaneViewport {
       cap.mode = b.faceMode;
       setFaceMode(m, b.faceMode);
     }
-    m.opacity = b.faceMode === "opaque" ? 1 : linearAlpha(`#${m.color.getHexString()}`, this.style.background, this.shownOpacity(b));
+    // The cut through glass shows massive matter, so it covers more than the faces of the pane.
+    const opacity = b.material.glass === "" ? this.shownOpacity(b) : Math.max(this.shownOpacity(b), GLASS.cut);
+    m.opacity = b.faceMode === "opaque" ? 1 : linearAlpha(`#${m.color.getHexString()}`, this.style.background, opacity);
     if (b.faceMode === "opaque") cap.mesh.renderOrder = 0;
     cap.setWritesDepth(b.faceMode === "translucent");
   }
@@ -894,6 +1036,21 @@ class ThreeViewport implements PaneViewport {
     b.opacity = next;
     this.applyBodyOpacity(b);
     this.analysis.shownChanged();
+    this.requestRender();
+  }
+
+  setPale(pale: PaleContent): void {
+    if (samePale(pale, this.pale)) return;
+    const before = this.pale;
+    this.pale = pale;
+    for (const b of this.bodies) {
+      if (before.bodies.has(b.data.id) === pale.bodies.has(b.data.id)) continue;
+      this.applyBodyOpacity(b);
+      this.styleBodyLines(b);
+    }
+    for (const sk of this.sketches) if (before.sketches.has(sk.data.id) !== pale.sketches.has(sk.data.id)) this.styleSketchLines(sk);
+    this.facesChanged();
+    this.updateGround();
     this.requestRender();
   }
 
@@ -964,11 +1121,21 @@ class ThreeViewport implements PaneViewport {
   /** Gives every material of the body the values of its look, or the theme's where it has none. Only values change (see paintMaterial). */
   private paintBody(b: BodyView): void {
     if (b.preview) return;
+    this.batchesStale = true;
     const defaults = this.lookDefaults();
     const renderer = this.graphicsState === "ok" ? this.renderer : null;
     const own: AppearanceLook | null = b.look?.body ?? (b.data.color === undefined ? null : { color: b.data.color, metalness: 0, roughness: defaults.roughness });
-    paintMaterial(b.material, own, defaults, this.lookEnvironment, renderer);
-    b.extraMaterials.forEach((m, i) => paintMaterial(m, b.slots?.extras[i] ?? null, defaults, this.lookEnvironment, renderer));
+    // The theme's reflection strength is made for its own body surface; an appearance says itself how smooth it is.
+    const reflect = this.style.lighting.reflectionBody;
+    const paint = (m: BodyMaterial, look: AppearanceLook | null, share: number): void => {
+      paintMaterial(m, look, defaults, this.lookEnvironment, renderer);
+      setReflect(m, reflect * share);
+    };
+    paint(b.material, own, b.look?.body ? reflectionShare(b.look.body.roughness) : 1);
+    b.extraMaterials.forEach((m, i) => {
+      const look = b.slots?.extras[i] ?? null;
+      paint(m, look, look ? reflectionShare(look.roughness) : 1);
+    });
   }
 
   /**
@@ -1033,6 +1200,8 @@ class ThreeViewport implements PaneViewport {
       shadow.map = null;
     }
     this.applyLighting();
+    // Glass mirrors a simpler room on the lowest level.
+    if (next.environment !== before.environment) for (const b of this.bodies) this.applyBodyOpacity(b);
     this.updateGround();
     this.configureRest();
     this.updatePipeline();
@@ -1072,14 +1241,11 @@ class ThreeViewport implements PaneViewport {
     this.scene.environmentIntensity = l.environment;
     this.tone.enabled.value = this.graphics.toneMapping ? 1 : 0;
     this.tone.exposure.value = l.exposure;
-    for (const b of this.bodies) {
-      // The theme's roughness is the default of a body without an appearance; a look keeps its own.
-      this.paintBody(b);
-      for (const m of this.materialsOf(b)) setReflect(m, l.reflectionBody);
-    }
+    // The theme's roughness is the default of a body without an appearance; a look keeps its own.
+    for (const b of this.bodies) this.paintBody(b);
     setReflect(this.groundProxyMaterial, l.reflectionGround);
     this.previewMaterial.roughness = l.roughness;
-    this.shadowLight.shadow.radius = l.shadowRadius;
+    for (const light of this.shadowLights()) light.shadow.radius = l.shadowRadius;
     // The shadow's colour is the view colour darkened (its hue stays the theme's), its strength the theme's.
     this.groundMaterial.color.set(this.style.background).multiplyScalar(l.shadowTint);
     this.groundMaterial.opacity = l.shadowOpacity;
@@ -1112,20 +1278,31 @@ class ThreeViewport implements PaneViewport {
    * when this changes (new bodies, another style, the option): never because the camera moves.
    */
   private updateGround(): void {
+    this.shadowStale = false;
     const look = this.look();
     let bounds = emptyBounds();
     for (const b of this.bodies) bounds = unionBounds(bounds, b.bounds);
     this.bodiesRadius = isEmptyBounds(bounds) ? 0 : boundsRadius(bounds);
+    this.roomPlace = roomOf(bounds);
     const shaded = look.faces === "shaded" && !isEmptyBounds(bounds);
     const shadow = this.graphics.groundShadow && shaded;
     // The reflections need the ground too (it mirrors the bodies), as a stand-in that only the depth and normal pass sees.
     const mirror = this.graphics.reflections && shaded;
     const place = shadow || mirror ? groundPlacement(bounds) : null;
     this.groundPlace = place;
+    let withGlass = false;
     for (const b of this.bodies) {
-      b.mesh.castShadow = place !== null && shadow;
+      // A pale body is only a hint of what is around: it throws no shadow.
+      const casts = place !== null && shadow && !this.pale.bodies.has(b.data.id);
+      const glass = casts ? b.glassShadow : null;
+      b.mesh.castShadow = casts && glass === null;
+      setGlassCaster(b.mesh, glass);
+      if (glass) withGlass = true;
       if (b.cap) b.cap.mesh.castShadow = b.mesh.castShadow;
     }
+    // Only solid bodies are in chunks, and those throw the full shadow.
+    this.batches?.setCastShadow(place !== null && shadow);
+    if (!withGlass) this.dropGlassShadow();
     if (!place || !mirror) this.groundProxy.removeFromParent();
     if (!place || !shadow) {
       this.ground.removeFromParent();
@@ -1140,22 +1317,43 @@ class ThreeViewport implements PaneViewport {
     }
     if (!shadow) return;
     if (!this.ground.parent) this.world.add(this.ground);
-    if (!this.shadowLight.parent) this.world.add(this.shadowLight, this.shadowLight.target);
+    if (withGlass) this.glassShadowLight ??= makeGlassShadowLight();
     this.ground.position.set(...place.center);
     this.ground.scale.set(place.half, place.half, 1);
     const f = shadowFrustum(bounds, place);
-    this.shadowLight.position.set(...f.position);
-    this.shadowLight.target.position.set(...f.target);
-    const cam = this.shadowLight.shadow.camera;
-    cam.up.set(...f.up);
-    cam.left = f.left;
-    cam.right = f.right;
-    cam.top = f.top;
-    cam.bottom = f.bottom;
-    cam.near = f.near;
-    cam.far = f.far;
-    cam.updateProjectionMatrix();
-    this.shadowLight.shadow.needsUpdate = true;
+    for (const light of this.shadowLights()) {
+      if (!light.parent) this.world.add(light, light.target);
+      light.position.set(...f.position);
+      light.target.position.set(...f.target);
+      const cam = light.shadow.camera;
+      cam.up.set(...f.up);
+      cam.left = f.left;
+      cam.right = f.right;
+      cam.top = f.top;
+      cam.bottom = f.bottom;
+      cam.near = f.near;
+      cam.far = f.far;
+      cam.updateProjectionMatrix();
+      light.shadow.needsUpdate = true;
+    }
+    if (this.glassShadowLight) {
+      this.glassShadowLight.shadow.mapSize.copy(this.shadowLight.shadow.mapSize);
+      this.glassShadowLight.shadow.radius = this.style.lighting.shadowRadius;
+    }
+  }
+
+  /** The lights of the ground shadow: the one of the solid bodies and, while there is glass, the one of the glass. */
+  private shadowLights(): THREE.DirectionalLight[] {
+    return this.glassShadowLight ? [this.shadowLight, this.glassShadowLight] : [this.shadowLight];
+  }
+
+  private dropGlassShadow(): void {
+    const light = this.glassShadowLight;
+    if (!light) return;
+    light.removeFromParent();
+    light.target.removeFromParent();
+    disposeGlassShadowLight(light);
+    this.glassShadowLight = null;
   }
 
   setStyle(style: ViewportStyle): void {
@@ -1183,7 +1381,7 @@ class ThreeViewport implements PaneViewport {
     this.moveView.setStyle(s);
     this.pasteView.setStyle(s);
     this.analysis.restyle();
-    for (const sk of [...this.sketches, ...this.previewSketches]) for (const l of sk.layers) l.layer.applyStyle(s.lines[l.kind]);
+    for (const sk of [...this.sketches, ...this.previewSketches]) this.styleSketchLines(sk);
     this.grid.invalidate();
     this.axes.invalidate();
     this.construction.invalidate();
@@ -1224,6 +1422,7 @@ class ThreeViewport implements PaneViewport {
       const known = kept[i];
       return known ? this.keepBody(known, data, i) : this.makeBody(data, this.bodyGroup, false, i);
     });
+    this.batchesStale = true;
     this.askForTrees(this.bodies.filter((b) => !stays.has(b)));
     this.analysis.refreshDepthSlots();
     this.applySection();
@@ -1284,10 +1483,8 @@ class ThreeViewport implements PaneViewport {
     this.bodies.forEach((b, i) => {
       b.shape = null;
       const cut = this.isCut(b);
-      const group = cut ? this.cutBodyGroup : this.bodyGroup;
-      if (b.mesh.parent !== group) {
-        for (const o of [b.mesh, b.ghost?.depth, b.ghost?.reset, b.edgeLayer?.group, b.hiddenLayer?.group, b.silhouetteLayer?.group, b.silhouetteHiddenLayer?.group]) if (o) group.add(o);
-      }
+      this.updateInside(b);
+      this.hangBody(b);
       if (!cut || !plane) {
         b.cap?.set(null);
         b.cutFor = null;
@@ -1309,11 +1506,227 @@ class ThreeViewport implements PaneViewport {
     this.placePreviews();
     this.shareThreads();
     this.analysis.shownChanged();
-    if (this.groundPlace) this.shadowLight.shadow.needsUpdate = true;
+    if (this.groundPlace) for (const light of this.shadowLights()) light.shadow.needsUpdate = true;
     // The marks of faces and edges are cut by the same plane: only which bodies are cut, and the corners, need them made again. Dragging the plane does not.
     const key = plane ? this.pickBodies().filter((b) => this.isCut(b)).map((b) => b.data.id).join("|") : null;
     if (key !== this.markedCut || [...this.selection, this.hover].some((r) => r?.kind === "vertex")) this.highlightDirty = true;
     this.markedCut = key;
+  }
+
+  /** The group a body of the model hangs in when it is drawn alone. */
+  private groupOf(b: BodyView): THREE.Group {
+    return this.isCut(b) ? this.cutBodyGroup : this.bodyGroup;
+  }
+
+  /**
+   * Hangs everything a body is drawn with where it belongs: under the clipping group while the section cuts it, aside what a chunk draws for it, and aside the layers
+   * of hidden lines while the display style shows none (every object in the scene costs time in every frame, also an invisible one).
+   */
+  private hangBody(b: BodyView): void {
+    const group = this.groupOf(b), look = this.look(), batches = this.batches;
+    const hang = (object: THREE.Object3D | undefined, away: boolean): void => {
+      const parent = away ? this.restingGroup : group;
+      if (object && object.parent !== parent) parent.add(object);
+    };
+    const inChunk = batches?.inMesh(b) === true;
+    hang(b.mesh, inChunk && (look.faces === "shaded" || look.faces === "ghost"));
+    this.placePart(b, look.faces === "ghost" ? batches?.facesOf(b) ?? null : null);
+    this.syncGhostPasses(b, look.faces === "ghost" && !inChunk);
+    hang(b.ghost?.depth, false);
+    hang(b.ghost?.reset, false);
+    hang(b.edgeLayer?.group, batches?.inEdges(b) === true);
+    hang(b.silhouetteLayer?.group, batches?.inOutlines(b) === true || (this.outlinesWait && batches?.waits(b, "outlines") === true));
+    const aside = batches !== null && !look.hiddenEdges;
+    hang(b.hiddenLayer?.group, aside || batches?.drawsHidden(b, "edges") === true);
+    hang(b.silhouetteHiddenLayer?.group, aside || batches?.drawsHidden(b, "outlines") === true);
+  }
+
+  /**
+   * The faces of a body out of the buffers of its chunk (null: not now). The see-through look draws the bodies one after the other, from the back to the front, so
+   * a chunk cannot be drawn at once; but nothing has to be uploaded for it.
+   */
+  private placePart(b: BodyView, range: FaceRange | null): void {
+    if (!range) {
+      // Kept for the next time as long as there are chunks (freeResting drops it later).
+      if (this.batches) b.part?.removeFromParent();
+      else this.dropPart(b);
+      return;
+    }
+    const { geometry, position, start, count } = range;
+    if (b.part && b.part.geometry.index !== geometry.index) this.dropPart(b);
+    if (!b.part) {
+      const part = new THREE.BufferGeometry();
+      for (const name of ["position", "normal"]) part.setAttribute(name, geometry.getAttribute(name));
+      part.setIndex(geometry.index);
+      const { min, max } = b.bounds, { x, y, z } = position;
+      part.boundingBox = new THREE.Box3(new THREE.Vector3(min[0] - x, min[1] - y, min[2] - z), new THREE.Vector3(max[0] - x, max[1] - y, max[2] - z));
+      part.boundingSphere = part.boundingBox.getBoundingSphere(new THREE.Sphere());
+      b.part = new THREE.Mesh(part);
+      b.part.position.copy(position);
+    }
+    b.part.geometry.setDrawRange(start, count);
+    b.part.geometry.clearGroups();
+    for (const g of b.geometry.groups) b.part.geometry.addGroup(start + g.start, g.count, g.materialIndex);
+    b.part.material = this.faceMaterialOf(b);
+    b.part.renderOrder = b.mesh.renderOrder;
+    const group = this.groupOf(b);
+    if (b.part.parent !== group) group.add(b.part);
+  }
+
+  private dropPart(b: BodyView): void {
+    if (!b.part) return;
+    b.part.removeFromParent();
+    freeDrawing(b.part);
+    // The buffers belong to the chunk: the geometry lets go of them before it is freed.
+    const geometry = b.part.geometry;
+    geometry.setIndex(null);
+    for (const name of ["position", "normal"]) geometry.deleteAttribute(name);
+    geometry.dispose();
+    b.part = null;
+  }
+
+  /** What a chunk may draw of a body: its faces while they are solid and whole, its lines while they are the plain ones of the theme. A chunk draws no dashes. */
+  private batchWish(b: BodyView, look: DisplayLook): BatchWish<BodyView> {
+    const solid = this.restOpacity(b) >= 1, cut = this.isCut(b);
+    const whole = look.faces !== "shaded" || (b.mesh.visible && b.mesh.geometry === b.geometry);
+    const lines = solid && b.linesWanted && !this.pale.bodies.has(b.data.id);
+    const slots = b.slots;
+    return {
+      body: b,
+      bounds: b.bounds,
+      mesh: solid && whole ? { positions: b.data.positions, normals: b.data.normals, indices: b.data.indices, materials: this.materialsOf(b), slotOf: slots && ((t) => slots.slotOfFace.get(b.data.faceIds[t]!) ?? 0), shape: slots ? [b.geometry, slots, b.data.faceIds] : [b.geometry], cut } : null,
+      edges: lines && b.edges && b.edgeLayer && !b.edgeLayer.dashed ? { positions: b.edges.positions, cut, dash: { center: b.edgeLayer.center, phase: () => b.edges! } } : null,
+      outlines: lines && b.silhouetteCandidates && b.silhouetteLayer && !b.silhouetteLayer.dashed ? { candidates: b.silhouetteCandidates, cut, dash: { center: b.silhouetteLayer.center, phase: b.silhouetteDash ? null : () => silhouetteDashPhase(b.silhouetteCandidates!.positions) } } : null,
+    };
+  }
+
+  /**
+   * Brings the chunks of a large model up to date before a frame: a body that no longer fits its chunk is drawn alone from this frame on. New bodies join later
+   * (buildBatches), so nothing waits for the merging.
+   */
+  private syncBatches(): void {
+    this.batchesStale = false;
+    if (this.bodies.length < this.batchFrom) {
+      if (!this.batches) {
+        this.noteDrawn();
+        return;
+      }
+      const old = this.batches;
+      this.batches = null;
+      this.clearBatchTimer();
+      old.group.removeFromParent();
+      old.cutGroup.removeFromParent();
+      old.dispose();
+      for (const b of this.bodies) this.hangBody(b);
+      this.noteDrawn();
+      return;
+    }
+    if (!this.batches) {
+      this.batches = new BodyBatches<BodyView>({ tone: this.tone, room: this.glassRoom, lights: this.bodyLights, parameters: this.bodyParameters(false), lineOrder: ORDER.bodyEdges, hiddenLineOrder: ORDER.hiddenEdges });
+      this.batches.setCastShadow(this.graphics.groundShadow && this.groundPlace !== null);
+      this.bodyGroup.add(this.batches.group);
+      this.cutBodyGroup.add(this.batches.cutGroup);
+    }
+    const look = this.look();
+    const batches = this.batches;
+    const ghost = look.faces === "ghost" ? { depth: this.depthMaterial, reset: this.resetMaterial, depthOrder: GHOST_DEPTH_ORDER, resetOrder: GHOST_RESET_ORDER } : null;
+    batches.setLineStyles(this.style.lines.bodyEdge, this.style.lines.silhouette, this.style.lines.hiddenEdge);
+    batches.show({ mesh: look.faces === "shaded", edges: look.edges, outlines: look.silhouettes, hiddenEdges: look.hiddenEdges, hiddenOutlines: look.silhouettes && look.hiddenEdges, ghost });
+    batches.want(this.bodies.map((b) => this.batchWish(b, look)));
+    // Many new bodies at once (a file was opened, a view was added) are merged before they are first drawn: giving each of them buffers of its own would take longer.
+    const many = (isNew: (b: BodyView) => boolean): boolean => this.bodies.filter(isNew).length >= BATCH_FROM_BODIES;
+    if (many((b) => batches.waits(b, "mesh") && !this.onCard.has(b.mesh))) batches.build(Infinity);
+    // Outlines come in by and by: merging after each would be wasted, so they wait for the pause that the chunks wait for as well.
+    this.outlinesWait = many((b) => b.silhouetteLayer !== null && batches.waits(b, "outlines") && !this.onCard.has(b.silhouetteLayer.group));
+    for (const b of this.bodies) this.hangBody(b);
+    this.noteDrawn();
+    this.clearBatchTimer();
+    if (this.batches.pending) this.batchTimer = setTimeout(() => this.buildBatches(), BATCH_DELAY_MS);
+    this.freeLater();
+  }
+
+  /** Remembers what the coming frame may draw alone, before a frame is drawn. */
+  private noteDrawn(): void {
+    for (const b of this.bodies) {
+      for (const o of [b.mesh, b.edgeLayer?.group, b.hiddenLayer?.group, b.silhouetteLayer?.group, b.silhouetteHiddenLayer?.group]) if (o && o.parent !== this.restingGroup) this.onCard.add(o);
+    }
+  }
+
+  private clearBatchTimer(): void {
+    if (this.batchTimer !== null) clearTimeout(this.batchTimer);
+    this.batchTimer = null;
+    if (this.freeTimer !== null) clearTimeout(this.freeTimer);
+    this.freeTimer = null;
+  }
+
+  private freeLater(delay = FREE_DELAY_MS): void {
+    if (this.freeTimer !== null) clearTimeout(this.freeTimer);
+    this.freeTimer = setTimeout(() => this.freeResting(), delay);
+  }
+
+  /** Frees on the graphics card what chunks draw for the bodies, in slices between the frames. The picture does not change. */
+  private freeResting(): void {
+    this.freeTimer = null;
+    if (this.disposed || !this.batches) return;
+    if (this.batchesStale || this.batchTimer !== null || this.gestureActive() || this.animation || this.zoomEase) {
+      this.freeLater();
+      return;
+    }
+    const resting = (o: THREE.Object3D | undefined): boolean => !o || o.parent === this.restingGroup;
+    const until = performance.now() + BATCH_SLICE_MS;
+    this.batches.freeHidden();
+    for (const b of this.bodies) {
+      if (b.part && !b.part.parent) this.dropPart(b);
+      if (resting(b.mesh) && this.onCard.delete(b.mesh)) {
+        b.holes?.geometry.dispose();
+        b.geometry.dispose();
+        freeDrawing(b.mesh);
+        this.dropGhost(b);
+      }
+      // The hidden lines draw the buffers of the visible ones.
+      for (const layers of [[b.edgeLayer, b.hiddenLayer], [b.silhouetteLayer, b.silhouetteHiddenLayer]]) {
+        if (!layers.every((l) => resting(l?.group))) continue;
+        const drawn = layers.filter((l) => l && this.onCard.delete(l.group));
+        if (drawn.length > 0) for (const l of layers) l?.free();
+      }
+      if (performance.now() > until) {
+        this.freeLater(0);
+        return;
+      }
+    }
+  }
+
+  private dropGhost(b: BodyView): void {
+    for (const pass of b.ghost ? [b.ghost.depth, b.ghost.reset] : []) {
+      pass.removeFromParent();
+      freeDrawing(pass);
+    }
+    b.ghost = null;
+  }
+
+  /** Merges waiting bodies in slices between the frames, never while the view is being turned. The picture stays the same; the last slice draws it once, so the chunks are on the GPU before the next turn. */
+  private buildBatches(): void {
+    this.batchTimer = null;
+    const batches = this.batches;
+    if (this.disposed || !batches) return;
+    if (this.gestureActive() || this.animation || this.zoomEase || this.batchesStale) {
+      this.batchTimer = setTimeout(() => this.buildBatches(), BATCH_DELAY_MS);
+      return;
+    }
+    const changed = batches.build(performance.now() + BATCH_SLICE_MS), look = this.look();
+    // A chunk that took new bodies has new buffers: what its other bodies draw from them, or leave to it, has to follow.
+    for (const b of look.faces === "ghost" || look.hiddenEdges ? this.bodies : changed) this.hangBody(b);
+    if (batches.pending) {
+      this.batchTimer = setTimeout(() => this.buildBatches(), 0);
+      return;
+    }
+    if (this.outlinesWait) {
+      // What found no company in a chunk is drawn alone from now on.
+      this.outlinesWait = false;
+      for (const b of this.bodies) this.hangBody(b);
+      this.noteDrawn();
+    }
+    this.requestRender();
   }
 
   /** The bodies a dialog previews hang where the section cuts them or not, like the bodies of the model. */
@@ -1414,9 +1827,9 @@ class ThreeViewport implements PaneViewport {
     this.requestRender();
   }
 
-  resourceStats(): { geometries: number; textures: number; bufferBytes: number } {
-    const m = this.renderer.info.memory as { geometries: number; textures: number; attributesSize?: number; indexAttributesSize?: number };
-    return { geometries: m.geometries, textures: m.textures, bufferBytes: (m.attributesSize ?? 0) + (m.indexAttributesSize ?? 0) };
+  resourceStats(): { geometries: number; textures: number; buffers: number; bufferBytes: number } {
+    const m = this.renderer.info.memory as { geometries: number; textures: number; attributes?: number; indexAttributes?: number; attributesSize?: number; indexAttributesSize?: number };
+    return { geometries: m.geometries, textures: m.textures, buffers: (m.attributes ?? 0) + (m.indexAttributes ?? 0), bufferBytes: (m.attributesSize ?? 0) + (m.indexAttributesSize ?? 0) };
   }
 
   setPreview(preview: PreviewData | null): void {
@@ -1507,7 +1920,7 @@ class ThreeViewport implements PaneViewport {
         group.add(hiddenLayer.group);
       }
     }
-    const view: BodyView = { data, geometry, mesh, material, ownColour, look: null, extraMaterials: [], materialList: [material], slots: null, opacity: preview ? 1 : bodyOpacity(data.opacity), faceIndex: buildFaceIndex(data.faceIds), bounds, edges, edgeLayer, hiddenLayer, silhouetteLayer: null, silhouetteHiddenLayer: null, silhouetteDash: null, preview, holes: null, faceMode: "opaque", ghost: null, cap: null, cutFor: null, shape: null };
+    const view: BodyView = { data, geometry, mesh, material, ownColour, look: null, extraMaterials: [], materialList: [material], slots: null, opacity: preview ? 1 : bodyOpacity(data.opacity), faceIndex: buildFaceIndex(data.faceIds), bounds, edges, edgeLayer, hiddenLayer, silhouetteLayer: null, silhouetteHiddenLayer: null, silhouetteCandidates: null, linesWanted: true, silhouetteDash: null, preview, holes: null, faceMode: "opaque", glassShadow: null, ghost: null, part: null, cap: null, cutFor: null, shape: null };
     // The outline of curved faces: the candidates are found once (a large body's in a worker, silhouette-jobs.ts; until they are there it
     // is drawn without its outline), the test runs on the GPU in every frame.
     const candidates = silhouetteJobs.get(data, (found) => {
@@ -1531,7 +1944,8 @@ class ThreeViewport implements PaneViewport {
   /** The outline layers of a body from its candidates (none when it has no curved faces). */
   private addSilhouetteLayers(b: BodyView, candidates: SilhouetteCandidates, group: THREE.Object3D): LineLayer | null {
     if (candidates.count === 0) return null;
-    const segmentGeometry = { positions: candidates.positions, normalsA: candidates.normalsA, normalsB: candidates.normalsB, heights: candidates.heights, radii: candidates.radii, ...silhouetteDashPhase(candidates.positions) };
+    b.silhouetteCandidates = candidates;
+    const segmentGeometry = { positions: candidates.positions, normalsA: candidates.normalsA, normalsB: candidates.normalsB, heights: candidates.heights, radii: candidates.radii, reaches: candidates.reaches, ...silhouetteDashPhase(candidates.positions) };
     b.silhouetteLayer = new LineLayer(segmentGeometry, { renderOrder: ORDER.bodyEdges, silhouette: true });
     group.add(b.silhouetteLayer.group);
     if (!b.preview) {
@@ -1547,7 +1961,7 @@ class ThreeViewport implements PaneViewport {
    * and take on everything the body's other lines already have (style, display style, translucency).
    */
   private attachSilhouette(b: BodyView, candidates: SilhouetteCandidates): void {
-    const group = b.mesh.parent;
+    const group = b.preview ? b.mesh.parent : this.groupOf(b);
     if (!group || b.silhouetteLayer) return;
     const layer = this.addSilhouetteLayers(b, candidates, group);
     if (!layer) return;
@@ -1571,12 +1985,25 @@ class ThreeViewport implements PaneViewport {
 
   /** The line styles of a body's edges and outline: a preview draws both in its own dashed style, a body in the theme's line kinds. */
   private styleBodyLines(b: BodyView): void {
+    this.batchesStale = true;
     const s = this.style;
     const previewEdge = this.outlineIds.has(b.data.id) ? s.preview.outlineEdge : s.preview.edge;
-    b.edgeLayer?.applyStyle(b.preview ? previewEdge : s.lines.bodyEdge);
-    b.hiddenLayer?.applyStyle(s.lines.hiddenEdge);
-    b.silhouetteLayer?.applyStyle(b.preview ? previewEdge : s.lines.silhouette);
-    b.silhouetteHiddenLayer?.applyStyle(s.lines.hiddenEdge);
+    const pale = !b.preview && this.pale.bodies.has(b.data.id);
+    const line = (kind: "bodyEdge" | "hiddenEdge" | "silhouette") => (pale ? paleLine(s.lines[kind], s.background) : s.lines[kind]);
+    b.edgeLayer?.applyStyle(b.preview ? previewEdge : line("bodyEdge"));
+    b.hiddenLayer?.applyStyle(line("hiddenEdge"));
+    b.silhouetteLayer?.applyStyle(b.preview ? previewEdge : line("silhouette"));
+    b.silhouetteHiddenLayer?.applyStyle(line("hiddenEdge"));
+  }
+
+  /** The line styles of a sketch, pale when it belongs to a component that is not being worked in. */
+  private styleSketchLines(sk: SketchView): void {
+    for (const l of sk.layers) l.layer.applyStyle(this.sketchLineStyle(sk.data.id, l.kind));
+  }
+
+  private sketchLineStyle(sketchId: string, kind: LineKind): ViewportStyle["lines"][LineKind] {
+    const style = this.style.lines[kind];
+    return this.pale.sketches.has(sketchId) ? paleLine(style, this.style.background) : style;
   }
 
   /**
@@ -1595,12 +2022,14 @@ class ThreeViewport implements PaneViewport {
     const whole = covers.some((c) => c.replacesFaces === null);
     const replaced = whole ? null : [...new Set(covers.flatMap((c) => c.replacesFaces ?? []))];
     const lines = !covers.some((c) => !c.showEdges);
+    b.linesWanted = lines;
+    this.batchesStale = true;
     this.useFacesWithout(b, replaced);
     const nothingLeft = replaced !== null && replaced.length > 0 && b.mesh.geometry.index?.count === 0;
     b.mesh.visible = look.faces !== "none" && !whole && !nothingLeft;
     const material = look.faces === "depth" ? this.depthMaterial : this.faceMaterialOf(b);
     if (b.mesh.material !== material) b.mesh.material = material;
-    this.syncGhostPasses(b, look.faces === "ghost");
+    this.syncGhostPasses(b, look.faces === "ghost" && this.batches?.inMesh(b) !== true);
     if (b.edgeLayer) b.edgeLayer.visible = look.edges && lines;
     if (b.hiddenLayer) b.hiddenLayer.visible = look.hiddenEdges && lines;
     if (b.silhouetteLayer) b.silhouetteLayer.visible = look.silhouettes && lines;
@@ -1626,7 +2055,7 @@ class ThreeViewport implements PaneViewport {
       const ghost = this.makeGhostPasses(b.mesh.geometry);
       for (const pass of [ghost.depth, ghost.reset]) {
         pass.position.copy(b.mesh.position);
-        b.mesh.parent?.add(pass);
+        this.groupOf(b).add(pass);
       }
       b.ghost = ghost;
     }
@@ -1675,6 +2104,8 @@ class ThreeViewport implements PaneViewport {
       geometry.setIndex(new THREE.BufferAttribute(kept.slice(0, n), 1));
       geometry.boundingBox = b.geometry.boundingBox;
       geometry.boundingSphere = b.geometry.boundingSphere;
+      const edges = b.geometry.getAttribute(EDGE_ATTRIBUTE);
+      if (edges) geometry.setAttribute(EDGE_ATTRIBUTE, edges);
       b.holes = { key, geometry, faceIds: keptIds.slice(0, n / 3) };
       this.applyGroups(b);
     }
@@ -1691,7 +2122,7 @@ class ThreeViewport implements PaneViewport {
     for (const [kind, buffers] of segments) {
       if (buffers.segmentCount === 0) continue;
       const layer = new LineLayer({ positions: buffers.positions, distanceStart: buffers.distanceStart, distanceEnd: buffers.distanceEnd }, { renderOrder: order });
-      layer.applyStyle(this.style.lines[kind]);
+      layer.applyStyle(this.sketchLineStyle(data.id, kind));
       group.add(layer.group);
       layers.push({ kind, buffers, layer });
       bounds = unionBounds(bounds, segmentBounds(buffers));
@@ -1742,7 +2173,7 @@ class ThreeViewport implements PaneViewport {
         this.draw(restPlan(i % count));
         return;
       }
-      this.orbitWith(dxPx, 0, null);
+      this.orbitStep(dxPx, 0);
       this.draw(this.pipeline ? { kind: "motion", moved: true } : null);
     };
     step(0);
@@ -1844,6 +2275,20 @@ class ThreeViewport implements PaneViewport {
     rec.resolve(rec.frames);
   }
 
+  /** For the tests: how many bodies the chunks draw, and how many are drawn alone. */
+  batchInfo(): { chunks: number; bodies: number; faces: number; edges: number; outlines: number } {
+    const count = (of: (b: BodyView) => boolean | undefined): number => this.bodies.filter((b) => of(b) === true).length;
+    const c = this.batches;
+    return { chunks: c?.count ?? 0, bodies: this.bodies.length, faces: count((b) => c?.inMesh(b)), edges: count((b) => c?.inEdges(b)), outlines: count((b) => c?.inOutlines(b)) };
+  }
+
+  /** For the tests: the number of bodies from which chunks are made (Infinity: none). */
+  setBatchFrom(bodies: number): void {
+    this.batchFrom = bodies;
+    this.batchesStale = true;
+    this.requestRender();
+  }
+
   /** For the tests: the state of the rest image and which passes the last frame drew. */
   restInfo(): { pipeline: boolean; frames: number; samplesDone: number; moving: boolean; lastFrame: string; passes: Record<string, boolean> | null; waiting: boolean } {
     return {
@@ -1853,7 +2298,7 @@ class ThreeViewport implements PaneViewport {
       moving: this.rest.moving,
       lastFrame: this.lastFrameKind,
       passes: this.pipeline ? { ...this.pipeline.stats.last } : null,
-      waiting: this.restTimer !== null || this.rest.wantsMore,
+      waiting: this.restTimer !== null || this.rest.wantsMore || this.batchTimer !== null,
     };
   }
 
@@ -1876,6 +2321,7 @@ class ThreeViewport implements PaneViewport {
         b.ghost.depth.parent?.remove(b.ghost.depth);
         b.ghost.reset.parent?.remove(b.ghost.reset);
       }
+      this.dropPart(b);
       b.cap?.dispose();
       b.geometry.dispose();
       b.holes?.geometry.dispose();
@@ -2063,6 +2509,13 @@ class ThreeViewport implements PaneViewport {
     this.pickKinds = kinds ? new Set(kinds) : null;
     // A command that accepts construction geometry asks for planes: the planes of the coordinate systems show then.
     this.requestRender();
+  }
+
+  offerPick(ref: EntityRef): boolean {
+    if (this.pickKinds === null || !this.pickKinds.has(ref.kind)) return false;
+    const result: PickResult = { ref, point: [0, 0, 0], depth: 0, distancePx: 0 };
+    for (const l of this.listeners.pick) l(result, { shift: false, ctrl: false, alt: false });
+    return true;
   }
 
   /**
@@ -2420,6 +2873,12 @@ class ThreeViewport implements PaneViewport {
 
   /** Moves the camera to a view, eased or at once. The view is taken in the viewport's projection (a caller's view may not carry one). */
   private moveTo(target: ViewState, animate: boolean): void {
+    // A move that is animated is one somebody asked for; a view that is set at once is the program's own (a document, a layout of views).
+    if (animate) this.history.remember(this.getTargetView());
+    this.goTo(target, animate);
+  }
+
+  private goTo(target: ViewState, animate: boolean): void {
     this.autoFit = false;
     this.zoomEase = null;
     const goal = this.held(withProjection(target, this.projection));
@@ -2443,6 +2902,19 @@ class ThreeViewport implements PaneViewport {
     this.sketchLayerImpl.cameraChanged();
     for (const l of this.listeners.view) l(this.getView());
     this.requestRender();
+  }
+
+  previousView(animate = true): boolean {
+    return this.goThrough(this.history.back(this.getTargetView()), animate);
+  }
+
+  nextView(animate = true): boolean {
+    return this.goThrough(this.history.forward(this.getTargetView()), animate);
+  }
+
+  private goThrough(view: ViewState | null, animate: boolean): boolean {
+    if (view) this.goTo(view, animate);
+    return view !== null;
   }
 
   alignToAxis(key: AxisKey, animate = true): void {
@@ -2490,17 +2962,29 @@ class ThreeViewport implements PaneViewport {
     this.goHome(false);
     // goHome counts as a move; a document that was just opened has not been moved by the user, so the content that arrives still fits.
     this.followContent();
+    this.history.clear();
   }
 
   fitAll(animate = true): void {
     this.moveTo(this.fittedView(this.animation?.to ?? this.view), animate);
   }
 
+  /** Into the strip a window over the view leaves free; false (and no move) when there is none worth using. */
+  fitBeside(window: PageRect, animate = true): boolean {
+    const covered = coveredSides(this.canvas.getBoundingClientRect(), window);
+    if (!covered) return false;
+    this.moveTo(fitBoundsBeside(this.animation?.to ?? this.view, this.lens, this.shownBounds(), covered), animate);
+    return true;
+  }
+
   /** The given view moved and zoomed so that the whole content is shown (an empty scene shows 200 mm around the origin). */
   fittedView(view: ViewState): ViewState {
-    let bounds = this.contentBounds();
-    if (isEmptyBounds(bounds)) bounds = { min: [-100, -100, -100], max: [100, 100, 100] };
-    return fitBounds(view, this.lens, bounds);
+    return fitBounds(view, this.lens, this.shownBounds());
+  }
+
+  private shownBounds(): Bounds {
+    const bounds = this.contentBounds();
+    return isEmptyBounds(bounds) ? { min: [-100, -100, -100], max: [100, 100, 100] } : bounds;
   }
 
   zoomToSelection(animate = true): boolean {
@@ -2605,36 +3089,96 @@ class ThreeViewport implements PaneViewport {
     this.orbitPivot = point;
   }
 
-  setOrbitAroundPointer(on: boolean): void {
-    this.orbitAroundPointer = on;
+  setOrbitPivotMode(mode: OrbitPivotMode): void {
+    this.orbitPivotMode = mode;
   }
 
-  getOrbitAroundPointer(): boolean {
-    return this.orbitAroundPointer;
+  getOrbitPivotMode(): OrbitPivotMode {
+    return this.orbitPivotMode;
   }
 
   /**
-   * The point an orbit that starts at this client point turns around: the host's fixed pivot; else, while orbitAroundPointer is on,
-   * the surface point of the body face under the pointer (the same CPU picking as hover); else none (the view target). Nothing is
-   * drawn at the point.
+   * The point an orbit that was pressed here (client px, null: no point) turns around: the host's fixed pivot; else by the pivot mode the middle
+   * of the content while all of it is in sight, or the surface point of the body face under the pointer (the same CPU picking as hover);
+   * else none (the view target). The view itself never moves to bring the point anywhere.
    */
-  private pivotAt(clientX: number, clientY: number): Vec3 | null {
+  private pivotAt(at: { x: number; y: number } | null): Vec3 | null {
     if (this.orbitPivot) return this.orbitPivot;
-    if (!this.orbitAroundPointer) return null;
+    if (this.orbitPivotMode === "target") return null;
+    const centre = this.orbitPivotMode === "auto" ? centreInSight(this.contentBounds(), this.view, this.lens) : null;
+    if (centre || !at) return centre;
+    const { x: clientX, y: clientY } = at;
     const rect = this.canvas.getBoundingClientRect();
     const ray = screenRay(this.view, this.lens, clientX - rect.left, clientY - rect.top);
     const hit = this.nearestSolid(ray);
     return hit ? [ray.origin[0] + ray.dir[0] * hit.t, ray.origin[1] + ray.dir[1] * hit.t, ray.origin[2] + ray.dir[2] * hit.t] : null;
   }
 
-  beginOrbit(clientX: number, clientY: number): void {
-    this.gesturePivot = this.pivotAt(clientX, clientY);
+  beginOrbit(clientX?: number, clientY?: number): void {
+    this.pressOrbit(clientX === undefined || clientY === undefined ? null : { x: clientX, y: clientY });
     this.hostOrbit = true;
   }
 
   endOrbit(): void {
-    this.gesturePivot = null;
+    if (!this.hostOrbit) return;
     this.hostOrbit = false;
+    this.releaseOrbit(true);
+  }
+
+  orbitMark(): OrbitMark | null {
+    return this.mark;
+  }
+
+  onOrbitMark(listener: () => void): () => void {
+    this.markListeners.add(listener);
+    return () => { this.markListeners.delete(listener); };
+  }
+
+  private setMark(mark: OrbitMark | null): void {
+    if (sameOrbitMark(mark, this.mark)) return;
+    this.mark = mark;
+    for (const listener of [...this.markListeners]) listener();
+  }
+
+  /** An orbit is pressed: nothing turns before its first move. One that still runs (a swipe) ends where it is. */
+  private pressOrbit(at: { x: number; y: number } | null): void {
+    this.releaseOrbit(false);
+    this.orbitPress = { at };
+  }
+
+  /** One move of the running orbit. Everything else that moved the view since the last one (a wheel zoom) is taken in: the orbit goes on from there. */
+  private moveOrbit(dxPx: number, dyPx: number, steps: boolean): void {
+    // A held direction does not turn (pan and zoom still work).
+    if (this.directionLock || !this.orbitPress) return;
+    if (!this.orbit) this.history.remember(this.getTargetView());
+    this.autoFit = false;
+    this.animation = null;
+    if (this.orbit?.view !== this.view) {
+      const pivot = this.orbit ? this.orbit.pivot : this.pivotAt(this.orbitPress.at);
+      this.orbit = new OrbitDrag(this.view, { mode: this.orbitMode, pivot, sketch: this.sketchLayerImpl.straightDirection() });
+    }
+    const orbit = this.orbit;
+    if (!orbit) return;
+    this.applyView(orbit.move(dxPx, dyPx, steps));
+    const at = worldToScreen(this.view, this.lens, orbit.pivot ?? this.view.target);
+    this.setMark({ at: at ? { x: Math.round(at.x), y: Math.round(at.y) } : null, goal: orbit.goalName() });
+  }
+
+  /** The orbit ends; `straighten`: an almost straight view turns the last bit by itself. */
+  private releaseOrbit(straighten: boolean): void {
+    if (this.wheelOrbit !== null) clearTimeout(this.wheelOrbit);
+    this.wheelOrbit = null;
+    const orbit = this.orbit;
+    this.orbit = null;
+    this.orbitPress = null;
+    this.setMark(null);
+    const goal = straighten && orbit && orbit.view === this.view ? orbit.goal() : null;
+    if (!goal) return;
+    if (this.motionReduced()) this.applyView(goal);
+    else {
+      this.animation = { from: this.view, to: goal, start: performance.now(), duration: STRAIGHTEN_MS, ease: (t) => 1 - Math.pow(1 - t, 3) };
+      this.requestRender();
+    }
   }
 
   setProjection(projection: Projection, _animate = true): void {
@@ -2708,29 +3252,44 @@ class ThreeViewport implements PaneViewport {
   }
 
   orbitBy(dxPx: number, dyPx: number): void {
-    this.orbitWith(dxPx, dyPx, this.orbitPivot ?? this.gesturePivot);
+    if (this.hostOrbit) this.moveOrbit(dxPx, dyPx, stepsHeldNow());
+    else this.orbitStep(dxPx, dyPx);
   }
 
-  /** One step of an orbit in the current mode, around the pivot (null = the view target). */
-  private orbitWith(dxPx: number, dyPx: number, pivot: Vec3 | null): void {
+  /** One turn on its own in the current mode, around the host's fixed pivot or the view target. */
+  private orbitStep(dxPx: number, dyPx: number): void {
     // A held direction does not turn (pan and zoom still work).
     if (this.directionLock) return;
     this.autoFit = false;
     this.animation = null;
-    this.applyView(orbitInMode(this.orbitMode, this.view, dxPx, dyPx, pivot ?? undefined));
+    this.applyView(orbitInMode(this.orbitMode, this.view, dxPx, dyPx, this.orbitPivot ?? undefined));
   }
 
   panBy(dxPx: number, dyPx: number): void {
+    // Moves in a row are one entry; a drag of this view starts its own (startDrag).
+    this.history.rememberRun("pan", this.getTargetView());
+    this.panStep(dxPx, dyPx);
+  }
+
+  private panStep(dxPx: number, dyPx: number): void {
     this.autoFit = false;
     this.animation = null;
     this.applyView(panByPixels(this.view, this.lens, dxPx, dyPx));
   }
 
   zoomBy(factor: number, clientX?: number, clientY?: number): void {
+    this.rememberZoom(clientX, clientY);
     this.autoFit = false;
     this.animation = null;
     this.zoomEase = null;
     this.applyView(zoomAbout(this.view, this.zoomAnchor(clientX, clientY), factor));
+  }
+
+  /** Zooming several times at one place is one entry of the view history. */
+  private rememberZoom(clientX = 0, clientY = 0): void {
+    const p = this.zoomPlace;
+    if (Math.hypot(clientX - p.x, clientY - p.y) > ZOOM_PLACE_PX) this.zoomPlace = { x: clientX, y: clientY, n: p.n + 1 };
+    this.history.rememberRun(`zoom ${this.zoomPlace.n}`, this.getTargetView());
   }
 
   /** The world point a zoom goes towards: the surface under the pointer; where there is none, the point at the target's depth. */
@@ -2750,6 +3309,7 @@ class ThreeViewport implements PaneViewport {
    * up once per notch, not per frame.
    */
   private zoomEaseBy(factor: number, clientX: number, clientY: number): void {
+    this.rememberZoom(clientX, clientY);
     this.autoFit = false;
     this.animation = null;
     const anchor = this.zoomAnchor(clientX, clientY);
@@ -2818,8 +3378,9 @@ class ThreeViewport implements PaneViewport {
   private settled(): boolean {
     // An outline still being found will change the picture when it comes (silhouette-jobs.ts).
     if (this.pendingSilhouettes > 0) return false;
-    if (!this.pipeline) return true;
     if (this.gestureActive()) return true;
+    if (this.batchTimer !== null) return false;
+    if (!this.pipeline) return true;
     return this.restTimer === null && !this.rest.wantsMore;
   }
 
@@ -2883,7 +3444,7 @@ class ThreeViewport implements PaneViewport {
     if (this.animation) {
       const a = this.animation;
       const t = Math.min(1, (performance.now() - a.start) / a.duration);
-      this.view = interpolateView(a.from, a.to, easeInOutCubic(t));
+      this.view = interpolateView(a.from, a.to, (a.ease ?? easeInOutCubic)(t));
       this.sketchLayerImpl.cameraChanged();
       for (const l of this.listeners.view) l(this.getView());
       if (t >= 1) {
@@ -2943,6 +3504,8 @@ class ThreeViewport implements PaneViewport {
   }
 
   private draw(plan: FramePlan | null = null): void {
+    if (this.shadowStale) this.updateGround();
+    if (this.batchesStale) this.syncBatches();
     const view = this.view;
     const basis = cameraBasis(view);
     const orientation = new THREE.Quaternion().setFromRotationMatrix(
@@ -3000,6 +3563,7 @@ class ThreeViewport implements PaneViewport {
     this.cameraRig.quaternion.copy(orientation);
     this.cameraRig.updateMatrixWorld(true);
 
+    placeRoom(this.glassRoom, this.roomPlace, eye);
     this.updateSection(eye, content);
     this.analysis.updateFrame({ right: basis.right, up: basis.up, forward: basis.forward, eye: basis.eye, view: this.view, lens: this.lens });
     this.grid.update(view, this.lens, this.style, this.renderer.getPixelRatio(), eye);
@@ -3007,8 +3571,8 @@ class ThreeViewport implements PaneViewport {
     this.updateDashScales(basis.eye);
     this.updateOrigin(basis);
     this.updateConstruction();
-    this.threads.update({ items: this.sharedThreads.whole, style: this.style, view: this.view, lens: this.lens });
-    this.cutThreads.update({ items: this.sharedThreads.cut, style: this.style, view: this.view, lens: this.lens });
+    this.threads.update({ items: this.sharedThreads.whole, style: this.style, view: this.view, lens: this.lens, look: this.look(), cut: false });
+    this.cutThreads.update({ items: this.sharedThreads.cut, style: this.style, view: this.view, lens: this.lens, look: this.look(), cut: true });
     this.updateVertexMarks();
     this.handleView.update(view, this.lens);
     this.sectionView.update(view, this.lens);
@@ -3046,11 +3610,12 @@ class ThreeViewport implements PaneViewport {
    */
   private updateShadowMatrix(): void {
     if (!this.groundPlace) return;
-    const light = this.shadowLight;
-    light.updateWorldMatrix(true, false);
-    light.target.updateWorldMatrix(true, false);
-    if (light.shadow.needsUpdate) this.shadowRenders++;
-    light.shadow.updateMatrices(light);
+    if (this.shadowLight.shadow.needsUpdate) this.shadowRenders++;
+    for (const light of this.shadowLights()) {
+      light.updateWorldMatrix(true, false);
+      light.target.updateWorldMatrix(true, false);
+      light.shadow.updateMatrices(light);
+    }
   }
 
   /** The clipping plane relative to the eye of this frame, and the hatching for this zoom (one spacing for all closed cuts). */
@@ -3073,6 +3638,7 @@ class ThreeViewport implements PaneViewport {
     order.forEach((index, k) => {
       const b = translucent[index]!;
       b.mesh.renderOrder = TRANSLUCENT_ORDER_BASE + k * TRANSLUCENT_ORDER_STEP;
+      if (b.part) b.part.renderOrder = b.mesh.renderOrder;
       if (b.cap) b.cap.mesh.renderOrder = b.mesh.renderOrder + (capInFront ? 0.4 : -0.4) * TRANSLUCENT_ORDER_STEP;
     });
   }
@@ -3104,13 +3670,17 @@ class ThreeViewport implements PaneViewport {
     // A preview keeps its own dashed outline in every style (applyDisplayTo); a body shows it only where the style does.
     const dashed = b.preview ? b.silhouetteLayer.dashed : seen.look.silhouettes && (b.silhouetteLayer.dashed || (seen.look.hiddenEdges && b.silhouetteHiddenLayer?.dashed === true));
     if (!dashed) return;
-    if (dash.seenFrom === seen.key) return;
+    const known = dash.seenFrom === seen.key;
+    if (known && this.batches?.wantsDashes(b) !== true) return;
     dash.phases ??= new SilhouetteDashPhases(dash.candidates);
-    seen.project ??= screenProjector(this.view, this.lens);
-    dash.phases.update(seen.viewer, seen.project);
-    b.silhouetteLayer.setDashDistances(dash.phases.distanceStart, dash.phases.distanceEnd);
-    dash.seenFrom = seen.key;
-    dash.inPixels = true;
+    if (!known) {
+      seen.project ??= screenProjector(this.view, this.lens);
+      dash.phases.update(seen.viewer, seen.project);
+      b.silhouetteLayer.setDashDistances(dash.phases.distanceStart, dash.phases.distanceEnd);
+      dash.seenFrom = seen.key;
+      dash.inPixels = true;
+    }
+    this.batches?.setOutlineDashes(b, dash.phases.distanceStart, dash.phases.distanceEnd);
   }
 
   private updateDashScales(eye: Vec3): void {
@@ -3140,6 +3710,7 @@ class ThreeViewport implements PaneViewport {
       if (b.silhouetteLayer) scaleFor(b.silhouetteLayer, b.silhouetteDash?.inPixels === true);
       if (b.silhouetteHiddenLayer) scaleFor(b.silhouetteHiddenLayer, b.silhouetteDash?.inPixels === true);
     }
+    this.batches?.updateDashScale(pixelsPerWorldAt(v, l, 1));
     for (const s of [...this.sketches, ...this.previewSketches]) for (const l of s.layers) scaleFor(l.layer);
   }
 
@@ -3313,7 +3884,7 @@ class ThreeViewport implements PaneViewport {
         if (!vertices) continue;
         for (const hit of nearPoints(this.view, this.lens, vertices, x, y, VERTEX_PICK_PX, basis)) found.push({ bodyId: body.data.id, hit });
       }
-      found.sort((a, b) => a.hit.distancePx - b.hit.distancePx);
+      found.sort((a, b) => byPointer(a.hit, b.hit));
       const epsilonVertex = Math.max(this.view.distance * 2e-3, 1e-4);
       for (const { bodyId, hit } of found) {
         if (!seeThrough && this.vertexHidden(hit, epsilonVertex, basis)) continue;
@@ -3343,14 +3914,14 @@ class ThreeViewport implements PaneViewport {
       for (const { body, edges } of this.pickShapes()) {
         if (!edges) continue;
         const hit = nearestSegment(this.view, this.lens, edges, x, y, EDGE_PICK_PX, basis);
-        if (hit && (!cand.edge || hit.distancePx < cand.edge.distancePx)) cand.edge = { ref: { kind: "edge", bodyId: body.data.id, edgeId: hit.owner }, point: hit.point, depth: hit.depth, distancePx: hit.distancePx };
+        if (hit && (!cand.edge || byPointer(hit, cand.edge) < 0)) cand.edge = { ref: { kind: "edge", bodyId: body.data.id, edgeId: hit.owner }, point: hit.point, depth: hit.depth, distancePx: hit.distancePx };
       }
     }
     if (this.allowed("sketch")) {
       for (const sketch of this.sketches) {
         for (const l of sketch.layers) {
           const hit = nearestSegment(this.view, this.lens, l.buffers, x, y, SKETCH_PICK_PX, basis);
-          if (hit && (!cand.sketch || hit.distancePx < cand.sketch.distancePx)) cand.sketch = { ref: { kind: "sketch", sketchId: sketch.data.id, entityId: hit.owner }, point: hit.point, depth: hit.depth, distancePx: hit.distancePx };
+          if (hit && (!cand.sketch || byPointer(hit, cand.sketch) < 0)) cand.sketch = { ref: { kind: "sketch", sketchId: sketch.data.id, entityId: hit.owner }, point: hit.point, depth: hit.depth, distancePx: hit.distancePx };
         }
       }
     }
@@ -3647,17 +4218,26 @@ class ThreeViewport implements PaneViewport {
     if (e.button === 0 && this.beginHandleDrag(e)) return;
     // So are the arrows and rings of the move command.
     if (e.button === 0 && this.beginMoveDrag(e)) return;
-    const action = classifyPointerDrag(this.preset, e.button, this.modifiers(e));
-    if (action) {
+    const press = mousePressOf(e);
+    const nav = press && press.action !== "ring" ? { pointerId: e.pointerId, button: e.button, action: press.action, x: e.clientX, y: e.clientY } : null;
+    if (nav && !press!.deferred) {
       e.preventDefault();
-      // The pivot is chosen once, at the press. The pointer is captured, so the drag goes on outside the canvas; it is never
-      // moved back into the view.
-      const pivot = action === "orbit" ? this.pivotAt(e.clientX, e.clientY) : null;
-      this.drag = { pointerId: e.pointerId, action, x: e.clientX, y: e.clientY, pivot };
-      this.canvas.setPointerCapture(e.pointerId);
-    } else if (e.button === 0) {
-      this.press = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+      this.startDrag(nav, e);
+      return;
     }
+    this.navPress = nav;
+    if (e.button === 0) this.press = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+  }
+
+  /** The view follows the pointer from here on. The pointer is captured, so the drag goes on outside the canvas; it is never moved back into the view. */
+  private startDrag(from: NonNullable<ThreeViewport["navPress"]>, e: PointerEvent): void {
+    this.navPress = null;
+    this.press = null;
+    // The drag counts from where the button went down, so what was grabbed there stays under the pointer.
+    if (from.action === "orbit") this.pressOrbit({ x: from.x, y: from.y });
+    this.drag = { pointerId: from.pointerId, button: from.button, action: from.action, x: from.x, y: from.y, moved: false };
+    this.canvas.setPointerCapture(from.pointerId);
+    this.onPointerMove(e);
   }
 
   /** The right button: no menu of the browser; the host is told what lies under the pointer and where. */
@@ -3700,8 +4280,19 @@ class ThreeViewport implements PaneViewport {
       const dx = e.clientX - this.drag.x, dy = e.clientY - this.drag.y;
       this.drag.x = e.clientX;
       this.drag.y = e.clientY;
-      if (this.drag.action === "orbit") this.orbitWith(dx, dy, this.drag.pivot);
-      else this.panBy(dx, dy);
+      if (dx === 0 && dy === 0) return;
+      if (this.drag.action === "orbit") this.moveOrbit(dx, dy, stepsHeldNow());
+      else {
+        if (!this.drag.moved) this.history.remember(this.getTargetView());
+        this.panStep(dx, dy);
+      }
+      this.drag.moved = true;
+      return;
+    }
+    // A release that was never seen (outside the window): the press is over.
+    if (this.navPress && e.buttons === 0) this.navPress = null;
+    if (this.navPress && e.pointerId === this.navPress.pointerId && Math.hypot(e.clientX - this.navPress.x, e.clientY - this.navPress.y) > CLICK_SLOP_PX) {
+      this.startDrag(this.navPress, e);
       return;
     }
     if (this.regionDrag) {
@@ -3862,7 +4453,9 @@ class ThreeViewport implements PaneViewport {
     }
     const press = this.press;
     this.press = null;
-    if (press && e.pointerId === press.pointerId && !press.moved && e.button === 0) {
+    this.navPress = null;
+    // A release the open sketch has taken as its own click is no pick (SketchMode.tsx).
+    if (press && e.pointerId === press.pointerId && !press.moved && e.button === 0 && !e.defaultPrevented) {
       const result = this.clickPick(e.clientX, e.clientY);
       for (const l of this.listeners.pick) l(result, this.modifiers(e));
     }
@@ -3915,8 +4508,13 @@ class ThreeViewport implements PaneViewport {
     }
     if (this.drag?.pointerId === e.pointerId) {
       if (this.canvas.hasPointerCapture(e.pointerId)) this.canvas.releasePointerCapture(e.pointerId);
+      const drag = this.drag;
       this.drag = null;
+      // Taken away by the system (pointercancel): the view stays as it is.
+      if (drag.action === "orbit") this.releaseOrbit(e.type === "pointerup");
+      if (drag.button === 2 && drag.moved) swallowNextMenu();
     }
+    if (this.navPress?.pointerId === e.pointerId) this.navPress = null;
     if (this.press?.pointerId === e.pointerId) this.press = null;
   }
 
@@ -3959,7 +4557,7 @@ class ThreeViewport implements PaneViewport {
     const action = classifyWheel(this.preset, mods);
     const dx = wheelDeltaInPixels(e.deltaX, e.deltaMode, this.lens.height);
     const dy = wheelDeltaInPixels(e.deltaY, e.deltaMode, this.lens.height);
-    if (action !== "orbit") this.wheelOrbit = null;
+    if (action !== "orbit" && this.wheelOrbit !== null) this.releaseOrbit(false);
     if (action === "zoom") {
       // Shift turns the wheel into a horizontal scroll in some browsers: take whichever axis moved.
       const delta = Math.abs(dy) >= Math.abs(dx) ? dy : dx;
@@ -3968,11 +4566,12 @@ class ThreeViewport implements PaneViewport {
       if (e.ctrlKey || this.motionReduced()) this.zoomBy(factor, e.clientX, e.clientY);
       else this.zoomEaseBy(factor, e.clientX, e.clientY);
     } else if (action === "orbit") {
-      // A two-finger swipe is a stream of wheel events: its pivot is chosen at the first one, like at the press of a drag.
-      const now = performance.now();
-      if (!this.wheelOrbit || now - this.wheelOrbit.lastAt > WHEEL_GESTURE_GAP_MS) this.wheelOrbit = { pivot: this.pivotAt(e.clientX, e.clientY), lastAt: now };
-      else this.wheelOrbit.lastAt = now;
-      this.orbitWith(-dx, -dy, this.orbitPivot ?? this.wheelOrbit.pivot);
+      // A two-finger swipe is a stream of wheel events: its pivot is chosen at the first one, like at the press of a drag, and it ends when none comes any more.
+      if (this.drag || this.hostOrbit) return;
+      if (this.wheelOrbit === null) this.pressOrbit({ x: e.clientX, y: e.clientY });
+      else clearTimeout(this.wheelOrbit);
+      this.wheelOrbit = setTimeout(() => this.releaseOrbit(true), WHEEL_GESTURE_GAP_MS);
+      this.moveOrbit(-dx, -dy, false);
     } else {
       this.panBy(-dx, -dy);
     }
@@ -4202,6 +4801,8 @@ class ThreeViewport implements PaneViewport {
     this.clearHits();
     this.drag = null;
     this.press = null;
+    this.navPress = null;
+    this.releaseOrbit(false);
     console.warn(`3D view: the ${info.api} device was lost (${info.message}${info.reason ? `, reason ${info.reason}` : ""}); recreating the renderer.`);
     this.emitGraphics({ state: "lost", ...info });
     const again = this.lastRecoveryAt > 0 && performance.now() - this.lastRecoveryAt < RECOVERY_WINDOW_MS;
@@ -4267,6 +4868,8 @@ class ThreeViewport implements PaneViewport {
       this.applyLighting();
       this.shadowLight.shadow.map = null;
       this.shadowLight.shadow.needsUpdate = true;
+      this.dropGlassShadow();
+      this.shadowStale = true;
       this.updatePipeline();
       this.highlightDirty = true;
       this.resize();
@@ -4337,6 +4940,7 @@ class ThreeViewport implements PaneViewport {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.releaseOrbit(false);
     for (const job of this.captures.splice(0)) job.resolve(null);
     if (this.rafId !== 0) cancelAnimationFrame(this.rafId);
     if (this.hoverRaf !== 0) cancelAnimationFrame(this.hoverRaf);
@@ -4344,6 +4948,9 @@ class ThreeViewport implements PaneViewport {
     this.pipeline?.dispose();
     this.pipeline = null;
     this.abort.abort();
+    this.clearBatchTimer();
+    this.batches?.dispose();
+    this.batches = null;
     this.resizeObserver.disconnect();
     for (const d of this.highlightDisposables) d.dispose();
     this.highlightGroup.clear();
@@ -4380,6 +4987,7 @@ class ThreeViewport implements PaneViewport {
     this.environmentTarget = null;
     this.lookEnvironment.dispose();
     this.shadowLight.shadow.dispose();
+    this.dropGlassShadow();
     this.ground.geometry.dispose();
     this.groundMaterial.dispose();
     this.groundProxyMaterial.dispose();

@@ -35,13 +35,14 @@ export function useSketchView(editor: SketchEditor | null): SketchView | null {
  * The closed areas of the finished sketches (see profile-catalogue.ts). The open sketch is left out (its data changes with every
  * edit), and so is a sketch without any line or circle. Asked again when the engine becomes ready, and for a sketch on a body face
  * when its frame or projected edges in the shown model change (while a sketch is open, a later face sketch keeps the plane of the shown
- * model: nothing is rebuilt then, see ModelSync.planeSteps).
+ * model: nothing is rebuilt then, see ModelSync.planeSteps). While `saving`, no further sketch is asked, so the save has the engine to itself.
  */
-export function useProfileCatalogue(model: HalfCubeModel, doc: HalfCubeDocument, openSketchId: string | null, engineReady: boolean): readonly CatalogueEntry[] {
+export function useProfileCatalogue(model: HalfCubeModel, doc: HalfCubeDocument, openSketchId: string | null, engineReady: boolean, saving: boolean): readonly CatalogueEntry[] {
   const catalogue = useMemo(() => new ProfileCatalogue((feature) => model.sketchProfiles(feature)), [model]);
   const modelView = useModelView(model);
   useEffect(() => {
     followFinishedSketches(catalogue, doc, openSketchId, engineReady, (id) => model.sketchPlane(id));
   }, [catalogue, doc, openSketchId, engineReady, model, modelView]);
+  useEffect(() => catalogue.setPaused(saving), [catalogue, saving]);
   return useSyncExternalStore(catalogue.subscribe, catalogue.getSnapshot);
 }

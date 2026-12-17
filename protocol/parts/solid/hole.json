@@ -36,7 +36,8 @@
       "fields": {
         "standard": { "type": "string", "doc": "For example ISO metric." },
         "size": { "type": "string", "doc": "For example M6." },
-        "pitch": { "ref": "Quantity", "doc": "mm, greater than 0." },
+        "pitch": { "ref": "Quantity", "doc": "mm, greater than 0, and fine enough to leave the thread a core of a tenth of its nominal diameter (thread_size_mismatch with values.allowed)." },
+        "diameter": { "ref": "Quantity", "optional": true, "doc": "mm, greater than 0: the nominal (major) diameter of the size, which the largest pitch is measured by. Absent: the diameter of the hole plus 2 x 5/8 H." },
         "fit": { "type": "string", "doc": "For example 6H." },
         "length": { "ref": "Quantity", "optional": true, "doc": "mm, greater than 0. Absent: the whole depth." }
       }

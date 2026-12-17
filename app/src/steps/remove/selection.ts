@@ -1,4 +1,5 @@
 // The bodies a view selection stands for, for "Löschen" and "Entfernen". Pure functions, tested in Node.
+import { bodyIdsOfComponent } from "../../document/body-transparency.ts";
 import type { HalfCubeDocument } from "../../document/types.ts";
 import type { EntityRef } from "../../viewport/types.ts";
 
@@ -20,7 +21,7 @@ export function bodiesOfSelection(selection: readonly EntityRef[], doc: Pick<Hal
         add(e.bodyId);
         break;
       case "component":
-        for (const b of doc.components.find((c) => c.id === e.componentId)?.bodies ?? []) add(b.id);
+        for (const id of bodyIdsOfComponent(doc, e.componentId)) add(id);
         break;
       case "plane":
       case "construction":

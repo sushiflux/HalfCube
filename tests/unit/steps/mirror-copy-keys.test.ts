@@ -1,7 +1,8 @@
 // The body records of a mirror that makes new bodies belong to their object, not to their position in the list: taking an object out of the
 // middle or adding one never hands the name, the visibility, the transparency or a later step's use of one image to another (kinds/mirror.ts
-// mirrorCopyKeys, kinds/reconcile.ts, steps/mirror/mirror-editor.ts); and the run of the step's records is never listed twice.
+// mirrorCopyKeys, kinds/reconcile.ts, steps/mirror/mirror-editor.ts); and a record never leaves the component it lies in.
 import { describe, expect, it } from "vitest";
+import { bodiesOfStep } from "../../../app/src/document/components.ts";
 import { kindRules } from "../../../app/src/document/kinds/index.ts";
 import { mirrorCopyKeys } from "../../../app/src/document/kinds/mirror.ts";
 import type { Body, HalfCubeDocument, MirrorFeature } from "../../../app/src/document/types.ts";
@@ -75,7 +76,7 @@ describe("an object taken out of the middle", () => {
 });
 
 describe("records in several components", () => {
-  it("are listed once: the run stands where the first record stood", () => {
+  it("each stays in its component, a new one goes to the component of the step, and the places say the order", () => {
     const base = faceJoinDocument();
     const feature: MirrorFeature = { id: "f40", type: "mirror", name: "Spiegeln1", component: "root", source: "bodies", objects: ["b1", "b2"], plane: yz, operation: "newBody", body: "b41" };
     const rec = (id: string): Body => ({ id, name: `Körper${id.slice(1)}`, createdBy: "f40", visible: true });
@@ -84,15 +85,14 @@ describe("records in several components", () => {
       ...base,
       timeline: [...base.timeline, feature],
       components: [
-        { ...root, bodies: [...root.bodies, rec("b41")] },
-        { id: "c2", name: "Teil2", bodies: [{ ...rec("b42"), visible: false }] },
+        { ...root, bodies: [...root.bodies, { ...rec("b41"), place: 0 }] },
+        { id: "c2", name: "Teil2", bodies: [{ ...rec("b42"), visible: false, place: 1 }] },
       ],
     };
     const next = withMirror(doc, { ...feature, objects: ["b1", "b2", "b3"] }, [rec("b41"), rec("b42"), rec("b43")]);
-    const ids = bodies(next).map((x) => x.id);
-    expect(ids.filter((id) => id === "b41" || id === "b42" || id === "b43")).toEqual(["b41", "b42", "b43"]);
-    expect(new Set(ids).size).toBe(ids.length);
-    // The record keeps what it carried when it moves into the run.
+    expect(bodiesOfStep(next.components, "f40").map((x) => [x.id, x.place])).toEqual([["b41", 0], ["b42", 1], ["b43", 2]]);
+    expect(next.components.map((c) => c.bodies.map((x) => x.id))).toEqual([["b1", "b41", "b43"], ["b42"]]);
+    // The record keeps what it carried.
     expect(bodies(next).find((x) => x.id === "b42")?.visible).toBe(false);
   });
 });

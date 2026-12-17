@@ -13,6 +13,7 @@ import { bodiesBefore } from "../../document/extrude-input.ts";
 import type { GeomRef } from "../../document/types.ts";
 import { i18n } from "../../i18n/runtime.ts";
 import { featureNames } from "../../model/index.ts";
+import { newComponentFor, newComponentParam } from "../common/new-component-param.ts";
 import { geomRef } from "../construction-common/params.ts";
 import type { LoftDraft, LoftEditor } from "./loft-editor.ts";
 import { LOFT_MAX_RAILS, loftStep, type LoftGuide, type LoftSection } from "./loft-feature.ts";
@@ -168,9 +169,13 @@ export function defineLoftCommands(registry: CommandRegistry): void {
   registry.define({
     id: "loft.create",
     title: "commands.loft.create",
-    params: object(shape),
+    params: object({ ...shape, newComponent: newComponentParam }),
     available: needsSketchStep,
-    run: async (ctx, p) => commit(startLoft(hostFor(ctx), draftFrom(ctx, null, givenOf(p), defaultDraft()))),
+    run: async (ctx, p) => {
+      const draft = draftFrom(ctx, null, givenOf(p), defaultDraft());
+      const into = newComponentFor(ctx, p.newComponent, draft.choice.operation === "newBody");
+      return into(startLoft(hostFor(ctx), draft), commit);
+    },
   });
 
   registry.define({

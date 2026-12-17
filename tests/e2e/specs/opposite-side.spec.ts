@@ -39,7 +39,8 @@ interface Hooks {
 
 async function openMain(app: AppUnderTest, search = "lang=en"): Promise<Page> {
   const { page } = app;
-  await app.open(`?screen=main&${search}`);
+  // These specs aim at the free perspective view (the program starts orthographic).
+  await app.open(`?screen=main&${search}`, { "settings.startProjection": "perspective" });
   await expect(page.getByTestId("loading-screen")).toHaveCount(0, { timeout: 60_000 });
   await expect(page.getByTestId("tool-sketch")).toBeEnabled({ timeout: 60_000 });
   await page.waitForFunction(() => Boolean((window as unknown as Partial<Hooks>).__halfcube?.viewport), undefined, { timeout: 60_000 });

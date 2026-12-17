@@ -21,7 +21,8 @@ enum class CombineOp { Join, Cut, Intersect };
 // From this many named faces of target and tool together, both booleans of a combine (the operation and its independent check) run the
 // kernel's intersections on several threads (BRepAlgoAPI SetRunParallel). Below it they run on one thread as before. Every check stays as it
 // is. Measured on 2026-12-03 (release build, the 66-turn M10 thread, 270 faces in the groove): the operation 1.6 s -> 0.4 s, the check
-// 1.75 s -> 0.53 s, the whole combine 4.4 s -> 2.0 s; a plain extrusion has a few dozen faces and stays on one thread.
+// 1.75 s -> 0.53 s, the whole combine 4.4 s -> 2.0 s; a plain extrusion has a few dozen faces and stays on one thread. A target or a tool
+// with a long free-form face (the skin of a pipe along a curve) takes several threads whatever the number of faces.
 inline constexpr std::size_t kParallelBooleanFaces = 200;
 
 // "join", "cut", "intersect": the words the protocol uses for these operations.

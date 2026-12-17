@@ -24,6 +24,10 @@ export interface GroupStripProps {
   onGroupKey: (event: React.KeyboardEvent<HTMLElement>) => void;
   /** A press on the strip's head that may become a drag of the whole group. */
   onPress?: ((event: React.PointerEvent) => void) | undefined;
+  /** The colours of the components its steps belong to, each once (an assembly): the stroke under the folded strip. */
+  strokes?: readonly string[] | undefined;
+  /** One of its steps belongs to the component that is chosen in the browser tree. */
+  highlighted?: boolean;
   /** The steps of the group, drawn by the timeline (only when the strip is unfolded). */
   children: ReactNode;
 }
@@ -33,12 +37,14 @@ export interface GroupStripProps {
  * the plus or minus unfolds the steps, and a collapsed group with a failed step has a red frame and a red dot, never colour alone: the tooltip and the label
  * say it too.
  */
-export function GroupStrip({ group, chosen, renaming, failedText, onToggle, onMenu, onRename, onGroupKey, onPress, children }: GroupStripProps) {
+export function GroupStrip({ group, chosen, renaming, failedText, onToggle, onMenu, onRename, onGroupKey, onPress, strokes, highlighted = false, children }: GroupStripProps) {
   const t = useT();
   const failed = !group.open && group.failed.length > 0;
   const count = groupCount(group);
   const total = group.members.length;
   const countText = count.partial ? t("steps.timeline.groupCountPartial", { built: count.built, total: count.total }) : String(count.total);
+  // The strip keeps one width wherever the rollback marker stands: the count has room for its longest form ("built of total") from the start.
+  const countRoom = t("steps.timeline.groupCountPartial", { built: count.total, total: count.total });
   const header = (
     <button
       type="button"
@@ -73,7 +79,11 @@ export function GroupStrip({ group, chosen, renaming, failedText, onToggle, onMe
         <Glyph name={"stepGroup" satisfies GlyphName} />
       </span>
       <span className={cx("font-semibold", renaming && "invisible")}>{group.name}</span>
-      <span data-testid={`timeline-group-count-${group.id}`} className="rounded-full bg-surface-2 px-1.5 text-[11px] leading-[16px] font-semibold text-muted">
+      <span
+        data-testid={`timeline-group-count-${group.id}`}
+        data-room={countRoom}
+        className="inline-block rounded-full bg-surface-2 px-1.5 text-center text-[11px] leading-[16px] font-semibold text-muted tabular-nums before:invisible before:block before:h-0 before:overflow-hidden before:content-[attr(data-room)]"
+      >
         {countText}
       </span>
       {failed ? <span aria-hidden="true" className="absolute top-px right-px size-2 rounded-full border-[1.5px] border-surface bg-error" /> : null}
@@ -89,6 +99,7 @@ export function GroupStrip({ group, chosen, renaming, failedText, onToggle, onMe
       className={cx(
         "relative inline-flex h-6 flex-none rounded-sm border bg-surface",
         failed ? "border-[1.5px] border-error" : group.open || chosen ? "border-primary" : "border-line-strong",
+        highlighted && !group.open && "outline-2 outline-primary",
       )}
     >
       {failed && failedText ? (
@@ -111,7 +122,14 @@ export function GroupStrip({ group, chosen, renaming, failedText, onToggle, onMe
         </span>
       </button>
       {group.open ? <div className="inline-flex" data-testid={`timeline-group-steps-${group.id}`}>{children}</div> : null}
-      {group.open ? <span aria-hidden="true" className="pointer-events-none absolute right-0 bottom-0 left-0 h-0.5 bg-primary" /> : null}
+      {group.open && !strokes ? <span aria-hidden="true" className="pointer-events-none absolute right-0 bottom-0 left-0 h-0.5 bg-primary" /> : null}
+      {!group.open && strokes ? (
+        <span aria-hidden="true" data-testid={`timeline-group-stroke-${group.id}`} className="pointer-events-none absolute right-0 bottom-0 left-0 flex h-[3px]">
+          {strokes.map((colour) => (
+            <span key={colour} className="flex-1" style={{ background: colour }} />
+          ))}
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -167,7 +185,7 @@ export function GroupEntry({ reason, onSelect, separatorFirst = true }: { reason
 }
 
 /** The menu of a group (right button, menu key, Shift + F10 on its strip). */
-export function GroupMenu({ at, name, open, onClose, onRename, onToggle, onUngroup }: { at: { x: number; y: number }; name: string; open: boolean; onClose: (focusBack: boolean) => void; onRename: () => void; onToggle: () => void; onUngroup: () => void }) {
+export function GroupMenu({ at, name, open, onClose, onRename, onToggle, onUngroup, onComponent }: { at: { x: number; y: number }; name: string; open: boolean; onClose: (focusBack: boolean) => void; onRename: () => void; onToggle: () => void; onUngroup: () => void; onComponent?: (() => void) | undefined }) {
   const t = useT();
   const take = (action: () => void) => () => {
     onClose(false);
@@ -179,6 +197,7 @@ export function GroupMenu({ at, name, open, onClose, onRename, onToggle, onUngro
       <MenuRow testId="group-menu-toggle" glyph={open ? "minus" : "plus"} label={t(open ? "steps.timeline.menuGroupClose" : "steps.timeline.menuGroupOpen")} onSelect={take(onToggle)} />
       <div role="separator" className="my-1 h-px bg-line" />
       <MenuRow testId="group-menu-ungroup" glyph="stepGroup" label={t("steps.timeline.menuUngroup")} onSelect={take(onUngroup)} />
+      {onComponent ? <MenuRow testId="group-menu-component" glyph="newComponent" label={t("steps.component.menuFromGroup")} onSelect={take(onComponent)} /> : null}
     </FloatingMenu>
   );
 }

@@ -3,13 +3,14 @@
 // bodies the components list as made by the step, in the order of the places (index1 fastest, then index2) and within a place of the objects.
 //
 // `problems` is the twin of the engine's own checks of the step (engine/src/features/pattern.cpp, PatternKind::check): which references each
-// layout takes, whole counts of at least 2, distances other than 0 in the unit of the layout, at most one turn around an axis, the fields of
+// layout takes, whole counts of at least 2 (1 when a formula gives it, see countAllowed), distances other than 0 in the unit of the layout, at most one turn around an axis, the fields of
 // the progression only where the layout has them (sizes of at least 1 %, a last distance with the sign of the first, radii of at least 0),
 // the places left out, and as many new bodies as copies. The limit (PATTERN_MAX_COPIES) is no document rule: the engine counts the solids a step that
 // copies would make (places times the solids of each source; a source step with several tool bodies counts each, engine/src/features/replicate.cpp)
 // and fails the step by name (pattern_too_many, for a mirror too). The dialog refuses before what it can count itself (solidsAtLeast): a lower
 // bound of the engine's count, so what it refuses the engine would refuse as well.
-import type { HalfCubeDocument, PatternFeature } from "../types.ts";
+import { bodiesOfStep } from "../components.ts";
+import type { HalfCubeDocument, PatternFeature, Scalar } from "../types.ts";
 import { reconcileCopyBodies } from "./reconcile.ts";
 import { geomRef, geomRefs, objectsRef } from "./refs.ts";
 import type { StepCheck, StepRef } from "./types.ts";
@@ -127,9 +128,15 @@ const ONLY_WITH: Readonly<Record<keyof typeof TAKES, string>> = {
   path: "a path",
 };
 
-function isWholeCount(value: number): boolean {
-  return Number.isFinite(value) && Number.isInteger(value) && value >= 2;
-}
+/**
+ * Whether the step may have this count: a whole number of at least 2, or 1 when a formula gives it. A count typed as 1 is a pattern nobody
+ * needs and stays refused; a count that follows a parameter has to be able to reach 1 (a shelf with one column) without the step breaking.
+ * The engine takes no count of 1: the application sends it the same places in a form it takes (model/engine-input.ts).
+ */
+export const countAllowed = ({ value, expression }: Scalar): boolean => Number.isInteger(value) && value >= (expression !== undefined ? 1 : 2);
+
+/** Whether the pattern has the place of the source only, because its formulas give counts of 1: it copies nothing and is no error. */
+export const copiesNothing = (feature: Grid): boolean => patternPlaces(feature) === 1 && countAllowed(feature.count1) && (!feature.count2 || countAllowed(feature.count2));
 
 /** The step with these places left out (the field is absent when there are none, as the dialog stores it). */
 function withSkipped(feature: PatternFeature, skipped: readonly Place[]): PatternFeature {
@@ -173,10 +180,10 @@ function patternProblems(f: PatternFeature, check: StepCheck): string[] {
     if (!(Number.isFinite(radius.value) && radius.value >= 0)) out.push(`${at(field)}.value is ${radius.value}; a distance from the axis is at least 0.`);
   }
 
-  if (!isWholeCount(f.count1.value)) out.push(`${at("count1")} is ${f.count1.value}; a pattern has a whole number of at least 2 places in each direction (the source's place included).`);
+  if (!countAllowed(f.count1)) out.push(`${at("count1")} is ${f.count1.value}; a pattern has a whole number of at least 2 places in each direction (the source's place included).`);
   if (f.direction2 && !f.count2) out.push(`${at("count2")} is missing; a second direction needs its number of places.`);
   if (!f.direction2 && f.count2) out.push(`${at("count2")} is only allowed with a second direction (direction2).`);
-  if (f.count2 && !isWholeCount(f.count2.value)) out.push(`${at("count2")} is ${f.count2.value}; a pattern has a whole number of at least 2 places in each direction (the source's place included).`);
+  if (f.count2 && !countAllowed(f.count2)) out.push(`${at("count2")} is ${f.count2.value}; a pattern has a whole number of at least 2 places in each direction (the source's place included).`);
 
   const unit = f.layout === "circular" ? "deg" : "mm";
   for (const field of ["spacing1", "spacing2"] as const) {
@@ -208,9 +215,9 @@ function patternProblems(f: PatternFeature, check: StepCheck): string[] {
     seen.add(key);
   });
   const copies = patternCopies(f);
-  if (copies < 1) out.push(`${at("skipped")} leaves out every place but the source's; the pattern would copy nothing.`);
-  if (f.operation === "newBody" && copies >= 1 && copies <= PATTERN_MAX_COPIES) {
-    const listed = check.doc.components.flatMap((c) => c.bodies).filter((b) => b.createdBy === f.id);
+  if (copies < 1 && !copiesNothing(f)) out.push(`${at("skipped")} leaves out every place but the source's; the pattern would copy nothing.`);
+  if (f.operation === "newBody" && (copies >= 1 || copiesNothing(f)) && copies <= PATTERN_MAX_COPIES) {
+    const listed = bodiesOfStep(check.doc.components, f.id);
     if (listed.length !== copies) {
       out.push(`${check.path} (${f.id}): the pattern makes ${copies} new bodies, but the components list ${listed.length} bodies made by it (${listed.map((b) => b.id).join(", ")}).`);
     }
@@ -233,21 +240,23 @@ export const patternRules = defineKind<PatternFeature>({
   // of a newBody pattern follow their copies (each record stays with its place, kinds/reconcile.ts). Counts the document check refuses anyway
   // (no whole number, no copy left, above the limit) are left alone, so the check names them.
   reconcileBodies: (doc, feature, newId, previous) => {
-    const whole = isWholeCount(feature.count1.value) && (!feature.count2 || isWholeCount(feature.count2.value));
+    const whole = countAllowed(feature.count1) && (!feature.count2 || countAllowed(feature.count2));
     const live = whole ? livePatternSkips(feature) : (feature.skipped ?? []);
     const trimmed: PatternFeature = live.length === (feature.skipped?.length ?? 0) ? feature : withSkipped(feature, live);
     let next = trimmed === feature ? doc : replaceStep(doc, trimmed);
     if (trimmed.operation !== "newBody") return next;
     const copies = patternCopies(trimmed);
-    const keys = whole && copies >= 1 && copies <= PATTERN_MAX_COPIES ? patternCopyKeys(trimmed) : null;
+    const keys = whole && (copies >= 1 || copiesNothing(trimmed)) && copies <= PATTERN_MAX_COPIES ? patternCopyKeys(trimmed) : null;
     if (!keys) return next;
     const before = previous?.type === "pattern" && previous.operation === "newBody" ? patternCopyKeys(previous) : null;
     next = reconcileCopyBodies(next, trimmed, keys, before, newId);
     // `body` names the first body the step makes: the record of the first copy, which is another one when the first place changed.
-    const first = next.components.flatMap((c) => c.bodies).find((b) => b.createdBy === trimmed.id);
+    const first = bodiesOfStep(next.components, trimmed.id)[0];
     return first && first.id !== trimmed.body ? replaceStep(next, { ...trimmed, body: first.id }) : next;
   },
   // The radii have no sign rule of a formula (0 is a distance they may have); the problems above refuse a negative one.
+  counts: { count1: { min: 1, max: PATTERN_MAX_COPIES }, count2: { min: 1, max: PATTERN_MAX_COPIES } },
+  makesNoBody: copiesNothing,
   fieldSigns: { count1: "positive", count2: "positive", spacing1: "nonZero", spacing2: "nonZero", spacingEnd: "nonZero", sizeStart: "positive", sizeEnd: "positive" },
   problems: patternProblems,
 });

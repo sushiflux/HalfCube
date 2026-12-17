@@ -12,6 +12,7 @@ import { bodiesBefore } from "../../document/extrude-input.ts";
 import type { BodyFaceRef, Quantity } from "../../document/types.ts";
 import { i18n } from "../../i18n/runtime.ts";
 import { featureNames } from "../../model/index.ts";
+import { newComponentFor, newComponentParam } from "../common/new-component-param.ts";
 import { needsNoOpenSketchFor } from "../primitive-common/availability.ts";
 import type { ThickenDraft, ThickenEditor } from "./editor.ts";
 import { thickenStep } from "./feature.ts";
@@ -106,13 +107,14 @@ export function defineThickenCommands(registry: CommandRegistry): void {
   registry.define({
     id: "thicken.create",
     title: "commands.thicken.create",
-    params: object(shape),
+    params: object({ ...shape, newComponent: newComponentParam }),
     available: needsBody,
     run: async (ctx, raw) => {
-      const p = raw as Given;
+      const p = raw as Given & { newComponent?: string };
       const base = defaultDraft(facesOf(ctx, null, p.faces ?? []));
       const draft: ThickenDraft = { faces: base.faces, thickness: thicknessOf(p, base.thickness), side: p.side ?? base.side, choice: choiceOf(ctx, null, p, base.choice) };
-      return commit(startThicken(hostFor(ctx), draft));
+      const into = newComponentFor(ctx, p.newComponent, draft.choice.operation === "newBody");
+      return into(startThicken(hostFor(ctx), draft), commit);
     },
   });
 

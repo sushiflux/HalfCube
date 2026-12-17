@@ -1,5 +1,6 @@
 // The bridge between the UI and the desktop program: the preload script of the Electron window exposes it as window.desktopBridge.
 import type { EngineBridge } from "./engine/bridge.ts";
+import type { SavedStepsBridge } from "./engine/saved-steps-types.ts";
 import type { ExportBridge } from "./files/export-types.ts";
 import type { TableFileBridge } from "./files/table-file-types.ts";
 import type { FilesBridge } from "./files/types.ts";
@@ -35,6 +36,8 @@ export interface DesktopBridge extends EngineBridge {
   exporter: ExportBridge;
   /** "3D drucken": the found slicers, the chosen one, writing the 3MF into the cache folder and starting the slicer; see app/src/print/print-types.ts. The page never names a program or a path. */
   print: PrintBridge;
+  /** What the program keeps of computed steps, and deleting it; see app/src/engine/saved-steps-types.ts. */
+  savedSteps: SavedStepsBridge;
   /** Saving and reading a table file (the parameter table as CSV); see app/src/files/table-file-types.ts. The page never names a path. */
   tables: TableFileBridge;
   /** The program settings in the settings file the main process owns; see app/src/prefs/settings-bridge.ts. The page never names a path. */

@@ -17,6 +17,8 @@ export interface AnalysisRowsProps<K extends AnalysisKind = AnalysisKind> {
   readonly entry: AnalysisOf<K>;
   readonly status: EntryStatus;
   readonly doc: HalfCubeDocument;
+  /** The id of the active component: what the choice "component" points at; absent: the top one. */
+  readonly activeComponent?: string | undefined;
   /** The model the view shows. */
   readonly view: ModelView;
   /** The sketches a comb can sit on, in timeline order. */

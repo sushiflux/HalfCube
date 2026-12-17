@@ -1,12 +1,14 @@
 // What the open sketch adds to the 3D view: the pointer and key input that drives the tools, the one-line prompt, the
 // palette at its home place (SketchColumn.tsx; docked or floating it is drawn by the panel frame instead) and the HTML overlay of dimensions and constraints. It sits inside the view's container (the element the
-// layer measures its coordinates in); left button without Alt belongs to the tools, everything else still navigates; the right button cancels what is open.
+// layer measures its coordinates in); the left button belongs to the tools unless a combination of the mouse view uses it (keys/mouse-input.ts), everything else still navigates; the right button cancels what is open.
 import { useCallback, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import type { DocumentSettings } from "../../document/types.ts";
 import { useI18n } from "../../i18n/runtime.ts";
 import type { SketchView } from "../../model/index.ts";
 import type { LineType } from "../../model/sketch-linetype.ts";
 import type { FieldLook } from "../../prefs/settings.ts";
+import { CLICK_SLOP_PX, mousePressOf } from "../../keys/mouse-input.ts";
+import { cx } from "../../ui/cx.ts";
 import { Glyph } from "../../ui/Glyph.tsx";
 import { keysBelongToTarget } from "../../ui/typing-target.ts";
 import type { SketchFullColour, SketchLayer, SketchLayerOptions } from "../../viewport/sketch/types.ts";
@@ -18,6 +20,7 @@ import { COLUMN_BOTTOM_PX, COLUMN_RIGHT_PX, COLUMN_WIDTH_PX, SketchColumn } from
 import { SketchLimitCard } from "./SketchLimitCard.tsx";
 import { SketchToolOptions } from "./SketchToolOptions.tsx";
 import { DimensionModeCard } from "./DimensionModeCard.tsx";
+import { SplineCloseCard } from "./SplineCloseCard.tsx";
 import { UnlinkCard } from "./project/UnlinkCard.tsx";
 import { TextToolDialog } from "./TextDialog.tsx";
 import type { SketchSession } from "./session.ts";
@@ -33,10 +36,24 @@ function useSketchInput(host: HTMLElement | null, session: SketchSession): void 
       const r = host.getBoundingClientRect();
       return { x: e.clientX - r.left, y: e.clientY - r.top };
     };
-    const inOverlay = (target: EventTarget | null) => target instanceof Element && target.closest(OVERLAY_SELECTOR) !== null;
+    // The number of a dimension covers little of the sketch, but the origin or a point can lie right under it: while a tool asks for geometry they win.
+    const inOverlay = (e: PointerEvent) => {
+      if (!(e.target instanceof Element) || e.target.closest(OVERLAY_SELECTOR) === null) return false;
+      if (e.target.closest("[data-dimension-number]") === null) return true;
+      const p = rel(e);
+      return !session.smallTargetAt(p.x, p.y);
+    };
     let active: number | null = null;
+    // A left press with the key that moves the view: it is a click of the sketch if the pointer does not move on (then the view takes it).
+    let click: { id: number; x: number; y: number } | null = null;
     const down = (e: PointerEvent) => {
-      if (e.button !== 0 || e.altKey || inOverlay(e.target)) return;
+      click = null;
+      if (e.button !== 0 || inOverlay(e)) return;
+      const nav = mousePressOf(e);
+      if (nav) {
+        if (nav.deferred) click = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        return;
+      }
       e.preventDefault();
       e.stopPropagation();
       host.setPointerCapture(e.pointerId);
@@ -45,8 +62,9 @@ function useSketchInput(host: HTMLElement | null, session: SketchSession): void 
       void session.pointerDown(p.x, p.y, e.shiftKey, e.ctrlKey);
     };
     const move = (e: PointerEvent) => {
+      if (click && Math.hypot(e.clientX - click.x, e.clientY - click.y) > CLICK_SLOP_PX) click = null;
       // The number of a dimension that is dragged is the overlay's own (SketchOverlay): its moves reach the session from there.
-      if (active === null && inOverlay(e.target)) return session.getState().inProgress ? undefined : session.clearHover();
+      if (active === null && inOverlay(e)) return session.getState().inProgress ? undefined : session.clearHover();
       const p = rel(e);
       session.pointerMove(p.x, p.y, e.shiftKey, e.ctrlKey);
     };
@@ -56,6 +74,14 @@ function useSketchInput(host: HTMLElement | null, session: SketchSession): void 
       if (host.hasPointerCapture(e.pointerId)) host.releasePointerCapture(e.pointerId);
       const p = rel(e);
       void session.pointerUp(p.x, p.y, e.shiftKey, e.ctrlKey);
+    };
+    const clickUp = (e: PointerEvent) => {
+      if (click?.id !== e.pointerId) return;
+      click = null;
+      // Taken: the view picks nothing with it (three-viewport.ts).
+      e.preventDefault();
+      const p = rel(e);
+      void session.pointerDown(p.x, p.y, e.shiftKey, e.ctrlKey).then(() => session.pointerUp(p.x, p.y, e.shiftKey, e.ctrlKey));
     };
     const leave = () => session.clearHover();
     // The right button cancels what is open but not confirmed yet, like Esc (and opens no menu then). With nothing open it does
@@ -81,6 +107,7 @@ function useSketchInput(host: HTMLElement | null, session: SketchSession): void 
     };
     host.addEventListener("pointerdown", down, true);
     host.addEventListener("pointermove", move);
+    host.addEventListener("pointerup", clickUp, true);
     host.addEventListener("pointerup", up);
     host.addEventListener("pointercancel", up);
     host.addEventListener("pointerleave", leave);
@@ -90,6 +117,7 @@ function useSketchInput(host: HTMLElement | null, session: SketchSession): void 
     return () => {
       host.removeEventListener("pointerdown", down, true);
       host.removeEventListener("pointermove", move);
+      host.removeEventListener("pointerup", clickUp, true);
       host.removeEventListener("pointerup", up);
       host.removeEventListener("pointercancel", up);
       host.removeEventListener("pointerleave", leave);
@@ -162,6 +190,9 @@ export function SketchMode({ session, layer, view, options, colour, fieldLook, s
   const rootRef = useCallback((el: HTMLDivElement | null) => setHost(el?.parentElement ?? null), []);
   useSketchInput(host, session);
   const columnBottom = useColumnBottom(host);
+  // Value fields wait for the first character: a letter would start a tool, so the line says how a formula begins. Once Tab chose a field the prompt says it itself.
+  const formulaHint = state.typed !== null && !state.typed.typing && !state.dimEdit && state.prompt !== "fieldPicked";
+  const waiting = `${t(`sketch.prompt.${state.waiting}`)} ${t("sketch.overlay.formulaHint")}`;
   return (
     <div ref={rootRef} className="contents">
       {/* The hint line and, under it, the dialog of the text tool: one column, so the dialog always stands under the real height of the line (it
@@ -177,7 +208,10 @@ export function SketchMode({ session, layer, view, options, colour, fieldLook, s
           <span className="text-[16px] text-primary">
             <Glyph name="pencil" />
           </span>
-          <span>{state.notice ? noticeLines(t, state.notice).map((line, i) => <span key={i} className="block">{line}</span>) : t(`sketch.prompt.${state.prompt}`)}</span>
+          {/* While value fields stand there the line keeps the room of its waiting text (unseen, not read out), so the cards under it stay where they are when the typing begins. */}
+          <span data-room={state.typed ? waiting : undefined} className={cx(state.typed && "grid items-center *:[grid-area:1/1] after:invisible after:[grid-area:1/1] after:content-[attr(data-room)]")}>
+            <span>{state.notice ? noticeLines(t, state.notice).map((line, i) => <span key={i} className="block">{line}</span>) : `${t(`sketch.prompt.${state.prompt}`)}${formulaHint ? ` ${t("sketch.overlay.formulaHint")}` : ""}`}</span>
+          </span>
         </div>
         {/* The switches of the active tool: move's "copy", offset's "chain" (nothing for the other tools). */}
         <SketchToolOptions session={session} state={state} />
@@ -187,6 +221,8 @@ export function SketchMode({ session, layer, view, options, colour, fieldLook, s
         <UnlinkCard session={session} state={state} view={view} />
         {/* "Als Referenzmaß" / "Als treibendes Maß" for one selected dimension. */}
         <DimensionModeCard session={session} state={state} view={view} />
+        {/* "Spline schließen" / "Spline öffnen" for one selected spline. */}
+        <SplineCloseCard session={session} state={state} view={view} />
         {/* The dialog of the text tool (nothing while another tool is active). */}
         <TextToolDialog session={session} settings={settings} />
       </div>

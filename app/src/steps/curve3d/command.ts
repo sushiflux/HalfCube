@@ -9,7 +9,7 @@
 import type { DialogOwner } from "../../commands/workspace.ts";
 import type { Curve3dFeature, Curve3dSurfaceRef, GeomRef } from "../../document/types.ts";
 import type { Problem } from "../../engine/generated/protocol.ts";
-import { nextNumber, ROOT_COMPONENT } from "../../model/doc-edit.ts";
+import { newStepBase, nextNumber } from "../../model/doc-edit.ts";
 import type { HalfCubeModel } from "../../model/editors.ts";
 import { definitionOf, draftOf, isListField, START_DRAFT, type Curve3dDraft, type Curve3dKind, type ProjectionDirection, type RefField } from "./draft.ts";
 import { Curve3dEditor, EMPTY_VIEW, type Curve3dView } from "./editor.ts";
@@ -178,7 +178,7 @@ export class Curve3dCommand {
     const definition = definitionOf(draft);
     if (featureId === null || name === null || definition === null) return null;
     const base = this.base;
-    return base ? { ...base, definition } : { id: featureId, type: "curve3d", name, component: ROOT_COMPONENT, visible: true, definition };
+    return base ? { ...base, definition } : { id: featureId, type: "curve3d", name, ...newStepBase(this.model.document), visible: true, definition };
   }
 
   // ------------------------------------------------------------------------------------------------ internals

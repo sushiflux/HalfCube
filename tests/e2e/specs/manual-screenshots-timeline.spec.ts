@@ -26,7 +26,7 @@ test.describe("manual figures: the timeline's playback, reordering and groups", 
       const built = () =>
         page.evaluate(() => (window as unknown as { __halfcube: { model: { getModelView(): { bodies: { preview: boolean }[] } } } }).__halfcube.model.getModelView().bodies.filter((b) => !b.preview).length);
       const openIt = async (): Promise<void> => {
-        await openMain(app, cdp, lang, "", { doc: serializeDocument(localizeNames(timelineDocument(), lang)), rest: true, set: { timelineLabels: "names" } });
+        await openMain(app, cdp, lang, "", { doc: serializeDocument(localizeNames(timelineDocument(), lang)), rest: true, set: { timelineLabels: "names", timelineGroups: "on" } });
         await expect.poll(built, { timeout: 30_000 }).toBe(2);
         // The view bar above the timeline stays out of these figures: it is hidden for the picture only.
         await page.evaluate(() => ((document.querySelector("[data-testid=navbar]") as HTMLElement).style.visibility = "hidden"));

@@ -9,7 +9,7 @@
       }
     },
     "BodiesTarget": {
-      "doc": "The bodies an analysis entry is about: every body of one component, every visible body, or chosen ones.",
+      "doc": "The bodies an analysis entry is about: every body of one component and of the components below it, every visible body, or chosen ones.",
       "union": { "tag": "kind", "variants": ["ComponentSurfaceTarget", "AllBodiesSurfaceTarget", "BodyListTarget"] }
     }
   }

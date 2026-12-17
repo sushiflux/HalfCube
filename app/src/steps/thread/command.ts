@@ -15,7 +15,7 @@ import type { Problem } from "../../engine/generated/protocol.ts";
 import type { InvalidReason, ThreadDraft, ThreadEditor } from "./editor.ts";
 import type { CylinderEstimate } from "./face-cylinder.ts";
 import { threadStep } from "./feature.ts";
-import { chosenOf, defaultForm, formOfFeature, putSize, readForm, type FieldError, type ThreadField, type ThreadForm, type ThreadLengthField } from "./form.ts";
+import { chosenOf, defaultForm, formOfFeature, putSize, readForm, withPitch, withSizeText, type FieldError, type ThreadField, type ThreadForm, type ThreadLengthField } from "./form.ts";
 import { DEFAULT_STANDARD, fitOf, standardOf, suggestSize } from "./standards.ts";
 import { defaultDraft, editThread, START_SIZE, startThread, type ThreadHost } from "./start.ts";
 
@@ -45,7 +45,7 @@ export interface ThreadState {
   form: ThreadForm;
   /** The values last handed to the editor (what the preview shows); null while a field does not read or nothing was handed yet. */
   applied: ThreadDraft | null;
-  /** The user typed a size: a new face no longer replaces it with the suggestion. */
+  /** The user chose a size or a pitch: a new face no longer replaces it with the suggestion. */
   sizeTyped: boolean;
   /** The fields that do not read, once the user has typed or tried OK (a field never scolds before it was used). */
   errors: readonly FieldError[];
@@ -96,7 +96,7 @@ export class ThreadCommand {
       cylinder: null,
       internal: false,
       keptFit: null,
-      form: { texts: { size: "", length: "", offset: "" }, written: {}, full: true, reversed: false, modelled: false },
+      form: { texts: { size: "", length: "", offset: "", pitch: "" }, written: {}, tablePitch: null, customPitch: false, full: true, reversed: false, modelled: false },
       applied: null,
       sizeTyped: false,
       errors: [],
@@ -170,7 +170,16 @@ export class ThreadCommand {
 
   setText(key: ThreadField, text: string): void {
     if (!this.open()) return;
-    this.set({ form: { ...this.state.form, texts: { ...this.state.form.texts, [key]: text } }, touched: true, ...(key === "size" ? { sizeTyped: true } : {}) });
+    const before = this.state.form;
+    const form = key === "size" ? withSizeText(before, text) : { ...before, texts: { ...before.texts, [key]: text } };
+    this.set({ form, touched: true, ...(key === "size" || key === "pitch" ? { sizeTyped: true } : {}) });
+    this.apply();
+  }
+
+  /** A pitch of the tables (mm), or the user's own (typed in the field "pitch"). */
+  setPitch(choice: number | "custom"): void {
+    if (!this.open()) return;
+    this.set({ form: withPitch(this.state.form, choice, this.fmt()), sizeTyped: true });
     this.apply();
   }
 

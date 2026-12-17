@@ -6,7 +6,7 @@ import { useId, useState } from "react";
 import { useI18n } from "../i18n/runtime.ts";
 import type { Language } from "../i18n/types.ts";
 import { Modal } from "../ui/Modal.tsx";
-import { NotchCloseButton, NotchFrame } from "../ui/NotchFrame.tsx";
+import { CornerTabFrame, CornerTabHeader } from "../ui/CornerTabFrame.tsx";
 import { ScrollArea } from "../ui/ScrollArea.tsx";
 import { AllChangesLink } from "./AllChangesLink.tsx";
 import { ChannelBadge } from "./Badges.tsx";
@@ -42,12 +42,14 @@ export function NewsDialog({ open }: { open: boolean }) {
   const date = entry?.date ? formatIsoDate(entry.date, language) : null;
   return (
     <Modal open={open} onClose={() => closeNews(source)} aria-labelledby={titleId} top="compact" className="w-[min(720px,calc(100vw-32px))]">
-      <NotchFrame action={<NotchCloseButton label={t("updates.news.close")} onClick={() => closeNews(source)} data-testid="news-close" />} data-testid="news-window">
+      <CornerTabFrame data-testid="news-window">
         <div className="flex flex-col text-fg">
-          <h2 id={titleId} className="mt-1 flex min-h-10 flex-none items-center px-14 pl-6 text-[15px] font-semibold">
-            {t("updates.news.title")}
-          </h2>
-          <div className="flex flex-none items-center gap-2 px-6 text-[12.5px] text-muted" data-testid="news-sub">
+          <CornerTabHeader line action={{ kind: "close", label: t("updates.news.close"), onClick: () => closeNews(source), testId: "news-close" }} contentClassName="pl-6">
+            <h2 id={titleId} className="text-[15px] font-semibold">
+              {t("updates.news.title")}
+            </h2>
+          </CornerTabHeader>
+          <div className="mt-2.5 flex flex-none items-center gap-2 px-6 text-[12.5px] text-muted" data-testid="news-sub">
             <span className="mono font-semibold text-fg">{entry ? entryTitle(entry) : source.currentId}</span>
             <ChannelBadge channel={source.channel} />
             {date ? <span data-testid="news-date">{date}</span> : null}
@@ -61,7 +63,7 @@ export function NewsDialog({ open }: { open: boolean }) {
             <p className="mt-0.5 text-[12.5px] text-muted">{t("updates.news.foot")}</p>
           </div>
         </div>
-      </NotchFrame>
+      </CornerTabFrame>
     </Modal>
   );
 }

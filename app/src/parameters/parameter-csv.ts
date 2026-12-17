@@ -8,6 +8,7 @@
 // The head line is written in the interface language (German: Name;Einheit;Ausdruck;Kommentar;Favorit) and read in German or English whatever the language is, so a
 // file travels between the two. The separator is the one of the language (";" German, "," English) and is found again from the head line when reading.
 import { angleNumberText, lengthNumberText, unitLabelOf } from "../document/display.ts";
+import type { ValueKind } from "../document/expressions.ts";
 import type { HalfCubeDocument } from "../document/types.ts";
 import { LENGTH_UNITS } from "../document/units.ts";
 import type { Language } from "../i18n/types.ts";
@@ -25,6 +26,9 @@ const HEADS: Readonly<Record<Language, Readonly<Record<ParameterColumn, string>>
 
 /** The words for the favourite mark in a written file. */
 const YES_NO: Readonly<Record<Language, readonly [string, string]>> = { de: ["ja", "nein"], en: ["yes", "no"] };
+
+/** The word of the unit column for a plain number: an empty cell says nothing about the kind (other programs leave it empty for lengths too). */
+const NUMBER_WORD: Readonly<Record<Language, string>> = { de: "Zahl", en: "number" };
 
 /** What a head cell may say for each column, lower case: German and English, and the words Fusion writes. "value" is only the fallback for a missing expression column. */
 const SYNONYMS: Readonly<Record<ParameterColumn | "value", readonly string[]>> = {
@@ -65,6 +69,7 @@ function expressionText(doc: HalfCubeDocument, index: number, decimalComma: bool
   const p = doc.parameters[index];
   if (!p) return "";
   if (p.expression !== undefined) return p.expression;
+  if (p.value.unit === "number") return decimalComma ? String(p.value.value).replace(".", ",") : String(p.value.value);
   return p.value.unit === "deg" ? `${angleNumberText(p.value.value, doc.settings, decimalComma)}°` : `${lengthNumberText(p.value.value, doc.settings, decimalComma)} ${unitLabelOf(doc.settings)}`;
 }
 
@@ -77,7 +82,7 @@ export function parametersToCsv(doc: HalfCubeDocument, options: ParameterCsvOpti
   const separator: CsvSeparatorChar = SEPARATOR_CHAR[options.separator ?? defaultSeparator(language)];
   const rows: string[][] = [PARAMETER_COLUMNS.map((c) => head[c])];
   doc.parameters.forEach((p, index) => {
-    rows.push([p.name, p.value.unit === "deg" ? "°" : unitLabelOf(doc.settings), expressionText(doc, index, decimalComma), p.comment ?? "", p.favorite === true ? yes : no]);
+    rows.push([p.name, p.value.unit === "deg" ? "°" : p.value.unit === "number" ? NUMBER_WORD[language] : unitLabelOf(doc.settings), expressionText(doc, index, decimalComma), p.comment ?? "", p.favorite === true ? yes : no]);
   });
   return serializeCsv(rows, separator, { bom: options.bom ?? true });
 }
@@ -148,11 +153,12 @@ export function favoriteOf(text: string): boolean | null {
   return null;
 }
 
-/** The unit a cell names: "length" for a unit of length, "angle" for degrees, "none" for an empty cell, null for anything else. */
-export function unitKindOf(text: string): { kind: "length" | "angle"; label: string } | "none" | null {
+/** The unit a cell names: "length" for a unit of length, "angle" for degrees, "scalar" for the word number, "none" for an empty cell, null for anything else. */
+export function unitKindOf(text: string): { kind: ValueKind; label: string } | "none" | null {
   const unit = text.trim();
   if (unit === "") return "none";
   if (unit === "°" || /^(deg|degree|degrees|grad)$/i.test(unit)) return { kind: "angle", label: "°" };
+  if (Object.values(NUMBER_WORD).some((word) => word.toLowerCase() === unit.toLowerCase())) return { kind: "scalar", label: "" };
   const length = LENGTH_UNITS.find((u) => u.label === unit.toLowerCase() || u.aliases.includes(unit));
   return length ? { kind: "length", label: length.label } : null;
 }

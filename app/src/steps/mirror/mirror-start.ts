@@ -1,8 +1,9 @@
 // How a mirror step is started and reopened: a new step with its default values, and the editor of an existing step. The functions take what
 // they need from the model (its document, the engine side, the default names) as a host, so no model class holds mirror rules.
+import { bodiesOfStep } from "../../document/components.ts";
 import type { DocumentStore } from "../../document/store.ts";
 import type { Body, MirrorFeature } from "../../document/types.ts";
-import { nextBodyNumber, nextNumber } from "../../model/doc-edit.ts";
+import { newStepBase, nextBodyNumber, nextNumber, type StepBase } from "../../model/doc-edit.ts";
 import type { HalfCubeModel } from "../../model/index.ts";
 import { editorHostOf, type ModelPreviewHost } from "../../model/preview-host.ts";
 import { MirrorEditor, type MirrorDraft } from "./mirror-editor.ts";
@@ -44,7 +45,7 @@ export function startMirror(host: MirrorHost, draft: MirrorDraft): MirrorEditor 
   const id = host.store.newId("f");
   return new MirrorEditor(
     { store: host.store, sync: host.sync },
-    { id, name: host.names.step(nextNumber(doc, "mirror")), rest: {}, draft, bodies: [], makeBody: (held) => bodyRecord(host, id, held), editing: false },
+    { id, name: host.names.step(nextNumber(doc, "mirror")), rest: newStepBase(host.store), draft, bodies: [], makeBody: (held) => bodyRecord(host, id, held), editing: false },
   );
 }
 
@@ -59,9 +60,9 @@ export function editMirror(host: MirrorHost, featureId: string): MirrorEditor {
   const doc = host.store.getSnapshot();
   const feature = mirrorStep(doc, featureId);
   if (!feature) throw new Error(`The document has no mirror step "${featureId}".`);
-  const own = doc.components.flatMap((c) => c.bodies).filter((b) => b.createdBy === featureId);
+  const own = bodiesOfStep(doc.components, featureId);
   // What the draft does not carry stays as the step has it.
-  const rest: Partial<MirrorFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
+  const rest: StepBase<MirrorFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
   return new MirrorEditor(
     { store: host.store, sync: host.sync },
     { id: feature.id, name: feature.name, rest, draft: draftOf(feature), bodies: own, makeBody: (held) => bodyRecord(host, featureId, held), editing: true },

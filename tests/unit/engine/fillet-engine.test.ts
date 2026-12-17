@@ -35,7 +35,7 @@ describeUnless(skipUnlessNativeRelease, "the fillet step against the real engine
   });
 
   /** The box b1 and the box b2 of the samples, with a fillet step f11 after them. */
-  const documentWith = (...sets: FilletSetDraft[]) => withFillet(KIND_SAMPLES.box(), filletFeature({ id: "f11", name: "Abrunden1", sets }));
+  const documentWith = (...sets: FilletSetDraft[]) => withFillet(KIND_SAMPLES.box(), filletFeature({ id: "f11", name: "Abrunden1", sets }, { component: "root" }));
   const sync = async (document: unknown, purpose: "commit" | "preview" = "commit", previewFeatures?: string[]): Promise<ModelResult> => {
     const reply = await engine.client.request({
       type: "model.sync",
@@ -116,6 +116,8 @@ describeUnless(skipUnlessNativeRelease, "the fillet step against the real engine
     const s = r.steps.find((x) => x.featureId === "f11")!;
     expect(s).toMatchObject({ state: "error", problem: { code: "fillet_failed", values: { set: 2, radius: 45 } } });
     expect(body(r, "b1").volume).toBeCloseTo(body(before, "b1").volume, 9);
-    expect(problemText(de, s.problem!)).toMatch(/^Satz 2 lässt sich mit diesem Radius nicht abrunden/);
+    // The cause is known: the box has nowhere 45 mm of room next to the edge, which is the first one of the second set.
+    expect(s.problem).toMatchObject({ reason: "fillet_narrow", values: { edge: 1, reach: expect.closeTo(45, 9) } });
+    expect(problemText(de, s.problem!)).toMatch(/^Die 1\. gewählte Kante in Satz 2 .* lässt sich mit diesem Radius nicht abrunden/);
   });
 });

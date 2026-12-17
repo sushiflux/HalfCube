@@ -28,6 +28,7 @@ import { Segmented } from "../../ui/Segmented.tsx";
 import { Tip } from "../../ui/Tip.tsx";
 import { Toggle } from "../../ui/Toggle.tsx";
 import { graphicsOptionRows, type GraphicsOptionRow } from "./graphics-options.ts";
+import { SavedStepsRow } from "./SavedStepsRow.tsx";
 import { Row } from "./SettingsRow.tsx";
 
 const noteClass = "text-[12.5px] leading-[1.4] text-muted";
@@ -140,6 +141,7 @@ export function GraphicsSettingsTab() {
         <p className={cx("mt-1.5", noteClass)}>{t("main.settings.graphics.accuracyHelp")}</p>
         <p className={cx("mt-1", noteClass)}>{t("main.settings.graphics.accuracyCost")}</p>
       </Row>
+      <SavedStepsRow />
       {/* The section comes last, so opening it moves nothing above it. */}
       <div data-testid="setting-graphics-individual">
         <button

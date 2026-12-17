@@ -14,7 +14,7 @@ import type { XyzArray } from "./render-origin.ts";
 export const SILHOUETTE_WORKER_FROM = 5_000;
 
 /** What the search reads of a body. */
-export type SilhouetteMesh = Pick<BodyData, "positions" | "indices" | "faceIds" | "edges" | "mesh">;
+export type SilhouetteMesh = Pick<BodyData, "positions" | "indices" | "faceIds" | "edges" | "mesh"> & Partial<Pick<BodyData, "normals">>;
 
 /** A request to the worker and its answer (silhouette.worker.ts). */
 export interface SilhouetteRequest {
@@ -36,7 +36,7 @@ function readAnswer(data: unknown): { id: number; candidates: SilhouetteCandidat
   if (
     typeof c !== "object" || c === null || typeof c.count !== "number" || typeof c.vertexCount !== "number" ||
     !(isArray(c.positions, Float32Array) || isArray(c.positions, Float64Array)) || !isArray(c.normalsA, Float32Array) || !isArray(c.normalsB, Float32Array) ||
-    !isArray(c.heights, Float32Array) || !isArray(c.radii, Float32Array) || !isArray(c.ends, Uint32Array)
+    !isArray(c.heights, Float32Array) || !isArray(c.radii, Float32Array) || !isArray(c.reaches, Float32Array) || !isArray(c.ends, Uint32Array)
   ) {
     return { id, candidates: null };
   }
@@ -130,8 +130,8 @@ export class SilhouetteJobs {
     const id = this.nextId++;
     this.sent.set(id, entry);
     // The arrays are copied into the worker (the view keeps drawing with its own).
-    const { positions, indices, faceIds, edges, mesh } = entry.mesh;
-    const request: SilhouetteRequest = { id, mesh: { positions, indices, faceIds, ...(edges ? { edges } : {}), ...(mesh ? { mesh } : {}) } };
+    const { positions, normals, indices, faceIds, edges, mesh } = entry.mesh;
+    const request: SilhouetteRequest = { id, mesh: { positions, indices, faceIds, ...(normals ? { normals } : {}), ...(edges ? { edges } : {}), ...(mesh ? { mesh } : {}) } };
     try {
       this.worker.postMessage(request);
     } catch {

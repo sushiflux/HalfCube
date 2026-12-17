@@ -2,7 +2,7 @@
 // they need from the model (its document, the engine side, the default name) as a host, so no model class holds split rules.
 import type { DocumentStore } from "../../document/store.ts";
 import type { BodyFaceRef, SplitSilhouetteFeature } from "../../document/types.ts";
-import { nextNumber } from "../../model/doc-edit.ts";
+import { newStepBase, nextNumber, type StepBase } from "../../model/doc-edit.ts";
 import type { HalfCubeModel } from "../../model/index.ts";
 import { editorHostOf, type ModelPreviewHost } from "../../model/preview-host.ts";
 import type { SplitCommandKind } from "../split-common/command.ts";
@@ -53,7 +53,7 @@ export function startSplitSilhouette(host: SplitSilhouetteHost, draft: SplitSilh
   return new SplitEditor({ store: host.store, sync: host.sync }, splitSilhouetteAdapter, {
     id,
     name: host.names.step(nextNumber(doc, "splitSilhouette")),
-    rest: {},
+    rest: newStepBase(host.store),
     draft,
     bodies: [],
     editing: false,
@@ -65,7 +65,7 @@ export function editSplitSilhouette(host: SplitSilhouetteHost, featureId: string
   const feature = splitSilhouetteStep(host.store.getSnapshot(), featureId);
   if (!feature) throw new Error(`The document has no silhouette split step "${featureId}".`);
   // What the draft does not carry stays as the step has it.
-  const rest: Partial<SplitSilhouetteFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
+  const rest: StepBase<SplitSilhouetteFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
   return new SplitEditor({ store: host.store, sync: host.sync }, splitSilhouetteAdapter, { id: feature.id, name: feature.name, rest, draft: draftOf(feature), bodies: [], editing: true });
 }
 

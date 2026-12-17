@@ -335,12 +335,8 @@ export function BrokenReferencesDialog({ open, onClose, doc, steps, sketchOpen, 
       onClose={onClose}
       title={found.rows.length === 0 ? t("main.brokenReferences.title") : t("main.brokenReferences.titleCount", { count: found.rows.length })}
       showClose
+      closeTestId="broken-close"
       size="lg"
-      footer={
-        <Button onClick={onClose} className="min-w-24" data-testid="broken-close">
-          {t("main.brokenReferences.close")}
-        </Button>
-      }
     >
       <BrokenReferencesView
         rows={found.rows}

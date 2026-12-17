@@ -10,10 +10,13 @@
 // expression-bindings.ts). Without a scope every name is unknown. A scope may also say that a name would close a loop with the value
 // being edited; that is refused here already, so a loop is found while typing, not when the value is stored.
 import {
+  canonicalExpression,
   evaluateExpression,
   makeExpressionError,
   pinBareLengths,
+  type CountRange,
   type EvaluateOptions,
+  type EvaluateResult,
   type ExpressionError,
   type ScopeValue,
   type ValueKind,
@@ -67,6 +70,13 @@ function evaluateOptions(expected: ValueKind, sign: "positive" | "nonZero" | "an
   };
 }
 
+/** Evaluates a typed text and gives it in its stored spelling (canonicalExpression). An error names its place in the text as typed. */
+function evaluateTyped(text: string, options: EvaluateOptions): { result: EvaluateResult; text: string } {
+  const result = evaluateExpression(text, options);
+  const stored = result.ok ? canonicalExpression(text) : text;
+  return stored === text ? { result, text } : { result: evaluateExpression(stored, options), text: stored };
+}
+
 const failure = (error: ExpressionError, text: string): Extract<QuantityParse, { ok: false }> => ({ ok: false, error: "expression", text, expression: error });
 
 /**
@@ -81,7 +91,7 @@ export function parseValueInput(text: string, options: Omit<ValueInputOptions, "
   if (PLAIN_SHAPE.test(text.trim())) {
     return parseQuantity(text, kind, { sign, ...(options.settings ? { settings: options.settings } : {}) });
   }
-  const r = evaluateExpression(text, evaluateOptions(kind, sign, options));
+  const { result: r, text: spelled } = evaluateTyped(text, evaluateOptions(kind, sign, options));
   if (!r.ok) {
     // One word that is no name of the document is most likely a mistyped number ("abc", "ten"), not a formula: it gets the message of a
     // number that cannot be read, as it always did.
@@ -90,20 +100,20 @@ export function parseValueInput(text: string, options: Omit<ValueInputOptions, "
   }
   const loop = loopIn(r.references, options.scope);
   if (loop) return failure(loop, text);
-  const stored = pinBareLengths(text, r.pins, lengthUnitOf(options.settings)).trim();
+  const stored = pinBareLengths(spelled, r.pins, lengthUnitOf(options.settings)).trim();
   return { ok: true, value: { value: r.value, unit, expression: stored } };
 }
 
-/** A plain number or a formula for a field that holds a count or a ratio (no unit). */
-export function parseScalarInput(text: string, options: Omit<ValueInputOptions, "kind">): { ok: true; value: Scalar } | Extract<QuantityParse, { ok: false }> {
+/** A plain number or a formula for a field that holds a count or a ratio (no unit). count: the number must be whole and in this range. */
+export function parseScalarInput(text: string, options: Omit<ValueInputOptions, "kind"> & { count?: CountRange }): { ok: true; value: Scalar } | Extract<QuantityParse, { ok: false }> {
   if (text.trim() === "") return { ok: false, error: "empty", text };
-  const r = evaluateExpression(text, evaluateOptions("scalar", options.sign ?? "any", options));
+  const { result: r, text: spelled } = evaluateTyped(text, { ...evaluateOptions("scalar", options.sign ?? "any", options), ...(options.count ? { count: options.count } : {}) });
   if (!r.ok) return fromExpressionError(r.error, text, options);
   const loop = loopIn(r.references, options.scope);
   if (loop) return failure(loop, text);
   // A number alone ("3", "1,5") is a fixed value, a formula keeps its text.
   if (/^[+\-−]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE][+-]?\d+)?$/.test(text.trim())) return { ok: true, value: { value: r.value } };
-  return { ok: true, value: { value: r.value, expression: text.trim() } };
+  return { ok: true, value: { value: r.value, expression: pinBareLengths(spelled, r.pins, lengthUnitOf(options.settings)).trim() } };
 }
 
 /** The formula error in the terms of the plain-number errors where the texts of those already say it ("zero", "tooLarge" ...). */

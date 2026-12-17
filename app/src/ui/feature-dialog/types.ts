@@ -454,6 +454,26 @@ export type SetRowSpec = Exclude<FieldSpec, SetsFieldSpec>;
 
 export type FieldSpec = SetsFieldSpec | LimitFieldSpec | NumberFieldSpec | PairFieldSpec | ColumnsSpec | HeadingSpec | TextFieldSpec | PickFieldSpec | ChoiceFieldSpec | SelectFieldSpec | BrowseFieldSpec | ValueRowSpec | CheckFieldSpec | OperationFieldSpec | TargetsFieldSpec;
 
+/**
+ * "As a new component": the body the step makes gets a component of its own. The frame draws it at the same place in every dialog, directly under the
+ * row of the result, or as the last row where the dialog has none; the name beside the check box keeps its room while it is not shown.
+ */
+export interface NewComponentSpec {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  /** The result of the step makes no new body, or the step is not new: the check box is dimmed, unticked, and `tip` says why. */
+  disabled: boolean;
+  tip: string;
+  name: string;
+  onName: (name: string) => void;
+  /** What is wrong with the name, in the message line of the dialog; OK waits until it is right. Null: nothing. */
+  problem: string | null;
+  /** What the message line says while the box is ticked and nothing is wrong: where the component is made. */
+  hint: string;
+  /** Every text of the two above, for the room of the message (FeatureDialog, messageReserve). */
+  reserve: readonly string[];
+}
+
 /** The message of the dialog: it has two lines of room from the start, so a hint, a problem or nothing never moves a row. */
 export interface DialogMessage {
   text: string;

@@ -46,7 +46,7 @@ export function useOriginEyes({ model, doc, viewport, show, report }: OriginEyes
   const toggle = useCallback(
     async (row: TreeRow) => {
       if (!row.eye || row.eye.covered) return;
-      const answer = await model.commands.run("origin.setHidden", { part: row.id, hidden: row.eye.shown });
+      const answer = await model.commands.run("origin.setHidden", { part: row.originPart ?? row.id, hidden: row.eye.shown });
       if (answer.ok) return;
       if (answer.error.code === "busy") {
         show({ text: t("main.tree.eyeBusy"), tone: "warning" });

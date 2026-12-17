@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import splineCtrlModule, { SplineCtrlTool } from "../../../app/src/screens/sketch/draw/splineCtrl.ts";
 import splineFitModule, { SplineFitTool } from "../../../app/src/screens/sketch/draw/splineFit.ts";
-import { controlPolyline, DOUBLE_CLICK_MS, fitPolyline, type SplinePointsTool } from "../../../app/src/screens/sketch/spline-points-tool.ts";
+import { closedControlPolyline, closedFitPolyline, controlPolyline, DOUBLE_CLICK_MS, fitPolyline, type SplinePointsTool } from "../../../app/src/screens/sketch/spline-points-tool.ts";
 import { pointer, setup } from "./draw-curves-fixture.ts";
 import { PRESETS } from "../../../app/src/keys/presets.ts";
 
@@ -30,8 +30,10 @@ describe("the fit point spline tool", () => {
     const { ctx, shapes, done } = setup();
     const tool = new SplineFitTool(ctx);
     expect(tool.prompt()).toBe("splineFitFirst");
-    for (const [u, v] of FIT) await tool.down(pointer(u, v));
+    await tool.down(pointer(...FIT[0]));
     expect(tool.prompt()).toBe("splineFitNext");
+    for (const [u, v] of FIT.slice(1)) await tool.down(pointer(u, v));
+    expect(tool.prompt()).toBe("splineFitClose");
     expect(tool.inProgress()).toBe(true);
     expect(shapes()).toEqual([]);
     await tool.finish();
@@ -251,5 +253,74 @@ describe("the curves of the rubber band", () => {
     expect(line[0]).toEqual([0, 0]);
     expect(line[line.length - 1]![0]).toBeCloseTo(30, 9);
     expect(line[line.length - 1]![1]).toBeCloseTo(10, 9);
+  });
+});
+
+describe.each([["fit", SplineFitTool, "splineFit"], ["control", SplineCtrlTool, "splineCtrl"]] as const)("closing a %s spline with a click on its first point", (kind, Tool, id) => {
+  const THREE = FIT.slice(0, 3);
+
+  async function placed(points: readonly (readonly [number, number])[]) {
+    const s = setup();
+    const tool = new Tool(s.ctx);
+    const clock = clockOf(tool);
+    for (const [u, v] of points) {
+      await tool.down(pointer(u, v));
+      clock.advance(1000);
+    }
+    return { ...s, tool };
+  }
+
+  it("sends one closed shape without the first point twice, and is done", async () => {
+    const { tool, shapes, done } = await placed(THREE);
+    await tool.down(pointer(0.3, -0.2));
+    expect(shapes()).toEqual([["spline", { kind, points: THREE.map(([x, y]) => ({ x, y })), closed: true }]]);
+    expect(done).toHaveBeenCalledOnce();
+    expect(tool.inProgress()).toBe(false);
+  });
+
+  it("the pointer snaps to the first point, the hint says that a click closes, and the preview is the closed curve", async () => {
+    const { tool } = await placed(THREE);
+    tool.hover(pointer(30, 30));
+    expect(tool.prompt()).toBe(`${id}Close`);
+    tool.hover(pointer(0.3, -0.2));
+    expect(tool.prompt()).toBe(`${id}Closing`);
+    expect(tool.cursorAt()).toEqual({ at: [0, 0], snapped: true });
+    const preview = tool.preview()!;
+    const line = preview.polylines![0]!.points;
+    expect(Math.hypot(line[0]![0] - line.at(-1)![0], line[0]![1] - line.at(-1)![1])).toBeLessThan(1e-9);
+    expect(preview.hints).toContainEqual({ kind: "coincident", at: [0, 0] });
+    expect(preview.guides?.length ?? 0).toBe(kind === "control" ? 3 : 0);
+  });
+
+  it("two points do not close, and a click a little further away is the next point", async () => {
+    const two = await placed(THREE.slice(0, 2));
+    two.tool.hover(pointer(0, 0));
+    expect(two.tool.prompt()).toBe(`${id}Next`);
+    const three = await placed(THREE);
+    await three.tool.down(pointer(0, 3));
+    expect(three.shapes()).toEqual([]);
+    expect(three.tool.inProgress()).toBe(true);
+  });
+
+  it("closes on the existing point it started from", async () => {
+    const { ctx, shapes } = setup();
+    const tool = new Tool(ctx);
+    const clock = clockOf(tool);
+    await tool.down(pointer(5, 5, { kind: "point", id: "p1" }));
+    for (const [u, v] of [[20, 15], [40, 0]] as const) {
+      clock.advance(1000);
+      await tool.down(pointer(u, v));
+    }
+    clock.advance(1000);
+    await tool.down(pointer(5, 5, { kind: "point", id: "p1" }));
+    expect(shapes()[0]![1]).toEqual({ kind, points: [{ snap: "p1" }, { x: 20, y: 15 }, { x: 40, y: 0 }], closed: true });
+  });
+});
+
+describe("the closed curves of the preview", () => {
+  it("need three points, and no two neighbours on one place", () => {
+    expect(closedFitPolyline([[0, 0], [10, 0]])).toBeNull();
+    expect(closedControlPolyline([[0, 0], [10, 0]])).toBeNull();
+    expect(closedFitPolyline([[0, 0], [10, 0], [0, 0]])).toBeNull();
   });
 });

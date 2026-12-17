@@ -61,8 +61,8 @@ export function checkRange(kind: CurvatureKind, minText: string, maxText: string
 }
 
 /** What a new entry points at (the kind's own rule, startTarget of its descriptor); null when there is nothing it could: the menu entry is then unavailable and says why. */
-export function defaultTargetFor(kind: Analysis["kind"], doc: HalfCubeDocument, view: ModelView, selectedSketchId: string | null, selection: readonly EntityRef[] = []): AnalysisTarget | null {
-  return analysisOf(kind).startTarget({ doc, view, selectedSketchId, selection });
+export function defaultTargetFor(kind: Analysis["kind"], doc: HalfCubeDocument, view: ModelView, selectedSketchId: string | null, selection: readonly EntityRef[] = [], activeComponent?: string): AnalysisTarget | null {
+  return analysisOf(kind).startTarget({ doc, view, selectedSketchId, selection, ...(activeComponent !== undefined ? { activeComponent } : {}) });
 }
 
 /** A short description of what an entry points at, for the small text after its name in the tree and for the status line. */

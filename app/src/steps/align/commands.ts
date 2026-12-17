@@ -7,6 +7,7 @@
 import { array, boolean, object, optional, string, type JsonSchema, type Param, type Parsed } from "../../commands/params.ts";
 import { fail, failParams, type AvailabilityContext, type CommandContext, type CommandRegistry, type Unavailable } from "../../commands/registry.ts";
 import type { GeomRef } from "../../document/types.ts";
+import { newComponentFor, newComponentParam } from "../common/new-component-param.ts";
 import { readGeomRef } from "../construction-common/params.ts";
 import { needsNoOpenSketchFor } from "../primitive-common/availability.ts";
 import { commitMotion, motionHostFor, needsBody } from "../move/commands.ts";
@@ -81,11 +82,12 @@ export function defineAlignCommands(registry: CommandRegistry): void {
   registry.define({
     id: "align.create",
     title: "commands.align.create",
-    params: object(shape),
+    params: object({ ...shape, newComponent: newComponentParam }),
     available: needsBody,
     run: async (ctx, p) => {
       const draft = draftFrom(ctx, given(p), defaultAlignDraft());
-      return commitMotion(startAlign(motionHostFor(ctx, "align"), draft));
+      const into = newComponentFor(ctx, p.newComponent, draft.copy);
+      return into(startAlign(motionHostFor(ctx, "align"), draft), commitMotion);
     },
   });
 

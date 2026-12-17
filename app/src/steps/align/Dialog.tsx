@@ -9,6 +9,7 @@ import { chosenTexts, FeatureDialog, FeatureDialogPanel, type DialogMessage, typ
 import { endedBodyWords } from "../common/ended-body.ts";
 import { stepGeomWords, stepNameOf } from "../common/geom-words.ts";
 import { failedProblem } from "../common/reference-problem.ts";
+import { useNewComponent } from "../common/use-new-component.ts";
 import { ALIGN_GLYPH } from "../move/spec.ts";
 import { failureReserve, failureText, invalidFailure, invalidWords, isNotChosenYet, messageReserve, motionProblemsOf } from "../move/messages.ts";
 import type { AlignCommand, AlignState } from "./command.ts";
@@ -32,6 +33,7 @@ const ACCEPTS: Readonly<Record<AlignWant, readonly PickKind[]>> = { plane: ["pla
 
 export function AlignPanel({ command, state, doc, objectTexts }: AlignPanelProps) {
   const { t, language } = useI18n();
+  const newComponent = useNewComponent({ featureId: state.featureId, mode: state.mode, makesBody: state.copy, otherwise: "notCopy" });
   const comma = language === "de";
   const failure = state.failure;
   const notice = useMemo(() => (failure ? failureText(t, "align", failure, doc, comma) : invalidFailure(t, "align", state.invalid)), [t, failure, doc, comma, state.invalid]);
@@ -132,6 +134,7 @@ export function AlignPanel({ command, state, doc, objectTexts }: AlignPanelProps
         message={message}
         messageReserve={messageReserve(t, "align", comma)}
         messageAfter="copy"
+        newComponent={newComponent}
         focusKey={focusKey}
         canConfirm={canConfirm}
         confirming={state.confirming}

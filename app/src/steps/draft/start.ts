@@ -2,7 +2,7 @@
 // need from the model (its document, the engine side, the default name) as a host, so no model class holds draft rules.
 import type { DocumentStore } from "../../document/store.ts";
 import type { BodyFaceRef, DraftFeature, GeomRef } from "../../document/types.ts";
-import { nextNumber } from "../../model/doc-edit.ts";
+import { newStepBase, nextNumber, type StepBase } from "../../model/doc-edit.ts";
 import type { HalfCubeModel } from "../../model/index.ts";
 import { editorHostOf, type ModelPreviewHost } from "../../model/preview-host.ts";
 import { DraftEditor, type DraftDraft } from "./editor.ts";
@@ -31,7 +31,7 @@ export function defaultDraft(faces: readonly BodyFaceRef[] = [], neutral: GeomRe
 export function startDraft(host: DraftHost, draft: DraftDraft): DraftEditor {
   const doc = host.store.getSnapshot();
   const id = host.store.newId("f");
-  return new DraftEditor({ store: host.store, sync: host.sync }, { id, name: host.names.step(nextNumber(doc, "draft")), rest: {}, draft });
+  return new DraftEditor({ store: host.store, sync: host.sync }, { id, name: host.names.step(nextNumber(doc, "draft")), rest: newStepBase(host.store), draft });
 }
 
 /**
@@ -54,6 +54,6 @@ export function editDraft(host: DraftHost, featureId: string): DraftEditor {
   const feature = draftStep(host.store.getSnapshot(), featureId);
   if (!feature) throw new Error(`The document has no draft step "${featureId}".`);
   // What the draft does not carry stays as the step has it.
-  const rest: Partial<DraftFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
+  const rest: StepBase<DraftFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
   return new DraftEditor({ store: host.store, sync: host.sync }, { id: feature.id, name: feature.name, rest, draft: draftOf(feature) });
 }

@@ -55,6 +55,10 @@
   --color-on-create: var(--c-on-create);
   --color-destructive: var(--c-destructive);
   --color-on-destructive: var(--c-on-destructive);
+  /* The corner action of windows, dialogs and cards (ui/CornerTabFrame.tsx): fill, fill under the pointer, symbol. */
+  --color-corner-tab: var(--c-corner-tab);
+  --color-corner-tab-hover: var(--c-corner-tab-hover);
+  --color-on-corner-tab: var(--c-on-corner-tab);
   --color-toggle-on: var(--c-toggle-on);
   --color-toggle-off: var(--c-toggle-off);
   --color-accent-1: var(--c-accent-1);

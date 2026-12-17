@@ -61,7 +61,7 @@ struct Resolved {
 
 struct StepKey {
     // The cache key: every resolved input of the step, as exact text. Kinds that read earlier steps put in their keys
-    // (StepRecord::key, BodyState::stepKey), so a change anywhere before reaches every step after it. Keys of existing
+    // (StepRecord::keyHash, BodyState::stepKeyHash), so a change anywhere before reaches every step after it. Keys of existing
     // kinds must never change for existing documents: the mesh key of a body is a hash of the key, and the app keeps an
     // unchanged mesh by its key.
     std::string text;
@@ -96,6 +96,7 @@ struct StepOutcome {
 // An earlier step of the running rebuild, built or taken from the cache (never one that is suppressed or rolled back).
 struct StepRecord {
     const std::string& key;
+    const std::string& keyHash;  // hashOfKey(key), what other keys hold of it
     const protocol::StepStatus& status;
     const StepData* data;  // may be null
 };
@@ -103,8 +104,8 @@ struct StepRecord {
 // A body as the steps before the current one left it.
 struct BodyState {
     const model::BodyShape& shape;
-    const std::string& step;     // the step whose result the body is now (the last one that created or changed it)
-    const std::string& stepKey;  // that step's cache key
+    const std::string& step;         // the step whose result the body is now (the last one that created or changed it)
+    const std::string& stepKeyHash;  // hashOfKey of that step's cache key
 };
 
 // Read-only view of the running rebuild at the step being asked. Implemented by the rebuild (model/model.cpp).
@@ -120,6 +121,9 @@ public:
     // The step combines its tools strictly one after the other. The rebuild asks for it when the order of a body's lists decided a name later
     // (naming::decidedByOrder), so that the names are those this way gives.
     virtual bool inTurn() const { return false; }
+    // A step that works through several pieces (tool bodies, copies, holes) says here that it starts the next one, so a step with many of
+    // them is not taken for one that hangs. Never called inside a single kernel operation: it would prove nothing there.
+    virtual void nextPiece() const {}
 
     // An earlier step of this rebuild; nothing for a step that is not before this one, suppressed or rolled back.
     virtual std::optional<StepRecord> step(const std::string& id) const = 0;
@@ -149,7 +153,7 @@ public:
         const auto s = step(id);
         return s ? dynamic_cast<const T*>(s->data) : nullptr;
     }
-    // The short hash of a body's state, for keys: changes whenever the body changes; "-" when the body does not exist, followed by
+    // The hash of a body's state, for keys: changes whenever the body changes; "-" when the body does not exist, followed by
     // " ended <step>" when an earlier step ended it; "- mesh" for a mesh body.
     std::string stateKey(const std::string& body) const;
 };
@@ -269,11 +273,14 @@ protocol::Problem missingBodyProblem(const StepContext& ctx, const std::string& 
 protocol::Problem extentProblem(const std::string& what, const std::string& ref, double reach);
 // A number for keys and messages, exactly (17 significant digits).
 std::string exactNumber(double v);
+// A number for a message: as short as it reads, up to 6 significant digits.
+std::string shortNumber(double v);
 // Ids joined by ", ".
 std::string joined(const std::vector<std::string>& ids);
-// FNV-1a, 64 bit, as 16 hex digits: the short, stable hash of keys (mesh keys, body states in keys). It must never
-// change: the mesh keys of existing documents are made with it.
-std::string shortHash(const std::string& s);
+// SHA-256 as 64 hex digits: the hash that stands for a key wherever keys are compared or put into other keys (StepRecord::keyHash, mesh
+// keys, the saved steps). Two keys with the same hash would silently give one step the result of another, also after the next program
+// start, so a short hash is not enough here. Changing it makes a new key generation: raise kLayout in cache/step_memory.cpp with it.
+std::string hashOfKey(const std::string& key);
 
 // A remark on a step that built (protocol StepStatus: state "warning", problem = the remark; the step's bodies, check and data
 // stay as they are and later steps use them as usual). The remark is a problem code like any other (a "problems" entry of

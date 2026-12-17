@@ -550,7 +550,7 @@ const toWorld = (f: Frame, x: number, y: number): [number, number, number] => [
 
 test("a rectangle drawn on the top plane and extruded hides its sketch: the bottom face is a face again; undo shows the sketch, redo hides it; the Extrude command still offers its area", async ({ app }) => {
   const { page } = app;
-  await app.open("?screen=main&lang=en");
+  await app.open("?screen=main&lang=en", { "settings.startProjection": "perspective" });
   await expect(page.getByTestId("loading-screen")).toHaveCount(0, { timeout: 60_000 });
   await expect(page.getByTestId("tool-sketch")).toBeEnabled({ timeout: 60_000 });
   await page.getByTestId("tool-sketch").click();

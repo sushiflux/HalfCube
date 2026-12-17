@@ -66,13 +66,14 @@ describe("which bodies there are", () => {
     expect(existingBodyIds(document(), view([]))).toEqual([]);
   });
 
-  it("onlyBodies keeps the chosen bodies and drops a component that has none left", () => {
+  it("onlyBodies keeps the chosen bodies and drops a component that has none left, in itself and below", () => {
     const only = onlyBodies(document(), new Set(["b4", "b2"]));
     expect(only.components.map((c) => [c.id, c.bodies.map((b) => b.id)])).toEqual([
       ["root", ["b2"]],
       ["c2", ["b4"]],
     ]);
-    expect(onlyBodies(document(), new Set(["b4"])).components.map((c) => c.id)).toEqual(["c2"]);
+    expect(onlyBodies(document(), new Set(["b4"])).components.map((c) => c.id)).toEqual(["root", "c2"]);
+    expect(onlyBodies(document(), new Set(["b1"])).components.map((c) => c.id)).toEqual(["root"]);
   });
 });
 

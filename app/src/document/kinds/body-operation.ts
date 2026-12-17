@@ -7,6 +7,7 @@
 //   intersect  of `body` and of every body of `moreTargets` only what they have in common with the result is left
 //
 // No target is ended: only the combine step consumes bodies. Pure functions, run in Node.
+import { bodiesOfStep } from "../components.ts";
 import type { BodyOperationName, OperationFields, StepCheck } from "./types.ts";
 
 /** The operations in the order dialogs list them. */
@@ -69,12 +70,12 @@ export function operationProblems(op: OperationFields, check: StepCheck, step: s
 
 /**
  * The bodies a newBody step makes: `body` when the components list it as made by the step, and with `perCopy` every other body they list as
- * made by it, in the order of the components. Empty for join, cut and intersect.
+ * made by it, in their order (bodiesOfStep). Empty for join, cut and intersect.
  */
-export function bodiesMade(op: OperationFields, step: string, components: readonly { bodies: readonly { id: string; createdBy: string }[] }[], perCopy: boolean): string[] {
+export function bodiesMade(op: OperationFields, step: string, components: readonly { bodies: readonly { id: string; createdBy: string; place?: number | undefined }[] }[], perCopy: boolean): string[] {
   if (op.operation !== "newBody") return [];
-  const listed = components.flatMap((c) => c.bodies);
-  const out = listed.some((b) => b.id === op.body && b.createdBy === step) ? [op.body] : [];
-  if (perCopy) for (const b of listed) if (b.createdBy === step && b.id !== op.body) out.push(b.id);
+  const listed = bodiesOfStep(components, step);
+  const out = listed.some((b) => b.id === op.body) ? [op.body] : [];
+  if (perCopy) for (const b of listed) if (b.id !== op.body) out.push(b.id);
   return out;
 }

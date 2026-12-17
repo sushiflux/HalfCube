@@ -251,41 +251,44 @@ void PlanegcsModel::addCurves() {
     // tied to the axis ends by four internal alignment equations (tag 0). A fixed ellipse (projected) has the same three
     // parameters as constants and no equations: its points are constants too, so nothing would be left to solve in them.
     for (const Ellipse& e : s.ellipses) {
+        select(e.id);
         const EllipseShape shape = ellipseShape(s, e);
         const Vec2 f = ellipseFocus(shape);
         const auto value = [&](double v) { return e.fixed ? constant(v) : unknown(v); };
         GCS::Ellipse g;
         g.center = points_.at(e.center);
         // The same expression as always for own curves, so their parameters keep their order in the block.
-        g.focus1 = e.fixed ? GCS::Point(constant(f.x), constant(f.y)) : GCS::Point(unknown(f.x), unknown(f.y));
+        g.focus1 = e.fixed ? GCS::Point(constant(f.x - zero_.x), constant(f.y - zero_.y)) : GCS::Point(unknown(f.x - zero_.x), unknown(f.y - zero_.y));
         g.radmin = value(shape.b);
         ellipses_[e.id] = g;
     }
     for (const Ellipse& e : s.ellipses) {
         if (e.fixed) continue;
+        select(e.id);
         GCS::Ellipse& g = ellipses_.at(e.id);
         GCS::Point& major = points_.at(e.majorEnd);
         GCS::Point& minor = points_.at(e.minorEnd);
-        sys.addConstraintInternalAlignmentPoint2Ellipse(g, major, GCS::EllipsePositiveMajorX, 0, true);
-        sys.addConstraintInternalAlignmentPoint2Ellipse(g, major, GCS::EllipsePositiveMajorY, 0, true);
-        sys.addConstraintInternalAlignmentPoint2Ellipse(g, minor, GCS::EllipsePositiveMinorX, 0, true);
-        sys.addConstraintInternalAlignmentPoint2Ellipse(g, minor, GCS::EllipsePositiveMinorY, 0, true);
+        sys().addConstraintInternalAlignmentPoint2Ellipse(g, major, GCS::EllipsePositiveMajorX, 0, true);
+        sys().addConstraintInternalAlignmentPoint2Ellipse(g, major, GCS::EllipsePositiveMajorY, 0, true);
+        sys().addConstraintInternalAlignmentPoint2Ellipse(g, minor, GCS::EllipsePositiveMinorX, 0, true);
+        sys().addConstraintInternalAlignmentPoint2Ellipse(g, minor, GCS::EllipsePositiveMinorY, 0, true);
     }
     // Ellipse arcs: the whole ellipse as above, plus start and end angle as hidden unknowns (the parameter t of the
     // ellipse from majorEnd, counter-clockwise, end > start) tied to the start and end points by planegcs' arc of ellipse rules
     // (FreeCAD's ArcOfEllipse: four equations, tag 0). Parameters per arc: focus 1 x, y, minor radius, start angle, end angle.
     for (const EllipseArc& e : s.ellipseArcs) {
+        select(e.id);
         const EllipseShape shape = ellipseShape(s, e);
         const Vec2 f = ellipseFocus(shape);
-        const double startAngle = ellipseParameter(shape, {*points_.at(e.start).x, *points_.at(e.start).y});
-        double endAngle = ellipseParameter(shape, {*points_.at(e.end).x, *points_.at(e.end).y});
+        const double startAngle = ellipseParameter(shape, {*points_.at(e.start).x + zero_.x, *points_.at(e.start).y + zero_.y});
+        double endAngle = ellipseParameter(shape, {*points_.at(e.end).x + zero_.x, *points_.at(e.end).y + zero_.y});
         if (endAngle <= startAngle) endAngle += 2.0 * std::numbers::pi;
         // A fixed ellipse arc (projected): the same five parameters as constants, no equations (as a fixed ellipse).
         const auto value = [&](double v) { return e.fixed ? constant(v) : unknown(v); };
         GCS::ArcOfEllipse g;
         g.center = points_.at(e.center);
         // The same expression as always for own curves, so their parameters keep their order in the block.
-        g.focus1 = e.fixed ? GCS::Point(constant(f.x), constant(f.y)) : GCS::Point(unknown(f.x), unknown(f.y));
+        g.focus1 = e.fixed ? GCS::Point(constant(f.x - zero_.x), constant(f.y - zero_.y)) : GCS::Point(unknown(f.x - zero_.x), unknown(f.y - zero_.y));
         g.radmin = value(shape.b);
         g.startAngle = value(startAngle);
         g.endAngle = value(endAngle);
@@ -295,14 +298,15 @@ void PlanegcsModel::addCurves() {
     }
     for (const EllipseArc& e : s.ellipseArcs) {
         if (e.fixed) continue;
+        select(e.id);
         GCS::ArcOfEllipse& g = ellipseArcs_.at(e.id);
         GCS::Point& major = points_.at(e.majorEnd);
         GCS::Point& minor = points_.at(e.minorEnd);
-        sys.addConstraintInternalAlignmentPoint2Ellipse(g, major, GCS::EllipsePositiveMajorX, 0, true);
-        sys.addConstraintInternalAlignmentPoint2Ellipse(g, major, GCS::EllipsePositiveMajorY, 0, true);
-        sys.addConstraintInternalAlignmentPoint2Ellipse(g, minor, GCS::EllipsePositiveMinorX, 0, true);
-        sys.addConstraintInternalAlignmentPoint2Ellipse(g, minor, GCS::EllipsePositiveMinorY, 0, true);
-        sys.addConstraintArcOfEllipseRules(g, 0, true);
+        sys().addConstraintInternalAlignmentPoint2Ellipse(g, major, GCS::EllipsePositiveMajorX, 0, true);
+        sys().addConstraintInternalAlignmentPoint2Ellipse(g, major, GCS::EllipsePositiveMajorY, 0, true);
+        sys().addConstraintInternalAlignmentPoint2Ellipse(g, minor, GCS::EllipsePositiveMinorX, 0, true);
+        sys().addConstraintInternalAlignmentPoint2Ellipse(g, minor, GCS::EllipsePositiveMinorY, 0, true);
+        sys().addConstraintArcOfEllipseRules(g, 0, true);
     }
     // Splines: the poles are points of the sketch; weights (1) and knots are constants. An open spline starts and ends at its
     // end poles (aliases, no parameters of their own). A fixed spline (projected) differs only in that its poles are fixed points.
@@ -324,6 +328,7 @@ void PlanegcsModel::addCurves() {
     }
     for (const Spline& sp : s.splines) {
         if (!sp.isFit()) continue;
+        select(sp.id);
         GCS::BSpline& b = splines_.at(sp.id);
         const std::size_t last = sp.knots.size() - 1;
         for (const SplineFit& f : sp.fit) {
@@ -331,7 +336,7 @@ void PlanegcsModel::addCurves() {
             if (sp.periodic && f.knot == last) continue;                     // the same point as at the first knot
             GCS::Point& p = points_.at(f.point);
             if (sp.periodic && f.knot == 0) addPeriodicStartKnotPoint(b, p);
-            else sys.addConstraintInternalAlignmentKnotPoint(b, p, static_cast<unsigned>(f.knot), 0, true);
+            else sys().addConstraintInternalAlignmentKnotPoint(b, p, static_cast<unsigned>(f.knot), 0, true);
         }
         if (sp.periodic) continue;
         // Natural ends: the second derivative at an end is zero, a linear equation in the first or last three poles.
@@ -346,7 +351,7 @@ void PlanegcsModel::addCurves() {
                 auto* c = new GCS::ConstraintWeightedLinearCombination(3, pvec, {f[0], f[1], f[2]});
                 c->setTag(0);
                 c->setInternalAlignment(GCS::Constraint::Alignment::InternalAlignment);
-                sys.addConstraint(c);
+                sys().addConstraint(c);
             }
         }
     }
@@ -366,7 +371,10 @@ void PlanegcsModel::addCurves() {
         splines_[c.id] = b;
     }
     // Texts: anchor and direction keep the advance as their distance (tag 0), so the text moves and turns but never stretches.
-    for (const Text& t : s.texts) sys.addConstraintP2PDistance(points_.at(t.anchor), points_.at(t.direction), constant(t.advance), 0, true);
+    for (const Text& t : s.texts) {
+        select(t.id);
+        sys().addConstraintP2PDistance(points_.at(t.anchor), points_.at(t.direction), constant(t.advance), 0, true);
+    }
 }
 
 // The fit point at the first knot of a periodic spline: the same weighted sum of poles as planegcs'
@@ -385,14 +393,14 @@ void PlanegcsModel::addPeriodicStartKnotPoint(GCS::BSpline& b, GCS::Point& p) {
         auto* c = new GCS::ConstraintWeightedLinearCombination(numpoles, pvec, factors);
         c->setTag(0);
         c->setInternalAlignment(GCS::Constraint::Alignment::InternalAlignment);
-        sys.addConstraint(c);
+        sys().addConstraint(c);
     }
 }
 
 // Fixing a curve: the parameters that determine it are held at their current values, with the constraint's tag.
 void PlanegcsModel::fixCurve(const Constraint& c, int tag) {
     const std::string& r = c.refs[0];
-    const auto hold = [&](double* p) { sys.addConstraintEqual(p, constant(*p), tag, true); };
+    const auto hold = [&](double* p) { sys().addConstraintEqual(p, constant(*p), tag, true); };
     if (auto a = arcs_.find(r); a != arcs_.end()) {
         fixPoint(a->second.center, tag);
         hold(a->second.rad);
@@ -432,20 +440,20 @@ void PlanegcsModel::addTangent(const Constraint& c, int tag) {
     const std::string& b = c.refs[1];
     if (lines_.count(a)) {
         GCS::Line& l = lines_.at(a);
-        if (auto ar = arcs_.find(b); ar != arcs_.end()) sys.addConstraintTangent(l, ar->second, tag, true);
-        else if (auto ci = circles_.find(b); ci != circles_.end()) sys.addConstraintTangent(l, ci->second, tag, true);
-        else if (auto el = ellipses_.find(b); el != ellipses_.end()) sys.addConstraintTangent(l, el->second, tag, true);
+        if (auto ar = arcs_.find(b); ar != arcs_.end()) sys().addConstraintTangent(l, ar->second, tag, true);
+        else if (auto ci = circles_.find(b); ci != circles_.end()) sys().addConstraintTangent(l, ci->second, tag, true);
+        else if (auto el = ellipses_.find(b); el != ellipses_.end()) sys().addConstraintTangent(l, el->second, tag, true);
         // An ellipse arc that does not end on the line: tangent to its whole ellipse, as an arc to its whole circle.
-        else if (auto ea = ellipseArcs_.find(b); ea != ellipseArcs_.end()) sys.addConstraintTangent(l, static_cast<GCS::Ellipse&>(ea->second), tag, true);
+        else if (auto ea = ellipseArcs_.find(b); ea != ellipseArcs_.end()) sys().addConstraintTangent(l, static_cast<GCS::Ellipse&>(ea->second), tag, true);
         else unsupportedTangent(c);
         return;
     }
     const auto ca = circles_.find(a), cb = circles_.find(b);
     const auto aa = arcs_.find(a), ab = arcs_.find(b);
-    if (ca != circles_.end() && cb != circles_.end()) sys.addConstraintTangent(ca->second, cb->second, tag, true);
-    else if (ca != circles_.end() && ab != arcs_.end()) sys.addConstraintTangent(ca->second, ab->second, tag, true);
-    else if (aa != arcs_.end() && cb != circles_.end()) sys.addConstraintTangent(cb->second, aa->second, tag, true);
-    else if (aa != arcs_.end() && ab != arcs_.end()) sys.addConstraintTangent(aa->second, ab->second, tag, true);
+    if (ca != circles_.end() && cb != circles_.end()) sys().addConstraintTangent(ca->second, cb->second, tag, true);
+    else if (ca != circles_.end() && ab != arcs_.end()) sys().addConstraintTangent(ca->second, ab->second, tag, true);
+    else if (aa != arcs_.end() && cb != circles_.end()) sys().addConstraintTangent(cb->second, aa->second, tag, true);
+    else if (aa != arcs_.end() && ab != arcs_.end()) sys().addConstraintTangent(aa->second, ab->second, tag, true);
     else unsupportedTangent(c);
 }
 
@@ -457,12 +465,12 @@ void PlanegcsModel::addJointTangent(const Constraint& c, const TangentJoint& joi
     GCS::Curve& c2 = curve(c, 1);
     GCS::Point& p1 = points_.at(joint.first);
     GCS::Point& p2 = points_.at(joint.second);
-    double angle = joint.first == joint.second ? sys.calculateAngleViaPoint(c1, c2, p1) : sys.calculateAngleViaPoint(c1, c2, p1, p2);
+    double angle = joint.first == joint.second ? sys().calculateAngleViaPoint(c1, c2, p1) : sys().calculateAngleViaPoint(c1, c2, p1, p2);
     while (angle > std::numbers::pi) angle -= 2.0 * std::numbers::pi;
     while (angle < -std::numbers::pi) angle += 2.0 * std::numbers::pi;
     double* locked = constant(std::abs(angle) > std::numbers::pi / 2.0 ? std::numbers::pi : 0.0);
-    if (joint.first == joint.second) sys.addConstraintAngleViaPoint(c1, c2, p1, locked, tag, true);
-    else sys.addConstraintAngleViaTwoPoints(c1, c2, p1, p2, locked, tag, true);
+    if (joint.first == joint.second) sys().addConstraintAngleViaPoint(c1, c2, p1, locked, tag, true);
+    else sys().addConstraintAngleViaTwoPoints(c1, c2, p1, p2, locked, tag, true);
 }
 
 // ------------------------------------------------------------------------------------------------ curvature and polygon
@@ -519,14 +527,14 @@ void PlanegcsModel::addCurvature(const Constraint& c, int tag) {
                                 {c.id, c.refs[0], c.refs[1]});
     case CurvatureForm::ArcArc:
         // The shared end point is given by the joint; concentric puts both arcs on one circle (two rows, the tag of the constraint).
-        sys.addConstraintP2PCoincident(arcs_.at(c.refs[0]).center, arcs_.at(c.refs[1]).center, tag, true);
+        sys().addConstraintP2PCoincident(arcs_.at(c.refs[0]).center, arcs_.at(c.refs[1]).center, tag, true);
         return;
     case CurvatureForm::LineAndCurved: impossibleCurvature_.push_back(c.id); return;
     case CurvatureForm::Row: {
         addJointTangent(c, TangentJoint{joint.first, joint.second}, tag);
         auto* row = new ConstraintCurvatureJoint(curveEnd(c.refs[0], joint.first), curveEnd(c.refs[1], joint.second));
         row->setTag(tag);
-        sys.addConstraint(row);
+        sys().addConstraint(row);
         return;
     }
     }
@@ -547,8 +555,8 @@ void PlanegcsModel::addPolygon(const Constraint& c, int tag) {
             throw SketchError("Constraint \"" + c.id + "\" (polygon) needs its lines in chain order: \"" + c.refs[i] + "\" ends at \"" + l->p2 +
                               "\", the next side starts at \"" + next->p1 + "\".");
     }
-    for (std::size_t i = 1; i <= n; ++i) sys.addConstraintPointOnCircle(lines_.at(c.refs[i]).p1, k, tag, true);
-    for (std::size_t i = 1; i < n; ++i) sys.addConstraintEqualLength(lines_.at(c.refs[i]), lines_.at(c.refs[i + 1]), tag, true);
+    for (std::size_t i = 1; i <= n; ++i) sys().addConstraintPointOnCircle(lines_.at(c.refs[i]).p1, k, tag, true);
+    for (std::size_t i = 1; i < n; ++i) sys().addConstraintEqualLength(lines_.at(c.refs[i]), lines_.at(c.refs[i + 1]), tag, true);
 }
 
 // A tangency without an equation of the solver depends on what the sketch holds (deleting the coincidence that joined a spline
@@ -573,20 +581,20 @@ void PlanegcsModel::addCurveConstraint(const Constraint& c, int tag) {
         // equations, as before.
         double* u = unknown(0.5 * (*a.startAngle + *a.endAngle));
         addLinear(u, {{a.startAngle, 0.5}, {a.endAngle, 0.5}}, constant(1.0), tag);
-        sys.addConstraintCurveValue(p, a, u, tag, true);
+        sys().addConstraintCurveValue(p, a, u, tag, true);
         return;
     }
-    case ConstraintType::Concentric: sys.addConstraintP2PCoincident(centre(c, 0), centre(c, 1), tag, true); return;
-    case ConstraintType::PointOnArc: sys.addConstraintPointOnArc(Pt(c, 0), A(c, 1), tag, true); return;
-    case ConstraintType::PointOnEllipse: sys.addConstraintPointOnEllipse(Pt(c, 0), E(c, 1), tag, true); return;
+    case ConstraintType::Concentric: sys().addConstraintP2PCoincident(centre(c, 0), centre(c, 1), tag, true); return;
+    case ConstraintType::PointOnArc: sys().addConstraintPointOnArc(Pt(c, 0), A(c, 1), tag, true); return;
+    case ConstraintType::PointOnEllipse: sys().addConstraintPointOnEllipse(Pt(c, 0), E(c, 1), tag, true); return;
     case ConstraintType::PointOnSpline: {
         GCS::Point& p = Pt(c, 0);
         GCS::BSpline& b = B(c, 1);
         // The curve parameter of the point is a hidden unknown, starting at the foot of the point on the curve.
         const std::string& curveId = c.refs[1];
         const SplineShape shape = sketch_.spline(curveId) ? splineShape(sketch_, *sketch_.spline(curveId)) : conicShape(sketch_, *sketch_.conic(curveId));
-        double* u = unknown(nearestParameter(shape, {*p.x, *p.y}));
-        sys.addConstraintPointOnBSpline(p, b, u, tag, true);
+        double* u = unknown(nearestParameter(shape, {*p.x + zero_.x, *p.y + zero_.y}));
+        sys().addConstraintPointOnBSpline(p, b, u, tag, true);
         // planegcs leaves u unbounded: beyond the range it extends the last polynomial piece, a point that no longer lies on the
         // drawn curve. The solver checks the range after solving (beyondEnd).
         curveParameters_.push_back({{c.id, c.refs[0], curveId}, u, shape.first(), shape.last()});
@@ -594,22 +602,22 @@ void PlanegcsModel::addCurveConstraint(const Constraint& c, int tag) {
     }
     case ConstraintType::EqualArc: {
         const auto a0 = arcs_.find(c.refs[0]), a1 = arcs_.find(c.refs[1]);
-        if (a0 != arcs_.end() && a1 != arcs_.end()) sys.addConstraintEqualRadius(a0->second, a1->second, tag, true);
-        else if (a1 != arcs_.end()) sys.addConstraintEqualRadius(C(c, 0), a1->second, tag, true);
-        else if (a0 != arcs_.end()) sys.addConstraintEqualRadius(C(c, 1), a0->second, tag, true);
+        if (a0 != arcs_.end() && a1 != arcs_.end()) sys().addConstraintEqualRadius(a0->second, a1->second, tag, true);
+        else if (a1 != arcs_.end()) sys().addConstraintEqualRadius(C(c, 0), a1->second, tag, true);
+        else if (a0 != arcs_.end()) sys().addConstraintEqualRadius(C(c, 1), a0->second, tag, true);
         else A(c, 0);  // throws: no arc among them
         return;
     }
-    case ConstraintType::EqualEllipse: sys.addConstraintEqualRadii(E(c, 0), E(c, 1), tag, true); return;
-    case ConstraintType::ArcLength: sys.addConstraintArcLength(A(c, 0), constant(c.value), tag, true); return;
+    case ConstraintType::EqualEllipse: sys().addConstraintEqualRadii(E(c, 0), E(c, 1), tag, true); return;
+    case ConstraintType::ArcLength: sys().addConstraintArcLength(A(c, 0), constant(c.value), tag, true); return;
     case ConstraintType::MajorRadius: {
         const Ellipse e = ellipseRef(c, 0);
-        sys.addConstraintP2PDistance(points_.at(e.center), points_.at(e.majorEnd), constant(c.value), tag, true);
+        sys().addConstraintP2PDistance(points_.at(e.center), points_.at(e.majorEnd), constant(c.value), tag, true);
         return;
     }
     case ConstraintType::MinorRadius: {
         const Ellipse e = ellipseRef(c, 0);
-        sys.addConstraintP2PDistance(points_.at(e.center), points_.at(e.minorEnd), constant(c.value), tag, true);
+        sys().addConstraintP2PDistance(points_.at(e.center), points_.at(e.minorEnd), constant(c.value), tag, true);
         return;
     }
     default: throw std::logic_error("sketch solver: addCurveConstraint called for " + std::string(nameOf(c.type)));

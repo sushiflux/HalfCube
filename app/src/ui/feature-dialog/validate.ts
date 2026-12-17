@@ -51,6 +51,9 @@ export function messageHost(fields: readonly FieldSpec[], messageAfter?: string)
   return undefined;
 }
 
+/** The id of the row "as a new component" stands under: the row of the result, else the last row; undefined in a dialog without rows. */
+export const newComponentHost = (fields: readonly FieldSpec[]): string | undefined => (fields.find((field) => field.type === "operation") ?? fields.at(-1))?.id;
+
 /** The one number field that takes the keyboard (primary), or undefined. */
 export function primaryField(fields: readonly FieldSpec[]): NumberFieldSpec | undefined {
   return flattenFields(fields).filter(isNumberField).find((field) => field.primary === true);

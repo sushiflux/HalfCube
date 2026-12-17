@@ -14,6 +14,7 @@ import { useEscapeToCancel } from "../../ui/feature-dialog/index.ts";
 import type { EntityRef } from "../../viewport/types.ts";
 import { entityOfGeom } from "../construction-common/use-datum-step.tsx";
 import { useStoredFaceLookup } from "../common/use-face-lookup.ts";
+import { usePreviewPicks } from "../common/use-preview-pick.ts";
 import { defineStepUi, type StepCommandUi, type StepUiContext } from "../ui-types.ts";
 import { HolePanel } from "./HoleDialog.tsx";
 import { HoleCommand, type HoleModelApi, type HoleSeed } from "./hole-command.ts";
@@ -76,6 +77,7 @@ function useHoleStep(ctx: StepUiContext): StepCommandUi {
   useEffect(() => () => command.dispose(), [command]);
   const state = useSyncExternalStore(command.subscribe, command.getState);
   const running = state.phase !== "idle";
+  const { bodies: shownBodies, face: faceOn, refuses } = usePreviewPicks(ctx, running && state.form?.mode === "face", state.featureId, state.form?.face ? [state.form.face] : []);
 
   const unavailable = !engineReady ? t("main.toolbar.engineNotReady") : null;
 
@@ -122,10 +124,10 @@ function useHoleStep(ctx: StepUiContext): StepCommandUi {
 
   // ---- the 3D view: what to pick, what is chosen ------------------------------------------------------------------------------
 
-  const world = useRef({ bodies: modelView.bodies, timeline: doc.timeline });
+  const world = useRef({ bodies: shownBodies, timeline: doc.timeline });
   useEffect(() => {
-    world.current = { bodies: modelView.bodies, timeline: doc.timeline };
-  }, [modelView.bodies, doc.timeline]);
+    world.current = { bodies: shownBodies, timeline: doc.timeline };
+  }, [shownBodies, doc.timeline]);
 
   const mode = state.form?.mode ?? "points";
   useEffect(() => {
@@ -135,6 +137,7 @@ function useHoleStep(ctx: StepUiContext): StepCommandUi {
     const off = viewport.on("pick", (hit) => {
       if (!hit) return;
       const ref = hit.ref;
+      if (refuses(ref)) return;
       const now = command.getState();
       if (ref.kind === "sketch") {
         const centre = centreOfPick(ref, world.current.timeline);
@@ -146,7 +149,7 @@ function useHoleStep(ctx: StepUiContext): StepCommandUi {
         return;
       }
       if (ref.kind === "face") {
-        const face = faceLookup(ref.bodyId, ref.faceId);
+        const face = faceOn(ref.bodyId, ref.faceId);
         if (!face) return;
         if (!face.plane) {
           showStatus({ text: t("steps.hole.faceNotPlanar"), tone: "warning" });
@@ -175,7 +178,7 @@ function useHoleStep(ctx: StepUiContext): StepCommandUi {
       viewport.setSelection([]);
       viewport.setHover(null);
     };
-  }, [viewport, running, mode, command, faceLookup, model, showStatus, t]);
+  }, [viewport, running, mode, command, faceOn, refuses, model, showStatus, t]);
 
   // What is chosen is marked in the view (the selection look), as far as the shown model has it.
   const form = state.form;
@@ -189,15 +192,15 @@ function useHoleStep(ctx: StepUiContext): StepCommandUi {
         if (entity) marked.push(entity);
       }
     } else {
-      const face = form.face ? faceByName(modelView.bodies, form.face) : null;
+      const face = form.face ? faceByName(shownBodies, form.face) : null;
       if (form.face && face) marked.push({ kind: "face", bodyId: form.face.body, faceId: face.faceId });
       for (const edge of [form.edge1, form.edge2]) {
-        const entity = edge ? entityOfGeom({ kind: "bodyEdge", edge }, modelView.bodies) : null;
+        const entity = edge ? entityOfGeom({ kind: "bodyEdge", edge }, shownBodies) : null;
         if (entity) marked.push(entity);
       }
     }
     view.setSelection(marked);
-  }, [viewportRef, running, form, modelView.bodies]);
+  }, [viewportRef, running, form, modelView.bodies, shownBodies]);
 
   const cancel = useCallback(() => command.cancel(), [command]);
   useEscapeToCancel(running, cancel);

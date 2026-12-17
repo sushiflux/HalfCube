@@ -15,7 +15,12 @@
 // another object, so undoing back to the saved state makes the document clean again. A save is asynchronous, so
 // markSaved takes the snapshot that was serialized, not whatever the document is by the time the write ends. Dirty changes
 // are announced through subscribeDirty, not subscribe: the document did not change, and subscribe listeners (engine sync)
-// must not run for it. Works with React's useSyncExternalStore: getSnapshot returns the same object until the next change.
+// must not run for it.
+//
+// Active component: the one new steps and the bodies they make go to (newStepBase). It is the state of the open window, not of the document: changing it is
+// no undo step, a file does not hold it, and a document just loaded starts with root. A component that is gone (an undo of its creation, a delete) is not
+// active any more; root is, until it comes back. Changes are announced through subscribeActive. Works with React's useSyncExternalStore: getSnapshot returns the same object until the next change.
+import { hasComponent, ROOT_COMPONENT, settleBodyPlaces } from "./components.ts";
 import { refusalMessage, settleExpressions } from "./expression-bindings.ts";
 import { nextParameterOf } from "./parameter-names.ts";
 import { settleStepGroups } from "./step-groups.ts";
@@ -76,6 +81,8 @@ export class DocumentStore {
   /** The snapshot that counts as saved; null when none does (a restored document that exists in no file yet). */
   private saved: HalfCubeDocument | null;
   private readonly dirtyListeners = new Set<DocumentListener>();
+  private chosenComponent: string = ROOT_COMPONENT;
+  private readonly activeListeners = new Set<DocumentListener>();
 
   constructor(initial: HalfCubeDocument, options: DocumentStoreOptions = {}) {
     this.maxUndo = options.maxUndo ?? 200;
@@ -106,6 +113,28 @@ export class DocumentStore {
     this.dirtyListeners.add(listener);
     return () => {
       this.dirtyListeners.delete(listener);
+    };
+  };
+
+  /** The id of the active component; always one the document has. */
+  get activeComponent(): string {
+    return hasComponent(this.doc, this.chosenComponent) ? this.chosenComponent : ROOT_COMPONENT;
+  }
+
+  /** Makes a component the active one. Returns false for one the document does not have (nothing changes then). Not an undo step. */
+  activateComponent(id: string): boolean {
+    if (!hasComponent(this.doc, id)) return false;
+    const before = this.activeComponent;
+    this.chosenComponent = id;
+    if (id !== before) this.notifyActive();
+    return true;
+  }
+
+  /** Like subscribe, but only called when activeComponent changes (activateComponent, or a document that no longer or again has the chosen one). */
+  subscribeActive = (listener: DocumentListener): (() => void) => {
+    this.activeListeners.add(listener);
+    return () => {
+      this.activeListeners.delete(listener);
     };
   };
 
@@ -193,7 +222,8 @@ export class DocumentStore {
     const settled = settleExpressions(asked, (kind) => this.newId(kind));
     if (!settled.ok) throw new Error(`The document store refused a document whose formulas cannot be calculated: ${refusalMessage({ kind: "invalid", problems: settled.problems })}`);
     // The groups of timeline steps follow the timeline in the same commit (a deleted step leaves its group, a step added inside one joins it).
-    const proposed = settleStepGroups(settled.doc);
+    // Bodies of one step that lie in several components keep the order the step gives them its results in.
+    const proposed = settleBodyPlaces(settleStepGroups(settled.doc), this.doc);
     this.counter = Math.max(this.counter, proposed.nextId);
     this.parameterCounter = Math.max(this.parameterCounter, nextParameterOf(proposed));
     let doc = proposed.nextId === this.counter ? proposed : { ...proposed, nextId: this.counter };
@@ -313,12 +343,19 @@ export class DocumentStore {
 
   private set(doc: HalfCubeDocument, kind: ChangeKind, saved?: HalfCubeDocument): void {
     const dirtyBefore = this.isDirty;
+    const activeBefore = this.activeComponent;
+    if (kind === "load") this.chosenComponent = ROOT_COMPONENT;
     this.doc = doc;
     if (saved) this.saved = saved;
     this.last = kind;
     this.changes++;
     for (const l of [...this.listeners]) l();
     if (this.isDirty !== dirtyBefore) this.notifyDirty();
+    if (this.activeComponent !== activeBefore) this.notifyActive();
+  }
+
+  private notifyActive(): void {
+    for (const l of [...this.activeListeners]) l();
   }
 
   private notifyDirty(): void {

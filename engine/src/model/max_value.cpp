@@ -31,7 +31,8 @@ constexpr double kAngleBound = 89.9;
 // The trials of single places (MaxValueLimit.element) are at most this many builds.
 constexpr std::size_t kMaxIsolate = 16;
 
-// Problems that do not depend on the value: the step fails at every value, so there is nothing to search.
+// Problems that do not depend on the value: the step fails at every value, so there is nothing to search. taper_unsupported is none of them: a curved
+// wall that cannot be built accurately enough at one angle can be at a smaller one.
 bool independentOfValue(const std::string& code) {
     static const std::set<std::string> codes = {
         protocol::problem::kReferenceLost,       protocol::problem::kReferenceAmbiguous, protocol::problem::kReferenceUnsuitable,
@@ -39,7 +40,7 @@ bool independentOfValue(const std::string& code) {
         protocol::problem::kFaceNotFound,        protocol::problem::kStepCrashed,        protocol::problem::kUnsupportedFeature,
         protocol::problem::kMeshMissing,         protocol::problem::kProfileNotFound,    protocol::problem::kProfileOpen,
         protocol::problem::kFilletChainShared,   protocol::problem::kChamferChainShared, protocol::problem::kFilletEdgeUnsuitable,
-        protocol::problem::kOffsetFaceTangent,   protocol::problem::kDraftUnsupported,   protocol::problem::kTaperUnsupported,
+        protocol::problem::kOffsetFaceTangent,   protocol::problem::kDraftUnsupported,
     };
     return codes.count(code) > 0;
 }

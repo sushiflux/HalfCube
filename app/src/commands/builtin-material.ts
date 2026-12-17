@@ -26,7 +26,7 @@ export function defineMaterialCommands(registry: CommandRegistry): void {
     title: "commands.body.setMaterial",
     params: object({
       bodies: optional(array(string(), { description: "Ids of the bodies to change." })),
-      components: optional(array(string(), { description: "Ids of components: every body of each is changed, so every occurrence of it." })),
+      components: optional(array(string(), { description: "Ids of components: every body in each and below it is changed." })),
       material: optional(string({ minLength: 1, description: "The id of a material of the document. Name this or library, or neither to take the material off." })),
       library: optional(string({ minLength: 1, description: "The key of an entry of the material library (\"pla\", \"al6061\"): it is copied into the document, once, and the bodies are made of the copy." })),
       language: optional(oneOf(["de", "en"] as const, { description: "The language of the name the copy of a library entry gets in the document. Default en." })),

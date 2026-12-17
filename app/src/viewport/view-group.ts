@@ -6,11 +6,12 @@
 // (view-layout.ts) keep their direction and share pan and zoom: a move in one of them is applied to the others at once.
 // Every pane renders on demand on its own, so a pane nobody touches draws nothing (its rest image finishes and it stops).
 // The layout model itself (which cell shows what, the coupling math) is pure and lives in view-layout.ts.
-import type { AxisKey, Projection, StandardViewName, StartDirection, TipDirection, TurnDirection, ViewState } from "./camera.ts";
+import type { AxisKey, PageRect, Projection, StandardViewName, StartDirection, TipDirection, TurnDirection, ViewState } from "./camera.ts";
 import type { Bounds, Vec3 } from "./math.ts";
 import type { Region } from "./region-select.ts";
 import type { HitEntry, SelectFilter } from "./select-model.ts";
 import type { ConstructionPickable } from "./construction-pick.ts";
+import type { PaleContent } from "./pale.ts";
 import type { CrossingMarks } from "./crossing-marks.ts";
 import type { CosmeticThread } from "./thread-cosmetic.ts";
 import type { SketchLayer } from "./sketch/types.ts";
@@ -27,6 +28,7 @@ import type {
   FrameStats,
   MoveHandlesData,
   OrbitMode,
+  OrbitPivotMode,
   OriginInfo,
   OriginParts,
   PaneViewport,
@@ -165,13 +167,14 @@ type ReplayKey =
   | "setDisplayStyle"
   | "setSeeThrough"
   | "setOrbitMode"
-  | "setOrbitAroundPointer"
+  | "setOrbitPivotMode"
   | "setOrbitPivot"
   | "setGridVisible"
   | "setOriginVisible"
   | "setOriginParts"
   | "setBodies"
   | "setBodyLooks"
+  | "setPale"
   | "setSketches"
   | "setPreview"
   | "setPreviewPickable"
@@ -201,13 +204,14 @@ const replayOrder: readonly ReplayKey[] = [
   "setDisplayStyle",
   "setSeeThrough",
   "setOrbitMode",
-  "setOrbitAroundPointer",
+  "setOrbitPivotMode",
   "setOrbitPivot",
   "setGridVisible",
   "setOriginVisible",
   "setOriginParts",
   "setBodies",
   "setBodyLooks",
+  "setPale",
   "setSketches",
   "setPreview",
   "setPreviewPickable",
@@ -641,7 +645,7 @@ export class ViewGroup implements Viewport {
   setRegionInput(on: boolean): void { this.broadcast("setRegionInput", [on]); }
   setSelection(refs: readonly EntityRef[]): void { this.broadcast("setSelection", [refs]); }
   setOrbitPivot(point: Vec3 | null): void { this.broadcast("setOrbitPivot", [point]); }
-  setOrbitAroundPointer(on: boolean): void { this.broadcast("setOrbitAroundPointer", [on]); }
+  setOrbitPivotMode(mode: OrbitPivotMode): void { this.broadcast("setOrbitPivotMode", [mode]); }
   /** The orbit mode is one switch for every pane (like the display style and the grid). */
   setOrbitMode(mode: OrbitMode, animate?: boolean): void {
     this.replay.set("setOrbitMode", [mode, false]);
@@ -654,6 +658,8 @@ export class ViewGroup implements Viewport {
   }
 
   setBodyLooks(looks: ReadonlyMap<string, BodyViewLook>): void { this.broadcast("setBodyLooks", [looks]); }
+
+  setPale(pale: PaleContent): void { this.broadcast("setPale", [pale]); }
 
   setBodyOpacity(bodyId: string, opacity: number): void {
     this.opacities.set(bodyId, opacity);
@@ -679,9 +685,10 @@ export class ViewGroup implements Viewport {
   getGraphics(): GraphicsOptions { return this.main().getGraphics(); }
   getDisplayStyle(): DisplayStyle { return this.main().getDisplayStyle(); }
   getSeeThrough(): boolean { return this.main().getSeeThrough(); }
+  offerPick(ref: EntityRef): boolean { return this.main().offerPick(ref); }
   getSelectFilter(): SelectFilter { return this.main().getSelectFilter(); }
   getSelectThrough(): boolean { return this.main().getSelectThrough(); }
-  getOrbitAroundPointer(): boolean { return this.main().getOrbitAroundPointer(); }
+  getOrbitPivotMode(): OrbitPivotMode { return this.main().getOrbitPivotMode(); }
   getOrbitMode(): OrbitMode { return this.main().getOrbitMode(); }
   getBodyOpacity(bodyId: string): number | null { return this.main().getBodyOpacity(bodyId); }
   getBodyLook(bodyId: string): BodyViewLook | null { return this.main().getBodyLook(bodyId); }
@@ -706,8 +713,10 @@ export class ViewGroup implements Viewport {
   orbitBy(dxPx: number, dyPx: number): void { this.active().orbitBy(dxPx, dyPx); }
   panBy(dxPx: number, dyPx: number): void { this.active().panBy(dxPx, dyPx); }
   zoomBy(factor: number, clientX?: number, clientY?: number): void { this.active().zoomBy(factor, clientX, clientY); }
-  beginOrbit(clientX: number, clientY: number): void { this.active().beginOrbit(clientX, clientY); }
+  beginOrbit(clientX?: number, clientY?: number): void { this.active().beginOrbit(clientX, clientY); }
   endOrbit(): void { this.forEachPane((vp) => vp.endOrbit()); }
+  previousView(animate?: boolean): boolean { return this.active().previousView(animate); }
+  nextView(animate?: boolean): boolean { return this.active().nextView(animate); }
   setProjection(projection: Projection, animate?: boolean): void { this.active().setProjection(projection, animate); }
   getProjection(): Projection { return this.active().getProjection(); }
   getCameraPose(): CameraPose { return this.active().getCameraPose(); }
@@ -717,6 +726,11 @@ export class ViewGroup implements Viewport {
   fitAll(animate?: boolean): void {
     if (this.activeLocked()) this.fitCoupledPanes(animate ?? true, false);
     else this.active().fitAll(animate);
+  }
+
+  /** Beside a window that lies over the active pane; a coupled pane shares its place with the others and stays. */
+  fitBeside(window: PageRect, animate?: boolean): boolean {
+    return this.activeLocked() ? false : this.active().fitBeside(window, animate);
   }
 
   /** The start view of the active pane; a coupled pane cannot turn, so for it this is the joint fit. */
@@ -856,12 +870,13 @@ export class ViewGroup implements Viewport {
     return this.readyPanes().reduce((sum, vp) => sum + vp.renderCount, 0);
   }
 
-  resourceStats(): { geometries: number; textures: number; bufferBytes: number } {
-    const out = { geometries: 0, textures: 0, bufferBytes: 0 };
+  resourceStats(): { geometries: number; textures: number; buffers: number; bufferBytes: number } {
+    const out = { geometries: 0, textures: 0, buffers: 0, bufferBytes: 0 };
     for (const vp of this.readyPanes()) {
       const s = vp.resourceStats();
       out.geometries += s.geometries;
       out.textures += s.textures;
+      out.buffers += s.buffers;
       out.bufferBytes += s.bufferBytes;
     }
     return out;
@@ -872,6 +887,8 @@ export class ViewGroup implements Viewport {
   }
 
   // Test hooks of the dev channel: the active pane's (paneViewport gives those of any other pane).
+  batchInfo(...args: unknown[]): unknown { return this.hook("batchInfo", args); }
+  setBatchFrom(...args: unknown[]): unknown { return this.hook("setBatchFrom", args); }
   restInfo(...args: unknown[]): unknown { return this.hook("restInfo", args); }
   benchmarkFrames(...args: unknown[]): unknown { return this.hook("benchmarkFrames", args); }
   perfFrames(...args: unknown[]): unknown { return this.hook("perfFrames", args); }

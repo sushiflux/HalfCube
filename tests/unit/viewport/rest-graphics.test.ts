@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { REST_SAMPLE_CHOICES } from "../../../app/src/viewport/accumulation.ts";
 import {
   aoRadiusMm, BASE_GRAPHICS, graphicsEqual, graphicsForQuality, graphicsQualities, needsRestPipeline, normalizeGraphics, normalizeRestSamples,
-  reflectionReachMm, reflectionWeight,
+  reflectionReachMm, reflectionShare, reflectionWeight,
 } from "../../../app/src/viewport/graphics.ts";
 import { normalize, type Vec3 } from "../../../app/src/viewport/math.ts";
 
@@ -99,5 +99,15 @@ describe("reflectionWeight", () => {
     const i = normalize([1, 0, -0.3]);
     expect(reflectionWeight(0.4, i, up, 2, 50)).toBeCloseTo(2 * reflectionWeight(0.2, i, up, 2, 50), 12);
     expect(reflectionWeight(100, i, up, 2, 50)).toBe(1);
+  });
+});
+
+describe("which surfaces mirror", () => {
+  it("smooth and satin ones as strongly as the theme says, rough ones not at all, with a soft change in between", () => {
+    for (const smooth of [0, 0.05, 0.2, 0.3]) expect(reflectionShare(smooth)).toBe(1);
+    for (const rough of [0.6, 0.8, 1]) expect(reflectionShare(rough)).toBe(0);
+    const between = [0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6].map(reflectionShare);
+    for (let i = 1; i < between.length; i++) expect(between[i]!).toBeLessThan(between[i - 1]!);
+    expect(reflectionShare(0.45)).toBeCloseTo(0.5, 12);
   });
 });

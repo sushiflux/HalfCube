@@ -104,6 +104,10 @@ export const contrastPairs: readonly ContrastPair[] = [
   { id: "t12", label: "Create colour as text on surface", kind: "text", fg: "create", bgs: ["surface"] },
   { id: "t13", label: "Destructive colour as text on surface", kind: "text", fg: "destructive", bgs: ["surface"] },
   { id: "t14", label: "Text on destructive button", kind: "text", fg: "onDestructive", bgs: ["destructive"] },
+  // The corner action of windows, dialogs and cards (ui/CornerTabFrame.tsx): its symbol on the fill, at rest and under the pointer, and the fill against the window.
+  { id: "t30", label: "Symbol of the corner tab on its fill, at rest and under the pointer", kind: "text", fg: "onCornerTab", bgs: ["cornerTab", "cornerTabHover"] },
+  { id: "u26", label: "Corner tab on the window", kind: "ui", fg: "cornerTab", bgs: ["surface"] },
+  { id: "u27", label: "Corner tab under the pointer on the window", kind: "ui", fg: "cornerTabHover", bgs: ["surface"] },
   { id: "t15", label: "Text in the view", kind: "text", fg: "text", bgs: view },
   { id: "t16", label: "Muted text in the view", kind: "text", fg: "muted", bgs: view },
   // The panel "Wird benutzt von" of the parameter dialog: the marked parameter name inside a formula on the panel (surface), on an entry under the pointer (surface 2) and on a chosen table row (selected surface).

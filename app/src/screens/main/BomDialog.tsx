@@ -161,7 +161,9 @@ export function BomView({ bom, sort, markedBody, language, decimals, actions }: 
         onKeyDown={(event) => onRowKey(event, row)}
       >
         <td className={cx(TD, "text-right tabular-nums", marked && "shadow-[inset_3px_0_0_var(--c-primary)]")}>{row.nr}</td>
-        <td className={cx(TD, "truncate")}>{row.component}</td>
+        <td className={cx(TD, "truncate")} title={row.path.join(" / ")}>
+          {row.component}
+        </td>
         <td className={cx(TD, "truncate")}>
           <span className="inline-flex max-w-full items-center gap-2">
             <span className="min-w-0 truncate">{row.body}</span>
@@ -208,14 +210,14 @@ export function BomView({ bom, sort, markedBody, language, decimals, actions }: 
   };
 
   const groupRow = (group: BomGroup) => (
-    <tr key={`group-${group.componentId}`} data-testid={`bom-group-${group.componentId}`} className="h-8 border-b border-line bg-surface-2 font-semibold">
-      <td colSpan={4} className={cx(TD, "truncate")}>
+    <tr key={`group-${group.componentId}`} data-testid={`bom-group-${group.componentId}`} data-level={group.level} className="h-8 border-b border-line bg-surface-2 font-semibold">
+      <td colSpan={4} className={cx(TD, "truncate")} style={{ paddingLeft: 12 + Math.min(group.level, 8) * 16 }}>
         {group.component}
       </td>
       <td colSpan={2} className={cx(TD, "truncate")}>
         {missingNote(group.totals, `bom-group-missing-${group.componentId}`)}
       </td>
-      <td className={cx(TD, "text-right font-normal text-muted")}>{t("steps.bom.sum")}</td>
+      <td className={cx(TD, "text-right font-normal whitespace-nowrap text-muted")}>{t(group.nested ? "steps.bom.sumNested" : "steps.bom.sum")}</td>
       <td className={cx(TD, "text-right tabular-nums")}>{massNumber(group.totals.grams, massFormat)}</td>
     </tr>
   );

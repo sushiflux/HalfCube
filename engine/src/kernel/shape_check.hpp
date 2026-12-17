@@ -3,7 +3,9 @@
 // counts are compared with what the operation should produce.
 #pragma once
 
+#include <TopoDS_Face.hxx>
 #include <TopoDS_Shape.hxx>
+#include <gp_Pnt.hxx>
 
 #include <optional>
 #include <string>
@@ -32,6 +34,17 @@ bool hasFreeForm(const TopoDS_Shape& shape);
 // and lands within 5e-11 of the value at 1e-10.
 // Shapes without free-form geometry keep exactly the volume they had before.
 double measureVolume(const TopoDS_Shape& shape);
+
+struct PlanarMeasure {
+    double area = 0.0;  // mm^2, positive however the face is oriented
+    gp_Pnt centre;      // the centre of the area
+};
+
+// The area of a planar face and its centre, for the volume a step expects of what it makes from a profile (area x way of the centre).
+// With free-form edges (hasFreeForm) both come from integrals along the boundary (Green's theorem), span by span and to about 1e-12:
+// the centre BRepGProp::SurfaceProperties gives for such a face does not get better with the accuracy asked for. It stayed 1e-7 to
+// 1e-6 off, up to more than a check allows (a turned dome: 1.26e-6 of the volume). Other faces keep the fixed Gauss rule.
+PlanarMeasure measurePlanarFace(const TopoDS_Face& face);
 
 // BRepCheck_Analyzer, the volume (measureVolume) and the counts of faces and solids.
 ShapeFacts inspectShape(const TopoDS_Shape& shape);

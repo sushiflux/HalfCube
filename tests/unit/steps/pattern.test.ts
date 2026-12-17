@@ -130,44 +130,44 @@ describe("the step as a document value", () => {
   });
 
   it("stores only the references and values of its layout", () => {
-    const rect = patternFeature(values());
+    const rect = patternFeature(values(), { component: "root" });
     expect(rect).toMatchObject({ type: "pattern", layout: "rectangular", direction1: xAxis, count1: { value: 3 }, operation: "newBody", body: "b5", component: "root" });
     for (const key of ["axis", "path", "orientation", "direction2", "count2", "spacing2", "skipped"]) expect(rect).not.toHaveProperty(key);
-    const circ = patternFeature(values({ layout: "circular", spacing1: degQ(360), distribution: "extent" }));
+    const circ = patternFeature(values({ layout: "circular", spacing1: degQ(360), distribution: "extent" }), { component: "root" });
     expect(circ).toMatchObject({ axis: zAxis, spacing1: degQ(360) });
     expect(circ).not.toHaveProperty("direction1");
-    const path = patternFeature(values({ layout: "path" }));
+    const path = patternFeature(values({ layout: "path" }), { component: "root" });
     expect(path).toMatchObject({ path: [line], orientation: "path" });
-    expect(patternFeature(values({ layout: "path", orientation: "identical" }))).not.toHaveProperty("orientation");
-    expect(patternFeature(values({ choice: { operation: "cut", targets: ["b1", "b2"] } }))).toMatchObject({ operation: "cut", body: "b1", moreTargets: ["b2"] });
+    expect(patternFeature(values({ layout: "path", orientation: "identical" }), { component: "root" })).not.toHaveProperty("orientation");
+    expect(patternFeature(values({ choice: { operation: "cut", targets: ["b1", "b2"] } }), { component: "root" })).toMatchObject({ operation: "cut", body: "b1", moreTargets: ["b2"] });
   });
 
   it("drops left-out places the layout no longer has, and the source's place", () => {
-    const f = patternFeature(values({ direction2: yAxis, skipped: [{ index1: 2 }, { index1: 1, index2: 1 }, { index1: 5 }, { index1: 0 }] }));
+    const f = patternFeature(values({ direction2: yAxis, skipped: [{ index1: 2 }, { index1: 1, index2: 1 }, { index1: 5 }, { index1: 0 }] }), { component: "root" });
     expect(f.skipped).toEqual([{ index1: 2 }, { index1: 1, index2: 1 }]);
-    expect(patternFeature(values({ skipped: [{ index1: 1, index2: 1 }] }))).not.toHaveProperty("skipped");
+    expect(patternFeature(values({ skipped: [{ index1: 1, index2: 1 }] }), { component: "root" })).not.toHaveProperty("skipped");
   });
 
   it("puts one body record per copy into the document and takes the ones it no longer makes out again", () => {
     const doc = faceJoinDocument();
     const record = (id: string): Body => ({ id, name: `Körper ${id}`, createdBy: "f9", visible: true });
-    const three = patternFeature(values({ count1: { value: 4 } }));
+    const three = patternFeature(values({ count1: { value: 4 } }), { component: "root" });
     expect(bodiesNeeded(three)).toBe(3);
     const added = withPattern(doc, three, ["b5", "b6", "b7"].map(record));
     expect(madeBy(added, "f9").map((b) => b.id)).toEqual(["b5", "b6", "b7"]);
     expect(last(added).id).toBe("f9");
     expect(stepProblems(added, "pattern")).toEqual([]);
-    const fewer = withPattern(added, patternFeature(values()), ["b5", "b6"].map(record));
+    const fewer = withPattern(added, patternFeature(values(), { component: "root" }), ["b5", "b6"].map(record));
     expect(madeBy(fewer, "f9").map((b) => b.id)).toEqual(["b5", "b6"]);
     expect(fewer.timeline.filter((f) => f.id === "f9")).toHaveLength(1);
-    const cut = withPattern(fewer, patternFeature(values({ choice: { operation: "cut", targets: ["b1"] } })), []);
+    const cut = withPattern(fewer, patternFeature(values({ choice: { operation: "cut", targets: ["b1"] } }), { component: "root" }), []);
     expect(madeBy(cut, "f9")).toEqual([]);
     expect(() => withPattern(doc, three, ["b5"].map(record))).toThrow("makes 3 bodies");
   });
 
   it("is refused by the document check with a body count that does not fit", () => {
     const doc = faceJoinDocument();
-    const step = patternFeature(values());
+    const step = patternFeature(values(), { component: "root" });
     const broken = { ...doc, timeline: [...doc.timeline, step] };
     expect(stepProblems(broken, "pattern").join(" ")).toContain("makes 2 new bodies");
   });
@@ -520,9 +520,9 @@ describe("a count bound to a parameter", () => {
     command.begin({ objects: ["b1"] });
     command.setReference("direction1", xAxis);
     command.setText("count1", "Teilung / 15 mm");
-    expect(command.getState().errors).toMatchObject([{ key: "count1", count: { error: "notWhole" } }]);
-    command.setText("count1", "Teilung / 40 mm");
-    expect(command.getState().errors).toMatchObject([{ key: "count1", count: { error: "tooFew", value: 1 } }]);
+    expect(command.getState().errors).toMatchObject([{ key: "count1", parse: { expression: { code: "countNotWhole" } } }]);
+    command.setText("count1", "Teilung / 40 mm - 1");
+    expect(command.getState().errors).toMatchObject([{ key: "count1", parse: { expression: { code: "countTooSmall", args: { value: 0, min: 1 } } } }]);
     command.setText("count1", "Fehlt * 2");
     expect(command.getState().errors).toMatchObject([{ key: "count1", parse: { error: "expression" } }]);
     command.cancel();
@@ -568,10 +568,10 @@ describe("the defaults", () => {
 
   it("opens a step with a progression with its values, and a step without one with the plain ones", () => {
     const base = { id: "f9", name: "M", source: "bodies" as const, objects: ["b1"], direction2: null, path: [], orientation: "identical" as const, count1: { value: 4 }, count2: null, spacing2: null, skipped: [], bodyIds: ["b5", "b6", "b7"], choice: { operation: "newBody" as const, targets: [] } };
-    const rows = patternFeature({ ...base, layout: "rectangular", direction1: xAxis, axis: null, distribution: "spacing", spacing1: mmQ(26), ...plain, sizeEnd: { value: 40 }, spacingEnd: mmQ(12) });
+    const rows = patternFeature({ ...base, layout: "rectangular", direction1: xAxis, axis: null, distribution: "spacing", spacing1: mmQ(26), ...plain, sizeEnd: { value: 40 }, spacingEnd: mmQ(12) }, { component: "root" });
     expect(draftOf(rows)).toMatchObject({ sizeStart: { value: 100 }, sizeEnd: { value: 40 }, spacingEnd: mmQ(12), radiusStart: null, radiusEnd: null });
-    const spiral = patternFeature({ ...base, layout: "circular", direction1: null, axis: zAxis, distribution: "extent", spacing1: degQ(360), ...plain, radiusEnd: mmQ(30) });
+    const spiral = patternFeature({ ...base, layout: "circular", direction1: null, axis: zAxis, distribution: "extent", spacing1: degQ(360), ...plain, radiusEnd: mmQ(30) }, { component: "root" });
     expect(draftOf(spiral)).toMatchObject({ sizeEnd: { value: 100 }, spacingEnd: null, radiusStart: null, radiusEnd: mmQ(30) });
-    expect(draftOf(patternFeature({ ...base, layout: "rectangular", direction1: xAxis, axis: null, distribution: "spacing", spacing1: mmQ(10), ...plain }))).toMatchObject(plain);
+    expect(draftOf(patternFeature({ ...base, layout: "rectangular", direction1: xAxis, axis: null, distribution: "spacing", spacing1: mmQ(10), ...plain }, { component: "root" }))).toMatchObject(plain);
   });
 });

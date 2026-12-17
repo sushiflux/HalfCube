@@ -12,8 +12,10 @@ import { mirrorCopyKeys } from "../../document/kinds/mirror.ts";
 import { stepProblems } from "../../document/step-problems.ts";
 import type { DocumentStore } from "../../document/store.ts";
 import type { Body, GeomRef, HalfCubeDocument, MirrorFeature } from "../../document/types.ts";
+import type { StepBase } from "../../model/doc-edit.ts";
 import type { EditOutcome } from "../../model/editors.ts";
 import type { LatestResult } from "../../model/latest-only.ts";
+import { commitStep } from "../../model/new-component.ts";
 import type { ModelPreviewHost } from "../../model/preview-host.ts";
 import { bodiesNeeded, mirrorFeature, withMirror, type MirrorSource, type OperationChoice } from "./mirror-feature.ts";
 
@@ -58,7 +60,7 @@ export interface MirrorStart {
   id: string;
   name: string;
   /** What an existing step has besides the draft's values (its component, `suppressed`). */
-  rest: Partial<MirrorFeature>;
+  rest: StepBase<MirrorFeature>;
   draft: MirrorDraft;
   /** The body records the step makes now (an edit: its own, in order); more are made with makeBody when the objects grow. */
   bodies: readonly Body[];
@@ -68,7 +70,7 @@ export interface MirrorStart {
 }
 
 /** The step a draft stands for, with the body ids it needs. The plane is required: callers check for it first. */
-export function featureOf(id: string, name: string, draft: MirrorDraft, plane: GeomRef, bodyIds: readonly string[], rest: Partial<MirrorFeature>): MirrorFeature {
+export function featureOf(id: string, name: string, draft: MirrorDraft, plane: GeomRef, bodyIds: readonly string[], rest: StepBase<MirrorFeature>): MirrorFeature {
   return mirrorFeature({ id, name, source: draft.source, objects: draft.objects, plane, bodyIds, choice: draft.choice }, rest);
 }
 
@@ -141,7 +143,7 @@ export class MirrorEditor {
     }
     const doc = this.build(this.deps.store.getSnapshot());
     this.closed = true;
-    this.deps.store.commit(doc);
+    commitStep(this.deps.store, doc, this.featureId);
     void this.deps.sync.clearPreview();
     return { ok: true };
   }

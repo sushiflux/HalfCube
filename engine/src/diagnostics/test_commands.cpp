@@ -2,6 +2,8 @@
 
 #if defined(HALFCUBE_TEST_COMMANDS)
 
+#include "exchange/fault_guard.hpp"
+
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -18,6 +20,21 @@ int (*volatile gNullFunction)(int) = nullptr;
 using Clock = std::chrono::steady_clock;
 
 double msSince(Clock::time_point t0) { return std::chrono::duration<double, std::milli>(Clock::now() - t0).count(); }
+
+// The value of an environment variable, empty when it is not set.
+std::string environment(const char* name) {
+#ifdef _WIN32
+    char* value = nullptr;
+    std::size_t size = 0;
+    if (_dupenv_s(&value, &size, name) != 0 || !value) return {};
+    std::string out(value);
+    std::free(value);
+    return out;
+#else
+    const char* value = std::getenv(name);
+    return value ? std::string(value) : std::string();
+#endif
+}
 
 } // namespace
 
@@ -39,20 +56,27 @@ void crash(const std::string& mode, std::int64_t requestId) {
 }
 
 void crashInStepIfAsked(const std::string& step) {
-#ifdef _WIN32
-    char* value = nullptr;
-    std::size_t size = 0;
-    if (_dupenv_s(&value, &size, "HALFCUBE_TEST_CRASH_STEP") != 0 || !value) return;
-    const std::string asked(value);
-    std::free(value);
-#else
-    const char* value = std::getenv("HALFCUBE_TEST_CRASH_STEP");
-    if (!value) return;
-    const std::string asked(value);
-#endif
-    if (asked != step) return;
+    if (environment("HALFCUBE_TEST_CRASH_STEP") != step) return;
     const int r = gNullFunction(2);
     std::fprintf(stderr, "halfcube-engine: the null call returned %d\n", r);
+}
+
+void endInStepIfAsked(const std::string& step) {
+    const std::string asked = environment("HALFCUBE_TEST_END_STEP");
+    if (asked == step + "=exit") std::exit(0);
+    if (asked == step + "=fault") exchange::runGuarded([] {
+        const int r = gNullFunction(3);
+        std::fprintf(stderr, "halfcube-engine: the null call returned %d\n", r);
+    });
+}
+
+void delayStepIfAsked(const std::string& step) {
+    const std::string asked = environment("HALFCUBE_TEST_SLOW_STEPS");
+    if (asked.empty()) return;
+    const std::size_t equals = asked.find('=');
+    if (equals != std::string::npos && asked.substr(0, equals) != step) return;
+    const long ms = std::strtol(asked.c_str() + (equals == std::string::npos ? 0 : equals + 1), nullptr, 10);
+    if (ms > 0) std::this_thread::sleep_for(std::chrono::milliseconds(ms));
 }
 
 protocol::HangResult hang(const protocol::DiagnosticsHangCommand& c, const CancelCheck& cancelled, std::mutex& engineLock) {

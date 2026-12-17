@@ -10,7 +10,8 @@ import { needsNoOpenSketch } from "./common.ts";
 import { array, object, optional, boolean, string } from "./params.ts";
 import { fail, type CommandRegistry } from "./registry.ts";
 
-const NAME_TEXT: Readonly<Record<NameError, string>> = {
+/** What is wrong with a name, for the answer of a command (the names of steps, groups, bodies and components share the rules). */
+export const NAME_TEXT: Readonly<Record<NameError, string>> = {
   empty: "The name is empty.",
   tooLong: "The name is too long.",
   control: "The name has a line break or another control character.",
@@ -110,12 +111,13 @@ export function defineTimelineCommands(registry: CommandRegistry): void {
     id: "timeline.move",
     title: "commands.timeline.move",
     params: object({
-      steps: array(string({ minLength: 1 }), { minItems: 1, description: "Ids of the steps to move. They must stand next to each other in the timeline and move as one block, keeping their order." }),
+      steps: array(string({ minLength: 1 }), { minItems: 1, description: "Ids of the steps to move. They must stand next to each other in the timeline (see gather) and move as one block, keeping their order." }),
       before: optional(string({ minLength: 1, description: "Id of the step the block is put in front of. Absent: the block goes to the end of the timeline." })),
+      gather: optional(boolean({ description: "true: the steps may stand apart, the move brings them together. Absent: steps that stand apart are refused." })),
     }),
     available: needsNoOpenSketch,
     run: (ctx, p) => {
-      const result = moveSteps(ctx.store, p.steps, p.before ?? null);
+      const result = moveSteps(ctx.store, p.steps, p.before ?? null, { gather: p.gather === true });
       if (!result.ok) return moveRefusalAnswer(ctx.store.getSnapshot(), result.refusal);
       return { steps: p.steps, before: p.before ?? null, changed: result.changed, firstChanged: result.firstChanged };
     },

@@ -9,7 +9,7 @@ const exportTexts: StepTexts<"export"> = {
   formats: {
     "3mf": {
       name: "3MF",
-      description: "A triangle mesh with names and colours, for 3D printing.",
+      description: "A triangle mesh with names, colours and components, for 3D printing.",
       fileKind: "3D-print",
       filterName: "3MF files",
     },
@@ -27,7 +27,7 @@ const exportTexts: StepTexts<"export"> = {
     },
     step: {
       name: "STEP",
-      description: "Exact bodies with names and colours, for other CAD programs.",
+      description: "Exact bodies with names, colours and components, for other CAD programs.",
       fileKind: "CAD",
       filterName: "STEP files",
     },

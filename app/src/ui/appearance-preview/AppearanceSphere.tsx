@@ -28,15 +28,16 @@ export function AppearanceSphere({ look, size, ground = "light", label, classNam
   const color = look?.color;
   const metalness = look?.metalness;
   const roughness = look?.roughness;
+  const seeThrough = look?.seeThrough;
   useLayoutEffect(() => {
     const el = canvas.current;
     const context = el?.getContext("2d");
     if (!el || !context) return;
     context.clearRect(0, 0, el.width, el.height);
     if (color === undefined || metalness === undefined || roughness === undefined) return;
-    const image = sphereImage({ color, metalness, roughness }, px, ground);
+    const image = sphereImage({ color, metalness, roughness, ...(seeThrough === undefined ? {} : { seeThrough }) }, px, ground);
     context.putImageData(new ImageData(image.data, image.width, image.height), 0, 0);
-  }, [color, metalness, roughness, px, ground]);
+  }, [color, metalness, roughness, seeThrough, px, ground]);
   const aria = label === undefined ? { "aria-hidden": true as const } : { role: "img" as const, "aria-label": label };
   if (look === null) {
     return <span {...aria} data-testid={testId} data-empty="" style={{ width: size - 8, height: size - 8 }} className={cx("inline-block flex-none rounded-full border-[1.5px] border-dashed border-muted", className)} />;

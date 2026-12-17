@@ -4,7 +4,7 @@
 // the name field, folding, the failed step shown on a folded group, the menu, taking a group apart. Needs an engine that knows groups (the protocol's stepGroups).
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support/fixtures.ts";
-import { lostFaceDocument, openWithDocument, timelineDocument } from "../support/timeline-document.ts";
+import { GROUPS_ON, lostFaceDocument, openWithDocument, timelineDocument } from "../support/timeline-document.ts";
 
 interface Facts {
   ids: string[];
@@ -65,7 +65,7 @@ async function gapBefore(page: Page, id: string): Promise<number> {
 // ---- playback -------------------------------------------------------------------------------------------------------------------
 
 test("playback: the buttons move the marker, one step each; to the start and to the end are off where the marker is", async ({ app }) => {
-  const page = await openWithDocument(app, timelineDocument());
+  const page = await openWithDocument(app, timelineDocument(), undefined, undefined, GROUPS_ON);
   const bar = page.getByTestId("timeline-transport");
   await expect(bar).toBeVisible();
   await expect(bar).toHaveAccessibleName("Playback");
@@ -94,7 +94,7 @@ test("playback: the buttons move the marker, one step each; to the start and to 
 });
 
 test("playback: the tempo button cycles 1, 2, 0.5 and says how long a step takes", async ({ app }) => {
-  const page = await openWithDocument(app, timelineDocument());
+  const page = await openWithDocument(app, timelineDocument(), undefined, undefined, GROUPS_ON);
   const speed = page.getByTestId("timeline-play-speed");
   await expect(speed).toHaveText("1×");
   await speed.click();
@@ -111,7 +111,7 @@ test("playback: the tempo button cycles 1, 2, 0.5 and says how long a step takes
 
 test("playback: a run from the start builds the steps one after another, ends at the end, and is ONE undo step", async ({ app }) => {
   test.setTimeout(120_000);
-  const page = await openWithDocument(app, timelineDocument());
+  const page = await openWithDocument(app, timelineDocument(), undefined, undefined, GROUPS_ON);
   await page.getByTestId("timeline-play-speed").click(); // 2x: 0.4 s a step
   await page.getByTestId("timeline-play-first").click();
   await expect.poll(async () => (await facts(page)).rollbackBefore).toBe("f1");
@@ -136,7 +136,7 @@ test("playback: a run from the start builds the steps one after another, ends at
 
 test("playback: Esc cancels a run and puts the marker back where it was, with no undo step; the toggle pauses and keeps the way", async ({ app }) => {
   test.setTimeout(120_000);
-  const page = await openWithDocument(app, timelineDocument());
+  const page = await openWithDocument(app, timelineDocument(), undefined, undefined, GROUPS_ON);
   await page.getByTestId("timeline-play-first").click();
   await expect.poll(async () => (await facts(page)).rollbackBefore).toBe("f1");
   await page.getByTestId("timeline-play-speed").click();
@@ -170,7 +170,7 @@ test("playback: Esc cancels a run and puts the marker back where it was, with no
 // ---- moving steps -----------------------------------------------------------------------------------------------------------------
 
 test("moving: a step dragged to the front is built there, in one undo step, and the status line says from where it was recomputed", async ({ app }) => {
-  const page = await openWithDocument(app, timelineDocument());
+  const page = await openWithDocument(app, timelineDocument(), undefined, undefined, GROUPS_ON);
   await dragStepTo(page, "f7", await gapBefore(page, "f1"));
   // While it is dragged: the hole, the ghost, the insert mark in the accent colour and the line of the status bar.
   await expect(page.getByTestId("timeline-drag-ghost")).toBeVisible();
@@ -193,7 +193,7 @@ test("moving: a step dragged to the front is built there, in one undo step, and 
 });
 
 test("moving: a place in front of what the step builds on is refused with the whole sentence, the step blinks, nothing changes and no undo step is made", async ({ app }) => {
-  const page = await openWithDocument(app, timelineDocument());
+  const page = await openWithDocument(app, timelineDocument(), undefined, undefined, GROUPS_ON);
   // Extrusion4 (f8) builds on Skizze3 (f7): it cannot stand before it.
   await dragStepTo(page, "f8", await gapBefore(page, "f7"));
   const sentence = "“Extrusion4” builds on “Skizze3” and cannot stand before it.";
@@ -216,7 +216,7 @@ test("moving: a place in front of what the step builds on is refused with the wh
 });
 
 test("moving: Esc drops a drag, a click that wobbles is no drag, and a drag with the marker not at the end says how to go on", async ({ app }) => {
-  const page = await openWithDocument(app, timelineDocument());
+  const page = await openWithDocument(app, timelineDocument(), undefined, undefined, GROUPS_ON);
   await dragStepTo(page, "f7", await gapBefore(page, "f1"));
   await expect(page.getByTestId("timeline-drag-ghost")).toBeVisible();
   await page.keyboard.press("Escape");
@@ -246,7 +246,7 @@ test("moving: Esc drops a drag, a click that wobbles is no drag, and a drag with
 });
 
 test("moving: Alt + arrow moves the focused step one place with the same rules, each move one undo step", async ({ app }) => {
-  const page = await openWithDocument(app, timelineDocument());
+  const page = await openWithDocument(app, timelineDocument(), undefined, undefined, GROUPS_ON);
   await step(page, "f7").focus();
   await page.keyboard.press("Alt+ArrowLeft");
   await expect.poll(async () => (await facts(page)).ids).toEqual(["f1", "f2", "f5", "f7", "f6", "f8"]);
@@ -274,7 +274,7 @@ test("moving: Alt + arrow moves the focused step one place with the same rules, 
 // ---- groups -------------------------------------------------------------------------------------------------------------------------
 
 test("groups: Shift + click chooses neighbours, Ctrl + G makes a framed strip with name and count, the name field is open, folding and taking apart", async ({ app }) => {
-  const page = await openWithDocument(app, timelineDocument());
+  const page = await openWithDocument(app, timelineDocument(), undefined, undefined, GROUPS_ON);
   await step(page, "f5").click();
   await step(page, "f6").click({ modifiers: ["Shift"] });
   await expect(step(page, "f5")).toHaveAttribute("data-picked", "true");
@@ -328,7 +328,7 @@ test("groups: Shift + click chooses neighbours, Ctrl + G makes a framed strip wi
 });
 
 test("groups: steps that do not stand together are refused with the step in between; F2 renames a group with the checks of a step name", async ({ app }) => {
-  const page = await openWithDocument(app, timelineDocument());
+  const page = await openWithDocument(app, timelineDocument(), undefined, undefined, GROUPS_ON);
   await step(page, "f1").click();
   await step(page, "f5").click({ modifiers: ["Control"] });
   await page.keyboard.press("Control+g");
@@ -375,7 +375,7 @@ test("groups: steps that do not stand together are refused with the step in betw
 });
 
 test("groups: a group moves as a block, a step cannot leave it or enter another", async ({ app }) => {
-  const page = await openWithDocument(app, timelineDocument());
+  const page = await openWithDocument(app, timelineDocument(), undefined, undefined, GROUPS_ON);
   const run = (id: string, params: object) =>
     page.evaluate(([c, p]) => (window as unknown as { __halfcube: { model: { commands: { run(id: string, p: object): Promise<{ ok: boolean }> } } } }).__halfcube.model.commands.run(c, p), [id, params] as const);
   expect((await run("timeline.group", { steps: ["f7", "f8"], name: "Blech" })).ok).toBe(true);
@@ -407,7 +407,7 @@ test("groups: a group moves as a block, a step cannot leave it or enter another"
 });
 
 test("groups: a failed step shows on the folded group, and the marker inside a folded group counts built of all", async ({ app }) => {
-  const page = await openWithDocument(app, lostFaceDocument(), "?screen=main&lang=en", 1);
+  const page = await openWithDocument(app, lostFaceDocument(), "?screen=main&lang=en", 1, GROUPS_ON);
   await expect(step(page, "f3")).toHaveAttribute("data-state", "error", { timeout: 30_000 });
   const run = (id: string, params: object) =>
     page.evaluate(([c, p]) => (window as unknown as { __halfcube: { model: { commands: { run(id: string, p: object): Promise<{ ok: boolean }> } } } }).__halfcube.model.commands.run(c, p), [id, params] as const);

@@ -212,20 +212,24 @@ function stepLimitFindings(step: Obj, path: string): LimitFinding[] {
   return out;
 }
 
-/** Every limit the document breaks, in document order. */
+/** At most this many findings of a document are listed: a file can break a limit a million times, and the first ones say enough. */
+const MAX_FINDINGS = 200;
+
+/** The limits the document breaks, in document order, at most MAX_FINDINGS. */
 export function modelLimitFindings(doc: unknown): LimitFinding[] {
   const out: LimitFinding[] = [];
   if (!isObj(doc)) return out;
   list(doc.parameters).forEach((p, i) => {
     if (isObj(p)) lengthQuantity(out, p.value, `document.parameters[${i}].value`);
   });
-  list(doc.timeline).forEach((f, i) => {
-    if (!isObj(f)) return;
+  for (const [i, f] of list(doc.timeline).entries()) {
+    if (out.length >= MAX_FINDINGS) break;
+    if (!isObj(f)) continue;
     const path = `document.timeline[${i}]`;
-    if (f.type === "sketch") out.push(...sketchLimitFindings(f.sketch, `${path}.sketch`));
-    else if (typeof f.type === "string") out.push(...stepLimitFindings(f, path));
-  });
-  return out;
+    const found = f.type === "sketch" ? sketchLimitFindings(f.sketch, `${path}.sketch`) : typeof f.type === "string" ? stepLimitFindings(f, path) : [];
+    out.push(...found.slice(0, MAX_FINDINGS));
+  }
+  return out.slice(0, MAX_FINDINGS);
 }
 
 /** The sentence of a finding for the document check (English, technical, like the schema's messages). */

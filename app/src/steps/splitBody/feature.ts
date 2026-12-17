@@ -5,12 +5,12 @@
 // in the engine's order of the pieces. How many there are is the engine's answer (split_pieces_changed with values.pieces), never worked out here.
 import { replaceStepBodies } from "../../document/kinds/reconcile.ts";
 import type { Body, Feature, HalfCubeDocument, SplitBodyFeature } from "../../document/types.ts";
-import { appendFeature, findFeature, replaceFeature, ROOT_COMPONENT } from "../../model/doc-edit.ts";
+import { appendFeature, findFeature, replaceFeature, type StepBase } from "../../model/doc-edit.ts";
 import { isSplitBodyFeature, type SplitBodyDraft } from "./spec.ts";
 
 /** The step for these values; `rest` carries what the step has besides them when it is an edit (its component, `suppressed`). */
-export function splitBodyFeature(id: string, name: string, draft: SplitBodyDraft, rest: Partial<Feature> = {}): SplitBodyFeature {
-  return { component: ROOT_COMPONENT, ...rest, id, type: "splitBody", name, body: draft.body ?? "", tools: [...draft.tools], extendTool: draft.extendTool };
+export function splitBodyFeature(id: string, name: string, draft: SplitBodyDraft, rest: StepBase<Feature>): SplitBodyFeature {
+  return { ...rest, id, type: "splitBody", name, body: draft.body ?? "", tools: [...draft.tools], extendTool: draft.extendTool };
 }
 
 export function splitBodyStep(doc: HalfCubeDocument, id: string): SplitBodyFeature | undefined {
@@ -26,5 +26,5 @@ export function splitBodyStep(doc: HalfCubeDocument, id: string): SplitBodyFeatu
 export function withSplitBody(doc: HalfCubeDocument, feature: SplitBodyFeature, made: readonly Body[]): HalfCubeDocument {
   for (const b of made) if (b.createdBy !== feature.id) throw new Error(`The body record "${b.id}" is not made by the step "${feature.id}".`);
   const placed = findFeature(doc, feature.id) ? replaceFeature(doc, feature) : appendFeature(doc, feature);
-  return replaceStepBodies(placed, feature.id, made, ROOT_COMPONENT);
+  return replaceStepBodies(placed, feature.id, made);
 }

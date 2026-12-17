@@ -7,11 +7,12 @@
 // direction an axis, a straight edge or a sketch line becomes the direction. A second click on the chosen tool or direction takes it out again.
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { bodiesBefore } from "../../document/extrude-input.ts";
-import type { GeomRef } from "../../document/types.ts";
+import type { BodyFaceRef, GeomRef } from "../../document/types.ts";
 import { i18n } from "../../i18n/runtime.ts";
 import { entityKindsOf, PickHint, useEscapeToCancel } from "../../ui/feature-dialog/index.ts";
 import type { EntityRef } from "../../viewport/types.ts";
 import { entitiesOfChain } from "../common/chain-pick.ts";
+import { usePreviewPicks } from "../common/use-preview-pick.ts";
 import { datumPick } from "../construction-common/pick.ts";
 import { entityOfGeom } from "../construction-common/use-datum-step.tsx";
 import { defineStepUi, type StepCommandUi, type StepUiContext } from "../ui-types.ts";
@@ -34,6 +35,9 @@ const REFUSAL_KEY: Readonly<Record<ToolRefusal, "toolWrongKind" | "toolNotPlane"
 
 const sameRef = (a: GeomRef | null, b: GeomRef | null): boolean => a === b || (a !== null && b !== null && JSON.stringify(a) === JSON.stringify(b));
 
+/** The chosen faces are read by their own names here (shownFaceName). */
+const NO_FACES: readonly BodyFaceRef[] = [];
+
 function useSplitFaceStep(ctx: StepUiContext): StepCommandUi {
   const { model, workspace, doc, modelView, engineReady, t, viewport, viewportRef, editor, viewSelectionRef, showStatus, endModes, selectStep } = ctx;
 
@@ -50,6 +54,8 @@ function useSplitFaceStep(ctx: StepUiContext): StepCommandUi {
   useEffect(() => () => command.dispose(), [command]);
   const state = useSyncExternalStore(command.subscribe, command.getState);
   const running = state.phase !== "idle";
+  // Further faces are chosen on the previewed body, where a chosen face shows as its pieces.
+  const { shown, refuses } = usePreviewPicks(ctx, running, state.featureId, NO_FACES);
 
   const hasBody = modelView.bodies.some((b) => !b.preview && b.faces.length > 0);
   const unavailable = !engineReady ? t("main.toolbar.engineNotReady") : !hasBody && !running ? t("steps.splitFace.noBody") : null;
@@ -119,7 +125,8 @@ function useSplitFaceStep(ctx: StepUiContext): StepCommandUi {
         return;
       }
       if (now.active === "direction") {
-        const picked = datumPick(ref, { bodies, timeline: current.timeline });
+        if (refuses(ref)) return;
+        const picked = datumPick(ref, { bodies: shown(), timeline: current.timeline });
         const axis = "refusal" in picked ? undefined : picked.asAxis;
         if (!axis) {
           warn("steps.splitFace.directionWrongKind");
@@ -164,7 +171,7 @@ function useSplitFaceStep(ctx: StepUiContext): StepCommandUi {
       viewport.setSelection([]);
       viewport.setHover(null);
     };
-  }, [viewport, running, target, toolKind, command, showStatus, t]);
+  }, [viewport, running, target, toolKind, command, shown, refuses, showStatus, t]);
 
   // What is chosen is marked in the view (the selection look), as far as the shown model has it.
   const draft = state.draft;

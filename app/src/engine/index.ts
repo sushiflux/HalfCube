@@ -20,6 +20,7 @@ export {
   EngineCrashedError,
   EngineNotRunningError,
   EngineRefusedError,
+  EngineRequestTooLargeError,
   EngineSupersededError,
   EngineUserCancelledError,
   isCancelled,
@@ -28,6 +29,7 @@ export {
   isRefused,
   isSuperseded,
   isUserCancelled,
+  tooLargeForMessage,
 } from "./errors.ts";
 export { fingerprint, HangGuard, HANG_GUARD_THRESHOLD } from "./hang-guard.ts";
 export type { StrikeCause, StrikeRecord } from "./hang-guard.ts";

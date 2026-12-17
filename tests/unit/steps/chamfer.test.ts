@@ -77,10 +77,10 @@ describe("the step as a document value", () => {
 
   it("is appended once and replaced in place afterwards", () => {
     const doc = faceJoinDocument();
-    const step = chamferFeature({ id: "f9", name: "Fase1", sets: [draft()] });
+    const step = chamferFeature({ id: "f9", name: "Fase1", sets: [draft()] }, { component: "root" });
     const added = withChamfer(doc, step);
     expect(last(added)).toMatchObject({ id: "f9", type: "chamfer", component: "root" });
-    const again = withChamfer(added, chamferFeature({ id: "f9", name: "Fase1", sets: [draft({ distance: mmQ(3) })] }));
+    const again = withChamfer(added, chamferFeature({ id: "f9", name: "Fase1", sets: [draft({ distance: mmQ(3) })] }, { component: "root" }));
     expect(chamfers(again)).toHaveLength(1);
     expect(chamferStep(again, "f9")?.sets[0]?.distance).toEqual(mmQ(3));
     expect(stepProblems(again, "chamfer")).toEqual([]);
@@ -88,7 +88,7 @@ describe("the step as a document value", () => {
 
   it("is refused by the document check for what the engine would refuse too", () => {
     const doc = faceJoinDocument();
-    const problems = (sets: ChamferSetDraft[]) => stepProblems(withChamfer(doc, chamferFeature({ id: "f9", name: "Fase1", sets })), "chamfer").join(" ");
+    const problems = (sets: ChamferSetDraft[]) => stepProblems(withChamfer(doc, chamferFeature({ id: "f9", name: "Fase1", sets }, { component: "root" })), "chamfer").join(" ");
     expect(problems([])).toContain("sets");
     expect(problems([draft({ edges: [e1, { body: "b2", edge: "f9:end:l1" }] })])).toContain("all its parts are of that body");
     expect(problems([draft(), draft({ edges: [e1] })])).toContain("an edge belongs to one set");
@@ -97,7 +97,7 @@ describe("the step as a document value", () => {
     expect(problems([draft({ kind: "distanceAngle", angle: degQ(0) })])).toContain("greater than 0 and less than 90");
     expect(problems([draft({ kind: "twoDistances" })])).toContain("distance2");
     // A stored flip on an equal chamfer is refused, so a hand-made step that has one does not reach the engine.
-    const flipped = withChamfer(doc, { ...chamferFeature({ id: "f9", name: "Fase1", sets: [draft()] }), sets: [{ edges: [e1], kind: "equal", distance: mmQ(1), flip: true }] });
+    const flipped = withChamfer(doc, { ...chamferFeature({ id: "f9", name: "Fase1", sets: [draft()] }, { component: "root" }), sets: [{ edges: [e1], kind: "equal", distance: mmQ(1), flip: true }] });
     expect(stepProblems(flipped, "chamfer").join(" ")).toContain("flip");
   });
 });

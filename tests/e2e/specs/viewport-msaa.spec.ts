@@ -25,9 +25,19 @@ for (const c of cases) {
     const backend = await demo<{ backend: string; msaaSamples: number }>(page, "viewport.backend");
     expect(backend.msaaSamples).toBe(4);
     // The hidden-line style brings line passes that were not drawn before (the hidden edges and outlines behind the faces).
-    const r = await demo<CoverageReport>(page, "perf.coverage", ["shadedHidden"]);
+    let r = await demo<CoverageReport>(page, "perf.coverage", ["shadedHidden"]);
     test.info().annotations.push({ type: `coverage (${backend.backend})`, description: JSON.stringify(r) });
     if (backend.backend === "WebGL2") {
+      // The chunks of a large model draw its lines in a few calls; body by body every line layer is a call of its own. Only the faded lines go without, the same in both.
+      expect(r.drawSamples, "chunks are drawn into a multisampled target only").toEqual([4]);
+      expect(r.drawsWithCoverage, "lines of the chunks with alpha to coverage").toBeGreaterThan(0);
+      const chunked = r;
+      await demo<void>(page, "viewport.setDisplayStyle", ["shadedEdges"]);
+      await page.evaluate(() => (window as unknown as { __viewportDemo: { viewport: { setBatchFrom(bodies: number): void } } }).__viewportDemo.viewport.setBatchFrom(Infinity));
+      await demo<void>(page, "viewport.whenIdle");
+      r = await demo<CoverageReport>(page, "perf.coverage", ["shadedHidden"]);
+      test.info().annotations.push({ type: "coverage (WebGL2, body by body)", description: JSON.stringify(r) });
+      expect(chunked.draws - chunked.drawsWithCoverage, "line draws without alpha to coverage").toBeLessThanOrEqual(r.draws - r.drawsWithCoverage);
       expect(r.draws, "fat lines drawn").toBeGreaterThan(100);
       // Faded lines (the axes beyond the origin planes) are blended instead; every opaque line uses alpha to coverage.
       expect(r.drawsWithCoverage / r.draws, "share of line draws with alpha to coverage").toBeGreaterThan(0.9);

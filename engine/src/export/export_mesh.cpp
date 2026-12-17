@@ -83,6 +83,15 @@ std::uint64_t triangleCount(const std::vector<ExportMesh>& meshes) {
 
 } // namespace
 
+std::vector<bool> ExportTree::used(const std::vector<std::optional<std::size_t>>& bodyNodes) const {
+    std::vector<bool> out(nodes.size(), false);
+    for (const std::optional<std::size_t>& node : bodyNodes)
+        if (node) out[*node] = true;
+    for (std::size_t i = nodes.size(); i-- > 0;)
+        if (out[i] && nodes[i].parent) out[*nodes[i].parent] = true;
+    return out;
+}
+
 std::uint64_t leastMeshFileBytes(const std::string& format, std::uint64_t points, std::uint64_t triangles) {
     if (format == "stl") return kStlHeaderBytes + 4 + kStlTriangleBytes * triangles;
     if (format == "3mf") return (k3mfPointBytes * points + k3mfTriangleBytes * triangles) / 4;
@@ -133,7 +142,8 @@ std::vector<std::uint8_t> writeStl(const std::vector<ExportMesh>& meshes, const 
     return out;
 }
 
-std::vector<std::uint8_t> write3mf(const std::vector<ExportMesh>& meshes, const std::optional<std::string>& title, const CancelCheck& cancelled) {
+std::vector<std::uint8_t> write3mf(const std::vector<ExportMesh>& meshes, const std::optional<std::string>& title, const CancelCheck& cancelled,
+                                   const ExportTree& tree) {
     std::string model;
     model += "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
     model += "<model unit=\"millimeter\" xml:lang=\"en-US\" xmlns=\"http://schemas.microsoft.com/3dmanufacturing/core/2015/02\">\n";
@@ -185,8 +195,30 @@ std::vector<std::uint8_t> write3mf(const std::vector<ExportMesh>& meshes, const 
         // The model is deflated below, but the text alone already shows a file that is far too large.
         checkExportSize(model.size() / 4, "3MF");
     }
+    // An object for every component, put together from the bodies and the components in it. The specification wants an object before the ones that name
+    // it, and the tree has a component before what lies in it, so it is gone through from the end.
+    std::vector<std::optional<std::size_t>> nodes;
+    for (const ExportMesh& m : meshes) nodes.push_back(m.node);
+    const std::vector<bool> used = tree.used(nodes);
+    std::vector<std::vector<int>> holds(tree.nodes.size());  // the numbers of the objects in each component
+    for (std::size_t i = 0; i < meshes.size(); ++i)
+        if (meshes[i].node) holds[*meshes[i].node].push_back(firstObject + static_cast<int>(i));
+    const auto objectOfNode = [&](std::size_t node) { return firstObject + static_cast<int>(meshes.size() + node); };
+    for (std::size_t i = 0; i < tree.nodes.size(); ++i)
+        if (used[i] && tree.nodes[i].parent) holds[*tree.nodes[i].parent].push_back(objectOfNode(i));
+    for (std::size_t i = tree.nodes.size(); i-- > 0;) {
+        if (!used[i]) continue;
+        model += "  <object id=\"" + std::to_string(objectOfNode(i)) + "\" type=\"model\" name=\"";
+        appendXmlText(model, tree.nodes[i].name);
+        model += "\">\n   <components>\n";
+        for (const int object : holds[i]) model += "    <component objectid=\"" + std::to_string(object) + "\"/>\n";
+        model += "   </components>\n  </object>\n";
+    }
     model += " </resources>\n <build>\n";
-    for (std::size_t i = 0; i < meshes.size(); ++i) model += "  <item objectid=\"" + std::to_string(firstObject + static_cast<int>(i)) + "\"/>\n";
+    for (std::size_t i = 0; i < meshes.size(); ++i)
+        if (!meshes[i].node) model += "  <item objectid=\"" + std::to_string(firstObject + static_cast<int>(i)) + "\"/>\n";
+    for (std::size_t i = 0; i < tree.nodes.size(); ++i)
+        if (used[i] && !tree.nodes[i].parent) model += "  <item objectid=\"" + std::to_string(objectOfNode(i)) + "\"/>\n";
     model += " </build>\n</model>\n";
 
     static constexpr std::string_view kContentTypes =
@@ -211,7 +243,8 @@ std::vector<std::uint8_t> write3mf(const std::vector<ExportMesh>& meshes, const 
     return zip;
 }
 
-std::vector<std::uint8_t> writeObj(const std::vector<ExportMesh>& meshes, const std::optional<std::string>& title, const CancelCheck& cancelled) {
+std::vector<std::uint8_t> writeObj(const std::vector<ExportMesh>& meshes, const std::optional<std::string>& title, const CancelCheck& cancelled,
+                                   const ExportTree& tree) {
     std::string text = "# " + std::string(branding::kName) + " OBJ export\n";
     if (title) text += "# " + *title + "\n";
     text += "# Units: millimetres\n";
@@ -219,6 +252,20 @@ std::vector<std::uint8_t> writeObj(const std::vector<ExportMesh>& meshes, const 
     for (const ExportMesh& m : meshes) {
         throwIfCancelled(cancelled, "The OBJ export");
         text += "o " + m.name + "\n";
+        if (m.node) {
+            // The faces that follow belong to every group the line names, from the outermost component inwards. A space ends a group's name.
+            std::vector<std::string> groups;
+            for (std::optional<std::size_t> at = m.node; at; at = tree.nodes[*at].parent) {
+                std::string name = tree.nodes[*at].name;
+                std::replace(name.begin(), name.end(), ' ', '_');
+                groups.push_back(std::move(name));
+            }
+            text += 'g';
+            for (auto g = groups.rbegin(); g != groups.rend(); ++g) text += ' ' + *g;
+            text += '\n';
+        } else if (!tree.nodes.empty()) {
+            text += "g default\n";  // ends the groups of the body before it
+        }
         for (const auto& p : m.points) {
             text += "v ";
             appendNumber(text, p[0]);

@@ -194,9 +194,9 @@ TEST_CASE("offset face naming: a failed offset leaves the key of the body as it 
     const Reply failed = c.sync(boxDocument(Json::array({offsetStep("f3", {"f2:end"}, -10)})));
     CHECK(stateOf(failed, "f3") == "error");
     CHECK(meshKeyOf(failed, "b1") == meshKeyOf(plain, "b1"));
-    CHECK(meshKeyOf(plain, "b1") == "6c669f5cfb44d03d");
+    CHECK(meshKeyOf(plain, "b1") == "a65a41728724317f32191811029094c94e02514e74a0d2b0a1f0020c7ee793df");
     // Byte for byte, in a fresh engine and from the cache.
-    checkMeshKey(boxDocument(Json::array({offsetStep("f3", {"f2:end"}, 5)})), "b1", "dacd0628138951b4");
+    checkMeshKey(boxDocument(Json::array({offsetStep("f3", {"f2:end"}, 5)})), "b1", "8cb6d277c1b8c72844771ec21fda9b67ba09260e6d350591d2857e40cfde0ed5");
 }
 
 // ------------------------------------------------------------------------------------------------ the names at the kernel

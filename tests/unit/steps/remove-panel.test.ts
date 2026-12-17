@@ -35,7 +35,7 @@ describe("the remove dialog", () => {
   });
 
   it("does not list a body that an earlier step already took out, in a new step, and lists it for the step that took it", () => {
-    const taken = withRemove(doc, removeFeature({ id: "f5", name: "Entfernen1", bodies: ["b1"] }));
+    const taken = withRemove(doc, removeFeature({ id: "f5", name: "Entfernen1", bodies: ["b1"] }, { component: "root" }));
     expect(boxes(html({ ...base, featureId: "f6", bodies: [] }, taken))).toEqual(["remove-body-b2"]);
     // The step itself offers its own body again while it is edited.
     expect(boxes(html({ ...base, mode: "edit", featureId: "f5", bodies: ["b1"] }, taken))).toEqual(["remove-body-b1", "remove-body-b2"]);

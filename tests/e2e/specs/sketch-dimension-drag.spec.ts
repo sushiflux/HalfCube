@@ -3,6 +3,7 @@
 // a length dimension snaps to the row of a parallel neighbour within a fixed pixel tolerance and shows a thin dashed guide in its
 // own colour; Ctrl switches the snapping off; the guide has at least 3:1 contrast against the view in the light and the dark theme.
 // Runs in the Electron program (native engine); the window stays inactive.
+import { mkdirSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { contrastRatio } from "../../../app/src/theme/contrast.ts";
 import { getTheme } from "../../../app/src/theme/themes.ts";
@@ -137,8 +138,7 @@ test("a length dimension snaps to the row of a neighbour within the fixed pixel 
   await undo(page);
   await page.keyboard.down("Control");
   await toRow(5);
-  await expect.poll(async () => (await dimOf(page, drag)).label.y).toBeGreaterThan(ROW + 3 / scale);
-  expect((await dimOf(page, drag)).label.y).toBeCloseTo(ROW + 5 / scale, 1);
+  await expect.poll(async () => (await dimOf(page, drag)).label.y).toBeCloseTo(ROW + 5 / scale, 1);
   // Released while the pointer rests: the number snaps at once, without a movement.
   await page.keyboard.up("Control");
   await expect.poll(async () => (await dimOf(page, drag)).label.y).toBeCloseTo(ROW, 9);
@@ -155,6 +155,7 @@ test("a length dimension snaps to the row of a neighbour within the fixed pixel 
 for (const mode of ["light", "dark"] as const) {
   test(`the guide of a snapped number is drawn, only while it snaps, and has at least 3:1 contrast against the view (${mode})`, async ({ app }) => {
     const tokens = getTheme("praezision").tokens[mode];
+    // The pixels are looked at in the program's own start view, the orthographic one, where the guide's row is fixed on the screen and may lie between two rows of pixels.
     const page = await openSketch(app, `lang=en&theme=praezision&mode=${mode}`);
     const { drag } = await sketchWithNeighbours(page);
     const host = page.getByTestId("viewport-host");
@@ -197,6 +198,8 @@ for (const mode of ["light", "dark"] as const) {
     await page.mouse.move(target.x, target.y, { steps: 8 });
     await expect.poll(async () => (await dimOf(page, drag)).label.y).toBeCloseTo(ROW, 9);
     const snapped = await guideOnRow();
+    mkdirSync("_build/screens/reste", { recursive: true });
+    await host.screenshot({ path: `_build/screens/reste/guide-orthographic-${mode}.png` });
     expect(snapped.hits, "dashes of the guide in the colour of dimension texts").toBeGreaterThan(5);
     expect(colourDistance(snapped.best, ink), "the guide is drawn in the colour of dimension texts").toBeLessThan(40);
     expect(contrastRatio(hex(snapped.best), hex(snapped.background)), "the guide against the view").toBeGreaterThanOrEqual(3);

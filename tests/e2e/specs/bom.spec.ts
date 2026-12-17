@@ -199,14 +199,14 @@ test("export from the bill of materials, English: comma, decimal point, byte ord
   const lines = text.split("\r\n");
   expect(lines.at(-1)).toBe("");
   const rows = lines.slice(0, -1);
-  expect(rows[0]).toBe("No.,Component,Body,Quantity,Material,Density [g/cm³],Volume [cm³],Mass [g],Hidden");
-  expect(rows[1]).toBe("1,Part,Block,1,Brass CW614N,8.47,10,84.7,");
+  expect(rows[0]).toBe("No.,Component,Body,Quantity,Material,Density [g/cm³],Volume [cm³],Mass [g],Hidden,Path");
+  expect(rows[1]).toBe("1,Part,Block,1,Brass CW614N,8.47,10,84.7,,Part");
   // A name that a spreadsheet would read as a formula gets an apostrophe, never a formula.
-  expect(rows[2]).toBe("2,Part,'=1+1,1,,,8,,");
+  expect(rows[2]).toBe("2,Part,'=1+1,1,,,8,,,Part");
   // A name with the separator and quotes is in quotes with its quotes doubled; the hidden body is marked.
-  expect(rows[3]).toBe('3,Part,"Dübel; ""lang"", 3",1,,,1,,yes');
+  expect(rows[3]).toBe('3,Part,"Dübel; ""lang"", 3",1,,,1,,yes,Part');
   // Two bodies have no material, so the sum is empty and the row says why (the same words as the sum row of the window).
-  expect(rows[4]).toBe(",,Total,3,2 bodies without material,,,,");
+  expect(rows[4]).toBe(",,Total,3,2 bodies without material,,,,,");
   expect(rows).toHaveLength(5);
   // Nothing of the document changed.
   expect(await changeCount(page)).toBe(edits);
@@ -235,10 +235,10 @@ test("export from the File menu, German: semicolon, decimal comma, only the chos
   const bytes = await exportInto(page, files, target);
   expect([...bytes.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
   const rows = bytes.subarray(3).toString("utf8").split("\r\n").slice(0, -1);
-  expect(rows[0]).toBe("Nr.;Komponente;Körper;Anzahl;Material;Dichte [g/cm³];Volumen [cm³];Masse [g];Ausgeblendet");
-  expect(rows[1]).toBe("1;Part;Block;1;Messing CW614N;8,47;10;84,7;");
-  expect(rows[2]).toBe("2;Part;'=1+1;1;;;8;;");
-  expect(rows[3]).toBe(";;Summe;2;1 Körper ohne Material;;;;");
+  expect(rows[0]).toBe("Nr.;Komponente;Körper;Anzahl;Material;Dichte [g/cm³];Volumen [cm³];Masse [g];Ausgeblendet;Pfad");
+  expect(rows[1]).toBe("1;Part;Block;1;Messing CW614N;8,47;10;84,7;;Part");
+  expect(rows[2]).toBe("2;Part;'=1+1;1;;;8;;;Part");
+  expect(rows[3]).toBe(";;Summe;2;1 Körper ohne Material;;;;;");
   expect(rows).toHaveLength(4);
 
   // "Close" after saving, and the dialog is gone.
@@ -255,8 +255,8 @@ test("the options: another separator, no byte order mark; no body chosen cannot 
   const bytes = await exportInto(page, files, files.path("tab.csv"));
   expect([...bytes.subarray(0, 3)]).not.toEqual([0xef, 0xbb, 0xbf]);
   const rows = bytes.toString("utf8").split("\r\n");
-  expect(rows[0]).toBe("No.\tComponent\tBody\tQuantity\tMaterial\tDensity [g/cm³]\tVolume [cm³]\tMass [g]\tHidden");
-  expect(rows[1]).toBe("1\tPart\tBlock\t1\tBrass CW614N\t8.47\t10\t84.7\t");
+  expect(rows[0]).toBe("No.\tComponent\tBody\tQuantity\tMaterial\tDensity [g/cm³]\tVolume [cm³]\tMass [g]\tHidden\tPath");
+  expect(rows[1]).toBe("1\tPart\tBlock\t1\tBrass CW614N\t8.47\t10\t84.7\t\tPart");
 
   // Nothing chosen: the button is off and the line under the list says so at once (a text with a role, not a colour alone).
   await page.getByTestId("export-none").click();

@@ -4,7 +4,7 @@
 import type { DocumentStore } from "../../document/store.ts";
 import type { Body, CoilFeature, PlaneRef } from "../../document/types.ts";
 import type { Translate } from "../../i18n/core.ts";
-import { bodyOf, nextBodyNumber, nextNumber, ROOT_COMPONENT } from "../../model/doc-edit.ts";
+import { bodyOf, newStepBase, nextBodyNumber, nextNumber } from "../../model/doc-edit.ts";
 import type { HalfCubeModel } from "../../model/index.ts";
 import { tryEditorHost, type ModelPreviewHost } from "../../model/preview-host.ts";
 import { featureNames } from "../../model/texts.ts";
@@ -42,7 +42,7 @@ export function startCoilEditor(ctx: CoilStartContext, plane: PlaneRef): CoilEdi
     id: featureId,
     type: "coil",
     name: ctx.names.coil(nextNumber(doc, "coil")),
-    component: ROOT_COMPONENT,
+    ...newStepBase(ctx.store),
     plane,
     center: { x: 0, y: 0 },
     diameter: { value: COIL_START.diameterMm, unit: "mm" },

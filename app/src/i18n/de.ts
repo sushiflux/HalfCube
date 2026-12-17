@@ -9,6 +9,8 @@ export const de = {
     copyFailed: "Nicht kopiert",
     cancel: "Abbrechen",
     close: "Schließen",
+    closeWindow: "Fenster „{name}“ schließen",
+    closeNotice: "Meldung „{name}“ schließen",
     ok: "OK",
     back: "Zurück",
     next: "Weiter",
@@ -620,20 +622,22 @@ export const de = {
       inputDevice: "Eingabegerät",
       inputMouse: "Maus",
       inputTouchpad: "Touchpad",
-      inputMouseHelp: "Mit der mittleren Maustaste ziehen verschiebt, mit Umschalt und mittlerer Maustaste dreht die Ansicht, das Mausrad zoomt.",
       inputTouchpadHelp: "Mit zwei Fingern wischen dreht die Ansicht, mit gedrückter Umschalttaste verschiebt es sie, Zusammenziehen und Spreizen zoomt.",
-      orbitAtPointer: "Drehen um den Punkt unter dem Mauszeiger",
-      orbitAtPointerHelp: "Ein: Das Drehen kreist um die Stelle des Körpers, auf die du beim Anfassen zeigst. Aus: Es kreist um die Mitte der Ansicht.",
       orbitKind: "Art des Drehens",
-      navigationNote: "Eingabegerät und Drehpunkt gelten sofort. Die Art des Drehens gilt für neue Fenster; die Ansichtsleiste schaltet nur das offene Fenster um.",
+      navigationNote: "Eingabegerät, Maustasten und Drehpunkt gelten sofort. Die Art des Drehens gilt für neue Fenster; die Ansichtsleiste schaltet nur das offene Fenster um.",
       theme: "Farbthema",
       mode: "Hell oder dunkel",
       modeLight: "Hell",
       modeDark: "Dunkel",
       language: "Sprache",
+      interfaceScale: "Größe der Oberfläche",
+      interfaceScaleHelp: "Gilt zusätzlich zur Skalierung von Windows und wirkt sofort: Text, Symbole, Knöpfe, Abstände, Dialoge, Menüs, die Zeitleiste und die Bereichsfenster wachsen gemeinsam. Die 3D-Ansicht zeigt denselben Ausschnitt des Modells; ihre Beschriftungen und Maßfelder wachsen mit.",
+      interfaceScaleLimited: "Das Fenster ist für {chosen} % zu klein, deshalb gelten zurzeit {applied} %. Vergrößere das Fenster, dann gilt wieder die gewählte Größe.",
       timeline: "Zeitleiste",
       timelineIcons: "Nur Symbole",
       timelineNames: "Mit Namen",
+      timelineGroups: "Gruppen in der Zeitleiste anzeigen",
+      timelineGroupsHelp: "Aus (Vorgabe): Alle Schritte stehen einzeln in einer Reihe. Ein: Gruppierte Schritte stehen als Streifen mit Namen in der Zeitleiste. Die Gruppen bleiben im Dokument erhalten und kommen beim Einschalten unverändert zurück, auch ihr Auf- und Zu-Zustand. Wer mit Strg+G oder per Menü eine Gruppe anlegt, schaltet die Anzeige dabei ein.",
       axisLabels: "Beschriftung der Achsen",
       axisViews: "Ansichtsbuchstaben",
       axisXyz: "X, Y, Z",
@@ -716,6 +720,16 @@ export const de = {
         accuracyVeryFine: "Sehr fein",
         accuracyHelp: "Wie fein gekrümmte Flächen in Dreiecke zerlegt werden: kleine Bohrungen wirken beim Zoomen runder. Modell, Prüfung und Volumen bleiben gleich; die Stufe ändert das nicht.",
         accuracyCost: "Aufwand (gemessen): Fein etwa doppelt, Sehr fein etwa vierfach so viele Dreiecke; Neuberechnen bis zu etwa zehnmal länger. Eine Änderung rechnet sofort neu.",
+      },
+      savedSteps: {
+        label: "Gemerkte Berechnungen",
+        help: "{product} merkt sich auf diesem PC, was es für größere Dokumente berechnet hat, damit sie beim nächsten Mal schneller aufgehen. Leeren löscht keine Dokumente; sie öffnen danach nur einmal wieder langsamer.",
+        clear: "Leeren",
+        used: "Belegt: {size}",
+        nothing: "Es ist nichts gemerkt.",
+        cleared: "Geleert.",
+        failed: "Die gemerkten Berechnungen konnten nicht ganz gelöscht werden",
+        failedText: "Mindestens eine Datei ist noch in Benutzung oder geschützt. Versuch es gleich noch einmal. Deine Dokumente sind nicht betroffen.",
       },
     },
     analysis: {
@@ -974,8 +988,13 @@ export const de = {
       colourName: "Farbe {hex}",
       report: {
         title: "{name} importiert",
-        flattened: "Baugruppen der Datei: {count}. Ihre Teile sind jetzt einzelne Körper an ihrem Platz; die Gliederung in Baugruppen wurde nicht übernommen.",
+        components: "Komponenten aus der Datei: {count}, mit ihren Namen und ihrer Gliederung.",
+        repeated:
+          "Mehrfach vorkommende Teile und Baugruppen: {count} weitere Vorkommen. Jedes ist eine eigene Komponente mit eigenen Körpern; was du an einer änderst, ändert die anderen nicht.",
+        folded: "Zu tief verschachtelt (höchstens {max} Ebenen): {count} Komponenten wurden mit der darüber zusammengelegt. Ihre Körper sind alle da.",
+        flattened: "Komponenten in der Datei: {count}. Ihre Körper stehen an ihrem Platz; die Gliederung wird nicht übernommen, weil du es so gewählt hast.",
         skipped: "Ausgelassen: {count} Formen, die keine Körper sind (offene Flächen, Kurven oder Punkte).",
+        otherFiles: "Verweise auf andere Dateien: {count}. Sie werden nicht mitgelesen; fehlen dadurch Teile, importiere sie bitte einzeln.",
         sewn: "Aus einzelnen Flächen zu Körpern verbunden: {names}. Die Flächen selbst sind unverändert.",
         invalid: "Fehler in der Geometrie, so wie sie in der Datei steht: {names}. Es wurde nichts repariert; Schritte an diesen Körpern können fehlschlagen.",
         open: "Nicht geschlossen (ohne Volumen): {names}.",
@@ -1030,6 +1049,11 @@ export const de = {
       later: "Später entscheiden",
       restoreNewest: "Neueste wiederherstellen",
     },
+    // While a save takes longer than a second.
+    saving: {
+      title: "{name} wird gespeichert … {s} s",
+      waits: "Danach wird die Datei gespeichert.",
+    },
     notice: {
       close: "Schließen",
       lockUnavailableTitle: "Sperrdatei konnte nicht angelegt werden",
@@ -1038,6 +1062,9 @@ export const de = {
       autosaveTitle: "Automatische Sicherung nicht möglich",
       autosaveText:
         "Die automatische Sicherung von {name} ist fehlgeschlagen. Dein Dokument ist unverändert im Programm; speichere es mit {shortcut}, damit nichts verloren geht. {product} versucht die Sicherung später erneut.",
+      autosaveTooLongTitle: "Das Dokument ist zu groß zum Speichern",
+      autosaveTooLongText:
+        "Skizzen und Schritte von {name} brauchen {actual}, in eine Projektdatei passen höchstens {allowed}. Die letzten Änderungen sind deshalb weder automatisch gesichert, noch lassen sie sich speichern. Lösche Schritte, die du nicht mehr brauchst, oder mache die letzten Änderungen rückgängig. {product} versucht die Sicherung später erneut.",
       commandBusyTitle: "{action} gerade nicht möglich",
       commandBusyText:
         "{action} wurde nicht ausgeführt, weil noch eine Änderung im Gang ist, zum Beispiel ein offenes Maßfeld. Schließe die Eingabe mit Enter oder Esc ab und versuche es dann erneut. Das Dokument ist unverändert.",
@@ -1117,16 +1144,22 @@ export const de = {
       e017: {
         headline: "{name} konnte nicht importiert werden",
         text: "Die Engine konnte die Datei nicht lesen: Sie ist beschädigt, leer oder enthält etwas, das {product} nicht liest. Es wurde nichts geändert. Unter „Technische Details“ steht der genaue Grund.",
+        textOtherFiles: "Die Datei enthält selbst keine Körper, sondern verweist nur auf andere Dateien. Diese werden nicht mitgelesen; importiere sie bitte einzeln. Es wurde nichts geändert.",
         textLimit: "Die Datei überschreitet eine Grenze: {what} ist {actual}, erlaubt sind {allowed}. Es wurde nichts geändert.",
       },
       e018: {
-        headline: "Bericht zum Import",
-        text: "Was der Import über das Lesen der Körper hinaus getan hat.",
+        headline: "Die Datei wurde nicht importiert",
+        text: "Zusammen mit den Netzdateien des Dokuments wäre die Projektdatei zu groß. Es wurde nichts geändert.",
       },
       e015: {
         headlineMesh: "{name} konnte nicht gespeichert werden: Eine Netzdatei fehlt",
         textMesh:
           "Die Netzdatei von {steps} ist nicht mehr im Programm; ohne sie wäre das Netz in der gespeicherten Datei verloren. Es wurde nichts geschrieben. Öffne den Schritt und wähle die Datei noch einmal, oder lösche den Schritt, und speichere dann erneut.",
+        headlineLimit: "{name} konnte nicht gespeichert werden: Das Dokument ist zu groß",
+        textHistory:
+          "Skizzen und Schritte des Dokuments brauchen {actual}, in eine Projektdatei passen höchstens {allowed}. {product} könnte eine größere Datei nicht wieder öffnen. Es wurde nichts geschrieben: Die bisherige Datei ist unverändert, deine Änderungen sind noch im Programm. Lösche Schritte, die du nicht mehr brauchst, oder mache die letzten Änderungen rückgängig, und speichere dann erneut.",
+        textLimit:
+          "Das Dokument überschreitet eine Grenze: {what}, gefunden {actual}, erlaubt {allowed}. {product} könnte die Datei nicht wieder öffnen. Es wurde nichts geschrieben: Die bisherige Datei ist unverändert, deine Änderungen sind noch im Programm. Verkleinere das Dokument und speichere dann erneut.",
         headline: "{name} konnte nicht gespeichert werden: Die Engine konnte das Dokument nicht verpacken",
         text: "Es wurde nichts geschrieben, die bisherige Datei ist unverändert und deine Änderungen sind noch im Programm. Versuche es noch einmal; hilft das nicht, starte {product} neu und melde den Fehler.",
       },
@@ -1174,6 +1207,7 @@ export const de = {
       shapeBytes: "Größe der Formdatei eines Basisschritts",
       importBodies: "Anzahl der Körper einer importierten Datei",
       importFaces: "Anzahl der Flächen aller Körper einer importierten Datei",
+      importComponents: "Anzahl der Baugruppen und Teile mit allen Vorkommen",
       assemblyDepth: "Verschachtelungstiefe der Baugruppen einer importierten Datei",
       solverGroupHint:
         "Eine so große zusammenhängende Gruppe würde der Löser nur sehr langsam lösen. Teile die Skizze auf oder entferne Abhängigkeiten, die ihre Teile miteinander verbinden (etwa Abhängigkeiten an Kopien einer Anordnung).",
@@ -1206,6 +1240,9 @@ export const de = {
       sketch: "Die Skizze wird gelöst … {s} s",
       sketchHint: "Abbrechen verwirft die letzte Änderung an der Skizze.",
       other: "Die Engine rechnet … {s} s",
+      progressSteps: "Schritt {n} von {total}",
+      progressBodies: "Körper {n} von {total}",
+      progressPairs: "Körperpaar {n} von {total}",
       cancel: "Abbrechen",
       cancelling: "Wird abgebrochen …",
       cancellingTooltip: "Der Abbruch läuft schon.",
@@ -1228,6 +1265,13 @@ export const de = {
       whatModel: "beim Berechnen des Modells",
       whatSketch: "beim Lösen der Skizze „{sketch}“",
       whatSketchUnnamed: "beim Lösen der Skizze",
+    },
+    tooLarge: {
+      headline: "Modell nicht angezeigt: Es ist zu groß",
+      answerText:
+        "Die Engine hat das Modell berechnet, aber die Liste seiner Flächen, Kanten und Ecken ist mit {actual} zu groß für die Anzeige; erlaubt sind {allowed}. Die 3D-Ansicht zeigt deshalb noch den Stand davor. Unverändert: dein Dokument mit allen Schritten; gespeichert wurde nichts. Abhilfe: Mache die letzte Änderung rückgängig (Strg+Z) oder verringere die Zahl der Flächen, zum Beispiel mit weniger Kopien in einem Muster oder weniger Körpern.",
+      requestText:
+        "Das Dokument ist mit {actual} zu groß für die Engine; erlaubt sind {allowed}. Es wurde nicht berechnet, die 3D-Ansicht zeigt noch den Stand davor. Unverändert: dein Dokument mit allen Schritten; gespeichert wurde nichts. Abhilfe: Mache die letzte Änderung rückgängig (Strg+Z) oder teile das Dokument auf mehrere Dateien auf.",
     },
   },
   settingsFile: {
@@ -1493,6 +1537,7 @@ export const de = {
       parallel: "Parallel: zwei Linien wählen (eine Achse geht auch).",
       perpendicular: "Senkrecht: zwei Linien wählen (eine Achse geht auch).",
       typing: "Enter übernimmt, Tab wechselt das Feld, Esc verwirft die Eingabe.",
+      fieldPicked: "Wert oder Formel tippen, zum Beispiel breite / 2. Tab wechselt das Feld.",
       dimensionValue: "Wert tippen: Enter übernimmt, Esc stellt den alten Wert wieder her.",
       dragBlocked: "Dieser Punkt ist vollständig bestimmt und lässt sich nicht verschieben.",
       dragLabel: "Maß an die gewünschte Stelle ziehen. Längenmaße rasten an Nachbarmaßen ein; mit gedrückter Strg-Taste lässt es sich frei setzen. Esc bricht ab.",
@@ -1709,12 +1754,14 @@ export const de = {
       noDistance: "Dazwischen gibt es keinen Abstand: Die beiden berühren oder überschneiden sich.",
       fixedReference: "Kanten der Fläche, Ursprung und Achsen liegen fest: als Referenzmaß angelegt.",
       fixedConstraint: "Kanten der Fläche, Ursprung und Achsen liegen fest. Die Abhängigkeit braucht ein eigenes Element der Skizze.",
+      formulaKey: "Eine Formel beginnt mit =, zum Beispiel =breite / 2.",
     },
     history: {
       atStart: "Skizze beenden, um weiter rückgängig zu machen.",
     },
     overlay: {
       label: "Maße und Abhängigkeiten der Skizze",
+      formulaHint: "Eine Formel beginnt mit =.",
       inputLabel: "Wert für {name}",
     },
   },
@@ -1742,6 +1789,22 @@ export const de = {
       point: "Punkt",
       vertex: "Ecke",
       curve: "Kurve",
+    },
+    // "As a new component": the check box under the result, the name on its right (ui/feature-dialog, steps/common/use-new-component.ts).
+    newComponent: {
+      label: "Als neue Komponente",
+      name: "Name der neuen Komponente",
+      tip: "Der neue Körper bekommt eine eigene Komponente unter der aktiven",
+      notNewBody: "Nur bei „Neuer Körper“: Die anderen Ergebnisse ändern einen Körper, der schon in einer Komponente liegt.",
+      notCopy: "Nur mit „Kopieren statt verschieben“: Ohne Kopie entsteht kein neuer Körper.",
+      editing: "Nur bei einem neuen Schritt. Was schon da ist, verschiebst du im Baum in eine andere Komponente.",
+      tooDeep: "Unter der aktiven Komponente ist keine Ebene mehr frei. Aktiviere eine weiter oben.",
+      hint: "Die Komponente entsteht unter „{parent}“, mit dem Schritt und den Skizzen, die nur er braucht.",
+      hintPieces: "Die abgetrennten Teile kommen in die Komponente; sie entsteht unter „{parent}“.",
+      nameEmpty: "Gib der Komponente einen Namen.",
+      nameTooLong: "Der Name der Komponente ist zu lang. Er darf höchstens {max} Zeichen haben.",
+      nameControl: "Der Name der Komponente enthält ein unzulässiges Zeichen.",
+      nameDuplicate: "Unter „{parent}“ gibt es schon eine Komponente mit diesem Namen.",
     },
     targets: {
       label: "Zielkörper",
@@ -1844,7 +1907,7 @@ export const de = {
       taper_closes:
         "Die Verjüngung schließt das Profil, bevor die Extrusion ihren Abstand erreicht. Verkleinere den Winkel oder den Abstand.",
       taper_unsupported:
-        "Diese Seitenflächen lassen sich nicht um den Winkel neigen ({refs}). Setze den Winkel auf 0 oder ändere das Profil.",
+        "Diese Seitenflächen lassen sich nicht genau genug um den Winkel neigen ({refs}). Wähle einen kleineren Winkel, oder ändere das Profil.",
       to_object_misses:
         "Die Extrusion erreicht das gewählte Objekt ({refs}) in ihrer Richtung nicht. Wähle ein anderes Objekt oder die andere Richtung.",
       sweep_self_intersects:
@@ -1890,6 +1953,7 @@ export const de = {
   // Expressions in value fields and parameters (app/src/document/expressions.ts). left, right, found and expected are
   // filled with the names under "dimension"; the texts name no article so they read after any of them.
   expression: {
+    decimalSign: ",",
     dimension: {
       scalar: "Zahl",
       length: "Länge",
@@ -1919,6 +1983,16 @@ export const de = {
       tooManyArguments: "„{name}“ nimmt höchstens {max} Werte.",
       dimensionMismatch: "{left} {op} {right} geht nicht.",
       argumentKinds: "„{name}“ vergleicht nur gleiche Größen: {left} und {right} gehen nicht zusammen.",
+      ifParts: "„if“ braucht genau drei Teile, getrennt mit Semikolon: if(Bedingung; Wert, wenn sie stimmt; Wert, wenn nicht). Gefunden: {found}.",
+      ifNeedsParen: "Hinter „if“ fehlt die Klammer, zum Beispiel if(Breite >= 200 mm; 2; 1).",
+      wordNeedsValues: "„{name}“ gehört zu einer Bedingung: A > 1 and B > 2, A > 1 or B > 2, not (A > 1).",
+      foreignWord: "Schreib „{word}“ statt „{typed}“. Die Wörter der Formeln sind in jeder Sprache gleich.",
+      elseWord: "„{typed}“ brauchst du nicht. Trenne die Teile mit Semikolon: if(Bedingung; Wert, wenn sie stimmt; Wert, wenn nicht).",
+      chainedComparison: "Hier ist ein zweiter Vergleich. Verbinde beide mit „and“, zum Beispiel A > 1 and A < 3.",
+      branchKinds: "Beide Werte von „if“ müssen dieselbe Größe haben: {left} und {right} gehen nicht zusammen.",
+      conditionNeeded: "„{part}“ ist keine Bedingung. Vergleiche zwei Werte, zum Beispiel Breite >= 200 mm.",
+      truthNotNumber: "„{part}“ ist ein Vergleich und kein Wert, mit dem sich rechnen lässt. Vergleiche gehören in den ersten Teil von „if“.",
+      truthResult: "Die Formel ist nur ein Vergleich und ergibt keinen Wert. Erwartet wird: {expected}. Zum Beispiel if(Breite >= 200 mm; 2; 1).",
       functionArgumentKind: "„{name}“ erwartet: {expected}. Gefunden: {found}.",
       sqrtDimension: "Die Wurzel gibt es nur für Zahlen und Größen mit gerader Potenz, zum Beispiel eine Fläche. Gefunden: {found}.",
       exponentNotScalar: "Der Exponent muss eine Zahl sein. Gefunden: {found}.",
@@ -1931,6 +2005,11 @@ export const de = {
       tooLarge: "Das Ergebnis ist zu groß. Längen sind bis {maxLength} möglich, Winkel bis {maxAngle}.",
       notPositive: "Das Ergebnis muss größer als 0 sein.",
       zero: "Das Ergebnis darf nicht 0 sein.",
+      countNotWhole: "Eine Anzahl muss eine ganze Zahl sein, die Formel ergibt {value}. Mit round(…), floor(…) oder ceil(…) legst du fest, wie gerundet wird.",
+      countTooSmall: "Die Formel ergibt {value}. Hier ist mindestens {min} nötig.",
+      countTooLarge: "Die Formel ergibt {value}. Hier sind höchstens {max} möglich.",
+      countLimit: "{value} passt nicht in diese Skizze: Sie hätte dann zu viele Elemente.",
+      countInUse: "Mit {value} ginge etwas verloren, das noch gebraucht wird: ein Maß, das eine andere Formel nutzt, oder eine Seite, die in einem Muster, einer Spiegelung oder einem Versatz steckt.",
       outOfRange: "Das Ergebnis muss zwischen {min} und {max} liegen.",
       cycle: "Zirkelbezug: {cycle}. Ein Wert darf nicht von sich selbst abhängen.",
       dependencyFailed: "„{name}“ hat selbst einen Fehler, deshalb lässt sich dieser Wert nicht berechnen.",
@@ -1958,6 +2037,11 @@ export const de = {
         patternDirection1: "Richtung 1 des Musters",
         patternDirection2: "Richtung 2 des Musters",
         patternAngle: "Winkel des Musters",
+        count1: "Anzahl",
+        count2: "Anzahl 2",
+        patternCount1: "Anzahl 1 des Musters",
+        patternCount2: "Anzahl 2 des Musters",
+        polygonSides: "Seiten des Vielecks",
       },
       invalid: "Die Formel „{formula}“ {where} lässt sich dann nicht mehr berechnen oder ergibt einen unzulässigen Wert. {reason}",
       invalidMore: "Weitere Formeln sind betroffen: {count}.",
@@ -1965,8 +2049,6 @@ export const de = {
       // The formulas can be calculated, but the model would be invalid with what they give (document/value-refusal.ts). {field} is the
       // label of the count in the pattern dialog ("Anzahl", "Anzahl 2").
       document: {
-        patternCountNotWhole: "Mit diesem Wert wäre „{field}“ von „{step}“ keine ganze Zahl. Ein Muster braucht dort eine ganze Zahl von mindestens 2 (das Original eingerechnet).",
-        patternCountSmall: "Mit diesem Wert wäre „{field}“ von „{step}“ nur {value}. Ein Muster braucht dort mindestens 2 (das Original eingerechnet).",
         patternNoCopy: "Mit diesem Wert bliebe von „{step}“ keine Kopie übrig: Alle Stellen außer der des Originals sind ausgelassen. Nimm einen größeren Wert oder kopiere im Muster ausgelassene Stellen wieder.",
         step: "Mit diesem Wert wäre der Schritt „{step}“ nicht mehr gültig. Öffne den Schritt, um zu sehen, was nicht passt.",
         model: "Mit diesem Wert wäre das Modell nicht mehr gültig.",

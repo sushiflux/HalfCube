@@ -12,7 +12,7 @@
 //
 // so editor.addShape("arc", input) is checked against it and no shared list has to be edited.
 import type { ObjectOf, ObjectParam, ParseEnv, Shape } from "../commands/params.ts";
-import type { ConstraintKind, DimensionKind, IdKind, Quantity, Scalar, SketchData, SketchPattern, SketchPoint, SketchSpline, SketchStep, SketchText, Vec2 } from "../document/types.ts";
+import type { ConstraintKind, DimensionKind, GeometricConstraint, IdKind, Quantity, Scalar, SketchData, SketchPattern, SketchPoint, SketchSpline, SketchStep, SketchText, Vec2 } from "../document/types.ts";
 import type { PointInput } from "./editors.ts";
 import type { Normalizer } from "./sketch-normalize.ts";
 import type { RemovalHooks } from "./sketch-removal.ts";
@@ -65,6 +65,9 @@ export const INVALID_CODES = {
   splineFewFit: ["min", "got"],
   splineFewControl: ["min", "got"],
   splineNoFit: [],
+  splineFewClosed: ["min", "got"],
+  // Closing or opening a spline that was not made by the spline tools (a piece that was cut, an offset or a projected curve): it would change its shape.
+  splineCloseShape: [],
   textOutline: [],
   // Mirror and patterns
   copyNothing: [],
@@ -207,7 +210,7 @@ export interface ShapeDraft {
   /** A rectangular or circular pattern; the copies it names are ordinary elements the shape has made itself. */
   pattern(spec: Omit<SketchPattern, "id">): string;
   /** A constraint without a value; one to three references (three for the symmetric kind), a polygon its circle and its sides (up to 100 lines). */
-  constraint(kind: ConstraintKind, refs: string[]): string;
+  constraint(kind: ConstraintKind, refs: string[], extra?: Pick<GeometricConstraint, "sidesExpression">): string;
   /** label: the absolute point the number is to sit at; the document stores it relative to the measured geometry. */
   dimension(kind: DimensionKind, refs: string[], value: Quantity, label: Vec2): string;
 }

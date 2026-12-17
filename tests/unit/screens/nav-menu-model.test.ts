@@ -31,10 +31,10 @@ describe("the display menu", () => {
     expect(text("en", entryOf(displayEntries, "shadedEdges").label)).toBe("Shaded with visible edges");
   });
 
-  it("offers perspective and orthographic as the second group", () => {
+  it("offers orthographic (the start value) and perspective as the second group", () => {
     expect(projectionEntries.map((e) => [e.value, text("de", e.label)])).toEqual([
-      ["perspective", "Perspektivisch"],
       ["orthographic", "Orthografisch"],
+      ["perspective", "Perspektivisch"],
     ]);
   });
 });

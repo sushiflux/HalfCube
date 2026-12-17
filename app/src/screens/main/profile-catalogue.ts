@@ -6,6 +6,9 @@
 // new object), never on every document change, or when what it is solved on changed (planeKey: a sketch on a body face follows the
 // frame and the projected edges of the shown model, see model/sketch-frames.ts). An answer that arrives for data that is out of
 // date is dropped.
+//
+// Only one question is open at a time. The engine works through its commands in order, so hundreds of them sent at once (a large document was
+// opened) would make everything the user does next, saving above all, wait until the last one is answered.
 import { curveElements } from "../../document/sketch-elements.ts";
 import type { HalfCubeDocument, SketchData, SketchFeature } from "../../document/types.ts";
 import type { PlaneFrame } from "../../engine/generated/protocol.ts";
@@ -29,13 +32,18 @@ export const sameProfile = (a: ProfileRef | null, b: ProfileRef | null): boolean
   a === null || b === null ? a === b : a.sketchId === b.sketchId && a.regionId === b.regionId;
 
 interface Slot {
+  feature: SketchFeature;
   data: SketchData;
   /** What the sketch was solved on (sketchPlaneKey); "" when the caller gives no keys. */
   plane: string;
   name: string;
-  state: "pending" | "ready" | "failed";
+  /** "waiting": its turn has not come yet. */
+  state: "waiting" | "pending" | "ready" | "failed";
   result?: SketchProfiles;
 }
+
+/** While more sketches wait for their turn, the listeners hear of new answers at most this often (ms). */
+const PUBLISH_EVERY_MS = 500;
 
 export type ProfileProbe = (feature: SketchFeature) => Promise<SketchProfiles>;
 
@@ -44,9 +52,19 @@ export class ProfileCatalogue {
   private readonly listeners = new Set<() => void>();
   private snapshot: readonly CatalogueEntry[] = [];
   private readonly probe: ProfileProbe;
+  /** The sketches still to be asked, the ones that changed last first: what the user has just drawn is what he wants to extrude. */
+  private waiting: Slot[] = [];
+  private asked: Slot | null = null;
+  private ready = false;
+  private paused = false;
+  private readonly now: () => number;
+  private publishedAt = -Infinity;
+  /** Answers have come in that the listeners have not heard of yet. */
+  private unpublished = false;
 
-  constructor(probe: ProfileProbe) {
+  constructor(probe: ProfileProbe, now: () => number = () => performance.now()) {
     this.probe = probe;
+    this.now = now;
   }
 
   getSnapshot = (): readonly CatalogueEntry[] => this.snapshot;
@@ -66,6 +84,8 @@ export class ProfileCatalogue {
    */
   sync(features: readonly SketchFeature[], ready: boolean, planeKey: (feature: SketchFeature) => string = () => ""): void {
     let changed = false;
+    this.ready = ready;
+    const batch: Slot[] = [];
     const keep = new Set(features.map((f) => f.id));
     for (const id of [...this.slots.keys()]) {
       if (!keep.has(id)) {
@@ -91,28 +111,56 @@ export class ProfileCatalogue {
         }
         continue;
       }
-      const next: Slot = { data: feature.sketch, plane, name: feature.name, state: "pending" };
+      const next: Slot = { feature, data: feature.sketch, plane, name: feature.name, state: "waiting" };
       this.slots.set(feature.id, next);
+      batch.push(next);
       changed = true;
-      this.probe(feature).then(
-        (result) => {
-          if (this.slots.get(feature.id) !== next) return; // out of date: a newer ask replaced it
-          next.state = "ready";
-          next.result = result;
-          this.publish();
-        },
-        () => {
-          if (this.slots.get(feature.id) !== next) return;
-          next.state = "failed";
-          this.publish();
-        },
-      );
     }
-    if (changed) this.publish();
+    this.waiting = [...batch, ...this.waiting.filter((slot) => this.isCurrent(slot))];
+    this.askNext();
+    if (changed || this.unpublished) this.publish();
+  }
+
+  /** While paused no further sketch is asked (a save is at work and needs the engine); an answer on its way still counts. */
+  setPaused(paused: boolean): void {
+    this.paused = paused;
+    this.askNext();
+  }
+
+  /** The slot still stands for its sketch: no newer question replaced it and the sketch is still listed. */
+  private isCurrent(slot: Slot): boolean {
+    return this.slots.get(slot.feature.id) === slot;
+  }
+
+  /** Asks for the next waiting sketch, unless the answer to a question that still matters is outstanding. */
+  private askNext(): void {
+    if (!this.ready || this.paused || (this.asked && this.isCurrent(this.asked))) return;
+    this.asked = null;
+    const next = this.waiting.shift();
+    if (!next) return;
+    this.asked = next;
+    next.state = "pending";
+    const settle = (state: "ready" | "failed", result?: SketchProfiles): void => {
+      if (this.asked === next) this.asked = null;
+      // An answer that is out of date is dropped: a newer question replaced it.
+      const current = this.isCurrent(next);
+      if (current) {
+        next.state = state;
+        if (result) next.result = result;
+      }
+      this.askNext();
+      if (!current) return;
+      // Every publication draws the main window anew: hundreds of them in a row would keep the page busy for seconds.
+      if (this.asked === null || this.now() - this.publishedAt >= PUBLISH_EVERY_MS) this.publish();
+      else this.unpublished = true;
+    };
+    this.probe(next.feature).then((result) => settle("ready", result), () => settle("failed"));
   }
 
   /** Rebuilds the snapshot (sketches with an answer and at least one area, in the order they were first seen). */
   private publish(): void {
+    this.publishedAt = this.now();
+    this.unpublished = false;
     const entries: CatalogueEntry[] = [];
     for (const [sketchId, slot] of this.slots) {
       if (slot.state === "ready" && slot.result && slot.result.profiles.length > 0) {

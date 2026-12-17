@@ -13,6 +13,7 @@ import type { LoftCommand, LoftState } from "./loft-command.ts";
 import { LOFT_MAX_RAILS, type LoftGuide } from "./loft-feature.ts";
 import { failureText, messageReserve, invalidWords } from "./loft-messages.ts";
 import { failureReserve } from "../common/message-reserve.ts";
+import { useNewComponent } from "../common/use-new-component.ts";
 
 export interface LoftPanelProps {
   command: LoftCommand;
@@ -30,6 +31,7 @@ const GUIDE_KEY = { none: "guideNone", rails: "guideRails", centreLine: "guideCe
 
 export function LoftPanel({ command, state, doc, sectionTexts, startTexts }: LoftPanelProps) {
   const { t, language } = useI18n();
+  const newComponent = useNewComponent({ featureId: state.featureId, mode: state.mode, makesBody: state.operation === "newBody" });
   const comma = language === "de";
   const failure = state.failure;
   const notice = useMemo(() => (failure ? failureText(t, failure, doc, comma) : null), [t, failure, doc, comma]);
@@ -170,6 +172,7 @@ export function LoftPanel({ command, state, doc, sectionTexts, startTexts }: Lof
         message={message}
         messageReserve={messageReserve(t)}
         messageAfter="rail2"
+        newComponent={newComponent}
         focusKey={focusKey}
         canConfirm={canConfirm}
         confirming={state.confirming}

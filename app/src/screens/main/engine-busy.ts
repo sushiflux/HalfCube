@@ -1,13 +1,13 @@
 // The words of the "still computing" notice: which work runs, for how long, and what "Abbrechen" does with it. Pure:
 // the engine client's busy state and the time in, text out. The notice shows only after BUSY_NOTICE_DELAY_MS, so ordinary work
 // (sketches up to about 1,000 constraints take under a second) never makes it flicker.
-import type { BusyState } from "../../engine/client.ts";
+import type { BusyState, EngineProgress } from "../../engine/client.ts";
 import type { Translate } from "../../i18n/core.ts";
 
 export const BUSY_NOTICE_DELAY_MS = 2000;
 
 export interface BusyNoticeText {
-  /** "Das Modell wird berechnet … 3 s". */
+  /** "Das Modell wird berechnet … 3 s", with "· Schritt 212 von 545" once the engine says how far it is. */
   title: string;
   /** What "Abbrechen" does; null when there is nothing to add. */
   hint: string | null;
@@ -20,6 +20,12 @@ export interface BusyNoticeContext {
   documentName: string;
   /** The open document has unsaved work (a restored backup): cancelling keeps it open instead of closing it. */
   dirty: boolean;
+}
+
+/** "Schritt 212 von 545": the piece the engine works on now (one more than it has finished). */
+function progressText(t: Translate, { phase, done, total }: EngineProgress): string {
+  const key = phase === "steps" ? "engineWatch.busy.progressSteps" : phase === "bodies" ? "engineWatch.busy.progressBodies" : "engineWatch.busy.progressPairs";
+  return t(key, { n: Math.min(done + 1, total), total });
 }
 
 /** The notice for the busy state at `now`, or null while there is none or it has run for less than BUSY_NOTICE_DELAY_MS. */
@@ -48,5 +54,6 @@ export function busyNoticeText(t: Translate, busy: BusyState | null, now: number
     title = t("engineWatch.busy.other", { s });
     hint = null;
   }
+  if (busy.progress) title = `${title} · ${progressText(t, busy.progress)}`;
   return { title, hint, cancelling: busy.cancelling };
 }

@@ -3,7 +3,7 @@
 // file when the program ends.
 import type { Frame } from "../files/files-ipc.ts";
 import { SettingsDb, settingsFileIn } from "./settings-db.ts";
-import { installSettingsIpc } from "./settings-ipc.ts";
+import { installSettingsIpc, type SettingsIpcOptions } from "./settings-ipc.ts";
 
 export interface SettingsHandle {
   /** Full path of the settings file (also when the program had to fall back to memory). */
@@ -12,10 +12,16 @@ export interface SettingsHandle {
   close(): void;
 }
 
-export function installSettings(opts: { dataFolder: string; isTrustedFrame: (frame: Frame) => boolean; log: (line: string) => void }): SettingsHandle {
+export function installSettings(opts: {
+  dataFolder: string;
+  isTrustedFrame: (frame: Frame) => boolean;
+  log: (line: string) => void;
+  onLoaded?: SettingsIpcOptions["onLoaded"];
+  onWritten?: SettingsIpcOptions["onWritten"];
+}): SettingsHandle {
   const file = settingsFileIn(opts.dataFolder);
   const { db, problem } = SettingsDb.open({ file, log: opts.log });
   opts.log(db.persistent ? `Einstellungen: ${file}` : `Einstellungen nur im Speicher (${problem?.code ?? "?"}); Datei: ${file}`);
-  installSettingsIpc({ db, problem, isTrustedFrame: opts.isTrustedFrame, log: opts.log });
+  installSettingsIpc({ db, problem, isTrustedFrame: opts.isTrustedFrame, log: opts.log, ...(opts.onLoaded ? { onLoaded: opts.onLoaded } : {}), ...(opts.onWritten ? { onWritten: opts.onWritten } : {}) });
   return { file, close: () => db.close() };
 }

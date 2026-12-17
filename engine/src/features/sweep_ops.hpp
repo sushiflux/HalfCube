@@ -7,7 +7,9 @@
 //
 // What the kernel is told:
 //   orientation frenet   the profile turns with the path: the corrected Frenet frame (no flips at inflection points), the corners of
-//                        a chain with corners are mitred (BRepBuilderAPI_RightCorner; the default mode self-intersects there)
+//                        a chain with corners are mitred (BRepBuilderAPI_RightCorner; the default mode self-intersects there). Where
+//                        that frame breaks on a free-form path, the sweep is built once more with a steadier one
+//                        (features/path_frame.hpp) and has to pass the same checks
 //   orientation fixed    the profile keeps its direction in space (a fixed trihedron of the profile's own frame)
 //   scale                a linear law over the arc length of the chain: 1 at its start, `scale` at its end (about the path point)
 //   twist                a rotation about the path tangent, linear over the arc length, positive by the right-hand rule along the

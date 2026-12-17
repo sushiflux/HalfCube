@@ -5,14 +5,18 @@
 //
 // Editing: every step has a menu (right button, menu key, Shift + F10) with rename, suppress, roll back and delete, F2 renames and Delete
 // deletes the focused step. A step that is switched off or lies behind the rollback marker is drawn with a dashed outline, its text and icon
-// in the muted colour and a small sign (a slashed circle, an arrow back to a bar); never colour alone. The rollback marker is the bar between
-// the steps (at the end when nothing is rolled back): drag it, or move it with the arrow keys; a drag ends with one undo step when it is let
+// in the muted colour and a small sign (a slashed circle, an arrow back to a bar); never colour alone. The rollback marker is a bar over the space between
+// two steps (at the end when nothing is rolled back); it takes no room of its own, so no step moves with it. Drag it, or move it with the arrow keys; a drag ends with one undo step when it is let
 // go and Esc takes it back.
 //
 // Arranging: with the marker at the end a step can be dragged to another place (a hole stays, a ghost follows, an insert mark shows where it lands and, where it
 // may not go, says why) or moved with Alt + arrow; Shift + click and Ctrl + click choose several steps, Ctrl + G (or the menu) makes them a group: a framed
-// strip with the name and the count that unfolds like the sketch's plus. The playback bar at the end (TimelineTransport) moves the marker step by step.
-import { useLayoutEffect, useRef, useState, type MutableRefObject, type RefObject } from "react";
+// strip with the name and the count that unfolds like the sketch's plus.
+//
+// An assembly (more than one component): `steps` are only the ones of the active component (timeline-filter.ts), so every position here counts in shown steps.
+// Every step has a stroke in the colour of its component, the steps of the component chosen in the browser tree are outlined, and at the end stands how many
+// steps other components have and whether one of them failed. The playback bar at the end (TimelineTransport) moves the marker step by step.
+import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { useT } from "../../i18n/runtime.ts";
 import { cx } from "../../ui/cx.ts";
 import { keysBelongToTarget } from "../../ui/typing-target.ts";
@@ -26,8 +30,27 @@ import { GroupStrip } from "./TimelineGroups.tsx";
 import { TimelineTransport } from "./TimelineTransport.tsx";
 import { isGroupKey, markerKey, markerPosition, markerStepAt } from "./timeline-edit-model.ts";
 import { beforeOfGap, keyGap, keyGapOfGroup, layoutTimeline, type LayoutGroup, type LayoutMember } from "./timeline-layout.ts";
+import { MARKER_WIDTH, scrollForMarker } from "./timeline-marker-model.ts";
+import { placeOf } from "./timeline-track-dom.ts";
 import type { SubStep, TimelineStep } from "./timeline-model.ts";
 import { useTimelineDrag } from "./use-timeline-drag.ts";
+
+export interface TimelineAssembly {
+  /** The colour of the component a step belongs to. */
+  strokeOf: (step: TimelineStep) => string;
+  /** What the tooltip says about a step: its name, its component and the bodies of others it changes. */
+  describe: (step: TimelineStep) => string;
+  /** The steps of the component that is chosen in the browser tree: outlined. */
+  highlighted: ReadonlySet<string>;
+  /** The line of an empty row. */
+  emptyText: string;
+  /** The place of the marker in the whole document, the tooltip of the position. */
+  positionTip: string;
+  /** How many steps other components have; null: the row shows all of them. */
+  others: { text: string; tip: string } | null;
+  /** A step that is not shown has failed: the note, and the click that goes there. */
+  error: { text: string; tip: string; onShow: () => void } | null;
+}
 
 export interface TimelineProps {
   steps: readonly TimelineStep[];
@@ -46,6 +69,8 @@ export interface TimelineProps {
   onOpenSketch: (featureId: string) => void;
   /** Double-click on an extrusion opens it for editing. */
   onOpenExtrude: (featureId: string) => void;
+  /** Present in an assembly: whose steps these are and what the row does not show. */
+  assembly?: TimelineAssembly | undefined;
   /** Editing the steps: the menu, renaming, deleting and the rollback marker. Without it the timeline only shows the steps. */
   edit?: TimelineEditProps | undefined;
 }
@@ -78,9 +103,11 @@ interface StepButtonProps {
   onArrange?: ((direction: -1 | 1) => void) | undefined;
   /** The step in the way of a refused drop: it blinks once. */
   blink?: boolean;
+  /** An assembly: the words of the tooltip of every step. */
+  tip?: string | undefined;
 }
 
-function StepButton({ step, labels, selected, editing, picked = false, onSelect, onOpen, edit, framed, onPress, onArrange, blink = false }: StepButtonProps) {
+function StepButton({ step, labels, selected, editing, picked = false, onSelect, onOpen, edit, framed, onPress, onArrange, blink = false, tip }: StepButtonProps) {
   const t = useT();
   const named = labels === "names";
   const failed = step.state === "error";
@@ -158,12 +185,14 @@ function StepButton({ step, labels, selected, editing, picked = false, onSelect,
   // A failed or warned step shows its reason as a visible tooltip too (the same text as the label for screen readers); so does a step that is
   // switched off or rolled back. The box is fixed against the window: the track scrolls sideways, which would clip an ordinary one, and the
   // timeline sits at the bottom.
-  return step.state === "error" || step.state === "warning" || (look && edit) ? (
-    <Tip label={stateText(t, step, edit)} side="top" fixed>
+  const told = step.state === "error" || step.state === "warning" || (look !== undefined && edit !== undefined) ? stateText(t, step, edit) : undefined;
+  const text = tip === undefined ? told : told === undefined ? tip : `${tip}: ${told}`;
+  return text === undefined ? (
+    button
+  ) : (
+    <Tip label={text} side="top" fixed>
       {button}
     </Tip>
-  ) : (
-    button
   );
 }
 
@@ -202,31 +231,38 @@ interface RollMarkerProps {
   blocked: string | null;
   /** A drag or a key tried to move the marker while it is blocked. */
   onBlocked: () => void;
-  /** Set by a key that moves the marker: the bar is drawn again at its new place (a new element), which takes the focus. */
-  refocusRef: MutableRefObject<boolean>;
   /** Enter on the marker starts or pauses the playback (the Space bar is reserved for "repeat the last action"). */
   onPlay: () => void;
 }
 
 /**
- * The rollback marker: a bar between the steps. Pointer: pressed and dragged to another gap, a ghost bar shows where it would land, and it moves
+ * The rollback marker: a bar over the space between two steps; it takes no room of its own, so the steps never move when it does. Pointer: pressed and dragged to another gap, a ghost bar shows where it would land, and it moves
  * (one command, one undo step) when the button is let go; Esc, or letting go where it stood, changes nothing. Keyboard: Left and Right move it one
  * step, Home and End to the ends (each key is one move).
  */
-function RollMarker({ position, ids, names, track, onMove, blocked, onBlocked, refocusRef, onPlay }: RollMarkerProps) {
+function RollMarker({ position, ids, names, track, onMove, blocked, onBlocked, onPlay }: RollMarkerProps) {
   const t = useT();
   const el = useRef<HTMLSpanElement>(null);
   const [drag, setDrag] = useState<{ index: number; left: number } | null>(null);
   const dragRef = useRef<{ pointer: number; index: number } | null>(null);
   const count = ids.length;
 
-  // The bar is a new element at every position (it stands between other steps), and a new element has no focus: the keyboard keeps it.
+  // Where the bar lies: measured from the steps after every drawing of the timeline (a step, a name, an unfolded sketch or group moves the places) and put
+  // there before the picture is painted, without a drawing of its own. A marker that moved out of the visible part of a long timeline brings the track on by a
+  // page (never at the first drawing, never when only the user scrolled).
+  const holder = useRef<HTMLDivElement>(null);
+  const scrolledFor = useRef(position);
   useLayoutEffect(() => {
-    if (refocusRef.current) {
-      refocusRef.current = false;
-      el.current?.focus();
-    }
-  }, [refocusRef]);
+    const box = track.current;
+    const bar = holder.current;
+    const x = box ? placeOf(box, position) : null;
+    if (!box || !bar || x === null) return;
+    bar.style.left = `${x - MARKER_WIDTH / 2}px`;
+    if (scrolledFor.current === position) return;
+    scrolledFor.current = position;
+    const to = scrollForMarker(x, box.scrollLeft, box.clientWidth, box.scrollWidth);
+    if (to !== null) box.scrollTo({ left: to });
+  });
 
   /**
    * Where the pointer at x would put the marker: the number of steps in front of it and the x of that gap inside the track's content. Every visible item
@@ -237,18 +273,16 @@ function RollMarker({ position, ids, names, track, onMove, blocked, onBlocked, r
     if (!box) return null;
     const items = Array.from(box.querySelectorAll<HTMLElement>("[data-step-item]"));
     if (items.length === 0) return null;
-    const origin = box.getBoundingClientRect().left - box.scrollLeft;
     let index = count;
-    let edge = (items[items.length - 1]?.getBoundingClientRect().right ?? 0) + 2;
     for (const item of items) {
       const rect = item.getBoundingClientRect();
       if (x < rect.left + rect.width / 2) {
         index = Number(item.dataset["posFirst"]);
-        edge = rect.left - 3;
         break;
       }
     }
-    return { index, left: edge - origin };
+    const centre = placeOf(box, index);
+    return centre === null ? null : { index, left: centre - MARKER_WIDTH / 2 };
   };
 
   const end = (apply: boolean) => {
@@ -264,8 +298,9 @@ function RollMarker({ position, ids, names, track, onMove, blocked, onBlocked, r
 
   return (
     <>
-      {/* The tooltip box takes the marker's place in the row (its margin and no shrinking move here), so nothing moves when it says why the marker is off. */}
-      <Tip label={blocked ?? ""} side="top" fixed className="ml-1 flex-none">
+      {/* The bar lies over the space between two steps and takes no room in the row: no step moves with it. Its tooltip box sits on the bar, so nothing moves when it says why the bar is off. */}
+      <div ref={holder} className="absolute top-[2px] z-[1] h-[26px]" style={{ width: MARKER_WIDTH }}>
+      <Tip label={blocked ?? ""} side="top" fixed className="flex-none">
         <span
           ref={el}
           role="separator"
@@ -323,15 +358,15 @@ function RollMarker({ position, ids, names, track, onMove, blocked, onBlocked, r
               onBlocked();
               return;
             }
-            refocusRef.current = true;
             onMove(markerStepAt(ids, next));
           }}
           className={cx(
-            "relative h-[26px] w-[3px] flex-none touch-none bg-primary before:absolute before:-top-px before:-left-1 before:h-[7px] before:w-[11px] before:rounded-t-sm before:bg-primary before:content-[''] after:absolute after:-inset-x-[6px] after:inset-y-0 after:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg",
+            "relative h-[26px] w-[3px] flex-none touch-none bg-primary before:pointer-events-none before:absolute before:-top-px before:-left-1 before:h-[7px] before:w-[11px] before:rounded-t-sm before:bg-primary before:content-[''] after:absolute after:-inset-x-[6px] after:inset-y-0 after:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg",
             blocked !== null ? "cursor-not-allowed" : "cursor-ew-resize",
           )}
         />
       </Tip>
+      </div>
       {drag && drag.index !== position ? (
         <span
           aria-hidden="true"
@@ -348,10 +383,9 @@ function RollMarker({ position, ids, names, track, onMove, blocked, onBlocked, r
 const NO_GROUPS: readonly never[] = [];
 const NO_OPEN: ReadonlySet<string> = new Set();
 
-export function Timeline({ steps, labels, componentName, expanded, selectedStepId, selectedSubId, editingId, onToggle, onSelectStep, onSelectSub, onOpenSketch, onOpenExtrude, edit }: TimelineProps) {
+export function Timeline({ steps, labels, componentName, expanded, selectedStepId, selectedSubId, editingId, onToggle, onSelectStep, onSelectSub, onOpenSketch, onOpenExtrude, assembly, edit }: TimelineProps) {
   const t = useT();
   const track = useRef<HTMLDivElement>(null);
-  const refocusMarker = useRef(false);
   const ids = steps.map((s) => s.featureId);
   const position = markerPosition(ids, edit?.markerBefore ?? null);
   const renaming = edit?.renamingId ? steps.find((s) => s.featureId === edit.renamingId) : undefined;
@@ -363,7 +397,7 @@ export function Timeline({ steps, labels, componentName, expanded, selectedStepI
   const lifted = new Set(drag.view?.ids ?? []);
   const renamingGroup = grouping?.renamingId ? groups.find((g) => g.id === grouping.renamingId) : undefined;
 
-  const marker = edit && steps.length > 0 ? <RollMarker key="marker" position={position} ids={ids} names={steps.map((s) => s.label)} track={track} onMove={edit.onMarker} blocked={edit.markerBlocked} onBlocked={edit.onMarkerBlocked} refocusRef={refocusMarker} onPlay={edit.play.onToggle} /> : null;
+  const marker = edit && steps.length > 0 ? <RollMarker key="marker" position={position} ids={ids} names={steps.map((s) => s.label)} track={track} onMove={edit.onMarker} blocked={edit.markerBlocked} onBlocked={edit.onMarkerBlocked} onPlay={edit.play.onToggle} /> : null;
   const behind = edit ? position : steps.length;
 
   /** A click on a step: Shift chooses a range from the selected step, Ctrl one more or one less; a plain click selects it alone. */
@@ -424,14 +458,20 @@ export function Timeline({ steps, labels, componentName, expanded, selectedStepI
       "data-pos-last": index + 1,
       // The first step of an unfolded group has no gap of its own: the strip's edge is the gap before the group.
       "data-gap-before": group && index === group.first ? undefined : index,
+      // A step inside the strip of an unfolded group touches its neighbours: the marker lies on the line between them.
+      "data-in-group": group !== undefined ? "" : undefined,
       "data-lifted": lifted.has(step.featureId) || undefined,
-      className: "flex flex-none data-[lifted]:rounded-sm data-[lifted]:outline-1 data-[lifted]:outline-dashed data-[lifted]:outline-muted data-[lifted]:[&>*]:invisible",
+      "data-highlighted": assembly?.highlighted.has(step.featureId) || undefined,
+      className: "relative flex flex-none data-[highlighted]:rounded-sm data-[highlighted]:outline-2 data-[highlighted]:outline-primary data-[lifted]:rounded-sm data-[lifted]:outline-1 data-[lifted]:outline-dashed data-[lifted]:outline-muted data-[lifted]:[&>*]:invisible",
     } as const;
-    const common = { step, labels, selected, editing, edit, picked: picked.includes(step.featureId), blink: drag.blink === step.featureId, onSelect: (event: React.MouseEvent) => choose(step, event), onPress: edit && !step.draft ? press(step) : undefined, onArrange: arrangeStep(step) };
+    // The stroke in the colour of the component, inside the lower edge of the step's box.
+    const stroke = assembly ? <span aria-hidden="true" data-testid={`timeline-stroke-${step.featureId}`} style={{ background: assembly.strokeOf(step) }} className={cx("pointer-events-none absolute bottom-0 h-[3px]", group ? "right-0 left-0" : "right-px left-px rounded-b-sm")} /> : null;
+    const common = { ...(assembly ? { tip: assembly.describe(step) } : {}), step, labels, selected, editing, edit, picked: picked.includes(step.featureId), blink: drag.blink === step.featureId, onSelect: (event: React.MouseEvent) => choose(step, event), onPress: edit && !step.draft ? press(step) : undefined, onArrange: arrangeStep(step) };
     if (step.kind !== "sketch") {
       return (
         <div {...attrs}>
           <StepButton {...common} framed={group !== undefined} {...(step.draft ? {} : { onOpen: () => onOpenExtrude(step.featureId) })} />
+          {stroke}
         </div>
       );
     }
@@ -464,8 +504,9 @@ export function Timeline({ steps, labels, componentName, expanded, selectedStepI
               ))}
             </div>
           ) : null}
-          {open ? <span aria-hidden="true" className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary" /> : null}
+          {open && !assembly ? <span aria-hidden="true" className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary" /> : null}
         </div>
+        {stroke}
       </div>
     );
   };
@@ -488,17 +529,15 @@ export function Timeline({ steps, labels, componentName, expanded, selectedStepI
       <div
         ref={track}
         role="list"
-        className="relative flex h-8 min-w-0 flex-1 items-center gap-1 overflow-x-auto rounded-ctl border border-line bg-surface px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="relative flex h-8 min-w-0 flex-1 items-center gap-3 overflow-x-auto rounded-ctl border border-line bg-surface px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         data-testid="timeline-track"
         data-dragging={drag.view ? "" : undefined}
       >
-        {steps.length === 0 ? <span className="px-1 text-[12.5px] text-muted">{t("main.timeline.empty")}</span> : null}
+        {steps.length === 0 ? <span className="px-1 text-[12.5px] text-muted">{assembly?.emptyText ?? t("main.timeline.empty")}</span> : null}
         {items.map((item) => {
           if (item.kind === "step") {
-            const { index } = item.member;
             return (
               <div key={item.member.step.featureId} role="none" className="contents">
-                {index === position ? marker : null}
                 {stepItem(item.member, undefined)}
               </div>
             );
@@ -516,10 +555,11 @@ export function Timeline({ steps, labels, componentName, expanded, selectedStepI
               onRename={() => grouping?.onStartRename(g.id)}
               onGroupKey={arrangeGroup(g)}
               onPress={edit ? pressGroup(g) : undefined}
+              strokes={assembly ? [...new Set(g.members.map((m) => assembly.strokeOf(m.step)))] : undefined}
+              highlighted={assembly !== undefined && g.members.some((m) => assembly.highlighted.has(m.step.featureId))}
             >
               {g.members.map((m) => (
                 <div key={m.step.featureId} role="none" className="contents">
-                  {m.index === position && m.index !== g.first ? marker : null}
                   {stepItem(m, g)}
                 </div>
               ))}
@@ -527,7 +567,6 @@ export function Timeline({ steps, labels, componentName, expanded, selectedStepI
           );
           return (
             <div key={g.id} role="none" className="contents">
-              {position === g.first ? marker : null}
               <div
                 role="listitem"
                 // A folded group is one item for the marker and the drag; an unfolded one is its steps.
@@ -538,17 +577,43 @@ export function Timeline({ steps, labels, componentName, expanded, selectedStepI
               >
                 {strip}
               </div>
-              {/* The marker stands inside a folded group: it is drawn after the strip, which counts "built of all". */}
-              {!g.open && g.markerInside ? marker : null}
             </div>
           );
         })}
-        {position >= steps.length ? marker : null}
+        {marker}
         {drag.view ? <InsertMark view={drag.view} /> : null}
       </div>
+      {assembly && (assembly.others || assembly.error) ? (
+        <div className="flex flex-none items-center gap-2 text-[12px] whitespace-nowrap text-muted" data-testid="timeline-others">
+          {assembly.error ? (
+            <Tip label={assembly.error.tip} side="top" align="end" fixed>
+              <button
+                type="button"
+                data-testid="timeline-other-error"
+                onClick={assembly.error.onShow}
+                className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-ctl border border-line-strong bg-surface px-1.5 text-[12px] font-semibold text-error hover:bg-surface-2"
+              >
+                <span className="flex text-[14px]">
+                  <Glyph name="warning" />
+                </span>
+                {assembly.error.text}
+              </button>
+            </Tip>
+          ) : null}
+          {assembly.others ? (
+            <Tip label={assembly.others.tip} side="top" align="end" fixed>
+              <span data-testid="timeline-others-count">{assembly.others.text}</span>
+            </Tip>
+          ) : null}
+        </div>
+      ) : null}
       {edit ? <TimelineTransport play={edit.play} /> : null}
       <div className="min-w-[210px] flex-none text-right text-[12px] whitespace-nowrap text-muted" data-testid="timeline-position">
-        {t("main.timeline.position", { current: behind, total: steps.length })} · <b className="font-semibold text-fg">{componentName}</b>
+        <Tip label={assembly?.positionTip ?? ""} side="top" align="end" fixed>
+          <span>
+            {t("main.timeline.position", { current: behind, total: steps.length })} · <b className="font-semibold text-fg">{componentName}</b>
+          </span>
+        </Tip>
       </div>
       {drag.view ? <DragLayer view={drag.view} /> : null}
       {edit && renaming ? (

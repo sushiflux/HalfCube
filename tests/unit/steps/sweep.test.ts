@@ -62,7 +62,7 @@ describe("the form", () => {
   });
 
   it("keeps the exact value of a text the program wrote, and reads a typed one again", () => {
-    const step = sweepFeature({ id: "f9", name: "X", profiles: [region], path, orientation: "frenet", twist: degQ(33.3333333), scale: { value: 0.333333333 }, bodyId: "b9", choice: { operation: "newBody", targets: [] } });
+    const step = sweepFeature({ id: "f9", name: "X", profiles: [region], path, orientation: "frenet", twist: degQ(33.3333333), scale: { value: 0.333333333 }, bodyId: "b9", choice: { operation: "newBody", targets: [] } }, { component: "root" });
     const form = formOfFeature(step, ctx);
     expect(readForm(form, ctx)).toMatchObject({ ok: true, twist: degQ(33.3333333), scale: { value: 0.333333333 } });
     form.texts.twist = "20";
@@ -74,31 +74,31 @@ describe("the step as a document value", () => {
   const base = { id: "f9", name: "Sweep1", profiles: [region], path, orientation: "frenet" as const, twist: null, scale: null, bodyId: "b9", choice: { operation: "newBody" as const, targets: [] } };
 
   it("stores a twist and a scale only while they are set, and a cut with its targets", () => {
-    const plain = sweepFeature(base);
+    const plain = sweepFeature(base, { component: "root" });
     expect(plain).not.toHaveProperty("twist");
     expect(plain).not.toHaveProperty("scale");
     expect(plain).toMatchObject({ type: "sweep", orientation: "frenet", path, operation: "newBody", body: "b9", component: "root" });
-    expect(sweepFeature({ ...base, twist: degQ(30), scale: { value: 2 } })).toMatchObject({ twist: degQ(30), scale: { value: 2 } });
-    expect(sweepFeature({ ...base, choice: { operation: "cut", targets: ["b1", "b2"] } })).toMatchObject({ operation: "cut", body: "b1", moreTargets: ["b2"] });
+    expect(sweepFeature({ ...base, twist: degQ(30), scale: { value: 2 } }, { component: "root" })).toMatchObject({ twist: degQ(30), scale: { value: 2 } });
+    expect(sweepFeature({ ...base, choice: { operation: "cut", targets: ["b1", "b2"] } }, { component: "root" })).toMatchObject({ operation: "cut", body: "b1", moreTargets: ["b2"] });
   });
 
   it("adds the body record with a new body and leaves none behind when an edit turns it into a cut", () => {
     const doc = faceJoinDocument();
     const made = { id: "b9", name: "Körper9", createdBy: "f9", visible: true };
-    const added = withSweep(doc, sweepFeature(base), made);
+    const added = withSweep(doc, sweepFeature(base, { component: "root" }), made);
     expect(bodyIds(added)).toContain("b9");
     expect(last(added).id).toBe("f9");
     expect(stepProblems(added, "sweep")).toEqual([]);
-    const cut = withSweep(added, sweepFeature({ ...base, choice: { operation: "cut", targets: ["b1"] } }), null);
+    const cut = withSweep(added, sweepFeature({ ...base, choice: { operation: "cut", targets: ["b1"] } }, { component: "root" }), null);
     expect(bodyIds(cut)).not.toContain("b9");
     expect(cut.timeline.filter((f) => f.id === "f9")).toHaveLength(1);
-    expect(() => withSweep(doc, sweepFeature(base), null)).toThrow("no body record");
+    expect(() => withSweep(doc, sweepFeature(base, { component: "root" }), null)).toThrow("no body record");
   });
 
   it("is a document problem when the path names a curve or an edge that no step before makes", () => {
     const doc = faceJoinDocument();
     const made = { id: "b9", name: "Körper9", createdBy: "f9", visible: true };
-    const bad = withSweep(doc, sweepFeature({ ...base, path: [line("l1"), { kind: "sketchCurve", sketch: "f77", curve: "l1" }] }), made);
+    const bad = withSweep(doc, sweepFeature({ ...base, path: [line("l1"), { kind: "sketchCurve", sketch: "f77", curve: "l1" }] }, { component: "root" }), made);
     expect(stepProblems(bad, "sweep")).not.toEqual([]);
   });
 });

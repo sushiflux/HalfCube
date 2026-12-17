@@ -3,7 +3,7 @@
 import { pruneAnalyses } from "../../document/analysis-targets.ts";
 import { splitTargets } from "../../document/kinds/body-operation.ts";
 import type { Body, Feature, GeomRef, HalfCubeDocument, ProfileRef, Quantity, Scalar, SweepFeature } from "../../document/types.ts";
-import { appendFeature, bodyOf, findFeature, replaceFeature, ROOT_COMPONENT, withBody } from "../../model/doc-edit.ts";
+import { appendFeature, bodyOf, findFeature, replaceFeature, withBody, type StepBase } from "../../model/doc-edit.ts";
 
 export type SweepOrientation = SweepFeature["orientation"];
 
@@ -35,11 +35,10 @@ export interface SweepValues {
  * The step for these values. A twist and a scale are stored only when they are set (the protocol reads absent as 0 and 1), `rest` carries what
  * the step has besides these values when it is an edit (its component, `suppressed`).
  */
-export function sweepFeature(v: SweepValues, rest: Partial<Feature> = {}): SweepFeature {
+export function sweepFeature(v: SweepValues, rest: StepBase<Feature>): SweepFeature {
   const operation =
     v.choice.operation === "newBody" ? { operation: "newBody" as const, body: v.bodyId } : { operation: v.choice.operation, ...splitTargets(v.choice.targets) };
   return {
-    component: ROOT_COMPONENT,
     ...rest,
     id: v.id,
     type: "sweep",

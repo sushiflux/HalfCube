@@ -1,48 +1,38 @@
 // The browser tree (docked on the left by default; it can be moved, docked elsewhere or float, screens/main/panels/). The active component's
-// whole subtree is one band; with one component that is every row, and the structure is ready for more. Keyboard: arrows move, Right/Left
-// open and close, Enter activates.
-import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
+// whole subtree is one band; with one component that is every row. Keyboard: arrows move, Right/Left open and close, Enter chooses a row and, on a component that
+// is chosen already, makes it the active one. Bodies and components are dragged to another component (use-tree-drag.ts).
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { ROOT_COMPONENT } from "../../document/components.ts";
 import type { LengthUnit } from "../../document/types.ts";
 import type { MassUnit } from "../../document/settings.ts";
 import { useT } from "../../i18n/runtime.ts";
 import { cx } from "../../ui/cx.ts";
 import { Glyph, type GlyphName } from "../../ui/Glyph.tsx";
-import { Tip } from "../../ui/Tip.tsx";
 import { MassUnitBadge, MassUnitChip } from "./MassUnitChip.tsx";
 import { ScrollArea } from "../../ui/ScrollArea.tsx";
 import type { OriginPlane } from "../../document/types.ts";
-import { analysisRowId, analysisRows, rowMenuOf, selectionSetRows, settingsRows, viewRows, type TreeRow, type TreeRowKind } from "./tree-model.ts";
+import { analysisRowId, analysisRows, isStepRow, rowMenuOf, selectionSetRows, settingsRows, viewRows, type TreeRow, type TreeRowKind } from "./tree-model.ts";
 import type { IsolationNodeProps } from "./isolation-node-props.ts";
-import { IsolateButton, IsolationBar } from "./IsolationBar.tsx";
+import { IsolationBar } from "./IsolationBar.tsx";
 import { SelectionSetRow, SelectionSetsNodeRow, SetContextMenu } from "./SelectionSetsNode.tsx";
 import type { SelectionSetsNodeProps } from "./selection-sets-node-props.ts";
 import type { AnalysesNodeProps, AnalysisPropertiesProps } from "./analyses-node-props.ts";
 import { AnalysesNodeRow, AnalysisContextMenu, AnalysisRow } from "./AnalysisTree.tsx";
 import { AnalysisProperties } from "./AnalysisProperties.tsx";
-import { RowEyeButton } from "./RowEye.tsx";
-import { NameField, StateMark } from "./StepEdit.tsx";
 import type { TreeEditProps } from "./step-edit-props.ts";
-import { AppearanceDot } from "./AppearanceDot.tsx";
-import { TransparencyMark } from "./TransparencyMark.tsx";
+import { componentTip } from "./component-model.ts";
+import type { ComponentsNodeProps } from "./components-node-props.ts";
+import { DragChip } from "./TreeComponentParts.tsx";
+import { DocumentRow, type MenuAt, type RowActions } from "./TreeDocumentRow.tsx";
 import { UnitSelect } from "./UnitSelect.tsx";
 import { unitName, unitShort } from "./unit-labels.ts";
 import { ViewContextMenu, ViewKeyPicker } from "./ViewPopovers.tsx";
 import type { ViewsNodeProps } from "./views-node-props.ts";
 import { ViewRow, ViewsNodeRow } from "./ViewsNode.tsx";
+import { useTreeDrag } from "./use-tree-drag.ts";
 import { windowOf } from "../../ui/host-window.tsx";
 
-/** Where a row's menu opens: coordinates of `host`, the window the tree is drawn in (undefined: the main window). */
-export interface MenuAt {
-  x: number;
-  y: number;
-  host?: Window | undefined;
-}
-
-/** What the mark of a failed step or a step with a warning says: the reason when it is known, else a general sentence. */
-function markText(t: ReturnType<typeof useT>, row: TreeRow): string {
-  if (row.state === "error") return row.reason ? t("main.stepFailure.tree", { reason: row.reason }) : t("main.tree.stepFailed");
-  return row.reason ? t("main.stepFailure.treeWarning", { reason: row.reason }) : t("main.tree.stepWarning");
-}
+export type { MenuAt } from "./TreeDocumentRow.tsx";
 
 const rowGlyph: Record<TreeRowKind, GlyphName> = {
   component: "component",
@@ -86,6 +76,8 @@ export interface BrowserTreeProps {
   onToggle: (id: string) => void;
   onSelect: (row: TreeRow) => void;
   onPickPlane: (plane: OriginPlane) => void;
+  /** A row was clicked that stands for something a running command may be asking for (a plane, construction geometry); true: the command took it. */
+  onOfferPick?: ((row: TreeRow) => boolean) | undefined;
   /** Double-click on a sketch opens it for editing. */
   onOpenSketch: (featureId: string) => void;
   /** Double-click on a body edits the extrusion that made it, or the step that failed when the row shows a failure. */
@@ -98,7 +90,7 @@ export interface BrowserTreeProps {
    * window the tree is drawn in (the main window, or the browser's own window).
    */
   onTransparencyMenu?: ((row: TreeRow, at: MenuAt) => void) | undefined;
-  /** The menu of a sketch row was asked for (same ways): "Skizzenebene neu wählen". x and y are coordinates of `host`. */
+  /** The menu of a sketch row or of the row of a construction step was asked for (same ways). x and y are coordinates of `host`. */
   onSketchMenu?: ((featureId: string, at: MenuAt) => void) | undefined;
   /** The id of the row whose thing the pointer is on in the 3D view (an origin plane or axis), or null: that row is marked. */
   hoveredId?: string | null | undefined;
@@ -116,6 +108,8 @@ export interface BrowserTreeProps {
   properties?: AnalysisPropertiesProps | null | undefined;
   /** Editing the steps behind the rows (renaming in the row, F2 and Delete, the marks of a step that is switched off); absent: the tree only shows them. */
   edit?: TreeEditProps | undefined;
+  /** The components: the band of the active one, its circle, renaming, deleting and dragging; absent: the tree only shows them. */
+  components?: ComponentsNodeProps | undefined;
   /**
    * The header above the rows: the panel header (grip, name; it drags and docks the tree), null while the tree is a tab of a group (the tab
    * row names it). Absent: the plain title row of a fixed tree (demo scenes).
@@ -125,7 +119,7 @@ export interface BrowserTreeProps {
   fill?: boolean;
 }
 
-export function BrowserTree({ rows: documentRows, documentSettings, views, analyses, sets, isolation, properties, selectedId, pickingPlane, editingFeatureId, onToggle, onSelect, onPickPlane, onOpenSketch, onOpenBody, onHoverPlane, onToggleEye, onTransparencyMenu, onSketchMenu, hoveredId, edit, head, fill = false }: BrowserTreeProps) {
+export function BrowserTree({ rows: documentRows, documentSettings, views, analyses, sets, isolation, properties, selectedId, pickingPlane, editingFeatureId, onToggle, onSelect, onPickPlane, onOfferPick, onOpenSketch, onOpenBody, onHoverPlane, onToggleEye, onTransparencyMenu, onSketchMenu, hoveredId, edit, components, head, fill = false }: BrowserTreeProps) {
   const t = useT();
   const container = useRef<HTMLDivElement>(null);
   // The settings rows stand above the document's own rows; keys and focus treat them as rows of the same list.
@@ -139,7 +133,7 @@ export function BrowserTree({ rows: documentRows, documentSettings, views, analy
   /** The menu a row has: the see-through value of a body or component, the plane of a sketch. */
   const openMenu = (row: TreeRow, at: MenuAt) => {
     const menu = rowMenuOf(row);
-    if (menu === "sketchPlane") onSketchMenu?.(row.featureId!, at);
+    if (menu === "sketchPlane" || menu === "step") onSketchMenu?.(row.featureId!, at);
     else if (menu === "transparency") onTransparencyMenu?.(row, at);
   };
   const toggleRow = (row: TreeRow) => (row.kind === "views" ? views?.onToggle() : row.kind === "analyses" ? analyses?.onToggle() : row.kind === "selectionSets" ? sets?.onToggle() : onToggle(row.id));
@@ -210,9 +204,10 @@ export function BrowserTree({ rows: documentRows, documentSettings, views, analy
       return;
     }
     if (row.kind === "plane" && row.plane && pickingPlane) onPickPlane(row.plane);
-    else onSelect(row);
+    else if (!((row.kind === "plane" || row.kind === "datum") && onOfferPick?.(row))) onSelect(row);
   };
 
+  const assembly = components?.assembly ?? null;
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>, row: TreeRow, index: number) => {
     // Keys of a control inside the row (the unit field) are its own.
     if (event.target !== event.currentTarget) return;
@@ -245,19 +240,27 @@ export function BrowserTree({ rows: documentRows, documentSettings, views, analy
       case "Enter":
       case " ":
         event.preventDefault();
-        activate(row);
+        // The second Enter on a component is the double-click: it makes it the active one.
+        if (event.key === "Enter" && row.kind === "component" && row.id === selectedId && assembly && row.componentId && row.componentId !== assembly.active) components?.onActivate(row.componentId);
+        else activate(row);
         break;
       case "F2":
-        // Rename in the row: a sketch (its step) and a body.
-        if (edit && (row.kind === "sketch" || row.kind === "body")) {
+        // Rename in the row: a sketch or a construction step, a body and a component.
+        if (edit && (row.kind === "sketch" || row.kind === "body" || isStepRow(row))) {
           event.preventDefault();
           edit.onStartRename(row);
+        } else if (components && row.kind === "component") {
+          event.preventDefault();
+          components.onStartRename(row);
         }
         break;
       case "Delete":
-        if (edit && (row.kind === "sketch" || row.kind === "body")) {
+        if (edit && (row.kind === "sketch" || row.kind === "body" || isStepRow(row))) {
           event.preventDefault();
           edit.onAskDelete(row);
+        } else if (components && row.kind === "component" && row.componentId !== ROOT_COMPONENT) {
+          event.preventDefault();
+          components.onAskDelete(row);
         }
         break;
       case "ContextMenu":
@@ -277,6 +280,51 @@ export function BrowserTree({ rows: documentRows, documentSettings, views, analy
         break;
     }
   };
+
+  // The rows of the document are drawn again only when they change, so what they do goes through one object whose functions read the newest state.
+  const calls = {
+    activate,
+    select: onSelect,
+    open: (row: TreeRow) => {
+      if (row.kind === "sketch" && row.featureId) onOpenSketch(row.featureId);
+      // A body that shows a failure opens the step that failed (where it is repaired), else the step that made it.
+      else if (row.kind === "body" && row.featureId) onOpenBody(row.failedStepId ?? row.featureId);
+      else if (row.kind === "component" && row.componentId && assembly && row.componentId !== assembly.active) components?.onActivate(row.componentId);
+      else if (row.hasChildren) onToggle(row.id);
+    },
+    toggle: (row: TreeRow) => onToggle(row.id),
+    toggleEye: (row: TreeRow) => onToggleEye?.(row),
+    isolate: (row: TreeRow) => isolation?.onToggle(row),
+    menu: openMenu,
+    hoverPlane: onHoverPlane,
+    keyDown: (event: KeyboardEvent<HTMLDivElement>, row: TreeRow) =>
+      onKeyDown(
+        event,
+        row,
+        rows.findIndex((r) => r.id === row.id),
+      ),
+    makeActive: (id: string) => components?.onActivate(id),
+  };
+  const newest = useRef(calls);
+  useEffect(() => {
+    newest.current = calls;
+  });
+  const componentOf = useMemo(() => new Map(documentRows.map((r) => [r.id, r.component])), [documentRows]);
+  const componentOfRow = useCallback((id: string) => componentOf.get(id), [componentOf]);
+  const { state: drag, onPointerDown } = useTreeDrag(components, componentOfRow);
+  const [actions] = useState<RowActions>(() => ({
+    activate: (row) => newest.current.activate(row),
+    select: (row) => newest.current.select(row),
+    open: (row) => newest.current.open(row),
+    toggle: (row) => newest.current.toggle(row),
+    toggleEye: (row) => newest.current.toggleEye(row),
+    isolate: (row) => newest.current.isolate(row),
+    menu: (row, at) => newest.current.menu(row, at),
+    hoverPlane: (plane) => newest.current.hoverPlane(plane),
+    keyDown: (event, row) => newest.current.keyDown(event, row),
+    pointerDown: onPointerDown,
+    makeActive: (id) => newest.current.makeActive(id),
+  }));
 
   return (
     <aside
@@ -339,132 +387,45 @@ export function BrowserTree({ rows: documentRows, documentSettings, views, analy
             }
             const selected = row.id === selectedId;
             const editing = row.featureId !== undefined && row.featureId === editingFeatureId && (row.kind === "sketch" || row.kind === "body");
-            const pickable = pickingPlane && row.kind === "plane";
-            const marked = hoveredId === row.id;
+            // The rows that can carry the sketch: the origin planes, construction planes and the planes of a coordinate system.
+            const pickable = pickingPlane && (row.kind === "plane" || (row.kind === "datum" && row.datum === "plane"));
+            const marked = hoveredId !== undefined && hoveredId !== null && hoveredId === (row.originPart ?? row.id);
             const pale = isolation?.isPale(row) ?? false;
             const isolateTarget = isolation?.available ? isolation.targetOf(row) : null;
             const isolated = isolateTarget !== null && isolation?.target?.kind === isolateTarget.kind && isolation.target.id === isolateTarget.id;
+            const editable = (edit !== undefined && (row.kind === "sketch" || row.kind === "body" || isStepRow(row))) || (components !== undefined && row.kind === "component" && row.componentId !== ROOT_COMPONENT);
+            const component = row.component ?? ROOT_COMPONENT;
+            const inBand = assembly === null || assembly.band.has(component);
+            const isComponent = row.kind === "component" && row.componentId !== undefined;
+            const active = assembly !== null && component === assembly.active;
             return (
-              <div
+              <DocumentRow
                 key={row.id}
-                role="treeitem"
-                aria-level={row.depth + 1}
-                aria-selected={selected}
-                aria-expanded={row.hasChildren ? row.expanded : undefined}
-                tabIndex={selected || (selectedId === null && index === 0) ? 0 : -1}
-                data-row-id={row.id}
-                data-testid={`tree-row-${row.id}`}
-                data-state={row.state}
-                data-look={row.look?.kind}
-                data-transparency={row.transparency}
-                data-pale={pale ? "true" : undefined}
-                data-isolated={isolated ? "true" : undefined}
-                onClick={() => activate(row)}
-                onDoubleClick={() => {
-                  if (row.kind === "sketch" && row.featureId) onOpenSketch(row.featureId);
-                  // A body that shows a failure opens the step that failed (where it is repaired), else the step that made it.
-                  else if (row.kind === "body" && row.featureId) onOpenBody(row.failedStepId ?? row.featureId);
-                  else if (row.hasChildren) onToggle(row.id);
-                }}
-                onKeyDown={(e) => onKeyDown(e, row, index)}
-                onContextMenu={(e) => {
-                  // No menu of the browser; a body or a component row has the menu of the see-through value, a sketch row its plane menu.
-                  e.preventDefault();
-                  if (rowMenuOf(row) === null) return;
-                  onSelect(row);
-                  openMenu(row, { x: e.clientX, y: e.clientY, host: windowOf(e.currentTarget) });
-                }}
-                onPointerEnter={() => row.kind === "plane" && pickingPlane && row.plane && onHoverPlane(row.plane)}
-                onPointerLeave={() => row.kind === "plane" && onHoverPlane(null)}
-                style={{ paddingLeft: 10 + row.depth * 18 }}
-                className={cx(
-                  "group relative flex cursor-pointer items-center gap-1.5 pr-2 text-[13px] whitespace-nowrap",
-                  row.endedBy ? "min-h-7 py-[3px]" : "h-7",
-                  "before:absolute before:top-0 before:bottom-0 before:left-0 before:w-[3px] before:bg-primary before:content-['']",
-                  pickable ? "bg-surface hover:shadow-[inset_0_0_0_1px_var(--c-primary)]" : marked ? "bg-surface shadow-[inset_0_0_0_1px_var(--c-primary)]" : selected ? "bg-surface shadow-[inset_0_0_0_1px_var(--c-line-strong)]" : "bg-primary-soft hover:bg-surface-2",
-                  editing || marked ? "font-semibold" : "font-medium",
-                )}
-                data-marked={marked ? "true" : undefined}
-                aria-keyshortcuts={[row.eye && !row.eye.covered ? "V" : "", edit && (row.kind === "sketch" || row.kind === "body") ? "F2 Delete" : ""].filter(Boolean).join(" ") || undefined}
-              >
-                {row.hasChildren ? (
-                  <button
-                    type="button"
-                    tabIndex={-1}
-                    aria-label={row.expanded ? t("main.tree.collapse") : t("main.tree.expand")}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onToggle(row.id);
-                    }}
-                    onDoubleClick={(e) => e.stopPropagation()}
-                    className="inline-grid size-[18px] cursor-pointer place-items-center rounded-sm text-[14px] text-muted hover:text-fg"
-                  >
-                    <Glyph name={row.expanded ? "chevronDown" : "chevronRight"} />
-                  </button>
-                ) : (
-                  <span aria-hidden="true" className="inline-block size-[18px]" />
-                )}
-                {row.kind === "component" ? (
-                  <span
-                    role="img"
-                    aria-label={t("main.tree.activeComponent")}
-                    data-testid="active-component-mark"
-                    className="grid size-3 flex-none place-items-center rounded-full border-[1.5px] border-primary after:size-1.5 after:rounded-full after:bg-primary after:content-['']"
-                  />
-                ) : null}
-                <span className={cx("text-[16px]", editing ? "text-primary" : "text-muted", pale && "opacity-55")}>
-                  <Glyph name={row.datum ?? (row.mesh ? "bodyMesh" : rowGlyph[row.kind])} />
-                </span>
-                {row.kind === "body" ? <AppearanceDot row={row} /> : null}
-                {edit && edit.renamingRowId === row.id ? (
-                  <NameField
-                    key={row.id}
-                    initial={row.label}
-                    ariaLabel={t("steps.timeline.renameLabel", { name: row.label })}
-                    testId="tree-rename"
-                    issue={(draft) => edit.nameIssue(row, draft)}
-                    onCommit={(draft, focusBack) => edit.onRename(row, draft, focusBack)}
-                    onCancel={edit.onCancelRename}
-                  />
-                ) : (
-                  <span className={cx("min-w-0 flex-1", !row.endedBy && "overflow-hidden", (row.eye?.covered || pale) && "opacity-55", (row.look || row.endedBy) && "text-muted")}>
-                    {row.label}
-                    {/* What ended the body stands under its name, whole: beside the name it did not fit the width of the tree and cut the name. */}
-                    {row.endedBy ? (
-                      <span data-testid="body-ended-by" data-step-id={row.endedBy.stepId} className="block text-[11px] leading-[14px] font-medium whitespace-normal text-muted">
-                        {t(row.endedBy.how === "removed" ? "main.tree.endedByRemoved" : "main.tree.endedBy", { step: row.endedBy.stepName })}
-                      </span>
-                    ) : null}
-                  </span>
-                )}
-                {row.mesh && edit?.renamingRowId !== row.id ? (
-                  <span data-testid="mesh-body-tag" className="flex-none text-[11px] font-medium text-muted">
-                    {t("steps.meshImport.bodyTag")}
-                  </span>
-                ) : null}
-                {row.look && edit ? (
-                  <Tip label={`${row.label}, ${edit.lookText(row.look)}`} align="start" fixed>
-                    <span role="img" aria-label={edit.lookText(row.look)} data-testid="step-look-mark" data-look={row.look.kind} className="text-[15px] text-fg">
-                      <StateMark kind={row.look.kind} />
-                    </span>
-                  </Tip>
-                ) : null}
-                {row.state === "error" || row.state === "warning" ? (
-                  <Tip label={markText(t, row)} align="start" fixed>
-                    <span
-                      role="img"
-                      aria-label={markText(t, row)}
-                      data-testid="step-failed-mark"
-                      className={cx("text-[15px]", row.state === "error" ? "text-error" : "text-warning")}
-                    >
-                      <Glyph name="warning" />
-                    </span>
-                  </Tip>
-                ) : null}
-                <TransparencyMark row={row} />
-                {isolateTarget && isolation ? <IsolateButton row={row} isolated={isolated} tabbable={selected} onToggle={() => isolation.onToggle(row)} /> : null}
-                {row.eye ? <RowEyeButton row={row} onToggle={() => onToggleEye?.(row)} /> : null}
-              </div>
+                row={row}
+                glyph={row.datum ?? (row.mesh ? "bodyMesh" : rowGlyph[row.kind])}
+                selected={selected}
+                tabbable={selected || (selectedId === null && index === 0)}
+                editing={editing}
+                pickable={pickable}
+                marked={marked}
+                pale={pale}
+                isolatable={isolateTarget !== null}
+                isolated={isolated}
+                editable={editable}
+                renaming={edit && edit.renamingRowId === row.id ? edit : components && components.renamingRowId === row.id ? components : null}
+                lookWords={row.look && edit ? edit.lookText(row.look) : null}
+                assembly={assembly !== null}
+                inBand={inBand}
+                quiet={assembly !== null && !inBand && !assembly.path.has(component)}
+                bandLine={assembly !== null && inBand ? assembly.bandLine : null}
+                bandFill={assembly !== null && inBand ? (assembly.ground?.fill ?? null) : null}
+                bandHover={assembly !== null && inBand ? (assembly.ground?.hover ?? null) : null}
+                line={assembly !== null && isComponent && !active ? (assembly.lines.get(component) ?? null) : null}
+                activeComponent={active}
+                tip={assembly !== null && isComponent ? componentTip(t, assembly, component, row.label) : null}
+                drop={drag !== null && isComponent && drag.check !== null && drag.check.ok && !drag.check.same && drag.target === component}
+                actions={actions}
+              />
             );
           })}
         </div>
@@ -474,6 +435,7 @@ export function BrowserTree({ rows: documentRows, documentSettings, views, analy
       {sets?.menu ? <SetContextMenu node={sets} setId={sets.menu.id} /> : null}
       {analyses?.menu ? <AnalysisMenuHost node={analyses} /> : null}
       {views?.open?.kind === "key" ? <ViewPickerHost node={views} /> : null}
+      {drag ? <DragChip drag={drag} /> : null}
     </aside>
   );
 }

@@ -9,7 +9,7 @@ import type { GraphicsOptions } from "../../../app/src/viewport/graphics.ts";
 import { getTheme } from "../../../app/src/theme/themes.ts";
 import { expect, test, type AppUnderTest } from "../support/fixtures.ts";
 import { colourDistance, hexToRgb, meanColour, pixelAt, type Image, type Rgb } from "../support/png.ts";
-import { backendOf, demo, idle, shootHost, type HostShot, type Measurement } from "../support/viewport.ts";
+import { backendOf, demo, idle, setViewAndProjection, shootHost, type HostShot, type Measurement } from "../support/viewport.ts";
 
 type Renderer = "auto" | "webgl2";
 type V3 = [number, number, number];
@@ -56,10 +56,7 @@ async function openPlain(app: AppUnderTest, renderer: Renderer, extra: Record<st
   await idle(page);
 }
 
-async function setView(page: Page, view: ViewState): Promise<void> {
-  await demo<void>(page, "viewport.setView", [view, false]);
-  await idle(page);
-}
+const setView = (page: Page, view: ViewState): Promise<ViewState> => setViewAndProjection(page, view);
 
 async function setBoxes(page: Page, boxes: Box[]): Promise<void> {
   await demo<void>(page, "setBoxes", [boxes]);
@@ -247,6 +244,13 @@ for (const renderer of renderers) {
     // Seen from -X the box (x -40 .. 40) stands in front of the cylinder (x 57 .. 93).
     const view: ViewState = { target: [20, 0, 12], azimuth: -Math.PI / 2, elevation: 0.2, distance: 300 };
     await setView(page, view);
+    // The cylinder gets a colour of its own: both bodies have the theme's colour and, lit as they are, a face of the box and the cylinder behind it
+    // come out nearly the same grey, so a translucent box over the cylinder would look like the opaque one.
+    await page.evaluate(() => {
+      const d = (window as unknown as { __viewportDemo: { viewport: { setBodies(b: unknown[]): void }; scene: { bodies: { id: string }[] } } }).__viewportDemo;
+      d.viewport.setBodies(d.scene.bodies.map((b) => (b.id === "box" ? b : { ...b, color: "#2f5d8a" })));
+    });
+    await idle(page);
     const cylinderAt = await toClient(page, [75, 0, 10]);
     const opaqueShot = await shootHost(page);
     const opaque = meanColour(opaqueShot.image, opaqueShot.at(cylinderAt!).x, opaqueShot.at(cylinderAt!).y, 1);

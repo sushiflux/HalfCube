@@ -1,9 +1,8 @@
 // Mouse and touchpad navigation presets: which input turns, moves or zooms the view. Pure functions, no DOM.
 //
-//   mouse     middle button drag = pan, Shift + middle button drag = orbit, wheel = zoom towards the cursor
+//   mouse     wheel = zoom towards the cursor
 //   touchpad  two-finger scroll = orbit, Shift + two-finger scroll = pan, pinch (arrives as Ctrl + wheel) = zoom
-// Both presets also have Alt + left drag = orbit and Alt + Shift + left drag = pan, for a mouse without a middle button.
-// The plain left button is never a navigation input: it picks, and later it sketches.
+// Which mouse button turns and moves the view is the user's own choice and the same in both presets (keys/mouse-binding.ts).
 
 export type NavigationPreset = "mouse" | "touchpad";
 export const navigationPresets: readonly NavigationPreset[] = ["mouse", "touchpad"];
@@ -13,13 +12,6 @@ export interface Modifiers {
   shift: boolean;
   ctrl: boolean;
   alt: boolean;
-}
-
-/** What a pointer drag with this button does, or null when it is not a navigation drag. */
-export function classifyPointerDrag(_preset: NavigationPreset, button: number, mods: Modifiers): "orbit" | "pan" | null {
-  if (button === 1) return mods.shift ? "orbit" : "pan";
-  if (button === 0 && mods.alt) return mods.shift ? "pan" : "orbit";
-  return null;
 }
 
 /** What a wheel event does. A pinch on a touchpad arrives as a wheel event with Ctrl pressed. */

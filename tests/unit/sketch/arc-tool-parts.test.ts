@@ -26,11 +26,12 @@ describe("ToolFields: a count of sides", () => {
       return p && !p.ok ? [p.error, "value" in p ? p.value : undefined] : "ok";
     };
     expect([failure("abc"), failure("5.5"), failure("1,5"), failure("4 mm"), failure("2*3"), failure("-4"), failure("2"), failure("0"), failure("101"), failure("9999")]).toEqual([
+      // A word is read as a formula ("abc" could be a parameter), a number with a comma or a unit is no count.
+      ["expression", undefined],
       ["notWhole", undefined],
       ["notWhole", undefined],
       ["notWhole", undefined],
-      ["notWhole", undefined],
-      ["notWhole", undefined],
+      "ok",
       ["tooFew", -4],
       ["tooFew", 2],
       ["tooFew", 0],
@@ -39,6 +40,19 @@ describe("ToolFields: a count of sides", () => {
     ]);
     expect(f.count("sides")).toBeUndefined();
     expect(f.hasError()).toBe(true);
+  });
+
+  it("takes a formula that gives a whole number within the limits, and never rounds one", () => {
+    const f = fields();
+    f.setText("sides", "if(2 > 1; 2 * 3; 4)");
+    expect(f.count("sides")).toBe(6);
+    expect(f.countInput("sides")).toEqual({ value: 6, expression: "if(2 > 1; 2 * 3; 4)" });
+    f.setText("sides", "8");
+    expect(f.countInput("sides")).toBe(8);
+    for (const [text, code] of [["13 / 2", "countNotWhole"], ["4 - 2", "countTooSmall"], ["50 * 3", "countTooLarge"], ["2 * 3 mm", "resultKind"]] as const) {
+      f.setText("sides", text);
+      expect([text, f.parse("sides")]).toMatchObject([text, { ok: false, error: "expression", expression: { code } }]);
+    }
   });
 
   it("has no unit and no conversion: the number is the same in every document unit, and it is no quantity", () => {

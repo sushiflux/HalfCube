@@ -100,7 +100,7 @@ export function AppearanceList({ groups, query, value, onChange, previewLook, pr
         style={{ minHeight: ROW_HEIGHT }}
       >
         {selected ? <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px] bg-primary" /> : null}
-        <AppearanceSphere look={r.look} size={30} />
+        <AppearanceSphere look={r.ball} size={30} />
         <span className="min-w-0 flex-1 leading-[1.3] [overflow-wrap:anywhere]">
           {r.name}
           <span className="block text-[11px] font-medium text-muted tabular-nums">

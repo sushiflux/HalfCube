@@ -90,6 +90,8 @@ export const FIXED_KEYS: readonly FixedKey[] = [
   { id: "repeat", chords: ["Space"], label: "main.keys.fixed.repeat", reason: "space" },
   { id: "views", keysText: "main.keys.fixed.viewsKeys", label: "main.keys.fixed.views", reason: "digits" },
   { id: "saveView", keysText: "main.keys.fixed.saveViewKeys", label: "main.keys.fixed.saveView", reason: "ctrlDigits" },
+  { id: "previousView", keysText: "main.mouse.previousKeys", label: "main.mouse.previousFixed", reason: "alt" },
+  { id: "nextView", keysText: "main.mouse.nextKeys", label: "main.mouse.nextFixed", reason: "alt" },
   { id: "new", chords: ["Ctrl+N"], label: "files.menu.new", reason: "ctrl" },
   { id: "open", chords: ["Ctrl+O"], label: "files.menu.open", reason: "ctrl" },
   { id: "save", chords: ["Ctrl+S"], label: "files.menu.save", reason: "ctrl" },

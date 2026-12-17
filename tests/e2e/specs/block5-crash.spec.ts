@@ -13,13 +13,14 @@ import { twoBodies } from "../../unit/model/crash-fixture.ts";
 
 const CRASH_STEP = process.env.HALFCUBE_TEST_CRASH_STEP;
 const NAMED: Record<Lang, RegExp> = { en: /crashed while computing the step “([^”]+)”/, de: /beim Berechnen des Schritts „([^“]+)“/ };
+const NEW_STEP: Record<Lang, RegExp> = { en: /crashed while computing the new step\..*The new step is not added/, de: /beim Berechnen des neuen Schritts abgestürzt\..*Der neue Schritt wird nicht angelegt/ };
 const NEXT: Record<Lang, string> = { en: "restarts by itself", de: "startet von selbst neu" };
 
 for (const lang of ["en", "de"] as const satisfies readonly Lang[]) {
   test.describe(`a step that crashes the engine (${lang})`, () => {
     test.skip(CRASH_STEP !== "f3", "HALFCUBE_TEST_CRASH_STEP=f3 and a testing engine are needed (see the head of this file)");
 
-    test("a command that makes it is refused after the restart window names the step; the document stays as it was", async ({ app }) => {
+    test("a command that makes it is refused after the restart window says that the new step is not added; the document stays as it was", async ({ app }) => {
       const page = await openMain(app, lang);
       const first = await box(page, { w: 20, d: 20, h: 10 });
       await bodyShown(page, first.body);
@@ -36,7 +37,7 @@ for (const lang of ["en", "de"] as const satisfies readonly Lang[]) {
       );
       const panel = page.getByTestId("loading-panel");
       await expect(panel).toBeVisible({ timeout: 30_000 });
-      await expect(panel).toContainText(NAMED[lang]);
+      await expect(panel).toContainText(NEW_STEP[lang]);
       await expect(panel).toContainText(NEXT[lang]);
       await expect(panel).toHaveCount(0, { timeout: 60_000 });
       expect((await second).ok, "the command that made the crashing step is refused").toBe(false);

@@ -201,6 +201,80 @@ TEST_CASE("3mf: mesh.load tells the parts, the meshImport step takes one of them
     CHECK(stepResult(bad, "f1")["problem"]["code"] == "kernel_failed");
 }
 
+TEST_CASE("3mf: components around the bodies go out as objects put together from others and come back nested") {
+    exporting::ExportTree tree;
+    tree.nodes = {{"Träger", std::nullopt}, {"Füße", 0}, {"Einzeln", std::nullopt}, {"Leer", std::nullopt}};
+    std::vector<exporting::ExportMesh> meshes{tetra("Oben", 0, 10, std::nullopt), tetra("Träger", 50, 5, std::array<std::uint8_t, 3>{1, 2, 3}), tetra("Fuß links", 100, 5, std::nullopt),
+                                              tetra("Fuß rechts", 150, 5, std::nullopt), tetra("Allein", 200, 5, std::nullopt)};
+    meshes[1].node = 0;
+    meshes[2].node = 1;
+    meshes[3].node = 1;
+    meshes[4].node = 2;
+    const mesh::TriangleMesh m = read(exporting::write3mf(meshes, std::string("T"), kNever, tree));
+    // What the parts and their numbers were is unchanged: one per build item.
+    REQUIRE(m.parts.size() == 3);
+    CHECK(m.parts[1].name == "Träger");
+    CHECK(m.parts[1].mesh->triangles.size() == 12);
+    REQUIRE(m.components.size() == 3);
+    CHECK(m.components[0].name == "Träger");
+    CHECK(m.components[1].name == "Füße");
+    CHECK(m.components[1].parent == std::optional<std::int64_t>(0));
+    // A component around a single body stays one in a file of this program.
+    CHECK(m.components[2].name == "Einzeln");
+    std::vector<std::string> pieces;
+    for (const auto& p : m.pieces) pieces.push_back(m.partAt(p.part).name + " in " + (p.component ? m.components[static_cast<std::size_t>(*p.component)].name : std::string("-")));
+    CHECK(pieces == std::vector<std::string>{"Oben in -", "Träger in Träger", "Fuß links in Füße", "Fuß rechts in Füße", "Allein in Einzeln"});
+    CHECK(m.partAt(m.pieces[1].part).color == std::optional<std::array<std::uint8_t, 3>>(std::array<std::uint8_t, 3>{1, 2, 3}));
+    for (const auto& p : m.pieces) {
+        CHECK(m.partAt(p.part).mesh->triangles.size() == 4);
+        CHECK(m.partAt(p.part).mesh->closed);
+    }
+    CHECK(boxOf(*m.partAt(m.pieces[3].part).mesh)[0] == doctest::Approx(150.0));
+}
+
+TEST_CASE("3mf: objects of another program: a wrapper around one mesh is no component, several objects are, with their transforms and repeated places") {
+    const std::string wrapper = std::string(kTetraObject) + "<object id=\"2\" type=\"model\"><components><component objectid=\"1\" transform=\"1 0 0 0 1 0 0 0 1 5 0 0\"/></components></object>";
+    const mesh::TriangleMesh plain = read(package(modelText("millimeter", wrapper, "<item objectid=\"2\"/><item objectid=\"1\"/>")));
+    CHECK(plain.parts.size() == 2);
+    CHECK(plain.pieces.empty());
+    CHECK(plain.components.empty());
+
+    const std::string group = wrapper + "<object id=\"3\" type=\"model\" name=\"Paar\"><components><component objectid=\"2\"/><component objectid=\"1\" transform=\"1 0 0 0 1 0 0 0 1 20 0 0\"/></components></object>";
+    const Bytes file = package(modelText("millimeter", group, "<item objectid=\"3\"/><item objectid=\"3\" transform=\"1 0 0 0 1 0 0 0 1 100 0 0\"/>"));
+    const mesh::TriangleMesh m = read(file);
+    REQUIRE(m.pieces.size() == 4);
+    REQUIRE(m.components.size() == 2);
+    CHECK_FALSE(m.components[0].repeated.has_value());
+    CHECK(m.components[1].repeated.has_value());
+    CHECK(m.partAt(m.pieces[0].part).name == "Spitze");
+    const double at[] = {5, 20, 105, 120};
+    for (std::size_t i = 0; i < 4; ++i) CHECK(boxOf(*m.partAt(m.pieces[i].part).mesh)[0] == doctest::Approx(at[i]));
+
+    // The answer of the engine names them, and a step takes one by its number.
+    InspectClient client;
+    const Reply r = client.call(Json{{"type", "mesh.load"}, {"format", "3mf"}, {"file", {{"offset", 0}, {"byteLength", file.size()}}}}, file);
+    REQUIRE_MESSAGE(r.header["type"] == "meshLoadResult", r.header.dump());
+    CHECK(r.header["parts"].size() == 2);
+    REQUIRE(r.header["pieces"].size() == 4);
+    CHECK(r.header["pieces"][3]["component"] == 1);
+    CHECK(r.header["components"][1]["name"] == "Paar");
+    const Json step{{"id", "f1"}, {"type", "meshImport"}, {"name", "f1"}, {"component", "root"}, {"checksum", r.header["checksum"]}, {"format", "3mf"}, {"unit", "mm"},
+                    {"placement", {{"x", mm(0)}, {"y", mm(0)}, {"z", mm(0)}}}, {"body", "b1"}, {"part", r.header["pieces"][3]["part"]}};
+    CHECK(stepResult(client.sync(document(Json::array({step}), Json::array({body("b1", "f1")}))), "f1")["state"] == "ok");
+}
+
+TEST_CASE("3mf: more objects than can become bodies leave the parts as they are") {
+    std::string resources = kTetraObject;
+    resources += "<object id=\"2\" type=\"model\"><components>";
+    for (int i = 0; i < 100; ++i) resources += "<component objectid=\"1\"/>";
+    resources += "</components></object><object id=\"3\" type=\"model\"><components>";
+    for (int i = 0; i < 100; ++i) resources += "<component objectid=\"2\"/>";
+    resources += "</components></object>";
+    const mesh::TriangleMesh m = read(package(modelText("millimeter", resources, "<item objectid=\"3\"/>")));
+    CHECK(m.parts.size() == 1);
+    CHECK(m.pieces.empty());
+}
+
 TEST_CASE("xml scan: namespaces, entities and character references are resolved, broken documents refused") {
     std::vector<std::string> seen;
     mesh::xml::Handler h;

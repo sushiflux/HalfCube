@@ -2,7 +2,7 @@
 // and is changed in place), so there are no body records here. Small immutable edits only (the generic ones are in model/doc-edit.ts); no engine, no
 // React.
 import type { BodyFaceRef, Feature, HalfCubeDocument, OffsetFaceFeature, Quantity } from "../../document/types.ts";
-import { appendFeature, findFeature, replaceFeature, ROOT_COMPONENT } from "../../model/doc-edit.ts";
+import { appendFeature, findFeature, replaceFeature, type StepBase } from "../../model/doc-edit.ts";
 import { isOffsetFaceFeature, type OffsetFaceTool } from "./spec.ts";
 
 /** Everything an offset face step is made from. */
@@ -15,9 +15,8 @@ export interface OffsetFaceValues {
 }
 
 /** The step for these values; `rest` carries what the step has besides them when it is an edit (its component, `suppressed`). */
-export function offsetFaceFeature(v: OffsetFaceValues, rest: Partial<Feature> = {}): OffsetFaceFeature {
+export function offsetFaceFeature(v: OffsetFaceValues, rest: StepBase<Feature>): OffsetFaceFeature {
   return {
-    component: ROOT_COMPONENT,
     ...rest,
     id: v.id,
     type: "offsetFace",

@@ -104,7 +104,8 @@ const LAYOUTS = [
 ] as const;
 
 async function openWith(app: AppUnderTest, renderer: Renderer, extra = ""): Promise<void> {
-  await app.open(`?screen=main&lang=en${renderer === "webgl2" ? "&renderer=webgl2" : ""}${extra}`);
+  // The free view of these specs is the perspective one (the program starts orthographic).
+  await app.open(`?screen=main&lang=en${renderer === "webgl2" ? "&renderer=webgl2" : ""}${extra}`, { "settings.startProjection": "perspective" });
   await expect(app.page.getByTestId("loading-screen")).toHaveCount(0, { timeout: 60_000 });
   await expect(app.page.getByTestId("tool-sketch")).toBeEnabled({ timeout: 60_000 });
   await app.page.waitForFunction(() => Boolean((window as unknown as Partial<Hooks>).__halfcube?.viewport), undefined, { timeout: 60_000 });
@@ -865,7 +866,7 @@ for (const renderer of renderers) {
     test("the headers show everything they say in the narrowest window, in German, with four views and every view coupled", async ({ app }) => {
       test.setTimeout(150_000);
       const { page } = app;
-      await app.open(`?screen=main&lang=de${renderer === "webgl2" ? "&renderer=webgl2" : ""}`);
+      await app.open(`?screen=main&lang=de${renderer === "webgl2" ? "&renderer=webgl2" : ""}`, { "settings.startProjection": "perspective" });
       await expect(page.getByTestId("loading-screen")).toHaveCount(0, { timeout: 60_000 });
       await expect(page.getByTestId("tool-sketch")).toBeEnabled({ timeout: 60_000 });
       await page.waitForFunction(() => Boolean((window as unknown as Partial<Hooks>).__halfcube?.viewport), undefined, { timeout: 60_000 });

@@ -44,7 +44,7 @@ describeUnless(skipUnlessNativeRelease, "the split steps against the real engine
 
   it("splits a body in two: the first piece keeps the id, the record the app lists is the second, the volume is kept", async () => {
     const before = await sync(boxWithPlane());
-    const doc = withSplitBody(boxWithPlane(), splitBodyFeature("f11", "Körper teilen1", { ...bodyDraft("b1"), tools: [middle] }), [record("b3")]);
+    const doc = withSplitBody(boxWithPlane(), splitBodyFeature("f11", "Körper teilen1", { ...bodyDraft("b1"), tools: [middle] }, { component: "root" }), [record("b3")]);
     const r = await sync(doc);
     expect(step(r, "f11")).toMatchObject({ state: "ok" });
     expect(body(r, "b1")!.volume + body(r, "b3")!.volume).toBeCloseTo(body(before, "b1")!.volume, 6);
@@ -54,7 +54,7 @@ describeUnless(skipUnlessNativeRelease, "the split steps against the real engine
   });
 
   it("answers a record count that does not fit with the piece count, which the app reads and words", async () => {
-    const doc = withSplitBody(boxWithPlane(), splitBodyFeature("f11", "Körper teilen1", { ...bodyDraft("b1"), tools: [middle] }), [record("b3"), record("b4")]);
+    const doc = withSplitBody(boxWithPlane(), splitBodyFeature("f11", "Körper teilen1", { ...bodyDraft("b1"), tools: [middle] }, { component: "root" }), [record("b3"), record("b4")]);
     const r = await sync(doc);
     const status = step(r, "f11")!;
     expect(status).toMatchObject({ state: "error", problem: { code: "split_pieces_changed" } });
@@ -67,7 +67,7 @@ describeUnless(skipUnlessNativeRelease, "the split steps against the real engine
 
   it("splits a face of a body in place: one face more, one solid, the same volume", async () => {
     const before = await sync(boxWithPlane());
-    const doc = withSplitFace(boxWithPlane(), splitFaceFeature("f11", "Fläche teilen1", { ...faceDraft([{ body: "b1", face: "f2:end" }]), surface: middle }));
+    const doc = withSplitFace(boxWithPlane(), splitFaceFeature("f11", "Fläche teilen1", { ...faceDraft([{ body: "b1", face: "f2:end" }]), surface: middle }, { component: "root" }));
     const r = await sync(doc);
     expect(step(r, "f11")).toMatchObject({ state: "ok" });
     expect(body(r, "b1")!.faces.length).toBe(body(before, "b1")!.faces.length + 1);
@@ -79,14 +79,14 @@ describeUnless(skipUnlessNativeRelease, "the split steps against the real engine
     // The side face of box b2 stands at x = 5 and reaches only z = 5: it never crosses the top face of b1 at z = 10.
     const plain = await sync(KIND_SAMPLES.box());
     const side = body(plain, "b2")!.faces.find((f) => f.plane && Math.abs(f.plane.normal.x - 1) < 1e-9)!.name;
-    const doc = withSplitFace(KIND_SAMPLES.box(), splitFaceFeature("f11", "Fläche teilen1", { ...faceDraft([{ body: "b1", face: "f2:end" }]), surface: { kind: "face", face: { body: "b2", face: side } } }));
+    const doc = withSplitFace(KIND_SAMPLES.box(), splitFaceFeature("f11", "Fläche teilen1", { ...faceDraft([{ body: "b1", face: "f2:end" }]), surface: { kind: "face", face: { body: "b2", face: side } } }, { component: "root" }));
     expect(step(await sync(doc), "f11")).toMatchObject({ state: "error", problem: { code: "split_misses" } });
   });
 
   it("splits the side of a cylinder along its silhouette, and says when a box has none", async () => {
     const plain = await sync(KIND_SAMPLES.cylinder());
     const side = body(plain, "b2")!.faces.find((f) => f.surface === "cylinder")!.name;
-    const doc = withSplitSilhouette(KIND_SAMPLES.cylinder(), splitSilhouetteFeature("f11", "Silhouette teilen1", { ...silhouetteDraft([{ body: "b2", face: side }]), direction: { kind: "originAxis", axis: "x" } }));
+    const doc = withSplitSilhouette(KIND_SAMPLES.cylinder(), splitSilhouetteFeature("f11", "Silhouette teilen1", { ...silhouetteDraft([{ body: "b2", face: side }]), direction: { kind: "originAxis", axis: "x" } }, { component: "root" }));
     const r = await sync(doc);
     expect(step(r, "f11")).toMatchObject({ state: "ok" });
     // The side is cut along its two outline lines; the seam of the closed surface may bound a piece too, so it gives two or three pieces.
@@ -94,7 +94,7 @@ describeUnless(skipUnlessNativeRelease, "the split steps against the real engine
     expect(pieces.length).toBeGreaterThanOrEqual(2);
     expect(body(r, "b2")!.faces.length).toBe(body(plain, "b2")!.faces.length - 1 + pieces.length);
     expect(body(r, "b2")!.volume).toBeCloseTo(body(plain, "b2")!.volume, 6);
-    const box = withSplitSilhouette(KIND_SAMPLES.box(), splitSilhouetteFeature("f11", "S", { scope: "body", faces: [], body: "b1", direction: { kind: "originPlane", plane: "xy" } }));
+    const box = withSplitSilhouette(KIND_SAMPLES.box(), splitSilhouetteFeature("f11", "S", { scope: "body", faces: [], body: "b1", direction: { kind: "originPlane", plane: "xy" } }, { component: "root" }));
     expect(step(await sync(box), "f11")).toMatchObject({ state: "error", problem: { code: "silhouette_none" } });
   });
 });

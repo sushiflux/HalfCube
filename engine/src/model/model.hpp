@@ -7,6 +7,7 @@
 #pragma once
 
 #include "core/errors.hpp"
+#include "core/progress.hpp"
 #include "features/feature.hpp"
 #include "generated/protocol.hpp"
 #include "inspect/inspect_context.hpp"
@@ -27,6 +28,7 @@
 #include <memory>
 #include <optional>
 #include <set>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -52,6 +54,7 @@ struct CachedBody {
 // The cache entry of one step: what its kind built for this key.
 struct CachedStep {
     std::string key;
+    std::string keyHash;    // features::hashOfKey(key), worked out once when the entry is made; empty for a crashed step, which has no key
     std::string reportKey;  // features::StepKey::reportOnly: part of the cache check, not of the mesh key
     protocol::StepStatus status;
     std::shared_ptr<const features::StepData> data;
@@ -112,7 +115,8 @@ public:
     // - when the order of a body's lists decided a name (naming::decidedByOrder) and steps before combined their tools together, which can change
     //   that order, those steps are built once more one tool after the other, and what follows from them. The names of a document are so always
     //   the ones that way gives, whatever was built fast.
-    Answer<protocol::ModelResult> sync(const protocol::ModelSyncCommand& command, const CancelCheck& cancelled);
+    // `progress` is told before each step that has to be built and each body that has to be meshed (never for what comes from the cache).
+    Answer<protocol::ModelResult> sync(const protocol::ModelSyncCommand& command, const CancelCheck& cancelled, const ProgressSink& progress = {});
 
     // Analysis data of bodies built by the last sync (zebra and curvature map; curvature comb). They read the cached
     // bodies and never change them or their display meshes.
@@ -121,7 +125,7 @@ public:
 
     // The bodies of the last sync, for the commands that only look at them (inspect/commands.hpp). Valid until the next sync.
     // command: the name of the running command, for messages.
-    inspect::InspectContext inspectContext(std::string command, const CancelCheck& cancelled) const;
+    inspect::InspectContext inspectContext(std::string command, const CancelCheck& cancelled, ProgressSink progress = {}) const;
 
     // The solved sketch the last sync built for the step `stepId` (for export.sketch), or null: no such step, another kind of step, a sketch
     // that was not solved, or one the last sync did not build (switched off, behind the rollback marker). Valid until the next sync.
@@ -144,6 +148,14 @@ public:
     // The shape files the engine was given (cad.read, shape.load), for the cadImport steps of every later sync.
     exchange::ShapeStore& shapes() { return shapes_; }
 
+    // The results of the last sync as bytes, for loadSteps of another run of this engine build (cache/step_memory.hpp). saved: how many steps.
+    // Only what the bodies of the last sync were made from, no earlier results.
+    std::vector<std::uint8_t> saveSteps(const CancelCheck& cancelled, std::size_t& saved) const;
+    // Takes saved results in: the next sync that gets to its end takes a step from them when it has nothing of its own under that key, and
+    // forgets the others. Returns how many steps there are. Throws EngineError(bad_message) when the bytes are no saved steps of this
+    // build; nothing changes then.
+    std::size_t loadSteps(std::span<const std::uint8_t> bytes, const CancelCheck& cancelled);
+
     // For tests: number of steps with a cached result.
     std::size_t cachedSteps() const { return steps_.size(); }
     // What the cache holds (estimates the entries that are not estimated yet).
@@ -162,7 +174,10 @@ private:
     // The cached result of a step under exactly this key and report key, or null. A result found is taken with these inputs
     // (CachedStep::inputs).
     CachedStep* cached(const std::string& id, const std::string& key, const std::string& reportKey, std::vector<std::uint64_t> inputs);
-    // Whether a result of the step is cached under this key (any report key).
+    // The result loadSteps brought for this key and report key, stored as the latest of its step, or null. Never one that shares parts with a
+    // saved result the running walk did not take: that step was built again, with parts of its own.
+    CachedStep* takeSaved(const std::string& id, const std::string& key, const std::string& reportKey, const std::vector<std::uint64_t>& inputs);
+    // Whether a result of the step is cached or was loaded under this key (any report key).
     bool hasKey(const std::string& id, const std::string& key) const;
     // Makes an entry the latest of its step, settled by the running walk.
     void use(std::list<CachedStep>& entries, std::list<CachedStep>::iterator it);
@@ -179,6 +194,8 @@ private:
     // body id -> the entry whose result it is, for the bodies the last sync built (entries of the last walk, never evicted before
     // the next sync clears this)
     std::map<std::string, const CachedStep*> bodyStep_;
+    struct SavedSteps;
+    std::shared_ptr<SavedSteps> saved_;  // what loadSteps brought, until a sync is done with it
     CacheLimits limits_;
     std::uint64_t serials_ = 0;  // counter for CachedStep::serial
     std::uint64_t uses_ = 0;   // counter for CachedStep::lastUse

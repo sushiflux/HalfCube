@@ -34,7 +34,7 @@
         },
         "pitch": {
           "ref": "Quantity",
-          "doc": "mm, greater than 0."
+          "doc": "mm, greater than 0, and fine enough to leave a core: the minor diameter is at least a tenth of the nominal one, cosmetic or modelled (thread_size_mismatch with values.allowed)."
         },
         "fit": {
           "type": "string",
@@ -134,7 +134,7 @@
     },
     {
       "code": "thread_size_mismatch",
-      "doc": "A modelled thread does not fit its face: an outer thread needs a face whose diameter lies above the minor diameter and at most 0.08 x pitch above the major one, an inner thread one at or above the minor diameter minus 0.2 x pitch and below the major one; otherwise the groove would cut nothing or run into its own next turn. values.faceDiameter, values.minorDiameter, values.majorDiameter (mm). refs: the body id and the face name."
+      "doc": "The sizes of a thread do not fit together. With values.allowed: the pitch of a thread, cosmetic or modelled, or of the thread of a hole is too large for its nominal diameter, so less than a tenth of that diameter would be left as its core (values.pitch, values.majorDiameter, values.allowed: the largest pitch, mm; refs: the step id). Without it: a modelled thread does not fit its face: an outer thread needs a face whose diameter lies above the minor diameter and at most 0.08 x pitch above the major one, an inner thread one at or above the minor diameter minus 0.2 x pitch and below the major one; otherwise the groove would cut nothing or run into its own next turn. values.faceDiameter, values.minorDiameter, values.majorDiameter (mm). refs: the body id and the face name."
     },
     {
       "code": "thread_too_long",

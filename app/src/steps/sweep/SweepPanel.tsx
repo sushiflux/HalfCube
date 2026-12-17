@@ -18,6 +18,7 @@ import type { SweepOrientation } from "./sweep-feature.ts";
 import type { SweepFieldKey } from "./sweep-form.ts";
 import { failureText, messageReserve, invalidWords } from "./sweep-messages.ts";
 import { failureReserve } from "../common/message-reserve.ts";
+import { useNewComponent } from "../common/use-new-component.ts";
 
 export interface SweepPanelProps {
   command: SweepCommand;
@@ -33,6 +34,7 @@ const ORIENTATION_KEY: Readonly<Record<SweepOrientation, "orientationFrenet" | "
 
 export function SweepPanel({ command, state, doc, profileTexts }: SweepPanelProps) {
   const { t, language } = useI18n();
+  const newComponent = useNewComponent({ featureId: state.featureId, mode: state.mode, makesBody: state.operation === "newBody" });
   const comma = language === "de";
   const failure = state.failure;
   const notice = useMemo(() => (failure ? failureText(t, failure, doc, comma) : null), [t, failure, doc, comma]);
@@ -176,6 +178,7 @@ export function SweepPanel({ command, state, doc, profileTexts }: SweepPanelProp
         message={message}
         messageReserve={messageReserve(t, comma)}
         messageAfter="scale"
+        newComponent={newComponent}
         focusKey={focusKey}
         canConfirm={canConfirm}
         confirming={state.confirming}

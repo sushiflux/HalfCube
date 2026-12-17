@@ -78,7 +78,7 @@ public:
         const auto& f = features::as<protocol::ThickenFeature>(feature);
         features::StepKey k;
         k.text = "test warning thicken\n" + protocol::toJsonValue(feature).dump() + "\n" + features::bodyOperationKey(features::bodyOperationOf(f), ctx);
-        if (const auto state = ctx.body(f.faces.front().body)) k.text += "\n" + state->stepKey;
+        if (const auto state = ctx.body(f.faces.front().body)) k.text += "\n" + state->stepKeyHash;
         return k;
     }
     features::StepOutcome build(const protocol::Feature& feature, const features::StepContext& ctx, const features::Resolved*) const override {

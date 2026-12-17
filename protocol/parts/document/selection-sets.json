@@ -9,7 +9,7 @@
       }
     },
     "SelectionSetComponent": {
-      "doc": "A component in a selection set: selecting the set marks every body of it, with all its occurrences.",
+      "doc": "A component in a selection set: selecting the set marks every body of it and of the components below it.",
       "fields": {
         "kind": { "type": "string", "const": "component" },
         "component": { "type": "string", "doc": "Id of the component." }

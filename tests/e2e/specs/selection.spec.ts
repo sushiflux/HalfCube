@@ -81,7 +81,8 @@ const serialise = (b: BodyData, component: string) => ({
 });
 
 async function openMainWith(app: AppUnderTest, renderer: Renderer): Promise<void> {
-  await app.open(`?screen=main&lang=en${renderer === "webgl2" ? "&renderer=webgl2" : ""}`);
+  // These specs aim at the free perspective view (the program starts orthographic).
+  await app.open(`?screen=main&lang=en${renderer === "webgl2" ? "&renderer=webgl2" : ""}`, { "settings.startProjection": "perspective" });
   await expect(app.page.getByTestId("loading-screen")).toHaveCount(0, { timeout: 60_000 });
   await expect(app.page.getByTestId("tool-sketch")).toBeEnabled({ timeout: 60_000 });
   await app.page.waitForFunction(() => Boolean((window as unknown as Partial<Hooks>).__halfcube?.viewport), undefined, { timeout: 60_000 });

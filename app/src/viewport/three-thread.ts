@@ -1,11 +1,13 @@
 // The cosmetic thread on the screen: the three.js side of thread-cosmetic.ts. One line layer for the lines (over the body edges) and one dashed
-// layer that shows the part of them inside a body faintly dotted, like the construction geometry does. What is drawn is decided by
-// thread-cosmetic.ts; this file only uploads it. Nothing is created before the first thread appears.
+// layer that shows the part of them behind a solid faintly dotted. That second layer belongs to the hidden lines and is drawn in the display styles that
+// show them (display-style.ts) and nowhere else: in the others a wall hides the threads behind it, like it hides their holes and bolts. What is drawn is
+// decided by thread-cosmetic.ts; this file only uploads it. Nothing is created before the first thread appears.
 import * as THREE from "three/webgpu";
 import { cameraBasis, pixelsPerWorldAt, type Lens, type ViewState } from "./camera.ts";
+import type { DisplayLook } from "./display-style.ts";
 import { distance } from "./math.ts";
 import type { ViewportStyle } from "./style.ts";
-import { dependsOnCamera, threadDrawing, type CosmeticThread } from "./thread-cosmetic.ts";
+import { dependsOnCamera, threadDrawing, type CorePlace, type CosmeticThread } from "./thread-cosmetic.ts";
 import { LineLayer } from "./three-lines.ts";
 
 const LINE_ORDER = 19;
@@ -29,7 +31,14 @@ export interface ThreadInput {
   style: ViewportStyle;
   view: ViewState;
   lens: Lens;
+  /** The look that is drawn: whether hidden lines are shown, and whether faces hide anything at all. */
+  look: Pick<DisplayLook, "faces" | "hiddenEdges">;
+  /** These threads are on bodies that a section cuts. */
+  cut: boolean;
 }
+
+/** Where the core lines of a bolt are drawn: without faces nothing hides them; a cut bolt shows them in the cut as well as on what is left of its surface. */
+const corePlaceOf = (input: ThreadInput): CorePlace => (input.look.faces === "none" ? "axis" : input.cut ? "both" : "surface");
 
 export class ThreadView {
   readonly group = new THREE.Group();
@@ -37,6 +46,9 @@ export class ThreadView {
   private items: readonly CosmeticThread[] | null = null;
   private style: ViewportStyle | null = null;
   private cameraKey = "";
+  private core: CorePlace | null = null;
+  /** Whether the dashed layer is drawn; its geometry is only kept up to date while it is. */
+  private hidden = false;
   private reversedDepth = true;
 
   constructor() {
@@ -45,7 +57,9 @@ export class ThreadView {
 
   private ensure(): { lines: LineLayer; inside: LineLayer } {
     if (this.layers) return this.layers;
-    const lines = LineLayer.empty({ renderOrder: LINE_ORDER, polygonOffset: true });
+    // Like the edges of a body, without a pull towards the camera: the faces are pushed back (depth.ts), which is enough for a line that lies on one, and
+    // a pull grows with the slope of a line, so the parts of a ring that run along the line of sight would come through a thin wall.
+    const lines = LineLayer.empty({ renderOrder: LINE_ORDER });
     const inside = LineLayer.empty({ renderOrder: HIDDEN_ORDER, behindSolids: true }, true);
     lines.setReversedDepth(this.reversedDepth);
     inside.setReversedDepth(this.reversedDepth);
@@ -77,15 +91,18 @@ export class ThreadView {
       return false;
     }
     const cameraKey = dependsOnCamera(items) ? `${view.target.join(",")}|${view.azimuth}|${view.elevation}|${view.roll ?? 0}|${view.distance}|${view.projection ?? ""}` : "";
-    const structural = items !== this.items || style !== this.style;
+    const core = corePlaceOf(input);
+    const hidden = input.look.hiddenEdges;
+    const structural = items !== this.items || style !== this.style || core !== this.core || hidden !== this.hidden;
     if (!structural && cameraKey === this.cameraKey) {
       this.updateDashScale(view, lens);
       return false;
     }
     const layers = this.ensure();
-    const drawing = threadDrawing(items, view, style.thread.gapDegrees);
+    layers.inside.visible = hidden;
+    const drawing = threadDrawing(items, view, style.thread.gapDegrees, core);
     layers.lines.replaceGeometry({ positions: Float32Array.from(drawing.lines) });
-    layers.inside.replaceGeometry(withDistances(drawing.lines));
+    if (hidden) layers.inside.replaceGeometry(withDistances(drawing.lines));
     if (structural) {
       layers.lines.applyStyle({ color: style.thread.color, width: style.thread.width, dash: [] });
       layers.inside.applyStyle({ color: style.thread.color, width: style.thread.width, dash: style.datum.hiddenDash });
@@ -94,6 +111,8 @@ export class ThreadView {
     this.items = items;
     this.style = style;
     this.cameraKey = cameraKey;
+    this.core = core;
+    this.hidden = hidden;
     this.group.visible = true;
     this.updateDashScale(view, lens);
     return true;
@@ -101,7 +120,7 @@ export class ThreadView {
 
   /** The faint dots keep their length in pixels at every zoom. */
   private updateDashScale(view: ViewState, lens: Lens): void {
-    if (!this.layers) return;
+    if (!this.layers || !this.hidden) return;
     const layer = this.layers.inside;
     const center = layer.center;
     const depth = distance(cameraBasis(view).eye, [center.x, center.y, center.z]);

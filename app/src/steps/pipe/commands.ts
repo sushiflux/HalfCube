@@ -12,6 +12,7 @@ import { bodiesBefore } from "../../document/extrude-input.ts";
 import { pipeWallLimit } from "../../document/kinds/pipe.ts";
 import type { GeomRef, PipeFeature, Quantity } from "../../document/types.ts";
 import { i18n } from "../../i18n/runtime.ts";
+import { newComponentFor, newComponentParam } from "../common/new-component-param.ts";
 import { geomRef } from "../construction-common/params.ts";
 import { editPipeEditor, pipeContextOf, startPipeEditor } from "./pipe-start.ts";
 import type { PipeEditor } from "./pipe-editor.ts";
@@ -106,14 +107,15 @@ export function definePipeCommands(registry: CommandRegistry): void {
   registry.define({
     id: "pipe.create",
     title: "commands.pipe.create",
-    params: object(shapeOf(false)),
+    params: object({ ...shapeOf(false), newComponent: newComponentParam }),
     available: needsNoOpenSketch,
     run: async (ctx, raw) => {
-      const p = raw as Params;
+      const p = raw as Params & { newComponent?: string };
+      const into = newComponentFor(ctx, p.newComponent, (p.operation ?? "newBody") === "newBody");
       if (p.path === undefined || p.path.length === 0) failParams([{ path: "path", message: "Name the path the pipe runs along (at least one curve or edge).", code: "required" }]);
       const editor = startPipeEditor(contextOf(ctx), p.path);
       apply(ctx, editor, null, p);
-      return commit(editor);
+      return into(editor, commit);
     },
   });
 

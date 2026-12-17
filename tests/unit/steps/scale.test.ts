@@ -72,12 +72,12 @@ describe("the form", () => {
     const comma = { decimalComma: true };
     const form = defaultForm(comma);
     expect(readForm({ ...form, texts: { ...form.texts, factor: "1,5" } }, "uniform", comma)).toEqual({ ok: true, factors: { mode: "uniform", factor: { value: 1.5 } } });
-    const step = scaleFeature({ id: "f9", name: "S", bodies: ["b1"], point: origin, factors: { mode: "uniform", factor: { value: 2.5 } } });
+    const step = scaleFeature({ id: "f9", name: "S", bodies: ["b1"], point: origin, factors: { mode: "uniform", factor: { value: 2.5 } } }, { component: "root" });
     expect(formOfFeature(step, comma).texts.factor).toBe("2,5");
   });
 
   it("keeps the exact value of a text the program wrote, and reads a typed one again", () => {
-    const step = scaleFeature({ id: "f9", name: "S", bodies: ["b1"], point: origin, factors: { mode: "uniform", factor: { value: 1 / 3 } } });
+    const step = scaleFeature({ id: "f9", name: "S", bodies: ["b1"], point: origin, factors: { mode: "uniform", factor: { value: 1 / 3 } } }, { component: "root" });
     const form = formOfFeature(step, ctx);
     // The field shows six decimals; the step keeps the exact value as long as the text is the program's own.
     expect(form.texts.factor).toBe("0.333333");
@@ -86,13 +86,13 @@ describe("the form", () => {
   });
 
   it("starts the other mode's fields at the same factor, and a switch to per-axis lets the untouched axes follow the one factor", () => {
-    const uniform = scaleFeature({ id: "f9", name: "S", bodies: ["b1"], point: origin, factors: { mode: "uniform", factor: { value: 4 } } });
+    const uniform = scaleFeature({ id: "f9", name: "S", bodies: ["b1"], point: origin, factors: { mode: "uniform", factor: { value: 4 } } }, { component: "root" });
     expect(modeOfFeature(uniform)).toBe("uniform");
     expect(formOfFeature(uniform, ctx).texts).toEqual({ factor: "4", x: "4", y: "4", z: "4" });
-    const axes = scaleFeature({ id: "f9", name: "S", bodies: ["b1"], point: origin, factors: { mode: "axes", x: { value: 2 }, y: { value: 3 }, z: { value: 4 } } });
+    const axes = scaleFeature({ id: "f9", name: "S", bodies: ["b1"], point: origin, factors: { mode: "axes", x: { value: 2 }, y: { value: 3 }, z: { value: 4 } } }, { component: "root" });
     expect(modeOfFeature(axes)).toBe("axes");
     expect(formOfFeature(axes, ctx).texts).toEqual({ factor: String(DEFAULT_SCALE_FACTOR), x: "2", y: "3", z: "4" });
-    const same = scaleFeature({ id: "f9", name: "S", bodies: ["b1"], point: origin, factors: { mode: "axes", x: { value: 5 }, y: { value: 5 }, z: { value: 5 } } });
+    const same = scaleFeature({ id: "f9", name: "S", bodies: ["b1"], point: origin, factors: { mode: "axes", x: { value: 5 }, y: { value: 5 }, z: { value: 5 } } }, { component: "root" });
     expect(formOfFeature(same, ctx).texts.factor).toBe("5");
 
     const typed = { ...defaultForm(ctx), texts: { ...defaultForm(ctx).texts, factor: "7", y: "9" } };
@@ -103,17 +103,17 @@ describe("the form", () => {
 
 describe("the step as a document value", () => {
   it("stores one factor or one per axis, never both, and a formula with its text", () => {
-    const one = scaleFeature({ id: "f9", name: "Skalieren1", bodies: ["b1", "b2"], point: corner, factors: { mode: "uniform", factor: { value: 2, expression: "1 + 1" } } });
+    const one = scaleFeature({ id: "f9", name: "Skalieren1", bodies: ["b1", "b2"], point: corner, factors: { mode: "uniform", factor: { value: 2, expression: "1 + 1" } } }, { component: "root" });
     expect(one).toMatchObject({ type: "scale", bodies: ["b1", "b2"], point: corner, factor: { value: 2, expression: "1 + 1" }, component: "root" });
     expect(one.factors).toBeUndefined();
-    const axes = scaleFeature({ id: "f9", name: "Skalieren1", bodies: ["b1"], point: origin, factors: { mode: "axes", x: { value: 2 }, y: { value: 1 }, z: { value: 0.5 } } });
+    const axes = scaleFeature({ id: "f9", name: "Skalieren1", bodies: ["b1"], point: origin, factors: { mode: "axes", x: { value: 2 }, y: { value: 1 }, z: { value: 0.5 } } }, { component: "root" });
     expect(axes.factors).toEqual({ x: { value: 2 }, y: { value: 1 }, z: { value: 0.5 } });
     expect(axes.factor).toBeUndefined();
   });
 
   it("is added at the end of the timeline and replaced in place, and makes no body", () => {
     const doc = twoBodies();
-    const step = scaleFeature({ id: "f11", name: "Skalieren1", bodies: ["b1"], point: origin, factors: { mode: "uniform", factor: { value: 2 } } });
+    const step = scaleFeature({ id: "f11", name: "Skalieren1", bodies: ["b1"], point: origin, factors: { mode: "uniform", factor: { value: 2 } } }, { component: "root" });
     const added = withScale(doc, step);
     expect(last(added).id).toBe("f11");
     expect(bodyIds(added)).toEqual(bodyIds(doc));
@@ -130,7 +130,7 @@ describe("the step as a document value", () => {
 
   it("is refused by the document check for no body, a factor below the smallest, a missing or a doubled factor", () => {
     const doc = twoBodies();
-    const base = scaleFeature({ id: "f11", name: "S", bodies: ["b1"], point: origin, factors: { mode: "uniform", factor: { value: 2 } } });
+    const base = scaleFeature({ id: "f11", name: "S", bodies: ["b1"], point: origin, factors: { mode: "uniform", factor: { value: 2 } } }, { component: "root" });
     const check = (change: Partial<ScaleFeature>) => stepProblems(withScale(doc, { ...base, ...change }), "scale").join(" ");
     expect(check({ bodies: [] })).not.toBe("");
     expect(check({ bodies: ["b1", "b1"] })).toContain("a second time");
@@ -226,7 +226,7 @@ describe("the commands", () => {
   it("edit keeps a formula that the command does not change", async () => {
     const { commands, store } = setup();
     const doc = twoBodies();
-    store.commit(withScale(doc, scaleFeature({ id: "f11", name: "Skalieren1", bodies: ["b1"], point: origin, factors: { mode: "uniform", factor: { value: 4, expression: "2 * 2" } } })));
+    store.commit(withScale(doc, scaleFeature({ id: "f11", name: "Skalieren1", bodies: ["b1"], point: origin, factors: { mode: "uniform", factor: { value: 4, expression: "2 * 2" } } }, { component: "root" })));
     okResult(await commands.run("scale.edit", { feature: "f11", point: corner }));
     expect(scales(store.getSnapshot())[0]).toMatchObject({ point: corner, factor: { value: 4, expression: "2 * 2" } });
     okResult(await commands.run("scale.edit", { feature: "f11", factor: 4 }));

@@ -15,6 +15,7 @@ import type { CoilFeature, PlaneRef, Quantity } from "../../document/types.ts";
 import { i18n } from "../../i18n/runtime.ts";
 import { bodyOf } from "../../model/doc-edit.ts";
 import { isNamedBy } from "../../model/reference-names.ts";
+import { newComponentFor, newComponentParam } from "../common/new-component-param.ts";
 import { coilContextOf, editCoilEditor, startCoilEditor } from "./coil-start.ts";
 import type { CoilEditor } from "./coil-editor.ts";
 import { COIL_SECTIONS, COIL_TYPES, featureFromForm, formFromFeature, type CoilForm, type CoilReading } from "./coil-form.ts";
@@ -142,15 +143,16 @@ export function defineCoilCommands(registry: CommandRegistry): void {
   registry.define({
     id: "coil.create",
     title: "commands.coil.create",
-    params: object(shapeOf(false)),
+    params: object({ ...shapeOf(false), newComponent: newComponentParam }),
     available: needsNoOpenSketch,
     run: async (ctx, raw) => {
-      const p = raw as Params;
+      const p = raw as Params & { newComponent?: string };
+      const into = newComponentFor(ctx, p.newComponent, (p.operation ?? "newBody") === "newBody");
       const plane = planeOf(ctx, p);
       const editor = startCoilEditor(contextOf(ctx), plane);
       const start = editor.getValues().feature;
       apply(ctx, editor, null, p, formFromFeature(start, ctx.store.getSnapshot().settings, false), plane);
-      return commit(editor);
+      return into(editor, commit);
     },
   });
 

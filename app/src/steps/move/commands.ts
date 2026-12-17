@@ -11,6 +11,7 @@ import { fail, failParams, type AvailabilityContext, type CommandContext, type C
 import type { GeomRef, MoveVector, Quantity } from "../../document/types.ts";
 import { i18n } from "../../i18n/runtime.ts";
 import { featureNames } from "../../model/index.ts";
+import { newComponentFor, newComponentParam } from "../common/new-component-param.ts";
 import { geomRef } from "../construction-common/params.ts";
 import { needsNoOpenSketchFor } from "../primitive-common/availability.ts";
 import { defaultDraft, draftOf, type MoveDraft } from "./draft.ts";
@@ -141,12 +142,13 @@ export function defineMoveCommands(registry: CommandRegistry): void {
   registry.define({
     id: "move.create",
     title: "commands.move.create",
-    params: object(shape),
+    params: object({ ...shape, newComponent: newComponentParam }),
     available: needsBody,
     run: async (ctx, p) => {
       const g = given(p);
       const draft = moveDraftFrom(g, defaultDraft());
-      return commitMotion(startMove(motionHostFor(ctx, "move"), draft));
+      const into = newComponentFor(ctx, p.newComponent, draft.copy);
+      return into(startMove(motionHostFor(ctx, "move"), draft), commitMotion);
     },
   });
 

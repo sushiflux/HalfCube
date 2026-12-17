@@ -57,6 +57,10 @@ export interface SettingsIpcOptions {
   /** True when the frame that sent a request is the main frame of our own page. Everything else is refused. */
   isTrustedFrame: (frame: Frame) => boolean;
   log: (line: string) => void;
+  /** The page has loaded the stored values (the program starts or the page is replaced): the main process may apply what it owns (the size of the interface). */
+  onLoaded?: (values: Record<string, string>) => void;
+  /** The page's change was stored: the values it set and the keys it removed. */
+  onWritten?: (request: SettingsWriteRequest) => void;
 }
 
 /** The values of the allowed keys only: keys a newer version stored stay in the file but are not handed to this page. */
@@ -79,6 +83,7 @@ export function installSettingsIpc(opts: SettingsIpcOptions): void {
       const loaded = opts.db.load();
       const result: SettingsLoadResult = { values: allowedOnly(loaded.values), legacyImported: loaded.legacyImported, problem };
       event.returnValue = result;
+      opts.onLoaded?.(result.values);
     } catch (error) {
       // Reading a file that opened fine failed (the disk went away): the page starts with the defaults and says so.
       const text = error instanceof Error ? error.message : String(error);
@@ -112,7 +117,9 @@ export function installSettingsIpc(opts: SettingsIpcOptions): void {
 
   handle(IPC_SETTINGS_WRITE, (raw) => {
     const request = parseWriteRequest(raw);
-    return opts.db.write(request.set, request.remove);
+    const result = opts.db.write(request.set, request.remove);
+    if (result.ok) opts.onWritten?.(request);
+    return result;
   });
   handle(IPC_SETTINGS_IMPORT, (raw) => opts.db.importLegacy(parseValues("import", raw)));
 }

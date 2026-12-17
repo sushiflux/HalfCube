@@ -1,27 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { classifyPointerDrag, classifyWheel, wheelDeltaInPixels, wheelZoomFactor, ZOOM_EASE_TAU_MS, zoomEaseStep } from "../../../app/src/viewport/navigation.ts";
+import { classifyWheel, wheelDeltaInPixels, wheelZoomFactor, ZOOM_EASE_TAU_MS, zoomEaseStep } from "../../../app/src/viewport/navigation.ts";
 
 const none = { shift: false, ctrl: false, alt: false };
-
-describe("pointer drags", () => {
-  it("middle button pans, Shift + middle button orbits (both presets)", () => {
-    for (const preset of ["mouse", "touchpad"] as const) {
-      expect(classifyPointerDrag(preset, 1, none)).toBe("pan");
-      expect(classifyPointerDrag(preset, 1, { ...none, shift: true })).toBe("orbit");
-    }
-  });
-
-  it("Alt + left button orbits, Alt + Shift + left button pans; the plain left button navigates nothing", () => {
-    expect(classifyPointerDrag("mouse", 0, { ...none, alt: true })).toBe("orbit");
-    expect(classifyPointerDrag("mouse", 0, { ...none, alt: true, shift: true })).toBe("pan");
-    expect(classifyPointerDrag("mouse", 0, none)).toBeNull();
-    expect(classifyPointerDrag("mouse", 0, { ...none, shift: true })).toBeNull();
-  });
-
-  it("the right button is left alone (it will open the marking menu)", () => {
-    expect(classifyPointerDrag("mouse", 2, none)).toBeNull();
-  });
-});
 
 describe("wheel", () => {
   it("the mouse wheel zooms", () => {
@@ -165,10 +145,6 @@ describe("presets", () => {
 
   it("mouse: the wheel only ever zooms, whatever is held", () => {
     for (const mods of all) expect(classifyWheel("mouse", mods)).toBe("zoom");
-  });
-
-  it("pointer drags are the same in both presets", () => {
-    for (const button of [0, 1, 2]) for (const mods of all) expect(classifyPointerDrag("touchpad", button, mods)).toBe(classifyPointerDrag("mouse", button, mods));
   });
 
   it("a pinch keeps its direction when the wheel direction is turned round, and spreading the fingers zooms in", () => {

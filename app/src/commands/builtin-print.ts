@@ -92,7 +92,7 @@ export function definePrintCommands(registry: CommandRegistry, deps: PrintDeps =
 
       const bodies = p.bodies ?? defaultExportBodies(doc, view);
       const quality = p.quality ?? deps.quality();
-      const built = await buildEngineExport({ format: "3mf", doc, view, bodies, quality, request: deps.requester(ctx) });
+      const built = await buildEngineExport({ format: "3mf", doc, view, bodies, quality, nested: false, request: deps.requester(ctx) });
       if (!built.ok) {
         switch (built.reason) {
           case "no_bodies":

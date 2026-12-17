@@ -1,6 +1,7 @@
 // The rows of the properties of an analysis entry that several kinds have: the choice of the target, accuracy and edges, a plane or a direction, a
 // typed number. One row is always as high as it was, whatever is switched, so nothing moves under the pointer.
 import { useState, type ReactNode } from "react";
+import { ROOT_COMPONENT } from "../../document/components.ts";
 import type { BodiesTarget, GeomRef, SectionPlane, SurfaceTarget } from "../../document/types.ts";
 import { useT } from "../../i18n/runtime.ts";
 import { stepGeomWords } from "../../steps/common/geom-words.ts";
@@ -35,15 +36,16 @@ export function Row({ label, children, tall, field }: { label: string; children:
 }
 
 /** The name of the component the entry points at, else of the one the user works in. */
-function componentName(props: Pick<AnalysisRowsProps, "doc">, target: AnalysisTarget): string {
+function componentName(props: Pick<AnalysisRowsProps, "doc" | "activeComponent">, target: AnalysisTarget): string {
   const { components } = props.doc;
-  return (target.kind === "component" ? components.find((c) => c.id === target.component)?.name : undefined) ?? components[0]?.name ?? "";
+  const nameOf = (id: string) => components.find((c) => c.id === id)?.name;
+  return (target.kind === "component" ? nameOf(target.component) : undefined) ?? nameOf(props.activeComponent ?? ROOT_COMPONENT) ?? "";
 }
 
 const componentOption = (name: string) => ({ value: "component" as const, label: <span className="max-w-[84px] truncate">{name}</span>, testId: "analysis-target-component" });
 
 /** The part of the rows' props that the choice of a target needs, for an entry with the target T. */
-interface TargetRowProps<T extends AnalysisTarget> extends Pick<AnalysisRowsProps, "doc" | "pickMode" | "onPickMode"> {
+interface TargetRowProps<T extends AnalysisTarget> extends Pick<AnalysisRowsProps, "doc" | "activeComponent" | "pickMode" | "onPickMode"> {
   readonly entry: { readonly target: T };
   onTarget(this: void, target: T): Promise<unknown>;
 }
@@ -63,7 +65,7 @@ export function SurfaceTargetRow(props: TargetRowProps<SurfaceTarget>) {
         onChange={(v) => {
           props.onPickMode(null);
           if (v === "faces") props.onPickMode("faces");
-          else void props.onTarget(v === "all" ? { kind: "allBodies" } : { kind: "component", component: props.doc.components[0]?.id ?? "root" });
+          else void props.onTarget(v === "all" ? { kind: "allBodies" } : { kind: "component", component: props.activeComponent ?? ROOT_COMPONENT });
         }}
       />
     </Row>
@@ -95,7 +97,7 @@ export function BodiesTargetRow(props: TargetRowProps<BodiesTarget> & { choices:
           void (async () => {
             props.onPickMode(null);
             if (v !== "bodies") {
-              await props.onTarget(v === "all" ? { kind: "allBodies" } : { kind: "component", component: props.doc.components[0]?.id ?? "root" });
+              await props.onTarget(v === "all" ? { kind: "allBodies" } : { kind: "component", component: props.activeComponent ?? ROOT_COMPONENT });
               return;
             }
             if (target.kind !== "bodies" && start.length > 0) await props.onTarget({ kind: "bodies", bodies: [...start] });

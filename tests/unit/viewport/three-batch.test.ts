@@ -1,0 +1,144 @@
+// The chunks as the 3D view uses them (app/src/viewport/three-batch.ts), without a graphics card: who is in, who leaves at once, who waits. The picture is compared in
+// the real program (tests/e2e/specs/viewport-batch.spec.ts).
+import { describe, expect, it } from "vitest";
+import { lights, uniform } from "three/tsl";
+import type * as THREE from "three/webgpu";
+import type { Vec3 } from "../../../app/src/viewport/math.ts";
+import { BodyBatches, type BatchWish } from "../../../app/src/viewport/three-batch.ts";
+import { BodyMaterial, type ToneUniforms } from "../../../app/src/viewport/three-body-material.ts";
+import { makeRoomUniforms } from "../../../app/src/viewport/three-glass.ts";
+
+interface Body { id: number }
+
+const tone: ToneUniforms = { enabled: uniform(1), exposure: uniform(1) };
+const room = makeRoomUniforms();
+const lightsNode = lights([]);
+const material = (color: string): BodyMaterial => new BodyMaterial(tone, room, lightsNode, { color });
+
+/** A body of one triangle with one edge line at `at`. */
+function wishOf(body: Body, at: Vec3, colour = "#808080", change: Partial<NonNullable<BatchWish<Body>["mesh"]>> = {}): BatchWish<Body> {
+  const positions = new Float32Array([at[0], at[1], at[2], at[0] + 1, at[1], at[2], at[0], at[1] + 1, at[2]]);
+  return {
+    body,
+    bounds: { min: at, max: [at[0] + 1, at[1] + 1, at[2]] },
+    mesh: { positions, normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]), indices: new Uint32Array([0, 1, 2]), materials: [material(colour)], slotOf: null, shape: [positions], cut: false, ...change },
+    edges: { positions: positions.slice(0, 6), cut: false },
+    outlines: null,
+  };
+}
+
+const bodies: Body[] = Array.from({ length: 10 }, (_, id) => ({ id }));
+const make = (): BodyBatches<Body> => new BodyBatches<Body>({ tone, room, lights: lightsNode, parameters: {}, lineOrder: 1, hiddenLineOrder: 0 });
+const all = (batches: BodyBatches<Body>): number[] => bodies.filter((b) => batches.inMesh(b)).map((b) => b.id);
+const meshes = (group: THREE.Group): THREE.Mesh[] => group.children.filter((c): c is THREE.Mesh => (c as THREE.Mesh).geometry?.getAttribute("hcRow") !== undefined);
+const rowsOf = (m: THREE.Mesh): Set<number> => new Set(m.geometry.getAttribute("hcRow").array as Float32Array);
+
+describe("bodies in chunks", () => {
+  it("join only when there is time, and then share one mesh and one layer of lines", () => {
+    const batches = make(), wishes = bodies.map((b) => wishOf(b, [b.id * 2, 0, 0]));
+    batches.want(wishes);
+    expect(all(batches)).toEqual([]);
+    expect(batches.pending).toBe(true);
+    expect(new Set(batches.build(Infinity))).toEqual(new Set(bodies));
+    expect(batches.pending).toBe(false);
+    expect(all(batches)).toEqual(bodies.map((b) => b.id));
+    expect(bodies.every((b) => batches.inEdges(b) && !batches.inOutlines(b))).toBe(true);
+    expect(batches.count).toBe(2);
+    expect(rowsOf(meshes(batches.group)[0]!).size, "a row of the table for every body").toBe(10);
+    batches.dispose();
+  });
+
+  it("a body that changes leaves at once, the others stay, and its chunk is made again without it", () => {
+    const batches = make(), wishes = bodies.map((b) => wishOf(b, [b.id * 2, 0, 0]));
+    batches.want(wishes);
+    batches.build(Infinity);
+    const changed = wishes.map((w, i) => (i === 3 ? wishOf(w.body, [6, 5, 0]) : w));
+    batches.want(changed);
+    expect(all(batches)).toEqual([0, 1, 2, 4, 5, 6, 7, 8, 9]);
+    expect(batches.pending).toBe(true);
+    expect(meshes(batches.group)[0]!.geometry.index!.count).toBe(27);
+    batches.build(Infinity);
+    expect(all(batches).length, "and it joins again later").toBe(10);
+    expect(rowsOf(meshes(batches.group)[0]!).size).toBe(10);
+    // One that may not be in a chunk any more (it became translucent) does not wait either.
+    batches.want(changed.map((w, i) => (i === 5 ? { ...w, mesh: null, edges: null } : w)));
+    expect(batches.inMesh(bodies[5]!)).toBe(false);
+    expect(batches.pending).toBe(false);
+    batches.dispose();
+  });
+
+  it("a new colour takes nobody out and makes no mesh again", () => {
+    const batches = make(), wishes = bodies.map((b) => wishOf(b, [b.id * 2, 0, 0]));
+    batches.want(wishes);
+    batches.build(Infinity);
+    const before = meshes(batches.group)[0];
+    wishes[2]!.mesh!.materials[0]!.color.set("#ff0000");
+    batches.want(wishes);
+    expect(meshes(batches.group)[0]).toBe(before);
+    expect(all(batches).length).toBe(10);
+    batches.dispose();
+  });
+
+  it("cut bodies and bodies far apart are in chunks of their own; one that would be alone stays out", () => {
+    const batches = make();
+    batches.want(bodies.map((b) => wishOf(b, [b.id === 9 ? 50_000 : b.id * 2, 0, 0], "#808080", { cut: b.id < 3 })));
+    batches.build(Infinity);
+    expect(all(batches)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(meshes(batches.cutGroup).length).toBe(1);
+    expect(meshes(batches.group).length).toBe(1);
+    expect(batches.pending).toBe(false);
+    batches.dispose();
+    expect(batches.group.children.length + batches.cutGroup.children.length).toBe(0);
+  });
+
+  it("say where the faces of a body are in the buffers of its chunk", () => {
+    const batches = make();
+    batches.want(bodies.map((b) => wishOf(b, [b.id * 2, 0, 0])));
+    expect(batches.facesOf(bodies[0]!)).toBeNull();
+    batches.build(Infinity);
+    const corner = (b: Body): number => {
+      const { geometry, position, start, count } = batches.facesOf(b)!;
+      expect(count).toBe(3);
+      return position.x + geometry.getAttribute("position").getX(geometry.index!.getX(start));
+    };
+    expect(bodies.map(corner)).toEqual(bodies.map((b) => b.id * 2));
+    batches.want(bodies.filter((b) => b.id !== 2).map((b) => wishOf(b, [b.id * 2, 0, 0])));
+    expect(batches.facesOf(bodies[2]!)).toBeNull();
+    batches.dispose();
+  });
+
+  it("draw the hidden lines and the depth passes of the see-through look while they are asked for, and let go of them", () => {
+    const line = (color: string) => ({ color, width: 1, dash: [4, 3] });
+    const batches = make(), phase = () => ({ distanceStart: new Float32Array(1), distanceEnd: new Float32Array([1]) });
+    const wish = (b: Body, dash: boolean): BatchWish<Body> => {
+      const w = wishOf(b, [b.id * 2, 0, 0]);
+      return dash ? { ...w, edges: { ...w.edges!, dash: { center: { x: b.id * 2, y: 0, z: 0 }, phase } } } : w;
+    };
+    const ghost = { depth: material("#000000"), reset: material("#000000"), depthOrder: 0, resetOrder: 2.5 };
+    const shown = { mesh: false, edges: true, outlines: true, hiddenEdges: true, hiddenOutlines: true, ghost };
+    batches.setLineStyles(line("#111111"), line("#222222"), line("#333333"));
+    batches.show(shown);
+    const wishes = bodies.map((b) => wish(b, true));
+    batches.want(wishes);
+    batches.build(Infinity);
+    expect(bodies.every((b) => batches.drawsHidden(b, "edges"))).toBe(true);
+    expect(batches.group.children.filter((c) => c.visible), "two depth passes, the visible and the hidden lines").toHaveLength(4);
+    batches.show({ mesh: true, edges: true, outlines: true });
+    expect(batches.group.children.filter((c) => c.visible), "the faces and the visible lines").toHaveLength(2);
+    expect(bodies.some((b) => batches.drawsHidden(b, "edges"))).toBe(false);
+    expect(batches.group.children).toHaveLength(5);
+    batches.freeHidden();
+    expect(batches.group.children).toHaveLength(2);
+    batches.dispose();
+  });
+
+  it("leave the hidden lines to the bodies when one of them brings no dashes", () => {
+    const batches = make(), style = { color: "#333333", width: 1, dash: [4, 3] };
+    batches.setLineStyles(style, style, style);
+    batches.show({ mesh: true, edges: true, outlines: true, hiddenEdges: true });
+    batches.want(bodies.map((b) => wishOf(b, [b.id * 2, 0, 0])));
+    batches.build(Infinity);
+    expect(bodies.some((b) => batches.drawsHidden(b, "edges"))).toBe(false);
+    batches.dispose();
+  });
+});

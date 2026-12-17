@@ -32,6 +32,9 @@ public:
     Json solve(const Json& sketch, const Json& drag = Json(), bool diagnose = true, bool profiles = false);
     double wallMs() const { return wallMs_; }
 
+    // When set, every answer is added to it as it came.
+    std::vector<Json>* record = nullptr;
+
 private:
     CaptureOutput out_;
     Engine engine_;

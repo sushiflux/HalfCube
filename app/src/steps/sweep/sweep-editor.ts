@@ -10,9 +10,10 @@ import { laterUsesOfBody } from "../../document/extrude-input.ts";
 import { stepProblems } from "../../document/step-problems.ts";
 import type { DocumentStore } from "../../document/store.ts";
 import type { Body, GeomRef, HalfCubeDocument, ProfileRef, Quantity, Scalar, SweepFeature } from "../../document/types.ts";
-import { withSketchVisible } from "../../model/doc-edit.ts";
+import { withSketchVisible, type StepBase } from "../../model/doc-edit.ts";
 import type { EditOutcome } from "../../model/editors.ts";
 import type { LatestResult } from "../../model/latest-only.ts";
+import { commitStep } from "../../model/new-component.ts";
 import type { ModelPreviewHost } from "../../model/preview-host.ts";
 import { sweepFeature, withSweep, type OperationChoice, type SweepOrientation } from "./sweep-feature.ts";
 
@@ -59,7 +60,7 @@ export interface SweepStart {
   id: string;
   name: string;
   /** What an existing step has besides the draft's values (its component, `suppressed`). */
-  rest: Partial<SweepFeature>;
+  rest: StepBase<SweepFeature>;
   draft: SweepDraft;
   /** The body record the step makes while its operation is newBody: its own, or a function that makes one on first use (a step that was a join). */
   body: Body | (() => Body);
@@ -141,7 +142,7 @@ export class SweepEditor {
     // faces (undo shows them again, same rule as the extrusion). An edit leaves the eyes as they are.
     const doc = this.start.editing ? built : [...new Set(this.view.draft.profiles.map((p) => p.sketch))].reduce((d, sketch) => withSketchVisible(d, sketch, false), built);
     this.closed = true;
-    this.deps.store.commit(doc);
+    commitStep(this.deps.store, doc, this.featureId);
     void this.deps.sync.clearPreview();
     return { ok: true };
   }

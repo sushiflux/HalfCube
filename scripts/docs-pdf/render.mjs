@@ -170,11 +170,10 @@ function wordmark({ theme, themeDir, brandName, brandSlug }, mode, fontPx) {
   return `<svg class="wm" role="img" aria-label="${escapeHtml(brandName)}" viewBox="0 0 ${box[1]} ${box[2]}" style="width: ${width}em; height: ${height}em">${inner}</svg>`;
 }
 
-function css({ theme, docName, footerLabel, fontUrls }) {
+function css({ theme, docName, footerLabel, fontFaces }) {
   const c = theme.colors;
   return `
-@font-face { font-family: '${theme.fonts.sans.family}'; src: url("${fontUrls.sans}") format('woff2'); font-weight: 100 900; font-style: normal; }
-@font-face { font-family: '${theme.fonts.mono.family}'; src: url("${fontUrls.mono}") format('woff2'); font-weight: 100 900; font-style: normal; }
+${fontFaces}
 :root {
   --ink: ${c.ink}; --ink-2: ${c.ink2}; --muted: ${c.muted}; --line: ${c.line}; --soft: ${c.soft};
   --navy: ${c.navy}; --blue: ${c.blue}; --cyan: ${c.cyan}; --teal: ${c.teal}; --accent-soft: ${c.accentSoft};
@@ -335,10 +334,13 @@ export function buildHtml({ markdown, sourceDir, defaults, theme, themeDir, bran
   const en = (meta.lang ?? "de") === "en";
   const { html: content, toc, hasMermaid } = renderBody(body, { sourceDir, en });
 
-  const fontUrls = {
-    sans: pathToFileURL(resolve(themeDir, theme.fonts.sans.file)).href,
-    mono: pathToFileURL(resolve(themeDir, theme.fonts.mono.file)).href,
-  };
+  // One file per weight, never the variable font: Chromium embeds a variable font as Type 3 glyph drawings and then places every letter on its own,
+  // which makes the text of a page several times larger (and some readers draw it less sharp). A static font is embedded as a font.
+  const fontFaces = [theme.fonts.sans, theme.fonts.mono]
+    .flatMap(({ family, files }) =>
+      Object.entries(files).map(([weight, file]) => `@font-face { font-family: '${family}'; src: url("${pathToFileURL(resolve(themeDir, file)).href}") format('woff2'); font-weight: ${weight}; font-style: normal; }`),
+    )
+    .join("\n");
   const docName = [meta.title, meta.subtitle].filter(Boolean).join(" · ");
   const footerLabel = [docName, meta.version && `Version ${meta.version}`].filter(Boolean).join(" · ");
 
@@ -374,7 +376,7 @@ export function buildHtml({ markdown, sourceDir, defaults, theme, themeDir, bran
       ? `<script src="${pathToFileURL(mermaidScript).href}"></script>\n<script>window.__mermaidTheme = ${JSON.stringify(mermaidTheme(theme))};</script>`
       : "";
 
-  return `<!doctype html><html lang="${en ? "en" : "de"}"><head><meta charset="utf-8"><title>${escapeHtml(footerLabel)}</title><style>${css({ theme, docName, footerLabel, fontUrls })}</style></head><body>
+  return `<!doctype html><html lang="${en ? "en" : "de"}"><head><meta charset="utf-8"><title>${escapeHtml(footerLabel)}</title><style>${css({ theme, docName, footerLabel, fontFaces })}</style></head><body>
 <section class="cover">
   <div class="cover-watermark"><img src="${logoUri}" alt=""></div>
   <div class="cover-brand"><img class="cover-logo" src="${logoUri}" alt="">${wordmark({ theme, themeDir, brandName, brandSlug }, "dark", COVER_BRAND_PT * 96 / 72)}</div>
@@ -429,8 +431,16 @@ window.__prepare = async () => {
   const sources = [...document.querySelectorAll('.mermaid-src')];
   if (sources.length) {
     if (!window.mermaid) throw new Error('Mermaid wurde nicht geladen.');
-    window.mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', flowchart: { htmlLabels: true, curve: 'basis', useMaxWidth: false },
+    window.mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', flowchart: { htmlLabels: true, wrappingWidth: 240, curve: 'basis', useMaxWidth: false },
       sequence: { useMaxWidth: false }, ...window.__mermaidTheme });
+    // Mermaid wraps a label only when its measured width equals the limit exactly. Chromium measures 120.00001525878906 for 120px, so long
+    // labels stayed on one line and were cut off at the edge of their box. The measures are rounded while the diagrams are drawn.
+    const measure = Element.prototype.getBoundingClientRect;
+    Element.prototype.getBoundingClientRect = function () {
+      const r = measure.call(this);
+      const round = (value) => Math.round(value * 1000) / 1000;
+      return new DOMRect(round(r.x), round(r.y), round(r.width), round(r.height));
+    };
     let n = 0;
     for (const source of sources) {
       n += 1;
@@ -442,6 +452,7 @@ window.__prepare = async () => {
       if (box && box.width) { el.setAttribute('width', box.width + 'px'); el.setAttribute('height', box.height + 'px'); }
       el.style.maxWidth = '100%'; el.style.height = 'auto';
     }
+    Element.prototype.getBoundingClientRect = measure;
   }
   // Tables whose first column only holds short labels (numbers, ids) keep that column on one line.
   for (const table of document.querySelectorAll('.content table')) {

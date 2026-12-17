@@ -32,8 +32,8 @@ const styleLabels: Record<DisplayStyle, MessageKey> = {
 export const displayEntries: readonly MenuEntry<DisplayStyle>[] = displayStyles.map((value) => ({ value, glyph: value, label: styleLabels[value] }));
 
 export const projectionEntries: readonly MenuEntry<Projection>[] = [
-  { value: "perspective", glyph: "projPerspective", label: "main.nav.projPerspective" },
   { value: "orthographic", glyph: "projOrthographic", label: "main.nav.projOrthographic" },
+  { value: "perspective", glyph: "projPerspective", label: "main.nav.projPerspective" },
 ];
 
 export function entryOf<T extends string>(entries: readonly MenuEntry<T>[], value: T): MenuEntry<T> {

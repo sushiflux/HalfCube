@@ -1,6 +1,7 @@
 // What the kinds share besides the references: parts of one body named once each, bodies named once each, the units
 // of a length and an angle, the bodies a step makes beside its own. The twin of engine/src/features/modify_body.hpp (checkPartsOfOneBody,
 // checkBodyList, createListedBodies, checkLength, checkAngle). Pure functions, run in Node.
+import { bodiesOfStep } from "../components.ts";
 import type { BodyEdgeRef, BodyFaceRef, Quantity } from "../types.ts";
 import type { StepCheck } from "./types.ts";
 
@@ -65,7 +66,7 @@ export function listedBodiesProblems(check: StepCheck, step: string, created: Re
   return out;
 }
 
-/** The ids of the bodies the components list as created by the step, in the order of the components. */
-export function listedBodiesOf(step: string, components: readonly { bodies: readonly { id: string; createdBy: string }[] }[]): string[] {
-  return components.flatMap((c) => c.bodies.filter((b) => b.createdBy === step).map((b) => b.id));
+/** The ids of the bodies the components list as created by the step, in their order (bodiesOfStep). */
+export function listedBodiesOf(step: string, components: readonly { bodies: readonly { id: string; createdBy: string; place?: number | undefined }[] }[]): string[] {
+  return bodiesOfStep(components, step).map((b) => b.id);
 }

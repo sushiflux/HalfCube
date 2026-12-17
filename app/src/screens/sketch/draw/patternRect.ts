@@ -2,7 +2,7 @@
 // the rubber band shows the copies. Where the pointer lies from the middle of the sources sets the direction (snapped to the axes
 // within 3 degrees); a click, or Enter with typed values, makes the pattern. Typed: the count (a whole number), the spacing, the
 // direction, and for a second row the count and spacing of direction 2 (a quarter turn from direction 1). The spacing starts at 10 mm
-// and the count at 2. Spacing and angle may be formulas; a count is a whole number (a field of its own kind, without a unit), and the two counts
+// and the count at 2. Every value may be a formula; a count is a whole number (a field of its own kind, without a unit), and the two counts
 // together give 2 to 500 places and no more than the solver takes for the sources (model/pattern-values.ts).
 import { deg, mm } from "../../../document/index.ts";
 import type { Quantity } from "../../../document/types.ts";
@@ -182,15 +182,18 @@ export class PatternRectTool extends RelationTool {
 
   private async make(): Promise<void> {
     const l = this.layout();
-    if (!l || l.count1 * l.count2 < 2) return;
+    if (!l || !this.typed.makesPattern) return;
+    // A second count that follows a formula is kept while it is 1: its rows come when it gives more.
+    const count2 = this.typed.countInput("count2") ?? 1;
+    const rows = typeof count2 !== "number" || count2 > 1;
     const input: PatternShapeInput = {
       kind: "rectangular",
       sources: [...this.sources],
-      count1: l.count1,
-      ...(l.count2 > 1 ? { count2: l.count2 } : {}),
+      count1: this.typed.countInput("count") ?? l.count1,
+      ...(rows ? { count2 } : {}),
       direction1: l.direction1,
       spacing1: l.spacing1,
-      ...(l.count2 > 1 && l.spacing2 ? { spacing2: l.spacing2 } : {}),
+      ...(rows && l.spacing2 ? { spacing2: l.spacing2 } : {}),
     };
     await this.applyAndLeave(() => this.ctx.run({ kind: "patternRect" }, () => this.ctx.editor.addShape("pattern", input)));
   }

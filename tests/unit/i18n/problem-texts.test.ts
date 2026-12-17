@@ -89,3 +89,18 @@ describe("pattern_path_too_short", () => {
     expect(inParams).toMatchObject({ needed: "2 in", length: "1 in" });
   });
 });
+
+describe("thread_size_mismatch, its two cases", () => {
+  it("is about the pitch when the problem names the largest one, otherwise about the face, in both languages with no placeholder left", () => {
+    const face: Problem = { code: "thread_size_mismatch", message: "(test)", values: { faceDiameter: 9.5, minorDiameter: 10.106, majorDiameter: 12 } };
+    const pitch: Problem = { code: "thread_size_mismatch", message: "(test)", refs: ["f3"], values: { pitch: 11.5, majorDiameter: 12, allowed: 9.976 } };
+    expect(problemKey(face)).toBe("model.problem.thread_size_mismatch");
+    expect(problemKey(pitch)).toBe("model.problem.thread_size_mismatch_pitch");
+    for (const language of ["de", "en"] as const) {
+      const t = makeState(language).t;
+      const texts = [face, pitch].map((p) => problemText(t, p, undefined, { decimalComma: language === "de" }));
+      expect(new Set(texts).size).toBe(2);
+      for (const text of texts) expect(text).not.toMatch(/[{}]/);
+    }
+  });
+});

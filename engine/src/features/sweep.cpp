@@ -79,7 +79,7 @@ public:
         for (const protocol::ProfileRef& p : f.profiles) {
             const std::optional<StepRecord> source = ctx.step(p.sketch);
             if (!source) throw EngineError(protocol::err::kInternal, "Sweep " + f.id + ": its sketch " + p.sketch + " was not built before it.");
-            k.text += "profile " + shortHash(source->key) + " " + p.region + "\n";
+            k.text += "profile " + source->keyHash + " " + p.region + "\n";
         }
         k.text += f.orientation + "\n" + (f.twist ? exactNumber(f.twist->value) : std::string("-")) + "\n" + (f.scale ? exactNumber(f.scale->value) : std::string("-")) + "\n" +
                   resolved->chain.key + "\n" + f.id + "\n" + bodyOperationKey(bodyOperationOf(f), ctx);

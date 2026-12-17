@@ -109,6 +109,19 @@ export const setView = async (page: Page, view: View): Promise<void> => {
   await demo<void>(page, "viewport.setView", [view, false]);
   await idle(page);
 };
+/**
+ * The view in its own projection (perspective when it names none): the viewport takes every view in the projection it is in, whatever the view says, so
+ * the projection is set first. Answers the view the viewport has then.
+ */
+export async function setViewAndProjection<V extends { projection?: "perspective" | "orthographic" }>(page: Page, view: V): Promise<V> {
+  const projection = view.projection ?? "perspective";
+  await demo<void>(page, "viewport.setProjection", [projection, false]);
+  await demo<void>(page, "viewport.setView", [view, false]);
+  await idle(page);
+  const now = await demo<V>(page, "viewport.getView");
+  if ((now.projection ?? "perspective") !== projection) throw new Error(`The 3D view is in the projection "${now.projection ?? "perspective"}", not in "${projection}".`);
+  return now;
+}
 export const renderCount = (page: Page): Promise<number> => demo<number>(page, "viewport.renderCount");
 export const clientPointOf = (page: Page, ref: Ref): Promise<{ x: number; y: number } | null> => demo(page, "clientPointOf", [ref]);
 

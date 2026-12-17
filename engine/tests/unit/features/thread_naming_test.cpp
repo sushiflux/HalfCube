@@ -130,7 +130,7 @@ TEST_CASE("thread naming: a thread changes no mesh key, also after an older docu
     REQUIRE(in);
     Json doc = Json::parse(in)["command"]["document"];
     doc["timeline"].push_back(threadOn("f90", "f2:end", false));
-    checkMeshKey(doc, "b1", "de091830b8c57d67");
+    checkMeshKey(doc, "b1", "7f8dd6ad0ab4ed8fe6635467e934df732725ab2c3c530b70289c73cd19882eb2");
 
     // A bolt with and without its thread: the same key.
     Client a;

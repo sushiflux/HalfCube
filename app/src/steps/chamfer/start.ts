@@ -3,7 +3,7 @@
 import type { DocumentStore } from "../../document/store.ts";
 import type { BodyEdgeRef, ChamferFeature } from "../../document/types.ts";
 import type { HalfCubeModel } from "../../model/index.ts";
-import { nextNumber } from "../../model/doc-edit.ts";
+import { newStepBase, nextNumber, type StepBase } from "../../model/doc-edit.ts";
 import { editorHostOf, type ModelPreviewHost } from "../../model/preview-host.ts";
 import { FEATURE_START_LENGTH_MM } from "../../ui/feature-dialog/index.ts";
 import { ChamferEditor, type ChamferDraft } from "./editor.ts";
@@ -41,7 +41,7 @@ export const START_ANGLE = { value: CHAMFER_START_ANGLE_DEG, unit: "deg" } as co
 export function startChamfer(host: ChamferHost, draft: ChamferDraft): ChamferEditor {
   const doc = host.store.getSnapshot();
   const id = host.store.newId("f");
-  return new ChamferEditor({ store: host.store, sync: host.sync }, { id, name: host.names.step(nextNumber(doc, "chamfer")), rest: {}, draft, editing: false });
+  return new ChamferEditor({ store: host.store, sync: host.sync }, { id, name: host.names.step(nextNumber(doc, "chamfer")), rest: newStepBase(host.store), draft, editing: false });
 }
 
 /** The draft an existing step stands for. */
@@ -55,7 +55,7 @@ export function editChamfer(host: ChamferHost, featureId: string, options: { def
   const feature = chamferStep(doc, featureId);
   if (!feature) throw new Error(`The document has no chamfer step "${featureId}".`);
   // What the draft does not carry stays as the step has it.
-  const rest: Partial<ChamferFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
+  const rest: StepBase<ChamferFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
   return new ChamferEditor(
     { store: host.store, sync: host.sync },
     { id: feature.id, name: feature.name, rest, draft: draftOf(feature), editing: true, ...(options.deferred ? { deferred: true } : {}) },

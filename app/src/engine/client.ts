@@ -10,6 +10,10 @@
 // sent, so a document that never finishes cannot restart the engine in a loop. Requests sent with a busy context feed the "still computing" notice (getBusy,
 // cancelBusy); a cancel by the user is also announced to the main process, which restarts the engine when the request
 // does not stop within CANCEL_GRACE_MS.
+//
+// Long work: a time limit never bounds how long a command may take in all, only how long the engine may go without finishing a piece of it.
+// A command that works through many pieces (the steps of a rebuild, the bodies of an export) says before each one how far it is (message
+// progress); every such message starts the limit over, and the last one is part of the busy state and of the report of a hang.
 import {
   CLIENT_MAX_ID,
 } from "./ids.ts";
@@ -24,16 +28,19 @@ import {
   type CommandType,
   type EngineMessage,
   type HelloResult,
+  type Progress,
 } from "./generated/protocol.ts";
 import {
   EngineCommandError,
   EngineCrashedError,
   EngineNotRunningError,
   EngineRefusedError,
+  EngineRequestTooLargeError,
   EngineSupersededError,
   EngineUserCancelledError,
 } from "./errors.ts";
 import { parseCrashNote } from "./crash-note.ts";
+import { checkFrameSize, FrameTooLargeError } from "./frame.ts";
 import { fingerprint, HangGuard } from "./hang-guard.ts";
 import type { EngineCulprit, EngineTransport, ExitInfo } from "./transport.ts";
 import { CommandWatchdog, realClock, type ExpiredCommand, type WatchdogClock, type WatchdogLane } from "./watchdog.ts";
@@ -77,6 +84,9 @@ export interface BusyContext {
   name?: string;
 }
 
+/** How far the engine is with a request: the pieces that are finished and how many there are (message progress). */
+export type EngineProgress = Pick<Progress, "phase" | "done" | "total">;
+
 /** The engine works on a request the user may cancel (EngineClient.getBusy). */
 export interface BusyState {
   /** The request the notice is about. */
@@ -88,12 +98,15 @@ export interface BusyState {
   since: number;
   /** The user already cancelled it; the answer or the restart is still to come. */
   cancelling: boolean;
+  /** How far the engine is with request id, as it said last; absent until it says so, and while it still finishes an abandoned one. */
+  progress?: EngineProgress;
 }
 
 export interface RequestOptions {
   /**
-   * Time limit for this command in ms (0 = none). It starts when the engine starts working on the command, not while
-   * the command waits in the queue. On expiry the engine is stopped and counted as hung.
+   * How long the engine may work on this command without a sign of progress, in ms (0 = no limit). It starts when the engine
+   * starts working on the command, not while the command waits in the queue, and starts over with every interim message. On expiry
+   * the engine is stopped and counted as hung. For a command without interim messages this bounds the whole command.
    */
   timeoutMs?: number;
   /**
@@ -129,6 +142,8 @@ export interface EngineClientOptions {
    */
   defaultTimeoutMs?: number;
   commandTimeoutsMs?: Partial<Record<CommandType, number>>;
+  /** Largest JSON header of a request in bytes. Default: the limit of the protocol (tests set a smaller one). */
+  maxHeaderBytes?: number;
   /** Called with every message from the engine before it is dispatched (tests use it for schema checks). */
   onMessage?: (message: EngineMessage, payload: ArrayBuffer | null) => void;
   /** Messages that belong to no open request (errors about unreadable messages, late answers of unknown ids). */
@@ -163,6 +178,8 @@ interface Pending {
   busy: BusyContext | undefined;
   /** The user cancelled it (cancel with user: true). */
   userCancelled: boolean;
+  /** The last progress message of the engine for it. */
+  progress?: EngineProgress;
 }
 
 /** Commands whose content can never be what hangs, so they never count towards the hang guard. */
@@ -351,8 +368,15 @@ export class EngineClient {
     });
     this.watch(id, type, label, options.timeoutMs);
     try {
-      transport.send(JSON.stringify({ ...command, id }), options.payload ?? null);
+      const header = JSON.stringify({ ...command, id });
+      // Checked here, not only where the frame is written: a message beyond the limit must not cost the connection.
+      checkFrameSize(header, options.payload?.byteLength ?? 0, this.opts.maxHeaderBytes);
+      transport.send(header, options.payload ?? null);
     } catch (e) {
+      if (e instanceof FrameTooLargeError) {
+        this.settleLocal(id, new EngineRequestTooLargeError(label, e.part, e.bytes, e.allowed));
+        return { id, reply };
+      }
       this.settleLocal(id, new EngineNotRunningError(`Sending ${label} to the engine failed: ${(e as Error).message}`));
     }
     if (serial) this.notifyBusy();
@@ -385,6 +409,16 @@ export class EngineClient {
     return this.request({ type: "cancel", target });
   }
 
+  /** See EngineTransport.loadSteps. Nothing to wait for: the rebuild that follows is right with and without them. */
+  loadSteps(document: string, accuracy: string): void {
+    this.transport?.loadSteps?.(document, accuracy);
+  }
+
+  /** See EngineTransport.saveSteps. */
+  saveSteps(document: string, accuracy: string): void {
+    this.transport?.saveSteps?.(document, accuracy);
+  }
+
   /**
    * The request the "still computing" notice is about, or null. Only requests with a busy context count, and only while
    * the engine works on them or on an abandoned request in front of them. Whether the notice is shown yet (after 2 s)
@@ -409,7 +443,14 @@ export class EngineClient {
     }
     if (!subject) return null;
     const [id, p] = subject;
-    return { id, runningId: running.id, context: p.busy as BusyContext, since: running.startedAt, cancelling: p.userCancelled };
+    return {
+      id,
+      runningId: running.id,
+      context: p.busy as BusyContext,
+      since: running.startedAt,
+      cancelling: p.userCancelled,
+      ...(p.progress ? { progress: p.progress } : {}),
+    };
   }
 
   /**
@@ -425,7 +466,7 @@ export class EngineClient {
     return true;
   }
 
-  /** Called when getBusy() may have changed (a request started, ended or was cancelled). Returns the remover. */
+  /** Called when getBusy() may have changed (a request started, went on, ended or was cancelled). Returns the remover. */
   subscribeBusy(listener: () => void): () => void {
     this.busyListeners.add(listener);
     return () => {
@@ -583,9 +624,13 @@ export class EngineClient {
     }
     const isError = message.type === "error";
     const isFinal = isError || message.type === REPLY_TYPE[entry.type];
-    if (!isFinal) {
+    if (message.type === "progress" || !isFinal) {
       // Interim message of a running command: the engine is alive, so the time limit starts over.
       this.watchdog.touch(id);
+      if (message.type === "progress") {
+        entry.progress = { phase: message.phase, done: message.done, total: message.total };
+        if (entry.busy) this.notifyBusy();
+      }
       if (!entry.abandoned) entry.onProgress?.(message, payload);
       return;
     }
@@ -605,12 +650,15 @@ export class EngineClient {
   private onHang(command: ExpiredCommand): void {
     const transport = this.transport;
     const seconds = (command.timeoutMs / 1000).toFixed(command.timeoutMs % 1000 === 0 ? 0 : 1);
+    const progress = this.pending.get(command.id)?.progress;
+    const waited = `waited ${(command.sinceSentMs / 1000).toFixed(1)} s`;
     this.breakConnection(
       {
         kind: "hang",
-        message:
-          `The engine did not answer ${command.label} within ${seconds} s (waited ${(command.sinceSentMs / 1000).toFixed(1)} s) ` +
-          `and was stopped.`,
+        // With progress, what hangs is the piece after the finished ones: number done + 1.
+        message: progress
+          ? `The engine made no progress on ${command.label} for ${seconds} s (last report: ${progress.phase}, ${progress.done} of ${progress.total} finished; ${waited} in all) and was stopped.`
+          : `The engine did not answer ${command.label} within ${seconds} s (${waited}) and was stopped.`,
         diagnostics: transport?.diagnostics,
       },
       command.id,

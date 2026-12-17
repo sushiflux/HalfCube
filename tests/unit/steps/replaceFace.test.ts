@@ -28,7 +28,7 @@ describe("the register", () => {
     const d = descriptorOf("replaceFace")!;
     expect(d.toolbar).toMatchObject({ group: "modify", button: false });
     expect(typeof d.defineCommands).toBe("function");
-    const step = replaceFaceFeature({ id: "f9", name: "X", faces: [top], target: xy });
+    const step = replaceFaceFeature({ id: "f9", name: "X", faces: [top], target: xy }, { component: "root" });
     expect(d.glyph).toBe("fnReplaceFace");
     expect(glyphOfStep(step)).toBe("fnReplaceFace");
     expect(d.makesBody(step)).toBe(false);
@@ -40,24 +40,24 @@ describe("the step as a document value", () => {
   const base = { id: "f9", name: "Fläche ersetzen1", faces: [top, side], target: otherFace };
 
   it("stores the faces and the target, and makes no body", () => {
-    expect(replaceFaceFeature(base)).toEqual({ component: "root", id: "f9", type: "replaceFace", name: "Fläche ersetzen1", faces: [top, side], target: otherFace });
+    expect(replaceFaceFeature(base, { component: "root" })).toEqual({ component: "root", id: "f9", type: "replaceFace", name: "Fläche ersetzen1", faces: [top, side], target: otherFace });
     const doc = faceJoinDocument();
-    const added = withReplaceFace(doc, replaceFaceFeature(base));
+    const added = withReplaceFace(doc, replaceFaceFeature(base, { component: "root" }));
     expect(last(added).id).toBe("f9");
     expect(bodyIds(added)).toEqual(bodyIds(doc));
     expect(stepProblems(added, "replaceFace")).toEqual([]);
     // Replaced in place, not added twice.
-    const again = withReplaceFace(added, replaceFaceFeature({ ...base, target: xy }));
+    const again = withReplaceFace(added, replaceFaceFeature({ ...base, target: xy }, { component: "root" }));
     expect(again.timeline.filter((f) => f.id === "f9")).toHaveLength(1);
     expect(last(again)).toMatchObject({ target: xy });
   });
 
   it("is refused by the document check for faces of two bodies, no face, a face twice, an axis as the target", () => {
     const doc = faceJoinDocument();
-    expect(stepProblems(withReplaceFace(doc, replaceFaceFeature({ ...base, faces: [top, { body: "b2", face: "f2:end" }] })), "replaceFace")).not.toEqual([]);
-    expect(stepProblems(withReplaceFace(doc, replaceFaceFeature({ ...base, faces: [] })), "replaceFace")).not.toEqual([]);
-    expect(stepProblems(withReplaceFace(doc, replaceFaceFeature({ ...base, faces: [top, top] })), "replaceFace")).not.toEqual([]);
-    expect(stepProblems(withReplaceFace(doc, replaceFaceFeature({ ...base, target: { kind: "originAxis", axis: "x" } })), "replaceFace")).not.toEqual([]);
+    expect(stepProblems(withReplaceFace(doc, replaceFaceFeature({ ...base, faces: [top, { body: "b2", face: "f2:end" }] }, { component: "root" })), "replaceFace")).not.toEqual([]);
+    expect(stepProblems(withReplaceFace(doc, replaceFaceFeature({ ...base, faces: [] }, { component: "root" })), "replaceFace")).not.toEqual([]);
+    expect(stepProblems(withReplaceFace(doc, replaceFaceFeature({ ...base, faces: [top, top] }, { component: "root" })), "replaceFace")).not.toEqual([]);
+    expect(stepProblems(withReplaceFace(doc, replaceFaceFeature({ ...base, target: { kind: "originAxis", axis: "x" } }, { component: "root" })), "replaceFace")).not.toEqual([]);
   });
 
   it("tells two targets apart by what they name", () => {

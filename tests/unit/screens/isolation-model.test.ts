@@ -57,9 +57,22 @@ describe("isolationOf", () => {
 
   it("a component keeps its bodies by their own eyes and shows no sketch", async () => {
     const doc = await scene();
-    const iso = isolationOf(doc, { kind: "component", id: "root" })!;
-    expect(hiddenBodiesUnder(iso, hiddenBodyIds(doc)).sort()).toEqual(["b2", "b3"]);
+    const iso = isolationOf(doc, { kind: "component", id: "c2" })!;
+    expect(hiddenBodiesUnder(iso, hiddenBodyIds(doc)).sort()).toEqual(["b1", "b2"]);
     expect(sketchIds(doc).every((id) => iso.hiddenSketches.has(id))).toBe(true);
+    // The top component holds everything below it too.
+    expect(hiddenBodiesUnder(isolationOf(doc, { kind: "component", id: "root" }), hiddenBodyIds(doc))).toEqual(["b2"]);
+  });
+
+  it("a component whose eye is off is shown when it is isolated; what is hidden inside it stays hidden", async () => {
+    const base = await scene();
+    const doc = { ...base, components: base.components.map((c) => ({ ...c, hidden: true as const })) };
+    expect(hiddenBodyIds(doc)).toEqual(["b1", "b2", "b3"]);
+    const iso = isolationOf(doc, { kind: "component", id: "c2" });
+    expect(hiddenBodiesUnder(iso, hiddenBodyIds(doc)).sort()).toEqual(["b1", "b2"]);
+    expect(hiddenBodyIds(docShownUnder(iso, doc)).sort()).toEqual(["b1", "b2"]);
+    // Isolating what is around it leaves the eye of the component inside alone.
+    expect(hiddenBodiesUnder(isolationOf(doc, { kind: "component", id: "root" }), hiddenBodyIds(doc)).sort()).toEqual(["b2", "b3"]);
   });
 
   it("a set shows its bodies, the bodies of its components and its sketches; a face stands for its body", async () => {
@@ -105,9 +118,9 @@ describe("the analyses under an isolation", () => {
     expect(resolveBodiesTarget(shown, { kind: "bodies", bodies: ["b1", "b2", "b3"] }, { visibleOnly: true }).bodies).toEqual(["b2"]);
     // Without the isolation the same targets reach every body whose eye is on.
     expect(resolveSurfaceTarget(doc, { kind: "allBodies" }, { visibleOnly: true }).bodies).toEqual(["b1", "b3"]);
-    // A component keeps its bodies by their own eyes: b2 stays off, b1 stays on, the other component goes.
+    // A component keeps its bodies by their own eyes: b2 stays off, b1 and the body of the component below stay on.
     const ofRoot = docShownUnder(isolationOf(doc, { kind: "component", id: "root" }), doc);
-    expect(eyes(ofRoot)).toEqual([["b1", true], ["b2", false], ["b3", false]]);
+    expect(eyes(ofRoot)).toEqual([["b1", true], ["b2", false], ["b3", true]]);
     // Nothing to change: the very same document.
     const all = isolationOf(doc, { kind: "body", id: "b1" })!;
     const once = docShownUnder(all, doc);

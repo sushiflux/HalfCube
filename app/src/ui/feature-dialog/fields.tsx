@@ -15,6 +15,7 @@ import { fieldNames } from "./number.ts";
 import { PICK_GLYPH, pickText } from "./pick.ts";
 import { toggledTargets } from "./targets.ts";
 import type {
+  NewComponentSpec,
   BrowseFieldSpec,
   BrowseStep,
   CheckFieldSpec,
@@ -501,6 +502,48 @@ export function CheckField({ spec }: { spec: CheckFieldSpec }) {
     </Tip>
   ) : (
     box
+  );
+}
+
+/**
+ * "As a new component", over the full width of the dialog: the check box and, on its right, the name. The name has its room from the start and is out of
+ * the reading order until the box is ticked.
+ */
+export function NewComponentRow({ spec, testIdPrefix, describedBy }: { spec: NewComponentSpec; testIdPrefix: string; describedBy: string }) {
+  const t = useT();
+  const on = spec.checked && !spec.disabled;
+  return (
+    <div className="mb-2.5 flex min-h-7 items-center gap-2.5" data-testid={`${testIdPrefix}-new-component-row`}>
+      <Tip label={spec.tip} align="start" fixed>
+        <Checkbox
+          checked={on}
+          onChange={spec.onChange}
+          label={t("featureDialog.newComponent.label")}
+          disabled={spec.disabled}
+          data-testid={`${testIdPrefix}-new-component`}
+          className={cx("whitespace-nowrap", spec.disabled && "cursor-not-allowed opacity-70")}
+        />
+      </Tip>
+      <input
+        type="text"
+        value={spec.name}
+        onChange={(event) => spec.onName(event.currentTarget.value)}
+        aria-label={t("featureDialog.newComponent.name")}
+        aria-invalid={on && spec.problem !== null ? true : undefined}
+        aria-describedby={describedBy}
+        aria-hidden={on ? undefined : true}
+        tabIndex={on ? undefined : -1}
+        autoComplete="off"
+        spellCheck={false}
+        data-testid={`${testIdPrefix}-new-component-name`}
+        className={cx(
+          "ml-auto h-7 w-[150px] min-w-0 rounded-ctl border bg-surface px-2 text-[13.5px] font-medium text-fg caret-primary",
+          "selection:bg-primary selection:text-on-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary",
+          on && spec.problem !== null ? "border-error" : "border-line-strong",
+          !on && "invisible",
+        )}
+      />
+    </div>
   );
 }
 

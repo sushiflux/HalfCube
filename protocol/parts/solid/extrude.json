@@ -18,7 +18,7 @@
         "component": { "type": "string" },
         "profile": { "ref": "ProfileRef", "optional": true, "doc": "The sketch region to extrude. Exactly one of profile and face is present; every document from before face extrusions has profile." },
         "face": { "ref": "BodyFaceRef", "optional": true, "doc": "The planar body face to extrude, by body id and persistent face name, as that body is at this point of the timeline (after the steps before this one). It is looked up by its name at every rebuild and never guessed: the exact name, or else the only piece left of it (the name with #1, #2 ... appended); a name of which nothing is left fails with reference_lost, one cut into several pieces with reference_ambiguous, a face that is not planar with face_not_planar. Exactly one of profile and face is present." },
-        "regions": { "type": "array", "items": { "type": "string" }, "optional": true, "doc": "Profile input only: the keys of further closed regions of the sketch of profile, extruded together with it in one tool body (each once, none equal to profile.region). Regions that touch each other become one solid, regions that do not stay separate solids of the one tool body. Absent: only profile." },
+        "regions": { "type": "array", "items": { "type": "string" }, "optional": true, "doc": "Profile input only: the keys of further closed regions of the sketch of profile, extruded together with it in one tool body (each once, none equal to profile.region). Regions that touch each other become one solid, regions that do not stay separate solids of the one tool body. At most maxExtrudeRegions with profile, of which at most maxTouchingExtrudeRegions may hang together. Absent: only profile." },
         "extent": { "type": "string", "enum": ["oneSide", "symmetric", "twoSides", "toObject"] },
         "distance": { "ref": "Quantity", "doc": "mm, not 0, at most maxModelExtentMm in absolute value (also the total thickness of a symmetric extrusion). twoSides: the length along n, above 0. toObject: only the sign counts (the direction); the size is not used." },
         "taper": { "ref": "Quantity", "optional": true, "doc": "deg, more than -90 and less than 90: the angle the side walls lean, measured from the extrusion direction, starting at the start plane. Positive: the profile narrows with the distance, negative: it widens. A symmetric extrusion tapers both halves by it, twoSides the half along n. Absent: 0. A profile that closes before the distance is reached fails with taper_closes, one the kernel cannot tilt with taper_unsupported; a profile with free-form curves is tilted by a ruled loft that is accurate to about 0.01 % of the volume." },
@@ -29,5 +29,8 @@
       }
     }
   },
+  "problems": [
+    { "code": "extrude_too_many_touching", "doc": "An extrusion of several regions: more of them hang together, each touching the next, than one extrusion joins (maxTouchingExtrudeRegions). Regions that stay apart do not count. Nothing is built. values: regions (the largest such group), allowed." }
+  ],
   "unionVariants": { "Feature": ["ExtrudeFeature"] }
 }

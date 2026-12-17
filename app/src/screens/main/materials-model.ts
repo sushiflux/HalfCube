@@ -22,7 +22,9 @@ import {
 } from "../../document/materials.ts";
 import type { DocumentStore } from "../../document/store.ts";
 import type { HalfCubeDocument } from "../../document/types.ts";
+import { ballOf, glassInUse, lookOf, type BallLook } from "../../materials/appearance.ts";
 import { documentCopyOfAppearance } from "../../materials/assign.ts";
+import type { GlassKind } from "../../materials/glass.ts";
 import { appearanceFromLibrary, libraryAppearance, libraryMaterial, materialFromLibrary, parseMaterialLibrary, sourceLine } from "../../materials/library.ts";
 import type { LibraryLanguage, MaterialLibrary } from "../../materials/types.ts";
 import { checkNumber } from "../../ui/colour-picker/colour-model.ts";
@@ -60,7 +62,13 @@ export interface AppearanceRow extends RowBase {
   baseColor: string;
   metalness: number;
   roughness: number;
+  /** A see-through body of the document shows it as this clear matter (materials/appearance.ts, glassInUse); absent: none does. */
+  through?: GlassKind;
 }
+
+/** What the ball of a row is drawn with, with the values the row has now (also in the middle of a change). */
+export const ballOfRow = (row: Pick<AppearanceRow, "baseColor" | "metalness" | "roughness" | "libraryKey" | "through">): BallLook =>
+  ballOf(lookOf({ baseColor: row.baseColor, metalness: row.metalness, roughness: row.roughness, ...(row.libraryKey === null ? {} : { libraryId: row.libraryKey }) }), row.through);
 
 export interface MaterialRow extends RowBase {
   kind: "material";
@@ -107,8 +115,10 @@ export function bundledLibrary(): BundledLibrary {
 
 /** The appearances of the document, in document order, then those of the library. */
 export function appearanceRows(doc: HalfCubeDocument, library: MaterialLibrary, lang: LibraryLanguage): AppearanceRow[] {
+  const glass = glassInUse(doc);
   const own = appearancesOf(doc).map(
     (a): AppearanceRow => ({
+      ...(glass.has(a.id) ? { through: glass.get(a.id)! } : {}),
       kind: "appearance",
       key: docKey(a.id),
       origin: "document",

@@ -10,7 +10,7 @@ import { de } from "../../../app/src/i18n/de.ts";
 import { en } from "../../../app/src/i18n/en.ts";
 import { expect, test } from "../support/fixtures.ts";
 import {
-  around, capture, composeGrid, documentText, figureRunner, frame, languages, manualDisabled, openMain, pointerAway, restImageDone, saver, settle, standardView, worldPoint, type Point,
+  around, badge, capture, clearMarks, composeGrid, documentText, figureRunner, frame, languages, manualDisabled, openMain, pointerAway, restImageDone, saver, settle, standardView, worldPoint, type Point,
 } from "../support/manual-shots.ts";
 import { buildPartB, buildPartC } from "../support/manual-parts.ts";
 
@@ -44,6 +44,8 @@ test.describe("manual figures: settings", () => {
       };
       const dialog = () => page.getByTestId("settings-dialog");
       const dialogBox = () => page.getByRole("dialog").first();
+      // A window opens with the focus on its close tab; its focus ring would look like a mark in the figure.
+      const dropTabFocus = () => page.evaluate(() => (document.activeElement?.closest("[data-corner-tab]") as HTMLElement | null)?.blur());
 
       try {
         // Chapter 12.2: the tab "Appearance": the list of the seven colour themes with their swatches, "Präzision" chosen.
@@ -53,6 +55,7 @@ test.describe("manual figures: settings", () => {
           await expect(page.getByTestId("theme-praezision")).toHaveAttribute("aria-checked", "true");
           await settle(page);
           await pointerAway(page);
+          await dropTabFocus();
           await frame(page, page.getByTestId("setting-theme"), 2);
           save("einstellungen-darstellung", await around(cdp, dialogBox(), 14));
         });
@@ -66,6 +69,7 @@ test.describe("manual figures: settings", () => {
           await expect(page.getByTestId("lines-settings")).toHaveAttribute("data-edited-mode", "light");
           await settle(page);
           await pointerAway(page);
+          await dropTabFocus();
           await frame(page, page.getByTestId("setting-line-bodyEdge"), 2);
           save("einstellungen-linien", await around(cdp, dialogBox(), 14));
         });
@@ -78,6 +82,7 @@ test.describe("manual figures: settings", () => {
           await expect(page.getByTestId("input-device-help")).toBeVisible();
           await settle(page);
           await pointerAway(page);
+          await dropTabFocus();
           await frame(page, page.getByTestId("setting-input-device"), 2);
           save("einstellungen-navigation", await around(cdp, dialogBox(), 14));
         });
@@ -95,6 +100,7 @@ test.describe("manual figures: settings", () => {
           await expect(page.getByTestId("keys-conflict")).toBeVisible();
           await settle(page);
           await pointerAway(page);
+          await dropTabFocus();
           await frame(page, page.getByTestId("keys-conflict"), 2);
           save("einstellungen-tastatur", await around(cdp, dialogBox(), 14));
         });
@@ -106,8 +112,28 @@ test.describe("manual figures: settings", () => {
           await expect(page.getByTestId("graphics-quality-high")).toHaveAttribute("aria-checked", "true");
           await settle(page);
           await pointerAway(page);
+          await dropTabFocus();
           await frame(page, page.getByTestId("setting-graphics-quality"), 2);
           save("grafik-einstellungen", await around(cdp, dialogBox(), 14));
+        });
+
+        // Chapter 16.6: the row "Saved computations" at the foot of the same tab: the explanation, the button "Clear" (1) and the line that says how
+        // much is kept (2). The throw-away data folder of the test holds nothing, so the line says so.
+        await figures.run("grafik-gemerkte-berechnungen", async () => {
+          await open("settings=graphics");
+          await expect(dialog()).toBeVisible({ timeout: 30_000 });
+          const row = page.getByTestId("setting-saved-steps");
+          await row.scrollIntoViewIfNeeded();
+          await expect(page.getByTestId("saved-steps-clear")).toBeEnabled();
+          await expect(page.getByTestId("saved-steps-status")).not.toBeEmpty();
+          await settle(page);
+          await pointerAway(page);
+          await dropTabFocus();
+          await frame(page, row, 4);
+          await badge(page, page.getByTestId("saved-steps-clear"), 1, "r");
+          await badge(page, page.getByTestId("saved-steps-status"), 2, "r");
+          save("grafik-gemerkte-berechnungen", await around(cdp, row, 24));
+          await clearMarks(page);
         });
 
         // Chapter 13.1: the same tab with the section "Individual settings" opened (closed by default, see the figure above).
@@ -123,6 +149,7 @@ test.describe("manual figures: settings", () => {
           await toggle.evaluate((el) => el.scrollIntoView({ block: "start" }));
           await settle(page);
           await pointerAway(page);
+          await dropTabFocus();
           await frame(page, toggle, 2);
           save("grafik-einzeln", await around(cdp, dialogBox(), 14));
         });
@@ -138,6 +165,7 @@ test.describe("manual figures: settings", () => {
             await open("", { doc, set: { graphicsQuality: level, graphicsBase: level === "maximum" ? "maximum" : level === "standard" ? "standard" : "high" }, rest: true });
             await expect(page.getByTestId("status-early")).toBeVisible();
             await pointerAway(page);
+          await dropTabFocus();
             pieces.push({ image: await viewMiddle(page, cdp, 400, 300), caption: text.main.settings.graphics[level] });
           }
           save("grafik-vergleich", await composeGrid(page, cdp, pieces, { columns: 3, gap: 12 }));
@@ -157,6 +185,7 @@ test.describe("manual figures: settings", () => {
             await zoomAt(page, boss, 9);
             await restImageDone(page);
             await pointerAway(page);
+          await dropTabFocus();
             const at = await worldPoint(page, [30, 20, 25]);
             pieces.push({ image: await centreCrop(cdp, at, 300, 300), caption: text.main.settings.graphics[accuracy === "normal" ? "accuracyNormal" : "accuracyVeryFine"] });
           }

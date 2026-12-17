@@ -286,6 +286,7 @@ test.describe("orbit around the point under the pointer", () => {
   test("a drag, a touchpad swipe and a host-run drag that start over a body keep its surface point on its pixel", async ({ app }) => {
     const { page } = app;
     await openDemo(app);
+    await demo<void>(page, "viewport.setOrbitPivotMode", ["pointer"]);
     const v0 = await fullView(page);
     const p = await clientPointOf(page, topFace);
     if (!p) throw new Error("no point on the top face");
@@ -329,16 +330,16 @@ test.describe("orbit around the point under the pointer", () => {
     noErrors(app);
   });
 
-  test("over empty space, and with the option off, the view turns around its target", async ({ app }) => {
+  test("over empty space, and with the view centre chosen, the view turns around its target", async ({ app }) => {
     const { page } = app;
     await openDemo(app);
+    await demo<void>(page, "viewport.setOrbitPivotMode", ["pointer"]);
     const v0 = await fullView(page);
     await middleDrag(page, await emptyPoint(page), 70, 45, ["Shift"]);
     expect((await fullView(page)).target).toEqual(v0.target);
 
     await setView(page, v0);
-    expect(await demo<boolean>(page, "viewport.getOrbitAroundPointer")).toBe(true);
-    await demo<void>(page, "viewport.setOrbitAroundPointer", [false]);
+    await demo<void>(page, "viewport.setOrbitPivotMode", ["target"]);
     const p = await clientPointOf(page, topFace);
     if (!p) throw new Error("no point on the top face");
     await middleDrag(page, p, 70, 45, ["Shift"]);

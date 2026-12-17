@@ -2,6 +2,7 @@
 // editing" and gets the overlay to draw, without knowing which kind runs. Each kind's UI module (steps/<kind>/ui.tsx) supplies one
 // command; they are all run on every render, in the order of the kinds, so each keeps its hooks and its keys.
 import { createElement, Fragment, useCallback, useEffect, useRef, type ReactNode } from "react";
+import { StepStoreContext } from "./common/step-store.ts";
 import { stepUis } from "./ui-registry.ts";
 import type { StepCommandUi, StepDraft, StepUiContext } from "./ui-types.ts";
 
@@ -99,6 +100,6 @@ export function useStepCommands(context: StepUiContext): StepCommands {
     draft: list.find((c) => c.draft !== null)?.draft ?? null,
     editingId: list.find((c) => c.editingId !== null)?.editingId ?? null,
     editingName: list.find((c) => c.editingName !== null)?.editingName ?? null,
-    overlay: list.map((c) => createElement(Fragment, { key: c.type }, c.overlay)),
+    overlay: createElement(StepStoreContext, { value: context.model.document }, ...list.map((c) => createElement(Fragment, { key: c.type }, c.overlay))),
   };
 }

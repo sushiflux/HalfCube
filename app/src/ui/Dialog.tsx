@@ -1,8 +1,7 @@
 import { useId, type ReactNode, type RefObject } from "react";
 import { useT } from "../i18n/runtime.ts";
-import { IconButton } from "./Button.tsx";
+import { CornerTabHeader } from "./CornerTabFrame.tsx";
 import { cx } from "./cx.ts";
-import { Glyph } from "./Glyph.tsx";
 import { Modal } from "./Modal.tsx";
 import { ScrollArea } from "./ScrollArea.tsx";
 
@@ -13,8 +12,10 @@ export interface DialogProps {
   children: ReactNode;
   /** Buttons, right-aligned. The main action of the dialog is the only filled one. */
   footer?: ReactNode;
-  /** Shows a close button in the header. Dialogs that ask a question leave it out and use their buttons. */
+  /** Shows the close button as the corner tab of the header (X). Dialogs that ask a question leave it out and use their buttons. */
   showClose?: boolean;
+  /** The test id of the corner tab. */
+  closeTestId?: string;
   role?: "dialog" | "alertdialog";
   /**
    * The width. "page": one fixed size (about 1000 x 800, smaller only when the window is smaller) for a dialog with pages that must not jump when
@@ -47,6 +48,7 @@ export function Dialog({
   children,
   footer,
   showClose = false,
+  closeTestId,
   role = "dialog",
   size = "md",
   initialFocus,
@@ -67,16 +69,19 @@ export function Dialog({
       top={size === "page" ? "compact" : "default"}
       className={cx("flex flex-col rounded-card border border-line bg-surface text-fg shadow-dialog", widths[size])}
     >
-      <div className="flex items-start gap-3 px-5 pt-4 pb-1">
-        <h2 id={titleId} className="min-w-0 flex-1 pt-1 text-base leading-snug font-semibold [overflow-wrap:anywhere]">
-          {title}
-        </h2>
-        {showClose ? (
-          <IconButton label={t("common.close")} onClick={onClose} className="-mt-1 -mr-2">
-            <Glyph name="close" strokeWidth={1.6} />
-          </IconButton>
-        ) : null}
-      </div>
+      {showClose ? (
+        <CornerTabHeader action={{ kind: "close", label: t("common.closeWindow", { name: title }), onClick: onClose, testId: closeTestId }} contentClassName="py-3 pl-5 pr-3">
+          <h2 id={titleId} className="min-w-0 text-base leading-snug font-semibold [overflow-wrap:anywhere]">
+            {title}
+          </h2>
+        </CornerTabHeader>
+      ) : (
+        <div className="flex items-start gap-3 px-5 pt-4 pb-1">
+          <h2 id={titleId} className="min-w-0 flex-1 pt-1 text-base leading-snug font-semibold [overflow-wrap:anywhere]">
+            {title}
+          </h2>
+        </div>
+      )}
       {size === "page" ? (
         <div className="flex min-h-0 flex-1 flex-col px-5 pt-2 text-sm leading-relaxed">{children}</div>
       ) : (

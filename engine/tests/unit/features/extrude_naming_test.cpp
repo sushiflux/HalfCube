@@ -214,27 +214,33 @@ TEST_CASE("extrude naming: a lofted body (a free-form profile with a taper) name
 }
 
 TEST_CASE("extrude naming: the mesh keys of documents from before the extended extrusion are byte-identical") {
-    // Recorded with the engine before the extended extrusion (the same documents give the same keys in both builds): a new body from a
+    // The key texts are those from before the extended extrusion; the values are of the key generation hashed with SHA-256: a new body from a
     // profile, a symmetric one, a profile joined to a body, and the recorded fixtures of older documents.
     Json plain = document(Json::array({sketchStep("f1", block(60, 40)), extrude("f2", "f1", "l1,l2,l3,l4", "oneSide", 10)}), Json::array({body("b1", "f2")}));
     plain["documentId"] = "keys";
     plain["format"] = 2;
-    checkMeshKey(plain, "b1", "1b15293633f3f609");
+    checkMeshKey(plain, "b1", "17f8da24c0e493ac63f9f1a9c054c26e457bdb00f09fb0ac7e26adc7585a6701");
 
     Json symmetric = document(Json::array({sketchStep("f1", block(60, 40)), extrude("f2", "f1", "l1,l2,l3,l4", "symmetric", 10)}), Json::array({body("b1", "f2")}));
-    checkMeshKey(symmetric, "b1", "70c3fdd144fbd14d");
+    checkMeshKey(symmetric, "b1", "f0b3a80b50c12c6295c591b7824cdf7747c1df26f1b549d5e4cb7c03f1a8ac20");
 
     // The square lies inside the box and adds nothing, so a symmetric one that sticks out below it is the joined form.
     Json sticking = document(Json::array({sketchStep("f1", block(60, 40)), extrude("f2", "f1", "l1,l2,l3,l4", "oneSide", 10), sketchStep("f3", block(20, 20, "s")),
                                           extrude("f4", "f3", "ls1,ls2,ls3,ls4", "symmetric", 8, Json::object(), "join")}),
                              Json::array({body("b1", "f2")}));
-    checkMeshKey(sticking, "b1", "ee0f22494bceb7df");
+    checkMeshKey(sticking, "b1", "c2da88c346c41cd0f11a566bc9ab2a10fa2bca78cbc9c0b47ad08d4800beee7f");
 
     const struct {
         const char* fixture;
         const char* meshKey;
-    } known[] = {{"sync-rectangle", "de091830b8c57d67"}, {"sync-disc-xz", "37b847c29011ecb4"}, {"sync-hole-fine", "04aeb4ad58f3e07b"},
-                 {"sync-hole-symmetric", "b33318b78c582ae7"}, {"sync-face-join", "4f949f37ad8c2777"}, {"sync-face-sketch-split", "357d596f54534210"}};
+    } known[] = {
+        {"sync-rectangle", "7f8dd6ad0ab4ed8fe6635467e934df732725ab2c3c530b70289c73cd19882eb2"},
+        {"sync-disc-xz", "7491260319a0670bbdf5fbb46590de77c41fe023d18cf467677145252f66ee6b"},
+        {"sync-hole-fine", "4088fd6b5a21113d629ffbd8a62ed993d4e7fcb29bf91b489da0ae489801f884"},
+        {"sync-hole-symmetric", "bf2b94f66480cfc4ed3bf912a629ef1b3bab902f55a3f5e5ca609434858948a0"},
+        {"sync-face-join", "8ea5309e21de9cee75664777528cc9222ae46cb67e17575560c3ce333a67e48f"},
+        {"sync-face-sketch-split", "b66db4dbd8fe0aabd4edc6d6210c710b52cdf9454eb4fcbbab8b7b0ce28efdca"},
+    };
     for (const auto& k : known) {
         INFO(k.fixture);
         std::ifstream in(std::string(HC_ENGINE_FIXTURES_DIR) + "/" + k.fixture + ".json");

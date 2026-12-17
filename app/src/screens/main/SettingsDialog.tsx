@@ -24,14 +24,16 @@ import { Segmented } from "../../ui/Segmented.tsx";
 import { Toggle } from "../../ui/Toggle.tsx";
 import { PrintSettings } from "../../print/PrintSettings.tsx";
 import { UpdatesSettings } from "../../updates/UpdatesSettings.tsx";
-import type { DisplayStyle, OrbitMode, Projection } from "../../viewport/types.ts";
+import type { DisplayStyle, OrbitMode, OrbitPivotMode, Projection } from "../../viewport/types.ts";
 import { GraphicsSettingsTab } from "./GraphicsSettings.tsx";
 import { LinesSettings } from "./LinesSettings.tsx";
+import { MouseHelp, MouseRows } from "./MouseRows.tsx";
 import { displayEntries, orbitEntries, projectionEntries } from "./nav-menu-model.ts";
 import { KeysSettings } from "./KeysSettings.tsx";
 import { isDefaultArrangement } from "./panels/panel-layout.ts";
 import { panelLayoutStore } from "./panels/panel-runtime.ts";
 import { usePanelLayout } from "./panels/panel-store.ts";
+import { InterfaceScaleRow } from "./InterfaceScaleRow.tsx";
 import { Row } from "./SettingsRow.tsx";
 import type { SettingsTab } from "./url-state.ts";
 
@@ -160,7 +162,7 @@ export function SettingsDialog({ tab, onTab, onClose, focusRow = null }: Setting
   const area = areaOf(shown);
 
   return (
-    <Dialog open={tab !== null} onClose={onClose} title={t("main.settings.title")} showClose size="page">
+    <Dialog open={tab !== null} onClose={onClose} title={t("main.settings.title")} showClose closeTestId="settings-close" size="page">
       <div className="flex min-h-0 flex-1 flex-col" data-testid="settings-dialog">
         <Segmented<string>
           tabs
@@ -237,6 +239,7 @@ export function SettingsDialog({ tab, onTab, onClose, focusRow = null }: Setting
                   ]}
                 />
               </Row>
+              <InterfaceScaleRow />
               <Row label={t("main.settings.timeline")} testId="setting-timeline">
                 <Segmented
                   label={t("main.settings.timeline")}
@@ -247,6 +250,30 @@ export function SettingsDialog({ tab, onTab, onClose, focusRow = null }: Setting
                     { value: "names", label: t("main.settings.timelineNames"), testId: "timeline-names" },
                   ]}
                 />
+              </Row>
+              <Row label={t("main.settings.timelineGroups")} testId="setting-timeline-groups">
+                <div className="flex min-h-9 items-center">
+                  <Toggle
+                    checked={settings.timelineGroups === "on"}
+                    onChange={(on) => settingsStore.set("timelineGroups", on ? "on" : "off")}
+                    label={settings.timelineGroups === "on" ? t("main.settings.on") : t("main.settings.off")}
+                    aria-label={t("main.settings.timelineGroups")}
+                    testId="timeline-groups"
+                  />
+                </div>
+                <p className="mt-1.5 text-[12.5px] leading-[1.4] text-muted">{t("main.settings.timelineGroupsHelp")}</p>
+              </Row>
+              <Row label={t("steps.component.bandSetting")} testId="setting-component-band">
+                <Segmented
+                  label={t("steps.component.bandSetting")}
+                  value={settings.componentBand}
+                  onChange={(v) => settingsStore.set("componentBand", v)}
+                  options={[
+                    { value: "uniform", label: t("steps.component.bandEven"), testId: "component-band-uniform" },
+                    { value: "own", label: t("steps.component.bandOwn"), testId: "component-band-own" },
+                  ]}
+                />
+                <p className="mt-1.5 text-[12.5px] leading-[1.4] text-muted">{t("steps.component.bandHint")}</p>
               </Row>
               <Row label={t("main.settings.axisLabels")} testId="setting-axis-labels">
                 <Segmented
@@ -336,20 +363,24 @@ export function SettingsDialog({ tab, onTab, onClose, focusRow = null }: Setting
                   ]}
                 />
                 <p className="mt-1.5 min-h-9 text-[12.5px] leading-[1.4] text-muted" data-testid="input-device-help">
-                  {settings.inputDevice === "mouse" ? t("main.settings.inputMouseHelp") : t("main.settings.inputTouchpadHelp")}
+                  {settings.inputDevice === "mouse" ? <MouseHelp /> : t("main.settings.inputTouchpadHelp")}
                 </p>
               </Row>
-              <Row label={t("main.settings.orbitAtPointer")} testId="setting-orbit-at-pointer">
-                <div className="flex min-h-9 items-center">
-                  <Toggle
-                    checked={settings.orbitAtPointer === "on"}
-                    onChange={(on) => settingsStore.set("orbitAtPointer", on ? "on" : "off")}
-                    label={settings.orbitAtPointer === "on" ? t("main.settings.on") : t("main.settings.off")}
-                    aria-label={t("main.settings.orbitAtPointer")}
-                    testId="orbit-at-pointer"
-                  />
-                </div>
-                <p className="mt-1.5 text-[12.5px] leading-[1.4] text-muted">{t("main.settings.orbitAtPointerHelp")}</p>
+              <MouseRows />
+              <Row label={t("main.mouse.pivot")} testId="setting-orbit-pivot">
+                <Segmented<OrbitPivotMode>
+                  label={t("main.mouse.pivot")}
+                  value={settings.orbitPivot}
+                  onChange={(v) => settingsStore.set("orbitPivot", v)}
+                  options={[
+                    { value: "auto", label: t("main.mouse.pivotAuto"), testId: "orbit-pivot-auto" },
+                    { value: "pointer", label: t("main.mouse.pivotPointer"), testId: "orbit-pivot-pointer" },
+                    { value: "target", label: t("main.mouse.pivotTarget"), testId: "orbit-pivot-target" },
+                  ]}
+                />
+                <p className="mt-1.5 min-h-9 text-[12.5px] leading-[1.4] text-muted" data-testid="orbit-pivot-help">
+                  {t(settings.orbitPivot === "auto" ? "main.mouse.pivotAutoHelp" : settings.orbitPivot === "pointer" ? "main.mouse.pivotPointerHelp" : "main.mouse.pivotTargetHelp")}
+                </p>
               </Row>
               <Row label={t("main.settings.orbitKind")} testId="setting-start-orbit">
                 <Segmented<OrbitMode>

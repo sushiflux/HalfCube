@@ -2,7 +2,9 @@
 
 #include "features/body_operation.hpp"
 #include "features/combine_ops.hpp"
+#include "features/path_frame.hpp"
 #include "features/feature.hpp"
+#include "features/several_parts.hpp"
 #include "kernel/curve_length.hpp"
 #include "kernel/interrupt.hpp"
 #include "kernel/shape_check.hpp"
@@ -20,7 +22,6 @@
 #include <BRepOffsetAPI_MakePipeShell.hxx>
 #include <BRepTools.hxx>
 #include <BRepTools_WireExplorer.hxx>
-#include <BRep_Builder.hxx>
 #include <BRep_Tool.hxx>
 #include <Bnd_Box.hxx>
 #include <GProp_GProps.hxx>
@@ -33,7 +34,6 @@
 #include <TopExp.hxx>
 #include <TopExp_Explorer.hxx>
 #include <TopoDS.hxx>
-#include <TopoDS_Compound.hxx>
 #include <TopoDS_Iterator.hxx>
 #include <gp_Ax1.hxx>
 #include <gp_Ax2.hxx>
@@ -579,14 +579,14 @@ struct SweptLoop {
 // Sweeps one loop of a profile face along the path: ONE MakePipeShell over the whole wire, then the solid and its names.
 // capTag: appended to the cap names; role: "" for the outer loop, otherwise the tag of a hole's caps.
 SweptLoop sweepLoop(const model::ProfileFace& pf, const TopoDS_Wire& loop, const model::Frame& frame, const Path& path, const SweepParams& p,
-                    const std::string& what, const std::string& capTag, kernel::Interrupt& interrupt, const TopoDS_Wire& aux) {
+                    PathFrame pathFrame, const std::string& what, const std::string& capTag, kernel::Interrupt& interrupt, const TopoDS_Wire& aux) {
     const std::string& f = p.featureId;
     const auto stopHere = [&] { interrupt.throwIfStopped(what); };
 
     BRepOffsetAPI_MakePipeShell shell(path.wire);
     if (p.orientation == "fixed") shell.SetMode(gp_Ax2(pnt(frame.origin), dir(frame.normal), dir(frame.u)));
     else if (!aux.IsNull()) shell.SetMode(aux, false, BRepFill_NoContact);
-    else shell.SetMode(false);
+    else setPathFrame(shell, path.wire, pathFrame);
     // Corners of the chain are mitred; the default mode folds the profile over itself on the inside of a corner.
     shell.SetTransitionMode(BRepBuilderAPI_RightCorner);
     if (p.scale != 1.0) {
@@ -703,13 +703,13 @@ std::vector<TopoDS_Wire> loopsOf(const TopoDS_Face& face) {
 }
 
 // Why a sweep that came out invalid or short of its volume is a self-intersection: the path elements that bend tighter than the
-// profile reaches, the elements that meet at a corner, and the elements that cross each other. Empty when none.
-std::vector<std::string> selfIntersectionSuspects(const Path& path, const SweepParams& p, double reach) {
+// profile reaches, the elements that meet at a corner (unless corners is false), and the elements that cross each other. Empty when none.
+std::vector<std::string> selfIntersectionSuspects(const Path& path, const SweepParams& p, double reach, bool corners = true) {
     std::set<int> found;
     const std::vector<double> radii = path.minRadii();
     for (std::size_t i = 0; i < radii.size(); ++i)
         if (radii[i] < reach) found.insert(path.pieces[i].element);
-    for (std::size_t i = 0; i < path.pieces.size(); ++i)
+    for (std::size_t i = 0; corners && i < path.pieces.size(); ++i)
         if (path.turnAfter(i) > kSmoothTurn) {
             found.insert(path.pieces[i].element);
             found.insert(path.pieces[(i + 1) % path.pieces.size()].element);
@@ -738,8 +738,13 @@ std::string pathElementToken(const std::string& name) {
     return out;
 }
 
-SweepOutcome sweepProfiles(const std::vector<SketchProfile>& profiles, const SweepParams& p, const std::string& what) {
+namespace {
+
+// One attempt at the sweep with the given frame. frameFailed: the sweep failed in a way the frame can be the reason for, so another
+// frame is worth an attempt: the kernel gave up, or its result is broken although the path neither bends too tightly nor crosses itself.
+SweepOutcome sweepWith(PathFrame pathFrame, const std::vector<SketchProfile>& profiles, const SweepParams& p, const std::string& what, bool& frameFailed) {
     SweepOutcome out;
+    frameFailed = false;
     const std::string& f = p.featureId;
     if (profiles.empty()) throw EngineError(protocol::err::kInternal, what + ": the sweep has no profile.");
     if (!(p.scale > 0.0) || !std::isfinite(p.scale) || !std::isfinite(p.twist))
@@ -793,13 +798,11 @@ SweepOutcome sweepProfiles(const std::vector<SketchProfile>& profiles, const Swe
                 return out;
             }
             const model::ProfileFace& pf = *checked.face;
-            GProp_GProps whole;
-            if (kernel::hasFreeForm(pf.face)) BRepGProp::SurfaceProperties(pf.face, whole, 1e-9);
-            else BRepGProp::SurfaceProperties(pf.face, whole);
+            const kernel::PlanarMeasure whole = kernel::measurePlanarFace(pf.face);
             stopHere();
             Moments moments;
-            moments.area = whole.Mass();
-            moments.centroid = whole.CentreOfMass();
+            moments.area = whole.area;
+            moments.centroid = whole.centre;
             moments.normal = dir(profile.frame.normal);
             Bnd_Box box;
             BRepBndLib::Add(pf.face, box);
@@ -811,10 +814,10 @@ SweepOutcome sweepProfiles(const std::vector<SketchProfile>& profiles, const Swe
 
             const std::string tag = profiles.size() > 1 ? ":" + std::to_string(k + 1) : "";
             const std::vector<TopoDS_Wire> loops = loopsOf(pf.face);
-            BodyShape swept = sweepLoop(pf, loops.front(), profile.frame, path, p, what, tag, interrupt, aux).body;
+            BodyShape swept = sweepLoop(pf, loops.front(), profile.frame, path, p, pathFrame, what, tag, interrupt, aux).body;
             for (std::size_t h = 1; h < loops.size(); ++h) {
                 // The hole is swept on its own and cut from the solid; its caps get names of their own, which vanish with them.
-                BodyShape hole = sweepLoop(pf, loops[h], profile.frame, path, p, what, tag + ":hole" + std::to_string(h), interrupt, aux).body;
+                BodyShape hole = sweepLoop(pf, loops[h], profile.frame, path, p, pathFrame, what, tag + ":hole" + std::to_string(h), interrupt, aux).body;
                 CombineParams cp;
                 cp.step = f;
                 cp.targetId = f;
@@ -823,6 +826,8 @@ SweepOutcome sweepProfiles(const std::vector<SketchProfile>& profiles, const Swe
                 cp.cancelled = p.cancelled;
                 CombineOutcome cut = combine(swept, hole, CombineOp::Cut, cp);
                 if (cut.problem) {
+                    // Two bodies whose walls wander can fail to be cut from each other as well.
+                    frameFailed = selfIntersectionSuspects(path, p, reach, false).empty();
                     out.problem = std::move(cut.problem);
                     out.check = std::move(cut.check);
                     return out;
@@ -846,53 +851,16 @@ SweepOutcome sweepProfiles(const std::vector<SketchProfile>& profiles, const Swe
         }
         std::vector<BodyShape> solids;
         for (Part& part : parts) solids.push_back(std::move(part.body));
-        const auto touching = [&](const BodyShape& a, const BodyShape& b) {
-            BRepExtrema_DistShapeShape distance(a.shape, b.shape);
-            return distance.IsDone() && distance.Value() < 10.0 * Precision::Confusion();
-        };
-        for (bool again = true; again && solids.size() > 1;) {
-            again = false;
-            for (std::size_t i = 0; i < solids.size() && !again; ++i)
-                for (std::size_t j = i + 1; j < solids.size() && !again; ++j) {
-                    if (!touching(solids[i], solids[j])) continue;
-                    CombineParams cp;
-                    cp.step = f;
-                    cp.targetId = f;
-                    cp.label = what + " (joining the profiles that touch)";
-                    cp.toolWhat = "a profile";
-                    cp.cancelled = p.cancelled;
-                    CombineOutcome fused = combine(solids[i], solids[j], CombineOp::Join, cp);
-                    if (fused.problem) {
-                        out.problem = std::move(fused.problem);
-                        out.check = std::move(fused.check);
-                        return out;
-                    }
-                    solids[i] = std::move(*fused.body);
-                    solids.erase(solids.begin() + static_cast<std::ptrdiff_t>(j));
-                    again = true;
-                }
+        JoinedParts together = joinTouchingParts(std::move(solids), profiles, f, what, p.cancelled);
+        if (!together.body) {
+            out.problem = std::move(together.problem);
+            out.check = std::move(together.check);
+            return out;
         }
-
-        BodyShape body;
-        if (solids.size() == 1) {
-            body = std::move(solids.front());
-        } else {
-            BRep_Builder builder;
-            TopoDS_Compound compound;
-            builder.MakeCompound(compound);
-            for (BodyShape& s : solids) {
-                builder.Add(compound, s.shape);
-                body.faces.insert(body.faces.end(), s.faces.begin(), s.faces.end());
-                body.edges.insert(body.edges.end(), s.edges.begin(), s.edges.end());
-                body.vertices.insert(body.vertices.end(), s.vertices.begin(), s.vertices.end());
-                body.history.entries.insert(body.history.entries.end(), s.history.entries.begin(), s.history.entries.end());
-            }
-            body.shape = compound;
-        }
-        body.history.step = f;
+        BodyShape body = std::move(*together.body);
 
         kernel::Expectation expect;
-        expect.solidCount = static_cast<int>(solids.size());
+        expect.solidCount = together.solids;
         if (exact) {
             expect.volume = volume;
             expect.relativeTolerance = kVolumeTolerance;
@@ -910,7 +878,10 @@ SweepOutcome sweepProfiles(const std::vector<SketchProfile>& profiles, const Swe
             // A kernel result that is broken where the path bends or turns tighter than the profile is wide, or crosses itself, says so.
             const bool broken = checked.problem->code == protocol::problem::kResultInvalid || checked.problem->code == protocol::problem::kResultImplausible;
             std::vector<std::string> suspects;
-            if (broken) suspects = selfIntersectionSuspects(path, p, reach);
+            if (broken) {
+                suspects = selfIntersectionSuspects(path, p, reach);
+                frameFailed = suspects.empty() || selfIntersectionSuspects(path, p, reach, false).empty();
+            }
             if (!suspects.empty()) {
                 out.problem = makeProblem(protocol::problem::kSweepSelfIntersects,
                                           what + ": the swept body runs into itself; the path bends or turns tighter than the profile is wide, or crosses itself (the path elements " +
@@ -938,15 +909,30 @@ SweepOutcome sweepProfiles(const std::vector<SketchProfile>& profiles, const Swe
         out.problem = makeProblem(protocol::problem::kKernelFailed, e.message);
     } catch (const NamingFailed& e) {
         stopHere();
+        frameFailed = true;
         out.problem = makeProblem(protocol::problem::kKernelFailed, e.what());
     } catch (const naming::NamingLost& e) {
         stopHere();
+        frameFailed = true;
         out.problem = makeProblem(protocol::problem::kKernelFailed, what + ": " + e.what() + ".");
     } catch (const Standard_Failure&) {
         stopHere();
+        frameFailed = true;
         out.problem = makeProblem(protocol::problem::kKernelFailed, what + ": the kernel failed (" + model::detail::describeFailure() + ").");
     }
     return out;
+}
+
+} // namespace
+
+SweepOutcome sweepProfiles(const std::vector<SketchProfile>& profiles, const SweepParams& p, const std::string& what) {
+    bool frameFailed = false;
+    SweepOutcome first = sweepWith(PathFrame::Corrected, profiles, p, what, frameFailed);
+    // Only a profile that turns with the path and is not twisted is carried in the frame of the path.
+    if (!first.problem || !frameFailed || p.orientation == "fixed" || p.twist != 0.0) return first;
+    SweepOutcome second = sweepWith(PathFrame::Steady, profiles, p, what, frameFailed);
+    // The first finding stays when neither frame gives a sound sweep.
+    return second.problem ? std::move(first) : std::move(second);
 }
 
 } // namespace hc::features

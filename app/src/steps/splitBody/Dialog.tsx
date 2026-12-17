@@ -9,6 +9,7 @@ import { FeatureDialog, FeatureDialogPanel, type DialogMessage, type FieldSpec }
 import { bodyNameOf, stepGeomWords } from "../common/geom-words.ts";
 import { endedBodyWords } from "../common/ended-body.ts";
 import { failedProblem, namesObjectSteps, namesReferenceSteps } from "../common/reference-problem.ts";
+import { useNewComponent } from "../common/use-new-component.ts";
 import type { SplitCommand, SplitState } from "../split-common/command.ts";
 import { failureReserve, failureText, invalidWords, lostField } from "../split-common/messages.ts";
 import { toolRefs, toolTexts } from "../split-common/tools.ts";
@@ -30,6 +31,7 @@ const KIND_TIP_KEY: Readonly<Record<SplitBodyToolKind, "toolKindSurfaceTip" | "t
 
 export function SplitBodyPanel({ command, state, doc }: SplitBodyPanelProps) {
   const { t, language } = useI18n();
+  const newComponent = useNewComponent({ featureId: state.featureId, mode: state.mode, makesBody: true, pieces: true });
   const comma = language === "de";
   const failure = state.failure;
   const notice = useMemo(() => (failure ? failureText(t, "splitBody", failure, doc, comma) : null), [t, failure, doc, comma]);
@@ -126,6 +128,7 @@ export function SplitBodyPanel({ command, state, doc }: SplitBodyPanelProps) {
         message={message}
         messageReserve={messageReserve(t)}
         messageAfter="extendTool"
+        newComponent={newComponent}
         focusKey={focusKey}
         canConfirm={canConfirm}
         confirming={state.confirming}

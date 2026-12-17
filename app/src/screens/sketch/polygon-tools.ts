@@ -109,7 +109,7 @@ export abstract class PolygonCircleTool extends MultiPointTool {
     const outcome = await this.ctx.run({ kind: this.id }, () =>
       this.ctx.editor.addShape("polygon", {
         mode: this.inner ? "inner" : "outer",
-        sides: this.sides(),
+        sides: this.typed.countInput("sides") ?? DEFAULT_POLYGON_SIDES,
         center: c.input,
         diameter: plan.diameter ?? mm(2 * plan.size),
         // Only a typed diameter is a dimension; one that comes from the pointer sizes the polygon and nothing more.
@@ -196,7 +196,7 @@ export class PolygonEdgeTool extends MultiPointTool {
     // A typed length puts the second corner on a new point; otherwise it is the clicked place, an existing point included.
     const to = edge.length ? { x: edge.end[0], y: edge.end[1] } : p.input;
     const outcome = await this.ctx.run({ kind: "polygonEdge" }, () =>
-      this.ctx.editor.addShape("polygon", { mode: "edge", sides: this.sides(), from: s.input, to, length: edge.length ?? mm(distance(s.at, edge.end)), dimension: edge.length !== undefined }),
+      this.ctx.editor.addShape("polygon", { mode: "edge", sides: this.typed.countInput("sides") ?? DEFAULT_POLYGON_SIDES, from: s.input, to, length: edge.length ?? mm(distance(s.at, edge.end)), dimension: edge.length !== undefined }),
     );
     this.typed.close();
     this.reset();

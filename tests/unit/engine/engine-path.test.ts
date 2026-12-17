@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -149,6 +150,14 @@ describe("sessionDataDir", () => {
     ["no LOCALAPPDATA", { ...input, env: {} }],
   ])("keeps the default for %s", (_name, value) => {
     expect(sessionDataDir(value)).toBeNull();
+  });
+
+  it("is applied by the main process before anything else uses the session (app.setPath sessionData)", () => {
+    const main = readFileSync(join(import.meta.dirname, "..", "..", "..", "desktop", "src", "main.ts"), "utf8");
+    expect(main).toMatch(/const sessionDir = sessionDataDir\(\{ packaged: app\.isPackaged, platform: process\.platform, env: process\.env,/);
+    expect(main).toContain('if (sessionDir) app.setPath("sessionData", sessionDir);');
+    // Chromium reads the path when the first session is made: it has to come before app.whenReady() and before the window.
+    expect(main.indexOf('app.setPath("sessionData"')).toBeLessThan(main.indexOf("app.whenReady()"));
   });
 });
 

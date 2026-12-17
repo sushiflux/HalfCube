@@ -1,14 +1,15 @@
-// Named parameters of a document: add, rename, set the value, remove. A value is a plain number with a unit ("40 mm", "1.5 in") or a
-// formula ("Breite / 2 + 3 mm", "2 * d1"): the text the user typed stays in Parameter.expression, the value it gives in
+// Named parameters of a document: add, rename, set the value, remove. A value is a plain number with a unit ("40 mm", "1.5 in"), a number
+// without a unit for a parameter of the kind "scalar" (a count: "2"), or a formula ("Breite / 2 + 3 mm", "2 * d1"): the text the user typed stays in Parameter.expression, the value it gives in
 // Parameter.value. Other values may use a parameter by its name in their own formulas; when a parameter changes, everything that
 // follows it is calculated again in the same commit (expression-bindings.ts), so a change is exactly one undo step. A rename also
 // changes the formulas that use the name; a parameter that formulas use cannot be removed. The functions return a result instead of
 // throwing for what a user can type wrong; the UI translates the codes. No UI here.
 import { documentScope, parameterSlotId, removalRefusal, renameInFormulas, settleExpressions, type BindingRefusal } from "./expression-bindings.ts";
 import { MAX_PARAMETER_COMMENT_CHARS } from "../engine/generated/protocol.ts";
-import { expressionNameError, type ExpressionError } from "./expressions.ts";
-import { parseValueInput } from "./expression-input.ts";
-import type { QuantityErrorCode, QuantityKind } from "./quantity.ts";
+import { expressionNameError, type ExpressionError, type ValueKind } from "./expressions.ts";
+import { parseScalarInput, parseValueInput } from "./expression-input.ts";
+import { parameterKind } from "./parameter-names.ts";
+import { parseQuantity, type QuantityErrorCode } from "./quantity.ts";
 import { documentRefusal } from "./value-refusal.ts";
 import type { DocumentStore } from "./store.ts";
 import type { HalfCubeDocument, Parameter } from "./types.ts";
@@ -24,6 +25,7 @@ export type ParameterNameError =
   | "reservedDimension" // d1, D12 ...: the automatic names of dimensions
   | "reservedUnit" // mm, in, deg ...: would be ambiguous in a formula ("2 in")
   | "reservedFunction" // sin, max, round ...: the functions of formulas
+  | "reservedWord" // if, and, or, not: the words of conditions; a saved parameter may keep such a name
   | "reservedConstant"; // pi
 
 export type ParameterResult =
@@ -56,6 +58,9 @@ export function parameterNameError(doc: HalfCubeDocument, name: string, exceptId
   const reserved = expressionNameError(name);
   if (reserved === "reservedFunction" || reserved === "reservedConstant") return reserved;
   const k = key(name);
+  // A document from before conditions existed may have a parameter called "if": it keeps the name (and formulas still find it, see
+  // expressions.ts), but no new one gets it.
+  if (reserved === "reservedWord" && !doc.parameters.some((p) => p.id === exceptId && key(p.name) === k)) return reserved;
   if (doc.parameters.some((p) => p.id !== exceptId && key(p.name) === k)) return "duplicate";
   return null;
 }
@@ -70,19 +75,18 @@ const BARE_NUMBER = /^[+-]?(\d+([.,]\d*)?|[.,]\d+)([eE][+-]?\d+)?$/;
  * Angles are always degrees without a unit, so they need nothing added. A formula is kept as parseValueInput stored it (with the
  * unit written in wherever it was assumed).
  */
-function expressionOf(text: string, kind: QuantityKind, settings: HalfCubeDocument["settings"]): string {
+function expressionOf(text: string, kind: ValueKind, settings: HalfCubeDocument["settings"]): string {
   const trimmed = text.trim();
   if (kind === "length" && BARE_NUMBER.test(trimmed)) return `${trimmed} ${lengthUnitInfo(lengthUnitOf(settings)).label}`;
   return trimmed;
 }
 
-const kindOf = (p: Pick<Parameter, "value">): QuantityKind => (p.value.unit === "deg" ? "angle" : "length");
-
 type Read = { ok: true; value: Parameter["value"]; expression: string } | Extract<ParameterResult, { field: "value" }>;
 
 /** Reads the typed text for a parameter: a plain value or a formula over the names of the document (not the one being edited). */
-function readValue(doc: HalfCubeDocument, text: string, kind: QuantityKind, editing?: string): Read {
-  const parsed = parseValueInput(text, { kind, settings: doc.settings, scope: documentScope(doc, editing), sign: "any" });
+function readValue(doc: HalfCubeDocument, text: string, kind: ValueKind, editing?: string): Read {
+  const options = { settings: doc.settings, scope: documentScope(doc, editing), sign: "any" as const };
+  const parsed = kind === "scalar" ? parseScalarInput(text, options) : parseValueInput(text, { ...options, kind });
   if (!parsed.ok) {
     return {
       ok: false,
@@ -94,15 +98,27 @@ function readValue(doc: HalfCubeDocument, text: string, kind: QuantityKind, edit
     };
   }
   // The value of a parameter carries no formula of its own: the text is Parameter.expression.
-  const value = { value: parsed.value.value, unit: parsed.value.unit };
+  const value: Parameter["value"] = { value: parsed.value.value, unit: kind === "scalar" ? "number" : kind === "angle" ? "deg" : "mm" };
   return { ok: true, value, expression: parsed.value.expression ?? expressionOf(text, kind, doc.settings) };
 }
 
 /**
- * Adds a parameter. text is what the user typed for the value; a number without a unit means the document unit. kind
- * decides whether it is a length (mm) or an angle (deg); default length. The name is trimmed.
+ * The kind a new parameter gets when nobody says: an angle when the text names an angle unit, a plain number when the text is a formula that can
+ * only be one ("Width / Cube") or a condition that chooses between numbers without a unit ("if(Width >= 200 mm; 2; 1)": most likely a count),
+ * else a length. Any other number without a unit stays a length in the document unit, as it always was.
  */
-export function addParameter(store: DocumentStore, nameInput: string, text: string, kind: QuantityKind = "length"): ParameterResult {
+export function inferParameterKind(doc: HalfCubeDocument, text: string): ValueKind {
+  if (parseQuantity(text, "length").ok) return "length";
+  if (parseQuantity(text, "angle").ok) return "angle";
+  if (!readValue(doc, text, "scalar").ok) return "length";
+  return /(?<![\p{L}\p{N}_])if\s*\(/iu.test(text) || !readValue(doc, text, "length").ok ? "scalar" : "length";
+}
+
+/**
+ * Adds a parameter. text is what the user typed for the value; a number without a unit means the document unit. kind
+ * decides whether it is a length (mm), an angle (deg) or a plain number (scalar); default length. The name is trimmed.
+ */
+export function addParameter(store: DocumentStore, nameInput: string, text: string, kind: ValueKind = "length"): ParameterResult {
   const doc = store.getSnapshot();
   const name = nameInput.trim();
   const nameError = parameterNameError(doc, name);
@@ -134,12 +150,12 @@ export function renameParameter(store: DocumentStore, id: string, nameInput: str
   return { ok: true, parameter };
 }
 
-/** Sets the value from typed text (a number or a formula). The parameter keeps its kind (a length stays a length, an angle an angle). */
+/** Sets the value from typed text (a number or a formula). The parameter keeps its kind (a length stays a length, an angle an angle, a number a number). */
 export function setParameterValue(store: DocumentStore, id: string, text: string): ParameterResult {
   const doc = store.getSnapshot();
   const current = doc.parameters.find((p) => p.id === id);
   if (!current) return { ok: false, field: "id", error: "notFound", id };
-  const read = readValue(doc, text, kindOf(current), parameterSlotId(id));
+  const read = readValue(doc, text, parameterKind(current), parameterSlotId(id));
   if (!read.ok) return read;
   // The same value and the same text is no change: nothing is committed and no undo step is made (as the parameter dialog does it).
   if (read.value.value === current.value.value && read.value.unit === current.value.unit && read.expression === current.expression) return { ok: true, parameter: current };

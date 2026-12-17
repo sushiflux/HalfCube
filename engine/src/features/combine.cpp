@@ -238,6 +238,7 @@ public:
         bool changed = false;
         for (std::size_t i = 0; i < tools.size(); ++i) {
             stopIfCancelled();
+            ctx.nextPiece();
             const std::string& toolId = f.tools[i];
             CombineParams cp;
             cp.step = f.id;

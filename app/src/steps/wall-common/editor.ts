@@ -9,6 +9,7 @@ import type { StepStatus } from "../../engine/generated/protocol.ts";
 import { stepProblems } from "../../document/step-problems.ts";
 import type { DocumentStore } from "../../document/store.ts";
 import type { GeomRef, HalfCubeDocument, Quantity } from "../../document/types.ts";
+import type { StepBase } from "../../model/doc-edit.ts";
 import type { EditOutcome } from "../../model/editors.ts";
 import type { LatestResult } from "../../model/latest-only.ts";
 import type { ModelPreviewHost } from "../../model/preview-host.ts";
@@ -52,7 +53,7 @@ export interface WallStart {
   id: string;
   name: string;
   /** What an existing step has besides the draft's values (its component, `suppressed`). */
-  rest: Partial<WallFeature>;
+  rest: StepBase<WallFeature>;
   draft: WallDraft;
 }
 

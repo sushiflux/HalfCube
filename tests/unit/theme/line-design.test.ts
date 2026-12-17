@@ -53,12 +53,14 @@ describe("line design values of every theme", () => {
     }
   });
 
-  it("the viewport style carries the lighting of its mode, and the values the view was lit with before stay the defaults", () => {
+  it("the viewport style carries the lighting of its mode, and the design values are the defaults", () => {
     for (const key of themeKeys) {
       for (const mode of modes) expect(styleFromTheme(key, mode).lighting).toEqual(getTheme(key).viewport.lighting[mode]);
     }
-    // Sky 1.5, key 1.6, roughness 0.62 and ground grey 0.45 were fixed in the renderer until 2026-11-28: the look without graphics options stays.
-    for (const mode of modes) expect(viewportDesign.lighting[mode]).toMatchObject({ sky: 1.5, key: 1.6, roughness: 0.62, skyGround: 0.45, exposure: 1 });
+    // Sky 1.9, key 1.0, ground grey 0.3 and exposure 1.3 light a picked body colour close to itself (white about 240 of 255 on the top face, a
+    // mid grey 128); before 2026-12-16 they were sky 1.5, key 1.6, ground grey 0.45 and exposure 1, with the sky shining from the back.
+    // The roughness is unchanged.
+    for (const mode of modes) expect(viewportDesign.lighting[mode]).toMatchObject({ sky: 1.9, key: 1.0, roughness: 0.62, skyGround: 0.3, exposure: 1.3 });
   });
 
   it("hidden edges are dashed and visible edges and silhouettes solid in every theme (dashes only for construction, centre, projected and hidden lines)", () => {

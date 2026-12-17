@@ -28,41 +28,68 @@
    "name": "face2",
    "surface": "torus",
    "triangleStart": 90,
-   "triangleCount": 1045
+   "triangleCount": 417
   },
   {
    "name": "face3",
    "surface": "plane",
-   "triangleStart": 1135,
-   "triangleCount": 43
+   "triangleStart": 507,
+   "triangleCount": 43,
+   "plane": {
+    "point": {
+     "x": 1.7763568394002505e-15,
+     "y": -9.860196518387504e-16,
+     "z": 0.0
+    },
+    "normal": {
+     "x": -0.0,
+     "y": -0.0,
+     "z": -1.0
+    }
+   }
   },
   {
    "name": "face4",
    "surface": "plane",
-   "triangleStart": 1178,
-   "triangleCount": 38
+   "triangleStart": 550,
+   "triangleCount": 38,
+   "plane": {
+    "point": {
+     "x": 0.0,
+     "y": -7.892991815694476e-16,
+     "z": 20.0
+    },
+    "normal": {
+     "x": 0.0,
+     "y": 0.0,
+     "z": 1.0
+    }
+   }
   }
  ],
  "edges": [
   {
    "name": "edge2",
+   "curve": "circle",
    "pointStart": 0,
    "pointCount": 46
   },
   {
    "name": "edge3",
+   "curve": "circle",
    "pointStart": 46,
    "pointCount": 46
   },
   {
    "name": "edge5",
+   "curve": "circle",
    "pointStart": 92,
    "pointCount": 41
   }
  ],
  "mesh": {
-  "vertexCount": 752,
-  "triangleCount": 1216,
+  "vertexCount": 438,
+  "triangleCount": 588,
   "edgePointCount": 133,
   "origin": {
    "x": 0.0,
@@ -71,23 +98,39 @@
   },
   "positions": {
    "offset": 0,
-   "byteLength": 9024
+   "byteLength": 5256
   },
   "normals": {
-   "offset": 9024,
-   "byteLength": 9024
+   "offset": 5264,
+   "byteLength": 5256
   },
   "indices": {
-   "offset": 18048,
-   "byteLength": 14592
+   "offset": 10528,
+   "byteLength": 7056
   },
   "triangleFace": {
-   "offset": 32640,
-   "byteLength": 4864
+   "offset": 17584,
+   "byteLength": 2352
   },
   "edgePoints": {
-   "offset": 37504,
+   "offset": 19936,
    "byteLength": 1596
+  }
+ },
+ "vertices": [],
+ "mass": {
+  "center": {
+   "x": -1.5689349033387701e-15,
+   "y": -1.240088915185108e-16,
+   "z": 9.921081417390962
+  },
+  "inertia": {
+   "xx": 359417.0362008612,
+   "yy": 359417.0362008584,
+   "zz": 309435.3173847408,
+   "xy": 1.2360719045288366e-12,
+   "xz": 5.215804300227969e-11,
+   "yz": -1.1166929677439917e-12
   }
  }
 }

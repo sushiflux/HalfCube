@@ -38,7 +38,8 @@ const LENGTH_VALUES: Readonly<Partial<Record<Problem["code"], readonly string[]>
   // thread_not_cylinder: the offset and the length of the face it reaches past; pattern_path_too_short: the way to the last place and the path's length.
   thread_not_cylinder: ["faceLength", "offset"],
   // thread_size_mismatch: the diameter of the face and the minor and nominal diameter of the size the text names side by side.
-  thread_size_mismatch: ["faceDiameter", "minorDiameter", "majorDiameter"],
+  // With `allowed` it is the pitch that is too large: the pitch and the largest one.
+  thread_size_mismatch: ["faceDiameter", "minorDiameter", "majorDiameter", "pitch", "allowed"],
   pattern_path_too_short: ["needed", "length"],
   // chamfer_failed: the distances of the set that failed (its angle in degrees and its number stay plain numbers).
   chamfer_failed: ["distance", "distance2"],
@@ -48,8 +49,9 @@ const LENGTH_VALUES: Readonly<Partial<Record<Problem["code"], readonly string[]>
   // shell_too_thick: the smallest radius of curvature and the wall thickness as given; shell_failed: the thickness and the depth to the part the walls would meet.
   shell_too_thick: ["radius", "thickness"],
   shell_failed: ["thickness", "depth"],
-  // fillet_failed: the radius of the set that failed (the start radius of a variable one; the set's number stays a plain number).
-  fillet_failed: ["radius"],
+  // fillet_failed: the radius of the set that failed (the start radius of a variable one; the numbers of the set and of the edge stay plain numbers), and
+  // by its reason the length of the edge, the room the fillet needs, how far that is missing and the gap it would leave.
+  fillet_failed: ["radius", "edgeLength", "reach", "narrow", "gap"],
   // datum_degenerate (by its reason): the distances and the path length the refusal names. Its angles, share and determinant stay plain numbers.
   // datum_point_beyond_curve: how far the point lies beyond the end of the curve.
   datum_degenerate: ["distance", "length"],

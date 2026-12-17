@@ -158,7 +158,7 @@ describe("ModelSync", () => {
     expect(sync.getView().revision).toBe(1);
 
     const release = sync.hold();
-    store.commit((d) => ({ ...d, components: [{ ...d.components[0]!, name: "Halter" }] }));
+    store.commit((d) => ({ ...d, timeline: d.timeline.map((f, i) => (i === 0 ? { ...f, name: "Halter" } : f)) }));
     expect(f.requests).toHaveLength(1);
     release();
     expect(f.requests.map((r) => r.revision)).toEqual([1, 2]);
@@ -180,7 +180,7 @@ describe("ModelSync", () => {
     store.redo();
     expect(f.requests).toHaveLength(1); // the engine never reads the views
     expect(sync.getView().revision).toBe(1);
-    store.commit((d) => ({ ...d, components: [{ ...d.components[0]!, name: "Halter" }] }));
+    store.commit((d) => ({ ...d, timeline: d.timeline.map((f, i) => (i === 0 ? { ...f, name: "Halter" } : f)) }));
     expect(f.requests.map((r) => [r.revision, r.purpose])).toEqual([[1, "commit"], [2, "commit"]]);
   });
 
@@ -197,7 +197,7 @@ describe("ModelSync", () => {
     store.redo();
     expect(f.requests, "the engine never reads the eyes").toHaveLength(1);
     expect(sync.getView().revision).toBe(1);
-    store.commit((d) => ({ ...d, components: [{ ...d.components[0]!, name: "Halter" }] }));
+    store.commit((d) => ({ ...d, timeline: d.timeline.map((f, i) => (i === 0 ? { ...f, name: "Halter" } : f)) }));
     expect(f.requests.map((r) => [r.revision, r.purpose])).toEqual([[1, "commit"], [2, "commit"]]);
   });
 
@@ -218,7 +218,7 @@ describe("ModelSync", () => {
     store.redo();
     expect(f.requests, "the engine never reads the start view").toHaveLength(1);
     expect(sync.getView().revision).toBe(1);
-    store.commit((d) => ({ ...d, components: [{ ...d.components[0]!, name: "Halter" }] }));
+    store.commit((d) => ({ ...d, timeline: d.timeline.map((f, i) => (i === 0 ? { ...f, name: "Halter" } : f)) }));
     expect(f.requests.map((r) => [r.revision, r.purpose])).toEqual([[1, "commit"], [2, "commit"]]);
   });
 
@@ -266,7 +266,7 @@ describe("ModelSync", () => {
     await flush();
     expect(sync.getView().error).toBeInstanceOf(EngineCrashedError);
     f.setReady(false);
-    store.commit((d) => ({ ...d, components: [{ ...d.components[0]!, name: "Halter" }] }));
+    store.commit((d) => ({ ...d, timeline: d.timeline.map((f, i) => (i === 0 ? { ...f, name: "Halter" } : f)) }));
     expect(f.requests).toHaveLength(2); // not ready: nothing sent
     f.setReady(true);
     expect(f.requests[2]).toMatchObject({ revision: 3, purpose: "preview", features: ["f2"] }); // the open preview again

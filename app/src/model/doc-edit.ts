@@ -1,4 +1,6 @@
 // Small immutable edits of the document: every function returns a new document and shares what it did not change.
+import { componentOfBody, hasComponent, ROOT_COMPONENT } from "../document/components.ts";
+import type { DocumentStore } from "../document/store.ts";
 import type {
   Body,
   Feature,
@@ -8,7 +10,11 @@ import type {
   SketchFeature,
 } from "../document/types.ts";
 
-export const ROOT_COMPONENT = "root";
+/** What an editor hands on to the step it makes beside the values of its dialog: always the component, and what a step being edited has (`suppressed`). */
+export type StepBase<F extends Feature = Feature> = Partial<F> & { component: string };
+
+/** What every new step starts with: it belongs to the component that is active now. Every way to make a step takes it from here. */
+export const newStepBase = (store: Pick<DocumentStore, "activeComponent">): { component: string } => ({ component: store.activeComponent });
 
 export function findFeature(doc: HalfCubeDocument, id: string): Feature | undefined {
   return doc.timeline.find((f) => f.id === id);
@@ -63,12 +69,14 @@ export function replaceFeature(doc: HalfCubeDocument, feature: Feature): HalfCub
   return { ...doc, timeline: doc.timeline.map((f) => (f.id === feature.id ? feature : f)) };
 }
 
-/** Adds a body to the root component, or replaces the body with the same id. */
+/** Adds a body to the component of the step that makes it (the step is in the timeline already), or replaces the body with the same id where it lies. */
 export function withBody(doc: HalfCubeDocument, body: Body): HalfCubeDocument {
+  const step = findFeature(doc, body.createdBy)?.component;
+  const home = componentOfBody(doc, body.id)?.id ?? (step !== undefined && hasComponent(doc, step) ? step : ROOT_COMPONENT);
   return {
     ...doc,
     components: doc.components.map((c) => {
-      if (c.id !== ROOT_COMPONENT) return c;
+      if (c.id !== home) return c;
       const exists = c.bodies.some((b) => b.id === body.id);
       return { ...c, bodies: exists ? c.bodies.map((b) => (b.id === body.id ? body : b)) : [...c.bodies, body] };
     }),

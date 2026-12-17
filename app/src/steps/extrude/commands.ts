@@ -8,6 +8,7 @@
 import { bodiesBefore, laterUsesOfBody, sketchFaceBody } from "../../document/extrude-input.ts";
 import type { ExtrudeFeature, HalfCubeDocument, Quantity, SketchFeature } from "../../document/types.ts";
 import { bodyOf, sketchFeature } from "../../model/doc-edit.ts";
+import { newComponentFor, newComponentParam } from "../common/new-component-param.ts";
 import { extrudeFeature } from "./doc-edit.ts";
 import type { ExtrudeEditor, ExtrudeParams, ExtrudePatch } from "../../model/editors.ts";
 import { engineFailure, expectOk, sketchIsOpen } from "../../commands/common.ts";
@@ -169,6 +170,7 @@ export function defineExtrudeCommands(registry: CommandRegistry): void {
       operation: optional(operation),
       target: optional(target),
       moreTargets: optional(moreTargets),
+      newComponent: newComponentParam,
     }),
     available: needsSketchStep,
     run: async (ctx, p) => {
@@ -184,6 +186,7 @@ export function defineExtrudeCommands(registry: CommandRegistry): void {
         if (p.region !== undefined) failParams([{ path: "region", message: "A face input has no region.", code: "notAllowed" }]);
         if (!bodyOf(doc, p.face.body)) fail("not_found", `The document has no body "${p.face.body}".`, { id: p.face.body });
         if (p.target !== undefined) checkTarget(doc, null, p.target);
+        const inComponent = newComponentFor(ctx, p.newComponent, p.operation === "newBody");
         const editor = ctx.model.startFaceExtrude({
           face: { body: p.face.body, face: p.face.face },
           extent,
@@ -192,7 +195,7 @@ export function defineExtrudeCommands(registry: CommandRegistry): void {
           ...(p.distance ? { distance: p.distance } : {}),
         });
         if (p.moreTargets !== undefined) editor.set({ moreTargets: p.moreTargets });
-        return commit(editor);
+        return inComponent(editor, commit);
       }
       const sketchId = p.sketch!;
       const sketch = sketchFeature(doc, sketchId) ?? fail("not_found", `The document has no sketch "${sketchId}".`, { id: sketchId });
@@ -212,6 +215,7 @@ export function defineExtrudeCommands(registry: CommandRegistry): void {
       } else if (!regions.includes(region)) {
         fail("not_found", `The sketch "${sketch.id}" has no closed area "${region}".`, { id: region, regions });
       }
+      const inComponent = newComponentFor(ctx, p.newComponent, op === "newBody");
       const editor = ctx.model.startExtrude({
         sketch: sketch.id,
         region,
@@ -222,7 +226,7 @@ export function defineExtrudeCommands(registry: CommandRegistry): void {
       });
       const more: ExtrudePatch = { ...extended, ...(p.moreTargets !== undefined ? { moreTargets: p.moreTargets } : {}) };
       if (Object.keys(more).length > 0) editor.set(more);
-      return commit(editor);
+      return inComponent(editor, commit);
     },
   });
 

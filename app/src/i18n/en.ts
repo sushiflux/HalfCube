@@ -8,6 +8,8 @@ export const en: CoreMessages = {
     copyFailed: "Not copied",
     cancel: "Cancel",
     close: "Close",
+    closeWindow: "Close window “{name}”",
+    closeNotice: "Close message “{name}”",
     ok: "OK",
     back: "Back",
     next: "Next",
@@ -614,20 +616,22 @@ export const en: CoreMessages = {
       inputDevice: "Input device",
       inputMouse: "Mouse",
       inputTouchpad: "Touchpad",
-      inputMouseHelp: "Drag with the middle button to pan, Shift and the middle button to orbit; the wheel zooms.",
       inputTouchpadHelp: "Swipe with two fingers to orbit, with Shift held to pan; pinch to zoom.",
-      orbitAtPointer: "Orbit around the point under the pointer",
-      orbitAtPointerHelp: "On: orbiting turns around the spot on the body you point at when you start. Off: it turns around the centre of the view.",
       orbitKind: "Kind of orbit",
-      navigationNote: "The input device and the orbit point apply at once. The kind of orbit applies to new windows; the view bar only switches the open window.",
+      navigationNote: "The input device, the mouse buttons and the orbit point apply at once. The kind of orbit applies to new windows; the view bar only switches the open window.",
       theme: "Colour theme",
       mode: "Light or dark",
       modeLight: "Light",
       modeDark: "Dark",
       language: "Language",
+      interfaceScale: "Interface size",
+      interfaceScaleHelp: "Applies on top of the Windows scale and takes effect at once: text, symbols, buttons, spacing, dialogs, menus, the timeline and the panel windows grow together. The 3D view shows the same section of the model; its labels and dimension fields grow with it.",
+      interfaceScaleLimited: "The window is too small for {chosen} %, so {applied} % applies for now. Make the window larger and the chosen size applies again.",
       timeline: "Timeline",
       timelineIcons: "Icons only",
       timelineNames: "With names",
+      timelineGroups: "Show groups in the timeline",
+      timelineGroupsHelp: "Off (default): every step stands alone in one row. On: grouped steps are drawn as named strips in the timeline. The groups stay in the document and come back unchanged when you switch this on, including whether they were folded or unfolded. Making a group with Ctrl+G or from the menu switches this on.",
       axisLabels: "Axis labels",
       axisViews: "View initials",
       axisXyz: "X, Y, Z",
@@ -710,6 +714,16 @@ export const en: CoreMessages = {
         accuracyVeryFine: "Very fine",
         accuracyHelp: "How finely curved faces are cut into triangles: small holes look rounder when zoomed in. Model, checks and volume stay the same; the level does not change that.",
         accuracyCost: "Cost (measured): Fine has about twice, Very fine about four times the triangles; a rebuild takes up to about ten times longer. A change rebuilds at once.",
+      },
+      savedSteps: {
+        label: "Remembered calculations",
+        help: "{product} remembers on this PC what it calculated for larger documents, so they open faster the next time. Emptying deletes no documents; they only open more slowly once.",
+        clear: "Empty",
+        used: "In use: {size}",
+        nothing: "Nothing is remembered.",
+        cleared: "Emptied.",
+        failed: "The remembered calculations could not be deleted completely",
+        failedText: "At least one file is still in use or protected. Try again in a moment. Your documents are not affected.",
       },
     },
     analysis: {
@@ -967,8 +981,12 @@ export const en: CoreMessages = {
       colourName: "Colour {hex}",
       report: {
         title: "{name} imported",
-        flattened: "Assemblies in the file: {count}. Their parts are now separate bodies in their places; the assembly structure was not taken over.",
+        components: "Components from the file: {count}, with their names and their structure.",
+        repeated: "Parts and assemblies that occur several times: {count} further places. Each is a component of its own with its own bodies; changing one does not change the others.",
+        folded: "Nested too deeply (at most {max} levels): {count} components were joined with the one above them. All their bodies are there.",
+        flattened: "Components in the file: {count}. Their bodies are in their places; the structure is not taken over, because you chose so.",
         skipped: "Left out: {count} shapes that are no bodies (open faces, curves or points).",
+        otherFiles: "References to other files: {count}. They are not read along; if parts are missing because of that, please import them one by one.",
         sewn: "Joined from single faces into bodies: {names}. The faces themselves are unchanged.",
         invalid: "Faults in the geometry as it is in the file: {names}. Nothing was repaired; steps on these bodies may fail.",
         open: "Not closed (no volume): {names}.",
@@ -1023,6 +1041,11 @@ export const en: CoreMessages = {
       later: "Decide later",
       restoreNewest: "Restore newest",
     },
+    // While a save takes longer than a second.
+    saving: {
+      title: "Saving {name} … {s} s",
+      waits: "The file is saved after that.",
+    },
     notice: {
       close: "Close",
       lockUnavailableTitle: "Lock file could not be created",
@@ -1031,6 +1054,9 @@ export const en: CoreMessages = {
       autosaveTitle: "Automatic backup not possible",
       autosaveText:
         "The automatic backup of {name} failed. Your document is unchanged in the program; save it with {shortcut} so nothing is lost. {product} will try the backup again later.",
+      autosaveTooLongTitle: "The document is too large to save",
+      autosaveTooLongText:
+        "The sketches and steps of {name} need {actual}; a project file holds at most {allowed}. The last changes are therefore neither backed up automatically, nor can they be saved. Delete steps you no longer need, or undo the last changes. {product} will try the backup again later.",
       commandBusyTitle: "{action} is not possible right now",
       commandBusyText:
         "{action} was not run because another change is still in progress, for example an open dimension field. Finish the input with Enter or Esc and try again. The document is unchanged.",
@@ -1110,16 +1136,22 @@ export const en: CoreMessages = {
       e017: {
         headline: "{name} could not be imported",
         text: "The engine could not read the file: it is damaged, empty or holds something {product} does not read. Nothing was changed. The exact reason is under “Technical details”.",
+        textOtherFiles: "The file holds no bodies itself and only refers to other files. These are not read along; please import them one by one. Nothing was changed.",
         textLimit: "The file exceeds a limit: {what} is {actual}, {allowed} are allowed. Nothing was changed.",
       },
       e018: {
-        headline: "Import report",
-        text: "What the import did beyond reading the bodies.",
+        headline: "The file was not imported",
+        text: "Together with the document's mesh files the project file would be too large. Nothing was changed.",
       },
       e015: {
         headlineMesh: "{name} could not be saved: a mesh file is missing",
         textMesh:
           "The mesh file of {steps} is no longer in the program; without it the mesh would be lost in the saved file. Nothing was written. Open the step and choose the file again, or delete the step, and then save again.",
+        headlineLimit: "{name} could not be saved: the document is too large",
+        textHistory:
+          "The sketches and steps of the document need {actual}; a project file holds at most {allowed}. {product} could not open a larger file again. Nothing was written: the previous file is unchanged and your changes are still in the program. Delete steps you no longer need, or undo the last changes, and then save again.",
+        textLimit:
+          "The document exceeds a limit: {what}, found {actual}, allowed {allowed}. {product} could not open the file again. Nothing was written: the previous file is unchanged and your changes are still in the program. Make the document smaller and then save again.",
         headline: "{name} could not be saved: the engine could not pack the document",
         text: "Nothing was written, the previous file is unchanged and your changes are still in the program. Try again; if that does not help, restart {product} and report the error.",
       },
@@ -1167,6 +1199,7 @@ export const en: CoreMessages = {
       shapeBytes: "size of the shape file of a base step",
       importBodies: "number of bodies of an imported file",
       importFaces: "number of faces of all bodies of an imported file",
+      importComponents: "number of assemblies and parts with all their places",
       assemblyDepth: "nesting depth of the assemblies of an imported file",
       solverGroupHint:
         "The solver would take very long for a connected group this large. Split the sketch, or remove constraints that tie its parts together (such as constraints on copies of a pattern).",
@@ -1199,6 +1232,9 @@ export const en: CoreMessages = {
       sketch: "Solving the sketch … {s} s",
       sketchHint: "Cancel discards the last change to the sketch.",
       other: "The engine is computing … {s} s",
+      progressSteps: "Step {n} of {total}",
+      progressBodies: "Body {n} of {total}",
+      progressPairs: "Pair of bodies {n} of {total}",
       cancel: "Cancel",
       cancelling: "Cancelling …",
       cancellingTooltip: "Already cancelling.",
@@ -1221,6 +1257,13 @@ export const en: CoreMessages = {
       whatModel: "while computing the model",
       whatSketch: "while solving the sketch “{sketch}”",
       whatSketchUnnamed: "while solving the sketch",
+    },
+    tooLarge: {
+      headline: "Model not shown: it is too large",
+      answerText:
+        "The engine computed the model, but the list of its faces, edges and corners is too large for the display: {actual}, allowed are {allowed}. The 3D view therefore still shows the state before. Unchanged: your document with all its steps; nothing was saved. Remedy: undo the last change (Ctrl+Z) or reduce the number of faces, for example with fewer copies in a pattern or fewer bodies.",
+      requestText:
+        "The document is too large for the engine: {actual}, allowed are {allowed}. It was not computed, the 3D view still shows the state before. Unchanged: your document with all its steps; nothing was saved. Remedy: undo the last change (Ctrl+Z) or split the document into several files.",
     },
   },
   settingsFile: {
@@ -1486,6 +1529,7 @@ export const en: CoreMessages = {
       parallel: "Parallel: pick two lines (an axis works too).",
       perpendicular: "Perpendicular: pick two lines (an axis works too).",
       typing: "Enter accepts, Tab switches the field, Esc discards the input.",
+      fieldPicked: "Type a value or a formula, for example width / 2. Tab switches the field.",
       dimensionValue: "Type a value: Enter accepts, Esc brings the old value back.",
       dragBlocked: "This point is fully defined and cannot be moved.",
       dragLabel: "Drag the dimension to where it should stand. Length dimensions snap to their neighbours; hold Ctrl to place it freely. Esc cancels.",
@@ -1702,6 +1746,7 @@ export const en: CoreMessages = {
       noDistance: "There is no distance between these two: they touch or overlap.",
       fixedReference: "The edges of the face, the origin and the axes are fixed: added as a reference dimension.",
       fixedConstraint: "The edges of the face, the origin and the axes are fixed. The constraint needs an element of the sketch itself.",
+      formulaKey: "A formula starts with =, for example =width / 2.",
     },
     history: {
       atStart: "Finish the sketch to undo further.",
@@ -1709,6 +1754,7 @@ export const en: CoreMessages = {
     overlay: {
       label: "Dimensions and constraints of the sketch",
       inputLabel: "Value for {name}",
+      formulaHint: "A formula starts with =.",
     },
   },
   featureDialog: {
@@ -1735,6 +1781,21 @@ export const en: CoreMessages = {
       point: "Point",
       vertex: "Corner",
       curve: "Curve",
+    },
+    newComponent: {
+      label: "As a new component",
+      name: "Name of the new component",
+      tip: "The new body gets a component of its own below the active one",
+      notNewBody: "Only with “New body”: the other results change a body that already lies in a component.",
+      notCopy: "Only with “Copy instead of move”: without a copy there is no new body.",
+      editing: "Only for a new step. What is already there can be moved to another component in the browser tree.",
+      tooDeep: "There is no level left below the active component. Activate one further up.",
+      hint: "The component is made below “{parent}”, with the step and the sketches only it needs.",
+      hintPieces: "The pieces split off go to the component; it is made below “{parent}”.",
+      nameEmpty: "Give the component a name.",
+      nameTooLong: "The name of the component is too long. It can have at most {max} characters.",
+      nameControl: "The name of the component has a character that is not allowed.",
+      nameDuplicate: "There is already a component with this name below “{parent}”.",
     },
     targets: {
       label: "Target body",
@@ -1835,7 +1896,7 @@ export const en: CoreMessages = {
       taper_closes:
         "The taper closes the profile before the extrusion reaches its distance. Make the angle or the distance smaller.",
       taper_unsupported:
-        "These side faces cannot be tilted by the angle ({refs}). Set the angle to 0 or change the profile.",
+        "These side faces cannot be tilted by the angle accurately enough ({refs}). Choose a smaller angle, or change the profile.",
       to_object_misses:
         "The extrusion does not reach the chosen object ({refs}) in its direction. Choose another object or the other direction.",
       sweep_self_intersects:
@@ -1879,6 +1940,7 @@ export const en: CoreMessages = {
     },
   },
   expression: {
+    decimalSign: ".",
     dimension: {
       scalar: "number",
       length: "length",
@@ -1908,6 +1970,16 @@ export const en: CoreMessages = {
       tooManyArguments: "“{name}” takes at most {max} values.",
       dimensionMismatch: "{left} {op} {right} is not possible.",
       argumentKinds: "“{name}” compares only like quantities: {left} and {right} do not go together.",
+      ifParts: "“if” needs exactly three parts, separated by semicolons: if(condition; value if true; value if not). Found: {found}.",
+      ifNeedsParen: "The bracket after “if” is missing, for example if(Width >= 200 mm; 2; 1).",
+      wordNeedsValues: "“{name}” belongs to a condition: A > 1 and B > 2, A > 1 or B > 2, not (A > 1).",
+      foreignWord: "Write “{word}” instead of “{typed}”. The words of formulas are the same in every language.",
+      elseWord: "You do not need “{typed}”. Separate the parts with semicolons: if(condition; value if true; value if not).",
+      chainedComparison: "This is a second comparison. Join the two with “and”, for example A > 1 and A < 3.",
+      branchKinds: "Both values of “if” must be of the same kind: {left} and {right} do not go together.",
+      conditionNeeded: "“{part}” is not a condition. Compare two values, for example Width >= 200 mm.",
+      truthNotNumber: "“{part}” is a comparison, not a value to calculate with. Comparisons belong in the first part of “if”.",
+      truthResult: "The formula is only a comparison and gives no value. Expected: {expected}. For example if(Width >= 200 mm; 2; 1).",
       functionArgumentKind: "“{name}” expects: {expected}. Found: {found}.",
       sqrtDimension: "The square root exists only for numbers and quantities with an even power, for example an area. Found: {found}.",
       exponentNotScalar: "The exponent must be a number. Found: {found}.",
@@ -1920,6 +1992,11 @@ export const en: CoreMessages = {
       tooLarge: "The result is too large. Lengths up to {maxLength} and angles up to {maxAngle} are possible.",
       notPositive: "The result must be greater than 0.",
       zero: "The result must not be 0.",
+      countNotWhole: "A count must be a whole number, the formula gives {value}. Use round(…), floor(…) or ceil(…) to say how to round.",
+      countTooSmall: "The formula gives {value}. At least {min} is needed here.",
+      countTooLarge: "The formula gives {value}. At most {max} is possible here.",
+      countLimit: "{value} does not fit into this sketch: it would have too many elements.",
+      countInUse: "With {value} something that is still needed would go: a dimension another formula uses, or a side that is part of a pattern, a mirror image or an offset.",
       outOfRange: "The result must be between {min} and {max}.",
       cycle: "Circular reference: {cycle}. A value must not depend on itself.",
       dependencyFailed: "“{name}” has an error itself, so this value cannot be calculated.",
@@ -1947,6 +2024,11 @@ export const en: CoreMessages = {
         patternDirection1: "Direction 1 of the pattern",
         patternDirection2: "Direction 2 of the pattern",
         patternAngle: "Angle of the pattern",
+        count1: "Count",
+        count2: "Count 2",
+        patternCount1: "Count 1 of the pattern",
+        patternCount2: "Count 2 of the pattern",
+        polygonSides: "Sides of the polygon",
       },
       invalid: "The formula “{formula}” of {where} could then no longer be calculated or would give a value that is not allowed. {reason}",
       invalidMore: "More formulas are affected: {count}.",
@@ -1954,8 +2036,6 @@ export const en: CoreMessages = {
       // The formulas can be calculated, but the model would be invalid with what they give (document/value-refusal.ts). {field} is the
       // label of the count in the pattern dialog ("Count", "Count 2").
       document: {
-        patternCountNotWhole: "With this value “{field}” of “{step}” would not be a whole number. A pattern needs a whole number of at least 2 there (the original included).",
-        patternCountSmall: "With this value “{field}” of “{step}” would only be {value}. A pattern needs at least 2 there (the original included).",
         patternNoCopy: "With this value no copy of “{step}” would be left: every place but the original's is left out. Use a larger value or copy left-out places of the pattern again.",
         step: "With this value the step “{step}” would no longer be valid. Open the step to see what does not fit.",
         model: "With this value the model would no longer be valid.",

@@ -550,7 +550,8 @@ test("repair entry: a step whose face is lost has “Choose again” after “Sh
   await expect(page.getByTestId("transparency-menu")).toBeVisible();
   await expect(page.locator("[data-edit-item]").first()).toHaveAttribute("data-testid", "edit-menu-showError");
   await expect(page.locator("[data-edit-item]").nth(1)).toHaveAttribute("data-testid", "edit-menu-repick");
-  await expect(page.locator("[data-edit-item]").nth(2)).toHaveAttribute("data-testid", "edit-menu-rename");
+  await expect(page.locator("[data-edit-item]").nth(2)).toHaveAttribute("data-testid", "component-menu-fromBodies");
+  await expect(page.locator("[data-edit-item]").nth(3)).toHaveAttribute("data-testid", "edit-menu-rename");
   await expect(repick).toHaveText("Choose again");
   // The see-through entry comes first: a line lies between it and the error entry, and between the repair and the rest.
   await expectLineBetween(page, "transparency-entry", "edit-menu-line-showError", "edit-menu-showError");

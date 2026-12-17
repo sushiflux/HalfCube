@@ -1,6 +1,8 @@
 #include "features/feature.hpp"
 #include "features/imported_bodies.hpp"
+#include "file/checksum.hpp"
 
+#include <cstdint>
 #include <cstdio>
 #include <stdexcept>
 
@@ -9,7 +11,7 @@ namespace hc::features {
 // ------------------------------------------------------------------------------------------------ StepContext
 
 std::string StepContext::stateKey(const std::string& body) const {
-    if (const auto s = this->body(body)) return shortHash(s->stepKey);
+    if (const auto s = this->body(body)) return s->stepKeyHash;
     // A body that is not there: "-", with the step that ended it when one did. A step that needs the body then fails with
     // body_ended, reference_unsuitable or upstream_failed (missingBodyProblem), and its key must change when that cause changes, so the cache
     // never answers with the other problem.
@@ -126,6 +128,12 @@ std::string exactNumber(double v) {
     return buf;
 }
 
+std::string shortNumber(double v) {
+    char buf[32];
+    std::snprintf(buf, sizeof buf, "%.6g", v);
+    return buf;
+}
+
 protocol::Problem extentProblem(const std::string& what, const std::string& ref, double reach) {
     constexpr double kMaxExtent = static_cast<double>(protocol::kMaxModelExtentMm);
     auto p = makeProblem(protocol::problem::kExtentExceeded,
@@ -142,19 +150,8 @@ std::string joined(const std::vector<std::string>& ids) {
     return s;
 }
 
-// Start value and prime of the hash. Changing them changes every mesh key; do it only together with a new key generation.
-constexpr std::uint64_t kMeshKeyBasis = 1469598103934665603ull;
-constexpr std::uint64_t kMeshKeyPrime = 1099511628211ull;
-
-std::string shortHash(const std::string& s) {
-    std::uint64_t h = kMeshKeyBasis;
-    for (const char ch : s) {
-        h ^= static_cast<unsigned char>(ch);
-        h *= kMeshKeyPrime;
-    }
-    char buf[17];
-    std::snprintf(buf, sizeof buf, "%016llx", static_cast<unsigned long long>(h));
-    return buf;
+std::string hashOfKey(const std::string& key) {
+    return file::sha256Hex("step key", {reinterpret_cast<const std::uint8_t*>(key.data()), key.size()});
 }
 
 } // namespace hc::features

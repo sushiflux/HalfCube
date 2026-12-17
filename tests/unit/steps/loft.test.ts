@@ -42,34 +42,34 @@ describe("the step as a document value", () => {
   const base = { id: "f20", name: "Erhebung1", sections, ruled: false, closed: false, guide: "none" as const, rails: [], centreLine: [], bodyId: "b9", choice: { operation: "newBody" as const, targets: [] } };
 
   it("stores the sections with their start points, the rails only with the guide rails and the centre line only with the guide centreLine", () => {
-    const plain = loftFeature({ ...base, sections: [{ profile: areaA, start: sketchPoint("f1", "p2") }, { profile: areaB }, { point: corner }] });
+    const plain = loftFeature({ ...base, sections: [{ profile: areaA, start: sketchPoint("f1", "p2") }, { profile: areaB }, { point: corner }] }, { component: "root" });
     expect(plain).toMatchObject({ type: "loft", ruled: false, closed: false, guide: "none", operation: "newBody", body: "b9", component: "root" });
     expect(plain.sections).toEqual([{ profile: areaA, start: sketchPoint("f1", "p2") }, { profile: areaB }, { point: corner }]);
     expect(plain).not.toHaveProperty("rails");
     expect(plain).not.toHaveProperty("centreLine");
     // A guide that is not chosen leaves its curves out of the step, even when the dialog still holds them.
-    expect(loftFeature({ ...base, rails: [[line("f1", "l1")]], centreLine: [line("f1", "l2")] })).not.toHaveProperty("rails");
-    expect(loftFeature({ ...base, guide: "rails", rails: [[line("f1", "l1")], [line("f9", "l3")]] }).rails).toEqual([{ curves: [line("f1", "l1")] }, { curves: [line("f9", "l3")] }]);
-    expect(loftFeature({ ...base, guide: "centreLine", centreLine: [line("f1", "l2")] })).toMatchObject({ centreLine: [line("f1", "l2")] });
-    expect(loftFeature({ ...base, choice: { operation: "cut", targets: ["b1", "b2"] } })).toMatchObject({ operation: "cut", body: "b1", moreTargets: ["b2"] });
+    expect(loftFeature({ ...base, rails: [[line("f1", "l1")]], centreLine: [line("f1", "l2")] }, { component: "root" })).not.toHaveProperty("rails");
+    expect(loftFeature({ ...base, guide: "rails", rails: [[line("f1", "l1")], [line("f9", "l3")]] }, { component: "root" }).rails).toEqual([{ curves: [line("f1", "l1")] }, { curves: [line("f9", "l3")] }]);
+    expect(loftFeature({ ...base, guide: "centreLine", centreLine: [line("f1", "l2")] }, { component: "root" })).toMatchObject({ centreLine: [line("f1", "l2")] });
+    expect(loftFeature({ ...base, choice: { operation: "cut", targets: ["b1", "b2"] } }, { component: "root" })).toMatchObject({ operation: "cut", body: "b1", moreTargets: ["b2"] });
   });
 
   it("adds the body record with a new body and leaves none behind when an edit turns it into a cut", () => {
     const doc = twoSketches();
     const made = { id: "b9", name: "Körper9", createdBy: "f20", visible: true };
-    const added = withLoft(doc, loftFeature(base), made);
+    const added = withLoft(doc, loftFeature(base, { component: "root" }), made);
     expect(bodyIds(added)).toContain("b9");
     expect(stepProblems(added, "loft")).toEqual([]);
-    const cut = withLoft(added, loftFeature({ ...base, choice: { operation: "cut", targets: ["b1"] } }), null);
+    const cut = withLoft(added, loftFeature({ ...base, choice: { operation: "cut", targets: ["b1"] } }, { component: "root" }), null);
     expect(bodyIds(cut)).not.toContain("b9");
     expect(cut.timeline.filter((f) => f.id === "f20")).toHaveLength(1);
-    expect(() => withLoft(doc, loftFeature(base), null)).toThrow("no body record");
+    expect(() => withLoft(doc, loftFeature(base, { component: "root" }), null)).toThrow("no body record");
   });
 
   it("is a document problem when a section names a sketch that no step before makes, or a section is both an area and a point", () => {
     const made = { id: "b9", name: "Körper9", createdBy: "f20", visible: true };
-    expect(stepProblems(withLoft(twoSketches(), loftFeature({ ...base, sections: [{ profile: areaA }, { profile: { sketch: "f77", region: "x" } }] }), made), "loft")).not.toEqual([]);
-    const both = { ...loftFeature(base), sections: [{ profile: areaA, point: corner }, { profile: areaB }] } as LoftFeature;
+    expect(stepProblems(withLoft(twoSketches(), loftFeature({ ...base, sections: [{ profile: areaA }, { profile: { sketch: "f77", region: "x" } }] }, { component: "root" }), made), "loft")).not.toEqual([]);
+    const both = { ...loftFeature(base, { component: "root" }), sections: [{ profile: areaA, point: corner }, { profile: areaB }] } as LoftFeature;
     expect(stepProblems(withLoft(twoSketches(), both, made), "loft").join(" ")).toContain("both profile and point");
   });
 });

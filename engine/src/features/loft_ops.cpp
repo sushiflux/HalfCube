@@ -2,6 +2,7 @@
 
 #include "features/body_operation.hpp"
 #include "features/combine_ops.hpp"
+#include "features/path_frame.hpp"
 #include "features/feature.hpp"
 #include "features/planar_faces.hpp"
 #include "kernel/curve_length.hpp"
@@ -503,10 +504,10 @@ BodyShape thruSections(const std::vector<LoftStation>& stations, const NamingPla
 }
 
 // MakePipeShell along the centre line with every station.
-BodyShape alongCentreLine(const std::vector<LoftStation>& stations, const NamingPlan& plan, const LoftParams& p, const std::string& capTag, const std::string& what,
-                          kernel::Interrupt& interrupt) {
+BodyShape alongCentreLine(const std::vector<LoftStation>& stations, const NamingPlan& plan, const LoftParams& p, PathFrame frame, const std::string& capTag,
+                          const std::string& what, kernel::Interrupt& interrupt) {
     BRepOffsetAPI_MakePipeShell shell(p.centreLine);
-    shell.SetMode(false);
+    setPathFrame(shell, p.centreLine, frame);
     shell.SetTransitionMode(BRepBuilderAPI_RightCorner);
     for (const LoftStation& s : stations) {
         if (s.point) shell.Add(BRepBuilderAPI_MakeVertex(*s.point).Vertex(), false, false);
@@ -782,8 +783,13 @@ double boundVolume(const std::vector<TopoDS_Shape>& shapes, const std::vector<gp
 
 } // namespace
 
-LoftOutcome loftSections(const std::vector<LoftSectionInput>& sections, const LoftParams& p, const std::string& what) {
+namespace {
+
+// One attempt at the loft; frame is the one of a centre line. frameFailed: the kernel gave up or its result is broken, so another frame
+// is worth an attempt.
+LoftOutcome loftWith(PathFrame frame, const std::vector<LoftSectionInput>& sections, const LoftParams& p, const std::string& what, bool& frameFailed) {
     LoftOutcome out;
+    frameFailed = false;
     const std::string& f = p.featureId;
     if (sections.size() < 2) throw EngineError(protocol::err::kInternal, what + ": a loft needs at least two sections (checkDocument rules this out).");
     for (std::size_t k = 0; k < sections.size(); ++k) {
@@ -851,7 +857,7 @@ LoftOutcome loftSections(const std::vector<LoftSectionInput>& sections, const Lo
                 if (out.railDeviation <= kRailTolerance) break;
             }
         } else if (p.guide == "centreLine") {
-            body = alongCentreLine(prepared.outer, prepared.outerPlan, p, "", what, interrupt);
+            body = alongCentreLine(prepared.outer, prepared.outerPlan, p, frame, "", what, interrupt);
         } else {
             body = thruSections(prepared.outer, prepared.outerPlan, p.ruled, p.closed, f, "", what, interrupt);
             if (!p.closed && (p.ruled || sections.size() == 2)) exactVolume = prismoidVolume(prepared.outer);
@@ -859,7 +865,7 @@ LoftOutcome loftSections(const std::vector<LoftSectionInput>& sections, const Lo
         stopHere();
         for (std::size_t h = 0; h < prepared.holes.size(); ++h) {
             const std::string tag = ":hole" + std::to_string(h + 1);
-            BodyShape hole = p.guide == "centreLine" ? alongCentreLine(prepared.holes[h], prepared.holePlans[h], p, tag, what, interrupt)
+            BodyShape hole = p.guide == "centreLine" ? alongCentreLine(prepared.holes[h], prepared.holePlans[h], p, frame, tag, what, interrupt)
                                                      : thruSections(prepared.holes[h], prepared.holePlans[h], p.ruled, p.closed, f, tag, what, interrupt);
             if (exactVolume) {
                 const std::optional<double> holeVolume = prismoidVolume(prepared.holes[h]);
@@ -923,6 +929,7 @@ LoftOutcome loftSections(const std::vector<LoftSectionInput>& sections, const Lo
                                           rails);
         }
         if (checked.problem) {
+            frameFailed = checked.problem->code == protocol::problem::kResultInvalid || checked.problem->code == protocol::problem::kResultImplausible;
             out.problem = std::move(checked.problem);
             return out;
         }
@@ -931,15 +938,29 @@ LoftOutcome loftSections(const std::vector<LoftSectionInput>& sections, const Lo
         throw;
     } catch (const NamingFailed& e) {
         stopHere();
+        frameFailed = true;
         out.problem = makeProblem(protocol::problem::kKernelFailed, e.what());
     } catch (const naming::NamingLost& e) {
         stopHere();
+        frameFailed = true;
         out.problem = makeProblem(protocol::problem::kKernelFailed, what + ": " + e.what() + ".");
     } catch (const Standard_Failure&) {
         stopHere();
+        frameFailed = true;
         out.problem = makeProblem(protocol::problem::kKernelFailed, what + ": the kernel failed (" + model::detail::describeFailure() + ").");
     }
     return out;
+}
+
+} // namespace
+
+LoftOutcome loftSections(const std::vector<LoftSectionInput>& sections, const LoftParams& p, const std::string& what) {
+    bool frameFailed = false;
+    LoftOutcome first = loftWith(PathFrame::Corrected, sections, p, what, frameFailed);
+    if (!first.problem || !frameFailed || p.guide != "centreLine") return first;
+    LoftOutcome second = loftWith(PathFrame::Steady, sections, p, what, frameFailed);
+    // The first finding stays when neither frame gives a sound loft.
+    return second.problem ? std::move(first) : std::move(second);
 }
 
 } // namespace hc::features

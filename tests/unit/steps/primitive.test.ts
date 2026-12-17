@@ -51,7 +51,7 @@ describe("the form", () => {
   });
 
   it("keeps the exact value of a text the program wrote, and reads a typed one again", () => {
-    const box: BoxFeature = primitiveFeature("box", { id: "f1", name: "Quader1", plane: { kind: "originPlane", plane: "xy" }, centerX: 1.23456789, centerY: 0, sizes: { width: mmQ(38.1), depth: mmQ(2), height: mmQ(3) }, symmetric: false, bodyId: "b1", choice: { operation: "newBody", targets: [] } }) as BoxFeature;
+    const box: BoxFeature = primitiveFeature("box", { id: "f1", name: "Quader1", plane: { kind: "originPlane", plane: "xy" }, centerX: 1.23456789, centerY: 0, sizes: { width: mmQ(38.1), depth: mmQ(2), height: mmQ(3) }, symmetric: false, bodyId: "b1", choice: { operation: "newBody", targets: [] } }, { component: "root" }) as BoxFeature;
     const inch = { settings: { ...ctx.settings, lengthUnit: "in" as const }, decimalComma: false };
     const form = formOfFeature(PRIMITIVES.box, box, inch);
     expect(readForm(PRIMITIVES.box, form, inch)).toMatchObject({ ok: true, centerX: 1.23456789, sizes: { width: mmQ(38.1) } });
@@ -71,28 +71,28 @@ describe("the step as a document value", () => {
 
   it("stores a box symmetric only while it is true, and a join or cut with its targets", () => {
     const sizes = { width: mmQ(4), depth: mmQ(5), height: mmQ(6) };
-    expect(primitiveFeature("box", { ...base, sizes, symmetric: false })).not.toHaveProperty("symmetric");
-    expect(primitiveFeature("box", { ...base, sizes, symmetric: true })).toMatchObject({ type: "box", symmetric: true, center: { x: 2, y: -3 }, operation: "newBody", body: "b9", component: "root" });
-    expect(primitiveFeature("cylinder", { ...base, sizes: { diameter: mmQ(4), height: mmQ(6) }, symmetric: true })).not.toHaveProperty("symmetric");
-    const cut = primitiveFeature("sphere", { ...base, sizes: { diameter: mmQ(4) }, symmetric: false, choice: { operation: "cut", targets: ["b1", "b2"] } });
+    expect(primitiveFeature("box", { ...base, sizes, symmetric: false }, { component: "root" })).not.toHaveProperty("symmetric");
+    expect(primitiveFeature("box", { ...base, sizes, symmetric: true }, { component: "root" })).toMatchObject({ type: "box", symmetric: true, center: { x: 2, y: -3 }, operation: "newBody", body: "b9", component: "root" });
+    expect(primitiveFeature("cylinder", { ...base, sizes: { diameter: mmQ(4), height: mmQ(6) }, symmetric: true }, { component: "root" })).not.toHaveProperty("symmetric");
+    const cut = primitiveFeature("sphere", { ...base, sizes: { diameter: mmQ(4) }, symmetric: false, choice: { operation: "cut", targets: ["b1", "b2"] } }, { component: "root" });
     expect(cut).toMatchObject({ operation: "cut", body: "b1", moreTargets: ["b2"] });
   });
 
   it("adds the body record with a new body and leaves none behind when an edit turns it into a join", () => {
     const doc = faceJoinDocument();
     const made = { id: "b9", name: "Körper9", createdBy: "f9", visible: true };
-    const feature = primitiveFeature("box", { ...base, sizes: { width: mmQ(4), depth: mmQ(5), height: mmQ(6) }, symmetric: false });
+    const feature = primitiveFeature("box", { ...base, sizes: { width: mmQ(4), depth: mmQ(5), height: mmQ(6) }, symmetric: false }, { component: "root" });
     const added = withPrimitive(doc, feature, made);
     expect(bodyIds(added)).toContain("b9");
     expect(last(added).id).toBe("f9");
-    const joined = withPrimitive(added, primitiveFeature("box", { ...base, sizes: { width: mmQ(4), depth: mmQ(5), height: mmQ(6) }, symmetric: false, choice: { operation: "join", targets: ["b1"] } }), null);
+    const joined = withPrimitive(added, primitiveFeature("box", { ...base, sizes: { width: mmQ(4), depth: mmQ(5), height: mmQ(6) }, symmetric: false, choice: { operation: "join", targets: ["b1"] } }, { component: "root" }), null);
     expect(bodyIds(joined)).not.toContain("b9");
     expect(joined.timeline.filter((f) => f.id === "f9")).toHaveLength(1);
     expect(() => withPrimitive(doc, feature, null)).toThrow("no body record");
   });
 
   it("holds a torus tube as wide as its ring against the document", () => {
-    const torus = (minor: number) => primitiveFeature("torus", { ...base, sizes: { majorDiameter: mmQ(10), minorDiameter: mmQ(minor) }, symmetric: false });
+    const torus = (minor: number) => primitiveFeature("torus", { ...base, sizes: { majorDiameter: mmQ(10), minorDiameter: mmQ(minor) }, symmetric: false }, { component: "root" });
     const made = { id: "b9", name: "Körper9", createdBy: "f9", visible: true };
     expect(stepProblems(withPrimitive(faceJoinDocument(), torus(4), made), "torus")).toEqual([]);
     expect(stepProblems(withPrimitive(faceJoinDocument(), torus(10), made), "torus").join(" ")).toContain("minorDiameter");

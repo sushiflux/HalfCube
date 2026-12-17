@@ -5,6 +5,7 @@
 #include "inspect/inspect_geometry.hpp"
 #include "kernel/interrupt.hpp"
 #include "kernel/shape_check.hpp"
+#include "kernel/surface_mesher.hpp"
 #include "model/local_points.hpp"
 #include "model/payload.hpp"
 #include "model/shape_tools.hpp"
@@ -12,7 +13,6 @@
 
 #include <BRepBndLib.hxx>
 #include <BRepLib_ToolTriangulatedShape.hxx>
-#include <BRepMesh_IncrementalMesh.hxx>
 #include <BRep_CurveRepresentation.hxx>
 #include <BRep_TEdge.hxx>
 #include <BRep_TFace.hxx>
@@ -149,16 +149,7 @@ MeshedBody meshBody(const BodyShape& body, const std::string& bodyId, const std:
     // finished, or while the result is read): nothing of this mesh stays on the shape, and the command ends with cancelled.
     // Any other exception undoes the mesh as well.
     try {
-        // The parameters the five-argument constructor sets (deflection, angle, absolute, not parallel), here with the range
-        // of the running command; the mesh itself does not change by that.
-        BRepMesh_IncrementalMesh mesher;
-        mesher.SetShape(body.shape);
-        IMeshTools_Parameters& parameters = mesher.ChangeParameters();
-        parameters.Deflection = quality.deflection;
-        parameters.Angle = quality.angleDeg * std::numbers::pi / 180.0;
-        parameters.Relative = false;
-        parameters.InParallel = false;
-        mesher.Perform(interrupt.range());
+        kernel::meshSurfaces(body.shape, quality.deflection, quality.angleDeg * std::numbers::pi / 180.0, interrupt.range());
         interrupt.throwIfStopped(what);
         out.meshMs = msSince(t0);
         t0 = Clock::now();

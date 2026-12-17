@@ -9,7 +9,7 @@ import { expect, test, type AppUnderTest } from "../support/fixtures.ts";
 import { colourDistance, hexToRgb, meanColour, pixelAt, type Rgb } from "../support/png.ts";
 import { inkAlong, lineKind } from "../support/line-kind.ts";
 import { inkWidthAt } from "../support/outline-ink.ts";
-import { demo, idle, openDemo, shootHost, type HostShot, type Measurement } from "../support/viewport.ts";
+import { demo, idle, openDemo, setViewAndProjection, shootHost, type HostShot, type Measurement } from "../support/viewport.ts";
 
 const light = getTheme("praezision").tokens.light;
 const noErrors = (app: AppUnderTest) => expect(app.errors, "no console errors").toEqual([]);
@@ -54,10 +54,7 @@ async function setDisplay(page: Page, style: DisplayStyle): Promise<void> {
 }
 
 /** Sets the view without a transition (the projection included) and waits for the frame. */
-async function setView(page: Page, view: ViewState): Promise<void> {
-  await demo<void>(page, "viewport.setView", [view, false]);
-  await idle(page);
-}
+const setView = (page: Page, view: ViewState): Promise<ViewState> => setViewAndProjection(page, view);
 
 const toClient = (page: Page, p: [number, number, number]) => demo<{ x: number; y: number }>(page, "viewport.worldToClient", [p]);
 
@@ -215,26 +212,40 @@ for (const renderer of renderers) {
       const worst: string[] = [];
       for (const projection of ["perspective", "orthographic"] as const) {
         for (const azimuth of widthAzimuths) {
-          const view: ViewState = { target: [75, 0, 15], azimuth, elevation: 0.2, distance: 150, ...(projection === "orthographic" ? { projection } : {}) };
-          await setView(page, view);
-          // The line alone over faces that only hide (the wireframe that shows visible edges), and over shaded faces against the same view without lines.
-          await setDisplay(page, "wireframeVisible");
-          const alone = await shootHost(page);
-          await setDisplay(page, "shaded");
-          const without = await shootHost(page);
-          await setDisplay(page, "shadedEdges");
-          const shaded = await shootHost(page);
-          const low = await Promise.all(tangentPoints(view, 6).map((p) => toClient(page, p)));
-          const high = await Promise.all(tangentPoints(view, 24).map((p) => toClient(page, p)));
+          const base: ViewState = { target: [75, 0, 15], azimuth, elevation: 0.2, distance: 150, ...(projection === "orthographic" ? { projection } : {}) };
+          const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
+          const aloneWidths: number[][] = [[], []], shadedWidths: number[][] = [[], []];
+          // In the orthographic view the outline is exactly upright, so every row of pixels cuts it alike and four samples per pixel can only say
+          // 1.00 or 1.25 for a line of 1.1. Measured at places spread over the distance of two samples (a quarter of a pixel), that averages out;
+          // in perspective the line leans and its own rows do it.
+          for (const shift of projection === "orthographic" ? [0, 1 / 16, 2 / 16, 3 / 16] : [0]) {
+            await setView(page, base);
+            const { right } = cameraBasis(base);
+            const beside = (mm: number): [number, number, number] => [75 + right[0] * mm, right[1] * mm, 15 + right[2] * mm];
+            const [from, to] = [await toClient(page, beside(0)), await toClient(page, beside(10))];
+            const view: ViewState = { ...base, target: beside((shift * 10) / Math.hypot(to.x - from.x, to.y - from.y)) };
+            await setView(page, view);
+            // The line alone over faces that only hide (the wireframe that shows visible edges), and over shaded faces against the same view without lines.
+            await setDisplay(page, "wireframeVisible");
+            const alone = await shootHost(page);
+            await setDisplay(page, "shaded");
+            const without = await shootHost(page);
+            await setDisplay(page, "shadedEdges");
+            const shaded = await shootHost(page);
+            const low = await Promise.all(tangentPoints(view, 6).map((p) => toClient(page, p)));
+            const high = await Promise.all(tangentPoints(view, 24).map((p) => toClient(page, p)));
+            for (let side = 0; side < 2; side++) {
+              const direction = { x: high[side]!.x - low[side]!.x, y: high[side]!.y - low[side]!.y };
+              const rows = Array.from({ length: 7 }, (_, k) => {
+                const t = k / 6;
+                return { x: low[side]!.x + direction.x * t, y: low[side]!.y + direction.y * t };
+              });
+              aloneWidths[side]!.push(mean(rows.map((at) => inkWidthAt(alone, at, direction, colour))));
+              shadedWidths[side]!.push(mean(rows.map((at) => inkWidthAt(shaded, at, direction, colour, { without }))));
+            }
+          }
           for (let side = 0; side < 2; side++) {
-            const direction = { x: high[side]!.x - low[side]!.x, y: high[side]!.y - low[side]!.y };
-            const rows = Array.from({ length: 7 }, (_, k) => {
-              const t = k / 6;
-              return { x: low[side]!.x + direction.x * t, y: low[side]!.y + direction.y * t };
-            });
-            const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
-            const aloneWidth = mean(rows.map((at) => inkWidthAt(alone, at, direction, colour)));
-            const shadedWidth = mean(rows.map((at) => inkWidthAt(shaded, at, direction, colour, { without })));
+            const aloneWidth = mean(aloneWidths[side]!), shadedWidth = mean(shadedWidths[side]!);
             worst.push(`${projection} ${azimuth} side ${side}: alone ${aloneWidth.toFixed(2)}, shaded ${shadedWidth.toFixed(2)}`);
             // Line width 1.1 reads 1.06 to 1.17 here; a line that lost its inner half reads 0.5 to 0.8.
             for (const [what, width] of [["over depth-only faces", aloneWidth], ["over shaded faces", shadedWidth]] as const) {

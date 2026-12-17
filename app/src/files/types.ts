@@ -57,7 +57,7 @@ export type FileErrorCode =
    * running); systemCode carries the engine's code and reason, systemText its message. Nothing was imported.
    */
   | "HC-FILE-017"
-  /** The report after an import (assemblies flattened, shapes left out, faces joined, bodies with faults): a notice, never an error. */
+  /** The import window refuses a file: together with the document's mesh files the project file would become too large. Nothing was imported. */
   | "HC-FILE-018"
   /** Saving failed: no space left on the target drive (or the quota is used up). */
   | "HC-FILE-010"

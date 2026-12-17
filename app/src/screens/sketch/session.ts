@@ -11,12 +11,14 @@ import type { ValueNames } from "../../ui/value-field-model.ts";
 import { applyConstraint, constraintMadeFromSelection, constraintSpecs } from "./constraint-tool.ts";
 import { switchableDimension } from "./dimension-mode.ts";
 import { formatNumber, type P } from "./geometry.ts";
-import { createTool, hoverHit, isConstraintTool, sketchToolOfKey, snapsToFractions } from "./tools.ts";
+import { createTool, hoverHit, isConstraintTool, isSketchKey, sketchToolOfKey, snapsToFractions } from "./tools.ts";
 import type { BodyPicker } from "./project/body-pick.ts";
 import { deleteSelection, removeProjectedSelection } from "./project/remove.ts";
 import { unlinkSelection } from "./project/unlink.ts";
+import { splineCloseChoice } from "../../model/sketch-modify/spline-close.ts";
+import { notifyOutcome } from "./tool.ts";
 import type { DimensionEdit, EditAction, FieldNote, Ghost, Notice, PendingDimension, Pointer, PromptId, Tool, ToolContext, ToolId, ToolLimit, ToolOptionId } from "./tool.ts";
-import { startsTyping, type FieldFailure, type FieldKind } from "./typed-fields.ts";
+import { FORMULA_KEY, startsFormula, startsTyping, type FieldFailure, type FieldKind } from "./typed-fields.ts";
 
 /** A refused edit, handed to whoever shows the message. */
 export interface Rejection {
@@ -97,6 +99,8 @@ export interface CursorState {
 export interface SessionState {
   tool: ToolId;
   prompt: PromptId;
+  /** What the tool asks for, also while a value is being typed (the hint line keeps room for it). */
+  waiting: PromptId;
   selection: readonly string[];
   /** The tool has begun something; also true while a drag runs. */
   inProgress: boolean;
@@ -129,8 +133,8 @@ export interface SessionState {
 
 interface DimEdit extends DimensionEdit {
   text: string;
-  /** The text the box opened with: while the text is still this one, the value is the original, never a re-read rounded number. */
-  shown: string;
+  /** The user has typed in the box: the text counts then, also when it reads like the rounded number the box opened with. Untouched, the value stays the original. */
+  typed: boolean;
   /** The value in the sketch when editing started (null: the dimension is not in the sketch yet). */
   original: number | null;
   /** The whole stored value then, formula included (null together with original). */
@@ -138,6 +142,16 @@ interface DimEdit extends DimensionEdit {
 }
 
 const dimQuantity = (kind: DimensionKind): QuantityKind => (kind === "angle" ? "angle" : "length");
+/** A key press as the key map reads it. */
+const keyInputOf = (event: { key: string; code?: string; ctrl: boolean; alt: boolean; meta: boolean; shift: boolean }) => ({
+  key: event.key,
+  code: event.code,
+  ctrlKey: event.ctrl,
+  altKey: event.alt,
+  metaKey: event.meta,
+  shiftKey: event.shift,
+});
+
 /** The keys that only change what the next key or click means (KeyboardEvent.key values); they do not clear the hint line's notice. */
 const MODIFIER_KEYS: ReadonlySet<string> = new Set(["Shift", "Control", "Alt", "AltGraph", "Meta", "OS", "CapsLock", "NumLock", "ScrollLock", "Fn", "FnLock"]);
 const dimSign =(kind: DimensionKind): "positive" | "any" => (kind === "distanceX" || kind === "distanceY" || kind === "angle" ? "any" : "positive");
@@ -251,7 +265,8 @@ export class SketchSession {
     const dimError = dimEdit ? this.parseDim(dimEdit) : null;
     return {
       tool: tool.id,
-      prompt: dimEdit ? "dimensionValue" : typed?.isOpen ? "typing" : this.blocked ? "dragBlocked" : tool.prompt(),
+      waiting: tool.prompt(),
+      prompt: dimEdit ? "dimensionValue" : typed?.isOpen ? "typing" : typed?.picked && live.length > 0 ? "fieldPicked" : this.blocked ? "dragBlocked" : tool.prompt(),
       selection: this.selected,
       inProgress: tool.inProgress(),
       typed:
@@ -323,7 +338,7 @@ export class SketchSession {
     if (edit.text.trim() === "") return null;
     // Untouched text is not read again: a value shown rounded (40 mm as 1.575 in) must not change by pressing Enter, and a formula
     // stays the formula it was.
-    if (edit.id && edit.original !== null && edit.text === edit.shown) {
+    if (edit.id && edit.original !== null && !edit.typed) {
       return { ok: true, value: edit.originalQuantity ?? { value: edit.original, unit: dimQuantity(edit.dimKind) === "angle" ? "deg" : "mm" } };
     }
     const settings = this.deps.settings?.();
@@ -475,6 +490,22 @@ export class SketchSession {
       if (!d || d.driving === driving) return;
       const pending: PendingDimension = { dimKind: d.kind, refs: [...d.refs], label: d.label, value: null, existingId: d.id, ...(driving ? { switchToDriving: true } : {}) };
       await this.run({ kind: "dimension", dimension: pending }, () => this.deps.editor.setDriving(d.id, driving));
+    });
+  }
+
+  /**
+   * "Spline schließen" / "Spline öffnen" for the selected spline (model/sketch-modify/spline-close.ts): it stays selected, so the same card takes it
+   * back. ONE undo step; what went with the ends (a tangent that held one) is named in the hint line.
+   */
+  async changeSelectedSplineEnds(): Promise<void> {
+    await this.inTurn(async () => {
+      const view = this.deps.editor.getView();
+      const choice = splineCloseChoice(view, this.selected);
+      if (!choice) return;
+      const kind = view.splines.find((n) => n.id === choice.id)?.fit ? "splineFit" : "splineCtrl";
+      const outcome = await this.run({ kind }, () => this.deps.editor.modify("spline-close", choice));
+      notifyOutcome(this.context, outcome);
+      this.publish();
     });
   }
 
@@ -658,6 +689,12 @@ export class SketchSession {
     return this.pointer(at.x, at.y, p.shift, p.ctrl ?? false) ?? { ...p, hit: null, fraction: null, corner: null };
   }
 
+  /** Whether a point of the sketch or the origin is under the pixel: what a click there means also where the number of a dimension covers it. */
+  smallTargetAt(x: number, y: number): boolean {
+    const kind = this.deps.layer.pick(x, y)?.kind;
+    return kind === "point" || kind === "origin";
+  }
+
   /**
    * `on` names what the press is on when the view cannot tell (the number of a dimension is HTML over the view: the element under the press is
    * that dimension, whatever lies beneath it).
@@ -711,11 +748,15 @@ export class SketchSession {
 
   // ------------------------------------------------------------------------------------------------ typed values
 
-  /** The first typed character while a tool waits for its next point opens the value box. */
+  /**
+   * The first typed character while a tool waits for its next point opens the value box. "=" opens it without a character of its own: from then on
+   * every letter belongs to the field, so a formula can begin with a name or with "if(" (a letter alone starts a tool, unless Tab chose the field).
+   */
   private typeStart(key: string): boolean {
     const typed = this.tool.typed;
     if (!typed || !this.tool.inProgress() || this.edit) return false;
-    typed.open(key);
+    if (key === FORMULA_KEY && typed.isOpen) return false;
+    typed.open(key === FORMULA_KEY ? "" : key);
     this.tool.typedChanged();
     this.publish();
     return true;
@@ -774,7 +815,7 @@ export class SketchSession {
     this.edit = {
       ...edit,
       text: shown,
-      shown,
+      typed: false,
       original: existing ? existing.value.value : null,
       originalQuantity: existing ? existing.value : null,
     };
@@ -805,6 +846,7 @@ export class SketchSession {
     const edit = this.edit;
     if (!edit) return;
     edit.text = text;
+    edit.typed = true;
     const parse = this.parseDim(edit);
     if (parse?.ok && edit.id) this.deps.editor.previewDimension(edit.id, parse.value);
     this.publish();
@@ -950,12 +992,21 @@ export class SketchSession {
     if (event.key === "Enter") return this.finishTool();
     if (startsTyping(event.key) && this.typeStart(event.key)) return true;
     if (event.key === "Tab" && !event.shift && this.selectNextField()) return true;
-    return this.toolKey(event);
+    const formula = startsFormula(event.key);
+    if (formula && this.tool.typed?.picked && this.typeStart(event.key)) return true;
+    if (this.toolKey(event)) return true;
+    // A letter that does nothing here was surely meant for the value field: say how a formula begins instead of dropping it without a word.
+    if (formula && this.state.typed && !this.state.typed.typing && !this.edit && !isSketchKey(keyInputOf(event))) {
+      this.notice = "formulaKey";
+      this.publish();
+      return true;
+    }
+    return false;
   }
 
   /** The tool the key map gives the key in a sketch, started like its button starts it; never while a value is being typed or edited. */
   private toolKey(event: { key: string; code?: string; ctrl: boolean; alt: boolean; meta: boolean; shift: boolean }): boolean {
-    const tool = sketchToolOfKey({ key: event.key, code: event.code, ctrlKey: event.ctrl, altKey: event.alt, metaKey: event.meta, shiftKey: event.shift });
+    const tool = sketchToolOfKey(keyInputOf(event));
     if (tool === null || this.edit || this.tool.typed?.isOpen) return false;
     this.setTool(tool);
     return true;

@@ -83,7 +83,7 @@ describe("which dimension the card acts on", () => {
 });
 
 describe("the card", () => {
-  const state = (over: Partial<SessionState>): SessionState => ({ tool: "select", prompt: "select", selection: [], inProgress: false, typed: null, dimEdit: null, ghost: null, notice: null, dragBlocked: false, cursor: null, toolOptions: [], limit: null, explained: [], ...over });
+  const state = (over: Partial<SessionState>): SessionState => ({ tool: "select", prompt: "select", waiting: "select", selection: [], inProgress: false, typed: null, dimEdit: null, ghost: null, notice: null, dragBlocked: false, cursor: null, toolOptions: [], limit: null, explained: [], ...over });
   const render = (st: SessionState) => {
     start([dim("d1"), dim("d2", { driving: false })]);
     return renderToStaticMarkup(createElement(DimensionModeCard, { session, state: st, view: editor.view }));

@@ -24,6 +24,9 @@
   --c-on-create: #ffffff;
   --c-destructive: #c42b2b;
   --c-on-destructive: #ffffff;
+  --c-corner-tab: #c42b2b;
+  --c-corner-tab-hover: #b42828;
+  --c-on-corner-tab: #ffffff;
   --c-toggle-on: #16803c;
   --c-toggle-off: #c42b2b;
   --c-accent-1: #4cd1e0;
@@ -154,6 +157,9 @@
     --c-on-create: #05251b;
     --c-destructive: #f06a62;
     --c-on-destructive: #2a0705;
+    --c-corner-tab: #c33128;
+    --c-corner-tab-hover: #d53d34;
+    --c-on-corner-tab: #ffffff;
     --c-toggle-on: #3fcf74;
     --c-toggle-off: #f06a62;
     --c-accent-1: #4cd1e0;
@@ -312,6 +318,9 @@
   --c-on-create: #ffffff;
   --c-destructive: #c42b2b;
   --c-on-destructive: #ffffff;
+  --c-corner-tab: #c42b2b;
+  --c-corner-tab-hover: #b42828;
+  --c-on-corner-tab: #ffffff;
   --c-toggle-on: #16803c;
   --c-toggle-off: #c42b2b;
   --c-accent-1: #4cd1e0;
@@ -430,6 +439,9 @@
   --c-on-create: #05251b;
   --c-destructive: #f06a62;
   --c-on-destructive: #2a0705;
+  --c-corner-tab: #c33128;
+  --c-corner-tab-hover: #d53d34;
+  --c-on-corner-tab: #ffffff;
   --c-toggle-on: #3fcf74;
   --c-toggle-off: #f06a62;
   --c-accent-1: #4cd1e0;
@@ -548,6 +560,9 @@
   --c-on-create: #ffffff;
   --c-destructive: #c4283a;
   --c-on-destructive: #ffffff;
+  --c-corner-tab: #c4283a;
+  --c-corner-tab-hover: #b42535;
+  --c-on-corner-tab: #ffffff;
   --c-toggle-on: #13844a;
   --c-toggle-off: #c4283a;
   --c-accent-1: #4cd1e0;
@@ -666,6 +681,9 @@
   --c-on-create: #04262d;
   --c-destructive: #ff6f7a;
   --c-on-destructive: #2d0509;
+  --c-corner-tab: #c72935;
+  --c-corner-tab-hover: #d63844;
+  --c-on-corner-tab: #ffffff;
   --c-toggle-on: #41d37f;
   --c-toggle-off: #ff6f7a;
   --c-accent-1: #4cd1e0;
@@ -784,6 +802,9 @@
   --c-on-create: #ffffff;
   --c-destructive: #b3261e;
   --c-on-destructive: #ffffff;
+  --c-corner-tab: #b3261e;
+  --c-corner-tab-hover: #a5231c;
+  --c-on-corner-tab: #ffffff;
   --c-toggle-on: #2f7a47;
   --c-toggle-off: #b3261e;
   --c-accent-1: #b4540a;
@@ -902,6 +923,9 @@
   --c-on-create: #06210f;
   --c-destructive: #f27066;
   --c-on-destructive: #2a0705;
+  --c-corner-tab: #c33328;
+  --c-corner-tab-hover: #d53f34;
+  --c-on-corner-tab: #ffffff;
   --c-toggle-on: #55c27f;
   --c-toggle-off: #f27066;
   --c-accent-1: #f2a03d;
@@ -1020,6 +1044,9 @@
   --c-on-create: #ffffff;
   --c-destructive: #b42318;
   --c-on-destructive: #ffffff;
+  --c-corner-tab: #b42318;
+  --c-corner-tab-hover: #a62016;
+  --c-on-corner-tab: #ffffff;
   --c-toggle-on: #17803d;
   --c-toggle-off: #b42318;
   --c-accent-1: #4cd1e0;
@@ -1138,6 +1165,9 @@
   --c-on-create: #04271e;
   --c-destructive: #ff8d7a;
   --c-on-destructive: #33100a;
+  --c-corner-tab: #de4834;
+  --c-corner-tab-hover: #e75743;
+  --c-on-corner-tab: #ffffff;
   --c-toggle-on: #6fe3a0;
   --c-toggle-off: #ff8d7a;
   --c-accent-1: #4cd1e0;
@@ -1256,6 +1286,9 @@
   --c-on-create: #ffffff;
   --c-destructive: #a80000;
   --c-on-destructive: #ffffff;
+  --c-corner-tab: #a80000;
+  --c-corner-tab-hover: #9b0000;
+  --c-on-corner-tab: #ffffff;
   --c-toggle-on: #005a2b;
   --c-toggle-off: #a80000;
   --c-accent-1: #0026c0;
@@ -1374,6 +1407,9 @@
   --c-on-create: #000000;
   --c-destructive: #ff7b7b;
   --c-on-destructive: #000000;
+  --c-corner-tab: #d42b2b;
+  --c-corner-tab-hover: #e03030;
+  --c-on-corner-tab: #ffffff;
   --c-toggle-on: #5cf08c;
   --c-toggle-off: #ff7b7b;
   --c-accent-1: #4de1ff;
@@ -1492,6 +1528,9 @@
   --c-on-create: #ffffff;
   --c-destructive: #b34a00;
   --c-on-destructive: #ffffff;
+  --c-corner-tab: #b34a00;
+  --c-corner-tab-hover: #a54400;
+  --c-on-corner-tab: #ffffff;
   --c-toggle-on: #0072b2;
   --c-toggle-off: #b34a00;
   --c-accent-1: #56b4e9;
@@ -1610,6 +1649,9 @@
   --c-on-create: #04202f;
   --c-destructive: #ff8a4d;
   --c-on-destructive: #2a1000;
+  --c-corner-tab: #b34a00;
+  --c-corner-tab-hover: #c25000;
+  --c-on-corner-tab: #ffffff;
   --c-toggle-on: #56b4e9;
   --c-toggle-off: #ff8a4d;
   --c-accent-1: #56b4e9;
@@ -1728,6 +1770,9 @@
   --c-on-create: #f1f4fa;
   --c-destructive: #a63a35;
   --c-on-destructive: #f8f1f0;
+  --c-corner-tab: #a63a35;
+  --c-corner-tab-hover: #993531;
+  --c-on-corner-tab: #f8f1f0;
   --c-toggle-on: #2f7a52;
   --c-toggle-off: #a63a35;
   --c-accent-1: #3c5a9e;
@@ -1846,6 +1891,9 @@
   --c-on-create: #07140f;
   --c-destructive: #d9807a;
   --c-on-destructive: #200806;
+  --c-corner-tab: #ac4139;
+  --c-corner-tab-hover: #bb463e;
+  --c-on-corner-tab: #f8f1f0;
   --c-toggle-on: #69b38a;
   --c-toggle-off: #d9807a;
   --c-accent-1: #7f9bd8;

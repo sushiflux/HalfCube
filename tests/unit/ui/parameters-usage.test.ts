@@ -1,6 +1,6 @@
-// The drawn side panel "Wird benutzt von" (screens/main/ParametersUsage.tsx), rendered to static markup: the name, the formula and the count, one button per use with
+// The drawn tab "Wird benutzt von" (screens/main/ParametersUsage.tsx), rendered to static markup: the name, the formula and the count, one button per use with
 // the parameter name marked in its formula, the groups of indirect uses, the reverse chips of a value of the model, the words for a value nothing uses and for nothing
-// chosen, and that the panel stands beside the table inside the dialog's view without taking the message line's reserved height. The clicks, the jump and the way back in
+// chosen, and that it stands under the table inside the window's view without taking the message line's reserved height. The clicks, the jump and the way back in
 // a real window are in tests/e2e (parameters-usage.spec.ts).
 import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -103,15 +103,16 @@ describe("inside the view of the dialog", () => {
     importOff: null,
     exportOff: null,
     actions: {},
+    tab: usage ? "usage" : "comment",
     ...(usage ? { usage } : {}),
   });
-  it("stands beside the table and the message line, and the message line keeps its reserved height", () => {
+  it("stands under the table, and the message line keeps its reserved height", () => {
     const withPanel = renderToStaticMarkup(createElement(ParametersView, props({ panel: byName("Breite"), onGo: noop, onRow: noop })));
     const without = renderToStaticMarkup(createElement(ParametersView, props(null)));
     expect(withPanel).toContain('data-testid="param-usage"');
     expect(without).not.toContain('data-testid="param-usage"');
-    // The panel's own height comes from the column beside it (absolute inner box), never from its content.
-    expect(withPanel).toMatch(/data-testid="param-usage"[^>]*class="[^"]*relative[^"]*w-\[288px\]/);
+    // The tabs stay in sight while what they show scrolls.
+    expect(withPanel).toMatch(/class="sticky top-0 [^"]*">/);
     expect(withPanel).toMatch(/class="[^"]*h-\[84px\][^"]*"[^>]*data-testid="param-message"|data-testid="param-message"[^>]*class="[^"]*h-\[84px\]/);
     // The table is the same with and without the panel.
     expect(withPanel.match(/data-testid="param-row-/g)?.length).toBe(without.match(/data-testid="param-row-/g)?.length);

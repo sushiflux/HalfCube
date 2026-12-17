@@ -34,13 +34,17 @@ export interface PlayTargets {
   last: null | undefined;
 }
 
-export function playTargets(ids: readonly string[], position: number): PlayTargets {
+/**
+ * `ids` are the steps the timeline shows and `position` how many of them stand in front of the marker. `atEnd` says whether the marker stands at the end of
+ * the document: while the timeline shows only some of the steps it can stand behind the last shown one and still have others behind it.
+ */
+export function playTargets(ids: readonly string[], position: number, atEnd: boolean = position >= ids.length): PlayTargets {
   const count = ids.length;
   return {
     first: count > 0 && position > 0 ? ids[0] : undefined,
     back: position > 0 ? ids[position - 1] : undefined,
-    forward: position < count ? (ids[position + 1] ?? null) : undefined,
-    last: position < count ? null : undefined,
+    forward: atEnd ? undefined : (ids[position + 1] ?? null),
+    last: atEnd ? undefined : null,
   };
 }
 
@@ -81,6 +85,19 @@ export function playCheckShown(ids: readonly string[], position: number, statusO
   return answerIsForMarker(ids, position, statusOf) ? playCheck(ids, position, statusOf) : { kind: "waiting" };
 }
 
+/**
+ * The same while the timeline shows only some of the steps: the marker goes from one shown step to the next and the steps between run along, so the first of
+ * all the steps it has passed on the way that failed ends the run. `order` are all steps of the document, `position` is the marker's place among them, `ids`
+ * the shown ones and `shown` how many of those stand in front of the marker.
+ */
+export function playCheckPassed(order: readonly string[], position: number, ids: readonly string[], shown: number, statusOf: (id: string) => Pick<StepStatus, "state"> | undefined): PlayCheck {
+  if (!answerIsForMarker(order, position, statusOf)) return { kind: "waiting" };
+  if (shown <= 0) return { kind: "ok" };
+  const from = order.indexOf(ids[shown - 1]!);
+  const failed = order.slice(Math.max(0, from), position).find((id) => statusOf(id)?.state === "error");
+  return failed === undefined ? { kind: "ok" } : { kind: "failed", id: failed };
+}
+
 /** How a run ended: it reached the end, a step failed, the user paused it, or the user cancelled it with Esc. */
 export type PlayEnd = "end" | "fail" | "pause" | "cancel";
 
@@ -89,3 +106,50 @@ export type PlayEnd = "end" | "fail" | "pause" | "cancel";
  * pause on the very place it began at, changes nothing and leaves none), and never after Esc.
  */
 export const runLeavesStep = (end: PlayEnd, from: string | null, now: string | null): boolean => end !== "cancel" && from !== now;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// What the view shows besides the model while the marker is played
+
+/** A step as the playback display needs it: whether it is something the view can show for a moment (a sketch, a construction step), and the steps it needs. */
+export interface PlayShownStep {
+  id: string;
+  shows: boolean;
+  needs: readonly string[];
+}
+
+/** How many markers positions a sketch (or a construction step) that no later step uses stays in the view after the step that made it: itself and the next step. */
+export const PLAY_UNUSED_POSITIONS = 2;
+
+/**
+ * Which sketches and construction steps (planes, axes, points, coordinate systems, 3D curves) the view draws for the place of the marker while the marker is
+ * played or stepped, whatever their eyes say. `position` is the number of steps in front of the marker.
+ *
+ * The rule: a step that shows something appears when the marker has passed it (it is built) and stays until the first step that uses it is built, so the
+ * sketch is there while its extrusion is not yet in the model, and gives way when it has been used. A step that no later step uses stays for as long as
+ * the marker passes the next step (it goes with the second step after it). Nothing is shown for steps that lie behind the marker. This is display only: the
+ * eyes and the document are not touched.
+ */
+export function playbackShown(steps: readonly PlayShownStep[], position: number): Set<string> {
+  const out = new Set<string>();
+  const last = Math.min(position, steps.length);
+  for (let i = 0; i < last; i++) {
+    const step = steps[i]!;
+    if (!step.shows) continue;
+    const user = steps.findIndex((s, j) => j > i && s.needs.includes(step.id));
+    // Built means the marker stands behind it: position > index. Used means position > user's index.
+    if (user >= 0 ? position <= user : position < i + 1 + PLAY_UNUSED_POSITIONS) out.add(step.id);
+  }
+  return out;
+}
+
+/** The document with the eye of these steps drawn open (the same object when none changes); only for the view, never given back to the store. */
+export function withPlaybackEyes<D extends { timeline: readonly { id: string; type: string }[] }>(doc: D, ids: ReadonlySet<string>): D {
+  if (ids.size === 0) return doc;
+  let changed = false;
+  const timeline = doc.timeline.map((f) => {
+    if (!ids.has(f.id) || !("visible" in f) || (f as { visible?: boolean }).visible !== false) return f;
+    changed = true;
+    return { ...f, visible: true };
+  });
+  return changed ? { ...doc, timeline } : doc;
+}

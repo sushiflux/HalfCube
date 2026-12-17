@@ -146,7 +146,7 @@ describe("the picks of the dialog", () => {
 
 describe("the step as a document value", () => {
   it("stores the objects, both references, the direction and the copy, and is read back as a draft", () => {
-    const f = alignFeature({ id: "f9", name: "A", objects: ["b1"], from: face("b1", "f2:end"), to: plane("xy"), flip: true, copy: false });
+    const f = alignFeature({ id: "f9", name: "A", objects: ["b1"], from: face("b1", "f2:end"), to: plane("xy"), flip: true, copy: false }, { component: "root" });
     expect(f).toEqual({ component: "root", id: "f9", type: "align", name: "A", objects: ["b1"], from: face("b1", "f2:end"), to: plane("xy"), flip: true, copy: false });
     expect(alignDraftOf(f)).toEqual({ objects: ["b1"], copy: false, from: face("b1", "f2:end"), to: plane("xy"), flip: true });
     expect(defaultAlignDraft(["b2"], true)).toEqual({ objects: ["b2"], copy: true, from: null, to: null, flip: false });
@@ -158,13 +158,13 @@ describe("the step as a document value", () => {
     expect(alignAdapter.incomplete(defaultAlignDraft(["b1"]))).toEqual({ kind: "noFrom" });
     expect(alignAdapter.incomplete({ ...defaultAlignDraft(["b1"]), from: plane("xy") })).toEqual({ kind: "noTo" });
     expect(alignAdapter.incomplete({ ...defaultAlignDraft(["b1"]), from: plane("xy"), to: plane("xz") })).toBeNull();
-    expect(() => alignAdapter.feature("f9", "A", defaultAlignDraft(["b1"]), {})).toThrow(/no references/);
+    expect(() => alignAdapter.feature("f9", "A", defaultAlignDraft(["b1"]), { component: "root" })).toThrow(/no references/);
   });
 
   it("is refused by the document check for references of two kinds, a copy without records and a body no earlier step makes", () => {
     const doc = world();
     const check = (f: AlignFeature) => stepProblems({ ...doc, timeline: [...doc.timeline, f] }, "align").join(" ");
-    const ok = alignFeature({ id: "f9", name: "A", objects: ["b1"], from: plane("xy"), to: plane("xz"), flip: false, copy: false });
+    const ok = alignFeature({ id: "f9", name: "A", objects: ["b1"], from: plane("xy"), to: plane("xz"), flip: false, copy: false }, { component: "root" });
     expect(check(ok)).toBe("");
     expect(check({ ...ok, to: axis("z") })).toContain("to");
     expect(check({ ...ok, to: ORIGIN })).toContain("to");

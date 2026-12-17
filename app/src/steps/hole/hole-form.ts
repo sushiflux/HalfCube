@@ -8,6 +8,7 @@ import { parseValueInput, type NameScope } from "../../document/expression-input
 import { countersinkHeight, MAX_CONE_ANGLE_DEG } from "../../document/kinds/hole.ts";
 import type { QuantityParse } from "../../document/quantity.ts";
 import type { BodyEdgeRef, BodyFaceRef, DocumentSettings, GeomRef, HoleFeature, Quantity } from "../../document/types.ts";
+import { samePitch } from "../common/metric-pitches.ts";
 import {
   clearanceDiameter,
   coarsePitch,
@@ -18,6 +19,7 @@ import {
   DEFAULT_THREAD_FIT,
   DRILL_POINT_ANGLE_DEG,
   normalSize,
+  sizeRow,
   STANDARD_NAMES,
   threadHoleDiameter,
   type ClearanceFit,
@@ -67,6 +69,8 @@ export interface HoleForm {
   fit: ClearanceFit;
   /** The hole is for a thread: its diameter is the thread hole, and the step carries a cosmetic thread. */
   threaded: boolean;
+  /** The pitch of that thread when it is not the coarse one of the size; null: the coarse one. */
+  pitch: Quantity | null;
   diameter: string;
   end: HoleEnd;
   depth: string;
@@ -97,6 +101,18 @@ const lengthText = (q: Quantity | undefined, fallbackMm: number, settings: Docum
 const angleText = (q: Quantity | undefined, fallbackDeg: number, settings: DocumentSettings, decimalComma: boolean): string =>
   q ? (q.expression ?? angleNumberText(q.value, settings, decimalComma)) : angleNumberText(fallbackDeg, settings, decimalComma);
 
+/** The pitch an existing step's thread has besides the coarse one of its size, or null. */
+function finerPitch(f: HoleFeature): Quantity | null {
+  if (!f.thread) return null;
+  const coarse = coarsePitch(f.thread.size);
+  return coarse !== undefined && f.thread.pitch.expression === undefined && samePitch(f.thread.pitch.value, coarse) ? null : f.thread.pitch;
+}
+
+/** The form with another size: it starts with the coarse pitch of that size; the same size written differently keeps its pitch. */
+export function withSizeText(form: HoleForm, size: string): HoleForm {
+  return { ...form, size, pitch: normalSize(size) === normalSize(form.size) ? form.pitch : null };
+}
+
 /** The form of an existing step. */
 export function formFromFeature(f: HoleFeature, settings: DocumentSettings, decimalComma: boolean): HoleForm {
   const on = f.placement.kind === "face" ? f.placement : null;
@@ -114,6 +130,7 @@ export function formFromFeature(f: HoleFeature, settings: DocumentSettings, deci
     size: f.standard?.size ?? f.thread?.size ?? "",
     fit: (["fine", "medium", "coarse"] as const).find((x) => x === f.standard?.fit) ?? DEFAULT_CLEARANCE_FIT,
     threaded,
+    pitch: finerPitch(f),
     diameter: lengthText(f.diameter, HOLE_START.diameterMm, settings, decimalComma),
     end: f.throughAll ? "through" : "blind",
     depth: lengthText(f.depth, HOLE_START.depthMm, settings, decimalComma),
@@ -142,6 +159,7 @@ export function startForm(seed: Partial<Pick<HoleForm, "mode" | "points" | "face
     size: "",
     fit: DEFAULT_CLEARANCE_FIT,
     threaded: false,
+    pitch: null,
     diameter: num(HOLE_START.diameterMm),
     end: "blind",
     depth: num(HOLE_START.depthMm),
@@ -163,7 +181,7 @@ export function withSize(form: HoleForm, settings: DocumentSettings, decimalComm
   if (size === null) return form;
   const num = (mm: number) => lengthNumberText(mm, settings, decimalComma);
   const next: HoleForm = { ...form };
-  const diameter = form.threaded ? threadHoleDiameter(size) : clearanceDiameter(size, form.fit);
+  const diameter = form.threaded ? threadHoleDiameter(size, form.pitch?.value) : clearanceDiameter(size, form.fit);
   if (diameter !== undefined) next.diameter = num(diameter);
   if (form.holeType === "counterbore") {
     const bore = counterboreFor(size);
@@ -282,7 +300,7 @@ export function featureFromForm(base: HoleFeature, form: HoleForm, reading: Hole
       ? { kind: "points", points: [...form.points] }
       : { kind: "face", face: form.face!, edge1: form.edge1!, distance1: q("distance1"), edge2: form.edge2!, distance2: q("distance2") };
   const size = normalSize(form.size);
-  const pitch = size ? coarsePitch(size) : undefined;
+  const metric = size ? sizeRow(size) : undefined;
   const feature: HoleFeature = {
     ...rest,
     placement,
@@ -294,7 +312,7 @@ export function featureFromForm(base: HoleFeature, form: HoleForm, reading: Hole
     ...(form.holeType === "counterbore" ? { counterboreDiameter: q("counterboreDiameter"), counterboreDepth: q("counterboreDepth") } : {}),
     ...(form.holeType === "countersink" ? { countersinkDiameter: q("countersinkDiameter"), countersinkAngle: q("countersinkAngle") } : {}),
     ...(size ? { standard: { norm: form.threaded ? STANDARD_NAMES.pitch : STANDARD_NAMES.clearance, size, fit: form.threaded ? DEFAULT_THREAD_FIT : form.fit } } : {}),
-    ...(form.threaded && size && pitch !== undefined ? { thread: { standard: STANDARD_NAMES.thread, size, pitch: mm(pitch), fit: DEFAULT_THREAD_FIT } } : {}),
+    ...(form.threaded && metric ? { thread: { standard: STANDARD_NAMES.thread, size: metric.size, pitch: form.pitch ?? mm(metric.pitch), diameter: mm(metric.nominal), fit: DEFAULT_THREAD_FIT } } : {}),
   };
   return feature;
 }

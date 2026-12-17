@@ -7,16 +7,17 @@
 // the repeat key when its toolbar button is clicked (toolbar-registry.ts); `creating` stays true while the command runs, under its own name.
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { documentScope, fieldSlotId } from "../../document/expression-bindings.ts";
-import { isNamedBy, referenceName } from "../../model/index.ts";
+import { isNamedBy } from "../../model/index.ts";
 import { faceHandle, restingProfiles, type FaceBody } from "../../screens/main/profile-bridge.ts";
 import { PickHint, useEscapeToCancel } from "../../ui/feature-dialog/index.ts";
 import type { EntityRef } from "../../viewport/types.ts";
 import { useStoredFaceLookup } from "../common/use-face-lookup.ts";
+import { usePreviewPicks } from "../common/use-preview-pick.ts";
 import { offsetFaceNames } from "../offsetFace/names.ts";
 import { OffsetFacePanel } from "../offsetFace/Dialog.tsx";
 import { PRESS_PULL_GLYPH } from "../offsetFace/spec.ts";
 import { hostOf } from "../offsetFace/start.ts";
-import { defineStepUi, type FaceLookup, type StepCommandUi, type StepUiContext } from "../ui-types.ts";
+import { defineStepUi, type StepCommandUi, type StepUiContext } from "../ui-types.ts";
 import { PressPullCommand, type CommittedStep, type PressPullOutcome } from "./command.ts";
 import { seedOfSelection, targetOfPick, type FacePlane } from "./target.ts";
 import { PRESS_PULL, type PressPullStepUi } from "./tool.ts";
@@ -47,6 +48,7 @@ function usePressPull(ctx: StepUiContext): PressPullStepUi {
   useEffect(() => () => command.dispose(), [command]);
   const state = useSyncExternalStore(command.subscribe, command.getState);
   const running = state.phase !== "idle";
+  const { face: faceOn, refuses } = usePreviewPicks(ctx, state.phase === "dialog", state.featureId, state.faces);
 
   const hasBody = modelView.bodies.some((b) => !b.preview && b.faces.length > 0);
   const unavailable = !engineReady ? t("main.toolbar.engineNotReady") : !hasBody && catalogue.length === 0 && !running ? t("steps.pressPull.noTarget") : null;
@@ -123,17 +125,6 @@ function usePressPull(ctx: StepUiContext): PressPullStepUi {
   );
   const start = useCallback(() => startWith(extrudeRef.current), [startWith]);
 
-  /** A face of the view while the dialog is open: the window's lookup, or the same face on the preview body (an offset keeps every name). */
-  const dialogFace = useCallback<FaceLookup>(
-    (bodyId, faceId) => {
-      const found = faceLookup(bodyId, faceId);
-      if (found) return found;
-      const face = shownRef.current.find((b) => b.id === bodyId && b.preview)?.faces[faceId];
-      return face && command.getState().faces[0]?.body === bodyId ? { name: referenceName(face) } : undefined;
-    },
-    [faceLookup, command],
-  );
-
   // ---- the 3D view: the click that chooses the target, the faces of the dialog, the marks, the drag arrow ------------------------------------
 
   const { phase } = state;
@@ -141,7 +132,7 @@ function usePressPull(ctx: StepUiContext): PressPullStepUi {
     if (!viewport || phase === "idle") return;
     const picking = phase === "pick";
     // While it waits, the areas of the shown sketches are offered like in the selection (an area on a face wins over the face).
-    if (picking) viewport.setProfiles(restingProfiles(catalogue, doc.timeline));
+    if (picking) viewport.setProfiles(restingProfiles(catalogue, doc));
     viewport.setPickKinds(picking ? ["profile", "face"] : ["face"]);
     const off = viewport.on("pick", (hit) => {
       if (!hit) return;
@@ -150,7 +141,8 @@ function usePressPull(ctx: StepUiContext): PressPullStepUi {
         return;
       }
       if (hit.ref.kind !== "face") return;
-      const face = dialogFace(hit.ref.bodyId, hit.ref.faceId);
+      if (refuses(hit.ref)) return;
+      const face = faceOn(hit.ref.bodyId, hit.ref.faceId);
       if (!face) {
         showStatus({ text: t("steps.pressPull.faceNotNamed"), tone: "warning" });
         return;
@@ -165,7 +157,7 @@ function usePressPull(ctx: StepUiContext): PressPullStepUi {
       viewport.setSelection([]);
       viewport.setHover(null);
     };
-  }, [viewport, phase, catalogue, doc.timeline, command, model, faceLookup, dialogFace, follow, showStatus, t]);
+  }, [viewport, phase, catalogue, doc, command, model, faceLookup, faceOn, refuses, follow, showStatus, t]);
 
   // What is chosen is marked in the view (the selection look), on the preview body too.
   const { faces } = state;

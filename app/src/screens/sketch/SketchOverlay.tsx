@@ -11,6 +11,7 @@ import type { ConstraintKind, DocumentSettings } from "../../document/types.ts";
 import { useI18n } from "../../i18n/runtime.ts";
 import { fieldErrorText, quantityErrorText, type SketchView } from "../../model/index.ts";
 import type { FieldLook } from "../../prefs/settings.ts";
+import { mousePressOf } from "../../keys/mouse-input.ts";
 import { cx } from "../../ui/cx.ts";
 import { Glyph } from "../../ui/Glyph.tsx";
 import { Tip } from "../../ui/Tip.tsx";
@@ -40,7 +41,7 @@ function useLayerVersion(layer: SketchLayer): number {
 /**
  * The pointer events of the number of a dimension while the select tool is active: a press on it, moving and releasing are what a press, a move and a
  * release on the dimension are in the view (the select tool drags the dimension, select-tool.ts), with the number as what was pressed whatever lies
- * under it. The button keeps the pointer (its click and double-click still select and edit). Other tools, other buttons, Alt (orbit) and Shift
+ * under it. The button keeps the pointer (its click and double-click still select and edit). Other tools, other buttons, a combination that moves the view (keys/mouse-input.ts) and Shift
  * (add to the selection) leave it alone.
  */
 function numberPointer(session: SketchSession, id: string, tool: string) {
@@ -50,7 +51,7 @@ function numberPointer(session: SketchSession, id: string, tool: string) {
   };
   return {
     onPointerDown(e: ReactPointerEvent<HTMLElement>): void {
-      if (tool !== "select" || e.button !== 0 || e.altKey || e.shiftKey) return;
+      if (tool !== "select" || e.button !== 0 || e.shiftKey || mousePressOf(e.nativeEvent) !== null) return;
       e.currentTarget.setPointerCapture(e.pointerId);
       const p = rel(e);
       void session.pointerDown(p.x, p.y, false, e.ctrlKey, { kind: "dimension", id });
@@ -122,6 +123,7 @@ export function SketchOverlay({ layer, session, view, state, options, decimalCom
               <button
                 type="button"
                 data-overlay=""
+                data-dimension-number={state.tool === "select" ? undefined : ""}
                 data-testid={`dim-${a.id}`}
                 data-name={dimensionName(d)}
                 data-reference={reference || undefined}

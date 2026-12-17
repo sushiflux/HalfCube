@@ -1,12 +1,13 @@
 // Checks a document against its JSON Schema (generated from the protocol source) and writes it with a fixed key
-// order (the order of the type description), so the same document always gives the same text: stable files,
-// readable diffs, and an engine cache key that does not depend on how an object was built.
+// order (the order of the type description), so the same document always gives the same text: stable files
+// and an engine cache key that does not depend on how an object was built.
 import { analysisProblems } from "./analysis-rules.ts";
 import { bundleProblems } from "./constraint-rules.ts";
 import { MAX_PARAMETER_COMMENT_CHARS } from "../engine/generated/protocol.ts";
 import { DOCUMENT_SCHEMA } from "./generated/document-schema.ts";
 import type { HalfCubeDocument } from "./types.ts";
 import { componentsTransparencyProblems } from "./body-transparency.ts";
+import { componentProblems } from "./components.ts";
 import { expressionProblems } from "./expression-bindings.ts";
 import { idProblems } from "./id-rules.ts";
 import { materialsProblems } from "./materials.ts";
@@ -46,14 +47,43 @@ function resolve(schema: Schema): Schema {
   return s;
 }
 
+/**
+ * At most this many violations are listed; the walk ends there. Nobody reads more, and a damaged or hostile file with a million wrong values would
+ * otherwise hold the window for a minute while a sentence is made for each of them.
+ */
+export const MAX_DOCUMENT_PROBLEMS = 200;
+
 function typeOf(value: unknown): string {
   return Array.isArray(value) ? "array" : value === null ? "null" : typeof value;
 }
 
+/** The tags of an alternative of a oneOf: its fields that must have one fixed value ("type", "kind"). */
+const TAGS = new WeakMap<Schema, readonly (readonly [string, unknown])[]>();
+
+function tagsOf(alternative: Schema): readonly (readonly [string, unknown])[] {
+  let tags = TAGS.get(alternative);
+  if (!tags) {
+    tags = Object.entries(resolve(alternative).properties ?? {}).flatMap(([key, p]) => (p.const !== undefined ? [[key, p.const] as const] : []));
+    TAGS.set(alternative, tags);
+  }
+  return tags;
+}
+
+/**
+ * The alternatives of a oneOf the value can match at all: one whose tag the value carries with another value is out without a closer look. A step is
+ * one of some forty kinds, and checking it against each of them made up most of the time a large document takes.
+ */
+function possible(value: unknown, oneOf: readonly Schema[]): readonly Schema[] {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return oneOf;
+  const obj = value as Record<string, unknown>;
+  return oneOf.filter((alt) => tagsOf(alt).every(([key, tag]) => obj[key] === undefined || obj[key] === tag));
+}
+
 function check(value: unknown, schema: Schema, path: string, out: string[]): void {
+  if (out.length >= MAX_DOCUMENT_PROBLEMS) return;
   const s = resolve(schema);
   if (s.oneOf) {
-    const matching = s.oneOf.filter((alt) => {
+    const matching = possible(value, s.oneOf).filter((alt) => {
       const e: string[] = [];
       check(value, alt, path, e);
       return e.length === 0;
@@ -92,7 +122,9 @@ function check(value: unknown, schema: Schema, path: string, out: string[]): voi
     if (s.minimum !== undefined && value < s.minimum) out.push(`${path} must be at least ${s.minimum}, got ${value}.`);
     if (s.maximum !== undefined && value > s.maximum) out.push(`${path} must be at most ${s.maximum}, got ${value}.`);
   }
-  if (Array.isArray(value) && s.items) value.forEach((v, i) => check(v, s.items!, `${path}[${i}]`, out));
+  if (Array.isArray(value) && s.items) {
+    for (let i = 0; i < value.length && out.length < MAX_DOCUMENT_PROBLEMS; i++) check(value[i], s.items, `${path}[${i}]`, out);
+  }
   if (value !== null && typeof value === "object" && !Array.isArray(value)) {
     const obj = value as Record<string, unknown>;
     for (const r of s.required ?? []) if (!(r in obj) || obj[r] === undefined) out.push(`${path}.${r} is missing.`);
@@ -128,8 +160,8 @@ function parameterCommentProblems(doc: unknown): string[] {
 }
 
 /**
- * Every violation of the document with its path ("document.timeline[1].distance.value ..."); empty = valid. The schema first;
- * the rules it cannot say (one view per key, a camera that can be set, a sketch face on a body made before it, one input per extrusion, a polygon that is a closed chain, analysis entries that point at things that exist) only for a
+ * The violations of the document with their paths ("document.timeline[1].distance.value ..."), at most MAX_DOCUMENT_PROBLEMS; empty = valid. The schema first;
+ * the rules it cannot say (one view per key, a camera that can be set, components that make a tree, a sketch face on a body made before it, one input per extrusion, a polygon that is a closed chain, analysis entries that point at things that exist) only for a
  * document that matches it.
  */
 export function documentProblems(doc: unknown): string[] {
@@ -145,6 +177,7 @@ export function documentProblems(doc: unknown): string[] {
     out.push(...startViewProblems((doc as HalfCubeDocument).startView));
     out.push(...componentsTransparencyProblems((doc as HalfCubeDocument).components));
     out.push(...idProblems(doc as HalfCubeDocument));
+    out.push(...componentProblems(doc as HalfCubeDocument));
     out.push(...materialsProblems(doc as HalfCubeDocument));
     out.push(...stepProblems(doc as HalfCubeDocument));
     out.push(...bundleProblems(doc as HalfCubeDocument));
@@ -153,7 +186,7 @@ export function documentProblems(doc: unknown): string[] {
     out.push(...analysisProblems(doc as HalfCubeDocument));
     out.push(...expressionProblems(doc as HalfCubeDocument));
   }
-  return out;
+  return out.slice(0, MAX_DOCUMENT_PROBLEMS);
 }
 
 /**
@@ -178,11 +211,16 @@ export function assertValidDocument(doc: unknown): asserts doc is HalfCubeDocume
 function canonical(value: unknown, schema: Schema): unknown {
   const s = resolve(schema);
   if (s.oneOf) {
-    const alt = s.oneOf.find((a) => {
-      const e: string[] = [];
-      check(value, a, "", e);
-      return e.length === 0;
-    });
+    // One alternative left by its tag needs no check: for the order of the keys it is the one, and every field stays whatever it holds.
+    const left = possible(value, s.oneOf);
+    const alt =
+      left.length === 1
+        ? left[0]
+        : left.find((a) => {
+            const e: string[] = [];
+            check(value, a, "", e);
+            return e.length === 0;
+          });
     return alt ? canonical(value, alt) : value;
   }
   if (Array.isArray(value)) return s.items ? value.map((v) => canonical(v, s.items!)) : value;
@@ -201,7 +239,10 @@ export function canonicalDocument(doc: HalfCubeDocument): HalfCubeDocument {
   return canonical(doc, ROOT) as HalfCubeDocument;
 }
 
-/** JSON text of the document with the fixed key order (history.json, autosave). */
-export function serializeDocument(doc: HalfCubeDocument, indent = 2): string {
-  return JSON.stringify(canonicalDocument(doc), null, indent);
+/**
+ * JSON text of the document with the fixed key order (history.json, autosave), without line breaks or indentation: those took more than half of the
+ * text of a large document and count towards the largest history a project file holds. Files written with them read the same.
+ */
+export function serializeDocument(doc: HalfCubeDocument): string {
+  return JSON.stringify(canonicalDocument(doc));
 }

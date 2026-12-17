@@ -28,7 +28,7 @@ describe("the register", () => {
     const d = descriptorOf("offsetFace")!;
     expect(d.toolbar).toMatchObject({ group: "modify", button: false });
     expect(typeof d.defineCommands).toBe("function");
-    const step = offsetFaceFeature({ id: "f9", name: "X", faces: [top], distance: mmQ(2), tool: "offsetFace" });
+    const step = offsetFaceFeature({ id: "f9", name: "X", faces: [top], distance: mmQ(2), tool: "offsetFace" }, { component: "root" });
     expect(d.glyph).toBe("fnOffsetFace");
     expect(glyphOfStep(step)).toBe("fnOffsetFace");
     expect(glyphOfStep({ ...step, tool: "pressPull" })).toBe("fnPushPull");
@@ -53,7 +53,7 @@ describe("the form", () => {
   });
 
   it("keeps the exact value of a text the program wrote, and reads a typed one again", () => {
-    const step = offsetFaceFeature({ id: "f9", name: "X", faces: [top], distance: mmQ(-38.1), tool: "offsetFace" });
+    const step = offsetFaceFeature({ id: "f9", name: "X", faces: [top], distance: mmQ(-38.1), tool: "offsetFace" }, { component: "root" });
     const inch = { settings: { ...ctx.settings, lengthUnit: "in" as const }, decimalComma: false };
     const form = formOfFeature(step, inch);
     expect(form.text).toBe("-1.5");
@@ -66,24 +66,24 @@ describe("the step as a document value", () => {
   const base = { id: "f9", name: "Fläche versetzen1", faces: [top, side], distance: mmQ(-3), tool: "offsetFace" as const };
 
   it("stores the faces, the distance and the tool, and makes no body", () => {
-    expect(offsetFaceFeature(base)).toEqual({ component: "root", id: "f9", type: "offsetFace", name: "Fläche versetzen1", faces: [top, side], distance: mmQ(-3), tool: "offsetFace" });
+    expect(offsetFaceFeature(base, { component: "root" })).toEqual({ component: "root", id: "f9", type: "offsetFace", name: "Fläche versetzen1", faces: [top, side], distance: mmQ(-3), tool: "offsetFace" });
     const doc = faceJoinDocument();
-    const added = withOffsetFace(doc, offsetFaceFeature(base));
+    const added = withOffsetFace(doc, offsetFaceFeature(base, { component: "root" }));
     expect(last(added).id).toBe("f9");
     expect(bodyIds(added)).toEqual(bodyIds(doc));
     expect(stepProblems(added, "offsetFace")).toEqual([]);
     // Replaced in place, not added twice.
-    const again = withOffsetFace(added, offsetFaceFeature({ ...base, distance: mmQ(4) }));
+    const again = withOffsetFace(added, offsetFaceFeature({ ...base, distance: mmQ(4) }, { component: "root" }));
     expect(again.timeline.filter((f) => f.id === "f9")).toHaveLength(1);
     expect(last(again)).toMatchObject({ distance: mmQ(4) });
   });
 
   it("is refused by the document check for faces of two bodies, no face, a face twice and a distance in degrees", () => {
     const doc = faceJoinDocument();
-    expect(stepProblems(withOffsetFace(doc, offsetFaceFeature({ ...base, faces: [top, { body: "b2", face: "f2:end" }] })), "offsetFace")).not.toEqual([]);
-    expect(stepProblems(withOffsetFace(doc, offsetFaceFeature({ ...base, faces: [] })), "offsetFace")).not.toEqual([]);
-    expect(stepProblems(withOffsetFace(doc, offsetFaceFeature({ ...base, faces: [top, top] })), "offsetFace")).not.toEqual([]);
-    expect(stepProblems(withOffsetFace(doc, offsetFaceFeature({ ...base, distance: { value: 3, unit: "deg" } as never })), "offsetFace")).not.toEqual([]);
+    expect(stepProblems(withOffsetFace(doc, offsetFaceFeature({ ...base, faces: [top, { body: "b2", face: "f2:end" }] }, { component: "root" })), "offsetFace")).not.toEqual([]);
+    expect(stepProblems(withOffsetFace(doc, offsetFaceFeature({ ...base, faces: [] }, { component: "root" })), "offsetFace")).not.toEqual([]);
+    expect(stepProblems(withOffsetFace(doc, offsetFaceFeature({ ...base, faces: [top, top] }, { component: "root" })), "offsetFace")).not.toEqual([]);
+    expect(stepProblems(withOffsetFace(doc, offsetFaceFeature({ ...base, distance: { value: 3, unit: "deg" } as never }, { component: "root" })), "offsetFace")).not.toEqual([]);
   });
 });
 

@@ -11,6 +11,7 @@ import { i18n } from "../../i18n/runtime.ts";
 import { PickHint, useEscapeToCancel } from "../../ui/feature-dialog/index.ts";
 import type { EntityRef } from "../../viewport/types.ts";
 import { useStoredFaceLookup } from "../common/use-face-lookup.ts";
+import { usePreviewPickable } from "../common/use-preview-pick.ts";
 import { limitTolerance, type LimitFormat } from "../common/max-value-texts.ts";
 import { useLimitUi } from "../common/use-limit-ui.tsx";
 import { useMaxValues } from "../common/use-max-value.ts";
@@ -41,6 +42,8 @@ function useShellStep(ctx: StepUiContext): StepCommandUi {
   useEffect(() => () => command.dispose(), [command]);
   const state = useSyncExternalStore(command.subscribe, command.getState);
   const running = state.phase !== "idle";
+  // Further edges and faces are chosen on the previewed body; what a click on it means is translated (pick-world.ts, pick.ts).
+  usePreviewPickable(viewport, running);
 
   const hasBody = modelView.bodies.some((b) => !b.preview && b.faces.length > 0);
   const unavailable = !engineReady ? t("main.toolbar.engineNotReady") : !hasBody && !running ? t("steps.shell.noBody") : null;

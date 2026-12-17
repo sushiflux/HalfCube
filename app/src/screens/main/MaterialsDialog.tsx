@@ -11,8 +11,8 @@ import type { HalfCubeDocument } from "../../document/types.ts";
 import type { Translate } from "../../i18n/core.ts";
 import { useI18n } from "../../i18n/runtime.ts";
 import type { HalfCubeModelImpl } from "../../model/halfcube-model.ts";
-import { AppearanceSphere, PREVIEW_PATCH, type SphereLook } from "../../ui/appearance-preview/index.ts";
-import { Button, IconButton } from "../../ui/Button.tsx";
+import { AppearanceSphere, PREVIEW_PATCH } from "../../ui/appearance-preview/index.ts";
+import { Button } from "../../ui/Button.tsx";
 import { ColourPicker, ReservedMessage, SliderRow, checkNumber, fieldClass } from "../../ui/colour-picker/index.ts";
 import { useConfirm } from "../../ui/Confirm.tsx";
 import { cx } from "../../ui/cx.ts";
@@ -60,6 +60,7 @@ import {
   type NameProblem,
   type OpenMaterialsRequest,
   appearanceRows,
+  ballOfRow,
   materialRows,
 } from "./materials-model.ts";
 
@@ -111,9 +112,6 @@ export interface MaterialsViewProps {
 
 const FILTER_KEY = { all: "steps.materials.filterAll", document: "steps.materials.filterDocument", library: "steps.materials.filterLibrary", own: "steps.materials.filterOwn" } as const;
 
-/** The values of an appearance row as the sphere takes them. */
-const lookOf = (row: AppearanceRow): SphereLook => ({ color: row.baseColor, metalness: row.metalness, roughness: row.roughness });
-
 const isAppearance = (row: EntryRow): row is AppearanceRow => row.kind === "appearance";
 const sourceWord = (t: TFn, row: EntryRow): string => t(row.sourceKind === "library" ? "steps.materials.sourceLibrary" : row.sourceKind === "copy" ? "steps.materials.sourceCopy" : "steps.materials.sourceOwn");
 
@@ -154,7 +152,7 @@ function Row({ row, t, selected, tabStop, decimalComma, onSelect }: { row: Entry
       {selected ? <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px] bg-primary" /> : null}
       {isAppearance(row) ? (
         <>
-          <AppearanceSphere look={lookOf(row)} size={30} />
+          <AppearanceSphere look={ballOfRow(row)} size={30} />
           <span className="min-w-0 flex-1 leading-[1.3] [overflow-wrap:anywhere]">
             {row.name}
             <span className="block text-[11px] font-medium text-muted tabular-nums">{t("steps.materials.appearanceValues", { metalness: toPercent(row.metalness), roughness: toPercent(row.roughness) })}</span>
@@ -262,7 +260,7 @@ function PreviewFields({ row, t }: { row: AppearanceRow | null; t: TFn }) {
         const label = row === null ? t("steps.materials.previewNoneLabel") : t(ground === "light" ? "steps.materials.previewLightLabel" : "steps.materials.previewDarkLabel", { name: row.name });
         return (
           <div key={ground} data-testid={`materials-preview-${ground}`} className="relative grid h-[112px] min-w-0 flex-1 place-items-center rounded-card border border-line" style={{ background: g.ground }}>
-            <AppearanceSphere look={row === null ? null : lookOf(row)} size={92} ground={ground} label={label} />
+            <AppearanceSphere look={row === null ? null : ballOfRow(row)} size={92} ground={ground} label={label} />
             <span aria-hidden="true" className="absolute bottom-1 left-2 text-[11px] font-medium" style={{ color: g.text }}>
               {t(ground === "light" ? "steps.materials.previewLight" : "steps.materials.previewDark")}
             </span>
@@ -550,7 +548,6 @@ export interface MaterialsFooterProps {
   onAdd: () => void;
   onCopy: () => void;
   onDelete: () => void;
-  onClose: () => void;
 }
 
 /** A button that cannot act now says why in its tooltip and stays focusable, so the keyboard reads the reason too. */
@@ -572,7 +569,7 @@ function FooterButton({ label, tip, off, icon, variant, onClick, testId }: { lab
   );
 }
 
-export function MaterialsFooter({ selected, onAdd, onCopy, onDelete, onClose }: MaterialsFooterProps) {
+export function MaterialsFooter({ selected, onAdd, onCopy, onDelete }: MaterialsFooterProps) {
   const { t } = useI18n();
   const canDelete = selected !== null && selected.origin === "document";
   return (
@@ -598,9 +595,6 @@ export function MaterialsFooter({ selected, onAdd, onCopy, onDelete, onClose }: 
           testId="materials-delete"
         />
       </div>
-      <Button variant="primary" onClick={onClose} data-testid="materials-close">
-        {t("steps.materials.close")}
-      </Button>
     </>
   );
 }
@@ -900,18 +894,24 @@ export function MaterialsDialog({ open, onClose, model, doc }: MaterialsDialogPr
       onClose={onClose}
       title={t("steps.materials.title")}
       showClose
+      closeTestId="materials-close"
       size="xl"
-      footer={<MaterialsFooter tab={tab} selected={selected} onAdd={onAdd} onCopy={onCopy} onDelete={() => void onDelete()} onClose={onClose} />}
+      footer={<MaterialsFooter tab={tab} selected={selected} onAdd={onAdd} onCopy={onCopy} onDelete={() => void onDelete()} />}
     >
       <div className="relative">
         <MaterialsView tab={tab} filter={filter} query={query} rows={rows} selectedKey={selectedKey} drafts={drafts} decimalComma={decimalComma} actions={actions} />
         {shownNotice ? (
-          // Rare, so it lies over the bottom of the content instead of taking room in it.
-          <div className="absolute inset-x-0 bottom-0 z-20 flex items-start gap-2 rounded-card border border-line bg-surface p-2 shadow-card" data-testid="materials-notice">
-            <ErrorNotice headline={shownNotice.headline} code={shownNotice.code} details={shownNotice.details} className="min-w-0 flex-1" />
-            <IconButton label={t("common.close")} onClick={() => (notice ? setNotice(null) : setLibraryDismissed(true))} className="flex-none">
-              <Glyph name="close" strokeWidth={1.6} />
-            </IconButton>
+          // Rare, so it lies over the content instead of taking room in it; sticky, so it stands at the lower edge of what the dialog shows, also when it scrolls.
+          <div className="sticky bottom-0 z-20 h-0">
+            <div className="absolute inset-x-0 bottom-0">
+              <ErrorNotice
+                data-testid="materials-notice"
+                headline={shownNotice.headline}
+                code={shownNotice.code}
+                details={shownNotice.details}
+                close={{ label: t("common.closeNotice", { name: shownNotice.headline }), onClick: () => (notice ? setNotice(null) : setLibraryDismissed(true)), testId: "materials-notice-close" }}
+              />
+            </div>
           </div>
         ) : null}
       </div>

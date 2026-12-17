@@ -1,5 +1,7 @@
 // Turns what the model layer knows about the closed areas of a sketch (ProfileView, in the engine's plane frame) into what the 3D
 // view draws and picks (ProfileData), and places the drag arrow of the extrude command. Pure functions, no React, no DOM.
+import { stepsInHiddenComponents } from "../../document/components.ts";
+import type { HalfCubeDocument } from "../../document/types.ts";
 import type { PlaneFrame } from "../../engine/generated/protocol.ts";
 import { isNamedBy, referenceName, type ProfileView } from "../../model/index.ts";
 import type { EntityRef, ExtrudeHandle, ProfileData, Vec2 } from "../../viewport/index.ts";
@@ -48,11 +50,12 @@ export function offeredProfiles(entries: readonly CatalogueEntry[], onlySketch: 
 }
 
 /**
- * The areas the view offers while selecting (nothing else uses the mouse): those of the sketches that are shown (their eye is on). The
- * open sketch is not in the catalogue. A hidden sketch offers nothing, so the face under one of its areas is what a click takes.
+ * The areas the view offers while selecting (nothing else uses the mouse): those of the sketches that are shown (their eye is on, and no component
+ * around them is hidden). The open sketch is not in the catalogue. A hidden sketch offers nothing, so the face under one of its areas is what a click takes.
  */
-export function restingProfiles(entries: readonly CatalogueEntry[], timeline: readonly { id: string; type: string; visible?: boolean }[]): ProfileData[] {
-  const shown = new Set(timeline.filter((f) => f.type === "sketch" && f.visible === true).map((f) => f.id));
+export function restingProfiles(entries: readonly CatalogueEntry[], doc: Pick<HalfCubeDocument, "components" | "timeline">): ProfileData[] {
+  const covered = stepsInHiddenComponents(doc);
+  const shown = new Set(doc.timeline.filter((f) => f.type === "sketch" && f.visible === true && !covered.has(f.id)).map((f) => f.id));
   return offeredProfiles(entries.filter((e) => shown.has(e.sketchId)), null);
 }
 

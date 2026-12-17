@@ -3,7 +3,7 @@
 import { pruneAnalyses } from "../../document/analysis-targets.ts";
 import { splitTargets } from "../../document/kinds/body-operation.ts";
 import type { Body, Feature, HalfCubeDocument, PlaneRef, Quantity } from "../../document/types.ts";
-import { appendFeature, bodyOf, findFeature, replaceFeature, ROOT_COMPONENT, withBody } from "../../model/doc-edit.ts";
+import { appendFeature, bodyOf, findFeature, replaceFeature, withBody, type StepBase } from "../../model/doc-edit.ts";
 import { isPrimitiveFeature, type PrimitiveFeature, type PrimitiveType, type SizeField } from "./spec.ts";
 
 /** What the step does with its result: the protocol's field group BodyOperation as the dialog holds it. */
@@ -31,12 +31,11 @@ export interface PrimitiveValues {
  * The step for these values. The size fields of every kind are quantities in mm; the box's `symmetric` is stored only while it is true (absent
  * means false), like `suppressed`. `rest` carries what the step has besides these values when it is an edit (its component, `suppressed`).
  */
-export function primitiveFeature(type: PrimitiveType, v: PrimitiveValues, rest: Partial<Feature> = {}): PrimitiveFeature {
+export function primitiveFeature(type: PrimitiveType, v: PrimitiveValues, rest: StepBase<Feature>): PrimitiveFeature {
   const operation =
     v.choice.operation === "newBody" ? { operation: "newBody" as const, body: v.bodyId } : { operation: v.choice.operation, ...splitTargets(v.choice.targets) };
   // One object whose size fields are the kind's own; the union of the four feature types cannot be built field by field without naming each kind.
   return {
-    component: ROOT_COMPONENT,
     ...rest,
     id: v.id,
     type,

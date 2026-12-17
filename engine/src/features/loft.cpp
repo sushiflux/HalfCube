@@ -118,7 +118,7 @@ public:
             if (s.profile) {
                 const std::optional<StepRecord> source = ctx.step(s.profile->sketch);
                 if (!source) throw EngineError(protocol::err::kInternal, "Loft " + f.id + ": its sketch " + s.profile->sketch + " was not built before it.");
-                k.text += "profile " + shortHash(source->key) + " " + s.profile->region + "\n";
+                k.text += "profile " + source->keyHash + " " + s.profile->region + "\n";
             }
             if (resolved->points[i]) k.text += "point " + resolved->points[i]->key + "\n";
             if (resolved->starts[i]) k.text += "start " + resolved->starts[i]->key + "\n";

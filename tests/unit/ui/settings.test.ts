@@ -16,9 +16,15 @@ function memoryPreferences(initial: Record<string, string> = {}) {
 }
 
 describe("settings store", () => {
-  it("starts with the decided defaults: inner band, green, symbols only, view initials, wheel down zooms out, dimension-line fields, update check at every start, mouse navigation with orbit about the pointer, the navigation bar starting shaded with visible edges, perspective, fixed up axis, grid on, display accuracy normal", () => {
+  it("starts with the decided defaults: inner band, green, symbols only, no group strips, view initials, wheel down zooms out, dimension-line fields, update check at every start, mouse navigation with the middle button and an orbit point that adapts, the navigation bar starting shaded with visible edges, orthographic, fixed up axis, grid on, display accuracy normal", () => {
     expect(defaultSettings).toEqual({
       timelineLabels: "icons",
+      // The timeline shows every step on its own unless the user switches the group strips on.
+      timelineGroups: "off",
+      // The active component's band in the browser tree is tinted in the colour of the component.
+      componentBand: "own",
+      // The interface is drawn at the scale of Windows unless the user picks another level.
+      interfaceScale: "100",
       axisLabels: "views",
       wheelZoom: "down-out",
       sketchFill: "band",
@@ -30,9 +36,13 @@ describe("settings store", () => {
       sketchAutoOnFinish: "off",
       updateCheck: "start",
       inputDevice: "mouse",
-      orbitAtPointer: "on",
+      mouseOrbit: "Shift+Middle",
+      mousePan: "Middle",
+      mouseRing: "Right",
+      orbitPivot: "auto",
       startDisplayStyle: "shadedEdges",
-      startProjection: "perspective",
+      // A new window starts orthographic by default; "perspective" is the user's explicit choice.
+      startProjection: "orthographic",
       startOrbitMode: "turntable",
       startGrid: "on",
       displayAccuracy: "normal",

@@ -1,13 +1,12 @@
-// The side panel "Wird benutzt von" of the parameter dialog: a fixed field at the right of the table for the
+// The side panel "Wird benutzt von" of the parameter window: the tab "Verwendung" under the table, for the
 // chosen row. It shows the name, the formula and the value, the number of direct uses with what they are, every use as an entry (dimension, field of a step or
 // formula of another parameter) with the name of the parameter marked in the formula, the uses through another formula in groups below, and for a value of the
-// model the parameters its own formula uses. It fills the height of the table and the message line beside it and scrolls its list inside, so it never changes the
-// size of the dialog. A drawing only: the entries are buttons that tell their click upwards (onGo); parameters-usage-model.ts makes the content.
+// model the parameters its own formula uses. It scrolls in the room of the tab, so it never changes the
+// size of the window. A drawing only: the entries are buttons that tell their click upwards (onGo); parameters-usage-model.ts makes the content.
 import type { ReactNode } from "react";
 import { cx } from "../../ui/cx.ts";
 import { Glyph } from "../../ui/Glyph.tsx";
 import { IconCornerDownRight, IconDimension, IconExternal, IconStepBox } from "../../ui/icons.tsx";
-import { ScrollArea } from "../../ui/ScrollArea.tsx";
 import { Tip } from "../../ui/Tip.tsx";
 import type { UsageEntry, UsageGroupView, UsagePanel as UsagePanelModel, UsageReference } from "./parameters-usage-model.ts";
 
@@ -100,8 +99,7 @@ function Reference({ item, onRow }: { item: UsageReference; onRow: (rowKey: stri
 
 export function UsagePanel({ panel, onGo, onRow }: UsagePanelProps) {
   return (
-    <aside aria-label={panel.title} data-testid="param-usage" data-state={panel.kind === "none" ? "none" : panel.unused ? "unused" : "used"} className="relative ml-4 w-[288px] flex-none">
-      <div className="absolute inset-0 flex min-h-0 flex-col border-l border-line pl-4">
+    <aside aria-label={panel.title} data-testid="param-usage" data-state={panel.kind === "none" ? "none" : panel.unused ? "unused" : "used"} className="flex min-h-full flex-col">
         <div className="pt-0.5 pb-1.5 text-[12px] font-medium text-muted" data-testid="param-usage-title">
           {panel.title}
         </div>
@@ -140,7 +138,7 @@ export function UsagePanel({ panel, onGo, onRow }: UsagePanelProps) {
                 <>{panel.unused?.head}</>
               )}
             </div>
-            <ScrollArea className="min-h-0 flex-1" viewportClassName="h-full pr-1">
+            <div className="flex-1">
               {panel.unused ? (
                 <div className="py-1 pr-2 text-[13px] text-muted" data-testid="param-usage-unused">
                   {panel.unused.text}
@@ -155,11 +153,10 @@ export function UsagePanel({ panel, onGo, onRow }: UsagePanelProps) {
                   ))}
                 </>
               )}
-            </ScrollArea>
+            </div>
             <div className="border-t border-line pt-2 text-[12px] leading-[1.4] text-muted">{panel.footer}</div>
           </>
         )}
-      </div>
     </aside>
   );
 }

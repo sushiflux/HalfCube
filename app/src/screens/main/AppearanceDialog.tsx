@@ -14,14 +14,15 @@ import { findAppearance } from "../../document/materials.ts";
 import { useI18n } from "../../i18n/runtime.ts";
 import type { HalfCubeModelImpl } from "../../model/halfcube-model.ts";
 import { shippedLibrary } from "../../materials/shipped.ts";
-import type { AppearanceLook } from "../../materials/appearance.ts";
+import type { BallLook } from "../../materials/appearance.ts";
 import { FeatureDialog, FeatureDialogPanel, useEscapeToCancel, type FieldSpec } from "../../ui/feature-dialog/index.ts";
 import type { EntityRef, Viewport } from "../../viewport/types.ts";
 import {
   appearanceGroups,
   choiceOf,
   currentChoice,
-  currentLookOfTarget,
+  ballOfChoice,
+  currentBallOfTarget,
   looksForView,
   lookOfChoice,
   nameOfChoice,
@@ -77,11 +78,12 @@ function AppearanceDialog({ model, selection, tree, onClearSelection, onPreview,
   useEffect(() => () => onPreview(null), [onPreview]);
 
   // The preview ball of "none": what the target is drawn with then (its material's appearance), else the empty ring.
-  const afterNone: AppearanceLook | null = useMemo(
-    () => (noneChosen ? currentLookOfTarget(previewedDocument(doc, target, "none"), target, view.bodies) : null),
+  const afterNone: BallLook | null = useMemo(
+    () => (noneChosen ? currentBallOfTarget(previewedDocument(doc, target, "none"), target, view.bodies) : null),
     [noneChosen, doc, target, view.bodies],
   );
-  const ballLook = noneChosen ? afterNone : chosenLook;
+  const chosenBall = useMemo(() => ballOfChoice(doc, library, chosen), [doc, library, chosen]);
+  const ballLook = noneChosen ? afterNone : chosenBall;
   const ballName = noneChosen ? t("steps.appearance.none") : chosen === "" ? null : nameOfChoice(doc, library, chosen, language) || null;
   // Where the chosen row comes from: the line at the head of the preview.
   const chosenOwn = chosen.startsWith("doc:") && findAppearance(doc, chosen.slice(4))?.source === "custom";

@@ -2,7 +2,7 @@
 // the model (its document, the engine side, the default names) as a host, so no model class holds remove rules.
 import type { DocumentStore } from "../../document/store.ts";
 import type { HalfCubeModel } from "../../model/index.ts";
-import { nextNumber } from "../../model/doc-edit.ts";
+import { newStepBase, nextNumber } from "../../model/doc-edit.ts";
 import { editorHostOf, type ModelPreviewHost } from "../../model/preview-host.ts";
 import { RemoveEditor, type RemoveDraft } from "./editor.ts";
 import { removeStep } from "./feature.ts";
@@ -30,7 +30,7 @@ export function startRemove(host: RemoveHost, draft: RemoveDraft): RemoveEditor 
   const doc = host.store.getSnapshot();
   return new RemoveEditor(
     { store: host.store, sync: host.sync },
-    { id: host.store.newId("f"), name: host.names.step(nextNumber(doc, "remove")), rest: {}, draft, editing: false },
+    { id: host.store.newId("f"), name: host.names.step(nextNumber(doc, "remove")), rest: newStepBase(host.store), draft, editing: false },
   );
 }
 

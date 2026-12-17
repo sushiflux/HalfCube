@@ -2,7 +2,7 @@
 // they need from the model (its document, the engine side, the default names) as a host, so no model class holds loft rules.
 import type { DocumentStore } from "../../document/store.ts";
 import type { Body, GeomRef, LoftFeature } from "../../document/types.ts";
-import { bodyOf, nextBodyNumber, nextNumber } from "../../model/doc-edit.ts";
+import { bodyOf, newStepBase, nextBodyNumber, nextNumber, type StepBase } from "../../model/doc-edit.ts";
 import type { HalfCubeModel } from "../../model/index.ts";
 import { editorHostOf, type ModelPreviewHost } from "../../model/preview-host.ts";
 import { LoftEditor, type LoftDraft } from "./loft-editor.ts";
@@ -39,7 +39,7 @@ export function startLoft(host: LoftHost, draft: LoftDraft): LoftEditor {
     {
       id,
       name: host.names.step(nextNumber(doc, "loft")),
-      rest: {},
+      rest: newStepBase(host.store),
       draft,
       // A step that works on existing bodies makes none; the record is made when the step makes one (now, or when the dialog switches to newBody).
       body: draft.choice.operation === "newBody" ? bodyRecord(host, id) : () => bodyRecord(host, id),
@@ -71,7 +71,7 @@ export function editLoft(host: LoftHost, featureId: string): LoftEditor {
   const own = feature.operation === "newBody" ? bodyOf(doc, feature.body) : undefined;
   if (feature.operation === "newBody" && !own) throw new Error(`The document has no body "${feature.body}" for the step "${featureId}".`);
   // What the draft does not carry stays as the step has it.
-  const rest: Partial<LoftFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
+  const rest: StepBase<LoftFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
   return new LoftEditor(
     { store: host.store, sync: host.sync },
     {

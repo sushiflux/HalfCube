@@ -150,5 +150,5 @@ TEST_CASE("primitive naming: a primitive leaves the key of an extrusion of an ol
     // The same mesh key for b1 with a primitive beside it, and the recorded one of the extrusion itself (the key text of
     // features/extrude.cpp, hashed): it never changes for a document of an earlier version.
     CHECK(meshKeyOf(with, "b1") == meshKeyOf(plain, "b1"));
-    CHECK(meshKeyOf(plain, "b1") == "6c669f5cfb44d03d");
+    CHECK(meshKeyOf(plain, "b1") == "a65a41728724317f32191811029094c94e02514e74a0d2b0a1f0020c7ee793df");
 }

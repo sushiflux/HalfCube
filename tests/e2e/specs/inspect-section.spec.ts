@@ -26,7 +26,7 @@ const keep = (name: string, shot: Shot) => {
 /** How far the second component is from the first one. */
 const APART = 130;
 
-/** The same three bodies in two components beside each other: a box (x -20 to 20), a lid that overlaps it (x 10 to 50) and a pin through the box. */
+/** The same three bodies in two components beside each other, both below the top one (a section of a component covers the ones below it too): a box (x -20 to 20), a lid that overlaps it (x 10 to 50) and a pin through the box. */
 function twoComponents(): HalfCubeDocument {
   const group = (n: number, component: string, x: number) =>
     [
@@ -34,13 +34,13 @@ function twoComponents(): HalfCubeDocument {
       boxOn(`f${n + 1}`, `Lid ${component}`, [x + 30, 0], [40, 40, 20], { body: `b${n + 1}` }),
       cylinderOn(`f${n + 2}`, `Pin ${component}`, [x - 8, 0], 12, 34, { body: `b${n + 2}` }),
     ].map((step) => ({ ...step, component }));
-  const doc = documentWith([...group(1, "root", 0), ...group(4, "c2", APART)], []);
+  const doc = documentWith([...group(1, "c1", 0), ...group(4, "c2", APART)], []);
   const bodies = (n: number, component: string) => ["Box", "Lid", "Pin"].map((name, i) => ({ id: `b${n + i}`, name: `${name} ${component}`, createdBy: `f${n + i}`, visible: true }));
-  return { ...doc, components: [{ ...doc.components[0]!, bodies: bodies(1, "root") }, { ...doc.components[0]!, id: "c2", name: "Second", bodies: bodies(4, "c2") }] };
+  return { ...doc, components: [doc.components[0]!, { id: "c1", name: "First", bodies: bodies(1, "c1") }, { id: "c2", name: "Second", bodies: bodies(4, "c2") }] };
 }
 
 const all = { kind: "allBodies" };
-const ofRoot = { kind: "component", component: "root" };
+const ofFirst = { kind: "component", component: "c1" };
 
 const add = async (page: Page, kind: string, target: unknown, settings?: Record<string, unknown>): Promise<string> => {
   const result = await command(page, "analysis.add", { kind, target, ...(settings ? { settings } : {}) });
@@ -128,7 +128,7 @@ for (const renderer of renderers) {
         await drawn(page, surfaces);
         const whole = await picture(page);
 
-        const cut = await addCut(page, ofRoot);
+        const cut = await addCut(page, ofFirst);
         await drawn(page, surfaces);
         const one = await picture(page);
         keep(`${kind}-komponente-${renderer}`, one);
@@ -171,7 +171,7 @@ for (const renderer of renderers) {
       await openScene(app, await page.context().newCDPSession(page), twoComponents(), 6, { renderer });
       await withoutOrigin(page);
       await add(page, "interference", all);
-      await addCut(page, ofRoot);
+      await addCut(page, ofFirst);
       await drawn(page);
       expect((await info(page)).parts?.volumes?.endTriangles).toBeGreaterThanOrEqual(4);
       await look(page, [10, 0, 10], [0.1, -1, 0.2], 130);
@@ -233,7 +233,7 @@ for (const renderer of renderers) {
           vp.setPreview(null);
         });
       await look(page, [82, 0, 0], FRONT, 360);
-      const cut = await addCut(page, ofRoot);
+      const cut = await addCut(page, ofFirst);
       const seen = async (ids: readonly [string, string]) => {
         await clear();
         await idle(page);
@@ -249,8 +249,11 @@ for (const renderer of renderers) {
       };
       // The preview of a body of each component.
       expect(await seen(["b1", "b4"]), "a section of the first component").toEqual({ threads: [false, true], previews: [false, true] });
-      // A body that does not exist yet belongs to the first component, the active one.
+      // A body that does not exist yet belongs to the active component: the top one, which is not cut, then the first one.
+      expect((await seen(["new", "b4"])).previews).toEqual([true, true]);
+      await command(page, "component.activate", { component: "c1" });
       expect((await seen(["new", "b4"])).previews).toEqual([false, true]);
+      await command(page, "component.activate", { component: "root" });
       await command(page, "analysis.setTarget", { id: cut, target: all });
       expect(await seen(["b1", "b4"]), "a section of all bodies").toEqual({ threads: [false, false], previews: [false, false] });
       await show(page, cut, false);
@@ -304,7 +307,7 @@ for (const renderer of renderers) {
       const cdp = await page.context().newCDPSession(page);
       await openScene(app, cdp, twoComponents(), 6, { renderer });
       await add(page, "draft", all);
-      await addCut(page, ofRoot);
+      await addCut(page, ofFirst);
       await drawn(page, 6);
       // A body beside the others changes, two become translucent, and the first of the list goes: every other one has another place in it.
       await command(page, "cylinder.edit", { feature: "f6", height: { value: 50, unit: "mm" } });
@@ -350,7 +353,7 @@ for (const renderer of renderers) {
       await look(page, [82, 0, 0], FRONT, 340);
       await add(page, "interference", all);
       await add(page, "isocurves", all);
-      const cut = await addCut(page, ofRoot);
+      const cut = await addCut(page, ofFirst);
       await drawn(page);
       const before = await picture(page);
       const outcome = await page.evaluate(() => (window as unknown as { __halfcube: { viewport: { paneViewport(slot: number): { debugLoseGraphics(): Promise<string> } } } }).__halfcube.viewport.paneViewport(0).debugLoseGraphics());

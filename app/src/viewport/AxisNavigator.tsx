@@ -96,6 +96,8 @@ export function AxisNavigator({ viewport, labels = "views", size = 128, classNam
     if (!p.moved && Math.hypot(dx, dy) > CLICK_SLOP) {
       p.moved = true;
       setDragging(true);
+      // No point of the view is under the pointer here: the orbit turns around the middle.
+      viewport.beginOrbit();
     }
     if (p.moved) {
       viewport.orbitBy(e.clientX - p.x, e.clientY - p.y);
@@ -108,6 +110,7 @@ export function AxisNavigator({ viewport, labels = "views", size = 128, classNam
     if (!p || p.id !== e.pointerId) return;
     press.current = null;
     setDragging(false);
+    if (p.moved) viewport.endOrbit();
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
     if (!p.moved && p.key) viewport.alignToAxis(p.key);
   };

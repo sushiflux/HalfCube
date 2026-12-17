@@ -39,6 +39,9 @@ import { messageReserve as coilReserve } from "../../../app/src/steps/coil/CoilD
 import { messageReserve as holeReserve } from "../../../app/src/steps/hole/HoleDialog.tsx";
 import { messageReserve as pipeReserve } from "../../../app/src/steps/pipe/PipeDialog.tsx";
 
+/** The errors a field can show itself; the other two stand only in the message of a change elsewhere. */
+const FIELD_ERRORS = EXPRESSION_ERROR_CODES.filter((code) => code !== "countLimit" && code !== "countInUse");
+
 interface KindCase {
   /** The text namespace of the kind: steps.<namespace>.* of the catalogue. */
   namespace: string;
@@ -147,11 +150,11 @@ for (const language of ["de", "en"] as Language[]) {
 
     it("every formula error of the catalogue is reserved, with its placeholders filled", () => {
       const reserved = expressionReserve(t);
-      expect(reserved).toHaveLength(EXPRESSION_ERROR_CODES.length);
+      expect(reserved).toHaveLength(FIELD_ERRORS.length);
       for (const text of reserved) expect(text).not.toMatch(/{w+}/);
       const errors = (catalogues[language].expression as { error: Record<string, string> }).error;
       expect(Object.keys(errors).sort()).toEqual([...EXPRESSION_ERROR_CODES].sort());
-      for (const code of EXPRESSION_ERROR_CODES) {
+      for (const code of FIELD_ERRORS) {
         const pattern = asPattern(errors[code]!);
         expect(reserved.some((text) => pattern.test(text)), `${code}`).toBe(true);
       }
@@ -174,7 +177,7 @@ for (const language of ["de", "en"] as Language[]) {
       expect(inUse).toContain(SAMPLE_STEPS);
       expect(namedTexts(t, "steps.extrude.errorPositive", ["Verjüngung", "Startversatz"])).toEqual([t("steps.extrude.errorPositive", { name: "Verjüngung" }), t("steps.extrude.errorPositive", { name: "Startversatz" })]);
       // Every way a typed number can fail has its words, for a length and for an angle.
-      expect(quantityReserve(t, ["length", "angle"], comma)).toHaveLength(16 + EXPRESSION_ERROR_CODES.length);
+      expect(quantityReserve(t, ["length", "angle"], comma)).toHaveLength(16 + FIELD_ERRORS.length);
       expect(new Set(quantityReserve(t, ["length"], comma)).size).toBeGreaterThan(5);
     });
   });

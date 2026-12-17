@@ -125,7 +125,7 @@ void verifyNames(const BodyShape& body, const std::string& label) {
         TopExp::MapShapes(body.shape, kind, all);
         std::vector<int> hits(static_cast<std::size_t>(all.Extent()), 0);
         for (const Named& n : *list) {
-            if (!seen.insert(n.name).second) throw EngineError(protocol::err::kInternal, label + ": the name " + n.name + " is given twice.");
+            if (!seen.insert(n.name).second) throw NameGivenTwice(protocol::err::kInternal, label + ": the name " + n.name + " is given twice.");
             const int index = all.FindIndex(n.shape);
             if (index <= 0) throw EngineError(protocol::err::kInternal, label + ": the name " + n.name + " points at no " + what + " of the result.");
             ++hits[static_cast<std::size_t>(index - 1)];

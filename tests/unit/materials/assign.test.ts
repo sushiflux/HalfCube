@@ -9,7 +9,7 @@ import { documentProblems } from "../../../app/src/document/validate.ts";
 import { applyMaterial, documentCopyOfMaterial } from "../../../app/src/materials/assign.ts";
 import { shippedLibrary } from "../../../app/src/materials/shipped.ts";
 
-const body = (id: string, extra: Partial<Body> = {}): Body => ({ id, name: `Körper ${id}`, createdBy: "f1", visible: true, ...extra });
+const body = (id: string, extra: Partial<Body> = {}): Body => ({ id, name: `Körper ${id}`, createdBy: id === "b3" || id === "b4" ? "f2" : "f1", visible: true, ...extra });
 
 function makeStore(): DocumentStore {
   const base = createEmptyDocument({ rootName: "Teil", documentId: "doc-assign" });
@@ -105,7 +105,7 @@ describe("a material of the document", () => {
     const id = (added as { id: string }).id;
     const depth = undoDepth(store);
     expect(applyMaterial(store, { components: ["root"] }, { from: "document", id }, library, "de")).toMatchObject({ ok: true, changed: true, materialId: id });
-    expect(materialsOfBodies(store)).toEqual([id, id, undefined, undefined]);
+    expect(materialsOfBodies(store)).toEqual([id, id, id, id]);
     expect(undoDepth(store)).toBe(depth + 1);
     expect(applyMaterial(store, { components: ["root"] }, { from: "document", id }, library, "de")).toMatchObject({ ok: true, changed: false });
     expect(undoDepth(store)).toBe(depth + 1);

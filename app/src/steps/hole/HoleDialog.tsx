@@ -15,11 +15,12 @@ import { problemText, quantityErrorText } from "../../model/index.ts";
 import { unitName } from "../../screens/main/unit-labels.ts";
 import { describeDocumentId } from "../../screens/sketch/describe.ts";
 import { sketchElementName, stepGeomWords, stepNameOf } from "../common/geom-words.ts";
-import { FeatureDialog, FeatureDialogPanel, geomPickField, geomRefText, type DialogMessage, type FeatureFailure, type FieldSpec, type PickFieldSpec } from "../../ui/feature-dialog/index.ts";
+import { FeatureDialog, FeatureDialogPanel, geomPickField, geomRefText, type DialogMessage, type FeatureFailure, type FieldSpec, type PickFieldSpec, type SelectOption } from "../../ui/feature-dialog/index.ts";
 import type { HoleCommand, HoleFailure, HoleState } from "./hole-command.ts";
 import type { HoleInvalid } from "./hole-editor.ts";
 import { fieldsOf, HOLE_START, HOLE_TYPES, type FieldError, type HoleFieldId, type HoleFormProblem, type HoleType } from "./hole-form.ts";
-import { CLEARANCE_FITS, type ClearanceFit } from "./standards.ts";
+import { CLEARANCE_FITS, coarsePitch, normalSize, type ClearanceFit } from "./standards.ts";
+import { finePitches, pitchNumber, samePitch } from "../common/metric-pitches.ts";
 import { failureReserve, namedTexts, quantityReserve } from "../common/message-reserve.ts";
 import { endedBodyWords, endedBodyReserve } from "../common/ended-body.ts";
 import { boundSlider } from "../common/max-value-texts.ts";
@@ -30,6 +31,9 @@ export interface HolePanelProps {
   state: HoleState;
   doc: HalfCubeDocument;
 }
+
+/** The value of the list entry for the coarse pitch of the size. */
+const COARSE = "coarse";
 
 const TYPE_KEY: Record<HoleType, MessageKey> = {
   simple: "steps.hole.typeSimple",
@@ -242,6 +246,16 @@ export function HolePanel({ command, state, doc }: HolePanelProps) {
   const faceMode = form.mode === "face";
   const blind = form.end === "blind";
 
+  // The pitches of the size, always in mm like the standard names them: the coarse one, the fine ones, and a stored one of no table as it is.
+  const coarse = coarsePitch(form.size);
+  const fine = finePitches(normalSize(form.size) ?? "");
+  const finer = form.pitch && !fine.some((p) => samePitch(p, form.pitch!.value)) ? [form.pitch.value] : [];
+  const pitchOptions: SelectOption[] = [
+    { value: COARSE, label: coarse === undefined ? "–" : t("steps.thread.pitchCoarse", { pitch: pitchNumber(coarse, comma) }), testId: "hole-pitch-coarse" },
+    ...fine.map((p) => ({ value: String(p), label: t("steps.thread.pitchFine", { pitch: pitchNumber(p, comma) }), testId: `hole-pitch-${p}` })),
+    ...finer.map((p) => ({ value: String(p), label: `${pitchNumber(p, comma)} mm` })),
+  ];
+
   const fields: FieldSpec[] = [
     {
       type: "choice",
@@ -360,6 +374,19 @@ export function HolePanel({ command, state, doc }: HolePanelProps) {
       collapse: true,
     },
     { type: "check", id: "threaded", label: t("steps.hole.thread"), text: t("steps.hole.threaded"), checked: form.threaded, onChange: (on) => command.setThreaded(on), testId: "hole-threaded" },
+    {
+      type: "select",
+      id: "pitch",
+      label: t("steps.thread.pitch"),
+      ariaLabel: t("steps.thread.pitch"),
+      value: form.pitch ? String(form.pitch.value) : COARSE,
+      onChange: (value) => command.setPitch(value === COARSE ? null : Number(value)),
+      options: pitchOptions,
+      // Only a hole for a thread has a pitch (a deliberate switch, the row is not drawn).
+      hidden: !form.threaded,
+      collapse: true,
+      testId: "hole-pitch",
+    },
     lengthField("diameter", true),
     // The slider of the diameter: the hole has no largest value the engine searches, so it runs from 0 to a round bound over the
     // value the dialog opened with, without the warning stop and without a text row.

@@ -70,7 +70,7 @@ public:
         features::StepKey k;
         k.text = "test pattern\n" + protocol::toJsonValue(feature).dump() + "\n" + features::bodyOperationKey(features::bodyOperationOf(f), ctx);
         for (const std::string& o : f.objects)
-            if (const auto state = ctx.body(o)) k.text += "\n" + o + " " + state->stepKey;
+            if (const auto state = ctx.body(o)) k.text += "\n" + o + " " + state->stepKeyHash;
         return k;
     }
     features::StepOutcome build(const protocol::Feature& feature, const features::StepContext& ctx, const features::Resolved*) const override {

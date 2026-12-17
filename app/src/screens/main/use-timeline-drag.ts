@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { MoveCheck, MoveProps } from "./step-edit-props.ts";
 import { beforeOfGap, nearestGap, type Gap } from "./timeline-layout.ts";
+import { contentOrigin, placeOf } from "./timeline-track-dom.ts";
 
 /** How far the pointer must move before a press becomes a drag: a click that wobbles is still a click. */
 export const DRAG_THRESHOLD = 4;
@@ -62,16 +63,17 @@ export function useTimelineDrag(options: { track: React.RefObject<HTMLDivElement
   const gapsOf = useCallback((): { gaps: Gap[]; origin: number; box: { left: number; top: number } } | null => {
     const box = track.current;
     if (!box) return null;
-    const origin = box.getBoundingClientRect().left - box.scrollLeft;
+    const origin = contentOrigin(box);
+    // A gap is the place the rollback marker would have there: the middle of the space between two steps (timeline-track-dom.ts).
     const gaps: Gap[] = [];
-    let right = -Infinity;
     for (const el of box.querySelectorAll<HTMLElement>("[data-gap-before]")) {
-      const rect = el.getBoundingClientRect();
-      gaps.push({ position: Number(el.dataset["gapBefore"]), x: rect.left });
-      right = Math.max(right, rect.right);
+      const position = Number(el.dataset["gapBefore"]);
+      const centre = placeOf(box, position);
+      if (centre !== null) gaps.push({ position, x: centre + origin });
     }
     if (gaps.length === 0) return null;
-    gaps.push({ position: latest.current.ids.length, x: right });
+    const end = placeOf(box, latest.current.ids.length);
+    if (end !== null) gaps.push({ position: latest.current.ids.length, x: end + origin });
     const rect = box.getBoundingClientRect();
     return { gaps, origin, box: { left: rect.left, top: rect.top } };
   }, [track]);

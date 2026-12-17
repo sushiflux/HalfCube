@@ -2,6 +2,8 @@
 // sent once (mesh.load) and kept under the checksum of its bytes; the meshImport steps name that checksum, so no model.sync carries it.
 #pragma once
 
+#include "generated/protocol.hpp"
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -26,6 +28,12 @@ struct MeshPart {
     std::shared_ptr<const TriangleMesh> mesh;
 };
 
+// One object of such a file a body can be made of (MeshPiece of the protocol): which part it is for partAt, and the component it lies in.
+struct MeshPiece {
+    std::size_t part = 0;
+    std::optional<std::int64_t> component;  // its place in TriangleMesh::components
+};
+
 struct TriangleMesh {
     std::vector<Point> points;        // each place once (points at exactly the same place are joined)
     std::vector<Triangle> triangles;  // indices into points, counter-clockwise seen from outside
@@ -34,10 +42,19 @@ struct TriangleMesh {
     // Files with several objects (3MF): the parts, each with its own mesh; points and triangles above then stay empty, and the whole file is the
     // parts together (wholeOf). Empty for STL and OBJ.
     std::vector<MeshPart> parts;
+    // Where a part is put together from several objects: those objects as parts of their own. They are no further triangles of the file but the ones of
+    // `parts` again, each object apart, so nothing that adds up the parts counts them. A step names one by its place behind the parts (partAt), so the
+    // numbers of the parts themselves are what they always were.
+    std::vector<MeshPart> split;
+    std::vector<MeshPiece> pieces;                         // every object once, in the order of the build; empty when no part is split
+    std::vector<protocol::ImportedComponent> components;   // with pieces: the objects put together from others
     // 3MF: the unit its model named (micron, millimeter, centimeter, inch, foot, meter); the points are in mm already. Empty for STL and OBJ.
     std::string sourceUnit;
 
     std::size_t bytes() const;
+    // What MeshImportFeature.part counts: the parts, then the split ones. partAt: part < partCount().
+    std::size_t partCount() const { return parts.size() + split.size(); }
+    const MeshPart& partAt(std::size_t part) const { return part < parts.size() ? parts[part] : split[part - parts.size()]; }
 };
 
 // The triangles of all parts in one mesh, in the order of the parts (points of different parts are not joined); the mesh itself when it has no parts.

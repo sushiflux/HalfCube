@@ -9,14 +9,14 @@ export const PROTOCOL_VERSION = 10;
 export const FRAME_MAGIC = 0x31454348;
 /** Frame prefix: u32 magic, u32 header bytes, u32 payload bytes, u32 reserved (0); all little-endian. Header and payload follow. */
 export const FRAME_PREFIX_BYTES = 16;
-/** Largest accepted JSON header (16 MiB). */
-export const MAX_HEADER_BYTES = 16777216;
-/** Largest accepted binary payload (1 GiB). */
+/** Largest JSON header of a message, in both directions (256 MiB). The answer of model.sync names every face, edge and corner of every body, about 450 bytes per face of a box, so this covers the faces maxImportFaces allows. An answer that would be larger is refused with answer_too_large, a command that would be larger is not sent. */
+export const MAX_HEADER_BYTES = 268435456;
+/** Largest accepted binary payload (1 GiB). An answer that would be larger is refused with answer_too_large. */
 export const MAX_PAYLOAD_BYTES = 1073741824;
 /** Every buffer inside a payload starts at a multiple of this many bytes from the payload start. */
 export const PAYLOAD_ALIGNMENT = 16;
-/** Format version of the HalfCube document (history.json, the document of model.sync) this engine writes; it reads this one and every older one. It changes only when the stored format changes incompatibly; the protocol version changes with every change of the messages. 1: up to the first Nightly (sketches on origin planes only; regions left out curves that cross). 2: also sketches on body faces (BodyFacePlaneRef), regions split where curves cross. 3: everything stored that came after 2 (raised once for the Nightly that follows the first one, so that a program reading only 1 or 2 calls such a file newer, not damaged): formulas (Quantity.expression, the type Scalar) and the comment and favorite of a parameter; suppressed steps (suppressed of every step kind) and the rollback marker (rollbackBefore); in sketches the curves arcs, ellipses, ellipse arcs, splines, conics, texts and patterns, centre lines (SketchLine.role), the constraint kinds tangent, midpoint, concentric, collinear, symmetric, curvature and polygon, the dimension kinds arcLength, majorRadius, minorRadius and offset, the new kinds of the recorded sketch steps (SketchStep.kind: centerline, arc, polygon, slot, ellipse, spline, conic, point, text, mirror, pattern, trim, extend, break, fillet, chamfer, blend, offset, copy, ellipseArc) and the projections of a sketch (SketchFeature.projections); the extended extrusion (regions, taper, distance2, taper2, startOffset, toObject, moreTargets, the extents twoSides and toObject, the operations cut and intersect); the body-building and construction step kinds (revolve, sweep, loft, rib, web, emboss, hole, thread, box, cylinder, sphere, torus, coil, pipe, pattern, mirror, thicken, constructionPlane, constructionAxis, constructionPoint) with GeomRef and BodyOperation; the body-modifying step kinds (fillet, chamfer, shell, draft, scale, combine, offsetFace, replaceFace, splitFace, splitBody, splitSilhouette, move, align, remove); sketches on construction planes (ConstructionPlaneRef); the further construction definitions (planes tangent, tangentAngle, normalToCurve, twoLines, alongPath; axes normalToFace, twoPlanes; points at, twoCurves, threePlanes, curvePlane, alongPath, with PathPosition), the step kind coordinateSystem with the references to its parts (CoordinateSystemGeomRef) and sketches on its planes (CoordinateSystemPlaneRef), and a spherical or toroidal body face as a point (its centre); the analysis kinds section, centerOfMass, interference, draft, minRadius, environmentMap, isocurves, accessibility and meshFaceGroups; the step kind meshImport and the mesh files it names inside the container (meshes/<checksum>.bin); physical materials and appearances (the lists materials and appearances, Body.material, Body.appearance, Body.faceAppearances) and the mass unit (DocumentSettings.massUnit); groups of timeline steps (HalfCubeDocument.stepGroups, TimelineGroup); the selection sets of the browser (HalfCubeDocument.selectionSets, SelectionSet); the step kind curve3d (3D curves: intersection, projection onto faces, a chain of edges, through points) and the reference to a whole 3D curve (Curve3dGeomRef). Also in 3: the step kind cadImport (the base step of an imported STEP or IGES file) and the shape files it names inside the container (shapes/<checksum>.brep), and 3MF files in meshImport (format 3mf, the field part). Every one of them is optional or a new kind, so a document of 1 or 2 is also one of 3 and needs no conversion. The fields explain and proposals of sketch.solve are messages only and not part of the format. manifest.json (formatVersion) and history.json (format) carry the same number, and a program refuses a file with a higher one as written by a newer version (newer_format), so a program that reads an older version does not call a newer file damaged. A document of an older version is upgraded when it is opened (its format set to this one) and written with this one. */
-export const DOCUMENT_FORMAT = 3;
+/** Format version of the HalfCube document (history.json, the document of model.sync) this engine writes; it reads this one and every older one. It changes only when the stored format changes incompatibly; the protocol version changes with every change of the messages. 1: up to the first Nightly (sketches on origin planes only; regions left out curves that cross). 2: also sketches on body faces (BodyFacePlaneRef), regions split where curves cross. 3: everything stored that came after 2 (raised once for the Nightly that follows the first one, so that a program reading only 1 or 2 calls such a file newer, not damaged): formulas (Quantity.expression, the type Scalar) and the comment and favorite of a parameter; suppressed steps (suppressed of every step kind) and the rollback marker (rollbackBefore); in sketches the curves arcs, ellipses, ellipse arcs, splines, conics, texts and patterns, centre lines (SketchLine.role), the constraint kinds tangent, midpoint, concentric, collinear, symmetric, curvature and polygon, the dimension kinds arcLength, majorRadius, minorRadius and offset, the new kinds of the recorded sketch steps (SketchStep.kind: centerline, arc, polygon, slot, ellipse, spline, conic, point, text, mirror, pattern, trim, extend, break, fillet, chamfer, blend, offset, copy, ellipseArc) and the projections of a sketch (SketchFeature.projections); the extended extrusion (regions, taper, distance2, taper2, startOffset, toObject, moreTargets, the extents twoSides and toObject, the operations cut and intersect); the body-building and construction step kinds (revolve, sweep, loft, rib, web, emboss, hole, thread, box, cylinder, sphere, torus, coil, pipe, pattern, mirror, thicken, constructionPlane, constructionAxis, constructionPoint) with GeomRef and BodyOperation; the body-modifying step kinds (fillet, chamfer, shell, draft, scale, combine, offsetFace, replaceFace, splitFace, splitBody, splitSilhouette, move, align, remove); sketches on construction planes (ConstructionPlaneRef); the further construction definitions (planes tangent, tangentAngle, normalToCurve, twoLines, alongPath; axes normalToFace, twoPlanes; points at, twoCurves, threePlanes, curvePlane, alongPath, with PathPosition), the step kind coordinateSystem with the references to its parts (CoordinateSystemGeomRef) and sketches on its planes (CoordinateSystemPlaneRef), and a spherical or toroidal body face as a point (its centre); the analysis kinds section, centerOfMass, interference, draft, minRadius, environmentMap, isocurves, accessibility and meshFaceGroups; the step kind meshImport and the mesh files it names inside the container (meshes/<checksum>.bin); physical materials and appearances (the lists materials and appearances, Body.material, Body.appearance, Body.faceAppearances) and the mass unit (DocumentSettings.massUnit); groups of timeline steps (HalfCubeDocument.stepGroups, TimelineGroup); the selection sets of the browser (HalfCubeDocument.selectionSets, SelectionSet); the step kind curve3d (3D curves: intersection, projection onto faces, a chain of edges, through points) and the reference to a whole 3D curve (Curve3dGeomRef). Also in 3: the step kind cadImport (the base step of an imported STEP or IGES file) and the shape files it names inside the container (shapes/<checksum>.brep), and 3MF files in meshImport (format 3mf, the field part). 4: the tree of components (Component.parent, Component.color, Component.hidden) and the place of a body among the bodies of its step (Body.place), which is needed as soon as these bodies lie in several components. Also in 4: the nominal diameter of the thread of a hole (CosmeticThread.diameter); in formulas the conditions (if, and, or, not and the comparisons); counts as formulas (SketchPattern.count1Expression and count2Expression, GeometricConstraint.sidesExpression), a count of 1 of the step kind pattern when a formula gives it, and parameters that are plain numbers (ParameterValue.unit number). Every one of them is optional or a new kind, so a document of 1, 2 or 3 is also one of 4 and needs no conversion. The fields explain and proposals of sketch.solve are messages only and not part of the format. manifest.json (formatVersion) and history.json (format) carry the same number, and a program refuses a file with a higher one as written by a newer version (newer_format), so a program that reads an older version does not call a newer file damaged. A document of an older version is upgraded when it is opened (its format set to this one) and written with this one. */
+export const DOCUMENT_FORMAT = 4;
 /** When the engine dies of a hardware fault or an abort while model.sync builds a step or meshes a body, it writes one line to stderr just before it ends: this prefix, the step id, then " (", what it was doing, ")". The application reads the step id from the diagnostics of the exit (the id ends at the first space) and lists it in model.sync crashedSteps. Nothing is written for a crash outside a step. */
 export const CRASH_NOTE_PREFIX = "halfcube-engine: crashed in step ";
 /** Largest model.sync revision (2^53 - 1, exact in JavaScript numbers). */
@@ -27,6 +27,8 @@ export const MAX_REQUEST_ID = 2147483647;
 export const PING_INTERVAL_MS = 1000;
 /** Desktop supervisor: the native engine is stopped when a ping stays unanswered this long. The native engine answers pings while it computes. */
 export const PING_TIMEOUT_MS = 5000;
+/** A command that reports its progress (message progress) sends nothing before it has run this long, so ordinary work answers with one message as ever. */
+export const PROGRESS_AFTER_MS = 500;
 /** Desktop supervisor: after the user cancels a command and the engine answers that cancel with state running, the native engine is stopped when the command has not answered within this time; it is stuck in work that cannot be interrupted (one phase of the sketch solver, one kernel operation). */
 export const CANCEL_GRACE_MS = 3000;
 /** Identifies this message protocol. hello carries it in both directions and each side refuses a peer that names a different one: the version number alone is the same in unrelated builds, and a program must never talk to an engine whose messages mean something else. It stays the same for the whole protocol line; a breaking change raises the protocol version. */
@@ -73,6 +75,10 @@ export const MAX_PATTERN_INSTANCES = 500;
 export const MAX_PATTERN_COPIED_VALUES = 25000;
 /** Largest size of one connected group of a sketch as the solver sees it (pattern places whose copies are placed after the solve not counted, see maxPatternCopiedValues). The unknowns of the group are own points 2 each, an own circle 1, an own arc 3, an own ellipse 3, an own ellipse arc 5, a point on a spline or conic and the middle of an arc 1; a group is joined by the internal equations of curves, every driving constraint and dimension and every pattern place left with the solver. Its size is the values left after the solver merges what an equality ties together (coincident points, the ends of a horizontal or vertical line, concentric centres, equal radii: planegcs substitutes one for the other and solves the rest with dense decompositions) plus a quarter of all its unknowns (the diagnosis works on all of them), rounded up. A single solve cannot be interrupted and its time grows steeply with this size; measured 2026-12-13 (Release, fast desktop PC) with diagnosis: size 1002 took 1.6 s (a grid of rectangles, 1998 unknowns) and 2.1 s (rectangles tied to one source by distances, 798 unknowns), size 1496 4.5 s (the tied rectangles, 1198 unknowns), size 2002 12 s (the grid, 3998 unknowns) and 10.7 s (tied, 1598 unknowns). 1500 keeps a solve, and a drag step, within about 5 s. More is refused with limit_exceeded (solverGroup) before the solver runs, in model.sync and in sketch.solve. */
 export const MAX_SOLVER_GROUP_SIZE = 1500;
+/** Most regions of one extrusion (profile and regions together): as many as a sketch can hold separate circles, each with its centre (maxSketchGeometry / 2). Separate regions cost under a millisecond each, so the time grows with their number only. More is refused with bad_document. For regions that touch each other see maxTouchingExtrudeRegions. */
+export const MAX_EXTRUDE_REGIONS = 5000;
+/** Most regions of one extrusion that hang together, each touching the next. They are joined one after the other, each join checked on the whole body so far, so the time grows with the square of their number (100 about 6 s, 255 about 46 s). More fails the step with extrude_too_many_touching. */
+export const MAX_TOUCHING_EXTRUDE_REGIONS = 256;
 /** Largest number of places the answer of sketch.curveOps op cuts lists, cuts and extension hits of all curves together (each place where two curves meet is listed at both). With short ids that is about 12 MB of JSON, below maxHeaderBytes. More is refused with limit_exceeded (curveCuts) instead of an answer the frame could not carry; the engine stops counting at the first place past the limit. */
 export const MAX_CURVE_CUTS = 100000;
 /** Copied values (maxPatternCopiedValues), counted per place of a pattern: each point the sources use, counted once however many sources use it (the end points of lines, the centre of a circle, centre, start and end of an arc, centre and axis ends of an ellipse, centre, axis ends, start and end of an ellipse arc, every pole and fit point of a spline, start, apex and end of a conic, anchor and direction point of a text): its two coordinates. */
@@ -109,12 +115,18 @@ export const MAX_MESH_TRIANGLES = 5000000;
 export const MAX_CAD_FILE_BYTES = 268435456;
 /** Largest shape file (the kernel's binary format of the shapes of a cadImport step) cad.read writes, shape.load reads and a project file keeps (256 MiB, as maxMeshBytes). More is refused with limit_exceeded (shapeBytes). */
 export const MAX_SHAPE_BYTES = 268435456;
+/** Largest answer of model.saveSteps and largest file of model.loadSteps (512 MiB). More is refused with limit_exceeded (savedStepsBytes). */
+export const MAX_SAVED_STEPS_BYTES = 536870912;
 /** Most bodies one cad.read makes of a file (every solid of every placed part counts), and most parts of one 3MF file mesh.load reads (its build items). More is refused with limit_exceeded (importBodies) before the shapes are kept. */
 export const MAX_IMPORT_BODIES = 2000;
 /** Most faces of all bodies one cad.read makes together; every face is named and sent with every model.sync. More is refused with limit_exceeded (importFaces). */
 export const MAX_IMPORT_FACES = 500000;
 /** Deepest nesting of assemblies cad.read follows, and of components inside components a 3MF object may have; deeper is limit_exceeded (assemblyDepth). */
 export const MAX_IMPORT_ASSEMBLY_DEPTH = 32;
+/** Most places of assemblies and parts cad.read follows in one file, every repetition counted: a few assemblies that hold each other several times would otherwise multiply without end. More is refused with limit_exceeded (importComponents). Also the most components mesh.load tells of a 3MF file (meshLoadResult.components) and export.bodies takes. */
+export const MAX_IMPORT_COMPONENTS = 10000;
+/** Deepest nesting of the components of a document: a component directly below root has depth 1. Deeper is bad_document. As deep as the assemblies cad.read follows (maxImportAssemblyDepth). */
+export const MAX_COMPONENT_DEPTH = 32;
 /** Deepest nesting of elements accepted in the XML parts of a 3MF package; deeper is mesh_unreadable (reason syntax). */
 export const MAX_XML_DEPTH = 64;
 /** Largest number of pairs of bodies whose bounding boxes meet that one inspect.interference compares (each costs a boolean operation, some ms for simple bodies). More is refused with limit_exceeded (interferencePairs) before any pair is computed. */
@@ -146,6 +158,7 @@ export const ERROR_CODES = [
   "unsuitable_body",
   "mesh_unreadable",
   "cad_unreadable",
+  "answer_too_large",
   "internal",
   "export_failed",
   "unknown_sketch",
@@ -196,6 +209,7 @@ export const STEP_PROBLEM_CODES = [
   "draft_unsupported",
   "emboss_outside_face",
   "emboss_trimmed",
+  "extrude_too_many_touching",
   "fillet_failed",
   "fillet_sets_failed",
   "fillet_chain_shared",
@@ -308,6 +322,8 @@ export interface GeometricConstraint {
   id: string;
   kind: "coincident" | "pointOnCurve" | "horizontal" | "vertical" | "parallel" | "perpendicular" | "equal" | "fix" | "tangent" | "midpoint" | "concentric" | "collinear" | "symmetric" | "curvature" | "polygon";
   refs: string[];
+  /** polygon only: the formula the number of sides was calculated from. The application evaluates it and adds or removes sides, so refs always holds as many lines as it gives; it is never sent to the engine. Absent: the number of sides is fixed. */
+  sidesExpression?: string;
 }
 
 /** A constraint with a value. refs: distance one line (its length), or two of point, line and circle in any order (what was clicked is what is measured): point, point the distance; point, line the perpendicular distance from the infinite line; line, line the perpendicular distance of the first line's start point from the second line (the distance of two parallel lines); point, circle the shortest distance to its rim (distance to the centre minus the radius, unsigned); circle, line the shortest distance of its rim from the infinite line; circle, circle the gap between the rims (outside each other, or one inside the other; circles that cross have no positive gap) - the centre of a circle is a point of the sketch and is measured as a point; distanceX / distanceY point a, point b with b.u - a.u (b.v - a.v) = value, so the sign carries the direction; angle line l1, line l2 (also @axisU, @axisV): without reverse the counter-clockwise angle from the direction of l1 to the direction of l2 = value (any value); with reverse the angle between two rays, one along each line, 0 to 180 degrees (see reverse); diameter / radius circle or arc; arcLength arc (the length along the arc); majorRadius / minorRadius ellipse or ellipse arc (|majorEnd - center|, |minorEnd - center|); distance also takes an arc like a circle (its rim, as the whole circle); offset pairs of source and copy [s1, k1, s2, k2, ...] (at least one pair; each id at most once in the dimension): each copy keeps the distance value (mm, greater than 0) from its source - line, line: the copy is parallel to the source at that perpendicular distance; two of circle and arc (circle, circle; arc, arc; a circle and an arc in either order): the copy has the centre of the source and a radius larger or smaller by the value, outside or inside as the copy lies when the solver builds the sketch, then kept. Where an end point of a copy is no end point of another copy of the same dimension (the same point, or one joined to it by a coincident constraint), the chain is open there and that end of the copy also lies on the normal of its source at the matching end (points match by role: p1 to p1, start to start). Sources may be projected lines and circles or the axes (a projected arc is never a reference of the solver: an offset naming one is left out like every constraint that names a projected arc, problem projected_lost); copies are own curves of the sketch. The rows are unsigned (a distance from a line, a radius difference whose direction is taken once, normals), so a value larger than the room a copy has would turn the copy over: a circle or arc copy with a radius of 0 or less, a copy on the other side of its source, a line copy running against its direction (an inside offset wider than the shape). The solver refuses such a solution and names the dimension: status conflicting with the dimension in conflicting, problem sketch_conflicting, geometry as sent (a drag likewise, without a step). An offset dimension is always driving (a reference offset is bad_document); the application shows its value at one pair (the first). Lengths in mm, angles in deg. driving = false makes a reference dimension: the engine never gives it to the solver and measures it after solving. A reference dimension may refer to fixed references only (projected geometry, @origin, @axisU, @axisV), e.g. the length of a projected edge; a driving dimension needs at least one element of the sketch that can move (bad_document otherwise). label: where the number is drawn, stored relative to the measured geometry so it moves with it (see the field); the engine does not read it. */
@@ -776,7 +792,7 @@ export interface SelectionSetBody {
   body: string;
 }
 
-/** A component in a selection set: selecting the set marks every body of it, with all its occurrences. */
+/** A component in a selection set: selecting the set marks every body of it and of the components below it. */
 export interface SelectionSetComponent {
   kind: "component";
   /** Id of the component. */
@@ -984,7 +1000,7 @@ export interface MinRadiusAnalysis {
   showEdges: boolean;
 }
 
-/** What a section cuts: every body of one component or every visible body. There is no list of bodies: what belongs to the target is cut as a whole. */
+/** What a section cuts: every body of one component and of the components below it, or every visible body. There is no list of bodies: what belongs to the target is cut as a whole. */
 export type SectionTarget = ComponentSurfaceTarget | AllBodiesSurfaceTarget;
 
 /** A section plane that is bound to no geometry. */
@@ -1025,7 +1041,7 @@ export interface BodyListTarget {
   bodies: string[];
 }
 
-/** The bodies an analysis entry is about: every body of one component, every visible body, or chosen ones. */
+/** The bodies an analysis entry is about: every body of one component and of the components below it, every visible body, or chosen ones. */
 export type BodiesTarget = ComponentSurfaceTarget | AllBodiesSurfaceTarget | BodyListTarget;
 
 /** A circular arc of the sketch, counter-clockwise seen from the sketch normal, from start to end around center; all three are points of the sketch. The radius is |start - center| and is not stored: the engine keeps end on the same circle. Start and end must differ (a full circle is a SketchCircle). A construction arc belongs to no profile. */
@@ -1124,15 +1140,19 @@ export interface SketchPattern {
   sources: string[];
   /** rectangular: number along direction 1 including the sources; circular: number around including the sources. */
   count1: number;
+  /** The formula count1 was calculated from. The application evaluates it, writes the whole number to count1 and adds or removes the instances; it is never sent to the engine. Absent: the count is fixed. */
+  count1Expression?: string;
   /** rectangular only: number along direction 2 including the sources. Absent: 1. */
   count2?: number;
+  /** rectangular only: the formula of count2, like count1Expression. With it count2, direction2 and spacing2 are stored also while the count is 1. */
+  count2Expression?: string;
   /** rectangular only: angle of direction 1 against the sketch's u axis, deg. */
   direction1?: Quantity;
   /** rectangular only: distance between neighbours along direction 1, mm. */
   spacing1?: Quantity;
-  /** rectangular with count2 > 1 only, deg. */
+  /** rectangular with count2 > 1 (or with count2Expression) only, deg. */
   direction2?: Quantity;
-  /** rectangular with count2 > 1 only, mm. */
+  /** rectangular with count2 > 1 (or with count2Expression) only, mm. */
   spacing2?: Quantity;
   /** circular only: the point the copies turn about. */
   center?: string;
@@ -1176,7 +1196,7 @@ export interface SketchFeature {
   id: string;
   type: "sketch";
   name: string;
-  /** Component the step belongs to; only root so far. */
+  /** Id of the component the step belongs to (every kind of step has this field): the one that was active when it was made. It changes nothing about how the step is built. */
   component: string;
   visible: boolean;
   plane: PlaneRef;
@@ -1347,7 +1367,7 @@ export interface ExtrudeFeature {
   profile?: ProfileRef;
   /** The planar body face to extrude, by body id and persistent face name, as that body is at this point of the timeline (after the steps before this one). It is looked up by its name at every rebuild and never guessed: the exact name, or else the only piece left of it (the name with #1, #2 ... appended); a name of which nothing is left fails with reference_lost, one cut into several pieces with reference_ambiguous, a face that is not planar with face_not_planar. Exactly one of profile and face is present. */
   face?: BodyFaceRef;
-  /** Profile input only: the keys of further closed regions of the sketch of profile, extruded together with it in one tool body (each once, none equal to profile.region). Regions that touch each other become one solid, regions that do not stay separate solids of the one tool body. Absent: only profile. */
+  /** Profile input only: the keys of further closed regions of the sketch of profile, extruded together with it in one tool body (each once, none equal to profile.region). Regions that touch each other become one solid, regions that do not stay separate solids of the one tool body. At most maxExtrudeRegions with profile, of which at most maxTouchingExtrudeRegions may hang together. Absent: only profile. */
   regions?: string[];
   extent: "oneSide" | "symmetric" | "twoSides" | "toObject";
   /** mm, not 0, at most maxModelExtentMm in absolute value (also the total thickness of a symmetric extrusion). twoSides: the length along n, above 0. toObject: only the sign counts (the direction); the size is not used. */
@@ -1530,8 +1550,10 @@ export interface CosmeticThread {
   standard: string;
   /** For example M6. */
   size: string;
-  /** mm, greater than 0. */
+  /** mm, greater than 0, and fine enough to leave the thread a core of a tenth of its nominal diameter (thread_size_mismatch with values.allowed). */
   pitch: Quantity;
+  /** mm, greater than 0: the nominal (major) diameter of the size, which the largest pitch is measured by. Absent: the diameter of the hole plus 2 x 5/8 H. */
+  diameter?: Quantity;
   /** For example 6H. */
   fit: string;
   /** mm, greater than 0. Absent: the whole depth. */
@@ -1785,7 +1807,7 @@ export interface PatternFeature {
   axis?: GeomRef;
   /** path: the path chain in order (sketch curves or body edges). */
   path?: GeomRef[];
-  /** Places along the first direction (around the axis, along the path), the source included; a whole number of at least 2. */
+  /** Places along the first direction (around the axis, along the path), the source included; a whole number of at least 2. The stored document may also hold 1 when a formula gives it (a count that follows a parameter): the application then sends the engine the same places as a pattern it takes, or the step as suppressed when nothing is left to copy. */
   count1: Scalar;
   /** rectangular with direction2: places along it, the source included. */
   count2?: Scalar;
@@ -2218,7 +2240,7 @@ export interface ThreadFeature {
   standard: string;
   /** The size as the standard names it, not empty, e.g. M10. */
   size: string;
-  /** mm, greater than 0. */
+  /** mm, greater than 0, and fine enough to leave a core: the minor diameter is at least a tenth of the nominal one, cosmetic or modelled (thread_size_mismatch with values.allowed). */
   pitch: Quantity;
   /** The tolerance class, e.g. 6g (outer) or 6H (inner); a name only. */
   fit: string;
@@ -2281,20 +2303,38 @@ export interface Body {
   appearance?: string;
   /** Faces of the body drawn with an own appearance, by face name; a face that is not listed takes the appearance of the body. A name the body no longer has is kept and ignored (it is never guessed); the appearance id must exist (bad_document otherwise). Display only. */
   faceAppearances?: FaceAppearance[];
+  /** Place of the body among the bodies of the step that creates it, counted from 0: a step that makes several bodies (a pattern, a mirror, copies, the pieces of a split) gives its k-th result to the body of place k. Needed only when those bodies lie in several components, where the component lists no longer say the order. Either every body of a step has it, each number from 0 to their count - 1 once, or none has; a step whose bodies lie in several components needs it (bad_document otherwise). Absent: the order of the component lists. The engine takes the order of the component lists, so it refuses a document whose lists do not give the order of the places (bad_document); the application sends the bodies of a document in that order. */
+  place?: number;
 }
 
-/** A component with its bodies. Only the top component root so far. */
+/** A component: a named part of the document with its bodies. The steps of the timeline name the component they belong to. The list of components is flat and parent makes the tree; the top component has the id root and stands first. A component has no placement of its own: all components share the coordinate system of the document, and which component a body or a step is in changes nothing about what is computed. */
 export interface Component {
+  /** root for the top component, otherwise the kind letter h plus a number from the document counter nextId (h12). */
   id: string;
+  /** As the user sees it. The application keeps the names of components with the same parent different; the engine does not check it. */
   name: string;
+  /** Id of the component this one lies in. Absent: directly below root. root has none. An unknown id, a circle and more than maxComponentDepth levels are bad_document. */
+  parent?: string;
+  /** Number of the colour the component is marked with in the tree and the timeline, never a colour value: the theme has a row of colours, and a number beyond its end starts again at its beginning. It is not the colour of the bodies. Absent: chosen by the application (automatic). The engine does not read it. */
+  color?: number;
+  /** The eye of the component is off: it and everything below it is not shown. The eyes of the bodies and steps in it stay as they are. Absent: shown. The engine does not read it. */
+  hidden?: true;
   bodies: Body[];
 }
 
-/** A named parameter of the document, made by the user (dimensions have their automatic names d0, d1 ... instead, Dimension.number). Its value is a plain quantity or a formula that may use other parameters and the dimension names; the application evaluates formulas, keeps value up to date and calculates everything that uses the parameter again when it changes. The engine only checks value and the length of comment. */
+/** The value of a parameter: a length (mm, at most maxModelExtentMm in absolute value), an angle (degrees) or a plain number without a unit (number), for example a count. */
+export interface ParameterValue {
+  value: number;
+  unit: "mm" | "deg" | "number";
+  /** Not written: the text of a parameter is Parameter.expression. Accepted because a value was a Quantity before format 4. */
+  expression?: string;
+}
+
+/** A named parameter of the document, made by the user (dimensions have their automatic names d0, d1 ... instead, Dimension.number). Its value is a plain quantity or a formula that may use other parameters and the dimension names; the application evaluates formulas, keeps value up to date and calculates everything that uses the parameter again when it changes. The engine only checks value and the length of comment; the application leaves parameters with the unit number out of what it sends. */
 export interface Parameter {
   id: string;
   name: string;
-  value: Quantity;
+  value: ParameterValue;
   /** The text the user typed for the value: a plain quantity ("40 mm", "1.5 in") or a formula ("width / 2 + 3 mm", "2 * d1"), shown again when the parameter is edited. value is what counts; the engine does not read expression. Absent in documents from before it existed (readers show value). */
   expression?: string;
   /** A note of the user about the parameter, at most maxParameterCommentChars characters (longer is bad_document). Absent: none (the application removes an empty one instead of writing ""). The engine reads it only for that check. */
@@ -2380,7 +2420,7 @@ export interface BodyEdgeRef {
   edge: string;
 }
 
-/** Every body of one component, with all its occurrences. The entry keeps this component when another one is activated. */
+/** Every body of one component and of the components below it. The entry keeps this component when another one is activated. */
 export interface ComponentSurfaceTarget {
   kind: "component";
   /** Id of the component. */
@@ -2589,7 +2629,7 @@ export interface Limits {
 /** Which size limit was exceeded (error code limit_exceeded): one of a project file, or one of the model. The UI builds the translated text from these three values. */
 export interface LimitDetail {
   /** Which limit: the size of the whole file, the number of entries, the unpacked size of manifest.json, history.json or the thumbnail, the thumbnail's width or height in pixels, the total unpacked size, the compression ratio of an entry, the nesting depth of a JSON text, the length of an entry name; the absolute value of a length or coordinate in mm (maxModelExtentMm), the number of constraints and dimensions of a sketch, the number of points, lines and circles of a sketch (its own), the number of projected points, lines, circles and arcs sent with sketch.solve, the number of places of one pattern of a sketch (maxPatternInstances), the values all patterns of a sketch copy into the solver (maxPatternCopiedValues; pattern, perPlace and maxPlaces then say how many places the named pattern may have), the size of the largest connected group of a sketch the solver would get (maxSolverGroupSize), the places the answer of sketch.curveOps op cuts would list (maxCurveCuts), the size and the triangles of a mesh file (maxMeshBytes, maxMeshTriangles), the pairs inspect.interference would compare (maxInterferencePairs), the size of an exported file (maxExportBytes). */
-  what: "fileBytes" | "entries" | "manifestBytes" | "historyBytes" | "thumbnailBytes" | "thumbnailPixels" | "unpackedBytes" | "compressionRatio" | "jsonDepth" | "entryNameBytes" | "modelExtent" | "sketchConstraints" | "sketchGeometry" | "projectedGeometry" | "patternInstances" | "patternValues" | "solverGroup" | "curveCuts" | "meshBytes" | "meshTriangles" | "interferencePairs" | "exportBytes" | "cadBytes" | "shapeBytes" | "importBodies" | "importFaces" | "assemblyDepth";
+  what: "fileBytes" | "entries" | "manifestBytes" | "historyBytes" | "thumbnailBytes" | "thumbnailPixels" | "unpackedBytes" | "compressionRatio" | "jsonDepth" | "entryNameBytes" | "modelExtent" | "sketchConstraints" | "sketchGeometry" | "projectedGeometry" | "patternInstances" | "patternValues" | "solverGroup" | "curveCuts" | "meshBytes" | "meshTriangles" | "interferencePairs" | "exportBytes" | "cadBytes" | "shapeBytes" | "importBodies" | "importFaces" | "importComponents" | "assemblyDepth";
   /** What was found (bytes, pixels, a count, a ratio, a depth or mm, as what says; for modelExtent the absolute value). When the engine stopped at the limit without reading further, the first value past it. */
   actual: number;
   /** The limit (the matching constant). */
@@ -2600,6 +2640,16 @@ export interface LimitDetail {
   perPlace?: number;
   /** Only with patternValues: the most places that pattern may have with the other patterns of the sketch as they are, its place of the sources included and none suppressed, never more than maxPatternInstances: 1 + (maxPatternCopiedValues - values of the other patterns) / perPlace, rounded down; 1 when not even one copy fits. */
   maxPlaces?: number;
+}
+
+/** How large an answer is that could not be sent (error code answer_too_large). */
+export interface AnswerSize {
+  /** Which part is too large: the JSON header or the binary payload. */
+  part: "header" | "payload";
+  /** Its size in bytes. */
+  bytes: number;
+  /** The largest size in bytes (maxHeaderBytes or maxPayloadBytes). */
+  allowed: number;
 }
 
 /** One modelling operation of the kernel self-test with its validity and plausibility check. */
@@ -2778,8 +2828,8 @@ export interface Problem {
   values?: Record<string, number>;
   /** reference_lost and reference_ambiguous: which stored reference of which step failed. */
   reference?: ReferenceIssue;
-  /** The cause, for a code that has several, as a stable name the UI picks its sentence by, never the English message. datum_degenerate: why the references give no plane, axis or point (the first values of the list, up to axes_nearly_parallel). reference_unsuitable: why a reference that was found does not fit what the step needs (revolve_axis_tilted: the axis is turned out of the plane of the areas, its angle in values; chain_*: a path or chain of curves that does not join up, refs name the curves involved; curve_no_length: a curve or edge without a length; curves_not_planar, curves_in_line, curves_two_sketches: the curves of a rib or web; projected_curve_gone: a projected curve of a sketch that the sketch does not project any more; curve3d_pieces: a 3D curve of several pieces where one curve is needed; curve3d_separate: a 3D curve of separate parts in a chain; curve3d_points_coincide: two points of a curve through points lie in one place, their numbers from 1 in values first and second). curve3d_empty: surfaces_miss (the two surfaces of an intersection do not meet), projection_misses (the projected curves miss every face). Absent for a code with one cause and for a cause the engine does not name yet; the UI then says the code's general sentence. The numbers of the sentence are in values. */
-  reason?: "axis_tilted_out_of_plane" | "axis_beside_plane" | "planes_identical" | "planes_parallel" | "points_coincide" | "points_collinear" | "axis_points_coincide" | "curve_in_plane" | "line_parallel_to_plane" | "curve_misses_plane" | "curve_misses_plane_unmeasured" | "crossing_number_too_large" | "point_at_curve_centre" | "point_no_foot_on_face" | "path_no_length" | "fraction_off_path" | "distance_off_path" | "position_not_found" | "plane_perpendicular_to_axis" | "three_planes_two_parallel" | "three_planes_parallel_to_line" | "curves_identical" | "curves_parallel" | "curves_skew" | "curves_miss" | "lines_skew" | "lines_identical" | "axes_nearly_parallel" | "revolve_axis_tilted" | "chain_empty" | "chain_gap" | "chain_branch" | "chain_curve_twice" | "chain_closed_with_others" | "chain_closed" | "chain_not_connected" | "chain_join_failed" | "curve_no_length" | "curves_not_planar" | "curves_in_line" | "curves_two_sketches" | "projected_curve_gone" | "surfaces_miss" | "projection_misses" | "curve3d_pieces" | "curve3d_separate" | "curve3d_points_coincide";
+  /** The cause, for a code that has several, as a stable name the UI picks its sentence by, never the English message. datum_degenerate: why the references give no plane, axis or point (the first values of the list, up to axes_nearly_parallel). reference_unsuitable: why a reference that was found does not fit what the step needs (revolve_axis_tilted: the axis is turned out of the plane of the areas, its angle in values; chain_*: a path or chain of curves that does not join up, refs name the curves involved; curve_no_length: a curve or edge without a length; curves_not_planar, curves_in_line, curves_two_sketches: the curves of a rib or web; projected_curve_gone: a projected curve of a sketch that the sketch does not project any more; curve3d_pieces: a 3D curve of several pieces where one curve is needed; curve3d_separate: a 3D curve of separate parts in a chain; curve3d_points_coincide: two points of a curve through points lie in one place, their numbers from 1 in values first and second). curve3d_empty: surfaces_miss (the two surfaces of an intersection do not meet), projection_misses (the projected curves miss every face). fillet_failed: fillet_narrow (a face next to an edge is narrower than its fillet needs: values edge, the position of the edge in its set from 1, edgeLength, reach and narrow in mm, the room needed and the length along which it is missing), fillet_edge (this edge fails alone, others of its set do not: values edge and edgeLength), fillet_edges_together (every edge of the set can be rounded alone), fillet_gap (the surfaces the kernel made miss each other: values gap and edgeLength in mm). Absent for a code with one cause and for a cause the engine does not name yet; the UI then says the code's general sentence. The numbers of the sentence are in values. */
+  reason?: "axis_tilted_out_of_plane" | "axis_beside_plane" | "planes_identical" | "planes_parallel" | "points_coincide" | "points_collinear" | "axis_points_coincide" | "curve_in_plane" | "line_parallel_to_plane" | "curve_misses_plane" | "curve_misses_plane_unmeasured" | "crossing_number_too_large" | "point_at_curve_centre" | "point_no_foot_on_face" | "path_no_length" | "fraction_off_path" | "distance_off_path" | "position_not_found" | "plane_perpendicular_to_axis" | "three_planes_two_parallel" | "three_planes_parallel_to_line" | "curves_identical" | "curves_parallel" | "curves_skew" | "curves_miss" | "lines_skew" | "lines_identical" | "axes_nearly_parallel" | "revolve_axis_tilted" | "chain_empty" | "chain_gap" | "chain_branch" | "chain_curve_twice" | "chain_closed_with_others" | "chain_closed" | "chain_not_connected" | "chain_join_failed" | "curve_no_length" | "curves_not_planar" | "curves_in_line" | "curves_two_sketches" | "projected_curve_gone" | "surfaces_miss" | "projection_misses" | "curve3d_pieces" | "curve3d_separate" | "curve3d_points_coincide" | "fillet_narrow" | "fillet_edge" | "fillet_edges_together" | "fillet_gap";
 }
 
 /** Position of a sketch point after solving (mm). */
@@ -3210,8 +3260,44 @@ export interface ImportedBody {
   valid: boolean;
   /** The file had a closed shell here and no solid; the body is the solid of that shell, with the same faces. */
   fromShell?: true;
+  /** The component it belongs to, as its place in cadReadResult.components. Absent: it lies in none, at the top of the file. */
+  component?: number;
   /** The file had loose faces here (IGES writes a solid as single faces): they were joined into a closed shell along the edges they share, within the file's own resolution, and the body is the solid of that shell. The surfaces of the faces are as read; loose faces that give no closed shell are left out (cadReadResult.skipped). */
   sewn?: true;
+}
+
+/** One component of a file that was read: an assembly, or a part that is a component of its own. A component is named only when a body lies in it or below it. */
+export interface ImportedComponent {
+  /** The name in the file (STEP: the product, else the instance; 3MF: the object), or empty. At most 200 characters, control characters removed; two components beside each other can have the same name. */
+  name: string;
+  /** The component it lies in, as its place in the same list, always before this one. Absent: it lies at the top. */
+  parent?: number;
+  /** The file places the same part or assembly several times; this is one more place after the first, and it is a component of its own. */
+  repeated?: true;
+}
+
+/** One object of a 3MF file that a body can be made of, where a build item is put together from several (an object with components). */
+export interface MeshPiece {
+  /** What a meshImport step stores to take this piece (MeshImportFeature.part). */
+  part: number;
+  /** As MeshPart.name, of this object; the build item's own name where it is a build item that has no pieces. */
+  name: string;
+  /** As MeshPart.color. */
+  color?: string;
+  triangleCount: number;
+  closed: boolean;
+  /** The component it belongs to, as its place in meshLoadResult.components. Absent: none, it lies at the top. */
+  component?: number;
+}
+
+/** One component of the tree export.bodies writes. */
+export interface ExportComponent {
+  /** What ExportBody.componentId names; each once, at most 200 characters, no control characters (otherwise bad_message). */
+  id: string;
+  /** The name written into the file, at most 200 characters, no control characters (otherwise bad_message); an empty name is written as the id. */
+  name: string;
+  /** The id of the component it lies in, which stands before this one in the list (otherwise bad_message). Absent: it lies at the top. */
+  parent?: string;
 }
 
 /** One part of a 3MF file: a build item with the triangles of its object and of the components it is made of, placed by their transforms. */
@@ -3478,9 +3564,9 @@ export interface ExportBody {
   name: string;
   /** The colour of the body as sRGB, "#rrggbb" (otherwise bad_message): the surface colour in STEP and IGES, a base material in 3MF; STL and OBJ have none. Absent: no colour is written and the program reading the file uses its own. */
   color?: string;
-  /** The name of the component the body belongs to, at most 200 characters, no control characters. STEP only: the bodies of each component become the parts of an assembly of that name, in the order the components first appear; bodies without it stay parts at the top. The other formats ignore it. */
+  /** The name of the component the body belongs to, at most 200 characters, no control characters. Used when the command names no components: in STEP the bodies of each component become the parts of an assembly of that name, in the order the components first appear; bodies without it stay parts at the top. The other formats ignore it. */
   component?: string;
-  /** The id of that component, at most 200 characters, no control characters. STEP only: it tells components apart, so two components with the same name stay two assemblies; bodies with the same componentId are one assembly. Absent: the bodies with the same component name are one assembly. */
+  /** The id of that component, at most 200 characters, no control characters. With components in the command: the component of the tree the body belongs to (one that is not in the list is bad_message). Without: STEP only, it tells components apart, so two components with the same name stay two assemblies; bodies with the same componentId are one assembly. Absent: the body lies at the top, or without components the bodies with the same component name are one assembly. */
   componentId?: string;
 }
 
@@ -3756,6 +3842,8 @@ export interface ExportBodiesCommand {
   format: "step" | "iges" | "stl" | "3mf" | "obj";
   /** The bodies in the order they go into the file; at least one (otherwise bad_message). */
   bodies: ExportBody[];
+  /** The tree of components the bodies lie in (ExportBody.componentId), each after the one it lies in, at most maxComponentDepth deep and maxImportComponents long. step: each is an assembly inside the one it lies in. 3mf: each is an object put together from the objects in it (components of the core specification), and the build places what lies at the top. obj: the names of the components around a body are the groups (g) of its object. iges and stl hold no tree and ignore it. A component without a body in it or below it is left out. Absent: no nesting (see ExportBody.component). */
+  components?: ExportComponent[];
   /** stl, 3mf, obj: how finely curved faces are cut into triangles, as chord deviation and angle: coarse 0.1 mm and 20 degrees, normal 0.02 mm and 10 degrees, fine 0.005 mm and 5 degrees (absolute, the same for every body size). Ignored by step and iges. Default "normal". */
   quality?: "coarse" | "normal" | "fine";
   /** The name of the whole file, at most 200 characters, no control characters: the title of a 3MF package, the first comment of an OBJ file, the name of the STEP file header. Absent: none. */
@@ -3801,6 +3889,22 @@ export interface ModelMaxValueCommand {
   timeLimitMs?: number;
 }
 
+/** Returns the results of the steps the last model.sync used (bodies with their names and display meshes, the status of the steps, which result was built from which), as bytes only model.loadSteps of the same engine build reads. Steps that only publish numbers (sketches, construction geometry) and steps that bring in a file, with everything built on those, are left out. The key of a step is in it as a hash only. Nothing in the engine changes. Gives way to every newer command: as soon as one is queued it stops and answers cancelled. More than maxSavedStepsBytes is refused with limit_exceeded (savedStepsBytes). */
+export interface ModelSaveStepsCommand {
+  type: "model.saveSteps";
+  /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */
+  id: number;
+}
+
+/** Hands the engine what model.saveSteps returned, before the first model.sync of a document. The next model.sync that gets to its end takes the result of a step from there when the step is made from exactly the same things (its key) and the steps it was built from were taken from there too; everything else is built as always, and what was not taken is forgotten. So loading never changes a result, only the time. Every body is checked by the kernel first. Bytes that are no saved steps of this engine build, damaged or changed ones are refused with bad_message and nothing is kept. Carries a binary payload (send it with the request): The bytes model.saveSteps returned, as named by file. */
+export interface ModelLoadStepsCommand {
+  type: "model.loadSteps";
+  /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */
+  id: number;
+  /** The bytes inside the payload; at most maxSavedStepsBytes. */
+  file: BufferRef;
+}
+
 /** Geometry for the sketch tools that the application cannot work out exactly or cheaply itself, for one sketch, keeping nothing (like sketch.solve): where curves cut each other and where lines and arcs would meet other curves when extended (op cuts), or one B-spline that approximates the offset of one curve (op offsetApprox). The sketch is taken as sent and is not solved (send the geometry of the last sketch.solve). It is read and checked like the sketch of sketch.solve: bad_document and limit_exceeded name the path below sketch. The answer only describes geometry; it changes nothing and proposes no constraint (the application decides what to keep). */
 export interface SketchCurveOpsCommand {
   type: "sketch.curveOps";
@@ -3812,7 +3916,7 @@ export interface SketchCurveOpsCommand {
   op: CurveOp;
 }
 
-/** Reads an exchange file with solid bodies (STEP AP203, AP214 or AP242, IGES) and returns its shapes as one shape file for a cadImport step, with the name and colour of every body. The format is found from the content (STEP: the header ISO-10303-21; IGES: the fixed 80-column records with the section letters S, G, D, P, T), never from a file name. Lengths are converted to mm from the unit the file names. Assemblies are flattened: every solid of every placed part becomes a body of its own, placed where the assembly puts it, named after its part (several solids of one part, and several placements of one part, get a number after the name); a closed shell without a solid becomes a solid of that shell, loose faces of one part are joined along the edges they share and become a solid where they close (ImportedBody.sewn; IGES writes solids as single faces), everything else that is no solid (open shells, faces that close nothing, curves, points) is left out and counted. Nothing is repaired: the kernel's shape fixing of the readers is switched off, and each body is checked as read (ImportedBody.valid). The engine keeps the shapes for the steps that name the checksum, as after shape.load. Not cancellable while the file is parsed, cancellable while it is translated. A file that cannot be read is cad_unreadable, one over maxCadFileBytes or with more than maxImportBodies bodies, maxImportFaces faces or assemblies deeper than maxImportAssemblyDepth is limit_exceeded (cadBytes, importBodies, importFaces, assemblyDepth). Carries a binary payload (send it with the request): The bytes of the exchange file, as named by file. */
+/** Reads an exchange file with solid bodies (STEP AP203, AP214 or AP242, IGES) and returns its shapes as one shape file for a cadImport step, with the name and colour of every body. The format is found from the content (STEP: the header ISO-10303-21; IGES: the fixed 80-column records with the section letters S, G, D, P, T), never from a file name. Lengths are converted to mm from the unit the file names. Every solid of every placed part becomes a body of its own, placed where the assembly puts it, named after its part (several solids of one part, and several placements of one part, get a number after the name); how the assemblies lie in each other is told beside the bodies (cadReadResult.components); a closed shell without a solid becomes a solid of that shell, loose faces of one part are joined along the edges they share and become a solid where they close (ImportedBody.sewn; IGES writes solids as single faces), everything else that is no solid (open shells, faces that close nothing, curves, points) is left out and counted. References to other files are never followed, only counted (cadReadResult.otherFiles). Nothing is repaired: the kernel's shape fixing of the readers is switched off, and each body is checked as read (ImportedBody.valid). The engine keeps the shapes for the steps that name the checksum, as after shape.load. Not cancellable while the file is parsed, cancellable while it is translated. A file that cannot be read is cad_unreadable, one over maxCadFileBytes or with more than maxImportBodies bodies, maxImportFaces faces, more than maxImportComponents places of assemblies and parts or assemblies deeper than maxImportAssemblyDepth is limit_exceeded (cadBytes, importBodies, importFaces, importComponents, assemblyDepth). Carries a binary payload (send it with the request): The bytes of the exchange file, as named by file. */
 export interface CadReadCommand {
   type: "cad.read";
   /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */
@@ -3858,6 +3962,8 @@ export type Command =
   | ExportBodiesCommand
   | ExportSketchCommand
   | ModelMaxValueCommand
+  | ModelSaveStepsCommand
+  | ModelLoadStepsCommand
   | SketchCurveOpsCommand
   | CadReadCommand
   | ShapeLoadCommand;
@@ -3889,6 +3995,8 @@ export const COMMAND_TYPES = [
   "export.bodies",
   "export.sketch",
   "model.maxValue",
+  "model.saveSteps",
+  "model.loadSteps",
   "sketch.curveOps",
   "cad.read",
   "shape.load",
@@ -3904,6 +4012,7 @@ export const PAYLOAD_COMMAND_TYPES = [
   "document.pack",
   "document.unpack",
   "mesh.load",
+  "model.loadSteps",
   "cad.read",
   "shape.load",
 ] as const;
@@ -3940,6 +4049,18 @@ export interface Pong {
   busyWith: number | null;
   /** Commands waiting in the queue. */
   queued: number;
+}
+
+/** Interim message of a running command (model.sync, inspect.interference, export.bodies): the engine is about to start the next piece of its work. The answer, or an error, to the same request still follows; every other message is final. Sent before each piece that has to be computed (a step that comes from the cache and a body that is meshed already send none), from progressAfterMs after the start of the command on, always before the answer. The same message comes again while a step with several tool bodies, copies or holes goes on to the next of them. A message says that the pieces before it are finished, so a client can tell slow work from work that hangs. done can go back: model.sync walks the timeline a second time when names ask for it, and a new phase counts from 0. */
+export interface Progress {
+  type: "progress";
+  /** Id of the command this answers; null only for errors about unreadable messages. */
+  replyTo: number | null;
+  /** What is counted: steps = timeline steps of model.sync (a step that is not built counts too, steps from the rollback marker on do not), bodies = bodies that are cut into triangles (model.sync after its steps, export.bodies), pairs = pairs of bodies inspect.interference compares. */
+  phase: "steps" | "bodies" | "pairs";
+  /** Pieces that are finished; the one that starts now is number done + 1. Always less than total. */
+  done: number;
+  total: number;
 }
 
 /** Answer to cancel. The cancelled command itself answers with error code cancelled. */
@@ -4327,6 +4448,10 @@ export interface MeshLoadResult {
   closed: boolean;
   /** 3mf only: the parts of the file in the order of its build (MeshImportFeature.part counts from 0 in this order). Absent for stl and obj. */
   parts?: MeshPart[];
+  /** 3mf only, when a build item is put together from several objects: every object a body can be made of, in the order of the build, for an application that keeps the objects apart. The pieces together are the parts together. Absent when every build item is one object, and when the file has more pieces than maxImportBodies. */
+  pieces?: MeshPiece[];
+  /** With pieces: the objects put together from others, as components with their nesting. */
+  components?: ImportedComponent[];
   /** 3mf only: the unit the model names; its coordinates are converted to mm already, so bbox is in mm. Absent for stl and obj. */
   unitFromFile?: "micron" | "millimeter" | "centimeter" | "inch" | "foot" | "meter";
   timeMs: number;
@@ -4349,10 +4474,14 @@ export interface CadReadResult {
   unitFromFile?: string;
   /** At least one. */
   bodies: ImportedBody[];
-  /** How many assemblies the file has; each was flattened into its bodies (the document has a single component). */
+  /** How many assemblies the file has; every place counts. components says what lies in what. */
   assemblies: number;
+  /** The assemblies of the file, and its parts where a part is a component of its own, each before what lies in it. A part inside an assembly is one; in a file this program wrote, a part with one solid is a body of the assembly instead, because that is what the export writes a body as. Absent: the file has none. */
+  components?: ImportedComponent[];
   /** Top-level shapes that are no solid and no closed shell (open shells, faces, curves, points) and were left out. */
   skipped: number;
+  /** How many other files the file refers to (documents and parts kept elsewhere), each counted once. None of them is read or looked for, so parts that are only there are missing. The names are not told. Absent: none. */
+  otherFiles?: number;
   /** Of all bodies together, mm. */
   bbox: BoundingBox;
   timeMs: number;
@@ -4367,6 +4496,30 @@ export interface ShapeLoadResult {
   checksum: string;
   /** The top-level parts of the shape file: the bodies a cadImport step naming it must list. */
   bodyCount: number;
+  timeMs: number;
+}
+
+/** Answer to model.saveSteps. The bytes are in the payload. */
+export interface SaveStepsResult {
+  type: "saveStepsResult";
+  /** Id of the command this answers; null only for errors about unreadable messages. */
+  replyTo: number | null;
+  /** The saved steps inside the payload. */
+  file: BufferRef;
+  /** The model.sync revision whose steps they are. */
+  revision: number;
+  /** How many steps are in it. */
+  steps: number;
+  timeMs: number;
+}
+
+/** Answer to model.loadSteps. */
+export interface LoadStepsResult {
+  type: "loadStepsResult";
+  /** Id of the command this answers; null only for errors about unreadable messages. */
+  replyTo: number | null;
+  /** How many steps the bytes hold; how many of them the next model.sync can use depends on its document. */
+  steps: number;
   timeMs: number;
 }
 
@@ -4420,15 +4573,18 @@ export interface ErrorMessage {
   command?: string;
   /** Only with limit_exceeded: which limit, what was found, what is allowed. */
   limit?: LimitDetail;
+  /** Only with answer_too_large: the size of the answer and what is allowed. */
+  answer?: AnswerSize;
   /** Only with newer_format: the format version the file names. */
   fileFormat?: number;
-  /** Only with mesh_unreadable and cad_unreadable (see there): checksum, the bytes do not match the checksum that was sent; truncated, the file is shorter or longer than it says; syntax, the bytes or a line are nothing of the format; notFinite, a coordinate is not a finite number; badIndex, a face names a point the file does not have; empty, the file has no triangles (cad_unreadable: no solid); unsupported, a 3MF package needs an extension this engine does not read (requiredextensions). */
-  reason?: "checksum" | "truncated" | "syntax" | "notFinite" | "badIndex" | "empty" | "unsupported";
+  /** Only with mesh_unreadable and cad_unreadable (see there): checksum, the bytes do not match the checksum that was sent; truncated, the file is shorter or longer than it says; syntax, the bytes or a line are nothing of the format; notFinite, a coordinate is not a finite number; badIndex, a face names a point the file does not have; empty, the file has no triangles (cad_unreadable: no solid); otherFiles, a STEP or IGES file has no solid of its own and only refers to other files; unsupported, a 3MF package needs an extension this engine does not read (requiredextensions). */
+  reason?: "checksum" | "truncated" | "syntax" | "notFinite" | "badIndex" | "empty" | "otherFiles" | "unsupported";
 }
 
 export type EngineMessage =
   | HelloResult
   | Pong
+  | Progress
   | CancelResult
   | Bye
   | KernelSelftestResult
@@ -4451,6 +4607,8 @@ export type EngineMessage =
   | MeshLoadResult
   | CadReadResult
   | ShapeLoadResult
+  | SaveStepsResult
+  | LoadStepsResult
   | MeshFaceGroupsResult
   | HangResult
   | ErrorMessage;
@@ -4483,6 +4641,8 @@ export interface CommandReplies {
   "export.bodies": ExportResult;
   "export.sketch": ExportResult;
   "model.maxValue": MaxValueResult;
+  "model.saveSteps": SaveStepsResult;
+  "model.loadSteps": LoadStepsResult;
   "sketch.curveOps": SketchCurveOpsResult;
   "cad.read": CadReadResult;
   "shape.load": ShapeLoadResult;
@@ -4515,6 +4675,8 @@ export const REPLY_TYPES = {
   "export.bodies": "exportResult",
   "export.sketch": "exportResult",
   "model.maxValue": "maxValueResult",
+  "model.saveSteps": "saveStepsResult",
+  "model.loadSteps": "loadStepsResult",
   "sketch.curveOps": "sketchCurveOpsResult",
   "cad.read": "cadReadResult",
   "shape.load": "shapeLoadResult",

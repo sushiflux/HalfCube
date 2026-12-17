@@ -1,7 +1,7 @@
 // The fillet step as a document value: made from the dialog's values, and put into a document. Small immutable edits only (the generic ones are in
 // model/doc-edit.ts); no engine, no React. A fillet changes its body in place and makes none, so there is no body record.
 import type { BodyEdgeRef, Feature, FilletFeature, FilletSet, FilletVariableRadius, HalfCubeDocument, Quantity } from "../../document/types.ts";
-import { appendFeature, findFeature, replaceFeature, ROOT_COMPONENT } from "../../model/doc-edit.ts";
+import { appendFeature, findFeature, replaceFeature, type StepBase } from "../../model/doc-edit.ts";
 import { isFilletFeature, type RadiusMode } from "./spec.ts";
 
 /**
@@ -35,8 +35,8 @@ export function filletSet(draft: FilletSetDraft): FilletSet {
 }
 
 /** The step for these values; `rest` carries what the step has besides them when it is an edit (its component, `suppressed`). */
-export function filletFeature(v: FilletValues, rest: Partial<Feature> = {}): FilletFeature {
-  return { component: ROOT_COMPONENT, ...rest, id: v.id, type: "fillet", name: v.name, sets: v.sets.map(filletSet) };
+export function filletFeature(v: FilletValues, rest: StepBase<Feature>): FilletFeature {
+  return { ...rest, id: v.id, type: "fillet", name: v.name, sets: v.sets.map(filletSet) };
 }
 
 export function filletStep(doc: HalfCubeDocument, id: string): FilletFeature | undefined {

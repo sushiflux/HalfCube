@@ -35,7 +35,7 @@ describeUnless(skipUnlessNativeRelease, "the replace face step against the real 
       visible: true,
       definition: { kind: "offset", plane: { kind: "originPlane", plane: "xy" }, distance: mmQ(height) },
     } as Feature;
-    return withReplaceFace({ ...base, timeline: [...base.timeline, plane] }, replaceFaceFeature({ id: "f11", name: "Fläche ersetzen1", faces: [FACE], target }));
+    return withReplaceFace({ ...base, timeline: [...base.timeline, plane] }, replaceFaceFeature({ id: "f11", name: "Fläche ersetzen1", faces: [FACE], target }, { component: "root" }));
   };
   const sync = async (document: unknown, purpose: "commit" | "preview" = "commit", previewFeatures?: string[]): Promise<ModelResult> => {
     const reply = await engine.client.request({

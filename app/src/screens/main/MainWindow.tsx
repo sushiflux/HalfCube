@@ -13,7 +13,8 @@ import type { EngineSession } from "../../engine/index.ts";
 import type { StepStatus } from "../../engine/generated/protocol.ts";
 import { branding } from "../../branding.ts";
 import { FILE_COMMAND, fileShortcut, worksInTextFields } from "../../files/menu-model.ts";
-import { getFileServices, useFileState } from "../../files/host.ts";
+import { getFileServices, useFileState, useSavingSince } from "../../files/host.ts";
+import { formatBytes } from "../../files/when.ts";
 import { useI18n } from "../../i18n/runtime.ts";
 import { chordOf } from "../../keys/chord.ts";
 import { FIXED_CHORD } from "../../keys/keymap-schema.ts";
@@ -58,6 +59,7 @@ import { AnalysisMenu } from "./AnalysisMenu.tsx";
 import { AppearanceHost } from "./AppearanceDialog.tsx";
 import { BomHost } from "./BomDialog.tsx";
 import { BrowserTree } from "./BrowserTree.tsx";
+import { componentCount, paleBodies } from "./component-model.ts";
 import { ContextBar } from "./ContextBar.tsx";
 import { ClipboardNotice } from "../../clipboard/ClipboardNotice.tsx";
 import { useClipboard } from "../../clipboard/use-clipboard.ts";
@@ -81,6 +83,7 @@ import { useRingMenu } from "./ring/use-ring-menu.tsx";
 import { filterEntries } from "./select-bar-model.ts";
 import { selectNamesOf, summarizeSelection } from "./select-labels.ts";
 import { useSelection } from "./use-selection.ts";
+import { useViewHistory } from "./use-view-history.ts";
 import { failureWords, markerReason, warningReason } from "./step-failure-text.ts";
 import { useSketchPlanePick } from "./use-sketch-plane-pick.ts";
 import type { PlanePick } from "./sketch-plane-pick.ts";
@@ -96,7 +99,10 @@ import { createSearchStore } from "./search/search-store.ts";
 import type { SettingsTarget } from "./search/settings-index.ts";
 import { individualOptionsMemory } from "../../prefs/graphics-settings.ts";
 import { StatusBar } from "./StatusBar.tsx";
+import { PaleHint } from "./PaleHint.tsx";
 import { Timeline } from "./Timeline.tsx";
+import { stepsOfChosen, timelineAssembly } from "./timeline-assembly.ts";
+import { filterSteps } from "./timeline-filter.ts";
 import { faceReferenceOf, restingProfiles } from "./profile-bridge.ts";
 import { profileNumber } from "./profile-catalogue.ts";
 import { buildTimeline, problemSteps, type TimelineText } from "./timeline-model.ts";
@@ -110,15 +116,19 @@ import { requestBrokenReferencesDialog } from "../../commands/builtin-broken-ref
 import { Toolbar } from "./Toolbar.tsx";
 import type { ToolbarWiring } from "./toolbar-types.ts";
 import { COORDINATE_SYSTEM_PARTS, type CoordinateSystemPart } from "../../viewport/construction-pick.ts";
-import { buildTree, CONSTRUCTION_FOLDER_ID, CURVES_FOLDER_ID, eyeStepsOfRow, fitTargetOfRow, initiallyExpanded, selectedRowGone, SETTINGS_ROW_ID, viewRefOfRow, type TreeRow, type TreeText } from "./tree-model.ts";
+import { buildTree, componentRowId, expandedFor, eyeStepsOfRow, fitTargetOfRow, inComponent, initiallyExpanded, pickRefOfRow, selectedRowGone, SETTINGS_ROW_ID, viewRefOfRow, type TreeRow, type TreeText } from "./tree-model.ts";
 import { unitShort } from "./unit-labels.ts";
+import { bodiesOfRef, bodiesOfSelection } from "./transparency-model.ts";
+import { useComponents } from "./use-components.tsx";
 import { useOriginEyes } from "./use-origin-eyes.ts";
 import { useIsolation } from "./use-isolation.ts";
 import { useSelectionSets } from "./use-selection-sets.tsx";
 import { hiddenBodiesUnder, sketchShownUnder } from "./isolation-model.ts";
+import { withPlaybackEyes } from "./timeline-play-model.ts";
 import { useBodyTransparency } from "./use-body-transparency.tsx";
 import { useBrokenReferences } from "./use-broken-references.ts";
 import { useTimelineEdit } from "./use-timeline-edit.tsx";
+import { componentOf, componentOfBody, componentPath, ROOT_COMPONENT, stepsInHiddenComponents } from "../../document/components.ts";
 import { opacityOfTransparency, transparencyOf } from "../../document/body-transparency.ts";
 import { hiddenBodyIds } from "../../document/body-visible.ts";
 import { withConstructionVisible } from "../../document/construction-visible.ts";
@@ -173,6 +183,8 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
   const model = useMemo(() => getMainModel(session), [session]);
   const doc = useDocument(model);
   const modelView = useModelView(model);
+  // The component the user works in: a state of the window, like the model keeps it for the commands (new steps go there).
+  const activeComponent = useSyncExternalStore(model.document.subscribeActive, () => model.document.activeComponent);
   const modelSteps = modelView.steps;
   const modelBodies = modelView.bodies;
   const workspace = model.commands.workspace;
@@ -216,12 +228,13 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
 
   const files = useMemo(() => getFileServices(model, session), [model, session]);
   const fileState = useFileState(files?.flow ?? null);
+  const savingSince = useSavingSince(files?.flow ?? null);
   // "Other file…" in the import dialog asks for another file the same way the command does.
   const pickAnotherImport = useCallback(() => (files ? files.flow.pickImport() : Promise.resolve(null)), [files]);
   const dirty = useSyncExternalStore(model.document.subscribeDirty, () => model.document.isDirty);
   const documentName = fileState.displayName ?? t("main.title.untitled");
 
-  const catalogue = useProfileCatalogue(model, doc, editor?.sketchId ?? null, engineReady);
+  const catalogue = useProfileCatalogue(model, doc, editor?.sketchId ?? null, engineReady, savingSince !== null);
   // Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Shift+S, from anywhere in the window. Save also works while a text field has the focus (it
   // types nothing); New and Open leave typing alone. A dialog on top keeps its keys (the page behind is inert then).
   useEffect(() => {
@@ -278,6 +291,20 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
       }),
     [model, report, t],
   );
+  // A document, or the model computed of it, that is larger than one message between the window and the engine may be.
+  useEffect(
+    () =>
+      model.sync.onTooLarge((event) => {
+        const sizes = { actual: formatBytes(event.bytes, language), allowed: formatBytes(event.allowed, language) };
+        void report({
+          title: t("engineWatch.tooLarge.headline"),
+          code: "HC-MAIN-051",
+          text: event.direction === "answer" ? t("engineWatch.tooLarge.answerText", sizes) : t("engineWatch.tooLarge.requestText", sizes),
+          error: event.error,
+        });
+      }),
+    [model, report, t, language],
+  );
   // Finishing a sketch can set constraints by itself (the setting of the sketch page): the window says how many, in the status bar.
   useEffect(() => {
     workspace.provideAutoConstrainNote((count) => showStatus({ text: count === 1 ? t("main.sketch.autoFinishedOne") : t("main.sketch.autoFinishedMany", { count }), tone: "info" }));
@@ -296,7 +323,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
   // Isolating: only a state of this window. What the 3D view is given below leaves out what the isolation hides; the eyes stay as the document has them.
   // Before the analyses: what the view does not show of the bodies, the analyses do not draw on either.
   const isolation = useIsolation({ model, doc, hasView: viewport !== null, show: showStatus, report });
-  const analyses = useAnalyses({ model, doc, modelView, viewport, display, onDisplay: setDisplay, show: showStatus, report, selectedSketchId, selectionRef: viewSelectionRef, beginPick, isolation: isolation.isolation });
+  const analyses = useAnalyses({ model, doc, modelView, viewport, display, onDisplay: setDisplay, show: showStatus, report, selectedSketchId, selectionRef: viewSelectionRef, beginPick, isolation: isolation.isolation, activeComponent });
   // The eyes of the node "Ursprung": what the document hides is given to the 3D view, a click on an eye is a command.
   const originEyes = useOriginEyes({ model, doc, viewport, show: showStatus, report });
   // The eye of a sketch row: shows or hides the sketch (one undo step, the command the AI interface calls too); a new extrusion of its areas
@@ -401,8 +428,17 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
   const expandedForTree = useMemo(() => {
     // While the user is choosing a plane the origin is open, so the three planes can be clicked in the tree as well.
     if (!pickingOrigin) return treeExpanded;
-    return new Set([...treeExpanded, "origin"]);
-  }, [treeExpanded, pickingOrigin]);
+    return new Set([...treeExpanded, "origin", inComponent("origin", activeComponent)]);
+  }, [treeExpanded, pickingOrigin, activeComponent]);
+  // A component that becomes the active one is opened in the tree, with the way down to it.
+  useEffect(
+    () =>
+      model.document.subscribeActive(() => {
+        const open = expandedFor(model.document.getSnapshot(), model.document.activeComponent);
+        setTreeExpanded((now) => (open.every((id) => now.has(id)) ? now : new Set([...now, ...open])));
+      }),
+    [model],
+  );
 
   // Why each failed step failed, in words, and for a step that only fails because of an earlier one, which step to fix.
   const failureWordsOf = useMemo(() => {
@@ -463,7 +499,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
   );
   const failed = useMemo(() => problemSteps(modelView.steps), [modelView.steps]);
 
-  const componentName = doc.components[0]?.name ?? "";
+  const componentName = componentOf(doc, activeComponent)?.name ?? "";
   const editingFeature = editor ? (doc.timeline.find((f) => f.id === editor.sketchId) as SketchFeature | undefined) : undefined;
 
   // ---- the sketch: start, open, finish ----------------------------------------------------------------------------
@@ -638,19 +674,41 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
   });
   const { repickIfLost } = planeChoice;
 
+  // The components: which one is active, how the tree draws them, their menus, the window that makes one, the questions (use-components.tsx).
+  const components = useComponents({
+    model,
+    doc,
+    band: settings.componentBand,
+    sketchOpen: editor !== null,
+    commandRunning,
+    selectedBodies: () => bodiesOfSelection(model.document.getSnapshot(), viewSelectionRef.current),
+    isolated: isolation.isolation?.target.kind === "component" ? isolation.isolation.target.id : null,
+    onIsolate: (id) => isolation.tree.onToggle({ id: componentRowId(id), kind: "component", componentId: id, label: componentOf(doc, id)?.name ?? id, depth: 0, hasChildren: true, expanded: true }),
+    show: showStatus,
+    report,
+  });
+  const { assembly, activate: activateComponent } = components;
+  // The timeline shows the steps of the active component and of what is below it; a step that is still being made is always there.
+  const stepFilter = useMemo(() => filterSteps(doc, activeComponent), [doc, activeComponent]);
+  const shownSteps = useMemo(() => (stepFilter.all ? steps : steps.filter((s) => s.draft || stepFilter.visible.has(s.featureId))), [steps, stepFilter]);
+
   // Editing the timeline: the menu of a step, renaming, deleting, switching steps off and the rollback marker (use-timeline-edit.tsx).
   const timelineEdit = useTimelineEdit({
     model,
     doc,
+    filter: stepFilter,
     steps: modelView.steps,
     sketchOpen: editor !== null,
     commandRunning,
+    groupsShown: settings.timelineGroups === "on",
+    showGroups: () => settingsStore.set("timelineGroups", "on"),
     beginRepick: planeChoice.beginRepick,
     canRepick: stepCommands.canRepick,
     repick: stepCommands.repick,
     show: showStatus,
     report,
     showStepError,
+    fromGroup: components.fromGroup,
   });
   const { openBlock } = timelineEdit;
 
@@ -908,25 +966,49 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     viewport?.setBodies(committedBodies(modelView, componentOf, (id) => stored.get(id), new Set(JSON.parse(hiddenKey) as string[])));
   }, [viewport, modelView, componentKey, hiddenKey, model]);
 
+  // While the marker is played or stepped, the sketches and construction steps it has just passed are drawn although their eye is closed (display only: the
+  // document, the eyes and the tree keep saying what is stored). It is the document the view reads for them, never given back to the store.
+  const playShown = timelineEdit.playShown;
+  // A hidden component covers the eyes of everything in it: its sketches and its construction geometry are not drawn either, also while the marker plays.
+  const coveredSteps = useMemo(() => stepsInHiddenComponents(doc), [doc]);
+  const viewDoc = useMemo(() => withPlaybackEyes(doc, playShown), [doc, playShown]);
   useEffect(() => {
     if (!viewport) return;
     const finished = finishedSketchData(
-      doc.timeline.filter((f): f is SketchFeature => f.type === "sketch" && sketchShownUnder(isolation.isolation, f) && f.id !== editor?.sketchId),
+      viewDoc.timeline.filter((f): f is SketchFeature => f.type === "sketch" && sketchShownUnder(isolation.isolation, f) && !coveredSteps.has(f.id) && f.id !== editor?.sketchId),
       modelSteps,
       wallRunning,
     );
     // The open sketch is drawn by the sketch layer (sketch/session.ts); the view itself only draws the finished ones (a sketch on a
     // body face on the frame of the shown model).
     viewport.setSketches(finished);
-  }, [viewport, doc, editor, modelSteps, wallRunning, isolation.isolation]);
+    const hooks = (window as unknown as DevHooks).__halfcube;
+    if (hooks) hooks.drawn = { sketches: finished.map((s) => s.id), construction: hooks.drawn?.construction ?? [] };
+  }, [viewport, viewDoc, coveredSteps, editor, modelSteps, wallRunning, isolation.isolation]);
 
   // The construction planes, axes and points of the shown model: drawn by the view and pickable (as references of a dialog, a sketch plane). Their size
   // follows the bodies (a plane on a face sits centred on it), so a changed model gives them again.
   useEffect(() => {
     // An isolation hides the construction geometry as well (the origin and the grid stay).
-    const shown = isolation.isolation && isolation.isolation.hiddenConstruction.size > 0 ? withConstructionVisible(doc, [...isolation.isolation.hiddenConstruction], false) : doc;
-    viewport?.setConstructionPickables(constructionPickablesOf(shown, modelSteps, undefined, modelBodies));
-  }, [viewport, doc, modelSteps, modelBodies, isolation.isolation]);
+    const off = [...(isolation.isolation?.hiddenConstruction ?? []), ...coveredSteps];
+    const shown = off.length > 0 ? withConstructionVisible(viewDoc, off, false) : viewDoc;
+    const pickables = constructionPickablesOf(shown, modelSteps, undefined, modelBodies);
+    viewport?.setConstructionPickables(pickables);
+    const hooks = (window as unknown as DevHooks).__halfcube;
+    if (hooks) hooks.drawn = { sketches: hooks.drawn?.sketches ?? [], construction: [...new Set(pickables.map((p) => p.stepId.split(":")[0]!))] };
+  }, [viewport, viewDoc, coveredSteps, modelSteps, modelBodies, isolation.isolation]);
+
+  // What belongs to the other components is drawn pale while one of them is active; with the top component active everything is drawn as it is.
+  const pale = useMemo(() => {
+    const within = activeComponent === ROOT_COMPONENT ? null : components.assembly?.band;
+    return {
+      bodies: paleBodies(doc, activeComponent),
+      sketches: new Set(within ? doc.timeline.filter((f) => f.type === "sketch" && !within.has(f.component)).map((f) => f.id) : []),
+    };
+  }, [doc, activeComponent, components.assembly]);
+  useEffect(() => {
+    viewport?.setPale(pale);
+  }, [viewport, pale]);
 
   // The cosmetic threads of the shown model (a thread step that does not cut the body): drawn by the view in fine lines, from what the engine reported.
   useEffect(() => {
@@ -1005,7 +1087,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
   // The closed areas of the shown finished sketches can be hovered and selected while selecting (no fill at rest): one lying on a body
   // face wins over that face like in the extrude command, so a click into a circle drawn on a face selects the circle, and E then
   // extrudes it, not the whole face. Declared after useSelection: its cleanup takes its selection out before the areas go.
-  const restProfiles = useMemo(() => restingProfiles(catalogue, doc.timeline), [catalogue, doc.timeline]);
+  const restProfiles = useMemo(() => restingProfiles(catalogue, doc), [catalogue, doc]);
   useEffect(() => {
     if (!viewport || !selectEnabled) return;
     return () => viewport.setProfiles(null);
@@ -1015,7 +1097,20 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     if (viewport && selectEnabled) viewport.setProfiles(restProfiles, { quiet: true });
   }, [viewport, selectEnabled, restProfiles]);
   // The context menu of bodies and components (tree and view): the slider, the preview in every view, the one undo step.
-  const bodyTransparency = useBodyTransparency({ model, doc, viewport, modelRevision: modelView, enabled: selectEnabled, selection: selection.selection, select: selection.select, extraEntries: timelineEdit.bodyEntries, show: showStatus, report });
+  const bodyTransparency = useBodyTransparency({ model, doc, viewport, modelRevision: modelView, enabled: selectEnabled, selection: selection.selection, select: selection.select, extraEntries: timelineEdit.bodyEntries, componentEntries: components.menuEntries, onEmptyComponent: components.openMenu, show: showStatus, report });
+  // A click on something pale only chooses it as a reference; the line at the top of the view says so, and a double-click makes its component the active one.
+  const paleRef = selectEnabled && selection.selection.length === 1 ? bodiesOfRef(doc, selection.selection[0]!) : [];
+  const paleBody = paleRef.length > 0 && pale.bodies.has(paleRef[0]!) ? componentOfBody(doc, paleRef[0]!) : undefined;
+  const activateAt = (event: React.MouseEvent): void => {
+    if (!viewport || !selectEnabled || navMode || pale.bodies.size + pale.sketches.size === 0) return;
+    if (!(event.target instanceof HTMLCanvasElement)) return;
+    const ref = viewport.pick(event.clientX, event.clientY)?.ref;
+    if (!ref) return;
+    const body = bodiesOfRef(doc, ref)[0];
+    const sketch = "sketchId" in ref ? ref.sketchId : undefined;
+    const target = body !== undefined ? componentOfBody(doc, body)?.id : doc.timeline.find((f) => f.id === sketch)?.component;
+    if (target !== undefined && !components.assembly?.band.has(target)) activateComponent(target);
+  };
   const selectNames = useMemo(() => selectNamesOf(doc, (sketchId, regionId) => profileNumber(catalogue, { sketchId, regionId })?.n ?? null), [doc, catalogue]);
   const selectionText = useMemo(() => summarizeSelection(selection.selection, selectNames, t), [selection.selection, selectNames, t]);
   const selectNote = useMemo(() => {
@@ -1064,10 +1159,11 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     viewport?.setOrbitMode(orbitMode, false);
   }, [viewport, orbitMode]);
   // The navigation settings that apply at once (the input device itself goes to the view as a prop).
-  const orbitAtPointer = settings.orbitAtPointer === "on";
+  const orbitPivot = settings.orbitPivot;
   useEffect(() => {
-    viewport?.setOrbitAroundPointer(orbitAtPointer);
-  }, [viewport, orbitAtPointer]);
+    viewport?.setOrbitPivotMode(orbitPivot);
+  }, [viewport, orbitPivot]);
+  const viewHistory = useViewHistory(viewport, t, showStatus);
   // The graphics options (settings tab "Grafik"): the level or the own set, applied to the open view by ViewportView whenever they change.
   const graphics = useMemo(() => effectiveGraphics(settings), [settings]);
   // ---- navigation modes: a drag with the left button orbits, pans or zooms while a mode is on -----------------------------
@@ -1117,13 +1213,49 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     if (own !== "" && viewport.getSelection().map(refKey).join("|") === own) selection.select([]);
   };
 
+  /** A plane or construction geometry chosen by its row while a command asks for something in the view: the command gets it like a click in the view. */
+  const offerRow = (row: TreeRow): boolean => {
+    const ref = pickRefOfRow(row);
+    if (!viewport || ref === null) return false;
+    // A step that is being edited cannot build on itself or on a later one.
+    const editing = stepCommands.editingId;
+    const order = doc.timeline.map((f) => f.id);
+    if (editing !== null && row.featureId !== undefined && order.indexOf(editing) >= 0 && order.indexOf(row.featureId) >= order.indexOf(editing)) return false;
+    return viewport.offerPick(ref);
+  };
+
   const selectRow = (row: TreeRow) => {
     analyses.node.onSelect(null);
     markTreeRow(row);
     setSelectedTreeId(row.id);
     setSelectedStepId(row.featureId ?? null);
     setSelectedSubId(null);
+    // A component: its steps are outlined in the timeline and the first one comes into sight; when none of them is there, the status line says so.
+    if (row.kind !== "component" || !row.componentId) return;
+    const all = stepsOfChosen(doc, row.componentId, activeComponent);
+    const first = shownSteps.find((s) => all.has(s.featureId));
+    if (first) requestAnimationFrame(() => document.querySelector(`[data-testid="timeline-step-${first.featureId}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" }));
+    else if (all.size > 0) showStatus({ text: t("steps.component.noStepsHere", { name: row.label }), tone: "info" });
   };
+  const chosenComponent = selectedTreeId !== null ? (doc.components.find((c) => componentRowId(c.id) === selectedTreeId)?.id ?? null) : null;
+  // The words and colours of the timeline in an assembly; undefined for a single part.
+  const timelineParts = useMemo(
+    () =>
+      timelineAssembly({
+        t,
+        doc,
+        assembly,
+        filter: stepFilter,
+        statuses: modelView.steps,
+        chosen: chosenComponent,
+        onShowStep: (component, step) => {
+          activateComponent(component);
+          selectStep(step, null);
+          requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector(`[data-testid="timeline-step-${step}"]`)?.scrollIntoView({ block: "nearest", inline: "center" })));
+        },
+      }),
+    [t, doc, assembly, stepFilter, modelView.steps, chosenComponent, activateComponent, selectStep],
+  );
 
   // A step or a body that is gone (a delete, an undo) is no longer selected. (State adjusted while rendering, when the document changed.)
   const [seenDoc, setSeenDoc] = useState(doc);
@@ -1205,6 +1337,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
         undo,
         redo,
       },
+      views: viewHistory,
       openSettings: openSettingsFor,
     });
   /** Opens the command search at a point (the ring menu's entry); the focus goes back to what had it when the list closes. */
@@ -1341,7 +1474,14 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
       <>
         <OriginAxisLabels viewport={pane.viewport} labels={settings.axisLabels} visible={grid && !sketchHere && originEyes.visibility.origin} axes={originEyes.visibility.axes} />
         {/* The context badge floats in the top-left view (slot 0), under its header when there is one, so it never covers another view's navigator; ContextBar.tsx says what keeps clear of it. */}
-        {pane.slot === 0 ? <ContextBar componentName={componentName} sketch={sketchLabel} onClearance={setBadgeClearance} /> : null}
+        {pane.slot === 0 ? (
+          <ContextBar
+            componentName={componentName}
+            assembly={assembly ? { line: assembly.bandLine, path: componentPath(doc, activeComponent).map((c) => c.name), count: componentCount(doc), onToAssembly: () => activateComponent(ROOT_COMPONENT) } : undefined}
+            sketch={sketchLabel}
+            onClearance={setBadgeClearance}
+          />
+        ) : null}
         {sketchHere && sketchView && layer && sketchSession && sketchLabel ? (
           <SketchMode
             session={sketchSession}
@@ -1380,17 +1520,19 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
           onToggle={(id) => setTreeExpanded((s) => toggle(s, id))}
           onSelect={selectRow}
           onPickPlane={planeChoice.choosePlane}
+          onOfferPick={offerRow}
           onSketchMenu={timelineEdit.openTreeMenu}
           edit={timelineEdit.tree}
           onOpenSketch={(id) => void openSketch(id)}
           onOpenBody={openStep}
           onHoverPlane={hoverPlane}
           onTransparencyMenu={bodyTransparency.openForRow}
-          onToggleEye={(row) => (row.kind === "analysis" && row.analysisId ? analyses.setVisible(row.analysisId, !row.eye?.shown) : row.kind === "sketch" ? void toggleSketchEye(row) : row.kind === "body" ? void toggleBodyEye(row) : row.kind === "datum" || row.id === CONSTRUCTION_FOLDER_ID || row.id === CURVES_FOLDER_ID ? void toggleConstructionEye(row) : void originEyes.toggle(row))}
+          onToggleEye={(row) => (row.kind === "analysis" && row.analysisId ? analyses.setVisible(row.analysisId, !row.eye?.shown) : row.kind === "sketch" ? void toggleSketchEye(row) : row.kind === "body" ? void toggleBodyEye(row) : row.kind === "component" ? void components.toggleEye(row) : eyeStepsOfRow(row, doc) !== null ? void toggleConstructionEye(row) : void originEyes.toggle(row))}
           hoveredId={originEyes.hoveredId}
           views={viewsNode}
           sets={selectionSets.node}
           isolation={isolation.tree}
+          components={components.tree}
           analyses={{
             ...analyses.node,
             onSelect: (id) => {
@@ -1490,6 +1632,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
             data-nav-mode={navMode ?? undefined}
             data-view-area=""
             ref={setViewArea}
+            onDoubleClick={activateAt}
             onPointerDownCapture={(event) => {
               if (!navMode || !viewport || event.button !== 0) return;
               if ((event.target as Element).closest("[data-testid='axis-navigator'],[data-overlay]")) return;
@@ -1525,7 +1668,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
               displayStyle={display}
               projection={projection}
               orbitMode={orbitMode}
-              orbitAroundPointer={orbitAtPointer}
+              orbitPivotMode={orbitPivot}
               graphics={graphics}
               renderer={renderer}
               onViewport={setViewport}
@@ -1551,6 +1694,9 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
                 <kbd className="mono rounded-sm border border-line-strong px-1.5 text-[11px] text-muted">{t("main.context.pickPlaneKey")}</kbd>
               </div>
             ) : null}
+            {paleBody ? <PaleHint body={paleBody.bodies.find((b) => b.id === paleRef[0])?.name ?? ""} component={paleBody.name} /> : null}
+            {components.window}
+            <ParametersHost model={model} back={parametersBack} onShowPlace={showPlace} viewport={viewport} aside={components.window !== null} />
             <ParametersBack store={parametersBack} onRefused={(reason) => showStatus({ text: reason, tone: "warning" })} />
             <BrokenReferencesBack store={broken.back} onRefused={(reason) => showStatus({ text: reason, tone: "warning" })} />
             {stepCommands.overlay}
@@ -1559,7 +1705,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
             <MaterialHost model={model} selection={selection.selection} tree={treeRow ?? null} onClearSelection={() => selection.select([])} />
             <AppearanceHost model={model} viewport={viewport} selection={selection.selection} tree={treeRow ?? null} onClearSelection={() => selection.select([])} />
             {analyses.legend ? <AnalysisLegend legend={analyses.legend} decimalComma={language === "de"} /> : null}
-            {session ? <EngineBusyNotice client={session.client} documentName={documentName} dirty={dirty} onRestarted={onEngineRestarted} /> : null}
+            {session ? <EngineBusyNotice client={session.client} documentName={documentName} dirty={dirty} savingSince={savingSince} onRestarted={onEngineRestarted} /> : null}
             <ClipboardNotice notice={clipboard.notice} />
             <NavBar
               mode={navMode}
@@ -1610,7 +1756,8 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
         </div>
       </PanelDock>
       <Timeline
-        steps={steps}
+        steps={shownSteps}
+        assembly={timelineParts}
         labels={settings.timelineLabels}
         componentName={componentName}
         expanded={timelineExpanded}
@@ -1654,7 +1801,6 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
         unit={unitShort(t, doc.settings.lengthUnit)}
       />
       <SettingsDialog tab={settingsTab} onTab={setSettingsTab} onClose={() => setSettingsTab(null)} focusRow={settingsFocus} />
-      <ParametersHost model={model} back={parametersBack} onShowPlace={showPlace} />
       <BrokenReferencesHost model={model} back={broken.back} parametersBack={parametersBack} canRepick={stepCommands.canRepick} onShowPlace={showPlace} onRepick={broken.repickStep} />
       <MaterialsHost model={model} />
       <BomHost
@@ -1669,6 +1815,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
       <ImportHost model={model} flow={files?.flow ?? null} pickAnother={pickAnotherImport} />
       <ImportDrop flow={files?.flow ?? null} />
       {bodyTransparency.menu}
+      {components.overlays}
       {ringMenu}
       <CommandSearch store={searchStore} build={buildSearch} recents={commandRecents} />
       {timelineEdit.menu}

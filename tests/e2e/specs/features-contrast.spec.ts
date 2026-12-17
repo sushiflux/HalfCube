@@ -123,7 +123,7 @@ function readPairs(page: Page, group: "welcome" | "dialog"): Promise<Pair[]> {
       const mark = document.querySelector("[data-testid=feature-hit]");
       if (mark) text("hit marker text", mark);
       onSurface("all-changes link (primary)", q("[data-testid=features-dialog] [data-testid=all-changes-link]"));
-      add("dialog frame", "ui", getComputedStyle(dialog.querySelector("svg path") as Element).stroke, surface);
+      add("dialog frame", "ui", getComputedStyle(dialog).borderTopColor, surface);
       add("area list frame (line-strong)", "ui", getComputedStyle(first.parentElement as Element).borderTopColor, surface);
     }
     return out;

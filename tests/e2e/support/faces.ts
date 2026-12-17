@@ -72,7 +72,8 @@ export const SESSION_KEY = "halfcube.session.document.2";
 /** Opens the main window with the given document as the working document (the way the sketch tests load a stored one). */
 export async function openWith(app: AppUnderTest, doc: unknown, search = "?screen=main&lang=en"): Promise<Page> {
   const { page } = app;
-  await app.open(search);
+  // The sketch specs aim at the free perspective view (the program starts orthographic).
+  await app.open(search, { "settings.startProjection": "perspective" });
   await expect(page.getByTestId("loading-screen")).toHaveCount(0, { timeout: 60_000 });
   await expect(page.getByTestId("tool-sketch")).toBeEnabled({ timeout: 60_000 });
   await page.evaluate(([key, text]) => sessionStorage.setItem(key!, text!), [SESSION_KEY, serializeDocument(doc as never)]);

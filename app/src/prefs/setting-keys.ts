@@ -16,18 +16,25 @@ export { COMMAND_RECENTS_KEY, KEY_OVERRIDES_KEY, KEY_PRESET_KEY };
 /** The key of the arrangement of the movable panels (screens/main/panels/): a JSON text, checked by its own rule (see isSettingValue). */
 export const PANEL_LAYOUT_KEY = "panels.layout";
 
+/** The key of the place of the parameter window in the view ("left,top" in pixels; set by moving the window, screens/main/ParametersWindow.tsx). */
+export const PARAMETERS_WINDOW_KEY = "parameters.window";
+
 /**
  * Keys outside the settings dialog: colour theme, light or dark, language, welcome screen, update bookkeeping, the arrangement of the panels
  * (changed in the work area by moving them; reset in the settings dialog), the list of recently used commands of the command search, and the
  * user's own line styles per colour theme and mode (set on the page "Darstellung → Linien" of the settings dialog; stored as their own keys
  * "lines.<theme>.<mode>" because each holds a JSON text with its own rule, see line-styles-schema.ts), and the key map of the page "Tastatur" (the
- * preset and the own changes on top of it, each with its own rule, see keys/keymap-schema.ts).
+ * preset and the own changes on top of it, each with its own rule, see keys/keymap-schema.ts), and the format of the last successful export
+ * ("export.lastFormat", set by the export dialog itself, no control in the settings dialog).
  */
-const OTHER_KEYS = ["language", "theme.key", "theme.mode", "welcome.hidden", "updates.lastCheckAt", "updates.lastShownId", PANEL_LAYOUT_KEY, COMMAND_RECENTS_KEY, ...LINE_STYLES_KEYS, KEY_PRESET_KEY, KEY_OVERRIDES_KEY] as const;
+const OTHER_KEYS = ["language", "theme.key", "theme.mode", "welcome.hidden", "updates.lastCheckAt", "updates.lastShownId", "export.lastFormat", PARAMETERS_WINDOW_KEY, PANEL_LAYOUT_KEY, COMMAND_RECENTS_KEY, ...LINE_STYLES_KEYS, KEY_PRESET_KEY, KEY_OVERRIDES_KEY] as const;
 
 /** The keys of the settings dialog (prefs/settings.ts and prefs/graphics-settings.ts), stored as `settings.<key>`. */
 const DIALOG_KEYS = [
   "timelineLabels",
+  "timelineGroups",
+  "componentBand",
+  "interfaceScale",
   "axisLabels",
   "wheelZoom",
   "sketchFill",
@@ -37,6 +44,11 @@ const DIALOG_KEYS = [
   "sketchAutoOnFinish",
   "updateCheck",
   "inputDevice",
+  "mouseOrbit",
+  "mousePan",
+  "mouseRing",
+  "orbitPivot",
+  // Of earlier versions; still read (LEGACY_ORBIT_AT_POINTER_KEY in settings.ts).
   "orbitAtPointer",
   "startDisplayStyle",
   "startProjection",
@@ -69,6 +81,7 @@ const VALUE_RULES: Readonly<Record<string, { maxLength: number; valid: (value: s
   [PANEL_LAYOUT_KEY]: { maxLength: MAX_PANEL_LAYOUT_LENGTH, valid: isPanelLayoutText },
   [COMMAND_RECENTS_KEY]: { maxLength: MAX_RECENTS_LENGTH, valid: isRecentsText },
   ...Object.fromEntries(LINE_STYLES_KEYS.map((key) => [key, { maxLength: MAX_LINE_STYLES_LENGTH, valid: isLineStylesText }])),
+  [PARAMETERS_WINDOW_KEY]: { maxLength: 11, valid: (value) => /^\d{1,5},\d{1,5}$/.test(value) },
   [KEY_PRESET_KEY]: { maxLength: 16, valid: isKeyPresetText },
   [KEY_OVERRIDES_KEY]: { maxLength: MAX_KEY_OVERRIDES_LENGTH, valid: isKeyOverridesText },
 };

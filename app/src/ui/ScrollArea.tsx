@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { cx } from "./cx.ts";
 import { Glyph } from "./Glyph.tsx";
 
 export interface ScrollAreaProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   children: ReactNode;
-  /** Class names for the scrolling viewport (set max-h-* here). */
+  /** Class names for the scrolling viewport (set max-h-* or a fixed height here; the default h-full yields to it). */
   viewportClassName?: string;
   /**
    * Shows a fade and a chevron at the top and the bottom edge while more content lies beyond that edge, so a cut-off row reads as
@@ -39,6 +39,18 @@ function EdgeCue({ side }: { side: "top" | "bottom" }) {
   );
 }
 
+/** The thumb (null: nothing to scroll) and whether more content lies beyond the edges, from what the viewport shows now. */
+function measureScroll(el: HTMLElement): { thumb: Thumb | null; above: boolean; below: boolean } {
+  const ratio = el.clientHeight / el.scrollHeight;
+  if (ratio >= 1 || el.scrollHeight === 0) return { thumb: null, above: false, below: false };
+  const height = Math.max(28, el.clientHeight * ratio);
+  return {
+    thumb: { height, top: (el.scrollTop / (el.scrollHeight - el.clientHeight)) * (el.clientHeight - height) },
+    above: el.scrollTop > 1,
+    below: el.scrollTop < el.scrollHeight - el.clientHeight - 1,
+  };
+}
+
 /**
  * Scroll container whose scrollbar overlays the content and never takes layout space: the native bar is hidden and
  * a slim thumb appears only when there is something to scroll, while scrolling, on hover and while dragging.
@@ -51,21 +63,17 @@ export function ScrollArea({ children, className, viewportClassName, edgeCues = 
   const hideTimer = useRef<number | undefined>(undefined);
   const drag = useRef<{ startY: number; startTop: number } | null>(null);
 
+  // What the last measurement found: the state is only set when something differs. measure runs after every change of the content, and a state set
+  // with an equal value again and again keeps React busy for nothing (see the effects below).
+  const shown = useRef<{ thumb: Thumb | null; above: boolean; below: boolean }>({ thumb: null, above: false, below: false });
   const measure = useCallback(() => {
     const el = viewport.current;
     if (!el) return;
-    const ratio = el.clientHeight / el.scrollHeight;
-    if (ratio >= 1 || el.scrollHeight === 0) {
-      setThumb(null);
-      setMore((m) => (m.above || m.below ? { above: false, below: false } : m));
-      return;
-    }
-    const above = el.scrollTop > 1;
-    const below = el.scrollTop < el.scrollHeight - el.clientHeight - 1;
-    setMore((m) => (m.above === above && m.below === below ? m : { above, below }));
-    const height = Math.max(28, el.clientHeight * ratio);
-    const top = (el.scrollTop / (el.scrollHeight - el.clientHeight)) * (el.clientHeight - height);
-    setThumb({ height, top });
+    const next = measureScroll(el);
+    const last = shown.current;
+    shown.current = next;
+    if (last.above !== next.above || last.below !== next.below) setMore({ above: next.above, below: next.below });
+    if (last.thumb?.height !== next.thumb?.height || last.thumb?.top !== next.thumb?.top) setThumb(next.thumb);
   }, []);
 
   const flash = useCallback(() => {
@@ -74,17 +82,41 @@ export function ScrollArea({ children, className, viewportClassName, edgeCues = 
     hideTimer.current = window.setTimeout(() => setVisible(false), 900);
   }, []);
 
-  useEffect(() => {
-    const el = viewport.current;
-    if (!el) return;
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    for (const child of Array.from(el.children)) observer.observe(child);
+  // One observer for the life of the area, on the viewport and on the elements in it.
+  const observer = useRef<ResizeObserver | null>(null);
+  const observed = useRef<Set<Element>>(new Set());
+  useLayoutEffect(() => {
+    const targets = observed.current;
+    const created = new ResizeObserver(measure);
+    observer.current = created;
+    if (viewport.current) created.observe(viewport.current);
     return () => {
-      observer.disconnect();
+      created.disconnect();
+      observer.current = null;
+      targets.clear();
       window.clearTimeout(hideTimer.current);
     };
+  }, [measure]);
+
+  // New content: the elements that came are observed, the ones that went are not, and the thumb is measured. This is a layout effect on purpose: what it
+  // sets is drawn within the same commit. From a passive effect the update would stay pending until the browser gets around to it, and while a store changes
+  // again and again without a pause (a large document being opened) every commit would leave one behind, which React counts as an endless loop and ends with
+  // "Maximum update depth exceeded" after fifty.
+  useLayoutEffect(() => {
+    const el = viewport.current;
+    if (!el) return;
+    const now = new Set<Element>(Array.from(el.children));
+    for (const child of observed.current) {
+      if (now.has(child)) continue;
+      observer.current?.unobserve(child);
+      observed.current.delete(child);
+    }
+    for (const child of now) {
+      if (observed.current.has(child)) continue;
+      observer.current?.observe(child);
+      observed.current.add(child);
+    }
+    measure();
   }, [measure, children]);
 
   const onThumbPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -115,7 +147,9 @@ export function ScrollArea({ children, className, viewportClassName, edgeCues = 
     >
       <div
         ref={viewport}
-        className={cx("h-full overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", viewportClassName)}
+        // The default height (the area's own) is only a default: inside :where() it has no specificity, so a height of the caller (h-[180px], h-32, a
+        // responsive one) wins whatever the order of the generated rules.
+        className={cx("[:where(&)]:h-full overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", viewportClassName)}
         onScroll={() => {
           measure();
           flash();

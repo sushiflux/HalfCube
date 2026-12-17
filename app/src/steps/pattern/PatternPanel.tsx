@@ -25,6 +25,7 @@ import { formCopies, hasProgression, type CountKey, type FieldError, type FieldK
 import { PATTERN_GLYPH } from "./glyphs.ts";
 import { failureReserve } from "../common/message-reserve.ts";
 import { failedProblem, namesEndedBody, namesObjectSteps, namesReferenceSteps, referenceProblemOf, unsuitableWords } from "../common/reference-problem.ts";
+import { useNewComponent } from "../common/use-new-component.ts";
 import { failureText, invalidFailure, invalidWords, isNotChosenYet, patternMessageReserve } from "./pattern-messages.ts";
 
 export interface PatternPanelProps {
@@ -47,6 +48,7 @@ const ORIENTATION_KEY = { identical: "orientationIdentical", path: "orientationP
 
 export function PatternPanel({ command, state, doc, objectTexts }: PatternPanelProps) {
   const { t, language } = useI18n();
+  const newComponent = useNewComponent({ featureId: state.featureId, mode: state.mode, makesBody: state.operation === "newBody" });
   const comma = language === "de";
   const decimal = comma ? ("comma" as const) : ("point" as const);
   const failure = state.failure;
@@ -134,7 +136,7 @@ export function PatternPanel({ command, state, doc, objectTexts }: PatternPanelP
       : unsuitableWords(t, problem ?? null, t(layout === "circular" ? "steps.pattern.axisUnsuitable" : layout === "path" ? "steps.pattern.pathUnsuitable" : "steps.pattern.directionUnsuitable"));
   const misfit = objectsMisfit ?? referenceMisfit;
   const hint = layout === "circular" ? t("steps.pattern.hintCircular") : layout === "path" ? t("steps.pattern.hintPath") : t("steps.pattern.hintRectangular");
-  const copies = formCopies(state.form, rows, state.skipped.length, { decimalComma: comma, scope: scopeOf });
+  const copies = formCopies(state.form, rows, state.skipped.length, { settings: doc.settings, decimalComma: comma, scope: scopeOf });
   const message: DialogMessage = {
     // A lost reference is said once, at its field; one that is there but does not fit is said once, here, and its field stays as it is.
     text: errorText ?? quietWhy ?? misfit ?? (copies !== null ? `${hint} ${t(copies === 1 ? "steps.pattern.copiesCountOne" : "steps.pattern.copiesCount", { n: copies })}` : hint),
@@ -399,6 +401,7 @@ export function PatternPanel({ command, state, doc, objectTexts }: PatternPanelP
         message={message}
         messageAfter="progressionRadius"
         messageReserve={reserve}
+        newComponent={newComponent}
         focusKey={focusKey}
         canConfirm={canConfirm}
         confirming={state.confirming}

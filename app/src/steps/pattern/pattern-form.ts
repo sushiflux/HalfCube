@@ -10,6 +10,7 @@
 // The distance at the end follows the first distance until the user types into it (a pattern without a progression stores none); the radii
 // may stay empty: an empty start is the original's own distance from the axis, an empty end the start's.
 import { angleNumberText, lengthNumberText } from "../../document/display.ts";
+import type { CountRange } from "../../document/expressions.ts";
 import { isPlainValueText, parseScalarInput, parseValueInput, type NameScope } from "../../document/expression-input.ts";
 import { PATTERN_MAX_COPIES, PATTERN_MIN_SIZE } from "../../document/kinds/pattern.ts";
 import { parseCount, type CountParse, type CountRule, type QuantityParse } from "../../document/quantity.ts";
@@ -18,6 +19,9 @@ import type { PatternDistribution, PatternLayout } from "./pattern-feature.ts";
 
 /** A count of places along one direction: the source's place and at least one copy, at most as many as a pattern makes in total. */
 export const PATTERN_COUNT_RULE: CountRule = { min: 2, max: PATTERN_MAX_COPIES, word: "places" };
+
+/** What a formula may give for a count: also 1 (one column, or no copy at all), so a step whose count follows a parameter holds at every value. */
+export const PATTERN_FORMULA_COUNT: CountRange = { min: 1, max: PATTERN_MAX_COPIES };
 
 /** The size a field starts with and that a step without a progression has: the source's own (100 %). */
 export const PATTERN_FULL_SIZE = 100;
@@ -159,13 +163,16 @@ export interface FormRead {
   radiusEnd: Quantity | null;
 }
 
+/** What reading a field without a unit needs: the document unit is what a number means that a formula compares or adds to a length. */
+type CountContext = Pick<ReadContext, "decimalComma" | "scope"> & Partial<Pick<ReadContext, "settings">>;
+
 export type CountRead = { ok: true; value: Scalar } | { ok: false; error: FieldError };
 
 /**
- * A count field: a plain number by the count rule (whole, 2 to the limit), a formula by the formula reader and then by the same rule. The
- * program's own text keeps its exact count and formula.
+ * A count field: a plain number by the count rule (whole, 2 to the limit), a formula by the formula reader, which wants a whole number of at
+ * least 1 (PATTERN_FORMULA_COUNT) and says what came out when it is none. The program's own text keeps its exact count and formula.
  */
-export function readCount(form: PatternForm, key: CountKey, ctx: Pick<ReadContext, "decimalComma" | "scope"> = { decimalComma: false }): CountRead {
+export function readCount(form: PatternForm, key: CountKey, ctx: CountContext = { decimalComma: false }): CountRead {
   const text = form.texts[key];
   const mine = form.counts[key];
   if (mine && mine.text === text) return { ok: true, value: { value: mine.value, ...(mine.expression !== undefined ? { expression: mine.expression } : {}) } };
@@ -174,23 +181,17 @@ export function readCount(form: PatternForm, key: CountKey, ctx: Pick<ReadContex
     return c.ok ? { ok: true, value: { value: c.count } } : { ok: false, error: { key, count: c } };
   }
   const scope = ctx.scope?.(key);
-  const r = parseScalarInput(text, { sign: "positive", decimalComma: ctx.decimalComma, ...(scope ? { scope } : {}) });
-  if (!r.ok) return { ok: false, error: { key, parse: r } };
-  const n = r.value.value;
-  const rule = PATTERN_COUNT_RULE;
-  if (!Number.isInteger(n)) return { ok: false, error: { key, count: { ok: false, error: "notWhole", text, rule } } };
-  if (n < rule.min) return { ok: false, error: { key, count: { ok: false, error: "tooFew", text, rule, value: n } } };
-  if (n > rule.max) return { ok: false, error: { key, count: { ok: false, error: "tooMany", text, rule, value: n } } };
-  return { ok: true, value: r.value };
+  const r = parseScalarInput(text, { count: PATTERN_FORMULA_COUNT, settings: ctx.settings, decimalComma: ctx.decimalComma, ...(scope ? { scope } : {}) });
+  return r.ok ? { ok: true, value: r.value } : { ok: false, error: { key, parse: r } };
 }
 
 /** A size in percent: a positive number or formula of at least PATTERN_MIN_SIZE; the program's own text keeps its number and formula. */
-export function readSize(form: PatternForm, key: SizeKey, ctx: Pick<ReadContext, "decimalComma" | "scope"> = { decimalComma: false }): CountRead {
+export function readSize(form: PatternForm, key: SizeKey, ctx: CountContext = { decimalComma: false }): CountRead {
   const text = form.texts[key];
   const mine = form.counts[key];
   if (mine && mine.text === text) return { ok: true, value: { value: mine.value, ...(mine.expression !== undefined ? { expression: mine.expression } : {}) } };
   const scope = ctx.scope?.(key);
-  const r = parseScalarInput(text, { sign: "positive", decimalComma: ctx.decimalComma, ...(scope ? { scope } : {}) });
+  const r = parseScalarInput(text, { sign: "positive", settings: ctx.settings, decimalComma: ctx.decimalComma, ...(scope ? { scope } : {}) });
   if (!r.ok) return { ok: false, error: { key, parse: r } };
   if (r.value.value < PATTERN_MIN_SIZE) return { ok: false, error: { key, small: r.value.value } };
   return { ok: true, value: r.value };
@@ -269,7 +270,7 @@ export function readForm(form: PatternForm, layout: PatternLayout, twoRows: bool
 }
 
 /** The copies of each object the counts give (the places but the source and those left out), or null while a count does not read. */
-export function formCopies(form: PatternForm, twoRows: boolean, skipped: number, ctx?: Pick<ReadContext, "decimalComma" | "scope">): number | null {
+export function formCopies(form: PatternForm, twoRows: boolean, skipped: number, ctx?: CountContext): number | null {
   const c1 = readCount(form, "count1", ctx);
   const c2: CountRead = twoRows ? readCount(form, "count2", ctx) : { ok: true, value: { value: 1 } };
   if (!c1.ok || !c2.ok) return null;

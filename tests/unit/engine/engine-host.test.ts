@@ -6,6 +6,7 @@ import { MessageChannel, type MessagePort as NodeMessagePort } from "node:worker
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EngineBridge, FromMain } from "../../../app/src/engine/bridge.ts";
 import { EngineCrashedError, EngineUserCancelledError } from "../../../app/src/engine/errors.ts";
+import { MAX_HEADER_BYTES } from "../../../app/src/engine/generated/protocol.ts";
 import { createSandboxLevelStore } from "../../../app/src/engine/sandbox-level.ts";
 import { EngineSession } from "../../../app/src/engine/session.ts";
 import { DesktopTransport } from "../../../app/src/engine/transports/desktop-transport.ts";
@@ -218,6 +219,22 @@ describeUnless(skipUnlessNativeTesting, "EngineHost with the real native engine"
     expect((await s.client.request({ type: "ping" }).reply).message.type).toBe("pong");
   }, 20_000);
 
+  it("answers a request that does not fit into a message itself and keeps the engine", async () => {
+    const r = rig();
+    const s = r.session();
+    await s.start();
+    const port = [...r.pagePorts.values()].at(-1)!;
+    const answer = new Promise<{ type: string; replyTo: number | null; code?: string; message?: string }>((resolve) => {
+      port.on("message", (m: FromMain) => {
+        if (m.kind === "msg" && m.header.includes('"replyTo":77,')) resolve(JSON.parse(m.header) as never);
+      });
+    });
+    port.postMessage({ kind: "msg", header: `{"type":"model.sync","id":77,"x":"${"x".repeat(MAX_HEADER_BYTES)}"}`, payload: null });
+    expect(await answer).toMatchObject({ type: "error", replyTo: 77, code: "bad_message", command: "model.sync", message: expect.stringContaining("too large") });
+    expect(r.host.isRunning).toBe(true);
+    expect((await s.client.request({ type: "ping" }).reply).message.type).toBe("pong");
+  }, 60_000);
+
   it("graceful stop sends shutdown and the process ends", async () => {
     const r = rig();
     const s = r.session({ startupSelftests: false });
@@ -291,6 +308,29 @@ describeUnless(skipUnlessNativeTesting, "EngineHost cancel watch with the real n
     await delay(1000);
     expect(r.host.pid).toBe(pid);
     expect(s.getStatus().history).toEqual([]);
+  }, 20_000);
+
+  it("still watches the cancel of a request that has reported progress: a progress message is not its answer", async () => {
+    const before = process.env.HALFCUBE_TEST_SLOW_STEPS;
+    process.env.HALFCUBE_TEST_SLOW_STEPS = "1500"; // every step waits and never looks at the cancel
+    try {
+      const r = rig({ cancelGraceMs: 300 });
+      const s = r.session({ startupSelftests: false, autoRestart: false });
+      await s.start();
+      let progressed!: () => void;
+      const progress = new Promise<void>((resolve) => (progressed = resolve));
+      const sync = s.client.request({ type: "model.sync", revision: 1, document: document(rectangle(3)), purpose: "commit" }, { busy: { kind: "open" }, onProgress: () => progressed() });
+      const outcome = sync.reply.catch((e: unknown) => e);
+      await progress;
+      s.client.cancel(sync.id, { user: true }).reply.catch(() => {});
+      const err = (await outcome) as EngineUserCancelledError;
+      expect(err).toBeInstanceOf(EngineUserCancelledError);
+      expect(err.restarted).toBe(true);
+      expect(err.info?.message).toMatch(new RegExp(`did not stop request ${sync.id} within 0\\.3 s after it was cancelled`));
+    } finally {
+      if (before === undefined) delete process.env.HALFCUBE_TEST_SLOW_STEPS;
+      else process.env.HALFCUBE_TEST_SLOW_STEPS = before;
+    }
   }, 20_000);
 
   it("gives internal cancels no grace (superseded work may take its time)", async () => {

@@ -50,7 +50,7 @@ struct MeshResolved final : Resolved {
 
 // The triangles of the step's choice: one part of a file with parts, else the whole file.
 std::uint64_t trianglesOf(const mesh::TriangleMesh& file, const std::optional<std::int64_t>& part) {
-    if (part) return file.parts[static_cast<std::size_t>(*part)].mesh->triangles.size();
+    if (part) return file.partAt(static_cast<std::size_t>(*part)).mesh->triangles.size();
     if (file.parts.empty()) return file.triangles.size();
     std::uint64_t sum = 0;
     for (const mesh::MeshPart& p : file.parts) sum += p.mesh->triangles.size();
@@ -105,7 +105,7 @@ public:
                    exactNumber(f.placement.y.value) + " " + exactNumber(f.placement.z.value);
         // Only steps with a part get it in their key, so the keys (and mesh keys) of every earlier step stay as they were.
         if (f.part) key.text += "\npart " + std::to_string(*f.part);
-        if (resolved->source && f.part && static_cast<std::uint64_t>(*f.part) >= resolved->source->parts.size()) resolved->badPart = true;
+        if (resolved->source && f.part && static_cast<std::uint64_t>(*f.part) >= resolved->source->partCount()) resolved->badPart = true;
         if (!resolved->source) {
             key.text += "\nmissing";
         } else if (resolved->badPart) {
@@ -129,7 +129,7 @@ public:
                                           {f.id, f.checksum}));
         if (found->badPart)
             return failedWith(makeProblem(protocol::problem::kKernelFailed,
-                                          what + " names part " + std::to_string(*f.part) + " of its 3MF file, which has " + std::to_string(found->source->parts.size()) +
+                                          what + " names part " + std::to_string(*f.part) + " of its 3MF file, which has " + std::to_string(found->source->partCount()) +
                                               " parts (counted from 0).",
                                           {f.id}));
         if (found->together > kMostTrianglesTogether) {
@@ -144,7 +144,7 @@ public:
         throwIfCancelled(ctx.cancelled(), "Building the mesh step " + f.id);
         // The mesh of the step's choice: a part of a file with parts, or every part together.
         const std::shared_ptr<const mesh::TriangleMesh> chosen =
-            f.part ? found->source->parts[static_cast<std::size_t>(*f.part)].mesh : mesh::wholeOf(found->source);
+            f.part ? found->source->partAt(static_cast<std::size_t>(*f.part)).mesh : mesh::wholeOf(found->source);
         const mesh::TriangleMesh& source = *chosen;
         const double scale = millimetresPer(f.unit);
         const mesh::Point to{f.placement.x.value, f.placement.y.value, f.placement.z.value};

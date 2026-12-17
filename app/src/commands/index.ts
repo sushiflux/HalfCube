@@ -7,6 +7,7 @@ import { defineAppearanceCommands } from "./builtin-appearance.ts";
 import { defineBodyCommands } from "./builtin-body.ts";
 import { defineBrokenReferenceCommands } from "./builtin-broken-references.ts";
 import { defineClipboardCommands } from "./builtin-clipboard.ts";
+import { defineComponentCommands } from "./builtin-component.ts";
 import { defineConstructionCommands } from "./builtin-construction.ts";
 import { defineDocumentCommands } from "./builtin-document.ts";
 import { defineExportCommands } from "./builtin-export.ts";
@@ -41,6 +42,7 @@ export function createCommands(model: HalfCubeModel): CommandRegistry {
   defineOriginCommands(registry);
   defineConstructionCommands(registry);
   defineBodyCommands(registry);
+  defineComponentCommands(registry);
   defineSelectionSetCommands(registry);
   defineMaterialCommands(registry);
   defineAppearanceCommands(registry);

@@ -19,6 +19,7 @@ import { FLOAT_MIN, type PanelId } from "../../app/src/screens/main/panels/panel
 import { IPC_PANEL_MAIN_BOUNDS, IPC_PANEL_WINDOW_EVENT, parsePanelWindowRequest, type PanelWindowEvent, type ScreenBounds } from "../../app/src/screens/main/panels/panel-window-bridge.ts";
 import { sameRect, type DisplayInfo, type Rect } from "./display-choice.ts";
 import { placePanelWindow, type PanelWindowPlacement } from "./panel-window-place.ts";
+import type { InterfaceScaleController } from "./interface-scale.ts";
 
 type Frame = { url: string; parent: unknown } | null;
 
@@ -31,6 +32,8 @@ export interface PanelWindowsOptions {
   icon: string | undefined;
   devTools: boolean;
   log: (line: string) => void;
+  /** The size of the interface: a panel window uses the factor of the main window. */
+  interfaceScale: InterfaceScaleController;
 }
 
 /** How long after the last move or resize the page is told the new place (a move sends many events). */
@@ -60,7 +63,7 @@ export function installPanelWindows(opts: PanelWindowsOptions): void {
       log(`panel-main-bounds refused: request from an untrusted frame (${event.senderFrame?.url ?? "unknown"})`);
       return null;
     }
-    return main.isDestroyed() ? null : main.getContentBounds();
+    return main.isDestroyed() ? null : { ...main.getContentBounds(), zoom: opts.interfaceScale.current() };
   });
 
   main.webContents.setWindowOpenHandler((details) => {
@@ -137,6 +140,7 @@ export function installPanelWindows(opts: PanelWindowsOptions): void {
     placements.delete(id);
     open.set(id, win);
     win.removeMenu();
+    opts.interfaceScale.attachPanel(win);
     // Mixed scale factors: Windows may convert the rectangle of a window created on another monitor with the wrong factor (see main.ts).
     applyRect(win, placement.rect);
     let timer: ReturnType<typeof setTimeout> | undefined;

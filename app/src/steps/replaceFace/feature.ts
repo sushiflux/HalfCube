@@ -2,7 +2,7 @@
 // id and is changed in place), so there are no body records here. Small immutable edits only (the generic ones are in model/doc-edit.ts); no engine,
 // no React.
 import type { BodyFaceRef, Feature, GeomRef, HalfCubeDocument, ReplaceFaceFeature } from "../../document/types.ts";
-import { appendFeature, findFeature, replaceFeature, ROOT_COMPONENT } from "../../model/doc-edit.ts";
+import { appendFeature, findFeature, replaceFeature, type StepBase } from "../../model/doc-edit.ts";
 import { isReplaceFaceFeature } from "./spec.ts";
 
 /** Everything a replace face step is made from. */
@@ -14,9 +14,8 @@ export interface ReplaceFaceValues {
 }
 
 /** The step for these values; `rest` carries what the step has besides them when it is an edit (its component, `suppressed`). */
-export function replaceFaceFeature(v: ReplaceFaceValues, rest: Partial<Feature> = {}): ReplaceFaceFeature {
+export function replaceFaceFeature(v: ReplaceFaceValues, rest: StepBase<Feature>): ReplaceFaceFeature {
   return {
-    component: ROOT_COMPONENT,
     ...rest,
     id: v.id,
     type: "replaceFace",

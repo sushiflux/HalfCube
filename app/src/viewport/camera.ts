@@ -293,6 +293,12 @@ export function orbitByAngles(view: ViewState, dAzimuth: number, dElevation: num
   return keepInCameraSpace(view, next, pivot);
 }
 
+/** `start` turned to these angles about a point that keeps its place on the screen (default: the target). The angles are absolute, so a long drag does not drift. */
+export function turnAboutPivot(start: ViewState, azimuth: number, elevation: number, roll: number, pivot?: Vec3): ViewState {
+  const next = withRoll({ ...start, azimuth, elevation: clampElevation(elevation) }, roll);
+  return pivot ? keepInCameraSpace(start, next, pivot) : next;
+}
+
 /** `next` moved so that `pivot` has the same camera-space position as in `view` (a rigid turn about the pivot). */
 function keepInCameraSpace(view: ViewState, next: ViewState, pivot: Vec3): ViewState {
   const before = cameraBasis(view);
@@ -374,6 +380,45 @@ export function fitBounds(view: ViewState, lens: Lens, bounds: Bounds, margin = 
   // A point-like box still gets a sensible distance; nothing may end up behind the camera.
   const distance = clampDistance(Math.max(need, ortho ? 0 : behind + radius * 0.05, radius > 1e-6 ? 0 : emptyDistance / 10));
   return { ...view, target: center, distance };
+}
+
+/** A rectangle of the page in CSS pixels. */
+export interface PageRect {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/** The free strip beside a window is worth fitting into when it is at least this wide, in CSS pixels. */
+export const LEAST_FREE_STRIP_PX = 120;
+
+/**
+ * How much of a view's width a window over it takes, counted from the view's left and right edge: the wider strip beside the window stays free. null
+ * when the window does not lie over the view, or leaves no strip worth using.
+ */
+export function coveredSides(view: PageRect, window: PageRect): { left: number; right: number } | null {
+  if (window.right <= view.left || window.left >= view.right || window.bottom <= view.top || window.top >= view.bottom) return null;
+  const before = window.left - view.left;
+  const after = view.right - window.right;
+  if (Math.max(before, after) < LEAST_FREE_STRIP_PX) return null;
+  return after >= before ? { left: view.right - view.left - after, right: 0 } : { left: 0, right: view.right - view.left - before };
+}
+
+/** fitBounds for a view whose left and right edge are covered by so many pixels: the box lies in the middle of the free part and fits into it. */
+export function fitBoundsBeside(view: ViewState, lens: Lens, bounds: Bounds, covered: { left: number; right: number }): ViewState {
+  const free: Lens = { ...lens, width: Math.max(1, lens.width - covered.left - covered.right) };
+  let fitted = fitBounds(view, free, bounds);
+  // The middle of the free part, seen from the middle of the view: the content is dragged there. In perspective what is nearer than the middle of the
+  // content is dragged further, so the eye steps back until every corner lies in the free part.
+  const dragged = () => panByPixels(fitted, lens, (covered.left - covered.right) / 2, 0);
+  const outside = (v: ViewState): boolean =>
+    boundsCorners(bounds).some((corner) => {
+      const s = worldToScreen(v, lens, corner);
+      return s === null || s.x < covered.left || s.x > lens.width - covered.right;
+    });
+  if (!isEmptyBounds(bounds)) for (let i = 0; i < 20 && outside(dragged()); i++) fitted = { ...fitted, distance: clampDistance(fitted.distance * 1.06) };
+  return dragged();
 }
 
 /** A round patch of a plane (the grid quad as far as it is drawn): its middle, its unit normal and its radius. */

@@ -1,5 +1,5 @@
 // A spline: either a fit point spline (the curve passes through points the user placed, with natural ends) or a control point spline (the
-// points are the poles that pull the curve). Both are the document's SketchSpline: a clamped B-spline, not rational.
+// points are the poles that pull the curve). Both are the document's SketchSpline: a clamped B-spline, not rational, or a closed one (periodic).
 //
 // Fit point spline: cubic, one knot per fit point at the running chord length in mm, one fit point per knot. Its poles are two more than its
 // fit points; the first and the last pole are the first and the last fit point themselves (the same point ids), the others are inner
@@ -12,10 +12,15 @@
 // Control point spline: the points are the poles; the curve starts at the first and ends at the last. Degree 2 to 5 (default 3, less when
 // there are fewer poles); the knots are uniform, so they depend on no position.
 //
+// Closed spline: the curve runs on from the last point back to the first and is smooth there too (the same direction and the same bending on both
+// sides), so it has no start and no end: no point is stored twice, nothing about it is natural, free or cut, and no tangent or curvature
+// constraint can hold an end of it. A closed fit point spline has one knot more than fit points (the last one names the first point again, one
+// round later) and exactly as many poles as fit points, all of them inner points of the curve. A closed control point spline has uniform knots.
+//
 // What deleting a point does to a spline (the removal hook below) and what the normaliser does after every change are part of the shape:
 //   - A point that is an end of the spline takes the whole spline with it (a tangent or coincident constraint may hold that end).
 //   - A control point or fit point inside the spline falls out of it and the spline goes on over the points left, as long as it keeps
-//     enough of them (three poles, two fit points); a fit point spline then gets its inner poles re-interpolated by the normaliser.
+//     enough of them (three poles, two fit points, three of either in a closed spline); a fit point spline then gets its inner poles re-interpolated by the normaliser.
 //   - An inner pole of a fit point spline is no choice of the user: deleting one by id (a command) removes the spline.
 //   - A spline that is tied to others as a mirror image or a pattern copy (the engine wants them all built the same) loses the point at the
 //     same place in every one of them, whichever one the deletion started at; the copies keep their tie.
@@ -30,7 +35,24 @@ import type { PointInput } from "../editors.ts";
 import type { ModifyDraft } from "../sketch-modify.ts";
 import type { Normalizer } from "../sketch-normalize.ts";
 import { defineShapeCommand, Invalid, type ShapeModule } from "../sketch-shape.ts";
-import { chordKnots, controlDegree, controlKnots, fitMults, fitPoleCount, fitResidual, FIT_DEGREE, interpolateNatural, type FreeEnds, type Vec } from "../spline-math.ts";
+import {
+  chordKnots,
+  closedControlDegree,
+  closedControlKnots,
+  closedKnots,
+  closedMults,
+  controlDegree,
+  controlKnots,
+  fitMults,
+  fitPoleCount,
+  fitResidual,
+  FIT_DEGREE,
+  interpolateClosed,
+  interpolateNatural,
+  MIN_CLOSED_POINTS,
+  type FreeEnds,
+  type Vec,
+} from "../spline-math.ts";
 
 /** The degrees a control point spline may have (the document allows 2 to 5). */
 export const DEGREES: readonly [number, number] = [2, 5];
@@ -41,8 +63,8 @@ export const MIN_CONTROL_POINTS = 3;
 export const STALE_MM = 1e-5;
 
 export type SplineShapeInput =
-  | { kind: "fit"; points: PointInput[]; construction?: boolean }
-  | { kind: "control"; points: PointInput[]; degree?: number; construction?: boolean };
+  | { kind: "fit"; points: PointInput[]; closed?: boolean; construction?: boolean }
+  | { kind: "control"; points: PointInput[]; closed?: boolean; degree?: number; construction?: boolean };
 
 declare module "../sketch-shape.ts" {
   interface ShapeInputs {
@@ -60,7 +82,16 @@ function distinctIds(ids: readonly string[]): void {
   }
 }
 
-function buildFit(draft: Parameters<ShapeModule<"spline">["build"]>[0], points: PointInput[], construction: boolean): void {
+/** A closed spline has at least three points, of either kind. */
+function enoughToClose(points: readonly unknown[]): void {
+  if (points.length < MIN_CLOSED_POINTS) throw new Invalid(`A closed spline needs at least ${MIN_CLOSED_POINTS} points, got ${points.length}.`, "splineFewClosed", { min: MIN_CLOSED_POINTS, got: points.length });
+}
+
+/** The fit entries of a closed spline through these points: one per knot, the last knot names the first point again. */
+const closedFit = (ids: readonly string[]): { point: string; knot: number }[] => [...ids, ids[0]!].map((point, knot) => ({ point, knot }));
+
+function buildFit(draft: Parameters<ShapeModule<"spline">["build"]>[0], points: PointInput[], closed: boolean, construction: boolean): void {
+  if (closed) enoughToClose(points);
   if (points.length < MIN_FIT_POINTS) throw new Invalid(`A fit point spline needs at least ${MIN_FIT_POINTS} points, got ${points.length}.`, "splineFewFit", { min: MIN_FIT_POINTS, got: points.length });
   const ids = points.map((p) => draft.point(p));
   distinctIds(ids);
@@ -68,10 +99,14 @@ function buildFit(draft: Parameters<ShapeModule<"spline">["build"]>[0], points: 
   let knots: number[];
   let solved: Vec[];
   try {
-    knots = chordKnots(at);
-    solved = interpolateNatural(at, knots);
+    knots = closed ? closedKnots(at) : chordKnots(at);
+    solved = closed ? interpolateClosed(at, knots) : interpolateNatural(at, knots);
   } catch (e) {
     throw new Invalid(e instanceof RangeError ? e.message : "The fit points do not make a spline.", "splineNoFit");
+  }
+  if (closed) {
+    draft.spline({ degree: FIT_DEGREE, poles: solved.map((p) => draft.newPoint(p.x, p.y)), knots, mults: closedMults(ids.length), periodic: true, fit: closedFit(ids) }, { construction });
+    return;
   }
   // The inner poles are hidden points; the first and the last pole are the first and the last fit point.
   const inner = solved.slice(1, solved.length - 1).map((p) => draft.newPoint(p.x, p.y));
@@ -81,22 +116,55 @@ function buildFit(draft: Parameters<ShapeModule<"spline">["build"]>[0], points: 
   );
 }
 
-function buildControl(draft: Parameters<ShapeModule<"spline">["build"]>[0], points: PointInput[], asked: number | undefined, construction: boolean): void {
+function buildControl(draft: Parameters<ShapeModule<"spline">["build"]>[0], points: PointInput[], closed: boolean, asked: number | undefined, construction: boolean): void {
   if (asked !== undefined && (!Number.isInteger(asked) || asked < DEGREES[0] || asked > DEGREES[1])) throw new Invalid(`The degree of a spline is a whole number from ${DEGREES[0]} to ${DEGREES[1]}, got ${asked}.`);
+  if (closed) enoughToClose(points);
   if (points.length < MIN_CONTROL_POINTS) throw new Invalid(`A control point spline needs at least ${MIN_CONTROL_POINTS} points, got ${points.length}.`, "splineFewControl", { min: MIN_CONTROL_POINTS, got: points.length });
   const ids = points.map((p) => draft.point(p));
   distinctIds(ids);
+  if (closed) {
+    draft.spline({ degree: closedControlDegree(ids.length, asked), poles: ids, ...closedControlKnots(ids.length), periodic: true }, { construction });
+    return;
+  }
   const degree = controlDegree(ids.length, asked);
   const { knots, mults } = controlKnots(ids.length, degree);
   draft.spline({ degree, poles: ids, knots, mults }, { construction });
 }
 
-// ---------------------------------------------------------------------------------------------------- what a fit point spline is
+// ---------------------------------------------------------------------------------------------------- what a spline of this file is
 
-/** A fit point spline of the shape this file makes: cubic, simple inner knots, one knot per fit point, two inner poles more than fit points. */
+/** A closed spline whose every knot is simple: one pole per knot of its round, so a point can fall out of it and it stays smooth. */
+const isClosedSimple = (n: SketchSpline): boolean => n.periodic === true && n.mults.every((m) => m === 1);
+
+/** A control point spline with the uniform knots this file gives it (a piece that was cut, a projected or an offset curve has others). */
+export function isRegularControl(n: SketchSpline): boolean {
+  if (n.fit) return false;
+  const open = n.poles.length > n.degree ? controlKnots(n.poles.length, n.degree) : null;
+  const made = n.periodic ? closedControlKnots(n.poles.length) : open;
+  return made !== null && made.knots.length === n.knots.length && made.knots.every((k, i) => k === n.knots[i]) && made.mults.every((m, i) => m === n.mults[i]);
+}
+
+/** The different fit points of a fit point spline in order (a closed one names its first point twice). */
+export const fitPointsOf = (n: SketchSpline): string[] => (n.fit ?? []).slice(0, n.periodic ? -1 : undefined).map((f) => f.point);
+
+/**
+ * A fit point spline of the shape this file makes: cubic, simple inner knots, one knot per fit point. Open: two inner poles more than fit points.
+ * Closed: every knot simple, the last one names the first fit point again, as many poles as different fit points.
+ */
 export function isRegularFit(n: SketchSpline): boolean {
   const fit = n.fit;
-  if (!fit || n.periodic || n.degree !== FIT_DEGREE || fit.length < MIN_FIT_POINTS) return false;
+  if (!fit || n.degree !== FIT_DEGREE || fit.length < MIN_FIT_POINTS) return false;
+  if (n.periodic) {
+    const points = fit.length - 1;
+    return (
+      points >= MIN_CLOSED_POINTS &&
+      n.knots.length === points + 1 &&
+      isClosedSimple(n) &&
+      n.poles.length === points &&
+      fit.every((f, i) => f.knot === i) &&
+      fit[0]!.point === fit[points]!.point
+    );
+  }
   const m = fit.length;
   const mults = fitMults(m);
   return (
@@ -108,6 +176,53 @@ export function isRegularFit(n: SketchSpline): boolean {
     n.poles[0] === fit[0]!.point &&
     n.poles[n.poles.length - 1] === fit[m - 1]!.point
   );
+}
+
+// ---------------------------------------------------------------------------------------------------- closed and open (sketch-modify/spline-close.ts)
+
+/** A spline in its other form: the spline, the places of its inner poles (points it had already), and the inner poles it no longer needs. */
+export interface Reformed {
+  spline: SketchSpline;
+  poles: { id: string; at: Vec }[];
+  unused: string[];
+}
+
+/** The inner poles of a fit point spline: every pole that is none of its fit points. */
+const innerPolesOf = (n: SketchSpline): string[] => {
+  const fit = new Set(n.fit?.map((f) => f.point));
+  return n.poles.filter((p) => !fit.has(p));
+};
+
+/**
+ * The open spline `n` closed over `points` (its points in order, lying at `at`). Poles are reused: a closed fit point spline has as many as fit
+ * points, an open one two more, its two ends among them, so closing needs no new point. A closed control point spline has the degree 3 at
+ * least: with the degree 2 the bending would jump from piece to piece.
+ */
+export function closedSpline(n: SketchSpline, points: readonly string[], at: readonly Vec[]): Reformed {
+  const { startTangent: _start, endTangent: _end, ...rest } = n;
+  if (!n.fit) return { spline: { ...rest, degree: closedControlDegree(points.length, Math.max(FIT_DEGREE, n.degree)), poles: [...points], ...closedControlKnots(points.length), periodic: true }, poles: [], unused: [] };
+  const inner = innerPolesOf(n);
+  const poles = inner.slice(0, points.length);
+  const knots = closedKnots(at);
+  const solved = interpolateClosed(at, knots);
+  return { spline: { ...rest, poles, knots, mults: closedMults(points.length), periodic: true, fit: closedFit(points) }, poles: poles.map((id, i) => ({ id, at: solved[i]! })), unused: inner.slice(points.length) };
+}
+
+/** The closed spline `n` opened: from the first to the last of `points` (its points in order, lying at `at`), with natural ends when it has fit points. */
+export function openSpline(n: SketchSpline, points: readonly string[], at: readonly Vec[]): Reformed {
+  const { periodic: _closed, ...rest } = n;
+  if (!n.fit) {
+    const degree = controlDegree(points.length, n.degree);
+    return { spline: { ...rest, degree, poles: [...points], ...controlKnots(points.length, degree) }, poles: [], unused: [] };
+  }
+  const inner = innerPolesOf(n);
+  const knots = chordKnots(at);
+  const solved = interpolateNatural(at, knots);
+  return {
+    spline: { ...rest, poles: [points[0]!, ...inner, points[points.length - 1]!], knots, mults: fitMults(points.length), fit: points.map((point, knot) => ({ point, knot })) },
+    poles: inner.map((id, i) => ({ id, at: solved[i + 1]! })),
+    unused: [],
+  };
 }
 
 // ---------------------------------------------------------------------------------------------------- removal
@@ -122,9 +237,16 @@ type Change = "keep" | "remove" | { readonly drop: ReadonlySet<number> };
 
 function changeOf(n: SketchSpline, removed: ReadonlySet<string>): Change {
   if (!curvePoints.splines(n).some((p) => gone(removed, p))) return "keep";
+  if (n.periodic) {
+    // It has no end, so every point of it can fall out alike. An inner pole of a fit point spline is no choice of the user (see below).
+    if (n.fit ? !isRegularFit(n) || n.poles.some((p) => gone(removed, p)) : !isClosedSimple(n)) return "remove";
+    const points = n.fit ? fitPointsOf(n) : n.poles;
+    const drop = new Set(points.flatMap((p, i) => (gone(removed, p) ? [i] : [])));
+    return points.length - drop.size < MIN_CLOSED_POINTS ? "remove" : { drop };
+  }
   const last = n.poles.length - 1;
   // An end holds tangent and coincident constraints and a curve that starts there; without it nothing is left to keep.
-  if (n.periodic || gone(removed, n.poles[0]!) || gone(removed, n.poles[last]!)) return "remove";
+  if (gone(removed, n.poles[0]!) || gone(removed, n.poles[last]!)) return "remove";
   if (n.fit) {
     const fitIds = new Set(n.fit.map((f) => f.point));
     // An inner pole is no point the user can choose; a command that deletes one removes the curve.
@@ -139,6 +261,7 @@ function changeOf(n: SketchSpline, removed: ReadonlySet<string>): Change {
 
 /** The spline without the points at these places (see Change). */
 function withoutPlaces(n: SketchSpline, drop: ReadonlySet<number>): SketchSpline {
+  if (n.periodic) return closedWithoutPlaces(n, drop);
   if (n.fit) {
     const last = n.poles.length - 1;
     const kept = n.fit.filter((_, i) => !drop.has(i));
@@ -158,11 +281,27 @@ function withoutPlaces(n: SketchSpline, drop: ReadonlySet<number>): SketchSpline
   return { ...n, degree, poles, knots, mults };
 }
 
+function closedWithoutPlaces(n: SketchSpline, drop: ReadonlySet<number>): SketchSpline {
+  if (!n.fit) {
+    const poles = n.poles.filter((_, i) => !drop.has(i));
+    return { ...n, degree: closedControlDegree(poles.length, n.degree), poles, ...closedControlKnots(poles.length) };
+  }
+  const count = n.poles.length;
+  const ids = fitPointsOf(n);
+  const kept = ids.map((_, i) => i).filter((i) => !drop.has(i));
+  // The knots of the points left stay; the round starts at the first of them and ends there one period later. Pole i + 1 is the one at point i
+  // (interpolateClosed), so each point left keeps its pole; the normaliser then re-interpolates them.
+  const period = n.knots[count]! - n.knots[0]!;
+  const poles = new Array<string>(kept.length);
+  kept.forEach((i, k) => (poles[(k + 1) % kept.length] = n.poles[(i + 1) % count]!));
+  return { ...n, poles, knots: [...kept.map((i) => n.knots[i]!), n.knots[kept[0]!]! + period], mults: closedMults(kept.length), fit: closedFit(kept.map((i) => ids[i]!)) };
+}
+
 /** The point at a place of the spline (see Change). */
 const pointAt = (n: SketchSpline, place: number): string | undefined => (n.fit ? n.fit[place]?.point : n.poles[place]);
 
 /** The shape of a spline as far as a place means the same in all of them: splines with one key can lose the same places. */
-const structureKey = (n: SketchSpline): string => `${n.fit ? "fit" : "control"}/${n.degree}/${n.poles.length}/${n.fit?.length ?? 0}`;
+const structureKey = (n: SketchSpline): string => `${n.periodic ? "closed " : ""}${n.fit ? "fit" : "control"}/${n.degree}/${n.poles.length}/${n.fit?.length ?? 0}`;
 
 const splineRemoval: RemovalHook<SketchSpline> = {
   fate(n, removed): Fate<SketchSpline> {
@@ -329,7 +468,7 @@ export function markCutEnds(draft: ModifyDraft, pieces: readonly CurvePieceSpec[
 
 /**
  * A fit point spline whose inner poles no longer carry it through its fit points (a fit point was deleted, or the poles were made for other
- * knots) gets them again from the natural interpolation over its fit points, with the knots it has. An end that is free keeps its pole
+ * knots) gets them again from the natural interpolation over its fit points (a closed one from the closed interpolation), with the knots it has. An end that is free keeps its pole
  * next to the end. A spline the solver has solved misses its fit points by no more than rounding, so it is left alone. The same sketch
  * comes back when nothing has to change.
  */
@@ -344,12 +483,16 @@ const refitNormalizer: Normalizer = {
       const fit = n.fit!.map((f) => at.get(f.point));
       const poles = n.poles.map((id) => at.get(id));
       if (fit.some((p) => !p) || poles.some((p) => !p)) continue;
-      const data = { degree: n.degree, poles: poles as Vec[], knots: n.knots, mults: n.mults };
+      const data = { degree: n.degree, poles: poles as Vec[], knots: n.knots, mults: n.mults, ...(n.periodic ? { periodic: true } : {}) };
       if (fitResidual(data, (fit as Vec[]).map((point, knot) => ({ point, knot }))) <= STALE_MM) continue;
       const free: FreeEnds = {};
       if (n.startTangent !== undefined) free.start = poles[1]!;
       if (n.endTangent !== undefined) free.end = poles[poles.length - 2]!;
       try {
+        if (n.periodic) {
+          interpolateClosed((fit as Vec[]).slice(0, -1), n.knots).forEach((p, i) => moved.set(n.poles[i]!, p));
+          continue;
+        }
         const solved = interpolateNatural(fit as Vec[], n.knots, free);
         for (let i = 1; i < solved.length - 1; i += 1) moved.set(n.poles[i]!, solved[i]!);
       } catch {
@@ -366,22 +509,24 @@ const spline: ShapeModule<"spline"> = {
   step: "spline",
   build(draft, input) {
     const construction = input.construction ?? false;
-    if (input.kind === "fit") buildFit(draft, input.points, construction);
-    else buildControl(draft, input.points, input.degree, construction);
+    const closed = input.closed ?? false;
+    if (input.kind === "fit") buildFit(draft, input.points, closed, construction);
+    else buildControl(draft, input.points, closed, input.degree, construction);
   },
   removal: { spline: splineRemoval },
   normalize: [endsNormalizer, refitNormalizer],
   command: defineShapeCommand({
     params: object({
       kind: oneOf(["fit", "control"], { description: "fit: the curve passes through the points, with natural ends (bending zero at the start and the end). control: the points are the poles that pull the curve; it starts at the first and ends at the last." }),
-      points: array(point(), { minItems: MIN_FIT_POINTS, description: "The points in order along the curve: at least 2 for fit, at least 3 for control." }),
+      points: array(point(), { minItems: MIN_FIT_POINTS, description: "The points in order along the curve: at least 2 for fit, at least 3 for control and for a closed spline (the first point is not repeated at the end)." }),
+      closed: optional(boolean({ description: "The curve runs on from the last point back to the first and is smooth there too; it has no ends (default false)." })),
       degree: optional(number({ integer: true, min: DEGREES[0], max: DEGREES[1], description: "Control point spline only: the degree, 2 to 5 (default 3; less when there are fewer points)." })),
       construction: optional(boolean({ description: "A construction spline belongs to no profile (default false)." })),
     }),
     input: (p) =>
       p.kind === "fit"
-        ? { kind: "fit", points: p.points, ...(p.construction !== undefined ? { construction: p.construction } : {}) }
-        : { kind: "control", points: p.points, ...(p.degree !== undefined ? { degree: p.degree } : {}), ...(p.construction !== undefined ? { construction: p.construction } : {}) },
+        ? { kind: "fit", points: p.points, ...(p.closed ? { closed: true } : {}), ...(p.construction !== undefined ? { construction: p.construction } : {}) }
+        : { kind: "control", points: p.points, ...(p.closed ? { closed: true } : {}), ...(p.degree !== undefined ? { degree: p.degree } : {}), ...(p.construction !== undefined ? { construction: p.construction } : {}) },
   }),
 };
 

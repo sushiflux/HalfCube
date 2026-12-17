@@ -1,9 +1,10 @@
 // How a pattern step is started and reopened: a new step with its default values, and the editor of an existing step. The functions take what
 // they need from the model (its document, the engine side, the default names) as a host, so no model class holds pattern rules.
+import { bodiesOfStep } from "../../document/components.ts";
 import { FEATURE_START_LENGTH_MM } from "../../ui/feature-dialog/defaults.ts";
 import type { DocumentStore } from "../../document/store.ts";
 import type { Body, PatternFeature } from "../../document/types.ts";
-import { nextBodyNumber, nextNumber } from "../../model/doc-edit.ts";
+import { newStepBase, nextBodyNumber, nextNumber, type StepBase } from "../../model/doc-edit.ts";
 import type { HalfCubeModel } from "../../model/index.ts";
 import { editorHostOf, type ModelPreviewHost } from "../../model/preview-host.ts";
 import { PatternEditor, type PatternDraft } from "./pattern-editor.ts";
@@ -77,7 +78,7 @@ export function startPattern(host: PatternHost, draft: PatternDraft): PatternEdi
   const id = host.store.newId("f");
   return new PatternEditor(
     { store: host.store, sync: host.sync },
-    { id, name: host.names.step(nextNumber(doc, "pattern")), rest: {}, draft, bodies: [], makeBody: (held) => bodyRecord(host, id, held), editing: false },
+    { id, name: host.names.step(nextNumber(doc, "pattern")), rest: newStepBase(host.store), draft, bodies: [], makeBody: (held) => bodyRecord(host, id, held), editing: false },
   );
 }
 
@@ -114,9 +115,9 @@ export function editPattern(host: PatternHost, featureId: string): PatternEditor
   const doc = host.store.getSnapshot();
   const feature = patternStep(doc, featureId);
   if (!feature) throw new Error(`The document has no pattern step "${featureId}".`);
-  const own = doc.components.flatMap((c) => c.bodies).filter((b) => b.createdBy === featureId);
+  const own = bodiesOfStep(doc.components, featureId);
   // What the draft does not carry stays as the step has it.
-  const rest: Partial<PatternFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
+  const rest: StepBase<PatternFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
   return new PatternEditor(
     { store: host.store, sync: host.sync },
     { id: feature.id, name: feature.name, rest, draft: draftOf(feature), bodies: own, makeBody: (held) => bodyRecord(host, featureId, held), editing: true },

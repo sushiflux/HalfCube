@@ -129,6 +129,8 @@ describe("the small readers", () => {
     expect(unitKindOf('"')).toEqual({ kind: "length", label: "in" });
     expect(unitKindOf("°")).toEqual({ kind: "angle", label: "°" });
     expect(unitKindOf("Grad")).toEqual({ kind: "angle", label: "°" });
+    expect(unitKindOf("Zahl")).toEqual({ kind: "scalar", label: "" });
+    expect(unitKindOf("number")).toEqual({ kind: "scalar", label: "" });
     expect(unitKindOf("kg")).toBeNull();
   });
 });

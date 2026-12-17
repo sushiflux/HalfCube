@@ -108,7 +108,8 @@ for (const renderer of ["auto", "webgl2"] as const) {
     test.beforeEach(async ({ app }) => {
       test.setTimeout(150_000);
       const cdp = await app.page.context().newCDPSession(app.page);
-      await openWithScene(app, cdp, sectionScene(), 3, { renderer });
+      // The hidden-side picks of this group aim from the free perspective view (the program starts orthographic).
+      await openWithScene(app, cdp, sectionScene(), 3, { renderer, set: { startProjection: "perspective" } });
     });
     test.afterEach(({ app }) => expect(app.errors).toEqual([]));
 

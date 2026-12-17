@@ -10,7 +10,7 @@
 // draw nothing. So the outline follows the camera without any upload. The vertex shader also gives the line's ribbon the depth of
 // the triangle that faces the eye, so the body's own faces beside the outline do not hide half of it (silhouetteClip).
 import * as THREE from "three/webgpu";
-import { attribute, cameraProjectionMatrix, cameraProjectionMatrixInverse, clamp, float, min, modelViewMatrix, modelViewProjection, normalize, positionGeometry, positionLocal, select, step, vec3, vec4 } from "three/tsl";
+import { attribute, cameraProjectionMatrix, cameraProjectionMatrixInverse, float, materialLineScale, max, min, modelViewMatrix, modelViewProjection, normalize, positionGeometry, positionLocal, select, step, vec3, vec4 } from "three/tsl";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { LineSegments2 } from "three/addons/lines/webgpu/LineSegments2.js";
 import { rebase, type XyzArray } from "./render-origin.ts";
@@ -26,16 +26,22 @@ export interface LayerGeometry {
   distanceEnd?: Float32Array;
   /** r g b r g b per segment (linear colour at both ends); the material colour is then white. */
   colors?: Float32Array;
-  /** Silhouette candidates: the unit normals of the two triangles beside each segment, xyz per segment each, the height of the triangles over it and the radius of curvature across it. */
+  /** Silhouette candidates: the unit normals of the two triangles beside each segment, xyz per segment each, the height of the triangles over it, the radius of curvature across it and how far the surface runs on from it. */
   normalsA?: Float32Array;
   normalsB?: Float32Array;
   heights?: Float32Array;
   radii?: Float32Array;
+  reaches?: Float32Array;
   /**
    * The opacity (0..1) of each segment, multiplied with the layer's opacity: a line that fades out along its length is one layer
    * of short segments, each with its own opacity, drawn in one call. Such a layer is always blended.
    */
   opacities?: Float32Array;
+  /**
+   * For a layer with the lines of many bodies whose dashes must look as if each body had a layer of its own: per segment the point the dash scale is taken at
+   * (x y z, world mm), and 1 where the distances are pixels on the screen already. The caller then gives updateDashScale the pixels per mm at 1 mm from the eye.
+   */
+  dashFrom?: { points: XyzArray; inPixels: Float32Array };
 }
 
 export interface LayerOptions {
@@ -49,7 +55,7 @@ export interface LayerOptions {
   /** Drawn over everything, whatever is in front (a manipulator: the extrude arrow). Goes into the transparent pass so it also lies over translucent bodies. */
   onTop?: boolean;
   /**
-   * The segments are silhouette candidates (LayerGeometry.normalsA/B, heights, radii): only those on the outline for the current camera
+   * The segments are silhouette candidates (LayerGeometry.normalsA/B, heights, radii, reaches): only those on the outline for the current camera
    * are drawn. Such a layer sets the depth of its vertices itself (silhouetteClip), so it takes no depthSlot.
    */
   silhouette?: boolean;
@@ -90,7 +96,8 @@ function silhouettePosition(): THREE.Node<"vec3"> {
  * outlineRibbonDepth in silhouette.ts for the reasoning and the limits). The line is a flat ribbon of constant depth, but the surface it
  * outlines comes towards the eye on its inner side, so the body's own faces, seen at a slant, would hide the inner half of the line.
  * The ribbon's depth follows that triangle's plane instead (a plane is linear in screen space, so the corners' depths are enough):
- * nearer on the inner side, farther on the outer side, by the limits of depth.ts.
+ * nearer on the inner side, farther on the outer side, by the limits of depth.ts; where that triangle is seen nearly edge-on, the whole
+ * ribbon comes nearer by the limit.
  * Everything is in view space; the pixel of the vertex is unprojected at two depths to get the ray through it.
  */
 function silhouetteClip(): THREE.Node<"vec4"> {
@@ -105,9 +112,11 @@ function silhouetteClip(): THREE.Node<"vec4"> {
     return h.xyz.div(h.w);
   };
   const p0 = unproject(0.25);
-  const ray = normalize(unproject(0.75).sub(p0));
+  // Away from the eye, whichever of the two depths is the farther one: with a reversed depth buffer it is the smaller. In view space the view looks along -z.
+  const between = unproject(0.75).sub(p0);
+  const ray = normalize(select(between.z.greaterThan(0), between.negate(), between));
   // The ray runs away from the eye and the triangle faces the eye, so their dot product is negative; the limit keeps a plane seen
-  // exactly edge-on from dividing by zero (the clamp below then decides how far the depth moves).
+  // exactly edge-on from dividing by zero (the limit below then decides how far the depth moves).
   const slope = min(front.dot(ray), float(-1e-6));
   const hit = p0.add(ray.mul(front.dot(limb.sub(p0)).div(slope)));
   const distance = limb.z.negate();
@@ -118,27 +127,49 @@ function silhouetteClip(): THREE.Node<"vec4"> {
   const length = direction.length();
   const across = select(length.greaterThan(1e-9), away.x.mul(direction.y).sub(away.y.mul(direction.x)).abs().div(length), away.length());
   const radius = attribute<"float">("instanceRadius", "float"), height = attribute<"float">("instanceHeight", "float");
-  const pull = min(radius.mul(across).mul(2).sqrt().add(height.mul(OUTLINE_PULL_FACET)), distance.mul(OUTLINE_PULL_SHARE));
-  const z = clamp(hit.z, limb.z.sub(distance.mul(OUTLINE_PUSH_SHARE)), limb.z.add(pull));
+  // The surface gains no more than the way to its next sharp edge; that is measured square to the segment and longer along the view.
+  const line = endView.sub(startView);
+  const alongShare = line.dot(ray).div(max(line.length(), 1e-9));
+  const reach = attribute<"float">("instanceReach", "float").div(max(float(1).sub(alongShare.mul(alongShare)), 1e-6).sqrt());
+  const pull = min(min(radius.mul(across).mul(2).sqrt().add(height.mul(OUTLINE_PULL_FACET)), reach), distance.mul(OUTLINE_PULL_SHARE));
+  // Beyond the limit the triangle is seen nearly edge-on, and the whole width takes the limit (outlineRibbonDepth says why).
+  const shift = hit.z.sub(limb.z);
+  const z = limb.z.add(select(shift.abs().greaterThan(pull), pull, max(shift, distance.mul(-OUTLINE_PUSH_SHARE))));
   const along = z.sub(p0.z).div(ray.z);
   const moved = cameraProjectionMatrix.mul(vec4(p0.add(ray.mul(along)), 1));
   const valid = clip.w.greaterThan(1e-6).and(limb.z.lessThan(-1e-6)).and(moved.w.abs().greaterThan(1e-9));
   return select(valid, vec4(clip.x, clip.y, moved.z.div(moved.w).mul(clip.w), clip.w), clip);
 }
 
+/** The dash scale of a segment with a point of its own (LayerGeometry.dashFrom): what updateDashScale would give a layer whose centre is that point. */
+function dashScaleOfSegment(): THREE.Node<"float"> {
+  const from = attribute<"vec4">("instanceDashFrom", "vec4");
+  const depth = max(modelViewMatrix.mul(vec4(from.xyz, 1)).xyz.length(), 1e-3);
+  const projection = cameraProjectionMatrix as unknown as { element(i: number): { element(j: number): THREE.Node<"float"> } };
+  const perspective = projection.element(2).element(3).equal(-1);
+  const scale = materialLineScale as unknown as THREE.Node<"float">;
+  return select(from.w.greaterThan(0.5), float(1), select(perspective, scale.div(depth), scale));
+}
+
 /**
  * The node graphs a line material gets beyond the fat-line material's own: made once and shared by every layer, because three.js tells
  * node programs apart by the ids of their nodes (Node.customCacheKey) and builds one per distinct graph on the main thread.
  */
-let sharedNodes: { position: THREE.Node<"vec3">; clip: THREE.Node<"vec4">; opacity: THREE.Node<"float"> } | null = null;
+interface LineNodes {
+  position: THREE.Node<"vec3">;
+  clip: THREE.Node<"vec4">;
+  opacity: THREE.Node<"float">;
+  dashScale: THREE.Node<"float">;
+}
+let sharedNodes: LineNodes | null = null;
 
-function lineNodes(): { position: THREE.Node<"vec3">; clip: THREE.Node<"vec4">; opacity: THREE.Node<"float"> } {
-  sharedNodes ??= { position: silhouettePosition(), clip: silhouetteClip(), opacity: attribute<"float">("instanceOpacity", "float") };
+function lineNodes(): LineNodes {
+  sharedNodes ??= { position: silhouettePosition(), clip: silhouetteClip(), opacity: attribute<"float">("instanceOpacity", "float"), dashScale: dashScaleOfSegment() };
   return sharedNodes;
 }
 
 /** Builds the segment geometry of a layer from `positions`, the segments relative to the layer's anchor (g gives everything else). */
-export function buildLineGeometry(g: LayerGeometry, positions: Float32Array): LineSegmentsGeometry {
+export function buildLineGeometry(g: LayerGeometry, positions: Float32Array, anchor: readonly [number, number, number] = [0, 0, 0]): LineSegmentsGeometry {
   const geometry = new LineSegmentsGeometry();
   geometry.setPositions(positions);
   if (g.colors) geometry.setColors(g.colors);
@@ -153,24 +184,35 @@ export function buildLineGeometry(g: LayerGeometry, positions: Float32Array): Li
     geometry.setAttribute("instanceDistanceStart", new THREE.InterleavedBufferAttribute(buffer, 1, 0));
     geometry.setAttribute("instanceDistanceEnd", new THREE.InterleavedBufferAttribute(buffer, 1, 1));
   }
+  if (g.dashFrom) {
+    const { points, inPixels } = g.dashFrom;
+    const from = new Float32Array(inPixels.length * 4);
+    inPixels.forEach((flag, i) => {
+      for (let k = 0; k < 3; k++) from[i * 4 + k] = points[i * 3 + k]! - anchor[k]!;
+      from[i * 4 + 3] = flag;
+    });
+    geometry.setAttribute("instanceDashFrom", new THREE.InstancedBufferAttribute(from, 4));
+  }
   if (g.opacities) {
     // One value per segment, the same at both ends (the fragment shader reads it as a flat varying).
     geometry.setAttribute("instanceOpacity", new THREE.InstancedBufferAttribute(g.opacities, 1));
   }
-  if (g.normalsA && g.normalsB && g.radii && g.heights) {
+  if (g.normalsA && g.normalsB && g.radii && g.heights && g.reaches) {
     const n = g.positions.length / 6;
-    const interleaved = new Float32Array(n * 8);
+    const interleaved = new Float32Array(n * 9);
     for (let i = 0; i < n; i++) {
-      interleaved.set(g.normalsA.subarray(i * 3, i * 3 + 3), i * 8);
-      interleaved.set(g.normalsB.subarray(i * 3, i * 3 + 3), i * 8 + 3);
-      interleaved[i * 8 + 6] = g.radii[i]!;
-      interleaved[i * 8 + 7] = g.heights[i]!;
+      interleaved.set(g.normalsA.subarray(i * 3, i * 3 + 3), i * 9);
+      interleaved.set(g.normalsB.subarray(i * 3, i * 3 + 3), i * 9 + 3);
+      interleaved[i * 9 + 6] = g.radii[i]!;
+      interleaved[i * 9 + 7] = g.heights[i]!;
+      interleaved[i * 9 + 8] = g.reaches[i]!;
     }
-    const buffer = new THREE.InstancedInterleavedBuffer(interleaved, 8, 1);
+    const buffer = new THREE.InstancedInterleavedBuffer(interleaved, 9, 1);
     geometry.setAttribute("instanceNormalA", new THREE.InterleavedBufferAttribute(buffer, 3, 0));
     geometry.setAttribute("instanceNormalB", new THREE.InterleavedBufferAttribute(buffer, 3, 3));
     geometry.setAttribute("instanceRadius", new THREE.InterleavedBufferAttribute(buffer, 1, 6));
     geometry.setAttribute("instanceHeight", new THREE.InterleavedBufferAttribute(buffer, 1, 7));
+    geometry.setAttribute("instanceReach", new THREE.InterleavedBufferAttribute(buffer, 1, 8));
   }
   return geometry;
 }
@@ -254,7 +296,7 @@ export class LineLayer {
     const p = r.positions;
     for (let i = 0; i + 2 < p.length; i += 3) box.expandByPoint(v.set(p[i]!, p[i + 1]!, p[i + 2]));
     box.getCenter(this.center).add(this.group.position);
-    return buildLineGeometry(g, p);
+    return buildLineGeometry(g, p, r.anchor);
   }
 
   /**
@@ -313,6 +355,7 @@ export class LineLayer {
           material.vertexNode = lineNodes().clip;
         }
         if (this.hasOpacities) material.opacityNode = lineNodes().opacity;
+        if (this.geometry.hasAttribute("instanceDashFrom")) material.dashScaleNode = lineNodes().dashScale;
         if (this.options.depthSlot !== undefined) setDepthSlot(material, this.options.depthSlot, this.reversedDepth);
         entry = { material, dashed: dashedNow };
         this.materials.push(entry);
@@ -387,17 +430,17 @@ export class LineLayer {
   /**
    * New dash phases for the segments the layer has (the same count; the segments stay where they are): for an outline whose phase
    * depends on the view (SilhouetteDashPhases). A layer that shares these segments draws them with the new phases too. Does nothing
-   * for a layer made without phases.
+   * for a layer made without phases. `first`: the segment the new phases begin at.
    */
-  setDashDistances(distanceStart: Float32Array, distanceEnd: Float32Array): void {
+  setDashDistances(distanceStart: Float32Array, distanceEnd: Float32Array, first = 0): void {
     const attribute = this.geometry.getAttribute("instanceDistanceStart") as THREE.InterleavedBufferAttribute | undefined;
     if (!attribute || !this.hasDistances) return;
     const data = attribute.data;
     const target = data.array as Float32Array;
-    const n = Math.min(distanceStart.length, distanceEnd.length, target.length / 2);
+    const n = Math.min(distanceStart.length, distanceEnd.length, target.length / 2 - first);
     for (let i = 0; i < n; i++) {
-      target[i * 2] = distanceStart[i]!;
-      target[i * 2 + 1] = distanceEnd[i]!;
+      target[(first + i) * 2] = distanceStart[i]!;
+      target[(first + i) * 2 + 1] = distanceEnd[i]!;
     }
     data.needsUpdate = true;
   }
@@ -424,6 +467,12 @@ export class LineLayer {
   set visible(v: boolean) {
     this.shown = v;
     this.group.visible = v && this.hasContent;
+  }
+
+  /** Frees what the layer has on the graphics card, for a layer that is not drawn for a while. It is uploaded again when it is next drawn. */
+  free(): void {
+    for (const mesh of this.meshes) mesh.dispatchEvent({ type: "dispose" } as unknown as { type: "added" });
+    if (this.ownsGeometry) this.geometry.dispose();
   }
 
   private disposeMeshes(): void {

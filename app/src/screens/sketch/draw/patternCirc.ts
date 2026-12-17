@@ -36,7 +36,7 @@ export class PatternCircTool extends RelationTool {
   readonly id = "patternCirc" as const;
   override readonly typed = new CircularFields(
     [
-      { id: "count", kind: "count", rule: CIRCULAR_COUNT_RULE },
+      { id: "count", kind: "count", rule: CIRCULAR_COUNT_RULE, formulaMin: 1 },
       { id: "angle", kind: "angle", sign: "positive" },
     ],
     () => this.ctx.settings?.(),
@@ -158,7 +158,7 @@ export class PatternCircTool extends RelationTool {
     const l = this.layout();
     const centre = this.centre;
     if (!l || !centre) return;
-    const input: PatternShapeInput = { kind: "circular", sources: [...this.sources], count1: l.count, center: centre.input, angle: l.angle };
+    const input: PatternShapeInput = { kind: "circular", sources: [...this.sources], count1: this.typed.countInput("count") ?? l.count, center: centre.input, angle: l.angle };
     await this.applyAndLeave(() => this.ctx.run({ kind: "patternCirc" }, () => this.ctx.editor.addShape("pattern", input)));
   }
 }

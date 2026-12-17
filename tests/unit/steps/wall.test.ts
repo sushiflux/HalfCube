@@ -61,7 +61,7 @@ describe("the register", () => {
   });
 
   it("answers the body questions from the rules: the wall changes the body it joins and makes none", () => {
-    const rib = wallFeature("rib", { id: "f9", name: "Rippe1", curves: [line("l1")], thickness: mmQ(3), side: "symmetric", direction: "inPlane", body: "b1" });
+    const rib = wallFeature("rib", { id: "f9", name: "Rippe1", curves: [line("l1")], thickness: mmQ(3), side: "symmetric", direction: "inPlane", body: "b1" }, { component: "root" });
     const d = descriptorOf("rib")!;
     expect(d.makesBody(rib)).toBe(false);
     expect(d.changesBodies(rib)).toEqual(["b1"]);
@@ -90,7 +90,7 @@ describe("the form", () => {
   });
 
   it("keeps the exact value of a text the program wrote, and reads a typed one again", () => {
-    const feature = wallFeature("web", { id: "f9", name: "X", curves: [line("l1")], thickness: mmQ(38.1), side: "one", direction: "normal", depth: mmQ(12.7), body: "b1" }) as WebFeature;
+    const feature = wallFeature("web", { id: "f9", name: "X", curves: [line("l1")], thickness: mmQ(38.1), side: "one", direction: "normal", depth: mmQ(12.7), body: "b1" }, { component: "root" }) as WebFeature;
     const inch = { settings: { ...ctx.settings, lengthUnit: "in" as const }, decimalComma: false };
     const form = formOfFeature(feature, inch);
     expect(form.depthOn).toBe(true);
@@ -152,29 +152,29 @@ describe("the step as a document value", () => {
   const values = { id: "f9", name: "Rippe9", curves: [line("l1")], thickness: mmQ(4), side: "other", direction: "normal", body: "b1" } as const;
 
   it("stores the depth only while it is set, and keeps what an existing step has besides the values", () => {
-    expect(wallFeature("rib", values)).not.toHaveProperty("depth");
-    expect(wallFeature("rib", { ...values, depth: mmQ(7) })).toMatchObject({ type: "rib", depth: mmQ(7), side: "other", direction: "normal", body: "b1", component: "root" });
+    expect(wallFeature("rib", values, { component: "root" })).not.toHaveProperty("depth");
+    expect(wallFeature("rib", { ...values, depth: mmQ(7) }, { component: "root" })).toMatchObject({ type: "rib", depth: mmQ(7), side: "other", direction: "normal", body: "b1", component: "root" });
     expect(wallFeature("web", values, { component: "c2", suppressed: true })).toMatchObject({ type: "web", component: "c2", suppressed: true });
   });
 
   it("appends a new step and replaces an existing one in place", () => {
     const doc = faceJoinDocument();
-    const added = withWall(doc, wallFeature("rib", values));
+    const added = withWall(doc, wallFeature("rib", values, { component: "root" }));
     expect(last(added).id).toBe("f9");
-    const again = withWall(added, wallFeature("rib", { ...values, thickness: mmQ(6) }));
+    const again = withWall(added, wallFeature("rib", { ...values, thickness: mmQ(6) }, { component: "root" }));
     expect(again.timeline.filter((f) => f.id === "f9")).toHaveLength(1);
     expect((last(again) as RibFeature).thickness).toEqual(mmQ(6));
   });
 
   it("holds a missing body or sketch curve against the document", () => {
     const doc = faceJoinDocument();
-    expect(stepProblems(withWall(doc, wallFeature("rib", values)), "rib")).toEqual([]);
-    expect(stepProblems(withWall(doc, wallFeature("rib", { ...values, body: "b9" })), "rib").join(" ")).toContain("b9");
-    expect(stepProblems(withWall(doc, wallFeature("rib", { ...values, curves: [] })), "rib").join(" ")).toContain("curves");
-    expect(stepProblems(withWall(doc, wallFeature("rib", { ...values, curves: [{ kind: "sketchCurve", sketch: "f77", curve: "l1" }] })), "rib").join(" ")).toContain("f77");
+    expect(stepProblems(withWall(doc, wallFeature("rib", values, { component: "root" })), "rib")).toEqual([]);
+    expect(stepProblems(withWall(doc, wallFeature("rib", { ...values, body: "b9" }, { component: "root" })), "rib").join(" ")).toContain("b9");
+    expect(stepProblems(withWall(doc, wallFeature("rib", { ...values, curves: [] }, { component: "root" })), "rib").join(" ")).toContain("curves");
+    expect(stepProblems(withWall(doc, wallFeature("rib", { ...values, curves: [{ kind: "sketchCurve", sketch: "f77", curve: "l1" }] }, { component: "root" })), "rib").join(" ")).toContain("f77");
     // An edge of a body is a curve too (of an earlier body); an edge of a body that does not exist is held against the document.
-    expect(stepProblems(withWall(doc, wallFeature("rib", { ...values, curves: [line("l1"), edge("f2:lateral:p1")] })), "rib")).toEqual([]);
-    expect(stepProblems(withWall(doc, wallFeature("rib", { ...values, curves: [edge("f2:lateral:p1", "b9")] })), "rib").join(" ")).toContain("b9");
+    expect(stepProblems(withWall(doc, wallFeature("rib", { ...values, curves: [line("l1"), edge("f2:lateral:p1")] }, { component: "root" })), "rib")).toEqual([]);
+    expect(stepProblems(withWall(doc, wallFeature("rib", { ...values, curves: [edge("f2:lateral:p1", "b9")] }, { component: "root" })), "rib").join(" ")).toContain("b9");
   });
 });
 

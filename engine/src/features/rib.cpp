@@ -63,13 +63,13 @@ public:
             if (const auto* e = std::get_if<protocol::BodyEdgeGeomRef>(&ref)) k.text += " " + ctx.stateKey(e->edge.body);
             if (const auto* c = std::get_if<protocol::SketchCurveGeomRef>(&ref)) {
                 const auto sketch = ctx.step(c->sketch);
-                k.text += " " + (sketch ? shortHash(sketch->key) : std::string("-"));
+                k.text += " " + (sketch ? sketch->keyHash : std::string("-"));
             }
             // A 3D curve is worked out from other steps (its sources can move without anything in this step's own fields changing), so the
             // key of its step stands for it, exactly as the key of the sketch does for a sketch curve.
             if (const auto* c3 = std::get_if<protocol::Curve3dGeomRef>(&ref)) {
                 const auto curve = ctx.step(c3->step);
-                k.text += " " + (curve ? shortHash(curve->key) : std::string("-"));
+                k.text += " " + (curve ? curve->keyHash : std::string("-"));
             }
         }
         return k;

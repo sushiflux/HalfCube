@@ -224,7 +224,7 @@ TEST_CASE("chamfer naming: a rebuild gives the same bytes, in a fresh engine and
 TEST_CASE("chamfer naming: the box before the chamfer keeps its key, a chamfer step beside it changes nothing of an extrusion of earlier versions") {
     Client c;
     const Reply plain = c.sync(boxDocument());
-    CHECK(meshKeyOf(plain, "b1") == "6c669f5cfb44d03d");
+    CHECK(meshKeyOf(plain, "b1") == "a65a41728724317f32191811029094c94e02514e74a0d2b0a1f0020c7ee793df");
     // With a chamfer the body is another one (its mesh key differs), but the extrusion step f2 before it is the cached step it was.
     const Reply chamfered = c.sync(boxDocument(Json::array({chamferStep("f3", {"f2:end:l1"}, 2)})));
     CHECK(stepResult(chamfered, "f2")["cached"] == true);

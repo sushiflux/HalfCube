@@ -730,6 +730,71 @@ std::size_t codePoints(const std::string& text) {
     return static_cast<std::size_t>(std::count_if(text.begin(), text.end(), [](char ch) { return (static_cast<unsigned char>(ch) & 0xC0u) != 0x80u; }));
 }
 
+// The tree of the components: root first and without a parent, every other component below a known one, no circle, at most
+// maxComponentDepth levels below root. The twin of the application's check (app/src/document/components.ts, componentProblems).
+void checkComponentTree(const protocol::HalfCubeDocument& doc) {
+    std::map<std::string, const protocol::Component*> byId;
+    for (const auto& c : doc.components) byId.emplace(c.id, &c);
+    if (!byId.count("root")) bad("document.components has no component \"root\"; every document has its top component root.");
+    if (doc.components.front().id != "root") bad("document.components[0] is \"" + doc.components.front().id + "\"; the top component root stands first.");
+    for (std::size_t i = 0; i < doc.components.size(); ++i) {
+        const auto& c = doc.components[i];
+        const std::string where = at("document.components", i) + " (" + c.id + ")";
+        if (c.id == "root") {
+            if (c.parent) bad(where + " is the top component and lies in no other one, but names the parent \"" + *c.parent + "\".");
+            continue;
+        }
+        // The way up to root: each step is one level, so a circle ends at the limit as well.
+        std::set<std::string> seen{c.id};
+        std::uint32_t depth = 1;
+        for (const protocol::Component* up = &c; up->parent && *up->parent != "root"; ++depth) {
+            const auto it = byId.find(*up->parent);
+            if (it == byId.end()) bad(where + " lies in the component \"" + *up->parent + "\", which the document does not have.");
+            if (!seen.insert(*up->parent).second) bad(where + " lies in itself: the parents of the components form a circle through \"" + *up->parent + "\".");
+            up = it->second;
+        }
+        if (depth > protocol::kMaxComponentDepth)
+            bad(where + " lies " + std::to_string(depth) + " levels below root; at most " + std::to_string(protocol::kMaxComponentDepth) + " are allowed.");
+    }
+}
+
+// The places of the bodies of each step (Body.place): all or none of them, each number from 0 to their count - 1 once, and there when
+// the bodies lie in several components. The step kinds hand their results to the bodies in the order of the component lists, so a list that
+// gives another order than the places would swap bodies without a word; it is refused.
+void checkBodyPlaces(const protocol::HalfCubeDocument& doc) {
+    struct Listed {
+        const protocol::Body* body;
+        std::size_t component;
+        std::string where;
+    };
+    std::map<std::string, std::vector<Listed>> bySteps;
+    for (std::size_t i = 0; i < doc.components.size(); ++i)
+        for (std::size_t j = 0; j < doc.components[i].bodies.size(); ++j) {
+            const auto& b = doc.components[i].bodies[j];
+            bySteps[b.createdBy].push_back({&b, i, at(at("document.components", i) + ".bodies", j) + " (" + b.id + ")"});
+        }
+    for (const auto& [step, listed] : bySteps) {
+        const auto placed = std::count_if(listed.begin(), listed.end(), [](const Listed& l) { return l.body->place.has_value(); });
+        if (placed == 0) {
+            if (std::any_of(listed.begin(), listed.end(), [&](const Listed& l) { return l.component != listed.front().component; }))
+                bad(listed.front().where + " has no place, but the bodies of step \"" + step + "\" lie in several components; each of them needs its place then.");
+            continue;
+        }
+        std::set<std::int64_t> used;
+        for (const Listed& l : listed) {
+            if (!l.body->place) bad(l.where + " has no place, but another body of step \"" + step + "\" has one; either all of them have it or none.");
+            const std::int64_t place = *l.body->place;
+            if (place < 0 || place >= static_cast<std::int64_t>(listed.size()))
+                bad(l.where + " has the place " + std::to_string(place) + ", but step \"" + step + "\" has " + std::to_string(listed.size()) + " bodies; the places count from 0.");
+            if (!used.insert(place).second) bad(l.where + " has the place " + std::to_string(place) + ", which another body of step \"" + step + "\" has already.");
+        }
+        for (std::size_t k = 0; k < listed.size(); ++k)
+            if (*listed[k].body->place != static_cast<std::int64_t>(k))
+                bad(listed[k].where + " has the place " + std::to_string(*listed[k].body->place) + " but stands at position " + std::to_string(k) + " among the bodies of step \"" + step +
+                    "\" in the component lists; the engine is sent the bodies in the order of their places.");
+    }
+}
+
 void checkMaterialName(const std::string& name, const std::string& id, const std::string& where) {
     const std::size_t chars = codePoints(name);
     if (chars > protocol::kMaxMaterialNameChars)
@@ -1287,7 +1352,7 @@ void checkDocument(const protocol::HalfCubeDocument& doc, const features::Regist
         scan.claim(c.id, at("document.components", i));
         components.insert(c.id);
     }
-    if (!components.count("root")) bad("document.components has no component \"root\"; every document has its top component root.");
+    checkComponentTree(doc);
     checkMaterials(doc, scan);
 
     // body id -> creating step, from the component lists
@@ -1297,6 +1362,7 @@ void checkDocument(const protocol::HalfCubeDocument& doc, const features::Regist
             scan.claim(b.id, at(at("document.components", i) + ".bodies", j));
             scan.listBody(b.id, b.createdBy);
         }
+    checkBodyPlaces(doc);
 
     // Each step in timeline order: its id and component here, the rest by its kind.
     for (std::size_t i = 0; i < doc.timeline.size(); ++i) {

@@ -13,7 +13,7 @@ import { getDesktopBridge } from "../platform.ts";
 import { settingsStore } from "../prefs/settings-runtime.ts";
 import { failureOf as exportFailureOf, failureText as exportFailureText, type ExportFailure } from "../screens/main/export-model.ts";
 import { useDocument, useModelView } from "../screens/main/hooks.ts";
-import { Button, IconButton } from "../ui/Button.tsx";
+import { Button } from "../ui/Button.tsx";
 import { Checkbox } from "../ui/Checkbox.tsx";
 import { cx } from "../ui/cx.ts";
 import { Dialog } from "../ui/Dialog.tsx";
@@ -450,31 +450,27 @@ function FailureCard({
   const { t } = useI18n();
   const text = notice.kind === "printFailure" ? printFailureText(t, language, notice.failure) : exportFailureText(t, language, notice.failure);
   return (
-    <div className="flex items-start gap-2 rounded-card border border-line bg-surface p-2 shadow-card" data-testid="print-failure">
-      <ErrorNotice
-        className="min-w-0 flex-1"
-        headline={text.headline}
-        code={text.code}
-        details={text.details}
-        actions={
-          <>
-            {onShow ? (
-              <Button size="sm" onClick={onShow} data-testid="print-failure-show">
-                {t("steps.print.error.showFile")}
-              </Button>
-            ) : null}
-            {onOther ? (
-              <Button size="sm" onClick={onOther} data-testid="print-failure-other">
-                {t("steps.print.error.otherSlicer")}
-              </Button>
-            ) : null}
-          </>
-        }
-      />
-      <IconButton label={t("common.close")} onClick={onClose} className="flex-none" data-testid="print-failure-close">
-        <Glyph name="close" strokeWidth={1.6} />
-      </IconButton>
-    </div>
+    <ErrorNotice
+      data-testid="print-failure"
+      headline={text.headline}
+      code={text.code}
+      details={text.details}
+      close={{ label: t("common.closeNotice", { name: text.headline }), onClick: onClose, testId: "print-failure-close" }}
+      actions={
+        <>
+          {onShow ? (
+            <Button variant="neutral" onClick={onShow} data-testid="print-failure-show">
+              {t("steps.print.error.showFile")}
+            </Button>
+          ) : null}
+          {onOther ? (
+            <Button variant="neutral" onClick={onOther} data-testid="print-failure-other">
+              {t("steps.print.error.otherSlicer")}
+            </Button>
+          ) : null}
+        </>
+      }
+    />
   );
 }
 
@@ -515,6 +511,7 @@ function OptionsDialog({
       onClose={onClose}
       title={t("steps.print.options.title")}
       showClose
+      closeTestId="print-options-close"
       size="md"
       footer={
         <>
@@ -545,7 +542,7 @@ function OptionsDialog({
             </Button>
           </span>
         </div>
-        <ScrollArea viewportClassName="h-[180px]">
+        <ScrollArea viewportClassName="max-h-[180px] min-h-[180px]">
           {rows.map((row) => (
             <div key={row.id} className="flex min-h-[30px] items-center gap-2 py-1 pr-1 pl-1">
               <Checkbox tone="text" checked={selected.has(row.id)} onChange={() => toggle(row.id)} label={row.name} data-testid={`print-body-${row.id}`} />

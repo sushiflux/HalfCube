@@ -14,8 +14,9 @@ import type { ThreadDraft, ThreadEditor } from "./editor.ts";
 import { cylinderOfStored, type CylinderEstimate } from "./face-cylinder.ts";
 import type { ThreadExtent } from "./feature.ts";
 import { threadStep } from "./feature.ts";
+import { maxPitch, samePitch } from "../common/metric-pitches.ts";
 import { chosenOf, type ChosenSize } from "./form.ts";
-import { DEFAULT_STANDARD, fitOf, sizeByText, standardOf, suggestSize, THREAD_STANDARDS, type ThreadStandardId } from "./standards.ts";
+import { DEFAULT_STANDARD, fitOf, readDesignation, standardOf, suggestSize, THREAD_STANDARDS, type ThreadStandardId } from "./standards.ts";
 import { defaultDraft, draftOf, editThread, hostOf, START_SIZE, startThread } from "./start.ts";
 
 interface Params {
@@ -24,6 +25,7 @@ interface Params {
   face?: string;
   standard?: ThreadStandardId;
   size?: string;
+  pitch?: Quantity;
   internal?: boolean;
   full?: boolean;
   length?: Quantity;
@@ -39,17 +41,31 @@ const STANDARD_IDS = Object.keys(THREAD_STANDARDS) as ThreadStandardId[];
 /** What the shown model tells about the face, or null when it does not have it. */
 const shownCylinder = (ctx: CommandContext, face: BodyFaceRef): CylinderEstimate | null => cylinderOfStored(face, ctx.model.getModelView().bodies);
 
-/** The size the call names, looked up in its standard; a name the standard does not have is refused. */
+/** The size the call names, looked up in its standard, with the pitch written behind it or the coarse one; a name the standard does not have is refused. */
 function sizeOf(p: Params): ChosenSize | undefined {
   if (p.size === undefined) return undefined;
   const standard = standardOf(p.standard ?? DEFAULT_STANDARD)!;
-  const size = sizeByText(standard, p.size);
-  if (!size) {
+  const named = readDesignation(standard, p.size);
+  if (!named) {
     return failParams([
       { path: "size", message: `The size "${p.size}" is not in the table of the standard ${standard.id} (${standard.sizes.map((s) => s.name).join(", ")}).`, code: "unknownSize" },
     ]);
   }
-  return chosenOf(size.name, standard.id)!;
+  if (named.pitch !== undefined && p.pitch !== undefined && !samePitch(named.pitch, p.pitch.value)) {
+    return failParams([{ path: "pitch", message: `The size "${p.size}" names its pitch already; leave pitch out or name the size without one.`, code: "notAllowed" }]);
+  }
+  const chosen = chosenOf(named.size.name, standard.id)!;
+  return named.pitch !== undefined ? { ...chosen, pitch: { value: named.pitch, unit: "mm" } } : chosen;
+}
+
+/** The draft with the pitch the call names. A pitch the call names itself (or with the size) has to leave the thread a core. */
+function withPitch(draft: ThreadDraft, p: Params): ThreadDraft {
+  const next = p.pitch ? { ...draft, pitch: p.pitch } : draft;
+  const max = next.diameter ? maxPitch(next.diameter.value) : Infinity;
+  if ((p.pitch !== undefined || p.size !== undefined) && next.pitch.value > max) {
+    failParams([{ path: "pitch", message: `The pitch of ${next.pitch.value} mm is too coarse for ${next.size}: at most ${Number(max.toFixed(3))} mm leave the thread a core.`, code: "tooLarge" }]);
+  }
+  return next;
 }
 
 /** Where the thread lies: whole face unless a length, an offset or reversed is named; full together with them is refused. */
@@ -87,8 +103,12 @@ function shapeOf(forEdit: boolean): Shape {
   const common: Shape = {
     body: optional(string({ minLength: 1, description: "Id of the body whose cylindrical face carries the thread (with face)." })),
     face: optional(string({ minLength: 1, description: "Persistent name of the cylindrical face (the outside of a shaft or the wall of a hole)." })),
-    standard: optional(oneOf(STANDARD_IDS, { description: "The standard the size comes from (default isoMetric: ISO metric coarse threads M1.6 to M36)." })),
-    size: optional(string({ minLength: 1, description: "The size by its name (M10; 10 and M1,6 are read too). Default: the size that fits the face, else M10." })),
+    standard: optional(oneOf(STANDARD_IDS, { description: "The standard the size comes from (default isoMetric: ISO metric threads M1.6 to M36)." })),
+    size: optional(string({ minLength: 1, description: "The size by its name (M10; 10 and M1,6 are read too), with a pitch behind it if it is not the coarse one (M12x1.25). Default: the size that fits the face, else M10." })),
+    pitch: optional(quantity("length", {
+      sign: "positive",
+      description: "The pitch, a fine one or any other that leaves the thread a core. Default: the coarse pitch of the size; unchanged when editing without a size.",
+    })),
     internal: optional(boolean({ description: "An inner thread (the face is the wall of a hole). Default: what the shown model tells about the face; needed when it does not have the face." })),
     full: optional(boolean({ description: "Over the whole face (default when no length, offset or reversed is named)." })),
     length: optional(quantity("length", { sign: "positive", description: "Length of the thread along the face; makes it a partial thread. Shortened to the face by the engine." })),
@@ -127,7 +147,7 @@ export function defineThreadCommands(registry: CommandRegistry): void {
       }
       const standard = standardOf(p.standard ?? DEFAULT_STANDARD)!;
       const size = sizeOf(p) ?? chosenOf(cylinder ? suggestSize(standard, cylinder.diameter, internal).name : START_SIZE, standard.id)!;
-      const draft: ThreadDraft = { ...withSize(defaultDraft(face, internal), size), fit: fitOf(standard, internal), extent: extentOf(p, null), modelled: p.modelled ?? false };
+      const draft: ThreadDraft = { ...withPitch(withSize(defaultDraft(face, internal), size), p), fit: fitOf(standard, internal), extent: extentOf(p, null), modelled: p.modelled ?? false };
       return commit(startThread(hostFor(ctx), draft));
     },
   });
@@ -151,6 +171,7 @@ export function defineThreadCommands(registry: CommandRegistry): void {
       const size = sizeOf(p);
       let draft: ThreadDraft = { ...before, face, internal, extent: extentOf(p, before.extent), modelled: p.modelled ?? before.modelled };
       if (size) draft = withSize(draft, size);
+      draft = withPitch(draft, p);
       const standard = standardOf(draft.standard);
       if (standard) draft = { ...draft, fit: fitOf(standard, internal) };
       const editor = editThread(hostFor(ctx), id);

@@ -68,6 +68,7 @@ function input(t: Translate, over: Partial<CatalogInput> = {}, wiring: Partial<T
       undo: vi.fn<() => void>(),
       redo: vi.fn<() => void>(),
     },
+    views: { previous: vi.fn<() => void>(), next: vi.fn<() => void>() },
     openSettings: vi.fn<(target: SettingsTarget) => void>(),
     ...over,
   };

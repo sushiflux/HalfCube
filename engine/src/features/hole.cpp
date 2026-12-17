@@ -143,6 +143,15 @@ Sites resolveSites(const protocol::HoleFeature& f, const StepContext& ctx, const
     return out;
 }
 
+// The thread is only shown, but one that cannot exist is refused like that of a thread step. Without a stored nominal diameter the hole is the
+// minor diameter of the thread.
+std::optional<protocol::Problem> threadProblem(const protocol::HoleFeature& f, const std::string& what) {
+    if (!f.thread) return std::nullopt;
+    const double pitch = f.thread->pitch.value;
+    const double major = f.thread->diameter ? f.thread->diameter->value : f.diameter.value + 2.0 * thread::profileDepth(pitch);
+    return thread::pitchProblem(what, f.id, major, pitch);
+}
+
 class HoleKind final : public FeatureKind {
 public:
     const char* type() const override { return "hole"; }
@@ -209,6 +218,10 @@ public:
         if (f.thread) {
             const double pitch = length(f.thread->pitch, "thread.pitch");
             if (!(pitch > 0.0)) scan.bad(where + ".thread.pitch.value (" + f.id + ") is " + exactNumber(pitch) + " mm; a pitch is greater than 0.");
+            if (f.thread->diameter) {
+                const double d = length(*f.thread->diameter, "thread.diameter");
+                if (!(d > 0.0)) scan.bad(where + ".thread.diameter.value (" + f.id + ") is " + exactNumber(d) + " mm; a thread diameter is greater than 0.");
+            }
             if (f.thread->length) {
                 const double l = length(*f.thread->length, "thread.length");
                 if (!(l > 0.0)) scan.bad(where + ".thread.length.value (" + f.id + ") is " + exactNumber(l) + " mm; a thread length is greater than 0.");
@@ -233,7 +246,7 @@ public:
     }
 
     // The key holds the numbers of the holes, where each one goes (the resolved places and directions, or why not) and the state of the
-    // body they are cut into. The standard and the cosmetic thread are no part of it: they change no geometry.
+    // body they are cut into. The standard and a cosmetic thread that fits are no part of it: they change no geometry.
     StepKey key(const protocol::Feature& feature, const StepContext& ctx) const override {
         const auto& f = as<protocol::HoleFeature>(feature);
         const std::string what = "Hole " + f.id;
@@ -244,7 +257,9 @@ public:
         k.text = "hole\n" + f.id + "\n" + f.body + "\n" + ctx.stateKey(f.body) + "\n" + f.holeType + "\n" + exactNumber(f.diameter.value) + "\n" + number(f.depth) + "\n" +
                  (f.throughAll ? "through" : "blind") + "\n" + number(f.tipAngle) + "\n" + number(f.counterboreDiameter) + "\n" + number(f.counterboreDepth) + "\n" +
                  number(f.countersinkDiameter) + "\n" + number(f.countersinkAngle) + "\n" + resolved->sites.key;
-        // The cosmetic thread changes no geometry and stays out of the mesh key; it changes what the step reports (StepStatus.threads).
+        // The cosmetic thread changes no geometry and stays out of the mesh key; it changes what the step reports (StepStatus.threads). One that
+        // is refused leaves no holes, and the steps that copy them must see that, so it makes another key.
+        if (threadProblem(f, what)) k.text += "\nthread refused";
         if (f.thread) k.reportOnly = std::string("thread ") + protocol::toJsonValue(*f.thread).dump();
         k.resolved = std::move(resolved);
         return k;
@@ -256,6 +271,7 @@ public:
         const auto* known = dynamic_cast<const HoleResolved*>(resolvedIn);
         const Sites sites = known ? known->sites : resolveSites(f, ctx, what);
         if (sites.problem) return failed(*sites.problem);
+        if (auto problem = threadProblem(f, what)) return failed(std::move(*problem));
         const auto target = ctx.body(f.body);
         if (!target) throw EngineError(protocol::err::kInternal, what + ": body " + f.body + " vanished between resolving and building.");
 
@@ -284,6 +300,7 @@ public:
             else tools.push_back(std::move(*built.body));
         }
         InTurn cut = combineInTurn(target->shape, tools, CombineOp::Cut, Misses::Stop, [&](std::size_t i) {
+            ctx.nextPiece();
             CombineParams p;
             p.step = f.id;
             p.targetId = f.body;

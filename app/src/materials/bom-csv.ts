@@ -87,6 +87,7 @@ export function bomCsvOfTable(bom: Bom, language: Language, options: BomCsvOptio
     text(`${t("steps.bom.colVolume")} [cm³]`),
     text(`${t("steps.bom.colMass")} [${bom.unit}]`),
     text(t("steps.bom.colHidden")),
+    text(t("steps.bom.colPath")),
   ];
   const lines = [head.join(separator)];
   for (const row of bom.rows) {
@@ -101,13 +102,14 @@ export function bomCsvOfTable(bom: Bom, language: Language, options: BomCsvOptio
         number(row.volume),
         number(row.mass),
         row.hidden ? text(t("steps.bom.hiddenYes")) : "",
+        text(row.path.join(" / ")),
       ].join(separator),
     );
   }
   // The sum row: the label stands in the body column, like in the dialog. The mass is empty (never 0, never a total that leaves bodies out) as long as
   // a body has no material or no volume, and the material column says how many.
   const missing = sumNote(bom.totals, translate);
-  lines.push(["", "", text(t("steps.bom.sum")), number(bom.totals.quantity), missing === "" ? "" : text(missing), "", "", number(bom.totals.mass), ""].join(separator));
+  lines.push(["", "", text(t("steps.bom.sum")), number(bom.totals.quantity), missing === "" ? "" : text(missing), "", "", number(bom.totals.mass), "", ""].join(separator));
   return CSV_BOM + lines.join(LINE_END) + LINE_END;
 }
 

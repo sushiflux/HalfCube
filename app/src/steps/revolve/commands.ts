@@ -13,6 +13,7 @@ import type { ProfileRef, Quantity } from "../../document/types.ts";
 import { repeatedProfile } from "../../document/kinds/refs.ts";
 import { i18n } from "../../i18n/runtime.ts";
 import { featureNames } from "../../model/index.ts";
+import { newComponentFor, newComponentParam } from "../common/new-component-param.ts";
 import { geomRef } from "../construction-common/params.ts";
 import type { RevolveDraft, RevolveEditor } from "./revolve-editor.ts";
 import { revolveStep, type RevolveExtent } from "./revolve-feature.ts";
@@ -111,12 +112,14 @@ export function defineRevolveCommands(registry: CommandRegistry): void {
   registry.define({
     id: "revolve.create",
     title: "commands.revolve.create",
-    params: object(shape),
+    params: object({ ...shape, newComponent: newComponentParam }),
     available: needsSketchStep,
     run: async (ctx, p) => {
       const given: Given = { profiles: p.profiles, axis: p.axis, ...(p.extent ? { extent: p.extent } : {}), ...(p.angle ? { angle: p.angle } : {}), ...(p.angle2 ? { angle2: p.angle2 } : {}), ...(p.operation ? { operation: p.operation } : {}), ...(p.targets ? { targets: p.targets } : {}) };
       const base = { ...defaultDraft(), angle: { value: REVOLVE_DEFAULT_ANGLE, unit: "deg" as const } };
-      return commit(startRevolve(hostFor(ctx), draftFrom(ctx, null, given, base)));
+      const draft = draftFrom(ctx, null, given, base);
+      const into = newComponentFor(ctx, p.newComponent, draft.choice.operation === "newBody");
+      return into(startRevolve(hostFor(ctx), draft), commit);
     },
   });
 

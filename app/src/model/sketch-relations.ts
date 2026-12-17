@@ -10,6 +10,7 @@
 // lies on the mirror line is its own image: the copy uses the same point (the engine then adds "point on the axis").
 import { curveElements, type CurveElement } from "../document/sketch-elements.ts";
 import { SKETCH_ORIGIN, type SketchData, type SketchPattern, type SketchSpline, type SketchText } from "../document/types.ts";
+import { curveGeometry, nearestParameter, parameterRange, pointAt } from "./curve-pieces.ts";
 import { Invalid, type ShapeDraft } from "./sketch-shape.ts";
 import { UnionFind } from "./union-find.ts";
 
@@ -171,7 +172,15 @@ export function ownMirrorImage(s: SketchData, curve: CurveElement, t: Transform 
       const n = s.splines!.find((x) => x.id === curve.id)!;
       if (n.poles.every(stays)) return true;
       const last = n.poles.length - 1;
-      if (n.periodic || !n.poles.every((p, i) => swaps(p, n.poles[last - i]!))) return false;
+      if (n.periodic) {
+        // It may start anywhere on its round: its poles lie on their own images in some turned order, and then the curve itself is compared.
+        const geom = curveGeometry(s, n.id);
+        if (!geom || !n.poles.every((p) => n.poles.some((q) => swaps(p, q)))) return false;
+        const { lo, hi } = parameterRange(geom);
+        const samples = 8 * n.poles.length;
+        return Array.from({ length: samples }, (_, i) => applyTransform(t, [...pointAt(geom, lo + ((hi - lo) * i) / samples)])).every((p) => nearestParameter(geom, p).distance < SAME_PLACE_MM);
+      }
+      if (!n.poles.every((p, i) => swaps(p, n.poles[last - i]!))) return false;
       // The knots must read the same backwards, or the reversed curve is another one.
       const total = n.knots[0]! + n.knots[n.knots.length - 1]!;
       const tolerance = SAME_PLACE_MM * Math.max(1, Math.abs(total));

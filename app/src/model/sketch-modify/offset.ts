@@ -122,14 +122,19 @@ function apply(draft: ModifyDraft, input: OffsetInput): void | ModifyResult {
   const ends = [...made];
   for (const need of plan.approx) {
     const fit = input.approx![need.curve]!;
+    if (fit.periodic) {
+      // A closed copy has no ends to join: its poles lie beside the curve.
+      copyIds.push(draft.spline({ degree: fit.degree, poles: fit.poles.map((p) => draft.newPoint(p.x, p.y)), knots: [...fit.knots], mults: [...fit.mults], periodic: true }, { construction: need.construction }));
+      continue;
+    }
     const nearEnd = (p: Vec2): string | undefined => ends.find((e) => Math.hypot(e.at[0] - p.x, e.at[1] - p.y) <= APPROX_JOIN_MM)?.id;
     const last = fit.poles.length - 1;
     const ids = fit.poles.map((p, i) => (i === 0 || i === last ? (nearEnd(p) ?? draft.newPoint(p.x, p.y)) : draft.newPoint(p.x, p.y)));
     // A closed curve starts and ends in one place: its two end poles stay two points (a pole listed twice is no pole).
     if (ids.length > 1 && ids[0] === ids[last]) ids[last] = draft.newPoint(fit.poles[last]!.x, fit.poles[last]!.y);
-    const id = draft.spline({ degree: fit.degree, poles: ids, knots: [...fit.knots], mults: [...fit.mults], ...(fit.periodic ? { periodic: true as const } : {}) }, { construction: need.construction });
+    const id = draft.spline({ degree: fit.degree, poles: ids, knots: [...fit.knots], mults: [...fit.mults] }, { construction: need.construction });
     copyIds.push(id);
-    if (!fit.periodic) walked(linkOf(need.curve), ids[0]!, ids[last]!);
+    walked(linkOf(need.curve), ids[0]!, ids[last]!);
     // Its own ends may be joined by the next approximation.
     ends.push({ id: ids[0]!, at: [fit.poles[0]!.x, fit.poles[0]!.y] }, { id: ids[last]!, at: [fit.poles[last]!.x, fit.poles[last]!.y] });
   }

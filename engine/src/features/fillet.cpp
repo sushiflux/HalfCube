@@ -21,8 +21,9 @@
 //   - A closed chain has one point that is its start and its end, so a variable radius there needs the same radius at both
 //     (fillet_loop_radius); the kernel would silently put the start radius at the end otherwise.
 //   - It reports success for some results that are not fillets: every result is checked by BRepCheck_Analyzer, and here also against the
-//     number of faces (a fillet never swallows a face) and the direction of the volume (rounding convex edges takes material away, concave
-//     edges add it, F9).
+//     number of faces (a fillet never swallows a face), the direction of the volume (rounding convex edges takes material away, concave
+//     edges add it, F9) and the tolerances: where its surfaces do not meet it widens the tolerance of an edge or a corner over the gap,
+//     and the analyzer, which measures with those tolerances, then finds nothing wrong (kGapMm).
 //   - "Full round" (a radius of half the width of a face, F11c) and radii that overlap on a face (F11b) fail in the kernel (faulty
 //     vertices); they are fillet_failed, never a fillet of a different radius.
 //   - Three rounded edges at one corner make a corner face (named <step>:corner:<vertex name>); the faces of the fillets are named
@@ -31,9 +32,12 @@
 // Measured against the formulas (engine/tests/unit/features/fillet_test.cpp): one vertical edge of a 60 x 40 x 10 box and all twelve
 // edges to 1e-12 relative, a cylinder's top edge by Pappus, a slot's loop from one edge.
 #include "features/feature.hpp"
+#include "features/fillet_room.hpp"
 #include "features/geom_ref.hpp"
 #include "features/kind_stub.hpp"
 #include "features/modify_body.hpp"
+#include "features/problem_reason.hpp"
+#include "features/tolerance_keeper.hpp"
 #include "kernel/curve_length.hpp"
 #include "kernel/shape_check.hpp"
 #include "model/document.hpp"
@@ -80,6 +84,14 @@ namespace {
 // The smallest radius the kernel rounds reliably: its own tolerance is 1e-7 mm, and a radius of a micrometre is no fillet anyone draws. The
 // app's twin is MIN_FILLET_RADIUS_MM in app/src/document/kinds/fillet.ts.
 constexpr double kMinRadiusMm = 1e-3;
+
+// The widest gap (mm) a fillet may leave between its surfaces, as the largest tolerance of the result. The kernel computes the surfaces to 1e-4
+// and the fillets it gets right stay within some thousandths; a tolerance beyond this covers surfaces that miss each other. A body that came
+// with a larger one may keep it.
+constexpr double kGapMm = 0.01;
+
+// The chains of one set that are tried alone to name the one that fails. Each is a build of its own.
+constexpr std::size_t kMostChainsTried = 8;
 
 // Two radii closer than this are one radius (mm): the start and the end of a closed chain.
 constexpr double kSameRadiusMm = 1e-9;
@@ -397,14 +409,110 @@ std::vector<naming::RolePart> rolesOf(BRepFilletAPI_MakeFillet& mk, const model:
     return roles;
 }
 
+// What the search for the cause of a failed fillet works with.
+struct Failed {
+    const protocol::FilletFeature& f;
+    const std::vector<SetLaw>& laws;
+    const ModifyInput& in;
+    const EdgeFaces& ancestors;
+    const std::string& what;
+    const ToleranceKeeper& untouched;  // every try starts from the body as it was, not from one the last try widened
+    double gapLimit;
+    const CancelCheck& cancelled;
+};
+
+// One build of some edges of one set, as a test.
+struct Try {
+    bool ok = false;
+    double gap = 0.0;  // the tolerance of a result that was built but does not hold together
+    Contours contours;
+};
+
+Try tryAlone(const Failed& x, std::size_t set, const std::vector<const model::Named*>& edges) {
+    if (x.cancelled && x.cancelled()) throw EngineError(protocol::err::kCancelled, x.what + " was cancelled.");
+    x.untouched.restore();
+    ModifyInput in{x.in.body, std::vector<std::vector<const model::Named*>>(x.laws.size())};
+    in.parts[set] = edges;
+    Prepared p = prepare(x.in.body.shape, {set}, x.laws, in, x.ancestors, x.f.id, x.what);
+    Try out;
+    out.contours = std::move(p.contours);
+    if (p.problem || !buildOk(*p.mk)) return out;
+    const double gap = largestTolerance(p.mk->Shape());
+    out.ok = gap <= x.gapLimit;
+    if (!out.ok) out.gap = gap;
+    return out;
+}
+
+// The problem of an edge whose chain fails alone, with the cause where it can be shown: a face too narrow for the radius, surfaces that miss
+// each other, or only which edge it is when the set has others.
+protocol::Problem edgeProblem(const Failed& x, std::size_t set, const model::Named& edge, double gap, bool others) {
+    const SetLaw& law = x.laws[set];
+    const auto& stored = x.f.sets[set].edges;
+    const auto at = std::find_if(stored.begin(), stored.end(), [&](const auto& e) { return e.edge == edge.name || e.edge == naming::baseName(edge.name); });
+    const double length = edgeLength(TopoDS::Edge(edge.shape));
+    std::map<std::string, double> values{{"radius", law.radius}, {"set", static_cast<double>(set + 1)}, {"edgeLength", length}};
+    if (at != stored.end()) values["edge"] = static_cast<double>(at - stored.begin() + 1);
+    const std::string where = "the kernel cannot round the edge \"" + edge.name + "\" (" + shortNumber(length) + " mm long) of set " + std::to_string(set + 1) + " with its radius";
+    const std::string next = others ? " The other edges of the set are not the cause: take this edge out, or give it a set of its own with a smaller radius." : " Choose a smaller radius.";
+
+    // The smallest radius of the law, so that a variable one is only called too large where it is so everywhere.
+    const double radius = std::min_element(law.knots.begin(), law.knots.end(), [](const auto& a, const auto& b) { return a.second < b.second; })->second;
+    const std::vector<TopoDS_Face> faces = facesOf(TopoDS::Edge(edge.shape), x.ancestors);
+    if (at != stored.end() && faces.size() == 2)
+        if (const std::optional<NarrowFace> narrow = narrowFaceAt(TopoDS::Edge(edge.shape), faces[0], faces[1], radius)) {
+            values["reach"] = narrow->reach;
+            values["narrow"] = narrow->length;
+            return withReason(failedProblem(x.what, x.f.id, where + ": a face next to it is narrower than the " + shortNumber(narrow->reach) + " mm the fillet needs, along " +
+                                                                shortNumber(narrow->length) + " mm of the edge." + next, law, set),
+                              "fillet_narrow", std::move(values));
+        }
+    if (gap > 0.0) {
+        values["gap"] = gap;
+        return withReason(failedProblem(x.what, x.f.id, where + ": its surfaces miss each other by up to " + shortNumber(gap) + " mm, so the result is not used." + next, law, set), "fillet_gap",
+                          std::move(values));
+    }
+    if (others && at != stored.end()) return withReason(failedProblem(x.what, x.f.id, where + "." + next, law, set), "fillet_edge", std::move(values));
+    return failedProblem(x.what, x.f.id, where + "; it names no cause." + next, law, set);
+}
+
+// Why the sets cannot be rounded. The kernel names at most a chain it stopped at, which need not be the one to blame, so every claim here is
+// tried: a set is named when it fails alone, and an edge when its chain fails alone. `suspect`: the set the kernel stopped at, tried first.
+protocol::Problem whyItFails(const Failed& x, std::optional<std::size_t> suspect) {
+    std::vector<std::size_t> order;
+    if (suspect) order.push_back(*suspect);
+    for (std::size_t s = 0; s < x.laws.size(); ++s)
+        if (!suspect || s != *suspect) order.push_back(s);
+    for (const std::size_t s : order) {
+        const Try set = tryAlone(x, s, x.in.parts[s]);
+        if (set.ok) continue;
+        const std::vector<const model::Named*>& chains = set.contours.first;
+        if (chains.size() == 1) return edgeProblem(x, s, *chains.front(), set.gap, false);
+        if (chains.size() <= kMostChainsTried) {
+            for (const model::Named* edge : chains)
+                if (const Try one = tryAlone(x, s, {edge}); !one.ok) return edgeProblem(x, s, *edge, one.gap, true);
+            return withReason(failedProblem(x.what, x.f.id, "the kernel can round each edge of set " + std::to_string(s + 1) + " alone with its radius, but not all together: their fillets run into "
+                                                                "each other, or into a corner that cannot be filled (a full round over a whole face is not possible). Choose a smaller radius, or take "
+                                                                "one of the edges out.", x.laws[s], s),
+                              "fillet_edges_together", {{"radius", x.laws[s].radius}, {"set", static_cast<double>(s + 1)}});
+        }
+        return failedProblem(x.what, x.f.id, "the kernel cannot round the edges of set " + std::to_string(s + 1) + " with its radius; it names no cause.", x.laws[s], s);
+    }
+    return makeProblem(protocol::problem::kFilletSetsFailed,
+                       x.what + ": every set can be rounded alone, but the kernel cannot round the sets together; their fillets run into each other or meet "
+                                "in a corner that cannot be filled.",
+                       {x.f.id});
+}
+
 // The fillets of all sets, one builder. in.parts[i] are the edges of set i as found by their names.
-KernelStep filletKernel(const protocol::FilletFeature& f, const std::vector<SetLaw>& laws, const ModifyInput& in, const std::string& what) {
+KernelStep filletKernel(const protocol::FilletFeature& f, const std::vector<SetLaw>& laws, const ModifyInput& in, const std::string& what, const CancelCheck& cancelled) {
     KernelStep k;
     const model::BodyShape& body = in.body;
     const ShapeIndex edgeNames = indexOf(body.edges);
     EdgeFaces ancestors;
     TopExp::MapShapesAndAncestors(body.shape, TopAbs_EDGE, TopAbs_FACE, ancestors);
 
+    ToleranceKeeper untouched(body.shape);
+    const double gapLimit = std::max(kGapMm, largestTolerance(body.shape));
     std::vector<std::size_t> all;
     for (std::size_t s = 0; s < laws.size(); ++s) all.push_back(s);
     Prepared main = prepare(body.shape, all, laws, in, ancestors, f.id, what);
@@ -415,34 +523,13 @@ KernelStep filletKernel(const protocol::FilletFeature& f, const std::vector<SetL
     }
     BRepFilletAPI_MakeFillet& mk = *main.mk;
 
-    if (!buildOk(mk)) {
-        // A faulty contour names its set. Otherwise (a corner that cannot be filled, a kernel failure without a contour) each set alone says
-        // which one it is (a set alone is a small build); when every set builds alone, they fail together and the problem names no set.
-        std::optional<std::size_t> failing;
-        std::string cause;
-        if (mk.NbFaultyContours() > 0) {
-            const int c = mk.FaultyContour(1);
-            if (c >= 1 && static_cast<std::size_t>(c) <= main.contours.set.size()) {
-                failing = main.contours.set[static_cast<std::size_t>(c - 1)];
-                cause = "the radius is too large for a face next to the chain";
-            }
-        }
-        for (std::size_t s = 0; s < laws.size() && !failing; ++s) {
-            Prepared alone = prepare(body.shape, {s}, laws, in, ancestors, f.id, what);
-            if (alone.problem || !buildOk(*alone.mk)) {
-                failing = s;
-                cause = "the radius is too large for a face next to the chain, or the fillets of its edges run into each other or into a corner that cannot be filled "
-                        "(a full round over a whole face is not possible)";
-            }
-        }
-        if (!failing) {
-            k.problem = makeProblem(protocol::problem::kFilletSetsFailed,
-                                    what + ": every set can be rounded alone, but the kernel cannot round the sets together; their fillets run into each other or meet "
-                                           "in a corner that cannot be filled.",
-                                    {f.id});
-            return k;
-        }
-        k.problem = failedProblem(what, f.id, "the kernel cannot round the edges of set " + std::to_string(*failing + 1) + " with its radius: " + cause + ".", laws[*failing], *failing);
+    const bool built = buildOk(mk);
+    const double gap = built ? largestTolerance(mk.Shape()) : 0.0;
+    if (!built || gap > gapLimit) {
+        std::optional<std::size_t> suspect;
+        if (mk.NbFaultyContours() > 0)
+            if (const int c = mk.FaultyContour(1); c >= 1 && static_cast<std::size_t>(c) <= main.contours.set.size()) suspect = main.contours.set[static_cast<std::size_t>(c - 1)];
+        k.problem = whyItFails({f, laws, in, ancestors, what, untouched, gapLimit, cancelled}, suspect);
         return k;
     }
 
@@ -483,6 +570,7 @@ KernelStep filletKernel(const protocol::FilletFeature& f, const std::vector<SetL
     k.shape = std::move(result);
     // A fillet changes no solid's count: a body an earlier cut left in pieces is rounded piece by piece.
     k.expect.solidCount = solidCountOf(body.shape);
+    untouched.accept();  // the result shares parts of the body with the tolerances it needs
     return k;
 }
 
@@ -578,7 +666,8 @@ public:
             p.lists.push_back(std::move(edges));
             laws.push_back(lawOf(f.sets[i], at));
         }
-        return modifyBody(p, ctx, [&](const ModifyInput& in) { return filletKernel(f, laws, in, p.what); });
+        p.retryWithoutTinyEdges = {protocol::problem::kFilletFailed, protocol::problem::kFilletSetsFailed};
+        return modifyBody(p, ctx, [&](const ModifyInput& in) { return filletKernel(f, laws, in, p.what, ctx.cancelled()); });
     }
 };
 

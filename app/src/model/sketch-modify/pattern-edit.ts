@@ -12,7 +12,7 @@
 //     gets new copies with new ids.
 // A formula of a value stays the formula it is: a value that is not part of the input is not touched, and one that is comes with its text.
 import { array, number, object, optional, quantity, string } from "../../commands/params.ts";
-import type { Quantity, SketchData, SketchPattern, SketchPatternInstance } from "../../document/types.ts";
+import type { Quantity, Scalar, SketchData, SketchPattern, SketchPatternInstance } from "../../document/types.ts";
 import { MAX_PATTERN_COPIED_VALUES } from "../../engine/generated/protocol.ts";
 import { copiedValues, copiedValuesPerPlace, patternRoom } from "../pattern-values.ts";
 import { curveOf, circularInstances, copySources, rectangularInstances, layPatternCopies, type Transform } from "../sketch-relations.ts";
@@ -24,10 +24,13 @@ import { MAX_PATTERN_INSTANCES, quarterTurnAfter } from "../sketch-shapes/patter
 export interface PatternEditInput {
   /** The id of the pattern. */
   pattern: string;
-  /** The places along direction 1 (rectangular) or round (circular), the sources included: a whole number. */
-  count1?: number;
+  /**
+   * The places along direction 1 (rectangular) or round (circular), the sources included: a whole number, or one with the formula it comes from.
+   * A number alone takes the formula away. With a formula the pattern may have the place of the sources only (no copy).
+   */
+  count1?: number | Scalar;
   /** Rectangular only: the places along direction 2, the sources included. */
-  count2?: number;
+  count2?: number | Scalar;
   /** Rectangular only. */
   direction1?: Quantity;
   /** Rectangular only. */
@@ -60,9 +63,12 @@ export interface PatternValues {
   count1: number;
   /** Rectangular: 1 or more. Circular: 1. */
   count2: number;
+  /** The formulas of the counts. */
+  count1Expression?: string;
+  count2Expression?: string;
   direction1?: Quantity;
   spacing1?: Quantity;
-  /** Present only with count2 above 1. */
+  /** Present only with count2 above 1 or given by a formula. */
   direction2?: Quantity;
   spacing2?: Quantity;
   /** Circular only. */
@@ -75,6 +81,10 @@ const sameQuantity = (a: Quantity | undefined, b: Quantity | undefined): boolean
 
 /** The old object when the new one says the same (nothing was touched), so a value that was not changed is the very object it was. */
 const kept = (old: Quantity | undefined, next: Quantity | undefined): Quantity | undefined => (sameQuantity(old, next) ? old : next);
+
+/** A count of the input, or the stored one with its formula. */
+const countOf = (given: number | Scalar | undefined, value: number, expression: string | undefined): Scalar =>
+  given === undefined ? { value, ...(expression !== undefined ? { expression } : {}) } : typeof given === "number" ? { value: given } : given;
 
 /** The angle between two directions, degrees, folded to (-180, 180]. */
 const turn = (from: number, to: number): number => {
@@ -105,13 +115,16 @@ export function editedValues(p: SketchPattern, input: Omit<PatternEditInput, "pa
     if (!value) throw new MalformedInput(`The pattern "${p.id}" has no ${field}, and its copies do not show it; give ${field}.`);
     return kept(p[field], value)!;
   };
-  const count1 = input.count1 ?? p.count1;
-  if (p.kind === "circular") return { kind: "circular", count1, count2: 1, angle: need("angle", input.angle) };
-  const count2 = input.count2 ?? p.count2 ?? 1;
+  const c1 = countOf(input.count1, p.count1, p.count1Expression);
+  const first = { count1: c1.value, ...(c1.expression !== undefined ? { count1Expression: c1.expression } : {}) };
+  if (p.kind === "circular") return { kind: "circular", ...first, count2: 1, angle: need("angle", input.angle) };
+  const c2 = countOf(input.count2, p.count2 ?? 1, p.count2Expression);
+  const count2 = c2.value;
   const direction1 = need("direction1", input.direction1);
   const spacing1 = need("spacing1", input.spacing1);
-  const out: PatternValues = { kind: "rectangular", count1, count2, direction1, spacing1 };
-  if (count2 > 1) {
+  const out: PatternValues = { kind: "rectangular", ...first, count2, ...(c2.expression !== undefined ? { count2Expression: c2.expression } : {}), direction1, spacing1 };
+  // A second count that follows a formula keeps its direction and spacing while it is 1: they are needed again when it grows.
+  if (count2 > 1 || c2.expression !== undefined) {
     // A direction 1 that changes takes the second direction along when that was a quarter turn on from it (and was not given of its own).
     const follow = input.direction2 === undefined && input.direction1 !== undefined && followsFirst(p);
     const stored2 = p.direction2 ?? layout.direction2;
@@ -231,7 +244,7 @@ const pattern: ModifyModule<"pattern-edit"> = {
     if (next.spacing2) quantityOf("The second spacing", next.spacing2, "mm", true);
     if (next.angle) quantityOf("The angle", next.angle, "deg", false);
     const places = next.count1 * next.count2;
-    if (places < 2) throw new Invalid("A pattern needs at least two places; the count is 1.", "patternTooFew");
+    if (places < 2 && next.count1Expression === undefined && next.count2Expression === undefined) throw new Invalid("A pattern needs at least two places; the count is 1.", "patternTooFew");
     if (places > MAX_PATTERN_INSTANCES) throw new Invalid(`A pattern may have at most ${MAX_PATTERN_INSTANCES} places, got ${places}.`, "patternTooMany", { max: MAX_PATTERN_INSTANCES, got: places });
     if (!rectangular && !(next.angle!.value > 0 && next.angle!.value <= 360)) {
       throw new Invalid("The angle of a circular pattern must be greater than 0 and at most 360 degrees.", "patternAngleRange");
@@ -291,14 +304,16 @@ const pattern: ModifyModule<"pattern-edit"> = {
             kind: "rectangular",
             sources: old.sources,
             count1: next.count1,
-            ...(next.count2 > 1 ? { count2: next.count2 } : {}),
+            ...(next.count1Expression !== undefined ? { count1Expression: next.count1Expression } : {}),
+            ...(next.count2 > 1 || next.count2Expression !== undefined ? { count2: next.count2 } : {}),
+            ...(next.count2Expression !== undefined ? { count2Expression: next.count2Expression } : {}),
             direction1: next.direction1!,
             spacing1: next.spacing1!,
             ...(next.direction2 ? { direction2: next.direction2 } : {}),
             ...(next.spacing2 ? { spacing2: next.spacing2 } : {}),
             instances,
           }
-        : { id: old.id, kind: "circular", sources: old.sources, count1: next.count1, ...(old.center !== undefined ? { center: old.center } : {}), ...(next.angle ? { angle: next.angle } : {}), instances };
+        : { id: old.id, kind: "circular", sources: old.sources, count1: next.count1, ...(next.count1Expression !== undefined ? { count1Expression: next.count1Expression } : {}), ...(old.center !== undefined ? { center: old.center } : {}), ...(next.angle ? { angle: next.angle } : {}), instances };
     if (deepEqual(rebuilt, old) && gone.length === 0 && fresh.length === 0) return;
 
     // The pattern first, without the copies that go, so that deleting those copies is no "delete a copy" (which would switch their place off).

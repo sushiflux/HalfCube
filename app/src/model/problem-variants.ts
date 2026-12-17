@@ -40,7 +40,14 @@ export type ReferenceReason = (typeof REFERENCE_REASONS)[number];
  */
 export const CURVE3D_EMPTY_REASONS = ["surfaces_miss", "projection_misses"] as const;
 export type Curve3dEmptyReason = (typeof CURVE3D_EMPTY_REASONS)[number];
-type DatumReason = Exclude<NonNullable<Problem["reason"]>, ReferenceReason | Curve3dEmptyReason>;
+
+/**
+ * protocol Problem.reason of fillet_failed: what the engine found to stop a set of edges from being rounded (i18n/de/problem/fillet.ts and
+ * en/problem/fillet.ts have a text for each; tests/unit/model/fillet-reasons.test.ts holds them to the protocol).
+ */
+export const FILLET_REASONS = ["fillet_narrow", "fillet_edge", "fillet_edges_together", "fillet_gap"] as const;
+export type FilletReason = (typeof FILLET_REASONS)[number];
+type DatumReason = Exclude<NonNullable<Problem["reason"]>, ReferenceReason | Curve3dEmptyReason | FilletReason>;
 
 /** The reason of a problem when it is one of reference_unsuitable's (the engine may name a cause this version does not know yet: then none). */
 export function referenceReasonOf(problem: Pick<Problem, "code" | "reason">): ReferenceReason | null {
@@ -59,6 +66,9 @@ export const PROBLEM_VARIANTS: Readonly<Partial<Record<Problem["code"], ProblemV
   // The cause of a 3D curve that came out empty (see CURVE3D_EMPTY_REASONS). No reason, or one this version does not know: the general sentence.
   curve3d_empty: ({ reason }) =>
     reason !== undefined && (CURVE3D_EMPTY_REASONS as readonly string[]).includes(reason) ? `model.problem.curve3d_empty_${reason as Curve3dEmptyReason}` : null,
+  // The cause of a set of edges that cannot be rounded (see FILLET_REASONS). No reason, or one this version does not know: the general sentence.
+  fillet_failed: ({ reason }) =>
+    reason !== undefined && (FILLET_REASONS as readonly string[]).includes(reason) ? `model.problem.fillet_failed_${reason as FilletReason}` : null,
   // A mesh step fails with it, and the numbers, when all meshes together have too many triangles.
   kernel_failed: ({ values }) => (values?.["meshTriangles"] === undefined ? null : "model.problem.mesh_too_many"),
   // protocol/parts/solid/thread.json: `faceLength` and `offset` (the offset reaches past the face), `internal` 1 (the face is now the wall of a
@@ -68,6 +78,8 @@ export const PROBLEM_VARIANTS: Readonly<Partial<Record<Problem["code"], ProblemV
     if (values?.["internal"] === undefined) return null;
     return values["internal"] === 1 ? "model.problem.thread_not_cylinder_inner" : "model.problem.thread_not_cylinder_outer";
   },
+  // The same part: `allowed` (the pitch leaves no core; the largest pitch), otherwise the face does not fit the size.
+  thread_size_mismatch: ({ values }) => (values?.["allowed"] === undefined ? null : "model.problem.thread_size_mismatch_pitch"),
 };
 
 /** The key of the text a problem is shown with. */

@@ -1,13 +1,24 @@
 // STEP and IGES through OCCT's XCAF readers (STEPCAFControl_Reader, IGESCAFControl_Reader) into an XCAF document in mm, then a walk of that
-// document: assemblies are followed with their placements and flattened, every solid of a placed part becomes one body with the part's
-// name and colour, and face colours that differ from the body's are kept by the face's number in the body.
+// document: assemblies are followed with their placements, every solid of a placed part becomes one body with the part's name and colour,
+// already where the assemblies put it, and face colours that differ from the body's are kept by the face's number in the body.
+//
+// The nesting is told beside the bodies (CadReadResult::components). An assembly is a component, and so is a part inside one, as CAD programs
+// understand a part; only in a file this program wrote (the header names the originating system) a part with one solid is a body of the
+// assembly, because the export writes the bodies of a component that way. A part at the top of the file is no component: its solids are bodies at
+// the top. Every place of a part or an assembly the file repeats is a component of its own.
+//
+// The file is all that is read: what it says about other files is counted and taken away from the readers (external_references.hpp).
 //
 // What is switched off: the readers' shape processing (ShapeProcess flags empty instead of FixShape), layers, validation properties, GD&T,
 // views, materials and metadata. Nothing found in the file is changed, so a body may be invalid; it is checked and reported, never repaired.
 #include "exchange/cad_import.hpp"
 
+#include "exchange/component_tree.hpp"
+#include "exchange/external_references.hpp"
 #include "exchange/fault_guard.hpp"
 #include "exchange/import_names.hpp"
+#include "exchange/reference_count.hpp"
+#include "generated/branding.hpp"
 #include "kernel/interrupt.hpp"
 #include "kernel/shape_check.hpp"
 
@@ -20,18 +31,29 @@
 #include <BRep_Tool.hxx>
 #include <Bnd_Box.hxx>
 #include <IFSelect_ReturnStatus.hxx>
+#include <IGESBasic_Group.hxx>
+#include <IGESBasic_SingularSubfigure.hxx>
+#include <IGESBasic_SubfigureDef.hxx>
 #include <IGESCAFControl_Reader.hxx>
 #include <IGESData_GlobalSection.hxx>
+#include <IGESData_IGESEntity.hxx>
 #include <IGESData_IGESModel.hxx>
 #include <Interface_Static.hxx>
 #include <NCollection_IndexedMap.hxx>
+#include <NCollection_Map.hxx>
 #include <NCollection_Sequence.hxx>
 #include <Quantity_Color.hxx>
 #include <STEPCAFControl_Reader.hxx>
 #include <STEPControl_Reader.hxx>
 #include <ShapeProcess.hxx>
 #include <Standard_Failure.hxx>
+#include <StepBasic_ProductDefinition.hxx>
+#include <StepBasic_ProductDefinitionOrReference.hxx>
 #include <StepData_StepModel.hxx>
+#include <StepRepr_MappedItem.hxx>
+#include <StepRepr_NextAssemblyUsageOccurrence.hxx>
+#include <StepRepr_Representation.hxx>
+#include <StepRepr_RepresentationMap.hxx>
 #include <TCollection_AsciiString.hxx>
 #include <TCollection_ExtendedString.hxx>
 #include <TCollection_HAsciiString.hxx>
@@ -61,6 +83,7 @@
 #include <optional>
 #include <sstream>
 #include <streambuf>
+#include <string_view>
 #include <unordered_map>
 
 namespace hc::exchange {
@@ -154,17 +177,25 @@ struct Found {
     std::unordered_map<const TopoDS_TShape*, Rgb, TShapeHash> faceColors;  // by the face's TShape (locations differ between placements)
     bool fromShell = false;
     bool sewn = false;
+    std::optional<std::size_t> component;  // its number in the walker's tree; its place in the answer's list once the walk is over
 };
 
 class Walker {
 public:
-    Walker(const occ::handle<TDocStd_Document>& doc, double sewingTolerance, const CancelCheck& cancelled)
-        : shapes_(XCAFDoc_DocumentTool::ShapeTool(doc->Main())), sewingTolerance_(sewingTolerance), cancelled_(cancelled) {}
+    // ownFile: this program wrote the file, so a part with one solid inside an assembly is a body of it and no component.
+    Walker(const occ::handle<TDocStd_Document>& doc, double sewingTolerance, bool ownFile, const CancelCheck& cancelled)
+        : shapes_(XCAFDoc_DocumentTool::ShapeTool(doc->Main())), sewingTolerance_(sewingTolerance), ownFile_(ownFile), cancelled_(cancelled) {}
 
     void run(protocol::CadReadResult& facts) {
         NCollection_Sequence<TDF_Label> free;
         shapes_->GetFreeShapes(free);
-        for (int i = 1; i <= free.Length(); ++i) visit(free.Value(i), TopLoc_Location(), std::nullopt, std::nullopt, 0);
+        for (int i = 1; i <= free.Length(); ++i) visit(free.Value(i), TopLoc_Location(), std::nullopt, std::nullopt, std::nullopt, 0);
+        for (const Found& f : found_)
+            if (f.component) tree_.use(*f.component);
+        ComponentTree::Result tree = tree_.finish();
+        for (Found& f : found_)
+            if (f.component) f.component = static_cast<std::size_t>(*tree.places[*f.component]);
+        if (!tree.components.empty()) facts.components = std::move(tree.components);
         facts.assemblies = assemblies_;
         facts.skipped = skipped_;
     }
@@ -179,36 +210,42 @@ private:
     }
 
     // label: a shape label (free shape or the part an instance refers to). instanceName/instanceColor: those of the instance that placed it.
+    // inside: the component of the assembly it lies in, none at the top.
     void visit(const TDF_Label& label, const TopLoc_Location& placed, const std::optional<std::string>& instanceName, const std::optional<Rgb>& inherited,
-               std::size_t depth) {
+               const std::optional<std::size_t>& inside, std::size_t depth) {
         throwIfCancelled(cancelled_, "Reading the file");
-        if (depth > protocol::kMaxImportAssemblyDepth)
-            throw EngineError(protocol::err::kLimitExceeded, "The assemblies of the file are nested deeper than " + std::to_string(protocol::kMaxImportAssemblyDepth) +
-                                                                 " levels (or one contains itself).")
-                .withLimit(LimitInfo("assemblyDepth", protocol::kMaxImportAssemblyDepth + 1.0, protocol::kMaxImportAssemblyDepth));
+        // What the file places was counted before the kernel translated it; this holds for whatever the kernel made of it.
+        if (++visits_ > protocol::kMaxImportComponents)
+            throw EngineError(protocol::err::kLimitExceeded, "The file places assemblies and parts more than " + std::to_string(protocol::kMaxImportComponents) + " times.")
+                .withLimit(LimitInfo("importComponents", protocol::kMaxImportComponents + 1.0, protocol::kMaxImportComponents));
         TDF_Label part = label;
         if (XCAFDoc_ShapeTool::IsReference(label)) XCAFDoc_ShapeTool::GetReferredShape(label, part);
         const std::optional<Rgb> own = colorOf(part);
         const std::optional<Rgb> color = own ? own : inherited;
+        // The product's name first; an instance name only when it has none.
+        const std::string name = nameOf(part).value_or(instanceName.value_or(""));
         if (XCAFDoc_ShapeTool::IsAssembly(part)) {
+            if (depth > protocol::kMaxImportAssemblyDepth)
+                throw EngineError(protocol::err::kLimitExceeded, "The assemblies of the file are nested deeper than " + std::to_string(protocol::kMaxImportAssemblyDepth) +
+                                                                     " levels (or one contains itself).")
+                    .withLimit(LimitInfo("assemblyDepth", protocol::kMaxImportAssemblyDepth + 1.0, protocol::kMaxImportAssemblyDepth));
             ++assemblies_;
+            const std::size_t component = tree_.add(name, inside, !placedBefore_.Add(part));
             NCollection_Sequence<TDF_Label> components;
             XCAFDoc_ShapeTool::GetComponents(part, components);
             for (int i = 1; i <= components.Length(); ++i) {
-                const TDF_Label& component = components.Value(i);
+                const TDF_Label& instance = components.Value(i);
                 TDF_Label referred;
-                if (!XCAFDoc_ShapeTool::GetReferredShape(component, referred)) continue;
-                const TopLoc_Location location = placed * XCAFDoc_ShapeTool::GetLocation(component);
+                if (!XCAFDoc_ShapeTool::GetReferredShape(instance, referred)) continue;
+                const TopLoc_Location location = placed * XCAFDoc_ShapeTool::GetLocation(instance);
                 // An instance's own colour wins over its part's; a colour of the assembly is the default of everything in it.
-                const std::optional<Rgb> instanceColor = colorOf(component);
-                visit(referred, location, nameOf(component), instanceColor ? instanceColor : color, depth + 1);
+                const std::optional<Rgb> instanceColor = colorOf(instance);
+                visit(referred, location, nameOf(instance), instanceColor ? instanceColor : color, component, depth + 1);
             }
             return;
         }
         const TopoDS_Shape shape = XCAFDoc_ShapeTool::GetShape(part);
         if (shape.IsNull()) return;
-        // The part's name first (the product of a STEP file); an instance name only when the part has none.
-        std::string name = nameOf(part).value_or(instanceName.value_or(""));
         std::unordered_map<const TopoDS_TShape*, Rgb, TShapeHash> faceColors;
         NCollection_Sequence<TDF_Label> subs;
         if (XCAFDoc_ShapeTool::GetSubShapes(part, subs))
@@ -217,7 +254,13 @@ private:
                 if (!c) continue;
                 for (TopExp_Explorer f(XCAFDoc_ShapeTool::GetShape(subs.Value(i)), TopAbs_FACE); f.More(); f.Next()) faceColors[f.Current().TShape().get()] = *c;
             }
+        const std::size_t before = found_.size();
         collect(shape.Moved(placed), name, color, faceColors);
+        const std::size_t made = found_.size() - before;
+        if (!inside || made == 0) return;
+        const bool bodyOfAssembly = ownFile_ && made == 1;
+        const std::size_t component = bodyOfAssembly ? *inside : tree_.add(name, inside, !placedBefore_.Add(part));
+        for (std::size_t i = before; i < found_.size(); ++i) found_[i].component = component;
     }
 
     void add(Found body) {
@@ -305,8 +348,12 @@ private:
 
     occ::handle<XCAFDoc_ShapeTool> shapes_;
     double sewingTolerance_;
+    bool ownFile_;
     const CancelCheck& cancelled_;
     std::vector<Found> found_;
+    ComponentTree tree_;
+    NCollection_Map<TDF_Label> placedBefore_;  // the products that are a component somewhere already
+    std::uint64_t visits_ = 0;
     std::int64_t assemblies_ = 0;
     std::int64_t skipped_ = 0;
 };
@@ -336,7 +383,53 @@ std::string statusText(IFSelect_ReturnStatus status) {
     cadUnreadable("syntax", "The " + format + " file could not be read: the kernel failed while reading it.", describeCurrentException());
 }
 
-void readStep(std::span<const std::uint8_t> bytes, const CadDocument& cad, protocol::CadReadResult& facts, double& resolution, const CancelCheck& cancelled) {
+// Counts what the assemblies of a STEP file place (product by product), and what its shapes place through mapped items (representation by representation),
+// before the kernel places any of it.
+void checkStepReferences(const StepData_StepModel& model, const CancelCheck& cancelled) {
+    ReferenceCount products, shapes;
+    for (int i = 1; i <= model.NbEntities(); ++i) {
+        const occ::handle<Standard_Transient>& entity = model.Value(i);
+        if (const auto usage = occ::down_cast<StepRepr_NextAssemblyUsageOccurrence>(entity); !usage.IsNull()) {
+            const occ::handle<Standard_Transient> holder = usage->RelatingProductDefinitionAP242().Value(), held = usage->RelatedProductDefinitionAP242().Value();
+            if (!holder.IsNull() && !held.IsNull()) products.add(holder.get(), held.get());
+        } else if (const auto shape = occ::down_cast<StepRepr_Representation>(entity); !shape.IsNull()) {
+            for (int k = 1; k <= shape->NbItems(); ++k) {
+                const auto item = occ::down_cast<StepRepr_MappedItem>(shape->ItemsValue(k));
+                if (item.IsNull() || item->MappingSource().IsNull()) continue;
+                const occ::handle<StepRepr_Representation> held = item->MappingSource()->MappedRepresentation();
+                if (!held.IsNull()) shapes.add(shape.get(), held.get());
+            }
+        }
+    }
+    checkReferences(products, false, cancelled);
+    checkReferences(shapes, true, cancelled);
+}
+
+// The same for an IGES file: subfigures that place others, and groups that hold others.
+void checkIgesReferences(const IGESData_IGESModel& model, const CancelCheck& cancelled) {
+    ReferenceCount shapes;
+    const auto add = [&](const Standard_Transient* holder, const occ::handle<IGESData_IGESEntity>& held) {
+        if (const auto placed = occ::down_cast<IGESBasic_SingularSubfigure>(held); !placed.IsNull()) {
+            if (!placed->Subfigure().IsNull()) shapes.add(holder, placed->Subfigure().get());
+        } else if (held->IsKind(STANDARD_TYPE(IGESBasic_Group))) {
+            shapes.add(holder, held.get());
+        }
+    };
+    for (int i = 1; i <= model.NbEntities(); ++i) {
+        const occ::handle<Standard_Transient>& entity = model.Value(i);
+        if (const auto figure = occ::down_cast<IGESBasic_SubfigureDef>(entity); !figure.IsNull()) {
+            for (int k = 1; k <= figure->NbEntities(); ++k)
+                if (const occ::handle<IGESData_IGESEntity> held = figure->AssociatedEntity(k); !held.IsNull()) add(figure.get(), held);
+        } else if (const auto group = occ::down_cast<IGESBasic_Group>(entity); !group.IsNull()) {
+            for (int k = 1; k <= group->NbEntities(); ++k)
+                if (const occ::handle<IGESData_IGESEntity> held = group->Entity(k); !held.IsNull()) add(group.get(), held);
+        }
+    }
+    checkReferences(shapes, true, cancelled);
+}
+
+// ownFile: set when the header names this program as the one that wrote the file.
+void readStep(std::span<const std::uint8_t> bytes, const CadDocument& cad, protocol::CadReadResult& facts, double& resolution, bool& ownFile, const CancelCheck& cancelled) {
     // Loose faces of a STEP file are joined with the tolerance OCCT reads such files with by default (0.0001 mm).
     resolution = 1e-4;
     STEPCAFControl_Reader reader;
@@ -368,10 +461,17 @@ void readStep(std::span<const std::uint8_t> bytes, const CadDocument& cad, proto
                     if (!text.empty()) facts.schema = text;
                 }
             }
+            if (header.IsDone()) {
+                const occ::handle<TCollection_HAsciiString> system = header.OriginatingSystem();
+                ownFile = !system.IsNull() && std::string_view(system->ToCString()) == branding::kName;
+            }
         } catch (const Standard_Failure&) {
-            // The schema is for display only.
+            // The schema is for display only, and a file without a readable header is read like any other program's.
         }
     }
+    if (!model.IsNull()) checkStepReferences(*model, cancelled);
+    // Has to stay before anything that transfers: the kernel opens the files the references name.
+    if (const std::size_t others = dropStepReferences(reader.ChangeReader(), cancelled)) facts.otherFiles = static_cast<std::int64_t>(others);
     NCollection_Sequence<TCollection_AsciiString> units, angles, solids;
     try {
         reader.ChangeReader().FileUnits(units, angles, solids);
@@ -382,7 +482,8 @@ void readStep(std::span<const std::uint8_t> bytes, const CadDocument& cad, proto
     kernel::Interrupt interrupt(cancelled);
     const bool done = reader.Transfer(cad.doc(), interrupt.range());
     interrupt.throwIfStopped("Reading the STEP file");
-    if (!done) cadUnreadable("syntax", "The STEP file could not be translated into shapes.");
+    // The kernel also calls a file without any shape a failure; a file whose parts are all in other files is told as such by the caller.
+    if (!done && !facts.otherFiles) cadUnreadable("syntax", "The STEP file could not be translated into shapes.");
 }
 
 void readIges(std::span<const std::uint8_t> bytes, const CadDocument& cad, protocol::CadReadResult& facts, double& resolution, const CancelCheck& cancelled) {
@@ -397,6 +498,8 @@ void readIges(std::span<const std::uint8_t> bytes, const CadDocument& cad, proto
     throwIfCancelled(cancelled, "Reading the IGES file");
     const occ::handle<IGESData_IGESModel> model = occ::down_cast<IGESData_IGESModel>(reader.Model());
     if (!model.IsNull()) {
+        checkIgesReferences(*model, cancelled);
+        if (const std::size_t others = countIgesReferences(*model)) facts.otherFiles = static_cast<std::int64_t>(others);
         const IGESData_GlobalSection& gs = model->GlobalSection();
         if (!gs.UnitName().IsNull()) facts.unitFromFile = cleanName(gs.UnitName()->ToCString());
         // The file's resolution in mm: the distance below which it tells points apart, the tolerance for joining its faces.
@@ -466,6 +569,7 @@ static void describe(std::vector<Found>& found, ImportedCad& out, std::int64_t& 
         }
         if (f.fromShell) body.fromShell = true;
         if (f.sewn) body.sewn = true;
+        if (f.component) body.component = static_cast<std::int64_t>(*f.component);
         out.facts.bodies.push_back(std::move(body));
         out.bodies.push_back(f.shape);
     }
@@ -490,9 +594,10 @@ ImportedCad readCad(std::span<const std::uint8_t> bytes, const CancelCheck& canc
         const bool read = runGuarded([&] {
             CadDocument cad;
             double resolution = 1e-4;
-            if (kind == FileKind::Step) readStep(bytes, cad, out.facts, resolution, cancelled);
+            bool ownFile = false;
+            if (kind == FileKind::Step) readStep(bytes, cad, out.facts, resolution, ownFile, cancelled);
             else readIges(bytes, cad, out.facts, resolution, cancelled);
-            Walker walker(cad.doc(), resolution, cancelled);
+            Walker walker(cad.doc(), resolution, ownFile, cancelled);
             walker.run(out.facts);
             found = std::move(walker.found());
         });
@@ -504,6 +609,9 @@ ImportedCad readCad(std::span<const std::uint8_t> bytes, const CancelCheck& canc
     } catch (const std::bad_alloc&) {
         cadUnreadable("syntax", "The " + format + " file could not be read: it needs more memory than the engine may take.");
     }
+    if (found.empty() && out.facts.otherFiles)
+        cadUnreadable("otherFiles", "The " + format + " file has no solid and no closed shell of its own; it refers to " + std::to_string(*out.facts.otherFiles) +
+                                        (*out.facts.otherFiles == 1 ? " other file, which is not read." : " other files, which are not read."));
     if (found.empty())
         cadUnreadable("empty", "The " + format + " file has no solid and no closed shell" + (out.facts.skipped > 0 ? " (" + std::to_string(out.facts.skipped) + " other shapes were left out)." : "."));
 

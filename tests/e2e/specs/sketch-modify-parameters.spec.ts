@@ -16,8 +16,8 @@ const dialog = (page: Page) => page.getByTestId("parameters-dialog");
 const message = (page: Page) => page.getByTestId("param-message");
 const tableRows = (page: Page) => page.locator('[data-testid^="param-row-"]');
 
-/** Chooses a row with a click on its last cell (the source), which holds no field. */
-const chooseRow = (page: Page, id: string) => page.getByTestId(`param-row-${id}`).locator("td").last().click();
+/** Chooses a row with a click on its value, which holds no field. */
+const chooseRow = (page: Page, id: string) => page.getByTestId(`param-row-${id}`).locator("td").nth(3).click();
 
 /** A sketch with a 40 x 25 rectangle, both sizes dimensioned (d0 = 40, d1 = 25), finished and extruded by 10 mm: a body of 10000 mm³. */
 async function plate(page: Page, distance = "10"): Promise<void> {
@@ -89,7 +89,7 @@ test("the dialog opens from Sketch > Modify and from Body > Modify, and shows on
   await command(page, "sketch.dimension.add", { kind: "distance", refs: [lineBetween(s, [0, 0], [40, 0])], value: "40 mm" });
   await openFromSketch(page);
   await expect(page.getByTestId("param-filter-all")).toHaveAttribute("aria-checked", "true");
-  await expect(page.getByTestId("param-col-source")).toBeVisible();
+  await expect(page.getByTestId("param-col-expression")).toBeVisible();
   // The sketch owns its values until it is finished: the field is read-only and the message line says so.
   await expect(message(page)).toHaveAttribute("data-kind", "sketch-open");
   const d0 = modelExpression(page, /^Expression of .* › d0$/);
@@ -137,11 +137,9 @@ test("a parameter used as the formula of a dimension: changing it moves the body
   // The parameter changes: the body follows, in one undo step.
   await enter(page, `param-expression-${id}`, "30 mm");
   await expect.poll(() => bodyVolume(page), { timeout: 30_000 }).toBeCloseTo(30 * 25 * 10, 0);
-  // The dialog is modal: the window behind it takes no click. Closed, one undo step takes the change of the parameter back.
-  await closeDialog(page);
+  // The window leaves the rest of the program usable: one undo step takes the change of the parameter back while it is open.
   await page.getByTestId("undo").click();
   await expect.poll(() => bodyVolume(page), { timeout: 30_000 }).toBeCloseTo(45 * 25 * 10, 0);
-  await openFromBody(page);
 
   // Renaming changes the formula that uses it.
   await enter(page, `param-name-${id}`, "width");
@@ -176,7 +174,7 @@ test("the distance of the extrusion (a formula on a parameter) and the dimension
   await d1.fill("10 mm");
   await d1.press("Enter");
   await expect.poll(() => bodyVolume(page), { timeout: 30_000 }).toBeCloseTo(40 * 10 * 20, 0);
-  // One undo step per value (the dialog is modal: closed first).
+  // One undo step per value.
   await closeDialog(page);
   await page.getByTestId("undo").click();
   await expect.poll(() => bodyVolume(page), { timeout: 30_000 }).toBeCloseTo(40 * 25 * 20, 0);
@@ -264,6 +262,7 @@ test("the comment and the favourite of a parameter stay after Save, New and Open
   await plate(page);
   await openFromBody(page);
   const id = await addParameter(page, "w", "45");
+  await page.getByTestId("param-tab-comment").click();
   await enter(page, `param-comment-${id}`, "Width of the plate");
   await page.getByTestId(`param-favorite-${id}`).click();
   await expect(page.getByTestId(`param-favorite-${id}`)).toHaveAttribute("aria-pressed", "true");
@@ -285,6 +284,8 @@ test("the comment and the favourite of a parameter stay after Save, New and Open
   await page.getByTestId("param-filter-favorite").click();
   await expect(tableRows(page)).toHaveCount(1);
   const again = await parameterId(page, "w");
+  await chooseRow(page, again);
+  await page.getByTestId("param-tab-comment").click();
   await expect(page.getByTestId(`param-comment-${again}`)).toHaveValue("Width of the plate");
   await expect(page.getByTestId(`param-favorite-${again}`)).toHaveAttribute("aria-pressed", "true");
   expect(app.errors).toEqual([]);
@@ -335,7 +336,7 @@ test("the filter bar and the search narrow the one table; a click chooses a row 
   await expect(page.getByTestId(`param-row-${gap}`)).toHaveAttribute("data-selected", "true");
   await expect(page.getByTestId("param-copy")).not.toHaveAttribute("aria-disabled", "true");
   // Copy and Delete wait for a user parameter to be chosen; a model value does not count.
-  await page.locator('[data-testid^="param-row-dimension:"]').first().locator("td").last().click();
+  await page.locator('[data-testid^="param-row-dimension:"]').first().locator("td").nth(3).click();
   await expect(page.getByTestId("param-copy")).toHaveAttribute("aria-disabled", "true");
   await expect(page.getByTestId("param-delete")).toHaveAttribute("aria-disabled", "true");
 

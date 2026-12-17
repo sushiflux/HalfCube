@@ -18,6 +18,8 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const cli = join(root, "node_modules", "@playwright", "test", "cli.js");
 
+// The soak test carries its seed in its title, and every Playwright process loads the file anew: draw the seed once, here.
+if (process.env.HALFCUBE_SOAK === "1" && !process.env.HALFCUBE_SOAK_SEED) process.env.HALFCUBE_SOAK_SEED = String(Math.floor(Math.random() * 2 ** 31));
 const child = spawn(process.execPath, [cli, "test", ...process.argv.slice(2)], { cwd: root, env: process.env, stdio: "inherit" });
 child.on("exit", (code, signal) => {
   process.exit(code ?? (signal ? 1 : 0));

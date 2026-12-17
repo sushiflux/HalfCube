@@ -40,7 +40,7 @@ describe("the form", () => {
   });
 
   it("keeps the exact value of a text the program wrote, and reads a typed one again", () => {
-    const step = thickenFeature({ id: "f9", name: "X", faces: [top], thickness: mmQ(38.1), side: "both", bodyId: "b9", choice: { operation: "newBody", targets: [] } });
+    const step = thickenFeature({ id: "f9", name: "X", faces: [top], thickness: mmQ(38.1), side: "both", bodyId: "b9", choice: { operation: "newBody", targets: [] } }, { component: "root" });
     const inch = { settings: { ...ctx.settings, lengthUnit: "in" as const }, decimalComma: false };
     const form = formOfFeature(step, inch);
     expect(readForm(form, inch)).toEqual({ ok: true, thickness: mmQ(38.1) });
@@ -52,31 +52,31 @@ describe("the step as a document value", () => {
   const base = { id: "f9", name: "Verdicken1", faces: [top, bottom], thickness: mmQ(2), side: "inside" as const, bodyId: "b9" };
 
   it("stores a new body, and a cut with its targets", () => {
-    expect(thickenFeature({ ...base, choice: { operation: "newBody", targets: [] } })).toMatchObject({ type: "thicken", faces: [top, bottom], side: "inside", operation: "newBody", body: "b9", component: "root" });
-    expect(thickenFeature({ ...base, choice: { operation: "cut", targets: ["b1", "b2"] } })).toMatchObject({ operation: "cut", body: "b1", moreTargets: ["b2"] });
+    expect(thickenFeature({ ...base, choice: { operation: "newBody", targets: [] } }, { component: "root" })).toMatchObject({ type: "thicken", faces: [top, bottom], side: "inside", operation: "newBody", body: "b9", component: "root" });
+    expect(thickenFeature({ ...base, choice: { operation: "cut", targets: ["b1", "b2"] } }, { component: "root" })).toMatchObject({ operation: "cut", body: "b1", moreTargets: ["b2"] });
   });
 
   it("adds the body record with a new body and leaves none behind when an edit turns it into a cut", () => {
     const doc = faceJoinDocument();
     const made = { id: "b9", name: "Körper9", createdBy: "f9", visible: true };
-    const added = withThicken(doc, thickenFeature({ ...base, choice: { operation: "newBody", targets: [] } }), made);
+    const added = withThicken(doc, thickenFeature({ ...base, choice: { operation: "newBody", targets: [] } }, { component: "root" }), made);
     expect(bodyIds(added)).toContain("b9");
     expect(last(added).id).toBe("f9");
     expect(stepProblems(added, "thicken")).toEqual([]);
-    const cut = withThicken(added, thickenFeature({ ...base, choice: { operation: "cut", targets: ["b1"] } }), null);
+    const cut = withThicken(added, thickenFeature({ ...base, choice: { operation: "cut", targets: ["b1"] } }, { component: "root" }), null);
     expect(bodyIds(cut)).not.toContain("b9");
     expect(cut.timeline.filter((f) => f.id === "f9")).toHaveLength(1);
-    expect(() => withThicken(doc, thickenFeature({ ...base, choice: { operation: "newBody", targets: [] } }), null)).toThrow("no body record");
+    expect(() => withThicken(doc, thickenFeature({ ...base, choice: { operation: "newBody", targets: [] } }, { component: "root" }), null)).toThrow("no body record");
   });
 
   it("is refused by the document check for faces of two bodies and a wall thinner than the engine builds", () => {
     const doc = faceJoinDocument();
     const made = { id: "b9", name: "Körper9", createdBy: "f9", visible: true };
-    const two = withThicken(doc, thickenFeature({ ...base, faces: [top, { body: "b2", face: "f2:end" }], choice: { operation: "newBody", targets: [] } }), made);
+    const two = withThicken(doc, thickenFeature({ ...base, faces: [top, { body: "b2", face: "f2:end" }], choice: { operation: "newBody", targets: [] } }, { component: "root" }), made);
     expect(stepProblems(two, "thicken").join(" ")).toContain("faces of one body");
-    const thin = withThicken(doc, thickenFeature({ ...base, thickness: mmQ(0.0001), choice: { operation: "newBody", targets: [] } }), made);
+    const thin = withThicken(doc, thickenFeature({ ...base, thickness: mmQ(0.0001), choice: { operation: "newBody", targets: [] } }, { component: "root" }), made);
     expect(stepProblems(thin, "thicken").join(" ")).toContain("at least");
-    const none = withThicken(doc, thickenFeature({ ...base, faces: [], choice: { operation: "newBody", targets: [] } }), made);
+    const none = withThicken(doc, thickenFeature({ ...base, faces: [], choice: { operation: "newBody", targets: [] } }, { component: "root" }), made);
     expect(stepProblems(none, "thicken")).not.toEqual([]);
   });
 });

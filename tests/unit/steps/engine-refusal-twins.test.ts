@@ -114,3 +114,15 @@ describe("pattern_too_many", () => {
     expect(en).toBe("This step would make 1200 bodies; at most 1000 are allowed. Copy fewer objects or, in a pattern, fewer places.");
   });
 });
+
+describe("extrude_too_many_touching", () => {
+  it("names both numbers and what to do", () => {
+    const problem = { code: "extrude_too_many_touching", message: "", values: { regions: 300, allowed: 256 } } as const;
+    expect(problemText(makeState("de").t, problem, undefined, { decimalComma: true })).toBe(
+      "300 der gewählten Flächen hängen zusammen; eine Extrusion verbindet höchstens 256 aneinandergrenzende Flächen. Verteile sie auf mehrere Extrusionen, oder entferne die Linien dazwischen. Flächen, die sich nicht berühren, zählen dabei nicht.",
+    );
+    expect(problemText(makeState("en").t, problem)).toBe(
+      "300 of the chosen areas hang together; one extrusion joins at most 256 areas that touch each other. Spread them over several extrusions, or remove the lines between them. Areas that do not touch do not count here.",
+    );
+  });
+});

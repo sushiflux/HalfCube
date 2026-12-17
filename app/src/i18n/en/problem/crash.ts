@@ -8,6 +8,8 @@ const texts: ProblemTexts<"crash"> = {
   crash_meshing: "The engine crashed while displaying the body “{body}”, which the step “{step}” made.",
   crash_next:
     "It restarts by itself. The step “{step}” is then not computed again and shows as failed; everything else is built as usual. Change its values or suppress it; changed values are computed again.",
+  crash_new_step: "The engine crashed while computing the new step.",
+  crash_new_step_next: "It restarts by itself. The new step is not added; your document stays as it was. Try it with other values.",
 };
 
 export default texts;

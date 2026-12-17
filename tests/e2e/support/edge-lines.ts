@@ -224,6 +224,16 @@ function rayHitsBefore(pos: ArrayLike<number>, idx: Uint32Array, o: number[], d:
   return false;
 }
 
+/** The diagonal of the box around the points. */
+function extentOf(pos: ArrayLike<number>): number {
+  const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < pos.length; i++) {
+    low[i % 3] = Math.min(low[i % 3]!, pos[i]!);
+    high[i % 3] = Math.max(high[i % 3]!, pos[i]!);
+  }
+  return Math.hypot(high[0]! - low[0]!, high[1]! - low[1]!, high[2]! - low[2]!);
+}
+
 export interface Continuity {
   /** Points along the visible lines that were looked at. */
   tested: number;
@@ -247,6 +257,9 @@ export async function visibleLineContinuity(target: LineTarget, body: BodyData, 
   // Lines that run close together at a grazing angle merge into one band, up to about 2.5 CSS pixels thick.
   // The median in the window must stay a face or the background, so the window is more than twice as wide as such a band: 3 CSS pixels each side.
   const window = Math.max(3, Math.ceil(3 * shot.scale));
+  // An orthographic view has no eye: the rays start as far before the point as the eye of a perspective view of this body stands. The tolerance grows with
+  // the distance, so a start far away would call a line visible that a face covers from a millimetre or two in front of it.
+  const reach = viewer.kind === "perspective" ? 0 : 2.2 * extentOf(body.positions);
   projected.forEach((p, i) => {
     if (!p) return;
     const len = Math.hypot(p.b.x - p.a.x, p.b.y - p.a.y);
@@ -257,7 +270,7 @@ export async function visibleLineContinuity(target: LineTarget, body: BodyData, 
       const x = p.a.x + (p.b.x - p.a.x) * f, y = p.a.y + (p.b.y - p.a.y) * f;
       if (x < margin || y < margin || x > img.width - margin || y > img.height - margin) continue;
       const w = [s[0]! + (s[3]! - s[0]!) * f, s[1]! + (s[4]! - s[1]!) * f, s[2]! + (s[5]! - s[2]!) * f];
-      const origin = viewer.kind === "perspective" ? [...viewer.eye] : [w[0]! - viewer.forward[0] * 1e3, w[1]! - viewer.forward[1] * 1e3, w[2]! - viewer.forward[2] * 1e3];
+      const origin = viewer.kind === "perspective" ? [...viewer.eye] : [w[0]! - viewer.forward[0] * reach, w[1]! - viewer.forward[1] * reach, w[2]! - viewer.forward[2] * reach];
       const toPoint = [w[0]! - origin[0]!, w[1]! - origin[1]!, w[2]! - origin[2]!];
       const distance = Math.hypot(toPoint[0]!, toPoint[1]!, toPoint[2]!);
       const direction = toPoint.map((c) => c / distance);

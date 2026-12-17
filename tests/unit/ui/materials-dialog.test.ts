@@ -329,16 +329,16 @@ describe("the panel of a material", () => {
 });
 
 describe("the footer", () => {
-  const footer = (selected: EntryRow | null): string => renderToStaticMarkup(createElement(MaterialsFooter, { tab: "appearance", selected, onAdd: noop, onCopy: noop, onDelete: noop, onClose: noop }));
+  const footer = (selected: EntryRow | null): string => renderToStaticMarkup(createElement(MaterialsFooter, { tab: "appearance", selected, onAdd: noop, onCopy: noop, onDelete: noop }));
   const rows = appearanceRows(document(), library, "de");
 
-  it("has Hinzufügen, Kopieren, Löschen and the one filled button Fertig", () => {
+  it("has Hinzufügen, Kopieren and Löschen, and no second way to close: the window closes with its corner tab", () => {
     const html = footer(rows[0]!);
-    for (const id of ["materials-add", "materials-copy", "materials-delete", "materials-close"]) expect(html).toContain(`data-testid="${id}"`);
-    expect(attrOf(html, "materials-close", "data-variant")).toBe("primary");
+    for (const id of ["materials-add", "materials-copy", "materials-delete"]) expect(html).toContain(`data-testid="${id}"`);
+    expect(html).not.toContain("materials-close");
     expect(attrOf(html, "materials-delete", "data-variant")).toBe("destructiveOutline");
     expect(attrOf(html, "materials-add", "data-variant")).toBe("neutral");
-    expect(count(html, 'data-variant="primary"')).toBe(1);
+    expect(count(html, 'data-variant="primary"')).toBe(0);
   });
 
   it("lets an entry of the document be copied and deleted, with what they do in the tooltip", () => {

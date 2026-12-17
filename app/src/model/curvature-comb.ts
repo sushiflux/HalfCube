@@ -243,12 +243,12 @@ function ellipsePiece(id: string, center: Vec2, majorEnd: Vec2, minorEnd: Vec2, 
   });
 }
 
-/** The curve of an open spline (rational when it has weights) from its first to its last knot. */
+/** The curve of a spline (rational when it has weights) from its first to its last knot; a closed one runs once round. */
 export function splineCurve(id: string, spline: SplineData): CombCurve {
   const [from, to] = parameterRange(spline);
   return parametricCurve({
     id,
-    closed: false,
+    closed: spline.periodic === true,
     from,
     to,
     breaks: spline.knots.slice(1, -1),
@@ -269,7 +269,7 @@ export type CombCurveType = "line" | "circle" | "arc" | "ellipse" | "ellipseArc"
 
 /**
  * The comb curve of a curve of a sketch, or undefined when the sketch does not have it (or one of its points), when the kind has no comb
- * (a text) or when it is a closed spline (the application makes none yet). The one place that knows the curve kinds of a sketch: a new kind
+ * (a text). The one place that knows the curve kinds of a sketch: a new kind
  * gets its constructor and its case here.
  */
 export function curveOfSketch(sketch: SketchData, ref: { id: string; type: CombCurveType | SketchCurveRef["type"] }): CombCurve | undefined {
@@ -307,8 +307,8 @@ export function curveOfSketch(sketch: SketchData, ref: { id: string; type: CombC
     }
     case "spline": {
       const spline = sketch.splines?.find((n) => n.id === ref.id);
-      const poles = spline && !spline.periodic ? points(spline.poles) : undefined;
-      return spline && poles ? splineCurve(ref.id, { degree: spline.degree, poles, knots: spline.knots, mults: spline.mults }) : undefined;
+      const poles = spline ? points(spline.poles) : undefined;
+      return spline && poles ? splineCurve(ref.id, { degree: spline.degree, poles, knots: spline.knots, mults: spline.mults, ...(spline.periodic ? { periodic: true } : {}) }) : undefined;
     }
     case "conic": {
       const conic = sketch.conics?.find((o) => o.id === ref.id);

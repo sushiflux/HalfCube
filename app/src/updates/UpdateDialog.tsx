@@ -11,7 +11,7 @@ import { cx } from "../ui/cx.ts";
 import { ErrorNotice } from "../ui/ErrorNotice.tsx";
 import { IconArrowRight, IconRefresh } from "../ui/icons.tsx";
 import { Modal } from "../ui/Modal.tsx";
-import { NotchCloseButton, NotchFrame } from "../ui/NotchFrame.tsx";
+import { CornerTabFrame, CornerTabHeader } from "../ui/CornerTabFrame.tsx";
 import { ScrollArea } from "../ui/ScrollArea.tsx";
 import { currentVersion } from "../version.ts";
 import { cancelInstallOnExit, requestRestart, startDownload } from "./actions.ts";
@@ -123,11 +123,13 @@ export function UpdateDialog({ open }: { open: boolean }) {
       initialFocus={downloading || failed ? later : primary}
       className="w-[min(640px,calc(100vw-32px))]"
     >
-      <NotchFrame action={<NotchCloseButton label={t("updates.window.close")} onClick={close} data-testid="update-close" />} data-testid="update-window" data-phase={phase.kind}>
+      <CornerTabFrame data-testid="update-window" data-phase={phase.kind}>
         <div className="flex flex-col text-fg">
-          <h2 id={titleId} className="mt-1 flex min-h-10 items-center px-14 pl-6 text-[15px] font-semibold" data-testid="update-title">
-            {heading}
-          </h2>
+          <CornerTabHeader line action={{ kind: "close", label: t("updates.window.close"), onClick: close, testId: "update-close" }} contentClassName="pl-6">
+            <h2 id={titleId} className="text-[15px] font-semibold" data-testid="update-title">
+              {heading}
+            </h2>
+          </CornerTabHeader>
           <div className="px-6 pt-3">
             {error ? (
               <ErrorNotice headline={error.headline} code={error.code} details={error.details} occurredAt={error.occurredAt} detailsMaxHeight="min(40vh, 320px)" defaultOpen />
@@ -189,7 +191,7 @@ export function UpdateDialog({ open }: { open: boolean }) {
             ) : null}
           </div>
         </div>
-      </NotchFrame>
+      </CornerTabFrame>
     </Modal>
   );
 }

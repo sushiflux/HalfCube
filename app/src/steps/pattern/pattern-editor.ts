@@ -13,12 +13,14 @@
 import type { Reply } from "../../engine/client.ts";
 import type { StepStatus } from "../../engine/generated/protocol.ts";
 import { laterUsesOfBody } from "../../document/extrude-input.ts";
-import { PATTERN_MAX_COPIES, patternCopies, patternCopyKeys, solidsAtLeast } from "../../document/kinds/pattern.ts";
+import { copiesNothing, PATTERN_MAX_COPIES, patternCopies, patternCopyKeys, solidsAtLeast } from "../../document/kinds/pattern.ts";
 import { stepProblems } from "../../document/step-problems.ts";
 import type { DocumentStore } from "../../document/store.ts";
 import type { Body, GeomRef, HalfCubeDocument, PatternFeature, Quantity, Scalar } from "../../document/types.ts";
+import type { StepBase } from "../../model/doc-edit.ts";
 import type { EditOutcome } from "../../model/editors.ts";
 import type { LatestResult } from "../../model/latest-only.ts";
+import { commitStep } from "../../model/new-component.ts";
 import type { ModelPreviewHost } from "../../model/preview-host.ts";
 import {
   bodiesNeeded,
@@ -104,7 +106,7 @@ export interface PatternStart {
   id: string;
   name: string;
   /** What an existing step has besides the draft's values (its component, `suppressed`). */
-  rest: Partial<PatternFeature>;
+  rest: StepBase<PatternFeature>;
   draft: PatternDraft;
   /** The body records the step makes now (an edit: its own, in order); more are made with makeBody when the copies grow (createdBy is the step's own id; the ghost step's are made from them). */
   bodies: readonly Body[];
@@ -114,7 +116,7 @@ export interface PatternStart {
 }
 
 /** The step a draft stands for, with the body ids it needs (filled in by the editor). */
-export function featureOf(id: string, name: string, draft: PatternDraft, bodyIds: readonly string[], rest: Partial<PatternFeature>): PatternFeature {
+export function featureOf(id: string, name: string, draft: PatternDraft, bodyIds: readonly string[], rest: StepBase<PatternFeature>): PatternFeature {
   return patternFeature(
     {
       id,
@@ -255,7 +257,7 @@ export class PatternEditor {
     }
     const doc = this.build(this.deps.store.getSnapshot());
     this.closed = true;
-    this.deps.store.commit(doc);
+    commitStep(this.deps.store, doc, this.featureId);
     void this.deps.sync.clearPreview();
     return { ok: true };
   }
@@ -293,11 +295,19 @@ export class PatternEditor {
     return body;
   }
 
+  /** The body a step names that makes none now (its formulas give counts of 1): its first one, which the first copy takes when there is one again. */
+  private idleBody(): Body {
+    const body = this.held[0] ?? this.newRecord();
+    if (!this.start.bodies.includes(body) && !this.spare.includes(body) && ![...this.byKey.values()].includes(body)) this.spare.push(body);
+    return body;
+  }
+
   /** The step for the current draft and the body records it makes. */
   private feature(): { feature: PatternFeature; made: Body[] } {
     const d = this.view.draft;
     const made = this.bodiesFor(draftCopyKeys(d));
-    const feature = featureOf(this.featureId, this.view.name, d, made.map((b) => b.id), this.start.rest);
+    const ids = made.length > 0 || d.choice.operation !== "newBody" ? made.map((b) => b.id) : [this.idleBody().id];
+    const feature = featureOf(this.featureId, this.view.name, d, ids, this.start.rest);
     return { feature, made: made.slice(0, bodiesNeeded(feature)) };
   }
 
@@ -349,7 +359,7 @@ export class PatternEditor {
     if (d.layout === "path" && d.path.length === 0) return { kind: "noPath" };
     if (d.choice.operation !== "newBody" && d.choice.targets.length === 0) return { kind: "noTarget" };
     const copies = draftCopies(d);
-    if (copies < 1) return { kind: "noCopyLeft" };
+    if (copies < 1 && !copiesNothing({ count1: d.count1, ...(d.layout === "rectangular" && d.direction2 ? { direction2: d.direction2, count2: d.count2 } : {}) })) return { kind: "noCopyLeft" };
     // The copied places times the solids of the objects: a pattern of a pattern copies all the copies of the first one.
     const solids = (copies / d.objects.length) * solidsAtLeast(committed, d.source, d.objects);
     if (solids > PATTERN_MAX_COPIES) return { kind: "tooMany", copies: solids, allowed: PATTERN_MAX_COPIES };

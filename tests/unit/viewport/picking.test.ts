@@ -136,6 +136,32 @@ describe("lines on the screen", () => {
     expect(nearOwners(home, lens, edges, corner.x + 400, corner.y, 6)).toEqual([]);
   });
 
+  describe("lines that lie exactly behind each other (a standard view in the orthographic projection)", () => {
+    // The box from straight above: every top edge (z = 20) covers the bottom edge (z = 0) under it.
+    const top: ViewState = { target: [0, 0, 10], azimuth: 0, elevation: Math.PI / 2, distance: 220, projection: "orthographic" };
+    const lower: Vec3[] = [[-40, -25, 0], [40, -25, 0]];
+    const upper: Vec3[] = [[-40, -25, 20], [40, -25, 20]];
+    const s = worldToScreen(top, lens, [10, -25, 20])!;
+
+    it.each([["the lower one first", [{ owner: 1, points: lower }, { owner: 2, points: upper }]], ["the upper one first", [{ owner: 2, points: upper }, { owner: 1, points: lower }]]])("the one in front is picked, %s in the buffer", (_, list) => {
+      const buffers = buildSegments(list);
+      for (const dy of [0, 2, -2]) {
+        expect(nearestSegment(top, lens, buffers, s.x, s.y + dy, 5)).toMatchObject({ owner: 2 });
+        expect(nearOwners(top, lens, buffers, s.x, s.y + dy, 5).map((h) => h.owner)).toEqual([2, 1]);
+      }
+    });
+
+    it("a closed curve seen from its side answers with its near half", () => {
+      const side: ViewState = { target: [0, 0, 0], azimuth: 0, elevation: 0, distance: 220, projection: "orthographic" };
+      const far: Vec3[] = [[-10, 0, 0], [0, 10, 0], [10, 0, 0]];
+      const near: Vec3[] = [[10, 0, 0], [0, -10, 0], [-10, 0, 0]];
+      const c = worldToScreen(side, lens, [5, -5, 0])!;
+      const buffers = buildSegments([{ owner: 4, points: [...far, ...near.slice(1)] }]);
+      expect(nearestSegment(side, lens, buffers, c.x, c.y, 3)!.point[1]).toBeCloseTo(-5, 6);
+      expect(nearOwners(side, lens, buffers, c.x, c.y, 3)[0]!.point[1]).toBeCloseTo(-5, 6);
+    });
+  });
+
   it("finds nothing beyond the tolerance", () => {
     const s = worldToScreen(home, lens, [40, -25, 10])!;
     expect(nearestSegment(home, lens, edges, s.x + 40, s.y, 5)).toBeNull();

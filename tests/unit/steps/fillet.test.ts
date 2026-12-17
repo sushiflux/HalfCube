@@ -31,7 +31,7 @@ const top: BodyEdgeRef = { body: "b1", edge: "f2:end:l1" };
 /** The box of the samples: b1 (extrusion f2, 60 x 40 x 10) and b2 (box f10). */
 const twoBodies = (): HalfCubeDocument => KIND_SAMPLES.box();
 const fillets = (doc: HalfCubeDocument) => doc.timeline.filter((f): f is FilletFeature => f.type === "fillet");
-const step = (sets: Parameters<typeof filletFeature>[0]["sets"], rest: Partial<FilletFeature> = {}) => filletFeature({ id: "f11", name: "Abrunden1", sets }, rest);
+const step = (sets: Parameters<typeof filletFeature>[0]["sets"], rest: Partial<FilletFeature> = {}) => filletFeature({ id: "f11", name: "Abrunden1", sets }, { component: "root", ...rest });
 
 /** A form with one field's text changed. */
 function typed(form: SetForm, key: "radius" | "end", text: string): SetForm {

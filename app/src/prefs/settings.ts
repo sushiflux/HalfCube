@@ -3,9 +3,11 @@
 // so a stored value that no longer exists falls back to the default instead of breaking the window.
 import { MESH_QUALITIES, type MeshQuality } from "../files/export-types.ts";
 import { defaultDisplayAccuracy, displayAccuracies, type DisplayAccuracy } from "../model/display-accuracy.ts";
+import { DEFAULT_INTERFACE_SCALE, INTERFACE_SCALES, type InterfaceScale } from "./interface-scale.ts";
 import { defaultGraphicsSettings, graphicsAllowed, type GraphicsSettings } from "./graphics-settings.ts";
 import { updateCheckModes, type UpdateCheckMode } from "../updates/schedule.ts";
-import { displayStyles, type DisplayStyle, type OrbitMode, type Projection } from "../viewport/types.ts";
+import { DEFAULT_MOUSE_BINDINGS, formatMouseBinding, MOUSE_BINDING_TEXTS } from "../keys/mouse-binding.ts";
+import { displayStyles, orbitPivotModes, type DisplayStyle, type OrbitMode, type OrbitPivotMode, type Projection } from "../viewport/types.ts";
 import { defaultSketchColour, type SketchFullColour } from "../theme/sketch-colour-default.ts";
 import type { Mode, ThemeKey } from "../theme/themes.ts";
 import type { Preferences } from "./preferences.ts";
@@ -55,8 +57,7 @@ export type WheelZoomSetting = (typeof wheelZoomModes)[number];
 
 export const inputDevices = ["mouse", "touchpad"] as const;
 /**
- * The input device the navigation is set up for (the viewport's navigation preset). "mouse": the wheel zooms, the middle button
- * pans. "touchpad": a two-finger swipe orbits, with Shift it pans, pinching zooms. Applies at once.
+ * The input device the navigation is set up for (the viewport's navigation preset). "mouse": the wheel zooms. "touchpad": a two-finger swipe orbits, with Shift it pans, pinching zooms. Applies at once.
  */
 export type InputDevice = (typeof inputDevices)[number];
 
@@ -64,7 +65,11 @@ export const onOffValues = ["on", "off"] as const;
 /** A switch stored as text, like every other setting (the store keeps strings). */
 export type OnOff = (typeof onOffValues)[number];
 
-export const projections = ["perspective", "orthographic"] as const satisfies readonly Projection[];
+export const componentBands = ["uniform", "own"] as const;
+export type ComponentBand = (typeof componentBands)[number];
+
+/** The choices in the order the menu and the settings dialog show them: orthographic first (it is the default). */
+export const projections = ["orthographic", "perspective"] as const satisfies readonly Projection[];
 /** Free orbiting may roll the view; "turntable" keeps Z vertical (shown to the user as "fixed up axis"). */
 export const orbitModes = ["turntable", "free"] as const satisfies readonly OrbitMode[];
 
@@ -73,6 +78,12 @@ export type UpdateCheckSetting = UpdateCheckMode;
 
 export interface UiSettings extends GraphicsSettings {
   timelineLabels: TimelineLabelMode;
+  /** "off" (default): every step stands alone in one row; "on": the timeline draws groups of steps as strips. The groups stay in the document either way and come back unchanged. */
+  timelineGroups: OnOff;
+  /** The ground of the active component in the browser tree: "own" a light tint of its colour (default), "uniform" the same for every component. The line at its left always has its colour. */
+  componentBand: ComponentBand;
+  /** The size of the interface in percent on top of the scale of Windows (interface-scale.ts); the desktop program applies it as the zoom of its windows, at once. */
+  interfaceScale: InterfaceScale;
   axisLabels: AxisLabelSetting;
   wheelZoom: WheelZoomSetting;
   sketchFill: SketchFillMode;
@@ -88,8 +99,12 @@ export interface UiSettings extends GraphicsSettings {
   updateCheck: UpdateCheckSetting;
   /** The input device of the navigation (applies at once). */
   inputDevice: InputDevice;
-  /** An orbit that starts over a body turns around the surface point under the pointer, not around the view centre (applies at once). */
-  orbitAtPointer: OnOff;
+  /** The mouse button, alone or with one held key, that orbits, pans and opens the ring menu ("Shift+Middle", see keys/mouse-binding.ts; applies at once). */
+  mouseOrbit: string;
+  mousePan: string;
+  mouseRing: string;
+  /** What an orbit turns around: "auto" the middle of the part while all of it is in sight, else the spot under the pointer; "pointer" always that spot; "target" the view centre (applies at once). */
+  orbitPivot: OrbitPivotMode;
   // Start values of the navigation bar's switches: they set the state of a new window; the bar only changes the open window.
   startDisplayStyle: DisplayStyle;
   startProjection: Projection;
@@ -106,6 +121,9 @@ export interface UiSettings extends GraphicsSettings {
 
 export const defaultSettings: UiSettings = {
   timelineLabels: "icons",
+  timelineGroups: "off",
+  componentBand: "own",
+  interfaceScale: DEFAULT_INTERFACE_SCALE,
   axisLabels: "views",
   wheelZoom: "down-out",
   sketchFill: "band",
@@ -115,9 +133,12 @@ export const defaultSettings: UiSettings = {
   sketchAutoOnFinish: "off",
   updateCheck: "start",
   inputDevice: "mouse",
-  orbitAtPointer: "on",
+  mouseOrbit: formatMouseBinding(DEFAULT_MOUSE_BINDINGS.orbit),
+  mousePan: formatMouseBinding(DEFAULT_MOUSE_BINDINGS.pan),
+  mouseRing: formatMouseBinding(DEFAULT_MOUSE_BINDINGS.ring),
+  orbitPivot: "auto",
   startDisplayStyle: "shadedEdges",
-  startProjection: "perspective",
+  startProjection: "orthographic",
   startOrbitMode: "turntable",
   startGrid: "on",
   displayAccuracy: defaultDisplayAccuracy,
@@ -128,6 +149,9 @@ export const defaultSettings: UiSettings = {
 
 const allowed: { [K in keyof UiSettings]: readonly UiSettings[K][] } = {
   timelineLabels: timelineLabelModes,
+  timelineGroups: onOffValues,
+  componentBand: componentBands,
+  interfaceScale: INTERFACE_SCALES,
   axisLabels: axisLabelModes,
   wheelZoom: wheelZoomModes,
   sketchFill: sketchFillModes,
@@ -137,7 +161,10 @@ const allowed: { [K in keyof UiSettings]: readonly UiSettings[K][] } = {
   sketchAutoOnFinish: onOffValues,
   updateCheck: updateCheckModes,
   inputDevice: inputDevices,
-  orbitAtPointer: onOffValues,
+  mouseOrbit: MOUSE_BINDING_TEXTS,
+  mousePan: MOUSE_BINDING_TEXTS,
+  mouseRing: MOUSE_BINDING_TEXTS,
+  orbitPivot: orbitPivotModes,
   startDisplayStyle: displayStyles,
   startProjection: projections,
   startOrbitMode: orbitModes,
@@ -148,6 +175,12 @@ const allowed: { [K in keyof UiSettings]: readonly UiSettings[K][] } = {
 } as { [K in keyof UiSettings]: readonly UiSettings[K][] };
 
 export const settingKeys = Object.keys(defaultSettings) as (keyof UiSettings)[];
+
+/**
+ * The switch "orbit around the point under the pointer" of earlier versions, replaced by orbitPivot. Still read while orbitPivot has no stored value: "off"
+ * meant the view centre, "on" was the default and follows the new one. It is removed with the first choice of orbitPivot and by the reset.
+ */
+export const LEGACY_ORBIT_AT_POINTER_KEY = "settings.orbitAtPointer";
 
 const preferenceKey = (key: keyof UiSettings): string => `settings.${key}`;
 
@@ -167,6 +200,7 @@ function read(preferences: Pick<Preferences, "get">): UiSettings {
     const stored = preferences.get(preferenceKey(key));
     if (stored !== undefined && (allowed[key] as readonly string[]).includes(stored)) out[key] = stored;
   }
+  if (preferences.get(preferenceKey("orbitPivot")) === undefined && preferences.get(LEGACY_ORBIT_AT_POINTER_KEY) === "off") out.orbitPivot = "target";
   return out as unknown as UiSettings;
 }
 
@@ -175,6 +209,10 @@ export function createSettingsStore(preferences: Pick<Preferences, "get" | "set"
   const listeners = new Set<() => void>();
   const emit = () => {
     for (const listener of [...listeners]) listener();
+  };
+  const store = (key: keyof UiSettings, value: string): void => {
+    preferences.set(preferenceKey(key), value);
+    if (key === "orbitPivot") preferences.remove(LEGACY_ORBIT_AT_POINTER_KEY);
   };
   return {
     getState: () => state,
@@ -187,7 +225,7 @@ export function createSettingsStore(preferences: Pick<Preferences, "get" | "set"
     set(key, value) {
       if (!(allowed[key] as readonly string[]).includes(value) || state[key] === value) return;
       state = { ...state, [key]: value };
-      preferences.set(preferenceKey(key), value);
+      store(key, value);
       emit();
     },
     setMany(patch) {
@@ -201,11 +239,12 @@ export function createSettingsStore(preferences: Pick<Preferences, "get" | "set"
       }
       if (changed.length === 0) return;
       state = next as unknown as UiSettings;
-      for (const key of changed) preferences.set(preferenceKey(key), next[key] as string);
+      for (const key of changed) store(key, next[key] as string);
       emit();
     },
     reset() {
       for (const key of settingKeys) preferences.remove(preferenceKey(key));
+      preferences.remove(LEGACY_ORBIT_AT_POINTER_KEY);
       state = { ...defaultSettings };
       emit();
     },

@@ -19,7 +19,7 @@ import { realLink } from "./real-engine-link.ts";
 const uncheckedPattern: ShapeModule<"pattern"> = {
   ...shapeModule("pattern")!,
   build(draft, input) {
-    if (input.kind !== "rectangular") throw new Error("a row only");
+    if (input.kind !== "rectangular" || typeof input.count1 !== "number") throw new Error("a row with a fixed count only");
     const sources = checkedSources(draft.sketch, input.sources, "A pattern");
     const layout = { count1: input.count1, count2: 1, direction1: 0, spacing1: input.spacing1!.value, direction2: 90, spacing2: input.spacing1!.value };
     const instances = rectangularInstances(layout).map(({ index, transform }) => ({ index, copies: copySources(draft, sources, transform, { mirror: false }) as string[] }));

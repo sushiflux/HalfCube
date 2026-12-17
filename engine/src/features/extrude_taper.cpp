@@ -1,6 +1,8 @@
 #include "features/extrude_taper.hpp"
 
 #include "features/combine_ops.hpp"
+#include "features/several_parts.hpp"
+#include "features/taper_outline.hpp"
 #include "kernel/interrupt.hpp"
 #include "kernel/shape_check.hpp"
 #include "model/extrude_prism.hpp"
@@ -11,14 +13,19 @@
 #include "naming/face_direction.hpp"
 
 #include <BRepAdaptor_Curve.hxx>
+#include <BRepBndLib.hxx>
 #include <BRepBuilderAPI_MakeEdge.hxx>
 #include <BRepBuilderAPI_MakeVertex.hxx>
 #include <BRepBuilderAPI_MakeWire.hxx>
 #include <BRep_Tool.hxx>
+#include <Bnd_Box.hxx>
+#include <Geom2d_Curve.hxx>
 #include <GeomConvert_ApproxCurve.hxx>
+#include <GeomLib_IsPlanarSurface.hxx>
 #include <Geom_BSplineCurve.hxx>
 #include <Geom_Curve.hxx>
 #include <Geom_OffsetCurve.hxx>
+#include <Geom_Plane.hxx>
 #include <Geom_TrimmedCurve.hxx>
 #include <TopLoc_Location.hxx>
 #include <BRepAdaptor_Surface.hxx>
@@ -49,6 +56,8 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <numeric>
+#include <unordered_map>
 
 namespace hc::features {
 
@@ -251,13 +260,17 @@ double closingOffset(const TopoDS_Face& face, double dMax, std::size_t loops) {
 
 // ------------------------------------------------------------------------------------------------ a tilted prism
 
-protocol::Problem closesProblem(const std::string& f, double taperDeg, double length, const TopoDS_Face& profile, std::size_t loops) {
+protocol::Problem unsupportedProblem(const std::string& f, double taperDeg, const std::string& why, std::vector<std::string> curves) {
+    return problem(protocol::problem::kTaperUnsupported,
+                   "Extrusion " + f + ": the kernel cannot tilt the walls of this profile by " + degreesText(taperDeg) + " degrees (" + why +
+                       "). Try another angle, or change the profile.",
+                   std::move(curves));
+}
+
+// The profile closes when its outline has moved by `reach` (mm).
+protocol::Problem closesAfter(const std::string& f, double taperDeg, double length, double reach) {
     const double ratio = std::tan(radians(std::abs(taperDeg)));
-    const double dEnd = length * ratio;
-    // The offset is positive where the material shrinks: a positive taper shrinks it, a negative one grows it.
-    const double sign = taperDeg > 0.0 ? 1.0 : -1.0;
-    const double reach = closingOffset(profile, sign * dEnd, loops);
-    const double closesAt = ratio > 0.0 ? std::abs(reach) / ratio : length;
+    const double closesAt = ratio > 0.0 ? reach / ratio : length;
     auto p = problem(protocol::problem::kTaperCloses,
                      "Extrusion " + f + ": with a taper of " + degreesText(taperDeg) + " degrees the profile closes after about " + exactText(closesAt) +
                          " mm, before the distance of " + exactText(length) + " mm is reached. Use a smaller taper angle or a shorter distance.");
@@ -265,11 +278,14 @@ protocol::Problem closesProblem(const std::string& f, double taperDeg, double le
     return p;
 }
 
-protocol::Problem unsupportedProblem(const std::string& f, double taperDeg, const std::string& why, std::vector<std::string> curves) {
-    return problem(protocol::problem::kTaperUnsupported,
-                   "Extrusion " + f + ": the kernel cannot tilt the walls of this profile by " + degreesText(taperDeg) + " degrees (" + why +
-                       "). Try another angle, or change the profile.",
-                   std::move(curves));
+// The profile cannot be moved as far as the taper moves it: it closes on the way, after the distance the kernel still moves it by. When the
+// kernel cannot move it at all, that says nothing about closing, and the problem says so: taper_unsupported.
+protocol::Problem closesProblem(const std::string& f, double taperDeg, double length, const TopoDS_Face& profile, std::size_t loops, const std::vector<std::string>& curves) {
+    const double dEnd = length * std::tan(radians(std::abs(taperDeg)));
+    // The offset is positive where the material shrinks: a positive taper shrinks it, a negative one grows it.
+    const double reach = std::abs(closingOffset(profile, (taperDeg > 0.0 ? 1.0 : -1.0) * dEnd, loops));
+    if (!(reach > 0.0)) return unsupportedProblem(f, taperDeg, "it gives no outline for the far end of the tilted walls", curves);
+    return closesAfter(f, taperDeg, length, reach);
 }
 
 // The straight prism's walls tilted by DraftAngle: every wall, the profile plane as the neutral plane, pulled along `pull`.
@@ -391,6 +407,14 @@ int edgeCountOf(const TopoDS_Shape& shape) {
     return edges.Extent();
 }
 
+bool hasFreeCurve(const TopoDS_Wire& wire) {
+    for (TopExp_Explorer e(wire, TopAbs_EDGE); e.More(); e.Next()) {
+        const GeomAbs_CurveType type = BRepAdaptor_Curve(TopoDS::Edge(e.Current())).GetType();
+        if (type != GeomAbs_Line && type != GeomAbs_Circle) return true;
+    }
+    return false;
+}
+
 // The solid of a loft between two sections, turned right side out.
 TopoDS_Shape outsideIn(const TopoDS_Shape& solid) {
     GProp_GProps props;
@@ -398,10 +422,42 @@ TopoDS_Shape outsideIn(const TopoDS_Shape& solid) {
     return props.Mass() < 0.0 ? solid.Reversed() : solid;
 }
 
+// Gives the walls of a loft that are flat the plane they lie on. The kernel leaves the wall of a straight line as a free-form surface where the line has
+// another length at the far end; as such no sketch can stand on it, and measuring it is slow. The faces stay the same ones, only their surface changes.
+void makeFlatWallsPlanes(const TopoDS_Shape& solid) {
+    const BRep_Builder builder;
+    for (TopExp_Explorer it(solid, TopAbs_FACE); it.More(); it.Next()) {
+        const TopoDS_Face face = TopoDS::Face(it.Current());
+        TopLoc_Location location;
+        const occ::handle<Geom_Surface> surface = BRep_Tool::Surface(face, location);
+        if (surface.IsNull() || BRepAdaptor_Surface(face, false).GetType() != GeomAbs_BSplineSurface) continue;
+        const GeomLib_IsPlanarSurface flat(surface, Precision::Confusion());
+        if (!flat.IsPlanar()) continue;
+        // The plane with the normal the surface has, so that the face keeps its outside.
+        double u0 = 0.0, u1 = 0.0, v0 = 0.0, v1 = 0.0;
+        surface->Bounds(u0, u1, v0, v1);
+        gp_Pnt at;
+        gp_Vec du, dv;
+        surface->D1(0.5 * (u0 + u1), 0.5 * (v0 + v1), at, du, dv);
+        const gp_Vec normal = du.Crossed(dv);
+        if (normal.Magnitude() < Precision::Confusion()) continue;
+        gp_Dir up = flat.Plan().Axis().Direction();
+        if (normal.Dot(gp_Vec(up)) < 0.0) up.Reverse();
+        const occ::handle<Geom_Plane> plane = new Geom_Plane(gp_Ax3(flat.Plan().Location(), up, flat.Plan().XAxis().Direction()));
+        // A plane needs no curves in its parameters; the ones on the old surface go with it.
+        for (TopExp_Explorer e(face, TopAbs_EDGE); e.More(); e.Next()) {
+            const TopoDS_Edge edge = TopoDS::Edge(e.Current());
+            builder.UpdateEdge(edge, occ::handle<Geom2d_Curve>(), surface, location, BRep_Tool::Tolerance(edge));
+        }
+        builder.UpdateFace(face, plane, location, BRep_Tool::Tolerance(face));
+    }
+}
+
 // The loft of one loop: the loop at the profile plane and its offset curve at the far end, ruled. Faces named: the caps by `caps`
 // (near, far), the walls of the loop's curves, everything else after the neighbours (naming::carryBody with no history).
+// flatWalls: the walls of straight lines become planes (makeFlatWallsPlanes).
 std::optional<BodyShape> loftLoop(const Loop2& loop, const TopoDS_Wire& top, const Vec3d& along, const ProfileFace& pf, const PrismNames& names,
-                                  const std::string& capSuffix, const std::string& f, kernel::Interrupt& interrupt) {
+                                  const std::string& capSuffix, const std::string& f, bool flatWalls, kernel::Interrupt& interrupt) {
     const auto stopHere = [&] { interrupt.throwIfStopped("Extrusion " + f); };
     gp_Trsf move;
     move.SetTranslation(gp_Vec(along.x, along.y, along.z));
@@ -414,6 +470,7 @@ std::optional<BodyShape> loftLoop(const Loop2& loop, const TopoDS_Wire& top, con
     loft.Build();
     stopHere();
     if (!loft.IsDone() || loft.Shape().IsNull()) return std::nullopt;
+    if (flatWalls) makeFlatWallsPlanes(loft.Shape());
     const TopoDS_Shape solid = outsideIn(loft.Shape());
 
     BodyShape in;
@@ -451,9 +508,10 @@ std::optional<BodyShape> loftLoop(const Loop2& loop, const TopoDS_Wire& top, con
 
 // A profile with free-form curves, or one DraftAngle cannot tilt, tilted as a ruled loft per loop: the outer loop from its curve
 // to its offset, every hole as a loft of its own (growing where the material shrinks) cut out of it. The expected volume comes
-// from the areas of the offsets at three heights.
+// from the areas of the offsets at three heights. ownOutlines: the offset of a loop with free curves and corners is not asked of the kernel
+// (features/taper_outline.hpp); without it only where the kernel gives none.
 Piece loftPiece(const ProfileFace& pf, const Frame& base, const Vec3d& pull, double length, double taperDeg, const PrismNames& names, const std::string& f,
-                const ShapedExtrude& p, kernel::Interrupt& interrupt) {
+                const ShapedExtrude& p, bool ownOutlines, kernel::Interrupt& interrupt) {
     const auto stopHere = [&] { interrupt.throwIfStopped("Extrusion " + f); };
     const gp_Pln plane = planeOf(base);
     const double sign = taperDeg > 0.0 ? 1.0 : -1.0;
@@ -462,6 +520,7 @@ Piece loftPiece(const ProfileFace& pf, const Frame& base, const Vec3d& pull, dou
     double areaStart = 0.0, areaMid = 0.0, areaEnd = 0.0;
     bool oneFacePerCurve = true;  // every offset curve has as many edges as the loop it comes from
     std::vector<TopoDS_Wire> tops;
+    std::vector<bool> ours;  // which of them are outlines of ours; the walls from an outline of the kernel stay the surfaces they always were
     std::vector<std::string> curves;
     for (const auto& [id, edge] : pf.edges) curves.push_back(id);
     for (const Loop2& loop : loops) {
@@ -470,6 +529,7 @@ Piece loftPiece(const ProfileFace& pf, const Frame& base, const Vec3d& pull, dou
         if (region.IsNull()) return failedPiece(unsupportedProblem(f, taperDeg, "the kernel could not make a face of a loop of the profile", curves));
         // The material shrinks by `inset`: an outer loop moves inwards, a hole outwards.
         TopoDS_Wire top, mid;
+        bool isOurs = false;
         const double area0 = faceArea(region);
         if (edgeCountOf(loop.wire) == 1) {
             // The wire of a face has its material on the left; the area says whether that holds here, and the side is turned
@@ -486,27 +546,41 @@ Piece loftPiece(const ProfileFace& pf, const Frame& base, const Vec3d& pull, dou
             }
         } else {
             const double grow = loop.hole ? inset : -inset;
-            top = offsetWire(region, grow);
-            mid = offsetWire(region, grow / 2.0);
+            const bool own = ownOutlines && hasFreeCurve(loop.wire);
+            if (!own) {
+                top = offsetWire(region, grow);
+                mid = offsetWire(region, grow / 2.0);
+            }
+            // Nothing from the kernel need not mean that the outline closes: it cannot open a corner beside a free curve.
+            if (own || ((top.IsNull() || mid.IsNull()) && hasFreeCurve(loop.wire))) {
+                MovedOutline moved = movedOutline(region, plane.Axis().Direction(), grow);
+                stopHere();
+                if (moved.closesAt) return failedPiece(closesAfter(f, taperDeg, length, *moved.closesAt));
+                if (!moved.ok()) return failedPiece(unsupportedProblem(f, taperDeg, moved.why, curves));
+                isOurs = true;
+                top = moved.end;
+                mid = moved.half;
+            }
         }
         stopHere();
         if (!top.IsNull() && edgeCountOf(top) != edgeCountOf(loop.wire)) oneFacePerCurve = false;
-        if (top.IsNull() || mid.IsNull()) return failedPiece(closesProblem(f, taperDeg, length, pf.face, loops.size()));
+        if (top.IsNull() || mid.IsNull()) return failedPiece(closesProblem(f, taperDeg, length, pf.face, loops.size(), curves));
         const double sgn = loop.hole ? -1.0 : 1.0;
         areaStart += sgn * faceArea(region);
         areaMid += sgn * faceArea(loopFace(plane, mid));
         areaEnd += sgn * faceArea(loopFace(plane, top));
         tops.push_back(top);
+        ours.push_back(isOurs);
     }
     stopHere();
     const double volume = length / 6.0 * (areaStart + 4.0 * areaMid + areaEnd);
-    if (!(areaEnd > 0.0) || !(volume > 0.0)) return failedPiece(closesProblem(f, taperDeg, length, pf.face, loops.size()));
+    if (!(areaEnd > 0.0) || !(volume > 0.0)) return failedPiece(closesProblem(f, taperDeg, length, pf.face, loops.size(), curves));
 
     const Vec3d along = pull * length;
     std::optional<BodyShape> body;
     for (std::size_t i = 0; i < loops.size(); ++i) {
         const std::string suffix = loops[i].hole ? "@hole" + std::to_string(i) : std::string();
-        std::optional<BodyShape> loft = loftLoop(loops[i], tops[i], along, pf, names, suffix, f, interrupt);
+        std::optional<BodyShape> loft = loftLoop(loops[i], tops[i], along, pf, names, suffix, f, ours[i], interrupt);
         if (!loft) return failedPiece(unsupportedProblem(f, taperDeg, "the kernel could not loft the profile to its offset curve", curves));
         if (!body) {
             body = std::move(loft);
@@ -570,7 +644,7 @@ Piece buildPiece(const RegionInfo& region, const Frame& base, double along, doub
 
     // A wall that runs through its own apex before the distance is reached is a profile that closes.
     if (!arcsSurvive(region, (taperDeg > 0.0 ? 1.0 : -1.0) * length * std::tan(radians(std::abs(taperDeg)))))
-        return failedPiece(closesProblem(f, taperDeg, length, pf.face, loops));
+        return failedPiece(closesProblem(f, taperDeg, length, pf.face, loops, curves));
 
     // 1. DraftAngle, for the profiles it can tilt (planes, cylinders and cones as walls), judged by the exact areas.
     const std::optional<AreaLaw> law = areaLaw(region);
@@ -617,25 +691,34 @@ Piece buildPiece(const RegionInfo& region, const Frame& base, double along, doub
     }
 
     // 2. The loft, for what DraftAngle cannot tilt (or built wrong): free-form curves, ellipses.
-    Piece lofted = loftPiece(pf, base, pull, length, taperDeg, names, f, p, interrupt);
-    if (lofted.body) {
-        const kernel::ShapeFacts facts = kernel::inspectShape(lofted.body->shape);
+    // The kernel's own outline of a loop with free curves can be wrong where a corner opens far; the check finds that, and the loft is made once more
+    // with outlines of ours.
+    const auto loftChecked = [&](bool ownOutlines) {
+        Piece piece = loftPiece(pf, base, pull, length, taperDeg, names, f, p, ownOutlines, interrupt);
+        if (!piece.body) return piece;
+        const kernel::ShapeFacts facts = kernel::inspectShape(piece.body->shape);
         stopHere();
         kernel::Expectation expect;
-        expect.volume = lofted.volume;
-        expect.relativeTolerance = lofted.tolerance;
-        expect.faceCount = lofted.faces;
+        expect.volume = piece.volume;
+        expect.relativeTolerance = piece.tolerance;
+        expect.faceCount = piece.faces;
         const std::string implausible = kernel::checkPlausible(facts, expect, "Extrusion " + f);
-        if (implausible.empty()) {
-            lofted.check = stepCheckOf(facts, expect);
-            return lofted;
-        }
-        lofted = failedPiece(unsupportedProblem(f, taperDeg, "the tilted result failed its check: " + implausible, curves));
+        if (!implausible.empty()) return failedPiece(unsupportedProblem(f, taperDeg, "the tilted result failed its check: " + implausible, curves));
+        piece.check = stepCheckOf(facts, expect);
+        return piece;
+    };
+    Piece lofted = loftChecked(false);
+    if (lofted.body) return lofted;
+    const std::vector<Loop2> wires = loopsOf(pf.face);
+    if (std::any_of(wires.begin(), wires.end(), [](const Loop2& loop) { return edgeCountOf(loop.wire) > 1 && hasFreeCurve(loop.wire); })) {
+        Piece own = loftChecked(true);
+        // What our outline says about closing is followed corner by corner, so its word is the one to pass on.
+        if (own.body || own.problem) return own;
     }
     // Both ways failed: a profile that closes before the distance explains it; otherwise the kernel could not tilt it.
     if (lofted.problem && lofted.problem->code == protocol::problem::kTaperCloses) return lofted;
     if (!keepsShape(pf.face, (taperDeg > 0.0 ? 1.0 : -1.0) * length * std::tan(radians(std::abs(taperDeg))), loops))
-        return failedPiece(closesProblem(f, taperDeg, length, pf.face, loops));
+        if (Piece closes = failedPiece(closesProblem(f, taperDeg, length, pf.face, loops, curves)); !lofted.problem || closes.problem->code == protocol::problem::kTaperCloses) return closes;
     return lofted.problem ? lofted : failedPiece(unsupportedProblem(f, taperDeg, "the kernel did not tilt the walls", refused.empty() ? curves : refused));
 }
 
@@ -864,9 +947,8 @@ ExtrudeOutcome extrudeShaped(const RegionInfo& region, const Frame& frame, const
                 tMax = std::max(tMax, t);
             }
             if (!(tMin > 1e-9)) return misses(tMax > 1e-9 ? "the plane cuts through the profile" : "the plane lies behind the profile");
-            GProp_GProps mass;
-            BRepGProp::SurfaceProperties(checked.face->face, mass);
-            const double tCentre = reachOf(mass.CentreOfMass());
+            const gp_Pnt around = kernel::measurePlanarFace(checked.face->face).centre;
+            const double tCentre = reachOf(around);
             stopHere();
             // A little more than needed, so the plane cuts the prism everywhere; the rest is cut away.
             const double length = tMax + 0.01 * tMax + 0.01;
@@ -875,7 +957,6 @@ ExtrudeOutcome extrudeShaped(const RegionInfo& region, const Frame& frame, const
                 out.problem = std::move(prism.problem);
                 return out;
             }
-            const gp_Pnt around = mass.CentreOfMass();
             std::optional<BodyShape> cut = cutAtPlane(*prism.body, *p.toPlane, around, tMax + length, f, p, interrupt);
             if (!cut) return misses("the prism does not cross it");
             result.body = std::move(cut);
@@ -936,10 +1017,118 @@ ExtrudeOutcome extrudeShaped(const RegionInfo& region, const Frame& frame, const
 
 namespace {
 
-// The first curve of the outer loop: names the region where several are extruded together.
+// The first curve of the outer loop: names the region where several are extruded together. Two regions can share it (the cells of a grid of
+// crossing lines have the same lines around them); where their names then meet, several_parts.hpp tells them apart.
 std::string regionTag(const RegionInfo& region) {
     const std::vector<std::string> ids = region.outerIds();
     return "@" + (ids.empty() ? region.key : ids.front());
+}
+
+// How many regions the largest group has whose members hang together: two regions touch along a curve when the same piece of it
+// (LoopCurve::id) bounds both.
+std::size_t largestTouchingGroup(const std::vector<SketchProfile>& profiles) {
+    std::vector<std::size_t> parent(profiles.size());
+    std::iota(parent.begin(), parent.end(), std::size_t{0});
+    const auto root = [&parent](std::size_t i) {
+        while (parent[i] != i) i = parent[i] = parent[parent[i]];
+        return i;
+    };
+    std::unordered_map<std::string, std::size_t> firstAt;
+    for (std::size_t i = 0; i < profiles.size(); ++i) {
+        const auto visit = [&](const Loop& loop) {
+            for (const LoopCurve& c : loop.curves)
+                if (const auto [at, added] = firstAt.emplace(c.id, i); !added) parent[root(i)] = root(at->second);
+        };
+        visit(profiles[i].region.outer);
+        for (const Loop& hole : profiles[i].region.holes) visit(hole);
+    }
+    std::vector<std::size_t> members(profiles.size(), 0);
+    std::size_t largest = 0;
+    for (std::size_t i = 0; i < profiles.size(); ++i) largest = std::max(largest, ++members[root(i)]);
+    return largest;
+}
+
+// The bodies of the regions as one body: the ones that touch joined into one solid. volume: what the regions hold together.
+ExtrudeOutcome joinRegions(std::vector<BodyShape> parts, double volume, const ShapedExtrude& p, kernel::Interrupt& interrupt) {
+    ExtrudeOutcome out;
+    const std::string& f = p.featureId;
+    const auto stopHere = [&] { interrupt.throwIfStopped("Extrusion " + f); };
+    // The pieces that touch become one solid; the others stay solids of the same body.
+    std::vector<BodyShape> clusters;
+    // The space each cluster takes, its tolerances included. Two pieces whose boxes stay clear of each other cannot meet: their join
+    // would only come back as disjoint, after two booleans. Many small regions (a grille, a field of contacts) are nothing but such
+    // pairs, and their number grows with the square of the regions. Boxes that meet say nothing, so those pairs are still joined.
+    std::vector<Bnd_Box> spaces;
+    const auto spaceOf = [](const BodyShape& piece) {
+        Bnd_Box box;
+        BRepBndLib::Add(piece.shape, box, false);  // from the geometry: the box of a mesh can stay inside a curved face
+        box.Enlarge(std::max(Precision::Confusion(), vertexTolerance(piece.shape)));
+        return box;
+    };
+    for (BodyShape& part : parts) {
+        BodyShape current = std::move(part);
+        Bnd_Box space = spaceOf(current);
+        stopHere();
+        for (std::size_t i = 0; i < clusters.size();) {
+            if (spaces[i].IsOut(space)) {
+                ++i;
+                continue;
+            }
+            CombineParams cp;
+            cp.step = f;
+            cp.label = "Extrusion " + f + " (regions)";
+            cp.toolWhat = "a further region";
+            cp.cancelled = p.cancelled;
+            CombineOutcome joined = combine(clusters[i], current, CombineOp::Join, cp);
+            if (joined.problem && joined.problem->code == protocol::problem::kJoinDisjoint) {
+                ++i;
+                continue;
+            }
+            if (joined.problem || !joined.body) {
+                out.problem = std::move(joined.problem);
+                return out;
+            }
+            current = std::move(*joined.body);
+            space = spaceOf(current);
+            clusters.erase(clusters.begin() + static_cast<std::ptrdiff_t>(i));
+            spaces.erase(spaces.begin() + static_cast<std::ptrdiff_t>(i));
+        }
+        clusters.push_back(std::move(current));
+        spaces.push_back(space);
+    }
+    BodyShape body;
+    if (clusters.size() == 1) {
+        body = std::move(clusters.front());
+    } else {
+        BRep_Builder builder;
+        TopoDS_Compound compound;
+        builder.MakeCompound(compound);
+        body.history.step = f;
+        for (BodyShape& c : clusters) {
+            builder.Add(compound, c.shape);
+            for (Named& n : c.faces) body.faces.push_back(std::move(n));
+            for (Named& n : c.edges) body.edges.push_back(std::move(n));
+            for (Named& n : c.vertices) body.vertices.push_back(std::move(n));
+            for (OpHistory::Entry& e : c.history.entries) body.history.entries.push_back(std::move(e));
+        }
+        body.shape = compound;
+    }
+    verifyNames(body, "Extrusion " + f);
+    const kernel::ShapeFacts facts = kernel::inspectShape(body.shape);
+    stopHere();
+    kernel::Expectation expect;
+    expect.volume = volume;
+    expect.relativeTolerance = 1e-3;
+    expect.solidCount = static_cast<int>(clusters.size());
+    protocol::StepCheck check;
+    const std::optional<protocol::Problem> bad = checkResult(facts, expect, "Extrusion " + f, check);
+    out.check = check;
+    if (bad) {
+        out.problem = bad;
+        return out;
+    }
+    out.body = std::move(body);
+    return out;
 }
 
 } // namespace
@@ -948,79 +1137,33 @@ ExtrudeOutcome extrudeShapedRegions(const std::vector<SketchProfile>& profiles, 
     ExtrudeOutcome out;
     if (profiles.empty()) throw EngineError(protocol::err::kInternal, "Extrusion " + p.featureId + ": no region to extrude.");
     const std::string& f = p.featureId;
+    // Before anything is built: every region that touches costs a join checked on the whole solid so far.
+    if (const std::size_t touching = largestTouchingGroup(profiles); touching > protocol::kMaxTouchingExtrudeRegions) {
+        out.problem = problem(protocol::problem::kExtrudeTooManyTouching,
+                              "Extrusion " + f + ": " + std::to_string(touching) + " of its regions hang together, each touching the next; one extrusion joins at most " +
+                                  std::to_string(protocol::kMaxTouchingExtrudeRegions) + " such regions. Spread them over several extrusions, or remove the lines between them.");
+        out.problem->values = std::map<std::string, double>{{"regions", static_cast<double>(touching)}, {"allowed", static_cast<double>(protocol::kMaxTouchingExtrudeRegions)}};
+        return out;
+    }
     kernel::Interrupt interrupt(p.cancelled);
     const auto stopHere = [&] { interrupt.throwIfStopped("Extrusion " + f); };
     try {
         // One extrusion per region. The first keeps the plain names.
-        std::vector<ExtrudeOutcome> parts;
+        std::vector<BodyShape> parts;
+        double volume = 0.0;
         for (std::size_t i = 0; i < profiles.size(); ++i) {
             ShapedExtrude one = p;
             one.tag = i == 0 ? std::string() : regionTag(profiles[i].region);
-            parts.push_back(extrudeShaped(profiles[i].region, profiles[i].frame, one));
-            if (parts.back().problem || !parts.back().body) {
-                out.problem = std::move(parts.back().problem);
-                out.check = std::move(parts.back().check);
+            ExtrudeOutcome part = extrudeShaped(profiles[i].region, profiles[i].frame, one);
+            if (part.problem || !part.body) {
+                out.problem = std::move(part.problem);
+                out.check = std::move(part.check);
                 return out;
             }
-        }
-        // The pieces that touch become one solid; the others stay solids of the same body.
-        std::vector<BodyShape> clusters;
-        double volume = 0.0;
-        for (ExtrudeOutcome& part : parts) {
             volume += part.check ? part.check->expectedVolume.value_or(part.check->volume) : 0.0;
-            BodyShape current = std::move(*part.body);
-            for (std::size_t i = 0; i < clusters.size();) {
-                CombineParams cp;
-                cp.step = f;
-                cp.label = "Extrusion " + f + " (regions)";
-                cp.toolWhat = "a further region";
-                cp.cancelled = p.cancelled;
-                CombineOutcome joined = combine(clusters[i], current, CombineOp::Join, cp);
-                if (joined.problem && joined.problem->code == protocol::problem::kJoinDisjoint) {
-                    ++i;
-                    continue;
-                }
-                if (joined.problem || !joined.body) {
-                    out.problem = std::move(joined.problem);
-                    return out;
-                }
-                current = std::move(*joined.body);
-                clusters.erase(clusters.begin() + static_cast<std::ptrdiff_t>(i));
-            }
-            clusters.push_back(std::move(current));
+            parts.push_back(std::move(*part.body));
         }
-        BodyShape body;
-        if (clusters.size() == 1) {
-            body = std::move(clusters.front());
-        } else {
-            BRep_Builder builder;
-            TopoDS_Compound compound;
-            builder.MakeCompound(compound);
-            body.history.step = f;
-            for (BodyShape& c : clusters) {
-                builder.Add(compound, c.shape);
-                for (Named& n : c.faces) body.faces.push_back(std::move(n));
-                for (Named& n : c.edges) body.edges.push_back(std::move(n));
-                for (Named& n : c.vertices) body.vertices.push_back(std::move(n));
-                for (OpHistory::Entry& e : c.history.entries) body.history.entries.push_back(std::move(e));
-            }
-            body.shape = compound;
-        }
-        verifyNames(body, "Extrusion " + f);
-        const kernel::ShapeFacts facts = kernel::inspectShape(body.shape);
-        stopHere();
-        kernel::Expectation expect;
-        expect.volume = volume;
-        expect.relativeTolerance = 1e-3;
-        expect.solidCount = static_cast<int>(clusters.size());
-        protocol::StepCheck check;
-        const std::optional<protocol::Problem> bad = checkResult(facts, expect, "Extrusion " + f, check);
-        out.check = check;
-        if (bad) {
-            out.problem = bad;
-            return out;
-        }
-        out.body = std::move(body);
+        return assembleParts(std::move(parts), profiles, "Extrusion " + f, [&](std::vector<BodyShape> pieces) { return joinRegions(std::move(pieces), volume, p, interrupt); });
     } catch (const EngineError&) {
         throw;
     } catch (const Standard_Failure&) {

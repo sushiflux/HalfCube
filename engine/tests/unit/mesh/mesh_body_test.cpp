@@ -283,7 +283,7 @@ TEST_CASE("mesh body: what the analysing commands find, and what they refuse") {
     const inspect::BuiltBody& triangles = context.meshBody(meshId);
     CHECK_FALSE(solid.isMesh());
     CHECK(triangles.isMesh());
-    CHECK(solid.meshKey().size() == 16);
+    CHECK(solid.meshKey().size() == 64);
     CHECK(&context.body("b1") == &solid);
     CHECK(codeOf([&] { (void)context.body("b9"); }) == "unknown_body");
     CHECK(codeOf([&] { (void)context.solid("b9"); }) == "unknown_body");

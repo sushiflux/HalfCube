@@ -11,7 +11,7 @@
 //   - while the pointer is on a field (or near it) the tool keeps the direction it had, see fieldAt: the value fields are the only thing a
 //     pointer that stops on them can mean.
 import type { CountParse } from "../../document/index.ts";
-import type { Quantity } from "../../document/types.ts";
+import type { Quantity, Scalar } from "../../document/types.ts";
 import { MAX_PATTERN_COPIED_VALUES, type PatternRoom } from "../../model/pattern-values.ts";
 import { MAX_PATTERN_INSTANCES } from "../../model/sketch-shapes/pattern.ts";
 import { LIVE_ANGLE_LABEL_PX, LIVE_LABEL_HALF_H_PX, LIVE_LABEL_HALF_W_PX, liveDimensionGraphic } from "../../viewport/sketch/dimensions.ts";
@@ -41,11 +41,14 @@ class PatternFields<Id extends string> extends TypedFields<Id> {
    * What a field was filled with and the stored value it stands for (editing): a text still as it was filled is that value and is not read again, so
    * a formula that is not touched needs no names to be read with and a rounded number never changes the value.
    */
-  readonly filled = new Map<Id, { text: string; quantity: Quantity }>();
+  readonly filled = new Map<Id, { text: string; quantity: Quantity } | { text: string; count: Scalar }>();
 
   override parse(id: Id): FieldParse | null {
     const kept = this.filled.get(id);
-    if (kept && this.text(id) === kept.text) return { ok: true, value: kept.quantity };
+    if (kept && this.text(id) === kept.text) {
+      if ("quantity" in kept) return { ok: true, value: kept.quantity };
+      return { ok: true, count: kept.count.value, ...(kept.count.expression !== undefined ? { expression: kept.count.expression } : {}) };
+    }
     return super.parse(id);
   }
 
@@ -82,6 +85,19 @@ export class PlaceFields extends PatternFields<PlaceField> {
     this.room = room;
   }
 
+  /** Whether a count of the two follows a formula. */
+  private get hasFormula(): boolean {
+    return (["count", "count2"] as const).some((id) => {
+      const read = super.parse(id);
+      return read?.ok === true && "count" in read && read.expression !== undefined;
+    });
+  }
+
+  /** Whether the counts make a pattern: at least one copy, or a formula that may give one later. */
+  get makesPattern(): boolean {
+    return (this.count("count") ?? DEFAULT_COUNT) * (this.count("count2") ?? 1) >= 2 || this.hasFormula;
+  }
+
   override parse(id: PlaceField): FieldParse | null {
     const own = super.parse(id);
     if ((id !== "count" && id !== "count2") || (own !== null && !own.ok)) return own;
@@ -106,7 +122,8 @@ export class PlaceFields extends PatternFields<PlaceField> {
       total: { a, b, product },
     });
     if (product > MAX_PATTERN_INSTANCES) return wrong("totalTooMany", 2);
-    if (product < 2) return wrong("totalTooFew", 2);
+    // Counts that follow a formula may leave the sources alone: the copies come when the formula gives more.
+    if (product < 2 && !this.hasFormula) return wrong("totalTooFew", 2);
     const room = this.room();
     if (product > room.maxPlaces) {
       return {

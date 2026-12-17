@@ -134,10 +134,17 @@ export function PanelHead({ id, title, sub, icon, kind, titleTestId, className }
             <Glyph name={icon} />
           </span>
         ) : null}
-        <span className="min-w-0 flex-1 break-words leading-tight" data-testid={titleTestId}>
-          {title}
+        {/* Title and addition share the row; an addition too long to stand beside the title goes under it, and both wrap whole words. */}
+        <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 leading-tight">
+          <span className="max-w-full min-w-0 flex-auto [overflow-wrap:anywhere]" data-testid={titleTestId}>
+            {title}
+          </span>
+          {sub ? (
+            <span className="max-w-full min-w-0 pr-1 text-[12px] font-medium text-muted [overflow-wrap:anywhere]" data-testid={titleTestId ? `${titleTestId}-sub` : undefined}>
+              {sub}
+            </span>
+          ) : null}
         </span>
-        {sub ? <span className="flex-none pr-1 text-[12px] font-medium text-muted">{sub}</span> : null}
       </button>
       <span id={hintId} hidden>
         {t("main.panels.handleHint")}
@@ -288,6 +295,8 @@ interface Press {
 interface PointerAt {
   client: { x: number; y: number };
   screen: { x: number; y: number };
+  /** Device-independent screen pixels per CSS pixel of the main window's page (the interface size; 1 at 100 %). The screen and the windows are measured in the former, the page in the latter. */
+  zoom: number;
 }
 
 /** Where a window's top left lies relative to the pointer when a panel is dropped outside the main window: its header under the pointer. */
@@ -361,7 +370,8 @@ export function PanelDock({ store, panels, children, overlay }: PanelDockProps) 
     if (outsideMain && windowsSupported) {
       const edge: Outside["edge"] = clientX < 0 ? "left" : clientX >= window.innerWidth ? "right" : clientY < 0 ? "top" : "bottom";
       const along = edge === "left" || edge === "right" ? clientY - r.top : clientX - r.left;
-      const rect: WindowRect = { x: at.screen.x - WINDOW_GRAB.x, y: at.screen.y - WINDOW_GRAB.y, w: size.w, h: size.h };
+      // The window's rectangle is on the screen (device-independent pixels); the panel's size and the grab offset are in page pixels.
+      const rect: WindowRect = { x: at.screen.x - WINDOW_GRAB.x * at.zoom, y: at.screen.y - WINDOW_GRAB.y * at.zoom, w: size.w * at.zoom, h: size.h * at.zoom };
       const next: DragState = {
         id,
         size,
@@ -450,13 +460,14 @@ export function PanelDock({ store, panels, children, overlay }: PanelDockProps) 
 
   /** The pointer of a panel's header event, in main-window page pixels and on the screen (a press in a panel window goes through the screen). */
   const pointerOf = (event: PointerEvent<HTMLElement>, p: Press): PointerAt => {
+    const zoom = p.main?.zoom ?? 1;
     if (p.origin === window) {
       const client = { x: event.clientX, y: event.clientY };
-      return { client, screen: p.main ? { x: p.main.x + client.x, y: p.main.y + client.y } : { x: event.screenX, y: event.screenY } };
+      return { client, screen: p.main ? { x: p.main.x + client.x * zoom, y: p.main.y + client.y * zoom } : { x: event.screenX, y: event.screenY }, zoom };
     }
     const screen = { x: event.screenX, y: event.screenY };
     // Until the main window's place is known, the pointer counts as outside it.
-    return { client: p.main ? { x: screen.x - p.main.x, y: screen.y - p.main.y } : { x: -1e6, y: -1e6 }, screen };
+    return { client: p.main ? { x: (screen.x - p.main.x) / zoom, y: (screen.y - p.main.y) / zoom } : { x: -1e6, y: -1e6 }, screen, zoom };
   };
 
   const bind = useCallback(
@@ -484,7 +495,9 @@ export function PanelDock({ store, panels, children, overlay }: PanelDockProps) 
           const { layout: l, area: a } = latest.current;
           const at = locatePanel(l, id);
           // A panel in a window keeps the size of its window when it floats; else its floating size.
-          const size = at.where === "float" ? fitRect(at.rect, a) : at.where === "window" ? fitRect({ x: 0, y: 0, w: at.rect.w, h: at.rect.h }, a) : l.lastFloat[id] ? fitRect(l.lastFloat[id], a) : fitRect({ x: 0, y: 0, ...DEFAULT_FLOAT_SIZE[id] }, a);
+          const zoom = p.main?.zoom ?? 1;
+          // A window's rectangle is in screen pixels, the page's sizes in page pixels.
+          const size = at.where === "float" ? fitRect(at.rect, a) : at.where === "window" ? fitRect({ x: 0, y: 0, w: at.rect.w / zoom, h: at.rect.h / zoom }, a) : l.lastFloat[id] ? fitRect(l.lastFloat[id], a) : fitRect({ x: 0, y: 0, ...DEFAULT_FLOAT_SIZE[id] }, a);
           setMenu(null);
           updateDrag(id, pointerOf(event, p), { w: size.w, h: size.h }, fromWindow);
           return;
@@ -628,7 +641,9 @@ export function PanelDock({ store, panels, children, overlay }: PanelDockProps) 
       const frame = head?.closest<HTMLElement>("[data-testid^='dock-group-'], [data-testid^='panel-float-'], [data-testid='sketch-column']");
       const r = frame?.getBoundingClientRect();
       // The window's frame lies around the panel: its title bar above it (about 31 px at 100 %, Windows 11).
-      const at = r ? { x: origin.x + r.left, y: origin.y + r.top - 31, w: r.width, h: r.height } : null;
+      // The page's pixels grow by the interface size, the screen's do not: the window is as big on the screen as the panel is.
+      const zoom = main?.zoom ?? 1;
+      const at = r ? { x: origin.x + r.left * zoom, y: origin.y + r.top * zoom - 31, w: r.width * zoom, h: r.height * zoom } : null;
       store.update((l) => placePanel(l, id, { kind: "window", rect: windowRectOf(l, id, at, origin) }));
     });
   };

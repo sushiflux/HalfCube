@@ -15,7 +15,7 @@ import { parseScalarInput, parseValueInput } from "../../document/expression-inp
 import type { QuantityParse } from "../../document/quantity.ts";
 import type { ConstructionAxisFeature, ConstructionPlaneFeature, ConstructionPointFeature, DocumentSettings, GeomRef, Quantity, Scalar } from "../../document/types.ts";
 import type { Problem } from "../../engine/generated/protocol.ts";
-import { nextNumber, ROOT_COMPONENT } from "../../model/doc-edit.ts";
+import { newStepBase, nextNumber } from "../../model/doc-edit.ts";
 import type { HalfCubeModel } from "../../model/editors.ts";
 import { positionProblem } from "./datum-dialog.ts";
 import { DatumEditor, datumDeps, type DatumEditorDeps, type DatumFeature, type DatumView } from "./datum-editor.ts";
@@ -297,7 +297,7 @@ export class DatumCommand {
     if (featureId === null || name === null || method === null) return null;
     const quantity = value === null ? null : value.ok ? value.value : undefined;
     if (quantity === undefined) return null;
-    const head = { id: featureId, name, component: this.base?.component ?? ROOT_COMPONENT, visible: this.base?.visible ?? true, ...(this.base?.suppressed ? { suppressed: true as const } : {}) };
+    const head = { id: featureId, name, component: this.base?.component ?? newStepBase(this.model.document).component, visible: this.base?.visible ?? true, ...(this.base?.suppressed ? { suppressed: true as const } : {}) };
     if (isPlaneMethod(method)) {
       if (this.options.type !== "constructionPlane") return null;
       const definition = planeDefinition(method, refs, quantity, extras);

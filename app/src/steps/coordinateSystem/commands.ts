@@ -9,7 +9,7 @@ import { boolean, object, oneOf, optional, string, type ObjectOf, type Shape } f
 import { fail, failParams, type AvailabilityContext, type CommandContext, type CommandRegistry, type Unavailable } from "../../commands/registry.ts";
 import type { CoordinateSystemFeature } from "../../document/types.ts";
 import { i18n } from "../../i18n/runtime.ts";
-import { nextNumber, ROOT_COMPONENT } from "../../model/doc-edit.ts";
+import { newStepBase, nextNumber } from "../../model/doc-edit.ts";
 import { geomRef } from "../construction-common/params.ts";
 import { COORDINATE_SYSTEM_WAYS, definitionOf, draftOf, fieldsOf, START_DRAFT, type CoordinateSystemDefinition, type CoordinateSystemDraft, type CoordinateSystemWay, type RefField } from "./draft.ts";
 import { CoordinateSystemEditor } from "./editor.ts";
@@ -80,7 +80,7 @@ export function defineCoordinateSystemCommands(registry: CommandRegistry): void 
     run: async (ctx, p) => {
       const definition = definitionFrom(p.kind, p, START_DRAFT);
       const name = p.name ?? i18n.getState().t("steps.coordinateSystem.defaultName", { n: nextNumber(ctx.store.getSnapshot(), "coordinateSystem") });
-      return commitStep(ctx, { id: ctx.store.newId("f"), type: "coordinateSystem", name, component: ROOT_COMPONENT, visible: true, definition }, false);
+      return commitStep(ctx, { id: ctx.store.newId("f"), type: "coordinateSystem", name, ...newStepBase(ctx.store), visible: true, definition }, false);
     },
   });
 

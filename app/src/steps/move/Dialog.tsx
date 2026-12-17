@@ -13,6 +13,7 @@ import { chosenTexts, FeatureDialog, FeatureDialogPanel, geomPickField, type Dia
 import { endedBodyWords } from "../common/ended-body.ts";
 import { stepGeomWords, stepNameOf } from "../common/geom-words.ts";
 import { failedProblem } from "../common/reference-problem.ts";
+import { useNewComponent } from "../common/use-new-component.ts";
 import type { MoveCommand, MoveState } from "./command.ts";
 import type { MoveField } from "./form.ts";
 import { failureReserve, failureText, invalidFailure, invalidWords, isNotChosenYet, messageReserve, motionProblemsOf, type GeomField } from "./messages.ts";
@@ -35,6 +36,7 @@ const DIR_TIP_KEY = { x: "dirXTip", y: "dirYTip", z: "dirZTip" } as const satisf
 
 export function MovePanel({ command, state, doc, objectTexts }: MovePanelProps) {
   const { t, language } = useI18n();
+  const newComponent = useNewComponent({ featureId: state.featureId, mode: state.mode, makesBody: state.copy, otherwise: "notCopy" });
   const comma = language === "de";
   const decimal = comma ? ("comma" as const) : ("point" as const);
   const failure = state.failure;
@@ -228,6 +230,7 @@ export function MovePanel({ command, state, doc, objectTexts }: MovePanelProps) 
         message={message}
         messageReserve={messageReserve(t, "move", comma)}
         messageAfter="copy"
+        newComponent={newComponent}
         focusKey={focusKey}
         canConfirm={canConfirm}
         confirming={state.confirming}

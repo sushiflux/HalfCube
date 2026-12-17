@@ -26,6 +26,7 @@ import { COIL_SECTIONS, COIL_TYPES, fieldsOf, type CoilFieldId, type CoilSection
 import { failureReserve, inUseText, namedTexts, quantityReserve } from "../common/message-reserve.ts";
 import { endedBodyReserve, endedBodyWords } from "../common/ended-body.ts";
 import { bodiesOfRefs, referenceProblemOf } from "../common/reference-problem.ts";
+import { useNewComponent } from "../common/use-new-component.ts";
 
 export interface CoilPanelProps {
   command: CoilCommand;
@@ -142,6 +143,7 @@ export function invalidWords(t: Translate, reason: CoilInvalid | null, doc: Pick
 
 export function CoilPanel({ command, state, doc }: CoilPanelProps) {
   const { t, language } = useI18n();
+  const newComponent = useNewComponent({ featureId: state.featureId, mode: state.mode, makesBody: state.form?.operation === "newBody" });
   const comma = language === "de";
   const form = state.form;
   const reading = state.reading;
@@ -350,6 +352,7 @@ export function CoilPanel({ command, state, doc }: CoilPanelProps) {
         message={message}
         messageReserve={messageReserve(t, comma)}
         messageAfter="sectionSize"
+        newComponent={newComponent}
         focusKey={planeKey(form.plane)}
         canConfirm={canConfirm}
         confirming={state.confirming}

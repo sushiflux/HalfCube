@@ -41,7 +41,11 @@ export type ToMain =
   /** Stop the engine without an exit report. */
   | { kind: "kill" }
   /** The user cancels request `target`: stop the engine when it does not stop in time (EngineTransport.watchCancel). */
-  | { kind: "watchCancel"; target: number };
+  | { kind: "watchCancel"; target: number }
+  /** The next rebuild is the first one of this document: give the engine what an earlier run computed for it (EngineTransport.loadSteps). */
+  | { kind: "loadSteps"; document: string; accuracy: string }
+  /** The engine has nothing to do: keep what it computed for this document (EngineTransport.saveSteps). */
+  | { kind: "saveSteps"; document: string; accuracy: string };
 
 /** Main process -> page, on the engine port. */
 export type FromMain =

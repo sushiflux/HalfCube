@@ -243,14 +243,15 @@ function reordered(order: readonly string[], block: ReadonlySet<string>, before:
 /**
  * The document with the steps `ids` moved, as one block, to stand right before the step `before` (the end with null). The block keeps its inner
  * order. Refused (nothing changes) when a step would stand before a step it builds on or after a step that builds on it, when the rollback marker
- * is not at the end, when the move would split a group, or when the steps are no neighbours. A pair that was already in the wrong order before
- * the move does not count (an old document is not locked by it).
+ * is not at the end, when the move would split a group, or when the steps are no neighbours (with `gather` they may stand apart: the move brings them
+ * together, for a timeline that shows only some of the steps). A pair that was already in the wrong order before the move does not count (an old document is
+ * not locked by it).
  *
  * What builds on what is needsOf (the engine's list of needs for the step kind) and the formulas of steps (stepFormulaUses), the same lists the
  * delete follows through dependentsOf; nothing else is guessed. The engine rebuilds in the order of the timeline, so the new order is all it needs:
  * the steps before the first changed place keep their cache entries.
  */
-export function planMove(doc: HalfCubeDocument, ids: readonly string[], before: string | null): MovePlan {
+export function planMove(doc: HalfCubeDocument, ids: readonly string[], before: string | null, options: { gather?: boolean } = {}): MovePlan {
   for (const id of ids) if (!doc.timeline.some((f) => f.id === id)) return { ok: false, refusal: { reason: "not_found", id } };
   if (before !== null && !doc.timeline.some((f) => f.id === before)) return { ok: false, refusal: { reason: "not_found", id: before } };
   const order = doc.timeline.map((f) => f.id);
@@ -258,7 +259,7 @@ export function planMove(doc: HalfCubeDocument, ids: readonly string[], before: 
   const members = order.filter((id) => block.has(id));
   if (members.length === 0) return { ok: true, changed: false, doc, firstChanged: null };
   const first = order.indexOf(members[0]!);
-  if (members.some((id, i) => order.indexOf(id) !== first + i)) return { ok: false, refusal: { reason: "not_adjacent", id: members[0]! } };
+  if (options.gather !== true && members.some((id, i) => order.indexOf(id) !== first + i)) return { ok: false, refusal: { reason: "not_adjacent", id: members[0]! } };
   if (markerOf(doc) !== null) return { ok: false, refusal: { reason: "marker_not_at_end" } };
   const next = reordered(order, block, before);
   if (next === null || next.every((id, i) => id === order[i])) return { ok: true, changed: false, doc, firstChanged: null };
@@ -311,8 +312,8 @@ function firstWrong(doc: HalfCubeDocument, next: readonly string[], id: string, 
 export type MoveResult = { ok: true; changed: boolean; firstChanged: string | null } | { ok: false; refusal: MoveRefusal };
 
 /** Moves the steps as one undo step (see planMove). The same place again changes nothing. */
-export function moveSteps(store: DocumentStore, ids: readonly string[], before: string | null): MoveResult {
-  const plan = planMove(store.getSnapshot(), ids, before);
+export function moveSteps(store: DocumentStore, ids: readonly string[], before: string | null, options: { gather?: boolean } = {}): MoveResult {
+  const plan = planMove(store.getSnapshot(), ids, before, options);
   if (!plan.ok) return plan;
   if (plan.changed) store.commit(plan.doc);
   return { ok: true, changed: plan.changed, firstChanged: plan.firstChanged };

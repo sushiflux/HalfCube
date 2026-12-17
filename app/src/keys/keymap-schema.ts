@@ -25,8 +25,8 @@ export const MAX_KEY_OVERRIDES = 300;
 /** The longest stored text: MAX_KEY_OVERRIDES entries of the longest id and chord with their JSON punctuation. */
 export const MAX_KEY_OVERRIDES_LENGTH = MAX_KEY_OVERRIDES * (2 + 55 + 3 + 24 + 2 + 1) + 2;
 
-/** Why a key cannot be given to a command. Each has its sentence on the settings page (main.keys.reserved.*). */
-export type ReservedKey = "space" | "digits" | "ctrlDigits" | "ctrl" | "escape" | "enter" | "tab" | "delete" | "rename" | "alt";
+/** Why a key cannot be given to a command ("mouse": it is held for the mouse view, see keymap.ts). Each has its sentence on the settings page (main.keys.reserved.*). */
+export type ReservedKey = "space" | "digits" | "ctrlDigits" | "ctrl" | "escape" | "enter" | "tab" | "delete" | "rename" | "alt" | "mouse";
 
 /**
  * The fixed Ctrl shortcuts (Datei menu, undo and redo, copy and paste). They stay fixed (confirmed 2026-12-12: the digits and the Ctrl

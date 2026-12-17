@@ -7,12 +7,15 @@ internal sealed class SetupLayout
 {
     private const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall";
 
-    public SetupLayout(string packId, string title, string? appDataOverride = null)
+    private readonly string _localAppData;
+
+    public SetupLayout(string packId, string title, string? appDataOverride = null, string? localAppDataOverride = null)
     {
         PackId = packId;
         Title = title;
         // The app's own per-user data folder (Electron's userData, named after the product). Tests redirect it.
         AppDataDir = Path.Combine(appDataOverride ?? Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ProductInfo.Name);
+        _localAppData = localAppDataOverride ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
     }
 
     public string PackId { get; }
@@ -23,6 +26,13 @@ internal sealed class SetupLayout
     public string AppDataDir { get; }
 
     public string SetupChoicesFile => Path.Combine(AppDataDir, "setup-choices.json");
+
+    /// <summary>
+    /// The engine's step memory (<c>%LOCALAPPDATA%\HalfCube\session\saved-steps</c>, desktop/src/engine-path.ts sessionDataDir plus
+    /// desktop/src/steps/steps-main.ts SAVED_STEPS_FOLDER). Only recomputable data; the uninstall removes it in every case
+    /// (<see cref="SessionCleanup"/>), because it lives outside the program folder Velopack deletes. Tests redirect it.
+    /// </summary>
+    public string SavedStepsDir => Path.Combine(_localAppData, ProductInfo.Name, "session", "saved-steps");
 
     /// <summary>Velopack's default program folder: %LOCALAPPDATA%\&lt;packId&gt;.</summary>
     public string DefaultInstallDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), PackId);

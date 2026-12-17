@@ -1,10 +1,11 @@
 // The rules of the step kind "mirror": mirror images of bodies or of the tool bodies of earlier steps about a plane.
 // newBody makes one body per mirrored object: `body` names the first, the others are the bodies the components list as made by the step, in
-// the order of the objects. A record belongs to its object (mirrorCopyKeys), not to its position: an object taken out of the middle or added
+// the order of the objects (bodiesOfStep). A record belongs to its object (mirrorCopyKeys), not to its position: an object taken out of the middle or added
 // never hands the record of one image (its name, visibility, transparency, the later steps that use it) to another.
 //
 // `problems` is the twin of the engine's own check of the step (engine/src/features/mirror.cpp, MirrorKind::check): as many new bodies as
 // objects. The rest (the objects exist, each once, the plane is a plane) is stated by the references.
+import { bodiesOfStep } from "../components.ts";
 import type { HalfCubeDocument, MirrorFeature } from "../types.ts";
 import { reconcileCopyBodies } from "./reconcile.ts";
 import { geomRef, objectsRef } from "./refs.ts";
@@ -25,7 +26,7 @@ const replaceStep = (doc: HalfCubeDocument, feature: MirrorFeature): HalfCubeDoc
 function mirrorProblems(f: MirrorFeature, check: StepCheck): string[] {
   // An empty list of objects is already said by the objects check; no second message about the bodies then.
   if (f.operation !== "newBody" || f.objects.length === 0) return [];
-  const listed = check.doc.components.flatMap((c) => c.bodies).filter((b) => b.createdBy === f.id);
+  const listed = bodiesOfStep(check.doc.components, f.id);
   if (listed.length === f.objects.length) return [];
   return [`${check.path} (${f.id}): Mirror ${f.id} makes ${f.objects.length} new bodies, but the components list ${listed.length} bodies created by it (${listed.map((b) => b.id).join(", ")}).`];
 }
@@ -43,7 +44,7 @@ export const mirrorRules = defineKind<MirrorFeature>({
     const before = previous?.type === "mirror" && previous.operation === "newBody" ? mirrorCopyKeys(previous) : null;
     const next = reconcileCopyBodies(doc, feature, mirrorCopyKeys(feature), before, newId);
     // `body` names the first body the step makes: the record of the first object's image.
-    const first = next.components.flatMap((c) => c.bodies).find((b) => b.createdBy === feature.id);
+    const first = bodiesOfStep(next.components, feature.id)[0];
     return first && first.id !== feature.body ? replaceStep(next, { ...feature, body: first.id }) : next;
   },
   problems: mirrorProblems,

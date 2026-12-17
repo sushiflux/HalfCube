@@ -15,8 +15,10 @@ import { laterUsesOfBody } from "../../document/extrude-input.ts";
 import { stepProblems } from "../../document/step-problems.ts";
 import type { DocumentStore } from "../../document/store.ts";
 import type { Body, Feature, HalfCubeDocument } from "../../document/types.ts";
+import type { StepBase } from "../../model/doc-edit.ts";
 import type { EditOutcome } from "../../model/editors.ts";
 import type { LatestResult } from "../../model/latest-only.ts";
+import { commitStep } from "../../model/new-component.ts";
 import type { ModelPreviewHost } from "../../model/preview-host.ts";
 
 export type SplitType = "splitBody" | "splitFace" | "splitSilhouette";
@@ -38,7 +40,7 @@ export type InvalidReason =
 /** What the editor needs to know of a kind. */
 export interface SplitAdapter<D, F extends Feature> {
   type: SplitType;
-  feature(id: string, name: string, draft: D, rest: Partial<F>): F;
+  feature(id: string, name: string, draft: D, rest: StepBase<F>): F;
   /** The document with the step (replaced in place or appended) and, for a split body, its body records. */
   place(committed: HalfCubeDocument, feature: F, bodies: readonly Body[]): HalfCubeDocument;
   /** What is not chosen yet; null when the draft is complete. */
@@ -66,7 +68,7 @@ export interface SplitStart<D, F extends Feature> {
   id: string;
   name: string;
   /** What an existing step has besides the draft's values (its component, `suppressed`). */
-  rest: Partial<F>;
+  rest: StepBase<F>;
   draft: D;
   /** The body records the step lists now (an edit: its own, in order; a new split body: one, for the most common split in two). */
   bodies: readonly Body[];
@@ -170,7 +172,7 @@ export class SplitEditor<D, F extends Feature> {
     }
     const doc = this.build(this.deps.store.getSnapshot());
     this.closed = true;
-    this.deps.store.commit(doc);
+    commitStep(this.deps.store, doc, this.featureId);
     void this.deps.sync.clearPreview();
     return { ok: true };
   }

@@ -6,8 +6,10 @@ import type { StepStatus } from "../../engine/generated/protocol.ts";
 import { stepProblems } from "../../document/step-problems.ts";
 import type { DocumentStore } from "../../document/store.ts";
 import type { Body, HalfCubeDocument, MeshImportFeature } from "../../document/types.ts";
+import type { StepBase } from "../../model/doc-edit.ts";
 import type { EditOutcome } from "../../model/editors.ts";
 import type { LatestResult } from "../../model/latest-only.ts";
+import { commitStep } from "../../model/new-component.ts";
 import type { ModelPreviewHost } from "../../model/preview-host.ts";
 import { meshImportFeature, withMeshImport, type MeshDraft } from "./feature.ts";
 
@@ -21,7 +23,7 @@ export interface MeshImportStart {
   name: string;
   body: Body;
   /** What an existing step has besides the draft's values (its component, `suppressed`). */
-  rest: Partial<MeshImportFeature>;
+  rest: StepBase<MeshImportFeature>;
   draft: MeshDraft;
 }
 
@@ -51,6 +53,11 @@ export class MeshImportEditor {
     this.start = start;
     this.view = { draft: start.draft, step: null, pending: false, invalid: null, error: null };
     this.previewNow();
+  }
+
+  /** The step this command makes or edits. */
+  get featureId(): string {
+    return this.start.id;
   }
 
   getView = (): MeshImportView => this.view;
@@ -98,7 +105,7 @@ export class MeshImportEditor {
     }
     const doc = this.build(this.deps.store.getSnapshot());
     this.closed = true;
-    this.deps.store.commit(doc);
+    commitStep(this.deps.store, doc, this.start.id);
     void this.deps.sync.clearPreview();
     return { ok: true };
   }

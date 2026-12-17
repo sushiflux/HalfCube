@@ -11,12 +11,13 @@
 //
 // The fields are for a sketch
 // input; the engine's checkExtended (engine/src/features/extrude.cpp) states the same rules, which is why they read alike.
+import { MAX_EXTRUDE_REGIONS } from "../../engine/generated/protocol.ts";
 import type { ExtrudeFeature, Quantity } from "../types.ts";
 import { faceRef, geomRef, profileRef } from "./refs.ts";
 import { defineKind } from "./types.ts";
 
-/** The most regions one extrusion takes (the engine's kMaxRegions), the first one included. */
-export const MAX_EXTRUDE_REGIONS = 256;
+/** The most regions one extrusion takes, the first one included; the protocol holds the number for the engine and the app. */
+export { MAX_EXTRUDE_REGIONS };
 
 const angleProblems = (q: Quantity | undefined, field: string, feature: ExtrudeFeature, path: string): string[] => {
   if (!q) return [];

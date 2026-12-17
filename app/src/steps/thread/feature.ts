@@ -2,7 +2,7 @@
 // in model/doc-edit.ts); no engine, no React. A cosmetic thread makes no body and changes none: it records a thread on a cylindrical face. A
 // modelled one cuts its groove into the body of the face.
 import type { BodyFaceRef, HalfCubeDocument, Quantity, ThreadFeature } from "../../document/types.ts";
-import { appendFeature, findFeature, replaceFeature, ROOT_COMPONENT } from "../../model/doc-edit.ts";
+import { appendFeature, findFeature, replaceFeature, type StepBase } from "../../model/doc-edit.ts";
 
 /** Where the thread lies on its face: over the whole face, or a length from an offset at one end. */
 export type ThreadExtent = { full: true } | { full: false; length: Quantity; offset?: Quantity; reversed?: boolean };
@@ -25,10 +25,9 @@ export interface ThreadValues {
 }
 
 /** The step for these values; `rest` carries what an existing step has besides them (its component, `suppressed`). */
-export function threadFeature(v: ThreadValues, rest: Partial<ThreadFeature> = {}): ThreadFeature {
+export function threadFeature(v: ThreadValues, rest: StepBase<ThreadFeature>): ThreadFeature {
   const e = v.extent;
   return {
-    component: ROOT_COMPONENT,
     ...rest,
     id: v.id,
     type: "thread",

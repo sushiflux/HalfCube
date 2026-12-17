@@ -3,7 +3,7 @@
 import type { DocumentStore } from "../../document/store.ts";
 import type { BodyFaceRef, GeomRef, ReplaceFaceFeature } from "../../document/types.ts";
 import type { HalfCubeModel } from "../../model/index.ts";
-import { nextNumber } from "../../model/doc-edit.ts";
+import { newStepBase, nextNumber, type StepBase } from "../../model/doc-edit.ts";
 import { editorHostOf, type ModelPreviewHost } from "../../model/preview-host.ts";
 import { ReplaceFaceEditor, type ReplaceFaceDraft } from "./editor.ts";
 import { replaceFaceStep } from "./feature.ts";
@@ -29,7 +29,7 @@ export function defaultDraft(faces: readonly BodyFaceRef[], target: GeomRef | nu
 /** A new step; `draft` replaces the default values (a command with parameters). */
 export function startReplaceFace(host: ReplaceFaceHost, draft: ReplaceFaceDraft): ReplaceFaceEditor {
   const doc = host.store.getSnapshot();
-  return new ReplaceFaceEditor({ store: host.store, sync: host.sync }, { id: host.store.newId("f"), name: host.names.step(nextNumber(doc, "replaceFace")), rest: {}, draft });
+  return new ReplaceFaceEditor({ store: host.store, sync: host.sync }, { id: host.store.newId("f"), name: host.names.step(nextNumber(doc, "replaceFace")), rest: newStepBase(host.store), draft });
 }
 
 /** The draft an existing step stands for. */
@@ -42,6 +42,6 @@ export function editReplaceFace(host: ReplaceFaceHost, featureId: string): Repla
   const feature = replaceFaceStep(host.store.getSnapshot(), featureId);
   if (!feature) throw new Error(`The document has no replace face step "${featureId}".`);
   // What the draft does not carry stays as the step has it.
-  const rest: Partial<ReplaceFaceFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
+  const rest: StepBase<ReplaceFaceFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
   return new ReplaceFaceEditor({ store: host.store, sync: host.sync }, { id: feature.id, name: feature.name, rest, draft: draftOf(feature) });
 }

@@ -21,6 +21,8 @@ const back = (page: Page) => page.getByTestId("param-back");
 async function openDialog(page: Page): Promise<void> {
   await command(page, "parameters.open", {});
   await expect(dialog(page)).toBeVisible();
+  // The uses are one of the three tabs of the chosen row.
+  await page.getByTestId("param-tab-usage").click();
 }
 
 /** The id of the row of a user parameter by its name. */
@@ -30,10 +32,10 @@ const rowId = (page: Page, name: string): Promise<string> =>
     return field.getAttribute("data-testid")!.slice("param-name-".length);
   }, name);
 
-/** Chooses the row of a user parameter by a click on its unit cell (no field takes the click). */
+/** Chooses the row of a user parameter by a click on its value cell (no field takes the click). */
 async function choose(page: Page, name: string): Promise<string> {
   const id = await rowId(page, name);
-  await page.getByTestId(`param-row-${id}`).locator("td").nth(2).click();
+  await page.getByTestId(`param-row-${id}`).locator("td").nth(3).click();
   await expect(page.getByTestId(`param-row-${id}`)).toHaveAttribute("data-selected", "true");
   return id;
 }
@@ -87,7 +89,7 @@ test("the panel: nothing chosen, a used parameter with its direct uses and the i
   const { sketch1 } = await build(page);
   await openDialog(page);
 
-  // Nothing chosen: a hint. The dialog is wider than before (the panel is part of it).
+  // Nothing chosen: a hint.
   await expect(panel(page)).toHaveAttribute("data-state", "none");
   await expect(page.getByTestId("param-usage-none")).toContainText("Wähle eine Zeile");
 
@@ -136,7 +138,7 @@ test("the panel: nothing chosen, a used parameter with its direct uses and the i
   // A value of the model: the reverse direction. The left dimension of Skizze1 uses the parameter Innen.
   const dims = await dimensionsOf(page, sketch1);
   const left = dims.find((d) => d.formula === "Innen")!;
-  await page.getByTestId(`param-row-dimension:${sketch1}/${left.id}`).locator("td").nth(2).click();
+  await page.getByTestId(`param-row-dimension:${sketch1}/${left.id}`).locator("td").nth(3).click();
   await expect(page.getByTestId("param-usage-title")).toHaveText("Wert im Modell");
   await expect(page.getByTestId("param-usage-name")).toHaveText(`Skizze1 › d${left.number}`);
   await expect(page.getByTestId("param-usage-refs-heading")).toHaveText("Benutzt 1 Parameter");
@@ -323,22 +325,21 @@ test("the dialog and its message line keep their size and place in every state o
   await openDialog(page);
   const targets = {
     dialog: dialog(page),
-    panel: panel(page),
+    tabs: page.getByTestId("param-tab-usage"),
     message: message(page),
     close: page.getByTestId("param-close"),
-    table: page.getByTestId("param-col-expression"),
+    table: page.getByTestId("param-table-area"),
     search: page.getByTestId("param-search"),
   };
   const none = await snapshot(page, targets);
-  // The panel is as wide as designed and stands at the right of the table.
-  expect(none.boxes.panel!.width).toBe(288);
-  expect(none.boxes.panel!.x).toBeGreaterThan(none.boxes.table!.x);
+  // The panel stands under the table.
+  expect(none.boxes.tabs!.y).toBeGreaterThan(none.boxes.table!.y);
   for (const name of ["Breite", "Reserve", "Wand", "Innen"]) {
     await choose(page, name);
     expectNothingMoved(none, await snapshot(page, targets), `the panel shows ${name}`);
   }
   const left = (await dimensionsOf(page, sketch1)).find((d) => d.formula === "Innen")!;
-  await page.getByTestId(`param-row-dimension:${sketch1}/${left.id}`).locator("td").nth(2).click();
+  await page.getByTestId(`param-row-dimension:${sketch1}/${left.id}`).locator("td").nth(3).click();
   expectNothingMoved(none, await snapshot(page, targets), "the panel shows a value of the model");
   // The refusal of Löschen fills the message line: the panel and the dialog stay as they were.
   await choose(page, "Breite");

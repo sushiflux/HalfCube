@@ -21,6 +21,7 @@ import type { EditOutcome, ExtrudeEditor, ExtrudeParams, ExtrudePatch, ExtrudeVi
 import type { EngineLink } from "../../model/engine-link.ts";
 import type { LatestResult } from "../../model/latest-only.ts";
 import type { ModelSync } from "../../model/model-sync.ts";
+import { commitStep } from "../../model/new-component.ts";
 import { isNamedBy } from "../../model/reference-names.ts";
 import { SketchPlaneError, sketchNeedsEngineState, sketchPlaneState, solvePlaneOf } from "../../model/sketch-frames.ts";
 import { solveSketchProfiles } from "../../model/sketch-profiles.ts";
@@ -191,7 +192,7 @@ export class ExtrudeEditorImpl implements ExtrudeEditor {
     // the faces it made (undo shows it again). A face input hides nothing, and an edited step leaves the eyes as they are.
     const doc = !this.start.editing && !this.view.face && this.view.sketch ? withSketchVisible(built, this.view.sketch, false) : built;
     this.close();
-    this.deps.store.commit(doc);
+    commitStep(this.deps.store, doc, this.featureId);
     void this.deps.sync.clearPreview();
     return { ok: true };
   }

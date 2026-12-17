@@ -97,7 +97,12 @@ test("a line that follows another one: the end is taken onto the perpendicular w
 });
 
 /** A curve of one kind, drawn by a command: the id of the curve. Neither end runs horizontally or vertically (else horizontal / vertical wins). */
-const SCENES: { name: string; build: (page: Page) => Promise<string> }[] = [
+const SCENES: {
+  name: string;
+  build: (page: Page) => Promise<string>;
+  /** How far along the way back the pointer looks, px (default 150): clear of the points of the curve, which the end of a line is taken onto as well. */
+  back?: number;
+}[] = [
   {
     name: "arc",
     build: async (page) => {
@@ -110,12 +115,14 @@ const SCENES: { name: string; build: (page: Page) => Promise<string> }[] = [
   {
     name: "spline",
     build: async (page) => {
-      await command(page, "sketch.spline.add", { kind: "control", degree: 3, points: [{ x: -250, y: -40 }, { x: -200, y: -10 }, { x: -160, y: 30 }, { x: -120, y: 40 }] });
+      await command(page, "sketch.spline.add", { kind: "control", degree: 3, points: [{ x: -225, y: -40 }, { x: -175, y: -10 }, { x: -135, y: 30 }, { x: -95, y: 40 }] });
       return (await readSketch(page)).splines[0]!.id;
     },
   },
   {
     name: "conic",
+    // The way back runs through the apex, some 130 to 145 px away at the zoom a sketch opens with.
+    back: 190,
     build: async (page) => {
       await command(page, "sketch.conic.add", { start: { x: -250, y: -30 }, apex: { x: -200, y: 30 }, end: { x: -140, y: -10 }, rho: 0.5 });
       return (await readSketch(page)).conics[0]!.id;
@@ -162,7 +169,7 @@ for (const scene of SCENES) {
       expect(await takenAt(page, r, 4), `${scene.name} end ${index}: 4 px aside is taken onto the tangent`).toBe(true);
       expect(await takenAt(page, r, 10), `${scene.name} end ${index}: 10 px aside is free`).toBe(false);
       // The way back along the curve is no continuation of the tangent.
-      const back = await ray(page, [end[0], end[1]], [-out[0], -out[1]]);
+      const back = await ray(page, [end[0], end[1]], [-out[0], -out[1]], scene.back);
       expect(await takenAt(page, back, 0), `${scene.name} end ${index}: the way back is not taken`).toBe(false);
       await pressAt(page, r, 3);
       await expect.poll(async () => ofKind(await readSketch(page), "tangent").length).toBe(1);

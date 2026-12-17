@@ -13,6 +13,7 @@ import { faceByName } from "../../screens/main/profile-bridge.ts";
 import { DIRECTION_PICK_KINDS, entityKindsOf, PickHint, useEscapeToCancel } from "../../ui/feature-dialog/index.ts";
 import type { EntityRef } from "../../viewport/types.ts";
 import { useStoredFaceLookup } from "../common/use-face-lookup.ts";
+import { usePreviewPicks } from "../common/use-preview-pick.ts";
 import type { LimitFormat } from "../common/max-value-texts.ts";
 import { useFieldLimits } from "../common/use-limit-ui.tsx";
 import { datumPick } from "../construction-common/pick.ts";
@@ -53,6 +54,7 @@ function useDraftStep(ctx: StepUiContext): StepCommandUi {
   useEffect(() => () => command.dispose(), [command]);
   const state = useSyncExternalStore(command.subscribe, command.getState);
   const running = state.phase !== "idle";
+  const { bodies: shownBodies, face: faceOn, refuses } = usePreviewPicks(ctx, running, state.featureId, state.faces);
 
   const hasBody = modelView.bodies.some((b) => !b.preview && b.faces.length > 0);
   const unavailable = !engineReady ? t("main.toolbar.engineNotReady") : !hasBody && !running ? t("steps.draft.noBody") : null;
@@ -88,10 +90,10 @@ function useDraftStep(ctx: StepUiContext): StepCommandUi {
 
   // ---- the 3D view: what a click means for the row that is aimed at, what is chosen ------------------------------------------------
 
-  const world = useRef({ bodies: modelView.bodies, doc });
+  const world = useRef({ bodies: shownBodies, doc });
   useEffect(() => {
-    world.current = { bodies: modelView.bodies, doc };
-  }, [modelView.bodies, doc]);
+    world.current = { bodies: shownBodies, doc };
+  }, [shownBodies, doc]);
   const target = state.target;
   useEffect(() => {
     if (!viewport || !running) return;
@@ -100,12 +102,13 @@ function useDraftStep(ctx: StepUiContext): StepCommandUi {
     const off = viewport.on("pick", (hit) => {
       if (!hit) return;
       const ref: EntityRef = hit.ref;
+      if (refuses(ref)) return;
       const now = command.getState();
       if (now.target === "faces") {
         if (ref.kind !== "face") return;
-        const face = faceLookup(ref.bodyId, ref.faceId);
+        const face = faceOn(ref.bodyId, ref.faceId);
         if (!face) {
-          // A face of a body that is shown as a preview cannot be named yet.
+          // The shown model has just changed and has no such face any more.
           warn("steps.draft.faceNotNamed");
           return;
         }
@@ -139,7 +142,7 @@ function useDraftStep(ctx: StepUiContext): StepCommandUi {
       viewport.setSelection([]);
       viewport.setHover(null);
     };
-  }, [viewport, running, target, command, faceLookup, showStatus, t]);
+  }, [viewport, running, target, command, faceOn, refuses, showStatus, t]);
 
   // What is chosen is marked in the view (the selection look), as far as the shown model has it.
   const { faces, neutral, pull } = state;
@@ -147,15 +150,15 @@ function useDraftStep(ctx: StepUiContext): StepCommandUi {
     const view = viewportRef.current;
     if (!view || !running) return;
     const marked: EntityRef[] = faces.flatMap((f) => {
-      const found = faceByName(modelView.bodies, f);
+      const found = faceByName(shownBodies, f);
       return found ? [{ kind: "face" as const, bodyId: f.body, faceId: found.faceId }] : [];
     });
     for (const geom of [neutral, pull]) {
-      const entity = geom ? entityOfGeom(geom, modelView.bodies) : null;
+      const entity = geom ? entityOfGeom(geom, shownBodies) : null;
       if (entity) marked.push(entity);
     }
     view.setSelection(marked);
-  }, [viewportRef, running, faces, neutral, pull, modelView.bodies]);
+  }, [viewportRef, running, faces, neutral, pull, shownBodies]);
 
   // The largest angle for the chosen faces, of the first angle; below zero also the largest tilt outward. With both sides the second angle
   // has its own search, along its own value with the first angle as it stands (so each one's answer follows the other).

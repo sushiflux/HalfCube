@@ -12,13 +12,14 @@ import { boxBody } from "../../../app/src/dev/viewport-sample.ts";
 import { cameraBasis, type ViewState } from "../../../app/src/viewport/camera.ts";
 import { graphicsForQuality, type GraphicsQuality } from "../../../app/src/viewport/graphics.ts";
 import type { DisplayStyle } from "../../../app/src/viewport/types.ts";
+import { defaultContents } from "../../../app/src/viewport/view-layout.ts";
 import { expect, test, type AppUnderTest } from "../support/fixtures.ts";
 import {
   changedOutside, changedPixels, compareLines, demoTarget, expectedLines, lineMask, paneTarget, projectSegments, silhouetteCandidates, viewerOf, visibleLineContinuity,
   type LineTarget,
 } from "../support/edge-lines.ts";
 import { pixelAt } from "../support/png.ts";
-import { demo, idle, openDemo } from "../support/viewport.ts";
+import { demo, idle, openDemo, setViewAndProjection } from "../support/viewport.ts";
 
 type Renderer = "auto" | "webgl2";
 const renderers: readonly Renderer[] = ["auto", "webgl2"];
@@ -68,11 +69,7 @@ const setStyle = async (page: Page, style: DisplayStyle): Promise<void> => {
   await idle(page);
 };
 
-async function setView(page: Page, view: ViewState): Promise<ViewState> {
-  await demo<void>(page, "viewport.setView", [view, false]);
-  await idle(page);
-  return demo<ViewState>(page, "viewport.getView");
-}
+const setView = (page: Page, view: ViewState): Promise<ViewState> => setViewAndProjection(page, view);
 
 for (const renderer of renderers) {
   test(`every line the view draws is an edge or an outline, and every one of them is drawn: real meshes, see-through wireframe (${label(renderer)})`, async ({ app }) => {
@@ -360,6 +357,8 @@ interface Group {
   whenIdle(): Promise<void>;
 }
 type GroupWindow = { __halfcube: { viewport: Group | null } };
+/** The view of the layout of four that is free to turn and has the projection the user chose; the other three are standard views, always orthographic. */
+const FREE_SLOT = defaultContents.four.indexOf("perspective");
 
 for (const renderer of renderers) {
   test(`every view of the multi-view shows the same edges and outlines: four views, real meshes (${label(renderer)})`, async ({ app }) => {
@@ -376,21 +375,22 @@ for (const renderer of renderers) {
       await g.whenIdle();
     });
     await expect.poll(() => page.evaluate(() => (window as unknown as GroupWindow).__halfcube.viewport!.paneCount()), { timeout: 30_000 }).toBe(4);
-    for (const name of ["rounded-rectangle", "sphere", "plate-hole"] as const) {
+    for (const [name, free] of (["rounded-rectangle", "sphere", "plate-hole"] as const).flatMap((n) => (["orthographic", "perspective"] as const).map((p) => [n, p] as const))) {
       const mesh = loadMesh(name);
       const candidates = silhouetteCandidates(mesh.body);
       const { target: centre, size } = framing(mesh);
-      await page.evaluate(async ([b, c, d]: [unknown, number[], number]) => {
+      await page.evaluate(async ([b, c, d, p, f]: [unknown, number[], number, string, number]) => {
         const g = (window as unknown as GroupWindow).__halfcube.viewport!;
         g.setBodies([b]);
         g.setDisplayStyle("wireframe");
-        // Every view keeps its own direction (top, front, right, perspective) and looks at the body from the same distance.
+        // Every view keeps its own direction (three standard views and a free one) and looks at the body from the same distance; the free view in the projection of this round.
         for (let slot = 0; slot < g.paneCount(); slot++) {
-          const pane = g.paneViewport(slot) as { getView(): object; setView(v: object, animate: boolean): void };
+          const pane = g.paneViewport(slot) as { getView(): { projection?: string }; setView(v: object, animate: boolean): void; setProjection(p: string, animate: boolean): void };
+          if (slot === f) pane.setProjection(p, false);
           pane.setView({ ...pane.getView(), target: c, distance: d }, false);
         }
         await g.whenIdle();
-      }, [mesh.body, centre, size * 2.4] as [unknown, number[], number]);
+      }, [mesh.body, centre, size * 2.4, free, FREE_SLOT] as [unknown, number[], number, string, number]);
       for (let slot = 0; slot < 4; slot++) {
         const target: LineTarget = paneTarget(page, slot);
         await expect.poll(() => page.evaluate(async (s) => {
@@ -400,6 +400,7 @@ for (const renderer of renderers) {
           return pane !== null;
         }, slot)).toBe(true);
         const view = await target.view();
+        expect(view.projection ?? "perspective", `${name}, view ${slot}: the projection`).toBe(slot === FREE_SLOT ? free : "orthographic");
         const result = await compareLines(target, expectedLines(mesh.body, candidates, viewerOf(view)), { complete: true });
         expect(result.falseInk, `${name}, view ${slot}: line pixels where no edge or outline is (${result.where.join(" ")})`).toBeLessThanOrEqual(4);
         expect(result.missing, `${name}, view ${slot}: expected lines that are not drawn (${result.missingKinds.join("; ")})`).toBe(0);

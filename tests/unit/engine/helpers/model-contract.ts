@@ -382,7 +382,9 @@ export function defineModelContract(label: string, where: EngineLocation, skip: 
       expect(moved.points.find((p) => p.id === line.p2)!.y).toBeCloseTo(35, 6);
       expect(moved.drag!.points[0]).toMatchObject({ id: line.p2, moved: true });
       expect(moved.drag!.points[0]!.error).toBeLessThan(1e-6);
-      expect(moved.profiles).toHaveLength(committedView.profiles.length); // regions come with every step while they are cheap
+      // Regions come with every step while they are cheap; on a busy machine a slow step leaves them out, and the view says so
+      // (both cases have their own test with fixed times in tests/unit/model/drag.test.ts).
+      expect(moved.profiles).toHaveLength(moved.drag!.profilesSkipped ? 0 : committedView.profiles.length);
       drag.cancel();
       expect(sketch.getView()).toBe(committedView);
       expect(model.document.changeCount).toBe(changes);

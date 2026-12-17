@@ -117,7 +117,7 @@ std::string replicaSourcesKey(const std::string& source, const std::vector<std::
             k += "\nobject " + o + " " + ctx.stateKey(o);
         } else {
             const std::optional<StepRecord> s = ctx.step(o);
-            k += "\nobject " + o + " " + (s ? shortHash(s->key) : std::string("-"));
+            k += "\nobject " + o + " " + (s ? s->keyHash : std::string("-"));
         }
     }
     return k;

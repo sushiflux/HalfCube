@@ -71,6 +71,7 @@ import {
 } from "../document/types.ts";
 import { angleSectorAt } from "../document/angle-sector.ts";
 import { dimensionSlotId, refusalMessage, removalRefusal, removedDimensionSlots, settleExpressions, type BindingRefusal } from "../document/expression-bindings.ts";
+import { withCarriedRegions } from "../document/region-carry.ts";
 import { isShapeStep, nextShapeNumber, numberShapes } from "../document/shape-names.ts";
 import { curveElements, OPTIONAL_LISTS } from "../document/sketch-elements.ts";
 import { geometryOf, labelPlacement, measuredSegment, type LabelGeometry } from "../document/dimension-label.ts";
@@ -88,6 +89,7 @@ import { EMPTY_PROJECTED, type SolvePlane } from "./sketch-frames.ts";
 import { isProjectedReferenceCurve } from "./projected-references.ts";
 import { addSources, constraintsOn, hasGeometryOf, idsOfSource, modeFor, projectionOf, projectionRefusal, projectionsOf, removeSourceAt, sameProjections, sourceBody, sourceIndex, unlinkSource, withoutProjected, withProjections, type ProjectionTool } from "./sketch-projections.ts";
 import { planeNeedsFrame } from "../document/sketch-plane.ts";
+import { documentRefusal } from "../document/value-refusal.ts";
 import { withLineType, type LineType } from "./sketch-linetype.ts";
 import { normalizeSketch } from "./sketch-normalize.ts";
 import { removeElements } from "./sketch-removal.ts";
@@ -108,6 +110,7 @@ import {
   type Replaceable,
 } from "./sketch-modify.ts";
 import { modifyModule } from "./sketch-modify-registry.ts";
+import "./sketch-count-rebuild.ts";
 import { Invalid, invalidParts, type ShapeCurveOptions, type ShapeId, type ShapeInputs, type ShapeModule } from "./sketch-shape.ts";
 import { removalHooks, shapeModule, shapeNormalizers } from "./sketch-shape-registry.ts";
 
@@ -891,7 +894,7 @@ export class SketchEditorImpl implements SketchEditor {
    * store in the commit.
    */
   private settle(proposed: SketchData): { ok: true; sketch: SketchData } | { ok: false; refusal: BindingRefusal } {
-    const settled = settleExpressions(withSketch(this.deps.store.getSnapshot(), this.sketchId, proposed));
+    const settled = settleExpressions(withSketch(this.deps.store.getSnapshot(), this.sketchId, proposed), (kind) => this.deps.store.newId(kind));
     if (!settled.ok) return { ok: false, refusal: { kind: "invalid", problems: settled.problems } };
     return { ok: true, sketch: sketchFeature(settled.doc, this.sketchId)?.sketch ?? proposed };
   }
@@ -976,15 +979,30 @@ export class SketchEditorImpl implements SketchEditor {
       }
     }
     const view = sketchViewOf(feature, solved, m, false, reply.payload, undefined, this.projected);
+    const projections = opts.projections;
+    const changed = (doc: HalfCubeDocument): HalfCubeDocument => {
+      const before = sketchFeature(doc, this.sketchId)?.sketch;
+      const next = before ? withCarriedRegions(withSketch(doc, this.sketchId, solved), this.sketchId, before, solved) : withSketch(doc, this.sketchId, solved);
+      return projections ? withProjections(next, this.sketchId, projections) : next;
+    };
+    const previous = { basis: this.basis, shown: this.shown, view: this.committedView, projections: this.basisProjections, doc: this.deps.store.getSnapshot() };
     this.basis = solved;
     this.shown = null;
     this.committedView = view;
-    const projections = opts.projections;
     if (projections) this.basisProjections = projections.length > 0 ? projections : undefined;
-    this.deps.store.commit((doc) => {
-      const next = withSketch(doc, this.sketchId, solved);
-      return projections ? withProjections(next, this.sketchId, projections) : next;
-    });
+    try {
+      this.deps.store.commit(changed);
+    } catch (e) {
+      // A later step needs what the edit takes away (a hole at a point that goes): the same refusal, naming the step, as for a changed parameter.
+      const refusal = this.deps.store.getSnapshot() === previous.doc ? documentRefusal(previous.doc, changed(previous.doc)) : null;
+      if (!refusal) throw e;
+      this.basis = previous.basis;
+      this.shown = previous.shown;
+      this.committedView = previous.view;
+      this.basisProjections = previous.projections;
+      this.setView(this.committedView);
+      return { outcome: { ok: false, reason: "invalid", message: refusalMessage(refusal), binding: refusal } };
+    }
     this.setView(view);
     // A kept constraint that the sketch repeats (solved, but redundant at the solution) comes with the ones that already fix it.
     const explained = opts.explain !== undefined ? (m.explained ?? []) : [];
@@ -1042,11 +1060,17 @@ function withoutConstraints(s: SketchData, ids: ReadonlySet<string>): SketchData
   return { ...s, constraints: s.constraints.filter((c) => !ids.has(c.id)), ...(steps ? { steps } : {}) };
 }
 
+/** What a draft asks of the document's store: new ids and names, and the committed document its formulas are read from. */
+export type DraftSource = Pick<DocumentStore, "newId" | "newParameterNumber" | "getSnapshot">;
+
+/** A draft for a change of a sketch outside an open editor (sketch-count-rebuild.ts); the caller takes the sketch from it, without a new step. */
+export const openDraft = (s: SketchData, source: DraftSource, sketchId: string): ModifyDraft => new Draft(s, source, sketchId, null);
+
 /** A mutable copy of a sketch for one edit; ids come from the store's counter (never reused). */
 class Draft implements ModifyDraft {
   /** The sketch being built. A removal or a rewriting of references replaces it as a whole, so it is read through `sketch`. */
   private data: SketchData;
-  private readonly store: DocumentStore;
+  private readonly store: DraftSource;
   private readonly sketchId: string;
   private readonly allocate: boolean;
   private uses: FormulaUses | undefined;
@@ -1055,7 +1079,7 @@ class Draft implements ModifyDraft {
   /** Every element id this draft handed out, in creation order: the members of the step finish() records. */
   private readonly created: string[] = [];
 
-  constructor(s: SketchData, store: DocumentStore, sketchId: string, projected: ProjectedGeometry | null, allocate = true) {
+  constructor(s: SketchData, store: DraftSource, sketchId: string, projected: ProjectedGeometry | null, allocate = true) {
     // A document written before sketch steps existed has no steps; the first new step starts the list.
     // A sketch from before the shape numbers is numbered first (in creation order), so a new shape never takes a number twice.
     const n = numberShapes(s);
@@ -1249,7 +1273,7 @@ class Draft implements ModifyDraft {
     return id;
   }
 
-  constraint(kind: ConstraintKind, refs: string[]): string {
+  constraint(kind: ConstraintKind, refs: string[], extra: Pick<GeometricConstraint, "sidesExpression"> = {}): string {
     // A polygon names its circle and every side (its own check of the count is below); the other kinds take one to three references.
     if (kind !== "polygon" && (refs.length < 1 || refs.length > 3)) throw new Invalid(`A ${kind} constraint takes one to three references, got ${refs.length}.`);
     const sides = refs.length - 1;
@@ -1259,7 +1283,7 @@ class Draft implements ModifyDraft {
     // Curvature and polygon join several elements: what the solver could not make of them is refused here, with a sentence the user can read.
     checkBundleConstraint(this.sketch, kind, refs);
     const id = this.id("k");
-    const c: GeometricConstraint = { id, kind, refs };
+    const c: GeometricConstraint = { id, kind, refs, ...extra };
     this.sketch.constraints.push(c);
     return id;
   }

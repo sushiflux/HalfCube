@@ -14,7 +14,7 @@ import { rig } from "./flow-helpers.ts";
 
 const text = (s: string): Uint8Array => new TextEncoder().encode(s);
 const empty = () => createEmptyDocument({ rootName: "Teil", documentId: "00000000-0000-4000-8000-0000000000aa" });
-const labels = { bodyName: (n: number) => `Körper ${n}`, colourName: (hex: string) => `Farbe ${hex}` };
+const labels = { bodyName: (n: number) => `Körper ${n}`, colourName: (hex: string) => `Farbe ${hex}`, componentName: "Komponente" };
 const CHECKSUM = "a".repeat(64);
 
 /** A ZIP container with empty stored entries of these names (enough for the central directory). */
@@ -147,7 +147,7 @@ describe("the document of a STEP or IGES file", () => {
     expect(bodies[1]?.appearance).toBeUndefined();
     expect(doc.nextId).toBe(6);
     expect(files).toEqual([{ checksum: CHECKSUM, bytes: shapeFile }]);
-    expect(report).toMatchObject({ kind: "step", bodies: 2, assemblies: 1, skipped: 2, invalid: ["Körper 2"], sewn: [] });
+    expect(report).toMatchObject({ kind: "step", bodies: 2, components: 0, skipped: 2, invalid: ["Körper 2"], sewn: [] });
     // The shape file is one of the files the document names, so it is sent to the engine and saved with it.
     expect(meshesNamedBy(doc)).toEqual([{ checksum: CHECKSUM, format: "brep" }]);
   });
@@ -186,12 +186,16 @@ describe("the report after an import", () => {
   it("is a plain list of what the import did beyond reading the bodies", () => {
     const { t } = makeState("de");
     const lines = reportLines(
-      { kind: "step", bodies: 3, assemblies: 2, skipped: 1, invalid: ["A"], sewn: ["B", "C"], open: [] },
+      { kind: "step", bodies: 3, components: 4, repeated: 1, folded: 0, flattened: 0, skipped: 1, invalid: ["A"], sewn: ["B", "C"], open: [] },
       (key, values) => t(key as Parameters<typeof t>[0], values),
     );
-    expect(lines).toHaveLength(4);
+    expect(lines).toHaveLength(5);
     expect(lines.join("\n")).toContain("B, C");
-    expect(reportLines({ kind: "iges", bodies: 1, assemblies: 0, skipped: 0, invalid: [], sewn: [], open: [] }, () => "x")).toEqual([]);
+    const others = cadImportDocument(empty(), "Teil", cadRead({ skipped: 0, bodies: [{ name: "A", faces: 6, volume: 1, valid: true }], otherFiles: 2 }), new Uint8Array(4), labels).report;
+    expect(reportLines(others, (key, values) => t(key as Parameters<typeof t>[0], values))).toEqual([
+      "Verweise auf andere Dateien: 2. Sie werden nicht mitgelesen; fehlen dadurch Teile, importiere sie bitte einzeln.",
+    ]);
+    expect(reportLines({ kind: "iges", bodies: 1, components: 0, repeated: 0, folded: 0, flattened: 0, skipped: 0, invalid: [], sewn: [], open: [] }, () => "x")).toEqual([]);
   });
 });
 
@@ -324,7 +328,7 @@ describe("the extension of a file against its content", () => {
 describe("the document of an STL or OBJ file", () => {
   it("has one mesh step with the chosen unit and one mesh body named like the file, and passes the document check", () => {
     const facts = { checksum: "c".repeat(64), format: "stl" as const, triangleCount: 12, vertexCount: 8, bbox: { min: { x: 0, y: 0, z: 0 }, max: { x: 84, y: 40, z: 22 } }, closed: false };
-    const made = meshFileDocument(empty(), "Halterung", facts, new Uint8Array([1]), "cm");
+    const made = meshFileDocument(empty(), "Halterung", facts, new Uint8Array([1]), "cm", labels);
     const step = made.doc.timeline[0];
     expect(step).toMatchObject({ type: "meshImport", format: "stl", unit: "cm", name: "Halterung" });
     expect(step && "part" in step).toBe(false);

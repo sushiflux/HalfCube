@@ -5,7 +5,7 @@
     { "code": "cut_misses", "doc": "Cutting: the tool body of the step reaches into none of its target bodies, so nothing would be removed. The targets stay as they are. refs: the target bodies." },
     { "code": "intersect_empty", "doc": "Intersecting: the tool body of the step and a target body have no volume in common, so nothing of that target would be left. refs: that target body." },
     { "code": "taper_closes", "doc": "Extruding with a taper: the tapered profile closes (its walls meet) before the extrusion reaches its distance. values: distance (mm, where it closes, when known)." },
-    { "code": "taper_unsupported", "doc": "Extruding with a taper: the kernel cannot tilt a side face of this profile by the angle (a curve type or a combination it does not handle), and there is no other way for it. refs: the sketch curves of those faces." },
+    { "code": "taper_unsupported", "doc": "Extruding with a taper: the kernel cannot tilt a side face of this profile by the angle (a curve type or a combination it does not handle, neighbouring curves that no longer meet, or a curved wall that would not lie where the angle puts it), and there is no other way for it. The message names which. refs: the sketch curves of those faces." },
     { "code": "to_object_misses", "doc": "Extruding up to an object: the extrusion of the profile never reaches the chosen face, body or plane in its direction. refs: the object." }
   ],
   "fieldGroups": {

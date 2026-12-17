@@ -1,4 +1,4 @@
-// The bill of materials as data: one row per body that exists at the end of the last rebuild, grouped by component, with the material, the density,
+// The bill of materials as data: one row per body that exists at the end of the last rebuild, grouped by component in the order of the tree, with the material, the density,
 // the volume and the mass of each. Pure functions over the document and the model's bodies (no engine call, no React), so the dialog and the CSV
 // share one table and one set of sums.
 //
@@ -11,6 +11,7 @@
 //
 // Units: the volume is shown in cm^3 and the density in g/cm^3 whatever the length unit is; the mass is shown in the unit of the document's mass
 // setting (g, kg, lb). The stored volume of the engine is in mm^3.
+import { componentsHolding, hiddenBodyIds, inTreeOrder } from "../document/components.ts";
 import { massUnitOf, type MassUnit } from "../document/settings.ts";
 import type { Translate } from "../i18n/core.ts";
 import { materialsOf } from "../document/materials.ts";
@@ -34,10 +35,12 @@ export type BomColumn = "nr" | "component" | "body" | "quantity" | "material" | 
 export const BOM_COLUMNS: readonly BomColumn[] = ["nr", "component", "body", "quantity", "material", "density", "volume", "mass"];
 
 export interface BomRow {
-  /** Position in the document order (components in order, bodies in order), starting at 1; it does not change with the sorting. */
+  /** Position in the order of the tree (a component's bodies, then the components in it), starting at 1; it does not change with the sorting. */
   nr: number;
   componentId: string;
   component: string;
+  /** The names of the components around the body, the top one first, its own last. */
+  path: string[];
   bodyId: string;
   body: string;
   /** The body is hidden in the view; it is listed all the same. */
@@ -74,14 +77,20 @@ export interface BomTotals {
 export interface BomGroup {
   componentId: string;
   component: string;
+  /** How many of the listed components lie around it. */
+  level: number;
+  /** The bodies in the component itself; none when it only holds components. */
   rows: BomRow[];
+  /** Components of the list lie in it, so its totals are more than its own rows. */
+  nested: boolean;
+  /** The sums over its own bodies and those of every component in it. */
   totals: BomTotals;
 }
 
 export interface Bom {
   unit: MassUnit;
   rows: BomRow[];
-  /** The rows by component, in the order of the components; a component without a body is left out. */
+  /** The components in the order of the tree; one without a body, in itself and below, is left out, and so is the top one when no body lies in it directly. */
   groups: BomGroup[];
   totals: BomTotals;
 }
@@ -137,10 +146,16 @@ export function buildBom(doc: HalfCubeDocument, model: BomModelView): Bom {
   const unit = massUnitOf(doc.settings);
   const materials = materialsById(doc);
   const volumes = new Map<string, number>();
+  const hidden = new Set(hiddenBodyIds(doc));
   for (const body of model.bodies) if (body.preview !== true) volumes.set(body.id, body.volume);
   const rows: BomRow[] = [];
-  const groups: BomGroup[] = [];
-  for (const component of doc.components) {
+  const open: { group: Omit<BomGroup, "totals" | "nested">; all: BomRow[]; above: string[] }[] = [];
+  const byId = new Map<string, { all: BomRow[]; nested: boolean }>();
+  const holding = componentsHolding(doc, (b) => volumes.has(b.id));
+  const names = new Map(doc.components.map((c) => [c.id, c.name]));
+  for (const { component, level, above } of inTreeOrder(doc.components)) {
+    if (!holding.has(component.id)) continue;
+    const path = [...above, component.id].map((id) => names.get(id) ?? "");
     const own: BomRow[] = [];
     for (const body of component.bodies) {
       const volumeMm3 = volumes.get(body.id);
@@ -153,9 +168,10 @@ export function buildBom(doc: HalfCubeDocument, model: BomModelView): Bom {
         nr: rows.length + own.length + 1,
         componentId: component.id,
         component: component.name,
+        path,
         bodyId: body.id,
         body: body.name,
-        hidden: !body.visible,
+        hidden: hidden.has(body.id),
         quantity,
         materialId: material?.id ?? null,
         material: material?.name ?? null,
@@ -166,10 +182,16 @@ export function buildBom(doc: HalfCubeDocument, model: BomModelView): Bom {
       };
       own.push(row);
     }
-    if (own.length === 0) continue;
     rows.push(...own);
-    groups.push({ componentId: component.id, component: component.name, rows: own, totals: totalsOf(own, unit) });
+    const all: BomRow[] = [];
+    byId.set(component.id, { all, nested: false });
+    for (const id of [...above, component.id]) byId.get(id)?.all.push(...own);
+    for (const id of above) byId.get(id)!.nested = true;
+    open.push({ group: { componentId: component.id, component: component.name, level, rows: own }, all, above });
   }
+  // A top component that only holds others says nothing the sum row does not say; what lies in it then starts at the left.
+  const bare = open.length > 1 && open[0]!.group.level === 0 && open[0]!.group.rows.length === 0 && open.every((o, i) => i === 0 || o.above.length > 0);
+  const groups = open.slice(bare ? 1 : 0).map(({ group, all }): BomGroup => ({ ...group, level: group.level - (bare ? 1 : 0), nested: byId.get(group.componentId)!.nested, totals: totalsOf(all, unit) }));
   return { unit, rows, groups, totals: totalsOf(rows, unit) };
 }
 

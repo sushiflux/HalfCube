@@ -65,7 +65,7 @@ const texts = {
     // A key that cannot be given: the line above the list says why; the recording goes on.
     rejected: "{key} geht nicht: {reason} Die Aufnahme läuft weiter: drück eine andere Taste oder Esc.",
     unsupported: "Diese Taste lässt sich nicht belegen. Die Aufnahme läuft weiter: drück eine andere Taste oder Esc.",
-    dropped: "Diese Tasten der Vorlage bleiben frei, weil eine eigene Änderung sie belegt: {list}.",
+    dropped: "Diese Tasten der Vorlage bleiben frei, weil eine eigene Änderung oder die Maus sie belegt: {list}.",
     reserved: {
       space: "Die Leertaste wiederholt immer die letzte Aktion; keine andere Funktion darf sie belegen.",
       digits: "Die Ziffern 0 bis 9 springen zu gespeicherten Ansichten.",
@@ -77,6 +77,7 @@ const texts = {
       delete: "Entf und die Rücktaste löschen die Auswahl.",
       rename: "F2 benennt im Baum und in der Zeitleiste um.",
       alt: "Alt gehört zur Maus (Alt + Ziehen dreht die Ansicht), AltGr gehalten zeigt die Durchsicht.",
+      mouse: "Diese Taste gehört zur Maus: Gehalten bewegt sie mit einer Maustaste die Ansicht (Einstellungen › Navigation).",
     },
     provisional: "Die Ziffern und die Strg-Kürzel bleiben fest.",
     empty: "Keine Treffer. Suche oder Filter ändern.",

@@ -15,18 +15,27 @@ import { freeGroupName, groupNameError } from "../../model/timeline-groups.ts";
 import { GroupMenu } from "./TimelineGroups.tsx";
 import { reasonText } from "./StepEdit.tsx";
 import type { GroupProps, MoveProps } from "./step-edit-props.ts";
-import { checkMove, dropText, groupWhy } from "./timeline-arrange-model.ts";
+import { checkMove, dropText, groupWhy, moveOf } from "./timeline-arrange-model.ts";
 import { editBlockReason } from "./timeline-edit-model.ts";
+import { stepNameIn, type StepFilter } from "./timeline-filter.ts";
 import type { Failure } from "./report.tsx";
 import type { StatusMessage } from "./use-status-line.ts";
 
 export interface TimelineArrangeOptions {
   model: HalfCubeModelImpl;
   doc: HalfCubeDocument;
+  /** The steps the timeline shows (those of the active component). */
+  filter: StepFilter;
   sketchOpen: boolean;
   commandRunning: boolean;
+  /** The setting "Show groups in the timeline": false draws no group strips (the groups stay in the document). */
+  groupsShown: boolean;
+  /** Switches the setting on: a group made while the groups are hidden would be invisible, so making one shows them. */
+  showGroups: () => void;
   show: (message: StatusMessage) => void;
   report: (failure: Failure) => Promise<void>;
+  /** Makes a component of a group (the entry "In Komponente umwandeln" of its menu). */
+  fromGroup?: ((groupId: string) => void) | undefined;
 }
 
 export interface TimelineArrange {
@@ -36,19 +45,21 @@ export interface TimelineArrange {
   menu: ReactNode;
 }
 
+const NO_GROUPS: readonly never[] = [];
+
 const focusLater = (selector: string): void => {
   requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector<HTMLElement>(selector)?.focus()));
 };
 
-export function useTimelineArrange({ model, doc, sketchOpen, commandRunning, show, report }: TimelineArrangeOptions): TimelineArrange {
+export function useTimelineArrange({ model, doc, filter, sketchOpen, commandRunning, groupsShown, showGroups, show, report, fromGroup }: TimelineArrangeOptions): TimelineArrange {
   const { t } = useI18n();
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [picked, setPicked] = useState<readonly string[]>([]);
   const [menuState, setMenuState] = useState<{ groupId: string; at: { x: number; y: number }; from: HTMLElement | null } | null>(null);
-  const latest = useRef({ doc, sketchOpen, commandRunning });
+  const latest = useRef({ doc, filter, sketchOpen, commandRunning });
   useEffect(() => {
-    latest.current = { doc, sketchOpen, commandRunning };
+    latest.current = { doc, filter, sketchOpen, commandRunning };
   });
 
   const run = useCallback(
@@ -67,7 +78,9 @@ export function useTimelineArrange({ model, doc, sketchOpen, commandRunning, sho
 
   /** The name that stands for a block of steps in a sentence: the group when the block is exactly one, else the first step. */
   const groupLabelOf = (ids: readonly string[]): string => {
-    const g = groupsOf(latest.current.doc).find((x) => x.steps.length === ids.length && x.steps.every((s, i) => s === ids[i]));
+    // Of a group only the shown steps are in the block.
+    const shownOf = (steps: readonly string[]) => steps.filter((s) => latest.current.filter.visible.has(s));
+    const g = groupsOf(latest.current.doc).find((x) => shownOf(x.steps).length === ids.length && shownOf(x.steps).every((s, i) => s === ids[i]));
     return g ? g.name : stepName(ids[0]!);
   };
 
@@ -83,20 +96,22 @@ export function useTimelineArrange({ model, doc, sketchOpen, commandRunning, sho
 
   const doMove = useCallback(
     async (ids: readonly string[], before: string | null) => {
-      const check = checkMove(t, latest.current.doc, ids, before);
+      const { doc: now, filter: shown } = latest.current;
+      const check = checkMove(t, now, ids, before, shown);
       if (!check.ok) {
         show({ text: check.text, tone: "warning" });
         return;
       }
       if (check.same) return;
       const label = ids.length === 1 ? stepName(ids[0]!) : groupLabelOf(ids);
-      const result = await run("timeline.move", before === null ? { steps: [...ids] } : { steps: [...ids], before }, {
+      const move = moveOf(now, ids, before, shown);
+      const result = await run("timeline.move", { steps: move.steps, ...(move.before === null ? {} : { before: move.before }), ...(move.gather ? { gather: true } : {}) }, {
         title: t("steps.timeline.moveFailedTitle", { name: label }),
         code: "HC-MAIN-035",
         text: t("steps.timeline.moveFailedText"),
       });
       if (!result || result["changed"] !== true) return;
-      const first = typeof result["firstChanged"] === "string" ? stepName(result["firstChanged"]) : label;
+      const first = typeof result["firstChanged"] === "string" ? stepNameIn(now, shown.visible, result["firstChanged"]) : label;
       show({ text: t("steps.timeline.moveDone", { name: label, first }), tone: "info" });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- stepName and groupLabelOf only read `latest`.
@@ -108,11 +123,11 @@ export function useTimelineArrange({ model, doc, sketchOpen, commandRunning, sho
     onBlocked: () => {
       if (moveBlock) show({ text: moveBlock, tone: "warning" });
     },
-    check: (ids, before) => checkMove(t, doc, ids, before),
+    check: (ids, before) => checkMove(t, doc, ids, before, filter),
     hover: (ids, before) => {
       const label = groupLabelOf(ids);
-      const check = checkMove(t, doc, ids, before);
-      show({ text: dropText(t, doc, ids, before, label), tone: check.ok ? "info" : "warning" });
+      const check = checkMove(t, doc, ids, before, filter);
+      show({ text: dropText(t, doc, ids, before, label, filter), tone: check.ok ? "info" : "warning" });
     },
     onMove: (ids, before) => void doMove(ids, before),
     onKeyMove: (ids, before) => {
@@ -158,7 +173,7 @@ export function useTimelineArrange({ model, doc, sketchOpen, commandRunning, sho
         show({ text: reasonText(t, "StepRunning"), tone: "warning" });
         return;
       }
-      const why = groupWhy(t, now.doc, ids);
+      const why = groupWhy(t, now.doc, ids, now.filter);
       if (why) {
         show({ text: why, tone: "warning" });
         return;
@@ -167,13 +182,15 @@ export function useTimelineArrange({ model, doc, sketchOpen, commandRunning, sho
       const result = await run("timeline.group", { steps: [...ids], name }, { title: t("steps.timeline.groupFailedTitle"), code: "HC-MAIN-032", text: t("steps.timeline.groupFailedText") });
       if (!result) return;
       const id = String(result["group"]);
-      // A new group starts unfolded with its name field open, the name ready to be typed over.
+      // A new group starts unfolded with its name field open, the name ready to be typed over. With the groups hidden it would be made into nothing
+      // visible, so the setting is switched on with it and the status line says so.
       setGroupOpen(id, true);
       setRenamingId(id);
       setPicked([]);
-      show({ text: t("steps.timeline.groupCreated", { name: String(result["name"]), count: ids.length }), tone: "info" });
+      if (!groupsShown) showGroups();
+      show({ text: t(groupsShown ? "steps.timeline.groupCreated" : "steps.timeline.groupCreatedShown", { name: String(result["name"]), count: ids.length }), tone: "info" });
     },
-    [run, show, t, setGroupOpen],
+    [run, show, t, setGroupOpen, groupsShown, showGroups],
   );
 
   const endRename = useCallback(
@@ -216,19 +233,19 @@ export function useTimelineArrange({ model, doc, sketchOpen, commandRunning, sho
   );
 
   const grouping: GroupProps = {
-    groups: groupsOf(doc),
-    picked: picked.filter((id) => doc.timeline.some((f) => f.id === id)),
+    groups: groupsShown ? groupsOf(doc) : NO_GROUPS,
+    picked: picked.filter((id) => filter.visible.has(id)),
     onPick: setPicked,
     open,
     onToggle: (groupId) => setGroupOpen(groupId, !open.has(groupId)),
-    why: (ids) => groupWhy(t, doc, ids),
+    why: (ids) => groupWhy(t, doc, ids, filter),
     onGroup: (ids) => void group(ids),
     onUngroup: (groupId) => void ungroup(groupId),
     onMenu: (groupId, at) => {
       const active = document.activeElement;
       setMenuState({ groupId, at, from: active instanceof HTMLElement ? active : null });
     },
-    renamingId: renamingId !== null && groupsOf(doc).some((g) => g.id === renamingId) ? renamingId : null,
+    renamingId: groupsShown && renamingId !== null && groupsOf(doc).some((g) => g.id === renamingId) ? renamingId : null,
     nameIssue: (groupId, draft) => issueText(groupNameError(doc, draft, groupId), draft),
     onRename: rename,
     onStartRename: (groupId) => {
@@ -238,7 +255,7 @@ export function useTimelineArrange({ model, doc, sketchOpen, commandRunning, sho
     onCancelRename: endRename,
   };
 
-  const shown = menuState ? groupsOf(doc).find((g) => g.id === menuState.groupId) : undefined;
+  const shown = menuState && groupsShown ? groupsOf(doc).find((g) => g.id === menuState.groupId) : undefined;
   const menu =
     menuState && shown ? (
       <GroupMenu
@@ -252,6 +269,7 @@ export function useTimelineArrange({ model, doc, sketchOpen, commandRunning, sho
         onRename={() => grouping.onStartRename(shown.id)}
         onToggle={() => setGroupOpen(shown.id, !open.has(shown.id))}
         onUngroup={() => void ungroup(shown.id)}
+        onComponent={fromGroup ? () => fromGroup(shown.id) : undefined}
       />
     ) : null;
 

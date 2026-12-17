@@ -114,7 +114,7 @@ TEST_CASE("split body naming: a rebuild gives the same bytes, in a fresh engine 
     }
     // The extrusion before the split is the cached step it was, and the plain box keeps the key of earlier versions.
     const Reply plain = a.sync(boxDocument());
-    CHECK(meshKeyOf(plain, "b1") == "6c669f5cfb44d03d");
+    CHECK(meshKeyOf(plain, "b1") == "a65a41728724317f32191811029094c94e02514e74a0d2b0a1f0020c7ee793df");
     const Reply split = a.sync(doc);
     CHECK(stepResult(split, "f2")["cached"] == true);
     CHECK(meshKeyOf(split, "b1") != meshKeyOf(plain, "b1"));

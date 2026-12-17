@@ -234,7 +234,9 @@ export function styleFromTheme(themeKey: ThemeKey, mode: Mode, overrides?: LineO
       originCrossPx: d.originCrossSize,
       guide: { color: tokens.primary, width: d.guideWeight, dash: parseDash(d.guideDash) },
       extension: { color: tokens.primary, width: d.guideWeight, dash: [3, 3] },
-      dimensionGuide: { color: tokens.dimText, width: d.guideWeight, dash: [6, 2.5, 1.5, 2.5] },
+      // At least 1.5 px: a 1 px line whose centre falls between two rows of pixels (the orthographic view, where the row is fixed on the screen) is drawn at half
+      // strength on each of them and reads pale; at 1.5 px at least three quarters of a row are always covered.
+      dimensionGuide: { color: tokens.dimText, width: Math.max(d.guideWeight, 1.5), dash: [6, 2.5, 1.5, 2.5] },
       hint: { color: tokens.primary, width: d.hintWeight, dash: [] },
       pointRadiusPx: d.pointRadius,
       pointStrokePx: d.pointStroke,

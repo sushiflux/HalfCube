@@ -8,8 +8,10 @@ import type * as THREE from "three/webgpu";
 import { materialReference, modelViewProjection, vec4 } from "three/tsl";
 import { depthBias } from "./depth.ts";
 
-const SCALE = "hcDepthScale";
-const ADD = "hcDepthAdd";
+/** The material properties that hold the two values. */
+export const DEPTH_SLOT_SCALE = "hcDepthScale";
+export const DEPTH_SLOT_ADD = "hcDepthAdd";
+const SCALE = DEPTH_SLOT_SCALE, ADD = DEPTH_SLOT_ADD;
 
 type Biased = THREE.NodeMaterial & { [SCALE]?: number; [ADD]?: number };
 

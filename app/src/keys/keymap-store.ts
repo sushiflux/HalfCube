@@ -10,6 +10,8 @@ export interface KeymapStore {
   subscribe(listener: () => void): () => void;
   /** Replaces the whole state (the page computes it with the functions of keymap.ts) and stores what changed. */
   set(next: KeymapState): void;
+  /** The keys that are held for the mouse view now (mouse-runtime.ts); they start no command while they are. */
+  setMouseKeys(keys: readonly string[]): void;
 }
 
 export function createKeymapStore(preferences: Pick<Preferences, "get" | "set" | "remove">): KeymapStore {
@@ -20,6 +22,9 @@ export function createKeymapStore(preferences: Pick<Preferences, "get" | "set" |
     overrides: parseKeyOverrides(preferences.get(KEY_OVERRIDES_KEY)) ?? {},
   };
   const listeners = new Set<() => void>();
+  const emit = () => {
+    for (const listener of [...listeners]) listener();
+  };
   return {
     getState: () => state,
     subscribe(listener) {
@@ -31,14 +36,20 @@ export function createKeymapStore(preferences: Pick<Preferences, "get" | "set" |
     set(next) {
       if (next === state) return;
       const before = state;
-      state = { preset: next.preset, overrides: { ...next.overrides } };
+      state = { preset: next.preset, overrides: { ...next.overrides }, ...(before.mouse ? { mouse: before.mouse } : {}) };
       if (before.preset !== state.preset) preferences.set(KEY_PRESET_KEY, state.preset);
       const text = formatKeyOverrides(state.overrides);
       if (text !== formatKeyOverrides(before.overrides)) {
         if (text === null) preferences.remove(KEY_OVERRIDES_KEY);
         else preferences.set(KEY_OVERRIDES_KEY, text);
       }
-      for (const listener of [...listeners]) listener();
+      emit();
+    },
+    setMouseKeys(keys) {
+      if ((state.mouse ?? []).join(" ") === keys.join(" ")) return;
+      const { mouse: _old, ...rest } = state;
+      state = keys.length > 0 ? { ...rest, mouse: [...keys] } : rest;
+      emit();
     },
   };
 }

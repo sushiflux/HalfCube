@@ -16,6 +16,8 @@ export interface StartContext {
   readonly view: ModelView;
   /** The timeline step of the sketch that is selected, or null. */
   readonly selectedSketchId: string | null;
+  /** The id of the active component; absent: the top one. */
+  readonly activeComponent?: string;
   /** What is selected in the 3D view. */
   readonly selection: readonly EntityRef[];
 }

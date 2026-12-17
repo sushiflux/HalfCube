@@ -19,7 +19,7 @@ import { bandOfLoops, determinedLoops, underLoops } from "./band.ts";
 import { linearAlpha } from "./band-colour.ts";
 import { displayOf, filterScene, hiddenParts, SHOW_ALL, type HiddenParts, type SketchDisplay } from "./display.ts";
 import { arrowTriangle, dimensionGraphic, dimensionGraphics, liveDimensionGraphic, type DimensionGraphic, type Seg } from "./dimensions.ts";
-import { focusedView, frameOfView, framesEqual, fittedViewOnto, makeProjector, sketchToWorld, type Frame3, type SketchProjector } from "./frame.ts";
+import { focusedView, frameOfView, framesEqual, fittedViewOnto, makeProjector, sketchToWorld, viewLookingOnto, type Frame3, type SketchProjector } from "./frame.ts";
 import { snapCorner } from "./corners.ts";
 import { snapFractions } from "./fractions.ts";
 import { pickSketch } from "./pick.ts";
@@ -311,6 +311,13 @@ export class ThreeSketchLayer implements SketchLayer {
   subscribe(listener: () => void): () => void {
     this.listeners.add(listener);
     return () => { this.listeners.delete(listener); };
+  }
+
+  /** The direction that looks straight onto the open sketch, or null when none is open. */
+  straightDirection(): { azimuth: number; elevation: number } | null {
+    if (!this.frame) return null;
+    const { azimuth, elevation } = viewLookingOnto(this.frame, this.host.getView());
+    return { azimuth, elevation };
   }
 
   alignToSketch(animate = true): void {

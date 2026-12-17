@@ -4,7 +4,7 @@
 // missing, until the user replaces or deletes the set.
 //
 // Every edit here (create, rename, replace, delete) is one undo step and marks the document as changed, like any other edit of it; selecting a set
-// changes nothing in the document. The engine never reads the sets. The field is optional and belongs to document format 3 (no new version number).
+// changes nothing in the document. The engine never reads the sets. The field is optional and came with document format 3.
 import type { DocumentStore } from "./store.ts";
 import type { HalfCubeDocument, SelectionSet, SelectionSetMember } from "./types.ts";
 

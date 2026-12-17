@@ -2,8 +2,12 @@
 // here from now on. Every value is a token that reaches the UI as a CSS custom property (see css.ts), components never
 // carry their own colours.
 
-/** Colour tokens of one theme in one mode. */
-export const colourTokenNames = ["bg","surface","surface2","line","lineStrong","text","muted","primary","onPrimary","primarySoft","create","onCreate","destructive","onDestructive","toggleOn","toggleOff","accent1","accent2","fn","viewport","viewport2","faceTop","faceLeft","faceRight","sketchUnder","sketchFull","sketchFullBlue","sketchOver","construction","centre","dimLine","dimText","constraint","constraintAccent","projected","profileFill","bodyEdge","silhouette","hiddenEdge","isocurveU","isocurveV","gridMajor","gridMinor","axisX","axisY","axisZ","plane","datum","curve3d","selection","hover","error","warning"] as const;
+/**
+ * Colour tokens of one theme in one mode. cornerTab, cornerTabHover and onCornerTab are the corner action of windows, dialogs and cards (ui/CornerTabFrame.tsx):
+ * the fill, the fill under the pointer and the symbol. The symbol is light in every theme and mode, so a dark theme needs a deeper red here than its
+ * destructive colour (a light red made for words on a dark surface); under the pointer the fill gets darker in light mode and lighter in dark mode.
+ */
+export const colourTokenNames = ["bg","surface","surface2","line","lineStrong","text","muted","primary","onPrimary","primarySoft","create","onCreate","destructive","onDestructive","cornerTab","cornerTabHover","onCornerTab","toggleOn","toggleOff","accent1","accent2","fn","viewport","viewport2","faceTop","faceLeft","faceRight","sketchUnder","sketchFull","sketchFullBlue","sketchOver","construction","centre","dimLine","dimText","constraint","constraintAccent","projected","profileFill","bodyEdge","silhouette","hiddenEdge","isocurveU","isocurveV","gridMajor","gridMinor","axisX","axisY","axisZ","plane","datum","curve3d","selection","hover","error","warning"] as const;
 export type ColourTokenName = (typeof colourTokenNames)[number];
 export type ColourTokens = Record<ColourTokenName, string>;
 
@@ -105,7 +109,7 @@ export interface ViewportDesign {
   datumHiddenDash: string;
   /**
    * The cosmetic thread (drawing standard): its fine lines in the theme's muted colour, this thick (CSS px); the open three-quarter circle
-   * leaves a gap of threadGapDegrees. The part inside a body is dotted like that of construction geometry (datumHiddenOpacity, datumHiddenDash).
+   * leaves a gap of threadGapDegrees. In the styles with hidden lines the part behind a solid is dotted like that of construction geometry (datumHiddenOpacity, datumHiddenDash).
    */
   threadWeight: number;
   threadGapDegrees: number;
@@ -134,14 +138,19 @@ export interface ViewportLighting {
   /** Surface roughness of bodies, 0 (mirror) to 1 (matt). */
   roughness: number;
   /**
-   * Environment light (RoomEnvironment) and what the sky and key light keep beside it while it is on. Measured 2026-11-28 in the
-   * program (Präzision light, a box seen from front right): with these values the lit top, front and right faces stay within 4 of
-   * 255 per channel of their colours without the environment, so switching it on changes shading on curved faces, not the colours.
+   * Environment light (RoomEnvironment) and what the sky and key light keep beside it while it is on. Measured 2026-12-16 in the
+   * program (Präzision, a box seen from three views, white, grey and the default colour): with these values the lit top, front and right
+   * faces stay within 6 of 255 per channel of their colours without the environment, so switching it on changes shading on curved faces,
+   * not the colours. Black gains about 12 levels from the reflections of the environment.
    */
   environment: number;
   environmentSky: number;
   environmentKey: number;
-  /** Multiplier of the lit colour before the tone curve (1 = colours as lit). */
+  /**
+   * Multiplier of the lit colour before the tone curve (1 = colours as lit). With the light strengths of the theme it makes a colour
+   * picked for a body come out close to itself on a face that faces the light: the top face of a white body about 240 of 255, a mid
+   * grey 128. It also applies while the tone curve is off, where brighter light is cut at 1.
+   */
   exposure: number;
   /** Ground shadow: opacity of its core, the share of the view colour its colour keeps (0 would be black), edge softness in texels. */
   shadowOpacity: number;
@@ -149,7 +158,7 @@ export interface ViewportLighting {
   shadowRadius: number;
   /**
    * Ambient occlusion (graphics option): the share of the soft light (sky and environment, never the key light) that a fully
-   * enclosed point loses, 0 .. 1, and the reach of the occlusion as a share of the camera distance (so it has the same size on the
+   * enclosed point loses, 0 .. 1 (0.5 darkens an inner corner by about 9 levels, as the former, dimmer light did at 0.8), and the reach of the occlusion as a share of the camera distance (so it has the same size on the
    * screen at every zoom).
    */
   aoStrength: number;
@@ -216,14 +225,15 @@ export const viewportDesign: ViewportDesign = {
   handleHoverGrow: 1.25,
   handleHoverExtraWidth: 1,
   lighting: {
-    // Sky 1.5, key 1.6 and roughness 0.62 are the values the view was lit with before they moved into the theme.
+    // Lit so that a colour picked for a body comes out close to itself on the faces that face the light (white about 240 of 255 on the top
+    // face, a mid grey 128), and the three visible faces of a white box stay apart. The sky is the larger part, so the top is the brightest face.
     light: {
-      sky: 1.5, skyGround: 0.45, key: 1.6, roughness: 0.62, environment: 0.15, environmentSky: 1, environmentKey: 0.9, exposure: 1, shadowOpacity: 0.32, shadowTint: 0.3, shadowRadius: 3,
-      aoStrength: 0.8, aoRadius: 0.035, reflectionBody: 0.04, reflectionGround: 0.02, reflectionReach: 0.6,
+      sky: 1.9, skyGround: 0.3, key: 1.0, roughness: 0.62, environment: 0.1, environmentSky: 1.6, environmentKey: 0.6, exposure: 1.3, shadowOpacity: 0.32, shadowTint: 0.3, shadowRadius: 3,
+      aoStrength: 0.5, aoRadius: 0.035, reflectionBody: 0.04, reflectionGround: 0.02, reflectionReach: 0.6,
     },
     dark: {
-      sky: 1.5, skyGround: 0.45, key: 1.6, roughness: 0.62, environment: 0.15, environmentSky: 1, environmentKey: 0.9, exposure: 1, shadowOpacity: 0.5, shadowTint: 0.15, shadowRadius: 3,
-      aoStrength: 0.8, aoRadius: 0.035, reflectionBody: 0.005, reflectionGround: 0.002, reflectionReach: 0.6,
+      sky: 1.9, skyGround: 0.3, key: 1.0, roughness: 0.62, environment: 0.1, environmentSky: 1.6, environmentKey: 0.6, exposure: 1.3, shadowOpacity: 0.5, shadowTint: 0.15, shadowRadius: 3,
+      aoStrength: 0.5, aoRadius: 0.035, reflectionBody: 0.005, reflectionGround: 0.002, reflectionReach: 0.6,
     },
   },
 };
@@ -360,6 +370,9 @@ export const themes: readonly Theme[] = [
         onCreate: "#ffffff",
         destructive: "#c42b2b",
         onDestructive: "#ffffff",
+        cornerTab: "#c42b2b",
+        cornerTabHover: "#b42828",
+        onCornerTab: "#ffffff",
         toggleOn: "#16803c",
         toggleOff: "#c42b2b",
         accent1: "#4cd1e0",
@@ -415,6 +428,9 @@ export const themes: readonly Theme[] = [
         onCreate: "#05251b",
         destructive: "#f06a62",
         onDestructive: "#2a0705",
+        cornerTab: "#c33128",
+        cornerTabHover: "#d53d34",
+        onCornerTab: "#ffffff",
         toggleOn: "#3fcf74",
         toggleOff: "#f06a62",
         accent1: "#4cd1e0",
@@ -508,6 +524,9 @@ export const themes: readonly Theme[] = [
         onCreate: "#ffffff",
         destructive: "#c4283a",
         onDestructive: "#ffffff",
+        cornerTab: "#c4283a",
+        cornerTabHover: "#b42535",
+        onCornerTab: "#ffffff",
         toggleOn: "#13844a",
         toggleOff: "#c4283a",
         accent1: "#4cd1e0",
@@ -563,6 +582,9 @@ export const themes: readonly Theme[] = [
         onCreate: "#04262d",
         destructive: "#ff6f7a",
         onDestructive: "#2d0509",
+        cornerTab: "#c72935",
+        cornerTabHover: "#d63844",
+        onCornerTab: "#ffffff",
         toggleOn: "#41d37f",
         toggleOff: "#ff6f7a",
         accent1: "#4cd1e0",
@@ -656,6 +678,9 @@ export const themes: readonly Theme[] = [
         onCreate: "#ffffff",
         destructive: "#b3261e",
         onDestructive: "#ffffff",
+        cornerTab: "#b3261e",
+        cornerTabHover: "#a5231c",
+        onCornerTab: "#ffffff",
         toggleOn: "#2f7a47",
         toggleOff: "#b3261e",
         accent1: "#b4540a",
@@ -711,6 +736,9 @@ export const themes: readonly Theme[] = [
         onCreate: "#06210f",
         destructive: "#f27066",
         onDestructive: "#2a0705",
+        cornerTab: "#c33328",
+        cornerTabHover: "#d53f34",
+        onCornerTab: "#ffffff",
         toggleOn: "#55c27f",
         toggleOff: "#f27066",
         accent1: "#f2a03d",
@@ -804,6 +832,9 @@ export const themes: readonly Theme[] = [
         onCreate: "#ffffff",
         destructive: "#b42318",
         onDestructive: "#ffffff",
+        cornerTab: "#b42318",
+        cornerTabHover: "#a62016",
+        onCornerTab: "#ffffff",
         toggleOn: "#17803d",
         toggleOff: "#b42318",
         accent1: "#4cd1e0",
@@ -859,6 +890,9 @@ export const themes: readonly Theme[] = [
         onCreate: "#04271e",
         destructive: "#ff8d7a",
         onDestructive: "#33100a",
+        cornerTab: "#de4834",
+        cornerTabHover: "#e75743",
+        onCornerTab: "#ffffff",
         toggleOn: "#6fe3a0",
         toggleOff: "#ff8d7a",
         accent1: "#4cd1e0",
@@ -952,6 +986,9 @@ export const themes: readonly Theme[] = [
         onCreate: "#ffffff",
         destructive: "#a80000",
         onDestructive: "#ffffff",
+        cornerTab: "#a80000",
+        cornerTabHover: "#9b0000",
+        onCornerTab: "#ffffff",
         toggleOn: "#005a2b",
         toggleOff: "#a80000",
         accent1: "#0026c0",
@@ -1007,6 +1044,9 @@ export const themes: readonly Theme[] = [
         onCreate: "#000000",
         destructive: "#ff7b7b",
         onDestructive: "#000000",
+        cornerTab: "#d42b2b",
+        cornerTabHover: "#e03030",
+        onCornerTab: "#ffffff",
         toggleOn: "#5cf08c",
         toggleOff: "#ff7b7b",
         accent1: "#4de1ff",
@@ -1100,6 +1140,9 @@ export const themes: readonly Theme[] = [
         onCreate: "#ffffff",
         destructive: "#b34a00",
         onDestructive: "#ffffff",
+        cornerTab: "#b34a00",
+        cornerTabHover: "#a54400",
+        onCornerTab: "#ffffff",
         toggleOn: "#0072b2",
         toggleOff: "#b34a00",
         accent1: "#56b4e9",
@@ -1155,6 +1198,9 @@ export const themes: readonly Theme[] = [
         onCreate: "#04202f",
         destructive: "#ff8a4d",
         onDestructive: "#2a1000",
+        cornerTab: "#b34a00",
+        cornerTabHover: "#c25000",
+        onCornerTab: "#ffffff",
         toggleOn: "#56b4e9",
         toggleOff: "#ff8a4d",
         accent1: "#56b4e9",
@@ -1248,6 +1294,9 @@ export const themes: readonly Theme[] = [
         onCreate: "#f1f4fa",
         destructive: "#a63a35",
         onDestructive: "#f8f1f0",
+        cornerTab: "#a63a35",
+        cornerTabHover: "#993531",
+        onCornerTab: "#f8f1f0",
         toggleOn: "#2f7a52",
         toggleOff: "#a63a35",
         accent1: "#3c5a9e",
@@ -1303,6 +1352,9 @@ export const themes: readonly Theme[] = [
         onCreate: "#07140f",
         destructive: "#d9807a",
         onDestructive: "#200806",
+        cornerTab: "#ac4139",
+        cornerTabHover: "#bb463e",
+        onCornerTab: "#f8f1f0",
         toggleOn: "#69b38a",
         toggleOff: "#d9807a",
         accent1: "#7f9bd8",

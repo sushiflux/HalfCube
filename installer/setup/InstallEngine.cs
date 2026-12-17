@@ -416,7 +416,11 @@ internal sealed class UninstallEngine(SetupLayout layout)
         if (!await WaitForFolderGoneAsync(folder, FolderGone + FolderGoneGrace, PollInterval, async () => Report(await Task.Run(() => InstallEngine.FolderSize(folder), ct)), ct))
             throw new InstallException(UninstallTexts.ErrLeftover(folder));
         try { File.Delete(logFile); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-        // Only here: Velopack's removal succeeded and the program folder is gone (an earlier failure never gets this far)
+        // Only here: Velopack's removal succeeded and the program folder is gone (an earlier failure never gets this far).
+        // The engine's step memory is only recomputable data, so every uninstall removes it, whether or not the box is ticked; it lives
+        // outside the program folder, so Velopack removes it only in the default folder. A failure here never blocks the uninstall and is
+        // not reported to the user (invisible, recomputable data).
+        await Task.Run(() => SessionCleanup.Remove(layout.SavedStepsDir), ct);
         var settings = removeSettings ? await Task.Run(() => SettingsCleanup.Remove(layout.AppDataDir), ct) : null;
         progress.Report(new RemoveProgress(1f, 2));
         return settings;

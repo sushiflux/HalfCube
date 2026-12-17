@@ -13,12 +13,15 @@ import {
   chooseAll,
   chooseNone,
   componentState,
+  DEFAULT_EXPORT_FORMAT,
   exportRows,
   failureOf,
   failureText,
   fileNameOf,
+  formatUsable,
   initialDraft,
   runParams,
+  startFormat,
   toggleBody,
   toggleComponent,
   withoutMissing,
@@ -56,9 +59,23 @@ const sketches = [
 describe("the rows", () => {
   it("are the components with the bodies the model has: a body the model lacks and a component left without one are not listed, a hidden body is, marked", () => {
     expect(rows).toEqual([
-      { id: "root", name: "Sensorgehäuse", bodies: [{ id: "b1", name: "Deckel", hidden: false }, { id: "b2", name: "Boden", hidden: true }] },
-      { id: "c2", name: "Antrieb", bodies: [{ id: "b4", name: "Welle", hidden: false }] },
+      { id: "root", name: "Sensorgehäuse", level: 0, bodies: [{ id: "b1", name: "Deckel", hidden: false }, { id: "b2", name: "Boden", hidden: true }], within: ["b1", "b2", "b4"] },
+      { id: "c2", name: "Antrieb", level: 1, bodies: [{ id: "b4", name: "Welle", hidden: false }], within: ["b4"] },
     ]);
+  });
+
+  it("stand in the order of the tree, and a component without bodies of its own is listed for those below it", () => {
+    const doc = document();
+    doc.components.push({ id: "c4", name: "Innen", parent: "c3", bodies: doc.components[1]!.bodies.splice(0) });
+    const nested = exportRows(doc, view);
+    expect(nested.map((r) => [r.id, r.level, r.bodies.length, r.within])).toEqual([
+      ["root", 0, 2, ["b1", "b2", "b4"]],
+      ["c3", 1, 0, ["b4"]],
+      ["c4", 2, 1, ["b4"]],
+    ]);
+    const draft = toggleComponent(initialDraft(nested, "de", bom), nested[1]!);
+    expect([...draft.selected]).toEqual(["b1", "b2"]);
+    expect(nested.map((r) => componentState(r, draft.selected))).toEqual(["mixed", "off", "off"]);
   });
 });
 
@@ -90,6 +107,47 @@ describe("the choice", () => {
     expect(initialDraft(rows, "de", { format: "dwg" as never }).format).toBe("3mf");
   });
 
+  describe("the format of the last export", () => {
+    it("starts the dialog with it, and with 3MF when nothing is remembered", () => {
+      expect(initialDraft(rows, "de", {}, sketches, undefined).format).toBe("3mf");
+      expect(initialDraft(rows, "de", {}, sketches, null).format).toBe("3mf");
+      for (const format of ["3mf", "stl", "obj", "step", "iges", "dxf", "bom-csv"] as const) expect(initialDraft(rows, "de", {}, sketches, format).format).toBe(format);
+    });
+
+    it("takes the body choice of that format (the bill of materials every body, a geometry format the shown ones)", () => {
+      expect([...initialDraft(rows, "de", {}, sketches, "bom-csv").selected]).toEqual(["b1", "b2", "b4"]);
+      expect([...initialDraft(rows, "de", {}, sketches, "stl").selected]).toEqual(["b1", "b4"]);
+    });
+
+    it("falls back to 3MF for a text that is no format, however it looks", () => {
+      for (const last of ["", "dwg", "3MF", "toString", "__proto__", "constructor", " stl", "stl\n"]) expect({ last, format: initialDraft(rows, "de", {}, sketches, last).format }).toEqual({ last, format: "3mf" });
+    });
+
+    it("falls back to 3MF when the document cannot write the format: DXF without a sketch, a body format without a body", () => {
+      expect(initialDraft(rows, "de", {}, [], "dxf").format).toBe("3mf");
+      expect(initialDraft([], "de", {}, sketches, "stl").format).toBe("3mf");
+      expect(initialDraft([], "de", {}, sketches, "bom-csv").format).toBe("3mf");
+      // Without bodies a sketch format still works, and the other way round.
+      expect(initialDraft([], "de", {}, sketches, "dxf").format).toBe("dxf");
+      expect(initialDraft(rows, "de", {}, [], "step").format).toBe("step");
+    });
+
+    it("never overrules the format an opening request names (the bill of materials asks for CSV)", () => {
+      expect(initialDraft(rows, "de", { format: "bom-csv" }, sketches, "dxf").format).toBe("bom-csv");
+      // A request with a format the program does not know is no request: the last format applies.
+      expect(initialDraft(rows, "de", { format: "dwg" as never }, sketches, "obj").format).toBe("obj");
+    });
+
+    it("startFormat and formatUsable say the same on their own", () => {
+      expect(startFormat({}, "iges", rows, sketches)).toBe("iges");
+      expect(startFormat({}, "dxf", rows, [])).toBe(DEFAULT_EXPORT_FORMAT);
+      expect(formatUsable("dxf", rows, sketches)).toBe(true);
+      expect(formatUsable("dxf", rows, [])).toBe(false);
+      expect(formatUsable("3mf", [], sketches)).toBe(false);
+      expect(formatUsable("3mf", rows, [])).toBe(true);
+    });
+  });
+
   it("a body toggles; a component toggles all its bodies (all chosen: none, otherwise all) and shows the state of its bodies", () => {
     let draft = initialDraft(rows, "de", bom);
     const root = rows[0]!;
@@ -100,7 +158,11 @@ describe("the choice", () => {
     expect(componentState(root, draft.selected)).toBe("on");
     draft = toggleComponent(draft, root);
     expect(componentState(root, draft.selected)).toBe("off");
+    // The top component stands for everything in it, the one below only for its own.
+    expect(draft.selected.size).toBe(0);
+    draft = toggleComponent(draft, rows[1]!);
     expect([...draft.selected]).toEqual(["b4"]);
+    expect(componentState(root, draft.selected)).toBe("mixed");
     draft = toggleBody(draft, "b4");
     expect(draft.selected.size).toBe(0);
   });
@@ -206,7 +268,7 @@ describe("the drawn dialog", () => {
     expect(html).toContain("Körper und Komponenten");
     expect(html).toContain("Sensorgehäuse");
     expect(html).toContain("Deckel");
-    expect(html).toContain("2 von 2");
+    expect(html).toContain("3 von 3");
     expect(html).toContain("1 von 1");
     expect(html).toContain("3 von 3 Körpern gewählt");
   });

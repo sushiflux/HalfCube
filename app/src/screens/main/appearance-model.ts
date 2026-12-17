@@ -1,10 +1,10 @@
 // What the dialog "Darstellung" works on and says: which bodies, components or faces the selection stands for, the list of appearances it offers (the
 // document's own or the library's, narrowed by the search), what the target looks like now, and the document with a previewed choice in it (which is only
 // ever shown, never stored). Pure and testable; the dialog itself is AppearanceDialog.tsx.
-import { allBodies } from "../../document/body-transparency.ts";
+import { allBodies, transparencyOf } from "../../document/body-transparency.ts";
 import { appearancesOf, appearanceUsage, findAppearance, withBodyAppearance, withFaceAppearances } from "../../document/materials.ts";
 import type { Appearance, HalfCubeDocument } from "../../document/types.ts";
-import { lookKey, lookOf, viewLookOf, hasAppearance, type AppearanceLook, type BodyViewLook } from "../../materials/appearance.ts";
+import { ballOf, glassInUse, lookKey, lookOf, viewLookOf, hasAppearance, type AppearanceLook, type BallLook, type BodyViewLook } from "../../materials/appearance.ts";
 import { libraryAppearance } from "../../materials/library.ts";
 import type { AppearanceChoice } from "../../materials/assign-appearance.ts";
 import type { LibraryLanguage, MaterialLibrary } from "../../materials/types.ts";
@@ -73,6 +73,8 @@ export interface AppearanceRow {
   value: string;
   name: string;
   look: AppearanceLook;
+  /** What its ball is drawn with: glass where a body shows it as glass. */
+  ball: BallLook;
   /** An entry the user made (not copied from the library); only entries of the document can be. */
   own: boolean;
   /** How many bodies use it as their own or on a face (always 0 for an entry of the library). */
@@ -88,14 +90,15 @@ export interface AppearanceGroups {
 const matches = (name: string, query: string): boolean => query.trim() === "" || name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
 
 /** Both groups of the list narrowed by the search; the document's in its own order, the library's in the library's. */
-export function appearanceGroups(doc: Pick<HalfCubeDocument, "appearances" | "components">, library: MaterialLibrary, query: string, lang: LibraryLanguage): AppearanceGroups {
+export function appearanceGroups(doc: Pick<HalfCubeDocument, "materials" | "appearances" | "components">, library: MaterialLibrary, query: string, lang: LibraryLanguage): AppearanceGroups {
+  const glass = glassInUse(doc);
   return {
     document: appearancesOf(doc)
       .filter((a) => matches(a.name, query))
-      .map((a) => ({ value: documentValue(a.id), name: a.name, look: lookOf(a), own: a.source === "custom", usage: appearanceUsage(doc, a.id) })),
+      .map((a) => ({ value: documentValue(a.id), name: a.name, look: lookOf(a), ball: ballOf(lookOf(a), glass.get(a.id)), own: a.source === "custom", usage: appearanceUsage(doc, a.id) })),
     library: library.appearances
       .filter((a) => matches(a.name[lang], query))
-      .map((a) => ({ value: libraryValue(a.key), name: a.name[lang], look: lookOf(a), own: false, usage: 0 })),
+      .map((a) => ({ value: libraryValue(a.key), name: a.name[lang], look: lookOf(a), ball: ballOf(lookOf(a)), own: false, usage: 0 })),
   };
 }
 
@@ -114,6 +117,12 @@ export function lookOfChoice(doc: Pick<HalfCubeDocument, "appearances">, library
     return a ? lookOf(a) : null;
   }
   return null;
+}
+
+/** The ball of a list value, the same as in its row; null for "none", an unknown entry or no choice. */
+export function ballOfChoice(doc: Pick<HalfCubeDocument, "materials" | "appearances" | "components">, library: MaterialLibrary, value: string): BallLook | null {
+  const look = lookOfChoice(doc, library, value), choice = choiceOf(value);
+  return look === null ? null : ballOf(look, choice?.from === "document" ? glassInUse(doc).get(choice.id) : undefined);
 }
 
 /** The name of the entry a list value stands for ("" for none, an unknown entry or no choice). */
@@ -156,6 +165,15 @@ export function currentLookOfTarget(doc: HalfCubeDocument, target: AppearanceTar
   return body.body;
 }
 
+/** The ball of currentLookOfTarget: glass when the target is see-through. */
+export function currentBallOfTarget(doc: HalfCubeDocument, target: AppearanceTargetSet, bodies: readonly ViewBodyFaces[]): BallLook | null {
+  const look = currentLookOfTarget(doc, target, bodies);
+  if (look === null) return null;
+  const id = target.mode === "faces" ? target.bodyId : target.bodyIds[0];
+  const body = allBodies(doc).find((b) => b.id === id);
+  return ballOf(look, body && transparencyOf(body) > 0 ? look.glass : undefined);
+}
+
 // ------------------------------------------------------------------------------------------------ the preview
 
 /** The id the previewed appearance has in the document the view is drawn from; no document keeps it. */
@@ -174,7 +192,7 @@ export function previewedDocument(doc: HalfCubeDocument, target: AppearanceTarge
   let base = doc;
   let id: string | undefined;
   if (choice !== "none") {
-    const temp: Appearance = { id: PREVIEW_APPEARANCE_ID, name: "", baseColor: choice.color, metalness: choice.metalness, roughness: choice.roughness, source: "custom" };
+    const temp: Appearance = { id: PREVIEW_APPEARANCE_ID, name: "", baseColor: choice.color, metalness: choice.metalness, roughness: choice.roughness, source: "custom", ...(choice.clear === undefined ? {} : { libraryId: choice.clear }) };
     base = { ...doc, appearances: [...appearancesOf(doc), temp] };
     id = temp.id;
   }

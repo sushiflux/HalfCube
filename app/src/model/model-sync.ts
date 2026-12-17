@@ -31,11 +31,15 @@
 // other content goes out. A load (open, new, restore) is a deliberate new attempt and empties the set, because ModelSync outlives the
 // documents it serves. The set is small and bounded. A state the engine client refuses (it stopped the engine twice) is reported
 // once per content (onEngineEvent) and not sent again on its own.
+// Saved steps: before the first request of a document on an engine the supervisor is told its id, so the engine gets what an earlier run
+// computed for it; and when enough was computed since and nothing is going on, the supervisor is asked to keep it for the next opening. Both only
+// save time: nothing waits for them and nothing depends on them.
 import type { CommandInput, Reply } from "../engine/client.ts";
-import { isCommandError, isCrashed, isRefused, isUserCancelled, type EngineRefusedError } from "../engine/errors.ts";
+import { isCommandError, isCrashed, isRefused, isUserCancelled, tooLargeForMessage, type EngineRefusedError } from "../engine/errors.ts";
 import type { HeldMesh, ModelResult, StepStatus } from "../engine/generated/protocol.ts";
-import type { WatchdogClock } from "../engine/watchdog.ts";
+import { realClock, type WatchdogClock } from "../engine/watchdog.ts";
 import { sameModelComponents } from "../document/body-transparency.ts";
+import { withoutComponents } from "../document/components.ts";
 import { fingerprint } from "../engine/hang-guard.ts";
 import type { ExitInfo } from "../engine/transport.ts";
 import type { DocumentStore } from "../document/store.ts";
@@ -43,7 +47,7 @@ import type { HalfCubeDocument } from "../document/types.ts";
 import { CrashedSteps } from "./crashed-steps.ts";
 import { defaultDisplayAccuracy, type DisplayAccuracy, type DisplayAccuracySource } from "./display-accuracy.ts";
 import type { ModelView } from "./editors.ts";
-import { MODEL_SYNC_TIMEOUT_MS, type EngineLink } from "./engine-link.ts";
+import { MODEL_STALL_TIMEOUT_MS, type EngineLink } from "./engine-link.ts";
 import { LatestOnly, type LatestResult } from "./latest-only.ts";
 import type { ModelMeshes } from "./meshes.ts";
 import { HeldMeshes, MeshNotHeldError } from "./held-meshes.ts";
@@ -82,6 +86,15 @@ export type ModelEngineEvent =
   /** The engine client refused to send this document: it stopped the engine twice in this program run. */
   | { kind: "refused"; context: ModelSyncContext; document: HalfCubeDocument; error: EngineRefusedError };
 
+/** A committed state was not shown because it, or what the engine computed of it, is larger than one message may be. */
+export interface ModelTooLargeEvent {
+  /** request: the document itself; answer: the computed model. */
+  direction: "request" | "answer";
+  bytes: number;
+  allowed: number;
+  error: Error;
+}
+
 export interface ModelSyncOptions {
   clock?: WatchdogClock;
   /**
@@ -92,6 +105,11 @@ export interface ModelSyncOptions {
   /** The mesh files of the document: the engine gets each before the first state that names it, and again when it has lost it. */
   meshes?: Pick<ModelMeshes, "sendFor" | "needsAgain">;
 }
+
+/** Less computing than this since the last time is not worth writing a file for. */
+export const SAVE_STEPS_AFTER_MS = 1_500;
+/** How long nothing may have come from the engine before the steps are saved. */
+export const SAVE_STEPS_IDLE_MS = 3_000;
 
 /** Top-level document fields the engine's model never reads: a commit that changes only these needs no model.sync. */
 const MODEL_FREE_FIELDS: ReadonlySet<string> = new Set(["views", "selectionSets", "analyses", "originHidden", "startView", "nextId", "materials", "appearances"]);
@@ -111,17 +129,32 @@ function sameModelSettings(a: HalfCubeDocument["settings"], b: HalfCubeDocument[
   return [...keys].every((k) => x[k] === y[k]);
 }
 
+/** The same steps for the engine: each is the same object, or differs in nothing but the component it belongs to. */
+function sameModelTimeline(a: HalfCubeDocument["timeline"], b: HalfCubeDocument["timeline"]): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  return a.every((step, i) => {
+    const other = b[i]!;
+    if (step === other) return true;
+    const x = step as unknown as Record<string, unknown>;
+    const y = other as unknown as Record<string, unknown>;
+    return [...new Set([...Object.keys(x), ...Object.keys(y)])].every((k) => k === "component" || x[k] === y[k]);
+  });
+}
+
 /**
- * True when both documents give the engine the same input (snapshots share every unchanged subtree). The display-only fields of the bodies
+ * True when both documents give the engine the same input (snapshots share every unchanged subtree). The components do not count, only the bodies and their
+ * order (document/components.ts, withoutComponents); neither do the display-only fields of the bodies
  * (`transparency`, `visible`, `material`, `appearance`, `faceAppearances`), the lists of materials and appearances and the mass unit do not count.
  */
 function sameModelInput(a: HalfCubeDocument, b: HalfCubeDocument): boolean {
   if (a === b) return true;
-  const x = a as unknown as Record<string, unknown>;
-  const y = b as unknown as Record<string, unknown>;
+  const x = withoutComponents(a) as unknown as Record<string, unknown>;
+  const y = withoutComponents(b) as unknown as Record<string, unknown>;
   for (const key of new Set([...Object.keys(x), ...Object.keys(y)])) {
     if (MODEL_FREE_FIELDS.has(key) || x[key] === y[key]) continue;
-    if (key === "components" && sameModelComponents(a.components, b.components)) continue;
+    if (key === "components" && sameModelComponents(x[key] as HalfCubeDocument["components"], y[key] as HalfCubeDocument["components"])) continue;
+    if (key === "timeline" && sameModelTimeline(a.timeline, b.timeline)) continue;
     if (key === "settings" && sameModelSettings(a.settings, b.settings)) continue;
     return false;
   }
@@ -134,15 +167,15 @@ function sameModelInput(a: HalfCubeDocument, b: HalfCubeDocument): boolean {
  */
 export function modelKey(document: HalfCubeDocument): string {
   const input: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(document)) {
+  const sent = withoutComponents(document);
+  for (const [key, value] of Object.entries(sent)) {
     if (MODEL_FREE_FIELDS.has(key)) continue;
     if (key === "settings") input[key] = modelSettings(document.settings);
     else
       input[key] =
         key === "components"
-          ? document.components.map((c) => ({
+          ? sent.components.map((c) => ({
               id: c.id,
-              name: c.name,
               bodies: c.bodies.map((b) => ({ id: b.id, name: b.name, createdBy: b.createdBy })),
             }))
           : value;
@@ -158,7 +191,8 @@ const sameJson = (x: unknown, y: unknown): boolean => x === y || JSON.stringify(
  * every later step do not count: the frame and the projected edges of a sketch come from the body just before it. False when
  * either document has no such sketch at the same place.
  */
-export function samePlaneInput(a: HalfCubeDocument, b: HalfCubeDocument, featureId: string): boolean {
+export function samePlaneInput(first: HalfCubeDocument, second: HalfCubeDocument, featureId: string): boolean {
+  const a = withoutComponents(first), b = withoutComponents(second);
   const at = a.timeline.findIndex((f) => f.id === featureId);
   const fa = a.timeline[at], fb = b.timeline[at];
   if (fa?.type !== "sketch" || fb?.type !== "sketch" || fb.id !== featureId || !sameJson(fa.plane, fb.plane)) return false;
@@ -173,7 +207,7 @@ export function samePlaneInput(a: HalfCubeDocument, b: HalfCubeDocument, feature
     if (!sameJson(x[key], y[key])) return false;
   }
   const before = new Set(a.timeline.slice(0, at).map((f) => f.id));
-  const made = (d: HalfCubeDocument) => d.components.flatMap((c) => c.bodies.filter((body) => before.has(body.createdBy)).map((body) => [c.id, body.id, body.createdBy]));
+  const made = (d: HalfCubeDocument) => d.components.flatMap((c) => c.bodies.filter((body) => before.has(body.createdBy)).map((body) => [body.id, body.createdBy]));
   return sameJson(made(a), made(b));
 }
 
@@ -223,6 +257,9 @@ export class ModelSync {
    */
   private loaded: HalfCubeDocument | null;
   private readonly engineListeners = new Set<(event: ModelEngineEvent) => void>();
+  private readonly tooLargeListeners = new Set<(event: ModelTooLargeEvent) => void>();
+  /** The state last told as too large, so a resend of the same one (another display accuracy, an engine restart) stays quiet. */
+  private tooLargeTold: HalfCubeDocument | null = null;
   /** Fingerprints of refused states already reported, so a refusal is told once and not at every resend; emptied when a committed state is computed. */
   private readonly refusalsTold = new Set<string>();
   /** Steps that ended the engine in this program run: listed in model.sync crashedSteps as long as they are unchanged. */
@@ -231,6 +268,12 @@ export class ModelSync {
   private readonly held = new HeldMeshes();
   /** The running engine takes the list of held meshes. */
   private namesHeld = true;
+  private readonly clock: WatchdogClock;
+  /** documentId of the last request on the running engine; another one asks for its saved steps first. */
+  private stepsOf: string | null = null;
+  /** What was computed for that document and is not kept yet, in ms. */
+  private unsavedMs = 0;
+  private saveTimer: unknown = null;
 
   constructor(link: EngineLink, store: DocumentStore, options: ModelSyncOptions = {}) {
     this.link = link;
@@ -238,15 +281,18 @@ export class ModelSync {
     this.loaded = store.getSnapshot();
     this.accuracySource = options.displayAccuracy;
     this.meshes = options.meshes;
+    this.clock = options.clock ?? realClock;
     this.lane = new LatestOnly<SyncRequest, Reply<"model.sync">>({
       clock: options.clock,
       send: (r) => {
         this.meshes?.sendFor(r.document);
+        this.useSavedSteps(r);
         // The ids of the requests this send made (the retry without a list of held meshes makes a second one): the crash that ended one of them.
         const askedIds: number[] = [];
         const ask = (held: readonly HeldMesh[]) => {
           const asked = link.request(syncCommand(r, ++this.revision, this.crashed.listFor(r.document), held), {
-            timeoutMs: MODEL_SYNC_TIMEOUT_MS,
+            // Per step, not for the whole rebuild: the engine reports each step it starts.
+            timeoutMs: MODEL_STALL_TIMEOUT_MS,
             // Only committed states can be cancelled through the notice; a preview belongs to its dialog.
             ...(r.purpose === "commit" ? { busy: { kind: r.context } } : {}),
           });
@@ -307,6 +353,7 @@ export class ModelSync {
       link.onReady(() => {
         this.last = null; // a new engine knows nothing: send the current state again
         this.namesHeld = true;
+        this.stepsOf = null;
         void this.sync();
       }),
     );
@@ -321,6 +368,14 @@ export class ModelSync {
    */
   shownDocument(): HalfCubeDocument | null {
     return this.shownInput;
+  }
+
+  /** A committed state that is too large for one message, told once per state. The view keeps showing the state before. Returns the remover. */
+  onTooLarge(listener: (event: ModelTooLargeEvent) => void): () => void {
+    this.tooLargeListeners.add(listener);
+    return () => {
+      this.tooLargeListeners.delete(listener);
+    };
   }
 
   /** Hanging work around a committed state: a cancel by the user, a refusal. Returns the remover. */
@@ -492,6 +547,7 @@ export class ModelSync {
       // A failed request is not waited for again: the next waitPlaneSteps asks anew instead of getting the old failure.
       if (r.kind === "failed" && this.inflight === inflight) this.inflight = null;
       if (r.kind === "failed" && request.purpose === "commit" && this.engineTrouble(r.error, request)) return;
+      if (r.kind === "failed" && request.purpose === "commit") this.tellTooLarge(r.error, request.document);
       this.apply(r, request.document);
     });
     return result;
@@ -623,10 +679,25 @@ export class ModelSync {
     }
   }
 
+  private tellTooLarge(error: Error, document: HalfCubeDocument): void {
+    const size = tooLargeForMessage(error);
+    if (!size || this.tooLargeTold === document) return;
+    this.tooLargeTold = document;
+    for (const l of [...this.tooLargeListeners]) {
+      try {
+        l({ ...size, error });
+      } catch {
+        // A listener's fault must not stop the model from being shown.
+      }
+    }
+  }
+
   dispose(): void {
     for (const u of this.unsubscribe.splice(0)) u();
     this.lane.reset();
+    this.stopSaveTimer();
     this.engineListeners.clear();
+    this.tooLargeListeners.clear();
   }
 
   private apply(r: LatestResult<Reply<"model.sync">>, document: HalfCubeDocument): void {
@@ -640,7 +711,10 @@ export class ModelSync {
     if (m.revision < this.view.revision) return; // never show an older state
     // A committed state was computed again: a refusal told before is told again when the user comes back to that state (undo, redo, the same change
     // once more). Only the resends of one unchanged state stay quiet; without this the second refusal of a state came without any message.
-    if (m.purpose === "commit") this.refusalsTold.clear();
+    if (m.purpose === "commit") {
+      this.refusalsTold.clear();
+      this.tooLargeTold = null;
+    }
     let bodies: ModelView["bodies"];
     try {
       bodies = this.held.take(m, r.value.payload);
@@ -668,8 +742,39 @@ export class ModelSync {
     this.view = next;
     this.shownInput = document;
     this.emit();
+    this.planSaving(m, document.documentId);
     // The engine had dropped a mesh: it is sent with the same state once more. A state that is shown no longer is not sent for it.
     if (this.meshes?.needsAgain(document, m.steps) && !this.lane.busy) void this.sync(true);
+  }
+
+  /** The first request of another document, or on a new engine: what an earlier run computed for it goes to the engine first. */
+  private useSavedSteps(r: SyncRequest): void {
+    const { documentId } = r.document;
+    if (documentId === this.stepsOf) return;
+    this.stepsOf = documentId;
+    this.unsavedMs = 0;
+    this.stopSaveTimer();
+    this.link.loadSteps?.(documentId, r.accuracy);
+  }
+
+  /** Counts what an answer cost; once it is worth it, the steps are saved as soon as nothing is going on. */
+  private planSaving(m: ModelResult, documentId: string): void {
+    if (documentId !== this.stepsOf) return;
+    this.unsavedMs += m.steps.reduce((sum, s) => (s.cached ? sum : sum + s.ms), 0) + m.timings.meshMs;
+    this.stopSaveTimer();
+    if (this.unsavedMs < SAVE_STEPS_AFTER_MS || !this.link.saveSteps) return;
+    this.saveTimer = this.clock.setTimer(() => {
+      this.saveTimer = null;
+      // The engine holds the steps of its last request: only a committed state is worth keeping. The next answer plans it again.
+      if (this.lane.busy || this.preview || this.view.purpose !== "commit" || documentId !== this.stepsOf || !this.link.isReady()) return;
+      this.unsavedMs = 0;
+      this.link.saveSteps?.(documentId, this.displayAccuracy);
+    }, SAVE_STEPS_IDLE_MS);
+  }
+
+  private stopSaveTimer(): void {
+    if (this.saveTimer !== null) this.clock.clearTimer(this.saveTimer);
+    this.saveTimer = null;
   }
 
   private update(patch: Partial<ModelView>): void {

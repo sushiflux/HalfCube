@@ -11,6 +11,7 @@ import type { SketchFeature } from "../../document/types.ts";
 import { datumPick } from "../construction-common/pick.ts";
 import { entityOfGeom } from "../construction-common/use-datum-step.tsx";
 import { useStoredFaceLookup } from "../common/use-face-lookup.ts";
+import { MAX_EXTRUDE_REGIONS } from "../../document/kinds/extrude.ts";
 import { documentScope, fieldSlotId } from "../../document/expression-bindings.ts";
 import type { LimitFormat } from "../common/max-value-texts.ts";
 import { useFieldLimits } from "../common/use-limit-ui.tsx";
@@ -206,7 +207,9 @@ function useExtrudeStep(ctx: StepUiContext): StepCommandUi {
       if (ref) {
         // Shift or Ctrl adds the area to the extruded ones (or takes it out again); a plain click replaces the choice.
         if (modifiers && (modifiers.shift || modifiers.ctrl) && extrude.getState().face === null && extrude.getState().profile !== null) {
-          if (extrude.toggleRegion(ref) === "otherSketch") showStatus({ text: t("steps.extrude.otherSketch"), tone: "warning" });
+          const outcome = extrude.toggleRegion(ref);
+          if (outcome === "otherSketch") showStatus({ text: t("steps.extrude.otherSketch"), tone: "warning" });
+          else if (outcome === "tooMany") showStatus({ text: t("steps.extrude.tooManyRegions", { max: MAX_EXTRUDE_REGIONS }), tone: "warning" });
           return;
         }
         extrude.pick(ref);

@@ -224,10 +224,14 @@ describe("a value that leaves no valid pattern", () => {
     expect(answer).toMatchObject({ ok: false, error: { code: "refused", details: { reason: "document_invalid", problems: [{ code: "patternNoCopy" }] } } });
   });
 
-  it("names a count of 1 and a count that is no whole number", async () => {
+  it("a formula may give 1 (no copy); 0 and a count that is no whole number are refused, naming what came out", async () => {
     const { store, n } = await bound();
-    expect(setParameterValue(store, n, "1")).toMatchObject({ refusal: { kind: "document", problems: [{ code: "patternCountSmall", field: "count1", value: 1 }] } });
-    expect(setParameterValue(store, n, "2.5")).toMatchObject({ refusal: { kind: "document", problems: [{ code: "patternCountNotWhole", field: "count1" }] } });
+    expect(setParameterValue(store, n, "0")).toMatchObject({ refusal: { problems: [{ error: { code: "countTooSmall", args: { value: 0, min: 1 } } }] } });
+    expect(setParameterValue(store, n, "2.5")).toMatchObject({ refusal: { problems: [{ error: { code: "countNotWhole" } }] } });
+    expect(setParameterValue(store, n, "1")).toMatchObject({ ok: true });
+    expect(store.getSnapshot().components.flatMap((c) => c.bodies)).toHaveLength(1);
+    expect(store.undo()).toBe(true);
+    expect(store.getSnapshot().components.flatMap((c) => c.bodies)).toHaveLength(4);
   });
 
   it("is worded in both languages; the document check's English sentences only go to the copy text", async () => {
@@ -243,9 +247,11 @@ describe("a value that leaves no valid pattern", () => {
     expect(bindingRefusalText(en, r.refusal)).toBe(
       "With this value no copy of “Muster1” would be left: every place but the original's is left out. Use a larger value or copy left-out places of the pattern again.",
     );
-    const small = setParameterValue(store, n, "1");
+    const small = setParameterValue(store, n, "0");
     if (small.ok || small.field !== "value" || small.error !== "refused") throw new Error("should be refused");
-    expect(bindingRefusalText(de, small.refusal)).toBe("Mit diesem Wert wäre „Anzahl“ von „Muster1“ nur 1. Ein Muster braucht dort mindestens 2 (das Original eingerechnet).");
+    expect(bindingRefusalText(de, small.refusal)).toBe(
+      "Die Formel „n / 1 mm“ vom Feld „Anzahl“ von Muster1 lässt sich dann nicht mehr berechnen oder ergibt einen unzulässigen Wert. Die Formel ergibt 0. Hier ist mindestens 1 nötig.",
+    );
   });
 
   it("is also refused for the model row, with the same reason", async () => {

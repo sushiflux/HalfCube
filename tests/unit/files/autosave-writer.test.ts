@@ -5,7 +5,7 @@ import { createEmptyDocument } from "../../../app/src/document/create.ts";
 import { serializeDocument } from "../../../app/src/document/validate.ts";
 import { MAX_HISTORY_BYTES, MAX_THUMBNAIL_BYTES, PAYLOAD_ALIGNMENT } from "../../../app/src/engine/generated/protocol.ts";
 import { createRecoveryWriter, newRecoveryId } from "../../../app/src/files/autosave-writer.ts";
-import { MeshFileMissing, packDocument } from "../../../app/src/files/pack.ts";
+import { HistoryTooLong, MeshFileMissing, packDocument } from "../../../app/src/files/pack.ts";
 import type { FileError, RecoveryBridge } from "../../../app/src/files/types.ts";
 import { meshDocument, meshStep, sum } from "../model/mesh-fixture.ts";
 
@@ -38,7 +38,7 @@ function fakeClient(container: Uint8Array, answer: { offset?: number; byteLength
 describe("packDocument", () => {
   it("sends the canonical history text as the payload and returns the container from the answer", async () => {
     const { client, sent } = fakeClient(new Uint8Array([9, 8, 7]));
-    const bytes = await packDocument(client, doc);
+    const { bytes } = await packDocument(client, doc);
     expect([...bytes]).toEqual([9, 8, 7]);
     const text = serializeDocument(doc);
     const length = new TextEncoder().encode(text).byteLength;
@@ -81,7 +81,7 @@ describe("packDocument", () => {
   it("reads the container at the offset the engine names", async () => {
     const answerPayload = new Uint8Array([0, 0, 0, 0, 5, 6, 7, 8]).buffer;
     const { client } = fakeClient(new Uint8Array(), { offset: 4, byteLength: 3, payload: answerPayload });
-    expect([...(await packDocument(client, doc))]).toEqual([5, 6, 7]);
+    expect([...(await packDocument(client, doc)).bytes]).toEqual([5, 6, 7]);
   });
 
   it("refuses an answer without a payload or with a range outside it", async () => {
@@ -99,8 +99,22 @@ describe("packDocument", () => {
   it("refuses a history over the limit before it asks the engine", async () => {
     const big = { ...doc, components: [{ id: "root", name: "x".repeat(MAX_HISTORY_BYTES), bodies: [] }] };
     const { client, sent } = fakeClient(new Uint8Array([1]));
-    await expect(packDocument(client, big)).rejects.toThrow("at most");
+    const error = await packDocument(client, big).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(HistoryTooLong);
+    expect((error as HistoryTooLong).message).toContain("at most");
+    expect((error as HistoryTooLong).limit).toEqual({ what: "historyBytes", actual: new TextEncoder().encode(serializeDocument(big)).byteLength, allowed: MAX_HISTORY_BYTES });
     expect(sent).toHaveLength(0);
+  });
+
+  it("stores the history without indentation, and one of exactly the allowed size is packed", async () => {
+    const named = (n: number) => ({ ...doc, components: [{ id: "root", name: "x".repeat(n), bodies: [] }] });
+    const rest = new TextEncoder().encode(serializeDocument(named(1))).byteLength - 1;
+    const { client, sent } = fakeClient(new Uint8Array([1]));
+    await packDocument(client, named(MAX_HISTORY_BYTES - rest));
+    expect(sent[0]?.command.history).toEqual({ offset: 0, byteLength: MAX_HISTORY_BYTES });
+    expect(serializeDocument(doc)).not.toMatch(/\n|": /);
+    await expect(packDocument(client, named(MAX_HISTORY_BYTES - rest + 1))).rejects.toBeInstanceOf(HistoryTooLong);
+    expect(sent).toHaveLength(1);
   });
 });
 

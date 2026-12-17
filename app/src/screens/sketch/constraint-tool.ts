@@ -52,6 +52,7 @@ declare module "./tool.ts" {
     curvatureReplacesTangent: true;
     tangentTwoLines: true;
     tangentNoJoint: true;
+    tangentClosedSpline: true;
     tangentEllipse: true;
     curvatureNoJoint: true;
     curvatureNoEnds: true;
@@ -180,6 +181,7 @@ function tangentFit(a: Ref, b: Ref, view?: SketchView): Verdict {
   if (everywhere(a, b) || everywhere(b, a)) return true;
   // An ellipse has no ends, so it can only touch a line (the engine does not map it against a circle, an arc or another ellipse).
   if (a.kind === "ellipse" || b.kind === "ellipse") return "tangentEllipse";
+  if (view && [a, b].some((r) => r.kind === "spline" && !hasEnds(r, view))) return "tangentClosedSpline";
   // A projected curve with ends meets an own one at a joint like an own curve (the tangent there is the same planegcs equation).
   return view && hasEnds(a, view) && hasEnds(b, view) && shareEndPoint(withProjectedEnds(view, view.projected), a.id, b.id) ? true : "tangentNoJoint";
 }

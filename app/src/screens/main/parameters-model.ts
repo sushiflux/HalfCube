@@ -8,17 +8,18 @@
 // of the sketches, formula fields of the steps), "Alle" (everything), chosen with the filter bar of the dialog and narrowed by a search text.
 // A check of a typed text runs the document's own function (setParameterValue, setModelValue, addParameter) on a scratch copy of the
 // document, so the words and the rules are exactly those of the real change and the dialog can never be stricter or looser than it.
-import { removalRefusal, parameterSlotId, PATTERN_FIELDS, patternFieldName, type BindingRefusal } from "../../document/expression-bindings.ts";
+import { removalRefusal, parameterSlotId, type BindingRefusal } from "../../document/expression-bindings.ts";
 import { angleNumberText, lengthNumberText, unitLabelOf } from "../../document/display.ts";
+import { parameterKind } from "../../document/parameter-names.ts";
 import { modelValues, setModelValue, type ModelValueKind } from "../../document/model-values.ts";
 import { addParameter, commentLength, MAX_PARAMETER_NAME_LENGTH, parameterNameError, setParameterValue, type ParameterNameError } from "../../document/parameters.ts";
 import { parseQuantity, type QuantityParse } from "../../document/quantity.ts";
 import { DocumentStore } from "../../document/store.ts";
-import type { HalfCubeDocument, Parameter } from "../../document/types.ts";
+import type { HalfCubeDocument } from "../../document/types.ts";
 import { MAX_PARAMETER_COMMENT_CHARS } from "../../engine/generated/protocol.ts";
 import type { Translate } from "../../i18n/core.ts";
 import { quantityErrorText } from "../../model/texts.ts";
-import { bindingRefusalText } from "../../model/expression-texts.ts";
+import { bindingFieldText, bindingRefusalText } from "../../model/expression-texts.ts";
 
 export type RowGroup = "favorite" | "user" | "model";
 export const ROW_GROUPS: readonly RowGroup[] = ["favorite", "user", "model"];
@@ -66,8 +67,6 @@ export interface RowOptions {
   sketchOpen: boolean;
 }
 
-const quantityOf = (p: Pick<Parameter, "value">): ModelValueKind => (p.value.unit === "deg" ? "angle" : "length");
-
 function numberText(value: number, quantity: ModelValueKind, doc: HalfCubeDocument, decimalComma: boolean): string {
   if (quantity === "length") return lengthNumberText(value, doc.settings, decimalComma);
   if (quantity === "angle") return angleNumberText(value, doc.settings, decimalComma);
@@ -88,7 +87,7 @@ export function plainText(value: number, quantity: ModelValueKind, doc: HalfCube
 export function buildRows(doc: HalfCubeDocument, options: RowOptions): ParameterRows {
   const rows: ParameterRows = { favorite: [], user: [], model: [], all: [] };
   for (const p of doc.parameters) {
-    const quantity = quantityOf(p);
+    const quantity = parameterKind(p);
     const row: ParameterRow = {
       key: `user:${p.id}`,
       group: p.favorite === true ? "favorite" : "user",
@@ -169,13 +168,10 @@ export function freeCopyName(doc: HalfCubeDocument, name: string): string {
   return name;
 }
 
-/** The fields of the steps the catalogue names (expression.binding.fieldName.*); any other field is shown by its own key. */
-const KNOWN_FIELDS: ReadonlySet<string> = new Set(["distance", ...PATTERN_FIELDS.map(patternFieldName)]);
-
 /** What a model value is called inside its step: "d3" for a dimension, "Abstand" for a field of the step. */
 export function modelFieldLabel(t: Translate, row: Pick<ParameterRow, "field">): string {
   const field = row.field;
-  return field === null ? "" : field.kind === "dimension" ? field.name : KNOWN_FIELDS.has(field.field) ? t(`expression.binding.fieldName.${field.field as "distance"}`) : field.field;
+  return field === null ? "" : field.kind === "dimension" ? field.name : bindingFieldText(t, field.field);
 }
 
 /** What a model row is called as a whole, "Extrusion1 › Abstand" or "Skizze1 › d3": the step, an arrow and the name of the value in it. */
@@ -207,16 +203,17 @@ export interface ExpressionCheck {
 /** Checks a text for the expression field of a row: what the change would do to the document. Never changes it. */
 export function checkExpression(doc: HalfCubeDocument, row: ParameterRow, text: string, decimalComma: boolean): ExpressionCheck {
   const store = scratch(doc);
+  const quantity = row.quantity;
   const r = row.kind === "user" ? setParameterValue(store, row.id, text) : setModelValue(store, row.id, text);
   if (r.ok) {
     const value = "parameter" in r ? r.parameter.value.value : r.value.value;
-    const isFormula = !(parseQuantity(text, row.quantity === "angle" ? "angle" : "length").ok);
-    return { problem: null, result: isFormula ? plainText(value, row.quantity, doc, decimalComma) : null };
+    const isFormula = !(parseQuantity(text, quantity === "angle" ? "angle" : "length").ok);
+    return { problem: null, result: isFormula ? plainText(value, quantity, doc, decimalComma) : null };
   }
   if (r.field === "id") return { problem: { kind: "gone" }, result: null };
   if (r.field === "value") {
     if (r.error === "refused") return { problem: { kind: "refused", refusal: r.refusal }, result: null };
-    return { problem: { kind: "parse", parse: { ok: false, error: r.error, text: r.text, ...(r.unit !== undefined ? { unit: r.unit } : {}), ...(r.expression !== undefined ? { expression: r.expression } : {}) }, quantity: row.quantity }, result: null };
+    return { problem: { kind: "parse", parse: { ok: false, error: r.error, text: r.text, ...(r.unit !== undefined ? { unit: r.unit } : {}), ...(r.expression !== undefined ? { expression: r.expression } : {}) }, quantity }, result: null };
   }
   return { problem: { kind: "gone" }, result: null };
 }
@@ -234,11 +231,6 @@ export function checkComment(text: string): FieldProblem | null {
   return chars > MAX_PARAMETER_COMMENT_CHARS ? { kind: "comment", chars, max: MAX_PARAMETER_COMMENT_CHARS } : null;
 }
 
-/** The kind a new parameter gets when the user does not say: an angle when the text names an angle unit, else a length (as parameter.add does). */
-export function inferKind(text: string): "length" | "angle" {
-  return !parseQuantity(text, "length").ok && parseQuantity(text, "angle").ok ? "angle" : "length";
-}
-
 export interface NewParameterCheck {
   name: FieldProblem | null;
   expression: FieldProblem | null;
@@ -247,7 +239,7 @@ export interface NewParameterCheck {
 }
 
 /** Checks the fields of the new parameter. An empty field is no problem yet (it only keeps "ready" false). */
-export function checkNew(doc: HalfCubeDocument, nameText: string, expressionText: string, kind: "length" | "angle"): NewParameterCheck {
+export function checkNew(doc: HalfCubeDocument, nameText: string, expressionText: string, kind: ModelValueKind): NewParameterCheck {
   const name = nameText.trim();
   const nameProblem: FieldProblem | null = name === "" ? null : (() => {
     const error = parameterNameError(doc, name);

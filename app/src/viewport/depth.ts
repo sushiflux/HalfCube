@@ -104,7 +104,7 @@ export const DEPTH_SLOT_STEP_INTEGER = 2 ** -21;
  * polygon inscribed in a circle, every position of the outline on it: the largest gain is sqrt(2 r x) + h / 2, and a triangle height
  * of h = r * delta for the angle delta between two triangles). It is also limited to OUTLINE_PULL_SHARE of the distance, and the push to
  * OUTLINE_PUSH_SHARE of it, so that a body just behind the outline hardly hides the outer half. A body that covers the outline by less
- * than the pull lets the inner edge of the line (half its width at most) show through.
+ * than the pull lets the inner edge of the line show through (half its width, or all of it where the triangle is seen nearly edge-on).
  */
 export const OUTLINE_PULL_FACET = 0.75;
 export const OUTLINE_PULL_SHARE = 2 ** -3;

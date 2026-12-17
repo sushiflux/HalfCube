@@ -95,7 +95,7 @@ describe("the analyses field", () => {
     expect(documentProblems(doc)).toEqual([]);
     expect(analysesOf(doc)).toEqual([]);
     expect(doc.format).toBe(DOCUMENT_FORMAT);
-    expect(DOCUMENT_FORMAT).toBe(3);
+    expect(DOCUMENT_FORMAT).toBe(4);
   });
 
   it("round-trips through the file text with a fixed key order and no change of the format", () => {
@@ -338,7 +338,7 @@ describe("per body only one colouring entry shows its colours", () => {
 
   it("leaves entries on other bodies alone, and combs neither hide nor get hidden", () => {
     const store = newStore();
-    const onRoot = made(store, zebra({ target: { kind: "component", component: "root" } }));
+    const onRoot = made(store, zebra({ target: { kind: "faces", faces: [{ body: "b1", face: "f2:end" }] } }));
     const onPart = made(store, map({ target: { kind: "component", component: "c2" } }));
     const theComb = made(store, comb());
     const edgeComb = made(store, comb({ name: "Comb 2", target: { kind: "edges", edges: [{ body: "b1", edge: "f2:start:c1" }] } }));
@@ -364,7 +364,7 @@ describe("per body only one colouring entry shows its colours", () => {
 
   it("a retargeted visible entry takes over bodies another one colours; settings changes do not touch the others", () => {
     const store = newStore();
-    const a = made(store, zebra({ target: { kind: "component", component: "root" } }));
+    const a = made(store, zebra({ target: { kind: "faces", faces: [{ body: "b1", face: "f2:end" }] } }));
     const b = made(store, map({ target: { kind: "component", component: "c2" } }));
     expect(setAnalysisTarget(store, b.id, { kind: "allBodies" })).toMatchObject({ ok: true, hidden: [a.id] });
     expect(stored(store, a.id).visible).toBe(false);
@@ -387,11 +387,15 @@ describe("per body only one colouring entry shows its colours", () => {
 describe("resolving targets", () => {
   const doc = fixture();
 
-  it("component: every body of it (hidden ones too, unless visibleOnly); allBodies: the visible ones", () => {
-    expect(resolveSurfaceTarget(doc, { kind: "component", component: "root" }).bodies).toEqual(["b1", "b2"]);
-    expect(resolveSurfaceTarget(doc, { kind: "component", component: "root" }, { visibleOnly: true }).bodies).toEqual(["b1"]);
+  it("component: every body of it and of the components below it (hidden ones too, unless visibleOnly); allBodies: the visible ones", () => {
+    expect(resolveSurfaceTarget(doc, { kind: "component", component: "root" }).bodies).toEqual(["b1", "b2", "b3"]);
+    expect(resolveSurfaceTarget(doc, { kind: "component", component: "root" }, { visibleOnly: true }).bodies).toEqual(["b1", "b3"]);
     expect(resolveSurfaceTarget(doc, { kind: "component", component: "c2" }).bodies).toEqual(["b3"]);
     expect(resolveSurfaceTarget(doc, { kind: "allBodies" }).bodies).toEqual(["b1", "b3"]);
+    // The eye of a component covers the bodies in it.
+    const covered = { ...doc, components: doc.components.map((c) => (c.id === "c2" ? { ...c, hidden: true as const } : c)) };
+    expect(resolveSurfaceTarget(covered, { kind: "allBodies" }).bodies).toEqual(["b1"]);
+    expect(resolveSurfaceTarget(covered, { kind: "component", component: "c2" }, { visibleOnly: true }).bodies).toEqual([]);
     expect(resolveSurfaceTarget(doc, { kind: "component", component: "zz" })).toEqual({ bodies: [], faces: null, gaps: [{ kind: "component", id: "zz" }] });
   });
 

@@ -103,7 +103,8 @@ describe("the request and what is built from it", () => {
     it("are the ones of the target, also one that is only shown as a preview", () => {
       const view = viewOf([body("b1", 0, { preview: true }), body("b2", 40)] as never);
       expect(sectionOf(two(entryOf()), view)).toMatchObject({ bodies: ["b1", "b2"], leaves: [] });
-      expect(sectionOf(two(entryOf({ target: { kind: "component", component: "root" } })), view)).toMatchObject({ bodies: ["b1"], leaves: ["b2"] });
+      // The top component has every body, those of the components below it too.
+      expect(sectionOf(two(entryOf({ target: { kind: "component", component: "root" } })), view)).toMatchObject({ bodies: ["b1", "b2"], leaves: [] });
     });
 
     it("are new ones too where the target takes them in, and never the ones of another component", () => {

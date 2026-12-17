@@ -1,8 +1,8 @@
 // A rectangular or circular pattern: copies of points and curves at fixed offsets or turns, kept in one SketchPattern element. The copies
 // are ordinary elements laid at their target; the engine ties their points to the sources by linear equations, so a copy needs no
-// constraint of its own and the pattern stays editable (count, spacing, angle). The count is a whole number; spacing, direction and angle
-// are quantities and may be formulas. Deleting a copy suppresses its whole instance (removal hook below).
-import type { Quantity } from "../../document/types.ts";
+// constraint of its own and the pattern stays editable (count, spacing, angle). The count is a whole number, spacing, direction
+// and angle are quantities; each may be a formula. A count that follows a formula may become 1: then the pattern has no copy until it grows. Deleting a copy suppresses its whole instance (removal hook below).
+import type { Quantity, Scalar } from "../../document/types.ts";
 import { MAX_PATTERN_COPIED_VALUES, MAX_PATTERN_INSTANCES } from "../../engine/generated/protocol.ts";
 import type { PointInput } from "../editors.ts";
 import { patternRoom } from "../pattern-values.ts";
@@ -23,10 +23,10 @@ export const DEFAULT_SPACING_MM = 10;
 export interface RectangularPatternInput {
   kind: "rectangular";
   sources: string[];
-  /** Number along direction 1, the sources included; a whole number. */
-  count1: number;
+  /** Number along direction 1, the sources included; a whole number, or one with its formula. */
+  count1: number | Scalar;
   /** Number along direction 2, the sources included. Default 1. */
-  count2?: number;
+  count2?: number | Scalar;
   /** Angle of direction 1 against the u axis. Default 0 deg. */
   direction1?: Quantity;
   /** Distance between neighbours along direction 1. Default 10 mm. */
@@ -40,8 +40,8 @@ export interface RectangularPatternInput {
 export interface CircularPatternInput {
   kind: "circular";
   sources: string[];
-  /** Number around, the sources included; a whole number. */
-  count1: number;
+  /** Number around, the sources included; a whole number, or one with its formula. */
+  count1: number | Scalar;
   /** The point the copies turn about; it cannot be one of the copied points. */
   center: PointInput;
   /** Total angle, greater than 0 and at most 360 deg. Default 360 deg. */
@@ -66,6 +66,9 @@ function whole(name: string, n: number): number {
   if (!Number.isInteger(n) || n < 1) throw new Invalid(`${name} must be a whole number of at least 1, got ${n}.`);
   return n;
 }
+
+const formulaOf = (n: number | Scalar | undefined): string | undefined => (typeof n === "object" ? n.expression : undefined);
+const valueOf = (n: number | Scalar): number => (typeof n === "object" ? n.value : n);
 
 function length(name: string, q: Quantity, positive: boolean): Quantity {
   if (q.unit !== "mm" || !Number.isFinite(q.value)) throw new Invalid(`${name} must be a length in mm.`);
@@ -92,7 +95,9 @@ const pattern: ShapeModule<"pattern"> = {
   step: "pattern",
   build(draft, input) {
     const sources = checkedSources(draft.sketch, input.sources, "A pattern");
-    const count1 = whole("The count", input.count1);
+    const count1 = whole("The count", valueOf(input.count1));
+    const count1Expression = formulaOf(input.count1);
+    const firstCount = { count1, ...(count1Expression !== undefined ? { count1Expression } : {}) };
     // The places this source leaves room for next to the patterns the sketch has (the engine refuses more, naming the same numbers).
     const room = patternRoom(draft.sketch, sources);
     // Not even one copy fits (the other patterns use the room, or one place of these sources copies more than the sketch takes): no count would do.
@@ -105,14 +110,16 @@ const pattern: ShapeModule<"pattern"> = {
         max: MAX_PATTERN_COPIED_VALUES,
       });
     if (input.kind === "rectangular") {
-      const count2 = whole("The count in the second direction", input.count2 ?? 1);
-      if (count1 * count2 < 2) throw new Invalid("A pattern needs at least two places; the count is 1.", "patternTooFew");
+      const count2 = whole("The count in the second direction", valueOf(input.count2 ?? 1));
+      const count2Expression = formulaOf(input.count2);
+      const second = count2 > 1 || count2Expression !== undefined;
+      if (count1 * count2 < 2 && count1Expression === undefined && count2Expression === undefined) throw new Invalid("A pattern needs at least two places; the count is 1.", "patternTooFew");
       if (count1 * count2 > MAX_PATTERN_INSTANCES) throw new Invalid(`A pattern may have at most ${MAX_PATTERN_INSTANCES} places, got ${count1 * count2}.`, "patternTooMany", { max: MAX_PATTERN_INSTANCES, got: count1 * count2 });
       if (count1 * count2 > room.maxPlaces) throw tooLarge(count1 * count2);
       const direction1 = angle("The direction", input.direction1 ?? { value: 0, unit: "deg" });
       const spacing1 = length("The spacing", input.spacing1 ?? { value: DEFAULT_SPACING_MM, unit: "mm" }, true);
-      const direction2 = count2 > 1 ? angle("The second direction", input.direction2 ?? quarterTurnAfter(direction1)) : undefined;
-      const spacing2 = count2 > 1 ? length("The second spacing", input.spacing2 ?? { ...spacing1 }, true) : undefined;
+      const direction2 = second ? angle("The second direction", input.direction2 ?? quarterTurnAfter(direction1)) : undefined;
+      const spacing2 = second ? length("The second spacing", input.spacing2 ?? { ...spacing1 }, true) : undefined;
       const instances = rectangularInstances({
         count1,
         count2,
@@ -124,8 +131,9 @@ const pattern: ShapeModule<"pattern"> = {
       draft.pattern({
         kind: "rectangular",
         sources,
-        count1,
-        ...(count2 > 1 ? { count2 } : {}),
+        ...firstCount,
+        ...(second ? { count2 } : {}),
+        ...(count2Expression !== undefined ? { count2Expression } : {}),
         direction1,
         spacing1,
         ...(direction2 ? { direction2 } : {}),
@@ -134,7 +142,7 @@ const pattern: ShapeModule<"pattern"> = {
       });
       return;
     }
-    if (count1 < 2) throw new Invalid("A circular pattern needs at least two places; the count is 1.", "patternTooFew");
+    if (count1 < 2 && count1Expression === undefined) throw new Invalid("A circular pattern needs at least two places; the count is 1.", "patternTooFew");
     if (count1 > MAX_PATTERN_INSTANCES) throw new Invalid(`A pattern may have at most ${MAX_PATTERN_INSTANCES} places, got ${count1}.`, "patternTooMany", { max: MAX_PATTERN_INSTANCES, got: count1 });
     if (count1 > room.maxPlaces) throw tooLarge(count1);
     const total = angle("The angle", input.angle ?? { value: 360, unit: "deg" });
@@ -146,7 +154,7 @@ const pattern: ShapeModule<"pattern"> = {
       index,
       copies: copySources(draft, sources, transform, { mirror: false }) as string[],
     }));
-    draft.pattern({ kind: "circular", sources, count1, center, angle: total, instances });
+    draft.pattern({ kind: "circular", sources, ...firstCount, center, angle: total, instances });
   },
 
   removal: {

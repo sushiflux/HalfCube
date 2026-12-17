@@ -56,7 +56,7 @@ describeUnless(skipUnlessNativeRelease, "the emboss step against the real engine
         depth: mmQ(0.6),
         mode,
         direction: null,
-      }),
+      }, { component: "root" }),
     );
   };
 

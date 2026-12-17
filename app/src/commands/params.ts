@@ -9,9 +9,9 @@
 // Both are read by document/expression-input.ts, so a command accepts exactly what an input field accepts, with the same limits: a plain
 // number as before, or a formula over the parameters and dimensions of the document ("2 * d1", "Breite / 2 + 3 mm").
 // Sketch coordinates (points, label positions) are plain numbers in mm, like everywhere in the model layer.
-import { isPlainValueText, parseValueInput, type NameScope } from "../document/expression-input.ts";
+import { isPlainValueText, parseScalarInput, parseValueInput, type NameScope } from "../document/expression-input.ts";
 import type { ParseOptions, QuantityErrorCode, QuantityKind } from "../document/quantity.ts";
-import type { DocumentSettings, LengthUnit, Quantity, Vec2 } from "../document/types.ts";
+import type { DocumentSettings, LengthUnit, Quantity, Scalar, Vec2 } from "../document/types.ts";
 import { MAX_MODEL_EXTENT_MM } from "../document/model-limits.ts";
 import { LENGTH_UNITS } from "../document/units.ts";
 import type { PointInput } from "../model/editors.ts";
@@ -273,6 +273,27 @@ export function quantity(kind: QuantityKind, opts: { description?: string; sign?
     parse(input, env, path) {
       const raw = readQuantityInput(input, path);
       return raw.ok ? resolveQuantity(raw.value, kind, env, path, opts.sign ?? "any") : raw;
+    },
+  };
+}
+
+/**
+ * A count: a whole number, or a formula as text ("if(Width >= 200 mm; 2; 1)") whose result is one. The formula is kept, so the count follows the
+ * names it uses. formulaMin: the smallest count a formula may give, where it is another than a fixed number's.
+ */
+export function count(opts: { description?: string; min: number; max: number; formulaMin?: number }): Param<Scalar> {
+  const fixed = number({ integer: true, min: opts.min, max: opts.max });
+  return {
+    schema: withDescription({ oneOf: [fixed.schema, { type: "string", description: "A formula that gives a plain whole number." }] }, opts.description),
+    optional: false,
+    parse(input, env, path) {
+      if (typeof input !== "string") {
+        const n = fixed.parse(input, env, path);
+        return n.ok ? ok({ value: n.value }) : n;
+      }
+      const r = parseScalarInput(input, { settings: env.settings, count: { min: opts.formulaMin ?? opts.min, max: opts.max }, ...(env.scope ? { scope: env.scope() } : {}) });
+      if (!r.ok) return issue(path, `${label(path)} ${QUANTITY_MESSAGES[r.error]}${r.expression ? ` (${r.expression.code} at ${r.expression.position})` : ""}: "${input}" is not a valid count.`, r.expression?.code ?? r.error);
+      return r.value.expression === undefined ? fixed.parse(r.value.value, env, path).ok ? ok(r.value) : issue(path, `${label(path)} must be at least ${opts.min}.`) : ok(r.value);
     },
   };
 }

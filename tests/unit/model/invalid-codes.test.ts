@@ -116,6 +116,7 @@ const COMMAND_ONLY: readonly (readonly [file: string, message: string, reason: s
   ["model/line-measures.ts", "A line angle must be an angle in deg.", UNIT],
   ["model/sketch-editor.ts", "The sketch has no shape ", INPUT],
   ["model/sketch-editor.ts", "The sketch has no modification ", INPUT],
+  ["model/sketch-modify/spline-close.ts", '"${input.id}" is no spline of the open sketch.', ID],
   ["model/sketch-editor.ts", "An offset dimension always drives; it cannot be a reference dimension.", "The tool of the offset (2v) never makes a reference dimension of it: only a command can ask for one."],
   ["model/sketch-editor.ts", "The sketch has no element ", ID],
   ["model/sketch-editor.ts", "A point needs finite coordinates.", UNIT],

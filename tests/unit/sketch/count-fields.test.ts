@@ -157,7 +157,7 @@ describe("the pattern fields stay on the screen while a value is wrong", () => {
     const [x, y] = px(30, 0);
     session.pointerMove(x, y, false);
     expect(session.getState().typed?.fields.map((f) => f.id)).toEqual(["count", "spacing", "angle", "count2", "spacing2"]);
-    for (const [text, error] of [["1", "totalTooFew"], ["0", "tooFew"], ["501", "tooMany"], ["x", "notWhole"]] as const) {
+    for (const [text, error] of [["1", "totalTooFew"], ["0", "tooFew"], ["501", "tooMany"], ["x", "expression"], ["7 / 2", "expression"]] as const) {
       session.setTyped("count", text);
       const state = session.getState().typed!;
       expect([text, state.fields.map((f) => f.id), state.active, state.typing]).toEqual([text, ["count", "spacing", "angle", "count2", "spacing2"], "count", true]);
@@ -382,7 +382,7 @@ describe("the rectangular pattern with two count fields", () => {
     const tool = new PatternRectTool(ctx);
     tool.typed.setText("count", "4");
     tool.typed.setText("count2", "x");
-    expect(failureOf(tool, "count2")).toMatchObject({ error: "notWhole" });
+    expect(failureOf(tool, "count2")).toMatchObject({ error: "expression", expression: { code: "unknownName" } });
     expect(failureOf(tool, "count")).toBeNull();
   });
 

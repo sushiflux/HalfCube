@@ -7,6 +7,7 @@ import { documentScope, fieldSlotId } from "../../document/expression-bindings.t
 import { i18n } from "../../i18n/runtime.ts";
 import { PickHint, useEscapeToCancel } from "../../ui/feature-dialog/index.ts";
 import { chainSize, type ChainBody } from "../common/edge-chain.ts";
+import { usePreviewPickable } from "../common/use-preview-pick.ts";
 import { limitTolerance, type LimitFormat } from "../common/max-value-texts.ts";
 import { useSetLimitUi } from "../common/use-limit-ui.tsx";
 import { useMaxValues } from "../common/use-max-value.ts";
@@ -46,6 +47,8 @@ function useChamferStep(ctx: StepUiContext): StepCommandUi {
   useEffect(() => () => command.dispose(), [command]);
   const state = useSyncExternalStore(command.subscribe, command.getState);
   const running = state.phase !== "idle";
+  // Further edges and faces are chosen on the previewed body; what a click on it means is translated (pick-world.ts, pick.ts).
+  usePreviewPickable(viewport, running);
 
   // The model the view shows, read at every click and hover (it changes with each preview).
   const shown = useRef(modelView.bodies);

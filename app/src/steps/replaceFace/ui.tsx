@@ -11,6 +11,7 @@ import { faceByName } from "../../screens/main/profile-bridge.ts";
 import { entityKindsOf, PickHint, pickGeomRef, useEscapeToCancel } from "../../ui/feature-dialog/index.ts";
 import type { EntityRef } from "../../viewport/types.ts";
 import { useStoredFaceLookup } from "../common/use-face-lookup.ts";
+import { usePreviewPicks } from "../common/use-preview-pick.ts";
 import { entityOfGeom } from "../construction-common/use-datum-step.tsx";
 import { defineStepUi, type StepCommandUi, type StepUiContext } from "../ui-types.ts";
 import { ReplaceFaceCommand, type CommittedStep } from "./command.ts";
@@ -39,6 +40,7 @@ function useReplaceFaceStep(ctx: StepUiContext): StepCommandUi {
   useEffect(() => () => command.dispose(), [command]);
   const state = useSyncExternalStore(command.subscribe, command.getState);
   const running = state.phase !== "idle";
+  const { bodies: shownBodies, face: faceOn, refuses } = usePreviewPicks(ctx, running, state.featureId, state.faces);
 
   const hasBody = modelView.bodies.some((b) => !b.preview && b.faces.length > 0);
   const unavailable = !engineReady ? t("main.toolbar.engineNotReady") : !hasBody && !running ? t("steps.replaceFace.noBody") : null;
@@ -77,10 +79,10 @@ function useReplaceFaceStep(ctx: StepUiContext): StepCommandUi {
 
   // ---- the 3D view: what a click means for the row that is aimed at, what is chosen ------------------------------------------------
 
-  const world = useRef({ bodies: modelView.bodies, doc });
+  const world = useRef({ bodies: shownBodies, doc });
   useEffect(() => {
-    world.current = { bodies: modelView.bodies, doc };
-  }, [modelView.bodies, doc]);
+    world.current = { bodies: shownBodies, doc };
+  }, [shownBodies, doc]);
   const aim = state.aim;
   useEffect(() => {
     if (!viewport || !running) return;
@@ -89,12 +91,13 @@ function useReplaceFaceStep(ctx: StepUiContext): StepCommandUi {
     const off = viewport.on("pick", (hit) => {
       if (!hit) return;
       const ref: EntityRef = hit.ref;
+      if (refuses(ref)) return;
       const now = command.getState();
       if (now.aim === "faces") {
         if (ref.kind !== "face") return;
-        const face = faceLookup(ref.bodyId, ref.faceId);
+        const face = faceOn(ref.bodyId, ref.faceId);
         if (!face) {
-          // A face of a body that is shown as a preview cannot be named yet.
+          // The shown model has just changed and has no such face any more.
           warn("steps.replaceFace.faceNotNamed");
           return;
         }
@@ -107,7 +110,7 @@ function useReplaceFaceStep(ctx: StepUiContext): StepCommandUi {
         stepType: (id) => world.current.doc.timeline.find((f) => f.id === id)?.type,
         lookup: (r) => {
           if (r.kind !== "face") return null;
-          const face = faceLookup(r.bodyId, r.faceId);
+          const face = faceOn(r.bodyId, r.faceId);
           return face ? { kind: "bodyFace", face: { body: r.bodyId, face: face.name } } : null;
         },
       });
@@ -123,7 +126,7 @@ function useReplaceFaceStep(ctx: StepUiContext): StepCommandUi {
       viewport.setSelection([]);
       viewport.setHover(null);
     };
-  }, [viewport, running, aim, command, faceLookup, showStatus, t]);
+  }, [viewport, running, aim, command, faceOn, refuses, showStatus, t]);
 
   // What is chosen is marked in the view (the selection look), as far as the shown model has it.
   const { faces, target } = state;
@@ -131,13 +134,13 @@ function useReplaceFaceStep(ctx: StepUiContext): StepCommandUi {
     const view = viewportRef.current;
     if (!view || !running) return;
     const marked: EntityRef[] = faces.flatMap((f) => {
-      const found = faceByName(modelView.bodies, f);
+      const found = faceByName(shownBodies, f);
       return found ? [{ kind: "face" as const, bodyId: f.body, faceId: found.faceId }] : [];
     });
-    const entity = target ? entityOfGeom(target, modelView.bodies) : null;
+    const entity = target ? entityOfGeom(target, shownBodies) : null;
     if (entity) marked.push(entity);
     view.setSelection(marked);
-  }, [viewportRef, running, faces, target, modelView.bodies]);
+  }, [viewportRef, running, faces, target, shownBodies]);
 
   const cancel = useCallback(() => command.cancel(), [command]);
   useEscapeToCancel(running, cancel);

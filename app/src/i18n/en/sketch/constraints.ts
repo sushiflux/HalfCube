@@ -38,6 +38,7 @@ const texts: SketchTexts<"constraints"> = {
     curvatureReplacesTangent: "Tangent replaced by curvature.",
     tangentTwoLines: "Two lines cannot be tangent. To make them run on in one line, use “Collinear”.",
     tangentNoJoint: "These two curves are only tangent at an end point they share. Pick a second curve that ends there.",
+    tangentClosedSpline: "A closed spline has no ends another curve could join tangentially.",
     tangentEllipse: "An ellipse can only be tangent to a line.",
     curvatureNoJoint: "Curvature only works between two curves that meet at a shared end point.",
     curvatureNoEnds: "A circle, an ellipse and a closed spline have no end points; curvature needs a shared end point.",

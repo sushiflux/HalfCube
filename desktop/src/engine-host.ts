@@ -24,14 +24,21 @@
 // logs how it started, and the level the launcher reports; a level weaker than an AppContainer is logged as a warning. The
 // level also goes to the page ({ kind: "sandbox" }), which shows a weaker one to the user (status bar, About).
 //
+// Saved steps: before the first rebuild of a document the page names it ({ kind: "loadSteps" }), and the host gives the engine what an
+// earlier run computed for it (steps/steps-store.ts), ahead of everything the page sends after that. When the page finds a moment without work
+// ({ kind: "saveSteps" }), the host asks the engine for its steps and keeps them. The page never sees these bytes. A file counts as good only
+// when the engine has answered the request after it: one the engine refuses or ends on is deleted, so it cannot stop the engine twice.
+//
 // This file has no Electron imports: the channel to the page is injected (engine-ipc.ts supplies the Electron one,
 // the tests a Node one).
 import { CONTAINED_SANDBOX_LEVELS, type FromMain, type StartEngineResult, type ToMain } from "../../app/src/engine/bridge.ts";
-import { CANCEL_GRACE_MS, MAX_REQUEST_ID, PING_INTERVAL_MS, PING_TIMEOUT_MS } from "../../app/src/engine/generated/protocol.ts";
+import { FrameTooLargeError } from "../../app/src/engine/frame.ts";
+import { CANCEL_GRACE_MS, MAX_REQUEST_ID, PING_INTERVAL_MS, PING_TIMEOUT_MS, type ErrorMessage } from "../../app/src/engine/generated/protocol.ts";
 import { HOST_ID_FLOOR } from "../../app/src/engine/ids.ts";
 import type { ExitInfo } from "../../app/src/engine/transport.ts";
 import type { EngineSandbox } from "./engine-path.ts";
 import { NativeTransport } from "./native-transport.ts";
+import type { LoadedSteps, StepsStore } from "./steps/steps-store.ts";
 
 /** Main-process end of the channel to the page. */
 export interface HostPort {
@@ -59,6 +66,10 @@ export interface EngineHostOptions {
   /** Finds the engine program (engine-path.ts); called at every start. */
   locate: () => EngineLocation;
   createChannel: () => UiChannel;
+  /** Where the computed steps of documents are kept; without it nothing is loaded or saved. */
+  steps?: Pick<StepsStore, "load" | "save">;
+  /** Pause before the engine is asked again for steps it was too busy to give (default 3 s). */
+  saveAgainMs?: number;
   log?: (line: string) => void;
   pingIntervalMs?: number;
   pingTimeoutMs?: number;
@@ -68,8 +79,24 @@ export interface EngineHostOptions {
   closeDelayMs?: number;
 }
 
+/** The document the steps belong to, as the page names it. */
+interface StepsOf {
+  document: string;
+  accuracy: string;
+}
+
 interface Running {
   generation: number;
+  exe: string;
+  /** Messages of the page that wait until the saved steps in front of them are with the engine; null: nothing waits. */
+  held: Partial<ToMain>[] | null;
+  /** The host's own requests for steps, by id: what the engine is reading, and what it is asked for (stale: for a document that is not the last one any more). */
+  loading: Map<number, LoadedSteps>;
+  saving: { id: number; of: StepsOf; stale: boolean } | null;
+  /** The engine had something better to do than saving: asked again later. */
+  saveAgain: NodeJS.Timeout | null;
+  /** Steps the engine took; their file is put back after its next answer. */
+  loaded: LoadedSteps | null;
   transport: NativeTransport;
   port: HostPort;
   timer: NodeJS.Timeout | null;
@@ -85,6 +112,9 @@ interface Running {
   answered: number[];
   answeredSet: Set<number>;
 }
+
+/** Ids and levels are short words; anything else is no message of our page. */
+const isWord = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length <= 200;
 
 /** How many answered request ids the host remembers for the cancel watch. */
 const ANSWERED_MEMORY = 256;
@@ -166,6 +196,12 @@ export class EngineHost {
     const channel = this.opts.createChannel();
     const r: Running = {
       generation,
+      exe: where.exe,
+      held: null,
+      loading: new Map(),
+      saving: null,
+      saveAgain: null,
+      loaded: null,
       transport,
       port: channel.host,
       timer: null,
@@ -229,6 +265,22 @@ export class EngineHost {
       this.end(r, null, "the page asked for it");
       return;
     }
+    if (m && (m.kind === "loadSteps" || m.kind === "saveSteps")) {
+      const { document, accuracy } = m as { document?: unknown; accuracy?: unknown };
+      if (!isWord(document) || !isWord(accuracy)) {
+        this.opts.log?.(`engine ${r.generation}: ignored a request for saved steps without a document`);
+        return;
+      }
+      if (r.held) r.held.push(m);
+      else if (m.kind === "loadSteps") void this.loadSteps(r, { document, accuracy });
+      else this.saveSteps(r, { document, accuracy });
+      return;
+    }
+    // Everything else keeps its place behind the steps that are on their way.
+    if (r.held && m) {
+      r.held.push(m);
+      return;
+    }
     if (m && m.kind === "watchCancel") {
       const target = (m as { target?: unknown }).target;
       if (typeof target === "number" && Number.isInteger(target) && target > 0 && target < HOST_ID_FLOOR) {
@@ -246,8 +298,107 @@ export class EngineHost {
     try {
       r.transport.send(m.header, m.payload ? toArrayBuffer(m.payload) : null);
     } catch (e) {
+      if (e instanceof FrameTooLargeError) {
+        // Nothing was written and the engine goes on; only this request fails. The page checks the size itself, so this is the second line.
+        this.refuseRequest(r, m.header, e);
+        return;
+      }
       this.end(r, { kind: "error", message: `Sending to the engine failed: ${(e as Error).message}`, diagnostics: r.transport.diagnostics });
     }
+  }
+
+  /** Gives the engine the saved steps of a document; what the page sends meanwhile follows behind them. */
+  private async loadSteps(r: Running, of: StepsOf): Promise<void> {
+    if (!this.opts.steps) return;
+    this.stopSaving(r);
+    if (r.saving) r.saving.stale = true;
+    r.held = [];
+    const steps = await this.opts.steps.load(of.document, of.accuracy, r.exe);
+    const held = r.held;
+    r.held = null;
+    if (r.ended) {
+      await steps?.done(true);
+      return;
+    }
+    if (steps) {
+      const id = this.takePingId();
+      try {
+        r.transport.send(JSON.stringify({ type: "model.loadSteps", id, file: { offset: 0, byteLength: steps.bytes.byteLength } }), steps.bytes);
+        r.loading.set(id, steps);
+      } catch (e) {
+        this.opts.log?.(`engine ${r.generation}: saved steps were not sent: ${(e as Error).message}`);
+        void steps.done(true);
+      }
+    }
+    for (const message of held) this.fromUi(r, message);
+  }
+
+  private saveSteps(r: Running, of: StepsOf): void {
+    if (!this.opts.steps || r.saving) return;
+    this.stopSaving(r);
+    const id = this.takePingId();
+    try {
+      r.transport.send(JSON.stringify({ type: "model.saveSteps", id }));
+      r.saving = { id, of, stale: false };
+    } catch {
+      // The exit event reports the cause.
+    }
+  }
+
+  /** An answer to a request of the host's own that is no ping. */
+  private stepsAnswered(r: Running, replyTo: number, header: string, payload: ArrayBuffer | null): void {
+    const h = JSON.parse(header) as { type?: string; message?: string; code?: string; steps?: number; timeMs?: number };
+    const steps = r.loading.get(replyTo);
+    if (steps) {
+      r.loading.delete(replyTo);
+      if (h.type === "loadStepsResult") {
+        this.settleSteps(r, true);
+        r.loaded = steps;
+        this.opts.log?.(`engine ${r.generation}: ${h.steps ?? 0} saved steps loaded in ${Math.round(h.timeMs ?? 0)} ms`);
+      } else {
+        this.opts.log?.(`engine ${r.generation}: saved steps were refused: ${h.message ?? "no reason"}`);
+        void steps.done(false);
+      }
+    } else if (r.saving?.id === replyTo) {
+      const { of, stale } = r.saving;
+      r.saving = null;
+      if (h.code === "cancelled") {
+        // The engine now holds another document's steps: those must not be kept under this one's name.
+        if (!stale) r.saveAgain = setTimeout(() => this.saveSteps(r, of), this.opts.saveAgainMs ?? 3_000);
+        return;
+      }
+      if (h.type === "saveStepsResult") this.opts.log?.(`engine ${r.generation}: ${h.steps ?? 0} steps saved (${payload?.byteLength ?? 0} bytes)`);
+      if (h.type === "saveStepsResult" && payload && (h.steps ?? 0) > 0) void this.opts.steps?.save(of.document, of.accuracy, r.exe, payload);
+      else if (h.code !== undefined) this.opts.log?.(`engine ${r.generation}: no steps to save: ${h.message ?? h.code}`);
+    }
+  }
+
+  private stopSaving(r: Running): void {
+    if (r.saveAgain) clearTimeout(r.saveAgain);
+    r.saveAgain = null;
+  }
+
+  /** The file of the steps the engine works with: put back (good) or deleted. */
+  private settleSteps(r: Running, good: boolean): void {
+    const { loaded } = r;
+    r.loaded = null;
+    void loaded?.done(good);
+  }
+
+  /** Answers a request of the page that was too large to be sent, in the form the engine answers with. */
+  private refuseRequest(r: Running, header: string, error: FrameTooLargeError): void {
+    let id: number | null = null;
+    let command: string | undefined;
+    try {
+      const h = JSON.parse(header) as { id?: unknown; type?: unknown };
+      if (typeof h.id === "number") id = h.id;
+      if (typeof h.type === "string") command = h.type;
+    } catch {
+      // Without an id the page can only log it.
+    }
+    this.opts.log?.(`engine ${r.generation}: a request of the page was not sent: ${error.message}`);
+    const answer: ErrorMessage = { type: "error", replyTo: id, code: "bad_message", message: `The command was not sent. ${error.message}`, ...(command === undefined ? {} : { command }) };
+    r.port.postMessage({ kind: "msg", header: JSON.stringify(answer), payload: null });
   }
 
   private fromEngine(r: Running, header: string, payload: ArrayBuffer | null): void {
@@ -264,13 +415,16 @@ export class EngineHost {
     }
     if (replyTo !== null && replyTo >= HOST_ID_FLOOR) {
       if (r.ping && replyTo === r.ping.id) r.ping = null;
+      else if (type !== "progress") this.stepsAnswered(r, replyTo, header, payload);
       return;
     }
+    if (r.loaded && type === "modelResult") this.settleSteps(r, true);
     if (replyTo !== null) {
       if (type === "cancelResult") {
         this.cancelAnswered(r, header);
-      } else {
-        // Every message with replyTo is the final answer to that request (the protocol has no interim messages).
+      } else if (type !== "progress") {
+        // Every other message with replyTo is the final answer to that request. A progress message is not: the request still runs, so a
+        // cancel of it has to be watched as before.
         this.rememberAnswer(r, replyTo);
       }
     }
@@ -356,9 +510,14 @@ export class EngineHost {
     if (r.timer) clearInterval(r.timer);
     for (const timer of r.graceTimers.values()) clearTimeout(timer);
     r.graceTimers.clear();
+    this.stopSaving(r);
     r.transport.onExit = null;
     r.transport.onMessage = null;
     r.transport.kill();
+    // An engine that ended by itself while it read saved steps or worked with them for the first time: they do not come back.
+    for (const steps of r.loading.values()) void steps.done(info === null);
+    r.loading.clear();
+    this.settleSteps(r, info === null);
     if (this.running === r) this.running = null;
     if (info) {
       this.opts.log?.(`engine ${r.generation} ended: ${info.message}`);

@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { createEmptyDocument } from "../../../app/src/document/create.ts";
 import { changeDocumentSettings } from "../../../app/src/document/settings.ts";
-import { addParameter, parameterNameError, renameParameter, setParameterComment, setParameterFavorite } from "../../../app/src/document/parameters.ts";
+import { addParameter, inferParameterKind, parameterNameError, renameParameter, setParameterComment, setParameterFavorite } from "../../../app/src/document/parameters.ts";
 import { DocumentStore } from "../../../app/src/document/store.ts";
 import { isDimension, type Dimension, type ExtrudeFeature, type HalfCubeDocument, type SketchFeature } from "../../../app/src/document/types.ts";
 import { catalogues, formatMessage, lookup, type Translate } from "../../../app/src/i18n/core.ts";
@@ -19,7 +19,6 @@ import {
   fieldInfo,
   filterCounts,
   freeCopyName,
-  inferKind,
   modelFieldLabel,
   modelRowLabel,
   removeRefusal,
@@ -372,9 +371,12 @@ describe("the new parameter", () => {
   });
 
   it("takes the kind from the text unless it is chosen: an angle for an angle unit, else a length", () => {
-    expect(inferKind("30°")).toBe("angle");
-    expect(inferKind("30")).toBe("length");
-    expect(inferKind("2 * Breite")).toBe("length");
+    expect(inferParameterKind(doc, "30°")).toBe("angle");
+    expect(inferParameterKind(doc, "30")).toBe("length");
+    expect(inferParameterKind(doc, "2 * Breite")).toBe("length");
+    expect(inferParameterKind(doc, "if(Breite > 10 mm; 2; 1)")).toBe("scalar");
+    expect(inferParameterKind(doc, "if(Breite > 10 mm; 2 mm; 1)")).toBe("length");
+    expect(inferParameterKind(doc, "round(Breite / 10 mm)")).toBe("scalar");
     expect(checkNew(doc, "Winkel", "30°", "length").expression).toMatchObject({ kind: "parse" });
     expect(checkNew(doc, "Winkel", "30°", "angle").ready).toBe(true);
   });

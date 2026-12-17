@@ -392,6 +392,26 @@ TEST_CASE("extrude up to a slanted face: the reach is linear over the profile, s
     CHECK(volumeOf(r, "b3") == doctest::Approx(100.0 * 10.0 * tanOf(10.0)).epsilon(1e-9));
 }
 
+TEST_CASE("extrude up to a slanted face: a spline profile is measured from its curve, not by a fixed rule") {
+    Client c;
+    // The wall of the test above, y = z tan 10. The profile lies between the chord z = 5 and a cubic Bezier curve with the poles
+    // (10, 5), (10, 25), (20, 25), (20, 5).
+    Json profile{{"points", Json::array({point("w1", 10, 5), point("w2", 10, 25), point("w3", 20, 25), point("w4", 20, 5)})},
+                 {"lines", Json::array({line("lw", "w4", "w1")})},
+                 {"circles", Json::array()},
+                 {"constraints", Json::array({constraint("kw1", "fix", {"w1"}), constraint("kw2", "fix", {"w2"}), constraint("kw3", "fix", {"w3"}), constraint("kw4", "fix", {"w4"})})},
+                 {"splines", Json::array({{{"id", "n1"}, {"degree", 3}, {"poles", {"w1", "w2", "w3", "w4"}}, {"knots", {0.0, 1.0}}, {"mults", {4, 4}}, {"construction", false}}})}};
+    const Json lean = extrudeStep("f4", "f3", "l1,l2,l3,l4", "oneSide", 10, {{"taper", deg(10)}}, "newBody", "b2");
+    const Json up = extrudeStep("f6", "f5", "lw,n1", "toObject", -1, {{"toObject", faceOf("b2", "f4:side:l1")}}, "newBody", "b3");
+    const Reply r = c.sync(document(Json::array({sketchStep("f3", rectangle(60, 40)), lean, sketchStep("f5", profile, "xz"), up}), Json::array({body("b2", "f4"), body("b3", "f6")})));
+    INFO(stepResult(r, "f6").dump());
+    REQUIRE(r.header["outcome"] == "ok");
+    checkValid(r, "f6");
+    // x = 10 + 10 (3 t^2 - 2 t^3), z = 5 + h with h = 60 t (1 - t). The area is the integral of h dx = 3600 t^2 (1 - t)^2 dt = 3600 B(3, 3) =
+    // 120; the integral of z over the area is 5 * 120 plus the integral of h^2 / 2 dx = 108000 t^3 (1 - t)^3 dt = 108000 B(4, 4) = 108000 / 140.
+    CHECK(volumeOf(r, "b3") == doctest::Approx((600.0 + 108000.0 / 140.0) * tanOf(10.0)).epsilon(2e-9));
+}
+
 TEST_CASE("extrude up to a plane: one that is parallel, or never reached, is to_object_misses") {
     Client c;
     const auto doc = [&](const Json& target, double distance) {
@@ -442,6 +462,104 @@ TEST_CASE("extrude regions: regions that touch become one solid, the others are 
     const Reply cones = c.sync(apart);
     REQUIRE(cones.header["outcome"] == "ok");
     CHECK(volumeOf(cones, "b1") == doctest::Approx(2.0 * rectangleVolume(20, 20, 10, tanOf(5))).epsilon(1e-9));
+}
+
+TEST_CASE("extrude regions: many small regions stay quick; the ones that touch still become one solid") {
+    Client c;
+    // 13 x 6 blocks of 1.7 x 0.9 clear of each other. Every pair was once joined by two booleans to learn that they do not touch: 6 to 12 s.
+    Json field = polygon("a", {{0, 0}, {1.7, 0}, {1.7, 0.9}, {0, 0.9}});
+    Json more = Json::array();
+    std::vector<std::string> order{"f2:start"};
+    for (int i = 1; i < 78; ++i) {
+        const double x = 3.2 * (i % 13), y = 3.0 * (i / 13);
+        const std::string s = std::string(1, static_cast<char>('b' + i / 10)) + std::to_string(i % 10) + "_";
+        field = merged(field, polygon(s, {{x, y}, {x + 1.7, y}, {x + 1.7, y + 0.9}, {x, y + 0.9}}));
+        more.push_back(regionOf(s, 4));
+        order.push_back("f2:start@l" + s + "1");
+    }
+    const Reply r = c.sync(oneDocument(field, regionOf("a", 4), "oneSide", 0.6, {{"regions", more}}));
+    INFO(stepResult(r, "f2").dump());
+    REQUIRE(r.header["outcome"] == "ok");
+    checkValid(r, "f2", 78);
+    CHECK(volumeOf(r, "b1") == doctest::Approx(78 * 1.7 * 0.9 * 0.6).epsilon(1e-9));
+    // The bodies' parts keep the order of the regions.
+    std::vector<std::string> starts;
+    for (const Json& face : bodyResult(r, "b1")["faces"])
+        if (const std::string name = face["name"]; name.rfind("f2:start", 0) == 0) starts.push_back(name);
+    CHECK(starts == order);
+    const double ms = stepResult(r, "f2")["ms"];
+    MESSAGE("78 regions: " << ms << " ms");
+    CHECK(ms < 3000.0);
+
+    // In this order: two blocks apart, then one whose side joins both, one that only meets a corner, and one far off.
+    Json row = polygon("", {{0, 0}, {10, 0}, {20, 0}, {30, 0}, {30, 10}, {20, 10}, {10, 10}, {0, 10}});
+    row["lines"].push_back(line("l9", "p2", "p7"));
+    row["lines"].push_back(line("l10", "p3", "p6"));
+    row = merged(row, merged(polygon("c", {{30, 10}, {40, 10}, {40, 20}, {30, 20}}), polygon("d", {{60, 0}, {70, 0}, {70, 10}, {60, 10}})));
+    const Reply joined = c.sync(oneDocument(row, "l1,l7,l8,l9", "oneSide", 10, {{"regions", Json::array({"l3,l4,l5,l10", "l2,l6,l9,l10", regionOf("c", 4), regionOf("d", 4)})}}));
+    INFO(joined.header.dump());
+    REQUIRE(joined.header["outcome"] == "ok");
+    checkValid(joined, "f2", 3);
+    CHECK(volumeOf(joined, "b1") == doctest::Approx(5000.0).epsilon(1e-9));
+}
+
+TEST_CASE("extrude regions: hundreds of separate regions are one extrusion; too many that hang together are refused before anything is built") {
+    Client c;
+    const auto keyOf = [](std::vector<std::string> ids) {
+        std::sort(ids.begin(), ids.end());
+        std::string key;
+        for (const std::string& id : ids) key += (key.empty() ? "" : ",") + id;
+        return key;
+    };
+    const auto number = [](int i) { return std::to_string(1000 + i); };  // ids of one length
+    // Separate circles.
+    constexpr int kApart = 700;
+    Json circles{{"points", Json::array()}, {"lines", Json::array()}, {"circles", Json::array()}, {"constraints", Json::array()}};
+    Json more = Json::array();
+    for (int i = 0; i < kApart; ++i) {
+        circles["points"].push_back(point("p" + number(i), 4.0 * (i % 30), 4.0 * (i / 30)));
+        circles["circles"].push_back({{"id", "c" + number(i)}, {"center", "p" + number(i)}, {"radius", 1.0}, {"construction", false}});
+        if (i > 0) more.push_back("c" + number(i));
+    }
+    const Reply apart = c.sync(oneDocument(circles, "c" + number(0), "oneSide", 2, {{"regions", more}}));
+    INFO(stepResult(apart, "f2").dump());
+    REQUIRE(apart.header["outcome"] == "ok");
+    checkValid(apart, "f2", kApart);
+    MESSAGE(kApart << " separate regions: " << stepResult(apart, "f2")["ms"].get<double>() << " ms");
+
+    // A ladder: cell i lies between the rungs i and i + 1 and touches both its neighbours.
+    const auto ladder = [&](int cells) {
+        Json s{{"points", Json::array()}, {"lines", Json::array()}, {"circles", Json::array()}, {"constraints", Json::array()}};
+        for (int i = 0; i <= cells; ++i) {
+            s["points"].push_back(point("a" + number(i), 2.0 * i, 0.0));
+            s["points"].push_back(point("b" + number(i), 2.0 * i, 3.0));
+            s["lines"].push_back(line("r" + number(i), "a" + number(i), "b" + number(i)));
+            if (i == 0) continue;
+            s["lines"].push_back(line("u" + number(i), "a" + number(i - 1), "a" + number(i)));
+            s["lines"].push_back(line("v" + number(i), "b" + number(i - 1), "b" + number(i)));
+        }
+        Json keys = Json::array();
+        for (int i = 1; i < cells; ++i) keys.push_back(keyOf({"r" + number(i), "r" + number(i + 1), "u" + number(i + 1), "v" + number(i + 1)}));
+        return oneDocument(s, keyOf({"r" + number(0), "r" + number(1), "u" + number(1), "v" + number(1)}), "oneSide", 2, {{"regions", keys}});
+    };
+    const int allowed = static_cast<int>(protocol::kMaxTouchingExtrudeRegions);
+    const Reply refused = c.sync(ladder(allowed + 1));
+    INFO(stepResult(refused, "f2").dump());
+    CHECK(problemOf(refused, "f2") == "extrude_too_many_touching");
+    CHECK(stepResult(refused, "f2")["problem"]["values"]["regions"] == allowed + 1);
+    CHECK(stepResult(refused, "f2")["problem"]["values"]["allowed"] == allowed);
+    CHECK(stepResult(refused, "f2")["ms"].get<double>() < 1000.0);
+    const Reply few = c.sync(ladder(12));
+    INFO(stepResult(few, "f2").dump());
+    REQUIRE(few.header["outcome"] == "ok");
+    checkValid(few, "f2", 1);
+
+    // Beyond the limit of the document: refused as a whole, with both numbers.
+    Json keys = Json::array();
+    for (std::uint32_t i = 0; i < protocol::kMaxExtrudeRegions; ++i) keys.push_back("x" + std::to_string(i));
+    const Reply many = c.sync(oneDocument(rectangle(), "l1,l2,l3,l4", "oneSide", 2, {{"regions", keys}}));
+    CHECK(many.header["code"] == "bad_document");
+    CHECK(many.header["message"].get<std::string>().find("at most " + std::to_string(protocol::kMaxExtrudeRegions) + " regions") != std::string::npos);
 }
 
 TEST_CASE("extrude regions: a region twice, or the region of the profile again, is a bad document") {

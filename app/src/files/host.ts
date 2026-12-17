@@ -183,7 +183,7 @@ export function getFileServices(model: HalfCubeModelImpl, session: EngineSession
     recovery: bridge.recovery,
     engine: {
       pack: createBackupPacker({
-        packLarge: (doc, meshFile) => packDocument(session.client, doc, undefined, meshFile),
+        packLarge: async (doc, meshFile) => (await packDocument(session.client, doc, undefined, meshFile)).bytes,
         meshFile: (checksum) => model.meshes.bytesOf(checksum),
         findMeshes: bringBackMeshes,
         isLost: (checksum) => holder.flow?.isMeshLost(checksum) ?? false,
@@ -257,6 +257,11 @@ export function getFileServices(model: HalfCubeModelImpl, session: EngineSession
 /** The file state of the document for the title bar and the dialogs; the unsaved dot comes from the document store. */
 export function useFileState(flow: FileFlow | null): FileState {
   return useSyncExternalStore(flow ? flow.subscribe : noSubscribe, flow ? flow.getState : () => noFile);
+}
+
+/** Since when a save has been at work (performance.now), null when none is. */
+export function useSavingSince(flow: FileFlow | null): number | null {
+  return useSyncExternalStore(flow ? flow.subscribe : noSubscribe, flow ? flow.getSavingSince : () => null);
 }
 
 const noSubscribe = () => () => undefined;

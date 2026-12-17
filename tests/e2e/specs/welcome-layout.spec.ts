@@ -39,7 +39,7 @@ function panelTargets(page: Page): Targets {
     footer,
     checkboxBox: checkbox.locator("span").first(),
     checkboxText: checkbox.locator("span").last(),
-    closeButton: panel.getByRole("button", { name: /Close|Schließen/ }).first(),
+    closeButton: panel.getByRole("button", { name: /Close|schließen/i }).first(),
     sidebarVersion: panel.locator("aside .mono"),
   };
 }

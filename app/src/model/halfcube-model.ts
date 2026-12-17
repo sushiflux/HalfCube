@@ -14,7 +14,7 @@ import type { WatchdogClock } from "../engine/watchdog.ts";
 import { bodyFacePlane, constructionPlaneRef, coordinateSystemPlaneRef, copiedSketchPlane, defaultSketchUp, facePlaneRefusal, planeNeedsFrame } from "../document/sketch-plane.ts";
 import { DocumentStore } from "../document/store.ts";
 import type { BodyFaceRef, OriginPlane, HalfCubeDocument, PlaneRef, Quantity, SketchFeature } from "../document/types.ts";
-import { appendFeature, bodyOf, insertionIndex, nextNumber, ROOT_COMPONENT, sketchFeature, withSketchPlane } from "./doc-edit.ts";
+import { appendFeature, bodyOf, insertionIndex, newStepBase, nextNumber, sketchFeature, withSketchPlane } from "./doc-edit.ts";
 import type {
   EditOutcome,
   ExtrudeEditor,
@@ -124,7 +124,7 @@ export class HalfCubeModelImpl implements HalfCubeModel {
       id: store.newId("f"),
       type: "sketch",
       name: this.opts.names.sketch(nextNumber(store.getSnapshot(), "sketch")),
-      component: ROOT_COMPONENT,
+      ...newStepBase(store),
       visible: true,
       plane: ref,
       sketch: { points: [], lines: [], circles: [], constraints: [], steps: [] },

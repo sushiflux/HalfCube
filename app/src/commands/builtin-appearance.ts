@@ -25,7 +25,7 @@ export function defineAppearanceCommands(registry: CommandRegistry): void {
     title: "commands.body.setAppearance",
     params: object({
       bodies: optional(array(string(), { description: "Ids of the bodies to draw. With faces: exactly one body." })),
-      components: optional(array(string(), { description: "Ids of components: every body of each is drawn, so every occurrence of it. Not together with faces." })),
+      components: optional(array(string(), { description: "Ids of components: every body in each and below it is drawn. Not together with faces." })),
       faces: optional(array(string({ minLength: 1 }), { description: "Names of faces of the one body in bodies (as the engine names them): only these faces are drawn with the appearance; the others keep the body's." })),
       appearance: optional(string({ minLength: 1, description: "The id of an appearance of the document. Name this or library, or neither to take the own appearance away (the body is drawn with its material's, else the theme's colour)." })),
       library: optional(string({ minLength: 1, description: "The key of an entry of the material library (\"brass\"): it is copied into the document, once, and the target is drawn with the copy." })),

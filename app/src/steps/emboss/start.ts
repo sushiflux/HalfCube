@@ -3,7 +3,7 @@
 import type { DocumentStore } from "../../document/store.ts";
 import type { BodyFaceRef, EmbossFeature, ProfileRef } from "../../document/types.ts";
 import type { HalfCubeModel } from "../../model/index.ts";
-import { nextNumber } from "../../model/doc-edit.ts";
+import { newStepBase, nextNumber, type StepBase } from "../../model/doc-edit.ts";
 import { editorHostOf, type ModelPreviewHost } from "../../model/preview-host.ts";
 import { FEATURE_START_LENGTH_MM } from "../../ui/feature-dialog/index.ts";
 import { EmbossEditor, type EmbossDraft } from "./editor.ts";
@@ -31,7 +31,7 @@ export function defaultDraft(profiles: readonly ProfileRef[] = [], faces: readon
 export function startEmboss(host: EmbossHost, draft: EmbossDraft): EmbossEditor {
   const doc = host.store.getSnapshot();
   const id = host.store.newId("f");
-  return new EmbossEditor({ store: host.store, sync: host.sync }, { id, name: host.names.step(nextNumber(doc, "emboss")), rest: {}, draft });
+  return new EmbossEditor({ store: host.store, sync: host.sync }, { id, name: host.names.step(nextNumber(doc, "emboss")), rest: newStepBase(host.store), draft });
 }
 
 /** The draft an existing step stands for. */
@@ -44,6 +44,6 @@ export function editEmboss(host: EmbossHost, featureId: string): EmbossEditor {
   const feature = embossStep(host.store.getSnapshot(), featureId);
   if (!feature) throw new Error(`The document has no emboss step "${featureId}".`);
   // What the draft does not carry stays as the step has it.
-  const rest: Partial<EmbossFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
+  const rest: StepBase<EmbossFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
   return new EmbossEditor({ store: host.store, sync: host.sync }, { id: feature.id, name: feature.name, rest, draft: draftOf(feature) });
 }

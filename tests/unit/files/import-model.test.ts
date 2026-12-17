@@ -27,7 +27,7 @@ import {
 import type { MeshFacts } from "../../../app/src/model/meshes.ts";
 
 const box = (x: number, y: number, z: number) => ({ min: { x: 0, y: 0, z: 0 }, max: { x, y, z } });
-const labels = { bodyName: (n: number) => `Körper ${n}`, colourName: (hex: string) => `Farbe ${hex}` };
+const labels = { bodyName: (n: number) => `Körper ${n}`, colourName: (hex: string) => `Farbe ${hex}`, componentName: "Komponente" };
 const empty = () => createEmptyDocument({ rootName: "Teil", documentId: "00000000-0000-4000-8000-0000000000aa" });
 
 function cad(extra: Partial<CadReadResult> = {}): CadReadResult {
@@ -176,22 +176,38 @@ describe("the content", () => {
 });
 
 describe("what the reading found", () => {
-  it("lists for a STEP file the assemblies, the shapes left out, the joined and the faulty bodies and the colours, each as a plain line with its values", () => {
-    const read: ImportRead = { kind: "step", facts: cad(), shapeFile: new Uint8Array() };
+  it("lists for a STEP file the components, the shapes left out, the joined and the faulty bodies and the colours, each as a plain line with its values", () => {
+    const read: ImportRead = { kind: "step", facts: cad({ components: [{ name: "A" }, { name: "B", parent: 0 }, { name: "B", parent: 0, repeated: true }] }), shapeFile: new Uint8Array() };
     const lines = reportOf(read, ctx({ fileName: "Teil.step" }));
     expect(lines.map((l) => l.key)).toEqual([
-      "files.import.report.flattened",
+      "files.import.report.components",
+      "files.import.report.repeated",
       "files.import.report.skipped",
       "files.import.report.sewn",
       "files.import.report.invalid",
       "steps.import.report.colours",
     ]);
-    expect(lines.find((l) => l.key === "files.import.report.flattened")?.values).toEqual({ count: 2 });
+    expect(lines.find((l) => l.key === "files.import.report.components")?.values).toEqual({ count: 3 });
+    expect(lines.find((l) => l.key === "files.import.report.repeated")?.values).toEqual({ count: 1 });
+    const flat = reportOf(read, ctx({ place: { layout: "flat", depth: 0, fresh: false } }));
+    expect(flat[0]).toEqual({ tone: "warn", key: "files.import.report.flattened", values: { count: 3 } });
+    expect(flat.some((l) => l.key === "files.import.report.repeated")).toBe(false);
+    const deep = reportOf(read, ctx({ place: { layout: "keep", depth: 31, fresh: false } }));
+    expect(deep.find((l) => l.key === "files.import.report.folded")?.values).toEqual({ count: 2, max: 32 });
     expect(lines.find((l) => l.key === "files.import.report.sewn")?.values).toEqual({ names: "Körper 3" });
     expect(lines.find((l) => l.key === "files.import.report.invalid")?.values).toEqual({ names: "Deckel" });
     expect(lines.find((l) => l.key === "steps.import.report.colours")?.values).toEqual({ count: 1, total: 3 });
     expect(remarksIn(lines)).toBe(4);
     expect(joinedFaces(read)).toBe(true);
+  });
+
+  it("says how many other files a file refers to, as a remark of its own before the shapes left out, and nothing when there are none", () => {
+    const keys = (otherFiles?: number) => reportOf({ kind: "step", facts: cad(otherFiles === undefined ? {} : { otherFiles }), shapeFile: new Uint8Array() }, ctx());
+    expect(keys(3).slice(0, 2)).toEqual([
+      { tone: "warn", key: "files.import.report.otherFiles", values: { count: 3 } },
+      { tone: "warn", key: "files.import.report.skipped", values: { count: 1 } },
+    ]);
+    expect(keys().some((l) => l.key === "files.import.report.otherFiles")).toBe(false);
   });
 
   it("says for a STEP file without a unit that its numbers are read as millimetres", () => {

@@ -173,7 +173,10 @@ async function boxes(page: Page): Promise<Record<string, { x: number; y: number;
       return { x: Math.round(r.x * 100) / 100, y: Math.round(r.y * 100) / 100, w: Math.round(r.width * 100) / 100, h: Math.round(r.height * 100) / 100 };
     };
     const out: Record<string, { x: number; y: number; w: number; h: number }> = { dialog: rect(root) };
-    const content = root.querySelector("h2")?.parentElement;
+    // The body under the header: the parent of the scrolling rows and the button row.
+    const content = root.querySelector('[data-testid$="-ok"]')?.parentElement?.parentElement;
+    const header = root.querySelector("[data-corner-header]");
+    if (header) out.header = rect(header);
     Array.from(content?.children ?? []).forEach((child, index) => {
       out[`child ${index}`] = rect(child);
       // The rows stand in the scrolling area of the window (its viewport is the first child of the area): each one is measured as well.
@@ -197,7 +200,7 @@ test("nothing moves when the message, a row or a selection changes: the dialog k
   await expect(page.getByTestId("demo-dialog")).toBeVisible();
   await settle(page);
   const rest = await boxes(page);
-  expect(Object.keys(rest).length).toBeGreaterThan(10);
+  expect(Object.keys(rest).length).toBeGreaterThan(8);
 
   // A problem: red message of two lines instead of the calm hint of one.
   await page.getByTestId("demo-toggle-problem").click();

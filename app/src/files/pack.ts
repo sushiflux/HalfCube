@@ -2,7 +2,7 @@
 // the digest; this side only sends the canonical history.json text (and, optionally, a thumbnail PNG) and gets the
 // container back. Used by the autosave; an explicit save packs the same way.
 import type { EngineClient } from "../engine/client.ts";
-import { MAX_HISTORY_BYTES, MAX_THUMBNAIL_BYTES, PAYLOAD_ALIGNMENT } from "../engine/generated/protocol.ts";
+import { MAX_HISTORY_BYTES, MAX_THUMBNAIL_BYTES, PAYLOAD_ALIGNMENT, type LimitDetail } from "../engine/generated/protocol.ts";
 import type { HalfCubeDocument } from "../document/types.ts";
 import { meshesNamedBy } from "../model/meshes.ts";
 import { withCurrentFormat } from "../document/create.ts";
@@ -24,14 +24,31 @@ export class MeshFileMissing extends Error {
   }
 }
 
+/** The history of the document is longer than a project file may hold: packed all the same, the program itself would refuse the file. Nothing was packed. */
+export class HistoryTooLong extends Error {
+  readonly limit: LimitDetail;
+  constructor(bytes: number) {
+    super(`The document history has ${bytes} bytes; at most ${MAX_HISTORY_BYTES} bytes can be saved.`);
+    this.name = "HistoryTooLong";
+    this.limit = { what: "historyBytes", actual: bytes, allowed: MAX_HISTORY_BYTES };
+  }
+}
+
+export interface PackedDocument {
+  /** The container, the bytes of the .hcube file. */
+  bytes: Uint8Array<ArrayBuffer>;
+  /** The checksum of the history the engine wrote into it. */
+  historyDigest: string;
+}
+
 /**
  * Packs the document as it is at the moment of the call (the history text is made before the first await). Throws with a
- * complete cause when the history or the thumbnail exceeds the protocol limits, when the engine refuses or is not running
+ * complete cause when the history (HistoryTooLong) or the thumbnail exceeds the protocol limits, when the engine refuses or is not running
  * (the engine's own error), when a mesh file it names is not there (MeshFileMissing), or when its answer is not a container. The thumbnail may be left out (autosave). A document of an older format version is written with the current one.
  */
-export async function packDocument(client: Pick<EngineClient, "request">, doc: HalfCubeDocument, thumbnail?: Uint8Array, meshFile: MeshFileSource = () => undefined): Promise<Uint8Array> {
+export async function packDocument(client: Pick<EngineClient, "request">, doc: HalfCubeDocument, thumbnail?: Uint8Array, meshFile: MeshFileSource = () => undefined): Promise<PackedDocument> {
   const history = new TextEncoder().encode(serializeDocument(withCurrentFormat(doc)));
-  if (history.byteLength > MAX_HISTORY_BYTES) throw new Error(`The document history has ${history.byteLength} bytes; at most ${MAX_HISTORY_BYTES} bytes can be saved.`);
+  if (history.byteLength > MAX_HISTORY_BYTES) throw new HistoryTooLong(history.byteLength);
   if (thumbnail && thumbnail.byteLength > MAX_THUMBNAIL_BYTES) throw new Error(`The thumbnail has ${thumbnail.byteLength} bytes; at most ${MAX_THUMBNAIL_BYTES} bytes are allowed.`);
 
   const parts: { offset: number; bytes: Uint8Array }[] = [];
@@ -64,5 +81,5 @@ export async function packDocument(client: Pick<EngineClient, "request">, doc: H
   if (!answer || offset < 0 || byteLength <= 0 || offset + byteLength > answer.byteLength) {
     throw new Error("The engine's answer to document.pack carries no valid container.");
   }
-  return new Uint8Array(answer.slice(offset, offset + byteLength));
+  return { bytes: new Uint8Array(answer.slice(offset, offset + byteLength)), historyDigest: message.historyDigest };
 }

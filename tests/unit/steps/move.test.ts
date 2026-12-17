@@ -68,7 +68,7 @@ describe("the register", () => {
 
   it("answers the body questions from its rules: a move changes its objects, a copy makes bodies", () => {
     const d = descriptorOf("move")!;
-    const plain = moveFeature({ id: "f9", name: "V", objects: ["b1", "b2"], transform: { kind: "translate", vector: { x: mmQ(5), y: mmQ(0), z: mmQ(0) } }, copy: false });
+    const plain = moveFeature({ id: "f9", name: "V", objects: ["b1", "b2"], transform: { kind: "translate", vector: { x: mmQ(5), y: mmQ(0), z: mmQ(0) } }, copy: false }, { component: "root" });
     expect(d.changesBodies?.(plain)).toEqual(["b1", "b2"]);
     // A copy is a body no field names: the components list it as created by the step.
     expect(d.makesBody?.(plain)).toBe(false);
@@ -166,7 +166,7 @@ describe("the step as a document value", () => {
   it("stores the objects, the transform and the copy, with the defaults of a new step", () => {
     const draft = defaultDraft(["b1"]);
     expect(transformOf(draft)).toEqual({ kind: "translate", vector: { x: mmQ(10), y: mmQ(0), z: mmQ(0) } });
-    const f = moveFeature({ id: "f9", name: "V", objects: ["b1"], transform: transformOf(draft), copy: false });
+    const f = moveFeature({ id: "f9", name: "V", objects: ["b1"], transform: transformOf(draft), copy: false }, { component: "root" });
     expect(f).toMatchObject({ component: "root", id: "f9", type: "move", objects: ["b1"], copy: false });
     expect(draftOf(f)).toMatchObject({ kind: "translate", objects: ["b1"], copy: false });
     expect(draftOf({ ...f, transform: { kind: "rotate", axis: originAxis("z"), angle: { value: 30, unit: "deg" } } })).toMatchObject({ kind: "rotate", axis: originAxis("z"), angle: { value: 30 } });
@@ -174,7 +174,7 @@ describe("the step as a document value", () => {
 
   it("is appended once and replaced in place afterwards; copies bring body records, and giving them up takes them out again", () => {
     const doc = twoBodies();
-    const f = moveFeature({ id: "f5", name: "V", objects: ["b1"], transform: transformOf(defaultDraft()), copy: false });
+    const f = moveFeature({ id: "f5", name: "V", objects: ["b1"], transform: transformOf(defaultDraft()), copy: false }, { component: "root" });
     const added = withMotion(doc, f, []);
     expect(last(added).id).toBe("f5");
     expect(added.components).toEqual(doc.components);
@@ -194,7 +194,7 @@ describe("the step as a document value", () => {
   it("is refused by the document check for a matrix that is no rigid motion, a copy without records, and a body no earlier step makes", () => {
     const doc = twoBodies();
     const check = (f: MoveFeature, d: HalfCubeDocument = doc) => stepProblems({ ...d, timeline: [...d.timeline, f] }, "move").join(" ");
-    const base = moveFeature({ id: "f5", name: "V", objects: ["b1"], transform: { kind: "free", matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0] }, copy: false });
+    const base = moveFeature({ id: "f5", name: "V", objects: ["b1"], transform: { kind: "free", matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0] }, copy: false }, { component: "root" });
     expect(check(base)).toBe("");
     expect(check({ ...base, transform: { kind: "free", matrix: [2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0] } })).toContain("rigid");
     expect(check({ ...base, transform: { kind: "free", matrix: [-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0] } })).toContain("mirror");

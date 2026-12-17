@@ -1281,7 +1281,7 @@ void PlanegcsModel::addLinear(double* q, std::vector<std::pair<double*, double>>
     for (std::size_t i = 0; i < merged.size(); ++i) pvec.push_back(one);
     auto* c = new GCS::ConstraintWeightedLinearCombination(merged.size(), pvec, factors);
     c->setTag(tag);
-    sys.addConstraint(c);
+    sys().addConstraint(c);
 }
 
 void PlanegcsModel::addRelationEquation(const RelationEquation& e, int tag) {
@@ -1292,16 +1292,16 @@ void PlanegcsModel::addRelationEquation(const RelationEquation& e, int tag) {
         GCS::Point& a = points_.at(e.a);
         GCS::Point& b = points_.at(e.b);
         GCS::Line& axis = lines_.at(e.axis);
-        if (first) sys.addConstraintPerpendicular(a, b, axis.p1, axis.p2, tag, true);
-        if (second) sys.addConstraintMidpointOnLine(a, b, axis.p1, axis.p2, tag, true);
+        if (first) sys().addConstraintPerpendicular(a, b, axis.p1, axis.p2, tag, true);
+        if (second) sys().addConstraintMidpointOnLine(a, b, axis.p1, axis.p2, tag, true);
         return;
     }
-    case RelationKind::OnAxis: sys.addConstraintPointOnLine(points_.at(e.a), lines_.at(e.axis), tag, true); return;
+    case RelationKind::OnAxis: sys().addConstraintPointOnLine(points_.at(e.a), lines_.at(e.axis), tag, true); return;
     case RelationKind::EqualRadius:
-        if (first) sys.addConstraintEqual(radiusOf(e.a), radiusOf(e.b), tag, true);
+        if (first) sys().addConstraintEqual(radiusOf(e.a), radiusOf(e.b), tag, true);
         return;
     case RelationKind::EqualMinor:
-        if (first) sys.addConstraintEqual(radminOf(e.a), radminOf(e.b), tag, true);
+        if (first) sys().addConstraintEqual(radminOf(e.a), radminOf(e.b), tag, true);
         return;
     case RelationKind::TextTurn: {
         if (!first) return;
@@ -1312,7 +1312,7 @@ void PlanegcsModel::addRelationEquation(const RelationEquation& e, int tag) {
         la.p2 = points_.at(a->direction);
         lb.p1 = points_.at(b->anchor);
         lb.p2 = points_.at(b->direction);
-        sys.addConstraintL2LAngle(la, lb, constant(e.angle), tag, true);
+        sys().addConstraintL2LAngle(la, lb, constant(e.angle), tag, true);
         return;
     }
     case RelationKind::PatternPair:
@@ -1332,13 +1332,14 @@ void PlanegcsModel::addPatterns() {
     const Sketch& s = sketch_;
     for (std::size_t p = 0; p < s.patterns.size(); ++p) {
         const Pattern& pattern = s.patterns[p];
+        select(pattern.id);
         // Conflicts name the pattern: its tag follows the tags of the constraints.
         const int tag = static_cast<int>(s.constraints.size() + 1 + p);
         double* one = nullptr;
         GCS::Point centre;
         if (pattern.kind == PatternKind::Circular) {
             one = constant(1.0);
-            if (pattern.center == kOrigin) centre = GCS::Point(constant(0.0), constant(0.0));
+            if (pattern.center == kOrigin) centre = GCS::Point(constant(0.0 - zero_.x), constant(0.0 - zero_.y));
             else centre = points_.at(pattern.center);
         }
         for (const RelationEquation& e : plan_.equations) {
@@ -1349,8 +1350,8 @@ void PlanegcsModel::addPatterns() {
                 GCS::Point& b = points_.at(e.b);
                 const bool x = (e.rows & 1u) != 0, y = (e.rows & 2u) != 0;
                 if (!e.circular) {
-                    if (x) sys.addConstraintDifference(a.x, b.x, constant(e.dx), tag, true);
-                    if (y) sys.addConstraintDifference(a.y, b.y, constant(e.dy), tag, true);
+                    if (x) sys().addConstraintDifference(a.x, b.x, constant(e.dx), tag, true);
+                    if (y) sys().addConstraintDifference(a.y, b.y, constant(e.dy), tag, true);
                 } else {
                     // b = R(angle) (a - c) + c, one linear equation per coordinate with constant factors adding up to 1.
                     const double cs = std::cos(e.angle), sn = std::sin(e.angle);
@@ -1359,7 +1360,7 @@ void PlanegcsModel::addPatterns() {
                 }
                 break;
             }
-            case RelationKind::AtCentre: sys.addConstraintP2PCoincident(points_.at(e.a), centre, tag, true); break;
+            case RelationKind::AtCentre: sys().addConstraintP2PCoincident(points_.at(e.a), centre, tag, true); break;
             case RelationKind::MirrorPair:
             case RelationKind::OnAxis:
             case RelationKind::EqualRadius:
@@ -1373,23 +1374,23 @@ void PlanegcsModel::addPatterns() {
 void PlanegcsModel::addOffset(const Constraint& c, int tag) {
     // One value for every row of the dimension (its constant of block entry 9).
     double* value = constant(c.value);
-    for (const OffsetRow& row : planOffset(sketch_, c)) {
+    for (const OffsetRow& row : planOffset(planAt_, c)) {
         switch (row.kind) {
-        case OffsetRowKind::Parallel: sys.addConstraintParallel(lines_.at(row.source), lines_.at(row.copy), tag, true); break;
-        case OffsetRowKind::LineDistance: sys.addConstraintP2LDistance(points_.at(row.point), lines_.at(row.source), value, tag, true); break;
-        case OffsetRowKind::Concentric: sys.addConstraintP2PCoincident(points_.at(row.sourcePoint), points_.at(row.point), tag, true); break;
+        case OffsetRowKind::Parallel: sys().addConstraintParallel(lines_.at(row.source), lines_.at(row.copy), tag, true); break;
+        case OffsetRowKind::LineDistance: sys().addConstraintP2LDistance(points_.at(row.point), lines_.at(row.source), value, tag, true); break;
+        case OffsetRowKind::Concentric: sys().addConstraintP2PCoincident(points_.at(row.sourcePoint), points_.at(row.point), tag, true); break;
         case OffsetRowKind::RadiusDifference:
             // planegcs' difference: second - first = value.
-            if (row.inward) sys.addConstraintDifference(radiusOf(row.copy), radiusOf(row.source), value, tag, true);
-            else sys.addConstraintDifference(radiusOf(row.source), radiusOf(row.copy), value, tag, true);
+            if (row.inward) sys().addConstraintDifference(radiusOf(row.copy), radiusOf(row.source), value, tag, true);
+            else sys().addConstraintDifference(radiusOf(row.source), radiusOf(row.copy), value, tag, true);
             break;
         case OffsetRowKind::LineNormal: {
             GCS::Line& source = lines_.at(row.source);
-            sys.addConstraintPerpendicular(source.p1, source.p2, points_.at(row.sourcePoint), points_.at(row.point), tag, true);
+            sys().addConstraintPerpendicular(source.p1, source.p2, points_.at(row.sourcePoint), points_.at(row.point), tag, true);
             break;
         }
         case OffsetRowKind::ArcNormal:
-            sys.addConstraintPointOnLine(points_.at(row.point), arcs_.at(row.source).center, points_.at(row.sourcePoint), tag, true);
+            sys().addConstraintPointOnLine(points_.at(row.point), arcs_.at(row.source).center, points_.at(row.sourcePoint), tag, true);
             break;
         }
     }

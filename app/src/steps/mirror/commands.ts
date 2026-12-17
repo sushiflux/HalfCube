@@ -12,6 +12,7 @@ import { bodiesBefore } from "../../document/extrude-input.ts";
 import type { GeomRef } from "../../document/types.ts";
 import { i18n } from "../../i18n/runtime.ts";
 import { featureNames } from "../../model/index.ts";
+import { newComponentFor, newComponentParam } from "../common/new-component-param.ts";
 import { geomRef } from "../construction-common/params.ts";
 import type { MirrorDraft, MirrorEditor } from "./mirror-editor.ts";
 import { mirrorStep, type MirrorSource } from "./mirror-feature.ts";
@@ -93,12 +94,13 @@ export function defineMirrorCommands(registry: CommandRegistry): void {
   registry.define({
     id: "mirror.create",
     title: "commands.mirror.create",
-    params: object(shape),
+    params: object({ ...shape, newComponent: newComponentParam }),
     available: needsBody,
     run: async (ctx, p) => {
       const g = given(p);
       const draft = draftFrom(ctx, null, g, defaultDraft());
-      return commit(startMirror(hostFor(ctx), draft));
+      const into = newComponentFor(ctx, p.newComponent, draft.choice.operation === "newBody");
+      return into(startMirror(hostFor(ctx), draft), commit);
     },
   });
 

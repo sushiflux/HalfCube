@@ -1,7 +1,7 @@
 // The draft step as a document value: made from the dialog's values, and put into a document. A draft makes no body (the body keeps its id and is changed
 // in place), so there are no body records here. Small immutable edits only (the generic ones are in model/doc-edit.ts); no engine, no React.
 import type { BodyFaceRef, DraftFeature, Feature, GeomRef, HalfCubeDocument, Quantity } from "../../document/types.ts";
-import { appendFeature, findFeature, replaceFeature, ROOT_COMPONENT } from "../../model/doc-edit.ts";
+import { appendFeature, findFeature, replaceFeature, type StepBase } from "../../model/doc-edit.ts";
 import { isDraftFeature } from "./spec.ts";
 
 /**
@@ -24,9 +24,8 @@ export interface DraftValues {
 const same = (q: Quantity): Quantity => ({ value: q.value, unit: q.unit, ...(q.expression !== undefined ? { expression: q.expression } : {}) });
 
 /** The step for these values; `rest` carries what the step has besides them when it is an edit (its component, `suppressed`). */
-export function draftFeature(v: DraftValues, rest: Partial<Feature> = {}): DraftFeature {
+export function draftFeature(v: DraftValues, rest: StepBase<Feature>): DraftFeature {
   return {
-    component: ROOT_COMPONENT,
     ...rest,
     id: v.id,
     type: "draft",

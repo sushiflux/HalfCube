@@ -4,6 +4,7 @@
 // raw planegcs and passed 98 of them (N11 failed there, B06 was skipped). The engine always solves with DogLeg, so it runs 86 entries
 // here: the 14 variants with Levenberg-Marquardt and BFGS do not apply. Every difference from the earlier result is in kDeviations
 // with its reason; the test fails when a case ends differently from what is written there, in either direction.
+#include "sketch/sketch_groups.hpp"
 #include "solver_catalogue.hpp"
 
 #include <doctest/doctest.h>
@@ -13,6 +14,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <limits>
 #include <map>
 #include <sstream>
 
@@ -194,6 +196,39 @@ TEST_CASE("solver catalogue: every case against the engine") {
 
 // The checker has to fail what is wrong (a checker that passes everything proves nothing): a solved case with a point moved, a wrong
 // dof or radius, a conflict reported as solved or named wrongly, a reference value wrong or missing, a flip between two steps.
+// The solver gives each connected group of a large sketch a system of its own (sketch_system.hpp, kGroupsApartFrom). Here every sketch of
+// the catalogue goes both ways, whatever its size, drags included: the answers must be the same to the last digit, names and all.
+TEST_CASE("solver catalogue: one system per connected group answers exactly like one system for the sketch") {
+    std::size_t& apartFrom = sketch::detail::groupsApartFrom();
+    const std::size_t usual = apartFrom;
+    const auto answers = [&](const Json& caseDef, std::size_t from) {
+        apartFrom = from;
+        Harness harness;
+        std::vector<Json> record;
+        harness.record = &record;
+        runCase(harness, caseDef);
+        apartFrom = usual;
+        for (Json& a : record)
+            for (const char* time : {"replyTo", "solveMs", "totalMs", "timeMs", "timings"}) a.erase(time);
+        return record;
+    };
+    int compared = 0;
+    for (Json caseDef : loadCatalogue(HC_SOLVER_CATALOGUE_DIR)) {
+        const std::string id = caseDef.at("id").get<std::string>();
+        const Deviation* deviation = deviationOf(id);
+        if (deviation && deviation->patch) caseDef.merge_patch(Json::parse(deviation->patch));
+        const std::vector<Json> whole = answers(caseDef, std::numeric_limits<std::size_t>::max());
+        const std::vector<Json> apart = answers(caseDef, 0);
+        REQUIRE(whole.size() == apart.size());
+        for (std::size_t i = 0; i < whole.size(); ++i) {
+            CHECK_MESSAGE(whole[i] == apart[i], id << " step " << i << ": " << Json::diff(whole[i], apart[i]).dump().substr(0, 600));
+            ++compared;
+        }
+    }
+    MESSAGE(compared << " answers compared");
+    CHECK(compared > 80);
+}
+
 TEST_CASE("solver catalogue: the checker fails wrong results") {
     const std::vector<Json> cases = loadCatalogue(HC_SOLVER_CATALOGUE_DIR);
     const auto find = [&](const std::string& prefix) -> const Json& {

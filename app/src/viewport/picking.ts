@@ -123,6 +123,18 @@ export function pointSegmentDistance2D(px: number, py: number, x0: number, y0: n
 
 const NEAR_DEPTH = 1e-3;
 
+/** Lines closer together than this on the screen (CSS px) lie behind each other: the pointer cannot tell them apart. */
+const SAME_PLACE_PX = 0.01;
+
+/**
+ * Which of two things the pointer is on, as a sort order: the nearer one on the screen; of two at the same place the one in front. In a standard view of
+ * the orthographic projection every edge of a box covers the edge behind it exactly, so without the depth the hidden one could win.
+ */
+export function byPointer(a: { distancePx: number; depth: number }, b: { distancePx: number; depth: number }): number {
+  const apart = a.distancePx - b.distancePx;
+  return Math.abs(apart) > SAME_PLACE_PX ? apart : a.depth - b.depth;
+}
+
 /** The segment of a buffer closest to the pointer, if one is within `tolerancePx`. Segments behind the camera are cut at its plane. */
 export function nearestSegment(view: ViewState, lens: Lens, buffers: SegmentBuffers, px: number, py: number, tolerancePx: number, basis: CameraBasis = cameraBasis(view)): SegmentHit | null {
   let best: SegmentHit | null = null;
@@ -140,18 +152,19 @@ export function nearestSegment(view: ViewState, lens: Lens, buffers: SegmentBuff
     if (!sa || !sb) continue;
     const { distance, s: along } = pointSegmentDistance2D(px, py, sa.x, sa.y, sb.x, sb.y);
     if (distance > tolerancePx) continue;
-    if (best !== null && distance >= best.distancePx - 1e-9) continue;
+    if (best !== null && distance > best.distancePx + SAME_PLACE_PX) continue;
     // Position on the screen segment -> position on the 3D segment (perspective-correct; linear in orthographic).
     const t = ortho ? along : along * sa.depth / (sb.depth * (1 - along) + along * sa.depth);
     const point = add(a, scale(sub(b, a), t));
-    best = { segment: s, owner: buffers.owners[s]!, distancePx: distance, point, depth: sa.depth + (sb.depth - sa.depth) * t };
+    const hit = { segment: s, owner: buffers.owners[s]!, distancePx: distance, point, depth: sa.depth + (sb.depth - sa.depth) * t };
+    if (best === null || byPointer(hit, best) < 0) best = hit;
   }
   return best;
 }
 
 /**
  * Every owner (edge or sketch entity) of a buffer that has a segment within `tolerancePx` of the pointer: the nearest segment of each,
- * nearest on the screen first. Same projection and clipping as nearestSegment; used for the hit stack of "Durch auswählen".
+ * nearest on the screen first (byPointer). Same projection and clipping as nearestSegment; used for the hit stack of "Durch auswählen".
  */
 export function nearOwners(view: ViewState, lens: Lens, buffers: SegmentBuffers, px: number, py: number, tolerancePx: number, basis: CameraBasis = cameraBasis(view)): SegmentHit[] {
   const best = new Map<number, SegmentHit>();
@@ -170,11 +183,12 @@ export function nearOwners(view: ViewState, lens: Lens, buffers: SegmentBuffers,
     if (distance > tolerancePx) continue;
     const owner = buffers.owners[s]!;
     const known = best.get(owner);
-    if (known && distance >= known.distancePx - 1e-9) continue;
+    if (known && distance > known.distancePx + SAME_PLACE_PX) continue;
     const t = ortho ? along : along * sa.depth / (sb.depth * (1 - along) + along * sa.depth);
-    best.set(owner, { segment: s, owner, distancePx: distance, point: add(a, scale(sub(b, a), t)), depth: sa.depth + (sb.depth - sa.depth) * t });
+    const hit = { segment: s, owner, distancePx: distance, point: add(a, scale(sub(b, a), t)), depth: sa.depth + (sb.depth - sa.depth) * t };
+    if (!known || byPointer(hit, known) < 0) best.set(owner, hit);
   }
-  return [...best.values()].sort((x, y) => x.distancePx - y.distancePx);
+  return [...best.values()].sort(byPointer);
 }
 
 // --- points on the screen ---------------------------------------------------------------------------------------

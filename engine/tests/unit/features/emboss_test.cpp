@@ -2,9 +2,11 @@
 // a rectangle on a cylinder against the tool volume worked out by hand (raised and engraved), a circle, an L, a ring with a
 // hole, a rectangle over the top edge (trimmed), a sphere, a B-spline face, two faces at once, a text of 20 letters (measured), and the
 // refusals. Then the step through a whole rebuild as a client sends it: volumes, the direction rules, the document checks, the cache.
+#include "features/combine_ops.hpp"
 #include "features/emboss_ops.hpp"
 #include "features/naming_fixture.hpp"
 #include "model/profiles.hpp"
+#include "model/shape_tools.hpp"
 #include "profiles_curves_glyphs.hpp"
 
 #include <BRepAdaptor_Surface.hxx>
@@ -21,6 +23,7 @@
 #include <GProp_GProps.hxx>
 #include <GeomAPI_Interpolate.hxx>
 #include <NCollection_HArray1.hxx>
+#include <TopExp.hxx>
 #include <TopExp_Explorer.hxx>
 #include <TopoDS.hxx>
 
@@ -410,6 +413,22 @@ Sk textOf(const std::vector<const glyphs::Glyph*>& letters, double x0, double y)
     return sk;
 }
 
+// A body whose parts are named by their place in the shape, as combine needs them.
+model::BodyShape namedShape(const TopoDS_Shape& s) {
+    model::BodyShape b;
+    b.shape = s;
+    b.history.step = "f1";
+    const auto name = [&](TopAbs_ShapeEnum kind, const char* what, std::vector<model::Named>& list) {
+        model::detail::ShapeMap all;
+        TopExp::MapShapes(s, kind, all);
+        for (int i = 1; i <= all.Extent(); ++i) list.push_back({std::string("f1:") + what + std::to_string(i), all(i)});
+    };
+    name(TopAbs_FACE, "face", b.faces);
+    name(TopAbs_EDGE, "edge", b.edges);
+    name(TopAbs_VERTEX, "vertex", b.vertices);
+    return b;
+}
+
 // How far the change of the body's volume lies from the tool's volume, relative to the tool's volume (the measured cases print it).
 double relativeGap(double change, const EmbossOutcome& o, bool engrave) { return std::abs(change - (engrave ? -o.toolVolume : o.toolVolume)) / o.toolVolume; }
 
@@ -467,6 +486,51 @@ TEST_CASE("emboss tool: a text of 20 letters on a cylinder (measured)") {
         const double bigChange = change(big, *o.tool, engrave);
         MESSAGE("  boolean with the body and its volume " << msSince(t1) << " ms; change against the tool volume: relative " << relativeGap(bigChange, o, engrave));
         CHECK(bigChange == doctest::Approx(engrave ? -o.toolVolume : o.toolVolume).epsilon(1e-6));
+    }
+}
+
+TEST_CASE("emboss tool: a row of letters on a B-spline face stays six solids and changes the body by exactly its volume (measured)") {
+    // Six curved letters, so the tool has six solids with a piece of the same B-spline face as base and as cap. The boxes of such pieces
+    // take in the control points of the face round them and meet each other, and the kernel's distance between two such solids is slow:
+    // measuring every pair took half of the 12 s the boolean with the body needed. Closer boxes tell them apart (solidsThatMeet).
+    const TopoDS_Shape wavy = bsplineBody();
+    std::vector<TargetFace> front;
+    for (const TargetFace& f : facesOfType(wavy, GeomAbs_BSplineSurface)) {
+        GProp_GProps p;
+        BRepGProp::SurfaceProperties(f.face, p);
+        if (p.Mass() > 2000 && (front.empty() || p.CentreOfMass().Y() > 15)) front = {f};
+    }
+    REQUIRE(front.size() == 1);
+    Sk sk;
+    double x = -24.0;
+    for (int i = 0; i < 6; ++i) {
+        const glyphs::Glyph& g = i % 2 ? glyphs::kGlyph8 : glyphs::kGlyphO;
+        sk.text("t" + std::to_string(i + 1), g, x, 25);
+        x += g.advance;
+    }
+    const std::vector<std::string> keys = letterKeys(sk);
+    REQUIRE(keys.size() == 6);
+    for (const bool engrave : {false, true}) {
+        INFO("engrave " << engrave);
+        const auto t0 = std::chrono::steady_clock::now();
+        const EmbossOutcome o = buildEmbossTool(bodyOf(wavy), front, regions(sk, frontPlane(40), keys), params(0.8, engrave));
+        const double toolMs = msSince(t0);
+        requireTool(o);
+        CHECK(o.solids == 6);
+        features::CombineParams cp;
+        cp.step = "f9";
+        cp.targetId = "b1";
+        cp.label = "Emboss f9";
+        cp.toolWhat = "the letters";
+        model::BodyShape target = namedShape(wavy);
+        const auto t1 = std::chrono::steady_clock::now();
+        const features::CombineOutcome made = features::combine(target, *o.tool, engrave ? features::CombineOp::Cut : features::CombineOp::Join, cp);
+        const double combineMs = msSince(t1);
+        INFO((made.problem ? made.problem->message : std::string("no problem")));
+        REQUIRE(made.body.has_value());
+        CHECK(made.solids == 1);
+        CHECK(volume(made.body->shape) - volume(wavy) == doctest::Approx(engrave ? -o.toolVolume : o.toolVolume).epsilon(1e-5));
+        MESSAGE("six letters on a B-spline face, " << (engrave ? "engrave" : "emboss") << ": tool " << toolMs << " ms, with the body " << combineMs << " ms");
     }
 }
 

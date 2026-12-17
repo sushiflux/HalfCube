@@ -1,4 +1,4 @@
-// The frame of every function dialog: a floating window in the 3D view with the notched close button, a head (symbol and title), one row per
+// The frame of every function dialog: a floating window in the 3D view with the close button as its corner tab, a head (symbol and title), one row per
 // field, a message under the fields with two lines of room from the start, and Cancel / OK. A step kind hands it its fields as data
 // (types.ts); the frame draws them, keeps the keyboard, confirms on Enter and never moves a row when a message, a hint or a problem
 // comes or goes.
@@ -7,23 +7,23 @@
 // the kind (it previews through model.sync and commits once), and the frame only calls what the command gives it: `onConfirm` and
 // `onCancel`. Esc is wired with `useEscapeToCancel` (keys.ts) by the kind's UI module, because it holds for the whole command (also while
 // the dialog is not yet open), not for the window alone.
-import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Fragment, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { useT } from "../../i18n/runtime.ts";
 import { Button } from "../Button.tsx";
 import { cx } from "../cx.ts";
 import { ErrorNotice, ErrorNoticeReserve, type ErrorNoticeReserveText } from "../ErrorNotice.tsx";
 import { Glyph, type GlyphName } from "../Glyph.tsx";
-import { NotchFrame, NOTCH_BUTTON } from "../NotchFrame.tsx";
+import { CornerTabFrame, CornerTabHeader } from "../CornerTabFrame.tsx";
 import { ScrollArea } from "../ScrollArea.tsx";
-import { BrowseField, CheckField, ChoiceField, ColumnsRow, FieldRow, HeadingRow, NumberField, OperationField, PairField, PickField, SelectField, SetsField, TargetsField, TextField, ValueRow } from "./fields.tsx";
+import { BrowseField, CheckField, ChoiceField, ColumnsRow, FieldRow, HeadingRow, NewComponentRow, NumberField, OperationField, PairField, PickField, SelectField, SetsField, TargetsField, TextField, ValueRow } from "./fields.tsx";
 import { failureBlocks, type FeatureFailure } from "./failure.ts";
 import { LimitField } from "./LimitField.tsx";
 import { placeHint, type HintPlace } from "./hint-place.ts";
 import { confirmsOnKey, useTakeKeyboard } from "./keys.ts";
-import type { DialogMessage, FieldApi, FieldSpec } from "./types.ts";
+import type { DialogMessage, FieldApi, FieldSpec, NewComponentSpec } from "./types.ts";
 import { useLabelColumn } from "./label-column.ts";
 import { lostMessageOf } from "./pick.ts";
-import { checkFields, isCollapsed, messageHost } from "./validate.ts";
+import { checkFields, isCollapsed, messageHost, newComponentHost } from "./validate.ts";
 
 export interface FeatureDialogProps {
   /** The prefix of the test ids: `<id>-dialog`, `<id>-close`, `<id>-cancel`, `<id>-ok`, `<id>-hint`. */
@@ -32,7 +32,7 @@ export interface FeatureDialogProps {
   glyph: GlyphName;
   /** The name of the window for screen readers. */
   ariaLabel: string;
-  /** The label of the close button of the notch. */
+  /** The label of the close button (the corner tab); it names the window. */
   closeLabel: string;
   fields: readonly FieldSpec[];
   /** The message under the fields: its hint while all is well, the problem otherwise. */
@@ -51,6 +51,8 @@ export interface FeatureDialogProps {
    * width (the texts take room as invisible copies, never as page text), so no message of any length moves a row. Absent: two lines.
    */
   messageReserve?: readonly string[];
+  /** The choice "as a new component" of a step that can make a body; absent: the dialog has none. Its problem and its hint stand in the message line. */
+  newComponent?: NewComponentSpec | undefined;
   /** Changes when the input of the command changes (another area or face was chosen): the primary field takes the keyboard again. */
   focusKey: string;
   /** OK works: the input is chosen and the values are valid. */
@@ -156,6 +158,7 @@ export function FeatureDialog({
   messageReserve,
   messageLines = 2,
   messagePlace = "fields",
+  newComponent,
   focusKey,
   canConfirm,
   confirming,
@@ -181,12 +184,23 @@ export function FeatureDialog({
   const body = useRef<HTMLDivElement>(null);
   useLabelColumn(body, labelsKey(fields));
   const messageAt = messageHost(fields, messageAfter);
+  const componentAt = newComponent ? newComponentHost(fields) : undefined;
+  // The message stands directly under the box "as new component" (its hint and its name problem belong to the box) whenever the box lies at or below the row
+  // the step named for the message; otherwise under the named row. The room is the same either way, so no row moves.
+  const underComponent = componentAt !== undefined && messageAt !== undefined && fields.findIndex((f) => f.id === messageAt) <= fields.findIndex((f) => f.id === componentAt);
   const hint = `${id}-hint`;
   // A lost reference is said first (pick.ts): the line is the one place a message has its room, so it moves nothing.
   const lost = lostMessageOf(fields);
-  const said = lost ?? message;
+  // A problem of the function's own values is said before one of the component's name; the hint of the component takes the place of the function's hint.
+  const naming = newComponent?.checked && !newComponent.disabled ? newComponent : undefined;
+  const component = naming && !message.problem ? { text: naming.problem ?? naming.hint, problem: naming.problem !== null } : undefined;
+  const said = lost ?? component ?? message;
+  const badName = naming !== undefined && naming.problem !== null;
+  const confirm = () => {
+    if (!badName) void onConfirm();
+  };
   // The same text twice takes the room once.
-  const reserved = useMemo(() => [...new Set(messageReserve ?? [])], [messageReserve]);
+  const reserved = useMemo(() => [...new Set([...(messageReserve ?? []), ...(newComponent?.reserve ?? [])])], [messageReserve, newComponent?.reserve]);
   const inFooter = messagePlace === "footer";
   // The message and, invisible and in the same grid cell, every candidate, so the cell is as tall as the longest.
   const messageText = (lines: 1 | 2) => (
@@ -207,68 +221,61 @@ export function FeatureDialog({
     </>
   );
   return (
-    <NotchFrame
+    <CornerTabFrame
       role="dialog"
       aria-label={ariaLabel}
       data-testid={`${id}-dialog`}
       data-pending={pending || undefined}
       data-mode={mode}
-      // The window never grows past the room the panel gives it: the content wrapper is a column, the fields scroll, head and buttons stay.
+      // The window never grows past the room the panel gives it: the frame is a column, the fields scroll, head and buttons stay.
       className="flex max-h-full min-h-0 w-full flex-col"
-      contentClassName="flex min-h-0 flex-1 flex-col"
-      action={
-        <button
-          type="button"
-          aria-label={closeLabel}
-          onClick={onCancel}
-          data-testid={`${id}-close`}
-          style={{ width: NOTCH_BUTTON, height: NOTCH_BUTTON }}
-          className="inline-grid cursor-pointer place-items-center rounded-ctl bg-destructive text-[16px] text-on-destructive hover:brightness-95 dark:hover:brightness-110"
-        >
-          <Glyph name="close" />
-        </button>
-      }
       onKeyDown={(event) => {
         const button = (event.target as HTMLElement).closest("button");
         if (!confirmsOnKey({ key: event.key, composing: event.nativeEvent.isComposing, button: button ? { role: button.getAttribute("role") } : null })) return;
         event.preventDefault();
-        void onConfirm();
+        confirm();
       }}
     >
-      <div ref={body} className="flex min-h-0 flex-1 flex-col px-3.5 pt-[11px] pb-3.5">
-        <h2 className="mb-3 flex shrink-0 min-h-[22px] items-center gap-2 text-[14px] font-semibold">
+      <CornerTabHeader action={{ kind: "close", label: closeLabel, onClick: onCancel, testId: `${id}-close` }} contentClassName="py-2 pr-2 pl-3.5">
+        <h2 className="flex min-w-0 items-center gap-2 text-[14px] font-semibold [overflow-wrap:anywhere]">
           <span className="text-[18px]">
             <Glyph name={glyph} />
           </span>
           {title}
         </h2>
-
+      </CornerTabHeader>
+      <div ref={body} className="flex min-h-0 flex-1 flex-col px-3.5 pb-3.5">
         {/* The overlay scroll area spans the window's width (negative margin, equal padding), so its thumb sits at the window's edge, not on the fields. */}
-        {/* 3 px of room above the first row (taken back by the negative margin): the ring of an active pick field is an outline outside the field and would be cut by the scroll area. */}
+        {/* 3 px of room above the first row: the ring of an active pick field is an outline outside the field and would be cut by the scroll area. The area starts under the header, never under the corner tab. */}
         {/* The area is a flex column and its viewport takes the height the window leaves (a percentage height does not resolve here, the window's own height is not fixed), so a window that is too short scrolls instead of clipping. */}
-        <ScrollArea className="-mx-3.5 -mt-[3px] flex min-h-0 flex-col" viewportClassName="min-h-0 flex-1 px-3.5 pt-[3px]">
+        {/* The room at the foot is the edge cue's or the covering notice's, whichever is larger (the notice lies over the cue): a field that is not covered is never scrolled. */}
+        <ScrollArea className="-mx-3.5 flex min-h-0 flex-col" viewportClassName="min-h-0 flex-1 px-3.5 pt-[3px]" style={{ scrollPaddingBottom: "max(36px, var(--notice-cover, 0px))" }} edgeCues>
         {fields.map((field) => (
           <Fragment key={field.id}>
             <Row field={field} input={input} api={api} hint={hint} />
-            {field.id === messageAt && !inFooter ? (
+            {newComponent && field.id === componentAt ? <NewComponentRow spec={newComponent} testIdPrefix={id} describedBy={hint} /> : null}
+            {((field.id === componentAt && underComponent) || (field.id === messageAt && !underComponent)) && !inFooter ? (
               <div className={cx("-mt-1 grid", messageLines === 1 ? "mb-0" : "mb-2.5")}>{messageText(messageLines)}</div>
             ) : null}
           </Fragment>
         ))}
         {below}
+        {/* While a notice of the panel lies over the lower part of the window (FeatureDialogPanel, --notice-cover), the fields under it stay reachable: this empty line
+            is moved down by the height of the card (a relative offset adds scroll room and takes no layout room, so the window and everything visible stays as it is). */}
+        <div aria-hidden="true" className="pointer-events-none relative -mb-px h-px" style={{ top: "calc(var(--notice-cover, 0px) - 1px)" }} />
         </ScrollArea>
 
-        <div className={cx("mt-3 flex shrink-0 gap-2", inFooter ? "items-center justify-between" : "justify-end")}>
+        <div data-feature-footer="" className={cx("mt-3 flex shrink-0 gap-2", inFooter ? "items-center justify-between" : "justify-end")}>
           {inFooter ? <div className="grid min-w-0 flex-1 pr-1">{messageText(2)}</div> : null}
           <Button onClick={onCancel} data-testid={`${id}-cancel`}>
             {cancelLabel ?? t("featureDialog.cancel")}
           </Button>
-          <Button variant="primary" disabled={!canConfirm} loading={confirming} onClick={() => void onConfirm()} data-testid={`${id}-ok`}>
+          <Button variant="primary" disabled={!canConfirm || badName} loading={confirming} onClick={confirm} data-testid={`${id}-ok`}>
             {confirmLabel ?? t("featureDialog.confirm")}
           </Button>
         </div>
       </div>
-    </NotchFrame>
+    </CornerTabFrame>
   );
 }
 
@@ -299,6 +306,12 @@ const SAMPLE_RESERVE: readonly ErrorNoticeReserveText[] = [
 /** The gap between the window and the notice under it, and the least room the unfolded details need below the folded notice, in CSS px. */
 const NOTICE_GAP = 8;
 const LEAST_DETAILS_ROOM = 88;
+/** The room under the window kept free for the folded notice from the start, in CSS px (the notice is about 120 px high folded). */
+const NOTICE_ROOM = 56;
+/** The air between a card that covers the window content and the footer under it, in CSS px. */
+const COVER_GAP = 6;
+/** What a card needs besides its details (padding, headline with code, button row), in CSS px. */
+const FOLDED_CARD = 124;
 
 /**
  * Where a function dialog stands over the 3D view: top left under the context badge, 372 px wide. It never grows past the room of the view: the
@@ -313,6 +326,13 @@ export function FeatureDialogPanel({ id, children, failure = null, warning = nul
   const box = useRef<HTMLDivElement>(null);
   // The room between the bottom of the panel and the bottom of the view (14 px margin kept).
   const [room, setRoom] = useState(999);
+  // Where the folded notice lies when it covers the lower part of the window: the distance from the bottom of its row to the top of the footer (the buttons), and the notice's own height.
+  const [lift, setLift] = useState<{ bottom: number; height: number; free: number } | null>(null);
+  const card = useRef<HTMLElement | null>(null);
+  const holdCard = (el: HTMLElement | null) => {
+    card.current = el;
+  };
+  const slot = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = box.current;
     const view = el?.offsetParent;
@@ -324,32 +344,65 @@ export function FeatureDialogPanel({ id, children, failure = null, warning = nul
     observer.observe(view);
     return () => observer.disconnect();
   }, []);
+  useLayoutEffect(() => {
+    const el = box.current;
+    const footer = el?.querySelector<HTMLElement>("[data-feature-footer]");
+    const row = slot.current;
+    if (!el || !footer || !row) return;
+    const measure = () => {
+      const next = { bottom: Math.round(row.getBoundingClientRect().bottom - footer.getBoundingClientRect().top + COVER_GAP), height: Math.round(card.current?.getBoundingClientRect().height ?? 0), free: 0 };
+      // The room above the footer that lies under the window's head: an unfolded card stays inside it, so it never reaches the title and the close button.
+      const head = el.querySelector("h2")?.closest("[data-corner-tab-header], div")?.getBoundingClientRect().bottom ?? el.getBoundingClientRect().top;
+      next.free = Math.round(footer.getBoundingClientRect().top - COVER_GAP - head - COVER_GAP);
+      setLift((last) => (last && last.bottom === next.bottom && last.height === next.height && last.free === next.free ? last : next));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    observer.observe(footer);
+    if (card.current) observer.observe(card.current);
+    return () => observer.disconnect();
+  }, [shown, note]);
   const candidates = [...(failureReserve ?? SAMPLE_RESERVE), ...(shown ? [{ headline: shown.headline, code: shown.code }] : [])];
   const pinned = room < LEAST_DETAILS_ROOM;
+  // Pinned: the card lies over the lower part of the window content with its lower edge just above the footer, so Cancel and OK stay free (without a footer to
+  // measure, it hangs from the bottom of the view as before).
   const place = pinned ? "inset-x-0" : "inset-x-0 top-0";
-  const placeStyle = pinned ? { bottom: -room } : undefined;
+  const placeStyle = pinned ? { bottom: lift ? lift.bottom : -room } : undefined;
+  const covering = pinned && lift !== null && (shown !== null || note !== null);
+  const cover = covering ? Math.max(0, lift.height - COVER_GAP) + COVER_GAP : 0;
+  // The field with the keyboard is never under the card: it is scrolled into the free part (the scroll area keeps --notice-cover as room at its foot).
+  useLayoutEffect(() => {
+    const active = document.activeElement;
+    if (cover > 0 && active instanceof HTMLElement && box.current?.contains(active) && !card.current?.contains(active)) active.scrollIntoView({ block: "nearest" });
+  }, [cover]);
   return (
     <div
       ref={box}
       data-overlay=""
       className="pointer-events-none absolute top-[calc(var(--view-top,0px)+var(--badge-clear,2.5rem)+var(--back-clear,0px))] left-3.5 z-[3] flex max-h-[calc(100%-var(--view-top,0px)-var(--badge-clear,2.5rem)-var(--back-clear,0px)-14px)] w-[372px] flex-col [&>*]:pointer-events-auto"
       data-testid={`${id}-panel`}
+      style={{ "--notice-cover": `${cover}px` } as CSSProperties}
     >
       {children}
-      <div className="relative shrink-0" style={{ marginTop: NOTICE_GAP }}>
-        <ErrorNoticeReserve candidates={candidates} />
+      <div ref={slot} className="relative shrink-0" style={{ marginTop: NOTICE_GAP }}>
+        {/* Only a part of the folded notice's height is kept free under the window, so the window can use the view down to the navigation bar. A notice taller than that
+            lies over the free part of the view below, or, where there is none, grows upwards over the window's lower part (see `pinned`). The window itself never moves. */}
+        <div className="overflow-hidden" style={{ maxHeight: NOTICE_ROOM }}>
+          <ErrorNoticeReserve candidates={candidates} />
+        </div>
         {shown ? (
-          <div className={cx("absolute", place)} style={placeStyle} data-testid={failure ? `${id}-failure` : (warning?.testId ?? `${id}-warning`)} data-code={shown.code}>
+          <div ref={holdCard} className={cx("absolute", place, covering && "z-[1]")} style={placeStyle} data-testid={failure ? `${id}-failure` : (warning?.testId ?? `${id}-warning`)} data-code={shown.code}>
             <ErrorNotice
               headline={shown.headline}
               code={shown.code}
               details={blocks}
               tone={failure ? "error" : "warning"}
-              detailsMaxHeight={pinned ? "min(32vh, 220px)" : `${Math.min(220, Math.max(72, room - 16))}px`}
+              detailsMaxHeight={pinned ? (lift ? `${Math.min(220, Math.max(72, lift.free - FOLDED_CARD))}px` : "min(32vh, 220px)") : `${Math.min(220, Math.max(72, room - 16))}px`}
             />
           </div>
         ) : note ? (
-          <p role="status" data-testid={note.testId} className={cx("absolute rounded-card border border-line-strong bg-surface px-3.5 py-2.5 text-[12.5px] leading-[1.4] shadow-card", place)} style={placeStyle}>
+          <p ref={holdCard} role="status" data-testid={note.testId} className={cx("absolute rounded-card border border-line-strong bg-surface px-3.5 py-2.5 text-[12.5px] leading-[1.4] shadow-card", place)} style={placeStyle}>
             {note.text}
           </p>
         ) : null}
@@ -360,7 +413,7 @@ export function FeatureDialogPanel({ id, children, failure = null, warning = nul
 
 /**
  * The hint bar over the view while a command asks for its input (like the hint when a sketch plane is chosen). While a dialog is open it stands
- * in the free band right of it (hint-place.ts), so it never reaches into the window or under its notched corner; without a dialog it stays
+ * in the free band right of it (hint-place.ts), so it never reaches into the window or under its corner tab; without a dialog it stays
  * centred in the view.
  */
 export function PickHint({ testId, glyph, text, keyLabel }: { testId: string; glyph: GlyphName; text: string; keyLabel: string }) {

@@ -362,7 +362,7 @@ describe("saving", () => {
   it("writes the formulas with the values and reads them back the same", () => {
     const doc = fixture(40, mm(80, "d5 * 2"), mm(80, "d6"));
     const text = serializeDocument(doc);
-    expect(text).toContain('"expression": "d5 * 2"');
+    expect(text).toContain('"expression":"d5 * 2"');
     const back = JSON.parse(text) as HalfCubeDocument;
     expect(back).toEqual(doc);
     expect(documentProblems(back)).toEqual([]);

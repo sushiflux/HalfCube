@@ -54,13 +54,34 @@ describe("contrast maths", () => {
  * in High contrast light the wordmark's "Cube" reaches only 4.98:1 instead of 7:1.
  * Function icon accent: in High contrast dark the accent #4d70ff reaches 3.07:1 on the selected
  * surface; the accent is chosen for 3:1, the stricter 4.5:1 of this theme is not met there.
+ * Corner tab in two dark themes: a light symbol on the red and the red on the dark window share the span between the lightest symbol (white) and the
+ * window, since ratio(white, red) times ratio(red, window) is ratio(white, window). Blaupause dark has 12.68 to share (4.5 times 3 is 13.5): the tab
+ * keeps 3:1 against the window, the symbol reaches 4.12 at rest and 3.59 under the pointer. High contrast dark has 19.03 (7 times 4.5 is 31.5): the
+ * symbol keeps 4.5:1, the tab 3.79 at rest and 4.20 under the pointer. The test below holds the reason.
  * The other two accepted points are not contrast numbers (Farbsicher toggles are blue/orange; the sharpened line colours
  * of the first two themes are their defaults).
  */
 const accepted: Record<string, { atLeast: number }> = {
   "kontrast/light/m2": { atLeast: 4.5 },
   "kontrast/dark/u6": { atLeast: 3 },
+  "blaupause/dark/t30": { atLeast: 3.5 },
+  "kontrast/dark/t30": { atLeast: 4.5 },
+  "kontrast/dark/u26": { atLeast: 3.75 },
+  "kontrast/dark/u27": { atLeast: 4 },
 };
+
+describe("the accepted contrast of the corner tab", () => {
+  it.each(themes.flatMap((t) => modes.map((m) => [t.key, m] as const)))("%s %s: an exception stands only where a white symbol and the window leave no room for both targets", (key, mode) => {
+    const theme = getTheme(key);
+    const { surface, cornerTab, cornerTabHover } = theme.tokens[mode];
+    const need = theme.highContrast ? 7 * 4.5 : 4.5 * 3;
+    const excepted = ["t30", "u26", "u27"].some((id) => accepted[`${key}/${mode}/${id}`] !== undefined);
+    expect(!excepted || contrastRatio("#ffffff", surface) < need).toBe(true);
+    // Under the pointer the fill is another one: darker in light mode, lighter in dark mode.
+    const change = contrastRatio(cornerTabHover, "#000000") - contrastRatio(cornerTab, "#000000");
+    expect(mode === "dark" ? change : -change).toBeGreaterThan(0.2);
+  });
+});
 
 describe("contrast of every theme in both modes", () => {
   for (const theme of themes) {

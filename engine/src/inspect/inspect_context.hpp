@@ -4,6 +4,7 @@
 #pragma once
 
 #include "core/errors.hpp"
+#include "core/progress.hpp"
 #include "model/geometry.hpp"
 
 #include <cstdint>
@@ -25,7 +26,9 @@ struct BuiltBody {
 
 class InspectContext {
 public:
-    InspectContext(std::string command, std::map<std::string, BuiltBody> bodies, std::int64_t revision, model::DisplayAccuracy accuracy, CancelCheck cancelled);
+    // progress: where a command that works through many bodies or pairs says how far it is.
+    InspectContext(std::string command, std::map<std::string, BuiltBody> bodies, std::int64_t revision, model::DisplayAccuracy accuracy, CancelCheck cancelled,
+                   ProgressSink progress = {});
 
     // The bodies of the last model.sync, by id.
     const std::map<std::string, BuiltBody>& bodies() const { return bodies_; }
@@ -50,6 +53,7 @@ public:
     model::DisplayAccuracy accuracy() const { return accuracy_; }
 
     const CancelCheck& cancelled() const { return cancelled_; }
+    const ProgressSink& progress() const { return progress_; }
     // The running command for messages: "Command \"inspect.measure\"".
     std::string what() const { return "Command \"" + command_ + "\""; }
     void stopIfCancelled() const { throwIfCancelled(cancelled_, what()); }
@@ -60,6 +64,7 @@ private:
     std::int64_t revision_;
     model::DisplayAccuracy accuracy_;
     CancelCheck cancelled_;
+    ProgressSink progress_;
 };
 
 } // namespace hc::inspect

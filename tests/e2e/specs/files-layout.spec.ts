@@ -7,6 +7,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect as pwExpect, test as pwTest, type Locator, type Page } from "@playwright/test";
+import { DOCUMENT_FORMAT } from "../../../app/src/engine/generated/protocol.ts";
 import { launchElectron, sizeWindow } from "../support/electron-app.ts";
 import {
   expect,
@@ -115,7 +116,7 @@ for (const lang of ["en", "de"] as const) {
     const before = await snapshot(page, targets);
 
     const path = files.path(LONG_NAME);
-    writeFileSync(path, newerFormatFile(4, "v2099.1.1"));
+    writeFileSync(path, newerFormatFile(DOCUMENT_FORMAT + 1, "v2099.1.1"));
     await files.answerOpen(path);
     await page.keyboard.press("Control+o");
     const dialog = page.getByRole("alertdialog");

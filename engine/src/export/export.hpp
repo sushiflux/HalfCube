@@ -24,6 +24,18 @@
 
 namespace hc::exporting {
 
+// The components around the bodies of one file (export.bodies, components): each after the one it lies in. Empty: the file has no nesting.
+struct ExportTree {
+    struct Node {
+        std::string name;
+        std::optional<std::size_t> parent;  // its place in nodes, smaller than this one's
+    };
+    std::vector<Node> nodes;
+
+    // By node: a body lies in it or below it. bodyNodes: the node of each body, none for a body at the top.
+    std::vector<bool> used(const std::vector<std::optional<std::size_t>>& bodyNodes) const;
+};
+
 // One body as triangles for the mesh formats: points in model coordinates (mm), each place once, triangles counter-clockwise seen from
 // outside, none with a repeated corner.
 struct ExportMesh {
@@ -31,6 +43,7 @@ struct ExportMesh {
     std::optional<std::array<std::uint8_t, 3>> color;  // sRGB
     std::vector<std::array<double, 3>> points;
     std::vector<std::array<std::uint32_t, 3>> triangles;
+    std::optional<std::size_t> node;  // the component it lies in, its place in ExportTree::nodes; none: at the top
 };
 
 // Chord deviation (mm) and angle (degrees) of a quality of export.bodies ("coarse", "normal", "fine").
@@ -47,8 +60,12 @@ ExportMesh meshOfSolid(const model::BodyShape& body, const ExportQuality& qualit
 
 // The bytes of the mesh formats. Throws EngineError(limit_exceeded, exportBytes) when the file would be larger than maxExportBytes.
 std::vector<std::uint8_t> writeStl(const std::vector<ExportMesh>& meshes, const CancelCheck& cancelled);
-std::vector<std::uint8_t> write3mf(const std::vector<ExportMesh>& meshes, const std::optional<std::string>& title, const CancelCheck& cancelled);
-std::vector<std::uint8_t> writeObj(const std::vector<ExportMesh>& meshes, const std::optional<std::string>& title, const CancelCheck& cancelled);
+// tree: 3MF puts an object together for every component (its bodies and the components in it) and builds what lies at the top; OBJ writes the names of the
+// components around a body as the groups of its object. STL holds neither names nor a tree.
+std::vector<std::uint8_t> write3mf(const std::vector<ExportMesh>& meshes, const std::optional<std::string>& title, const CancelCheck& cancelled,
+                                   const ExportTree& tree = {});
+std::vector<std::uint8_t> writeObj(const std::vector<ExportMesh>& meshes, const std::optional<std::string>& title, const CancelCheck& cancelled,
+                                   const ExportTree& tree = {});
 
 // One solid body for the CAD formats.
 struct CadBody {
@@ -56,12 +73,15 @@ struct CadBody {
     std::optional<std::array<std::uint8_t, 3>> color;  // sRGB
     std::optional<std::string> component;    // the name of its component (STEP: the name of the assembly)
     std::optional<std::string> componentId;  // the id of its component: tells components of one name apart
+    std::optional<std::size_t> node;         // with an ExportTree: its place there; component and componentId are not read then
     const TopoDS_Shape* shape = nullptr;
 };
 
 // STEP AP242 and IGES 5.3 through OCCT (XCAF document with one labelled shape per body). Throws EngineError(export_failed) when the writer
-// refuses, limit_exceeded (exportBytes) for a file over maxExportBytes, cancelled when `cancelled` answers true.
-std::vector<std::uint8_t> writeStep(const std::vector<CadBody>& bodies, const std::optional<std::string>& title, const CancelCheck& cancelled);
+// refuses, limit_exceeded (exportBytes) for a file over maxExportBytes, cancelled when `cancelled` answers true. tree: STEP writes each component as an
+// assembly inside the one it lies in; IGES has no assemblies.
+std::vector<std::uint8_t> writeStep(const std::vector<CadBody>& bodies, const std::optional<std::string>& title, const CancelCheck& cancelled,
+                                    const ExportTree& tree = {});
 std::vector<std::uint8_t> writeIges(const std::vector<CadBody>& bodies, const CancelCheck& cancelled);
 
 // What a DXF file of a sketch holds besides its bytes.

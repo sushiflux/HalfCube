@@ -5,7 +5,10 @@
 // WHY A SANDBOX: the engine reads foreign files (project files, meshes and, later, STEP, IGES and 3MF through OCCT) and
 // parsers of foreign files are where memory-safety bugs live. The engine needs nothing but its stdin, stdout and stderr
 // pipes and the DLLs next to it: it never opens a path itself (the Electron main process reads and writes every file and
-// passes the bytes in frames). So the engine runs with as few rights as Windows can give, and a successful attack on a
+// passes the bytes in frames), and it keeps the kernel from doing so: the other files a STEP file names are never followed
+// (exchange/external_references.hpp), the kernel's own message and resource files are not looked for (kernel/kernel_files.hpp).
+// Only its IGES reader opens a name: a private pipe of the engine with the bytes it was given (exchange/iges_source.cpp).
+// So the engine runs with as few rights as Windows can give, and a successful attack on a
 // parser ends inside a process that can neither read nor write the user's files, reach the network, start programs nor
 // touch other windows.
 //

@@ -8,7 +8,7 @@
 import { dimensionName } from "../../document/parameter-names.ts";
 import { nameKey, parseExpression } from "../../document/expressions.ts";
 import { curveElements } from "../../document/sketch-elements.ts";
-import { isDimension, type Dimension, type Quantity, type SketchPattern } from "../../document/types.ts";
+import { isDimension, type Dimension, type GeometricConstraint, type Quantity, type SketchPattern } from "../../document/types.ts";
 import type { ProjectedGeometry } from "../../engine/generated/protocol.ts";
 import { patternRoom, MAX_PATTERN_COPIED_VALUES } from "../pattern-values.ts";
 import type { ModifyDraft, ModifyModule } from "../sketch-modify.ts";
@@ -84,10 +84,13 @@ const copy: ModifyModule<"copy"> = {
     const inside = constraints.filter((c) => c.refs.length > 0 && goesAlong(c) && c.refs.every((r) => refOf(r) !== undefined));
     const names = new Map<string, string>();
     const dimensions: { old: Dimension; id: string }[] = [];
+    /** The polygons whose sides follow a formula: it names the copied dimensions once those have their names. */
+    const counted: string[] = [];
     for (const c of inside) {
       const refs = c.refs.map((r) => refOf(r)!);
       if (!isDimension(c)) {
-        draft.constraint(c.kind, refs);
+        const id = draft.constraint(c.kind, refs, c.sidesExpression === undefined ? {} : { sidesExpression: c.sidesExpression });
+        if (c.sidesExpression !== undefined) counted.push(id);
         continue;
       }
       const id = draft.dimension(c.kind, refs, { value: c.value.value, unit: c.value.unit }, { x: 0, y: 0 });
@@ -106,6 +109,11 @@ const copy: ModifyModule<"copy"> = {
         value: keepFormula(old.value, names),
         ...(old.reverse ? { reverse: [...old.reverse] } : {}),
       });
+    }
+
+    for (const id of counted) {
+      const now = draft.sketch.constraints.find((k) => k.id === id) as GeometricConstraint;
+      draft.replace({ ...now, sidesExpression: renamed(now.sidesExpression!, names) });
     }
 
     // 3. The patterns that are selected whole become patterns of their own on the copies.
@@ -191,7 +199,9 @@ function copyPattern(draft: ModifyDraft, p: SketchPattern, refOf: (id: string) =
     kind: p.kind,
     sources: newSources,
     count1: p.count1,
+    ...(p.count1Expression !== undefined ? { count1Expression: renamed(p.count1Expression, names) } : {}),
     ...(p.count2 !== undefined ? { count2: p.count2 } : {}),
+    ...(p.count2Expression !== undefined ? { count2Expression: renamed(p.count2Expression, names) } : {}),
     ...(p.direction1 ? { direction1: keepFormula(p.direction1, names) } : {}),
     ...(p.spacing1 ? { spacing1: keepFormula(p.spacing1, names) } : {}),
     ...(p.direction2 ? { direction2: keepFormula(p.direction2, names) } : {}),

@@ -101,10 +101,10 @@ public:
         shown.info.meshKey = "key-" + id;
         shown_[id] = std::move(shown);
     }
-    inspect::InspectContext context(CancelCheck cancelled = {}, model::DisplayAccuracy accuracy = model::DisplayAccuracy::Normal) const {
+    inspect::InspectContext context(CancelCheck cancelled = {}, model::DisplayAccuracy accuracy = model::DisplayAccuracy::Normal, ProgressSink progress = {}) const {
         std::map<std::string, inspect::BuiltBody> built;
         for (const auto& [id, shape] : shapes_) built.emplace(id, inspect::BuiltBody{id, &shape, &shown_.at(id)});
-        return inspect::InspectContext("inspect.interference", std::move(built), 7, accuracy, std::move(cancelled));
+        return inspect::InspectContext("inspect.interference", std::move(built), 7, accuracy, std::move(cancelled), std::move(progress));
     }
     const model::BodyShape& shape(const std::string& id) const { return shapes_.at(id); }
 

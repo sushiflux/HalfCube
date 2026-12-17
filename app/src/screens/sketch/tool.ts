@@ -142,6 +142,8 @@ export type PromptId =
   | "parallel"
   | "perpendicular"
   | "typing"
+  /** Tab chose a value field; the next character, also a letter, goes into it. */
+  | "fieldPicked"
   | "dimensionValue"
   | "dragBlocked"
   | "dragLabel"
@@ -194,6 +196,8 @@ export type NoticeId =
   | "tangentCurveTaken"
   /** A modification made a fixed approximation that is not linked to its source (the offset of an ellipse, a spline or a conic). */
   | "approxNotLinked"
+  /** A letter was typed over a value field that waits: a formula begins with "=". */
+  | "formulaKey"
   | keyof ConstraintNoticeIds;
 
 /**

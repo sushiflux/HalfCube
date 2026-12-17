@@ -24,7 +24,7 @@ describeUnless(skipUnlessNativeRelease, "the scale step against the real engine"
   /** The box b1 (60 x 40 x 10 from the origin) and the box b2 of the samples, with a scale step after them. */
   const documentWith = (bodies: string[], factors: FactorChoice, point: Parameters<typeof scaleFeature>[0]["point"] = { kind: "originPoint" }) => {
     const doc = KIND_SAMPLES.box();
-    return withScale(doc, scaleFeature({ id: "f11", name: "Skalieren1", bodies, point, factors }));
+    return withScale(doc, scaleFeature({ id: "f11", name: "Skalieren1", bodies, point, factors }, { component: "root" }));
   };
   const sync = async (document: unknown, purpose: "commit" | "preview" = "commit", previewFeatures?: string[]): Promise<ModelResult> => {
     const reply = await engine.client.request({

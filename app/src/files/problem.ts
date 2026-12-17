@@ -9,7 +9,7 @@ import { EngineCommandError, EngineCrashedError, EngineNotRunningError, isComman
 import type { LimitDetail } from "../engine/generated/protocol.ts";
 import { formatLengthLimit, formatQuantity } from "../document/quantity.ts";
 import type { LengthUnit } from "../document/types.ts";
-import { MeshFileMissing } from "./pack.ts";
+import { HistoryTooLong, MeshFileMissing } from "./pack.ts";
 import type { FileError, FileErrorCode } from "./types.ts";
 import { formatBytes } from "./when.ts";
 
@@ -27,7 +27,7 @@ export interface FileProblem {
   maxSize?: number | undefined;
   /** The engine's own complete message (English), shown under the details. */
   engineMessage?: string | undefined;
-  /** HC-FILE-006: which limit; absent for a refused structure. */
+  /** HC-FILE-006: which limit; absent for a refused structure. HC-FILE-015: the limit the saved file would break. */
   limit?: LimitDetail | undefined;
   /** HC-FILE-006 with a modelExtent limit: the document unit the lengths are shown in (mm when absent). */
   lengthUnit?: LengthUnit | undefined;
@@ -42,6 +42,8 @@ export interface FileProblem {
    * again; kept: a restored backup with unsaved work, kept open without bodies.
    */
   refusal?: "notOpened" | "closed" | "kept" | undefined;
+  /** HC-FILE-017: the file has no body of its own and only refers to other files. */
+  onlyOtherFiles?: boolean | undefined;
   /** HC-FILE-015: the steps whose mesh file is not there, so that the document cannot be packed. */
   missingMeshes?: readonly string[] | undefined;
 }
@@ -99,7 +101,7 @@ export function problemFromImport(error: unknown, name: string): FileProblem {
   if (isCommandError(error)) {
     const engineMessage = [error.message, error.detail].filter((x): x is string => typeof x === "string" && x !== "").join("\n");
     const systemCode = error.reason !== undefined ? `${error.code} (${error.reason})` : error.code;
-    return { code: "HC-FILE-017", name, systemCode, engineMessage, limit: error.code === "limit_exceeded" ? error.limit : undefined };
+    return { code: "HC-FILE-017", name, systemCode, engineMessage, limit: error.code === "limit_exceeded" ? error.limit : undefined, onlyOtherFiles: error.reason === "otherFiles" };
   }
   return { code: "HC-FILE-017", name, engineMessage: engineErrorText(error) };
 }
@@ -111,6 +113,7 @@ export function problemFromPack(error: unknown, name: string): FileProblem {
     return { code: "HC-FILE-015", name, engineMessage, limit: error.code === "limit_exceeded" ? error.limit : undefined };
   }
   if (error instanceof MeshFileMissing) return { code: "HC-FILE-015", name, missingMeshes: error.steps };
+  if (error instanceof HistoryTooLong) return { code: "HC-FILE-015", name, limit: error.limit };
   return { code: "HC-FILE-015", name, engineMessage: engineErrorText(error) };
 }
 
@@ -192,6 +195,7 @@ const LIMIT_KEY: Record<LimitDetail["what"], MessageKey> = {
   shapeBytes: "files.limit.shapeBytes",
   importBodies: "files.limit.importBodies",
   importFaces: "files.limit.importFaces",
+  importComponents: "files.limit.importComponents",
   assemblyDepth: "files.limit.assemblyDepth",
 };
 
@@ -235,10 +239,22 @@ export function limitValue(what: LimitDetail["what"], value: number, language: L
     case "interferencePairs":
     case "importBodies":
     case "importFaces":
+    case "importComponents":
     case "assemblyDepth":
       return number;
   }
 }
+
+/** What was found and what is allowed, for a sentence. Two sizes that round to the same text are given in bytes, so it never says "12 MiB, allowed 12 MiB". */
+export function limitValues(limit: LimitDetail, language: Language, lengthUnit: LengthUnit = "mm"): { actual: string; allowed: string } {
+  const actual = limitValue(limit.what, limit.actual, language, lengthUnit);
+  const allowed = limitValue(limit.what, limit.allowed, language, lengthUnit, true);
+  if (actual !== allowed || limit.actual === limit.allowed) return { actual, allowed };
+  const exact = (n: number): string => new Intl.NumberFormat(language, { maximumFractionDigits: 6 }).format(n);
+  return BYTE_LIMITS.has(limit.what) ? { actual: `${exact(limit.actual)} B`, allowed: `${exact(limit.allowed)} B` } : { actual, allowed };
+}
+
+const BYTE_LIMITS: ReadonlySet<LimitDetail["what"]> = new Set(["fileBytes", "manifestBytes", "historyBytes", "thumbnailBytes", "unpackedBytes", "meshBytes", "exportBytes", "cadBytes", "shapeBytes"]);
 
 /** The words of a problem in the language of the page. */
 export function problemText(t: Translate, language: Language, problem: FileProblem): ProblemText {
@@ -260,17 +276,22 @@ export function problemText(t: Translate, language: Language, problem: FileProbl
     headlineKey = k("headlineMesh");
     textKey = k("textMesh");
     params.steps = problem.missingMeshes.join(", ");
+  } else if (problem.code === "HC-FILE-015" && problem.limit) {
+    headlineKey = k("headlineLimit");
+    textKey = k(problem.limit.what === "historyBytes" ? "textHistory" : "textLimit");
+    params.what = t(LIMIT_KEY[problem.limit.what]);
+    Object.assign(params, limitValues(problem.limit, language, problem.lengthUnit));
   } else if (problem.code === "HC-FILE-017" && problem.limit) {
     textKey = k("textLimit");
     params.what = t(LIMIT_KEY[problem.limit.what]);
-    params.actual = limitValue(problem.limit.what, problem.limit.actual, language, problem.lengthUnit);
-    params.allowed = limitValue(problem.limit.what, problem.limit.allowed, language, problem.lengthUnit, true);
+    Object.assign(params, limitValues(problem.limit, language, problem.lengthUnit));
+  } else if (problem.code === "HC-FILE-017" && problem.onlyOtherFiles) {
+    textKey = k("textOtherFiles");
   } else if (problem.code === "HC-FILE-006") {
     if (problem.limit) {
       textKey = k("textLimit");
       params.what = t(LIMIT_KEY[problem.limit.what]);
-      params.actual = limitValue(problem.limit.what, problem.limit.actual, language, problem.lengthUnit);
-      params.allowed = limitValue(problem.limit.what, problem.limit.allowed, language, problem.lengthUnit, true);
+      Object.assign(params, limitValues(problem.limit, language, problem.lengthUnit));
     } else {
       textKey = k("textStructure");
     }

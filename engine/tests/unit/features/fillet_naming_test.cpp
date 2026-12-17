@@ -198,7 +198,7 @@ TEST_CASE("fillet naming: a rebuild gives the same bytes, in a fresh engine and 
 TEST_CASE("fillet naming: the box before the fillet keeps its key, the extrusion step before it is the cached step it was") {
     Client c;
     const Reply plain = c.sync(boxDocument());
-    CHECK(meshKeyOf(plain, "b1") == "6c669f5cfb44d03d");
+    CHECK(meshKeyOf(plain, "b1") == "a65a41728724317f32191811029094c94e02514e74a0d2b0a1f0020c7ee793df");
     const Reply rounded = c.sync(boxDocument(Json::array({filletStep("f3", {"f2:end:l1"}, 2)})));
     CHECK(stepResult(rounded, "f2")["cached"] == true);
     CHECK(meshKeyOf(rounded, "b1") != meshKeyOf(plain, "b1"));

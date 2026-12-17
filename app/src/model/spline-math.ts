@@ -7,7 +7,10 @@
 //     solution matters: the solver only keeps the spline where it is, so a pole set that is not the natural interpolation would be held
 //     for good. An end that is "free" (another curve fixes the direction there) has no natural condition; its pole next to the end is
 //     held where it is instead.
-//   - The knots and multiplicities of a control point spline (uniform, clamped, controlKnots).
+//   - The same for a closed spline (document: periodic): its knots run once round and back to the first fit point (closedKnots), its poles are
+//     the ones that pass through the fit points with the direction and the bending continuous everywhere, the start included
+//     (interpolateClosed). It has no ends, so nothing about it is natural or free.
+//   - The knots and multiplicities of a control point spline (uniform; clamped, controlKnots, or closed, closedControlKnots).
 //   - Evaluation of a B-spline or a rational one (a conic is a rational quadratic Bezier curve) with its derivatives (evaluateSpline),
 //     which a curvature comb needs.
 //
@@ -17,7 +20,7 @@ export interface Vec {
   y: number;
 }
 
-/** What a spline needs to be evaluated: open (clamped) knots with multiplicities, poles and optionally weights (rational). */
+/** What a spline needs to be evaluated: knots with multiplicities (clamped, or of one round of a closed spline), poles and optionally weights (rational). */
 export interface SplineData {
   degree: number;
   poles: readonly Vec[];
@@ -25,10 +28,14 @@ export interface SplineData {
   mults: readonly number[];
   /** One weight per pole; absent: every weight 1. */
   weights?: readonly number[];
+  /** Closed and smooth where it closes (SketchSpline.periodic): the multiplicities without the last add up to the poles. Absent: open. */
+  periodic?: boolean;
 }
 
 /** The degree of a fit point spline. */
 export const FIT_DEGREE = 3;
+/** Fewest points of a closed spline, fit points or control points alike: two would go there and back on one line. */
+export const MIN_CLOSED_POINTS = 3;
 /** Two fit points closer than this (mm) are the same point for a spline: their chord would be no knot step. */
 export const MIN_CHORD_MM = 1e-9;
 
@@ -77,11 +84,61 @@ export function controlKnots(poleCount: number, degree: number): { knots: number
 /** The degree a control point spline of that many poles gets when `asked` is the degree wanted (3 by default; at most one less than the poles). */
 export const controlDegree = (poleCount: number, asked = 3): number => Math.min(asked, poleCount - 1);
 
-/** The knot span of u: the index i with U[i] <= u < U[i+1], for the clamped range U[degree] to U[poleCount] (the last span at the end). */
+/**
+ * The knots of a closed spline through the points: the running chord lengths, the last chord leading back to the first point (one knot more than
+ * points; the last one is the first place again, one round later). Throws RangeError for two equal neighbours, the last and the first included.
+ */
+export const closedKnots = (points: readonly Vec[]): number[] => chordKnots([...points, points[0]!]);
+
+/** The multiplicities of a closed spline with this many points: every knot simple, so the curve is smooth everywhere, also where it closes. */
+export const closedMults = (points: number): number[] => new Array<number>(points + 1).fill(1);
+
+/** The knots and multiplicities of a closed control point spline with `poleCount` poles: uniform steps of 1, one per pole. */
+export const closedControlKnots = (poleCount: number): { knots: number[]; mults: number[] } => ({ knots: Array.from({ length: poleCount + 1 }, (_, i) => i), mults: closedMults(poleCount) });
+
+/** The degree a closed control point spline of that many poles gets when `asked` is the degree wanted: at most one per pole (one round holds no more knots). */
+export const closedControlDegree = (poleCount: number, asked = 3): number => Math.min(asked, poleCount);
+
+/**
+ * A closed spline written without the wrap-around, over `periods` rounds from its first knot: the flat knots U and the index of the pole behind each
+ * basis function (the poles repeat). Valid on U[degree] .. U[pole.length]. The pole order follows OCCT's BSplCLib, which the engine's kernel
+ * reads the document with: the span that ends at flat knot j starts at pole j + 1 - mults[0], poles and knots wrapping by the period.
+ */
+export function unrollClosed(spline: Pick<SplineData, "degree" | "knots" | "mults">, poleCount: number, periods = 1): { U: number[]; pole: number[] } {
+  const p = spline.degree;
+  const n = poleCount;
+  const flat = expandKnots(spline.knots, spline.mults);
+  const first = spline.mults[0]!;
+  const period = spline.knots[spline.knots.length - 1]! - spline.knots[0]!;
+  const flatAt = (index: number): number => {
+    let k = index;
+    let shift = 0;
+    while (k < 0) {
+      k += n;
+      shift -= period;
+    }
+    while (k >= flat.length) {
+      k -= n;
+      shift += period;
+    }
+    return flat[k]! + shift;
+  };
+  // U[k] = flat knot k - p, so U[p] is the first knot; a round has as many flat knots as poles.
+  const U = Array.from({ length: periods * n + 2 * p + 1 }, (_, k) => flatAt(k - p));
+  const pole = Array.from({ length: periods * n + p }, (_, i) => (((i + 1 - first) % n) + n) % n);
+  return { U, pole };
+}
+
+/** The knot span of u: the index i with U[i] <= u < U[i+1], for the range U[degree] to U[poleCount] (the last span at the end). */
 export function findSpan(degree: number, poleCount: number, u: number, U: readonly number[]): number {
   const n = poleCount - 1;
   if (u >= U[n + 1]!) return n;
-  if (u <= U[degree]!) return degree;
+  if (u <= U[degree]!) {
+    // The first knot of a closed spline may be there several times: the span begins at its last copy.
+    let first = degree;
+    while (first < n && U[first + 1] === U[degree]) first += 1;
+    return first;
+  }
   let lo = degree;
   let hi = n + 1;
   let mid = (lo + hi) >> 1;
@@ -153,21 +210,23 @@ export function basisDerivatives(span: number, u: number, degree: number, U: rea
   return ders;
 }
 
-/** The parameter range of an open spline: from its first to its last knot. */
+/** The parameter range of a spline: from its first to its last knot (a closed one is back at its start there). */
 export function parameterRange(spline: Pick<SplineData, "knots">): [number, number] {
   return [spline.knots[0]!, spline.knots[spline.knots.length - 1]!];
 }
 
 /**
- * The point of an open spline at u and its first `derivatives` derivatives (curve[0] the point), rational when the spline has weights. u
- * outside the parameter range is taken at the nearest end.
+ * The point of a spline at u and its first `derivatives` derivatives (curve[0] the point), rational when the spline has weights. u
+ * outside the parameter range is taken at the nearest end, for a closed spline at the same place of its round.
  */
 export function evaluateSpline(spline: SplineData, u: number, derivatives = 2): Vec[] {
   const p = spline.degree;
-  const U = expandKnots(spline.knots, spline.mults);
+  const closed = spline.periodic ? unrollClosed(spline, spline.poles.length) : null;
+  const U = closed ? closed.U : expandKnots(spline.knots, spline.mults);
+  const count = closed ? closed.pole.length : spline.poles.length;
   const [lo, hi] = parameterRange(spline);
-  const t = Math.min(hi, Math.max(lo, u));
-  const span = findSpan(p, spline.poles.length, t, U);
+  const t = closed && (u < lo || u > hi) ? lo + ((((u - lo) % (hi - lo)) + (hi - lo)) % (hi - lo)) : Math.min(hi, Math.max(lo, u));
+  const span = findSpan(p, count, t, U);
   const du = Math.min(derivatives, p);
   const basis = basisDerivatives(span, t, p, U, du);
   const w = spline.weights;
@@ -180,7 +239,7 @@ export function evaluateSpline(spline: SplineData, u: number, derivatives = 2): 
     let y = 0;
     let weight = 0;
     for (let j = 0; j <= p; j += 1) {
-      const index = span - p + j;
+      const index = closed ? closed.pole[span - p + j]! : span - p + j;
       const pole = spline.poles[index]!;
       const wj = w ? w[index]! : 1;
       const b = basis[k]![j]!;
@@ -311,6 +370,26 @@ export function interpolateNatural(points: readonly Vec[], knots: readonly numbe
     rows.push({ lo: span - FIT_DEGREE, a: b, bx: points[i]!.x, by: points[i]!.y });
   }
   rows.push(end(count - 1, knots[m - 1]!, free.end, count - 2));
+  return solveBanded(rows);
+}
+
+/**
+ * The poles of the closed cubic through `points` at `knots` (by default the chord lengths round and back to the first point): as many poles as
+ * points, the direction and the bending continuous at every point, the first one included. Pole i + 1 is the one that pulls the curve most at
+ * point i. Throws RangeError when the points are not usable (fewer than 3, two equal neighbours, knots not increasing).
+ */
+export function interpolateClosed(points: readonly Vec[], knots: readonly number[] = closedKnots(points)): Vec[] {
+  const m = points.length;
+  if (m < MIN_CLOSED_POINTS) throw new RangeError("A closed spline needs at least three points.");
+  if (knots.length !== m + 1) throw new RangeError(`A closed spline with ${m} fit points has ${m + 1} knots, not ${knots.length}.`);
+  for (let i = 1; i <= m; i += 1) if (!(knots[i]! > knots[i - 1]!)) throw new RangeError("The knots of a spline must increase strictly.");
+  const { U, pole } = unrollClosed({ degree: FIT_DEGREE, knots, mults: closedMults(m) }, m);
+  const rows = points.map((at, i): Row => {
+    const span = findSpan(FIT_DEGREE, pole.length, knots[i]!, U);
+    const a = new Array<number>(m).fill(0);
+    basisDerivatives(span, knots[i]!, FIT_DEGREE, U, 0)[0]!.forEach((b, j) => (a[pole[span - FIT_DEGREE + j]!]! += b));
+    return { lo: 0, a, bx: at.x, by: at.y };
+  });
   return solveBanded(rows);
 }
 

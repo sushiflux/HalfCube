@@ -1,6 +1,7 @@
 // The dialog of the thread step: its fields as data for the shared frame (ui/feature-dialog), plus the notice for a failure laid under it. The
-// cylindrical face (chosen with a click in the view), the side that follows from it, the standard, the size (typed by name, suggested from the face),
-// the pitch and the tolerance class that follow from the size, and where the thread lies on the face. Every row has its room from the start, so
+// cylindrical face (chosen with a click in the view), the side that follows from it, the standard, the size (suggested from the face), the pitch (a
+// coarse or fine one of the size, or a pitch of the user's own in a field that comes with that choice), the designation and the tolerance class that
+// follow from them, and where the thread lies on the face. Every row has its room from the start, so
 // nothing moves when a hint, a problem or a preview appears.
 //
 // A cosmetic thread does not change the body, a modelled one cuts its groove into it: the dialog says which in its hint, and from 30 turns that a
@@ -16,10 +17,11 @@ import { quantityErrorText } from "../../model/index.ts";
 import { unitName } from "../../screens/main/unit-labels.ts";
 import { FeatureDialog, FeatureDialogPanel, geomPickField, type DialogMessage, type FieldSpec, type SelectOption } from "../../ui/feature-dialog/index.ts";
 import type { CommandFailure, ThreadCommand, ThreadState } from "./command.ts";
-import { readSize, SLOW_TURNS, turnsOf, type ThreadLengthField } from "./form.ts";
+import { readPitch, readSize, SLOW_TURNS, tableSize, turnsOf, type ThreadLengthField } from "./form.ts";
 import { failureText, messageReserve, invalidWords, ownProblemWords } from "./messages.ts";
 import { failureReserve } from "../common/message-reserve.ts";
-import { minorDiameter, sizeFits, sizeText, standardOf, THREAD_STANDARDS } from "./standards.ts";
+import { pitchNumber, samePitch, threadDesignation } from "../common/metric-pitches.ts";
+import { minorDiameter, sizeFits, sizeText, standardOf, tablePitches, THREAD_STANDARDS } from "./standards.ts";
 import { THREAD_GLYPH } from "./spec.ts";
 import { endedBodyWords } from "../common/ended-body.ts";
 import { namesEndedBody } from "../common/reference-problem.ts";
@@ -29,6 +31,9 @@ export interface ThreadPanelProps {
   state: ThreadState;
   doc: HalfCubeDocument;
 }
+
+/** The value of the list entry for a pitch of the user's own. */
+const OWN_PITCH = "own";
 
 const lostCodes = new Set(["reference_lost", "reference_ambiguous"]);
 /** A lost or ambiguous face, or one whose body an earlier step ended (body_ended). */
@@ -49,7 +54,7 @@ export function ThreadPanel({ command, state, doc }: ThreadPanelProps) {
   const unit = unitName(t, lengthUnitOf(settings));
   const mm = (value: number) => `${lengthNumberText(value, settings, comma)} ${unitLabelOf(settings)}`;
   const full = state.form.full;
-  const nameOf = (key: ThreadLengthField): string => t(key === "length" ? "steps.thread.length" : "steps.thread.offset");
+  const nameOf = (key: ThreadLengthField): string => t(({ length: "steps.thread.length", offset: "steps.thread.offset", pitch: "steps.thread.pitchOwn" } as const)[key]);
   const invalidField = (key: string) => state.touched && state.errors.some((e) => e.key === key);
 
   // The words of a field that does not read, once the user has used the form.
@@ -58,6 +63,8 @@ export function ThreadPanel({ command, state, doc }: ThreadPanelProps) {
     const first = state.errors[0];
     if (!first) return null;
     if ("reason" in first) {
+      // Rounded down, so the number the message names is one the field takes.
+      if (first.reason === "tooLarge") return t("steps.thread.errorPitchTooLarge", { max: mm(Math.floor(first.max * 100) / 100), size: state.form.texts.size });
       if (first.reason === "negative") return t("steps.thread.errorOffsetNegative");
       return t(first.reason === "empty" ? "steps.thread.errorSizeEmpty" : "steps.thread.errorSizeUnknown", { text: state.form.texts.size.trim() });
     }
@@ -73,11 +80,15 @@ export function ThreadPanel({ command, state, doc }: ThreadPanelProps) {
   const ownProblem = failure?.kind === "preview" ? ownProblemWords(t, failure.problem, doc, comma) : null;
 
   // What the view tells about the face against the size: a size that does not fit (a warning, the step is still allowed), a thread clipped to it.
-  const size = readSize(state.form);
+  const base = readSize(state.form);
+  const pitchRead = "reason" in base ? null : readPitch(state.form, base, { settings, decimalComma: comma, scope: scopeOf });
+  // The size with its pitch; null while one of the two does not read.
+  const size = "reason" in base || !pitchRead?.ok ? null : { ...base, pitch: pitchRead.value };
+  const designation = size ? threadDesignation(size.name, size.pitch.value, tableSize(size)?.pitch, comma) : "–";
   const cylinder = state.cylinder;
   const misfit =
-    cylinder && !("reason" in size) && size.diameter && !sizeFits({ name: size.name, diameter: size.diameter.value, pitch: size.pitch.value }, cylinder.diameter)
-      ? t("steps.thread.sizeMismatch", { size: sizeText(size, comma), diameter: mm(cylinder.diameter) })
+    cylinder && size?.diameter && !sizeFits({ diameter: size.diameter.value, pitch: size.pitch.value }, cylinder.diameter)
+      ? t("steps.thread.sizeMismatch", { size: designation, diameter: mm(cylinder.diameter) })
       : null;
   const extent = state.applied?.extent;
   const reach = extent && !extent.full ? (extent.offset?.value ?? 0) + extent.length.value : null;
@@ -85,7 +96,7 @@ export function ThreadPanel({ command, state, doc }: ThreadPanelProps) {
   const clipped = cylinder && reach !== null && reach > cylinder.length + 1e-6 ? t("steps.thread.clipped", { length: mm(cylinder.length) }) : null;
   const modelled = state.form.modelled;
   const appliedExtent = state.applied?.extent;
-  const turns = "reason" in size ? null : turnsOf(size.pitch.value, appliedExtent && !appliedExtent.full ? appliedExtent.length.value : null, state.cylinder?.length ?? null);
+  const turns = !size ? null : turnsOf(size.pitch.value, appliedExtent && !appliedExtent.full ? appliedExtent.length.value : null, state.cylinder?.length ?? null);
   const kindHint = modelled ? (turns !== null && turns >= SLOW_TURNS ? t("steps.thread.hintSlow", { turns: String(Math.round(turns)) }) : t("steps.thread.hintModelled")) : t("steps.thread.hintCosmetic");
   const hint = `${t(state.internal ? "steps.thread.hintInner" : "steps.thread.hintOuter")} ${kindHint}`;
   const message: DialogMessage = {
@@ -94,7 +105,7 @@ export function ThreadPanel({ command, state, doc }: ThreadPanelProps) {
     problem: errorText !== null || why !== null || ownProblem !== null,
   };
 
-  const lengthField = (key: ThreadLengthField, primary: boolean): FieldSpec => {
+  const lengthField = (key: ThreadLengthField, primary: boolean, hidden: boolean): FieldSpec => {
     const label = nameOf(key);
     return {
       type: "length",
@@ -105,28 +116,41 @@ export function ThreadPanel({ command, state, doc }: ThreadPanelProps) {
       unit: unitLabelOf(settings),
       ariaLabel: t("steps.thread.fieldLabel", { name: label, unit }),
       invalid: invalidField(key),
-      names: { sign: key === "length" ? "positive" : "any", settings, decimalComma: comma, scope: scopeOf(key) },
+      names: { sign: key === "offset" ? "any" : "positive", settings, decimalComma: comma, scope: scopeOf(key) },
       primary,
-      // A thread over the whole face has no length, offset or start: those rows are not drawn (a deliberate switch of the extent, no room kept).
-      hidden: full,
+      // A thread over the whole face has no length, offset or start, and a pitch of the tables no field of its own: those rows are not drawn (a
+      // deliberate switch, no room kept).
+      hidden,
       collapse: true,
-      testId: `thread-${key}`,
+      testId: key === "pitch" ? "thread-pitch-value" : `thread-${key}`,
       decimal: comma ? ("comma" as const) : ("point" as const),
     };
   };
 
   const faceText = state.face ? t("steps.thread.faceChosen", { body: bodyNameOf(t, doc, state.face.body) }) : null;
-  const standard = !("reason" in size) ? standardOf(size.standard) : undefined;
+  const standard = !("reason" in base) ? standardOf(base.standard) : undefined;
   // A standard of no table (a document from elsewhere) shows its stored name; while no size reads, the default standard is meant.
-  const standardLabel = "reason" in size || standard ? t("steps.thread.standardIsoMetric") : size.standard;
-  const pitchLabel = !("reason" in size) ? mm(size.pitch.value) : "–";
+  const row = "reason" in base ? undefined : tableSize(base);
+  const { tablePitch, customPitch } = state.form;
+  const series = customPitch ? "standardIsoMetricOwn" : tablePitch === null || !row || samePitch(tablePitch, row.pitch) ? "standardIsoMetric" : "standardIsoMetricFine";
+  const standardLabel = "reason" in base || standard ? t(`steps.thread.${series}`) : base.standard;
+  // The pitches of the size: the coarse one first, then the fine ones (always in mm, like the standard names them), and one of the user's own.
+  const pitchOptions: SelectOption[] = [
+    ...(row ? tablePitches(row) : []).map((p, i) => ({
+      value: String(p),
+      label: t(i === 0 ? "steps.thread.pitchCoarse" : "steps.thread.pitchFine", { pitch: pitchNumber(p, comma) }),
+      testId: `thread-pitch-${p}`,
+    })),
+    { value: OWN_PITCH, label: t("steps.thread.pitchOwn"), testId: "thread-pitch-own" },
+  ];
+  const pitchValue = customPitch ? OWN_PITCH : tablePitch !== null ? String(tablePitch) : row ? String(row.pitch) : "";
   // The sizes of the standard to choose from, and the size the form holds now (an existing step may hold one of no table: it is listed as it is).
   const sizeOptions: SelectOption[] = (standard ?? THREAD_STANDARDS.isoMetric).sizes.map((sz) => ({ value: sz.name, label: sizeText(sz, comma), testId: `thread-size-${sz.name}` }));
-  const sizeValue = "reason" in size ? "" : size.name;
+  const sizeValue = "reason" in base ? "" : base.name;
   if (sizeValue !== "" && !sizeOptions.some((o) => o.value === sizeValue)) sizeOptions.push({ value: sizeValue, label: sizeText({ name: sizeValue }, comma) });
-  const majorDiameter = "reason" in size ? undefined : size.diameter?.value;
+  const majorDiameter = "reason" in base ? undefined : base.diameter?.value;
   const majorLabel = majorDiameter !== undefined ? mm(majorDiameter) : "–";
-  const minorLabel = majorDiameter !== undefined && !("reason" in size) ? mm(minorDiameter({ diameter: majorDiameter, pitch: size.pitch.value })) : "–";
+  const minorLabel = majorDiameter !== undefined && size ? mm(minorDiameter({ diameter: majorDiameter, pitch: size.pitch.value })) : "–";
   const fitLabel = standard ? (state.internal ? standard.fit.inner : standard.fit.outer) : (state.keptFit ?? "–");
 
   const fields: FieldSpec[] = [
@@ -170,7 +194,19 @@ export function ThreadPanel({ command, state, doc }: ThreadPanelProps) {
       invalid: invalidField("size"),
       testId: "thread-size",
     },
-    { type: "value", id: "pitch", label: t("steps.thread.pitch"), text: pitchLabel, mono: true, testId: "thread-pitch" },
+    {
+      type: "select",
+      id: "pitchChoice",
+      label: t("steps.thread.pitch"),
+      ariaLabel: t("steps.thread.pitch"),
+      value: pitchValue,
+      onChange: (value) => command.setPitch(value === OWN_PITCH ? "custom" : Number(value)),
+      options: pitchOptions,
+      placeholder: "–",
+      testId: "thread-pitch",
+    },
+    lengthField("pitch", false, !customPitch),
+    { type: "value", id: "designation", label: t("steps.thread.designation"), text: designation, testId: "thread-designation" },
     { type: "value", id: "majorDiameter", label: t("steps.thread.majorDiameter"), text: majorLabel, mono: true, testId: "thread-major-diameter" },
     { type: "value", id: "minorDiameter", label: t("steps.thread.minorDiameter"), text: minorLabel, mono: true, testId: "thread-minor-diameter" },
     { type: "value", id: "fit", label: t("steps.thread.fit"), text: fitLabel, testId: "thread-fit" },
@@ -192,8 +228,8 @@ export function ThreadPanel({ command, state, doc }: ThreadPanelProps) {
       onChange: (on) => command.setFull(on),
       testId: "thread-full",
     },
-    lengthField("length", !full),
-    lengthField("offset", false),
+    lengthField("length", !full, full),
+    lengthField("offset", false, full),
     {
       type: "check",
       id: "reversed",

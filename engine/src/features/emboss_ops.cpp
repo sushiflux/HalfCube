@@ -204,6 +204,8 @@ private:
         if (slab.IsNull())
             return fail(makeProblem(protocol::problem::kKernelFailed, p_.what + ": thickening the faces " + faceList() + " gave no solid.", {p_.bodyId}));
 
+        slabFreeForm_ = kernel::hasFreeForm(slab);
+
         // The prisms of the regions reach through the whole box of body, faces and sketch, to both sides of the sketch plane.
         Bnd_Box box;
         BRepBndLib::Add(body_.shape, box);
@@ -261,6 +263,8 @@ private:
         common.SetArguments(arguments);
         common.SetTools(tools);
         common.SetNonDestructive(true);
+        // Intersecting a free-form slab with the many walls of a letter is where the time goes; its pairs of faces run on several threads.
+        common.SetRunParallel(slabFreeForm_);
         common.Build(interrupt_.range());
         stopHere();
         if (!common.IsDone() || common.HasErrors())
@@ -477,6 +481,7 @@ private:
     kernel::Interrupt interrupt_;
     std::vector<model::ProfileFace> regions_;
     gp_Dir d_;
+    bool slabFreeForm_ = false;
     EmbossOutcome out_;
 };
 

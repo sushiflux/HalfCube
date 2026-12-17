@@ -9,7 +9,7 @@ import { lineRowTestId } from "../../../../app/src/screens/main/lines-settings-m
 import { SETTINGS_INDEX, SETTINGS_TAB_LABEL } from "../../../../app/src/screens/main/search/settings-index.ts";
 import { settingsTabs } from "../../../../app/src/screens/main/url-state.ts";
 
-const SOURCES = ["app/src/screens/main/SettingsDialog.tsx", "app/src/screens/main/GraphicsSettings.tsx", "app/src/updates/UpdatesSettings.tsx", "app/src/screens/main/LinesSettings.tsx", "app/src/screens/main/KeysSettings.tsx", "app/src/print/PrintSettings.tsx"];
+const SOURCES = ["app/src/screens/main/SettingsDialog.tsx", "app/src/screens/main/InterfaceScaleRow.tsx", "app/src/screens/main/MouseRows.tsx", "app/src/screens/main/GraphicsSettings.tsx", "app/src/screens/main/SavedStepsRow.tsx", "app/src/updates/UpdatesSettings.tsx", "app/src/screens/main/LinesSettings.tsx", "app/src/screens/main/KeysSettings.tsx", "app/src/print/PrintSettings.tsx"];
 /** Rows of the dialog that show a state or open a window and are no setting the user can change. */
 const NOT_SETTINGS = new Set(["setting-update-news", "setting-update-version", "setting-graphics-individual"]);
 

@@ -1,11 +1,11 @@
-// "Was kann HalfCube?": the feature overview in its own dialog (owner 2026-11-29). Notch frame and title row as in
+// "Was kann HalfCube?": the feature overview in its own dialog (owner 2026-11-29). Corner-tab frame and title row as in
 // "Alle Änderungen"; the six areas on the left with their entry counts (while typing: their hit counts, greyed out without a hit), the
 // entries of the chosen area on the right. The window has a fixed size: choosing an area or typing only replaces the right side, and
 // the line with the hit count has its room reserved. Esc closes (Modal), the focus starts in the search field.
 import { useId, useRef, useState, type RefObject } from "react";
 import { useI18n } from "../i18n/runtime.ts";
 import { Modal } from "../ui/Modal.tsx";
-import { NotchCloseButton, NotchFrame } from "../ui/NotchFrame.tsx";
+import { CornerTabFrame, CornerTabHeader } from "../ui/CornerTabFrame.tsx";
 import { ScrollArea } from "../ui/ScrollArea.tsx";
 import { SearchField } from "../ui/SearchField.tsx";
 import { Segmented } from "../ui/Segmented.tsx";
@@ -44,12 +44,14 @@ function Content({ titleId, search, closeLabel }: { titleId: string; search: Ref
 
   return (
     <>
-      <NotchFrame action={<NotchCloseButton label={closeLabel} onClick={close} data-testid="features-close" />} className="h-full" contentClassName="h-full" data-testid="features-dialog" data-area={view.selected}>
+      <CornerTabFrame className="h-full" data-testid="features-dialog" data-area={view.selected}>
         <div className="flex h-full min-h-0 flex-col text-fg">
-          <h2 id={titleId} className="mt-1 flex min-h-10 flex-none items-center pr-14 pl-6 text-[15px] font-semibold">
-            {t("features.title")}
-          </h2>
-          <div className="flex-none px-6 text-[12.5px] text-muted" data-testid="features-version">
+          <CornerTabHeader line action={{ kind: "close", label: closeLabel, onClick: close, testId: "features-close" }} contentClassName="pl-6">
+            <h2 id={titleId} className="text-[15px] font-semibold">
+              {t("features.title")}
+            </h2>
+          </CornerTabHeader>
+          <div className="flex-none px-6 pt-2.5 text-[12.5px] text-muted" data-testid="features-version">
             {t("features.versionLabel")} <span className="mono text-fg">{currentVersion().display}</span>
           </div>
           <div className="grid flex-none grid-cols-[236px_minmax(0,1fr)] items-center gap-x-6 px-6 pt-2.5">
@@ -110,7 +112,7 @@ function Content({ titleId, search, closeLabel }: { titleId: string; search: Ref
             </span>
           </div>
         </div>
-      </NotchFrame>
+      </CornerTabFrame>
     </>
   );
 }

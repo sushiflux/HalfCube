@@ -10,8 +10,8 @@
 // The size dimension is made only for a size that was typed (or given by a command): a size taken from the pointer sets the polygon's size and
 // no dimension, and a first corner that is held by an existing point fixes the size by itself, so a dimension on top would be redundant.
 import { failParams } from "../../commands/registry.ts";
-import { number, object, oneOf, optional, point, quantity } from "../../commands/params.ts";
-import type { Quantity } from "../../document/types.ts";
+import { count, number, object, oneOf, optional, point, quantity } from "../../commands/params.ts";
+import type { Quantity, Scalar } from "../../document/types.ts";
 import { isSideCount, MAX_POLYGON_SIDES, MIN_POLYGON_SIDES, polygonAroundCircle, polygonInCircle, polygonOnEdge, type Pt, type RegularPolygon } from "../arc-math.ts";
 import type { PointInput } from "../editors.ts";
 import { defineShapeCommand, Invalid, LABEL_OFFSET_MM, type ShapeDraft, type ShapeModule } from "../sketch-shape.ts";
@@ -19,7 +19,8 @@ import { defineShapeCommand, Invalid, LABEL_OFFSET_MM, type ShapeDraft, type Sha
 export type PolygonShapeInput =
   | {
       mode: "inner" | "outer";
-      sides: number;
+      /** The number of sides, or that number with the formula it follows. */
+      sides: number | Scalar;
       center: PointInput;
       /** The diameter of the helper circle that carries the dimension: the circle through the corners (inner) or the one the sides touch (outer). */
       diameter: Quantity;
@@ -32,7 +33,7 @@ export type PolygonShapeInput =
     }
   | {
       mode: "edge";
-      sides: number;
+      sides: number | Scalar;
       /** The first corner and the second one: the polygon lies on the left of the direction from `from` to `to`. */
       from: PointInput;
       to: PointInput;
@@ -56,9 +57,9 @@ const positiveLength = (q: Quantity, what: string): void => {
  * The sides as lines from corner i to corner i + 1 (each starts where the one before it ends, the last ends at the first corner), tied together
  * by one polygon constraint: every corner on the helper circle, all sides equal.
  */
-function sides(draft: ShapeDraft, corners: string[], helper: string): string[] {
+function sides(draft: ShapeDraft, corners: string[], helper: string, expression: string | undefined): string[] {
   const lines = corners.map((p, i) => draft.line(p, corners[(i + 1) % corners.length]!));
-  draft.constraint("polygon", [helper, ...lines]);
+  draft.constraint("polygon", [helper, ...lines], expression === undefined ? {} : { sidesExpression: expression });
   return lines;
 }
 
@@ -71,7 +72,8 @@ const polygon: ShapeModule<"polygon"> = {
   id: "polygon",
   step: "polygon",
   build(draft, input) {
-    const n = input.sides;
+    const n = typeof input.sides === "number" ? input.sides : input.sides.value;
+    const expression = typeof input.sides === "number" ? undefined : input.sides.expression;
     if (!isSideCount(n)) throw new Invalid(`A polygon needs ${MIN_POLYGON_SIDES} to ${MAX_POLYGON_SIDES} sides, got ${n}.`, "polygonSides", { min: MIN_POLYGON_SIDES, max: MAX_POLYGON_SIDES, got: n });
     if (input.mode === "edge") {
       positiveLength(input.length, "The length of a polygon edge");
@@ -85,7 +87,7 @@ const polygon: ShapeModule<"polygon"> = {
       const corners = cornerPoints(draft, poly, { 0: a, 1: b });
       const middle = draft.newPoint(poly.center[0], poly.center[1]);
       const circle = draft.circle(middle, poly.circumRadius, { construction: true });
-      const lines = sides(draft, corners, circle);
+      const lines = sides(draft, corners, circle, expression);
       // The label sits outside the first edge (away from the centre).
       const mid = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 };
       const away = { x: mid.x - poly.center[0], y: mid.y - poly.center[1] };
@@ -106,7 +108,7 @@ const polygon: ShapeModule<"polygon"> = {
     // The circle through the corners always exists (it keeps the polygon regular); the circle the sides touch is the one the user sized.
     const through = draft.circle(c, poly.circumRadius, { construction: true });
     const sized = inner ? through : draft.circle(c, poly.apothem, { construction: true });
-    const lines = sides(draft, corners, through);
+    const lines = sides(draft, corners, through, expression);
     if (!inner) draft.constraint("tangent", [lines[0]!, sized]);
     if ((input.dimension ?? true) && first === undefined) {
       const reach = input.diameter.value / 2;
@@ -118,7 +120,7 @@ const polygon: ShapeModule<"polygon"> = {
       mode: oneOf(["inner", "outer", "edge"] as const, {
         description: "inner: corners on a circle of the given diameter. outer: sides touch a circle of the given diameter. edge: built on the edge from `from` to `to`.",
       }),
-      sides: optional(number({ integer: true, min: MIN_POLYGON_SIDES, max: MAX_POLYGON_SIDES, description: "Number of sides, 3 to 100. Default 6." })),
+      sides: optional(count({ min: MIN_POLYGON_SIDES, max: MAX_POLYGON_SIDES, description: "Number of sides, 3 to 100, or a formula that gives it. Default 6." })),
       center: optional(point({ description: "inner and outer: the centre." })),
       diameter: optional(quantity("length", { sign: "positive", description: "inner and outer: the diameter of the helper circle." })),
       angle: optional(number({ description: "inner and outer: degrees counter-clockwise from +u: the first corner (inner) or the middle of the first side (outer). Default 0." })),

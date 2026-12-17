@@ -2,17 +2,21 @@
 // and IGES, mesh.load for the others) and the document is made from what it answered, either as a fresh document or as steps added to the open one:
 //
 // - STEP, IGES: one base step (cadImport) holding every solid of the file as a body of its own, with the names and colours the file gives. The
-//   shapes are kept as one shape file the step names by its checksum. Assemblies are flattened (the document has one component); the report says so.
-// - 3MF: one mesh step (meshImport, format 3mf) per object the file builds, each a mesh body of its own, grouped in the timeline when there are several.
+//   shapes are kept as one shape file the step names by its checksum.
+// - 3MF: one mesh step (meshImport, format 3mf) per object of the file, each a mesh body of its own, grouped in the timeline when there are several. A build
+//   item that is put together from several objects gives one for each of them.
 // - STL, OBJ: one mesh step (meshImport) with one mesh body; the file names no unit, so the unit is the user's choice.
+//
+// The assemblies of a file become components below the one the import goes into, or not, as the user chooses (import-tree.ts).
 //
 // Colours become appearances of the document (one per colour), face colours appearances of single faces. Nothing of the file is recognised as a feature:
 // the bodies are what was read. Pure functions apart from the reader that is passed in; no React.
 import { appearancesOf } from "../document/materials.ts";
 import type { Appearance, Body, CadImportFeature, FaceAppearance, HalfCubeDocument, MeshImportFeature, TimelineGroup } from "../document/types.ts";
 import { MAX_MATERIAL_ENTRIES, MAX_MATERIAL_NAME_CHARS, type CadReadResult, type MeshLoadResult } from "../engine/generated/protocol.ts";
-import { ROOT_COMPONENT } from "../model/doc-edit.ts";
+import { MAX_COMPONENT_DEPTH, ROOT_COMPONENT, componentDepth } from "../document/components.ts";
 import type { MeshFacts } from "../model/meshes.ts";
+import { placeBodies, planComponents, type FileTree, type ImportLayout, type TreePlan } from "./import-tree.ts";
 
 export type ImportKind = "step" | "iges" | "3mf" | "stl" | "obj";
 
@@ -115,6 +119,18 @@ export interface ImportLabels {
   bodyName: (n: number) => string;
   /** The name of the appearance of a colour of the file, e.g. "Farbe #ff0000". */
   colourName: (hex: string) => string;
+  /** The word for a component the file gives no name, e.g. "Komponente"; a number is put behind it. */
+  componentName: string;
+}
+
+/** Where what an import makes goes. */
+export interface ImportPlace {
+  /** The component of the document the import goes into. Absent: root. */
+  component?: string | undefined;
+  /** Absent: the nesting of the file is kept. */
+  layout?: ImportLayout;
+  /** The document is a new one made for this import: a single component holding the whole file becomes its top component instead of lying in it. */
+  fresh?: boolean;
 }
 
 /** What the document holds besides the steps: the files they name, and what the report tells. */
@@ -129,10 +145,18 @@ export interface ImportedDocument {
 export interface ImportReport {
   kind: ImportKind;
   bodies: number;
-  /** Assemblies of the file that were flattened into bodies. */
-  assemblies: number;
+  /** Components the import made. */
+  components: number;
+  /** Those of them that are further places of a part or an assembly the file repeats. */
+  repeated: number;
+  /** Components of the file that were joined with the one above them because they lie too deep. */
+  folded: number;
+  /** Components of the file that were not taken over because the user chose so. */
+  flattened: number;
   /** Shapes of the file that are no solid and were left out (open shells, faces that close nothing, curves, points). */
   skipped: number;
+  /** Other files the file refers to; none of them was read. Absent: none. */
+  otherFiles?: number;
   /** Bodies the kernel's check finds faults in, as read (nothing was repaired). */
   invalid: string[];
   /** Bodies whose loose faces were joined into a closed shell. */
@@ -149,7 +173,7 @@ class Ids {
   constructor(next: number) {
     this.next = next;
   }
-  take(kind: "f" | "b" | "y" | "g"): string {
+  take(kind: "f" | "b" | "y" | "g" | "h"): string {
     return `${kind}${this.next++}`;
   }
   get value(): number {
@@ -185,14 +209,41 @@ class Colours {
 
 const roomFor = (doc: HalfCubeDocument): number => MAX_MATERIAL_ENTRIES - appearancesOf(doc).length - (doc.materials ?? []).length;
 
-const withRoot = (doc: HalfCubeDocument, bodies: Body[]): HalfCubeDocument["components"] =>
-  doc.components.map((c) => (c.id === ROOT_COMPONENT ? { ...c, bodies: [...c.bodies, ...bodies] } : c));
+const planFor = (base: HalfCubeDocument, name: string, tree: FileTree, component: string, layout: ImportLayout, fresh: boolean): TreePlan =>
+  planComponents(tree, { layout, fileName: name, depth: componentDepth(base, component), fresh });
 
-/** The document with the base step of a STEP or IGES file the engine read (cad.read). `empty` is a fresh document. */
-export function cadImportDocument(empty: HalfCubeDocument, name: string, read: CadReadResult, shapeFile: Uint8Array, labels: ImportLabels): ImportedDocument {
-  const ids = new Ids(empty.nextId);
+/** What the report says about the components. */
+const treeFacts = (tree: FileTree, plan: TreePlan, layout: ImportLayout): Pick<ImportReport, "components" | "repeated" | "folded" | "flattened"> => ({
+  components: plan.nodes.length,
+  repeated: plan.repeated,
+  folded: plan.folded,
+  flattened: layout === "keep" ? 0 : tree.components.length,
+});
+
+/** The components of a STEP or IGES file, and where its bodies lie. */
+export const treeOfCad = (read: CadReadResult): FileTree => ({ components: read.components ?? [], bodies: read.bodies.map((b) => b.component) });
+
+/** One object of a 3MF file a body is made of. */
+export interface MeshObject {
+  /** What the step stores (MeshImportFeature.part). */
+  part: number;
+  name: string;
+  color?: string;
+  closed: boolean;
+  component?: number;
+}
+
+/** The objects of a 3MF file bodies are made of: the single objects where build items are put together from several, else the build items. */
+export const objectsOf3mf = (read: MeshLoadResult): MeshObject[] => read.pieces ?? (read.parts ?? []).map((p, part) => ({ ...p, part }));
+
+export const treeOf3mf = (read: MeshLoadResult): FileTree => ({ components: read.components ?? [], bodies: objectsOf3mf(read).map((o) => o.component) });
+
+/** The document with the base step of a STEP or IGES file the engine read (cad.read). The step belongs to the component the import goes into. */
+export function cadImportDocument(base: HalfCubeDocument, name: string, read: CadReadResult, shapeFile: Uint8Array, labels: ImportLabels, into: ImportPlace = {}): ImportedDocument {
+  const { component = ROOT_COMPONENT, layout = "keep", fresh = false } = into;
+  const ids = new Ids(base.nextId);
   const stepId = ids.take("f");
-  const colours = new Colours(ids, labels, roomFor(empty));
+  const colours = new Colours(ids, labels, roomFor(base));
   const bodies: Body[] = read.bodies.map((b, i) => {
     const id = ids.take("b");
     const appearance = colours.idOf(b.color);
@@ -210,21 +261,24 @@ export function cadImportDocument(empty: HalfCubeDocument, name: string, read: C
       ...(faceAppearances.length > 0 ? { faceAppearances } : {}),
     };
   });
+  const tree = treeOfCad(read);
+  const plan = planFor(base, name, tree, component, layout, fresh);
+  const placed = placeBodies(base, component, plan, bodies, () => ids.take("h"), labels.componentName);
   const step: CadImportFeature = {
     id: stepId,
     type: "cadImport",
     name,
-    component: ROOT_COMPONENT,
+    component: layout === "one" ? (placed.componentOf[0] ?? component) : component,
     checksum: read.checksum,
     source: read.format,
     bodies: bodies.map((b) => b.id),
   };
   const doc: HalfCubeDocument = {
-    ...empty,
+    ...base,
     nextId: ids.value,
-    components: withRoot(empty, bodies),
-    timeline: [...empty.timeline, step],
-    ...(colours.added.length > 0 ? { appearances: [...appearancesOf(empty), ...colours.added] } : {}),
+    components: placed.components,
+    timeline: [...base.timeline, step],
+    ...(colours.added.length > 0 ? { appearances: [...appearancesOf(base), ...colours.added] } : {}),
   };
   const namesWhere = (test: (b: CadReadResult["bodies"][number]) => boolean): string[] => read.bodies.flatMap((b, i) => (test(b) ? [bodies[i]?.name ?? ""] : []));
   return {
@@ -233,8 +287,9 @@ export function cadImportDocument(empty: HalfCubeDocument, name: string, read: C
     report: {
       kind: read.format,
       bodies: bodies.length,
-      assemblies: read.assemblies,
+      ...treeFacts(tree, plan, layout),
       skipped: read.skipped,
+      ...(read.otherFiles !== undefined ? { otherFiles: read.otherFiles } : {}),
       invalid: namesWhere((b) => !b.valid),
       sewn: namesWhere((b) => b.sewn === true),
       open: [],
@@ -243,11 +298,12 @@ export function cadImportDocument(empty: HalfCubeDocument, name: string, read: C
   };
 }
 
-/** The document with one mesh step per object of a 3MF file the engine read (mesh.load). `empty` is a fresh document. */
-export function threeMfDocument(empty: HalfCubeDocument, name: string, read: MeshLoadResult, file: Uint8Array, labels: ImportLabels): ImportedDocument {
-  const ids = new Ids(empty.nextId);
-  const colours = new Colours(ids, labels, roomFor(empty));
-  const parts = read.parts ?? [];
+/** The document with one mesh step per object of a 3MF file the engine read (mesh.load). A step belongs to the component of its body. */
+export function threeMfDocument(base: HalfCubeDocument, name: string, read: MeshLoadResult, file: Uint8Array, labels: ImportLabels, into: ImportPlace = {}): ImportedDocument {
+  const { component = ROOT_COMPONENT, layout = "keep", fresh = false } = into;
+  const ids = new Ids(base.nextId);
+  const colours = new Colours(ids, labels, roomFor(base));
+  const parts = objectsOf3mf(read);
   const steps: MeshImportFeature[] = [];
   const bodies: Body[] = [];
   parts.forEach((p, i) => {
@@ -258,26 +314,32 @@ export function threeMfDocument(empty: HalfCubeDocument, name: string, read: Mes
       id: stepId,
       type: "meshImport",
       name: parts.length > 1 ? bodyName : name,
-      component: ROOT_COMPONENT,
+      component,
       checksum: read.checksum,
       format: "3mf",
       // The engine converts 3MF to mm when it reads the file.
       unit: "mm",
       placement: { x: { value: 0, unit: "mm" }, y: { value: 0, unit: "mm" }, z: { value: 0, unit: "mm" } },
       body: bodyId,
-      part: i,
+      part: p.part,
     });
     const appearance = colours.idOf(p.color);
     bodies.push({ id: bodyId, name: bodyName, createdBy: stepId, visible: true, ...(appearance !== undefined ? { appearance } : {}) });
   });
+  const tree = treeOf3mf(read);
+  const plan = planFor(base, name, tree, component, layout, fresh);
+  const placed = placeBodies(base, component, plan, bodies, () => ids.take("h"), labels.componentName);
+  steps.forEach((step, i) => {
+    step.component = placed.componentOf[i] ?? component;
+  });
   const groups: TimelineGroup[] = steps.length > 1 ? [{ id: ids.take("g"), name: Array.from(name).slice(0, 64).join("").trim() || "3MF", steps: steps.map((s) => s.id) }] : [];
   const doc: HalfCubeDocument = {
-    ...empty,
+    ...base,
     nextId: ids.value,
-    components: withRoot(empty, bodies),
-    timeline: [...empty.timeline, ...steps],
-    ...(colours.added.length > 0 ? { appearances: [...appearancesOf(empty), ...colours.added] } : {}),
-    ...(groups.length > 0 ? { stepGroups: [...(empty.stepGroups ?? []), ...groups] } : {}),
+    components: placed.components,
+    timeline: [...base.timeline, ...steps],
+    ...(colours.added.length > 0 ? { appearances: [...appearancesOf(base), ...colours.added] } : {}),
+    ...(groups.length > 0 ? { stepGroups: [...(base.stepGroups ?? []), ...groups] } : {}),
   };
   return {
     doc,
@@ -285,7 +347,7 @@ export function threeMfDocument(empty: HalfCubeDocument, name: string, read: Mes
     report: {
       kind: "3mf",
       bodies: bodies.length,
-      assemblies: 0,
+      ...treeFacts(tree, plan, layout),
       skipped: 0,
       invalid: [],
       sewn: [],
@@ -296,34 +358,50 @@ export function threeMfDocument(empty: HalfCubeDocument, name: string, read: Mes
 }
 
 /** The document with one mesh step for an STL or OBJ file the engine read (mesh.load): one mesh body named like the file. `unit` is what the user chose. */
-export function meshFileDocument(base: HalfCubeDocument, name: string, read: MeshFacts, file: Uint8Array, unit: MeshImportFeature["unit"]): ImportedDocument {
+export function meshFileDocument(
+  base: HalfCubeDocument,
+  name: string,
+  read: MeshFacts,
+  file: Uint8Array,
+  unit: MeshImportFeature["unit"],
+  labels: Pick<ImportLabels, "componentName">,
+  into: ImportPlace = {},
+): ImportedDocument {
+  const { component = ROOT_COMPONENT, layout = "keep", fresh = false } = into;
   const ids = new Ids(base.nextId);
   const stepId = ids.take("f");
   const bodyId = ids.take("b");
+  const body: Body = { id: bodyId, name, createdBy: stepId, visible: true };
+  const tree: FileTree = { components: [], bodies: [undefined] };
+  const plan = planFor(base, name, tree, component, layout, fresh);
+  const placed = placeBodies(base, component, plan, [body], () => ids.take("h"), labels.componentName);
   const step: MeshImportFeature = {
     id: stepId,
     type: "meshImport",
     name,
-    component: ROOT_COMPONENT,
+    component: placed.componentOf[0] ?? component,
     checksum: read.checksum,
     format: read.format === "obj" ? "obj" : "stl",
     unit,
     placement: { x: { value: 0, unit: "mm" }, y: { value: 0, unit: "mm" }, z: { value: 0, unit: "mm" } },
     body: bodyId,
   };
-  const body: Body = { id: bodyId, name, createdBy: stepId, visible: true };
-  const doc: HalfCubeDocument = { ...base, nextId: ids.value, components: withRoot(base, [body]), timeline: [...base.timeline, step] };
+  const doc: HalfCubeDocument = { ...base, nextId: ids.value, components: placed.components, timeline: [...base.timeline, step] };
   return {
     doc,
     files: [{ checksum: read.checksum, bytes: file }],
-    report: { kind: step.format, bodies: 1, assemblies: 0, skipped: 0, invalid: [], sewn: [], open: read.closed ? [] : [name] },
+    report: { kind: step.format, bodies: 1, ...treeFacts(tree, plan, layout), skipped: 0, invalid: [], sewn: [], open: read.closed ? [] : [name] },
   };
 }
 
 /** The lines of the report after an import: plain text, one fact per line; empty when there is nothing beyond the bodies themselves. */
 export function reportLines(report: ImportReport, t: (key: string, values?: Record<string, string | number>) => string): string[] {
   const lines: string[] = [];
-  if (report.assemblies > 0) lines.push(t("files.import.report.flattened", { count: report.assemblies }));
+  if (report.components > 0) lines.push(t("files.import.report.components", { count: report.components }));
+  if (report.repeated > 0) lines.push(t("files.import.report.repeated", { count: report.repeated }));
+  if (report.folded > 0) lines.push(t("files.import.report.folded", { count: report.folded, max: MAX_COMPONENT_DEPTH }));
+  if (report.flattened > 0) lines.push(t("files.import.report.flattened", { count: report.flattened }));
+  if (report.otherFiles !== undefined && report.otherFiles > 0) lines.push(t("files.import.report.otherFiles", { count: report.otherFiles }));
   if (report.skipped > 0) lines.push(t("files.import.report.skipped", { count: report.skipped }));
   if (report.sewn.length > 0) lines.push(t("files.import.report.sewn", { names: report.sewn.join(", ") }));
   if (report.invalid.length > 0) lines.push(t("files.import.report.invalid", { names: report.invalid.join(", ") }));

@@ -22,13 +22,13 @@
    "name": "face1",
    "surface": "torus",
    "triangleStart": 0,
-   "triangleCount": 5112
+   "triangleCount": 3190
   }
  ],
  "edges": [],
  "mesh": {
-  "vertexCount": 2664,
-  "triangleCount": 5112,
+  "vertexCount": 1703,
+  "triangleCount": 3190,
   "edgePointCount": 0,
   "origin": {
    "x": 0.0,
@@ -37,23 +37,39 @@
   },
   "positions": {
    "offset": 0,
-   "byteLength": 31968
+   "byteLength": 20436
   },
   "normals": {
-   "offset": 31968,
-   "byteLength": 31968
+   "offset": 20448,
+   "byteLength": 20436
   },
   "indices": {
-   "offset": 63936,
-   "byteLength": 61344
+   "offset": 40896,
+   "byteLength": 38280
   },
   "triangleFace": {
-   "offset": 125280,
-   "byteLength": 20448
+   "offset": 79184,
+   "byteLength": 12760
   },
   "edgePoints": {
-   "offset": 145728,
+   "offset": 91952,
    "byteLength": 0
+  }
+ },
+ "vertices": [],
+ "mass": {
+  "center": {
+   "x": 0.0,
+   "y": 8.152158189606133e-16,
+   "z": -2.113927566259981e-16
+  },
+  "inertia": {
+   "xx": 2128133.4489848935,
+   "yy": 2128133.448984892,
+   "zz": 4132896.8429561676,
+   "xy": 2.280204022763286e-10,
+   "xz": -1.1286184400596249e-10,
+   "yz": -1.9372792904454266e-12
   }
  }
 }

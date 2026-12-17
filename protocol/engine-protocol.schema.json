@@ -254,6 +254,10 @@
           "items": {
             "type": "string"
           }
+        },
+        "sidesExpression": {
+          "description": "polygon only: the formula the number of sides was calculated from. The application evaluates it and adds or removes sides, so refs always holds as many lines as it gives; it is never sent to the engine. Absent: the number of sides is fixed.",
+          "type": "string"
         }
       }
     },
@@ -1763,7 +1767,7 @@
       }
     },
     "SelectionSetComponent": {
-      "description": "A component in a selection set: selecting the set marks every body of it, with all its occurrences.",
+      "description": "A component in a selection set: selecting the set marks every body of it and of the components below it.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -2368,7 +2372,7 @@
       }
     },
     "SectionTarget": {
-      "description": "What a section cuts: every body of one component or every visible body. There is no list of bodies: what belongs to the target is cut as a whole.",
+      "description": "What a section cuts: every body of one component and of the components below it, or every visible body. There is no list of bodies: what belongs to the target is cut as a whole.",
       "oneOf": [
         {
           "$ref": "#/$defs/ComponentSurfaceTarget"
@@ -2499,7 +2503,7 @@
       }
     },
     "BodiesTarget": {
-      "description": "The bodies an analysis entry is about: every body of one component, every visible body, or chosen ones.",
+      "description": "The bodies an analysis entry is about: every body of one component and of the components below it, every visible body, or chosen ones.",
       "oneOf": [
         {
           "$ref": "#/$defs/ComponentSurfaceTarget"
@@ -2840,10 +2844,18 @@
           "type": "integer",
           "minimum": 1
         },
+        "count1Expression": {
+          "description": "The formula count1 was calculated from. The application evaluates it, writes the whole number to count1 and adds or removes the instances; it is never sent to the engine. Absent: the count is fixed.",
+          "type": "string"
+        },
         "count2": {
           "description": "rectangular only: number along direction 2 including the sources. Absent: 1.",
           "type": "integer",
           "minimum": 1
+        },
+        "count2Expression": {
+          "description": "rectangular only: the formula of count2, like count1Expression. With it count2, direction2 and spacing2 are stored also while the count is 1.",
+          "type": "string"
         },
         "direction1": {
           "description": "rectangular only: angle of direction 1 against the sketch's u axis, deg.",
@@ -2854,11 +2866,11 @@
           "$ref": "#/$defs/Quantity"
         },
         "direction2": {
-          "description": "rectangular with count2 > 1 only, deg.",
+          "description": "rectangular with count2 > 1 (or with count2Expression) only, deg.",
           "$ref": "#/$defs/Quantity"
         },
         "spacing2": {
-          "description": "rectangular with count2 > 1 only, mm.",
+          "description": "rectangular with count2 > 1 (or with count2Expression) only, mm.",
           "$ref": "#/$defs/Quantity"
         },
         "center": {
@@ -3003,7 +3015,7 @@
           "type": "string"
         },
         "component": {
-          "description": "Component the step belongs to; only root so far.",
+          "description": "Id of the component the step belongs to (every kind of step has this field): the one that was active when it was made. It changes nothing about how the step is built.",
           "type": "string"
         },
         "visible": {
@@ -3533,7 +3545,7 @@
           "$ref": "#/$defs/BodyFaceRef"
         },
         "regions": {
-          "description": "Profile input only: the keys of further closed regions of the sketch of profile, extruded together with it in one tool body (each once, none equal to profile.region). Regions that touch each other become one solid, regions that do not stay separate solids of the one tool body. Absent: only profile.",
+          "description": "Profile input only: the keys of further closed regions of the sketch of profile, extruded together with it in one tool body (each once, none equal to profile.region). Regions that touch each other become one solid, regions that do not stay separate solids of the one tool body. At most maxExtrudeRegions with profile, of which at most maxTouchingExtrudeRegions may hang together. Absent: only profile.",
           "type": "array",
           "items": {
             "type": "string"
@@ -4089,7 +4101,11 @@
           "type": "string"
         },
         "pitch": {
-          "description": "mm, greater than 0.",
+          "description": "mm, greater than 0, and fine enough to leave the thread a core of a tenth of its nominal diameter (thread_size_mismatch with values.allowed).",
+          "$ref": "#/$defs/Quantity"
+        },
+        "diameter": {
+          "description": "mm, greater than 0: the nominal (major) diameter of the size, which the largest pitch is measured by. Absent: the diameter of the hole plus 2 x 5/8 H.",
           "$ref": "#/$defs/Quantity"
         },
         "fit": {
@@ -4876,7 +4892,7 @@
           }
         },
         "count1": {
-          "description": "Places along the first direction (around the axis, along the path), the source included; a whole number of at least 2.",
+          "description": "Places along the first direction (around the axis, along the path), the source included; a whole number of at least 2. The stored document may also hold 1 when a formula gives it (a count that follows a parameter): the application then sends the engine the same places as a pattern it takes, or the step as suppressed when nothing is left to copy.",
           "$ref": "#/$defs/Scalar"
         },
         "count2": {
@@ -6250,7 +6266,7 @@
           "type": "string"
         },
         "pitch": {
-          "description": "mm, greater than 0.",
+          "description": "mm, greater than 0, and fine enough to leave a core: the minor diameter is at least a tenth of the nominal one, cosmetic or modelled (thread_size_mismatch with values.allowed).",
           "$ref": "#/$defs/Quantity"
         },
         "fit": {
@@ -6525,11 +6541,16 @@
           "items": {
             "$ref": "#/$defs/FaceAppearance"
           }
+        },
+        "place": {
+          "description": "Place of the body among the bodies of the step that creates it, counted from 0: a step that makes several bodies (a pattern, a mirror, copies, the pieces of a split) gives its k-th result to the body of place k. Needed only when those bodies lie in several components, where the component lists no longer say the order. Either every body of a step has it, each number from 0 to their count - 1 once, or none has; a step whose bodies lie in several components needs it (bad_document otherwise). Absent: the order of the component lists. The engine takes the order of the component lists, so it refuses a document whose lists do not give the order of the places (bad_document); the application sends the bodies of a document in that order.",
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
     "Component": {
-      "description": "A component with its bodies. Only the top component root so far.",
+      "description": "A component: a named part of the document with its bodies. The steps of the timeline name the component they belong to. The list of components is flat and parent makes the tree; the top component has the id root and stands first. A component has no placement of its own: all components share the coordinate system of the document, and which component a body or a step is in changes nothing about what is computed.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -6539,10 +6560,27 @@
       ],
       "properties": {
         "id": {
+          "description": "root for the top component, otherwise the kind letter h plus a number from the document counter nextId (h12).",
           "type": "string"
         },
         "name": {
+          "description": "As the user sees it. The application keeps the names of components with the same parent different; the engine does not check it.",
           "type": "string"
+        },
+        "parent": {
+          "description": "Id of the component this one lies in. Absent: directly below root. root has none. An unknown id, a circle and more than maxComponentDepth levels are bad_document.",
+          "type": "string"
+        },
+        "color": {
+          "description": "Number of the colour the component is marked with in the tree and the timeline, never a colour value: the theme has a row of colours, and a number beyond its end starts again at its beginning. It is not the colour of the bodies. Absent: chosen by the application (automatic). The engine does not read it.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 63
+        },
+        "hidden": {
+          "description": "The eye of the component is off: it and everything below it is not shown. The eyes of the bodies and steps in it stay as they are. Absent: shown. The engine does not read it.",
+          "type": "boolean",
+          "const": true
         },
         "bodies": {
           "type": "array",
@@ -6552,8 +6590,34 @@
         }
       }
     },
+    "ParameterValue": {
+      "description": "The value of a parameter: a length (mm, at most maxModelExtentMm in absolute value), an angle (degrees) or a plain number without a unit (number), for example a count.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "unit"
+      ],
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "mm",
+            "deg",
+            "number"
+          ]
+        },
+        "expression": {
+          "description": "Not written: the text of a parameter is Parameter.expression. Accepted because a value was a Quantity before format 4.",
+          "type": "string"
+        }
+      }
+    },
     "Parameter": {
-      "description": "A named parameter of the document, made by the user (dimensions have their automatic names d0, d1 ... instead, Dimension.number). Its value is a plain quantity or a formula that may use other parameters and the dimension names; the application evaluates formulas, keeps value up to date and calculates everything that uses the parameter again when it changes. The engine only checks value and the length of comment.",
+      "description": "A named parameter of the document, made by the user (dimensions have their automatic names d0, d1 ... instead, Dimension.number). Its value is a plain quantity or a formula that may use other parameters and the dimension names; the application evaluates formulas, keeps value up to date and calculates everything that uses the parameter again when it changes. The engine only checks value and the length of comment; the application leaves parameters with the unit number out of what it sends.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -6569,7 +6633,7 @@
           "type": "string"
         },
         "value": {
-          "$ref": "#/$defs/Quantity"
+          "$ref": "#/$defs/ParameterValue"
         },
         "expression": {
           "description": "The text the user typed for the value: a plain quantity (\"40 mm\", \"1.5 in\") or a formula (\"width / 2 + 3 mm\", \"2 * d1\"), shown again when the parameter is edited. value is what counts; the engine does not read expression. Absent in documents from before it existed (readers show value).",
@@ -6830,7 +6894,7 @@
       }
     },
     "ComponentSurfaceTarget": {
-      "description": "Every body of one component, with all its occurrences. The entry keeps this component when another one is activated.",
+      "description": "Every body of one component and of the components below it. The entry keeps this component when another one is activated.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -7538,6 +7602,7 @@
             "shapeBytes",
             "importBodies",
             "importFaces",
+            "importComponents",
             "assemblyDepth"
           ]
         },
@@ -7564,6 +7629,36 @@
           "description": "Only with patternValues: the most places that pattern may have with the other patterns of the sketch as they are, its place of the sources included and none suppressed, never more than maxPatternInstances: 1 + (maxPatternCopiedValues - values of the other patterns) / perPlace, rounded down; 1 when not even one copy fits.",
           "type": "integer",
           "minimum": 1
+        }
+      }
+    },
+    "AnswerSize": {
+      "description": "How large an answer is that could not be sent (error code answer_too_large).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "part",
+        "bytes",
+        "allowed"
+      ],
+      "properties": {
+        "part": {
+          "description": "Which part is too large: the JSON header or the binary payload.",
+          "type": "string",
+          "enum": [
+            "header",
+            "payload"
+          ]
+        },
+        "bytes": {
+          "description": "Its size in bytes.",
+          "type": "number",
+          "minimum": 0
+        },
+        "allowed": {
+          "description": "The largest size in bytes (maxHeaderBytes or maxPayloadBytes).",
+          "type": "number",
+          "minimum": 0
         }
       }
     },
@@ -8119,6 +8214,7 @@
             "draft_unsupported",
             "emboss_outside_face",
             "emboss_trimmed",
+            "extrude_too_many_touching",
             "fillet_failed",
             "fillet_sets_failed",
             "fillet_chain_shared",
@@ -8181,7 +8277,7 @@
           "$ref": "#/$defs/ReferenceIssue"
         },
         "reason": {
-          "description": "The cause, for a code that has several, as a stable name the UI picks its sentence by, never the English message. datum_degenerate: why the references give no plane, axis or point (the first values of the list, up to axes_nearly_parallel). reference_unsuitable: why a reference that was found does not fit what the step needs (revolve_axis_tilted: the axis is turned out of the plane of the areas, its angle in values; chain_*: a path or chain of curves that does not join up, refs name the curves involved; curve_no_length: a curve or edge without a length; curves_not_planar, curves_in_line, curves_two_sketches: the curves of a rib or web; projected_curve_gone: a projected curve of a sketch that the sketch does not project any more; curve3d_pieces: a 3D curve of several pieces where one curve is needed; curve3d_separate: a 3D curve of separate parts in a chain; curve3d_points_coincide: two points of a curve through points lie in one place, their numbers from 1 in values first and second). curve3d_empty: surfaces_miss (the two surfaces of an intersection do not meet), projection_misses (the projected curves miss every face). Absent for a code with one cause and for a cause the engine does not name yet; the UI then says the code's general sentence. The numbers of the sentence are in values.",
+          "description": "The cause, for a code that has several, as a stable name the UI picks its sentence by, never the English message. datum_degenerate: why the references give no plane, axis or point (the first values of the list, up to axes_nearly_parallel). reference_unsuitable: why a reference that was found does not fit what the step needs (revolve_axis_tilted: the axis is turned out of the plane of the areas, its angle in values; chain_*: a path or chain of curves that does not join up, refs name the curves involved; curve_no_length: a curve or edge without a length; curves_not_planar, curves_in_line, curves_two_sketches: the curves of a rib or web; projected_curve_gone: a projected curve of a sketch that the sketch does not project any more; curve3d_pieces: a 3D curve of several pieces where one curve is needed; curve3d_separate: a 3D curve of separate parts in a chain; curve3d_points_coincide: two points of a curve through points lie in one place, their numbers from 1 in values first and second). curve3d_empty: surfaces_miss (the two surfaces of an intersection do not meet), projection_misses (the projected curves miss every face). fillet_failed: fillet_narrow (a face next to an edge is narrower than its fillet needs: values edge, the position of the edge in its set from 1, edgeLength, reach and narrow in mm, the room needed and the length along which it is missing), fillet_edge (this edge fails alone, others of its set do not: values edge and edgeLength), fillet_edges_together (every edge of the set can be rounded alone), fillet_gap (the surfaces the kernel made miss each other: values gap and edgeLength in mm). Absent for a code with one cause and for a cause the engine does not name yet; the UI then says the code's general sentence. The numbers of the sentence are in values.",
           "type": "string",
           "enum": [
             "axis_tilted_out_of_plane",
@@ -8230,7 +8326,11 @@
             "projection_misses",
             "curve3d_pieces",
             "curve3d_separate",
-            "curve3d_points_coincide"
+            "curve3d_points_coincide",
+            "fillet_narrow",
+            "fillet_edge",
+            "fillet_edges_together",
+            "fillet_gap"
           ]
         }
       }
@@ -9575,10 +9675,100 @@
           "type": "boolean",
           "const": true
         },
+        "component": {
+          "description": "The component it belongs to, as its place in cadReadResult.components. Absent: it lies in none, at the top of the file.",
+          "type": "integer",
+          "minimum": 0
+        },
         "sewn": {
           "description": "The file had loose faces here (IGES writes a solid as single faces): they were joined into a closed shell along the edges they share, within the file's own resolution, and the body is the solid of that shell. The surfaces of the faces are as read; loose faces that give no closed shell are left out (cadReadResult.skipped).",
           "type": "boolean",
           "const": true
+        }
+      }
+    },
+    "ImportedComponent": {
+      "description": "One component of a file that was read: an assembly, or a part that is a component of its own. A component is named only when a body lies in it or below it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "description": "The name in the file (STEP: the product, else the instance; 3MF: the object), or empty. At most 200 characters, control characters removed; two components beside each other can have the same name.",
+          "type": "string"
+        },
+        "parent": {
+          "description": "The component it lies in, as its place in the same list, always before this one. Absent: it lies at the top.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "repeated": {
+          "description": "The file places the same part or assembly several times; this is one more place after the first, and it is a component of its own.",
+          "type": "boolean",
+          "const": true
+        }
+      }
+    },
+    "MeshPiece": {
+      "description": "One object of a 3MF file that a body can be made of, where a build item is put together from several (an object with components).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "part",
+        "name",
+        "triangleCount",
+        "closed"
+      ],
+      "properties": {
+        "part": {
+          "description": "What a meshImport step stores to take this piece (MeshImportFeature.part).",
+          "type": "integer",
+          "minimum": 0
+        },
+        "name": {
+          "description": "As MeshPart.name, of this object; the build item's own name where it is a build item that has no pieces.",
+          "type": "string"
+        },
+        "color": {
+          "description": "As MeshPart.color.",
+          "type": "string"
+        },
+        "triangleCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "closed": {
+          "type": "boolean"
+        },
+        "component": {
+          "description": "The component it belongs to, as its place in meshLoadResult.components. Absent: none, it lies at the top.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "ExportComponent": {
+      "description": "One component of the tree export.bodies writes.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "description": "What ExportBody.componentId names; each once, at most 200 characters, no control characters (otherwise bad_message).",
+          "type": "string"
+        },
+        "name": {
+          "description": "The name written into the file, at most 200 characters, no control characters (otherwise bad_message); an empty name is written as the id.",
+          "type": "string"
+        },
+        "parent": {
+          "description": "The id of the component it lies in, which stands before this one in the list (otherwise bad_message). Absent: it lies at the top.",
+          "type": "string"
         }
       }
     },
@@ -10318,6 +10508,7 @@
             "draft_unsupported",
             "emboss_outside_face",
             "emboss_trimmed",
+            "extrude_too_many_touching",
             "fillet_failed",
             "fillet_sets_failed",
             "fillet_chain_shared",
@@ -10406,11 +10597,11 @@
           "type": "string"
         },
         "component": {
-          "description": "The name of the component the body belongs to, at most 200 characters, no control characters. STEP only: the bodies of each component become the parts of an assembly of that name, in the order the components first appear; bodies without it stay parts at the top. The other formats ignore it.",
+          "description": "The name of the component the body belongs to, at most 200 characters, no control characters. Used when the command names no components: in STEP the bodies of each component become the parts of an assembly of that name, in the order the components first appear; bodies without it stay parts at the top. The other formats ignore it.",
           "type": "string"
         },
         "componentId": {
-          "description": "The id of that component, at most 200 characters, no control characters. STEP only: it tells components apart, so two components with the same name stay two assemblies; bodies with the same componentId are one assembly. Absent: the bodies with the same component name are one assembly.",
+          "description": "The id of that component, at most 200 characters, no control characters. With components in the command: the component of the tree the body belongs to (one that is not in the list is bad_message). Without: STEP only, it tells components apart, so two components with the same name stay two assemblies; bodies with the same componentId are one assembly. Absent: the body lies at the top, or without components the bodies with the same component name are one assembly.",
           "type": "string"
         }
       }
@@ -11167,6 +11358,13 @@
             "$ref": "#/$defs/ExportBody"
           }
         },
+        "components": {
+          "description": "The tree of components the bodies lie in (ExportBody.componentId), each after the one it lies in, at most maxComponentDepth deep and maxImportComponents long. step: each is an assembly inside the one it lies in. 3mf: each is an object put together from the objects in it (components of the core specification), and the build places what lies at the top. obj: the names of the components around a body are the groups (g) of its object. iges and stl hold no tree and ignore it. A component without a body in it or below it is left out. Absent: no nesting (see ExportBody.component).",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ExportComponent"
+          }
+        },
         "quality": {
           "description": "stl, 3mf, obj: how finely curved faces are cut into triangles, as chord deviation and angle: coarse 0.1 mm and 20 degrees, normal 0.02 mm and 10 degrees, fine 0.005 mm and 5 degrees (absolute, the same for every body size). Ignored by step and iges.",
           "type": "string",
@@ -11298,6 +11496,45 @@
         }
       }
     },
+    "ModelSaveStepsCommand": {
+      "description": "Returns the results of the steps the last model.sync used (bodies with their names and display meshes, the status of the steps, which result was built from which), as bytes only model.loadSteps of the same engine build reads. Steps that only publish numbers (sketches, construction geometry) and steps that bring in a file, with everything built on those, are left out. The key of a step is in it as a hash only. Nothing in the engine changes. Gives way to every newer command: as soon as one is queued it stops and answers cancelled. More than maxSavedStepsBytes is refused with limit_exceeded (savedStepsBytes).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "id"
+      ],
+      "properties": {
+        "type": {
+          "const": "model.saveSteps"
+        },
+        "id": {
+          "$ref": "#/$defs/requestId"
+        }
+      }
+    },
+    "ModelLoadStepsCommand": {
+      "description": "Hands the engine what model.saveSteps returned, before the first model.sync of a document. The next model.sync that gets to its end takes the result of a step from there when the step is made from exactly the same things (its key) and the steps it was built from were taken from there too; everything else is built as always, and what was not taken is forgotten. So loading never changes a result, only the time. Every body is checked by the kernel first. Bytes that are no saved steps of this engine build, damaged or changed ones are refused with bad_message and nothing is kept.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "id",
+        "file"
+      ],
+      "properties": {
+        "type": {
+          "const": "model.loadSteps"
+        },
+        "id": {
+          "$ref": "#/$defs/requestId"
+        },
+        "file": {
+          "description": "The bytes inside the payload; at most maxSavedStepsBytes.",
+          "$ref": "#/$defs/BufferRef"
+        }
+      }
+    },
     "SketchCurveOpsCommand": {
       "description": "Geometry for the sketch tools that the application cannot work out exactly or cheaply itself, for one sketch, keeping nothing (like sketch.solve): where curves cut each other and where lines and arcs would meet other curves when extended (op cuts), or one B-spline that approximates the offset of one curve (op offsetApprox). The sketch is taken as sent and is not solved (send the geometry of the last sketch.solve). It is read and checked like the sketch of sketch.solve: bad_document and limit_exceeded name the path below sketch. The answer only describes geometry; it changes nothing and proposes no constraint (the application decides what to keep).",
       "type": "object",
@@ -11328,7 +11565,7 @@
       }
     },
     "CadReadCommand": {
-      "description": "Reads an exchange file with solid bodies (STEP AP203, AP214 or AP242, IGES) and returns its shapes as one shape file for a cadImport step, with the name and colour of every body. The format is found from the content (STEP: the header ISO-10303-21; IGES: the fixed 80-column records with the section letters S, G, D, P, T), never from a file name. Lengths are converted to mm from the unit the file names. Assemblies are flattened: every solid of every placed part becomes a body of its own, placed where the assembly puts it, named after its part (several solids of one part, and several placements of one part, get a number after the name); a closed shell without a solid becomes a solid of that shell, loose faces of one part are joined along the edges they share and become a solid where they close (ImportedBody.sewn; IGES writes solids as single faces), everything else that is no solid (open shells, faces that close nothing, curves, points) is left out and counted. Nothing is repaired: the kernel's shape fixing of the readers is switched off, and each body is checked as read (ImportedBody.valid). The engine keeps the shapes for the steps that name the checksum, as after shape.load. Not cancellable while the file is parsed, cancellable while it is translated. A file that cannot be read is cad_unreadable, one over maxCadFileBytes or with more than maxImportBodies bodies, maxImportFaces faces or assemblies deeper than maxImportAssemblyDepth is limit_exceeded (cadBytes, importBodies, importFaces, assemblyDepth).",
+      "description": "Reads an exchange file with solid bodies (STEP AP203, AP214 or AP242, IGES) and returns its shapes as one shape file for a cadImport step, with the name and colour of every body. The format is found from the content (STEP: the header ISO-10303-21; IGES: the fixed 80-column records with the section letters S, G, D, P, T), never from a file name. Lengths are converted to mm from the unit the file names. Every solid of every placed part becomes a body of its own, placed where the assembly puts it, named after its part (several solids of one part, and several placements of one part, get a number after the name); how the assemblies lie in each other is told beside the bodies (cadReadResult.components); a closed shell without a solid becomes a solid of that shell, loose faces of one part are joined along the edges they share and become a solid where they close (ImportedBody.sewn; IGES writes solids as single faces), everything else that is no solid (open shells, faces that close nothing, curves, points) is left out and counted. References to other files are never followed, only counted (cadReadResult.otherFiles). Nothing is repaired: the kernel's shape fixing of the readers is switched off, and each body is checked as read (ImportedBody.valid). The engine keeps the shapes for the steps that name the checksum, as after shape.load. Not cancellable while the file is parsed, cancellable while it is translated. A file that cannot be read is cad_unreadable, one over maxCadFileBytes or with more than maxImportBodies bodies, maxImportFaces faces, more than maxImportComponents places of assemblies and parts or assemblies deeper than maxImportAssemblyDepth is limit_exceeded (cadBytes, importBodies, importFaces, importComponents, assemblyDepth).",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -11469,6 +11706,51 @@
           "description": "Commands waiting in the queue.",
           "type": "integer",
           "minimum": 0
+        }
+      }
+    },
+    "Progress": {
+      "description": "Interim message of a running command (model.sync, inspect.interference, export.bodies): the engine is about to start the next piece of its work. The answer, or an error, to the same request still follows; every other message is final. Sent before each piece that has to be computed (a step that comes from the cache and a body that is meshed already send none), from progressAfterMs after the start of the command on, always before the answer. The same message comes again while a step with several tool bodies, copies or holes goes on to the next of them. A message says that the pieces before it are finished, so a client can tell slow work from work that hangs. done can go back: model.sync walks the timeline a second time when names ask for it, and a new phase counts from 0.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "replyTo",
+        "phase",
+        "done",
+        "total"
+      ],
+      "properties": {
+        "type": {
+          "const": "progress"
+        },
+        "replyTo": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/requestId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "phase": {
+          "description": "What is counted: steps = timeline steps of model.sync (a step that is not built counts too, steps from the rollback marker on do not), bodies = bodies that are cut into triangles (model.sync after its steps, export.bodies), pairs = pairs of bodies inspect.interference compares.",
+          "type": "string",
+          "enum": [
+            "steps",
+            "bodies",
+            "pairs"
+          ]
+        },
+        "done": {
+          "description": "Pieces that are finished; the one that starts now is number done + 1. Always less than total.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 1
         }
       }
     },
@@ -12864,6 +13146,20 @@
             "$ref": "#/$defs/MeshPart"
           }
         },
+        "pieces": {
+          "description": "3mf only, when a build item is put together from several objects: every object a body can be made of, in the order of the build, for an application that keeps the objects apart. The pieces together are the parts together. Absent when every build item is one object, and when the file has more pieces than maxImportBodies.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MeshPiece"
+          }
+        },
+        "components": {
+          "description": "With pieces: the objects put together from others, as components with their nesting.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ImportedComponent"
+          }
+        },
         "unitFromFile": {
           "description": "3mf only: the unit the model names; its coordinates are converted to mm already, so bbox is in mm. Absent for stl and obj.",
           "type": "string",
@@ -12944,14 +13240,26 @@
           }
         },
         "assemblies": {
-          "description": "How many assemblies the file has; each was flattened into its bodies (the document has a single component).",
+          "description": "How many assemblies the file has; every place counts. components says what lies in what.",
           "type": "integer",
           "minimum": 0
+        },
+        "components": {
+          "description": "The assemblies of the file, and its parts where a part is a component of its own, each before what lies in it. A part inside an assembly is one; in a file this program wrote, a part with one solid is a body of the assembly instead, because that is what the export writes a body as. Absent: the file has none.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ImportedComponent"
+          }
         },
         "skipped": {
           "description": "Top-level shapes that are no solid and no closed shell (open shells, faces, curves, points) and were left out.",
           "type": "integer",
           "minimum": 0
+        },
+        "otherFiles": {
+          "description": "How many other files the file refers to (documents and parts kept elsewhere), each counted once. None of them is read or looked for, so parts that are only there are missing. The names are not told. Absent: none.",
+          "type": "integer",
+          "minimum": 1
         },
         "bbox": {
           "description": "Of all bodies together, mm.",
@@ -12996,6 +13304,87 @@
           "description": "The top-level parts of the shape file: the bodies a cadImport step naming it must list.",
           "type": "integer",
           "minimum": 1
+        },
+        "timeMs": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "SaveStepsResult": {
+      "description": "Answer to model.saveSteps. The bytes are in the payload.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "replyTo",
+        "file",
+        "revision",
+        "steps",
+        "timeMs"
+      ],
+      "properties": {
+        "type": {
+          "const": "saveStepsResult"
+        },
+        "replyTo": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/requestId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "file": {
+          "description": "The saved steps inside the payload.",
+          "$ref": "#/$defs/BufferRef"
+        },
+        "revision": {
+          "description": "The model.sync revision whose steps they are.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "steps": {
+          "description": "How many steps are in it.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeMs": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "LoadStepsResult": {
+      "description": "Answer to model.loadSteps.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "replyTo",
+        "steps",
+        "timeMs"
+      ],
+      "properties": {
+        "type": {
+          "const": "loadStepsResult"
+        },
+        "replyTo": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/requestId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "steps": {
+          "description": "How many steps the bytes hold; how many of them the next model.sync can use depends on its document.",
+          "type": "integer",
+          "minimum": 0
         },
         "timeMs": {
           "type": "number",
@@ -13168,6 +13557,7 @@
             "unsuitable_body",
             "mesh_unreadable",
             "cad_unreadable",
+            "answer_too_large",
             "internal",
             "export_failed",
             "unknown_sketch"
@@ -13189,13 +13579,17 @@
           "description": "Only with limit_exceeded: which limit, what was found, what is allowed.",
           "$ref": "#/$defs/LimitDetail"
         },
+        "answer": {
+          "description": "Only with answer_too_large: the size of the answer and what is allowed.",
+          "$ref": "#/$defs/AnswerSize"
+        },
         "fileFormat": {
           "description": "Only with newer_format: the format version the file names.",
           "type": "integer",
           "minimum": 1
         },
         "reason": {
-          "description": "Only with mesh_unreadable and cad_unreadable (see there): checksum, the bytes do not match the checksum that was sent; truncated, the file is shorter or longer than it says; syntax, the bytes or a line are nothing of the format; notFinite, a coordinate is not a finite number; badIndex, a face names a point the file does not have; empty, the file has no triangles (cad_unreadable: no solid); unsupported, a 3MF package needs an extension this engine does not read (requiredextensions).",
+          "description": "Only with mesh_unreadable and cad_unreadable (see there): checksum, the bytes do not match the checksum that was sent; truncated, the file is shorter or longer than it says; syntax, the bytes or a line are nothing of the format; notFinite, a coordinate is not a finite number; badIndex, a face names a point the file does not have; empty, the file has no triangles (cad_unreadable: no solid); otherFiles, a STEP or IGES file has no solid of its own and only refers to other files; unsupported, a 3MF package needs an extension this engine does not read (requiredextensions).",
           "type": "string",
           "enum": [
             "checksum",
@@ -13204,6 +13598,7 @@
             "notFinite",
             "badIndex",
             "empty",
+            "otherFiles",
             "unsupported"
           ]
         }
@@ -13287,6 +13682,12 @@
           "$ref": "#/$defs/ModelMaxValueCommand"
         },
         {
+          "$ref": "#/$defs/ModelSaveStepsCommand"
+        },
+        {
+          "$ref": "#/$defs/ModelLoadStepsCommand"
+        },
+        {
           "$ref": "#/$defs/SketchCurveOpsCommand"
         },
         {
@@ -13304,6 +13705,9 @@
         },
         {
           "$ref": "#/$defs/Pong"
+        },
+        {
+          "$ref": "#/$defs/Progress"
         },
         {
           "$ref": "#/$defs/CancelResult"
@@ -13370,6 +13774,12 @@
         },
         {
           "$ref": "#/$defs/ShapeLoadResult"
+        },
+        {
+          "$ref": "#/$defs/SaveStepsResult"
+        },
+        {
+          "$ref": "#/$defs/LoadStepsResult"
         },
         {
           "$ref": "#/$defs/MeshFaceGroupsResult"

@@ -20,9 +20,10 @@ describe("context badge contrast", () => {
     expect(source).toContain("text-muted");
     expect(source).toContain("bg-primary");
     expect(source).toContain("text-primary");
-    // No other colour classes: a new one needs its own pair.
+    // No other colour classes: a new one needs its own pair. The button "Zur Baugruppe" has the frame of a field on the surface (u1) and the text on surface 2 under
+    // the pointer (t3); the strip of an assembly has the colour of the component (component-colours.test.ts).
     const colours = new Set((source.match(/\b(?:text|bg|border)-(?!\[)[a-z0-9-]+/g) ?? []).filter((c) => !/^(text-(?:left|center|right)|border-?)$/.test(c)));
-    expect([...colours].sort()).toEqual(["bg-primary", "bg-surface", "border-muted", "text-muted", "text-primary"]);
+    expect([...colours].sort()).toEqual(["bg-primary", "bg-surface", "bg-surface-2", "border-line-strong", "border-muted", "text-muted", "text-primary"]);
   });
 
   it("every pair of the badge is in the list, with the kind and the backgrounds the badge has", () => {

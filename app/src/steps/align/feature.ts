@@ -3,7 +3,7 @@
 import { alignWant } from "../../document/kinds/geom-ref.ts";
 import type { GeomWant, StepCheck } from "../../document/kinds/types.ts";
 import type { AlignFeature, Feature, GeomRef, HalfCubeDocument } from "../../document/types.ts";
-import { findFeature, ROOT_COMPONENT } from "../../model/doc-edit.ts";
+import { findFeature, type StepBase } from "../../model/doc-edit.ts";
 import { isAlignFeature } from "../move/spec.ts";
 
 /** What an align moves onto another: a plane, an axis or a point (a sketch curve or an edge counts as an axis). */
@@ -21,8 +21,8 @@ export interface AlignValues {
 }
 
 /** The step for these values; `rest` carries what the step has besides them when it is an edit (its component, `suppressed`). */
-export function alignFeature(v: AlignValues, rest: Partial<Feature> = {}): AlignFeature {
-  return { component: ROOT_COMPONENT, ...rest, id: v.id, type: "align", name: v.name, objects: [...v.objects], from: v.from, to: v.to, flip: v.flip, copy: v.copy };
+export function alignFeature(v: AlignValues, rest: StepBase<Feature>): AlignFeature {
+  return { ...rest, id: v.id, type: "align", name: v.name, objects: [...v.objects], from: v.from, to: v.to, flip: v.flip, copy: v.copy };
 }
 
 export function alignStep(doc: HalfCubeDocument, id: string): AlignFeature | undefined {

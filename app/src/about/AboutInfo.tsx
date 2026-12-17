@@ -34,7 +34,7 @@ export function AboutInfo({ items }: { items: readonly LicenceItem[] }) {
   const hasSlot = isSupported(useUpdates().state);
 
   return (
-    <div className="px-6 pt-4 pb-[22px]" data-testid="about-info">
+    <div className="px-6 pt-3 pb-[18px]" data-testid="about-info">
       {hasSlot ? (
         <section aria-labelledby="about-updates-title">
           <h3 id="about-updates-title" className="text-[13px] font-semibold">

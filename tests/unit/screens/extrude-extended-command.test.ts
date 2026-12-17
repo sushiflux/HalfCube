@@ -1,6 +1,7 @@
 // The extrude command with the extended values, driven against a made-up model: the taper, the second side, the offset and the object
 // go to the editor (only when they all read, and only what changed), the operations cut and intersect take several bodies, further areas are
 // added and taken out, and a face input has the plain extents only.
+import { MAX_EXTRUDE_REGIONS } from "../../../app/src/document/kinds/extrude.ts";
 import { describe, expect, it } from "vitest";
 import type { EditOutcome, ExtrudeEditor, ExtrudeParams, ExtrudePatch, ExtrudeView, ProfileView } from "../../../app/src/model/index.ts";
 import { ExtrudeCommand, type ExtrudeModelApi } from "../../../app/src/steps/extrude/extrude-command.ts";
@@ -193,6 +194,16 @@ describe("several areas", () => {
     expect(command.toggleRegion(ref("r1"))).toBe("removed");
     expect(command.getState()).toMatchObject({ profile: ref("r2"), regions: ["r3"] });
     expect(editor.sets.at(-1)).toEqual({ region: "r2", regions: ["r3"] });
+  });
+
+  it("says so when the most areas one extrusion takes are chosen, and one can still be taken out", () => {
+    const { command, editor } = started();
+    editor.view = { ...editor.view, profiles: [...Array.from({ length: MAX_EXTRUDE_REGIONS }, (_, i) => area(`r${i + 1}`)), area("one more")] };
+    for (let i = 2; i <= MAX_EXTRUDE_REGIONS; i++) expect(command.toggleRegion(ref(`r${i}`))).toBe("added");
+    expect(command.toggleRegion(ref("one more"))).toBe("tooMany");
+    expect(command.getState().regions).toHaveLength(MAX_EXTRUDE_REGIONS - 1);
+    expect(command.toggleRegion(ref("r2"))).toBe("removed");
+    expect(command.toggleRegion(ref("one more"))).toBe("added");
   });
 
   it("does not take an area of another sketch", () => {

@@ -49,7 +49,9 @@ struct ShapedExtrude {
 // words (side2, lateral2, mid, mid2) and the cap that vanishes in the join takes no name into the result.
 model::ExtrudeOutcome extrudeShaped(const model::RegionInfo& region, const model::Frame& frame, const ShapedExtrude& p);
 
-// Several regions of one sketch as one tool body: the first keeps the plain names, every further one adds "@<its first curve>".
+// Several regions of one sketch as one tool body: the first keeps the plain names, every further one adds "@<its first curve>". Where two
+// regions share that curve and their names do not become one in the join, the later one's get "+<hash of its region key>" as well
+// (features/several_parts.hpp); everything that could be built without it has the names it always had.
 // Regions that touch become one solid (their common walls are gone), the others are solids of the same body.
 model::ExtrudeOutcome extrudeShapedRegions(const std::vector<SketchProfile>& profiles, const ShapedExtrude& p);
 

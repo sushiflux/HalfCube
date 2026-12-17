@@ -3,7 +3,7 @@
 import { pruneAnalyses } from "../../document/analysis-targets.ts";
 import { splitTargets } from "../../document/kinds/body-operation.ts";
 import type { Body, Feature, GeomRef, HalfCubeDocument, LoftFeature } from "../../document/types.ts";
-import { appendFeature, bodyOf, findFeature, replaceFeature, ROOT_COMPONENT, withBody } from "../../model/doc-edit.ts";
+import { appendFeature, bodyOf, findFeature, replaceFeature, withBody, type StepBase } from "../../model/doc-edit.ts";
 
 export type LoftGuide = LoftFeature["guide"];
 /** One section of a loft: a closed area of a sketch (with the start point the user set), or a point. */
@@ -48,11 +48,10 @@ function storedSection(s: LoftSection): LoftSection {
  * protocol allows them there and nowhere else); `rest` carries what the step has besides these values when it is an edit (its component,
  * `suppressed`).
  */
-export function loftFeature(v: LoftValues, rest: Partial<Feature> = {}): LoftFeature {
+export function loftFeature(v: LoftValues, rest: StepBase<Feature>): LoftFeature {
   const operation =
     v.choice.operation === "newBody" ? { operation: "newBody" as const, body: v.bodyId } : { operation: v.choice.operation, ...splitTargets(v.choice.targets) };
   return {
-    component: ROOT_COMPONENT,
     ...rest,
     id: v.id,
     type: "loft",

@@ -2,7 +2,8 @@
 // Pure functions (no three.js, no DOM), tested in Node; three-thread.ts puts the result on the screen.
 //
 //   inner thread (the wall of a hole)  a thin three-quarter circle at the major diameter, in the plane where the thread starts
-//   outer thread (a bolt)              two fine lines at the core (minor) diameter along the thread length, as the outline of the core is seen,
+//   outer thread (a bolt)              two fine lines at the core (minor) diameter along the thread length, as the outline of the core is seen, drawn on
+//                                      the surface of the bolt in front of that outline (CorePlace),
 //                                      and a thin ring at the end of the thread (the half of it that faces the camera, at the major diameter);
 //                                      seen head-on the thread root instead: a three-quarter circle at the core (minor) diameter (ISO 6410-1)
 //
@@ -30,6 +31,14 @@ export interface CosmeticThread {
   /** The face is the wall of a hole. */
   internal: boolean;
 }
+
+/**
+ * Where the two core lines of an outer thread lie in depth. The core is inside the bolt, so lines at its outline ("axis": in the plane through the axis
+ * across the line of sight) are behind the bolt's own surface. "surface" lifts them straight towards the camera onto the surface (the major diameter),
+ * at the same distance from the axis on the screen: there they are lines like any other, seen on the bolt and hidden by whatever stands in front of it.
+ * "both" is for a bolt that a section cuts: where its front is cut away, the lines in the cut are seen.
+ */
+export type CorePlace = "axis" | "surface" | "both";
 
 /** The segments (x0 y0 z0 x1 y1 z1 each) of one thread. */
 export interface ThreadBuffers {
@@ -93,7 +102,7 @@ function viewDirectionAt(view: ViewState, basis: CameraBasis, p: Vec3): Vec3 {
  * The lines of one thread for the camera `view`. `gapDegrees` is the gap of the open circle (the standard's three quarters: 90), centred on gapDirection.
  * An inner thread does not depend on the camera; an outer one does (its outline lines and the front half of its end ring).
  */
-export function threadLines(thread: CosmeticThread, view: ViewState, gapDegrees: number): number[] {
+export function threadLines(thread: CosmeticThread, view: ViewState, gapDegrees: number, core: CorePlace = "axis"): number[] {
   const out: number[] = [];
   if (!isDrawable(thread)) return out;
   const d = normalize(thread.direction);
@@ -122,13 +131,17 @@ export function threadLines(thread: CosmeticThread, view: ViewState, gapDegrees:
   }
   const s = scale(side, 1 / sideLength);
   const r = thread.minorDiameter / 2;
-  for (const sign of [-1, 1]) {
-    const offset = scale(s, sign * r);
-    pushSegment(out, add(thread.origin, offset), add(end, offset));
-  }
-  // The half of the ring that faces the camera: its middle is the direction across the axis that points back at the camera.
+  // The direction across the axis that points back at the camera: the core lines on the surface are lifted along it, and it is the middle of the ring.
   const towardsCamera = scale(seen, -1);
-  const across = sub(towardsCamera, scale(d, dot(towardsCamera, d)));
+  const across = normalize(sub(towardsCamera, scale(d, dot(towardsCamera, d))));
+  const onSurface = Math.sqrt(Math.max(0, (thread.majorDiameter / 2) ** 2 - r * r));
+  for (const lift of core === "both" ? [0, onSurface] : [core === "surface" ? onSurface : 0]) {
+    for (const sign of [-1, 1]) {
+      const offset = add(scale(s, sign * r), scale(across, lift));
+      pushSegment(out, add(thread.origin, offset), add(end, offset));
+    }
+  }
+  // The half of the ring that faces the camera.
   const mid = Math.atan2(dot(across, v), dot(across, u));
   pushArc(out, end, u, v, thread.majorDiameter / 2, mid - Math.PI / 2, mid + Math.PI / 2);
   return out;
@@ -138,8 +151,8 @@ export function threadLines(thread: CosmeticThread, view: ViewState, gapDegrees:
 export const dependsOnCamera = (items: readonly CosmeticThread[]): boolean => items.some((t) => !t.internal);
 
 /** The lines of every thread of `items` in one buffer. */
-export function threadDrawing(items: readonly CosmeticThread[], view: ViewState, gapDegrees: number): ThreadBuffers {
+export function threadDrawing(items: readonly CosmeticThread[], view: ViewState, gapDegrees: number, core: CorePlace = "axis"): ThreadBuffers {
   const lines: number[] = [];
-  for (const t of items) lines.push(...threadLines(t, view, gapDegrees));
+  for (const t of items) lines.push(...threadLines(t, view, gapDegrees, core));
   return { lines };
 }

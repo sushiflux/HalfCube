@@ -3,7 +3,7 @@
 import type { DocumentStore } from "../../document/store.ts";
 import type { BodyFaceRef, HalfCubeDocument, OffsetFaceFeature } from "../../document/types.ts";
 import type { HalfCubeModel } from "../../model/index.ts";
-import { nextNumber, trailingNumber } from "../../model/doc-edit.ts";
+import { newStepBase, nextNumber, trailingNumber, type StepBase } from "../../model/doc-edit.ts";
 import { editorHostOf, type ModelPreviewHost } from "../../model/preview-host.ts";
 import { FEATURE_START_LENGTH_MM } from "../../ui/feature-dialog/index.ts";
 import { OffsetFaceEditor, type OffsetFaceDraft } from "./editor.ts";
@@ -46,7 +46,7 @@ export function defaultDraft(faces: readonly BodyFaceRef[], tool: OffsetFaceTool
 /** A new step; `draft` replaces the default values (a command with parameters). */
 export function startOffsetFace(host: OffsetFaceHost, draft: OffsetFaceDraft): OffsetFaceEditor {
   const doc = host.store.getSnapshot();
-  return new OffsetFaceEditor({ store: host.store, sync: host.sync }, { id: host.store.newId("f"), name: host.names.step(nextStepNumber(doc, draft.tool), draft.tool), rest: {}, draft });
+  return new OffsetFaceEditor({ store: host.store, sync: host.sync }, { id: host.store.newId("f"), name: host.names.step(nextStepNumber(doc, draft.tool), draft.tool), rest: newStepBase(host.store), draft });
 }
 
 /** The draft an existing step stands for. */
@@ -59,6 +59,6 @@ export function editOffsetFace(host: OffsetFaceHost, featureId: string): OffsetF
   const feature = offsetFaceStep(host.store.getSnapshot(), featureId);
   if (!feature) throw new Error(`The document has no offset face step "${featureId}".`);
   // What the draft does not carry stays as the step has it.
-  const rest: Partial<OffsetFaceFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
+  const rest: StepBase<OffsetFaceFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
   return new OffsetFaceEditor({ store: host.store, sync: host.sync }, { id: feature.id, name: feature.name, rest, draft: draftOf(feature) });
 }

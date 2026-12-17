@@ -108,7 +108,9 @@ endif()
 add_library(halfcube_engine_core STATIC
     src/core/engine.cpp
     src/core/errors.cpp
+    src/core/workers.cpp
     src/core/frame.cpp
+    src/core/pipe_write.cpp
     src/core/thread_priority.cpp
     src/file/zip_writer.cpp
     src/file/zip_reader.cpp
@@ -117,15 +119,20 @@ add_library(halfcube_engine_core STATIC
     src/kernel/curve_length.cpp
     src/kernel/shape_check.cpp
     src/kernel/interrupt.cpp
+    src/kernel/kernel_files.cpp
     src/kernel/kernel_selftest.cpp
+    src/kernel/surface_mesher.cpp
     src/model/document.cpp
     src/model/profiles.cpp
     src/model/profile_curves.cpp
     src/model/shape_tools.cpp
     src/model/profile_face.cpp
     src/model/extrude_ops.cpp
+    src/model/mesh_bodies.cpp
     src/model/face_geometry.cpp
     src/model/mesh.cpp
+    src/cache/exact_shapes.cpp
+    src/cache/step_memory.cpp
     src/naming/carry.cpp
     src/naming/copy.cpp
     src/naming/edge_direction.cpp
@@ -143,6 +150,8 @@ add_library(halfcube_engine_core STATIC
     src/sketch/sketch_relations.cpp
     src/sketch/curvature_constraint.cpp
     src/sketch/sketch_explain.cpp
+    src/sketch/sketch_steps.cpp
+    src/sketch/sketch_groups.cpp
     src/sketch/solver_selftest.cpp
     src/diagnostics/test_commands.cpp)
 
@@ -275,6 +284,7 @@ if(HALFCUBE_BUILD_TESTS AND NOT EMSCRIPTEN)
     add_executable(halfcube-engine-tests
         tests/unit/main.cpp
         tests/unit/frame_test.cpp
+        tests/unit/pipe_write_test.cpp
         tests/unit/engine_test.cpp
         tests/unit/kernel_test.cpp
         tests/unit/sketch_solver_test.cpp
@@ -282,9 +292,12 @@ if(HALFCUBE_BUILD_TESTS AND NOT EMSCRIPTEN)
         tests/unit/sketch_curves_test.cpp
         tests/unit/sketch_relations_test.cpp
         tests/unit/sketch_offset_test.cpp
+        tests/unit/sketch_offset_jump_test.cpp
         tests/unit/sketch_ops_test.cpp
         tests/unit/sketch_curvature_test.cpp
         tests/unit/sketch_explain_test.cpp
+        tests/unit/sketch_groups_test.cpp
+        tests/unit/sketch_steps_test.cpp
         tests/unit/sketch_satisfied_test.cpp
         tests/unit/sketch_projected_curves_test.cpp
         tests/unit/model_test.cpp

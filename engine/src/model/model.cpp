@@ -1,5 +1,6 @@
 #include "model/model.hpp"
 
+#include "cache/step_memory.hpp"
 #include "core/crash_note.hpp"
 #if defined(HALFCUBE_TEST_COMMANDS)
 #include "diagnostics/test_commands.hpp"
@@ -9,6 +10,7 @@
 #include "features/sketch.hpp"
 #include "features/sketch_project.hpp"
 #include "mesh/mesh_body.hpp"
+#include "model/mesh_bodies.hpp"
 #include "model/payload.hpp"
 #include "model/sketch_plane.hpp"
 #include "naming/carry.hpp"
@@ -276,8 +278,8 @@ struct LiveBody {
 class Rebuild final : public features::StepContext {
 public:
     Rebuild(const protocol::HalfCubeDocument& doc, DisplayAccuracy accuracy, const mesh::MeshStore& meshes, const exchange::ShapeStore& shapes,
-            const CancelCheck& cancelled)
-        : doc_(doc), accuracy_(accuracy), meshes_(meshes), shapes_(shapes), cancelled_(cancelled) {
+            const CancelCheck& cancelled, const ProgressSink& progress = {}, std::size_t stepCount = 0)
+        : doc_(doc), accuracy_(accuracy), meshes_(meshes), shapes_(shapes), cancelled_(cancelled), progress_(progress), stepCount_(stepCount) {
         // body id -> creating step (checkDocument made sure every listed body has one)
         for (const auto& c : doc.components)
             for (const auto& b : c.bodies) creator_[b.id] = b.createdBy;
@@ -288,12 +290,13 @@ public:
     DisplayAccuracy accuracy() const override { return accuracy_; }
     const CancelCheck& cancelled() const override { return cancelled_; }
     bool inTurn() const override { return inTurn_; }
+    void nextPiece() const override { reportProgress(progress_, "steps", index_, stepCount_); }
 
     std::optional<features::StepRecord> step(const std::string& id) const override {
         const auto it = done_.find(id);
         if (it == done_.end()) return std::nullopt;
         readFrom(*it->second);
-        return features::StepRecord{it->second->key, it->second->status, it->second->data.get()};
+        return features::StepRecord{it->second->key, it->second->keyHash, it->second->status, it->second->data.get()};
     }
     bool failed(const std::string& id) const override { return failed_.count(id) > 0; }
     std::optional<features::BodyState> body(const std::string& id) const override {
@@ -301,7 +304,7 @@ public:
         if (it == bodies_.end() || it->second.entry->shape.mesh) return std::nullopt;
         if (const auto c = creator_.find(id); c != creator_.end() && features::importedBodyLocked(doc_, c->second)) return std::nullopt;
         readFrom(*it->second.step);
-        return features::BodyState{it->second.entry->shape, it->second.stepId, it->second.step->key};
+        return features::BodyState{it->second.entry->shape, it->second.stepId, it->second.step->keyHash};
     }
     bool isMeshBody(const std::string& id) const override {
         const auto it = bodies_.find(id);
@@ -324,6 +327,7 @@ public:
 
     void at(std::size_t index) {
         path_ = "document.timeline[" + std::to_string(index) + "]";
+        index_ = index;
         together_.clear();
         inputs_.clear();
         inTurn_ = false;
@@ -392,6 +396,9 @@ private:
     const mesh::MeshStore& meshes_;
     const exchange::ShapeStore& shapes_;
     const CancelCheck& cancelled_;
+    const ProgressSink progress_;
+    const std::size_t stepCount_;  // how many steps the progress counts up to
+    std::size_t index_ = 0;        // the step at()
     std::string path_;
     std::map<std::string, std::string> creator_;
     std::map<std::string, const CachedStep*> done_;  // steps built or taken from the cache in this rebuild
@@ -409,9 +416,9 @@ private:
 constexpr const char* kInTurnKey = "\none tool after the other";
 
 // The mesh key of a body: the hash of the key of the step whose result it is. A step that leaves several bodies adds the
-// body id, so every body has its own key; a step with one body keeps the key bodies always had.
+// body id, so every body has its own key; a step with one body has the hash of its key alone.
 std::string meshKeyOf(const CachedStep& step, const std::string& body) {
-    return features::shortHash(step.bodies.size() == 1 ? step.key : step.key + "\nbody\n" + body);
+    return step.bodies.size() == 1 ? step.keyHash : features::hashOfKey(step.keyHash + "\nbody\n" + body);
 }
 
 // The meshes the application says it holds: mesh key -> revision of the answer they came with. A key that comes twice is left out: which
@@ -437,7 +444,7 @@ bool holds(const protocol::ModelSyncCommand& command, const std::map<std::string
 
 } // namespace
 
-Answer<protocol::ModelResult> Model::sync(const protocol::ModelSyncCommand& command, const CancelCheck& cancelled) {
+Answer<protocol::ModelResult> Model::sync(const protocol::ModelSyncCommand& command, const CancelCheck& cancelled, const ProgressSink& progress) {
     const auto t0 = Clock::now();
     const protocol::HalfCubeDocument& doc = command.document;
     checkDocument(doc, registry_);
@@ -465,6 +472,11 @@ Answer<protocol::ModelResult> Model::sync(const protocol::ModelSyncCommand& comm
     // Set when the timeline is walked again. Then no step comes from the cache, also none the first walk built: results of the first walk,
     // handed on a second time, can give a display mesh that differs from the one a single walk gives (an edge without its line).
     bool again = false;
+    // The steps the walk goes through: those from the rollback marker on are only listed.
+    std::size_t stepCount = doc.timeline.size();
+    if (doc.rollbackBefore)
+        for (std::size_t i = 0; i < doc.timeline.size(); ++i)
+            if (features::idOf(doc.timeline[i]) == *doc.rollbackBefore) stepCount = i;
 
     // The whole timeline, or false as soon as `inTurn` has grown: then it starts again from the beginning.
     const auto walk = [&](Rebuild& rebuild) {
@@ -557,12 +569,21 @@ Answer<protocol::ModelResult> Model::sync(const protocol::ModelSyncCommand& comm
                 rebuild.settle(id, *hit);
                 continue;
             }
+            if (CachedStep* hit = useCache && !again ? takeSaved(id, key.text, key.reportOnly, inputs) : nullptr) {
+                hit->status.ms = msSince(ts);
+                m.steps.push_back(hit->status);
+                rebuild.settle(id, *hit);
+                continue;
+            }
 
+            rebuild.nextPiece();
             features::StepOutcome built = [&] {
                 // The note the crash handler writes when building this step ends the engine (core/crash_note.hpp).
                 const crash_note::Scope note(id, "building it");
 #if defined(HALFCUBE_TEST_COMMANDS)
                 testing::crashInStepIfAsked(id);
+                testing::endInStepIfAsked(id);
+                testing::delayStepIfAsked(id);
 #endif
                 return kind.build(feature, rebuild, key.resolved.get());
             }();
@@ -582,6 +603,7 @@ Answer<protocol::ModelResult> Model::sync(const protocol::ModelSyncCommand& comm
             }
             CachedStep step;
             step.key = std::move(key.text);
+            step.keyHash = features::hashOfKey(step.key);
             step.reportKey = std::move(key.reportOnly);
             step.status = std::move(built.status);
             step.status.featureId = id;
@@ -600,11 +622,12 @@ Answer<protocol::ModelResult> Model::sync(const protocol::ModelSyncCommand& comm
     };
     std::optional<Rebuild> walked;
     for (;;) {
-        walked.emplace(doc, accuracy, meshes_, shapes_, cancelled);
+        walked.emplace(doc, accuracy, meshes_, shapes_, cancelled, progress, stepCount);
         if (walk(*walked)) break;
         again = true;
     }
     Rebuild& rebuild = *walked;
+    saved_.reset();
 
     // Steps that left the document (a cancelled preview, an undone step) are dropped with all their results.
     const bool left = std::erase_if(steps_, [&](const auto& e) { return e.second.empty() || !present.count(e.first); }) > 0;
@@ -615,22 +638,32 @@ Answer<protocol::ModelResult> Model::sync(const protocol::ModelSyncCommand& comm
     PayloadWriter w;
     double placeMs = 0.0;
     const std::map<std::string, std::int64_t> held = heldMeshes(command);
+    std::size_t bodyCount = 0;
+    std::vector<BodyToMesh> toMesh;
+    std::vector<CachedBody*> meshedFor;
     for (const std::string& bodyId : rebuild.order()) {
         LiveBody* live = rebuild.live(bodyId);
         if (!live) continue;  // a later step ended it
+        ++bodyCount;
+        if (live->entry->mesh) continue;
+        toMesh.push_back(BodyToMesh{&live->entry->shape, bodyId, live->stepId, meshKeyOf(*live->step, bodyId)});
+        meshedFor.push_back(live->entry);
+    }
+    // Stoppable inside the mesher; a stopped mesh leaves the shape as it was and the body without a mesh, so the next sync meshes this body
+    // from scratch exactly as an uncancelled one would. The bodies that were done keep theirs.
+    const MeshTimes meshed = meshBodies(
+        toMesh, accuracy, cancelled,
+        [&](std::size_t i, MeshedBody mesh) {
+            meshedFor[i]->mesh = std::move(mesh);
+            meshedFor[i]->meshedAt = command.revision;
+        },
+        [&](std::size_t done) { reportProgress(progress, "bodies", bodyCount - toMesh.size() + done, bodyCount); });
+    meshMs += meshed.meshMs;
+    encodeMs += meshed.encodeMs;
+    for (const std::string& bodyId : rebuild.order()) {
+        LiveBody* live = rebuild.live(bodyId);
+        if (!live) continue;
         CachedBody& b = *live->entry;
-        if (!b.mesh) {
-            // Stoppable inside the mesher; a stopped mesh leaves the shape as it was and b.mesh empty, so the next sync meshes
-            // this body from scratch exactly as an uncancelled one would.
-            const crash_note::Scope note(live->stepId, "meshing body " + bodyId);
-            const std::string meshKey = meshKeyOf(*live->step, bodyId);
-            MeshedBody meshed = b.shape.mesh ? mesh::describeMeshBody(*b.shape.mesh, bodyId, live->stepId, meshKey, cancelled)
-                                             : meshBody(b.shape, bodyId, live->stepId, meshKey, accuracy, cancelled);
-            meshMs += meshed.meshMs;
-            encodeMs += meshed.encodeMs;
-            b.mesh = std::move(meshed);
-            b.meshedAt = command.revision;
-        }
         const auto tp = Clock::now();
         bodyStep_[bodyId] = live->step;
         protocol::BodyResult body = b.mesh->info;
@@ -721,7 +754,7 @@ std::size_t estimatedBytes(const CachedStep& step) {
     // wire, an edge with its curve and the curves on its faces, a vertex, a pole of spline geometry, a node of a triangulation (point,
     // surface point, normal), a triangle, a name with its list entry.
     constexpr std::size_t kEntry = 1024, kData = 16 * 1024, kFace = 640, kEdge = 384, kVertex = 128, kPole = 32, kNode = 52, kTriangle = 12, kName = 96;
-    std::size_t n = kEntry + step.key.size() + step.reportKey.size();
+    std::size_t n = kEntry + step.key.size() + step.keyHash.size() + step.reportKey.size();
     if (step.data) n += kData;
     for (const CachedBody& b : step.bodies) {
         const BodyShape& s = b.shape;
@@ -783,9 +816,64 @@ CachedStep* Model::cached(const std::string& id, const std::string& key, const s
     return nullptr;
 }
 
+// What loadSteps brought: the results, found by their step.
+struct Model::SavedSteps {
+    std::vector<cache::SavedStep> steps;
+    std::map<std::string, std::size_t> at;
+
+    cache::SavedStep* find(const std::string& id) {
+        const auto it = at.find(id);
+        return it == at.end() ? nullptr : &steps[it->second];
+    }
+};
+
 bool Model::hasKey(const std::string& id, const std::string& key) const {
     const auto found = steps_.find(id);
-    return found != steps_.end() && std::any_of(found->second.begin(), found->second.end(), [&](const CachedStep& e) { return e.key == key; });
+    if (found != steps_.end() && std::any_of(found->second.begin(), found->second.end(), [&](const CachedStep& e) { return e.key == key; })) return true;
+    const cache::SavedStep* saved = saved_ ? saved_->find(id) : nullptr;
+    return saved && saved->keyHash == features::hashOfKey(key);
+}
+
+std::vector<std::uint8_t> Model::saveSteps(const CancelCheck& cancelled, std::size_t& saved) const {
+    std::vector<const CachedStep*> last;
+    if (walks_ > 0)
+        for (const auto& [id, entries] : steps_)
+            for (const CachedStep& e : entries)
+                if (e.walk == walks_) last.push_back(&e);
+    return cache::saveSteps(last, cancelled, saved);
+}
+
+std::size_t Model::loadSteps(std::span<const std::uint8_t> bytes, const CancelCheck& cancelled) {
+    auto loaded = std::make_shared<SavedSteps>();
+    loaded->steps = cache::loadSteps(bytes, cancelled);
+    for (std::size_t i = 0; i < loaded->steps.size(); ++i) loaded->at.emplace(loaded->steps[i].id, i);
+    saved_ = std::move(loaded);
+    return saved_->steps.size();
+}
+
+CachedStep* Model::takeSaved(const std::string& id, const std::string& key, const std::string& reportKey, const std::vector<std::uint64_t>& inputs) {
+    cache::SavedStep* saved = saved_ ? saved_->find(id) : nullptr;
+    if (!saved || saved->serial != 0 || saved->keyHash != features::hashOfKey(key) || saved->reportKeyHash != features::hashOfKey(reportKey)) return nullptr;
+    for (const std::size_t i : saved->builtFrom) {
+        const std::uint64_t serial = saved_->steps[i].serial;
+        if (serial == 0 || !std::binary_search(inputs.begin(), inputs.end(), serial)) return nullptr;
+    }
+    CachedStep step = std::move(saved->step);
+    step.key = key;
+    step.keyHash = saved->keyHash;
+    step.reportKey = reportKey;
+    step.status.cached = true;
+    step.inputs = inputs;
+    for (CachedBody& body : step.bodies) {
+        if (!body.mesh) continue;
+        // The application holds meshes by their key; one under another key would stand for another body.
+        if (body.mesh->info.meshKey != meshKeyOf(step, body.id) || body.mesh->info.featureId != id) body.mesh.reset();
+        // It comes to the application for the first time, like a mesh made now.
+        body.meshedAt = revision_;
+    }
+    CachedStep& stored = store(id, std::move(step));
+    saved->serial = stored.serial;
+    return &stored;
 }
 
 void Model::use(std::list<CachedStep>& entries, std::list<CachedStep>::iterator it) {
@@ -884,11 +972,11 @@ void Model::cacheLimits(CacheLimits limits) {
     evict(false);
 }
 
-inspect::InspectContext Model::inspectContext(std::string command, const CancelCheck& cancelled) const {
+inspect::InspectContext Model::inspectContext(std::string command, const CancelCheck& cancelled, ProgressSink progress) const {
     std::map<std::string, inspect::BuiltBody> bodies;
     for (const auto& [id, step] : bodyStep_)
         if (const CachedBody* b = builtBody(id)) bodies.emplace(id, inspect::BuiltBody{id, &b->shape, &*b->mesh});
-    return inspect::InspectContext(std::move(command), std::move(bodies), revision_, accuracy_, cancelled);
+    return inspect::InspectContext(std::move(command), std::move(bodies), revision_, accuracy_, cancelled, std::move(progress));
 }
 
 const features::SketchStepData* Model::builtSketch(const std::string& stepId) const {

@@ -10,13 +10,16 @@
 #include <BRepAlgoAPI_Cut.hxx>
 #include <BRepAlgoAPI_Fuse.hxx>
 #include <BRepBndLib.hxx>
+#include <BRep_Tool.hxx>
 #include <Bnd_Box.hxx>
+#include <Geom_BSplineSurface.hxx>
 #include <Message_ProgressRange.hxx>
 #include <NCollection_List.hxx>
 #include <Precision.hxx>
 #include <Standard_Failure.hxx>
 #include <TopExp.hxx>
 #include <TopExp_Explorer.hxx>
+#include <TopoDS.hxx>
 
 #include <algorithm>
 #include <cmath>
@@ -73,9 +76,25 @@ std::vector<TopoDS_Shape> solidsThatMeet(const TopoDS_Shape& tool, const std::fu
         BRepBndLib::Add(solids[i], boxes[i], false);
         boxes[i].Enlarge(std::max(Precision::Confusion(), tolerances[i]));
     }
+    // Boxes that follow the geometry, made once for the solids whose first boxes meet. The first boxes of a free-form solid take in the
+    // control points of its surfaces: those of eight letters engraved in a lofted side all met each other, and the 28 distances between
+    // them took 17 s of the 27 s of the step. These come from a search on the surface, not from a bound, so they get a margin of a
+    // hundredth of their size; a pair they do not separate is still measured.
+    std::vector<std::optional<Bnd_Box>> closeBoxes(solids.size());
+    const auto closeBox = [&](std::size_t i) -> const Bnd_Box& {
+        if (!closeBoxes[i]) {
+            Bnd_Box box;
+            BRepBndLib::AddOptimal(solids[i], box, false, false);
+            if (box.IsVoid()) box = boxes[i];
+            else box.Enlarge(std::max(Precision::Confusion(), tolerances[i]) + 0.01 * std::sqrt(box.SquareExtent()));
+            closeBoxes[i] = box;
+            if (checkpoint) checkpoint();
+        }
+        return *closeBoxes[i];
+    };
     for (std::size_t i = 0; i < solids.size(); ++i)
         for (std::size_t j = i + 1; j < solids.size(); ++j) {
-            if (boxes[i].IsOut(boxes[j])) continue;
+            if (boxes[i].IsOut(boxes[j]) || closeBox(i).IsOut(closeBox(j))) continue;
             const bool apart = isApart(solids[i], solids[j], tolerances[i], tolerances[j]);
             if (checkpoint) checkpoint();
             if (!apart) return solids;
@@ -113,6 +132,20 @@ std::optional<double> splitVolume(const std::vector<TopoDS_Shape>& solids, const
     for (int i = 1; i <= pieces.Extent(); ++i) volume += volumeOf(pieces(i));
     return volume;
 }
+
+// True for a shape with a B-spline face of many spans, like the skin of a long pipe. The kernel takes such a face as a whole for every edge it
+// meets, which costs tens of milliseconds for one edge.
+bool hasLongFace(const TopoDS_Shape& shape) {
+    constexpr int kManyKnots = 16;
+    for (TopExp_Explorer it(shape, TopAbs_FACE); it.More(); it.Next()) {
+        const auto surface = occ::down_cast<Geom_BSplineSurface>(BRep_Tool::Surface(TopoDS::Face(it.Current())));
+        if (!surface.IsNull() && std::max(surface->NbUKnots(), surface->NbVKnots()) >= kManyKnots) return true;
+    }
+    return false;
+}
+
+// Whether a boolean runs on several threads: from kParallelBooleanFaces faces on, and with a long free-form face already from the first one.
+bool worthThreads(std::size_t faces, const TopoDS_Shape& a, const TopoDS_Shape& b) { return faces >= kParallelBooleanFaces || hasLongFace(a) || hasLongFace(b); }
 
 // What the kernel was asked to do, for "the kernel did not ...".
 std::string verbOf(CombineOp op) {
@@ -153,7 +186,7 @@ CombineOutcome combine(const BodyShape& target, const BodyShape& tool, CombineOp
         } else {
             for (const TopoDS_Shape& s : meeting) tools.Append(s);
         }
-        const bool parallel = target.faces.size() + tool.faces.size() >= kParallelBooleanFaces;
+        const bool parallel = worthThreads(target.faces.size() + tool.faces.size(), target.shape, tool.shape);
         const auto main = runBoolean(op, arguments, tools, interrupt.range(), parallel);
         stopHere();
         if (!main->IsDone() || main->HasErrors()) {
@@ -226,7 +259,8 @@ CombineOutcome combine(const BodyShape& target, const BodyShape& tool, CombineOp
             return out;
         }
         // Independent of the operation itself: inclusion-exclusion with a second boolean of the same inputs (the common
-        // volume for join and cut, the fused volume for intersect).
+        // volume for join and cut, the fused volume for intersect). It computes its own intersection on purpose: run on the one of
+        // the first boolean it saves about a tenth of the time, but the body then came out with another display mesh.
         const CombineOp checkOp = op == CombineOp::Intersect ? CombineOp::Join : CombineOp::Intersect;
         const auto second = runBoolean(checkOp, arguments, tools, interrupt.range(), parallel);
         stopHere();
@@ -287,8 +321,9 @@ CombineOutcome combine(const BodyShape& target, const BodyShape& tool, CombineOp
         body.history = std::move(history);
         stopHere();
 
-        // Every check again on the merged result: the merge may only join faces and edges, never change the solid.
-        const kernel::ShapeFacts merged = kernel::inspectShape(body.shape);
+        // Every check again on the merged result: the merge may only join faces and edges, never change the solid. Where it joined nothing,
+        // the shape is still the one that was checked above.
+        const kernel::ShapeFacts merged = body.shape.IsEqual(result) ? facts : kernel::inspectShape(body.shape);
         stopHere();
         protocol::StepCheck mergedCheck;
         out.problem = checkResult(merged, expect, label + " after merging faces", mergedCheck);
@@ -334,7 +369,7 @@ UniteOutcome uniteMeetingSolids(const BodyShape& tool, const CombineParams& p) {
         NCollection_List<TopoDS_Shape> first, rest;
         first.Append(meeting.front());
         for (std::size_t i = 1; i < meeting.size(); ++i) rest.Append(meeting[i]);
-        const bool parallel = tool.faces.size() >= kParallelBooleanFaces;
+        const bool parallel = worthThreads(tool.faces.size(), tool.shape, tool.shape);
         const auto main = runBoolean(CombineOp::Join, first, rest, interrupt.range(), parallel);
         stopHere();
         if (!main->IsDone() || main->HasErrors()) {
@@ -438,8 +473,9 @@ UniteOutcome uniteMeetingSolids(const BodyShape& tool, const CombineParams& p) {
         body.history = std::move(history);
         stopHere();
 
-        // Every check again on the merged result: the merge may only join faces and edges, never change the solid.
-        const kernel::ShapeFacts merged = kernel::inspectShape(body.shape);
+        // Every check again on the merged result: the merge may only join faces and edges, never change the solid. Where it joined nothing,
+        // the shape is still the one that was checked above.
+        const kernel::ShapeFacts merged = body.shape.IsEqual(result) ? facts : kernel::inspectShape(body.shape);
         stopHere();
         protocol::StepCheck mergedCheck;
         out.problem = checkResult(merged, expect, label + " after merging faces", mergedCheck);

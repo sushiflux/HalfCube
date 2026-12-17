@@ -27,7 +27,7 @@ describe("the register", () => {
 
   it("changes the body of its faces and makes none", () => {
     const d = descriptorOf("emboss")!;
-    const step = embossFeature({ id: "f9", name: "X", profiles: [box], faces: [top], depth: mmQ(1), mode: "emboss", direction: null });
+    const step = embossFeature({ id: "f9", name: "X", profiles: [box], faces: [top], depth: mmQ(1), mode: "emboss", direction: null }, { component: "root" });
     expect(d.makesBody(step)).toBe(false);
     expect(d.changesBodies?.(step)).toEqual(["b1"]);
   });
@@ -47,7 +47,7 @@ describe("the form", () => {
   });
 
   it("keeps the exact value of a text the program wrote, and reads a typed one again", () => {
-    const step = embossFeature({ id: "f9", name: "X", profiles: [box], faces: [top], depth: mmQ(38.1), mode: "engrave", direction: null });
+    const step = embossFeature({ id: "f9", name: "X", profiles: [box], faces: [top], depth: mmQ(38.1), mode: "engrave", direction: null }, { component: "root" });
     const inch = { settings: { ...ctx.settings, lengthUnit: "in" as const }, decimalComma: false };
     const form = formOfFeature(step, inch);
     expect(readForm(form, inch)).toEqual({ ok: true, depth: mmQ(38.1) });
@@ -59,17 +59,17 @@ describe("the step as a document value", () => {
   const base = { id: "f9", name: "Prägung1", profiles: [box], faces: [top], depth: mmQ(2), mode: "emboss" as const, direction: null };
 
   it("stores the regions, the faces, the depth, the mode and a direction only when one is chosen", () => {
-    expect(embossFeature(base)).toEqual({ component: "root", id: "f9", type: "emboss", name: "Prägung1", profiles: [box], faces: [top], depth: mmQ(2), mode: "emboss" });
-    const along = embossFeature({ ...base, mode: "engrave", direction: { kind: "originAxis", axis: "z" } });
+    expect(embossFeature(base, { component: "root" })).toEqual({ component: "root", id: "f9", type: "emboss", name: "Prägung1", profiles: [box], faces: [top], depth: mmQ(2), mode: "emboss" });
+    const along = embossFeature({ ...base, mode: "engrave", direction: { kind: "originAxis", axis: "z" } }, { component: "root" });
     expect(along).toMatchObject({ mode: "engrave", direction: { kind: "originAxis", axis: "z" } });
   });
 
   it("is appended once and replaced in place, and passes the document check", () => {
     const doc = faceJoinDocument();
-    const added = withEmboss(doc, embossFeature(base));
+    const added = withEmboss(doc, embossFeature(base, { component: "root" }));
     expect(last(added).id).toBe("f9");
     expect(stepProblems(added, "emboss")).toEqual([]);
-    const changed = withEmboss(added, embossFeature({ ...base, depth: mmQ(3) }));
+    const changed = withEmboss(added, embossFeature({ ...base, depth: mmQ(3) }, { component: "root" }));
     expect(changed.timeline.filter((f) => f.id === "f9")).toHaveLength(1);
     expect(last(changed)).toMatchObject({ depth: mmQ(3) });
     expect(bodyIds(changed)).toEqual(["b1"]);
@@ -77,7 +77,7 @@ describe("the step as a document value", () => {
 
   it("is refused by the document check for faces of two bodies, a face named twice, regions of two sketches and nothing chosen", () => {
     const doc = faceJoinDocument();
-    const problems = (patch: Partial<typeof base>) => stepProblems(withEmboss(doc, embossFeature({ ...base, ...patch })), "emboss").join(" ");
+    const problems = (patch: Partial<typeof base>) => stepProblems(withEmboss(doc, embossFeature({ ...base, ...patch }, { component: "root" })), "emboss").join(" ");
     expect(problems({ faces: [top, { body: "b2", face: "f2:end" }] })).toContain("faces of one body");
     expect(problems({ faces: [top, top] })).toContain("a second time");
     expect(problems({ profiles: [box, { sketch: "f2", region: "x" }] })).toContain("regions of one sketch");

@@ -112,5 +112,5 @@ TEST_CASE("split face naming: a rebuild gives the same bytes, in a fresh engine 
     CHECK(faceNames(fresh, "b1") == faceNames(first, "b1"));
     CHECK(edgeNames(fresh, "b1") == edgeNames(first, "b1"));
     const Reply plain = a.sync(boxDocument());
-    CHECK(meshKeyOf(plain, "b1") == "6c669f5cfb44d03d");
+    CHECK(meshKeyOf(plain, "b1") == "a65a41728724317f32191811029094c94e02514e74a0d2b0a1f0020c7ee793df");
 }

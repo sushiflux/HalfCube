@@ -29,6 +29,7 @@ Json Harness::solve(const Json& sketch, const Json& drag, bool diagnose, bool pr
         if (m.contains("replyTo") && m["replyTo"] == id) answer = m;
     out_.messages.clear();
     if (answer.is_null()) throw std::runtime_error("the engine gave no answer to sketch.solve");
+    if (record) record->push_back(answer);
     return answer;
 }
 

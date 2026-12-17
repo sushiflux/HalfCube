@@ -184,6 +184,20 @@ describe("while the app runs (panel)", () => {
     expect(crashWords(problem("engine_crashed"), en, names)).toBeNull();
   });
 
+  it("a crash on a step the document does not hold yet speaks of the new step, without a name in quotes", () => {
+    const p = problem("engine_crashed", { crashedStep: { id: "f9", body: null } });
+    const unknown = { step: () => null, body: () => "Body1" };
+    for (const [t, what, next] of [
+      [en, "The engine crashed while computing the new step.", "The new step is not added"],
+      [de, "Die Engine ist beim Berechnen des neuen Schritts abgestürzt.", "Der neue Schritt wird nicht angelegt"],
+    ] as const) {
+      const words = crashWords(p, t, unknown);
+      expect(words?.subtitle).toBe(what);
+      expect(words?.note).toContain(next);
+      expect(`${words?.subtitle}${words?.note}`).not.toMatch(/[„“”]/);
+    }
+  });
+
   it("the restart limit shows the full error with a retry", () => {
     const pr = problem("engine_restart_limit", { message: "The engine stopped 4 times within 60 s (limit 3)." });
     const p = engineStatusToProgress(status({ phase: "failed", problem: pr, steps: [step("engine", "pending"), step("kernel", "pending"), step("solver", "pending")] }), en, "running");

@@ -4,6 +4,7 @@ import { useI18n } from "../i18n/runtime.ts";
 import { getDesktopBridge } from "../platform.ts";
 import { currentVersion } from "../version.ts";
 import { CopyButton } from "./CopyButton.tsx";
+import { CornerTab } from "./CornerTabFrame.tsx";
 import { cx } from "./cx.ts";
 import { noticeSignature } from "./error-notice-model.ts";
 import { buildErrorText, metaLine, type ErrorBlock } from "./errorText.ts";
@@ -33,6 +34,12 @@ export interface ErrorNoticeProps {
   tone?: "error" | "notice" | "warning";
   /** Height limit of the details box in CSS length units; the box scrolls with an overlay thumb beyond that. */
   detailsMaxHeight?: string;
+  /**
+   * The notice can be closed: it carries the corner tab with the X itself, so it stays one card with one outline (never a notice inside a second frame). The
+   * label names the notice ("Meldung „…“ schließen"). Such a notice lies over other content, so its outline is the strong line of the windows.
+   */
+  close?: { label: string; onClick: () => void; testId?: string };
+  "data-testid"?: string;
 }
 
 /**
@@ -58,6 +65,8 @@ function ErrorNoticeBody({
   className,
   tone = "error",
   detailsMaxHeight = "min(32vh, 220px)",
+  close,
+  "data-testid": testId,
   open,
   onToggle,
 }: ErrorNoticeProps & { open: boolean; onToggle: () => void }) {
@@ -86,14 +95,22 @@ function ErrorNoticeBody({
       role={tone === "error" ? "alert" : "status"}
       data-error-code={code}
       data-tone={tone}
+      data-testid={testId}
       className={cx(
-        "selectable relative overflow-hidden rounded-card border border-line bg-surface py-4 pr-[18px] pl-[21px] text-left text-fg shadow-card",
+        "selectable relative overflow-hidden rounded-card border bg-surface py-4 pr-[18px] pl-[21px] text-left text-fg shadow-card",
+        close ? "border-line-strong" : "border-line",
         className,
       )}
     >
       {/* Accent line: thin, straight, flush on the left edge over the full height. */}
       <span className={cx("absolute top-0 bottom-0 left-0 w-[3px]", tone === "notice" ? "bg-primary" : tone === "warning" ? "bg-warning" : "bg-destructive")} aria-hidden="true" />
-      <div className="flex items-start gap-2.5">
+      {/* The tab lies in the corner, over the padding of the card; the headline beside it ends before it and wraps. */}
+      {close ? (
+        <div className="absolute top-0 right-0 flex">
+          <CornerTab kind="close" label={close.label} onClick={close.onClick} testId={close.testId} line={false} stretch={false} />
+        </div>
+      ) : null}
+      <div className={cx("flex items-start gap-2.5", close && "min-h-9 pr-[42px]")}>
         {tone === "notice" || tone === "warning" ? (
           <span className={cx("mt-[2px] inline-grid size-4 flex-none place-items-center text-[16px]", tone === "warning" ? "text-warning" : "text-primary")}>
             <Glyph name={tone === "warning" ? "warning" : "info"} />
@@ -106,7 +123,7 @@ function ErrorNoticeBody({
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2 pl-[26px]">
+      <div className={cx("flex flex-wrap items-center justify-end gap-2 pl-[26px]", close ? "mt-2" : "mt-3")}>
         <button
           type="button"
           aria-expanded={open}
@@ -119,7 +136,7 @@ function ErrorNoticeBody({
             className={cx("transition-transform duration-150", open && "rotate-90")}
           />
           {/* Both labels take room in the same cell, so the width stays the same. */}
-          <span className="inline-grid">
+          <span className="inline-grid text-left">
             <span className={cx("col-start-1 row-start-1", open && "invisible")} aria-hidden={open}>
               {t("common.showDetails")}
             </span>

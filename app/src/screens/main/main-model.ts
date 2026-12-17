@@ -37,6 +37,8 @@ export interface DevHooks {
     viewport: Viewport | null;
     /** The extrude command: tests start, pick, type and confirm through the same functions the dialog calls. */
     extrude: ExtrudeCommand | null;
+    /** What the window handed to the 3D view to draw besides the bodies: the finished sketches and the construction steps (ids), for the tests of the playback display. */
+    drawn?: { sketches: string[]; construction: string[] };
   };
 }
 

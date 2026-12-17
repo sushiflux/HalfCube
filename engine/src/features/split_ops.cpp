@@ -668,7 +668,7 @@ std::string toolKey(const protocol::SplitTool& tool, const StepContext& ctx, con
                 return "body " + t.body + " " + ctx.stateKey(t.body);
             } else {
                 const std::optional<StepRecord> sketch = ctx.step(t.sketch);
-                std::string k = "curves " + t.sketch + " " + (sketch ? shortHash(sketch->key) : std::string("unbuilt")) + " " + t.project;
+                std::string k = "curves " + t.sketch + " " + (sketch ? sketch->keyHash : std::string("unbuilt")) + " " + t.project;
                 for (const std::string& c : t.curves) k += " " + c;
                 if (t.direction) k += "\n" + resolveGeom(*t.direction, GeomWant::Axis, ctx, fieldOf(site, "direction")).key;
                 return k;

@@ -302,7 +302,7 @@ test.describe("threads", () => {
       await shoot(`thread-${id}-axis-hole`);
       expect(await threadsDrawn(page)).toBe(true);
     }
-    // The thread inside the block lies behind the body's faces: the view draws that part faintly instead of dropping it.
+    // The thread inside the block lies behind the body's faces: hidden, like the hole (cosmetic-thread.spec.ts checks the pixels).
     await pose([90, -40, 40], [60, 0, 10]);
     await shoot("thread-hidden-part");
     await pose([22, -32, 24], [0, 0, 10]);

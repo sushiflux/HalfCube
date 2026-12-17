@@ -114,14 +114,33 @@ std::string jsonLibraryVersion() {
 Engine::Engine(Output& out, EngineOptions options) : out_(out), opt_(std::move(options)) {}
 
 void Engine::sendJson(const Json& j, const std::vector<std::uint8_t>* payload) {
-    out_.send(j.dump(-1, ' ', false, Json::error_handler_t::replace), payload && !payload->empty() ? payload : nullptr);
+    const std::string header = j.dump(-1, ' ', false, Json::error_handler_t::replace);
+    const auto check = [&](const char* part, const char* what, std::size_t bytes, std::size_t allowed) {
+        if (bytes <= allowed) return;
+        const auto type = j.find("type");
+        throw EngineError(err::kAnswerTooLarge, "The answer \"" + (type != j.end() && type->is_string() ? type->get<std::string>() : std::string("?")) + "\" has " +
+                                                    std::to_string(bytes) + " bytes of " + what + "; one message may carry at most " + std::to_string(allowed) +
+                                                    " bytes. The command was carried out, its answer was not sent.")
+            .withAnswer({part, static_cast<double>(bytes), static_cast<double>(allowed)});
+    };
+    check("header", "text", header.size(), opt_.maxAnswerHeaderBytes);
+    check("payload", "binary data", payload ? payload->size() : 0, opt_.maxAnswerPayloadBytes);
+    out_.send(header, payload && !payload->empty() ? payload : nullptr);
 }
 
-void Engine::checkPayloadSize(std::size_t bytes, std::string_view message) {
-    if (bytes > protocol::kMaxPayloadBytes)
-        throw EngineError(err::kInternal, "The answer \"" + std::string(message) + "\" would carry " + std::to_string(bytes) +
-                                              " bytes of binary data; the protocol allows at most " +
-                                              std::to_string(protocol::kMaxPayloadBytes) + " bytes per message.");
+// An error always gets through: one whose own text is too long (it can quote names of the document) is cut, never refused again.
+void Engine::sendErrorMessage(protocol::ErrorMessage m, std::optional<std::int64_t> replyTo) {
+    constexpr std::size_t kLongestText = 256 * 1024;
+    const auto cut = [](std::string& text) {
+        if (text.size() <= kLongestText) return;
+        std::size_t end = kLongestText;
+        while (end > 0 && (static_cast<unsigned char>(text[end]) & 0xC0) == 0x80) --end;  // not inside a UTF-8 character
+        text.resize(end);
+        text += " [...]";
+    };
+    cut(m.message);
+    if (m.detail) cut(*m.detail);
+    sendJson(protocol::messageJson(m, replyTo));
 }
 
 void Engine::sendError(std::optional<std::int64_t> replyTo, const char* code, const std::string& message,
@@ -131,7 +150,7 @@ void Engine::sendError(std::optional<std::int64_t> replyTo, const char* code, co
     e.message = message;
     if (!detail.empty()) e.detail = detail;
     if (!command.empty()) e.command = command;
-    sendJson(protocol::messageJson(e, replyTo));
+    sendErrorMessage(std::move(e), replyTo);
 }
 
 void Engine::sendEngineError(std::optional<std::int64_t> replyTo, const EngineError& e, const std::string& command) {
@@ -150,9 +169,16 @@ void Engine::sendEngineError(std::optional<std::int64_t> replyTo, const EngineEr
         l.maxPlaces = e.limit()->maxPlaces;
         m.limit = l;
     }
+    if (e.answer()) {
+        protocol::AnswerSize a;
+        a.part = e.answer()->part;
+        a.bytes = e.answer()->bytes;
+        a.allowed = e.answer()->allowed;
+        m.answer = a;
+    }
     if (e.fileFormat()) m.fileFormat = *e.fileFormat();
     if (e.reason()) m.reason = *e.reason();
-    sendJson(protocol::messageJson(m, replyTo));
+    sendErrorMessage(std::move(m), replyTo);
 }
 
 void Engine::receive(std::string_view header, std::vector<std::uint8_t> payload) {
@@ -342,6 +368,20 @@ void Engine::requestStop() {
     cv_.notify_all();
 }
 
+std::string Engine::unfinishedWork() {
+    std::lock_guard<std::mutex> lk(m_);
+    std::string work;
+    if (runningId_ && runningType_ == cmd::kShutdown) return work;
+    for (const Pending& q : queue_)
+        if (q.type == cmd::kShutdown) return work;
+    if (runningId_) {
+        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - runningSince_).count();
+        work = "command \"" + runningType_ + "\" (id " + std::to_string(runningId_) + ") running for " + std::to_string(static_cast<long long>(ms)) + " ms";
+    }
+    if (!queue_.empty()) work += (work.empty() ? "" : ", ") + std::to_string(queue_.size()) + " waiting";
+    return work;
+}
+
 bool Engine::runNext(bool wait) {
     Pending p;
     {
@@ -397,6 +437,15 @@ void Engine::execute(const Pending& p) {
         throw EngineError(err::kCancelled, "Command \"" + p.type + "\" (id " + std::to_string(p.id) + ") was cancelled before it started.");
     const std::int64_t id = p.id;
     const CancelCheck cancelled = [this, id] { return isCancelled(id); };
+    // Work that is done quickly answers with one message; only a command that takes a while says how far it is.
+    const ProgressSink progress = [this, id, since = std::chrono::steady_clock::now()](const char* phase, std::int64_t done, std::int64_t total) {
+        if (std::chrono::steady_clock::now() - since < std::chrono::milliseconds(protocol::kProgressAfterMs)) return;
+        protocol::Progress m;
+        m.phase = phase;
+        m.done = done;
+        m.total = total;
+        reply(id, m);
+    };
 
     if (p.type == cmd::kShutdown) {
         reply(id, protocol::Bye{});
@@ -432,7 +481,7 @@ void Engine::execute(const Pending& p) {
             throw EngineError(err::kStaleRevision, "model.sync revision " + std::to_string(c.revision) + " is not newer than revision " +
                                                        std::to_string(lastRevision_) + ", which this engine already accepted; the document was not rebuilt.");
         lastRevision_ = c.revision;
-        const auto answer = model_.sync(c, cancelled);
+        const auto answer = model_.sync(c, cancelled, progress);
         replyWithPayload(id, answer.message, answer.payload);
         return;
     }
@@ -481,7 +530,7 @@ void Engine::execute(const Pending& p) {
     if (p.type == cmd::kInspectInterference) {
         protocol::InspectInterferenceCommand c;
         protocol::parse(p.msg, c);
-        const auto answer = inspect::interference(c, model_.inspectContext(p.type, cancelled));
+        const auto answer = inspect::interference(c, model_.inspectContext(p.type, cancelled, progress));
         replyWithPayload(id, answer.message, answer.payload);
         return;
     }
@@ -516,7 +565,7 @@ void Engine::execute(const Pending& p) {
     if (p.type == cmd::kExportBodies) {
         protocol::ExportBodiesCommand c;
         protocol::parse(p.msg, c);
-        const auto answer = exporting::exportBodies(c, model_.inspectContext(p.type, cancelled));
+        const auto answer = exporting::exportBodies(c, model_.inspectContext(p.type, cancelled, progress));
         replyWithPayload(id, answer.message, answer.payload);
         return;
     }
@@ -558,6 +607,39 @@ void Engine::execute(const Pending& p) {
                                                        std::to_string(protocol::kMaxShapeBytes) + " bytes.")
                 .withLimit(LimitInfo{"shapeBytes", static_cast<double>(c.file.byteLength), static_cast<double>(protocol::kMaxShapeBytes)});
         reply(id, exchange::loadShapeCommand(c, payloadPart(p.payload, c.file, p.type, "file"), model_.shapes(), cancelled));
+        return;
+    }
+    if (p.type == cmd::kModelSaveSteps) {
+        // Nobody waits for it: it gives way to every command that comes after it.
+        const CancelCheck newer = [&] { return cancelled() || queued_.load() > 0; };
+        const auto t0 = std::chrono::steady_clock::now();
+        std::size_t steps = 0;
+        const std::vector<std::uint8_t> bytes = model_.saveSteps(newer, steps);
+        if (bytes.size() > protocol::kMaxSavedStepsBytes)
+            throw EngineError(err::kLimitExceeded, "The steps take " + std::to_string(bytes.size()) + " bytes; saved steps may have at most " +
+                                                       std::to_string(protocol::kMaxSavedStepsBytes) + " bytes.")
+                .withLimit(LimitInfo{"savedStepsBytes", static_cast<double>(bytes.size()), static_cast<double>(protocol::kMaxSavedStepsBytes)});
+        protocol::SaveStepsResult r;
+        r.file.offset = 0;
+        r.file.byteLength = static_cast<std::int64_t>(bytes.size());
+        r.revision = model_.revision();
+        r.steps = static_cast<std::int64_t>(steps);
+        r.timeMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+        replyWithPayload(id, r, bytes);
+        return;
+    }
+    if (p.type == cmd::kModelLoadSteps) {
+        protocol::ModelLoadStepsCommand c;
+        protocol::parse(p.msg, c);
+        if (c.file.byteLength > static_cast<std::int64_t>(protocol::kMaxSavedStepsBytes))
+            throw EngineError(err::kLimitExceeded, "The saved steps are " + std::to_string(c.file.byteLength) + " bytes long; they may have at most " +
+                                                       std::to_string(protocol::kMaxSavedStepsBytes) + " bytes.")
+                .withLimit(LimitInfo{"savedStepsBytes", static_cast<double>(c.file.byteLength), static_cast<double>(protocol::kMaxSavedStepsBytes)});
+        const auto t0 = std::chrono::steady_clock::now();
+        protocol::LoadStepsResult r;
+        r.steps = static_cast<std::int64_t>(model_.loadSteps(payloadPart(p.payload, c.file, p.type, "file"), cancelled));
+        r.timeMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+        reply(id, r);
         return;
     }
     if (p.type == cmd::kDocumentPack) {

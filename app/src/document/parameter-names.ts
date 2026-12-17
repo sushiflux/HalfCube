@@ -3,7 +3,11 @@
 // the whole document (HalfCubeDocument.nextParameter), so a name is unique across all sketches and later steps (an extrusion's
 // distance can take a number of its own from the same counter); the number is stored with the dimension (Dimension.number) and
 // never changes or comes back: not after a deletion, an undo or a reload. Pure functions, tested in Node.
-import { isDimension, type Dimension, type HalfCubeDocument } from "./types.ts";
+import type { ValueKind } from "./expressions.ts";
+import { isDimension, type Dimension, type HalfCubeDocument, type Parameter } from "./types.ts";
+
+/** What a parameter holds: a length (mm), an angle (degrees) or a plain number without a unit (a count, a ratio). */
+export const parameterKind = (p: Pick<Parameter, "value">): ValueKind => (p.value.unit === "deg" ? "angle" : p.value.unit === "number" ? "scalar" : "length");
 
 /** "d3": the name of a dimension number. */
 export const parameterName = (number: number): string => `d${number}`;

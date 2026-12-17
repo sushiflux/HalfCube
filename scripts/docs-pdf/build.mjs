@@ -18,6 +18,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync,
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { compactPdf } from "./compact.mjs";
 import { buildHtml } from "./render.mjs";
 import { runElectronJob } from "./run-electron.mjs";
 
@@ -90,7 +91,11 @@ export async function buildPdf({ input, output, versionFile, channel, htmlOut })
     if (htmlOut) copyFileSync(htmlFile, resolve(htmlOut));
     const out = resolve(output);
     const message = await runElectronJob(join(here, "print.cjs"), { html: htmlFile, pdf: out });
-    return message.trim();
+    const printed = readFileSync(out);
+    const compact = compactPdf(printed);
+    writeFileSync(out, compact);
+    const size = (bytes) => `${(bytes.length / 1e6).toFixed(1)} MB`;
+    return `${message.trim()}, ${size(printed)} verkleinert auf ${size(compact)}`;
   } finally {
     rmSync(work, { recursive: true, force: true });
   }

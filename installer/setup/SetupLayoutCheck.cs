@@ -23,6 +23,7 @@ internal static class SetupLayoutCheck
 
         failures += CheckAgreementBox(template, report);
         failures += CheckSettingsCleanup(report);
+        failures += CheckSessionCleanup(report);
         failures += CheckFolderGoneWait(report);
         failures += CheckRemoveSettingsBox(template, report);
         failures += CheckLicenceText(template, folder, report);
@@ -291,6 +292,117 @@ internal static class SetupLayoutCheck
         {
             InstallEngine.TryDelete(root);
         }
+        return failures;
+    }
+
+    private static int CheckSessionCleanup(StringBuilder report)
+    {
+        var failures = 0;
+        void Fail(string text)
+        {
+            failures++;
+            report.AppendLine("FAIL step memory removal: " + text);
+        }
+        var root = Path.Combine(Path.GetTempPath(), ProductInfo.Name + "-session-check-" + Guid.NewGuid().ToString("N"));
+        var hex40 = new string('a', 40);
+        var hex40b = new string('b', 40);
+        var hex12 = "0a1b2c3d4e5f";
+        string[] stepsFiles = ["key", hex40 + ".steps", hex40b + ".steps", hex40 + ".steps." + hex12 + ".tmp", hex40 + ".steps." + hex12 + ".open"];
+        // Names a digest can never produce (wrong length, non-hex, another extension) or a user's own file: all must stay.
+        string[] unrelated =
+        [
+            "key.bak", "diary.steps", (new string('a', 39)) + ".steps", (new string('a', 41)) + ".steps", (new string('g', 40)) + ".steps",
+            hex40 + ".steps.bak", hex40 + ".steps." + hex12 + ".tmpx", hex40 + ".step", "notes.txt", "Keyfile",
+        ];
+        foreach (var name in stepsFiles) if (!SessionCleanup.IsStepsFile(name)) Fail($"\"{name}\" is not recognised as a step-memory file");
+        foreach (var name in unrelated) if (SessionCleanup.IsStepsFile(name)) Fail($"\"{name}\" is taken for a step-memory file");
+        if (SessionCleanup.IsStepsFile(@"..\key") || SessionCleanup.IsStepsFile("sub/key")) Fail("a path is taken for a file name");
+
+        try
+        {
+            // 1. Known files go, everything else stays, the folder stays because it is not empty
+            var steps = Path.Combine(root, "case1", "session", "saved-steps");
+            Directory.CreateDirectory(steps);
+            foreach (var name in stepsFiles.Concat(unrelated)) File.WriteAllText(Path.Combine(steps, name), "x");
+            var result = SessionCleanup.Remove(steps);
+            if (!result.Complete || result.RemovedCount != stepsFiles.Length) Fail($"case 1: {result}, [{string.Join(", ", result.NotRemoved)}]");
+            foreach (var name in stepsFiles) if (File.Exists(Path.Combine(steps, name))) Fail($"case 1: \"{name}\" is still there");
+            foreach (var name in unrelated) if (!File.Exists(Path.Combine(steps, name))) Fail($"case 1: \"{name}\" was deleted");
+            if (!Directory.Exists(steps)) Fail("case 1: a folder that still holds other files was removed");
+
+            // 2. Only the step memory in it: the emptied folder goes; the session folder above it (Chromium caches) stays untouched
+            var session = Path.Combine(root, "case2", "session");
+            steps = Path.Combine(session, "saved-steps");
+            Directory.CreateDirectory(Path.Combine(session, "GPUCache"));
+            File.WriteAllText(Path.Combine(session, "GPUCache", "data"), "x");
+            Directory.CreateDirectory(steps);
+            foreach (var name in stepsFiles) File.WriteAllText(Path.Combine(steps, name), "x");
+            File.SetAttributes(Path.Combine(steps, "key"), FileAttributes.ReadOnly);
+            result = SessionCleanup.Remove(steps);
+            if (!result.Complete || result.RemovedCount != stepsFiles.Length) Fail($"case 2: {result}, [{string.Join(", ", result.NotRemoved)}]");
+            if (Directory.Exists(steps)) Fail("case 2: the emptied saved-steps folder is still there");
+            if (!File.Exists(Path.Combine(session, "GPUCache", "data"))) Fail("case 2: the session folder (Chromium caches) was touched");
+
+            // 3. A locked file is reported, the others still go, the result says so (the uninstall does not fail because of it)
+            steps = Path.Combine(root, "case3", "session", "saved-steps");
+            Directory.CreateDirectory(steps);
+            foreach (var name in stepsFiles) File.WriteAllText(Path.Combine(steps, name), "x");
+            using (var held = new FileStream(Path.Combine(steps, "key"), FileMode.Open, FileAccess.Read, FileShare.None))
+            {
+                result = SessionCleanup.Remove(steps);
+                if (result.Complete || !result.NotRemoved.SequenceEqual(["key"]) || result.RemovedCount != stepsFiles.Length - 1) Fail($"case 3: {result}, [{string.Join(", ", result.NotRemoved)}]");
+            }
+            if (File.Exists(Path.Combine(steps, hex40 + ".steps"))) Fail("case 3: a free file was not removed because another one was locked");
+            if (!File.Exists(Path.Combine(steps, "key"))) Fail("case 3: the locked file is gone");
+
+            // 4. A missing folder is no problem (nothing to do)
+            result = SessionCleanup.Remove(Path.Combine(root, "missing", "session", "saved-steps"));
+            if (!result.Complete || result.RemovedCount != 0) Fail("case 4: a missing folder is reported as a problem");
+
+            // 5. A folder of the name of a step-memory file is not deleted and is reported; what is behind a junction stays
+            steps = Path.Combine(root, "case5", "session", "saved-steps");
+            Directory.CreateDirectory(Path.Combine(steps, hex40 + ".steps"));  // a folder, not a file
+            File.WriteAllText(Path.Combine(steps, "key"), "x");
+            result = SessionCleanup.Remove(steps);
+            if (!result.NotRemoved.SequenceEqual([hex40 + ".steps"]) || result.RemovedCount != 1) Fail($"case 5: {result}, [{string.Join(", ", result.NotRemoved)}]");
+            if (!Directory.Exists(Path.Combine(steps, hex40 + ".steps"))) Fail("case 5: a folder with a step-memory name was deleted");
+            if (File.Exists(Path.Combine(steps, "key"))) Fail("case 5: the key next to the folder is still there");
+
+            // 6. The saved-steps folder is itself a junction: nothing behind it is touched and it is reported
+            var data6 = Path.Combine(root, "case6", "session");
+            var behind = Path.Combine(root, "case6-behind");
+            Directory.CreateDirectory(data6);
+            Directory.CreateDirectory(behind);
+            File.WriteAllText(Path.Combine(behind, "key"), "mine");
+            File.WriteAllText(Path.Combine(behind, hex40 + ".steps"), "mine");
+            var link = Path.Combine(data6, "saved-steps");
+            if (MakeJunction(link, behind))
+            {
+                result = SessionCleanup.Remove(link);
+                if (!File.Exists(Path.Combine(behind, "key")) || !File.Exists(Path.Combine(behind, hex40 + ".steps"))) Fail("case 6: a file behind a junction was deleted");
+                if (!result.NotRemoved.SequenceEqual(["saved-steps"])) Fail($"case 6: the junction is not reported: [{string.Join(", ", result.NotRemoved)}]");
+                if (!Directory.Exists(link)) Fail("case 6: the junction itself was deleted");
+            }
+            else report.AppendLine("Step memory removal: junction case skipped (mklink failed)");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            Fail("the test itself failed: " + ex.Message);
+        }
+        finally
+        {
+            try
+            {
+                foreach (var dir in Directory.Exists(root) ? Directory.EnumerateDirectories(root, "*", SearchOption.AllDirectories).Where(d => new DirectoryInfo(d).Attributes.HasFlag(FileAttributes.ReparsePoint)).ToList() : [])
+                    Directory.Delete(dir, recursive: false);
+                if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                report.AppendLine("Step memory removal: the temporary folder could not be cleaned up: " + root);
+            }
+        }
+        report.AppendLine($"Step memory removal on real files: {(failures == 0 ? "ok" : failures + " failure(s)")}");
         return failures;
     }
 

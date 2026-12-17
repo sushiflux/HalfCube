@@ -1,10 +1,11 @@
-// The parameter dialog "Parameter ändern": one flat table of every parameter of the document (columns: favourite star, name, unit, expression, value,
-// comment, source), a filter bar (All | Favourites | User | Model), a wide filter field and the actions Add, Copy and Delete on the right. A field
+// "Parameter ändern": a window over the left of the view (ParametersWindow.tsx) with one flat table of every parameter of the document (columns: favourite star,
+// name, expression, value and unit), a filter bar (All | Favourites | User | Model), a filter field and the actions Add, Copy and Delete. Under the
+// table stands what belongs to the chosen row: where it is used, and its comment. A field
 // is plain text until it is hovered, in use or wrong; it is checked on every keystroke (parameters-model.ts runs the real change on a scratch copy of
-// the document); the one message line under the table shows the problem of the field in use (or, for a quiet field, its full text and what a formula
+// the document); the one message line at the bottom shows the problem of the field in use (or, for a quiet field, its full text and what a formula
 // gives), and its room is reserved, so nothing moves when a message comes or goes. Enter, or leaving a field, applies a valid text as one undo step
-// through the commands of builtin-parameters.ts; Esc takes the typed text back (a second Esc closes the dialog). A click on a row chooses it for
-// "Copy" and "Delete". A new parameter is a row of the table (Enter makes it, Esc discards it). The dialog changes values of the document, never
+// through the commands of builtin-parameters.ts; Esc takes the typed text back (a second Esc closes the window). A click on a row chooses it for
+// "Copy" and "Delete". A new parameter is a row of the table (Enter makes it, Esc discards it). The window changes values of the document, never
 // settings. ParametersView is the drawn part (props only, tested by static markup); ParametersDialog holds the state.
 //
 // "Automatische Berechnung" (a checkbox, on by default: each change applies at once, as before) switches the dialog to a queue: with it off an expression that is
@@ -13,7 +14,7 @@
 // in our own window (Berechnen und schließen / Verwerfen und schließen / Zurück). Names, comments, favourites, adding, copying and deleting stay immediate steps
 // of their own: only an expression, the thing that makes the model calculate again, waits.
 //
-// The side panel "Wird benutzt von" (ParametersUsage.tsx, parameters-usage-model.ts) stands at the right of the table and follows the chosen row:
+// The tab "Verwendung" (ParametersUsage.tsx, parameters-usage-model.ts) follows the chosen row:
 // where the value is used (dimensions, fields of steps, formulas of other parameters, the same set that makes "Löschen" refuse) and, for a value of the model, which
 // parameters it uses. A click on a dimension or a field asks the main window to show that place (onShow: it opens or selects the sketch, or selects the step) and
 // closes the dialog; "Zurück" (ParametersBack.tsx) opens it again with the same row. A click on the formula of another parameter chooses that row in the table, resets
@@ -22,7 +23,7 @@
 // CSV: the user parameters are exported through the system's save dialog (command parameters.exportCsv); an import reads a file through the system's open dialog,
 // shows what it would add, change and skip with the reason for every skipped row (ParametersTableDialogs.tsx), and applies it as ONE undo step on "Importieren"
 // (command parameters.importCsv). Only the user parameters travel: the values of the model belong to their steps.
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { commandErrorText } from "../../commands/common.ts";
 import { OPEN_PARAMETERS_EVENT, type OpenParametersRequest } from "../../commands/builtin-parameters.ts";
 import { answerReading } from "../../commands/dialog-request.ts";
@@ -30,6 +31,8 @@ import type { HalfCubeDocument } from "../../document/types.ts";
 import { unitLabelOf } from "../../document/display.ts";
 import { useI18n } from "../../i18n/runtime.ts";
 import type { HalfCubeModelImpl } from "../../model/halfcube-model.ts";
+import type { ModelValueKind } from "../../document/model-values.ts";
+import { inferParameterKind } from "../../document/parameters.ts";
 import { decodeCsvBytes, readParametersCsv } from "../../parameters/parameter-csv.ts";
 import { planParameterImport, type ImportPlan } from "../../parameters/parameter-import.ts";
 import { getDesktopBridge } from "../../platform.ts";
@@ -39,14 +42,16 @@ import { Button } from "../../ui/Button.tsx";
 import { Checkbox } from "../../ui/Checkbox.tsx";
 import { CopyButton } from "../../ui/CopyButton.tsx";
 import { cx } from "../../ui/cx.ts";
-import { Dialog } from "../../ui/Dialog.tsx";
 import { IconAlert, IconCalculator, IconCopyPlus, IconFileExport, IconFileImport, IconStar, IconTrash } from "../../ui/icons.tsx";
 import { Glyph } from "../../ui/Glyph.tsx";
 import { ScrollArea } from "../../ui/ScrollArea.tsx";
 import { SearchField } from "../../ui/SearchField.tsx";
 import { Segmented } from "../../ui/Segmented.tsx";
 import { Tip } from "../../ui/Tip.tsx";
-import { useDocument, useOpenSketch } from "./hooks.ts";
+import type { Viewport } from "../../viewport/types.ts";
+import { useDocument, useOpenSketch, useWorkspaceState } from "./hooks.ts";
+import { ActionButton, Cell, ClippedText, FormulaCell, type CellProps } from "./parameter-cells.tsx";
+import { ParametersWindow } from "./ParametersWindow.tsx";
 import {
   buildRows,
   checkComment,
@@ -57,13 +62,10 @@ import {
   fieldInfo,
   filterCounts,
   freeCopyName,
-  inferKind,
-  modelFieldLabel,
   modelRowLabel,
   PARAMETER_FILTERS,
   problemCopyText,
   removeRefusal,
-  rowSource,
   stripMessage,
   visibleRows,
   type ExpressionCheck,
@@ -98,14 +100,21 @@ export type FieldName = "name" | "expression" | "comment";
 /** The key of a draft: a row and one of its fields. */
 export const draftKey = (rowKey: string, field: FieldName): string => `${rowKey}|${field}`;
 
+/** The word of the command parameter.add for a kind. */
+const commandKind = (kind: ModelValueKind): "length" | "angle" | "number" => (kind === "scalar" ? "number" : kind);
+
 /** The state of the row that makes a new parameter (null: none is being made). kind null: the kind follows the typed text. */
 export interface NewState {
   name: string;
   expression: string;
-  kind: "length" | "angle" | null;
+  kind: ModelValueKind | null;
 }
 
+/** What stands under the table for the chosen row. */
+export type DetailTab = "usage" | "comment";
+
 export interface ParametersActions {
+  onTab: (tab: DetailTab) => void;
   onDraft: (row: ParameterRow, field: FieldName, text: string) => void;
   onCommit: (row: ParameterRow, field: FieldName) => void;
   onRevert: (row: ParameterRow, field: FieldName) => void;
@@ -146,7 +155,7 @@ export interface ParametersViewProps {
   adding: NewState | null;
   addCheck: NewParameterCheck | null;
   /** The kind the new parameter has (chosen, or inferred from its text). */
-  addKind: "length" | "angle";
+  addKind: ModelValueKind;
   message: StripMessage;
   /** The text of "Kopieren" for an error in the message line. */
   copyText: string;
@@ -164,7 +173,10 @@ export interface ParametersViewProps {
   /** Why exporting cannot be done now, or null. */
   exportOff: string | null;
   actions: ParametersActions;
-  /** The side panel "Wird benutzt von" for the chosen row; without it the table has the whole width (the markup tests of the table). */
+  tab: DetailTab;
+  /** Left of the button "Berechnen" the note of the queue; the button itself. */
+  footer?: ReactNode;
+  /** "Wird benutzt von" for the chosen row; absent: the tab says nothing (the markup tests of the table). */
   usage?: { panel: UsagePanelModel; onGo: (entry: UsageEntry) => void; onRow: (rowKey: string) => void };
   /** The row that flashes (a click on a formula of another parameter chose it): n counts the requests, so a second one flashes again. */
   flash?: { key: string; n: number } | null;
@@ -177,150 +189,23 @@ const FILTER_KEY = {
   model: "main.parameters.filterModel",
 } as const satisfies Record<ParameterFilter, string>;
 
-/** The input of a cell: plain text (no frame) until the row is hovered, the field is in use or its text is wrong. */
-const INPUT =
-  "h-7 w-full min-w-0 rounded-ctl border px-2 text-[13.5px] text-fg text-ellipsis focus:outline-none focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-primary";
-
-interface CellProps {
-  value: string;
-  label: string;
-  testId: string;
-  invalid: boolean;
-  readOnly?: boolean;
-  placeholder?: string;
-  onChange?: (text: string) => void;
-  onCommit?: () => void;
-  onRevert?: () => void;
-  onFocus?: () => void;
-  onBlur?: () => void;
-  numeric?: boolean;
-  /** The field has a typed text that differs from the stored one: Esc takes it back. */
-  dirty?: boolean;
-  /** Framed at rest (the row that makes a new parameter). */
-  framed?: boolean;
-  /** Our own tooltip with a fixed text (the reason a field is locked); without it the tooltip shows the full text, and only when the cell cuts it. */
-  tip?: string;
-  /** The text waits for "Berechnen": the field keeps a thin frame in the primary colour at rest. */
-  queued?: boolean;
-}
-
-/**
- * One text field of the table. Enter applies, Esc takes the typed text back (and only then keeps the dialog open). A text that is wider than the
- * cell is cut with an ellipsis; its full text is in our own tooltip on hover and in the message line while the field is in use.
- */
-function Cell({ value, label, testId, invalid, readOnly, placeholder, onChange, onCommit, onRevert, onFocus, onBlur, numeric, dirty, framed, tip, queued }: CellProps) {
-  const [clipped, setClipped] = useState(false);
-  const [focused, setFocused] = useState(false);
-  const measure = (el: HTMLInputElement) => setClipped(el.scrollWidth > el.clientWidth);
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      onCommit?.();
-    } else if (event.key === "Escape" && dirty) {
-      event.preventDefault();
-      event.stopPropagation();
-      onRevert?.();
-    }
-  };
-  const tipText = tip ?? (clipped && !focused ? value : "");
-  return (
-    <Tip label={tipText} fixed align="start" className="w-full min-w-0">
-      <span className="relative block min-w-0 flex-1">
-        <input
-          value={value}
-          readOnly={readOnly}
-          placeholder={placeholder}
-          aria-label={label}
-          aria-invalid={invalid}
-          aria-readonly={readOnly || undefined}
-          data-queued={queued || undefined}
-          data-testid={testId}
-          autoComplete="off"
-          spellCheck={false}
-          inputMode={numeric ? "text" : undefined}
-          onChange={(event) => onChange?.(event.currentTarget.value)}
-          onKeyDown={onKeyDown}
-          onPointerEnter={(event) => measure(event.currentTarget)}
-          onFocus={(event) => {
-            measure(event.currentTarget);
-            setFocused(true);
-            onFocus?.();
-          }}
-          onBlur={() => {
-            setFocused(false);
-            onBlur?.();
-          }}
-          className={cx(
-            INPUT,
-            numeric && "tabular-nums",
-            invalid
-              ? "border-destructive bg-surface pr-8"
-              : readOnly
-                ? "border-transparent bg-transparent text-muted"
-                : framed
-                  ? "border-line-strong bg-surface focus:border-primary"
-                  : queued
-                    ? "border-primary bg-surface focus:border-primary"
-                    : "border-transparent bg-transparent group-hover/row:border-line focus:border-primary focus:bg-surface",
-          )}
-        />
-        {invalid ? <IconAlert size={16} className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-destructive" /> : null}
-      </span>
-    </Tip>
-  );
-}
-
-/** A text of a cell that is cut with an ellipsis when it is too wide; the full text is in our own tooltip then. */
-function ClippedText({ text, className, testId }: { text: string; className?: string; testId?: string }) {
-  const [clipped, setClipped] = useState(false);
-  return (
-    <Tip label={clipped ? text : ""} fixed align="start" className="w-full min-w-0">
-      <span
-        data-testid={testId}
-        className={cx("block min-w-0 flex-1 truncate", className)}
-        onPointerEnter={(event) => setClipped(event.currentTarget.scrollWidth > event.currentTarget.clientWidth)}
-      >
-        {text}
-      </span>
-    </Tip>
-  );
-}
-
-/** A frameless icon button of the action bar. A button that cannot act now says why in its tooltip (it stays focusable, so the keyboard reads it too). */
-function ActionButton({ label, icon, onClick, off, tone, testId }: { label: string; icon: ReactNode; onClick: () => void; off: boolean; tone: string; testId: string }) {
-  return (
-    <Tip label={label} fixed>
-      <button
-        type="button"
-        aria-label={label}
-        aria-disabled={off || undefined}
-        data-testid={testId}
-        onClick={off ? undefined : onClick}
-        className={cx(
-          "inline-grid size-9 place-items-center rounded-ctl text-[18px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
-          off ? "cursor-default text-muted opacity-40" : cx("cursor-pointer hover:bg-surface-2", tone),
-        )}
-      >
-        {icon}
-      </button>
-    </Tip>
-  );
-}
+const TAB_KEY = { usage: "main.parameters.tabUsage", comment: "main.parameters.tabComment" } as const satisfies Record<DetailTab, string>;
 
 const COLUMNS = (
   <colgroup>
-    <col className="w-[36px]" />
-    <col className="w-[176px]" />
-    <col className="w-[80px]" />
-    <col className="w-[200px]" />
-    <col className="w-[104px]" />
+    <col className="w-[30px]" />
     <col />
-    <col className="w-[112px]" />
+    <col className="w-[160px]" />
+    <col className="w-[76px]" />
+    <col className="w-[40px]" />
   </colgroup>
 );
 
+/** The width of a formula that is edited and does not fit its column: over the columns of the value and the unit (76 + 40 px) up to the edge of the table. */
+const OVER_VALUE = "w-[calc(100%+114px)]";
+
 const TH_BASE = "sticky top-0 z-10 h-7 border-b border-line bg-surface text-[12px] font-medium text-muted";
-const TH = `${TH_BASE} px-3 text-left`;
+const TH = `${TH_BASE} px-2 text-left`;
 
 export function ParametersView({
   rows,
@@ -345,6 +230,8 @@ export function ParametersView({
   actions,
   usage,
   flash,
+  tab,
+  footer,
 }: ParametersViewProps) {
   const { t } = useI18n();
   const textOf = (row: ParameterRow, field: FieldName): string => {
@@ -358,11 +245,11 @@ export function ParametersView({
   // Esc takes back a typed text, and a queued one when nothing is typed on top of it.
   const dirty = (row: ParameterRow, field: FieldName): boolean => drafts[draftKey(row.key, field)] !== undefined || queued(row, field);
   // The value of a row: while a queue waits, a row it changes shows the old value struck out and the one the queue gives.
-  const valueOf = (row: ParameterRow) => {
+  const valueOf = (row: ParameterRow, testId = `param-preview-${row.id}`) => {
     const preview = previews[row.key];
     if (!preview) return row.value;
     return (
-      <span className="inline-flex flex-wrap items-center justify-end gap-x-1 text-[12.5px] leading-[1.15]" data-testid={`param-preview-${row.id}`}>
+      <span className="inline-flex flex-wrap items-center justify-end gap-x-1 text-[12.5px] leading-[1.15]" data-testid={testId}>
         <s className="text-muted">{preview.from}</s>
         <span aria-hidden="true">→</span>
         <span className="sr-only">{t("main.parameters.pendingMark")}</span>
@@ -375,7 +262,7 @@ export function ParametersView({
   const selected = selectedKey === null ? null : (shown.find((row) => row.key === selectedKey) ?? null);
   const canAct = selected !== null && selected.kind === "user";
 
-  const fields = (row: ParameterRow, field: FieldName, extra: Pick<CellProps, "numeric" | "readOnly" | "tip">) => ({
+  const fields = (row: ParameterRow, field: FieldName, extra: Pick<CellProps, "readOnly" | "tip">) => ({
     value: textOf(row, field),
     invalid: invalid(row, field),
     dirty: dirty(row, field),
@@ -420,93 +307,84 @@ export function ParametersView({
       <td className="px-1">
         <Cell {...fields(row, "name", {})} label={t("main.parameters.nameOf", { name: row.name })} testId={`param-name-${row.id}`} />
       </td>
-      <td className="px-3 text-muted">{row.unit}</td>
-      <td className="px-1">
-        <Cell {...fields(row, "expression", { numeric: true })} label={t("main.parameters.expressionOf", { name: row.name })} testId={`param-expression-${row.id}`} />
+      <td className="px-0.5">
+        <FormulaCell {...fields(row, "expression", {})} widen={OVER_VALUE} label={t("main.parameters.expressionOf", { name: row.name })} testId={`param-expression-${row.id}`} />
       </td>
-      <td className="px-3 text-right tabular-nums" data-testid={`param-value-${row.id}`}>
+      <td className="px-2 text-right tabular-nums" data-testid={`param-value-${row.id}`}>
         {valueOf(row)}
       </td>
-      <td className="px-1">
-        <Cell {...fields(row, "comment", {})} label={t("main.parameters.commentOf", { name: row.name })} testId={`param-comment-${row.id}`} />
-      </td>
-      <td className="px-3 text-muted">{rowSource(t, row)}</td>
+      <td className="px-1 text-muted">{row.unit}</td>
     </tr>
   );
 
   const modelRow = (row: ParameterRow) => (
     <tr key={row.key} data-testid={`param-row-${row.id}`} data-selected={row.key === selectedKey || undefined} data-flash={flash?.key === row.key || undefined} className={rowClass(row)} onClick={() => actions.onSelect(row)}>
       <td className={firstCell(row)} />
-      <td className="px-3 text-muted">
-        <ClippedText text={modelFieldLabel(t, row)} />
+      <td className="px-2 text-muted">
+        <ClippedText text={modelRowLabel(t, row)} />
       </td>
-      <td className="px-3 text-muted">{row.unit}</td>
-      <td className="px-1">
-        <Cell
-          {...fields(row, "expression", { numeric: true, readOnly: row.locked, ...(row.locked ? { tip: t("main.parameters.lockedTip") } : {}) })}
+      <td className="px-0.5">
+        <FormulaCell
+          widen={OVER_VALUE}
+          {...fields(row, "expression", { readOnly: row.locked, ...(row.locked ? { tip: t("main.parameters.lockedTip") } : {}) })}
           label={t("main.parameters.expressionOf", { name: modelRowLabel(t, row) })}
           testId={`param-expression-${row.key}`}
         />
       </td>
-      <td className="px-3 text-right tabular-nums" data-testid={`param-value-${row.key}`}>
+      <td className="px-2 text-right tabular-nums" data-testid={`param-value-${row.key}`}>
         {valueOf(row)}
       </td>
-      <td className="px-3 text-muted">–</td>
-      <td className="px-3 text-muted">
-        <ClippedText text={rowSource(t, row)} />
-      </td>
+      <td className="px-1 text-muted">{row.unit}</td>
     </tr>
   );
 
   const addRow = adding ? (
-    <tr key="new" data-testid="param-new" className="h-9 border-b border-line">
-      <td />
-      <td className="px-1">
-        <Cell
-          value={adding.name}
-          label={t("main.parameters.newName")}
-          testId="param-new-name"
-          invalid={Boolean(addCheck?.name)}
-          dirty
-          framed
-          onChange={(text) => actions.onNew({ name: text })}
-          onCommit={actions.onCreateNew}
-          onRevert={actions.onCancelNew}
-          onFocus={() => actions.onFocusNew("name")}
-          onBlur={() => actions.onFocusNew(null)}
-        />
-      </td>
-      <td className="px-1">
-        <Segmented<"length" | "angle">
-          size="sm"
-          label={t("main.parameters.newUnit")}
-          value={addKind}
-          onChange={(kind) => actions.onNew({ kind })}
-          options={[
-            { value: "length", label: lengthUnit, testId: "param-new-length", hint: t("main.parameters.unitLength") },
-            { value: "angle", label: "°", testId: "param-new-angle", hint: t("main.parameters.unitAngle") },
-          ]}
-        />
-      </td>
-      <td className="px-1">
-        <Cell
-          value={adding.expression}
-          label={t("main.parameters.newExpression")}
-          testId="param-new-expression"
-          invalid={Boolean(addCheck?.expression)}
-          dirty
-          framed
-          numeric
-          onChange={(text) => actions.onNew({ expression: text })}
-          onCommit={actions.onCreateNew}
-          onRevert={actions.onCancelNew}
-          onFocus={() => actions.onFocusNew("expression")}
-          onBlur={() => actions.onFocusNew(null)}
-        />
-      </td>
-      <td className="px-3 text-right text-muted">–</td>
-      <td className="px-1" colSpan={2}>
-        <div className="flex items-center gap-1">
+    <tr key="new" data-testid="param-new" className="border-b border-line">
+      <td colSpan={5} className="px-2 py-1.5">
+        {/* The name, the kind and the buttons in one line, the formula over the whole width under them; the keyboard goes from the name to the formula. */}
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5">
+          <Cell
+            value={adding.name}
+            label={t("main.parameters.newName")}
+            placeholder={t("main.parameters.colName")}
+            testId="param-new-name"
+            invalid={Boolean(addCheck?.name)}
+            dirty
+            framed
+            onChange={(text) => actions.onNew({ name: text })}
+            onCommit={actions.onCreateNew}
+            onRevert={actions.onCancelNew}
+            onFocus={() => actions.onFocusNew("name")}
+            onBlur={() => actions.onFocusNew(null)}
+          />
+          <div className="col-span-2 row-start-2">
+          <FormulaCell
+            value={adding.expression}
+            label={t("main.parameters.newExpression")}
+            placeholder={t("main.parameters.colExpression")}
+            testId="param-new-expression"
+            invalid={Boolean(addCheck?.expression)}
+            dirty
+            framed
+            onChange={(text) => actions.onNew({ expression: text })}
+            onCommit={actions.onCreateNew}
+            onRevert={actions.onCancelNew}
+            onFocus={() => actions.onFocusNew("expression")}
+            onBlur={() => actions.onFocusNew(null)}
+          />
+          </div>
+          <div className="col-start-2 row-start-1 flex items-center gap-1">
+          <Segmented<ModelValueKind>
+            size="sm"
+            label={t("main.parameters.newUnit")}
+            value={addKind}
+            onChange={(kind) => actions.onNew({ kind })}
+            options={[
+              { value: "length", label: lengthUnit, testId: "param-new-length", tip: t("main.parameters.unitLength") },
+              { value: "angle", label: "°", testId: "param-new-angle", tip: t("main.parameters.unitAngle") },
+              { value: "scalar", label: t("main.parameters.unitNumberShort"), testId: "param-new-number", tip: t("main.parameters.unitNumber") },
+            ]}
+          />
           <Tip label={t("main.parameters.create")} fixed>
             <button
               type="button"
@@ -519,7 +397,7 @@ export function ParametersView({
               <Glyph name="check" />
             </button>
           </Tip>
-          <Tip label={t("main.parameters.cancelNew")} fixed>
+          <Tip label={t("main.parameters.cancelNew")} fixed align="end">
             <button
               type="button"
               aria-label={t("main.parameters.cancelNew")}
@@ -530,6 +408,7 @@ export function ParametersView({
               <Glyph name="close" strokeWidth={1.6} />
             </button>
           </Tip>
+          </div>
         </div>
       </td>
     </tr>
@@ -546,7 +425,7 @@ export function ParametersView({
           : t("main.parameters.emptyUser");
   const empty = (
     <tr key="empty" data-testid="param-empty">
-      <td colSpan={7} className="px-3 py-4 text-muted">
+      <td colSpan={5} className="px-3 py-4 text-muted">
         <div className="flex items-center gap-3">
           <span className="min-w-0 [overflow-wrap:anywhere]">{emptyText}</span>
           {query.trim() !== "" || filter !== "all" ? (
@@ -567,24 +446,28 @@ export function ParametersView({
 
   const noteIcon = message.kind === "error" ? <IconAlert /> : <Glyph name="info" strokeWidth={1.8} />;
   return (
-    <div data-testid="parameters-dialog">
-      <div className="flex items-center gap-2 pb-2.5">
-        <Segmented<ParameterFilter>
-          dense
-          label={t("main.parameters.filterLabel")}
-          value={filter}
-          onChange={actions.onFilter}
-          options={PARAMETER_FILTERS.map((f) => ({
-            value: f,
-            testId: `param-filter-${f}`,
-            label: (
-              <>
-                {t(FILTER_KEY[f])}
-                <span className="text-[12px] font-normal tabular-nums">{counts[f]}</span>
-              </>
-            ),
-          }))}
-        />
+    <div data-testid="parameters-dialog" className="flex min-h-0 flex-1 flex-col">
+      {/* The filter, the table and what belongs to the chosen row scroll together (never a small scroll area of its own); the tabs stay in sight. */}
+      <ScrollArea className="-mx-3 min-h-0 flex-1" viewportClassName="h-full px-3" style={{ scrollPaddingTop: 48 }}>
+      <div className="flex h-full flex-col pt-2.5">
+      <Segmented<ParameterFilter>
+        size="sm"
+        className="flex-none self-start"
+        label={t("main.parameters.filterLabel")}
+        value={filter}
+        onChange={actions.onFilter}
+        options={PARAMETER_FILTERS.map((f) => ({
+          value: f,
+          testId: `param-filter-${f}`,
+          label: (
+            <>
+              {t(FILTER_KEY[f])}
+              <span className="font-normal tabular-nums">{counts[f]}</span>
+            </>
+          ),
+        }))}
+      />
+      <div className="flex flex-none items-center gap-2 py-1.5">
         <SearchField className="min-w-[120px] flex-1" value={query} onChange={actions.onQuery} label={t("main.parameters.searchLabel")} clearLabel={t("main.parameters.searchClear")} testId="param-search" />
         <div role="toolbar" aria-label={t("main.parameters.actionsLabel")} className="flex flex-none items-center gap-0.5">
           <ActionButton label={t("main.parameters.add")} icon={<Glyph name="plus" strokeWidth={1.8} />} onClick={actions.onStartNew} off={adding !== null} tone="text-create" testId="param-add" />
@@ -608,14 +491,9 @@ export function ParametersView({
           <ActionButton label={importOff ?? t("main.parameters.import")} icon={<IconFileImport />} onClick={actions.onImport} off={importOff !== null} tone="text-muted hover:text-fg" testId="param-import" />
           <ActionButton label={exportOff ?? t("main.parameters.export")} icon={<IconFileExport />} onClick={actions.onExport} off={exportOff !== null} tone="text-muted hover:text-fg" testId="param-export" />
         </div>
-        <Tip label={t("main.parameters.autoCalcTip")} fixed align="end">
-          <Checkbox checked={auto} onChange={actions.onAuto} label={t("main.parameters.autoCalc")} tone="text" className="flex-none whitespace-nowrap" data-testid="param-auto" />
-        </Tip>
       </div>
-      <div className="flex">
-      <div className="min-w-0 flex-1">
-          {/* The table has a fixed height, so a filter or a search never changes the size of the dialog; the heading row stays while the rows scroll. */}
-          <ScrollArea className="h-[clamp(168px,calc(66vh-210px),392px)] border-t border-line">
+          {/* The table has its share of the height, whatever it shows, so a filter or a search never moves what stands under it; the heading row stays while the rows scroll. */}
+          <ScrollArea className="h-[max(112px,56%)] flex-none border-t border-line" data-testid="param-table-area">
             <table className="w-full table-fixed border-collapse text-[13.5px]" aria-label={t("main.parameters.tableLabel")}>
               {COLUMNS}
               <thead>
@@ -625,21 +503,55 @@ export function ParametersView({
                     <span className="sr-only">{t("main.parameters.colFavorite")}</span>
                   </th>
                   <th scope="col" className={TH} data-testid="param-col-name">{t("main.parameters.colName")}</th>
-                  <th scope="col" className={TH} data-testid="param-col-unit">{t("main.parameters.colUnit")}</th>
                   <th scope="col" className={TH} data-testid="param-col-expression">{t("main.parameters.colExpression")}</th>
-                  <th scope="col" className={`${TH_BASE} px-3 text-right`} data-testid="param-col-value">{t("main.parameters.colValue")}</th>
-                  <th scope="col" className={TH} data-testid="param-col-comment">{t("main.parameters.colComment")}</th>
-                  <th scope="col" className={TH} data-testid="param-col-source">{t("main.parameters.colSource")}</th>
+                  <th scope="col" className={`${TH_BASE} px-2 text-right`} data-testid="param-col-value">{t("main.parameters.colValue")}</th>
+                  <th scope="col" className={`${TH_BASE} px-0`} data-testid="param-col-unit"><span className="sr-only">{t("main.parameters.colUnit")}</span></th>
                 </tr>
               </thead>
               <tbody>{body}</tbody>
             </table>
           </ScrollArea>
-          {/* The message line. Its room is reserved (three lines, scrolling inside for a longer text), so nothing moves when a message appears. */}
-          <MessageLine message={message} icon={noteIcon} copyText={copyText} sketchOpen={sketchOpen} />
+          <div className="flex-none border-t border-line">
+          <div className="sticky top-0 z-[2] flex items-center gap-3 bg-surface pt-2 pb-1.5">
+            <Segmented<DetailTab>
+              tabs
+              size="sm"
+              label={t("main.parameters.tabsLabel")}
+              value={tab}
+              onChange={actions.onTab}
+              options={(["usage", "comment"] as const).map((v) => ({ value: v, label: t(TAB_KEY[v]), testId: `param-tab-${v}` }))}
+            />
+            {/* Whose uses or comment these are, with its value: its row in the table may be scrolled out of sight, this line never is. */}
+            {selected ? (
+              <span className="flex min-w-0 flex-1 items-center justify-end gap-2 text-[13px]" data-testid="param-chosen">
+                <span className="min-w-0 text-muted"><ClippedText text={selected.kind === "user" ? selected.name : modelRowLabel(t, selected)} /></span>
+                <span className="flex-none font-semibold tabular-nums" data-testid="param-chosen-value">{valueOf(selected, "param-chosen-preview")}{selected.unit ? ` ${selected.unit}` : ""}</span>
+              </span>
+            ) : null}
+          </div>
+          <div role="tabpanel" aria-label={t(TAB_KEY[tab])} className="pb-2" data-testid="param-detail">
+            {tab === "usage" && usage ? (
+              <UsagePanel panel={usage.panel} onGo={usage.onGo} onRow={usage.onRow} />
+            ) : !selected ? (
+              <div className="py-1 text-[13px] text-muted" data-testid="param-detail-none">{t("main.parameters.commentNothingChosen")}</div>
+            ) : tab === "comment" ? (
+              selected.kind === "user" ? (
+                <Cell {...fields(selected, "comment", {})} framed label={t("main.parameters.commentOf", { name: selected.name })} placeholder={t("main.parameters.colComment")} testId={`param-comment-${selected.id}`} />
+              ) : (
+                <div className="py-1 text-[13px] text-muted">{t("main.parameters.commentModel")}</div>
+              )
+            ) : null}
+          </div>
+          </div>
       </div>
-      {/* The panel stands beside the table and the message line and fills their height (it is placed absolutely inside its column), so it never changes the size of the dialog. */}
-      {usage ? <UsagePanel panel={usage.panel} onGo={usage.onGo} onRow={usage.onRow} /> : null}
+      </ScrollArea>
+      {/* The message line. Its room is reserved (three lines, scrolling inside for a longer text), so nothing moves when a message appears. */}
+      <MessageLine message={message} icon={noteIcon} copyText={copyText} sketchOpen={sketchOpen} />
+      <div className="mt-2 flex h-9 flex-none items-center gap-2">
+        <Tip label={t("main.parameters.autoCalcTip")} fixed side="top" align="start">
+          <Checkbox checked={auto} onChange={actions.onAuto} label={t("main.parameters.autoCalc")} tone="text" className="flex-none whitespace-nowrap" data-testid="param-auto" />
+        </Tip>
+        {footer}
       </div>
     </div>
   );
@@ -652,7 +564,7 @@ export function MessageLine({ message, icon, copyText, sketchOpen }: { message: 
   return (
     <div
       className={cx(
-        "mt-2 flex h-[84px] items-start gap-2.5 rounded-ctl border px-3 py-2 text-[13px] leading-[1.45]",
+        "mt-2 flex h-[84px] flex-none items-start gap-2.5 rounded-ctl border px-3 py-2 text-[13px] leading-[1.45]",
         error ? "border-destructive bg-destructive/10" : "border-line bg-surface-2",
       )}
       data-testid="param-message"
@@ -662,10 +574,11 @@ export function MessageLine({ message, icon, copyText, sketchOpen }: { message: 
     >
       <span className={cx("mt-[3px] inline-flex flex-none text-base", error ? "text-destructive" : "text-muted")}>{icon}</span>
       <ScrollArea className="h-full min-w-0 flex-1" viewportClassName="select-text">
+        {/* The button stands in the corner and the text runs on under it, so the whole width is there for a longer message. */}
+        {error ? <span className="float-right ml-2 pb-0.5"><CopyButton getText={() => copyText} size="sm" label={t("common.copy")} /></span> : null}
         {message.head ? <div className="font-semibold">{message.head}</div> : null}
         <div className={cx(message.kind === "note" && "text-muted")} data-testid="param-message-text">{message.text}</div>
       </ScrollArea>
-      {error ? <CopyButton getText={() => copyText} size="sm" label={t("common.copy")} /> : null}
     </div>
   );
 }
@@ -687,6 +600,12 @@ export interface ParametersDialogProps {
   onShow?: (place: ShowPlace, from: ParametersJump) => Promise<ShowResult>;
   /** The row to choose when the dialog opens (the way back from a jump); consumed once per opening. */
   select?: string | null;
+  /** The 3D view, to fit the model beside the window when it opens. */
+  viewport: Viewport | null;
+  /** Another panel owns the left of the view: the window steps aside (hidden, nothing typed is lost). */
+  aside: boolean;
+  /** Fit the model when the window appears. */
+  fit: boolean;
 }
 
 interface Focus {
@@ -701,11 +620,12 @@ interface ImportDraft {
   plan: ImportPlan;
 }
 
-export function ParametersDialog({ open, onClose, model, doc, sketchOpen, onShow, select }: ParametersDialogProps) {
+export function ParametersDialog({ open, onClose, model, doc, sketchOpen, onShow, select, viewport, aside, fit }: ParametersDialogProps) {
   const { t, language } = useI18n();
   const decimalComma = language === "de";
   const rows = useMemo(() => buildRows(doc, { decimalComma, sketchOpen }), [doc, decimalComma, sketchOpen]);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [tab, setTab] = useState<DetailTab>("usage");
   const [focus, setFocus] = useState<Focus | null>(null);
   const [notice, setNotice] = useState<ProblemText | null>(null);
   const [adding, setAdding] = useState<NewState | null>(null);
@@ -743,6 +663,7 @@ export function ParametersDialog({ open, onClose, model, doc, sketchOpen, onShow
       setReveal(null);
       setFlash(null);
       setDrafts({});
+      setTab("usage");
       setFocus(null);
       setNotice(null);
       setAdding(null);
@@ -804,14 +725,14 @@ export function ParametersDialog({ open, onClose, model, doc, sketchOpen, onShow
     return out;
   }, [draftProblems, queue, drafts]);
 
-  const addKind = adding ? (adding.kind ?? inferKind(adding.expression)) : "length";
-  const addCheck = useMemo(() => (adding ? checkNew(doc, adding.name, adding.expression, adding.kind ?? inferKind(adding.expression)) : null), [adding, doc]);
+  const addKind = adding ? (adding.kind ?? inferParameterKind(doc, adding.expression)) : "length";
+  const addCheck = useMemo(() => (adding ? checkNew(doc, adding.name, adding.expression, adding.kind ?? inferParameterKind(doc, adding.expression)) : null), [adding, doc]);
 
   // ---- the commands -----------------------------------------------------------------------------------------------------------------
 
-  const latest = useRef({ drafts, checks, everyRow, adding, addCheck, addKind, selectedRow, auto, queue });
+  const latest = useRef({ doc, drafts, checks, everyRow, adding, addCheck, addKind, selectedRow, auto, queue });
   useEffect(() => {
-    latest.current = { drafts, checks, everyRow, adding, addCheck, addKind, selectedRow, auto, queue };
+    latest.current = { doc, drafts, checks, everyRow, adding, addCheck, addKind, selectedRow, auto, queue };
   });
 
   const fail = useCallback(
@@ -831,23 +752,25 @@ export function ParametersDialog({ open, onClose, model, doc, sketchOpen, onShow
   );
   const run = useCallback(async (id: string, params: Record<string, unknown>): Promise<boolean> => (await runAnswer(id, params)).ok, [runAnswer]);
 
-  const drop = useCallback((key: string) => {
+  /** Takes a typed text away: after it was applied only when the field still holds that text (something may have been typed while it was applied). */
+  const drop = useCallback((key: string, text?: string) => {
     setDrafts((d) => {
-      if (!(key in d)) return d;
+      if (!(key in d) || (text !== undefined && d[key] !== text)) return d;
       const { [key]: _gone, ...rest } = d;
       return rest;
     });
   }, []);
 
-  const commit = useCallback(
-    async (row: ParameterRow, field: FieldName) => {
+  // The changes of the document run one after the other, in the order they were made (a click on a button also leaves the field before it).
+  const chain = useRef<Promise<unknown>>(Promise.resolve());
+
+  /** Applies a text to a field of a row, or queues it while "Automatische Berechnung" is off. A text with a problem stays where it is. */
+  const apply = useCallback(
+    (row: ParameterRow, field: FieldName, text: string, problem: FieldProblem | null) => {
       const key = draftKey(row.key, field);
-      const state = latest.current;
-      const text = state.drafts[key];
-      if (text === undefined) return;
-      // Automatische Berechnung is off: an accepted expression is queued, not applied (the same text as the row holds takes the row out of the queue).
-      if (field === "expression" && !state.auto) {
-        if (state.checks[key]?.problem) return;
+      if (problem) return;
+      // An accepted expression is queued, not applied (the same text as the row holds takes the row out of the queue).
+      if (field === "expression" && !latest.current.auto) {
         setNotice(null);
         setStatus(null);
         setPending((queued) => {
@@ -856,21 +779,31 @@ export function ParametersDialog({ open, onClose, model, doc, sketchOpen, onShow
         });
         return drop(key);
       }
-      const same = field === "name" ? text.trim() === row.name : text === original(row, field);
-      if (same) return drop(key);
-      if (state.checks[key]?.problem) return;
+      if (field === "name" ? text.trim() === row.name : text === original(row, field)) return drop(key);
       setNotice(null);
-      const ok =
-        field === "name"
-          ? await run("parameter.rename", { id: row.id, name: text.trim() })
-          : field === "comment"
-            ? await run("parameter.comment", { id: row.id, comment: text })
-            : row.kind === "user"
-              ? await run("parameter.set", { id: row.id, value: text })
-              : await run("parameter.setModelValue", { slot: row.id, value: text });
-      if (ok) drop(key);
+      chain.current = chain.current.then(async () => {
+        const ok =
+          field === "name"
+            ? await run("parameter.rename", { id: row.id, name: text.trim() })
+            : field === "comment"
+              ? await run("parameter.comment", { id: row.id, comment: text })
+              : row.kind === "user"
+                ? await run("parameter.set", { id: row.id, value: text })
+                : await run("parameter.setModelValue", { slot: row.id, value: text });
+        if (ok) drop(key, text);
+      });
     },
     [drop, run],
+  );
+
+  const commit = useCallback(
+    (row: ParameterRow, field: FieldName) => {
+      const key = draftKey(row.key, field);
+      const { drafts: typed, checks: checked } = latest.current;
+      const text = typed[key];
+      if (text !== undefined) apply(row, field, text, checked[key]?.problem ?? null);
+    },
+    [apply],
   );
 
   /** Applies the whole queue as one undo step. False: nothing was applied (a change fails with the others, shown in the message line, or the command failed). */
@@ -981,13 +914,21 @@ export function ParametersDialog({ open, onClose, model, doc, sketchOpen, onShow
     [chooseRow, fail, onShow, t],
   );
 
+  /** Undo and redo of the document from inside the window; a text that is not applied is put back first, so the table shows the step. */
+  const step = (id: "edit.undo" | "edit.redo") => {
+    setDrafts({});
+    setNotice(null);
+    chain.current = chain.current.then(() => model.commands.run(id, {}));
+  };
+
   const actions: ParametersActions = {
     onDraft: (row, field, text) => {
       setNotice(null);
       setStatus(null);
       setDrafts((d) => ({ ...d, [draftKey(row.key, field)]: text }));
     },
-    onCommit: (row, field) => void commit(row, field),
+    onTab: setTab,
+    onCommit: (row, field) => commit(row, field),
     // Esc takes back what is typed; with nothing typed on top, it takes a queued expression out of the queue.
     onRevert: (row, field) => {
       const key = draftKey(row.key, field);
@@ -1006,7 +947,7 @@ export function ParametersDialog({ open, onClose, model, doc, sketchOpen, onShow
     // Leaving a field with a valid text applies it; an invalid text stays, marked, with its message.
     onBlur: (row, field) => {
       setFocus((f) => (f && f.row.key === row.key && f.field === field ? null : f));
-      void commit(row, field);
+      commit(row, field);
     },
     onFavorite: (row, on) => {
       setNotice(null);
@@ -1027,7 +968,7 @@ export function ParametersDialog({ open, onClose, model, doc, sketchOpen, onShow
       setNotice(null);
       void (async () => {
         // The copy has the expression and the kind of the original and a free name ("Höhe_2"); comment and favourite mark stay with the original.
-        const made = await runAnswer("parameter.add", { name: freeCopyName(doc, row.name), value: row.expression, kind: row.quantity === "angle" ? "angle" : "length" });
+        const made = await runAnswer("parameter.add", { name: freeCopyName(doc, row.name), value: row.expression, kind: commandKind(row.quantity) });
         if (!made.ok) return;
         const id = (made.result as { parameter?: { id: string } }).parameter?.id;
         if (id === undefined) return;
@@ -1063,7 +1004,7 @@ export function ParametersDialog({ open, onClose, model, doc, sketchOpen, onShow
       if (!a || !c) return;
       if (!c.ready) return;
       void (async () => {
-        const made = await runAnswer("parameter.add", { name: a.name.trim(), value: a.expression, kind });
+        const made = await runAnswer("parameter.add", { name: a.name.trim(), value: a.expression, kind: commandKind(kind) });
         if (made.ok) {
           setAdding(null);
           const id = (made.result as { parameter?: { id: string } }).parameter?.id;
@@ -1094,7 +1035,7 @@ export function ParametersDialog({ open, onClose, model, doc, sketchOpen, onShow
     const target = document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
     if (!target) return;
     target.focus();
-    if (target instanceof HTMLInputElement) target.select();
+    if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) target.select();
   });
 
   // A row that was chosen from the panel (or by the way back) scrolls into sight once it is in the table; the heading row stays above it.
@@ -1137,40 +1078,8 @@ export function ParametersDialog({ open, onClose, model, doc, sketchOpen, onShow
 
   return (
     <>
-      <Dialog
-        open={open}
-        onClose={requestClose}
-        title={t("main.parameters.title")}
-        showClose
-        size="xxl"
-        footer={
-          <>
-            {/* The note of the queue stands at the left; the buttons stay where they are, whether the queue is empty or not. */}
-            <span className="mr-auto min-w-0 flex-1 text-[13px] text-muted" data-testid="param-pending" aria-live="polite">
-              {count > 0 ? pendingText(t, count) : ""}
-            </span>
-            {/* "Berechnen" is always there (invisible while the calculation is automatic), so "Schließen" never moves. The main action of the window is the filled one. */}
-            <Tip label={count > 0 ? t("main.parameters.calculateTip") : t("main.parameters.calculateNone")} fixed side="top" align="end" className={cx(auto && "invisible")}>
-              <Button
-                variant={count > 0 ? "primary" : "neutral"}
-                icon={<IconCalculator />}
-                onClick={() => void calculate()}
-                disabled={count === 0}
-                tabIndex={auto ? -1 : undefined}
-                aria-hidden={auto || undefined}
-                // A fixed minimum width: the button changes between filled and neutral (the weight of its text), and neither button may change its size or place.
-                className="min-w-36"
-                data-testid="param-calculate"
-              >
-                {t("main.parameters.calculate")}
-              </Button>
-            </Tip>
-            <Button variant={count > 0 ? "neutral" : "primary"} onClick={requestClose} className="min-w-24" data-testid="param-close">
-              {t("main.parameters.close")}
-            </Button>
-          </>
-        }
-      >
+      {open ? (
+        <ParametersWindow title={t("main.parameters.title")} aside={aside} viewport={viewport} fit={fit} onClose={requestClose} onUndo={() => step("edit.undo")} onRedo={() => step("edit.redo")}>
         <ParametersView
           rows={rows}
           shown={shown}
@@ -1195,8 +1104,35 @@ export function ParametersDialog({ open, onClose, model, doc, sketchOpen, onShow
           actions={actions}
           usage={{ panel, onGo: goEntry, onRow: chooseRow }}
           flash={flash}
+          tab={tab}
+          footer={
+            <>
+              {/* The note of the queue stands at the left; the button stays where it is, whether the queue is empty or not. */}
+              <span className="min-w-0 flex-1 text-[12px] leading-[1.2] text-muted" data-testid="param-pending" aria-live="polite">
+                {count > 0 ? pendingText(t, count) : ""}
+              </span>
+              {/* "Berechnen" is always there (invisible while the calculation is automatic), so its room is kept. */}
+              <Tip label={count > 0 ? t("main.parameters.calculateTip") : t("main.parameters.calculateNone")} fixed side="top" align="end" className={cx(auto && "invisible")}>
+                <Button
+                  variant={count > 0 ? "primary" : "neutral"}
+                  size="sm"
+                  icon={<IconCalculator />}
+                  onClick={() => void calculate()}
+                  disabled={count === 0}
+                  tabIndex={auto ? -1 : undefined}
+                  aria-hidden={auto || undefined}
+                  // A fixed minimum width: the button changes between filled and neutral (the weight of its text) and may not change its size or place.
+                  className="min-w-28"
+                  data-testid="param-calculate"
+                >
+                  {t("main.parameters.calculate")}
+                </Button>
+              </Tip>
+            </>
+          }
         />
-      </Dialog>
+        </ParametersWindow>
+      ) : null}
       {importing ? (
         <ImportSummary open fileName={importing.name} plan={importing.plan} decimalComma={decimalComma} busy={fileBusy} onApply={() => void applyImport()} onCancel={() => setImporting(null)} />
       ) : null}
@@ -1224,15 +1160,26 @@ export function ParametersDialog({ open, onClose, model, doc, sketchOpen, onShow
 // The window's side: opening, the address bar
 
 /**
- * The dialog as the main window hosts it: opened by the toolbar entries and the command parameters.open, remembered in the address bar. onShowPlace is the main
+ * The window as the main window hosts it: opened by the toolbar entries and the command parameters.open, remembered in the address bar. onShowPlace is the main
  * window's way to show a place of the model; after a jump the dialog closes and `back` keeps the row, so ParametersBack.tsx can lead back (opening the dialog
  * by any way ends that, the row is then chosen only when the way back opened it).
  */
-export function ParametersHost({ model, back, onShowPlace }: { model: HalfCubeModelImpl; back: ParametersBackStore; onShowPlace: (place: ShowPlace) => Promise<ShowResult> }) {
+export function ParametersHost({ model, back, onShowPlace, viewport, aside }: {
+  model: HalfCubeModelImpl;
+  back: ParametersBackStore;
+  onShowPlace: (place: ShowPlace) => Promise<ShowResult>;
+  viewport: Viewport | null;
+  /** Another window of the main window stands at the left of the view ("Neue Komponente"). */
+  aside: boolean;
+}) {
   const [open, setOpen] = useState<boolean>(() => readUrlState().parameters === "1");
   const [select, setSelect] = useState<string | null>(null);
   const doc = useDocument(model);
   const sketch = useOpenSketch(model.commands.workspace);
+  // A function with its own panel (an extrusion) owns the left of the view until it is confirmed or cancelled.
+  const { dialog } = useWorkspaceState(model.commands.workspace);
+  // Opened by the user, not by a reload of the page: the model is fitted beside the window.
+  const [fit, setFit] = useState(false);
   useEffect(() => {
     patchUrl({ parameters: open ? "1" : null });
   }, [open]);
@@ -1243,6 +1190,7 @@ export function ParametersHost({ model, back, onShowPlace }: { model: HalfCubeMo
       if (answerReading(request, model.commands.workspace)) {
         setSelect(request.select ?? null);
         back.set(null);
+        setFit(true);
         setOpen(true);
       }
     };
@@ -1261,5 +1209,5 @@ export function ParametersHost({ model, back, onShowPlace }: { model: HalfCubeMo
     },
     [onShowPlace, back],
   );
-  return <ParametersDialog open={open} onClose={close} model={model} doc={doc} sketchOpen={sketch !== null} onShow={show} select={select} />;
+  return <ParametersDialog open={open} onClose={close} model={model} doc={doc} sketchOpen={sketch !== null} onShow={show} select={select} viewport={viewport} aside={aside || dialog !== null} fit={fit} />;
 }

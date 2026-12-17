@@ -10,7 +10,7 @@ import { MainWindow } from "./screens/main/MainWindow.tsx";
 import { getMainModel, startNewDocument } from "./screens/main/main-model.ts";
 import { useSettingsProblems } from "./prefs/use-settings-problems.tsx";
 import { patchUrl, readUrlState } from "./screens/main/url-state.ts";
-import { bodyNameOf, stepNameOf } from "./steps/common/geom-words.ts";
+import { bodyNameOf } from "./steps/common/geom-words.ts";
 import { isWelcomeHidden, setWelcomeHidden } from "./screens/welcome/preference.ts";
 import { Welcome } from "./screens/welcome/Welcome.tsx";
 import { UpdatesHost } from "./updates/UpdatesHost.tsx";
@@ -106,7 +106,7 @@ function Shell() {
   const crashNames = (): CrashNames | undefined => {
     if (!engine) return undefined;
     const doc = getMainModel(engine.session).document.getSnapshot();
-    return { step: (id) => stepNameOf(t, doc, id), body: (id) => bodyNameOf(t, doc, id) };
+    return { step: (id) => doc.timeline.find((f) => f.id === id)?.name ?? null, body: (id) => bodyNameOf(t, doc, id) };
   };
   const onEngineAction = (id: string) => {
     if (id === "retry") void engine?.session.retry();

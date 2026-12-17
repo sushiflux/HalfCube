@@ -1,6 +1,7 @@
 // Builds the bytes of an export file from the document: which bodies are part of it, the CSV text of the bill of materials with the chosen
 // separator, the byte order mark and the size check, and the file name the save dialog starts with. Pure, so it runs in the unit tests;
 // the commands and the export dialog call it and hand the result to the desktop bridge.
+import { componentsHolding } from "../document/components.ts";
 import type { HalfCubeDocument } from "../document/types.ts";
 import { isBidiControl, MAX_TABLE_EXPORT_BYTES } from "../files/export-types.ts";
 import type { Language } from "../i18n/types.ts";
@@ -17,9 +18,10 @@ export function existingBodyIds(doc: Pick<HalfCubeDocument, "components">, view:
   return doc.components.flatMap((c) => c.bodies.filter((b) => built.has(b.id)).map((b) => b.id));
 }
 
-/** The document with only the bodies of `ids` in its components; a component left without a body is dropped. Everything else stays as it is. */
+/** The document with only the bodies of `ids` in its components; a component without one, in itself and below, is dropped. Everything else stays as it is. */
 export function onlyBodies(doc: HalfCubeDocument, ids: ReadonlySet<string>): HalfCubeDocument {
-  const components = doc.components.map((c) => ({ ...c, bodies: c.bodies.filter((b) => ids.has(b.id)) })).filter((c) => c.bodies.length > 0);
+  const holding = componentsHolding(doc, (b) => ids.has(b.id));
+  const components = doc.components.filter((c) => holding.has(c.id)).map((c) => ({ ...c, bodies: c.bodies.filter((b) => ids.has(b.id)) }));
   return { ...doc, components };
 }
 

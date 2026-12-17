@@ -74,7 +74,8 @@ export type EngineMode = "start" | "running";
 
 /** How the window names what a crash note named: a step and a body by their names in the open document, never by their ids. */
 export interface CrashNames {
-  step(id: string): string;
+  /** null: the open document does not hold the step, because the command that makes it has not been answered yet. */
+  step(id: string): string | null;
   body(id: string): string;
 }
 
@@ -83,6 +84,7 @@ export function crashWords(problem: EngineProblem, t: Translate, names: CrashNam
   const crash = problem.crashedStep;
   if (!crash) return null;
   const step = names.step(crash.id);
+  if (step === null) return { subtitle: t("model.problem.crash_new_step"), note: t("model.problem.crash_new_step_next") };
   return {
     subtitle: crash.body === null ? t("model.problem.crash_building", { step }) : t("model.problem.crash_meshing", { step, body: names.body(crash.body) }),
     note: t("model.problem.crash_next", { step }),

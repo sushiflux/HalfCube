@@ -9,7 +9,7 @@ import { fail, failParams, type AvailabilityContext, type CommandContext, type C
 import type { Curve3dFeature, Curve3dSurfaceRef } from "../../document/types.ts";
 import { i18n } from "../../i18n/runtime.ts";
 import { isPlaneSurface } from "../../document/kinds/curve3d.ts";
-import { nextNumber, ROOT_COMPONENT } from "../../model/doc-edit.ts";
+import { newStepBase, nextNumber } from "../../model/doc-edit.ts";
 import { geomRef, readGeomRef } from "../construction-common/params.ts";
 import { CURVE3D_KINDS, definitionOf, draftOf, fewestPoints, START_DRAFT, type Curve3dDefinition, type Curve3dDraft, type Curve3dKind } from "./draft.ts";
 import { Curve3dEditor } from "./editor.ts";
@@ -139,7 +139,7 @@ export function defineCurve3dCommands(registry: CommandRegistry): void {
     run: async (ctx, p) => {
       const definition = definitionFrom(p.kind, p, START_DRAFT);
       const name = p.name ?? defaultCurveName(i18n.getState().t, p.kind, nextNumber(ctx.store.getSnapshot(), "curve3d"));
-      return commitStep(ctx, { id: ctx.store.newId("f"), type: "curve3d", name, component: ROOT_COMPONENT, visible: true, definition }, false);
+      return commitStep(ctx, { id: ctx.store.newId("f"), type: "curve3d", name, ...newStepBase(ctx.store), visible: true, definition }, false);
     },
   });
 

@@ -43,6 +43,8 @@ const texts: SketchTexts<"invalid"> = {
       splineFewFit: "A fit point spline needs at least {min} points, you have {got}.",
       splineFewControl: "A control point spline needs at least {min} points, you have {got}.",
       splineNoFit: "No spline can be laid through these points. Check whether two points lie on each other.",
+      splineFewClosed: "A closed spline needs at least {min} points, here there are {got}.",
+      splineCloseShape: "This spline was trimmed, offset or projected. Closing or opening it would change its shape.",
       textOutline: "No outlines can be made from this text. Check the font and the characters.",
       // Mirror and patterns
       copyNothing: "Nothing is chosen to copy.",

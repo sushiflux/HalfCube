@@ -9,7 +9,7 @@ import { graphicsForQuality, graphicsQualities, type GraphicsOptions } from "../
 import { getTheme, themeKeys } from "../../../app/src/theme/themes.ts";
 import { expect, test, type AppUnderTest } from "../support/fixtures.ts";
 import { colourDistance, decodePng, hexToRgb, meanColour, pixelAt, type Image, type Rgb } from "../support/png.ts";
-import { backendOf, demo, idle, type HostShot } from "../support/viewport.ts";
+import { backendOf, demo, idle, setViewAndProjection, type HostShot } from "../support/viewport.ts";
 
 type Renderer = "auto" | "webgl2";
 type V3 = [number, number, number];
@@ -71,10 +71,7 @@ async function openPlain(app: AppUnderTest, renderer: Renderer, extra: Record<st
   await idle(page);
 }
 
-async function setView(page: Page, view: ViewState): Promise<void> {
-  await demo<void>(page, "viewport.setView", [view, false]);
-  await idle(page);
-}
+const setView = (page: Page, view: ViewState): Promise<ViewState> => setViewAndProjection(page, view);
 
 async function setGraphics(page: Page, g: Partial<GraphicsOptions>): Promise<void> {
   await demo<void>(page, "viewport.setGraphics", [g]);
@@ -340,6 +337,33 @@ for (const renderer of renderers) {
     console.log(note);
     expect(Math.min(...mirror), "the box shows on the ground in front of it").toBeGreaterThanOrEqual(3);
     expect(Math.max(...beside), "no reflection where nothing is mirrored").toBeLessThanOrEqual(1);
+    noErrors(app);
+  });
+
+  test(`a smooth floor mirrors the body that stands on it, a rough one does not (${label(renderer)})`, async ({ app }) => {
+    const { page } = app;
+    await openPlain(app, renderer, { display: "shaded" });
+    // A block on a slab, seen at a flat angle; only the slab has a look of its own.
+    await setBoxes(page, [{ id: "slab", min: [-120, -120, -10], max: [120, 120, 0] }, { id: "block", min: [-20, -20, 0], max: [20, 20, 40], color: "#c02020" }]);
+    await demo<void>(page, "setLighting", [{ reflectionBody: 0.3 }]);
+    await setView(page, GROUND_VIEW);
+    const changes = async (roughness: number): Promise<number> => {
+      await page.evaluate((value) => {
+        const v = (window as unknown as { __viewportDemo: { viewport: { setBodyLooks(m: Map<string, unknown>): void } } }).__viewportDemo.viewport;
+        v.setBodyLooks(new Map([["slab", { body: { color: "#d8d8d4", metalness: 0, roughness: value }, faces: new Map() }]]));
+      }, roughness);
+      await setGraphics(page, ALL_OFF);
+      const off = await shootCanvas(page);
+      await setGraphics(page, { reflections: true });
+      const on = await shootCanvas(page);
+      return Math.max(...(await Promise.all(MIRROR.map(async (p) => colourDistance(await pixelOf(page, off, p), await pixelOf(page, on, p))))));
+    };
+    const smooth = await changes(0.1), satin = await changes(0.3), rough = await changes(0.8), smoothAgain = await changes(0.1);
+    console.log(`the block mirrored in the slab: smooth ${smooth}, satin ${satin}, rough ${rough} levels`);
+    expect(smooth, "a smooth slab mirrors the block").toBeGreaterThanOrEqual(3);
+    expect(Math.abs(satin - smooth), "a satin one as well").toBeLessThanOrEqual(1);
+    expect(rough, "a rough one does not").toBeLessThanOrEqual(1);
+    expect(smoothAgain).toBe(smooth);
     noErrors(app);
   });
 

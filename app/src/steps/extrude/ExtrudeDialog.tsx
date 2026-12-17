@@ -1,4 +1,4 @@
-// The extrude dialog: its fields as data for the shared frame (ui/feature-dialog). A floating window in the 3D view with the notched close
+// The extrude dialog: its fields as data for the shared frame (ui/feature-dialog). A floating window in the 3D view with the corner-tab close
 // button: profile (one or more areas) or face, the extent ("one side", "symmetric", "two sides", "up to an object" and the opposite
 // direction), the distance in the value field, the taper, the offset the extrusion starts at, and the result ("new body", "join", "cut" or
 // "intersect" with the chosen bodies). Nothing moves when a hint, a problem or a preview appears, and nothing moves when the extent is
@@ -27,6 +27,7 @@ import { hasDirection } from "./extrude-form.ts";
 import { invalidText, joinTargets } from "./extrude-operation.ts";
 import { messageReserve } from "./extrude-messages.ts";
 import { limitProblem, limitReserve, limitRow, namedProblem, type FieldLimit } from "../common/max-value-texts.ts";
+import { useNewComponent } from "../common/use-new-component.ts";
 import { inputReference, referenceFieldText, referenceHint, referenceTip } from "./extrude-reference.ts";
 
 export interface ExtrudeDialogProps {
@@ -61,6 +62,7 @@ const EXTENT_TEST_ID: Readonly<Record<ExtrudeExtent, string>> = { oneSide: "extr
 
 export function ExtrudeDialog({ command, state, profileLabel, regionLabels = [], faceLabel = null, settings, scope, scopeFor, doc, limit, limit2 }: ExtrudeDialogProps) {
   const { t, language } = useI18n();
+  const newComponent = useNewComponent({ featureId: state.featureId, mode: state.mode, makesBody: state.operation === "newBody" });
   const comma = language === "de";
   const { form, distance } = state;
   const symmetric = form.extent === "symmetric";
@@ -357,6 +359,7 @@ export function ExtrudeDialog({ command, state, profileLabel, regionLabels = [],
       message={message}
       messageAfter="startOffset"
       messageReserve={[...messageReserve(t, comma), ...limitReserve(t, ["angle"], true, false, [t("steps.extrude.columnSide1"), t("steps.extrude.columnSide2")])]}
+      newComponent={newComponent}
       focusKey={focusKey}
       canConfirm={canConfirm}
       confirming={state.confirming}

@@ -28,7 +28,7 @@ describe("the register", () => {
 
 describe("the step as a document value", () => {
   it("stores the faces or the body by the scope, never both, and an edit that switches the scope drops the other", () => {
-    const faces = splitSilhouetteFeature("f11", "Silhouette teilen1", { ...defaultDraft([side]), direction: top });
+    const faces = splitSilhouetteFeature("f11", "Silhouette teilen1", { ...defaultDraft([side]), direction: top }, { component: "root" });
     expect(faces).toMatchObject({ type: "splitSilhouette", faces: [side], direction: top, component: "root" });
     expect(faces.body).toBeUndefined();
     const whole = splitSilhouetteFeature("f11", "S", { scope: "body", faces: [side], body: "b1", direction: yAxis }, { component: "root", faces: [side], suppressed: true });
@@ -112,7 +112,7 @@ describe("the dialog command", () => {
 
   it("edit opens the step's values, and cancel changes nothing", () => {
     const { command, store } = make();
-    store.commit(withSplitSilhouette(store.getSnapshot(), splitSilhouetteFeature("f11", "S", { ...defaultDraft([side]), direction: top })));
+    store.commit(withSplitSilhouette(store.getSnapshot(), splitSilhouetteFeature("f11", "S", { ...defaultDraft([side]), direction: top }, { component: "root" })));
     const before = store.getSnapshot();
     command.edit("f11");
     expect(command.getState()).toMatchObject({ mode: "edit", featureId: "f11", draft: { scope: "faces", faces: [side], direction: top }, invalid: null });

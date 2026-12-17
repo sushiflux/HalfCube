@@ -178,7 +178,7 @@ export const isPositiveDimension = (kind: DimensionKind): boolean => POSITIVE_DI
 export const isDimension = (c: SketchConstraint): c is Dimension => DIMENSION_KINDS.includes(c.kind);
 
 /**
- * Kind letters of document ids (one counter nextId for all of them; s = sketch step, q = parameter, v = saved view, a = analysis, g = group of timeline steps, w = selection set, x = physical material, y = appearance).
+ * Kind letters of document ids (one counter nextId for all of them; s = sketch step, q = parameter, v = saved view, a = analysis, g = group of timeline steps, w = selection set, h = component, x = physical material, y = appearance).
  * Sketch elements: p point, l line, c circle, r arc, e ellipse, u elliptical arc, n spline, o conic, t text, m pattern (Anordnung), k constraint, d dimension.
  */
-export type IdKind = "p" | "l" | "c" | "k" | "d" | "f" | "b" | "s" | "q" | "v" | "a" | "r" | "e" | "u" | "n" | "o" | "t" | "m" | "x" | "y" | "g" | "w";
+export type IdKind = "p" | "l" | "c" | "k" | "d" | "f" | "b" | "s" | "q" | "v" | "a" | "r" | "e" | "u" | "n" | "o" | "t" | "m" | "x" | "y" | "g" | "w" | "h";

@@ -3,9 +3,10 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { branding } from "../../branding.ts";
 import { useT } from "../../i18n/runtime.ts";
 import type { MessageKey } from "../../i18n/types.ts";
-import { Button, IconButton } from "../../ui/Button.tsx";
+import { Button } from "../../ui/Button.tsx";
 import { CreditLine, Logo, Wordmark } from "../../ui/Brand.tsx";
 import { Checkbox } from "../../ui/Checkbox.tsx";
+import { CornerTabHeader } from "../../ui/CornerTabFrame.tsx";
 import { cx } from "../../ui/cx.ts";
 import { IconChevronRight, IconFree, IconOpen, IconTimeline, IconTour } from "../../ui/icons.tsx";
 import { Glyph } from "../../ui/Glyph.tsx";
@@ -114,11 +115,8 @@ export function Welcome({ open, onClose, onNewProject, onOpenProject, onTour, do
       </aside>
 
       <div className="flex min-h-0 min-w-0 flex-col bg-surface">
-        <div className="flex h-11 flex-none justify-end pr-1">
-          <IconButton label={t("common.close")} onClick={onClose} className="mt-0.5">
-            <Glyph name="close" strokeWidth={1.6} />
-          </IconButton>
-        </div>
+        {/* The header row holds only the corner tab; its 48 px are the room the old empty strip took. */}
+        <CornerTabHeader action={{ kind: "close", label: t("common.closeWindow", { name: t("welcome.dialogLabel") }), onClick: onClose, testId: "welcome-close" }} />
 
         <ScrollArea className="flex-1" viewportClassName="px-10 pt-1.5 pb-4">
           {page === 1 ? (

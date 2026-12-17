@@ -6,14 +6,39 @@ import { FRAME_MAGIC, FRAME_PREFIX_BYTES, MAX_HEADER_BYTES, MAX_PAYLOAD_BYTES } 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
 
+/** A message that is larger than a frame may be. Nothing was written; the stream is intact. */
+export class FrameTooLargeError extends Error {
+  readonly part: "header" | "payload";
+  readonly bytes: number;
+  readonly allowed: number;
+
+  constructor(part: "header" | "payload", bytes: number, allowed: number) {
+    super(`The message ${part} is too large: ${bytes} bytes, the limit is ${allowed}.`);
+    this.name = "FrameTooLargeError";
+    this.part = part;
+    this.bytes = bytes;
+    this.allowed = allowed;
+  }
+}
+
+/** Throws FrameTooLargeError when a message does not fit into a frame. maxHeaderBytes: smaller in tests. */
+export function checkFrameSize(header: string, payloadBytes: number, maxHeaderBytes = MAX_HEADER_BYTES): void {
+  // A UTF-16 unit becomes at most three UTF-8 bytes, so only a text that could be too large is counted.
+  if (header.length * 3 > maxHeaderBytes) {
+    const bytes = encoder.encode(header).byteLength;
+    if (bytes > maxHeaderBytes) throw new FrameTooLargeError("header", bytes, maxHeaderBytes);
+  }
+  if (payloadBytes > MAX_PAYLOAD_BYTES) throw new FrameTooLargeError("payload", payloadBytes, MAX_PAYLOAD_BYTES);
+}
+
 export function encodeFrame(header: string, payload?: ArrayBuffer | Uint8Array | null): Uint8Array {
   const h = encoder.encode(header);
   const p = payload ? (payload instanceof Uint8Array ? payload : new Uint8Array(payload)) : new Uint8Array(0);
   if (h.byteLength > MAX_HEADER_BYTES) {
-    throw new Error(`The message header is too large: ${h.byteLength} bytes, the limit is ${MAX_HEADER_BYTES}.`);
+    throw new FrameTooLargeError("header", h.byteLength, MAX_HEADER_BYTES);
   }
   if (p.byteLength > MAX_PAYLOAD_BYTES) {
-    throw new Error(`The message payload is too large: ${p.byteLength} bytes, the limit is ${MAX_PAYLOAD_BYTES}.`);
+    throw new FrameTooLargeError("payload", p.byteLength, MAX_PAYLOAD_BYTES);
   }
   const out = new Uint8Array(FRAME_PREFIX_BYTES + h.byteLength + p.byteLength);
   const view = new DataView(out.buffer);

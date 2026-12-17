@@ -3,7 +3,7 @@
 import { pruneAnalyses } from "../../document/analysis-targets.ts";
 import { splitTargets } from "../../document/kinds/body-operation.ts";
 import type { Body, BodyFaceRef, Feature, HalfCubeDocument, Quantity, ThickenFeature } from "../../document/types.ts";
-import { appendFeature, bodyOf, findFeature, replaceFeature, ROOT_COMPONENT, withBody } from "../../model/doc-edit.ts";
+import { appendFeature, bodyOf, findFeature, replaceFeature, withBody, type StepBase } from "../../model/doc-edit.ts";
 import { isThickenFeature, type ThickenSide } from "./spec.ts";
 
 /** What the step does with its result: the protocol's field group BodyOperation as the dialog holds it. */
@@ -26,10 +26,9 @@ export interface ThickenValues {
 }
 
 /** The step for these values; `rest` carries what the step has besides them when it is an edit (its component, `suppressed`). */
-export function thickenFeature(v: ThickenValues, rest: Partial<Feature> = {}): ThickenFeature {
+export function thickenFeature(v: ThickenValues, rest: StepBase<Feature>): ThickenFeature {
   const operation = v.choice.operation === "newBody" ? { operation: "newBody" as const, body: v.bodyId } : { operation: v.choice.operation, ...splitTargets(v.choice.targets) };
   return {
-    component: ROOT_COMPONENT,
     ...rest,
     id: v.id,
     type: "thicken",

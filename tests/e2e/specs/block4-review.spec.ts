@@ -128,7 +128,7 @@ test.describe("the parameter dialog and a pattern's count", () => {
   });
 
   for (const [lang, comma] of [["de", true], ["en", false]] as const) {
-    test(`a parameter behind the count says while typing why 1, 2${comma ? "," : "."}5 or a value without a copy left does not fit (${lang})`, async ({ app }) => {
+    test(`a parameter behind the count says while typing why 0, 2${comma ? "," : "."}5 or a value without a copy left does not fit, and takes 1 (${lang})`, async ({ app }) => {
       const page = await openMain(app, lang);
       const { body } = await box(page);
       await must(page, "parameter.add", { name: "n", value: "4" });
@@ -150,13 +150,13 @@ test.describe("the parameter dialog and a pattern's count", () => {
       const cases: { typed: string; says: RegExp }[] =
         lang === "de"
           ? [
-              { typed: "1", says: /^Mit diesem Wert wäre „Anzahl“ von „Muster1“ nur 1. Ein Muster braucht dort mindestens 2/ },
-              { typed: comma ? "2,5" : "2.5", says: /^Mit diesem Wert wäre „Anzahl“ von „Muster1“ keine ganze Zahl./ },
+              { typed: "0", says: /Anzahl.*Muster1.*Die Formel ergibt 0\. Hier ist mindestens 1 nötig\./s },
+              { typed: comma ? "2,5" : "2.5", says: /Anzahl.*Muster1.*Eine Anzahl muss eine ganze Zahl sein, die Formel ergibt 2,5\./s },
               { typed: "2", says: /^Mit diesem Wert bliebe von „Muster1“ keine Kopie übrig/ },
             ]
           : [
-              { typed: "1", says: /^With this value “Count” of “Pattern1” would only be 1. A pattern needs at least 2 there/ },
-              { typed: "2.5", says: /^With this value “Count” of “Pattern1” would not be a whole number./ },
+              { typed: "0", says: /Count.*Pattern1.*The formula gives 0\. At least 1 is needed here\./s },
+              { typed: "2.5", says: /Count.*Pattern1.*A count must be a whole number, the formula gives 2\.5\./s },
               { typed: "2", says: /^With this value no copy of “Pattern1” would be left/ },
             ];
       for (const c of cases) {
@@ -171,6 +171,11 @@ test.describe("the parameter dialog and a pattern's count", () => {
         await page.keyboard.press("Escape");
         await expect(field).toHaveAttribute("aria-invalid", "false");
       }
+      // One place is an ordinary result of a rule: the pattern then copies nothing.
+      await field.click();
+      await field.fill("1");
+      await expect(field).toHaveAttribute("aria-invalid", "false");
+      await page.keyboard.press("Escape");
       // Nothing moved in the dialog while the messages came and went, and the stored value did not change.
       expect(await page.getByTestId("parameters-dialog").boundingBox()).toEqual(before);
       expect((await doc(page)).parameters[0]).toMatchObject({ id });

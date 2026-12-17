@@ -49,7 +49,7 @@ describe("the form", () => {
   });
 
   it("keeps the exact value of a text the program wrote, and reads a typed one again", () => {
-    const step = shellFeature({ id: "f9", name: "X", body: "b1", openFaces: [top], thickness: mmQ(38.1), side: "both" });
+    const step = shellFeature({ id: "f9", name: "X", body: "b1", openFaces: [top], thickness: mmQ(38.1), side: "both" }, { component: "root" });
     const inch = { settings: { ...ctx.settings, lengthUnit: "in" as const }, decimalComma: false };
     const form = formOfFeature(step, inch);
     expect(readForm(form, inch)).toEqual({ ok: true, thickness: mmQ(38.1) });
@@ -61,25 +61,25 @@ describe("the step as a document value", () => {
   const base = { id: "f9", name: "Schale1", body: "b1", openFaces: [top, bottom], thickness: mmQ(2), side: "inside" as const };
 
   it("stores the body, the open faces, the wall and the side, and makes no body", () => {
-    expect(shellFeature(base)).toEqual({ component: "root", id: "f9", type: "shell", name: "Schale1", body: "b1", openFaces: [top, bottom], thickness: mmQ(2), side: "inside" });
+    expect(shellFeature(base, { component: "root" })).toEqual({ component: "root", id: "f9", type: "shell", name: "Schale1", body: "b1", openFaces: [top, bottom], thickness: mmQ(2), side: "inside" });
     const doc = faceJoinDocument();
-    const added = withShell(doc, shellFeature(base));
+    const added = withShell(doc, shellFeature(base, { component: "root" }));
     expect(last(added).id).toBe("f9");
     expect(added.components).toEqual(doc.components);
     expect(stepProblems(added, "shell")).toEqual([]);
     // Replaced in place, not added twice.
-    const changed = withShell(added, shellFeature({ ...base, side: "outside" }));
+    const changed = withShell(added, shellFeature({ ...base, side: "outside" }, { component: "root" }));
     expect(shells(changed)).toMatchObject([{ side: "outside" }]);
   });
 
   it("takes a closed hollow body (no open face), and refuses faces of another body, a face twice and a wall thinner than the engine builds", () => {
     const doc = faceJoinDocument();
-    expect(stepProblems(withShell(doc, shellFeature({ ...base, openFaces: [] })), "shell")).toEqual([]);
-    expect(stepProblems(withShell(doc, shellFeature({ ...base, openFaces: [{ body: "b2", face: "f1:end" }] })), "shell").join(" ")).toContain("but the step changes body \"b1\"");
-    expect(stepProblems(withShell(doc, shellFeature({ ...base, openFaces: [top, top] })), "shell").join(" ")).toContain("a second time");
-    const thin = stepProblems(withShell(doc, shellFeature({ ...base, thickness: mmQ(0.0005) })), "shell").join(" ");
+    expect(stepProblems(withShell(doc, shellFeature({ ...base, openFaces: [] }, { component: "root" })), "shell")).toEqual([]);
+    expect(stepProblems(withShell(doc, shellFeature({ ...base, openFaces: [{ body: "b2", face: "f1:end" }] }, { component: "root" })), "shell").join(" ")).toContain("but the step changes body \"b1\"");
+    expect(stepProblems(withShell(doc, shellFeature({ ...base, openFaces: [top, top] }, { component: "root" })), "shell").join(" ")).toContain("a second time");
+    const thin = stepProblems(withShell(doc, shellFeature({ ...base, thickness: mmQ(0.0005) }, { component: "root" })), "shell").join(" ");
     expect(thin).toContain("thickness.value (f9) is 0.0005 mm; a shell needs a wall of at least 0.001 mm.");
-    expect(stepProblems(withShell(doc, shellFeature({ ...base, body: "b9" })), "shell")).not.toEqual([]);
+    expect(stepProblems(withShell(doc, shellFeature({ ...base, body: "b9" }, { component: "root" })), "shell")).not.toEqual([]);
   });
 });
 

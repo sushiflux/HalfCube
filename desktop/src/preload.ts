@@ -14,6 +14,7 @@ import {
   type EnginePortEnvelope,
   type StartEngineResult,
 } from "../../app/src/engine/bridge.ts";
+import { IPC_STEPS_CLEAR, IPC_STEPS_STATE, type SavedStepsBridge, type SavedStepsCleared, type SavedStepsState } from "../../app/src/engine/saved-steps-types.ts";
 import { createCloseResponder } from "../../app/src/files/close-responder.ts";
 import { IPC_EXPORT_SAVE, type ExportBridge, type ExportSaveResult } from "../../app/src/files/export-types.ts";
 import {
@@ -129,6 +130,12 @@ const print: PrintBridge = {
   clear: () => ipcRenderer.invoke(IPC_PRINT_CLEAR) as Promise<PrintClearResult>,
 };
 
+// The kept computed steps: how much, and delete them.
+const savedSteps: SavedStepsBridge = {
+  state: () => ipcRenderer.invoke(IPC_STEPS_STATE) as Promise<SavedStepsState>,
+  clear: () => ipcRenderer.invoke(IPC_STEPS_CLEAR) as Promise<SavedStepsCleared>,
+};
+
 // Thin wrapper over the table file channels (the parameter table as CSV); the main process checks the sender and the arguments again.
 const tables: TableFileBridge = {
   save: (request) => ipcRenderer.invoke(IPC_TABLE_SAVE, request) as Promise<TableSaveResult>,
@@ -173,6 +180,7 @@ const bridge: DesktopBridge = {
   files,
   exporter,
   print,
+  savedSteps,
   tables,
   settings,
   panels,

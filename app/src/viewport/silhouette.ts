@@ -20,10 +20,16 @@ export interface SilhouetteCandidates {
   /**
    * The height of the two triangles beside each candidate over it (their mean), mm, and the radius of curvature of the surface across
    * it: that height divided by the angle between the triangles (the surface turns by that angle over that height); large for a nearly
-   * flat surface. See outlineRibbonDepth.
+   * flat surface. Both are 0 where the surface is hollow across the edge (hollowAcross): no outline can be seen there, so nothing may
+   * pull its line towards the eye. See outlineRibbonDepth.
    */
   heights: Float32Array;
   radii: Float32Array;
+  /**
+   * How far the surface runs on from each candidate, square to it, before it ends at a sharp edge (the longer one of its two sides), mm;
+   * NO_REACH_LIMIT when that is far or not looked for (edgeReach). The surface cannot come closer to the eye than that.
+   */
+  reaches: Float32Array;
   /**
    * The welded vertex of each end of each candidate (two per candidate, in the order of `positions`): candidates that meet at a
    * point of the mesh share the number, whichever face's copy of the vertex they were cut from. Used to chain an outline together.
@@ -50,12 +56,21 @@ const MAX_OUTLINE_RADIUS = 1e6;
  * its triangles would be one.
  */
 export const MAX_OUTLINED_MESH_TRIANGLES = 60_000;
+/** The reach of a candidate whose surface runs on (SilhouetteCandidates.reaches), mm. */
+export const NO_REACH_LIMIT = 1e6;
+/** The reach is looked for only where the surface is so flat that its height over the curvature formula could be wrong: a radius of this many triangle heights. */
+const REACH_FLATNESS = 16;
+/** After this many triangles the surface counts as running on. */
+const REACH_STEPS = 12;
+/** Two triangles that meet at a larger angle than this (its cosine) meet at a sharp edge; the display meshes turn by at most 20 degrees from one triangle to the next. */
+const SHARP_COS = Math.cos(Math.PI / 6);
 export const NO_CANDIDATES: SilhouetteCandidates = {
   positions: new Float32Array(0),
   normalsA: new Float32Array(0),
   normalsB: new Float32Array(0),
   heights: new Float32Array(0),
   radii: new Float32Array(0),
+  reaches: new Float32Array(0),
   ends: new Uint32Array(0),
   vertexCount: 0,
   count: 0,
@@ -151,12 +166,29 @@ function brepOnWeld(edges: NonNullable<BodyData["edges"]>, weld: Weld): { points
 }
 
 /**
+ * Whether the surface is hollow across the edge between two triangles: a valley between the triangles, or a ridge between them on a surface
+ * whose own normals turn towards each other there (the triangles of a hollow free-form face do not all follow it). The outline of a solid can
+ * only be seen where the surface bulges towards the outside; where it is hollow, the solid itself lies in front of it. Without this the
+ * outline of the inner wall of a shell came through the outer one: nearly coplanar triangles report a radius of metres, and the line was
+ * pulled towards the eye by what so flat a surface would gain. `a` is a corner of the edge, `c` and `d` are the corners opposite to it in
+ * the first and the second triangle (indices into the positions), `n` the unit normals of the triangles with the first one at `tn`.
+ */
+function hollowAcross(positions: XyzArray, vertexNormals: Float32Array | undefined, n: Float64Array, tn: number, a: number, c: number, d: number): boolean {
+  const over = (positions[d * 3]! - positions[a * 3]!) * n[tn]! + (positions[d * 3 + 1]! - positions[a * 3 + 1]!) * n[tn + 1]! + (positions[d * 3 + 2]! - positions[a * 3 + 2]!) * n[tn + 2]!;
+  if (over > 0) return true;
+  if (!vertexNormals) return false;
+  let turn = 0;
+  for (let k = 0; k < 3; k++) turn += (vertexNormals[d * 3 + k]! - vertexNormals[c * 3 + k]!) * (positions[d * 3 + k]! - positions[c * 3 + k]!);
+  return turn < 0;
+}
+
+/**
  * The candidate edges of a body. A mesh edge counts when exactly two triangles of the same face share it (after welding seams) and
  * they are not coplanar; edges between two faces, open edges, edges of three or more triangles and mesh edges that lie on a B-rep edge
- * polyline are left out, so a silhouette is never drawn twice where a B-rep edge already is. About 0.1 to 0.2 µs per triangle; the
+ * polyline are left out, so a silhouette is never drawn twice where a B-rep edge already is. About half a microsecond per triangle; the
  * viewport hands large bodies to a worker (silhouette-jobs.ts) so the window does not wait for it.
  */
-export function silhouetteCandidates(body: Pick<BodyData, "positions" | "indices" | "faceIds" | "edges" | "mesh">): SilhouetteCandidates {
+export function silhouetteCandidates(body: Pick<BodyData, "positions" | "indices" | "faceIds" | "edges" | "mesh"> & Partial<Pick<BodyData, "normals">>): SilhouetteCandidates {
   if (body.mesh === true && body.indices.length / 3 > MAX_OUTLINED_MESH_TRIANGLES) return NO_CANDIDATES;
   const { positions, indices, faceIds } = body;
   const triangles = indices.length / 3;
@@ -210,6 +242,80 @@ export function silhouetteCandidates(body: Pick<BodyData, "positions" | "indices
       } else second[slot] = second[slot] === NONE ? t : MANY;
     }
   }
+  // The side (t * 3 + k) on the other side of every side; -1 at a sharp edge, an open side or one of three and more triangles: the surface ends there.
+  const across = new Int32Array(triangles * 3).fill(-1);
+  for (let e = 0; e < edgeCount; e++) {
+    const slot = order[e]!, at = first[slot]!, tb = second[slot]!;
+    if (tb < 0) continue;
+    const ta = Math.floor(at / 3);
+    if (normals[ta * 3]! * normals[tb * 3]! + normals[ta * 3 + 1]! * normals[tb * 3 + 1]! + normals[ta * 3 + 2]! * normals[tb * 3 + 2]! < SHARP_COS) continue;
+    const wa = wid[indices[at]!]!, wb = wid[indices[ta * 3 + ((at + 1) % 3)]!]!;
+    let side = 0;
+    while (side < 2) {
+      const wp = wid[indices[tb * 3 + side]!]!, wq = wid[indices[tb * 3 + ((side + 1) % 3)]!]!;
+      if ((wp === wa && wq === wb) || (wp === wb && wq === wa)) break;
+      side++;
+    }
+    across[at] = tb * 3 + side;
+    across[tb * 3 + side] = at;
+  }
+  // The triangles from which an end of the surface can be met within REACH_STEPS at all: the fewest triangles to one, spread from the ends inwards.
+  const toEnd = new Uint8Array(triangles).fill(REACH_STEPS + 1);
+  let front: number[] = [];
+  for (let t = 0; t < triangles; t++) if (across[t * 3]! < 0 || across[t * 3 + 1]! < 0 || across[t * 3 + 2]! < 0) { toEnd[t] = 1; front.push(t); }
+  for (let n = 2; n <= REACH_STEPS && front.length > 0; n++) {
+    const next: number[] = [];
+    for (const t of front) {
+      for (let k = 0; k < 3; k++) {
+        const o = across[t * 3 + k]! < 0 ? -1 : Math.floor(across[t * 3 + k]! / 3);
+        if (o >= 0 && toEnd[o]! > n) { toEnd[o] = n; next.push(o); }
+      }
+    }
+    front = next;
+  }
+  /**
+   * The way over the surface from the middle of side k of triangle t, straight away from that side, to the next end of the surface (faces that run
+   * into each other smoothly are one surface here); NO_REACH_LIMIT when there is none within REACH_STEPS triangles.
+   */
+  const edgeReach = (t: number, k: number): number => {
+    if (toEnd[t]! > REACH_STEPS) return NO_REACH_LIMIT;
+    const a = indices[t * 3 + k]! * 3, b = indices[t * 3 + ((k + 1) % 3)]! * 3;
+    let px = (positions[a]! + positions[b]!) / 2, py = (positions[a + 1]! + positions[b + 1]!) / 2, pz = (positions[a + 2]! + positions[b + 2]!) / 2;
+    const ex = positions[b]! - positions[a]!, ey = positions[b + 1]! - positions[a + 1]!, ez = positions[b + 2]! - positions[a + 2]!;
+    let nx = normals[t * 3]!, ny = normals[t * 3 + 1]!, nz = normals[t * 3 + 2]!;
+    // Into the triangle: its corners run anticlockwise around the normal.
+    let dx = ny * ez - nz * ey, dy = nz * ex - nx * ez, dz = nx * ey - ny * ex;
+    let way = 0, from = k;
+    for (let left = REACH_STEPS; left >= toEnd[t]!; left--) {
+      const l = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (l < 1e-30) return NO_REACH_LIMIT;
+      dx /= l; dy /= l; dz /= l;
+      let side = -1, s = Infinity;
+      for (let j = 0; j < 3; j++) {
+        if (j === from) continue;
+        const p = indices[t * 3 + j]! * 3, q = indices[t * 3 + ((j + 1) % 3)]! * 3;
+        const sx = positions[q]! - positions[p]!, sy = positions[q + 1]! - positions[p + 1]!, sz = positions[q + 2]! - positions[p + 2]!;
+        const ix = ny * sz - nz * sy, iy = nz * sx - nx * sz, iz = nx * sy - ny * sx;
+        const towards = -(ix * dx + iy * dy + iz * dz);
+        if (towards <= 0) continue;
+        const d = Math.max(0, (ix * (px - positions[p]!) + iy * (py - positions[p + 1]!) + iz * (pz - positions[p + 2]!)) / towards);
+        if (d < s) { s = d; side = j; }
+      }
+      if (side < 0) return NO_REACH_LIMIT;
+      way += s;
+      px += dx * s; py += dy * s; pz += dz * s;
+      const beyond = across[t * 3 + side]!;
+      if (beyond < 0) return way;
+      const next = Math.floor(beyond / 3);
+      const mx = normals[next * 3]!, my = normals[next * 3 + 1]!, mz = normals[next * 3 + 2]!;
+      const off = dx * mx + dy * my + dz * mz;
+      dx -= off * mx; dy -= off * my; dz -= off * mz;
+      nx = mx; ny = my; nz = mz;
+      from = beyond % 3;
+      t = next;
+    }
+    return NO_REACH_LIMIT;
+  };
   const brep = body.edges && body.edges.ids.length > 0 ? brepOnWeld(body.edges, weld) : null;
   // The candidates as slots of the table, then written out.
   const chosen = new Int32Array(edgeCount);
@@ -230,7 +336,7 @@ export function silhouetteCandidates(body: Pick<BodyData, "positions" | "indices
     chosen[count++] = slot;
   }
   const p = xyzLike(positions, count * 6), na = new Float32Array(count * 3), nb = new Float32Array(count * 3), ends = new Uint32Array(count * 2);
-  const radii = new Float32Array(count), heights = new Float32Array(count);
+  const radii = new Float32Array(count), heights = new Float32Array(count), reaches = new Float32Array(count).fill(NO_REACH_LIMIT);
   for (let i = 0; i < count; i++) {
     const slot = chosen[i]!;
     const at = first[slot]!;
@@ -241,8 +347,17 @@ export function silhouetteCandidates(body: Pick<BodyData, "positions" | "indices
     const edgeLength = Math.hypot(positions[b * 3]! - positions[a * 3]!, positions[b * 3 + 1]! - positions[a * 3 + 1]!, positions[b * 3 + 2]! - positions[a * 3 + 2]!);
     const dot = normals[ta * 3]! * normals[tb * 3]! + normals[ta * 3 + 1]! * normals[tb * 3 + 1]! + normals[ta * 3 + 2]! * normals[tb * 3 + 2]!;
     const height = (area2[ta]! + area2[tb]!) / 2 / Math.max(edgeLength, 1e-30);
-    heights[i] = height;
-    radii[i] = Math.min(MAX_OUTLINE_RADIUS, height / Math.max(Math.acos(Math.max(-1, Math.min(1, dot))), 1e-6));
+    // The corner of the second triangle that is not on the edge; the side opposite to it is the edge.
+    let free = 0;
+    while (free < 2 && (wid[indices[tb * 3 + free]!] === wid[a] || wid[indices[tb * 3 + free]!] === wid[b])) free++;
+    if (!hollowAcross(positions, body.normals, normals, ta * 3, a, indices[ta * 3 + ((k + 2) % 3)]!, indices[tb * 3 + free]!)) {
+      heights[i] = height;
+      radii[i] = Math.min(MAX_OUTLINE_RADIUS, height / Math.max(Math.acos(Math.max(-1, Math.min(1, dot))), 1e-6));
+      if (radii[i]! > REACH_FLATNESS * height) {
+        const one = edgeReach(ta, k);
+        if (one < NO_REACH_LIMIT) reaches[i] = Math.min(NO_REACH_LIMIT, Math.max(one, edgeReach(tb, (free + 1) % 3)));
+      }
+    }
     for (let c = 0; c < 3; c++) {
       p[i * 6 + c] = positions[a * 3 + c]!;
       p[i * 6 + 3 + c] = positions[b * 3 + c]!;
@@ -250,7 +365,7 @@ export function silhouetteCandidates(body: Pick<BodyData, "positions" | "indices
       nb[i * 3 + c] = normals[tb * 3 + c]!;
     }
   }
-  return { positions: p, normalsA: na, normalsB: nb, heights, radii, ends, vertexCount: w, count };
+  return { positions: p, normalsA: na, normalsB: nb, heights, radii, reaches, ends, vertexCount: w, count };
 }
 
 /**
@@ -310,6 +425,8 @@ export interface RibbonCorner {
   /** The candidate's radius of curvature and triangle height (SilhouetteCandidates.radii and .heights), mm. */
   radius: number;
   height: number;
+  /** How far the surface runs on from the candidate (SilhouetteCandidates.reaches), mm; absent: without end. */
+  reach?: number;
 }
 
 /**
@@ -318,7 +435,11 @@ export interface RibbonCorner {
  * depth of the outline, the body's own faces beside it would hide the inner half of the line (the line would be drawn only 0.5 to 0.8
  * of its width from some directions). The corner takes the depth of the plane of the triangle that faces the eye, which holds the
  * outline: nearer on the inner side, farther on the outer side. A plane is linear in screen space, so the corners are enough. The shift
- * is limited (depth.ts, OUTLINE_PULL_FACET) so that the ribbon does not come through bodies that cover the outline.
+ * is limited (depth.ts, OUTLINE_PULL_FACET) so that the ribbon does not come through bodies that cover the outline. Where the triangle is
+ * seen so nearly edge-on that its plane goes beyond that limit, it ends within a fraction of the line and the surface has made most of its way
+ * towards the eye there already: a ribbon that rises evenly to the limit would lie behind it in between, so the whole width takes the limit.
+ * A surface that ends at a sharp edge gains no more than the way to that edge along the view (the narrow rim of a wall, seen edge-on, is
+ * nearly flat: by its curvature alone its outline would be pulled through whatever covers it).
  */
 export function outlineRibbonDepth(c: RibbonCorner): number {
   const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -331,8 +452,13 @@ export function outlineRibbonDepth(c: RibbonCorner): number {
   const awayX = c.rayPoint[0] + c.ray[0] * t - c.limb[0], awayY = c.rayPoint[1] + c.ray[1] * t - c.limb[1];
   const lineX = c.end[0] - c.start[0], lineY = c.end[1] - c.start[1], lineLength = Math.hypot(lineX, lineY);
   const across = lineLength > 1e-9 ? Math.abs(awayX * lineY - awayY * lineX) / lineLength : Math.hypot(awayX, awayY);
-  const pull = Math.min(Math.sqrt(2 * c.radius * across) + OUTLINE_PULL_FACET * c.height, distance * OUTLINE_PULL_SHARE);
-  return Math.min(Math.max(hitZ, c.limb[2] - distance * OUTLINE_PUSH_SHARE), c.limb[2] + pull);
+  // The reach is measured square to the segment; along the view it is longer by how much the view runs along the segment.
+  const line: Vec3 = [lineX, lineY, c.end[2] - c.start[2]];
+  const alongShare = dot(line, c.ray) / Math.max(Math.hypot(lineX, lineY, line[2]), 1e-9);
+  const reach = (c.reach ?? NO_REACH_LIMIT) / Math.sqrt(Math.max(1 - alongShare * alongShare, 1e-6));
+  const pull = Math.min(Math.sqrt(2 * c.radius * across) + OUTLINE_PULL_FACET * c.height, reach, distance * OUTLINE_PULL_SHARE);
+  const shift = hitZ - c.limb[2];
+  return c.limb[2] + (Math.abs(shift) > pull ? pull : Math.max(shift, -distance * OUTLINE_PUSH_SHARE));
 }
 
 /** The candidates on the silhouette for this viewer (their indices). */

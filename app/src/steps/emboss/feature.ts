@@ -2,7 +2,7 @@
 // model/doc-edit.ts); no engine, no React. An emboss makes no body of its own: it joins its raised part to, or cuts its engraving from, the body of
 // its faces.
 import type { BodyFaceRef, EmbossFeature, GeomRef, HalfCubeDocument, ProfileRef, Quantity } from "../../document/types.ts";
-import { appendFeature, findFeature, replaceFeature, ROOT_COMPONENT } from "../../model/doc-edit.ts";
+import { appendFeature, findFeature, replaceFeature, type StepBase } from "../../model/doc-edit.ts";
 import { isEmbossFeature, type EmbossMode } from "./spec.ts";
 
 /** Everything an emboss step is made from. */
@@ -18,9 +18,8 @@ export interface EmbossValues {
 }
 
 /** The step for these values; `rest` carries what an existing step has besides them (its component, `suppressed`). */
-export function embossFeature(v: EmbossValues, rest: Partial<EmbossFeature> = {}): EmbossFeature {
+export function embossFeature(v: EmbossValues, rest: StepBase<EmbossFeature>): EmbossFeature {
   return {
-    component: ROOT_COMPONENT,
     ...rest,
     id: v.id,
     type: "emboss",

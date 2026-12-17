@@ -4,9 +4,9 @@ import { describe, expect, it } from "vitest";
 import { catalogues, formatMessage, lookup, makeState } from "../../../app/src/i18n/core.ts";
 import type { Language } from "../../../app/src/i18n/types.ts";
 import { buildErrorText } from "../../../app/src/ui/errorText.ts";
-import { limitValue, problemFromBridge, problemFromPack, problemFromUnpack, problemText, type FileProblem } from "../../../app/src/files/problem.ts";
+import { limitValue, problemFromBridge, problemFromImport, problemFromPack, problemFromUnpack, problemText, type FileProblem } from "../../../app/src/files/problem.ts";
 import { formatAgo, formatBytes, formatSince, formatWhen } from "../../../app/src/files/when.ts";
-import { MeshFileMissing } from "../../../app/src/files/pack.ts";
+import { HistoryTooLong, MeshFileMissing } from "../../../app/src/files/pack.ts";
 import type { FileErrorCode } from "../../../app/src/files/types.ts";
 import { engineError } from "./flow-helpers.ts";
 
@@ -72,6 +72,21 @@ describe("problemText", () => {
     expect(en.text).toContain("file format 3");
     expect(en.text).not.toContain("written by");
     expect(en.text).toMatch(/Update/);
+  });
+
+  it("HC-FILE-015 for a document too large to save names both sizes, says that nothing was written and what to do", () => {
+    const de = text("de", problemFromPack(new HistoryTooLong(20_971_520), "x.hcube"));
+    expect(de.headline).toContain("zu groß");
+    for (const part of ["20 MiB", "12 MiB", "nichts geschrieben", "bisherige Datei ist unverändert", "Lösche Schritte"]) expect(de.text).toContain(part);
+    const en = text("en", problemFromPack(new HistoryTooLong(20_971_520), "x.hcube"));
+    for (const part of ["20 MiB", "12 MiB", "Nothing was written", "previous file is unchanged"]) expect(en.text).toContain(part);
+    // One byte too many rounds to the same size: then the bytes are given.
+    const close = text("de", problemFromPack(new HistoryTooLong(12_582_913), "x.hcube"));
+    expect(close.text).toContain("12.582.913 B");
+    expect(close.text).toContain("12.582.912 B");
+    const ratio = text("de", problemFromPack(engineError("limit_exceeded", "refused", { limit: { what: "compressionRatio", actual: 1028, allowed: 1000 } }), "x.hcube"));
+    expect(ratio.text).toContain("nichts geschrieben");
+    expect(ratio.text).not.toMatch(/[{}]/);
   });
 
   it("HC-FILE-006 names the limit with what was found and what is allowed, or says the structure is refused", () => {
@@ -166,6 +181,18 @@ describe("what the engine's errors become", () => {
     expect(of(engineError("limit_exceeded", "m", { limit: { what: "entries", actual: 1001, allowed: 1000 } }))).toMatchObject({ code: "HC-FILE-006", limit: { what: "entries" } });
     expect(of(engineError("internal", "boom")).code).toBe("HC-FILE-016");
     expect(of(new Error("not running")).code).toBe("HC-FILE-016");
+  });
+
+  it("a file to import whose parts are all in other files is told as that, any other refusal in general words", () => {
+    const only = problemFromImport(engineError("cad_unreadable", "It refers to 2 other files.", { reason: "otherFiles" }), "x.step");
+    const broken = problemFromImport(engineError("cad_unreadable", "Broken.", { reason: "syntax" }), "x.step");
+    for (const language of ["de", "en"] as const) {
+      const general = text(language, broken).text;
+      const out = text(language, only).text;
+      expect(out).not.toBe(general);
+      expect(out).toContain(language === "de" ? "einzeln" : "one by one");
+      expect(out).not.toMatch(/[{}]/);
+    }
   });
 
   it("packing without a mesh file names the steps and what to do", () => {

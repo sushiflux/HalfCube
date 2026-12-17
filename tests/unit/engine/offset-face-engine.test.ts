@@ -25,7 +25,7 @@ describeUnless(skipUnlessNativeRelease, "the offset face step against the real e
 
   /** The box b1 (60 x 40 x 10 from the origin) with an offset step of its top after it. */
   const documentWith = (distance: number, tool: "offsetFace" | "pressPull" = "offsetFace") =>
-    withOffsetFace(KIND_SAMPLES.extrude(), offsetFaceFeature({ id: "f11", name: "Fläche versetzen1", faces: [FACE], distance: mmQ(distance), tool }));
+    withOffsetFace(KIND_SAMPLES.extrude(), offsetFaceFeature({ id: "f11", name: "Fläche versetzen1", faces: [FACE], distance: mmQ(distance), tool }, { component: "root" }));
   const sync = async (document: unknown, purpose: "commit" | "preview" = "commit", previewFeatures?: string[]): Promise<ModelResult> => {
     const reply = await engine.client.request({
       type: "model.sync",

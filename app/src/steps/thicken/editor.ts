@@ -10,8 +10,10 @@ import { laterUsesOfBody } from "../../document/extrude-input.ts";
 import { stepProblems } from "../../document/step-problems.ts";
 import type { DocumentStore } from "../../document/store.ts";
 import type { Body, BodyFaceRef, HalfCubeDocument, Quantity, ThickenFeature } from "../../document/types.ts";
+import type { StepBase } from "../../model/doc-edit.ts";
 import type { EditOutcome } from "../../model/editors.ts";
 import type { LatestResult } from "../../model/latest-only.ts";
+import { commitStep } from "../../model/new-component.ts";
 import type { ModelPreviewHost } from "../../model/preview-host.ts";
 import { thickenFeature, withThicken, type OperationChoice } from "./feature.ts";
 import type { ThickenSide } from "./spec.ts";
@@ -55,7 +57,7 @@ export interface ThickenStart {
   id: string;
   name: string;
   /** What an existing step has besides the draft's values (its component, `suppressed`). */
-  rest: Partial<ThickenFeature>;
+  rest: StepBase<ThickenFeature>;
   draft: ThickenDraft;
   /** The body record the step makes while its operation is newBody: its own, or a function that makes one on first use (a step that was a join). */
   body: Body | (() => Body);
@@ -131,7 +133,7 @@ export class ThickenEditor {
     }
     const doc = this.build(this.deps.store.getSnapshot());
     this.closed = true;
-    this.deps.store.commit(doc);
+    commitStep(this.deps.store, doc, this.featureId);
     void this.deps.sync.clearPreview();
     return { ok: true };
   }

@@ -25,9 +25,6 @@ namespace hc::features {
 
 namespace {
 
-// How many regions one extrusion may take: each is built and combined on its own.
-constexpr std::size_t kMaxRegions = 256;
-
 // What key() resolved and build() reuses: the plane an extrusion runs up to, as the steps before left it.
 struct ExtrudeResolved final : Resolved {
     ResolvedGeom plane;
@@ -115,7 +112,7 @@ public:
             k.text = "extrude\n" + *sketchKey + "\n" + ef.profile->region + "\n" + ef.extent + "\n" + exactNumber(ef.distance.value) + "\n" + ef.id + "\n" + ef.body;
         } else {
             k.text = "extrude " + ef.operation + "\n" +
-                     (sketchKey ? "profile\n" + shortHash(*sketchKey) + "\n" + ef.profile->region
+                     (sketchKey ? "profile\n" + source->keyHash + "\n" + ef.profile->region
                                 : "face\n" + ef.face->body + "\n" + ef.face->face + "\n" + ctx.stateKey(ef.face->body)) +
                      "\n" + ef.extent + "\n" + exactNumber(ef.distance.value) + "\n" + ef.id + "\n" + ef.body + "\n";
             if (join) k.text += ctx.stateKey(ef.body);
@@ -273,8 +270,8 @@ private:
             scan.bad(where + ".toObject (" + f.id + ") is only allowed with the extent toObject, not with " + f.extent + ".");
         }
         if (f.regions) {
-            if (f.regions->size() + 1 > kMaxRegions)
-                scan.bad(where + ".regions (" + f.id + ") has " + std::to_string(f.regions->size()) + " entries; an extrusion takes at most " + std::to_string(kMaxRegions) + " regions.");
+            if (f.regions->size() + 1 > protocol::kMaxExtrudeRegions)
+                scan.bad(where + ".regions (" + f.id + ") has " + std::to_string(f.regions->size()) + " entries; an extrusion takes at most " + std::to_string(protocol::kMaxExtrudeRegions) + " regions, the one of profile included.");
             std::set<std::string> seen;
             if (f.profile) seen.insert(f.profile->region);
             for (std::size_t i = 0; i < f.regions->size(); ++i) {

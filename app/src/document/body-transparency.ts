@@ -2,10 +2,11 @@
 // steps of 5. A body without the field is opaque (0 %), so "opaque" has exactly one stored form: the value 0 is never written. Documents
 // from before the field stay valid as they are, so the document format needs no new version.
 //
-// A component has no value of its own and passes nothing on: a value set on a component is written into every one of its bodies (and
-// so is seen in every occurrence of the component), and a body added later starts at 0 %. Setting a value is one undo step for any
+// A component has no value of its own and passes nothing on: a value set on a component is written into every body in it and in the
+// components below it, and a body added later starts at 0 %. Setting a value is one undo step for any
 // number of bodies, and setting what is set already changes nothing (no undo step, the document stays clean). The engine never reads
 // the field and the value never decides what can be picked. Pure functions, tested in Node.
+import { bodiesInSubtree, hasComponent } from "./components.ts";
 import type { DocumentStore } from "./store.ts";
 import type { Body, Component, HalfCubeDocument } from "./types.ts";
 
@@ -45,9 +46,9 @@ export function transparencyMap(doc: Pick<HalfCubeDocument, "components">): Map<
   return out;
 }
 
-/** The ids of the bodies of one component (empty for an unknown id). */
+/** The ids of the bodies of a component and of the components below it (empty for an unknown id). */
 export function bodyIdsOfComponent(doc: Pick<HalfCubeDocument, "components">, componentId: string): string[] {
-  return doc.components.find((c) => c.id === componentId)?.bodies.map((b) => b.id) ?? [];
+  return bodiesInSubtree(doc, componentId).map((b) => b.id);
 }
 
 /** What a set of values says: one value, or several different ones (the distinct values, low to high). */
@@ -59,7 +60,7 @@ export function summarizeTransparency(values: readonly number[]): TransparencySu
   return distinct.length === 1 ? { kind: "single", value: distinct[0]! } : { kind: "mixed", values: distinct };
 }
 
-/** What the user asked a value for: single bodies and whole components. */
+/** What the user asked a value for: single bodies and whole components (with everything below them). */
 export interface TransparencyTargets {
   bodies?: readonly string[] | undefined;
   components?: readonly string[] | undefined;
@@ -76,9 +77,8 @@ export function resolveTransparencyTargets(doc: Pick<HalfCubeDocument, "componen
     wanted.add(id);
   }
   for (const id of targets.components ?? []) {
-    const component = doc.components.find((c) => c.id === id);
-    if (!component) return { ok: false, unknown: id, kind: "component" };
-    for (const b of component.bodies) wanted.add(b.id);
+    if (!hasComponent(doc, id)) return { ok: false, unknown: id, kind: "component" };
+    for (const b of bodiesInSubtree(doc, id)) wanted.add(b.id);
   }
   return { ok: true, bodyIds: allBodies(doc).filter((b) => wanted.has(b.id)).map((b) => b.id) };
 }
@@ -98,8 +98,8 @@ export function componentsTransparencyProblems(components: readonly Component[],
 }
 
 /**
- * True when both component lists give the engine the same input: they differ at most in the display-only fields of the bodies (`transparency`
- * and `visible`, the eye; the engine reads neither).
+ * True when both component lists give the engine the same input: they differ at most in the names of the components and the display-only fields of the bodies
+ * (`transparency` and `visible`, the eye; the engine reads neither). The lists are the ones the engine is sent (components.ts, withoutComponents).
  */
 export function sameModelComponents(a: readonly Component[], b: readonly Component[]): boolean {
   if (a === b) return true;
@@ -108,7 +108,6 @@ export function sameModelComponents(a: readonly Component[], b: readonly Compone
     const d = b[i]!;
     return (
       c.id === d.id &&
-      c.name === d.name &&
       c.bodies.length === d.bodies.length &&
       c.bodies.every((x, j) => {
         const y = d.bodies[j]!;

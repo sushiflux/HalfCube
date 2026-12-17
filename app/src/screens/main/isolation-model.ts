@@ -8,17 +8,19 @@
 // What the target leaves visible:
 //   - a body: that body, shown even when its eye is off (the user asked for exactly this body); no sketch, no construction geometry.
 //   - a sketch: its curves, shown even when its eye is off; no body.
-//   - a component: its bodies as their own eyes say (a hidden screw of the component stays hidden), no sketch.
+//   - a component: its bodies and those of the components below it as their eyes say (a hidden screw of the component stays hidden; the eye of the component
+//     itself does not count), no sketch.
 //   - a set: the bodies, sketches and components it names (an explicit body or sketch shows even when its eye is off), and the bodies of the faces, edges and corners it names.
 // The origin (planes, axes, point) and the grid are the frame of reference and stay as the eyes of the origin say. What did not exist when the isolation began (a body
 // that a command makes while it holds) is shown: it is the user's new work.
 import { allBodies } from "../../document/body-transparency.ts";
 import { hiddenBodyIds, withBodyVisible } from "../../document/body-visible.ts";
+import { bodiesInSubtree, componentOf, componentPath, ROOT_COMPONENT, stepsInSubtree } from "../../document/components.ts";
 import { constructionStepIds } from "../../document/construction-visible.ts";
 import { selectionSetsOf } from "../../document/selection-sets.ts";
 import type { HalfCubeDocument, SelectionSetMember } from "../../document/types.ts";
 import type { IsolationTarget } from "../../commands/workspace.ts";
-import type { TreeRow } from "./tree-model.ts";
+import { CONSTRUCTION_FOLDER_ID, CURVES_FOLDER_ID, inComponent, type TreeRow } from "./tree-model.ts";
 
 export type { IsolationTarget };
 
@@ -38,9 +40,6 @@ export interface Isolation {
 
 const sketchIds = (doc: Pick<HalfCubeDocument, "timeline">): string[] => doc.timeline.filter((f) => f.type === "sketch").map((f) => f.id);
 
-/** The bodies of a component, or null when the document has no such component. */
-const componentBodies = (doc: Pick<HalfCubeDocument, "components">, id: string): string[] | null => doc.components.find((c) => c.id === id)?.bodies.map((b) => b.id) ?? null;
-
 interface Scope {
   label: string;
   /** Bodies that stay shown and, of them, the ones shown although their eye is off. */
@@ -50,12 +49,25 @@ interface Scope {
   forcedSketches: Set<string>;
 }
 
+/**
+ * A component stays with its bodies and those below it as the eyes in it say. Its own eye and those around it do not count: the user asked for exactly
+ * this component, so the bodies only these eyes hide are shown.
+ */
+function scopeOfComponent(doc: HalfCubeDocument, id: string, scope: Scope): void {
+  const around = new Set(componentPath(doc, id).map((c) => c.id));
+  const byEyesInside = new Set(hiddenBodyIds({ components: doc.components.map((c) => (around.has(c.id) ? { ...c, hidden: undefined } : c)) }));
+  for (const b of bodiesInSubtree(doc, id)) {
+    scope.bodies.add(b.id);
+    if (!byEyesInside.has(b.id)) scope.forcedBodies.add(b.id);
+  }
+}
+
 function scopeOfMembers(doc: HalfCubeDocument, members: readonly SelectionSetMember[], scope: Scope): void {
   const bodyIds = new Set(allBodies(doc).map((b) => b.id));
   const sketches = new Set(sketchIds(doc));
   for (const m of members) {
     if (m.kind === "component") {
-      for (const b of componentBodies(doc, m.component) ?? []) scope.bodies.add(b);
+      scopeOfComponent(doc, m.component, scope);
     } else if (m.kind === "sketch") {
       if (sketches.has(m.sketch)) {
         scope.sketches.add(m.sketch);
@@ -92,7 +104,7 @@ export function isolationOf(doc: HalfCubeDocument, target: IsolationTarget): Iso
       const component = doc.components.find((c) => c.id === target.id);
       if (!component) return null;
       scope.label = component.name;
-      for (const b of component.bodies) scope.bodies.add(b.id);
+      scopeOfComponent(doc, target.id, scope);
       break;
     }
     case "set": {
@@ -135,7 +147,9 @@ export function docShownUnder(isolation: Isolation | null, doc: HalfCubeDocument
   if (!isolation) return doc;
   const hidden = new Set(hiddenBodiesUnder(isolation, hiddenBodyIds(doc)));
   const all = allBodies(doc).map((b) => b.id);
-  return withBodyVisible(withBodyVisible(doc, all.filter((id) => hidden.has(id)), false), all.filter((id) => !hidden.has(id)), true);
+  // The eyes of the components are part of what was worked out; left in, they would hide a body the target names.
+  const plain = doc.components.some((c) => c.hidden) ? { ...doc, components: doc.components.map(({ hidden: _hidden, ...c }) => c) } : doc;
+  return withBodyVisible(withBodyVisible(plain, all.filter((id) => hidden.has(id)), false), all.filter((id) => !hidden.has(id)), true);
 }
 
 /** Whether the 3D view draws a finished sketch: its eye is on (or the target names it) and the isolation does not hide it. */
@@ -172,23 +186,26 @@ export function rowPale(isolation: Isolation | null, row: TreeRow, doc: Pick<Hal
       if (target.kind === "component" && target.id === row.componentId) return false;
       const component = doc.components.find((c) => c.id === row.componentId);
       if (!component) return false;
-      // Sketches belong to the timeline, not to a component: a component row is pale when none of its bodies stays and no sketch stays either.
-      const anyBody = component.bodies.some((b) => !isolation.hiddenBodies.has(b.id));
-      const anySketch = doc.timeline.some((f) => f.type === "sketch" && !isolation.hiddenSketches.has(f.id));
+      // A component row is pale when nothing in the component or below it stays, neither a body nor a sketch.
+      const anyBody = bodiesInSubtree(doc, component.id).some((b) => !isolation.hiddenBodies.has(b.id));
+      const anySketch = stepsInSubtree(doc, component.id).some((f) => f.type === "sketch" && !isolation.hiddenSketches.has(f.id));
       return !anyBody && !anySketch;
     }
     case "folder": {
-      if (row.id === "folder:sketches") {
-        const all = doc.timeline.filter((f) => f.type === "sketch");
+      // A folder is about the component it lies in.
+      const component = row.component ?? ROOT_COMPONENT;
+      const steps = doc.timeline.filter((f) => f.component === component);
+      if (row.id === inComponent("folder:sketches", component)) {
+        const all = steps.filter((f) => f.type === "sketch");
         return all.length > 0 && all.every((f) => isolation.hiddenSketches.has(f.id));
       }
-      if (row.id === "folder:bodies") {
-        const all = allBodies(doc);
+      if (row.id === inComponent("folder:bodies", component)) {
+        const all = componentOf(doc, component)?.bodies ?? [];
         return all.length > 0 && all.every((b) => isolation.hiddenBodies.has(b.id));
       }
-      if (row.id === "folder:construction") {
-        const all = [...isolation.hiddenConstruction];
-        return all.length > 0 && constructionStepIds(doc).every((id) => isolation.hiddenConstruction.has(id));
+      if (row.id === inComponent(CONSTRUCTION_FOLDER_ID, component) || row.id === inComponent(CURVES_FOLDER_ID, component)) {
+        const all = constructionStepIds({ timeline: steps });
+        return all.length > 0 && all.every((id) => isolation.hiddenConstruction.has(id));
       }
       return false;
     }

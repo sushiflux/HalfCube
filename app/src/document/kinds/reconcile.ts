@@ -6,10 +6,11 @@
 // Pure functions of the document, run in Node like the rest of the document layer: nothing here imports steps/ or the model layer. Nor does it
 // import kinds/derive.ts: the register of the kinds (kinds/index.ts) imports the kinds, which import this file, and derive.ts imports the register.
 import { pruneAnalyses } from "../analysis-targets.ts";
-import type { Body, Feature, HalfCubeDocument } from "../types.ts";
+import { bodiesOfStep, componentOfBody, hasComponent, ROOT_COMPONENT, withPlace } from "../components.ts";
+import type { Body, Feature, HalfCubeDocument, IdKind } from "../types.ts";
 
 /** Where the ids of new bodies come from: the store's counter (so an id is never handed out twice, not even to an open dialog). */
-export type BodyIdSource = (kind: "b") => string;
+export type BodyIdSource = (kind: IdKind) => string;
 
 /**
  * The id of the body each record a step makes is a copy (or a piece) of, in the order of the records, or undefined where the source is unknown.
@@ -46,17 +47,21 @@ const trailingNumber = (name: string): number => {
 };
 
 /**
- * The ids of a document that has no store at hand: counting from the document's own counter, skipping ids it already uses. `used()` is the
- * highest counter value handed out, so the caller can raise the document's nextId and the next id of the store cannot be the same.
+ * The ids of a document that has no store at hand: counting from the document's own counter, skipping the ids its bodies and sketches already
+ * use. `next()` is the highest counter value handed out, so the caller can raise the document's nextId and the next id of the store cannot be the same.
  */
-export function documentIdSource(doc: Pick<HalfCubeDocument, "nextId" | "components">): { newId: BodyIdSource; next(): number } {
+export function documentIdSource(doc: Pick<HalfCubeDocument, "nextId" | "components"> & Partial<Pick<HalfCubeDocument, "timeline">>): { newId: BodyIdSource; next(): number } {
   const taken = new Set(doc.components.flatMap((c) => c.bodies.map((b) => b.id)));
+  for (const f of doc.timeline ?? []) {
+    if (f.type !== "sketch") continue;
+    for (const list of Object.values(f.sketch)) if (Array.isArray(list)) for (const e of list as { id?: string }[]) if (typeof e.id === "string") taken.add(e.id);
+  }
   let counter = doc.nextId;
   return {
-    newId: () => {
-      while (taken.has(`b${counter}`)) counter++;
-      taken.add(`b${counter}`);
-      return `b${counter++}`;
+    newId: (kind) => {
+      while (taken.has(`${kind}${counter}`)) counter++;
+      taken.add(`${kind}${counter}`);
+      return `${kind}${counter++}`;
     },
     next: () => counter,
   };
@@ -64,25 +69,30 @@ export function documentIdSource(doc: Pick<HalfCubeDocument, "nextId" | "compone
 
 /**
  * The document with the bodies a step makes replaced by `made`, in that order. Records the document lists already keep everything they carry
- * (name, visibility, transparency, material, appearance): only their place in the list follows `made`. The records the step makes anew take the
- * material and the appearance of the body they copy (inheritLook; the step's copies and pieces, copySources). The run of the step's records stands where its first record
- * stood (all of them in that component); a step without records gets its run at the end of the component `home`. Records of the step that
- * `made` no longer has leave the document, with the analyses that named them. Returns the same document object when nothing changes.
+ * (name, visibility, transparency, material, appearance) and stay in the component they lie in; a record the step makes anew goes to the component of the
+ * step and takes the material and the appearance of the body it copies (inheritLook; the step's copies and pieces, copySources). In every component the
+ * step's records stand in one run, where its first record stood there, else at the end. While they lie in several components each has its place in `made`
+ * (Body.place). Records of the step that `made` no longer has leave the document, with the analyses that named them. The step has to be in the timeline already.
+ * Returns the same document object when nothing changes.
  */
-export function replaceStepBodies(doc: HalfCubeDocument, stepId: string, made: readonly Body[], home: string): HalfCubeDocument {
-  const before = doc.components.flatMap((c) => c.bodies).filter((b) => b.createdBy === stepId);
+export function replaceStepBodies(doc: HalfCubeDocument, stepId: string, made: readonly Body[]): HalfCubeDocument {
+  const before = bodiesOfStep(doc.components, stepId);
   if (before.length === made.length && before.every((b, i) => b.id === made[i]!.id)) return doc;
-  const sources = copySources(doc.timeline.find((f) => f.id === stepId), made.length);
+  const step = doc.timeline.find((f) => f.id === stepId);
+  const sources = copySources(step, made.length);
   const bodyById = new Map(doc.components.flatMap((c) => c.bodies).map((b) => [b.id, b] as const));
-  const kept = made.map((m, k) => before.find((b) => b.id === m.id) ?? inheritLook(m, bodyById.get(sources[k] ?? "")));
-  const anchor = doc.components.findIndex((c) => c.bodies.some((b) => b.createdBy === stepId));
-  const target = anchor >= 0 ? anchor : doc.components.findIndex((c) => c.id === home);
-  const components = doc.components.map((c, ci) => {
+  const home = step !== undefined && hasComponent(doc, step.component) ? step.component : ROOT_COMPONENT;
+  const homes = made.map((m) => (before.some((b) => b.id === m.id) ? componentOfBody(doc, m.id)!.id : home));
+  const spread = homes.some((h) => h !== homes[0]);
+  const kept = made.map((m, k) => withPlace(before.find((b) => b.id === m.id) ?? inheritLook(m, bodyById.get(sources[k] ?? "")), spread ? k : undefined));
+  const components = doc.components.map((c) => {
     const others = c.bodies.filter((b) => b.createdBy !== stepId);
-    if (ci !== target) return others.length === c.bodies.length ? c : { ...c, bodies: others };
+    const run = kept.filter((_, k) => homes[k] === c.id);
+    if (run.length === 0) return others.length === c.bodies.length ? c : { ...c, bodies: others };
     // The bodies before the step's first record are exactly the others before its run.
-    const at = anchor >= 0 ? c.bodies.findIndex((b) => b.createdBy === stepId) : others.length;
-    return { ...c, bodies: [...others.slice(0, at), ...kept, ...others.slice(at)] };
+    const first = c.bodies.findIndex((b) => b.createdBy === stepId);
+    const at = first >= 0 ? first : others.length;
+    return { ...c, bodies: [...others.slice(0, at), ...run, ...others.slice(at)] };
   });
   const next = { ...doc, components };
   const removed = before.some((b) => !made.some((m) => m.id === b.id));
@@ -96,11 +106,11 @@ export function replaceStepBodies(doc: HalfCubeDocument, stepId: string, made: r
  * record follows its key, so leaving a place out or changing a count never hands the record of one copy (its name, whether it is hidden, its
  * transparency, the steps after it that use it) to another copy. Records whose key is gone leave, with the analyses that named them (a later step
  * that still uses one is then refused by the document check, which names the missing body). New keys get new records, named like the first
- * with the next free number ("Körper4"), visible, in the run of the step's records.
+ * with the next free number ("Körper4"), visible, in the component of the step.
  *
  * Without previous keys, or with previous keys that do not match the records listed (a document that was not in line), the records are taken
- * by position: the first ones stay the first copies, trailing ones leave or new ones follow. Nothing listed yet: nothing to anchor new records
- * to, left to the document check. Returns the same document object when the records fit already.
+ * by position: the first ones stay the first copies, trailing ones leave or new ones follow. Nothing listed while the previous keys say there
+ * should be: left to the document check. Returns the same document object when the records fit already.
  */
 export function reconcileCopyBodies(
   doc: HalfCubeDocument,
@@ -109,9 +119,10 @@ export function reconcileCopyBodies(
   previousKeys: readonly string[] | null,
   newId: BodyIdSource,
 ): HalfCubeDocument {
-  if (keys.length < 1) return doc;
-  const listed = doc.components.flatMap((c) => c.bodies).filter((b) => b.createdBy === step.id);
-  if (listed.length === 0) return doc;
+  const listed = bodiesOfStep(doc.components, step.id);
+  // No copy left (a count of 1 that a formula gives): the records go. Copies again: new records, when the step is known to have had none.
+  if (keys.length < 1) return previousKeys === null || listed.length === 0 ? doc : replaceStepBodies(doc, step.id, []);
+  if (listed.length === 0 && (previousKeys === null || previousKeys.length > 0)) return doc;
   let found: (Body | undefined)[];
   if (previousKeys !== null && previousKeys.length === listed.length) {
     if (previousKeys.length === keys.length && previousKeys.every((k, i) => k === keys[i])) return doc;
@@ -121,8 +132,8 @@ export function reconcileCopyBodies(
     if (listed.length === keys.length) return doc;
     found = keys.map((_, i) => listed[i]);
   }
-  const stem = listed[0]!.name.replace(/\s*\d{1,9}\s*$/, "");
+  const stem = (listed[0] ?? doc.components.flatMap((c) => c.bodies)[0] ?? { name: "" }).name.replace(/\s*\d{1,9}\s*$/, "");
   let number = Math.max(doc.components.reduce((n, c) => n + c.bodies.length, 0), ...doc.components.flatMap((c) => c.bodies.map((b) => trailingNumber(b.name)))) + 1;
   const made = found.map((b): Body => b ?? { id: newId("b"), name: `${stem}${number++}`, createdBy: step.id, visible: true });
-  return replaceStepBodies(doc, step.id, made, "");
+  return replaceStepBodies(doc, step.id, made);
 }

@@ -28,6 +28,8 @@
 #pragma once
 
 #include "sketch/curvature_constraint.hpp"
+#include "sketch/sketch_curves.hpp"
+#include "sketch/sketch_groups.hpp"
 #include "sketch/sketch_relations.hpp"
 #include "sketch/sketch_solver.hpp"
 
@@ -36,6 +38,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <map>
+#include <memory>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -61,6 +64,7 @@ public:
     std::size_t limit() const { return limit_; }
     // Every value, in block order (a snapshot to put back with assign).
     const std::vector<double>& values() const { return values_; }
+    void clear() { values_.clear(); }  // keeps the memory, so the parameters added next get the same addresses again
     // Puts back a snapshot of values(): element by element, so no pointer handed to planegcs moves.
     void assign(const std::vector<double>& v) {
         if (v.size() != values_.size()) throw std::logic_error("sketch solver: a snapshot of another parameter block");
@@ -128,21 +132,30 @@ std::size_t countParameters(const Sketch& s, const RelationPlan& plan, std::size
 // The constants a pattern adds (block entry 10).
 std::size_t relationParameters(const Sketch& s, const RelationPlan& plan);
 
-// One planegcs system built from a sketch. Lives only for one solve or diagnosis (or one drag step). dragged: the
-// points to pull (never fixed ones: they are no unknowns), each with a temporary constraint to a constant target.
+// The planegcs side of a sketch: one system, or one per connected group (kGroupsApartFrom). Lives only for one solve or diagnosis (or one
+// drag step). dragged: the points to pull (never fixed ones: they are no unknowns), each with a temporary constraint to a constant target.
+// zero: the place of the sketch that is (0, 0) for planegcs (solvedNearFigure, sketch_solver.cpp). Every coordinate in the block is
+// measured from there, the fixed references too; the sketch itself, readBack and drag targets keep the coordinates of the sketch.
+// planAt: the same sketch at the geometry the rows of its offset dimensions are planned at (planOffset reads from it which joints run on
+// smoothly); left out, the sketch itself. A start that is only guessed (solveInSteps) has its joints a little off, and the rows of a
+// corner put on a smooth joint have a double root there.
 class PlanegcsModel {
 public:
-    PlanegcsModel(const Sketch& s, const RelationPlan& plan, const std::vector<DragTarget>& dragged = {});
-    ~PlanegcsModel() { sys.clear(); }
+    PlanegcsModel(const Sketch& s, const RelationPlan& plan, const std::vector<DragTarget>& dragged = {}, Vec2 zero = {0.0, 0.0}, const Sketch* planAt = nullptr);
     PlanegcsModel(const PlanegcsModel&) = delete;
     PlanegcsModel& operator=(const PlanegcsModel&) = delete;
 
     bool hasUnknowns() const { return !unknowns_.empty(); }
 
+    // GCS::System's functions of these names over all groups, with DogLeg. The first initSolution diagnoses.
+    void initSolution();
+    int solve();
+    void applySolution();
+
     // Moves the targets of the drag constraints (same order as the dragged points given to the constructor).
     void setDragTarget(std::size_t i, double x, double y) {
-        *dragTargets_[i].first = x;
-        *dragTargets_[i].second = y;
+        *dragTargets_[i].first = x - zero_.x;
+        *dragTargets_[i].second = y - zero_.y;
     }
     std::size_t parameterCount() const { return params_.size(); }
     std::size_t unknownCount() const { return unknowns_.size(); }
@@ -162,9 +175,22 @@ public:
     std::size_t solverConstraints = 0;
 
 private:
+    // A group of the sketch with its unknowns in block order. No system: no equation names its unknowns, they are free.
+    struct Group {
+        std::unique_ptr<GCS::System> sys;
+        GCS::VEC_pD unknowns;
+    };
+
+    // Fills the block and the systems: one system per connected group (apart), or one for the whole sketch. May be called again.
+    void build(bool apart);
+    // The group of an element, constraint or pattern: what unknown() and sys() add from here on belongs to it.
+    void select(const std::string& id);
+    GCS::System& sys();
+
     double* unknown(double v) {
         double* p = params_.add(v);
         unknowns_.push_back(p);
+        groups_[current_].unknowns.push_back(p);
         return p;
     }
     double* constant(double v) { return params_.add(v); }
@@ -216,6 +242,9 @@ private:
 
     const Sketch& sketch_;
     const RelationPlan& plan_;
+    const std::vector<DragTarget> dragged_;
+    const Vec2 zero_;
+    const Sketch& planAt_;
     ParameterBlock params_;
     std::vector<double*> unknowns_;
     std::vector<std::pair<double*, double*>> dragTargets_;
@@ -242,10 +271,13 @@ private:
     std::vector<std::string> impossibleCurvature_;
     // Equations of the plan per constraint index (mirrors).
     std::map<std::size_t, std::vector<std::size_t>> mirrorEquations_;
-
-public:
-    // Declared last so it is destroyed first, while the parameter block still exists.
-    GCS::System sys;
+    ElementGroups elements_;
+    std::map<std::string, std::size_t> groupOf_;  // the id that stands for a group (ElementGroups::find) -> index in groups_
+    bool apart_ = false;
+    bool diagnosed_ = false;
+    std::size_t current_ = 0;
+    // Declared last so the systems are destroyed first, while the parameter block still exists.
+    std::vector<Group> groups_;
 };
 
 } // namespace hc::sketch::detail

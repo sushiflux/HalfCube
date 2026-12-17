@@ -172,5 +172,5 @@ TEST_CASE("mirror naming: a mirror leaves the key of an extrusion of an older do
     const Reply with = c.sync(imageDocument());
     REQUIRE(stateOf(with, "f3") == "ok");
     CHECK(meshKeyOf(with, "b1") == meshKeyOf(plain, "b1"));
-    CHECK(meshKeyOf(plain, "b1") == "6c669f5cfb44d03d");
+    CHECK(meshKeyOf(plain, "b1") == "a65a41728724317f32191811029094c94e02514e74a0d2b0a1f0020c7ee793df");
 }

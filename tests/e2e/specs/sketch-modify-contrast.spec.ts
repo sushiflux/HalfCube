@@ -74,23 +74,34 @@ for (const theme of THEMES) {
 
       // The parameter dialog: the sketch is open, so the model values are shown read-only and the message line holds the standing note.
       await command(page, "parameter.add", { name: "w", value: "45 mm" });
+      await command(page, "parameter.add", { name: "v", value: "30 mm" });
       await page.getByTestId("toolgroup-modify-menu").click();
       await page.getByTestId("toolmenu-sketch-parameters").click();
       await expect(page.getByTestId("parameters-dialog")).toBeVisible();
       // The dialog fades in: measured only when it stands still.
       await settleMotion(page);
       await measure([
-        { name: "parameter dialog: title", selector: "[role='dialog'] h2", need: text },
+        { name: "parameter dialog: title", selector: "[data-testid='param-window-title'] h2", need: text },
         { name: "parameter dialog: a column heading", selector: "[data-testid='param-col-name']", need: text },
         { name: "parameter dialog: the chosen view of the filter bar", selector: "[data-testid='param-filter-all']", need: text },
         { name: "parameter dialog: a view of the filter bar that is not chosen", selector: "[data-testid='param-filter-model']", need: text },
-        { name: "parameter dialog: the source of a parameter", selector: "[data-testid='parameters-dialog'] tbody tr:first-child td:last-child", need: text },
+        { name: "parameter dialog: the chosen tab", selector: "[data-testid='param-tab-usage']", need: text },
+        { name: "parameter dialog: a tab that is not chosen", selector: "[data-testid='param-tab-comment']", need: text },
         { name: "parameter dialog: the name of a parameter", selector: "[data-testid^='param-name-']", need: text },
         { name: "parameter dialog: the expression of a parameter", selector: "[data-testid^='param-expression-q']", need: text },
         { name: "parameter dialog: the value", selector: "[data-testid^='param-value-q']", need: text },
         { name: "parameter dialog: the standing note", selector: "[data-testid='param-message-text']", need: text },
         { name: "parameter dialog: the button \"Add parameter\"", selector: "[data-testid='param-add']", need: text },
-        { name: "parameter dialog: the button Close", selector: "[data-testid='param-close']", need: text },
+        // The corner tab with the X: a symbol and no text (corner-tab.spec.ts checks it against the window and under the pointer as well).
+        { name: "parameter dialog: the symbol of the button Close", selector: "[data-testid='param-close']", need: 3 },
+      ]);
+      // A chosen row: its name and value beside the tabs.
+      await page.locator("[data-testid^='param-value-q']").first().click();
+      await page.mouse.move(2, 2);
+      await settleMotion(page);
+      await measure([
+        { name: "parameter dialog: the chosen parameter beside the tabs", selector: "[data-testid='param-chosen'] span span", need: text },
+        { name: "parameter dialog: its value", selector: "[data-testid='param-chosen-value']", need: text },
       ]);
       // The red message of a wrong expression.
       const expression = page.locator("[data-testid^='param-expression-q']").first();

@@ -10,6 +10,7 @@ import type { StepStatus } from "../../engine/generated/protocol.ts";
 import { stepProblems } from "../../document/step-problems.ts";
 import type { DocumentStore } from "../../document/store.ts";
 import type { BodyFaceRef, HalfCubeDocument, Quantity, ShellFeature } from "../../document/types.ts";
+import type { StepBase } from "../../model/doc-edit.ts";
 import type { EditOutcome } from "../../model/editors.ts";
 import type { LatestResult } from "../../model/latest-only.ts";
 import type { ModelPreviewHost } from "../../model/preview-host.ts";
@@ -54,7 +55,7 @@ export interface ShellStart {
   id: string;
   name: string;
   /** What an existing step has besides the draft's values (its component, `suppressed`). */
-  rest: Partial<ShellFeature>;
+  rest: StepBase<ShellFeature>;
   draft: ShellDraft;
   editing: boolean;
 }

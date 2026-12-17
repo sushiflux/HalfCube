@@ -25,9 +25,8 @@ const POINTS: V3[] = [
 ];
 
 /**
- * The pairs inside the dialog against its real background. The dialog's surface is the fill of the SVG outline drawn under its content (NotchFrame),
- * which no element's background-color shows, so the common reader (support/contrast.ts) would fall through to the page behind; here the background
- * is that fill. The foreground is the element's text colour or its border colour.
+ * The pairs inside the dialog against its real background. The dialog's surface is the background of its frame (CornerTabFrame), the
+ * element that carries the data-testid; here the background is read from there. The foreground is the element's text colour or its border colour.
  */
 async function dialogPairs(page: Page, targets: { name: string; selector: string; border?: boolean; need: number }[]): Promise<ContrastResult[]> {
   const read = await page.evaluate((list) => {
@@ -36,9 +35,9 @@ async function dialogPairs(page: Page, targets: { name: string; selector: string
       if (!m) throw new Error(`not a colour: ${css}`);
       return `#${[m[1], m[2], m[3]].map((v) => Math.round(Number(v)).toString(16).padStart(2, "0")).join("")}`;
     };
-    const outline = document.querySelector("[data-testid='curve3d-dialog'] svg path");
-    if (!outline) throw new Error("the dialog has no outline");
-    const background = hex(getComputedStyle(outline).fill);
+    const frame = document.querySelector("[data-testid='curve3d-dialog']");
+    if (!frame) throw new Error("the dialog has no frame");
+    const background = hex(getComputedStyle(frame).backgroundColor);
     return list.map((t) => {
       const el = document.querySelector(t.selector);
       if (!el) throw new Error(`not on the page: ${t.selector}`);

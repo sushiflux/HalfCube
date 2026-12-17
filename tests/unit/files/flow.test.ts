@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { createEmptyDocument } from "../../../app/src/document/create.ts";
 import { DocumentCheckFailure } from "../../../app/src/files/file-engine.ts";
-import { MeshFileMissing } from "../../../app/src/files/pack.ts";
+import { HistoryTooLong, MeshFileMissing } from "../../../app/src/files/pack.ts";
 import type { FileSaveResult, RecoveryRestoreResult } from "../../../app/src/files/types.ts";
 import { meshDocument, meshStep, sum } from "../model/mesh-fixture.ts";
 import { edit, engineError, holder, newDoc, opened, rig, saved } from "./flow-helpers.ts";
@@ -138,6 +138,41 @@ describe("save", () => {
     expect(r.asker.problems()).toEqual(["HC-FILE-015"]);
     expect(r.bridge.save).not.toHaveBeenCalled();
     expect(r.store.isDirty).toBe(true);
+  });
+
+  it("a document too large for a project file: HC-FILE-015 with the sizes, nothing is written, the document and its file stay as they are", async () => {
+    const r = rig();
+    edit(r.store);
+    r.engine.pack.mockRejectedValue(new HistoryTooLong(20_000_000));
+    expect(await r.flow.save()).toBe("failed");
+    const asked = r.asker.asked[0]!;
+    expect(asked).toMatchObject({ kind: "problem", problem: { code: "HC-FILE-015", limit: { what: "historyBytes", actual: 20_000_000 } } });
+    expect(r.bridge.save).not.toHaveBeenCalled();
+    expect(r.store.isDirty).toBe(true);
+  });
+
+  it("says since when a save has been at work, and not while the user chooses a file", async () => {
+    const r = rig();
+    const seen: boolean[] = [];
+    const at = (): boolean => r.flow.getSavingSince() !== null;
+    r.engine.pack.mockImplementation(async () => {
+      seen.push(at());
+      return new Uint8Array([1]);
+    });
+    r.bridge.save.mockImplementation(async () => {
+      seen.push(at());
+      return saved("tok-1", "part.hcube");
+    });
+    expect(at()).toBe(false);
+    await r.flow.save(); // no file yet: the dialog asks for one
+    expect(seen).toEqual([true, false]);
+    edit(r.store);
+    await r.flow.save(); // straight into the file
+    expect(seen).toEqual([true, false, true, true]);
+    expect(at()).toBe(false);
+    r.engine.pack.mockRejectedValue(new Error("The engine is not running."));
+    await r.flow.save();
+    expect(at()).toBe(false);
   });
 
   it("a failed write shows its code and keeps the changes: no space, no permission, in use, invalid name, other", async () => {

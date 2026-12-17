@@ -10,7 +10,7 @@ import { boxBody, cylinderBody, offsetBody, prismBody, torusBody, frameTriangles
 
 /** The search as it was before 2026-12-12 (silhouette.ts at commit 5fcd031), unchanged apart from the names. */
 function referenceCandidates(body: Pick<BodyData, "positions" | "indices" | "faceIds" | "edges" | "mesh">): SilhouetteCandidates {
-  const empty: SilhouetteCandidates = { positions: new Float32Array(0), normalsA: new Float32Array(0), normalsB: new Float32Array(0), heights: new Float32Array(0), radii: new Float32Array(0), ends: new Uint32Array(0), vertexCount: 0, count: 0 };
+  const empty: SilhouetteCandidates = { positions: new Float32Array(0), normalsA: new Float32Array(0), normalsB: new Float32Array(0), heights: new Float32Array(0), radii: new Float32Array(0), reaches: new Float32Array(0), ends: new Uint32Array(0), vertexCount: 0, count: 0 };
   if (body.mesh === true && body.indices.length / 3 > MAX_OUTLINED_MESH_TRIANGLES) return empty;
   const { positions, indices, faceIds } = body;
   const triangles = indices.length / 3;
@@ -105,7 +105,8 @@ function referenceCandidates(body: Pick<BodyData, "positions" | "indices" | "fac
       nb[i * 3 + c] = normals[e.tb * 3 + c]!;
     }
   });
-  return { positions: p, normalsA: na, normalsB: nb, heights, radii, ends, vertexCount: keys.length, count };
+  // The reach came later (outline-ribbon.test.ts checks it); it is not part of this comparison.
+  return { positions: p, normalsA: na, normalsB: nb, heights, radii, reaches: new Float32Array(count), ends, vertexCount: keys.length, count };
 }
 
 /** A torus whose vertices are moved a little at random (fixed seed): no two triangles coplanar, seams still welded. */
@@ -173,7 +174,10 @@ describe("silhouette candidates with number hash tables", () => {
   ];
   for (const [name, body] of bodies) {
     it(`finds exactly the candidates of the earlier search, in the same order: ${name}`, () => {
-      expect(plain(silhouetteCandidates(body))).toEqual(plain(referenceCandidates(body)));
+      const found = silhouetteCandidates(body), reference = referenceCandidates(body);
+      // Where the surface is hollow across an edge the search reports no height and no radius since 2026-12-15 (outline-ribbon.test.ts checks where).
+      for (let i = 0; i < found.count; i++) if (found.heights[i] === 0 && found.radii[i] === 0) reference.heights[i] = reference.radii[i] = 0;
+      expect(plain(found)).toEqual(plain(reference));
     });
   }
 

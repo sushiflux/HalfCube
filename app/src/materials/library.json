@@ -113,7 +113,7 @@
         "en": "PMMA (acrylic)"
       },
       "density": 1.19,
-      "appearance": "plasticlightgrey",
+      "appearance": "acrylic",
       "source": {
         "title": "PLEXIGLAS GS/XT technical information (Evonik, September 2011)",
         "url": "https://igepa.ee/wp-content/uploads/2017/06/211-1-PLEXIGLAS-GS-XT-en.pdf",
@@ -533,6 +533,21 @@
         "title": "Colour and roughness chosen by the HalfCube project (no outside source)",
         "url": "https://github.com/sushiflux/HalfCube",
         "accessed": "2026-12-10"
+      }
+    },
+    {
+      "key": "acrylic",
+      "name": {
+        "de": "Acrylglas klar",
+        "en": "Clear acrylic"
+      },
+      "baseColor": "#eef5f8",
+      "metalness": 0,
+      "roughness": 0.08,
+      "source": {
+        "title": "Colour and roughness chosen by the HalfCube project (no outside source)",
+        "url": "https://github.com/sushiflux/HalfCube",
+        "accessed": "2026-12-16"
       }
     },
     {

@@ -613,6 +613,60 @@ TEST_CASE("hole ops: a drill point names the cone, its apex and its seam, and th
     CHECK(edges.count("f9:hole:p1:apex") == 0);
 }
 
+// The thread of a hole has the limit of a thread step: a tenth of the nominal diameter stays as the core. Only the thread changes between the
+// answers, so this also checks that a cached hole is not taken for one whose pitch has grown.
+TEST_CASE("hole: a thread whose pitch leaves no core is refused; with a smaller pitch the hole is there again") {
+    Client c;
+    const auto synced = [&](double pitch, bool withDiameter) {
+        Json step = blind(holeStep("f4", at1(), "simple", 5), 8);
+        step["thread"] = {{"standard", "ISO metric"}, {"size", "M6"}, {"pitch", mm(pitch)}, {"fit", "6H"}};
+        if (withDiameter) step["thread"]["diameter"] = mm(6);
+        return c.sync(oneHole(step));
+    };
+    const double volume = volumeOf(synced(1, true), "b1");
+    const Reply r = synced(5.5, true);
+    const Json& s = stepResult(r, "f4");
+    INFO(s.dump());
+    CHECK(s["state"] == "error");
+    CHECK(s["problem"]["code"] == "thread_size_mismatch");
+    CHECK(s["problem"]["refs"] == Json::array({"f4"}));
+    CHECK(s["problem"]["values"]["allowed"].get<double>() == doctest::Approx(0.9 * 6.0 / (5.0 * std::sqrt(3.0) / 8.0)));
+    CHECK(volumeOf(r, "b1") > volume + 1.0);
+    const Reply again = synced(1, true);
+    CHECK(stateOf(again, "f4") == "ok");
+    CHECK(volumeOf(again, "b1") == doctest::Approx(volume));
+    // A hole that stores no nominal diameter is measured by its own diameter as the minor one.
+    CHECK(stateOf(synced(5.5, false), "f4") == "ok");
+    CHECK(stateOf(synced(45, false), "f4") == "error");
+    // A diameter of 0 is no thread.
+    Json bad = blind(holeStep("f4", at1(), "simple", 5), 8);
+    bad["thread"] = {{"standard", "ISO metric"}, {"size", "M6"}, {"pitch", mm(1)}, {"fit", "6H"}, {"diameter", mm(0)}};
+    CHECK(c.sync(oneHole(bad)).header["code"] == "bad_document");
+}
+
+TEST_CASE("hole: a pattern of a hole follows when the thread of the hole is refused and when it fits again") {
+    Client c;
+    const auto synced = [&](double pitch) {
+        Json step = blind(holeStep("f4", at1(), "simple", 5), 8);
+        step["thread"] = {{"standard", "ISO metric"}, {"size", "M6"}, {"pitch", mm(pitch)}, {"fit", "6H"}, {"diameter", mm(6)}};
+        Json row{{"id", "f5"}, {"type", "pattern"}, {"name", "f5"}, {"component", "root"}, {"source", "steps"}, {"objects", Json::array({"f4"})}, {"layout", "rectangular"},
+                 {"direction1", {{"kind", "originAxis"}, {"axis", "x"}}}, {"count1", {{"value", 2}}}, {"distribution", "spacing"}, {"spacing1", mm(10)}, {"operation", "cut"}, {"body", "b1"}};
+        return c.sync(topDocument({{30, 20}}, Json::array({step, row})));
+    };
+    const Reply good = synced(1);
+    REQUIRE(stateOf(good, "f5") == "ok");
+    const Reply refused = synced(5.5);
+    CHECK(stateOf(refused, "f4") == "error");
+    CHECK(stateOf(refused, "f5") == "error");
+    CHECK(stepResult(refused, "f5")["problem"]["code"] == "upstream_failed");
+    const Reply again = synced(1.25);
+    CHECK(stateOf(again, "f4") == "ok");
+    CHECK(stateOf(again, "f5") == "ok");
+    CHECK(volumeOf(again, "b1") == doctest::Approx(volumeOf(good, "b1")));
+    // A thread that fits stays out of the key of the body.
+    CHECK(meshKeyOf(again, "b1") == meshKeyOf(good, "b1"));
+}
+
 // StepStatus.threads of a hole with a cosmetic thread: where the thread lies on the wall of each hole, from the
 // mouth into the hole, for the view that draws it. The thread stays out of the mesh key, but a changed thread is reported at once (the
 // step's cache compares it as a report-only input).

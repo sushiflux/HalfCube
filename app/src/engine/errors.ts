@@ -1,6 +1,6 @@
 // Errors the engine client rejects with. Every one carries the complete cause in message; raw engine text is in
 // detail / info.diagnostics and meant for "technical details", never as the headline.
-import type { ErrorMessage, LimitDetail } from "./generated/protocol.ts";
+import type { AnswerSize, ErrorMessage, LimitDetail } from "./generated/protocol.ts";
 import type { StrikeCause, StrikeRecord } from "./hang-guard.ts";
 import type { ExitInfo } from "./transport.ts";
 
@@ -12,6 +12,8 @@ export class EngineCommandError extends Error {
   readonly requestId: number;
   /** limit_exceeded only: which limit, what was found, what is allowed. */
   readonly limit: LimitDetail | undefined;
+  /** answer_too_large only: how large the answer is that could not be sent. */
+  readonly answer: AnswerSize | undefined;
   /** newer_format only: the format version the file names. */
   readonly fileFormat: number | undefined;
   /** mesh_unreadable only: what is wrong with the file. */
@@ -25,6 +27,7 @@ export class EngineCommandError extends Error {
     this.command = message.command;
     this.requestId = requestId;
     this.limit = message.limit;
+    this.answer = message.answer;
     this.fileFormat = message.fileFormat;
     this.reason = message.reason;
   }
@@ -60,6 +63,26 @@ export class EngineNotRunningError extends Error {
     super(message);
     this.name = "EngineNotRunningError";
   }
+}
+
+/** The request was not sent: it is larger than one message to the engine may be. The engine goes on. */
+export class EngineRequestTooLargeError extends Error {
+  readonly bytes: number;
+  readonly allowed: number;
+
+  constructor(label: string, part: "header" | "payload", bytes: number, allowed: number) {
+    super(`${label} was not sent: its ${part === "header" ? "text" : "binary data"} has ${bytes} bytes; one message may carry at most ${allowed} bytes.`);
+    this.name = "EngineRequestTooLargeError";
+    this.bytes = bytes;
+    this.allowed = allowed;
+  }
+}
+
+/** The sizes when a request or its answer was too large for one message to or from the engine, else null. */
+export function tooLargeForMessage(e: unknown): { direction: "request" | "answer"; bytes: number; allowed: number } | null {
+  if (e instanceof EngineRequestTooLargeError) return { direction: "request", bytes: e.bytes, allowed: e.allowed };
+  if (e instanceof EngineCommandError && e.code === "answer_too_large" && e.answer) return { direction: "answer", bytes: e.answer.bytes, allowed: e.answer.allowed };
+  return null;
 }
 
 export const isCommandError = (e: unknown): e is EngineCommandError => e instanceof EngineCommandError;

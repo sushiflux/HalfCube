@@ -11,7 +11,7 @@ scope.onmessage = (event) => {
   const { id, mesh } = data;
   try {
     const candidates = silhouetteCandidates(mesh);
-    const transfer = [candidates.positions, candidates.normalsA, candidates.normalsB, candidates.heights, candidates.radii, candidates.ends]
+    const transfer = [candidates.positions, candidates.normalsA, candidates.normalsB, candidates.heights, candidates.radii, candidates.reaches, candidates.ends]
       .filter((a) => a.byteLength > 0)
       .map((a) => a.buffer);
     scope.postMessage({ id, candidates }, transfer);

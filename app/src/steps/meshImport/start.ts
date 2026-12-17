@@ -2,7 +2,7 @@
 // this step.
 import type { Body, MeshImportFeature } from "../../document/types.ts";
 import type { DocumentStore } from "../../document/store.ts";
-import { bodyOf, nextBodyNumber, nextNumber } from "../../model/doc-edit.ts";
+import { bodyOf, newStepBase, nextBodyNumber, nextNumber, type StepBase } from "../../model/doc-edit.ts";
 import type { HalfCubeModel } from "../../model/index.ts";
 import type { ModelMeshes } from "../../model/meshes.ts";
 import { editorHostOf, type ModelPreviewHost } from "../../model/preview-host.ts";
@@ -28,7 +28,7 @@ export function startMeshImport(host: MeshImportHost, draft: MeshDraft): MeshImp
   const doc = host.store.getSnapshot();
   const id = host.store.newId("f");
   const body: Body = { id: host.store.newId("b"), name: host.names.body(nextBodyNumber(doc)), createdBy: id, visible: true };
-  return new MeshImportEditor(host, { id, name: host.names.step(nextNumber(doc, "meshImport")), body, rest: {}, draft });
+  return new MeshImportEditor(host, { id, name: host.names.step(nextNumber(doc, "meshImport")), body, rest: newStepBase(host.store), draft });
 }
 
 export const draftOf = (feature: MeshImportFeature): MeshDraft => ({ checksum: feature.checksum, format: feature.format, unit: feature.unit, placement: feature.placement });
@@ -38,6 +38,6 @@ export function editMeshImport(host: MeshImportHost, featureId: string): MeshImp
   const feature = meshImportStep(doc, featureId);
   const body = feature && bodyOf(doc, feature.body);
   if (!feature || !body) throw new Error(`The document has no mesh step "${featureId}".`);
-  const rest: Partial<MeshImportFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
+  const rest: StepBase<MeshImportFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
   return new MeshImportEditor(host, { id: feature.id, name: feature.name, body, rest, draft: draftOf(feature) });
 }

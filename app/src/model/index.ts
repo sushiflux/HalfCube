@@ -34,14 +34,14 @@ export type {
 } from "./editors.ts";
 export { defaultDisplayAccuracy, displayAccuracies } from "./display-accuracy.ts";
 export type { DisplayAccuracy, DisplayAccuracySource } from "./display-accuracy.ts";
-export { linkSession, MODEL_SYNC_TIMEOUT_MS, SKETCH_SOLVE_TIMEOUT_MS } from "./engine-link.ts";
+export { linkSession, MODEL_STALL_TIMEOUT_MS, SKETCH_SOLVE_TIMEOUT_MS } from "./engine-link.ts";
 export type { EngineLink } from "./engine-link.ts";
 export { LatestOnly } from "./latest-only.ts";
 export type { LatestOnlyOptions, LatestResult } from "./latest-only.ts";
 export { editorHostOf, tryEditorHost } from "./preview-host.ts";
 export type { ModelEditorHost, ModelPreviewHost } from "./preview-host.ts";
 export { ModelSync } from "./model-sync.ts";
-export type { ModelEngineEvent, ModelPreview, ModelSyncContext } from "./model-sync.ts";
+export type { ModelEngineEvent, ModelPreview, ModelSyncContext, ModelTooLargeEvent } from "./model-sync.ts";
 export { createHalfCubeModel, HalfCubeModelImpl } from "./halfcube-model.ts";
 export { isNamedBy, referenceName } from "./reference-names.ts";
 export type { PartNames } from "./reference-names.ts";

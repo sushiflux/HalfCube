@@ -24,7 +24,8 @@ async function open(app: AppUnderTest, o: OpenInspect & { withBox?: boolean } = 
   const { page } = app;
   const box = o.withBox === true;
   const doc = box ? documentWith([boxOn("f1", "Solid", [-40, 0], [20, 20, 20], { body: "b1" })], [{ id: "b1", name: "Solid", createdBy: "f1" }]) : documentWith([], []);
-  await openScene(app, await page.context().newCDPSession(page), doc, box ? 1 : 0, o);
+  // The places to click are aimed at in the perspective view (the program starts orthographic, where the hint lies over some of them).
+  await openScene(app, await page.context().newCDPSession(page), doc, box ? 1 : 0, { ...o, set: { startProjection: "perspective", ...o.set } });
   await withoutOrigin(page);
   await look(page, [10, 15, 10], FRONT, 170);
   return page;

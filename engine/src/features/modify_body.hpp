@@ -17,7 +17,7 @@
 //   4. the check every result gets: every part named exactly once, BRepCheck_Analyzer, and the kind's plausibility
 //      expectation (kernel::checkPlausible: volume, faces, solids), then the model extent;
 //   5. the body is published with its own id as the step's result (StepOutcome::bodies). Nothing else changes; a failed step
-//      leaves the body as it was.
+//      leaves the body as it was, its tolerances included: some builders widen those of the shape they are given while they work.
 //
 // What OCCT does that holds for every kind on this seam: it reports success for invalid or wrong results, so the check of
 // step 4 is never skipped; the history of each operation is carried by us, never with BRepTools_History::Merge; a
@@ -86,6 +86,11 @@ struct ModifyParams {
     // Whether parts no name reaches are named after their neighbours (nameTheRest). Off only for an operation that must not
     // make parts the history does not account for (then such a part fails the step with kernel_failed).
     bool newParts = true;
+    // Problem codes of the kind after which the step is tried once more on the body without its tiny edges (features/tiny_edges.hpp), when it has
+    // some. kernel_failed, result_invalid and result_implausible count as well once the list is not empty. The first try always works on the body as it is, so a
+    // step that builds there gives what it always gave; the result of the second try passes the same checks, and when it fails too the problem of the first
+    // one is reported. Empty: no second try.
+    std::vector<std::string> retryWithoutTinyEdges;
 };
 
 // The changed body with its check, or the problem (with the check values when the result was checked and refused).

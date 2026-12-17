@@ -329,14 +329,14 @@ test("the navigation bar: drag modes, fit, display style and grid toggle", async
   // The display menu: the start style is shaded with visible edges (the old "shaded" drew the edges; "shaded" is now the style
   // without edges); the choice shows in the button's name. The full menu is tested in main-window-navigation.spec.ts.
   const display = page.getByTestId("nav-display");
-  await expect(display).toHaveAccessibleName("Display: Shaded with visible edges, Perspective");
+  await expect(display).toHaveAccessibleName("Display: Shaded with visible edges, Orthographic");
   await display.click();
   await expect(page.getByTestId("nav-display-menu")).toBeVisible();
   await expect(page.getByTestId("nav-display-shadedEdges")).toHaveAttribute("aria-checked", "true");
   await expect(page.getByTestId("nav-display-shaded")).toHaveAttribute("aria-checked", "false");
   await page.getByTestId("nav-display-shadedHidden").click();
   await expect(page.getByTestId("nav-display-menu")).toHaveCount(0);
-  await expect(display).toHaveAccessibleName("Display: Shaded with hidden edges, Perspective");
+  await expect(display).toHaveAccessibleName("Display: Shaded with hidden edges, Orthographic");
   await display.click();
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("nav-display-menu")).toHaveCount(0);

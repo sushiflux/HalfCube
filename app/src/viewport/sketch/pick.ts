@@ -1,4 +1,5 @@
-// Picking in the sketch: what is under a pixel, in the order points, dimensions, curves, regions, origin and axes. All tests
+// Picking in the sketch: what is under a pixel, in the order points, dimensions (number and dimension line), curves, extension lines, regions and axes.
+// The origin wins over a dimension and over a region, so it can be clicked whatever is measured from it or drawn around it. All tests
 // run on the screen with pixel tolerances (never on a grid; nothing here snaps to anything). Pure functions on the sketch
 // scene and a projector, tested in Node.
 import type { SketchView } from "../../model/editors.ts";
@@ -152,18 +153,25 @@ function distanceToAxis(proj: SketchProjector, x: number, y: number, axis: "u" |
   return Math.abs((x - a.x) * dy - (y - a.y) * dx) / l;
 }
 
-function hitDimension(d: DimensionGraphic, proj: SketchProjector, x: number, y: number, tolerance: number): boolean {
+/** Which part of a dimension is under the pixel: its number, dimension line, arc or leader ("line"), or only one of its extension lines. */
+function hitDimension(d: DimensionGraphic, proj: SketchProjector, x: number, y: number, tolerance: number): "line" | "extension" | null {
   const label = proj.toScreen(d.label[0], d.label[1]);
-  if (label && Math.abs(x - label.x) <= LABEL_HALF_WIDTH_PX && Math.abs(y - label.y) <= LABEL_HALF_HEIGHT_PX) return true;
-  for (const [p, q] of d.segments) {
+  if (label && Math.abs(x - label.x) <= LABEL_HALF_WIDTH_PX && Math.abs(y - label.y) <= LABEL_HALF_HEIGHT_PX) return "line";
+  let extension = false;
+  for (const segment of d.segments) {
+    const helper = d.extensions?.includes(segment) === true;
+    if (helper && extension) continue;
+    const [p, q] = segment;
     const a = proj.toScreen(p[0], p[1]), b = proj.toScreen(q[0], q[1]);
     if (!a || !b) continue;
-    if (pointSegmentDistance2D(x, y, a.x, a.y, b.x, b.y).distance <= tolerance) return true;
+    if (pointSegmentDistance2D(x, y, a.x, a.y, b.x, b.y).distance > tolerance) continue;
+    if (!helper) return "line";
+    extension = true;
   }
-  return false;
+  return extension ? "extension" : null;
 }
 
-/** What is under the pixel (x, y), CSS pixels inside the view. Priority: point, dimension, line or circle, region, origin, axis. */
+/** What is under the pixel (x, y), CSS pixels inside the view. Priority: point, dimension, line or circle, extension line, region, axis; the origin before a dimension and a region. */
 export function pickSketch(ctx: PickContext, x: number, y: number, tolerance = DEFAULT_TOLERANCE_PX): SketchHit | null {
   const { scene, projector: proj } = ctx;
 
@@ -176,7 +184,16 @@ export function pickSketch(ctx: PickContext, x: number, y: number, tolerance = D
   }
   if (bestPoint) return { kind: "point", id: bestPoint.id };
 
-  for (const d of ctx.dimensions) if (hitDimension(d, proj, x, y, tolerance)) return { kind: "dimension", id: d.id };
+  const o = proj.toScreen(0, 0);
+  const onOrigin = o !== null && Math.hypot(o.x - x, o.y - y) <= ORIGIN_PX;
+
+  // An extension line runs on from the geometry it measures, so it often lies exactly on other lines: it is taken only where no geometry is.
+  let extension: string | null = null;
+  for (const d of ctx.dimensions) {
+    const part = hitDimension(d, proj, x, y, tolerance);
+    if (part === "line") return onOrigin ? { kind: "origin" } : { kind: "dimension", id: d.id };
+    if (part === "extension") extension ??= d.id;
+  }
 
   let bestCurve: { curve: SceneCurve; near: Nearest } | null = null;
   for (const c of scene.curves) {
@@ -184,6 +201,8 @@ export function pickSketch(ctx: PickContext, x: number, y: number, tolerance = D
     if (near && near.distance <= tolerance && (!bestCurve || near.distance < bestCurve.near.distance)) bestCurve = { curve: c, near };
   }
   if (bestCurve) return { kind: bestCurve.curve.type, id: bestCurve.curve.id, u: bestCurve.near.u, v: bestCurve.near.v };
+  if (onOrigin) return { kind: "origin" };
+  if (extension !== null) return { kind: "dimension", id: extension };
 
   const at = proj.toSketch(x, y);
   if (at) {
@@ -197,8 +216,6 @@ export function pickSketch(ctx: PickContext, x: number, y: number, tolerance = D
     if (best) return { kind: "region", key: best.key };
   }
 
-  const o = proj.toScreen(0, 0);
-  if (o && Math.hypot(o.x - x, o.y - y) <= ORIGIN_PX) return { kind: "origin" };
   const du = distanceToAxis(proj, x, y, "u"), dv = distanceToAxis(proj, x, y, "v");
   if (du !== null && du <= tolerance && (dv === null || du <= dv)) return { kind: "axis", axis: "u" };
   if (dv !== null && dv <= tolerance) return { kind: "axis", axis: "v" };

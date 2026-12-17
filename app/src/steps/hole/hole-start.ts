@@ -4,7 +4,7 @@
 import type { DocumentStore } from "../../document/store.ts";
 import type { HoleFeature } from "../../document/types.ts";
 import type { Translate } from "../../i18n/core.ts";
-import { nextNumber, ROOT_COMPONENT } from "../../model/doc-edit.ts";
+import { newStepBase, nextNumber } from "../../model/doc-edit.ts";
 import type { HalfCubeModel } from "../../model/index.ts";
 import { tryEditorHost, type ModelPreviewHost } from "../../model/preview-host.ts";
 import { HoleEditor } from "./hole-editor.ts";
@@ -40,7 +40,7 @@ export function newHoleFeature(ctx: HoleStartContext): HoleFeature {
     id: ctx.store.newId("f"),
     type: "hole",
     name: ctx.names.hole(nextNumber(doc, "hole")),
-    component: ROOT_COMPONENT,
+    ...newStepBase(ctx.store),
     placement: { kind: "points", points: [] },
     holeType: "simple",
     diameter: { value: HOLE_START.diameterMm, unit: "mm" },

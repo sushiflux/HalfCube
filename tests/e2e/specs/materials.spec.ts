@@ -603,6 +603,12 @@ for (const [theme, mode] of THEMES) {
     await openScene(app, await page.context().newCDPSession(page), fiveBodies(), 5, { lang: "de", scale: 1, theme, mode });
     for (const b of FIVE) await run(page, "body.setAppearance", { bodies: [b.id], library: b.library });
     await look(page, [0, 0, 12], FRONT, 330);
+    // The view is orthographic, so what it shows is its height in mm and not the distance: wide enough that the row of five bodies, its marks included,
+    // lies inside the picture whatever room the bars of the window leave the view (marked checks it).
+    await page.evaluate(() => {
+      const vp = (window as unknown as { __halfcube: { viewport: { getCameraPose(): { projection: string }; setCameraPose(pose: unknown, animate: boolean): void } } }).__halfcube.viewport;
+      vp.setCameraPose({ ...vp.getCameraPose(), projection: "orthographic", orthoHeight: 150 }, false);
+    });
     await setSelection(page, []);
     await setHover(page, null);
     const rest = await picture(page);
@@ -617,6 +623,9 @@ for (const [theme, mode] of THEMES) {
       const points = await Promise.all(corners.map(async (c) => shot.at(await clientOf(page, c))));
       const x0 = Math.floor(Math.min(...points.map((p) => p.x))) - 3, x1 = Math.ceil(Math.max(...points.map((p) => p.x))) + 3;
       const y0 = Math.floor(Math.min(...points.map((p) => p.y))) - 3, y1 = Math.ceil(Math.max(...points.map((p) => p.y))) + 3;
+      // The whole body has to be in the picture: pixels beyond its edge do not exist, and a body cut off there would be judged by a part of its line.
+      expect({ left: x0 >= 0, top: y0 >= 0, right: x1 < shot.image.width, bottom: y1 < shot.image.height }, `${id} lies inside the picture: x ${x0}..${x1} of ${shot.image.width}, y ${y0}..${y1} of ${shot.image.height}`).toEqual({ left: true, top: true, right: true, bottom: true });
+      expect([rest.image.width, rest.image.height], "both pictures have the same size").toEqual([shot.image.width, shot.image.height]);
       let different = 0, readable = 0;
       for (let y = y0; y <= y1; y++) {
         for (let xx = x0; xx <= x1; xx++) {

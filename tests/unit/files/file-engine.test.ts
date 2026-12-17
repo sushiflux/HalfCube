@@ -19,7 +19,7 @@ function engineFor(history: unknown) {
 
 describe("opening a document of an older format version", () => {
   it.each([1, 2])("gives a document of format %i the current format; everything else stays as it was", async (format) => {
-    expect(DOCUMENT_FORMAT).toBe(3);
+    expect(DOCUMENT_FORMAT).toBe(4);
     const old: HalfCubeDocument = { ...document(rectangle(3)), format };
     const { doc } = await engineFor(old).unpack(new Uint8Array([1]));
     expect(doc.format).toBe(DOCUMENT_FORMAT);
@@ -63,9 +63,10 @@ describe("packing a document of an older format version", () => {
     const sent: string[] = [];
     const client = {
       hello: { documentFormat: DOCUMENT_FORMAT },
-      request: (message: { history: { offset: number; byteLength: number } }, options: { payload: ArrayBuffer }) => {
+      request: (message: { type: string; history: { offset: number; byteLength: number } }, options: { payload: ArrayBuffer }) => {
+        if (message.type === "document.unpack") return { id: 2, reply: Promise.resolve({ message: { historyDigest: "d" }, payload: null }) };
         sent.push(new TextDecoder().decode(new Uint8Array(options.payload, message.history.offset, message.history.byteLength)));
-        return { id: 1, reply: Promise.resolve({ message: { file: { offset: 0, byteLength: 1 } }, payload: new Uint8Array([7]).buffer }) };
+        return { id: 1, reply: Promise.resolve({ message: { file: { offset: 0, byteLength: 1 }, historyDigest: "d" }, payload: new Uint8Array([7]).buffer }) };
       },
     };
     const old: HalfCubeDocument = { ...document(rectangle(3)), format: 1 };
@@ -75,5 +76,32 @@ describe("packing a document of an older format version", () => {
     expect(history.format).toBe(DOCUMENT_FORMAT);
     expect({ ...history, format: 1 }).toEqual(JSON.parse(JSON.stringify(old)));
     expect(old.format).toBe(1);
+  });
+});
+
+describe("reading a packed file back before it is handed out", () => {
+  const engine = (readBack: () => Promise<unknown>) => {
+    const asked: string[] = [];
+    const client = {
+      hello: { documentFormat: DOCUMENT_FORMAT },
+      request: (message: { type: string }, options: { payload: ArrayBuffer }) => {
+        asked.push(message.type);
+        if (message.type === "document.pack") return { id: 1, reply: Promise.resolve({ message: { file: { offset: 0, byteLength: 3 }, historyDigest: "d" }, payload: new Uint8Array([7, 8, 9]).buffer }) };
+        expect([...new Uint8Array(options.payload).slice(0, 3)]).toEqual([7, 8, 9]);
+        return { id: 2, reply: readBack() };
+      },
+    };
+    return { files: createFileEngine(() => client as never), asked };
+  };
+
+  it("gives the bytes when they read back with the same checksum", async () => {
+    const { files, asked } = engine(() => Promise.resolve({ message: { historyDigest: "d" }, payload: null }));
+    expect([...(await files.pack(document(rectangle(3))))]).toEqual([7, 8, 9]);
+    expect(asked).toEqual(["document.pack", "document.unpack"]);
+  });
+
+  it("gives nothing when the program would refuse them, or when they hold another history", async () => {
+    await expect(engine(() => Promise.reject(new Error("refused"))).files.pack(document(rectangle(3)))).rejects.toThrow("refused");
+    await expect(engine(() => Promise.resolve({ message: { historyDigest: "other" }, payload: null })).files.pack(document(rectangle(3)))).rejects.toThrow("does not read back");
   });
 });

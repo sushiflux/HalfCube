@@ -1,13 +1,14 @@
 // The fixed key list of the settings file (app/src/prefs/setting-keys.ts) must be exactly the keys the page's stores use: a missing key
 // would make the main process refuse a setting, an extra one would let the page store something nothing reads.
 import { describe, expect, it } from "vitest";
-import { isSettingKey, isSettingValue, MAX_SETTING_ENTRIES, MAX_SETTING_VALUE_LENGTH, SETTING_KEYS } from "../../../app/src/prefs/setting-keys.ts";
-import { settingKeys } from "../../../app/src/prefs/settings.ts";
+import { isSettingKey, isSettingValue, MAX_SETTING_ENTRIES, MAX_SETTING_VALUE_LENGTH, PARAMETERS_WINDOW_KEY, SETTING_KEYS } from "../../../app/src/prefs/setting-keys.ts";
+import { LEGACY_ORBIT_AT_POINTER_KEY, settingKeys } from "../../../app/src/prefs/settings.ts";
 import { languagePreferenceKey } from "../../../app/src/i18n/core.ts";
 import { themePreferenceKeys } from "../../../app/src/theme/store.ts";
 import { welcomeHiddenKey } from "../../../app/src/screens/welcome/preference.ts";
 import { lastCheckPreferenceKey } from "../../../app/src/updates/controller.ts";
 import { lastShownPreferenceKey } from "../../../app/src/updates/runtime.ts";
+import { lastExportFormatKey } from "../../../app/src/screens/main/export-last-format.ts";
 import { panelLayoutPreferenceKey } from "../../../app/src/screens/main/panels/panel-store.ts";
 import { COMMAND_RECENTS_KEY } from "../../../app/src/screens/main/search/recents-schema.ts";
 import { formatLineOverrides, lineStylesKey, MAX_LINE_STYLES_LENGTH } from "../../../app/src/prefs/line-styles-schema.ts";
@@ -24,13 +25,19 @@ describe("setting keys", () => {
       welcomeHiddenKey,
       lastCheckPreferenceKey,
       lastShownPreferenceKey,
+      // The export dialog's memory of the format of the last successful export (screens/main/export-last-format.ts).
+      lastExportFormatKey,
       panelLayoutPreferenceKey,
+      // The place of the parameter window (screens/main/ParametersWindow.tsx).
+      PARAMETERS_WINDOW_KEY,
       COMMAND_RECENTS_KEY,
       // The key map store (keys/keymap-store.ts): the preset and the user's own keys.
       KEY_PRESET_KEY,
       KEY_OVERRIDES_KEY,
       // The line styles store (prefs/line-styles-store.ts) reads and writes one key per colour theme and mode.
       ...themeKeys.flatMap((theme) => (["light", "dark"] as const).map((mode) => lineStylesKey(theme, mode))),
+      // A setting of earlier versions that is still read.
+      LEGACY_ORBIT_AT_POINTER_KEY,
       ...settingKeys.map((k) => `settings.${k}`),
     ];
     expect([...SETTING_KEYS].sort()).toEqual([...new Set(used)].sort());

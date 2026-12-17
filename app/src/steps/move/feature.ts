@@ -3,7 +3,7 @@
 // withMotion.
 import { replaceStepBodies } from "../../document/kinds/reconcile.ts";
 import type { AlignFeature, Body, Feature, HalfCubeDocument, MoveFeature } from "../../document/types.ts";
-import { appendFeature, findFeature, replaceFeature, ROOT_COMPONENT } from "../../model/doc-edit.ts";
+import { appendFeature, findFeature, replaceFeature, type StepBase } from "../../model/doc-edit.ts";
 import { isMoveFeature, type MoveTransform } from "./spec.ts";
 
 /** The two steps that move whole bodies. */
@@ -19,8 +19,8 @@ export interface MoveValues {
 }
 
 /** The step for these values; `rest` carries what the step has besides them when it is an edit (its component, `suppressed`). */
-export function moveFeature(v: MoveValues, rest: Partial<Feature> = {}): MoveFeature {
-  return { component: ROOT_COMPONENT, ...rest, id: v.id, type: "move", name: v.name, objects: [...v.objects], transform: v.transform, copy: v.copy };
+export function moveFeature(v: MoveValues, rest: StepBase<Feature>): MoveFeature {
+  return { ...rest, id: v.id, type: "move", name: v.name, objects: [...v.objects], transform: v.transform, copy: v.copy };
 }
 
 export function moveStep(doc: HalfCubeDocument, id: string): MoveFeature | undefined {
@@ -45,5 +45,5 @@ export function withMotion<F extends MotionStep>(doc: HalfCubeDocument, feature:
   const needed = bodiesNeeded(feature);
   if (made.length !== needed) throw new Error(`The step "${feature.id}" makes ${needed} bodies but was given ${made.length} body records.`);
   for (const b of made) if (b.createdBy !== feature.id) throw new Error(`The body record "${b.id}" is not made by the step "${feature.id}".`);
-  return replaceStepBodies(placed, feature.id, made, ROOT_COMPONENT);
+  return replaceStepBodies(placed, feature.id, made);
 }

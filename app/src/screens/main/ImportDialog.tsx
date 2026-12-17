@@ -5,6 +5,7 @@
 // state; ImportHost is what the main window mounts once: it opens the dialog on the window event of materials/dialog-events.ts.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { refuse } from "../../commands/dialog-request.ts";
+import { MAX_COMPONENT_DEPTH, componentDepth, componentOf } from "../../document/components.ts";
 import { OPEN_IMPORT_EVENT, type OpenImportRequest } from "../../materials/dialog-events.ts";
 import type { FileFlow, ImportSource } from "../../files/flow.ts";
 import { detectImportKind, type ImportKind } from "../../files/import.ts";
@@ -13,11 +14,13 @@ import {
   MM_PER_FILE_UNIT,
   buildImport,
   contentOf,
+  contentRows,
   defaultTarget,
   factorText,
   isMeshRead,
   joinedFaces,
   mismatchOf,
+  planOfRead,
   readImport,
   readSizeMm,
   remarksIn,
@@ -25,16 +28,19 @@ import {
   sizeText,
   sizeWarning,
   suggestedMeshUnit,
+  treeOfRead,
   unitOfRead,
   type ImportRead,
   type ImportTarget,
   type MeshUnitChoice,
 } from "../../files/import-model.ts";
+import { IMPORT_LAYOUTS, type ImportLayout } from "../../files/import-tree.ts";
 import { problemFromImport, problemText, type FileProblem } from "../../files/problem.ts";
 import { formatBytes } from "../../files/when.ts";
 import { useI18n } from "../../i18n/runtime.ts";
 import type { MessageKey } from "../../i18n/types.ts";
 import type { HalfCubeModelImpl } from "../../model/halfcube-model.ts";
+import { featureNames } from "../../model/texts.ts";
 import { MAX_DOCUMENT_MESH_BYTES } from "../../model/meshes.ts";
 import { tooManyMeshBytes } from "../../steps/meshImport/file.ts";
 import { Button } from "../../ui/Button.tsx";
@@ -48,8 +54,8 @@ import { ChoiceRow, SectionHead, choiceKeys } from "./ExportDialog.tsx";
 import { useDocument } from "./hooks.ts";
 
 const TARGETS: readonly ImportTarget[] = ["insert", "new"];
-const LAYOUTS = ["keep", "one", "flat"] as const;
-type Layout = (typeof LAYOUTS)[number];
+/** The most rows of the content list that are drawn; a line below them says how many there are more. */
+const MAX_CONTENT_ROWS = 1000;
 
 /** What the dialog knows about the file: it is being read, was read, or cannot be read. */
 export type ImportPhase = { kind: "reading" } | { kind: "ready"; file: ImportKind; read: ImportRead } | { kind: "failed"; file: ImportKind | null; problem: FileProblem };
@@ -58,23 +64,39 @@ export interface ImportDraft {
   target: ImportTarget;
   /** The unit the user chose for a file that names none; null: not chosen, the suggested one counts. */
   meshUnit: MeshUnitChoice | null;
+  /** What becomes of the nesting of the file. */
+  layout: ImportLayout;
+}
+
+/** The component the import goes into: its name and how many levels it lies below the top one. */
+export interface ImportInto {
+  name: string;
+  depth: number;
 }
 
 export interface ImportActions {
   onOtherFile: () => void;
   onTarget: (target: ImportTarget) => void;
   onUnit: (unit: MeshUnitChoice) => void;
+  onLayout: (layout: ImportLayout) => void;
 }
 
 export interface ImportViewProps {
   source: ImportSource;
   phase: ImportPhase;
   draft: ImportDraft;
+  into: ImportInto;
   /** A file is being chosen or the import runs: nothing can be changed. */
   busy: boolean;
   /** The import was refused after the button: its words (the problem of the file flow, or a text of the dialog). */
   failure: { headline: string; code: string; text: string } | null;
   actions: ImportActions;
+}
+
+/** The layout in effect: a file without components has none to keep, and on the deepest level there is no room for a new one. */
+function layoutOf(read: ImportRead, draft: ImportDraft, into: ImportInto): ImportLayout {
+  if (draft.layout === "keep" && treeOfRead(read).components.length === 0) return "flat";
+  return draft.layout === "one" && into.depth >= MAX_COMPONENT_DEPTH ? "flat" : draft.layout;
 }
 
 const FORMAT_NAME: Record<ImportKind, string> = { step: "STEP", iges: "IGES", "3mf": "3MF", stl: "STL", obj: "OBJ" };
@@ -96,7 +118,7 @@ function Kv({ label, children, testId }: { label: string; children: ReactNode; t
   );
 }
 
-export function ImportView({ source, phase, draft, busy, failure, actions }: ImportViewProps) {
+export function ImportView({ source, phase, draft, into, busy, failure, actions }: ImportViewProps) {
   const { t, language } = useI18n();
   const read = phase.kind === "ready" ? phase.read : null;
   const fileKind = phase.kind === "reading" ? null : phase.file;
@@ -105,6 +127,22 @@ export function ImportView({ source, phase, draft, busy, failure, actions }: Imp
   const mismatch = fileKind ? mismatchOf(source.displayName, fileKind) : null;
   const bodies = read ? contentOf(read, source.displayName, fallback) : [];
   const mesh = read ? isMeshRead(read) : false;
+  const place = { layout: read ? layoutOf(read, draft, into) : draft.layout, depth: into.depth, fresh: draft.target === "new" };
+  const tree = read ? treeOfRead(read) : null;
+  const inFile = tree?.components.length ?? 0;
+  const plan = read ? planOfRead(read, source.displayName, place) : null;
+  const rows = tree ? contentRows(tree, place.layout === "keep") : [];
+  const layoutOptions = IMPORT_LAYOUTS.map((layout) => {
+    const hint = layout === "keep" && inFile === 0 ? t("steps.import.layoutNothingToKeep") : layout === "one" && into.depth >= MAX_COMPONENT_DEPTH ? t("steps.import.layoutTooDeep", { max: MAX_COMPONENT_DEPTH }) : null;
+    return { value: layout, label: t(`steps.import.layout.${layout}` as MessageKey), testId: `import-layout-${layout}`, ...(read === null ? { disabled: true } : hint !== null ? { disabled: true, hint } : {}) };
+  });
+  const layoutNote = (): string => {
+    if (plan === null) return "";
+    if (place.layout === "one") return t("steps.import.layoutOneNote", { target: into.name });
+    if (place.layout === "flat") return t("steps.import.layoutFlatNote", { target: into.name });
+    if (plan.targetName !== null) return t("steps.import.layoutWholeNote", { count: plan.nodes.length });
+    return t("steps.import.layoutKeepNote", { count: plan.nodes.length, target: into.name });
+  };
   const report = read
     ? reportOf(read, {
         fileName: source.displayName,
@@ -113,6 +151,7 @@ export function ImportView({ source, phase, draft, busy, failure, actions }: Imp
         language,
         unitName: (u) => t(`steps.import.units.${u}` as MessageKey),
         fallback,
+        place,
       })
     : [];
   const remarks = remarksIn(report);
@@ -120,7 +159,6 @@ export function ImportView({ source, phase, draft, busy, failure, actions }: Imp
   const named = read ? unitOfRead(read) : null;
   const namedId = named?.id ?? null;
   const meshNoUnit = read !== null && (read.kind === "stl" || read.kind === "obj");
-  const assemblies = read && (read.kind === "step" || read.kind === "iges") ? read.facts.assemblies : 0;
   const detail = !read
     ? ""
     : read.kind === "stl" || read.kind === "obj" || read.kind === "3mf"
@@ -152,7 +190,7 @@ export function ImportView({ source, phase, draft, busy, failure, actions }: Imp
               <span className="block text-[13px] font-semibold [overflow-wrap:anywhere]" data-testid="import-file-name">
                 {source.displayName}
               </span>
-              <span className="block text-[11px] font-medium text-muted" data-testid="import-file-detail">
+              <span className="block text-[11px] font-medium [overflow-wrap:anywhere] text-muted" data-testid="import-file-detail">
                 {formatBytes(source.bytes.byteLength, language)}
                 {detail !== "" ? ` · ${detail}` : ""}
               </span>
@@ -265,55 +303,76 @@ export function ImportView({ source, phase, draft, busy, failure, actions }: Imp
               <SectionHead right={<span className="text-[11px] font-medium text-muted">{read ? t(mesh ? (bodyCount === 1 ? "steps.import.countMeshBodiesOne" : "steps.import.countMeshBodies") : bodyCount === 1 ? "steps.import.countBodiesOne" : "steps.import.countBodies", { count: bodyCount }) : ""}</span>}>
                 {t("steps.import.contentHeading")}
               </SectionHead>
-              <ScrollArea className="mt-1.5 rounded-card border border-line" viewportClassName="h-[168px]" data-testid="import-content">
+              <ScrollArea className="mt-1.5 rounded-card border border-line" viewportClassName="max-h-[151px] min-h-[151px]" data-testid="import-content">
                 {phase.kind === "reading" ? (
                   <p className="m-0 p-3 text-[12px] text-muted" role="status">
                     {t("steps.import.reading")}
                   </p>
                 ) : (
-                  bodies.map((body, index) => (
-                    <div key={`${index}-${body.name}`} className="flex min-h-[30px] items-center gap-2 border-b border-line px-2.5 py-1 text-[13px] last:border-b-0" data-testid="import-body">
-                      <span aria-hidden="true" className="flex text-[15px] text-muted">
-                        <Glyph name={body.mesh ? "bodyMesh" : "body"} strokeWidth={1.8} />
-                      </span>
-                      {body.colour !== undefined ? (
-                        <i aria-hidden="true" className="size-2.5 flex-none rounded-full border border-line-strong" style={{ background: body.colour }} />
-                      ) : (
-                        <i aria-hidden="true" className="size-2.5 flex-none rounded-full border border-dashed border-line-strong" />
-                      )}
-                      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-                        {body.name}
-                        {body.colour === undefined ? <span className="sr-only"> ({t("steps.import.noColour")})</span> : null}
-                      </span>
-                      {body.mesh ? <span className="flex-none rounded-[3px] border border-line-strong px-1.5 text-[11px] leading-4 font-semibold text-muted">{t("steps.import.meshTag")}</span> : null}
-                      {body.faulty ? (
-                        <span role="img" aria-label={t(body.mesh ? "steps.import.openTip" : "steps.import.faultyTip")} className="flex flex-none text-[15px] text-warning">
-                          <Glyph name="warning" strokeWidth={1.8} />
-                        </span>
-                      ) : null}
-                    </div>
-                  ))
+                  <>
+                    {rows.slice(0, MAX_CONTENT_ROWS).map((row, index) => {
+                      // Deep nesting keeps room for the names: the rows move in for the first levels only.
+                      const indent = 10 + Math.min(row.level, 8) * 14;
+                      if (row.kind === "component") {
+                        return (
+                          <div key={index} style={{ paddingLeft: indent }} className="flex min-h-[30px] items-center gap-2 border-b border-line bg-surface-2 py-1 pr-2.5 text-[13px] font-semibold last:border-b-0" data-testid="import-component" data-level={row.level}>
+                            <span aria-hidden="true" className="flex text-[15px] text-muted">
+                              <Glyph name="component" strokeWidth={1.8} />
+                            </span>
+                            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{row.name.trim() !== "" ? row.name : t("steps.component.defaultName")}</span>
+                            {row.repeated ? <span className="flex-none text-[11px] font-medium text-muted">{t("steps.import.repeatedTag")}</span> : null}
+                          </div>
+                        );
+                      }
+                      const body = bodies[row.body];
+                      if (body === undefined) return null;
+                      return (
+                          <div key={index} style={{ paddingLeft: indent }} className="flex min-h-[30px] items-center gap-2 border-b border-line py-1 pr-2.5 text-[13px] last:border-b-0" data-testid="import-body" data-level={row.level}>
+                            <span aria-hidden="true" className="flex text-[15px] text-muted">
+                              <Glyph name={body.mesh ? "bodyMesh" : "body"} strokeWidth={1.8} />
+                            </span>
+                            {body.colour !== undefined ? (
+                              <i aria-hidden="true" className="size-2.5 flex-none rounded-full border border-line-strong" style={{ background: body.colour }} />
+                            ) : (
+                              <i aria-hidden="true" className="size-2.5 flex-none rounded-full border border-dashed border-line-strong" />
+                            )}
+                            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                              {body.name}
+                              {body.colour === undefined ? <span className="sr-only"> ({t("steps.import.noColour")})</span> : null}
+                            </span>
+                            {body.mesh ? <span className="flex-none rounded-[3px] border border-line-strong px-1.5 text-[11px] leading-4 font-semibold text-muted">{t("steps.import.meshTag")}</span> : null}
+                            {body.faulty ? (
+                              <span role="img" aria-label={t(body.mesh ? "steps.import.openTip" : "steps.import.faultyTip")} className="flex flex-none text-[15px] text-warning">
+                                <Glyph name="warning" strokeWidth={1.8} />
+                              </span>
+                            ) : null}
+                          </div>
+                      );
+                    })}
+                    {rows.length > MAX_CONTENT_ROWS ? (
+                      <p className="m-0 px-2.5 py-1.5 text-[12px] text-muted" data-testid="import-content-more">
+                        {t("steps.import.contentMore", { count: rows.length - MAX_CONTENT_ROWS })}
+                      </p>
+                    ) : null}
+                  </>
                 )}
               </ScrollArea>
 
               <div className="mt-2 flex min-h-7 items-center gap-3" data-testid="import-layout">
                 <span className="w-[88px] flex-none text-[12px] text-muted">{t("steps.import.layoutLabel")}</span>
-                <Segmented<Layout>
+                <Segmented<ImportLayout>
                   size="sm"
                   dense
                   label={t("steps.import.layoutLabel")}
-                  value="flat"
-                  onChange={() => undefined}
-                  options={LAYOUTS.map((layout) => ({
-                    value: layout,
-                    label: t(`steps.import.layout.${layout}` as MessageKey),
-                    testId: `import-layout-${layout}`,
-                    ...(layout === "flat" ? {} : { disabled: true, hint: t(mesh ? "steps.import.layoutMeshNote" : "steps.import.layoutLocked") }),
-                  }))}
+                  value={place.layout}
+                  onChange={(next) => {
+                    if (!busy) actions.onLayout(next);
+                  }}
+                  options={layoutOptions}
                 />
               </div>
-              <p data-testid="import-layout-note" className="mt-1 mb-0 min-h-[34px] text-[12px] text-muted">
-                {read === null ? null : mesh ? t("steps.import.layoutMeshNote") : assemblies > 0 ? t("steps.import.layoutAssemblyNote", { count: assemblies }) : t("steps.import.layoutFlatNote")}
+              <p data-testid="import-layout-note" className="mt-1 mb-0 min-h-[51px] text-[12px] [overflow-wrap:anywhere] text-muted">
+                {layoutNote()}
               </p>
               <div
                 className="relative mt-1 min-h-[52px] bg-surface-2 py-2 pr-3 pl-3.5 text-[12px] before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-primary before:content-['']"
@@ -332,7 +391,7 @@ export function ImportView({ source, phase, draft, busy, failure, actions }: Imp
               >
                 {t("steps.import.reportHeading")}
               </SectionHead>
-              <ScrollArea className="mt-1.5 rounded-card border border-line" viewportClassName="h-[112px]" data-testid="import-report">
+              <ScrollArea className="mt-1.5 rounded-card border border-line" viewportClassName="max-h-[112px] min-h-[112px]" data-testid="import-report">
                 {report.map((entry, index) => (
                   <div
                     key={`${index}-${entry.key}`}
@@ -396,7 +455,7 @@ export function ImportDialog({ open, onClose, model, flow, source: first, target
   const doc = useDocument(model);
   const [source, setSource] = useState<ImportSource>(first);
   const [phase, setPhase] = useState<ImportPhase>({ kind: "reading" });
-  const [draft, setDraft] = useState<ImportDraft>(() => ({ target: target ?? defaultTarget(doc, (flow?.getState().token ?? null) !== null), meshUnit: null }));
+  const [draft, setDraft] = useState<ImportDraft>(() => ({ target: target ?? defaultTarget(doc, (flow?.getState().token ?? null) !== null), meshUnit: null, layout: "keep" }));
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<{ headline: string; code: string; text: string } | null>(null);
   const release = useRef<(() => void) | null>(null);
@@ -438,6 +497,12 @@ export function ImportDialog({ open, onClose, model, flow, source: first, target
   );
 
   const ready = phase.kind === "ready" ? phase.read : null;
+  // The active component is where everything new goes; a new document starts with its top component.
+  const active = model.document.activeComponent;
+  const into = useMemo<ImportInto>(
+    () => (draft.target === "new" ? { name: featureNames(t).root, depth: 0 } : { name: componentOf(doc, active)?.name ?? "", depth: componentDepth(doc, active) }),
+    [draft.target, doc, active, t],
+  );
 
   const otherFile = useCallback(async () => {
     if (busy) return;
@@ -460,17 +525,22 @@ export function ImportDialog({ open, onClose, model, flow, source: first, target
     setBusy(true);
     setFailure(null);
     try {
-      const labels = { bodyName: (n: number) => t("files.import.bodyName", { n }), colourName: (hex: string) => t("files.import.colourName", { hex }) };
-      const choice = { meshUnit: meshUnitOf(ready, draft) };
+      const labels = {
+        bodyName: (n: number) => t("files.import.bodyName", { n }),
+        colourName: (hex: string) => t("files.import.colourName", { hex }),
+        componentName: t("steps.component.defaultName"),
+      };
+      const choice = { meshUnit: meshUnitOf(ready, draft), layout: layoutOf(ready, draft, into) };
       if (draft.target === "new") {
         if (flow === null) return;
-        const outcome = await flow.importAsNew((empty) => buildImport(ready, source.displayName, source.bytes, empty, choice, labels), source.displayName, { confirmed });
+        const outcome = await flow.importAsNew((empty) => buildImport(ready, source.displayName, source.bytes, empty, { ...choice, fresh: true }, labels), source.displayName, { confirmed });
         // A refusal was shown as a problem of its own, "cancelled" is the user keeping the open document: the dialog stays for another try.
         if (outcome === "done") onClose();
         return;
       }
       const store = model.document;
       const current = store.getSnapshot();
+      const target = store.activeComponent;
       const total = tooManyMeshBytes(model.meshes, current, ready.facts.checksum);
       if (total !== null) {
         setFailure({ headline: t("steps.import.errorHeading"), code: "HC-FILE-018", text: t("steps.import.tooMuch", { bytes: formatBytes(total, language), allowed: formatBytes(MAX_DOCUMENT_MESH_BYTES, language) }) });
@@ -478,7 +548,7 @@ export function ImportDialog({ open, onClose, model, flow, source: first, target
       }
       // The ids of the new steps and bodies must not reach any id the store has handed out (a preview may hold some).
       const base = { ...current, nextId: Math.max(current.nextId, store.nextIdValue) };
-      const imported = buildImport(ready, source.displayName, source.bytes, base, choice, labels);
+      const imported = buildImport(ready, source.displayName, source.bytes, base, { ...choice, component: target }, labels);
       const refused = model.sync.refusalFor(imported.doc);
       if (refused) {
         setFailure({ headline: t("steps.import.errorHeading"), code: "HC-FILE-007", text: refused.message });
@@ -489,12 +559,13 @@ export function ImportDialog({ open, onClose, model, flow, source: first, target
     } finally {
       setBusy(false);
     }
-  }, [busy, ready, draft, flow, source, model, onClose, t, language, confirmed]);
+  }, [busy, ready, draft, into, flow, source, model, onClose, t, language, confirmed]);
 
   const actions: ImportActions = {
     onOtherFile: () => void otherFile(),
     onTarget: (next) => setDraft((d) => ({ ...d, target: next })),
     onUnit: (unit) => setDraft((d) => ({ ...d, meshUnit: unit })),
+    onLayout: (layout) => setDraft((d) => ({ ...d, layout })),
   };
 
   const foot =
@@ -508,6 +579,7 @@ export function ImportDialog({ open, onClose, model, flow, source: first, target
       }}
       title={t("steps.import.title")}
       showClose
+      closeTestId="import-close"
       size="xl"
       footer={
         <>
@@ -523,7 +595,7 @@ export function ImportDialog({ open, onClose, model, flow, source: first, target
         </>
       }
     >
-      <ImportView source={source} phase={phase} draft={draft} busy={busy} failure={failure} actions={actions} />
+      <ImportView source={source} phase={phase} draft={draft} into={into} busy={busy} failure={failure} actions={actions} />
     </Dialog>
   );
 }

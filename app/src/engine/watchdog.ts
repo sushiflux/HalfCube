@@ -1,5 +1,6 @@
-// Hang watchdog: a time limit per command. When a command is not answered in time the engine is considered hung and
-// the owner (the engine client) stops it and restarts it.
+// Hang watchdog: a time limit per command. When the engine neither answers a command nor shows progress on it (touch) in time, it is
+// considered hung and the owner (the engine client) stops it and restarts it. A command that keeps reporting progress may run as long
+// as it needs.
 //
 // What the limit measures: a command may wait behind others before the engine even starts it, and that waiting must
 // not count against it. Commands therefore run in lanes:

@@ -46,19 +46,19 @@ describe("inheritLook", () => {
 describe("the records a step makes anew", () => {
   it("a mirror's image takes the look of the body it mirrors, and not its faces", () => {
     const doc = withoutRecords(KIND_SAMPLES.mirror());
-    const after = replaceStepBodies(doc, STEP, [record(NEW_BODY)], "root");
+    const after = replaceStepBodies(doc, STEP, [record(NEW_BODY)]);
     expect(bodyOf(after, NEW_BODY)).toEqual(record(NEW_BODY, { material: "x1", appearance: "y2" }));
     expect(documentProblems(after)).toEqual([]);
   });
 
   it("a split's new piece takes the look of the body that is split", () => {
-    const after = replaceStepBodies(withoutRecords(KIND_SAMPLES.splitBody()), STEP, [record(NEW_BODY)], "root");
+    const after = replaceStepBodies(withoutRecords(KIND_SAMPLES.splitBody()), STEP, [record(NEW_BODY)]);
     expect(bodyOf(after, NEW_BODY)).toMatchObject({ material: "x1", appearance: "y2" });
     expect("faceAppearances" in bodyOf(after, NEW_BODY)).toBe(false);
   });
 
   it("the copies of a pattern take the look of the object they copy", () => {
-    const after = replaceStepBodies(withoutRecords(KIND_SAMPLES.pattern()), STEP, [record("b2"), record("b3")], "root");
+    const after = replaceStepBodies(withoutRecords(KIND_SAMPLES.pattern()), STEP, [record("b2"), record("b3")]);
     expect(["b2", "b3"].map((id) => bodyOf(after, id).material)).toEqual(["x1", "x1"]);
   });
 
@@ -69,7 +69,7 @@ describe("the records a step makes anew", () => {
     const two = { ...doc, components: [{ ...root, bodies: [...root.bodies.map((b) => (b.id === "b1" ? { ...b, material: undefined, appearance: "y2" } : b)), b9] }] };
     const step = two.timeline.find((f) => f.id === STEP) as PatternFeature;
     const placed = { ...two, timeline: two.timeline.map((f) => (f.id === STEP ? { ...step, objects: ["b1", "b9"], count1: { value: 2 } } : f)) };
-    const after = replaceStepBodies(placed, STEP, [record("b2"), record("b3")], "root");
+    const after = replaceStepBodies(placed, STEP, [record("b2"), record("b3")]);
     // Copy 1 of b1 has the appearance only, copy 1 of b9 has the material only.
     expect(bodyOf(after, "b2")).toMatchObject({ appearance: "y2" });
     expect("material" in bodyOf(after, "b2")).toBe(false);
@@ -82,7 +82,7 @@ describe("the records a step makes anew", () => {
       const doc = withoutRecords(KIND_SAMPLES[kind]());
       const step = doc.timeline.find((f) => f.id === STEP)!;
       const copying = { ...doc, timeline: doc.timeline.map((f) => (f.id === STEP ? { ...step, copy: true } : f)) };
-      const after = replaceStepBodies(copying, STEP, [record(NEW_BODY)], "root");
+      const after = replaceStepBodies(copying, STEP, [record(NEW_BODY)]);
       expect(bodyOf(after, NEW_BODY), `${kind}`).toMatchObject({ material: "x1", appearance: "y2" });
     }
   });
@@ -91,7 +91,7 @@ describe("the records a step makes anew", () => {
     const doc = withoutRecords(KIND_SAMPLES.pattern());
     const step = doc.timeline.find((f) => f.id === STEP) as PatternFeature;
     const ofSteps = { ...doc, timeline: doc.timeline.map((f) => (f.id === STEP ? { ...step, source: "steps" as const, objects: ["f2"] } : f)) };
-    const after = replaceStepBodies(ofSteps, STEP, [record("b2"), record("b3")], "root");
+    const after = replaceStepBodies(ofSteps, STEP, [record("b2"), record("b3")]);
     expect(["b2", "b3"].map((id) => "material" in bodyOf(after, id))).toEqual([false, false]);
   });
 
@@ -101,7 +101,7 @@ describe("the records a step makes anew", () => {
     const listed = record(NEW_BODY, { material: "x1" });
     const kept = { ...doc, components: [{ ...root, bodies: [...root.bodies, listed, record("b7")] }] };
     // b2 stays (as it is), b7 leaves, nothing is inherited again.
-    const after = replaceStepBodies(kept, STEP, [record(NEW_BODY)], "root");
+    const after = replaceStepBodies(kept, STEP, [record(NEW_BODY)]);
     expect(bodyOf(after, NEW_BODY)).toBe(listed);
   });
 });

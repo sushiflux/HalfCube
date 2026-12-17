@@ -1,6 +1,8 @@
 #include "core/engine.hpp"
 #include "halfcube/build_info.hpp"
 
+#include "timeline_support.hpp"
+
 #include <doctest/doctest.h>
 
 #include <string>
@@ -148,6 +150,40 @@ TEST_CASE("a payload command is refused without a payload, and only payload comm
     CHECK(last(out)["message"] == "Command \"document.unpack\" needs a binary payload, but none arrived.");
     send(e, Json{{"type", "document.pack"}, {"id", 3}, {"history", {{"offset", 0}, {"byteLength", 4}}}});
     CHECK(last(out)["message"] == "Command \"document.pack\" needs a binary payload, but none arrived.");
+}
+
+TEST_CASE("an answer larger than a message may be is refused with its size, and the engine goes on") {
+    const auto sync = [](std::int64_t id) {
+        return Json{{"type", "model.sync"}, {"id", id}, {"revision", id}, {"purpose", "commit"}, {"document", hc::testing::boxDocument()}};
+    };
+    for (const std::string part : {"header", "payload"}) {
+        CAPTURE(part);
+        EngineOptions options;
+        // Room for the greeting and for an error, not for the faces and edges of a box or for its mesh.
+        if (part == "header") options.maxAnswerHeaderBytes = 2500;
+        else options.maxAnswerPayloadBytes = 100;
+        CaptureOutput out;
+        Engine e(out, options);
+        hello(e);
+        REQUIRE(last(out)["type"] == "helloResult");
+        send(e, sync(2));
+        const Json r = last(out);
+        REQUIRE(r["type"] == "error");
+        CHECK(r["code"] == "answer_too_large");
+        CHECK(r["replyTo"] == 2);
+        CHECK(r["command"] == "model.sync");
+        CHECK(r["message"].get<std::string>().find("The answer \"modelResult\" has ") == 0);
+        CHECK(r["answer"]["part"] == part);
+        CHECK(r["answer"]["bytes"].get<double>() > r["answer"]["allowed"].get<double>());
+        CHECK(r["answer"]["allowed"] == (part == "header" ? 2500 : 100));
+        send(e, Json{{"type", "ping"}, {"id", 3}});
+        CHECK(last(out)["type"] == "pong");
+    }
+    CaptureOutput out;
+    Engine e(out, EngineOptions{});
+    hello(e);
+    send(e, sync(2));
+    CHECK(last(out)["type"] == "modelResult");
 }
 
 TEST_CASE("ping, cancel of a queued command and shutdown") {

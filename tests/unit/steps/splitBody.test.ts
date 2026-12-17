@@ -68,7 +68,7 @@ describe("the step as a document value", () => {
   const record = (id: string, step = "f11"): Body => ({ id, name: `Körper ${id}`, createdBy: step, visible: true });
 
   it("lists one body per further piece, made by the step, and passes the document check", () => {
-    const step = splitBodyFeature("f11", "Körper teilen1", { ...defaultDraft("b1"), tools: [yz] });
+    const step = splitBodyFeature("f11", "Körper teilen1", { ...defaultDraft("b1"), tools: [yz] }, { component: "root" });
     expect(step).toMatchObject({ type: "splitBody", body: "b1", tools: [yz], extendTool: false, component: "root" });
     const doc = withSplitBody(twoBodies(), step, [record("b3"), record("b4")]);
     expect(madeBy(doc, "f11").map((b) => b.id)).toEqual(["b3", "b4"]);
@@ -235,7 +235,7 @@ describe("the dialog command", () => {
     command.cancel();
     expect(command.getState().phase).toBe("idle");
     expect(store.getSnapshot()).toBe(before);
-    const doc = withSplitBody(before, splitBodyFeature("f11", "S", { ...defaultDraft("b1"), tools: [sideFace] }), [{ id: "b3", name: "Körper3", createdBy: "f11", visible: true }]);
+    const doc = withSplitBody(before, splitBodyFeature("f11", "S", { ...defaultDraft("b1"), tools: [sideFace] }, { component: "root" }), [{ id: "b3", name: "Körper3", createdBy: "f11", visible: true }]);
     store.commit(doc);
     command.edit("f11", { repick: true });
     expect(command.getState()).toMatchObject({ mode: "edit", active: "tools", draft: { body: "b1", tools: [] }, invalid: { kind: "incomplete", what: "tools" } });

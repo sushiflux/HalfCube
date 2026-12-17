@@ -3,6 +3,7 @@
 // these values succeeded, so a command commits what the dialog would commit, or nothing.
 //
 // The plane is named by the caller (an origin plane or a planar body face): a command never works one out from a sketch or from the geometry.
+import { newComponentFor, newComponentParam } from "../common/new-component-param.ts";
 import { needsNoOpenSketchFor } from "./availability.ts";
 import { expectOk } from "../../commands/common.ts";
 import { array, boolean, number, object, oneOf, optional, quantity, string, type Shape } from "../../commands/params.ts";
@@ -117,10 +118,10 @@ export function definePrimitiveCommands(type: PrimitiveType) {
     registry.define({
       id: `${type}.create`,
       title: `commands.${type}.create`,
-      params: object(shapeOf(type, false)),
+      params: object({ ...shapeOf(type, false), newComponent: newComponentParam }),
       available: needsNoOpenSketchFor,
       run: async (ctx, raw) => {
-        const p = raw as Params;
+        const p = raw as Params & { newComponent?: string };
         const base = defaultDraft(type, planeOf(ctx, p));
         const draft: PrimitiveDraft = {
           ...base,
@@ -130,7 +131,8 @@ export function definePrimitiveCommands(type: PrimitiveType) {
           sizes: sizesOf(type, p, base.sizes),
           choice: choiceOf(ctx, null, p, base.choice),
         };
-        return commit(startPrimitive(hostFor(ctx), type, draft));
+        const into = newComponentFor(ctx, p.newComponent, draft.choice.operation === "newBody");
+        return into(startPrimitive(hostFor(ctx), type, draft), commit);
       },
     });
 

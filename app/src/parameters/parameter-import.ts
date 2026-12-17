@@ -11,10 +11,11 @@
 // commands (document/parameters.ts), so the import is never stricter or looser than typing the same values.
 import { refusalMessage } from "../document/expression-bindings.ts";
 import { documentRefusal } from "../document/value-refusal.ts";
-import { addParameter, commentLength, setParameterComment, setParameterFavorite, setParameterValue, type ParameterNameError, type ParameterResult } from "../document/parameters.ts";
-import { parseQuantity } from "../document/quantity.ts";
+import { addParameter, commentLength, inferParameterKind, setParameterComment, setParameterFavorite, setParameterValue, type ParameterNameError, type ParameterResult } from "../document/parameters.ts";
 import { DocumentStore } from "../document/store.ts";
-import type { HalfCubeDocument, Parameter } from "../document/types.ts";
+import type { ValueKind } from "../document/expressions.ts";
+import { parameterKind } from "../document/parameter-names.ts";
+import type { HalfCubeDocument } from "../document/types.ts";
 import { MAX_PARAMETER_COMMENT_CHARS } from "../engine/generated/protocol.ts";
 import { favoriteOf, unitKindOf, type ParameterRecord } from "./parameter-csv.ts";
 
@@ -28,7 +29,7 @@ export type ImportSkip =
   /** The unit cell names no unit of length and no angle. */
   | { kind: "unit"; unit: string }
   /** The unit says length where the parameter is an angle, or the other way round; a parameter keeps its kind. */
-  | { kind: "kind"; wanted: "length" | "angle"; has: "length" | "angle" }
+  | { kind: "kind"; wanted: ValueKind; has: ValueKind }
   /** The favourite cell means neither yes nor no. */
   | { kind: "favorite"; text: string }
   /** The name cannot be used (a new parameter). */
@@ -37,7 +38,7 @@ export type ImportSkip =
   /** A new parameter without an expression. */
   | { kind: "noExpression" }
   /** The expression is not accepted (unreadable, wrong unit, unknown name, a loop, refused by the document). */
-  | { kind: "value"; failure: ValueFailure; quantity: "length" | "angle" };
+  | { kind: "value"; failure: ValueFailure; quantity: ValueKind };
 
 export type ImportChange = "expression" | "comment" | "favorite";
 
@@ -74,18 +75,14 @@ export const nameKey = (name: string): string => name.normalize("NFC").toLowerCa
 
 const BARE_NUMBER = /^[+-]?(\d+([.,]\d*)?|[.,]\d+)([eE][+-]?\d+)?$/;
 
-const kindOf = (p: Pick<Parameter, "value">): "length" | "angle" => (p.value.unit === "deg" ? "angle" : "length");
-
-/** The kind a text means when nothing else says: an angle when it names an angle unit, else a length (as the command parameter.add decides). */
-const inferKind = (text: string): "length" | "angle" => (!parseQuantity(text, "length").ok && parseQuantity(text, "angle").ok ? "angle" : "length");
-
 interface Todo {
   index: number;
   line: number;
   name: string;
   /** The id of the parameter that has the name already; null: a new one. */
   existing: string | null;
-  kind: "length" | "angle";
+  /** null: a new parameter whose kind follows its text once the names it uses are known (inferParameterKind). */
+  kind: ValueKind | null;
   /** The text of the value, with the unit of the unit column written in where the cell has only a number; null: nothing to set. */
   expression: string | null;
   comment: string | null;
@@ -93,7 +90,7 @@ interface Todo {
   last: ImportSkip;
 }
 
-function failureOf(r: Exclude<ParameterResult, { ok: true }>, kind: "length" | "angle"): ImportSkip {
+function failureOf(r: Exclude<ParameterResult, { ok: true }>, kind: ValueKind): ImportSkip {
   if (r.field === "name") return { kind: "name", error: r.error, name: r.name };
   if (r.field === "value") return { kind: "value", failure: r, quantity: kind };
   // The parameter vanished between the checks and the change: nothing in the plan can do that, so the row is simply not usable.
@@ -102,16 +99,17 @@ function failureOf(r: Exclude<ParameterResult, { ok: true }>, kind: "length" | "
 
 function applyRow(store: DocumentStore, todo: Todo): { ok: true; outcome: ImportOutcome } | { ok: false; reason: ImportSkip } {
   const changes: ImportChange[] = [];
+  const kind = todo.kind ?? inferParameterKind(store.getSnapshot(), todo.expression ?? "");
   let id = todo.existing;
   if (id === null) {
-    const r = addParameter(store, todo.name, todo.expression ?? "", todo.kind);
-    if (!r.ok) return { ok: false, reason: failureOf(r, todo.kind) };
+    const r = addParameter(store, todo.name, todo.expression ?? "", kind);
+    if (!r.ok) return { ok: false, reason: failureOf(r, kind) };
     id = r.parameter.id;
   } else if (todo.expression !== null) {
     // A change is told by the snapshot: a command that changes nothing commits nothing.
     const before = store.getSnapshot();
     const r = setParameterValue(store, id, todo.expression);
-    if (!r.ok) return { ok: false, reason: failureOf(r, todo.kind) };
+    if (!r.ok) return { ok: false, reason: failureOf(r, kind) };
     if (store.getSnapshot() !== before) changes.push("expression");
   }
   // The comment was checked before; setParameterComment cannot refuse it here.
@@ -157,9 +155,9 @@ export function planParameterImport(doc: HalfCubeDocument, records: readonly Par
     let expression = record.expression === null || record.expression.trim() === "" ? null : record.expression.trim();
     if (existing === null && expression === null) return skip({ kind: "noExpression" });
     const wanted = unit === "none" ? undefined : unit.kind;
-    const has = existing ? kindOf(existing) : undefined;
+    const has = existing ? parameterKind(existing) : undefined;
     if (wanted !== undefined && has !== undefined && wanted !== has) return skip({ kind: "kind", wanted, has });
-    const kind = has ?? wanted ?? (expression !== null ? inferKind(expression) : "length");
+    const kind = has ?? wanted ?? null;
     // A bare number with a unit of its own column means that unit ("40" and "mm").
     if (expression !== null && unit !== "none" && unit.kind === "length" && BARE_NUMBER.test(expression)) expression = `${expression} ${unit.label}`;
     todos.push({ index, line: record.line, name, existing: existing?.id ?? null, kind, expression, comment: record.comment, favorite, last: { kind: "noName" } });
@@ -228,9 +226,9 @@ export function skipMessage(reason: ImportSkip): string {
     case "duplicate":
       return `The name "${reason.name}" is already used by the row in line ${reason.firstLine}.`;
     case "unit":
-      return `"${reason.unit}" is no unit of length and no angle.`;
+      return `"${reason.unit}" is no unit of length, no angle and not the word number.`;
     case "kind":
-      return `The unit says ${reason.wanted}, but the parameter is an ${reason.has === "angle" ? "angle" : "length"}; a parameter keeps its kind.`;
+      return `The unit says ${reason.wanted === "scalar" ? "number" : reason.wanted}, but the parameter is ${reason.has === "angle" ? "an angle" : reason.has === "scalar" ? "a number" : "a length"}; a parameter keeps its kind.`;
     case "favorite":
       return `"${reason.text}" means neither yes nor no.`;
     case "name":

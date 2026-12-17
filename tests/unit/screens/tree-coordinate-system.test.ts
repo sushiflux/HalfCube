@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { constructionStepIds, withConstructionVisible } from "../../../app/src/document/construction-visible.ts";
 import { createEmptyDocument } from "../../../app/src/document/index.ts";
 import type { CoordinateSystemFeature, HalfCubeDocument } from "../../../app/src/document/types.ts";
-import { buildTree, initiallyExpanded, rowMenuOf, selectedRowGone, viewRefOfRow, type TreeText } from "../../../app/src/screens/main/tree-model.ts";
+import { buildTree, initiallyExpanded, pickRefOfRow, rowMenuOf, selectedRowGone, viewRefOfRow, type TreeText } from "../../../app/src/screens/main/tree-model.ts";
 import { systemStates } from "../../../app/src/viewport/coordinate-system-view.ts";
 import { okResult, setup } from "../commands/helpers.ts";
 
@@ -53,9 +53,9 @@ describe("a coordinate system in the tree", () => {
     expect(parts.some((r) => r.label.includes("Oben") || r.label.includes("(") || r.label.includes("System"))).toBe(false);
   });
 
-  it("has no menu, rename or delete on a part or on the system row: a part is no step of its own", () => {
+  it("has the menu of its step on the system row and none on a part: a part is no step of its own", () => {
     const rows = rowsOf(docWith(system("f1")), "datum:f1");
-    for (const r of rows) expect(rowMenuOf(r)).toBeNull();
+    for (const r of rows) expect(rowMenuOf(r)).toBe(r.id === "datum:f1" ? "step" : null);
   });
 
   it("drops the selection of a part when its system is gone, and keeps it while the system exists", () => {
@@ -87,6 +87,14 @@ describe("what the 3D view marks for a selected tree row", () => {
     expect(viewRefOfRow(plain.find((r) => r.id === "folder:construction"))).toBeNull();
     expect(viewRefOfRow(plain.find((r) => r.kind === "component"))).toBeNull();
     expect(viewRefOfRow(undefined)).toBeNull();
+  });
+
+  it("names for a running command an origin plane and every construction row, and nothing for other rows", () => {
+    const open = buildTree({ doc: docWith(system("f1")), steps: [], expanded: new Set([...initiallyExpanded, "origin", "datum:f1"]), text });
+    const at = (id: string) => open.find((r) => r.id === id)!;
+    expect(pickRefOfRow(at("plane:xz"))).toEqual({ kind: "plane", plane: "xz" });
+    expect(pickRefOfRow(at("datum:f1:xy"))).toEqual({ kind: "construction", stepId: "f1:xy" });
+    expect(pickRefOfRow(open.find((r) => r.kind === "component")!)).toBeNull();
   });
 
   it("makes the view draw the system selected: all seven parts for the row, one part for a part row", () => {

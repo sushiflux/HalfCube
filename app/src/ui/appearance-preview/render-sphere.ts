@@ -4,16 +4,20 @@
 //
 // The ball is lit by a sky above and a ground below (the ground is light or dark, which is the point of showing it on both) and one key light from the
 // upper left. A metal reflects the studio the 3D view gives a metallic look (materials/look-environment.ts, the very same values), a rough surface
-// blurs it; anything else keeps a faint copy of the sky and the ground. The picture is a guide to how the values read, not a copy of the view's own
+// blurs it; anything else keeps a faint copy of the sky and the ground. A ball of glass has the very surface the view gives glass (viewport/glass.ts). The picture is a guide to how the values read, not a copy of the view's own
 // pipeline.
 import { lookRadiance } from "../../materials/look-environment.ts";
 import { parseHex } from "../../theme/contrast.ts";
+import type { GlassKind } from "../../materials/glass.ts";
+import { frostOf, glassShade } from "../../viewport/glass.ts";
 
 /** What the picture shows: the values of an appearance (sRGB colour, metalness and roughness from 0 to 1). */
 export interface SphereLook {
   color: string;
   metalness: number;
   roughness: number;
+  /** The ball is glass or clear plastic: what stands behind the picture shows through it. Absent: a solid ball. */
+  seeThrough?: GlassKind;
 }
 
 /** The ground the ball stands on: it lights the ball from below and shows in its reflection. */
@@ -56,6 +60,39 @@ function room(up: number, spread: number, ground: Vec3): Vec3 {
   return [0, 1, 2].map((k) => mix(ground[k]!, SKY_RGB[k]! * skyShare, t)) as unknown as Vec3;
 }
 
+/** The grounds as the light a ball of glass lets through (the patches of the preview), linear. */
+const BEHIND: Record<SphereGround, number> = { light: 0.92, dark: 0.007 };
+/** The opacity of the matter of the ball: it is thicker than a pane, so its colour shows more. */
+const BALL_OPACITY = 0.3;
+/** The light of the key light in a ball of glass: how bright it is, and the cosine of half its width. */
+const KEY_SPOT = { light: 5, reach: 0.94 };
+/** The light the ball gathers opposite the key light. */
+const GATHERED = 0.3;
+
+/**
+ * A point of a ball of glass: the near and the far surface one behind the other as the view draws them, its rim the long way through the matter (a cut edge;
+ * `rim`: where it begins, 0 at the middle to 1), one light from the upper left, and the light the ball gathers on the other side. Straight alpha stands for
+ * what shows through, and the colour is chosen so that the page, which mixes the two in sRGB, comes out at the light of the glass on that ground.
+ */
+function glassPoint(look: SphereLook & { seeThrough: GlassKind }, rgb: Vec3, normal: Vec3, lit: Vec3, behind: number, rim: number): [number, number, number, number] {
+  const facing = normal[2];
+  const soft = 0.015 + 0.6 * look.roughness * look.roughness;
+  const mirror: Vec3 = [2 * facing * normal[0], 2 * facing * normal[1], 2 * facing * facing - 1];
+  const towardsKey = mirror[0] * KEY_DIRECTION[0] + mirror[1] * KEY_DIRECTION[1] + mirror[2] * KEY_DIRECTION[2];
+  const light = mix(0.1, 0.7, smoothstep(-0.8, 0.8, mirror[1])) + KEY_SPOT.light * smoothstep(KEY_SPOT.reach - soft, KEY_SPOT.reach + soft, towardsKey);
+  const surface = { color: rgb, kind: look.seeThrough, roughness: look.roughness, opacity: BALL_OPACITY, edge: smoothstep(rim, 1, 1 - facing), lit };
+  const near = glassShade({ ...surface, facing, light }), far = glassShade({ ...surface, facing: -facing, light: 0.3 });
+  // A crescent: what lies outside a circle moved towards the key light.
+  const gathered = GATHERED * smoothstep(0.95, 1.25, Math.hypot(normal[0] - 0.5 * KEY_DIRECTION[0], normal[1] - 0.5 * KEY_DIRECTION[1])) * (1 - frostOf(look.roughness));
+  const ground = linearToSrgb(behind);
+  const seen = [0, 1, 2].map((k) => linearToSrgb(clamp01(((behind + far.light) * far.through[k]! + gathered * mix(1, rgb[k]!, 0.5) + near.light) * near.through[k]!)));
+  // Opaque enough to reach every channel of that light over the ground.
+  const need = Math.max(...seen.map((v) => (v > ground ? (v - ground) / (1 - ground) : (ground - v) / ground)));
+  const alpha = clamp01(Math.max(1 - Math.min(...near.through.map((t, k) => t * far.through[k]!)), need, 0.02));
+  const [r, g, b] = seen.map((v) => clamp01((v - ground * (1 - alpha)) / alpha)) as [number, number, number];
+  return [r, g, b, alpha];
+}
+
 /** One ball on a transparent ground, `size` pixels across (the edge is anti-aliased). */
 export function renderSphere(look: SphereLook, size: number, ground: SphereGround): SpherePixels {
   const n = Math.max(2, Math.round(size));
@@ -95,6 +132,12 @@ export function renderSphere(look: SphereLook, size: number, ground: SphereGroun
       const studio = lookRadiance([mirror[0] * yawCos + mirror[2] * yawSin, mirror[1], -mirror[0] * yawSin + mirror[2] * yawCos], blur, floorScale);
       const fresnel = Math.pow(1 - facing, 5) * (1 - rough * 0.7);
       const i = (y * n + x) * 4;
+      if (look.seeThrough !== undefined) {
+        const lit = [0, 1, 2].map((k) => rgb[k]! * (0.55 * irradiance[k]! + 0.85 * keyDiffuse)) as unknown as Vec3;
+        const p = glassPoint({ ...look, seeThrough: look.seeThrough }, rgb, normal, lit, BEHIND[ground], n < 80 ? 0.3 : 0.5);
+        for (let k = 0; k < 4; k++) data[i + k] = Math.round(255 * p[k]! * (k === 3 ? alpha : 1));
+        continue;
+      }
       for (let k = 0; k < 3; k++) {
         const base = rgb[k]!;
         const diffuse = base * (1 - metal) * (0.55 * irradiance[k]! + 0.85 * keyDiffuse);

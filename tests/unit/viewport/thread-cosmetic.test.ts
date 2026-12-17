@@ -172,6 +172,35 @@ describe("the thread of a bolt", () => {
   });
 });
 
+describe("where the core lines of a bolt lie", () => {
+  const coreLines = (v: ViewState, core: "axis" | "surface" | "both") => segments(threadLines(bolt, v, 90, core)).filter(([a, b]) => Math.abs(dist(a, b) - 30) < 1e-6);
+  const views: ViewState[] = [view, { ...view, projection: "orthographic" }, { ...view, azimuth: 2.6, elevation: -0.7 }, { ...view, elevation: 0.02, distance: 2000 }];
+
+  it("on the surface: at the major diameter, as far from the axis across the line of sight as the core, on the side of the camera", () => {
+    for (const v of views) {
+      const axis = coreLines(v, "axis"), surface = coreLines(v, "surface");
+      expect(surface).toHaveLength(2);
+      for (const [i, [a]] of surface.entries()) {
+        expect(Math.hypot(a[0]!, a[1]!)).toBeCloseTo(4, 6);
+        const at = axis[i]![0], lift = [a[0]! - at[0]!, a[1]! - at[1]!];
+        // Lifted at a right angle to the direction in which the core's outline stands off the axis, so the distance on the screen stays.
+        expect(lift[0]! * at[0]! + lift[1]! * at[1]!).toBeCloseTo(0, 6);
+        const eye = cameraBasis(v).eye;
+        expect(lift[0]! * eye[0] + lift[1]! * eye[1]).toBeGreaterThan(0);
+        expect(a[2]).toBeCloseTo(0, 6);
+      }
+    }
+  });
+
+  it("in a cut bolt: both, and the ring and a hole's circle are the same everywhere", () => {
+    expect(coreLines(view, "both")).toEqual([...coreLines(view, "axis"), ...coreLines(view, "surface")]);
+    const rest = (core: "axis" | "surface" | "both") => segments(threadLines(bolt, view, 90, core)).filter(([a, b]) => Math.abs(dist(a, b) - 30) > 1e-6);
+    expect(rest("surface")).toEqual(rest("axis"));
+    expect(rest("both")).toEqual(rest("axis"));
+    expect(threadLines(hole, view, 90, "surface")).toEqual(threadLines(hole, view, 90));
+  });
+});
+
 describe("what is drawn at all", () => {
   it("is nothing for a thread without a length or a diameter, or with a corrupt number", () => {
     for (const bad of [{ length: 0 }, { majorDiameter: 0 }, { minorDiameter: -1 }, { length: NaN }, { direction: [0, 0, 0] as [number, number, number] }, { origin: [NaN, 0, 0] as [number, number, number] }]) {

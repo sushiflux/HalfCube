@@ -19,7 +19,7 @@
 //   - a conic piece is the rational de Casteljau subdivision of its Bezier curve, brought back to the standard form with end weights 1: its new
 //     middle weight w' = W1 / sqrt(W0 W2) gives the new fullness rho = w' / (1 + w').
 // These were measured against OCCT's Geom2d_BSplineCurve::Segment; the tests check the same numbers.
-import { evaluateSpline, type SplineData } from "./spline-math.ts";
+import { evaluateSpline, unrollClosed, type SplineData } from "./spline-math.ts";
 
 export type Pt = readonly [number, number];
 
@@ -251,8 +251,7 @@ function flatKnots(knots: readonly number[], mults: readonly number[]): number[]
 
 /**
  * The spline in an open (non-periodic) form that is valid over [knots[0], knots[0] + 2 periods] for a closed spline, so a piece across the seam
- * lies inside it. The pole order follows OCCT's BSplCLib, which the engine's kernel writes the document with: the span that ends at flat knot
- * j starts at pole j + 1 - mults[0], poles and knots wrapping by the period (the viewport reads the document the same way, viewport/sketch/curves.ts).
+ * lies inside it (spline-math.ts unrollClosed; the viewport reads the document the same way, viewport/sketch/curves.ts).
  */
 function openForm(g: SplineGeom): FlatSpline {
   let made = openForms.get(g);
@@ -282,30 +281,8 @@ export const openFormBuildCount = (): number => openFormsBuilt;
 function buildOpenForm(g: SplineGeom): FlatSpline {
   const p = g.degree;
   if (!g.periodic) return { degree: p, U: flatKnots(g.knots, g.mults), P: [...g.poles] };
-  const flat = flatKnots(g.knots, g.mults);
-  const n = g.poles.length;
-  const total = flat.length;
-  const first = g.mults[0]!;
-  const period = g.knots[g.knots.length - 1]! - g.knots[0]!;
-  const flatAt = (index: number): number => {
-    let k = index;
-    let shift = 0;
-    while (k < 0) {
-      k += n;
-      shift -= period;
-    }
-    while (k >= total) {
-      k -= n;
-      shift += period;
-    }
-    return flat[k]! + shift;
-  };
-  // U[k] = flat knot k - p, so U[p] is the first knot; 2n + 2p + 1 knots cover two periods.
-  const U: number[] = [];
-  for (let k = 0; k <= 2 * n + 2 * p; k += 1) U.push(flatAt(k - p));
-  const P: Pt[] = [];
-  for (let i = 0; i < U.length - p - 1; i += 1) P.push(g.poles[(((i + 1 - first) % n) + n) % n]!);
-  return { degree: p, U, P };
+  const { U, pole } = unrollClosed(g, g.poles.length, 2);
+  return { degree: p, U, P: pole.map((i) => g.poles[i]!) };
 }
 
 /** The distinct knots and multiplicities of a flat knot vector. */

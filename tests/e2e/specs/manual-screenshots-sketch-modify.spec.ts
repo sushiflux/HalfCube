@@ -344,26 +344,29 @@ test.describe("manual figures: sketch tools and the parameter dialog", () => {
           await page.getByTestId("toolgroup-modify-menu").click();
           await page.getByTestId("toolmenu-parameters").click();
           await expect(page.getByTestId("parameters-dialog")).toBeVisible();
+          // The window is as high as the view: a taller page shows the whole table and the tab below it.
+          await cdp.send("Emulation.setDeviceMetricsOverride", { width: VIEWPORT.width, height: 1040, deviceScaleFactor: 2, mobile: false });
           // The first parameter is a favourite and has a comment, as the user would have made it.
           const ids = await page.evaluate(() => Array.from(document.querySelectorAll<HTMLInputElement>('[data-testid^="param-name-"]')).map((i) => [i.value, i.getAttribute("data-testid")!.slice("param-name-".length)] as const));
           const first = ids[0]![1];
           await page.getByTestId(`param-favorite-${first}`).click();
+          await page.getByTestId(`param-row-${first}`).locator("td").nth(3).click();
+          await page.getByTestId("param-tab-comment").click();
           const comment = page.getByTestId(`param-comment-${first}`);
           await comment.fill(lang === "de" ? "Breite der Platte" : "Width of the plate");
           await comment.press("Enter");
-          // The keyboard leaves the comment (its counter would stand in the message line): a click on the title.
-          await page.locator("[role='dialog'] h2").first().click();
-          // The row of the width is chosen: the side panel shows where it is used.
-          await page.getByTestId(`param-row-${first}`).locator("td").nth(2).click();
+          // The tab of the uses shows where the width is used (the keyboard leaves the comment, whose counter would stand in the message line).
+          await page.getByTestId("param-tab-usage").click();
           await expect(page.getByTestId("param-usage-count")).toBeVisible();
           await pointerAway(page);
           await settle(page);
-          await badge(page, page.getByTestId("param-add"), 1, "t");
+          await badge(page, page.getByTestId("param-add"), 1, "b");
           await badge(page, page.locator("[data-testid^='param-expression-model:']").first(), 2, "r");
           await badge(page, page.getByTestId(`param-favorite-${first}`), 3, "l");
           await badge(page, page.getByTestId("param-usage-count"), 4, "t");
-          const dialog: Locator = page.getByTestId("parameters-dialog").locator("xpath=ancestor::*[@role='dialog'][1]");
-          save("parameter-aendern", await capture(cdp, padded((await dialog.boundingBox())!, 12)));
+          const dialog: Locator = page.getByTestId("parameters-window");
+          const b = (await dialog.boundingBox())!;
+          save("parameter-aendern", await capture(cdp, { x: b.x - 20, y: b.y - 12, width: b.width + 40, height: b.height + 24 }));
         });
       } finally {
         await clearMarks(page).catch(() => undefined);

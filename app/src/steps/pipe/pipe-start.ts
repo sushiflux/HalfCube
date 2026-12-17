@@ -4,7 +4,7 @@
 import type { DocumentStore } from "../../document/store.ts";
 import type { Body, GeomRef, PipeFeature } from "../../document/types.ts";
 import type { Translate } from "../../i18n/core.ts";
-import { bodyOf, nextBodyNumber, nextNumber, ROOT_COMPONENT } from "../../model/doc-edit.ts";
+import { bodyOf, newStepBase, nextBodyNumber, nextNumber } from "../../model/doc-edit.ts";
 import type { HalfCubeModel } from "../../model/index.ts";
 import { tryEditorHost, type ModelPreviewHost } from "../../model/preview-host.ts";
 import { featureNames } from "../../model/texts.ts";
@@ -42,7 +42,7 @@ export function startPipeEditor(ctx: PipeStartContext, path: readonly GeomRef[] 
     id: featureId,
     type: "pipe",
     name: ctx.names.pipe(nextNumber(doc, "pipe")),
-    component: ROOT_COMPONENT,
+    ...newStepBase(ctx.store),
     path: [...path],
     section: "circular",
     sectionSize: { value: PIPE_START.sizeMm, unit: "mm" },

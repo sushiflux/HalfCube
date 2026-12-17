@@ -23,7 +23,7 @@
         "direction2": { "ref": "GeomRef", "optional": true, "doc": "rectangular: the second direction. Absent: one row." },
         "axis": { "ref": "GeomRef", "optional": true, "doc": "circular: the axis (GeomRef as an axis)." },
         "path": { "type": "array", "items": { "ref": "GeomRef" }, "optional": true, "doc": "path: the path chain in order (sketch curves or body edges)." },
-        "count1": { "ref": "Scalar", "doc": "Places along the first direction (around the axis, along the path), the source included; a whole number of at least 2." },
+        "count1": { "ref": "Scalar", "doc": "Places along the first direction (around the axis, along the path), the source included; a whole number of at least 2. The stored document may also hold 1 when a formula gives it (a count that follows a parameter): the application then sends the engine the same places as a pattern it takes, or the step as suppressed when nothing is left to copy." },
         "count2": { "ref": "Scalar", "optional": true, "doc": "rectangular with direction2: places along it, the source included." },
         "distribution": { "type": "string", "enum": ["spacing", "extent"], "doc": "spacing: spacing1 and spacing2 are the distance (circular: the angle) from one place to the next; extent: from the first place to the last." },
         "spacing1": { "ref": "Quantity", "doc": "mm (circular: deg) as distribution says." },

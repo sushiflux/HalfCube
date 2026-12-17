@@ -11,7 +11,7 @@
 //   - the copies the changed values make, as the rubber band, as soon as a value differs from the pattern (the copies that are there stay as they
 //     are until Enter).
 import { angleNumberText, lengthNumberText } from "../../../document/display.ts";
-import type { DocumentSettings, Quantity, SketchPattern } from "../../../document/types.ts";
+import type { DocumentSettings, Quantity, Scalar, SketchPattern } from "../../../document/types.ts";
 import { patternRoom } from "../../../model/pattern-values.ts";
 import { editedValues, layoutValues, patternOfElement, patternPlaces, type LayoutValues, type PatternEditInput } from "../../../model/sketch-modify/pattern-edit.ts";
 import { applyTransform, copyableSources, type Transform } from "../../../model/sketch-relations.ts";
@@ -47,6 +47,10 @@ function quantityText(q: Quantity, settings: DocumentSettings | undefined): stri
   if (!settings) return String(Math.round(q.value * 1e6) / 1e6);
   return q.unit === "deg" ? angleNumberText(q.value, settings, false) : lengthNumberText(q.value, settings, false);
 }
+
+/** Whether a typed count is the one the pattern has: the same number, following the same formula (or none). */
+const sameCount = (typed: number | Scalar, value: number, expression: string | undefined): boolean =>
+  typeof typed === "number" ? typed === value && expression === undefined : typed.value === value && typed.expression === expression;
 
 const sameQuantity = (a: Quantity | undefined, b: Quantity | undefined): boolean => a === b || (a !== undefined && b !== undefined && a.value === b.value && a.unit === b.unit && a.expression === b.expression);
 
@@ -146,7 +150,7 @@ export class PatternEditTool extends BaseTool {
         )
       : new CircularFields(
           [
-            { id: "count", kind: "count", rule: CIRCULAR_COUNT_RULE },
+            { id: "count", kind: "count", rule: CIRCULAR_COUNT_RULE, formulaMin: 1 },
             { id: "angle", kind: "angle", sign: "positive" },
           ],
           () => this.ctx.settings?.(),
@@ -155,6 +159,10 @@ export class PatternEditTool extends BaseTool {
         );
     fields.keepsTexts = true;
     const filled = new Map<string, Filled>();
+    const fillCount = (id: string, value: number, expression: string | undefined): void => {
+      fill(id, expression ?? String(value));
+      (fields as PlaceFields).filled.set(id as never, { text: expression ?? String(value), count: { value, ...(expression !== undefined ? { expression } : {}) } });
+    };
     const fill = (id: string, text: string, quantity?: Quantity): void => {
       filled.set(id, { text, ...(quantity ? { quantity } : {}) });
       (fields as TypedFields).baseline.set(id, text);
@@ -163,13 +171,13 @@ export class PatternEditTool extends BaseTool {
     };
     // What the pattern does not store is measured from where its copies lie; the old defaults stay only for a pattern that has no copy to measure.
     const layout = layoutValues(this.ctx.view(), pattern);
-    fill("count", String(pattern.count1));
+    fillCount("count", pattern.count1, pattern.count1Expression);
     if (pattern.kind === "rectangular") {
       const spacing1 = pattern.spacing1 ?? layout.spacing1 ?? { value: 10, unit: "mm" as const };
       const direction1 = pattern.direction1 ?? layout.direction1 ?? { value: 0, unit: "deg" as const };
       fill("spacing", quantityText(spacing1, settings), spacing1);
       fill("angle", quantityText(direction1, settings), direction1);
-      fill("count2", String(pattern.count2 ?? 1));
+      fillCount("count2", pattern.count2 ?? 1, pattern.count2Expression);
       // A pattern with one row has no spacing 2 of its own: the field is empty and follows spacing 1, as when it is drawn.
       const spacing2 = pattern.spacing2 ?? layout.spacing2;
       if (spacing2) fill("spacing2", quantityText(spacing2, settings), spacing2);
@@ -217,17 +225,17 @@ export class PatternEditTool extends BaseTool {
     if (f.hasError()) return null;
     const p = o.pattern;
     const input: PatternEditInput = { pattern: p.id };
-    const count1 = f.count("count");
-    if (count1 !== undefined && count1 !== p.count1) input.count1 = count1;
+    const count1 = f.countInput("count");
+    if (count1 !== undefined && !sameCount(count1, p.count1, p.count1Expression)) input.count1 = count1;
     if (p.kind === "rectangular") {
-      const count2 = f.count("count2");
-      if (count2 !== undefined && count2 !== (p.count2 ?? 1)) input.count2 = count2;
+      const count2 = f.countInput("count2");
+      if (count2 !== undefined && !sameCount(count2, p.count2 ?? 1, p.count2Expression)) input.count2 = count2;
       const direction1 = this.quantity(o, "angle");
       if (direction1 && !sameQuantity(direction1, p.direction1 ?? o.layout.direction1)) input.direction1 = direction1;
       const spacing1 = this.quantity(o, "spacing");
       if (spacing1 && !sameQuantity(spacing1, p.spacing1 ?? o.layout.spacing1)) input.spacing1 = spacing1;
       // An empty second spacing follows the first one (as when drawing); it matters only when there are rows.
-      const rows = count2 ?? p.count2 ?? 1;
+      const rows = f.count("count2") ?? p.count2 ?? 1;
       const follow = spacing1 ?? p.spacing1 ?? o.layout.spacing1;
       const spacing2 = this.quantity(o, "spacing2") ?? (rows > 1 && follow ? { ...follow } : undefined);
       if (rows > 1 && spacing2 && !sameQuantity(spacing2, p.spacing2 ?? o.layout.spacing2)) input.spacing2 = spacing2;

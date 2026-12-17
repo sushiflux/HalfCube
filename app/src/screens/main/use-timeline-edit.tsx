@@ -24,18 +24,25 @@ import { useTimelineArrange } from "./use-timeline-arrange.tsx";
 import { useTimelinePlay } from "./use-timeline-play.ts";
 import type { TimelineEditProps, TreeEditProps } from "./step-edit-props.ts";
 import { deleteSummary, dependentsText, editBlockReason, editEntries, markerPosition, renameBlockReason, stepLook, type EditAction, type EditReason, type EditTarget, type RepairInfo, type StepLook } from "./timeline-edit-model.ts";
-import { bodyState, type TreeRow } from "./tree-model.ts";
+import { hiddenBehindMarker, shownMarker, type StepFilter } from "./timeline-filter.ts";
+import { bodyState, isStepRow, type TreeRow } from "./tree-model.ts";
 import type { StatusMessage } from "./use-status-line.ts";
 import { HostWindowProvider, isHtmlElement } from "../../ui/host-window.tsx";
 
 export interface TimelineEditOptions {
   model: HalfCubeModelImpl;
   doc: HalfCubeDocument;
+  /** The steps the timeline shows (those of the active component, timeline-filter.ts). */
+  filter: StepFilter;
   /** The step states of the last rebuild (which steps are switched off or behind the marker). */
   steps: readonly StepStatus[];
   sketchOpen: boolean;
   /** A command with its own dialog is running (the extrusion). */
   commandRunning: boolean;
+  /** The setting "Show groups in the timeline" (use-timeline-arrange.tsx). */
+  groupsShown: boolean;
+  /** Switches that setting on (making a group while the groups are hidden). */
+  showGroups: () => void;
   /** Starts choosing another plane for a sketch (the entry "Skizzenebene neu wählen" of the sketch menu). */
   beginRepick: (sketchId: string) => void;
   /** Whether the kind of step can start choosing its lost input again; the entry "Neu wählen" is offered for no other kind. */
@@ -46,6 +53,8 @@ export interface TimelineEditOptions {
   report: (failure: Failure) => Promise<void>;
   /** Opens the full, copyable message of the failed step (the entry "Fehler anzeigen"). */
   showStepError: (featureId: string) => void;
+  /** Makes a component of a group of steps (the menu of a group). */
+  fromGroup?: ((groupId: string) => void) | undefined;
 }
 
 export interface TimelineEdit {
@@ -53,10 +62,12 @@ export interface TimelineEdit {
   tree: TreeEditProps;
   /** The menu of a sketch row in the browser tree; the menu of the timeline's steps is timeline.onMenu. */
   openTreeMenu: (featureId: string, at: { x: number; y: number; host?: Window | undefined }) => void;
+  /** The sketches and construction steps the view draws for the place of the marker while it is played or stepped, besides those with an open eye (display only). */
+  playShown: ReadonlySet<string>;
   /** The menu that is open (it draws into the page's body), or null. */
   menu: ReactNode;
-  /** The editing entries of the menu of a body row; done ends the transparency menu first. */
-  bodyEntries: (rowId: string, done: () => void) => ReactNode;
+  /** The editing entries of the menu of a body row; done ends the transparency menu first. What repairs a failed step stands at the top, then `between`. */
+  bodyEntries: (rowId: string, done: () => void, between?: ReactNode) => ReactNode;
   /** Why a step cannot be opened for editing (switched off, behind the marker): the words, or null when it can. */
   openBlock: (featureId: string) => string | null;
 }
@@ -79,14 +90,17 @@ const focusLater = (selector: string): void => {
   requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector<HTMLElement>(selector)?.focus()));
 };
 
-export function useTimelineEdit({ model, doc, steps, sketchOpen, commandRunning, beginRepick, canRepick, repick, show, report, showStepError }: TimelineEditOptions): TimelineEdit {
+/** The row of a step in the browser tree: a sketch, or a construction step or 3D curve. */
+const stepRowId = (doc: HalfCubeDocument, id: string): string => `${doc.timeline.find((f) => f.id === id)?.type === "sketch" ? "sketch" : "datum"}:${id}`;
+
+export function useTimelineEdit({ model, doc, filter, steps, sketchOpen, commandRunning, groupsShown, showGroups, beginRepick, canRepick, repick, show, report, showStepError, fromGroup }: TimelineEditOptions): TimelineEdit {
   const { t } = useI18n();
   const confirm = useConfirm();
   const [menuState, setMenuState] = useState<MenuState | null>(null);
   const [renaming, setRenaming] = useState<Renaming | null>(null);
-  const latest = useRef({ doc, steps, canRepick, repick, sketchOpen, commandRunning });
+  const latest = useRef({ doc, filter, steps, canRepick, repick, sketchOpen, commandRunning });
   useEffect(() => {
-    latest.current = { doc, steps, canRepick, repick, sketchOpen, commandRunning };
+    latest.current = { doc, filter, steps, canRepick, repick, sketchOpen, commandRunning };
   });
 
   const stepName = useCallback((id: string) => latest.current.doc.timeline.find((f) => f.id === id)?.name ?? id, []);
@@ -157,7 +171,7 @@ export function useTimelineEdit({ model, doc, steps, sketchOpen, commandRunning,
       const was = renaming;
       setRenaming(null);
       if (!focusBack || !was) return;
-      if (was.where === "tree") focusLater(`[data-row-id="${CSS.escape(was.kind === "body" ? `body:${was.id}` : `sketch:${was.id}`)}"]`);
+      if (was.where === "tree") focusLater(`[data-row-id="${CSS.escape(was.kind === "body" ? `body:${was.id}` : stepRowId(latest.current.doc, was.id))}"]`);
       else focusLater(`[data-testid="timeline-step-${CSS.escape(was.id)}"]`);
     },
     [renaming],
@@ -211,9 +225,12 @@ export function useTimelineEdit({ model, doc, steps, sketchOpen, commandRunning,
       const result = await run("timeline.rollTo", before === null ? {} : { before }, { title: t("steps.timeline.rollFailedTitle"), code: "HC-MAIN-029", text: t("steps.timeline.rollFailedText") });
       if (!result || result["changed"] !== true) return;
       const now = model.document.getSnapshot();
-      const total = now.timeline.length;
-      const built = markerPosition(now.timeline.map((f) => f.id), before);
-      show({ text: before === null ? t("steps.timeline.markerRolledEnd") : t("steps.timeline.markerRolledBack", { built, total }), tone: "info" });
+      const { ids, visible } = latest.current.filter;
+      const built = markerPosition(ids, shownMarker(now.timeline.map((f) => f.id), visible, before));
+      // The marker is one for the whole document: the steps of other components behind it are not built either, and the row does not show them.
+      const others = hiddenBehindMarker(now, visible);
+      const also = others === 0 ? "" : ` · ${t(others === 1 ? "steps.component.rolledOthersOne" : "steps.component.rolledOthers", { count: others })}`;
+      show({ text: before === null ? t("steps.timeline.markerRolledEnd") : `${t("steps.timeline.markerRolledBack", { built, total: ids.length })}${also}`, tone: "info" });
     },
     [run, model, t, show, refuseWhileBlocked],
   );
@@ -329,8 +346,8 @@ export function useTimelineEdit({ model, doc, steps, sketchOpen, commandRunning,
   const block = { sketchOpen, commandRunning };
   const blockReason = editBlockReason(block);
   const blockedText = blockReason === null ? null : reasonText(t, blockReason);
-  const arrange = useTimelineArrange({ model, doc, sketchOpen, commandRunning, show, report });
-  const play = useTimelinePlay({ model, doc, steps, blocked: blockedText, t, show, moveTo: (before) => void moveMarker(before) });
+  const arrange = useTimelineArrange({ model, doc, filter, sketchOpen, commandRunning, groupsShown, showGroups, show, report, fromGroup });
+  const play = useTimelinePlay({ model, doc, filter, steps, blocked: blockedText, t, show, moveTo: (before) => void moveMarker(before) });
   /** What the menu needs to offer "Neu wählen" for a step: its answer from the engine, and whether its kind can choose its input again. */
   const repairOf = (stepId: string): RepairInfo => {
     const type = doc.timeline.find((f) => f.id === stepId)?.type;
@@ -384,9 +401,9 @@ export function useTimelineEdit({ model, doc, steps, sketchOpen, commandRunning,
   if (menu && menuState?.at.host) menu = <HostWindowProvider host={menuState.at.host}>{menu}</HostWindowProvider>;
 
   const bodyEntries = useCallback(
-    (rowId: string, done: () => void): ReactNode => {
+    (rowId: string, done: () => void, between?: ReactNode): ReactNode => {
       const body = latest.current.doc.components.flatMap((c) => c.bodies).find((b) => `body:${b.id}` === rowId);
-      if (!body) return null;
+      if (!body) return between ?? null;
       const target: EditTarget = { kind: "body", bodyId: body.id, stepId: body.createdBy };
       // The step to repair is the one that failed on this body (the one a double-click on a red row opens), not always the one that made it.
       const { doc: now, steps: states, canRepick: canPick } = latest.current;
@@ -396,16 +413,17 @@ export function useTimelineEdit({ model, doc, steps, sketchOpen, commandRunning,
       const entries = editEntries(now, target, { sketchOpen, commandRunning }, repair);
       // The transparency menu closes first (it takes its value and gives the focus back to the row); the action starts a moment later, so that
       // the focus it moves (a name field) is not taken away again by that.
+      const onRun = (action: EditAction): void => {
+        done();
+        requestAnimationFrame(() => requestAnimationFrame(() => perform(action, target, "tree", failedId)));
+      };
+      const repairs = (action: EditAction): boolean => action === "showError" || action === "repick";
       return (
-        <EditEntries
-          entries={entries}
-          target={target}
-          separatorFirst
-          onRun={(action) => {
-            done();
-            requestAnimationFrame(() => requestAnimationFrame(() => perform(action, target, "tree", failedId)));
-          }}
-        />
+        <>
+          <EditEntries entries={entries.filter((e) => repairs(e.action))} target={target} separatorFirst onRun={onRun} />
+          {between}
+          <EditEntries entries={entries.filter((e) => !repairs(e.action))} target={target} separatorFirst onRun={onRun} />
+        </>
       );
     },
     [sketchOpen, commandRunning, perform],
@@ -424,7 +442,7 @@ export function useTimelineEdit({ model, doc, steps, sketchOpen, commandRunning,
     play: play.props,
     move: arrange.move,
     grouping: arrange.grouping,
-    markerBefore: markerOf(doc),
+    markerBefore: shownMarker(doc.timeline.map((f) => f.id), filter.visible, markerOf(doc)),
     markerBlocked: blockedText,
     onMarkerBlocked: () => void refuseWhileBlocked(),
     // A marker moved by hand ends a run of the playback first (its moves are one undo step), then moves it.
@@ -443,10 +461,10 @@ export function useTimelineEdit({ model, doc, steps, sketchOpen, commandRunning,
   };
 
   const rowTarget = (row: TreeRow): { kind: "step" | "body"; id: string } | null =>
-    row.kind === "body" && row.bodyId ? { kind: "body", id: row.bodyId } : row.kind === "sketch" && row.featureId ? { kind: "step", id: row.featureId } : null;
+    row.kind === "body" && row.bodyId ? { kind: "body", id: row.bodyId } : (row.kind === "sketch" || isStepRow(row)) && row.featureId ? { kind: "step", id: row.featureId } : null;
   const tree: TreeEditProps = {
     renamingRowId:
-      renaming?.where === "tree" ? (renaming.kind === "body" ? (doc.components.some((c) => c.bodies.some((b) => b.id === renaming.id)) ? `body:${renaming.id}` : null) : doc.timeline.some((f) => f.id === renaming.id) ? `sketch:${renaming.id}` : null) : null,
+      renaming?.where === "tree" ? (renaming.kind === "body" ? (doc.components.some((c) => c.bodies.some((b) => b.id === renaming.id)) ? `body:${renaming.id}` : null) : doc.timeline.some((f) => f.id === renaming.id) ? stepRowId(doc, renaming.id) : null) : null,
     nameIssue: (row, draft) => {
       const target = rowTarget(row);
       return target ? nameIssue(target.kind, target.id, draft) : null;
@@ -462,7 +480,7 @@ export function useTimelineEdit({ model, doc, steps, sketchOpen, commandRunning,
     onCancelRename: endRename,
     onAskDelete: (row) => {
       if (row.kind === "body" && row.bodyId && row.featureId) void askDelete({ kind: "body", bodyId: row.bodyId, stepId: row.featureId });
-      else if (row.kind === "sketch" && row.featureId) void askDelete(targetOfStep(row.featureId));
+      else if ((row.kind === "sketch" || isStepRow(row)) && row.featureId) void askDelete(targetOfStep(row.featureId));
     },
     lookText,
   };
@@ -482,5 +500,5 @@ export function useTimelineEdit({ model, doc, steps, sketchOpen, commandRunning,
   // (A menu or a name field of a step that is gone, by undo or a new document, draws nothing: both look the step up.)
   const openTreeMenu = useCallback((featureId: string, at: { x: number; y: number; host?: Window | undefined }) => open(featureId, at, "tree"), [open]);
 
-  return { timeline, tree, openTreeMenu, menu: arrange.menu ? <>{menu}{arrange.menu}</> : menu, bodyEntries, openBlock };
+  return { timeline, tree, openTreeMenu, playShown: play.shown, menu: arrange.menu ? <>{menu}{arrange.menu}</> : menu, bodyEntries, openBlock };
 }

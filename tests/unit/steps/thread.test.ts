@@ -12,13 +12,15 @@ import { ThreadCommand } from "../../../app/src/steps/thread/command.ts";
 import { cylinderOfFace, cylinderOfStored, cylinderPick } from "../../../app/src/steps/thread/face-cylinder.ts";
 import { threadFeature, withThread, type ThreadValues } from "../../../app/src/steps/thread/feature.ts";
 import { threadSetName } from "../../../app/src/document/kinds/thread.ts";
-import { chosenOf, defaultForm, formOfFeature, putSize, readForm, readSize, SLOW_TURNS, turnsOf } from "../../../app/src/steps/thread/form.ts";
+import { finePitches, maxPitch, threadDesignation } from "../../../app/src/steps/common/metric-pitches.ts";
+import { chosenOf, defaultForm, formOfFeature, putSize, readForm, readSize, SLOW_TURNS, turnsOf, withPitch, withSizeText } from "../../../app/src/steps/thread/form.ts";
 import { ownProblemWords } from "../../../app/src/steps/thread/messages.ts";
 import { THREAD_RANK } from "../../../app/src/steps/thread/spec.ts";
 import {
   ISO_METRIC_COARSE,
   minorDiameter,
   profileDepth,
+  readDesignation,
   sizeByText,
   sizeFits,
   sizeText,
@@ -81,7 +83,7 @@ describe("the register", () => {
     const d = descriptorOf("thread")!;
     expect(d.toolbar).toMatchObject({ group: "create", button: false, rank: THREAD_RANK, repeatable: true });
     expect(typeof d.defineCommands).toBe("function");
-    const step = threadFeature({ id: "f9", name: "Gewinde1", face: SIDE, standard: "isoMetric", size: "M10", pitch: mmQ(1.5), fit: "6g", internal: false, extent: { full: true } });
+    const step = threadFeature({ id: "f9", name: "Gewinde1", face: SIDE, standard: "isoMetric", size: "M10", pitch: mmQ(1.5), fit: "6g", internal: false, extent: { full: true } }, { component: "root" });
     expect(d.makesBody(step)).toBe(false);
     expect(d.changesBodies(step)).toEqual([]);
     expect(d.affectedBodies(step)).toEqual(["b1"]);
@@ -112,6 +114,28 @@ describe("the standard", () => {
     for (const text of ["M9", "M10x1", "", "abc", "M100"]) expect(sizeByText(iso, text)).toBeUndefined();
     expect(sizeText({ name: "M1.6" }, true)).toBe("M1,6");
     expect(sizeText({ name: "M1.6" }, false)).toBe("M1.6");
+  });
+
+  it("has finer pitches than the coarse one for every size, coarsest first", () => {
+    for (const s of ISO_METRIC_COARSE) {
+      const fine = finePitches(s.name);
+      expect([s.name, fine.length > 0]).toEqual([s.name, true]);
+      for (const [i, p] of fine.entries()) expect([s.name, p < (i === 0 ? s.pitch : fine[i - 1]!)]).toEqual([s.name, true]);
+    }
+    // The selection of ISO 262 for screws and nuts is part of it.
+    expect([finePitches("M8"), finePitches("M10"), finePitches("M12"), finePitches("M24"), finePitches("M36")]).toEqual([[1, 0.75], [1.25, 1, 0.75], [1.5, 1.25, 1], [2, 1.5, 1], [3, 2, 1.5]]);
+    expect(finePitches("M9")).toEqual([]);
+  });
+
+  it("writes and reads the designation: the pitch is named unless it is the coarse one", () => {
+    expect(threadDesignation("M12", 1.75, 1.75, true)).toBe("M12");
+    expect(threadDesignation("M12", 1.25, 1.75, true)).toBe("M12 × 1,25");
+    expect(threadDesignation("M1.6", 0.2, 0.35, false)).toBe("M1.6 × 0.2");
+    expect(threadDesignation("M50", 1.5, undefined, true)).toBe("M50 × 1,5");
+    expect(threadDesignation("M12x1.25", 1.25, undefined, true)).toBe("M12x1,25");
+    for (const text of ["M12x1.25", "m12 × 1,25", "12 X 1.25"]) expect(readDesignation(iso, text)).toMatchObject({ size: { name: "M12" }, pitch: 1.25 });
+    expect(readDesignation(iso, "M12")).toEqual({ size: expect.objectContaining({ name: "M12" }) as unknown });
+    for (const text of ["M12x", "M12x0", "M9x1", "M12x1x2", "M12xa"]) expect(readDesignation(iso, text)).toBeUndefined();
   });
 
   it("lets a size sit on a face between its minor and its nominal diameter", () => {
@@ -214,14 +238,59 @@ describe("the form", () => {
   it("keeps an existing step's own size while its text is unchanged, also one of no table", () => {
     const feature = threadFeature(
       { id: "f9", name: "X", face: SIDE, standard: "ISO", size: "M6", pitch: mmQ(1), fit: "6g", internal: false, extent: { full: false, length: mmQ(25.4), offset: mmQ(12.7), reversed: true } },
-      {},
+      { component: "root" },
     );
     const inch = { settings: { ...ctx.settings, lengthUnit: "in" as const }, decimalComma: false };
     const form = formOfFeature(feature, inch);
     expect(form).toMatchObject({ full: false, reversed: true, texts: { size: "M6", length: "1", offset: "0.5" } });
     expect(readForm(form, inch)).toEqual({ ok: true, size: { standard: "ISO", name: "M6", pitch: mmQ(1) }, length: mmQ(25.4), offset: mmQ(12.7) });
-    form.texts.size = "M8";
-    expect(readForm(form, inch)).toMatchObject({ ok: true, size: { standard: "isoMetric", name: "M8", pitch: mmQ(1.25) } });
+    expect(readForm(withSizeText(form, "M8"), inch)).toMatchObject({ ok: true, size: { standard: "isoMetric", name: "M8", pitch: mmQ(1.25) } });
+  });
+
+  it("takes a fine pitch of the tables; another size starts with its coarse pitch again", () => {
+    const fine = withPitch(putSize(defaultForm(ctx), chosenOf("M12")!, ctx), 1.25, ctx);
+    expect(readForm(fine, ctx)).toEqual({ ok: true, size: { standard: "isoMetric", name: "M12", pitch: mmQ(1.25), diameter: mmQ(12) } });
+    expect(readForm(withSizeText(fine, "M14"), ctx)).toMatchObject({ ok: true, size: { name: "M14", pitch: mmQ(2) } });
+  });
+
+  it("a pitch of one's own starts with the pitch there was, stays with another size, and is read in the unit of the document", () => {
+    const own = withPitch(withPitch(putSize(defaultForm(ctx), chosenOf("M12")!, ctx), 1.5, ctx), "custom", ctx);
+    expect(own).toMatchObject({ customPitch: true, texts: { pitch: "1.5" } });
+    own.texts.pitch = "1.3";
+    expect(readForm(own, ctx)).toMatchObject({ ok: true, size: { name: "M12", pitch: mmQ(1.3) } });
+    expect(readForm(withSizeText(own, "M14"), ctx)).toMatchObject({ ok: true, size: { name: "M14", pitch: mmQ(1.3) } });
+    const inch = { settings: { ...ctx.settings, lengthUnit: "in" as const }, decimalComma: false };
+    own.texts.pitch = "0.05";
+    const read = readForm(own, inch);
+    expect(read.ok && read.size.pitch.value).toBeCloseTo(1.27, 9);
+  });
+
+  it("refuses a pitch that is empty, 0, or leaves no core, and names the largest one", () => {
+    const own = withPitch(putSize(defaultForm(ctx), chosenOf("M12")!, ctx), "custom", ctx);
+    const error = (text: string) => {
+      own.texts.pitch = text;
+      const read = readForm(own, ctx);
+      return read.ok ? null : read.errors.map((e) => ("reason" in e ? [e.key, e.reason] : [e.key, e.parse.error]));
+    };
+    expect(error("")).toEqual([["pitch", "empty"]]);
+    expect(error("0")).toEqual([["pitch", "notPositive"]]);
+    expect(error("-1")).toEqual([["pitch", "notPositive"]]);
+    expect(error("10")).toEqual([["pitch", "tooLarge"]]);
+    expect(error("9.97")).toBeNull();
+    expect(maxPitch(12)).toBeCloseTo(9.977, 3);
+  });
+
+  it.each([
+    ["a fine pitch", mmQ(1.25), { tablePitch: 1.25, customPitch: false }],
+    ["the coarse pitch", mmQ(1.75), { tablePitch: 1.75, customPitch: false }],
+    ["a pitch of no table", mmQ(1.123456), { customPitch: true, texts: { pitch: "1.123" } }],
+    ["a formula", { value: 1.5, unit: "mm" as const, expression: "p / 2" }, { customPitch: true, texts: { pitch: "p / 2" } }],
+    ["a pitch that is too large for a new thread", mmQ(11), { customPitch: true, texts: { pitch: "11" } }],
+  ])("an existing step keeps %s exactly", (_, pitch, shown) => {
+    const feature = threadFeature({ id: "f9", name: "X", face: SIDE, standard: "isoMetric", size: "M12", pitch, diameter: mmQ(12), fit: "6g", internal: false, extent: { full: true } }, { component: "root" });
+    const form = formOfFeature(feature, ctx);
+    expect(form).toMatchObject(shown);
+    expect(readForm(form, ctx)).toEqual({ ok: true, size: { standard: "isoMetric", name: "M12", pitch, diameter: mmQ(12) } });
   });
 });
 
@@ -229,14 +298,14 @@ describe("the step as a document value", () => {
   const values: ThreadValues = { id: "f9", name: "Gewinde9", face: SIDE, standard: "isoMetric", size: "M10", pitch: mmQ(1.5), fit: "6g", diameter: mmQ(10), internal: false, extent: { full: true } };
 
   it("stores length, offset and reversed only for a partial thread, an offset of 0 and reversed false not at all", () => {
-    const full = threadFeature(values);
+    const full = threadFeature(values, { component: "root" });
     expect(full).toMatchObject({ type: "thread", full: true, modelled: false, internal: false, diameter: mmQ(10), component: "root" });
     for (const key of ["length", "offset", "reversed"]) expect(full).not.toHaveProperty(key);
-    const part = threadFeature({ ...values, extent: { full: false, length: mmQ(8), offset: mmQ(0), reversed: false } });
+    const part = threadFeature({ ...values, extent: { full: false, length: mmQ(8), offset: mmQ(0), reversed: false } }, { component: "root" });
     expect(part).toMatchObject({ full: false, length: mmQ(8) });
     expect(part).not.toHaveProperty("offset");
     expect(part).not.toHaveProperty("reversed");
-    expect(threadFeature({ ...values, extent: { full: false, length: mmQ(8), offset: mmQ(2), reversed: true } })).toMatchObject({ offset: mmQ(2), reversed: true });
+    expect(threadFeature({ ...values, extent: { full: false, length: mmQ(8), offset: mmQ(2), reversed: true } }, { component: "root" })).toMatchObject({ offset: mmQ(2), reversed: true });
   });
 
   it("keeps what an existing step has besides the values, a modelled thread too", () => {
@@ -244,8 +313,8 @@ describe("the step as a document value", () => {
   });
 
   it("takes modelled from the values when they say it, over what the step had", () => {
-    expect(threadFeature({ ...values, modelled: true })).toMatchObject({ modelled: true });
-    expect(threadFeature({ ...values, modelled: false }, { modelled: true })).toMatchObject({ modelled: false });
+    expect(threadFeature({ ...values, modelled: true }, { component: "root" })).toMatchObject({ modelled: true });
+    expect(threadFeature({ ...values, modelled: false }, { component: "root", modelled: true })).toMatchObject({ modelled: false });
   });
 
   it("names the faces of a modelled thread's groove only as a set (naming rule 6)", () => {
@@ -262,9 +331,9 @@ describe("the step as a document value", () => {
   });
 
   it("appends a new step and replaces an existing one in place", () => {
-    const added = withThread(faceJoinDocument(), threadFeature(values));
+    const added = withThread(faceJoinDocument(), threadFeature(values, { component: "root" }));
     expect(last(added).id).toBe("f9");
-    const again = withThread(added, threadFeature({ ...values, size: "M12" }));
+    const again = withThread(added, threadFeature({ ...values, size: "M12" }, { component: "root" }));
     expect(again.timeline.filter((f) => f.id === "f9")).toHaveLength(1);
     expect((last(again) as ThreadFeature).size).toBe("M12");
   });
@@ -272,15 +341,15 @@ describe("the step as a document value", () => {
   it("is held against the rules: no empty size, nothing about the extent of a full thread, a length for a partial one", () => {
     const doc = faceJoinDocument();
     const check = (f: ThreadFeature) => stepProblems(withThread(doc, f), "thread").join(" ");
-    expect(check(threadFeature(values))).toBe("");
-    expect(check(threadFeature({ ...values, size: "" }))).toContain("size");
-    expect(check({ ...threadFeature(values), length: mmQ(3) })).toContain("full");
-    const part = threadFeature({ ...values, extent: { full: false, length: mmQ(8) } });
+    expect(check(threadFeature(values, { component: "root" }))).toBe("");
+    expect(check(threadFeature({ ...values, size: "" }, { component: "root" }))).toContain("size");
+    expect(check({ ...threadFeature(values, { component: "root" }), length: mmQ(3) })).toContain("full");
+    const part = threadFeature({ ...values, extent: { full: false, length: mmQ(8) } }, { component: "root" });
     const noLength: ThreadFeature = { ...part };
     delete noLength.length;
     expect(check(noLength)).toContain("length");
     expect(check({ ...part, offset: mmQ(-1) })).toContain("offset");
-    expect(check(threadFeature({ ...values, face: { body: "b9", face: "f2:side:l1" } }))).toContain("b9");
+    expect(check(threadFeature({ ...values, face: { body: "b9", face: "f2:side:l1" } }, { component: "root" }))).toContain("b9");
   });
 });
 
@@ -326,6 +395,24 @@ describe("the commands", () => {
     expect(await commands.run("thread.create", { ...face, full: true, length: "5" })).toMatchObject({ ok: false, error: { code: "invalid_params" } });
     expect(await commands.run("thread.create", { ...face, full: false })).toMatchObject({ ok: false, error: { code: "invalid_params", details: { issues: [{ path: "length" }] } } });
     expect(await commands.run("thread.create", { ...face, length: "5", offset: "-1" })).toMatchObject({ ok: false, error: { code: "invalid_params" } });
+    expect(store.getSnapshot()).toBe(before);
+  });
+
+  it("take a fine or any other pitch, by itself or behind the size, and keep it when editing something else", async () => {
+    const { commands, store } = setup();
+    store.commit(faceJoinDocument());
+    const at = { body: "b1", face: "f2:side:l1", internal: false };
+    const made = okResult<{ feature: string }>(await commands.run("thread.create", { ...at, size: "M12x1.25" }));
+    expect(last(store.getSnapshot())).toMatchObject({ size: "M12", pitch: mmQ(1.25), diameter: mmQ(12) });
+    okResult(await commands.run("thread.edit", { feature: made.feature, modelled: true }));
+    expect(last(store.getSnapshot())).toMatchObject({ size: "M12", pitch: mmQ(1.25), modelled: true });
+    okResult(await commands.run("thread.edit", { feature: made.feature, pitch: "1.3" }));
+    expect(last(store.getSnapshot())).toMatchObject({ size: "M12", pitch: { value: 1.3, unit: "mm" } });
+    // Another size starts with its coarse pitch.
+    okResult(await commands.run("thread.edit", { feature: made.feature, size: "M14" }));
+    expect(last(store.getSnapshot())).toMatchObject({ size: "M14", pitch: mmQ(2) });
+    const before = store.getSnapshot();
+    for (const wrong of [{ pitch: "12" }, { size: "M12x1.25", pitch: "1.5" }, { pitch: "0" }]) expect(await commands.run("thread.edit", { feature: made.feature, ...wrong })).toMatchObject({ ok: false });
     expect(store.getSnapshot()).toBe(before);
   });
 
@@ -431,6 +518,29 @@ describe("the dialog command", () => {
     expect(last(store.getSnapshot())).not.toHaveProperty("offset");
   });
 
+  it("keeps a chosen pitch when a face is chosen, commits it, and opens the step with it again", async () => {
+    const { command, store } = make();
+    command.begin();
+    command.setText("size", "M12");
+    command.setPitch(1.25);
+    command.setFace(SIDE, { diameter: 12, internal: false, length: 20 });
+    expect(command.getState()).toMatchObject({ applied: { size: "M12", pitch: mmQ(1.25) } });
+    await command.confirm();
+    const id = last(store.getSnapshot()).id;
+    command.edit(id, null);
+    expect(command.getState()).toMatchObject({ form: { tablePitch: 1.25, customPitch: false } });
+    command.setPitch("custom");
+    command.setText("pitch", "20");
+    expect(command.getState()).toMatchObject({ applied: null, errors: [{ key: "pitch", reason: "tooLarge" }] });
+    await command.confirm();
+    expect(command.getState().phase).toBe("dialog");
+    command.setText("pitch", "1.1");
+    await command.confirm();
+    expect(last(store.getSnapshot())).toMatchObject({ id, size: "M12", pitch: mmQ(1.1) });
+    command.edit(id, null);
+    expect(command.getState()).toMatchObject({ form: { customPitch: true, texts: { pitch: "1.1" } } });
+  });
+
   it("shows a field that does not read once it was used, and does not commit it", async () => {
     const { command, store } = make();
     command.begin(SIDE, shaft);
@@ -483,6 +593,11 @@ describe("the dialog's words for the problems of a modelled thread", () => {
       expect(misfit).toContain(comma ? "9,5" : "9.5");
       expect(misfit).toContain("12");
       expect(ownProblemWords(t, { code: "thread_too_long", message: "(test)", values: { turns: 106.7 } }, doc, comma)).toContain("107");
+      const coarse = ownProblemWords(t, { code: "thread_size_mismatch", message: "(test)", values: { pitch: 11.5, majorDiameter: 12, allowed: maxPitch(12) } }, doc, comma)!;
+      expect(coarse).toContain(comma ? "11,5 mm" : "11.5 mm");
+      // The largest pitch is rounded down, so the number named is one the engine takes.
+      expect(coarse).toContain(comma ? "9,97" : "9.97");
+      expect(coarse).not.toContain(comma ? "9,98" : "9.98");
     }
   });
 });

@@ -10,6 +10,7 @@ import { faceByName } from "../../screens/main/profile-bridge.ts";
 import { PickHint, useEscapeToCancel } from "../../ui/feature-dialog/index.ts";
 import type { EntityRef } from "../../viewport/types.ts";
 import { useStoredFaceLookup } from "../common/use-face-lookup.ts";
+import { usePreviewPicks } from "../common/use-preview-pick.ts";
 import { defineStepUi, type StepCommandUi, type StepUiContext } from "../ui-types.ts";
 import { ThickenCommand, type CommittedStep } from "./command.ts";
 import { ThickenPanel } from "./Dialog.tsx";
@@ -35,6 +36,8 @@ function useThickenStep(ctx: StepUiContext): StepCommandUi {
   useEffect(() => () => command.dispose(), [command]);
   const state = useSyncExternalStore(command.subscribe, command.getState);
   const running = state.phase !== "idle";
+  // A preview that becomes a body of its own lies over the body the faces are chosen on and lets the clicks through; any other stands in its place.
+  const { bodies: shownBodies, face: faceOn, refuses } = usePreviewPicks(ctx, running && state.operation !== "newBody", state.featureId, state.faces);
 
   const hasBody = modelView.bodies.some((b) => !b.preview && b.faces.length > 0);
   const unavailable = !engineReady ? t("main.toolbar.engineNotReady") : !hasBody && !running ? t("steps.thicken.noBody") : null;
@@ -77,13 +80,23 @@ function useThickenStep(ctx: StepUiContext): StepCommandUi {
     viewport.setPickKinds(["face"]);
     const off = viewport.on("pick", (hit) => {
       if (!hit || hit.ref.kind !== "face") return;
-      const face = faceLookup(hit.ref.bodyId, hit.ref.faceId);
+      const bodyId = hit.ref.bodyId;
+      // The new surface over a chosen face stands for that face: a click on it takes the face out again.
+      const own = `${command.getState().featureId}:offset:`;
+      const clicked = faceOn(bodyId, hit.ref.faceId)?.name;
+      const covered = clicked?.startsWith(own) ? command.getState().faces.find((f) => f.body === bodyId && clicked.slice(own.length).replace(/#\d+$/, "") === f.face) : undefined;
+      if (covered) {
+        command.toggleFace(covered);
+        return;
+      }
+      if (refuses(hit.ref)) return;
+      const face = faceOn(bodyId, hit.ref.faceId);
       if (!face) {
-        // A face of a body that is shown as a preview cannot be named yet.
+        // The shown model has just changed and has no such face any more.
         showStatus({ text: t("steps.thicken.faceNotNamed"), tone: "warning" });
         return;
       }
-      if (command.toggleFace({ body: hit.ref.bodyId, face: face.name }) === "otherBody") showStatus({ text: t("steps.thicken.otherBody"), tone: "warning" });
+      if (command.toggleFace({ body: bodyId, face: face.name }) === "otherBody") showStatus({ text: t("steps.thicken.otherBody"), tone: "warning" });
     });
     return () => {
       off();
@@ -91,7 +104,7 @@ function useThickenStep(ctx: StepUiContext): StepCommandUi {
       viewport.setSelection([]);
       viewport.setHover(null);
     };
-  }, [viewport, running, command, faceLookup, showStatus, t]);
+  }, [viewport, running, command, faceOn, refuses, showStatus, t]);
 
   // What is chosen is marked in the view (the selection look), as far as the shown model has it.
   const { faces } = state;
@@ -99,11 +112,11 @@ function useThickenStep(ctx: StepUiContext): StepCommandUi {
     const view = viewportRef.current;
     if (!view || !running) return;
     const marked = faces.flatMap((f) => {
-      const found = faceByName(modelView.bodies, f);
+      const found = faceByName(shownBodies, f);
       return found ? [{ kind: "face" as const, bodyId: f.body, faceId: found.faceId }] : [];
     });
     view.setSelection(marked);
-  }, [viewportRef, running, faces, modelView.bodies]);
+  }, [viewportRef, running, faces, shownBodies]);
 
   const cancel = useCallback(() => command.cancel(), [command]);
   useEscapeToCancel(running, cancel);

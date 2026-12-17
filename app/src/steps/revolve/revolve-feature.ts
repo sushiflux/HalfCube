@@ -3,7 +3,7 @@
 import { pruneAnalyses } from "../../document/analysis-targets.ts";
 import { splitTargets } from "../../document/kinds/body-operation.ts";
 import type { Body, Feature, GeomRef, HalfCubeDocument, ProfileRef, Quantity, RevolveFeature } from "../../document/types.ts";
-import { appendFeature, bodyOf, findFeature, replaceFeature, ROOT_COMPONENT, withBody } from "../../model/doc-edit.ts";
+import { appendFeature, bodyOf, findFeature, replaceFeature, withBody, type StepBase } from "../../model/doc-edit.ts";
 
 export type RevolveExtent = RevolveFeature["extent"];
 
@@ -33,11 +33,10 @@ export interface RevolveValues {
  * The step for these values. `angle2` is stored only for twoSides (the protocol allows it nowhere else), `rest` carries what the step has
  * besides these values when it is an edit (its component, `suppressed`).
  */
-export function revolveFeature(v: RevolveValues, rest: Partial<Feature> = {}): RevolveFeature {
+export function revolveFeature(v: RevolveValues, rest: StepBase<Feature>): RevolveFeature {
   const operation =
     v.choice.operation === "newBody" ? { operation: "newBody" as const, body: v.bodyId } : { operation: v.choice.operation, ...splitTargets(v.choice.targets) };
   return {
-    component: ROOT_COMPONENT,
     ...rest,
     id: v.id,
     type: "revolve",

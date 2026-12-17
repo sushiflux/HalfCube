@@ -16,7 +16,7 @@ export function InsertMark({ view }: { view: DragView }) {
       data-testid="timeline-insert-mark"
       data-refused={refused || undefined}
       data-position={view.gap.position}
-      style={{ left: view.gap.left - 3 }}
+      style={{ left: view.gap.left - 1.5 }}
       className={cx(
         "pointer-events-none absolute top-[2px] z-10 h-7 w-[3px] rounded-[1px]",
         "before:absolute before:-top-px before:-left-[3px] before:h-[3px] before:w-[9px] before:bg-inherit before:content-[''] after:absolute after:-bottom-px after:-left-[3px] after:h-[3px] after:w-[9px] after:bg-inherit after:content-['']",

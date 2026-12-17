@@ -232,7 +232,7 @@ TEST_CASE("draft naming: a draft that fails leaves the key of the body as it was
     CHECK(stateOf(failed, "f3") == "error");
     CHECK(meshKeyOf(failed, "b1") == meshKeyOf(plain, "b1"));
     // The key of an extrusion of the earlier blocks, recorded: it never changes for a document of an earlier version.
-    CHECK(meshKeyOf(plain, "b1") == "6c669f5cfb44d03d");
+    CHECK(meshKeyOf(plain, "b1") == "a65a41728724317f32191811029094c94e02514e74a0d2b0a1f0020c7ee793df");
 }
 
 // ------------------------------------------------------------------------------------------------ the names at the kernel

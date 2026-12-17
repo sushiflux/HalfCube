@@ -10,6 +10,7 @@ import type { BodyResult, StepStatus } from "../../engine/generated/protocol.ts"
 import { stepProblems } from "../../document/step-problems.ts";
 import type { DocumentStore } from "../../document/store.ts";
 import type { ChamferFeature, HalfCubeDocument } from "../../document/types.ts";
+import type { StepBase } from "../../model/doc-edit.ts";
 import type { EditOutcome } from "../../model/editors.ts";
 import type { LatestResult } from "../../model/latest-only.ts";
 import type { ModelPreviewHost } from "../../model/preview-host.ts";
@@ -51,7 +52,7 @@ export interface ChamferStart {
   id: string;
   name: string;
   /** What an existing step has besides the draft's values (its component, `suppressed`). */
-  rest: Partial<ChamferFeature>;
+  rest: StepBase<ChamferFeature>;
   draft: ChamferDraft;
   editing: boolean;
   /** No preview before `resume()`: an edit first asks for the body as it was before the step (see ChamferCommand.edit). */

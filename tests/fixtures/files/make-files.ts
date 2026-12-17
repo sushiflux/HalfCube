@@ -4,12 +4,14 @@
 //   format-1-box.hcube          format 1, the version of the first Nightly: a sketch on an origin plane and its extrusion.
 //   format-2-face-sketch.hcube  format 2: the same box with a sketch on its top face (BodyFacePlaneRef) extruded onto it,
 //                               packed by an engine that writes format 2 (document.pack), so it is a file as that engine wrote it.
-//   format-4-newer.hcube        format 4, a version no program reads yet, with a field nobody knows: must be refused as newer.
+//   format-3-pattern.hcube      format 3: the box with a pattern of it that makes three bodies, a formula and a group of steps, packed by an
+//                               engine that writes format 3.
+//   format-5-newer.hcube        format 5, a version no program reads yet, with a field nobody knows: must be refused as newer.
 //
-//   node tests/fixtures/files/make-files.ts [path to a halfcube-engine.exe that writes format 2]
+//   node tests/fixtures/files/make-files.ts [path to a halfcube-engine.exe that writes format 2 or 3]
 //
-// Formats 1 and 4 are laid out here (stored manifest.json, deflated history.json, as the engine writes them). Format 2 needs
-// an engine whose helloResult.documentFormat is 2; with any other engine that file is left as it is. The files are kept in
+// Formats 1 and 5 are laid out here (stored manifest.json, deflated history.json, as the engine writes them). Formats 2 and 3
+// need an engine whose helloResult.documentFormat is that one; with any other engine their file is left as it is. The files are kept in
 // the repository: they stand for what older versions wrote and must open in every later one.
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
@@ -20,7 +22,7 @@ import { DOCUMENT_FORMAT_ID, HISTORY_DIGEST_CONTEXT, PAYLOAD_ALIGNMENT } from ".
 import type { HalfCubeDocument } from "../../../app/src/document/types.ts";
 import { NativeTransport } from "../../../desktop/src/native-transport.ts";
 import { repoRoot } from "../../../config/build-info.ts";
-import { document, faceDisc, faceSketchDocument, rectangle } from "../engine/cases.ts";
+import { document, faceDisc, faceSketchDocument, mmQ, rectangle } from "../engine/cases.ts";
 
 const dir = join(repoRoot, "tests", "fixtures", "files");
 mkdirSync(dir, { recursive: true });
@@ -89,28 +91,64 @@ const write = (name: string, bytes: Uint8Array): void => {
 const box: HalfCubeDocument = { ...document(rectangle(3)), documentId: "fixture-format-1" };
 write("format-1-box.hcube", projectFile(JSON.stringify(box), 1, box.documentId, "v2026.11.13.1.8"));
 
-// Format 4: newer than every program so far, with a field of that future version.
-const newer = { ...document(rectangle(3)), format: 4, documentId: "fixture-format-4", somethingOfFormat4: { kind: "unknown" } };
-write("format-4-newer.hcube", projectFile(JSON.stringify(newer), 4, newer.documentId, "v2099.1.1"));
+// Format 5: newer than every program so far, with a field of that future version.
+const newer = { ...document(rectangle(3)), format: 5, documentId: "fixture-format-5", somethingOfFormat5: { kind: "unknown" } };
+write("format-5-newer.hcube", projectFile(JSON.stringify(newer), 5, newer.documentId, "v2099.1.1"));
 
-// Format 2: packed by an engine that writes format 2.
+/** Format 2: the box with a sketch on its top face. */
+const faceSketch: HalfCubeDocument = { ...faceSketchDocument(faceDisc(), { region: "c5" }), format: 2, documentId: "fixture-format-2" };
+
+/** Format 3: the box, a pattern that makes three more bodies (one hidden), the sketch and the extrusion as a group, and a parameter. */
+const plain = document(rectangle(3));
+const pattern: HalfCubeDocument = {
+  ...plain,
+  format: 3,
+  documentId: "fixture-format-3",
+  parameters: [{ id: "p10", name: "Abstand", value: mmQ(80), expression: "80 mm" }],
+  components: plain.components.map((c) => ({
+    ...c,
+    bodies: [...c.bodies, ...["b2", "b3", "b4"].map((id, i) => ({ id, name: `Körper${i + 2}`, createdBy: "f3", visible: id !== "b3" }))],
+  })),
+  timeline: [
+    ...plain.timeline,
+    {
+      id: "f3",
+      type: "pattern",
+      name: "Muster1",
+      component: "root",
+      source: "bodies",
+      objects: ["b1"],
+      layout: "rectangular",
+      direction1: { kind: "originAxis", axis: "x" },
+      count1: { value: 4 },
+      distribution: "spacing",
+      spacing1: { value: 80, unit: "mm", expression: "Abstand" },
+      operation: "newBody",
+      body: "b2",
+    },
+  ],
+  stepGroups: [{ id: "g11", name: "Grundkörper", steps: ["f1", "f2"] }],
+};
+
+// Formats 2 and 3: packed by an engine that writes that format.
+const packed: Record<number, { name: string; doc: HalfCubeDocument }> = { 2: { name: "format-2-face-sketch.hcube", doc: faceSketch }, 3: { name: "format-3-pattern.hcube", doc: pattern } };
 const exe = process.argv[2] ?? join(repoRoot, "engine", "_build", "windows-release", "bin", "halfcube-engine.exe");
 if (!existsSync(exe)) {
-  console.log(`format-2-face-sketch.hcube left as it is: no engine at ${exe}`);
+  console.log(`the files of formats 2 and 3 are left as they are: no engine at ${exe}`);
 } else {
   const client = new EngineClient({ clientName: "fixture-files", createTransport: () => new NativeTransport({ exe }) });
   const hello = await client.start();
   try {
-    if (hello.documentFormat !== 2) {
-      console.log(`format-2-face-sketch.hcube left as it is: this engine writes format ${hello.documentFormat}, not 2`);
+    const kept = packed[hello.documentFormat];
+    if (!kept) {
+      console.log(`the files of formats 2 and 3 are left as they are: this engine writes format ${hello.documentFormat}`);
     } else {
-      const doc: HalfCubeDocument = { ...faceSketchDocument(faceDisc(), { region: "c5" }), format: 2, documentId: "fixture-format-2" };
-      const history = new TextEncoder().encode(JSON.stringify(doc));
+      const history = new TextEncoder().encode(JSON.stringify(kept.doc));
       const payload = new Uint8Array(Math.ceil(history.byteLength / PAYLOAD_ALIGNMENT) * PAYLOAD_ALIGNMENT);
       payload.set(history);
       const reply = await client.request({ type: "document.pack", history: { offset: 0, byteLength: history.byteLength } }, { payload: payload.buffer }).reply;
       const { offset, byteLength } = reply.message.file;
-      write("format-2-face-sketch.hcube", new Uint8Array(reply.payload!, offset, byteLength));
+      write(kept.name, new Uint8Array(reply.payload!, offset, byteLength));
       console.log(`  packed by ${hello.engine.versionFull}`);
     }
   } finally {

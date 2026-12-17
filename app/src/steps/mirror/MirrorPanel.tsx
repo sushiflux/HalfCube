@@ -15,6 +15,7 @@ import type { MirrorSource } from "./mirror-feature.ts";
 import { failureText, messageReserve, invalidWords, isNotChosenYet } from "./mirror-messages.ts";
 import { failureReserve } from "../common/message-reserve.ts";
 import { failedProblem, namesObjectSteps, referenceProblemOf } from "../common/reference-problem.ts";
+import { useNewComponent } from "../common/use-new-component.ts";
 
 export interface MirrorPanelProps {
   command: MirrorCommand;
@@ -30,6 +31,7 @@ const SOURCE_KEY = { bodies: "sourceBodies", steps: "sourceSteps" } as const sat
 
 export function MirrorPanel({ command, state, doc, objectTexts }: MirrorPanelProps) {
   const { t, language } = useI18n();
+  const newComponent = useNewComponent({ featureId: state.featureId, mode: state.mode, makesBody: state.operation === "newBody" });
   const comma = language === "de";
   const failure = state.failure;
   const notice = useMemo(() => (failure ? failureText(t, failure, doc, comma) : null), [t, failure, doc, comma]);
@@ -141,6 +143,7 @@ export function MirrorPanel({ command, state, doc, objectTexts }: MirrorPanelPro
         message={message}
         messageReserve={messageReserve(t)}
         messageAfter="plane"
+        newComponent={newComponent}
         focusKey={focusKey}
         canConfirm={canConfirm}
         confirming={state.confirming}

@@ -224,7 +224,11 @@ std::string toolWhatOf(const BodyOperationParams& p, std::size_t i, std::size_t 
 // Join and cut: the tools one after the other on the running state of the target.
 TargetResult joinOrCut(const model::BodyShape& start, const std::vector<model::BodyShape>& tools, CombineOp op, const std::string& target, const StepContext& ctx,
                        const BodyOperationParams& p) {
-    InTurn made = combineInTurn(start, tools, op, Misses::Skip, [&](std::size_t i) { return paramsFor(p, op, target, toolWhatOf(p, i, tools.size()), ctx); }, ctx.inTurn());
+    // The parameters are asked for before every boolean, which is where one piece of the work ends and the next one starts.
+    InTurn made = combineInTurn(start, tools, op, Misses::Skip, [&](std::size_t i) {
+        ctx.nextPiece();
+        return paramsFor(p, op, target, toolWhatOf(p, i, tools.size()), ctx);
+    }, ctx.inTurn());
     TargetResult r;
     r.together = made.together;
     r.missed = !made.body && !made.problem;

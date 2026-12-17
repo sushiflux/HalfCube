@@ -277,8 +277,7 @@ function ownSideOf(ix: Index, rec: CurveRec, at: Pt): 1 | -1 {
     case "spline": {
       const n = (g.splines ?? []).find((x) => x.id === rec.id)!;
       const poles = n.poles.map((id) => pos(ix, id));
-      if (n.periodic) return sideOfPolyline(poles, true, at);
-      const data = { degree: n.degree, poles: poles.map((p) => ({ x: p[0], y: p[1] })), knots: n.knots, mults: n.mults };
+      const data = { degree: n.degree, poles: poles.map((p) => ({ x: p[0], y: p[1] })), knots: n.knots, mults: n.mults, ...(n.periodic ? { periodic: true } : {}) };
       const lo = n.knots[0]!;
       const hi = n.knots[n.knots.length - 1]!;
       const samples: Pt[] = [];

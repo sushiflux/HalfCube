@@ -118,8 +118,18 @@ export function expectNothingMoved(before: LayoutSnapshot, after: LayoutSnapshot
   expect(differences(before, after, ignore), `${what}: elements moved or changed size`).toEqual([]);
 }
 
-/** The page has no horizontal scrollbar and no element sticks out to the right. */
+/**
+ * The page has no horizontal scrollbar and no element sticks out to the right. After a change of the window width the 3D view places the letters of its axes
+ * with its next picture (until then they stand where they were, clipped by the view), so the view comes to rest before anything is measured.
+ */
 export async function expectNoHorizontalOverflow(page: Page, what: string): Promise<void> {
+  await page.evaluate(async () => {
+    const frame = () => new Promise((done) => requestAnimationFrame(done));
+    await frame();
+    await frame();
+    await (window as unknown as { __halfcube?: { viewport?: { whenIdle(): Promise<void> } | null } }).__halfcube?.viewport?.whenIdle();
+    await frame();
+  });
   const overflow = await page.evaluate(() => {
     const width = document.documentElement.clientWidth;
     const out: string[] = [];

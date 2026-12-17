@@ -343,7 +343,8 @@ for (const renderer of renderers) {
       };
       expect(await red(before, [15, 0, 20]), "before").toBeLessThan(25);
       expect(await red(shot, [15, 0, 20]), "in the overlap").toBeGreaterThan(80);
-      expect(await red(shot, [35, 0, 20]), "in the lid beside it").toBeLessThan(25);
+      // Far enough from the overlap that its back end, which lies deeper and shows through the lid, is not behind the place either (in the orthographic view it reaches x = 35).
+      expect(await red(shot, [44, 0, 20]), "in the lid beside it").toBeLessThan(25);
       expect(await red(shot, [62, 0, 20]), "the body that only touches").toBeLessThan(25);
 
       // Choosing a pair is a look at it and no change of the document.

@@ -20,8 +20,11 @@ const bom = {
   colVolume: "Volumen",
   colMass: "Masse",
   colHidden: "Ausgeblendet",
+  colPath: "Pfad",
   sortBy: "Nach „{column}“ sortieren",
   sum: "Summe",
+  // In the head row of a component that holds others: the sum over its own bodies and those of the components in it.
+  sumNested: "Summe gesamt",
   hiddenTag: "ausgeblendet",
   hiddenYes: "ja",
   noMaterial: "kein Material",

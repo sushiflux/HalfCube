@@ -12,6 +12,8 @@
 import { mm } from "../../../document/index.ts";
 import type { Quantity } from "../../../document/types.ts";
 import type { CurveOpsOutcome, EditOutcome, SketchView } from "../../../model/index.ts";
+import { closedOffset } from "../../../model/closed-offset.ts";
+import { curveGeometry } from "../../../model/curve-pieces.ts";
 import { findChain, isElementary, offsetGauge, planOffset, sideTowards, type Chain, type OffsetPlan } from "../../../model/offset-math.ts";
 import type { OffsetInput } from "../../../model/sketch-modify/offset.ts";
 import { Invalid, invalidParts } from "../../../model/sketch-shape.ts";
@@ -318,7 +320,9 @@ export class OffsetTool extends BaseTool {
             await this.ctx.run({ kind: "offset" }, () => Promise.resolve(approxRefusal(answer)));
             return;
           }
-          approx[need.curve] = answer.value;
+          // A closed spline has no ends, and its copy gets none either.
+          const source = curveGeometry(view, need.curve);
+          approx[need.curve] = (source && closedOffset(source, need.distance, APPROX_TOLERANCE_MM)) ?? answer.value;
         }
         input.approx = approx;
       }

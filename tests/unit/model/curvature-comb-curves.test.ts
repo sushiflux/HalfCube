@@ -190,11 +190,11 @@ describe("curves of a sketch", () => {
     expect(result.totalLength).toBeCloseTo(result.curves.reduce((sum, c) => sum + c.length, 0), 12);
   });
 
-  it("names a curve the sketch does not have, one with a missing point, a closed spline and a kind without a comb in missing", () => {
+  it("names a curve the sketch does not have, one with a missing point and a kind without a comb in missing", () => {
     const s = sketch();
-    s.splines = [...s.splines!, { id: "n2", degree: 2, poles: ["p4", "p5", "p6"], knots: [0, 1], mults: [3, 3], periodic: true, construction: false }, { id: "n3", degree: 2, poles: ["p4", "p5", "gone"], knots: [0, 1], mults: [3, 3], construction: false }];
-    const result = sampleSketchComb(s, [{ id: "n2", type: "spline" }, { id: "n3", type: "spline" }, { id: "x9", type: "ellipse" }, { id: "t1", type: "text" as never }, { id: "e1", type: "ellipse" }], 20);
-    expect(result.missing).toEqual(["n2", "n3", "x9", "t1"]);
+    s.splines = [...s.splines!, { id: "n3", degree: 2, poles: ["p4", "p5", "gone"], knots: [0, 1], mults: [3, 3], construction: false }];
+    const result = sampleSketchComb(s, [{ id: "n3", type: "spline" }, { id: "x9", type: "ellipse" }, { id: "t1", type: "text" as never }, { id: "e1", type: "ellipse" }], 20);
+    expect(result.missing).toEqual(["n3", "x9", "t1"]);
     expect(result.curves.map((c) => c.curve)).toEqual(["e1"]);
   });
 

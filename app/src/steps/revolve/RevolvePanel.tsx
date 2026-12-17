@@ -17,6 +17,7 @@ import { endedBodyWords } from "../common/ended-body.ts";
 import { bodiesOfRefs, failedProblem, unsuitableWords } from "../common/reference-problem.ts";
 import { axisProblemOf, failureText, messageReserve, invalidWords } from "./revolve-messages.ts";
 import { failureReserve } from "../common/message-reserve.ts";
+import { useNewComponent } from "../common/use-new-component.ts";
 
 export interface RevolvePanelProps {
   command: RevolveCommand;
@@ -37,6 +38,7 @@ const EXTENT_KEY: Readonly<Record<RevolveExtent, "extentAngle" | "extentFull" | 
 
 export function RevolvePanel({ command, state, doc, profileTexts }: RevolvePanelProps) {
   const { t, language } = useI18n();
+  const newComponent = useNewComponent({ featureId: state.featureId, mode: state.mode, makesBody: state.operation === "newBody" });
   const comma = language === "de";
   const failure = state.failure;
   const notice = useMemo(() => (failure ? failureText(t, failure, doc, comma) : null), [t, failure, doc, comma]);
@@ -184,6 +186,7 @@ export function RevolvePanel({ command, state, doc, profileTexts }: RevolvePanel
         message={message}
         messageReserve={messageReserve(t, comma)}
         messageAfter="angle2"
+        newComponent={newComponent}
         focusKey={focusKey}
         canConfirm={canConfirm}
         confirming={state.confirming}

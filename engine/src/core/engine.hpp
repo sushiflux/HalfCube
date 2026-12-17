@@ -32,6 +32,10 @@ public:
 struct EngineOptions {
     bool pingWhileBusy = false;    // receive() runs on its own thread while runNext() computes
     bool cancelWhileBusy = false;  // a cancel can reach the running command
+    // The largest answer that is sent. A frame beyond the limits of the protocol is one the other side has to drop the connection for, so
+    // the engine refuses it itself (answer_too_large). Tests set smaller values.
+    std::size_t maxAnswerHeaderBytes = protocol::kMaxHeaderBytes;
+    std::size_t maxAnswerPayloadBytes = protocol::kMaxPayloadBytes;
 };
 
 class Engine {
@@ -50,6 +54,10 @@ public:
     void requestStop();
     bool stopped() const { return stop_.load(); }
 
+    // What is left to do right now, for the reason of an unexpected end: the running command and how many wait. Empty
+    // when idle, and when a "shutdown" is already among them: then the end is asked for.
+    std::string unfinishedWork();
+
 private:
     struct Pending {
         std::int64_t id = 0;
@@ -64,7 +72,9 @@ private:
     void execute(const Pending& p);
     bool isCancelled(std::int64_t id) const;
 
+    // Throws EngineError(answer_too_large) before anything is sent when the message is larger than a message may be.
     void sendJson(const Json& j, const std::vector<std::uint8_t>* payload = nullptr);
+    void sendErrorMessage(protocol::ErrorMessage m, std::optional<std::int64_t> replyTo);
     template <class Message>
     void reply(std::int64_t replyTo, const Message& m) {
         sendJson(protocol::messageJson(m, replyTo));
@@ -72,10 +82,8 @@ private:
     // Reply with a binary payload (buffers referenced by offset and length in the header).
     template <class Message>
     void replyWithPayload(std::int64_t replyTo, const Message& m, const std::vector<std::uint8_t>& payload) {
-        checkPayloadSize(payload.size(), Message::kType);
         sendJson(protocol::messageJson(m, replyTo), &payload);
     }
-    static void checkPayloadSize(std::size_t bytes, std::string_view message);
     void sendError(std::optional<std::int64_t> replyTo, const char* code, const std::string& message,
                    const std::string& detail = {}, const std::string& command = {});
     // Like sendError, plus the optional fields limit and fileFormat the error carries.

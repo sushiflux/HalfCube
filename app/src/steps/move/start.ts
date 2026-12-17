@@ -1,9 +1,10 @@
 // How a move step is started and reopened: a new step with its default values, and the editor of an existing step. The functions take what they need
 // from the model (its document, the engine side, the default names) as a host, so no model class holds move rules. The align step starts the same way
 // (steps/align/start.ts) with its own draft.
+import { bodiesOfStep } from "../../document/components.ts";
 import type { DocumentStore } from "../../document/store.ts";
 import type { Body, MoveFeature } from "../../document/types.ts";
-import { nextBodyNumber, nextNumber } from "../../model/doc-edit.ts";
+import { newStepBase, nextBodyNumber, nextNumber, type StepBase } from "../../model/doc-edit.ts";
 import type { HalfCubeModel } from "../../model/index.ts";
 import { editorHostOf, type ModelPreviewHost } from "../../model/preview-host.ts";
 import { moveAdapter, type MoveDraft, draftOf } from "./draft.ts";
@@ -37,7 +38,7 @@ export function startMove(host: MotionHost, draft: MoveDraft): MotionEditor<Move
   return new MotionEditor(
     { store: host.store, sync: host.sync },
     moveAdapter,
-    { id, name: host.names.step(nextNumber(doc, "move")), rest: {}, draft, bodies: [], makeBody: (held) => copyRecord(host, id, held), editing: false },
+    { id, name: host.names.step(nextNumber(doc, "move")), rest: newStepBase(host.store), draft, bodies: [], makeBody: (held) => copyRecord(host, id, held), editing: false },
   );
 }
 
@@ -46,9 +47,9 @@ export function editMove(host: MotionHost, featureId: string): MotionEditor<Move
   const doc = host.store.getSnapshot();
   const feature = moveStep(doc, featureId);
   if (!feature) throw new Error(`The document has no move step "${featureId}".`);
-  const own = doc.components.flatMap((c) => c.bodies).filter((b) => b.createdBy === featureId);
+  const own = bodiesOfStep(doc.components, featureId);
   // What the draft does not carry stays as the step has it.
-  const rest: Partial<MoveFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
+  const rest: StepBase<MoveFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
   return new MotionEditor(
     { store: host.store, sync: host.sync },
     moveAdapter,

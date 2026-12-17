@@ -3,7 +3,7 @@
 import type { DocumentStore } from "../../document/store.ts";
 import type { BodyFaceRef, ThreadFeature } from "../../document/types.ts";
 import type { HalfCubeModel } from "../../model/index.ts";
-import { nextNumber } from "../../model/doc-edit.ts";
+import { newStepBase, nextNumber, type StepBase } from "../../model/doc-edit.ts";
 import { editorHostOf, type ModelPreviewHost } from "../../model/preview-host.ts";
 import { ThreadEditor, type ThreadDraft } from "./editor.ts";
 import { threadStep } from "./feature.ts";
@@ -46,7 +46,7 @@ export function defaultDraft(face: BodyFaceRef | null, internal: boolean): Threa
 export function startThread(host: ThreadHost, draft: ThreadDraft): ThreadEditor {
   const doc = host.store.getSnapshot();
   const id = host.store.newId("f");
-  return new ThreadEditor({ store: host.store, sync: host.sync }, { id, name: host.names.step(nextNumber(doc, "thread")), rest: {}, draft });
+  return new ThreadEditor({ store: host.store, sync: host.sync }, { id, name: host.names.step(nextNumber(doc, "thread")), rest: newStepBase(host.store), draft });
 }
 
 /** The draft an existing step stands for. */
@@ -71,6 +71,6 @@ export function editThread(host: ThreadHost, featureId: string): ThreadEditor {
   const feature = threadStep(host.store.getSnapshot(), featureId);
   if (!feature) throw new Error(`The document has no thread step "${featureId}".`);
   // What the draft does not carry stays as the step has it.
-  const rest: Partial<ThreadFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
+  const rest: StepBase<ThreadFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
   return new ThreadEditor({ store: host.store, sync: host.sync }, { id: feature.id, name: feature.name, rest, draft: draftOf(feature) });
 }

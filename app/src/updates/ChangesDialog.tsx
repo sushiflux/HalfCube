@@ -6,7 +6,7 @@ import { useId, useMemo, useState } from "react";
 import { useI18n } from "../i18n/runtime.ts";
 import type { ChangesSource } from "../screens/main/url-state.ts";
 import { Modal } from "../ui/Modal.tsx";
-import { NotchCloseButton, NotchFrame } from "../ui/NotchFrame.tsx";
+import { CornerTabFrame, CornerTabHeader } from "../ui/CornerTabFrame.tsx";
 import { ScrollArea } from "../ui/ScrollArea.tsx";
 import { useUpdates } from "./controller.ts";
 import { EntryBody } from "./NewsEntries.tsx";
@@ -35,12 +35,14 @@ export function ChangesDialog({ source }: { source: ChangesSource | null }) {
   const close = () => updateUi.closeChanges();
   return (
     <Modal open={source !== null} onClose={close} aria-labelledby={titleId} top="compact" className="h-[min(640px,calc(100vh-72px))] w-[min(720px,calc(100vw-32px))]">
-      <NotchFrame action={<NotchCloseButton label={t("updates.changes.close")} onClick={close} data-testid="changes-close" />} className="h-full" contentClassName="h-full" data-testid="changes-window" data-source={source ?? ""}>
+      <CornerTabFrame className="h-full" data-testid="changes-window" data-source={source ?? ""}>
         <div className="flex h-full min-h-0 flex-col text-fg">
-          <h2 id={titleId} className="mt-1 flex min-h-10 flex-none items-center px-14 pl-6 text-[15px] font-semibold">
-            {t("updates.changes.title")}
-          </h2>
-          <div className="flex-none px-6 text-[12.5px] text-muted" data-testid="changes-sub">
+          <CornerTabHeader line action={{ kind: "close", label: t("updates.changes.close"), onClick: close, testId: "changes-close" }} contentClassName="pl-6">
+            <h2 id={titleId} className="text-[15px] font-semibold">
+              {t("updates.changes.title")}
+            </h2>
+          </CornerTabHeader>
+          <div className="mt-2.5 flex-none px-6 text-[12.5px] text-muted" data-testid="changes-sub">
             {entries.length > 0 ? t(entries.length === 1 ? "updates.changes.subOne" : "updates.changes.sub", { count: entries.length }) : ""}
           </div>
           <ScrollArea className="mt-2.5 min-h-0 flex-1 pb-2" data-testid="changes-scroll">
@@ -62,7 +64,7 @@ export function ChangesDialog({ source }: { source: ChangesSource | null }) {
             )}
           </ScrollArea>
         </div>
-      </NotchFrame>
+      </CornerTabFrame>
     </Modal>
   );
 }

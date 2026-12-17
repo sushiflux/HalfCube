@@ -39,7 +39,8 @@ HalfCube is in early development. This manual is incomplete and grows with the c
 - the closed regression set of naming and the performance test with many steps (chapter 46),
 - the largest value of a step value: the command `model.maxValue`, the bisection from the cache, giving way to newer commands, and the slider and line in the dialogs (chapter 47).
 - the export of geometry: 3MF, STL, OBJ, STEP, IGES and DXF built by the engine, the table of formats, the check of the content and the error code `HC-EXPORT-007` (chapter 48),
-- the 3D curves: intersection, projection, edge chain and spline through points as a step of their own, piece names, path and rail, line type and depth (chapter 49).
+- the 3D curves: intersection, projection, edge chain and spline through points as a step of their own, piece names, path and rail, line type and depth (chapter 49),
+- the components: the tree in the document, the order of the bodies of a step, what the engine sees of it, the active component and the commands `component.*` (chapter 52).
 
 The protocol version this manual is based on is 10.
 
@@ -265,7 +266,7 @@ There are no ZIP comments, no extra fields and no encryption.
 
 ## 3.3 manifest.json
 
-The text has a fixed key order, two-space indentation and a newline at the end. It is always the same text for the same document and reads well in a diff.
+The text has a fixed key order, two-space indentation and a newline at the end. It is always the same text for the same document and reads well in a diff. The manifest stays indented (`m.dump(2)` in `project_file.cpp`); `history.json`, in contrast, is written without indentation (3.5).
 
 ```json
 {
@@ -281,7 +282,7 @@ The text has a fixed key order, two-space indentation and a newline at the end. 
 | Field | Type | Meaning |
 |---|---|---|
 | `format` | string | **Format identifier.** It lets HalfCube recognise its files by content instead of by extension. The value is the protocol constant `documentFormatId` (`protocol/engine-protocol.json`). If the field is missing or the value differs, the file is not a HalfCube file (`not_a_project_file`, `HC-FILE-003`). The constant must never change once a version has been published, or older files would no longer be recognised. |
-| `formatVersion` | integer ≥ 1 | Format version of the file. Must equal the field `format` in `history.json`. Always the current version is written, `3` today (constant `documentFormat`, 3.14). |
+| `formatVersion` | integer ≥ 1 | Format version of the file. Must equal the field `format` in `history.json`. Always the current version is written, `4` today (constant `documentFormat`, 3.14). |
 | `generator.name` | string | Program name of the writer (the brand name). |
 | `generator.version` | string | Version of the program that wrote the file. The reader reports it as `writtenBy` so messages can name it. If it is missing, `writtenBy` stays empty. |
 | `documentId` | string | Id of the document; must equal the field `documentId` in `history.json`. The writer requires a non-empty string. |
@@ -305,7 +306,7 @@ The constant separates this digest from other SHA-256 values over the same bytes
 
 ## 3.5 history.json
 
-`history.json` is the document text according to `protocol/document.schema.json`: a JSON object with at least the integer field `format` (format version) and the non-empty string field `documentId`. `serializeDocument` puts the keys in the order of the type description and indents with two spaces.
+`history.json` is the document text according to `protocol/document.schema.json`: a JSON object with at least the integer field `format` (format version) and the non-empty string field `documentId`. `serializeDocument` puts the keys in the order of the type description and writes the text without line breaks and without indentation (`JSON.stringify` without a spacing argument): both made up more than half of the text of a large document and count towards `maxHistoryBytes` (3.8). Files that were still written with indentation are read by the engine all the same.
 
 The engine checks only what it needs for the container: valid UTF-8 JSON (strict reading, 3.7), an object, `format` and `documentId`. **It checks the document schema neither when packing nor when unpacking**; `assertValidDocument` in the page and the command `model.sync` do that.
 
@@ -329,6 +330,8 @@ The engine checks only what it needs for the container: valid UTF-8 JSON (strict
 - no `savedAt` in the manifest.
 
 The writer never produces ZIP64; if it were needed, it would stop with `std::length_error`. The limits keep far away from that.
+
+**Reading back before saving (page).** `packDocument` (`app/src/files/pack.ts`) checks before the command that the history has at most `maxHistoryBytes` (`HistoryTooLong`, without asking the engine) and that every mesh file the document names is there (`MeshFileMissing`). `FileEngine.pack` (`app/src/files/file-engine.ts`) then reads the finished package back with the same command `document.unpack` and the same limits as opening (structure, limits, checksums, history) and compares the `historyDigest` of the answer with that of packing. If it differs or the engine refuses the bytes, nothing is handed on: the drive has not been touched until then. This read-back does not check the document schema (3.5). Saving (`flow.ts`) and the automatic backup (`autosave-host.ts`) both go through it.
 
 ## 3.7 Reading (document.unpack)
 
@@ -419,7 +422,7 @@ The engine answers with the protocol error (`code`, `message`, optional `detail`
 - **Duplicate names**, ignoring (ASCII) letter case; **overlapping** entries.
 - **Unsafe names:** empty; not valid UTF-8 (per RFC 3629: no overlong forms, no surrogates, nothing above U+10FFFF); control characters (below U+0020, U+007F, U+0080 to U+009F); backslash; colon (drive letter, alternate data stream); a leading `/` (absolute path); an empty path segment; a segment `.` or `..`.
 
-Writing adds `bad_message` (thumbnail is not a PNG), `bad_document`, `unsupported_document` and `limit_exceeded` (3.6). The codes `HC-FILE-004`, `-006`, `-015` and `-016` are not assigned by the engine but by the page in `app/src/files/problem.ts`: `damaged_project_file` and a failed check of the unpacked document (`validate.ts`) give `HC-FILE-004`; `refused_structure` and `limit_exceeded` give `HC-FILE-006` (for a limit with the name of the limit); every other engine error when reading and an engine that does not answer give `HC-FILE-016`; an error when packing gives `HC-FILE-015`. The error codes of the file service (`HC-FILE-001`, `-002`, `-010` to `-014`) are in 3.10, all codes in 3.16.
+Writing adds `bad_message` (thumbnail is not a PNG), `bad_document`, `unsupported_document` and `limit_exceeded` (3.6). The codes `HC-FILE-004`, `-006`, `-015` and `-016` are not assigned by the engine but by the page in `app/src/files/problem.ts`: `damaged_project_file` and a failed check of the unpacked document (`validate.ts`) give `HC-FILE-004` (the check names at most `MAX_DOCUMENT_PROBLEMS` = 200 violations and stops there; the message shows the first 8 of them, `problemFromDocumentCheck`); `refused_structure` and `limit_exceeded` give `HC-FILE-006` (for a limit with the name of the limit); every other engine error when reading and an engine that does not answer give `HC-FILE-016`; an error when packing gives `HC-FILE-015`. The error codes of the file service (`HC-FILE-001`, `-002`, `-010` to `-014`) are in 3.10, all codes in 3.16.
 
 ## 3.10 Saving: atomic
 
@@ -448,6 +451,10 @@ flowchart TD
 3. Write the bytes, then `sync` (flush the file to the drive), then close.
 4. Rename over the target. On `EBUSY` or `EPERM` (an antivirus scanner or preview handler holds the target for a moment) it retries up to 5 times after 100 ms each (`RENAME_RETRIES`, `RENAME_RETRY_DELAY_MS`), so at most 6 attempts.
 5. On any error the temporary file is removed, but only if the service created it. The target is then either the old file or the complete new one.
+
+**What comes before writing.** `FileService.save` only receives bytes that the page has already packed and read back (3.6). If the document is too large for a project file, packing already fails: neither a temporary file nor the target is touched, and the previous file stays (`HC-FILE-015`, 3.16).
+
+**Notice for a long save.** Saving is timed from the packing (`savingStarted` in `flow.ts`; it ends as soon as the save dialog appears or the writing is done). If it takes longer than `SAVING_NOTICE_DELAY_MS` = 1000, `EngineBusyNotice` (`app/src/screens/main/EngineBusyNotice.tsx`) shows the notice "Saving <name> … <n> s" (`savingNoticeText` in `app/src/files/saving-text.ts`, key `files.saving.title`), without a Cancel button. If saving waits for a calculation of the engine that is still running, the notice of the calculation gets the extra line "The file is saved after that." (`files.saving.waits`). While a save is running, the area catalogue (`ProfileCatalogue.setPaused`, `useProfileCatalogue`) asks for no further sketch and its closed areas; a question that is already on its way still counts. Otherwise the engine would be busy with the questions and the save would have to wait. The catalogue always asks for the finished sketches one after the other, at most one question is open (`ProfileCatalogue.askNext`; the sketch changed last first).
 
 "Save as" opens the native dialog and returns a **new** token; the old one stays valid until the page releases it. The file service appends `.hcube` when the extension is missing.
 
@@ -558,18 +565,21 @@ When the window is closed, `closed` releases all tokens and locks of the window.
 
 ## 3.14 Format versions and newer files
 
-There are two separate numbers. The **protocol version** changes with every change of the messages. The **document format version** (`documentFormat`, `3` today) changes only when the stored format changes incompatibly. It appears in the manifest (`formatVersion`), in `history.json` (`format`) and in `helloResult.documentFormat`.
+There are two separate numbers. The **protocol version** changes with every change of the messages. The **document format version** (`documentFormat`, `4` today) changes only when the stored format changes incompatibly. It appears in the manifest (`formatVersion`), in `history.json` (`format`) and in `helloResult.documentFormat`.
 
 | Version | Content |
 |---|---|
 | 1 | Up to the first Nightly: sketches on origin planes only; regions left out curves that cross. |
 | 2 | Sketches also on planar body faces (`BodyFacePlaneRef`, chapter 5); regions are split where curves cross (5.9). |
 | 3 | Everything stored after version 2 (since 2026-12-11): formulas (`Quantity.expression`, type `Scalar`), the comment and favourite of a parameter, suppressed steps (`suppressed`), the rollback marker (`rollbackBefore`) and the groups of steps (`stepGroups`); the curve, constraint, dimension and sketch step kinds of blocks 1 to 3 including centre lines and projections; the extended extrusion; the step kinds of blocks 4 to 6 (create and modify bodies, construction, coordinate system) with their references; the analysis kinds and `meshImport` with the mesh files in the container; materials and appearances (`materials`, `appearances`, `Body.material`, `Body.appearance`, `Body.faceAppearances`) and `DocumentSettings.massUnit`. The complete list is in the description of the constant in `protocol/engine-protocol.json`. |
+| 4 | The tree of components (`Component.parent`, `Component.color`, `Component.hidden`) and the place of a body among the bodies of its step (`Body.place`), chapter 52 (since 2026-12-15). |
 
 - The writer writes only the current version (`packProject` refuses a `format` lower than `documentFormat` with `bad_document`).
-- The reader reads every version from 1 to `documentFormat`; zero or a negative number counts as damaged. Versions 1 and 2 need no converter: every document of version 1 or 2 is also one of version 3, because everything later is an optional field or a new kind. When it opens one and before it packs one, the app only sets `format` to the current version (`withCurrentFormat` in `app/src/document/create.ts`, used in `file-engine.ts` and `pack.ts`); a document is thus always saved with it and never becomes unsaveable. `model.sync` takes every version up to `documentFormat`.
+- The reader reads every version from 1 to `documentFormat`; zero or a negative number counts as damaged. Versions 1 to 3 need no converter: every document of theirs is also one of version 4, because everything later is an optional field or a new kind. When it opens one and before it packs one, the app only sets `format` to the current version (`withCurrentFormat` in `app/src/document/create.ts`, used in `file-engine.ts` and `pack.ts`); a document is thus always saved with it and never becomes unsaveable. `model.sync` takes every version up to `documentFormat`.
 - **Why version 2.** A program that reads only version 1 refuses a file of version 2 with `newer_format` ("comes from a newer version", `HC-FILE-005`), because it compares the manifest's `formatVersion` with its `documentFormat`. Had the version stayed 1, it would read the file and report a face sketch as damaged (`HC-FILE-004`): its document schema does not know `BodyFacePlaneRef`. Nor does it know the region keys of split curves.
-- **Why version 3.** The engine does not read unknown fields and kinds: a program that reads only version 1 or 2 would report a formula, a suppressed step, a new curve, step or analysis kind or a material as damaged. With version 3 it refuses the file beforehand with `newer_format` (the `formatVersion` check comes right after the file is recognised, before the checksum and the content, 3.7), and `model.sync` refuses a document of a higher version with `unsupported_document` before any field is read. The first Nightly reads only version 1 and therefore already refused files of version 2 as too new; version 3 separates the kinds stored after version 2 from those of version 2. The protocol version stayed 9 with this step: no message changed its shape, only the value of the constant and with it `helloResult.documentFormat`. Shown by the kept files `tests/fixtures/files/format-1-box.hcube`, `format-2-face-sketch.hcube` (packed by an engine of version 2) and `format-4-newer.hcube`, read by `engine/tests/unit/project_file_test.cpp` and `tests/unit/engine/format-files-engine.test.ts`.
+- **Why version 3.** The engine does not read unknown fields and kinds: a program that reads only version 1 or 2 would report a formula, a suppressed step, a new curve, step or analysis kind or a material as damaged. With version 3 it refuses the file beforehand with `newer_format` (the `formatVersion` check comes right after the file is recognised, before the checksum and the content, 3.7), and `model.sync` refuses a document of a higher version with `unsupported_document` before any field is read. The first Nightly reads only version 1 and therefore already refused files of version 2 as too new; version 3 separates the kinds stored after version 2 from those of version 2. The protocol version stayed 9 with this step: no message changed its shape, only the value of the constant and with it `helloResult.documentFormat`.
+- **Why version 4.** A program that reads only version 3 knows neither the fields of the tree nor `Body.place` and would report the file as damaged. Reading it without these fields would be worse: without `place` a body would get the shape of another one (52.2). The protocol version stayed 10, because only optional fields of the document were added.
+- **Evidence:** the kept files `tests/fixtures/files/format-1-box.hcube`, `format-2-face-sketch.hcube` and `format-3-pattern.hcube` (packed by engines of versions 2 and 3) and `format-5-newer.hcube`, read by `engine/tests/unit/project_file_test.cpp` and `tests/unit/engine/format-files-engine.test.ts`. `tests/fixtures/files/make-files.ts` writes them.
 - **Newer file:** if the manifest names a higher version, the file is refused with `newer_format` (`HC-FILE-005`). There is no read-only mode and no manifest field "smallest reading version". The engine's message names the file's version, the readable version, the writing program version (when known) and the hint to update the program. The check runs after the file is recognised and before the digest (3.7).
 - `documentFormatId` and `historyDigestContext` stay unchanged once a version has been published.
 
@@ -605,6 +615,7 @@ An entry is two files, and a crash between them must not leave a mismatched pair
 - **Restore** (`restore`): If the entry belonged to a file, `files.attach` binds it again like an open (with a lock file; with a foreign lock the service answers `locked`, the page asks, and `force` follows). If the file is gone, it answers `originalGone` and the document comes back untitled. If the file changed by more than 2 s after the backup, the dialog shows the note “file changed”. The entry is taken over with `hold: "restored"`: only the first write of the page that could read the container lifts that. If unpacking fails, the entry stays. Known remainder: if the user closes with “Don't save” less than 3 s after restoring, the entry stays and is offered once more at the next start.
 - **End of a window:** `releaseOwner` deletes the entries of a closed window whose documents are decided (no `hold`). `shutdownSync` does so synchronously at a clean end of the program and removes the own marker; held entries stay, and because the marker goes they are offered at the next start.
 - **Errors:** writing and deleting own entries give `HC-FILE-020`; listing, restoring and deleting a foreign entry give `HC-FILE-021`.
+- **A document that is too large:** If the history is larger than `maxHistoryBytes`, `packDocument` throws `HistoryTooLong`. `AutosaveHost.guardedWrite` turns it into `HC-FILE-020` with `size` and `maxSize`, without the "again soon" that applies to a missing engine (`NOT_YET_CODE`). The notice is then called "The document is too large to save" and names both sizes (`files.notice.autosaveTooLongTitle`, `autosaveTooLongText`); it says that the last changes can neither be backed up nor saved. Saving reports the same case as `HC-FILE-015` (3.16). Neither writes anything.
 
 ## 3.16 All HC-FILE error codes
 
@@ -618,15 +629,20 @@ The page shows every error as a problem dialog or a quiet notice with the code, 
 | `HC-FILE-004` | Damaged (`damaged_project_file`), or the check of the document after unpacking failed. | Engine, page |
 | `HC-FILE-005` | Newer format version (`newer_format`). | Engine |
 | `HC-FILE-006` | Refused structure or exceeded limit (file or model limit, 3.8). | Engine |
+| `HC-FILE-007` | The calculation of this state does not finish: the same work ended the engine twice in this program run, so it is not calculated again (guard, 6.6). | Page |
+| `HC-FILE-008` | The chosen mesh file is neither STL nor OBJ by its extension. | Page |
+| `HC-FILE-009` | The file to import is neither STEP nor IGES nor 3MF by its content. | Page |
 | `HC-FILE-010` to `-014` | Saving failed (no space, no permission, invalid name, file in use, other system reason). | File service |
-| `HC-FILE-015` | The engine could not pack. | Page |
+| `HC-FILE-015` | Saving failed before anything was written; the target file is unchanged. Reasons: the engine could not pack (not reachable, refused, a limit exceeded, the read-back does not match, 3.6); a mesh file is missing (`MeshFileMissing`); or the history is larger than `maxHistoryBytes` (`HistoryTooLong`, `limit.what` = `historyBytes`; heading "the document is too large", text `files.problem.e015.textHistory` with both sizes). Another limit of the engine (`limit_exceeded`) carries its `limit` into the text (`textLimit`). | Page |
 | `HC-FILE-016` | The engine did not read the file (error or no answer). | Page |
-| `HC-FILE-020` | Automatic backup failed. | Recovery service, page |
+| `HC-FILE-017` | The engine could not read the file to import (`cad_unreadable`, `mesh_unreadable` with `reason`, `limit_exceeded` with a limit, engine not reachable). Nothing was imported. | Engine, page |
+| `HC-FILE-018` | The import window refuses the file because the project file would become too large with all mesh files (`ImportDialog.tsx`). Nothing was imported. | Page |
+| `HC-FILE-020` | Automatic backup failed. If the document is too large for a project file, the error carries `size` and `maxSize`, and the notice is called "The document is too large to save" (3.15). | Recovery service, page |
 | `HC-FILE-021` | Recovery failed. | Recovery service, page |
 | `HC-FILE-030` | Lock file not created (notice only). | File service, page |
 | `HC-FILE-040` | File command not run (notice only; constant `FILE_COMMAND_CODE` in `app/src/files/host.ts`, not in `FileErrorCode`). | Page |
 
-`HC-FILE-007` to `-009` and `-017` to `-019` are not assigned.
+`HC-FILE-019` is not assigned.
 
 ## 3.17 File commands in the command registry
 
@@ -882,7 +898,7 @@ Engine: `engine/tests/unit/face_sketch_test.cpp` (region detection with crossing
 
 **`sketch.setVisible`** (`app/src/commands/builtin-sketch.ts`) shows or hides a sketch in the 3D view (the eye in the tree). Parameters: `sketch` (id of a sketch step) and `visible`. `withSketchVisible` (`app/src/model/doc-edit.ts`) sets `visible` on the sketch step and returns the same document when the sketch is already so or does not exist. The command makes exactly one undo step; if the call changes nothing there is no step (`changed: false` in the answer). An unknown sketch is `not_found`. A hidden sketch still offers its areas to the extrude command. If the command fails in the interface (`toggleSketchEye` in `MainWindow.tsx`), the interface shows error `HC-MAIN-025`.
 
-**`body.setVisible`** (`app/src/commands/builtin-body.ts`) shows or hides bodies in the 3D view (the eye of the body row in the tree). Parameters: `visible` and `bodies` (ids) and/or `components` (ids; a component stands for all of its bodies), at least one of the two. The document field is `Body.visible`, which has existed since the first file format (a new body starts with `true`), so no format change and no migration are needed; older files are valid as they are. `withBodyVisible` and `setBodyVisible` (`app/src/document/body-visible.ts`) set it with the same targets as `body.setTransparency`, return the same document when there is nothing to change (no undo step, `changed: false`), and otherwise make exactly one undo step. An unknown id is `not_found`. The field is display only: the engine does not read it, so it is not part of the input of `model.sync` (`sameModelComponents`, `modelKey` in `model-sync.ts`), and a click on the eye starts no rebuild. The view does not get the hidden bodies at all (`committedBodies(view, componentOf, opacityOf, hidden)` in `screens/main/view-bridge.ts`, the set comes from `hiddenBodyIds(doc)`): they are not drawn, cannot be picked, are not cut by a section and do not count for fitting the view to everything (`fitAll`); a selection that contained them loses them (`afterContentChange`), and the view keeps the meshes of the bodies that stay (`keptBodies`). The analyses know the field already (`analysis-resolve.ts`, `analyses/common/targets.ts`: "every visible body"). The bill of materials and the export dialog show a hidden body like any other with a `hidden` mark (`bom-model.ts`, `export-model.ts`): what is built is listed, not what is visible. The tree gives every body row an `eye` (`tree-model.ts`), except a body a step used up; `MainWindow.tsx` runs the click and the V key through `toggleBodyEye` and shows an error as `HC-MAIN-025`.
+**`body.setVisible`** (`app/src/commands/builtin-body.ts`) shows or hides bodies in the 3D view (the eye of the body row in the tree). Parameters: `visible` and `bodies` (ids) and/or `components` (ids; a component stands for all bodies in it and below it), at least one of the two. The eye of a component itself is something else: `component.setVisible` (52.4). The document field is `Body.visible`, which has existed since the first file format (a new body starts with `true`), so no format change and no migration are needed; older files are valid as they are. `withBodyVisible` and `setBodyVisible` (`app/src/document/body-visible.ts`) set it with the same targets as `body.setTransparency`, return the same document when there is nothing to change (no undo step, `changed: false`), and otherwise make exactly one undo step. An unknown id is `not_found`. The field is display only: the engine does not read it, so it is not part of the input of `model.sync` (`sameModelComponents`, `modelKey` in `model-sync.ts`), and a click on the eye starts no rebuild. The view does not get the hidden bodies at all (`committedBodies(view, componentOf, opacityOf, hidden)` in `screens/main/view-bridge.ts`, the set comes from `hiddenBodyIds(doc)`): they are not drawn, cannot be picked, are not cut by a section and do not count for fitting the view to everything (`fitAll`); a selection that contained them loses them (`afterContentChange`), and the view keeps the meshes of the bodies that stay (`keptBodies`). The analyses know the field already (`analysis-resolve.ts`, `analyses/common/targets.ts`: "every visible body"). The bill of materials and the export dialog show a hidden body like any other with a `hidden` mark (`bom-model.ts`, `export-model.ts`): what is built is listed, not what is visible. The tree gives every body row an `eye` (`tree-model.ts`), except a body a step used up; `MainWindow.tsx` runs the click and the V key through `toggleBodyEye` and shows an error as `HC-MAIN-025`.
 
 **Selection sets** (`protocol/parts/document/selection-sets.json`, `app/src/document/selection-sets.ts`, `app/src/commands/builtin-selection-set.ts`). The document field `selectionSets` is an optional list of `SelectionSet` (`id` with the letter `w`, `name` of 1 to 80 characters, `members`). A member is an object with the tag `kind`: `body` (`body`), `component` (`component`), `sketch` (`sketch`, the id of the sketch step) or `face`, `edge`, `vertex` (`body` plus the persistent name of the part in the field `face`, `edge` or `vertex`; `refName` is used, else `name` from the body's lists). A set holds each thing at most once, at most 10000 things, and a document at most 100 sets. A document without sets carries no field. **Format:** the field is purely additive and optional, `documentFormat` stays 3 and there is no migration (like `views` and `startView`); an older file is valid as it is. Because the engine checks document fields strictly (`rejectUnknownMembers`), `engine/src/generated/protocol.hpp` knows the field too; it is generated from `engine-protocol.json` (`node protocol/generate.mjs`). The engine never reads the sets: `selectionSets` is in `MODEL_FREE_FIELDS` (`app/src/model/model-sync.ts`), so a change of it triggers no `model.sync`. The rules the schema cannot say (unique ids, name length, no member twice, the limits) are checked by `selectionSetProblems` through `documentProblems`. **Commands:** `selectionSet.create` (`name` optional, `members`: flat objects `{kind, body?, component?, sketch?, name?}`), `selectionSet.rename`, `selectionSet.replace` (id and name stay) and `selectionSet.delete` each make exactly one undo step; a command that changes nothing (`changed: false`) makes none. Errors: `invalid_params` for a bad name or a member that lacks a field of its kind, `refused` with `details.reason` `empty_set`, `too_many` or `too_many_members`, `not_found` for an unknown set id. `selectionSet.select` selects the things of a set in the view (answer `selected` and `missing`). Missing things stay in the set and are never removed silently (`resolveSet` in `app/src/screens/main/selection-set-model.ts`). The window layer is `use-selection-sets.tsx` (actions, questions with `useConfirm`, failure dialogs `HC-MAIN-041` to `-048`) and `SelectionSetsNode.tsx` (rows, name field, menu).
 
@@ -893,6 +909,8 @@ Engine: `engine/tests/unit/face_sketch_test.cpp` (region detection with crossing
 **Extrusion from areas.** When the extrude command confirms a new step made from areas of a sketch, it hides that sketch in the same undo step (`extrude-editor.ts`, `withSketchVisible`): its lines would otherwise lie on the new body. Undo shows the sketch again. A face input hides nothing, and editing an existing step never changes visibility.
 
 **Picking areas while selecting.** While nothing else uses the mouse, the view offers the closed areas of the visible, finished sketches (`restingProfiles` in `app/src/screens/main/profile-bridge.ts`; the open sketch is not included, a hidden one offers nothing). The view receives them through `setProfiles(profiles, { quiet: true })` (`ProfileOptions` in `app/src/viewport/types.ts`). In `quiet` mode (`three-profiles.ts`) an area has no fill at rest; only the hovered and the selected area are drawn, so without a pointer there is no fill. When picking (`choosePick` in `app/src/viewport/picking.ts`), sketch lines and edges come first; an area that does not lie behind the body beats the coplanar body face. A click into a circle on a face therefore picks the circle, not the whole face.
+
+**Lines exactly behind each other.** In a standard view without perspective every edge of a box covers the edge behind it exactly. When two lines or corners are less than 0.01 px apart on the screen, the one in front therefore counts (`byPointer` in `app/src/viewport/picking.ts`), otherwise the one closer to the pointer. Checked in `tests/unit/viewport/picking.test.ts` and with the real mouse in `tests/e2e/specs/pick-in-start-view.spec.ts`.
 
 # 6 The protocol in parts
 
@@ -989,6 +1007,56 @@ For the body steps, protocol 9 was extended a third time without changing its ve
 
 Every mesh and every point set in model coordinates comes as float32 relative to a required field `origin` (`labelOrigin` for the face groups); the constant `localOriginFreeMm` decides when it is zero. The version number goes up because the meaning of `positions` changes. The document format stays. The description of `FacePlane.point` is corrected as well. Everything is in chapter 44.
 
+## 6.6 Progress and time limits
+
+A hang is recognised by missing progress, not by the total time: a document with many steps may compute as long as it needs.
+
+**Message `progress`** (`phase`, `done`, `total`). `model.sync`, `inspect.interference` and `export.bodies` (mesh formats only) send it before they start the next piece; the answer follows only after that. Every other message with `replyTo` is final.
+
+| `phase` | What is counted | Who reports |
+|---|---|---|
+| `steps` | timeline steps up to the rollback marker | `model.sync` before each step that is built; the same number again when a step with several tool bodies, copies or holes starts the next of them (`StepContext::nextPiece`) |
+| `bodies` | bodies that are meshed | `model.sync` after the steps, `export.bodies` |
+| `pairs` | pairs of bodies | `inspect.interference` |
+
+- What comes from the cache reports nothing. The engine stays silent for the first 500 ms (`progressAfterMs`), so short commands answer with one message as ever. The source in the engine is `ProgressSink` (`engine/src/core/progress.hpp`), created by `Engine::execute`.
+- `done` can go back: when the order decides about names, `Model::sync` walks the timeline another time.
+- A new kind that runs several kernel operations one after the other calls `ctx.nextPiece()` before each. Nothing is ever reported inside a single kernel operation; it would prove nothing there.
+
+**Time limits in the client.** The `timeoutMs` of a request bounds the time without a sign of life. Every message for the request starts the clock over (`CommandWatchdog.touch`).
+
+| Constant (`app/src/model/engine-link.ts`) | Value | Applies to |
+|---|---|---|
+| `MODEL_STALL_TIMEOUT_MS` | 300 s | a single piece of `model.sync`, of the analyses and of the exports |
+| `SKETCH_SOLVE_TIMEOUT_MS` | 60 s | one whole solve of a sketch, which has no pieces to report |
+
+Why 300 s: in a large model on a fast computer the heaviest step took 9 s and the heaviest single piece of all (the curvature of one body at the finest accuracy) 29 s. An old, busy computer may need ten times that. The user does not have to wait that long and can cancel from 2 s on. Commands without progress (the export to STEP, for example) have the 300 s for the whole.
+
+When the limit expires, the client stops the engine, and the text names the piece (“made no progress on model.sync … (last report: steps, 211 of 545 finished …)”). After two such cases with the same content the `HangGuard` refuses it (`HC-MAIN-026`, `HC-FILE-007`). A frozen engine is found independently by the liveness check of the main process (`pingTimeoutMs`, 5 s). After a cancel by the user the 3 s of `cancelGraceMs` apply; a `progress` message does not end that grace.
+
+**Display.** `EngineClient.getBusy()` gives the last state as `progress`; `busyNoticeText` (`app/src/screens/main/engine-busy.ts`) appends it to the notice (“Step 212 of 545”).
+
+**Tests.** The engine with test commands waits before steps when `HALFCUBE_TEST_SLOW_STEPS` is set: `300` means 300 ms before every step that is built, `f7=300` only before that one. A cancel is ignored meanwhile, as in a long kernel operation. With it `tests/unit/engine/progress-native.test.ts` checks that a long rebuild goes through and that a hanging step is found; `engine/tests/unit/features/progress_test.cpp` checks the sequence of reports.
+
+## 6.7 Message size and `answer_too_large`
+
+A message between page and engine consists of a JSON header and, where needed, binary data (payload). The limits are protocol constants: `maxHeaderBytes` = 268,435,456 (256 MiB, in both directions) and `maxPayloadBytes` = 1,073,741,824 (1 GiB). The header may be this large because the answer of `model.sync` names every face, edge and corner of every body, about 450 bytes per face of a box; 256 MiB cover the faces `maxImportFaces` allows (so the description of the constant in `protocol/engine-protocol.json`).
+
+- **Answer too large (engine).** `Engine::sendJson` (`engine/src/core/engine.cpp`) checks header and payload before anything is sent. If one part is larger, nothing goes out: the command has been carried out, the engine goes on, and the answer is the error `answer_too_large`. It carries the field `answer` (type `AnswerSize`): `part` (`header` or `payload`), `bytes` (the size) and `allowed` (the limit). The app reads it in `EngineCommandError.answer` (`app/src/engine/errors.ts`).
+- **Request too large (app).** `checkFrameSize` (`app/src/engine/frame.ts`) refuses before anything is sent (`EngineRequestTooLargeError`); the engine sees nothing of it.
+- **Display.** `tooLargeForMessage` turns both into `{ direction, bytes, allowed }`. `ModelSync.onTooLarge` reports it at most once per document state. The main window shows it as `HC-MAIN-051` with the heading "Model not shown: it is too large" (texts `engineWatch.tooLarge.answerText` and `requestText`). The 3D view keeps the state before, the document stays unchanged, nothing is saved.
+
+## 6.8 Saved steps: `model.saveSteps` and `model.loadSteps`
+
+Source: `protocol/parts/model/saved-steps.json`, the answers `saveStepsResult` and `loadStepsResult` and the constant `maxSavedStepsBytes` (512 MiB) in `protocol/engine-protocol.json`.
+
+| Command | What it does |
+|---|---|
+| `model.saveSteps` | Returns the results of the steps the last `model.sync` used, as bytes in the payload (`saveStepsResult`: `file`, `revision`, `steps`, `timeMs`). Nothing in the engine changes. It gives way to every newer command: as soon as one is waiting, it stops and answers `cancelled`. More than `maxSavedStepsBytes` is `limit_exceeded` (`savedStepsBytes`). |
+| `model.loadSteps` | Hands the engine these bytes before the first `model.sync` of a document (`loadStepsResult`: `steps`, `timeMs`). The next `model.sync` that gets to its end takes the result of a step from there when its key is the same and the steps it was built from came from there too; everything else is built as always, and what was not taken is forgotten. So loading never changes a result, only the time. Foreign, damaged or changed bytes are refused with `bad_message`, and nothing is kept. |
+
+The engine itself reads and writes no file; the bytes go through the main process (7.3.1, 43.4, 51.6).
+
 # 7 Engine: the register of step kinds
 
 Every step kind of the timeline (`sketch`, `extrude`, every later one) is a module under `engine/src/features/`. `Model::sync` (`engine/src/model/model.cpp`) knows no kind any more: it builds the timeline in order and asks, for each step, the kind that belongs to its `type`.
@@ -1011,8 +1079,8 @@ Source: `engine/src/features/feature.hpp`. A kind is a class with a default cons
 Rules the rebuild enforces:
 
 - A step with state `error` has no bodies and ends none; otherwise the rebuild ends with `internal`. A failed step leaves every body as it was.
-- The keys of existing kinds never change for existing documents: the mesh key of a body is a hash of the key (`shortHash`, FNV-1a, never changes), and the app keeps an unchanged mesh by its key.
-- A kind that reads earlier steps puts their keys (`StepRecord::key`, `BodyState::stepKey`) into its own, so a change further ahead reaches it.
+- The keys of existing kinds never change for existing documents: the mesh key of a body is the hash of the key (`hashOfKey`, SHA-256), and the app keeps an unchanged mesh by its key. Should the way keys or their hash are made change after all, `kLayout` in `cache/step_memory.cpp` is raised; results saved before are then discarded silently and built again. The same goes for the mesh: should the same body be meshed differently at the same tolerance, `kMeshRevision` in `kernel/surface_mesher.hpp` is raised; the number is part of the identity of the saved steps, not of the mesh key. Keys of other steps, the mesh key and saved results always hold this hash, never a shorter one: two keys with the same hash would silently give one step the result of another.
+- A kind that reads earlier steps puts the hashes of their keys (`StepRecord::keyHash`, `BodyState::stepKeyHash`) into its own, so a change further ahead reaches it.
 
 ## 7.2 Registering: `HC_REGISTER_FEATURE`
 
@@ -1050,6 +1118,8 @@ Tests: `engine/tests/unit/features/step_cache_test.cpp` (back to an earlier valu
 - **Body state:** The bodies come from the `components` of the document, no longer from the `newBody` extrusions. Every step reads every body as the steps before it left it. Bodies a step ends are in `ModelResult.endedBodies`.
 - **Display:** the mesh of every body that is still there at the end, and the result.
 
+**Beyond program starts (`engine/src/cache/step_memory.*`).** `saveSteps` turns the results of the steps into bytes, `loadSteps` reads them back; `Model::saveSteps` and `Model::loadSteps` call them. For every step whose result holds shapes, the bytes hold: the bodies with their names and display meshes, the tool bodies later steps may ask for, the status and what the result was built from (`builtFrom`). Not saved (`savable`) are steps that only publish numbers (sketches, planes, axes; they are quick to build again), steps that bring in a file (mesh, STEP/IGES) and everything built on them. A result is found by the hash of its key (`hashOfKey` of `StepKey`); the key text with the names the user gave is not in the bytes. A changed step has another key and never gets an old result. The bytes come from outside and are checked as such: every count and reference against what is there, every name against its part, every buffer of a mesh against its block, every body by the kernel's own check. If anything is wrong, the steps are simply built. The format only fits the same engine build: the main process seals the file with an identifier of the engine programs (51.6).
+
 ## 7.4 States and problems
 
 | `StepStatus.state` | Meaning |
@@ -1063,7 +1133,7 @@ Tests: `engine/tests/unit/features/step_cache_test.cpp` (back to an earlier valu
 
 | File | Contents |
 |---|---|
-| `features/feature.hpp`, `feature.cpp` | `FeatureKind`, `StepContext`, `DocumentScan`, `Registry`, helpers (`makeProblem`, `exactNumber`, `shortHash`, `stepOfName`) |
+| `features/feature.hpp`, `feature.cpp` | `FeatureKind`, `StepContext`, `DocumentScan`, `Registry`, helpers (`makeProblem`, `exactNumber`, `hashOfKey`, `stepOfName`) |
 | `features/registry.cpp` | The register list from the generated `feature_list.inc` |
 | `features/sketch.cpp`, `sketch.hpp` | Kind `sketch`: resolve the plane (origin plane or body face), solve, regions |
 | `features/extrude.cpp` | Kind `extrude`: pull a region or a face up, new body or join |
@@ -1079,6 +1149,8 @@ Every face, edge and vertex of a body has a persistent name that the engine assi
 ## 8.1 Names
 
 A name has the form `<step>:<role>[:<origin>]`, for example `f12:side:l7` or `f2:end`. The origin is always an identifier from the document (a sketch curve, a point group, the name of an input face), never a number of the kernel. If an operation cuts a part into pieces, each piece gets the name with `#1`, `#2` … appended, ordered by position (x, then y, then z). Pieces of pieces occur too (`#1#2`).
+
+**Two parts with the same name (`features/several_parts.*`).** A step with several regions puts its tool body together from parts (`assembleParts`, `joinTouchingParts`). A part names its faces after its curves and points, so two parts of one step can carry the same name (for example two cells of a grid that meet only at a corner). The parts are first put together with their plain names, because stored references depend on them. If that gives no body (a name twice, a lost name, a problem), it runs once more with the shared names told apart: a name that is still there twice gets the suffix `+<hash of the region key>` at the later part, before the piece numbers (`f2:end#1` becomes `f2:end+1a2b3c4d#1`). The key is made of the ids of the curves around the region, so the mark stays while only dimensions or the place in the list change. Every model that could be built with the plain names keeps exactly those; a region added at the end of the list leaves the names of the earlier ones as they are. The second run counts when it has a body, otherwise the first.
 
 ## 8.2 Carrying (`naming/carry.hpp`)
 
@@ -1144,7 +1216,7 @@ A cancel (`cancel`) acts on the running command through the cancel check (`Cance
 ## 9.2 Where it is used
 
 - **Booleans** (`combine` in `features/combine_ops.cpp`): `BRepAlgoAPI…::Build(range)`.
-- **Mesh** (`model/mesh.cpp`): `BRepMesh_IncrementalMesh::Perform(range)`; in addition one query per face, in the search for the point of a face (`planeOfFace`, before every row of 32 grid cells and before every edge of the fallback search) and every 256 edges.
+- **Mesh** (`model/mesh.cpp`): `kernel::meshSurfaces` with `range` (`kernel/surface_mesher.cpp`). Edges, planes, cylinders, spheres and faces that end in a tip are meshed by OCCT; on cones, tori, free-form surfaces and extruded or revolved curves the points inside the face follow the curvature, and every triangle is checked against the surface. In addition one query per face, in the search for the point of a face (`planeOfFace`, before every row of 32 grid cells and before every edge of the fallback search) and every 256 edges.
 - **`Model::sync`:** one more query before writing to the cache.
 
 After **every** OCCT call with a range the caller asks `throwIfStopped` before it reads the result. A stopped call returns an unfinished result (a boolean with errors instead of a shape, a mesh with some finished faces) that OCCT reports like an ordinary failure. This way a stopped call never becomes a `kernel_failed`, never a step result and never a cache entry: the command ends with the error `cancelled`.
@@ -1158,6 +1230,10 @@ After **every** OCCT call with a range the caller asks `throwIfStopped` before i
 Measured on the development PC (test case `kernel cancel: a cancel that reaches the engine …`, which prints the times as a message; single values not re-measured here): a cancel in a join or in the mesh typically arrives after 18 to 160 ms, the worst case was 1.86 s for a plate with 625 holes. The limit of 3 s stays.
 
 The search in `planeOfFace` runs at every new mesh and every face extrusion. It prepares the face once (`BRepTopAdaptor_FClass2d`: every wire as a polygon with its own box), tests the cells of the 32 × 32 grid ordered by their distance to the area centre and stops at the first cell on the face (confirmed by the exact `BRepClass_FaceClassifier`); before, every one of the 1024 cells was classified against every edge (2.7 s for 625 holes on the development PC, measured 2026-12-12; now 21 ms, the same point). A face no cell falls into (a thin sliver) gets a point one step beside the middle of an edge of its outer wire (at most 32 edges, steps of an eighth of the face size, each time a quarter of the step, down to 100 × the tolerance); before, the point stayed the area centre, off the face. The search can be cancelled (before every row of 32 cells and before every edge of the fallback); the measurement and the comparison with the old procedure are in `engine/tests/unit/plane_of_face_test.cpp`. No cache per face is built: the model has no key that safely fixes the shape and place of a face, and the search is now fast enough that one does not pay off.
+
+## 9.4 Meshing on several cores
+
+`meshBodies` (`engine/src/model/mesh_bodies.*`) meshes the bodies of a rebuild at the same time as far as they have nothing in common; `runOnWorkers` and `workersFor` (`engine/src/core/workers.*`) provide the threads: the cores of the machine less one, at most 16, never more than pieces; where there are no threads the caller does the pieces one after the other. Every body gets the same mesh to the last byte as when meshed one after the other, because the mesher writes the triangles into the faces and edges and takes over what it finds there: bodies that share a face or an edge (copies of a pattern, moved bodies) stay on one thread, in their order. The calling thread does no piece itself: it waits, and only it asks the cancel check and reports the progress, so neither has to be safe for several threads. `meshBodies` returns the times split into meshing and preparing the answer (`MeshTimes`). If several bodies fail, the error of the first counts; the finished bodies are stored before.
 
 # 10 App: the register of step kinds
 
@@ -1258,7 +1334,8 @@ A **shape** says which points, curves and constraints a drawn shape puts into th
 
 | Part | Job |
 |---|---|
-| `FeatureDialog.tsx` | The floating window with notch and close button, head (symbol, title), one row per field, a message line under the fields with room for the longest possible message from the start (`messageReserve`, two lines if not given), **Cancel** and **OK**. Confirms on Enter. No row moves when a message, a hint or a problem comes or goes. Head and buttons stay in place, the rows between them scroll (below). `FeatureDialogPanel` and `PickHint` for the message with failure box and the hint bar of the choice. |
+| `FeatureDialog.tsx` | The floating window with corner tab (the close button forms the top-right corner, `ui/CornerTabFrame.tsx`), head (symbol, title), one row per field, a message line under the fields with room for the longest possible message from the start (`messageReserve`, two lines if not given), **Cancel** and **OK**. Confirms on Enter. No row moves when a message, a hint or a problem comes or goes. Head and buttons stay in place, the rows between them scroll (below). `FeatureDialogPanel` and `PickHint` for the message with failure box and the hint bar of the choice. |
+| `../CornerTabFrame.tsx` | The corner tab of every window, dialog and notice (one component, one class): `CornerTabFrame` is the frame (closed 1 px outline, card radius), `CornerTabHeader` the header row in which the tab is a flex item (the title wraps to its left, content never runs under it). `kind: "close"` draws the X (window, dialog), `kind: "delete"` the trash can (card, tile; the caller asks in its own dialog). With `line` a separator line runs under the header; the tab is then as tall as the header (at least 48 px), ends on the line and is square at its bottom left, otherwise it is rounded a little there. `stretch={false}` keeps 48 px on a card whose content grows. Filled with `destructive` and `onDestructive`; hover is lighter in the dark theme. The button's name names the object (`common.closeWindow`, `common.closeNotice`). Tests: `tests/unit/ui/corner-tab.test.ts`, `tests/e2e/specs/corner-tab.spec.ts`. |
 | `failure.ts` | `FeatureFailure` (`headline`, `reason?`, `code`, `details`), `failureBlocks` (the reason first, then the details), `failureReserveOf` (the texts for the room of the folded box that is kept free). All kinds, Pattern too, hand in their message as a `FeatureFailure`. |
 | `fields.tsx` | The field kinds: `NumberField` (length, angle, number; a `ValueField` with formulas), `PickField` (selection field), `ChoiceField` (choice), `OperationField` (new body / join / cut / intersect), `CheckField`. |
 | `types.ts` | `PickKind` (`profile`, `face`, `edge`, `body`, `axis`, `plane`, `point`), `FeatureOperation`, the field types. |
@@ -1438,6 +1515,38 @@ While the key is held, the view draws every body strongly transparent, with soli
 **Selecting never reads the look.** The selection in `three-viewport.ts` (hits under the pointer, selection by a ray, frames) reads `displayLook(this.displayStyle).linesSeeThrough`, so the look of the display style, never `drawnLook`. With the key held, a click hits what it hits without it.
 
 **Tests.** Unit: `tests/unit/viewport/see-through.test.ts` (look table, opacity, state of the key, binding). E2E: `see-through.spec.ts`, `body-transparency.spec.ts`.
+
+## 15.3 Orbiting with the mouse, mouse buttons and the previous view
+
+**One source for the mouse buttons.** Whoever needs to know what a press in the view does asks `mousePressOf(event)` (`app/src/keys/mouse-input.ts`). The 3D view (`three-viewport.ts`), the open sketch (`SketchMode.tsx`, `SketchOverlay.tsx`), the ring menu (`use-ring-menu.tsx`) and the back button (`use-view-history.ts`) do so. Nobody compares `event.button` with Shift or Alt on their own.
+
+| File | Content |
+|---|---|
+| `app/src/keys/mouse-binding.ts` | pure: the combination (`MouseBinding`: at most one held key and a mouse button), the text form (“Shift+Middle”), `classifyMousePress`, `stepKeyOf`, the conflicts (`checkMouseBinding`) and the swap (`withMouseBinding`) |
+| `app/src/keys/mouse-input.ts` | `HeldKeys` (which keys are held now), `mousePressOf`, `stepsHeldNow`, `installMouseInput` (in `main.tsx` before the first render) |
+| `app/src/keys/mouse-runtime.ts` | reads and writes the settings `mouseOrbit`, `mousePan`, `mouseRing` and tells the key map which keys are held for the mouse |
+| `app/src/screens/main/MouseRows.tsx` | the three rows of the tab “Navigation”; the recording uses `recordKeys` of the keyboard page |
+| `app/src/viewport/orbit-drag.ts` | pure: one orbit drag (`OrbitDrag`), the straightening and the names of the straight views |
+| `app/src/viewport/orbit-state.ts`, `OrbitHint.tsx` | the middle of the part as the orbit point (`centreInSight`); the cross and the name of the view |
+| `app/src/viewport/view-history.ts`, `app/src/screens/main/use-view-history.ts` | the previous views per pane; Alt + arrow and the side buttons of the mouse |
+
+**Rules of the mouse buttons.**
+
+- Further held keys do not matter (Ctrl for the steps, AltGr for the see-through look). If two combinations fit, the one with a held key wins.
+- Alt + left orbits and Alt + Shift + left pans in addition at all times, unless an own combination uses them. It works with AltGr as well, so the view can be turned during the see-through look.
+- A press with left or right becomes a drag only when the pointer moves by more than `CLICK_SLOP_PX` (`deferred`). Until then it is a click, so Ctrl + click still acts on the selection.
+- AltGr is recognised by the position of the key (`AltRight`). The Ctrl and Alt that Windows reports with it do not count.
+- A letter typed into a field does not count as held.
+- The key for the 15° steps is Ctrl, and Shift when the orbit combination contains Ctrl or AltGr.
+- A key that belongs to the mouse starts no command: `KeymapState.mouse`, `keyOf` returns `""` for it, `checkKey` refuses it with the reason `mouse`. The stored key map stays untouched.
+
+**Orbiting.** `OrbitDrag` computes every view from the start view and the whole path, so nothing drifts by adding up. Nothing snaps during the drag. `goal()` names the target of a release: turn and tilt each go to the nearest straight value when it is at most `RELEASE_ANGLE` (6°) away. A drag in steps, the free orbit and a small turn out of a straight view have no goal. In an open sketch on a slanted plane, `straightDirection()` of the sketch layer gives the viewing direction onto the plane; it is then the only straight view, and the steps count from it. Setting the orbit point never moves the view.
+
+**Previous view.** `moveTo` remembers animated changes, every drag and every run of wheel notches is one entry. The document and undo are not involved.
+
+**Old setting.** `settings.orbitAtPointer` of earlier versions is still read: `off` counts as `orbitPivot` = `target` while `orbitPivot` is not set. The first choice or the reset removes it.
+
+**Tests.** Unit: `tests/unit/viewport/orbit-drag.test.ts`, `tests/unit/keys/mouse-binding.test.ts`, `tests/unit/prefs/navigation-settings.test.ts`. E2E: `mouse-navigation.spec.ts`, `viewport-camera.spec.ts`, `main-window-navigation.spec.ts`.
 
 # 16 App: repeat last action
 
@@ -1692,6 +1801,7 @@ A pair of points is made at most once per group (one mirror line, one instance o
 - **Shared rules of the app (`app/src/model/`).** `union-find.ts` (`UnionFind`) is the one grouping of point ids; `sketch-joints.ts` (`JoinedPoints`, `endPointsOf`, `curveJoint`) is the one joint rule and is used by `constraint-check.ts`, `offset-math.ts`, `sketch-modify/blend.ts` and others; `sketch-relations.ts` (`copyGroups`) and `auto-constrain.ts` group with the same `UnionFind`. Test: `tests/unit/model/joint-rules-shared.test.ts`.
 - **Minimum length while dragging.** `drag-guard.ts` (`keepMinimumLength`, `MIN_DRAGGED_LENGTH_MM` = 0.01 mm) keeps the distance to the other end of every line above the minimum length while a single point is dragged, instead of pulling the line down to zero; `DragSession.send` calls it after `clampToExtent`. There is no message, the end stops at the limit. Test: `tests/unit/model/drag-guard.test.ts`.
 - **Switching a dimension.** `SketchSession.setSelectedDimensionDriving` (`screens/sketch/session.ts`) calls `SketchEditor.setDriving` in one step; the card `DimensionModeCard.tsx` (selection in `dimension-mode.ts`) only shows with exactly one dimension selected and no tool running. A refused switch to driving goes through `report` and `reject-model.ts` (`PendingDimension.switchToDriving`: no offer “Add as reference dimension”). Tests: `tests/unit/sketch/dimension-mode.test.ts`, `tests/unit/model/dimension-driving.test.ts`.
+- **Closed splines.** The drawing tools (`screens/sketch/spline-points-tool.ts`) close with a click on the first point from three points on (`addShape("spline", { …, closed: true })`). Later, `sketch-modify/spline-close.ts` closes and opens (command `sketch.splineClose.modify`, card `SplineCloseCard.tsx`), always for the whole group of source, mirror images and copies (`copyGroups`), because the engine requires congruent knots. The mathematics is in `model/spline-math.ts`: `interpolateClosed` solves the cyclic system of the cubic spline (m points, m + 1 simple knots, m poles), `unrollClosed` unrolls a closed spline in the pole order of OCCT and is the one place for it. The last entry of `fit` names the first point again; `fitPointsOf` in `sketch-shapes/spline.ts` gives each point once. Only splines of the drawing tools (`isRegularFit`, `isRegularControl`) can be closed or opened, otherwise `splineCloseShape`. Tests: `tests/unit/model/spline-math-closed.test.ts`, `sketch-closed-spline.test.ts` and the same cases against the engine in `sketch-closed-spline-engine.test.ts`, E2E `sketch-closed-spline.spec.ts`.
 - **Dragging and snapping a dimension.** The select tool (`SelectTool`, `screens/sketch/select-tool.ts`) drags a dimension when the press lies on a hit of `kind: "dimension"` (number or dimension line). The HTML number in `SketchOverlay.tsx` passes press, move and release to the session with `numberPointer` and hands over the hit itself (`SketchSession.pointerDown(…, on)`); its click and double-click stay. After `DRAG_START_PX`, `SketchEditor.previewLabel(id, point)` shows the number at the pointer (the view only: no request to the engine, no document step; the point where it was grabbed is kept). On release exactly one `moveLabel` sets the place. That is **one** step for Undo, without solving and without touching the value. `Esc` and the right button (`cancelOpen`) call the `reset()` of the tool, which calls `cancelPreview()`; a refused `moveLabel` and a return to the start place do the same. `Tool.inProgress()` holds while dragging, the hint line says `dragLabel`. The snapping is plain maths in `screens/sketch/dimension-snap.ts`: `directionOf` and `linearDimensions` (only `distance`, `distanceX` and `distanceY` have a direction, the other kinds drag freely) and `snapLabel(direction, neighbours, point, pxPerMm)`, which returns the place, `across` (`row`, `spacing`), `along` and the guides. Neighbours count only when they run parallel (sine at most 1e-4). Across the dimension line the number snaps to the row of a neighbour, to the continuation of the gap of the two outermost rows (on both sides) and to the middle between two rows; along the line to the number of a neighbour in another row. The reach is `DIMENSION_SNAP_PX` = 8 pixels, never derived from the zoom; a row beats an equally near spacing. Nothing arranges, sorts or places dimensions by itself: the snapping only acts under the dragging pointer. Ctrl (`Pointer.ctrl`, `SketchSession.setCtrl` from key down and up in `SketchMode.tsx`) switches it off; Alt belongs to the view. The guides come from `SelectTool.preview()` as `SketchPreview.dimensionGuides`; the layer `previewDimensionGuides` in `three-sketch-layer.ts` draws them with the style `sketch.dimensionGuide` (colour `dimText`, dash-dot, the width of the guides). Tests: `tests/unit/sketch/dimension-snap.test.ts`, `tests/unit/sketch/dimension-drag.test.ts`, `tests/unit/model/dimension-drag.test.ts`, `tests/e2e/specs/sketch-dimension-drag.spec.ts`.
 - **Distance of the number from the geometry in pixels.** The stored place of a number stays in model units (mm, relative to the geometry, `document/dimension-label.ts`); it is drawn at `displayedLabel(dimension, geometry, mmPerPx)` (`viewport/sketch/label-clearance.ts`): the number keeps a minimum distance in **pixels** from the geometry it measures, so that zoomed out it does not lie on its geometry or on the neighbouring numbers. The distance is half the extent of the horizontal text box in the direction of the number (`LABEL_HALF_WIDTH_PX` = 30, `LABEL_HALF_HEIGHT_PX` = 12 from `pick.ts`) plus `LABEL_GAP_PX` = 6, so 18 pixels above or below a horizontal line and 36 beside a vertical one (`labelClearancePx`). Per kind: the length of a line or of two points across the dimension line, on the side the number was put on (exactly on the line: the positive side); a length between a line, a circle and a point along the dimension line, away from the line or circle at its end; horizontal and vertical lengths away from both points; an angle at least `ANGLE_MIN_RADIUS_PX` = 24 (or the box distance) from the vertex, so that the number is on the arc that is drawn; diameter and radius outside the rim, arc length and the semi-axes of an ellipse outside the end; a number inside a rim and the ring number of an offset stay. Numbers that are further away are never pulled in; zoomed in (stored distance larger than the minimum) nothing changes, and the stored place does not change at any zoom. `dimensionGraphic` draws the number, the dimension line and the extension lines at that place (`DimensionGraphic.label`); the layer rebuilds the graphics on every change of zoom. Dragging (`select-tool.ts`) starts from the drawn place (no jump), stores the drawn place instead of one nearer to the geometry, and `linearDimensions(…, mmPerPx)` takes the drawn rows for the neighbours, so that the fixed reach of the snapping (8 pixels) matches what is seen; a row inside the distance of the dragged number's own geometry is no snap. A number therefore cannot be put on its geometry. Numbers of different dimensions keep no distance from each other; with a rectangle smaller than about 50 pixels they can touch at the corner. Tests: `tests/unit/viewport/sketch-label-clearance.test.ts`, `tests/e2e/specs/sketch-dimension-zoom.spec.ts`.
 
@@ -1903,7 +2013,7 @@ Input: `{ "op": "offsetApprox", curve, distance, tolerance }`.
 
 Outside these bounds the engine answers `bad_message`; the generated reader does not hold numbers to their bounds, the engine checks them itself (`checkOffsetRequest` in `engine/src/sketch_ops/sketch_ops.cpp`).
 
-Answer `offset`: an `OffsetSpline`, a non-rational B-spline laid out like a `SketchSpline` (poles in curve order, knots strictly increasing, open and clamped with multiplicity degree + 1 at both ends). Degree 2 to 5: the offset of a straight piece comes from the kernel with degree 1 and is raised to degree 2, the same curve. The offset of a closed curve starts and ends at one place (first and last pole equal). `periodic` is allowed by the type, but the engine never delivers a periodic spline (`fitOffset` in `engine/src/model/profile_curves.cpp` rejects it as the wrong kind). `maxError` is the largest measured distance from the exact offset, at most `tolerance`.
+Answer `offset`: an `OffsetSpline`, a non-rational B-spline laid out like a `SketchSpline` (poles in curve order, knots strictly increasing, open and clamped with multiplicity degree + 1 at both ends). Degree 2 to 5: the offset of a straight piece comes from the kernel with degree 1 and is raised to degree 2, the same curve. The offset of a closed curve starts and ends at one place (first and last pole equal). `periodic` is allowed by the type, but the engine never delivers a periodic spline (`fitOffset` in `engine/src/model/profile_curves.cpp` rejects it as the wrong kind). For a closed spline the application makes a closed one itself: `model/closed-offset.ts` lays a closed cubic spline through points of the exact offset and measures it against the offset; if 144 points do not reach the tolerance, the engine's open answer is used. `maxError` is the largest measured distance from the exact offset, at most `tolerance`.
 
 ## 21.5 Problems, errors and limits
 
@@ -1917,7 +2027,7 @@ What the operation cannot compute is a **normal answer with `problem`**, never a
 
 The general codes come as an error message: `bad_message` (a field outside its bounds), `bad_document` (the sketch is faulty, with a path below `sketch`) and `limit_exceeded` (the usual limits of the sketch, plus the following one).
 
-**Limit `maxCurveCuts` = 100000.** All places of the answer `cuts` are counted together, cuts and extension hits, each meeting at both curves (with short ids about 12 MB of JSON, below `maxHeaderBytes`). The engine refuses more with `limit_exceeded` and `limit.what` = `curveCuts` (`actual`: the number at which it stopped counting; `allowed`: 100000) instead of building an answer the frame could not carry.
+**Limit `maxCurveCuts` = 100000.** All places of the answer `cuts` are counted together, cuts and extension hits, each meeting at both curves (with short ids about 12 MB of JSON, below `maxHeaderBytes`, 256 MiB, 6.7). The engine refuses more with `limit_exceeded` and `limit.what` = `curveCuts` (`actual`: the number at which it stopped counting; `allowed`: 100000) instead of building an answer the frame could not carry.
 
 **Limit of the approximation: 200 segments.** The approximation is searched with at most 200 segments and degree at most 5. If that is not enough, it is `kernel_failed`. If the measured error is above `tolerance` (the kernel only estimates it), the engine tries up to three times more with half the tolerance.
 
@@ -2719,6 +2829,7 @@ What is in the code, not the original plan:
 | Kind | Way | Files |
 |---|---|---|
 | `extrude` with taper | `BRepOffsetAPI_DraftAngle` on the side faces; where that does not work (free curves), a `BRepOffsetAPI_ThruSections` | `extrude_taper.cpp` |
+| `extrude` with several regions | Each region is built on its own (`extrudeShapedRegions`), then the pieces that touch are joined into one body; every join is checked on the whole body so far. Two regions touch when the same piece of a curve (`LoopCurve::id`) bounds both. Limits: `maxExtrudeRegions` = 5000 (profile and `regions` together; more is refused by the check of the step as `bad_document`, `extrude.cpp`; the app checks it too, `MAX_EXTRUDE_REGIONS`) and `maxTouchingExtrudeRegions` = 256 for the largest group that hangs together (`largestTouchingGroup`, before building). The time grows with the square of that number (100 regions about 6 s, 255 about 46 s, as stated at the protocol constant); regions that stay apart cost under a millisecond each. A larger group makes the step fail with the problem `extrude_too_many_touching` (`values`: `regions`, `allowed`); nothing is built. Text in the app: `app/src/i18n/en/problem/extrude.ts` | `extrude_taper.cpp`, `extrude.cpp` |
 | `revolve` | `BRepPrimAPI_MakeRevol` | `revolve_ops.cpp` |
 | `hole` | The tool body is made with `BRepPrimAPI_MakeRevol` from the hole profile | `hole_ops.cpp` |
 | `sweep`, `pipe` | `BRepOffsetAPI_MakePipeShell` | `sweep_ops.cpp`, `pipe_ops.cpp` |
@@ -2758,6 +2869,7 @@ Every kind has a folder `app/src/steps/<kind>/` with `index.ts`, a UI module `ui
 - `failure.ts`: the `FeatureFailure` (12.1). Every kind builds it in its messages file (`<kind>-messages.ts`, `messages.ts`, in the dialog itself for Hole, Coil and Pipe, and in `construction-common/datum-dialog.ts` for the construction tools) and names its headlines for the room that is kept free with `failureReserve(t, kind)` (the construction tools call `failureReserveOf` themselves). The words are under `steps.<kind>.*` (`previewFailedTitle`, `commitFailedTitle`, `previewFailedLead`, `engineTitle`, `invalidTitle` and so on, for the construction tools `failedTitle` and `failedEditTitle`), the codes read `HC-<KIND>-…` (Rib and Web `HC-WALL-`, the basic bodies `HC-PRIMITIVE-`, the construction tools `HC-CONSTRUCT-`).
 - `app/src/steps/common/message-reserve.ts`: the texts the room is kept free for: `failureReserve` for the box and, for the message line, the building blocks `quantityReserve` (what a number field says about a text it cannot read, with all formula errors through `expressionReserve`), `namedTexts` and `inUseText` (names of a realistic length for the placeholders).
 - A message of its own for the Coil: if the calculation refuses the plane of the coil as a reference (`reference_unsuitable` at the field `plane.face`, for example a single face of the groove of a modelled thread), `failureText` in `CoilDialog.tsx` takes `steps.coil.planeUnsuitable` instead of the catalogue text, because the catalogue text talks about axes of revolution.
+- Thread pitches: `app/src/steps/common/metric-pitches.ts` holds the fine pitches per size, the designation by the standard (`threadDesignation`) and the largest pitch that leaves a core (`maxPitch`: a tenth of the nominal diameter); thread and hole share it. The step stores size (`M12`) and pitch separately; the designation is only shown. In the form (`steps/thread/form.ts`) the pitch is either one of the table (`tablePitch`) or the field `pitch` (`customPitch`); a stored value outside the table or a formula opens as a custom pitch and stays unchanged as long as its text does. `tests/unit/engine/thread-pitch-native.test.ts` builds the limits with the engine. The engine checks the same limit (`largestPitch`, `pitchProblem` in `features/thread_ops`), for a cosmetic thread and the thread of a hole too (`CosmeticThread.diameter` is its nominal diameter): when a pitch grows later through a formula, the step fails with `thread_size_mismatch` and the value `allowed`, which picks the text of its own `thread_size_mismatch_pitch`.
 
 A lost reference is shown by the frame as the row "Reference lost" with "Choose again" (`featureDialog.lost`, `featureDialog.repick`). The row for the target bodies is called `featureDialog.targets.labelJoin` with Join, otherwise `featureDialog.targets.labelMany`. Message, box and scrolling: 12.1.
 
@@ -3009,6 +3121,8 @@ An obstacle that covers no corner of a triangle, or is smaller than any triangle
 
 **App.** A face found through `absorbed` is highlighted by the application (Split face, Split along silhouette). For set and single reference `isNamedBy` in `app/src/model/reference-names.ts` applies.
 
+Two regions of one step that would carry the same name are told apart by the suffix `+<hash>` (8.1).
+
 ## 34.6 App: analysis kinds
 
 A kind lives in `app/src/analyses/<kind>/` with these files:
@@ -3053,7 +3167,7 @@ The parts are in `protocol/parts/document/materials.json`; the constants are in 
 | Type or field | Content |
 |---|---|
 | `PhysicalMaterial` | `id` (letter `x`), `name`, `density` (g/cm³, more than 0, at most `maxMaterialDensity` = 25), `source` (`library` or `custom`), `libraryId?`, `appearance?` (reference to an `Appearance`). |
-| `Appearance` | `id` (letter `y`), `name`, `baseColor` (`#rrggbb`), `metalness` (0 to 1), `roughness` (0 to 1), `source`, `libraryId?`. There is deliberately no opacity (transparency stays `Body.transparency`), no clear coat and no texture. |
+| `Appearance` | `id` (letter `y`), `name`, `baseColor` (`#rrggbb`), `metalness` (0 to 1), `roughness` (0 to 1), `source`, `libraryId?`. There is deliberately no opacity (transparency stays `Body.transparency`), no clear coat and no texture. Whether a body looks like glass follows from these values (section 35.5). |
 | `HalfCubeDocument.materials`, `.appearances` | Two optional lists with at most `maxMaterialEntries` (4096) entries each. |
 | `Body.material`, `Body.appearance` | Optional references to an `id`. |
 | `Body.faceAppearances` | Optional list `{face, appearance}`. `face` is the face name (see chapters 29 and 34). A name the body no longer has is never guessed: the entry stays and has no effect. |
@@ -3063,7 +3177,7 @@ The parts are in `protocol/parts/document/materials.json`; the constants are in 
 
 **Check in the engine:** `engine/src/model/document.cpp` (around line 719) checks the lists, the density, the names, the references and the limits and answers `bad_document` with a path. It computes nothing. The fields `materials`, `appearances` and `massUnit` are in `MODEL_FREE_FIELDS` (`app/src/model/model-sync.ts`): a change to them triggers **no rebuild**. `Body.material`, `Body.appearance` and `Body.faceAppearances` do not change the shape either, so they count as model-free.
 
-**Library:** `app/src/materials/library.json` (version 1) has 20 materials and 16 appearances. Each entry carries a name in `de` and `en` and a source line of its own. A library entry is copied into the document on assigning (`libraryId` keeps the origin). A copy that was already made and not changed is reused. The library stays read-only.
+**Library:** `app/src/materials/library.json` (version 1) has 20 materials and 17 appearances. Each entry carries a name in `de` and `en` and a source line of its own. A library entry is copied into the document on assigning (`libraryId` keeps the origin). A copy that was already made and not changed is reused. The library stays read-only.
 
 ## 35.2 Mass and the parallel-axis theorem
 
@@ -3087,10 +3201,11 @@ The parts are in `protocol/parts/document/materials.json`; the constants are in 
 
 ## 35.3 Bill of materials and CSV
 
-`materials/bom-model.ts` builds the table from the document and the model: one row per body that exists after the last rebuild (bodies without a volume in the model and preview bodies are missing), grouped by component. Hidden bodies are rows with a mark. The quantity is always 1 (`BOM_BODY_QUANTITY`): equal bodies are not merged, because that would need component occurrences, which do not exist yet. Sorting is a pure function (`BomSort`, default column `nr` ascending).
+`materials/bom-model.ts` builds the table from the document and the model: one row per body that exists after the last rebuild (bodies without a volume in the model and preview bodies are missing), grouped by component in the order of the tree (`inTreeOrder`); a group has its `level`, and its total covers the components in it too (`nested`). A top component without bodies of its own has no row. Hidden bodies are rows with a mark. The quantity is always 1 (`BOM_BODY_QUANTITY`): equal bodies are not merged, because that would need component occurrences, which do not exist yet. Sorting is a pure function (`BomSort`, default column `nr` ascending).
 
 `materials/bom-csv.ts` writes the file from the same model, so dialog and file have the same numbers and sums:
 
+- The last column “Path” holds the way to the component from the top; the columns before it are unchanged.
 - Line ends CRLF, quoting rules after RFC 4180.
 - Decimal sign after the interface language, units in the heads (`Mass [g]`).
 - **Formula guard:** if a text field (after spaces, tab or CR) starts with `=`, `+`, `-` or `@`, a `'` is put before it, so a spreadsheet does not read it as a formula.
@@ -3127,9 +3242,19 @@ The main process opens the system save dialog, appends the extension of the form
 
 **Metal:** metallic appearances mirror a fixed, generated studio environment (`materials/look-environment.ts`: sky and soft light boxes). The view and the preview sphere use the same function, so both look the same. A body without an appearance is not affected by the graphics option for the environment.
 
+**Reflections and roughness:** The reflections in the rest image are a sharp mirror picture, which only a smooth surface shows. `reflectionShare` (`viewport/graphics.ts`) therefore returns the share of the theme's reflection strength that a surface keeps by its `roughness`: full up to 0.3, faded out up to 0.6 (smooth blend, `REFLECTING_ROUGHNESS`), none above. `ThreeViewport.paintBody` sets it with `setReflect` for every material of the body; a body without an appearance of its own keeps the full strength. The library's rubber (0.6) and wood (0.7) therefore do not reflect, metals and glass fully.
+
+**Glass and clear plastic:** the data has no field for it. `materials/glass.ts` (`glassTraits`) derives it: the library entries `glass` and `acrylic` and their copies (`libraryId`) are clear by themselves (`CLEAR_OPACITY` 0.12, times the opacity of the body). Any other appearance with `roughness` ≤ 0.2 and `metalness` ≤ 0.05 is glass as soon as the body is transparent. A material density below 1.8 g/cm³ makes it acrylic.
+
+- **Computation:** `viewport/glass.ts` has the formulas and numbers as pure functions, `viewport/three-glass.ts` the same as shader nodes. `BodyMaterial.glass` (`""`, `"full"`, `"simple"`) chooses the branch when the shader is built; a body without glass gets the unchanged shader. Glass is drawn in the transparent pass, both sides one after the other. The colour of the pane is a transmission colour and multiplies the picture behind it: black behind it stays black, white gets a faint tint. Only the mirrored light is added, and the scattered light of frosted glass. One blend does both (`setGlassBlending`: picture = (background + light) · transmission). There is no refraction and no additional pass.
+- **Reflection:** it rises from 0.045 (straight on) to 0.4 (flat) and shows a computed room of lights that stands still in the world. Without the environment light (level Standard) it has the wide lights only.
+- **Cut edges:** `edgeShares` measures with rays how deep the matter behind each face is, once per mesh, and keeps the share as the vertex attribute `hcGlassEdge`.
+- **Shadow:** a body of glass is not in the shadow map of the solid bodies. `viewport/three-glass-shadow.ts` has a second light with a map of its own that sums up the share of the light taken away (`glassShadow`). Both exist only while there is a body of glass; the map is drawn again only when the ground changes.
+- **Plain look:** with the AltGr see-through and for pale bodies, glass is drawn like any other body.
+
 **Rim:** hover and selection draw their lines with a narrow black or white rim, chosen by body colour so the line stays visible at least 3:1 (`viewport/selection-rim.ts`).
 
-**Preview sphere:** `ui/appearance-preview/render-sphere.ts` computes the sphere in software, without WebGL. The result is in the cache `sphere-cache.ts`, separately for a light and a dark ground. So a list with many entries costs nothing, and the dialog and the management window show the same sphere as the view.
+**Preview sphere:** `ui/appearance-preview/render-sphere.ts` computes the sphere in software, without WebGL. The result is in the cache `sphere-cache.ts`, separately for a light and a dark ground. So a list with many entries costs nothing, and the dialog and the management window show the same sphere as the view. Glass is a see-through sphere with the same surface as in the view (`SphereLook.seeThrough`): clear library entries always are, any other smooth appearance only when a transparent body of the document shows it as glass (`ballOf` and `glassInUse` in `materials/appearance.ts`).
 
 ## 35.6 Inheritance
 
@@ -3152,7 +3277,7 @@ The tools of the group “Modify” (Physical material, Appearance, Materials, B
 
 ## 35.8 Tests and open points
 
-- App: `tests/unit/materials/` (`appearance`, `assign`, `bom-csv`, `bom-model`, `dialog-model`, `dialog-render`, `library`, `look-environment`, `mass-rows`, `mass-unit-chip`, `physical`, `shipped-library`) and the checks of the data shape under `tests/unit/document` and `tests/unit/commands`.
+- App: `tests/unit/materials/` (`appearance`, `assign`, `bom-csv`, `bom-model`, `dialog-model`, `dialog-render`, `glass`, `library`, `look-environment`, `mass-rows`, `mass-unit-chip`, `physical`, `shipped-library`), for glass also `tests/unit/viewport/glass.test.ts` and `tests/unit/ui/appearance-preview.test.ts`, in the real program `tests/e2e/specs/viewport-glass.spec.ts` and `glass-bodies.spec.ts`, and the checks of the data shape under `tests/unit/document` and `tests/unit/commands`.
 - Desktop: `tests/unit/files/export-ipc.test.ts` (names, devices, size, UTF-8).
 - E2E: `materials.spec.ts`, `bom.spec.ts` and the picture specifications `manual-screenshots-material.spec.ts` (manual pictures) and `block8-review-shots.spec.ts`.
 - **Not checked:** how an older engine behaves with a document that has the new fields.
@@ -3331,7 +3456,7 @@ Before, the right button in the view had only the `contextmenu` event. On Window
 | Ring open, release over a field or an entry after a move of 24 px or more | chooses it |
 | Ring open, release over the centre, over nothing or without a move | the ring stays open (click and keyboard); `contextmenu` is swallowed |
 
-It listens in the **capture phase** on the element `[data-view-area]`, an ancestor of the cell and the canvas. That way it runs before the sketch's listener (`useSketchInput` in `SketchMode.tsx`, capture phase for `contextmenu`) and before the view's. Moving, releasing and the timer run on `window`, **without pointer capture**: a capture on an ancestor would take the `contextmenu` away from the canvas. A press counts only for a mouse (`pointerType === "mouse"`), with the right button alone (`buttons === 2`, so that cancelling a drag with the right button during a left-button drag stays), over a `canvas`, with `#root` not inert and no menu open. Esc, a press outside, a second press, `blur`, the window size and the change between body and sketch close the ring; Esc and `blur` while the button is still held also swallow the later `contextmenu` (`swallowRelease`).
+It listens in the **capture phase** on the element `[data-view-area]`, an ancestor of the cell and the canvas. That way it runs before the sketch's listener (`useSketchInput` in `SketchMode.tsx`, capture phase for `contextmenu`) and before the view's. Moving, releasing and the timer run on `window`, **without pointer capture**: a capture on an ancestor would take the `contextmenu` away from the canvas. A press counts only for a mouse (`pointerType === "mouse"`), with the button of the ring menu alone (`mousePressOf`, action `ring`, the right one by default, see section 15.3; `buttons` contains only it, so that cancelling a drag with the right button during a left-button drag stays), over a `canvas`, with `#root` not inert and no menu open. Esc, a press outside, a second press, `blur`, the window size and the change between body and sketch close the ring; Esc and `blur` while the button is still held also swallow the later `contextmenu` (`swallowRelease`).
 
 **Platforms:** On Linux and macOS `contextmenu` comes on the press. Swallowing is not built for that; the ring menu has been checked on Windows only.
 
@@ -3444,7 +3569,7 @@ The page “Keyboard” of the settings dialog decides which key starts which co
 | `app/src/keys/chord.ts` | import-free: what a key press is (`readChord`, `chordOf`), the text form (`parseChord`, `formatChord`, “Ctrl+Shift+S”) |
 | `app/src/keys/keymap-schema.ts` | no imports except `chord.ts` (main process and preload bundle it): the keys `keys.preset` and `keys.overrides`, the preset ids, the fixed keys (`reservedOf`, `FIXED_CHORD`), the strict check `parseKeyOverrides` |
 | `app/src/keys/presets.ts` | the two presets as fixed tables from command id to key; “HalfCube” also holds the sketch letters A, P, B, T, O, M, F, J |
-| `app/src/keys/keymap.ts` | the pure model: `keyOf`, `bindingsOf`, `commandAt`, `checkKey`, `setKey`, `resolveConflict` (take away, swap), `resetKey`, `switchPreset`, `droppedPresetKeys` |
+| `app/src/keys/keymap.ts` | the pure model: `keyOf`, `bindingsOf`, `commandAt`, `checkKey`, `setKey`, `resolveConflict` (take away, swap), `resetKey`, `switchPreset`, `droppedPresetKeys`; keys held for the mouse (`mouse`, section 15.3) start no command |
 | `app/src/keys/keymap-store.ts`, `keymap-runtime.ts` | the store on the program settings; `keymap` (`commandOf`, `chordOf`) for the key handlers, `keyLabelOf`, `useKeymap` |
 | `app/src/keys/key-commands.ts` | the list of commands (`keyCommands()`, built lazily from `toolbarTools()` and `drawTools`) and of the fixed keys (`FIXED_KEYS`) |
 | `app/src/keys/key-recording.ts` | the recording: one listener on `window` in the capture phase, before all others (`installKeyRecording` in `main.tsx` before the first render) |
@@ -3570,10 +3695,23 @@ $env:HALFCUBE_RENDERER = "webgl2"
 
 Which backend runs is shown in dev-channel builds in the console object `window.__halfcube.viewport.backend` (`backend`, `requested`).
 
-## 42.7 Tests
+## 42.7 Many bodies in few draw calls
 
-- Unit: `tests/unit/viewport/silhouette-fast.test.ts` (new against earlier search, exactly equal), `silhouette-jobs.test.ts` (small at once, large in the worker, kept per mesh, shared request, without a worker and after a worker error on the main thread), `screen-projector.test.ts` (exactly like `worldToScreen`), `tests/unit/engine/renderer-choice.test.ts`.
-- E2E: `viewport-perf.spec.ts` (opt-in, above), `viewport-msaa.spec.ts`, `renderer-switch.spec.ts` (real program with `HALFCUBE_RENDERER=webgl2` and without).
+Every draw call costs processor time, however small the body is, and a body needs up to three: faces, edges, outline. From `BATCH_FROM_BODIES` (64) bodies on, the view therefore merges them into chunks. `viewport/batch.ts` has the pure part (which bodies share a chunk, the merged buffers), `viewport/three-batch.ts` the part on the graphics card, and `ThreeViewport.syncBatches` decides who may join.
+
+- **Only drawing knows the chunks.** Picking, highlighting, the section and the analyses keep working with the bodies. A body in a chunk keeps its own mesh; it hangs in `restingGroup` meanwhile and is not drawn.
+- **The same shader, values from a table.** Colour, roughness, metalness, reflection strength and depth layer are in a small texture with one row per material (`MaterialTable`); every vertex carries the number of its row. A new colour changes only the row.
+- **What stays single:** glass and other translucent bodies, previews, bodies whose faces reflect different environments, visible edges with a dash pattern and pale lines, bodies covered by an analysis. Bodies in a section have chunks of their own under the section plane.
+- **Leaving at once, joining later.** When a body no longer fits, its chunk is made again without it in the same frame. Single new bodies are drawn alone first and join in slices after a short rest (`buildBatches`), never while the view turns. `whenIdle` waits for it. When many come at once (from `BATCH_FROM_BODIES` on: a file is opened, a view is added), they are merged before they are first drawn; their outlines, which get ready by and by, wait for the same rest.
+- **Precision:** a chunk holds only bodies from one cell of `BATCH_CELL_MM` and has its own anchor point, like a single body far from the origin.
+- **Graphics memory:** a body in a chunk has nothing of its own on the graphics card. What it got while it was drawn alone is freed by `freeResting` after `FREE_DELAY_MS`; it is uploaded again when the body is next drawn alone. Measured with 1,115 bodies: many small buffers take far more graphics memory than their data (about 64 KB per buffer), and the browser does not return memory to the system at once. So it matters that they are never made.
+- **The see-through look (AltGr) and hidden edges come from the chunks.** In the see-through look the faces of the bodies have to be drawn one body after the other, from the back to the front; `placePart` therefore draws them one by one, but from the buffers of the chunk (`facesOf`: start and length). The two depth passes and the hidden lines are drawn by the chunk at once. So that the dashes are as long as with a line layer per body, every segment carries the point its scale is taken at (`LayerGeometry.dashFrom`).
+- **Several views** have a renderer each and therefore chunks of their own.
+
+## 42.8 Tests
+
+- Unit: `tests/unit/viewport/silhouette-fast.test.ts` (new against earlier search, exactly equal), `silhouette-jobs.test.ts` (small at once, large in the worker, kept per mesh, shared request, without a worker and after a worker error on the main thread), `screen-projector.test.ts` (exactly like `worldToScreen`), `batch.test.ts`, `three-batch.test.ts` (which bodies share a chunk, the merged buffers), `tests/unit/engine/renderer-choice.test.ts`.
+- E2E: `viewport-perf.spec.ts` (opt-in, above), `viewport-msaa.spec.ts`, `renderer-switch.spec.ts` (real program with `HALFCUBE_RENDERER=webgl2` and without), `viewport-batch.spec.ts` (same picture and same hits with and without chunks, freeing the graphics memory), `components-pale-themes.spec.ts` (pale components in all themes).
 
 # 43 Engine: Sandbox (Windows)
 
@@ -3657,6 +3795,8 @@ Every level runs in a job with the same limits. Every level gets these mitigatio
 - **`CreateAppContainerProfile` under load:** when many launchers start at once (16 in parallel, reproduced), the function now and then returns unrelated errors (`0x8007000A`, `0x80070003`, `0x8000FFFF`), also when the profile exists already. So `ensureProfile` first checks whether the profile is there (`profileExists`) and otherwise tries to create it up to five times; the real start after the probe does not set up the profile and the folder right at all, it only derives the SID.
 - Installed (Velopack, `%LOCALAPPDATA%\HalfCube\current\resources\engine`), the folder belongs to the user; setting the right needs no administrator rights. After an update the first start sets it on the new folder.
 
+**Saved steps and the sandbox.** The engine has no file access to them: only the main process reads and writes the folder `saved-steps` (`desktop/src/steps/steps-store.ts`); the engine only receives and gives bytes through `model.loadSteps` and `model.saveSteps` (6.8). A file that some program of the user puts there is therefore checked by the engine like any outside input (7.3.1).
+
 ## 43.5 Switches
 
 | Where | What |
@@ -3705,6 +3845,30 @@ The first start after installing takes longer (creating the profile, setting the
 | `probe-ms` from the launcher's line | 20 to 21 ms | – | 14 ms | – |
 
 "First measurement": build `windows-sandbox`; "final state": the finished launcher with the static runtime in `windows-release`. So an engine start costs about 7 to 18 ms more (one engine that loads every DLL and ends at once). The very first start with a new profile took 965 ms (profile `HalfCube.Engine.Dev` created, folder right checked). 16 launchers at once, 8 rounds: 128 of 128 at `lpac`, no failure.
+## 43.9 Exit codes of the engine
+
+Every end of the engine from the inside has an exit code of its own and leaves its reason as the **last line on stderr**: `halfcube-engine: exits with code <N>: <reason>`. The codes and the line prefix (`kLinePrefix`) are in `engine/src/core/exit_code.hpp`; `endEngine` in `engine/src/platform/main_native.cpp` writes the line. Two threads can arrive there at once (the input and the output break together when the main process goes): the first one speaks, the other one waits for the end. Static destructors do not run (`std::_Exit`), because the reader thread may be in the middle of a read.
+
+| Code | Constant | When |
+|---|---|---|
+| 0 | `kAsked` | After `shutdown`, or the input ended between two commands and nothing was left to do. |
+| 2 | `kBrokenFrames` | The input is not a valid frame stream. |
+| 3 | – | `std::abort`: a C++ exception nobody caught. `onTerminate` writes “halfcube-engine: ended by an error nobody handled: …” first; that line does not have the prefix with the code. |
+| 10 | `kInputLost` | The input ended inside a message or while commands were still running, or could not be read. When a command runs, the reason names it with its id and running time. |
+| 11 | `kOutputLost` | An answer could not be written to the main process (`pipe_write.*`, see below). The reason is in the line ("writing to the parent process failed (…)"). |
+| 12 | `kReaderFaulted` | A reader of the kernel had a memory fault (50.4). The answer was sent before. |
+| 13 | `kUnexpectedExit` | A library called `exit()` (`std::atexit` handler `onLibraryExit`). The engine itself never does. |
+| 64 | – | Unknown command-line argument. |
+| 70 | – | The sandbox launcher could not start the engine at any level (43.2). |
+
+**Writing to the pipe.** `FrameOutput::send` (`engine/src/platform/main_native.cpp`) writes prefix, header and payload with `DescriptorWriter` (`engine/src/core/pipe_write.*`, `writeWhole`). The reason: on Windows a write to a pipe in non-waiting mode (`PIPE_NOWAIT`) reports success with 0 bytes as long as the buffer has less room than the piece has bytes; the C runtime turns that into "error 28, no space on device" although nothing is lost, because the main process has only not read yet. The engine therefore writes past the runtime (`WriteFile`), sets a pipe in non-waiting mode back to waiting (`makeBlocking`; once a line on stderr: "the output pipe was in non-blocking mode; set back to blocking, nothing was lost") and writes in pieces of at most 1 MiB (`kLargestPiece`). If the pipe takes nothing, it counts as full, not as lost: the piece is halved and the engine waits (`waitForReader`: first only `yield`, from the 11th try in a row 1 ms, from the 201st 10 ms), without an end, because whoever stops reading closes the pipe. Only these count as lost (`Lost`): the other end is closed (`ERROR_BROKEN_PIPE`, `ERROR_NO_DATA`), another error, or something that is no pipe and takes nothing. If the system lacks memory or resources (`Busy`), the engine waits at most `kBusyLimitMs` = 30,000 ms without a single byte going through; then it is lost as well. Only a lost write ends the engine with code 11. On Linux the same rule applies to `EAGAIN` and `O_NONBLOCK`. Test: `engine/tests/unit/pipe_write_test.cpp`.
+
+A hardware crash (access violation, division by zero) is not turned into an exception: the process ends, the crash note (`core/crash_note.hpp`) is written to stderr before, and the line with the code is missing. The note does not change the exit.
+
+**The main process.** `describeEnd` in `desktop/src/native-transport.ts` turns code, signal and stderr into the text of the exit report (`kind: "exit"`) that `EngineHost` writes to the log as “engine N ended: …”. `knownExitCodes` names the codes (the Windows crash codes too); when the engine's last line is in stderr, `describeEnd` appends its reason. An exit code 0 **without** that line means **ended from outside**. A process that another process ends, or whose job is closed, can write nothing, and Windows then reports the code that was asked for, often 0. The text says so (“without saying why, so it was ended from outside”) so it does not look like an orderly end.
+
+Tests: `tests/unit/engine/exit-native.test.ts` (the real engine: 0, 2, 10 with and without a running command, 12, 13 and the exit report), plus the launcher's cases in `tests/unit/engine/sandbox-native.test.ts`.
+
 
 # 44 Meshes with a float64 origin per body (protocol 10)
 
@@ -3822,6 +3986,8 @@ The thresholds are `kP01` to `kP05Drag` in `solver_performance_test.cpp`. P05 is
 
 ## 45.5 Large connected groups and the `solverGroup` limit
 
+**One system per group.** From `kGroupsApartFrom` = 200 unknowns on (points, radii and arc angles; `PlanegcsModel` in `sketch_solver.cpp`), each connected group of the sketch gets a planegcs system of its own. `connectedElements` (`engine/src/sketch/sketch_groups.*`) forms the groups with a union-find over elements, points, driving constraints and patterns; fixed references and fixed geometry (ids with `@`) are constants of the solver and join nothing. The reason, according to the comment in the code: the diagnosis of planegcs decomposes one matrix over all unknowns of a system, so its time grows with the third power of the whole sketch although the groups do not depend on each other; with a system per group it grows with the number of groups. planegcs solves group by group in any case (`System::initSolution`), the unknowns and equations keep their order within a group, so the solution is the same to the last bit. Smaller sketches stay one system; the gain would be milliseconds. Constraints between fixed geometry alone belong to no unknown; then the sketch is built as one system, so that they are named as planegcs names them. If a group has a conflict or a redundancy, a sketch with fewer than `kNamesFromWholeBelow` = 1000 unknowns is diagnosed once more as one system, because the choice of the named constraint depends on the decomposition of the whole matrix; above that the names come from the group. Only tests change `groupsApartFrom()`, to compare both ways (`sketch_groups_test.cpp`, `solver_catalogue_test.cpp`). Whether the measurements below were taken before or after this split is not checked; the limit `maxSolverGroupSize` still counts the size of one group.
+
 planegcs solves a connected group as one system with dense decompositions of the whole group; its time therefore grows steeply with the group size, and a single solve cannot be interrupted (cancelling only acts between the phases). The measurement (`solver_large_group_test.cpp`) measures `sketch.solve` with and without the diagnosis and one drag step of 10 mm. Measured on 2026-12-13 on a fast desktop PC (Release); every sketch is fully determined and is solved. "Grid": rectangles coupled at a corner, horizontal and vertical, with width and height as dimensions. "Copies": one source rectangle and copies whose points are tied to the source by distance dimensions (`distanceX`, `distanceY`; the same matrix structure as a pattern whose copies a constraint holds). "After merging": the values left after planegcs' substitutions (below); "size": what the limit counts.
 
 | Kind | Rectangles | Unknowns | After merging | Size | With diagnosis | Solve only | Drag step |
@@ -3884,6 +4050,8 @@ The thresholds are about three times what was measured; they catch a rebuild tha
 
 Run: `engine/_build/<build>/bin/halfcube-model-performance-tests.exe` (about 2 minutes) or `ctest -R model-performance` in the build folder.
 
+Meshing on several cores (9.4) and the saved steps (7.3.1) shorten the opening of large documents. Measured times for them are not backed in this manual; the tests are `tests/unit/steps-store/steps-store.test.ts` and `tests/unit/engine/engine-host-steps.test.ts`.
+
 # 47 Largest value of a step value (`model.maxValue`)
 
 The dialogs of fillet, chamfer, shell, draft, offset face and the taper of an extrusion show a slider and "max. 17.07 mm · Edge 3 limits" under the value field. The engine finds the number by bisection; the app asks for it after every preview with the document of that preview and keeps the answer per choice.
@@ -3908,7 +4076,7 @@ Additive in protocol 10: the command `model.maxValue` (`protocol/parts/model/max
 `engine/src/model/max_value.cpp`. `Model::probe` (`model.hpp`) walks the timeline up to the searched step, takes every step before it from the cache only (the same keys as `sync`; nothing is built, stored, evicted or meshed) and then calls back with the `StepContext` at that place. In it, `maxValue` builds the step with changing values:
 
 - First try at the upper bound (if it builds, the answer is `unbounded`), then bisection between the largest building and the smallest failing magnitude.
-- Jumps from the problems: `offset_face_through` names the allowed distance in `values.allowed`, `shell_too_thick` the smallest radius of curvature in `values.radius`. Problems that do not depend on the value (lost references, `step_crashed`, `taper_unsupported` ...) end the search with `none`.
+- Jumps from the problems: `offset_face_through` names the allowed distance in `values.allowed`, `shell_too_thick` the smallest radius of curvature in `values.radius`. Problems that do not depend on the value (lost references, `step_crashed`, `draft_unsupported` ...) end the search with `none`.
 - Stopping: the command's cancel check, the time limit and `yield` reach the kernel calls through `kernel::Interrupt`. `yield` is true as soon as a newer command is queued (`Engine::queued_`); the search then answers `interrupted` at once. A preview therefore never waits for a search.
 - The compute thread runs at a lower priority during the search (`core/thread_priority.hpp`, `THREAD_PRIORITY_BELOW_NORMAL` on Windows, nothing elsewhere).
 - Crashes: steps before the searched one are never built. The searched step runs in `crash_note::Scope` as in the rebuild; the app does not ask when the preview reported `step_crashed`.
@@ -3961,6 +4129,7 @@ Additive in protocol 10: the commands `export.bodies` and `export.sketch` (`prot
 |---|---|
 | `export.bodies.format` | `step`, `iges`, `stl`, `3mf`, `obj` |
 | `bodies[]` | `body` (id in the last `model.sync`, each at most once), `name` (at most 200 characters, no control characters; empty: the id), `color` (`#rrggbb`, sRGB), `component` (name of the component), `componentId` (id of the component: STEP groups by it, so two components of one name stay two assemblies; without it by name). The engine knows no names and colours: the app sends what the document holds. |
+| `components[]` | Optional, the tree the bodies lie in: `id`, `name`, `parent` (id, absent at the top), each after the one it lies in, at most `maxComponentDepth` deep and `maxImportComponents` long. With it, STEP nests the assemblies, 3MF makes an object with `components` for each, OBJ writes the path as a group; STL and IGES do not use it. Without it the file is as before. |
 | `quality` | `coarse` (0.1 mm / 20°), `normal` (0.02 mm / 10°, default), `fine` (0.005 mm / 5°): absolute chord deviation and angle, mesh formats only |
 | `title` | Name of the file (the top component): STEP header, 3MF metadata, OBJ comment |
 | `export.sketch` | `format: "dxf"`, `sketch`: id of a sketch step solved in the last `model.sync`; otherwise `unknown_sketch` with `revision` |
@@ -3972,9 +4141,9 @@ Errors: `unknown_body`, `bad_message` (empty list, duplicate id, name, colour), 
 
 `engine/src/export/`, namespace `hc::exporting`; dispatch in `core/engine.cpp`. `export.bodies` reads the bodies through `Model::inspectContext` like the analyses, `export.sketch` the solved sketch through `Model::builtSketch` (`model.hpp`, from the last walk only).
 
-- **Mesh** (`export_bodies.cpp`, `meshOfSolid`): on a copy (`BRepBuilderAPI_Copy`) so the display triangulation of the body stays; `BRepMesh_IncrementalMesh` absolute, not parallel, with `kernel::Interrupt`; equal points merged, triangles of reversed faces turned, degenerate ones dropped. Mesh bodies take their own triangles.
-- **STL** binary, header “HalfCube binary STL, units: millimetres” (never starts with `solid`), normals from the cross product. **OBJ** one `o` per body, without MTL (the save dialog writes one file), so without colours. **3MF** (`export_mesh.cpp`) an own writer after the 3MF core specification (namespace 2015/02, `unit="millimeter"`), one `object` per body with its name, colours as `basematerials` with `displaycolor`, packed with the engine's ZIP writer (`file/zip_writer.hpp`). No new dependency: OCCT 8 has no 3MF writer, and lib3mf would be a whole library for three XML files.
-- **STEP/IGES** (`export_cad.cpp`): one XCAF document per file (length in mm), one shape per body with `TDataStd_Name` and surface colour (`XCAFDoc_ColorSurf`, sRGB), in STEP the bodies of a component under an assembly of its name. STEP: `STEPCAFControl_Writer` with `DESTEP_Parameters` (AP242 DIS, mm), header set afterwards (name, empty author and empty organisation, `HalfCube` as the system). IGES: `IGESCAFControl_Writer` (5.3, mm); the global section is set in full **before** the transfer (`igesHeader`): OCCT fills it from a template, and in one process only the first writer got a complete one, every later one an empty one with unit flag 0, so unit value 0 and `INF` as coordinates. Mesh bodies are left out (`skipped`).
+- **Mesh** (`export_bodies.cpp`, `meshOfSolid`): on a copy (`BRepBuilderAPI_Copy`) so the display triangulation of the body stays; `kernel::meshSurfaces` as for the display, absolute, not parallel, with `kernel::Interrupt`; equal points merged, triangles of reversed faces turned, degenerate ones dropped. Mesh bodies take their own triangles.
+- **STL** binary, header “HalfCube binary STL, units: millimetres” (never starts with `solid`), normals from the cross product. **OBJ** one `o` per body (with the tree: `g` with the path of its component), without MTL (the save dialog writes one file), so without colours. **3MF** (`export_mesh.cpp`) an own writer after the 3MF core specification (namespace 2015/02, `unit="millimeter"`), one `object` per body with its name (with the tree: one `object` of `components` per component, only for components that hold a body), colours as `basematerials` with `displaycolor`, packed with the engine's ZIP writer (`file/zip_writer.hpp`). No new dependency: OCCT 8 has no 3MF writer, and lib3mf would be a whole library for three XML files.
+- **STEP/IGES** (`export_cad.cpp`): one XCAF document per file (length in mm), one shape per body with `TDataStd_Name` and surface colour (`XCAFDoc_ColorSurf`, sRGB), in STEP the bodies of a component under an assembly of its name, nested when the command names the tree (`addNested`). STEP: `STEPCAFControl_Writer` with `DESTEP_Parameters` (AP242 DIS, mm), header set afterwards (name, empty author and empty organisation, `HalfCube` as the system). IGES: `IGESCAFControl_Writer` (5.3, mm); the global section is set in full **before** the transfer (`igesHeader`): OCCT fills it from a template, and in one process only the first writer got a complete one, every later one an empty one with unit flag 0, so unit value 0 and `INF` as coordinates. Mesh bodies are left out (`skipped`).
 - **Privacy of the headers:** OCCT's IGES template puts the login name of the operating system in as the author, the STEP header “Author”/“Open CASCADE”, the AP203 context user name and IP. AP242 does not use the AP203 context; author, company and file name are overwritten. The tests check that neither `USERNAME` nor `USER` is in a file.
 - **DXF** (`export_dxf.cpp`): an own writer, R12 (`AC1009`) as text with CRLF. The header holds only `$ACADVER`, `$EXTMIN` and `$EXTMAX`: R12 has no unit variable (`$INSUNITS` came with R2000), the file is in mm and the manual tells the user. Lines, circles, arcs and free points exact (`LINE`, `CIRCLE`, `ARC`, `POINT`); ellipse, ellipse arc, spline, conic and text outlines as `POLYLINE` with at most 0.01 mm deviation (`GCPnts_QuasiUniformDeflection` on the edge from `sketchCurveEdge`, Bézier pieces of text through a bound of the second derivative). Construction geometry on the layer `CONSTRUCTION` (colour 8), projected geometry not. Why not OCCT: OCCT 8 has no DXF writer; R12 is the level laser and milling programs read for sure. Exact splines (`SPLINE` from R2000) would be the next step.
 
@@ -4059,9 +4228,9 @@ The step has **no history**: no recognition of features, no rebuilding of steps,
 
 **Switch for later steps.** Whether later steps may work on imported bodies is decided in a single place: `engine/src/features/imported_bodies.hpp`, `kLaterStepsWorkOnImportedBodies`. Set to `false`, `Rebuild::body()` (`model/model.cpp`) no longer hands out such bodies and `missingBodyProblem` (`features/feature.cpp`) reports `reference_unsuitable` with a message of its own. The app has no counterpart for it yet.
 
-**Assemblies** are flattened (the document has only the root component); `flattenedAssemblies` is in the report. The reader converts units to millimetres (`XCAFDoc_DocumentTool::SetLengthUnit`).
+**Assemblies** become components (50.8). The reader converts units to millimetres (`XCAFDoc_DocumentTool::SetLengthUnit`).
 
-**3MF** takes the mesh path: `mesh/threemf_reader.cpp` on the own `zip_reader`; `mesh.load` returns `parts`, and the app makes one `meshImport` step with `part` per part (in a group when there are several). Meshes stay pure meshes.
+**3MF** takes the mesh path: `mesh/threemf_reader.cpp` on the own `zip_reader`; `mesh.load` returns `parts` (one per build item) and, when an item is put together from several objects, `pieces` with the `components` they lie in; the part numbers of the pieces follow those of the parts, so steps of older documents keep their meaning. The app makes one `meshImport` step with `part` per piece, or per part when there are no pieces (in a group when there are several). Meshes stay pure meshes.
 
 ## 50.3 Limits
 
@@ -4072,6 +4241,7 @@ The step has **no history**: no recognition of features, no rebuilding of steps,
 | `maxImportBodies` | 2000 | Bodies per import, parts per 3MF file |
 | `maxImportFaces` | 500,000 | Faces of all bodies together |
 | `maxImportAssemblyDepth` | 32 | Nesting of assemblies and 3MF components |
+| `maxImportComponents` | 10,000 | Places of assemblies and parts together, every occurrence counted |
 | `maxXmlDepth` | 64 | Nesting in the XML of a 3MF file |
 
 The 3MF reader refuses DOCTYPE, unknown entities (also in text), self-references and unsupported required extensions. The path check of the zip reader (absolute paths, `..`, drive letters) also applies to 3MF.
@@ -4093,7 +4263,7 @@ Each kind runs in a child process. After a caught memory fault the child ends li
 - Engine: `engine/tests/unit/exchange/cad_import_test.cpp` (detection, round trip of STEP and IGES through the own export, assemblies, units, column check, shape file, `cad.read`/`shape.load`/`model.sync`, limits, project file), `threemf_test.cpp`, `registry_test.cpp`.
 - App: `tests/unit/files/import.test.ts` (detection, documents, handing over from “Open”, `importAsNew`), `tests/unit/files/import-model.test.ts` (units, size, target, content, report), `tests/unit/screens/import-dialog.test.ts` (the drawn window), `tests/unit/model/meshes-shapes.test.ts`, `tests/unit/files/file-service.test.ts` and `files-ipc.test.ts` (`importOnly`).
 - E2E: `tests/e2e/specs/cad-import.spec.ts` (STEP and 3MF through the open path, STEP in inches, STL without a unit, extension and unreadable file, dropping onto the window), `tests/e2e/specs/mesh-import.spec.ts` (mesh files through the window); the helpers are in `tests/e2e/support/import.ts`.
-- **Open:** `iges_source.cpp` and `fault_guard.cpp` have only a simple branch on Linux (FIFO, no catching of signals), both untested. The STEP parser does not react to cancel. Later operations on a crafted shape file can still crash the sandboxed engine (then the restart applies). The base step has no symbol and no dialog of its own yet; there is no reimport. The choice **Structure** in the window offers “Keep components” and “One part” only greyed out: the document has only the root component, and the engine delivers assemblies flat (`CadReadResult.assemblies` is only a number). Both come with several components. “Open” asks about unsaved changes before the file window comes, even when an import file is chosen afterwards; the window then does not ask again (`confirmed`).
+- **Open:** `iges_source.cpp` and `fault_guard.cpp` have only a simple branch on Linux (FIFO, no catching of signals), both untested. The STEP parser does not react to cancel. Later operations on a crafted shape file can still crash the sandboxed engine (then the restart applies). The base step has no symbol and no dialog of its own yet; there is no reimport. Parts that occur several times become separate components: the document has no linked occurrences. “Open” asks about unsaved changes before the file window comes, even when an import file is chosen afterwards; the window then does not ask again (`confirmed`).
 
 ## 50.7 The window “Import”
 
@@ -4103,11 +4273,41 @@ Each kind runs in a child process. After a caught memory fault the child ends li
 
 **The window** (`ImportView` draws from props only, `ImportDialog` holds state and engine calls): two columns like the window “Export” (`size="xl"`, `SectionHead`, `ChoiceRow`), on the left file, target, unit and size, on the right content, structure and the list. All rows have fixed heights, so nothing moves when a choice changes. The checksum of the mesh that was read is held with `ModelMeshes.hold` while the window is open. The switch `MESH_IMPORT_READY` (`steps/meshImport/ready.ts`) is `false`: the tool “Insert mesh” and its group “Insert” are gone from the toolbar, the step `meshImport` and its edit dialog stay. Texts: `i18n/{de,en}/import.ts` (`steps.import.*`) and `commands/import.ts`.
 
-**Limits of this state.** Nothing is recognised, repaired or turned back into steps: the report says only what the engine reported. Mesh files stay mesh bodies. The structure choice is greyed out (see 50.6).
+**Limits of this state.** Nothing is recognised, repaired or turned back into steps: the report says only what the engine reported. Mesh files stay mesh bodies.
+
+## 50.8 Assemblies become components
+
+**Engine.** `cad.read` answers `components` (name, parent, `repeated`), and each body names the one it lies in (`component`); `exchange/component_tree.hpp` collects them, drops empty ones and orders them parents first. An assembly is a component; a part inside an assembly is one too, because other programs keep every part as a file or component of its own. In a file HalfCube wrote itself (known by the header's originating system) a part with one solid is a body of its assembly, so the tree comes back as it was. `repeated` marks every further place of the same assembly or part.
+
+**Safety.** A few assemblies that each hold the next one twice are a few kilobytes of file and 2^n places, and the kernel places each of them while translating. `exchange/reference_count.cpp` therefore counts the places from the references alone, each thing once, before the translation: products and mapped shapes in STEP, subfigures and groups in IGES. More than `maxImportComponents` places, more than `maxImportAssemblyDepth` levels or a circle are `limit_exceeded` (`importComponents`, `assemblyDepth`). A file that simply holds many single shapes is not refused by it.
+
+**App.** `files/import-tree.ts` holds the rules without a surface: `planComponents` turns the tree of the file and the choice of the window (`IMPORT_LAYOUTS`: `keep`, `one`, `flat`) into new components below the target, with names that fit (unique among siblings, at most 64 characters) and folded into the lowest possible level where the tree would be deeper than `MAX_COMPONENT_DEPTH`; `placeBodies` puts the bodies in. A single top assembly becomes `root` itself in a new document. `files/import.ts` builds the document with them, everything in one undo step.
+
+Tests: `tests/unit/files/import-tree.test.ts`, the assembly cases in `cad_import_test.cpp`, `threemf_test.cpp` and `export_test.cpp`, and `tests/e2e/specs/component-exchange.spec.ts`.
+## 50.9 References to other files
+
+A STEP or IGES file can point to parts that are kept in other files. The engine reads only the bytes it is given and no file beside them. `engine/src/exchange/external_references.*` counts the references for the report and takes them away from the kernel; `cad_reader.cpp` calls the functions after parsing and before anything is translated.
+
+**STEP (`dropStepReferences`).** `STEPCAFControl_Reader::Transfer` opens the files a STEP file names by itself, by the path in the file (network paths included), and has no switch for it. The kernel finds them only through `STEPConstruct_ExternRefs`, and it builds that list from two kinds of entries: `PRODUCT_DEFINITION_WITH_ASSOCIATED_DOCUMENTS` and `APPLIED_DOCUMENT_REFERENCE`. Every other way to name a file (`DOCUMENT_FILE`, `APPLIED_EXTERNAL_IDENTIFICATION_ASSIGNMENT`, `EXTERNAL_SOURCE`, the document of another product) is only followed from one of these two. So the function takes the documents out of these two, lets the kernel work out its reference graph again (`ComputeGraph`) and then asks the kernel itself. If its list still leads to a document, the file is refused (`cad_unreadable`, `syntax`) instead of translated. Every named file is counted once; a name nobody filled in does not count.
+
+**IGES (`countIgesReferences`).** The kernel's IGES reader opens nothing but the file it is given. The reference kinds (`IGESBasic_ExternalRefFile`, `…FileName`, `…LibName`, `…ReferenceFile`) are only counted.
+
+**Answer.** `cad.read` gives the number as `otherFiles` (only when greater than 0, never the names). When the file has no solid and no closed shell and only references, it is `cad_unreadable` with the reason `otherFiles`. In `files/problem.ts` the app turns that into the field `onlyOtherFiles` of `HC-FILE-017` and shows the text `textOtherFiles` of `e017` instead of the general one; the window's report has the line `otherFiles` (“References to other files: N”).
+
+Tests: `engine/tests/unit/exchange/external_references_test.cpp` (relative and absolute paths, `\\server\share\name` connects to nothing, every file once, a file made only of references, IGES).
+
+## 50.10 Files the kernel looks for by itself (`CSF_*`)
+
+OCCT looks for files of its own that this program neither ships nor needs: message texts (`XSTEP.us`, `SHAPE.us`, in the folder `CSF_XSMessage` and `CSF_SHMessage` name, else in the current folder), resource and unit tables (`CSF_<name>Defaults`, `CSF_<name>UserDefaults`), and where `CSF_DEBUG_BOP` is set it even writes the shapes of a boolean operation that went wrong into that folder. The variables are those of any other program on the computer that uses OCCT, so they can lead anywhere, also into a network.
+
+`hc::kernel::keepKernelFromFiles` (`engine/src/kernel/kernel_files.*`) removes them from the process environment at the start: every variable that begins with `CSF_`, and `CASROOT` (Windows does not tell names apart by case), in the C runtime's copy and in the process environment. Then it registers the messages the kernel would otherwise load from a missing file (`XSTEP_1`, `ShapeFix.FixSmallSolid.MSG0`); they are only its own protocol lines, which the program shows nowhere. It is called once in `main_native.cpp`, before the first use of the kernel and before other threads exist. Every other variable stays, also one with a similar name.
+
+Test: the last case in `engine/tests/unit/exchange/external_references_test.cpp` (the variables are gone, others stay, no message file is missing).
+
 
 # 51 3D printing: 3MF to the slicer
 
-“3D print” writes the chosen bodies as 3MF (exactly the export's file, chapter 48) into a cache folder of its own and starts the chosen slicer with it. Print preparation (orienting, supports, slicing) stays in the slicer. The document does not change; none of the commands makes an undo step.
+“3D print” writes the chosen bodies as 3MF (the export's file, chapter 48, without the tree of components: `nested: false`, so every body is an object of its own in the slicer) into a cache folder of its own and starts the chosen slicer with it. Print preparation (orienting, supports, slicing) stays in the slicer. The document does not change; none of the commands makes an undo step.
 
 ## 51.1 Path and split of responsibility
 
@@ -4134,6 +4334,20 @@ The page **never** names a program or a path: a slicer is an id (`bambu`, `orca`
 
 - **File name** (`printFileName`): the document name without `.hcube`; control and direction characters and the characters Windows refuses become `_`, white space is collapsed, at most 100 characters, no dot, dash or blank at the start (a program could read `-x.3mf` as an option), no dot or blank at the end, device names (`CON`, `LPT1` …) get `_`, fallback `HalfCube`. `isPrintFileName` checks a name the page sends to be shown.
 - **Clean-up** at start (`removeOldFiles`, older than 30 days) and “Empty” (`removeAllFiles`): only plain files directly in the folder, via `lstat` (never following a link or junction), nothing when the folder itself is not a real folder.
+
+## 51.6 Saved steps: storage (`desktop/src/steps/steps-store.ts`, `steps-main.ts`)
+
+Derived from the cache above (`removeAllFiles` is shared). The page never names a file to the store.
+
+- **Place:** folder `saved-steps` below the folder for session data of Electron (`SAVED_STEPS_FOLDER`; installed `%LOCALAPPDATA%\HalfCube\session\saved-steps`, see `sessionDataDir` in `engine-path.ts`). One file per document and display accuracy, ending `.steps`.
+- **Name:** HMAC-SHA-256 over accuracy and document id with the key of the folder, 40 hex characters. No name of a document or folder is visible.
+- **Protection:** every file is encrypted and sealed with AES-256-GCM. The key (32 random bytes, file `key`, rights 0600) is made once per folder. Sealed with it are the name and an identifier of the engine (SHA-256 over the program and the libraries next to it by name, size and time). A file that was cut off, changed, renamed, copied from another computer or written by another engine does not open, is deleted, and the document is computed as always. A program that also reads the key could write a file of its own; so the engine checks everything again (7.3.1) and runs in the sandbox (43).
+- **Writing:** never onto something that is there (`open` with `wx`, rights 0600), first `.tmp`, `sync`, then rename. Encryption runs in pieces of 8 MiB with a pause between them. Nothing is written when the bytes are empty or larger than `maxSavedStepsBytes`, when less than 2 GiB would stay free, or when the folder is a link (`lstat`; a junction too).
+- **Reading:** the file is taken aside (`.open`), read and checked; if the engine takes the bytes it is put back (`done(true)`), otherwise deleted. So a file the engine choked on is never given to it twice.
+- **Limits:** all files together at most 2 GiB (`STEPS_FOLDER_LIMIT`; what was not used for longest goes first); at program start (`tidy`) files not used for 90 days go, and half-written ones (`.tmp`, `.open`) after an hour.
+- **Page and host:** before the first rebuild of a document the app says `loadSteps` (`bridge.ts`), and the host (`desktop/src/engine-host.ts`) gives the engine the bytes ahead of everything the page sends after that. The app says `saveSteps` (`ModelSync.planSaving`) when the computing since the last time has cost at least `SAVE_STEPS_AFTER_MS` = 1500 and nothing came from the engine for `SAVE_STEPS_IDLE_MS` = 3000, only for a committed state. If the engine is too busy, the host asks again after 3 s. The page never sees the bytes.
+- **Setting:** row "Remembered calculations" on the Graphics tab (`SavedStepsRow.tsx`; IPC `IPC_STEPS_STATE` and `IPC_STEPS_CLEAR`, only from the program's own window). "Empty" deletes everything including the key (`clear`) and counts the clearings, so nothing asked for before is written after it. If that fails, `HC-STEPS-001` appears ("The remembered calculations could not be deleted completely") with the system code and text; the documents are not affected.
+- **Uninstalling:** every uninstall removes the folder, whatever the box of 36.7 says, because everything in it can be computed again. Velopack's hook in `installer/app/entry.cjs` calls `remove-saved-steps.cjs`; it runs when uninstalling through the setup and through "Apps" in Windows. The setup cleans up after it with `SessionCleanup.cs`. Both delete only the file names of the store and follow no link; an error does not hold up the uninstall. An update deletes nothing. Checked in temp folders, not with a real uninstall.
 
 ## 51.5 IPC (`desktop/src/print/print-ipc.ts`, `app/src/print/print-types.ts`)
 
@@ -4178,3 +4392,64 @@ Deliberately not: no per-object list with an assignment to programs, no assignme
 `tests/unit/print/slicer-detect.test.ts` (fake registry and fake file system), `print-cache.test.ts` (file name, clean-up only in the own folder, links and sub-folders stay), `print-service.test.ts` (look once, the first send asks, write and start failures with codes, own program, show, empty), `print-ipc.test.ts` (foreign frames, unknown fields, no path, ZIP check; start with a stand-in for `spawn`: no shell, arguments as an array, detached), `print-commands.test.ts`; `tests/e2e/specs/print.spec.ts` (960 px, German and English). **No test starts a real slicer:** every E2E launch sets `HALFCUBE_PRINT_PROGRAMS_DIR` (searched only there, never in the registry) and `HALFCUBE_PRINT_SPAWN_LOG` (instead of a start, one JSON line with program, arguments and options); both apply only to unpackaged builds and only with an absolute path.
 
 Open: a run with real Bambu Studio, OrcaSlicer and PrusaSlicer (installer folders, behaviour with the handed file); the program file of PrusaSlicer 3.0 is not checked.
+
+# 52 Components
+
+A component is a place bodies and steps belong to. Components form a tree with `root` at the top. They never change the geometry and never the order of the steps: there is one timeline for the whole document. Left out on purpose: several occurrences of one component, a position of its own for a component, and joints.
+
+## 52.1 Data model
+
+`HalfCubeDocument.components` is a flat list with `root` first. Ids start with `h`. All new fields are optional, and absent is the normal case.
+
+| Field | Meaning |
+|---|---|
+| `Component.parent` | Id of the component it lies in. Absent: directly below `root`. `root` has none. |
+| `Component.color` | Number of the colour in the colour row of the theme (0 to 63 in the schema, 12 colours in the app). Absent: automatic. The document never holds colour values. |
+| `Component.hidden` | `true`: the eye of the component is off. It hides everything in it and below it; the eyes inside stay as they are. |
+| `Body.place` | Place of the body among the bodies of its step, from 0 (52.2). |
+| `Feature.component` | Component of the step. The field has existed since version 1; up to version 3 it always was `root`. |
+
+The rules are checked by `componentProblems` (`app/src/document/components.ts`) and by `checkComponentTree` with `checkBodyPlaces` (`engine/src/model/document.cpp`): known parents, no circle, at most `maxComponentDepth` (32) levels below `root`, every step in a known component, complete places. Equal names among siblings are refused by the commands only, not by the check of the file.
+
+`app/src/document/components.ts` answers every question about the tree: `childrenOf`, `componentPath`, `subtreeIds`, `bodiesInSubtree`, `stepsInSubtree`, `componentOfBody`, `hiddenComponentIds`, `hiddenBodyIds`, `componentColors`. `component-steps.ts` beside it tells which components a step touches (`componentsOfStep`) and which bodies it is there for (`servedBodies`).
+
+**A component as a target means the whole subtree.** Transparency, material, the eye of the bodies, isolating, copying, removing and the analyses mean the component and everything below it; `root` is therefore the whole document. Whether a body is shown is always answered by `hiddenBodyIds`, never by `Body.visible` alone.
+
+## 52.2 The order of the bodies of a step
+
+A step with several bodies (pattern, mirror, copies, split) gives its k-th result to the k-th body. While all of them lie in one component, its list says which one is the k-th. When they lie in several, no list says it any more; each of them then has `place`. Without this rule a moved body would silently get the shape of another one.
+
+- **`bodiesOfStep(components, stepId)`** returns the bodies of a step in the right order. Never search the lists themselves.
+- **`settleBodyPlaces`** runs with every `commit` of the store (`store.ts`, after `settleStepGroups`): it gives out places as soon as the bodies of a step are spread, closes gaps, and drops the places as soon as all are together again.
+- **`replaceStepBodies`** (`kinds/reconcile.ts`) leaves existing bodies in their component; new ones go to the component of the step, not to the active one.
+
+## 52.3 What the engine gets
+
+`withoutComponents` turns the document into what the engine builds: one component `root` with all bodies, ordered by step and place, and every step in it. `forEngine` (`engine-input.ts`) applies it to `model.sync` and `model.maxValue`, and `model-sync.ts` compares the same version. Creating, renaming, nesting, colouring, hiding and moving therefore give the same input, and no request is sent. The project file holds the whole document with the tree; the app checks the tree of an opened file (`documentProblems`). When the engine itself is given a document with several components, it wants the bodies of a step in the order of their places and refuses any other with `bad_document` instead of swapping shapes.
+
+## 52.4 Active component and commands
+
+The active component belongs to the window, not to the document: `DocumentStore.activeComponent`, `activateComponent(id)`, `subscribeActive`. After loading it is `root`, and also when the active component disappears. A new step takes it through `newStepBase(store)` (`model/doc-edit.ts`); `withBody` puts a new body into the component of the step that makes it. `tests/unit/document/active-component-scan.test.ts` allows `ROOT_COMPONENT` in a few files only.
+
+The commands are in `commands/builtin-component.ts`, the rules as pure functions in `model/component-edit.ts`. Every command is exactly one undo step, except `component.activate` (none).
+
+| Command | What it does |
+|---|---|
+| `component.create` | Makes a component in `parent` (absent: in the active one), gives it the next free colour, takes bodies along on request (`bodies`) and activates it. |
+| `component.rename` | New name, also for `root`; unique among siblings, at most 64 characters. |
+| `component.setParent` | Puts it with its subtree into another one. `parentRefusal` tells beforehand whether that works. |
+| `component.setVisible`, `component.setColor` | Eye and colour (`null`: automatic; `root` has none). |
+| `component.moveBodies` | Moves bodies. Steps and sketches of the source component that serve these bodies only go along; shared ones stay. The answer names both (`steps`, `sharedSteps`). |
+| `component.fromGroup` | Turns a group of the timeline into a component; the group goes, the name stays. |
+| `component.dissolve` | Takes it apart: bodies, steps and components below it go one level up. Duplicate names get a number (`renamed`). |
+| `component.delete` | Deletes it with its content and everything that builds on it, in other components too (`foreignSteps`, `foreignBodies`). `planDeleteComponent` gives the same information beforehand for the question. |
+
+When a deleted component holds a single copy of a pattern that also makes bodies outside, the pattern stays and the copy returns to the pattern's component (`returnedBodies`).
+
+**“As a new component” in the dialogs.** The box and its name are one field of the frame (`NewComponentRow` in `ui/feature-dialog/fields.tsx`), placed under the result by the frame itself. The state is in `steps/common/use-new-component.ts`; the editor commits through `commitStep` (`model/new-component.ts`), which runs `withNewComponent` (`model/component-edit.ts`) on the finished document, so step, sketches only it needs, bodies and component are one undo step. The `*.create` commands take the same as the optional parameter `newComponent`. A step that makes no new body, or an edited one, is refused. When a body is split, only the pieces split off go along. `tests/unit/engine/new-component-engine.test.ts` runs it for every kind that makes bodies.
+
+Refusals have `code: "refused"` and the reason in `details.reason`: `root`, `name_empty`, `name_tooLong`, `name_control`, `name_duplicate`, `cycle`, `too_deep`, `formula_in_use`. Unknown ids are `not_found`.
+
+## 52.5 Tests
+
+`tests/unit/document/components.test.ts` (tree, check, places, the version for the engine, colours), `tests/unit/commands/component.test.ts` (commands, refusals, one undo step each), `engine/tests/unit/features/components_test.cpp` (the check of the engine) and `tests/unit/engine/component-bodies-engine.test.ts`: pattern, mirror, move with copies and split with bodies in two components against the real engine. After every change each body still has its name, its volume and its place.

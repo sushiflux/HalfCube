@@ -29,6 +29,7 @@ const extrude: StepTexts<"extrude"> = {
   profileGone: "The chosen area no longer exists because the sketch changed. Choose it again in the view.",
   profileSwitch: "Clicking another area in the view switches the profile. With Shift or Ctrl more areas of the same sketch are added.",
   otherSketch: "This area belongs to another sketch. An extrusion pulls areas of one sketch.",
+  tooManyRegions: "An extrusion takes at most {max} areas. Make a second extrusion for more areas.",
   toObjectWrongKind: "That is not a plane. Choose an origin plane, a construction plane or a flat body face.",
   regionsTip: "With Shift or Ctrl add more areas of the same sketch, or take them out again.",
   direction: "Direction",

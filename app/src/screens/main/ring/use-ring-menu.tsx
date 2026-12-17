@@ -1,5 +1,5 @@
-// The ring menu in the window: holding the right mouse button in the 3D view opens a ring of tools with a list of the context. This file is the
-// arbitration of the right button and the life of the open ring; the rules are in ring-model.ts (read its header first), the contents in ring-content.ts and the
+// The ring menu in the window: holding its mouse button in the 3D view opens a ring of tools with a list of the context. The button is the right one unless the
+// user chose another (keys/mouse-binding.ts); "right button" below means that button. This file is the arbitration of it and the life of the open ring; the rules are in ring-model.ts (read its header first), the contents in ring-content.ts and the
 // drawing in RingMenu.tsx.
 //
 // What stays as it was: a short right click. A press released before the hold time without having moved far does nothing here; the click event that follows goes on
@@ -15,6 +15,8 @@
 // move command being dragged, still has its own right-click-cancels), the view's canvas as target, no dialog over the page and no menu open.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Translate } from "../../../i18n/core.ts";
+import { buttonBit, mouseButtonOf } from "../../../keys/mouse-binding.ts";
+import { getMouseBindings, mousePressOf } from "../../../keys/mouse-input.ts";
 import { menuIsOpen } from "../../../ui/typing-target.ts";
 import type { PickResult, Viewport } from "../../../viewport/index.ts";
 import type { StatusMessage } from "../use-status-line.ts";
@@ -73,6 +75,12 @@ interface StrokeView {
 /** How long after a release that was ours the click event of the browser is still swallowed (it follows the release at once). */
 const SWALLOW_MS = 300;
 
+/** The bit of `event.button` in `event.buttons`. */
+const bitOf = (button: number): number => {
+  const name = mouseButtonOf(button);
+  return name ? buttonBit(name) : 0;
+};
+
 const pointOf = (e: { clientX: number; clientY: number }): Point => ({ x: e.clientX, y: e.clientY });
 
 /** Where an entry that opens something of its own opens it: at the ring's press point, a list entry at the list's corner. */
@@ -101,6 +109,8 @@ export function useRingMenu(options: RingMenuOptions): ReactNode {
   /** The right button of a press that closed or cancelled the ring is still down: its release must be swallowed too. */
   const swallowRelease = useRef(false);
   const handled = useRef<Event | null>(null);
+  /** The button that opened the ring or pressed last. */
+  const pressedButton = useRef(2);
   const root = useRef<HTMLDivElement>(null);
 
   const setRing = useCallback((next: OpenRing | null | ((current: OpenRing | null) => OpenRing | null)) => {
@@ -201,7 +211,8 @@ export function useRingMenu(options: RingMenuOptions): ReactNode {
     const { signal } = abort;
 
     const eligible = (e: PointerEvent): boolean => {
-      if (e.button !== 2 || e.buttons !== 2 || e.pointerType !== "mouse" || e.defaultPrevented) return false;
+      const press = mousePressOf(e);
+      if (press?.action !== "ring" || e.buttons !== buttonBit(getMouseBindings().ring.button) || e.pointerType !== "mouse" || e.defaultPrevented) return false;
       if (document.getElementById("root")?.hasAttribute("inert") || menuIsOpen(document)) return false;
       return e.target instanceof Element && e.target.closest("canvas") !== null && latest.current.viewport !== null;
     };
@@ -232,6 +243,7 @@ export function useRingMenu(options: RingMenuOptions): ReactNode {
         }, RING_HOLD_MS),
       };
       pressing.current = press;
+      pressedButton.current = e.button;
     };
 
     // The click event of the browser after a release that was ours (Windows sends it on the release): stopped before the sketch and the canvas see it.
@@ -245,7 +257,7 @@ export function useRingMenu(options: RingMenuOptions): ReactNode {
     const onMove = (e: PointerEvent) => {
       if (machine.current.phase === "idle" || e.pointerType !== "mouse") return;
       // The release happened outside the window or was lost: the press is over.
-      if ((e.buttons & 2) === 0) return release(e);
+      if ((e.buttons & bitOf(pressedButton.current)) === 0) return release(e);
       const at = pointOf(e);
       const step = stepMachine(machine.current, { type: "move", at });
       machine.current = step.state;
@@ -266,7 +278,7 @@ export function useRingMenu(options: RingMenuOptions): ReactNode {
     };
 
     const onUp = (e: PointerEvent) => {
-      if (e.button !== 2) return;
+      if (e.button !== pressedButton.current) return;
       if (swallowRelease.current) {
         swallowRelease.current = false;
         swallowUntil.current = performance.now() + SWALLOW_MS;
@@ -313,7 +325,10 @@ export function useRingMenu(options: RingMenuOptions): ReactNode {
       // A press outside closes it; a right press is swallowed (its click event must not open a menu), a left press goes on to what it hit.
       handled.current = e;
       closeRing(true);
-      if (e.button === 2) swallowRelease.current = true;
+      if (e.button !== 0) {
+        pressedButton.current = e.button;
+        swallowRelease.current = true;
+      }
     };
     /** The ring ends while the button that opened it is still down: its release and click event are swallowed. */
     const endHeldPress = () => {

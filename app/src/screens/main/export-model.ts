@@ -1,6 +1,7 @@
 // The model of the export dialog: the rows of the body choice (components with their bodies), the sketches a DXF file can hold, what is chosen,
 // the options of the format (CSV separator, mesh quality), the parameters of export.run, and the words for a failure. Pure, so it runs in the unit tests; ExportDialog.tsx only draws and holds the state.
 import type { CommandError } from "../../commands/registry.ts";
+import { hiddenBodyIds, inTreeOrder } from "../../document/components.ts";
 import type { HalfCubeDocument } from "../../document/types.ts";
 import { defaultSeparator, type CsvSeparator } from "../../export/csv-text.ts";
 import type { EngineFailureCause, ExportSketch } from "../../export/engine-export.ts";
@@ -22,15 +23,25 @@ export interface ExportBodyRow {
 export interface ExportComponentRow {
   id: string;
   name: string;
+  /** How many of the listed components lie around it. */
+  level: number;
+  /** The bodies in the component itself. */
   bodies: ExportBodyRow[];
+  /** The ids of all the bodies in it: its own and those of every component below. Its checkbox stands for these. */
+  within: string[];
 }
 
-/** The body choice as rows: the components of the document with the bodies the model has now; a component without such a body is left out. */
+/** The body choice as rows: the components in the order of the tree with the bodies the model has now; a component without such a body, in itself and below, is left out. */
 export function exportRows(doc: Pick<HalfCubeDocument, "components">, view: Pick<ModelView, "bodies">): ExportComponentRow[] {
   const exist = new Set(existingBodyIds(doc, view));
-  return doc.components
-    .map((c) => ({ id: c.id, name: c.name, bodies: c.bodies.filter((b) => exist.has(b.id)).map((b) => ({ id: b.id, name: b.name, hidden: !b.visible })) }))
-    .filter((c) => c.bodies.length > 0);
+  const hidden = new Set(hiddenBodyIds(doc));
+  const rows = new Map<string, ExportComponentRow>();
+  for (const { component: c, level, above } of inTreeOrder(doc.components)) {
+    const bodies = c.bodies.filter((b) => exist.has(b.id)).map((b) => ({ id: b.id, name: b.name, hidden: hidden.has(b.id) }));
+    rows.set(c.id, { id: c.id, name: c.name, level, bodies, within: [] });
+    for (const id of [...above, c.id]) rows.get(id)!.within.push(...bodies.map((b) => b.id));
+  }
+  return [...rows.values()].filter((c) => c.within.length > 0);
 }
 
 export const allBodyIds = (rows: readonly ExportComponentRow[]): string[] => rows.flatMap((c) => c.bodies.map((b) => b.id));
@@ -54,13 +65,41 @@ export interface ExportPreset {
   bodies?: readonly string[] | undefined;
 }
 
+/** The format the dialog falls back to: the first one of the table (3MF). */
+export const DEFAULT_EXPORT_FORMAT: ExportFormatId = EXPORT_FORMAT_IDS[0]!;
+
 /**
- * The dialog as it opens: the chosen or the first format, the bodies of the request; without a request, for the bill of materials every body, for a
- * geometry format the shown ones (all of them when every body is hidden). The separator of the language, normal mesh quality, the first sketch.
+ * Whether a format can be written from the document as it is now: a sketch format needs a sketch that worked, every other format needs a body.
+ * (A document of mesh bodies only still counts as usable for STEP and IGES: the page cannot tell, and the export names that case itself.)
  */
-export function initialDraft(rows: readonly ExportComponentRow[], language: Language, preset: ExportPreset = {}, sketches: readonly ExportSketch[] = []): ExportDraft {
+export const formatUsable = (format: ExportFormatId, rows: readonly ExportComponentRow[], sketches: readonly ExportSketch[]): boolean =>
+  isSketchFormat(format) ? sketches.length > 0 : rows.some((c) => c.bodies.length > 0);
+
+/**
+ * The format the dialog starts with. A format the opening request names wins (the bill of materials asks for CSV); otherwise the format of the
+ * last successful export, if it is a known one and the document can write it; in every other case (nothing stored, a stored text that is no
+ * format, a sketch format without a sketch, a body format without a body) the first format, 3MF.
+ */
+export function startFormat(preset: ExportPreset, last: string | null | undefined, rows: readonly ExportComponentRow[], sketches: readonly ExportSketch[]): ExportFormatId {
+  if (preset.format !== undefined && isExportFormat(preset.format)) return preset.format;
+  if (isExportFormat(last) && formatUsable(last, rows, sketches)) return last;
+  return DEFAULT_EXPORT_FORMAT;
+}
+
+/**
+ * The dialog as it opens: the format (see startFormat), the bodies of the request; without a request, for the bill of materials every body, for a
+ * geometry format the shown ones (all of them when every body is hidden). The separator of the language, normal mesh quality, the first sketch.
+ * `last` is the format of the last successful export as the preferences hold it (any text, checked here).
+ */
+export function initialDraft(
+  rows: readonly ExportComponentRow[],
+  language: Language,
+  preset: ExportPreset = {},
+  sketches: readonly ExportSketch[] = [],
+  last?: string | null,
+): ExportDraft {
   const all = allBodyIds(rows);
-  const format = preset.format !== undefined && isExportFormat(preset.format) ? preset.format : EXPORT_FORMAT_IDS[0]!;
+  const format = startFormat(preset, last, rows, sketches);
   const shown = rows.flatMap((c) => c.bodies.filter((b) => !b.hidden).map((b) => b.id));
   const wanted = preset.bodies !== undefined ? all.filter((id) => preset.bodies?.includes(id)) : format === "bom-csv" || shown.length === 0 ? all : shown;
   return {
@@ -101,17 +140,17 @@ export function toggleBody(draft: ExportDraft, id: string): ExportDraft {
 export type CheckState = "on" | "off" | "mixed";
 
 export function componentState(row: ExportComponentRow, selected: ReadonlySet<string>): CheckState {
-  const n = row.bodies.filter((b) => selected.has(b.id)).length;
-  return n === row.bodies.length ? "on" : n === 0 ? "off" : "mixed";
+  const n = row.within.filter((id) => selected.has(id)).length;
+  return n === row.within.length ? "on" : n === 0 ? "off" : "mixed";
 }
 
-/** A component whose bodies are all chosen takes them all out; otherwise (none or some chosen) all of them are chosen. */
+/** A component whose bodies (with those of the components in it) are all chosen takes them all out; otherwise (none or some chosen) all of them are chosen. */
 export function toggleComponent(draft: ExportDraft, row: ExportComponentRow): ExportDraft {
   const next = new Set(draft.selected);
   const takeOut = componentState(row, draft.selected) === "on";
-  for (const b of row.bodies) {
-    if (takeOut) next.delete(b.id);
-    else next.add(b.id);
+  for (const id of row.within) {
+    if (takeOut) next.delete(id);
+    else next.add(id);
   }
   return { ...draft, selected: next };
 }

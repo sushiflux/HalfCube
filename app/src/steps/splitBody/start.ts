@@ -1,8 +1,9 @@
 // How a split body step is started and reopened: a new step with its default values, and the editor of an existing step. The functions take what they
 // need from the model (its document, the engine side, the default names) as a host, so no model class holds split rules.
+import { bodiesOfStep } from "../../document/components.ts";
 import type { DocumentStore } from "../../document/store.ts";
 import type { Body, SplitBodyFeature } from "../../document/types.ts";
-import { nextBodyNumber, nextNumber } from "../../model/doc-edit.ts";
+import { newStepBase, nextBodyNumber, nextNumber, type StepBase } from "../../model/doc-edit.ts";
 import type { HalfCubeModel } from "../../model/index.ts";
 import { editorHostOf, type ModelPreviewHost } from "../../model/preview-host.ts";
 import type { SplitCommandKind } from "../split-common/command.ts";
@@ -59,7 +60,7 @@ export function startSplitBody(host: SplitBodyHost, draft: SplitBodyDraft): Spli
   return new SplitEditor({ store: host.store, sync: host.sync }, splitBodyAdapter, {
     id,
     name: host.names.step(nextNumber(doc, "splitBody")),
-    rest: {},
+    rest: newStepBase(host.store),
     draft,
     bodies: [first],
     makeBody: (held) => pieceRecord(host, id, held),
@@ -72,9 +73,9 @@ export function editSplitBody(host: SplitBodyHost, featureId: string): SplitEdit
   const doc = host.store.getSnapshot();
   const feature = splitBodyStep(doc, featureId);
   if (!feature) throw new Error(`The document has no split body step "${featureId}".`);
-  const own = doc.components.flatMap((c) => c.bodies).filter((b) => b.createdBy === featureId);
+  const own = bodiesOfStep(doc.components, featureId);
   // What the draft does not carry stays as the step has it.
-  const rest: Partial<SplitBodyFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
+  const rest: StepBase<SplitBodyFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
   return new SplitEditor({ store: host.store, sync: host.sync }, splitBodyAdapter, {
     id: feature.id,
     name: feature.name,

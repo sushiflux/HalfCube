@@ -161,12 +161,18 @@ TEST_CASE("registry: the recorded engine answers come out the same through the r
 }
 
 TEST_CASE("registry: the mesh keys of an old document are unchanged") {
-    // Format 1 documents from before the registry; the keys are the ones the engine computed before (recorded fixtures).
+    // Format 1 documents from before the registry; the keys are those of the recorded fixtures.
     const struct {
         const char* fixture;
         const char* meshKey;
-    } known[] = {{"sync-rectangle", "de091830b8c57d67"}, {"sync-disc-xz", "37b847c29011ecb4"},  {"sync-hole-fine", "8ba4b48fcac11c0e"},
-                 {"sync-hole-symmetric", "b33318b78c582ae7"}, {"sync-face-join", "4f949f37ad8c2777"}, {"sync-face-sketch-split", "357d596f54534210"}};
+    } known[] = {
+        {"sync-rectangle", "7f8dd6ad0ab4ed8fe6635467e934df732725ab2c3c530b70289c73cd19882eb2"},
+        {"sync-disc-xz", "7491260319a0670bbdf5fbb46590de77c41fe023d18cf467677145252f66ee6b"},
+        {"sync-hole-fine", "7c09068197b9e1ca58f4ea1ca97cbf1a24ec8cb6e4e7719e6ffd91b0ca87af49"},
+        {"sync-hole-symmetric", "bf2b94f66480cfc4ed3bf912a629ef1b3bab902f55a3f5e5ca609434858948a0"},
+        {"sync-face-join", "8ea5309e21de9cee75664777528cc9222ae46cb67e17575560c3ce333a67e48f"},
+        {"sync-face-sketch-split", "b66db4dbd8fe0aabd4edc6d6210c710b52cdf9454eb4fcbbab8b7b0ce28efdca"},
+    };
     for (const auto& k : known) {
         INFO(k.fixture);
         const Json fixture = readJson(std::string(HC_ENGINE_FIXTURES_DIR) + "/" + k.fixture + ".json");

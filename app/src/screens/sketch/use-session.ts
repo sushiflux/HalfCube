@@ -6,6 +6,7 @@ const none = () => () => undefined;
 const idle: SessionState = {
   tool: "select",
   prompt: "select",
+  waiting: "select",
   selection: [],
   inProgress: false,
   typed: null,

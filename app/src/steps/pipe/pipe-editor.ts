@@ -15,6 +15,7 @@ import type { StepStatus } from "../../engine/generated/protocol.ts";
 import { appendFeature, bodyOf, findFeature, replaceFeature, withBody } from "../../model/doc-edit.ts";
 import type { EditOutcome } from "../../model/editors.ts";
 import type { LatestResult } from "../../model/latest-only.ts";
+import { commitStep } from "../../model/new-component.ts";
 import type { ModelPreviewHost } from "../../model/preview-host.ts";
 
 export interface PipeEditorDeps {
@@ -168,7 +169,7 @@ export class PipeEditor {
     }
     const doc = this.build(this.deps.store.getSnapshot());
     this.closed = true;
-    this.deps.store.commit(doc);
+    commitStep(this.deps.store, doc, this.featureId);
     void this.deps.sync.clearPreview();
     return { ok: true };
   }

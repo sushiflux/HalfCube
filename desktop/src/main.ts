@@ -39,12 +39,15 @@ import { addressWithRenderer, parseRendererChoice, type RendererChoice } from ".
 import { chooseDisplay, parseDisplayTarget, sameRect, windowRectOn, type DisplayInfo, type DisplayTarget, type Rect } from "./display-choice.ts";
 import { installEngineIpc } from "./engine-ipc.ts";
 import { installExport } from "./files/export-main.ts";
+import { installSavedSteps } from "./steps/steps-main.ts";
 import { installPrint } from "./print/print-main.ts";
 import { installTables } from "./files/table-main.ts";
 import { installFiles } from "./files/files-main.ts";
 import { installRecovery } from "./recovery/recovery-main.ts";
 import { installPanelWindows } from "./panel-windows.ts";
 import { installSettings } from "./settings/settings-main.ts";
+import { createInterfaceScale, storedInterfaceScale } from "./interface-scale.ts";
+import { INTERFACE_SCALE_KEY } from "../../app/src/prefs/interface-scale.ts";
 import { installExternalIpc } from "./external-ipc.ts";
 import { resolveEngineExecutable, sessionDataDir, setupChoicesPath } from "./engine-path.ts";
 import { showMinimizedNoActivate } from "./native-window.ts";
@@ -323,14 +326,30 @@ if (!app.requestSingleInstanceLock({ background: windowMode !== "normal" })) {
     log(`electron ${process.versions.electron}, chrome ${process.versions.chrome}, node ${process.versions.node}`);
     log(`window mode: ${windowMode}${windowDisplay ? `; display: ${windowDisplay}` : ""}; source: ${devUrl ?? appOrigin}`);
 
+    // The size of the interface: the zoom factor of the windows (interface-scale.ts).
+    const interfaceScale = createInterfaceScale(log);
+
     // Program settings: an SQLite file in the data folder (outside the program folder, so uninstalling keeps it). Opened before the
     // window, because the page reads it synchronously while it loads (first frame in the user's theme and language).
     const settings = installSettings({
       dataFolder: app.getPath("userData"),
       isTrustedFrame: (frame) => frame !== null && frame.parent === null && isOwnUrl(frame.url),
       log,
+      // The size of the interface is the zoom of the windows: it follows the stored value when the page loads and when the page changes it.
+      onLoaded: (values) => interfaceScale.setStored(storedInterfaceScale(values)),
+      onWritten: (request) => {
+        if (Object.hasOwn(request.set, INTERFACE_SCALE_KEY)) interfaceScale.setStored(request.set[INTERFACE_SCALE_KEY]);
+        else if (request.remove.includes(INTERFACE_SCALE_KEY)) interfaceScale.setStored(undefined);
+      },
     });
     app.on("will-quit", () => settings.close());
+
+    // What the engine computed for documents, kept for their next opening. With the Chromium caches, not in the roaming profile.
+    const steps = installSavedSteps({
+      sessionFolder: app.getPath("sessionData"),
+      isTrustedFrame: (frame) => frame !== null && frame.parent === null && isOwnUrl(frame.url),
+      log,
+    });
 
     // The native engine: the page asks for it through the preload bridge, the host starts it and hands over a port.
     const engines = installEngineIpc({
@@ -348,6 +367,7 @@ if (!app.requestSingleInstanceLock({ background: windowMode !== "normal" })) {
         setupChoicesPath({ appData: app.getPath("appData"), productName: branding.name, packaged: app.isPackaged, env: process.env }),
         log,
       ),
+      steps,
       log: (line) => log(line),
     });
     app.on("before-quit", () => engines.killAll());
@@ -406,6 +426,7 @@ if (!app.requestSingleInstanceLock({ background: windowMode !== "normal" })) {
     files.onKeepBackups((webContentsId) => recovery.keepBackups(webContentsId));
 
     mainWindow = createWindow();
+    interfaceScale.attachMain(mainWindow);
     files.attachWindow(mainWindow);
     recovery.attachWindow(mainWindow);
     // Panels in their own windows (browser tree, sketch palette): the only windows the page may open.
@@ -416,6 +437,7 @@ if (!app.requestSingleInstanceLock({ background: windowMode !== "normal" })) {
       icon: existsSync(iconFile) ? iconFile : undefined,
       devTools: !app.isPackaged,
       log,
+      interfaceScale,
     });
   });
 

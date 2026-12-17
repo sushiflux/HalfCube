@@ -45,6 +45,28 @@ describe("buildBom", () => {
     ]);
   });
 
+  it("follows the tree: the sum of a component covers those in it, one without bodies of its own is listed for them, a bare top component is not", () => {
+    const nested = bomDocument([
+      { id: "root", name: "Maschine", bodies: [] },
+      { id: "h2", name: "Lager", parent: "h1", bodies: [body("b2", "Ring", { material: "x1" })] },
+      { id: "h1", name: "Rahmen", bodies: [] },
+      { id: "h3", name: "Haube", bodies: [body("b3", "Blech", { material: "x1" })] },
+      { id: "h4", name: "Leer", bodies: [] },
+    ]);
+    const bom = buildBom(nested, modelOf({ b2: 1000, b3: 2000 }));
+    expect(bom.groups.map((g) => [g.component, g.level, g.rows.length, g.nested, g.totals.quantity])).toEqual([
+      ["Rahmen", 0, 0, true, 1],
+      ["Lager", 1, 1, false, 1],
+      ["Haube", 0, 1, false, 1],
+    ]);
+    expect(bom.groups[0]?.totals.mass).toBeCloseTo(7.85, 10);
+    expect(bom.totals.mass).toBeCloseTo(3 * 7.85, 10);
+    expect(bom.rows.map((r) => [r.nr, r.body, r.path.join("/")])).toEqual([
+      [1, "Ring", "Maschine/Rahmen/Lager"],
+      [2, "Blech", "Maschine/Haube"],
+    ]);
+  });
+
   it("gives volume in cm3, density, material and mass per row; the quantity is 1", () => {
     const [first] = buildBom(doc, model).rows;
     expect(first).toMatchObject({ quantity: 1, material: "Stahl", materialId: "x1", density: 7.85 });
@@ -66,7 +88,8 @@ describe("buildBom", () => {
 
   it("gives the sum of a component whose bodies all have a material and a volume as a number, and the others none", () => {
     const [housing, electronics] = buildBom(doc, modelOf({ b1: 10000, b2: 5000, b3: 200, b4: 0 })).groups;
-    expect(housing?.totals).toMatchObject({ mass: null, withoutMaterial: 1, withoutVolume: 0 });
+    // The housing is the sum of everything in it: the electronics with the body without a volume too.
+    expect(housing?.totals).toMatchObject({ mass: null, withoutMaterial: 1, withoutVolume: 1 });
     expect(electronics?.totals).toMatchObject({ mass: null, withoutMaterial: 0, withoutVolume: 1 });
     const whole = bomDocument([{ id: "root", name: "Teil", bodies: [body("b1", "A", { material: "x1" }), body("b2", "B", { material: "x2" })] }]);
     const totals = buildBom(whole, modelOf({ b1: 10000, b2: 5000 })).totals;

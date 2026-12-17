@@ -18,7 +18,7 @@ The Windows installer of HalfCube: one file, `HalfCube-Setup-<version>-<channel>
   work). A file that cannot be deleted is named on the done page; the uninstall still counts as done. Uninstalling from
   Windows' "Apps" list runs Velopack's `Update.exe --uninstall` directly (registry `UninstallString`), not this window,
   so the settings always stay there.
-- `app/` holds `entry.cjs`, the entry point of the packaged program: Velopack's hooks first, then the built main process.
+- `app/` holds `entry.cjs`, the entry point of the packaged program: Velopack's hooks first, then the built main process. `remove-saved-steps.cjs` is the part of the uninstall hook that removes the saved steps.
   `package.json` and the lock file pin the `velopack` npm package to the version of `vpk` (1.2.161).
 - Fonts: Geist and Geist Mono (SIL Open Font License 1.1, `setup/Resources/fonts/OFL.txt`), registered for the setup's
   own process only.

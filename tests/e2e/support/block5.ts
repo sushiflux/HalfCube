@@ -56,15 +56,19 @@ export async function documentFacts(page: Page): Promise<string> {
   return JSON.stringify({ timeline: doc.timeline, components: doc.components, settings: doc.settings });
 }
 
-/** The camera on `target` from `from` (a direction, not normalised), `distance` mm away; waits until it stood still. */
+/**
+ * The camera on `target` from `from` (a direction, not normalised), `distance` mm away; waits until it stood still. In the orthographic view the distance
+ * alone changes nothing on the screen: there the visible height goes with it, in the program's own proportion, so both projections show the same size.
+ */
 export async function lookFrom(page: Page, target: V3, from: V3, distance = 100): Promise<void> {
   await page.evaluate(
     ([t, f, d]) => {
-      const vp = (window as unknown as { __halfcube: { viewport: { getCameraPose(): Record<string, unknown>; setCameraPose(p: unknown, animate: boolean): void } } }).__halfcube.viewport;
+      const vp = (window as unknown as { __halfcube: { viewport: { getCameraPose(): { target: V3; eye: V3; orthoHeight: number }; setCameraPose(p: unknown, animate: boolean): void } } }).__halfcube.viewport;
       const pose = vp.getCameraPose();
       const n = Math.hypot(f[0], f[1], f[2]);
       const eye = [t[0] + (f[0] / n) * d, t[1] + (f[1] / n) * d, t[2] + (f[2] / n) * d];
-      vp.setCameraPose({ ...pose, target: t, eye }, false);
+      const orthoHeight = (pose.orthoHeight * d) / Math.hypot(...pose.eye.map((v, i) => v - pose.target[i]!));
+      vp.setCameraPose({ ...pose, target: t, eye, orthoHeight }, false);
     },
     [target, from, distance] as const,
   );

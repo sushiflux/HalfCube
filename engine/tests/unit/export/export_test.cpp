@@ -526,6 +526,38 @@ TEST_CASE("export DXF: R12 with the entities of the sketch, construction on its 
     CHECK(worst <= 0.0105);
 }
 
+TEST_CASE("export: the tree of components: an assembly in an assembly in STEP, objects in 3MF, groups in OBJ, nothing in STL and IGES") {
+    InspectClient c;
+    synced(c);
+    const Json components = Json::array({{{"id", "root"}, {"name", "Träger"}}, {{"id", "h1"}, {"name", "Fuß links"}, {"parent", "root"}}, {{"id", "h2"}, {"name", "Leer"}, {"parent", "h1"}}});
+    Json bodies = both();
+    bodies[0]["componentId"] = "root";
+    bodies[1]["componentId"] = "h1";
+    const auto with = [&](const std::string& format, const Json& tree) { return Json{{"type", "export.bodies"}, {"format", format}, {"bodies", bodies}, {"components", tree}}; };
+
+    const Exported step = run(c, with("step", components));
+    const Reply read = c.call(Json{{"type", "cad.read"}, {"file", {{"offset", 0}, {"byteLength", step.file.size()}}}}, step.file);
+    REQUIRE_MESSAGE(read.header["type"] == "cadReadResult", read.header.dump());
+    REQUIRE(read.header["components"].size() == 2);
+    CHECK(read.header["components"][0]["name"] == "Träger");
+    CHECK(read.header["components"][1]["name"] == "Fuß links");
+    CHECK(read.header["components"][1]["parent"] == 0);
+    CHECK(read.header["bodies"][0]["component"] == 0);
+    CHECK(read.header["bodies"][1]["component"] == 1);
+
+    const std::string obj = run(c, with("obj", components)).text();
+    CHECK(obj.find("o Gehäuse\ng Träger\n") != std::string::npos);
+    CHECK(obj.find("o Welle\ng Träger Fuß_links\n") != std::string::npos);
+    for (const char* plain : {"stl", "iges"}) CHECK_NOTHROW(run(c, with(plain, components)));
+
+    // A parent that does not stand before its child (so no circle either), an id twice, a body in a component that is not in the list.
+    const auto refused = [&](const Json& tree) { return c.call(with("step", tree)).header["code"]; };
+    CHECK(refused(Json::array({{{"id", "h1"}, {"name", "A"}, {"parent", "root"}}, {{"id", "root"}, {"name", "B"}}})) == "bad_message");
+    CHECK(refused(Json::array({{{"id", "root"}, {"name", "A"}}, {{"id", "root"}, {"name", "B"}}, {{"id", "h1"}, {"name", "C"}}})) == "bad_message");
+    CHECK(refused(Json::array({{{"id", "root"}, {"name", "A"}}})) == "bad_message");
+    CHECK(refused(Json::array({{{"id", "root"}, {"name", "A\nB"}}, {{"id", "h1"}, {"name", "C"}}})) == "bad_message");
+}
+
 TEST_CASE("export: the checks of the request and the errors") {
     InspectClient c;
     synced(c);

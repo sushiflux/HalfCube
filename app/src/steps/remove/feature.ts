@@ -1,7 +1,7 @@
 // The remove step as a document value: made from the dialog's values, and put into a document. Small immutable edits only (the generic ones are in
 // model/doc-edit.ts); no engine, no React. A remove makes no body, so unlike the kinds that make one it adds no body record.
 import type { Feature, HalfCubeDocument, RemoveFeature } from "../../document/types.ts";
-import { appendFeature, findFeature, replaceFeature, ROOT_COMPONENT } from "../../model/doc-edit.ts";
+import { appendFeature, findFeature, replaceFeature, type StepBase } from "../../model/doc-edit.ts";
 import { isRemoveFeature } from "./spec.ts";
 
 /** Everything a remove step is made from. */
@@ -13,8 +13,8 @@ export interface RemoveValues {
 }
 
 /** The step for these values; `rest` carries what the step has besides them when it is an edit (its component, `suppressed`). */
-export function removeFeature(v: RemoveValues, rest: Partial<Feature> = {}): RemoveFeature {
-  return { component: ROOT_COMPONENT, ...rest, id: v.id, type: "remove", name: v.name, bodies: [...v.bodies] };
+export function removeFeature(v: RemoveValues, rest: StepBase<Feature>): RemoveFeature {
+  return { ...rest, id: v.id, type: "remove", name: v.name, bodies: [...v.bodies] };
 }
 
 export function removeStep(doc: HalfCubeDocument, id: string): RemoveFeature | undefined {

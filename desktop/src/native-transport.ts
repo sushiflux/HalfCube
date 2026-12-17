@@ -66,9 +66,28 @@ const knownExitCodes: Record<number, string> = {
   0xc0000142: "a DLL failed to initialise",
   3: "abort()",
   2: "broken frame stream",
+  // engine/src/core/exit_code.hpp
+  10: "its input ended or broke while it had work to do",
+  11: "its answer could not be written",
+  12: "a file reader of the kernel faulted",
+  13: "something inside it called exit()",
   64: "unknown command-line argument",
   70: "the sandbox launcher could not start the engine at any level",
 };
+
+/** The last line the engine writes when it ends from the inside (engine/src/core/exit_code.hpp, kLinePrefix). */
+const LAST_LINE = /^halfcube-engine: exits with code \d+: (.+?)\r?$/m;
+
+/**
+ * What ended the engine, from its exit code and what it wrote to stderr. An exit code 0 without the engine's last line comes from outside:
+ * another process ended it, or the job it ran in was closed. Without that remark it would look like an orderly end.
+ */
+export function describeEnd(code: number | null, signal: string | null, stderr: string): string {
+  const text = describeExit(code, signal);
+  const reason = LAST_LINE.exec(stderr)?.[1];
+  if (reason) return `${text.slice(0, -1)}: ${reason}.`;
+  return code === 0 && !signal ? `${text.slice(0, -1)} without saying why, so it was ended from outside.` : text;
+}
 
 export function describeExit(code: number | null, signal: string | null): string {
   if (signal) return `The engine process was ended by signal ${signal}.`;
@@ -158,7 +177,7 @@ export class NativeTransport implements EngineTransport {
       });
       child.once("exit", (code, signal) => {
         // Let stderr drain before reporting.
-        setImmediate(() => this.report({ kind: "exit", message: describeExit(code, signal), code, signal }, false));
+        setImmediate(() => this.report({ kind: "exit", message: describeEnd(code, signal, this.stderr), code, signal }, false));
       });
       // Writing to a dead process raises EPIPE on stdin; the exit event reports the cause.
       child.stdin.on("error", () => {});
@@ -195,7 +214,7 @@ export class NativeTransport implements EngineTransport {
     this.child.stdin.write(encodeFrame(header, payload));
   }
 
-  /** Ends the engine's input; the engine cancels what is running and exits with code 0. */
+  /** Ends the engine's input; the engine cancels what is running and exits, with code 0 when nothing was left to do, else with 10. */
   closeInput(): void {
     this.child?.stdin.end();
   }

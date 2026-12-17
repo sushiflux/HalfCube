@@ -439,7 +439,7 @@ describe("syntax errors and their positions", () => {
   it("names the character that does not belong, also an emoji", () => {
     expect(error("2 # 3").args).toEqual({ char: "#" });
     expect(error("2 😀 3")).toMatchObject({ code: "badCharacter", position: 2, length: 2, args: { char: "😀" } });
-    for (const text of ["2 = 3", "2 % 3", "2 & 3", "a.b", "2 ! ", "[1]", "{1}", "2 ~ 3", "a\\b", "a:b"]) expect(code(text, scope({ a: num(1), b: num(1) }))).toBe("badCharacter");
+    for (const text of ["2 % 3", "2 & 3", "a.b", "2 ! ", "[1]", "{1}", "2 ~ 3", "a\\b", "a:b"]) expect(code(text, scope({ a: num(1), b: num(1) }))).toBe("badCharacter");
   });
   it("shows the source text of the messages in both languages", () => {
     const t = (language: "de" | "en") => (key: string, params?: Record<string, string | number>) => formatMessage(lookup(catalogues[language], key as MessageKey), params);

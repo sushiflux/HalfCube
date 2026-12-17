@@ -12,8 +12,10 @@ import { laterUsesOfBody } from "../../document/extrude-input.ts";
 import { stepProblems } from "../../document/step-problems.ts";
 import type { DocumentStore } from "../../document/store.ts";
 import type { Body, HalfCubeDocument } from "../../document/types.ts";
+import type { StepBase } from "../../model/doc-edit.ts";
 import type { EditOutcome } from "../../model/editors.ts";
 import type { LatestResult } from "../../model/latest-only.ts";
+import { commitStep } from "../../model/new-component.ts";
 import type { ModelPreviewHost } from "../../model/preview-host.ts";
 import { withMotion, type MotionStep } from "./feature.ts";
 
@@ -50,7 +52,7 @@ export interface MotionAdapter<D extends MotionDraft, F extends MotionStep> {
   /** What the draft still lacks before it can be a step (not counting the objects), or null. */
   incomplete(draft: D): InvalidReason | null;
   /** The step for the draft; `rest` carries what an existing step has besides the draft's values (its component, `suppressed`). */
-  feature(id: string, name: string, draft: D, rest: Partial<F>): F;
+  feature(id: string, name: string, draft: D, rest: StepBase<F>): F;
 }
 
 export interface MotionView<D extends MotionDraft> {
@@ -70,7 +72,7 @@ export interface MotionStart<D extends MotionDraft, F extends MotionStep> {
   id: string;
   name: string;
   /** What an existing step has besides the draft's values (its component, `suppressed`). */
-  rest: Partial<F>;
+  rest: StepBase<F>;
   draft: D;
   /** The body records the step makes now (an edit with copy: its own, in order); more are made with makeBody when the objects grow. */
   bodies: readonly Body[];
@@ -157,7 +159,7 @@ export class MotionEditor<D extends MotionDraft, F extends MotionStep> {
     }
     const doc = this.build(this.deps.store.getSnapshot());
     this.closed = true;
-    this.deps.store.commit(doc);
+    commitStep(this.deps.store, doc, this.featureId);
     void this.deps.sync.clearPreview();
     return { ok: true };
   }

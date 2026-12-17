@@ -125,7 +125,7 @@ export function describeSkip(t: Translate, skip: ImportSkip, decimalComma: boole
     case "unit":
       return t("main.parameters.skip.unit", { unit: skip.unit });
     case "kind":
-      return t(skip.has === "angle" ? "main.parameters.skip.kindAngle" : "main.parameters.skip.kindLength");
+      return t(skip.has === "angle" ? "main.parameters.skip.kindAngle" : skip.has === "scalar" ? "main.parameters.skip.kindNumber" : "main.parameters.skip.kindLength");
     case "favorite":
       return t("main.parameters.skip.favorite", { text: skip.text });
     case "noExpression":

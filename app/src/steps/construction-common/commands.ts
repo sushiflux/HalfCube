@@ -12,7 +12,7 @@ import { object, oneOf, optional, quantity, string, type ObjectOf, type Shape } 
 import { fail, failParams, type AvailabilityContext, type CommandContext, type CommandRegistry, type Unavailable } from "../../commands/registry.ts";
 import type { ConstructionAxisFeature, ConstructionPlaneFeature, ConstructionPointFeature, GeomRef } from "../../document/types.ts";
 import { i18n } from "../../i18n/runtime.ts";
-import { nextNumber, ROOT_COMPONENT } from "../../model/doc-edit.ts";
+import { newStepBase, nextNumber } from "../../model/doc-edit.ts";
 import { DatumEditor, datumDeps, type DatumFeature } from "./datum-editor.ts";
 import {
   axisDefinition,
@@ -153,7 +153,7 @@ export function defineConstructionPlaneCommands(registry: CommandRegistry): void
         id: ctx.store.newId("f"),
         type: "constructionPlane",
         name: p.name ?? defaultName("constructionPlane", nextNumber(doc, "constructionPlane")),
-        component: ROOT_COMPONENT,
+        ...newStepBase(ctx.store),
         visible: true,
         definition,
       };
@@ -207,7 +207,7 @@ export function defineConstructionAxisCommands(registry: CommandRegistry): void 
         id: ctx.store.newId("f"),
         type: "constructionAxis",
         name: p.name ?? defaultName("constructionAxis", nextNumber(doc, "constructionAxis")),
-        component: ROOT_COMPONENT,
+        ...newStepBase(ctx.store),
         visible: true,
         definition: axisDefinition(input.method, input.refs)!,
       };
@@ -244,7 +244,7 @@ export function defineConstructionPointCommands(registry: CommandRegistry): void
         id: ctx.store.newId("f"),
         type: "constructionPoint",
         name: p.name ?? defaultName("constructionPoint", nextNumber(doc, "constructionPoint")),
-        component: ROOT_COMPONENT,
+        ...newStepBase(ctx.store),
         visible: true,
         definition: build("vertex", p.vertex),
       };

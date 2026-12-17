@@ -31,6 +31,8 @@ export interface DimensionGraphic {
   /** Centre of the value text (sketch coordinates): the stored label kept clear of the geometry by a pixel minimum (label-clearance.ts). */
   label: UV;
   segments: Seg[];
+  /** Those of `segments` that are extension lines (from the geometry to the dimension line): picking puts them behind the geometry they run along. */
+  extensions?: readonly Seg[];
   arrows: Arrow[];
   /** Direction of the dimension line at the label, radians in the sketch plane; for the text rotation if the UI wants it. */
   angle: number;
@@ -112,6 +114,7 @@ function linear(id: string, label: UV, a: UV, b: UV, n: UV, offA: number, offB: 
   };
   extension(a, offA);
   extension(b, offB);
+  const extensions = [...segments];
   // The label may sit beside the line's span (outside the two points): the line then reaches out to it.
   const along = dot2(sub2(label, p1), t);
   const lo = Math.min(0, along), hi = Math.max(span, along);
@@ -123,7 +126,7 @@ function linear(id: string, label: UV, a: UV, b: UV, n: UV, offA: number, offB: 
   const arrows: Arrow[] = inside
     ? [{ tip: p1, back: t }, { tip: p2, back: mul2(t, -1) }]
     : [{ tip: p1, back: mul2(t, -1) }, { tip: p2, back: t }];
-  return { id, label, segments, arrows, angle: Math.atan2(t[1], t[0]), driving, problem };
+  return { id, label, segments, extensions, arrows, angle: Math.atan2(t[1], t[0]), driving, problem };
 }
 
 /**
@@ -161,12 +164,14 @@ function angular(id: string, label: UV, vertex: UV, a1: number, sweep: number, r
   const gap = GAP_PX * mmPerPx, over = OVERSHOOT_PX * mmPerPx;
   const segments = Math.abs(sweep) < 1e-3 ? [] : arcSegments(vertex, radius, a1, sweep, mmPerPx);
   // A line that ends before the arc is extended to it, so the arc always touches something.
+  const extensions: Seg[] = [];
   const ray = (angle: number, reach: number) => {
     const dir: UV = [Math.cos(angle), Math.sin(angle)];
-    if (reach + gap < radius) segments.push([add2(vertex, mul2(dir, Math.max(reach, 0) + gap)), add2(vertex, mul2(dir, radius + over))]);
+    if (reach + gap < radius) extensions.push([add2(vertex, mul2(dir, Math.max(reach, 0) + gap)), add2(vertex, mul2(dir, radius + over))]);
   };
   ray(a1, reach1);
   ray(a1 + sweep, reach2);
+  segments.push(...extensions);
   const tangentAt = (a: number): UV => [-Math.sin(a), Math.cos(a)];
   const aEnd = a1 + sweep;
   const arrows: Arrow[] = Math.abs(sweep) < 1e-3
@@ -176,7 +181,7 @@ function angular(id: string, label: UV, vertex: UV, a1: number, sweep: number, r
         { tip: add2(vertex, mul2([Math.cos(aEnd), Math.sin(aEnd)], radius)), back: mul2(tangentAt(aEnd), -1) },
       ];
   const mid = a1 + sweep / 2;
-  return { id, label, segments, arrows, angle: mid + Math.PI / 2, driving, problem };
+  return { id, label, segments, extensions, arrows, angle: mid + Math.PI / 2, driving, problem };
 }
 
 /** The dimension line of a diameter (through the centre, arrowheads on the rim) or of a radius (from the centre to the rim). */
@@ -229,6 +234,7 @@ function arcLength(id: string, label: UV, arc: { c: UV; r: number; start: number
       segments.push([add2(arc.c, mul2(e, arc.r + s * gap)), add2(arc.c, mul2(e, R + s * over))]);
     }
   }
+  const extensions = [...segments];
   // Where the label lies along the arc, counted in angle from its start: beyond 0 or the sweep it is outside the arc.
   const along = arc.sweep / 2 + wrapAngle(labelAngle - (arc.start + arc.sweep / 2));
   const inside = (R * arc.sweep) / mmPerPx >= INSIDE_ARROWS_MIN_PX && along >= 0 && along <= arc.sweep;
@@ -241,7 +247,7 @@ function arcLength(id: string, label: UV, arc: { c: UV; r: number; start: number
   const arrows: Arrow[] = inside
     ? [{ tip: add2(arc.c, mul2(dir(arc.start), R)), back: tangentAt(arc.start) }, { tip: add2(arc.c, mul2(dir(endAngle), R)), back: mul2(tangentAt(endAngle), -1) }]
     : [{ tip: add2(arc.c, mul2(dir(arc.start), R)), back: mul2(tangentAt(arc.start), -1) }, { tip: add2(arc.c, mul2(dir(endAngle), R)), back: tangentAt(endAngle) }];
-  return { id, label, segments, arrows, angle: labelAngle + Math.PI / 2, driving, problem };
+  return { id, label, segments, extensions, arrows, angle: labelAngle + Math.PI / 2, driving, problem };
 }
 
 /**

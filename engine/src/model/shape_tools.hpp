@@ -55,7 +55,12 @@ gp_Dir outwardNormal(const TopoDS_Face& face, const gp_Pln& plane);
 protocol::Vec3 vec3(double x, double y, double z);
 
 // Every face, edge and vertex of the body must carry exactly one name, every name must hit exactly one part, and no name
-// may be used twice. A violation is a bug of our naming, never a user error: throws EngineError(internal).
+// may be used twice. A violation is a bug of our naming, never a user error: throws EngineError(internal), for a name used twice
+// NameGivenTwice, so a step made of several parts can tell them apart and try again (features/several_parts.hpp).
+class NameGivenTwice final : public EngineError {
+public:
+    using EngineError::EngineError;
+};
 void verifyNames(const BodyShape& body, const std::string& label);
 
 // The check values of a step and, when the result fails them, the problem (result_invalid or result_implausible).

@@ -119,6 +119,8 @@ export interface BuildOptions {
   shaded: boolean;
   /** The words and number format of the window, for what a kind writes into what it draws; absent: English with a decimal point. */
   locale?: Locale;
+  /** The id of the active component; absent: the top one. */
+  activeComponent?: string;
 }
 
 /** The locale a build has when its caller names none. */
@@ -146,6 +148,7 @@ export function buildAnalysisContent(doc: HalfCubeDocument, view: ModelView, cac
       view,
       shaded: options.shaded,
       locale: options.locale ?? ENGLISH,
+      ...(options.activeComponent !== undefined ? { activeComponent: options.activeComponent } : {}),
       // One channel has one type of answer (AnalysisWant), so the stored answer is of the type the request names.
       answer: <T>(want: AnalysisWant<T>) => cache.get(want.channel, want.key) as Cached<T> | undefined,
       memo: (name, deps, make) => memo.get(own(name), deps, make),

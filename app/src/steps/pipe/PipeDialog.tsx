@@ -24,6 +24,7 @@ import type { PipeCommand, PipeFailure, PipeState } from "./pipe-command.ts";
 import type { PipeInvalid } from "./pipe-editor.ts";
 import { PIPE_SECTIONS, type PipeFieldId, type PipeSection } from "./pipe-form.ts";
 import { failureReserve, inUseText, namedTexts, quantityReserve, SAMPLE_BODY } from "../common/message-reserve.ts";
+import { useNewComponent } from "../common/use-new-component.ts";
 
 export interface PipePanelProps {
   command: PipeCommand;
@@ -117,6 +118,7 @@ export function invalidWords(t: Translate, reason: PipeInvalid | null, doc: Pick
 
 export function PipePanel({ command, state, doc }: PipePanelProps) {
   const { t, language } = useI18n();
+  const newComponent = useNewComponent({ featureId: state.featureId, mode: state.mode, makesBody: state.form?.operation === "newBody" });
   const comma = language === "de";
   const form = state.form;
   const reading = state.reading;
@@ -252,6 +254,7 @@ export function PipePanel({ command, state, doc }: PipePanelProps) {
         message={message}
         messageReserve={messageReserve(t, comma)}
         messageAfter="wall"
+        newComponent={newComponent}
         focusKey={String(path.length)}
         canConfirm={canConfirm}
         confirming={state.confirming}

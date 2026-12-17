@@ -8,6 +8,7 @@
 // opened and an edit never sends it. Pure functions, run in Node (the end-to-end specs load the document layer without the bundler), so
 // nothing here may import the register of steps/ or anything that collects modules with the bundler's glob.
 import type { Feature, GeomRef, HalfCubeDocument, PlaneRef, ProfileRef } from "../types.ts";
+import type { CountRange } from "../expressions.ts";
 import type { BodyIdSource } from "./reconcile.ts";
 
 /** What a field takes from a GeomRef: a plane, an axis, a point, or a curve (a path or a guide; sketch curves and body edges). */
@@ -116,6 +117,13 @@ export interface KindRules<F extends Feature = Feature> {
    * every length quantity of a step.
    */
   readonly plainLengths?: readonly string[];
+  /**
+   * The numbers of the step that are counts, by path ("count1"), with the range a formula may give: the result must be a whole number in it. The
+   * range of a typed number may be narrower (the rules in `problems`).
+   */
+  readonly counts?: Readonly<Record<string, CountRange>>;
+  /** newBody: the step makes no body with the values it has (a pattern whose formula gives a count of 1), so `body` names none now. */
+  makesNoBody?(feature: F): boolean;
   /** Rules of the kind that its references cannot say (both of two fields, a value beside its option); one text per problem with its path. */
   problems?(feature: F, check: StepCheck): readonly string[];
 }

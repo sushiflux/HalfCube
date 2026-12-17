@@ -22,11 +22,13 @@ import {
   type GraphNodeInput,
 } from "./expression-graph.ts";
 import { isPlainValueText, type NameScope } from "./expression-input.ts";
-import { nameKey, parseExpression, type ExpressionError, type ValueKind } from "./expressions.ts";
+import { nameKey, parseExpression, type CountRange, type ExpressionError, type ValueKind } from "./expressions.ts";
 import { fieldSign } from "./kinds/derive.ts";
 import { kindRules } from "./kinds/index.ts";
-import { documentIdSource, type BodyIdSource } from "./kinds/reconcile.ts";
-import { parameterName } from "./parameter-names.ts";
+import { documentIdSource } from "./kinds/reconcile.ts";
+import { POLYGON_SIDES, rebuildSketchCounts, SKETCH_PATTERN_COUNT, sketchCounts, withCountExpression, type SketchCount, type SketchCountField, type SketchIdSource } from "./sketch-counts.ts";
+import { parameterKind, parameterName } from "./parameter-names.ts";
+import { withCarriedRegions } from "./region-carry.ts";
 import type { DocumentValueProblem } from "./value-refusal.ts";
 import { isDimension, isPositiveDimension, type HalfCubeDocument, type Parameter, type Quantity } from "./types.ts";
 
@@ -44,7 +46,9 @@ export type BindingWhere =
 type Target =
   | { readonly t: "parameter"; readonly id: string }
   | { readonly t: "dimension"; readonly feature: string; readonly id: string }
-  | { readonly t: "field"; readonly feature: string; readonly path: readonly string[] };
+  | { readonly t: "field"; readonly feature: string; readonly path: readonly string[] }
+  /** A count of a sketch (sketch-counts.ts): a new value rebuilds the sketch. owner: the id of the pattern or of the polygon constraint. */
+  | { readonly t: "count"; readonly feature: string; readonly owner: string; readonly field: SketchCountField };
 
 interface Slot {
   readonly id: string;
@@ -58,6 +62,8 @@ interface Slot {
   readonly expression?: string;
   readonly sign?: "positive" | "nonZero";
   readonly range?: { readonly min: number; readonly max: number };
+  /** The value is a count: a whole number in this range. */
+  readonly count?: CountRange;
   /** Where the formula text sits in the document, for messages about a file ("document.timeline[1].distance.expression"). */
   readonly path: string;
 }
@@ -71,10 +77,17 @@ export const fieldSlotId = (feature: string, path: readonly string[]): string =>
 /** The id of a quantity of a pattern of a sketch (field: spacing1, spacing2, direction1, direction2 or angle); named by the pattern's id, which stays when patterns before it go. */
 export const patternSlotId = (feature: string, pattern: string, field: PatternField): string => `pattern:${feature}/${pattern}/${field}`;
 
+/** The id of a count of a sketch: of a pattern (its id) or of a polygon (the id of its constraint). */
+export const sketchCountSlotId = (feature: string, owner: string, field: SketchCountField): string => `count:${feature}/${owner}/${field}`;
+/** The name of a count of a sketch in BindingWhere (field). */
+export const sketchCountFieldName = (field: SketchCountField): SketchCountFieldName => (field === "count1" ? "patternCount1" : field === "count2" ? "patternCount2" : "polygonSides");
+export type SketchCountFieldName = "patternCount1" | "patternCount2" | "polygonSides";
+export const SKETCH_COUNT_FIELD_NAMES: readonly SketchCountFieldName[] = ["patternCount1", "patternCount2", "polygonSides"];
+
 /**
  * The quantities of a sketch pattern that can be formulas, with what each must be besides a number: the spacings are lengths above 0,
  * the angle of a circular pattern is above 0 and at most 360 degrees (the same rules as the shape's own checks, model/sketch-shapes/pattern.ts),
- * a direction is any angle. The counts are whole numbers and no formulas. Patterns have no name, so no formula can use them: only the
+ * a direction is any angle. The counts are separate (sketch-counts.ts), because a new count rebuilds the pattern. Patterns have no name, so no formula can use them: only the
  * ones that have a formula are values of the graph.
  */
 export const PATTERN_FIELDS = ["spacing1", "spacing2", "direction1", "direction2", "angle"] as const;
@@ -103,6 +116,7 @@ function walkFields(feature: Record<string, unknown>, index: number, out: Slot[]
       const unit = node["unit"];
       const kind: ValueKind = unit === "mm" ? "length" : unit === "deg" ? "angle" : "scalar";
       const sign = fieldSign(type, path);
+      const count = kindRules(type)?.counts?.[path.join(".")];
       out.push({
         id: fieldSlotId(id, path),
         target: { t: "field", feature: id, path },
@@ -110,7 +124,7 @@ function walkFields(feature: Record<string, unknown>, index: number, out: Slot[]
         kind,
         value: node["value"],
         expression: node["expression"],
-        ...(sign ? { sign } : {}),
+        ...(count ? { count } : sign ? { sign } : {}),
         path: `${jsonPath}.expression`,
       });
       return;
@@ -129,7 +143,7 @@ function walkFields(feature: Record<string, unknown>, index: number, out: Slot[]
 function collectSlots(doc: HalfCubeDocument): Slot[] {
   const out: Slot[] = [];
   doc.parameters.forEach((p, i) => {
-    const kind: ValueKind = p.value.unit === "deg" ? "angle" : "length";
+    const kind = parameterKind(p);
     // A parameter keeps the text it was typed with; a plain number there is a fixed value, the value is what counts.
     const expression = p.expression !== undefined && !isPlainValueText(p.expression) ? p.expression : undefined;
     out.push({
@@ -183,6 +197,19 @@ function collectSlots(doc: HalfCubeDocument): Slot[] {
         });
       }
     });
+    for (const { owner, field, value, expression } of sketchCounts(f.sketch)) {
+      if (expression === undefined) continue;
+      out.push({
+        id: sketchCountSlotId(f.id, owner, field),
+        target: { t: "count", feature: f.id, owner, field },
+        where: { kind: "field", feature: f.name, field: sketchCountFieldName(field) },
+        kind: "scalar",
+        value,
+        expression,
+        count: field === "sides" ? POLYGON_SIDES : SKETCH_PATTERN_COUNT,
+        path: `document.timeline[${index}].sketch (${owner}) ${field}Expression`,
+      });
+    }
   });
   return out;
 }
@@ -194,6 +221,7 @@ const inputOf = (s: Slot): GraphNodeInput => ({
   ...(s.expression !== undefined ? { expression: s.expression } : { value: s.value }),
   ...(s.sign ? { sign: s.sign } : {}),
   ...(s.range ? { range: s.range } : {}),
+  ...(s.count ? { count: s.count } : {}),
 });
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -231,13 +259,14 @@ const hasFormula = (slots: readonly Slot[]): boolean => slots.some((s) => s.expr
  * A step whose number of bodies follows its values (a pattern with one body per copy) then has its bodies brought in line with the new values
  * (KindRules.reconcileBodies), in the same document. `newId` gives the ids of the new body records: pass the store's `newId` where there is a
  * store, so an id the store handed out to an open dialog is not used again; without it the ids come from the document's own counter, which
- * is raised in the result.
+ * is raised in the result. The same source gives the ids of the copies and sides that a changed count of a sketch makes (sketch-counts.ts); a
+ * count that is not possible there (a limit of the sketch, a dimension another formula uses would go) is a problem of its formula.
  *
  * `before`: the document the caller changed values of to make `doc` (values only, the records of bodies untouched), when the caller wrote a
  * value of a step itself (setModelValue): the steps whose values differ from `before` have their bodies reconciled too, also when no formula
  * changes anything. Without it only the steps whose values the formulas change are reconciled.
  */
-export function settleExpressions(doc: HalfCubeDocument, newId?: BodyIdSource, before?: HalfCubeDocument): Settled {
+export function settleExpressions(doc: HalfCubeDocument, newId?: SketchIdSource, before?: HalfCubeDocument): Settled {
   const slots = collectSlots(doc);
   if (!hasFormula(slots)) return { ok: true, doc: before ? reconcileChangedSteps(before, doc, newId) : doc, changes: [] };
   const graph = buildExpressionGraph(slots.map(inputOf));
@@ -245,6 +274,7 @@ export function settleExpressions(doc: HalfCubeDocument, newId?: BodyIdSource, b
   const problems: BindingProblem[] = [];
   const changes: BindingChange[] = [];
   const patches: PatchEntry[] = [];
+  const counts = new Map<string, { slot: Slot; count: SketchCount }[]>();
   for (const slot of slots) {
     if (slot.expression === undefined) continue;
     const r = results.get(slot.id);
@@ -254,19 +284,35 @@ export function settleExpressions(doc: HalfCubeDocument, newId?: BodyIdSource, b
       if (r.error.code !== "dependencyFailed") problems.push({ id: slot.id, where: slot.where, expression: slot.expression, error: r.error });
     } else if (!same(r.value, slot.value)) {
       changes.push({ id: slot.id, where: slot.where, before: slot.value, after: r.value });
-      patches.push({ target: slot.target, patch: { value: r.value } });
+      const { target } = slot;
+      if (target.t === "count") counts.set(target.feature, [...(counts.get(target.feature) ?? []), { slot, count: { owner: target.owner, field: target.field, value: r.value, expression: slot.expression } }]);
+      else patches.push({ target: slot.target, patch: { value: r.value } });
     }
   }
   if (problems.length > 0) return { ok: false, problems };
-  const patched = patches.length === 0 ? doc : applyPatches(doc, patches);
-  return { ok: true, doc: reconcileChangedSteps(before ?? doc, patched, newId), changes };
+  let patched = patches.length === 0 ? doc : applyPatches(doc, patches);
+  const own = newId ? null : documentIdSource(doc);
+  const source: SketchIdSource = newId ?? own!.newId;
+  for (const [feature, list] of counts) {
+    const rebuilt = rebuildSketchCounts(patched, feature, list.map((c) => c.count), source);
+    if (!rebuilt.ok) {
+      const { slot } = list.find((c) => c.count.owner === rebuilt.owner && c.count.field === rebuilt.field) ?? list[0]!;
+      return { ok: false, problems: [{ id: slot.id, where: slot.where, expression: slot.expression!, error: rebuilt.error }] };
+    }
+    const old = patched.timeline.find((f) => f.id === feature);
+    patched = { ...patched, timeline: patched.timeline.map((f) => (f.id === feature && f.type === "sketch" ? { ...f, sketch: rebuilt.sketch } : f)) };
+    // The steps that take a region of the sketch find it under its new name (a frame with one more compartment in it).
+    if (old?.type === "sketch") patched = withCarriedRegions(patched, feature, old.sketch, rebuilt.sketch);
+  }
+  const settled = reconcileChangedSteps(before ?? doc, patched, source);
+  return { ok: true, doc: own && own.next() > settled.nextId ? { ...settled, nextId: own.next() } : settled, changes };
 }
 
 /**
  * The steps whose values changed from `before` to `after` get their bodies reconciled by their kind (KindRules.reconcileBodies), each told the
  * step as it was in `before` (the records of its bodies belong to that step); the same object when none needs it.
  */
-function reconcileChangedSteps(before: HalfCubeDocument, after: HalfCubeDocument, newId?: BodyIdSource): HalfCubeDocument {
+function reconcileChangedSteps(before: HalfCubeDocument, after: HalfCubeDocument, newId?: SketchIdSource): HalfCubeDocument {
   const old = new Map(before.timeline.map((f) => [f.id, f] as const));
   const changed = after.timeline.filter((f) => old.get(f.id) !== f && kindRules(f.type)?.reconcileBodies !== undefined);
   if (changed.length === 0) return after;
@@ -600,8 +646,12 @@ function applyPatches(doc: HalfCubeDocument, entries: readonly PatchEntry[]): Ha
   const parameters = new Map<string, PatchEntry["patch"]>();
   const dimensions = new Map<string, Map<string, PatchEntry["patch"]>>();
   const fields = new Map<string, { path: readonly string[]; patch: PatchEntry["patch"] }[]>();
+  const countTexts = new Map<string, { owner: string; field: SketchCountField; expression: string }[]>();
   for (const { target, patch } of entries) {
-    if (target.t === "parameter") parameters.set(target.id, { ...parameters.get(target.id), ...patch });
+    if (target.t === "count") {
+      // Only the text: a new value rebuilds the sketch (settleExpressions).
+      if (patch.expression !== undefined) countTexts.set(target.feature, [...(countTexts.get(target.feature) ?? []), { owner: target.owner, field: target.field, expression: patch.expression }]);
+    } else if (target.t === "parameter") parameters.set(target.id, { ...parameters.get(target.id), ...patch });
     else if (target.t === "dimension") {
       const m = dimensions.get(target.feature) ?? new Map();
       m.set(target.id, { ...m.get(target.id), ...patch });
@@ -616,8 +666,10 @@ function applyPatches(doc: HalfCubeDocument, entries: readonly PatchEntry[]): Ha
       return { ...p, ...(patch.value !== undefined ? { value: { ...p.value, value: patch.value } } : {}), ...(patch.expression !== undefined ? { expression: patch.expression } : {}) };
     });
   }
-  if (dimensions.size > 0 || fields.size > 0) {
-    next.timeline = doc.timeline.map((f) => {
+  if (dimensions.size > 0 || fields.size > 0 || countTexts.size > 0) {
+    next.timeline = doc.timeline.map((step) => {
+      const texts = countTexts.get(step.id);
+      const f = texts && step.type === "sketch" ? { ...step, sketch: texts.reduce((s, c) => withCountExpression(s, c.owner, c.field, c.expression), step.sketch) } : step;
       const list = fields.get(f.id);
       if (f.type === "sketch") {
         const patches = dimensions.get(f.id);

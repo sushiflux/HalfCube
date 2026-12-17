@@ -16,6 +16,7 @@ import { expect, test, type AppUnderTest } from "../support/fixtures.ts";
 import { clickWorld, idle, mm, must } from "../support/block4.ts";
 import { bodyRow, modelSettled, openModify, scanFor, setFilters, topCentreOf } from "../support/block5.ts";
 import { frameIn, pixelsPerMmAcross, PLATE_BOX, plateWithBoss, withOther, withTools, WITH_OTHER, WITH_TOOLS, type Demo } from "../support/block5-scenes.ts";
+import { clickThe } from "../support/construction-more.ts";
 import { clientNow } from "../support/faces.ts";
 import { buildPartA, drawBoss, openSketchOnTop } from "../support/manual-parts.ts";
 import {
@@ -230,7 +231,8 @@ const figures: Record<string, Figure> = {
     await openModify(page, "splitSilhouette");
     await pick(page, [38.5, 11.5, 17], "face");
     await page.getByTestId("splitSilhouette-direction").click();
-    await pick(page, [-8, 0, 0], "construction");
+    // The X axis, where it shows between the dialog and the plate.
+    await clickThe(page, { kind: "construction", step: "origin:x" }, [-4, -3, -6, -2, -8].map((x): V3 => [x, 0, 0]));
     await steady(page);
     return dialogAndPart(c, "splitSilhouette-panel", PLATE_BOX);
   },

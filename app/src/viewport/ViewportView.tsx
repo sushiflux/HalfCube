@@ -29,9 +29,10 @@ import type { AxisLabelMode } from "./navigator-model.ts";
 import type { NavigationPreset, WheelZoomDirection } from "./navigation.ts";
 import { styleFromTheme } from "./style.ts";
 import type { GraphicsOptions } from "./graphics.ts";
-import type { DisplayStyle, OrbitMode, PaneViewport, Projection, RendererRequest, ViewportOptions } from "./types.ts";
+import type { DisplayStyle, OrbitMode, OrbitPivotMode, PaneViewport, Projection, RendererRequest, ViewportOptions } from "./types.ts";
 import { CoordinateSystemLabels } from "./CoordinateSystemLabels.tsx";
 import { CrossingLabels } from "./CrossingLabels.tsx";
+import { OrbitHint } from "./OrbitHint.tsx";
 import { claimAutoReload, clearAutoReload } from "./load-retry.ts";
 import { describeGraphicsLoss, describeViewportFailure, describeViewportLoadFailure, isModuleLoadError, probeGraphics, type GraphicsLoss, type GraphicsProbe } from "./unavailable.ts";
 import { ViewGroup, type GroupSnapshot, type PaneInfo, type SoloInfo } from "./view-group.ts";
@@ -76,7 +77,7 @@ export interface ViewportViewProps {
   displayStyle?: DisplayStyle;
   projection?: Projection;
   orbitMode?: OrbitMode;
-  orbitAroundPointer?: boolean;
+  orbitPivotMode?: OrbitPivotMode;
   /** Graphics options (graphics.ts, the "Grafik" tab): given at creation and applied live when they change. */
   graphics?: Partial<GraphicsOptions>;
 }
@@ -122,7 +123,7 @@ export function ViewportView({
   displayStyle,
   projection,
   orbitMode,
-  orbitAroundPointer,
+  orbitPivotMode,
   graphics,
 }: ViewportViewProps) {
   const { t } = useI18n();
@@ -141,9 +142,9 @@ export function ViewportView({
   const onLayoutRef = useRef(onLayout);
   // The newest start values, read by the effect that creates the views (they are not its dependencies: see the props). Updated in
   // an effect declared before that one, so it runs first.
-  const startValues = useRef({ displayStyle, projection, orbitMode, orbitAroundPointer, graphics });
+  const startValues = useRef({ displayStyle, projection, orbitMode, orbitPivotMode, graphics });
   useEffect(() => {
-    startValues.current = { displayStyle, projection, orbitMode, orbitAroundPointer, graphics };
+    startValues.current = { displayStyle, projection, orbitMode, orbitPivotMode, graphics };
     onLayoutRef.current = onLayout;
   });
   // What the user reads: what failed and what to do; the library's own error text only as the technical detail.
@@ -174,7 +175,7 @@ export function ViewportView({
         ...(start.displayStyle !== undefined ? { displayStyle: start.displayStyle } : {}),
         ...(start.projection !== undefined ? { projection: start.projection } : {}),
         ...(start.orbitMode !== undefined ? { orbitMode: start.orbitMode } : {}),
-        ...(start.orbitAroundPointer !== undefined ? { orbitAroundPointer: start.orbitAroundPointer } : {}),
+        ...(start.orbitPivotMode !== undefined ? { orbitPivotMode: start.orbitPivotMode } : {}),
         ...(start.graphics !== undefined ? { graphics: start.graphics } : {}),
       };
     };
@@ -392,6 +393,7 @@ function Pane({ pane, group, hostRef, active, sketch, sketchOpen, multi, solo, a
         ) : null}
         {vp ? <CoordinateSystemLabels viewport={vp} /> : null}
         {vp ? <CrossingLabels viewport={vp} /> : null}
+        {vp ? <OrbitHint viewport={vp} /> : null}
         {vp && showNavigator ? (
           <div className="pointer-events-none absolute top-3 right-3 z-[1] flex items-start" data-testid={`view-controls-${pane.slot}`}>
             {/* Beside the navigator's square (the arrows' band above it is skipped): Home, and under it the button "Gegenseite". */}

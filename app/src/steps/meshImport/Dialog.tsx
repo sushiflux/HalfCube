@@ -9,6 +9,7 @@ import { fieldErrorText } from "../../model/index.ts";
 import { unitName, unitShort } from "../../screens/main/unit-labels.ts";
 import { FeatureDialog, FeatureDialogPanel, type DialogMessage, type FieldSpec } from "../../ui/feature-dialog/index.ts";
 import { failedProblem } from "../common/reference-problem.ts";
+import { useNewComponent } from "../common/use-new-component.ts";
 import type { MeshImportCommand, MeshImportState } from "./command.ts";
 import { fieldPath } from "./form.ts";
 import { failureReserve, failureText, messageReserve, shortName } from "./messages.ts";
@@ -24,6 +25,7 @@ const AXIS_KEY: Readonly<Record<MeshAxis, "placeX" | "placeY" | "placeZ">> = { x
 
 export function MeshImportPanel({ command, state, doc }: MeshImportPanelProps) {
   const { t, language } = useI18n();
+  const newComponent = useNewComponent({ featureId: state.featureId, mode: state.mode, makesBody: true });
   const comma = language === "de";
   const { failure, facts, featureId } = state;
   const notice = useMemo(() => (failure ? failureText(t, language, failure, doc) : null), [t, language, failure, doc]);
@@ -120,6 +122,7 @@ export function MeshImportPanel({ command, state, doc }: MeshImportPanelProps) {
         fields={fields}
         message={message}
         messageReserve={messageReserve(t, comma)}
+        newComponent={newComponent}
         focusKey={featureId ?? ""}
         canConfirm={state.errors.length === 0 && state.invalid === null && !lost && !state.choosingFile && !state.confirming}
         confirming={state.confirming}

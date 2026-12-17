@@ -326,13 +326,11 @@ for (const lang of ["en", "de"] as const) {
         await page.keyboard.press("Shift+Tab");
         expect(await page.evaluate(() => !!document.activeElement?.closest("[data-testid='features-dialog']"))).toBe(true);
       }
-      // The panel springs in (scale 0.985 to 1): the button's box is scaled while its ::after offset is not, so an early read is short of 48.
+      // The panel springs in (scale 0.985 to 1), so an early read is short of 48.
       await settleMotion(page);
       const close = page.getByRole("button", { name: w.close });
-      const box = await close.evaluate((el) => {
-        const after = getComputedStyle(el, "::after");
-        return { w: el.getBoundingClientRect().width + 2 * Math.abs(parseFloat(after.left)), h: el.getBoundingClientRect().height + 2 * Math.abs(parseFloat(after.top)) };
-      });
+      // The close button is the corner tab: its whole box is the target.
+      const box = await close.evaluate((el) => ({ w: el.getBoundingClientRect().width, h: el.getBoundingClientRect().height }));
       expect(box.w).toBeGreaterThanOrEqual(47.9);
       expect(box.h).toBeGreaterThanOrEqual(47.9);
       // Arrow keys on the area list move and choose.

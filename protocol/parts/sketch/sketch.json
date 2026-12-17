@@ -8,7 +8,7 @@
         "id": { "type": "string" },
         "type": { "type": "string", "const": "sketch" },
         "name": { "type": "string" },
-        "component": { "type": "string", "doc": "Component the step belongs to; only root so far." },
+        "component": { "type": "string", "doc": "Id of the component the step belongs to (every kind of step has this field): the one that was active when it was made. It changes nothing about how the step is built." },
         "visible": { "type": "boolean" },
         "plane": { "ref": "PlaneRef" },
         "sketch": { "ref": "SketchData" }

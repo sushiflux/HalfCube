@@ -11,6 +11,7 @@ import { fail, type AvailabilityContext, type CommandContext, type CommandRegist
 import type { SplitTool } from "../../document/types.ts";
 import { i18n } from "../../i18n/runtime.ts";
 import { featureNames } from "../../model/index.ts";
+import { newComponentFor, newComponentParam } from "../common/new-component-param.ts";
 import { checkedBody, checkedTools, commitSplit } from "../split-common/command-checks.ts";
 import { splitTool } from "../split-common/params.ts";
 import { splitBodyStep } from "./feature.ts";
@@ -61,12 +62,13 @@ export function defineSplitBodyCommands(registry: CommandRegistry): void {
   registry.define({
     id: "splitBody.create",
     title: "commands.splitBody.create",
-    params: object(shape),
+    params: object({ ...shape, newComponent: newComponentParam }),
     available: needsBody,
     run: async (ctx, raw) => {
       const draft = draftFrom(ctx, null, raw, defaultDraft());
-      const out = await commitSplit(startSplitBody(hostFor(ctx), draft));
-      return { feature: out.feature, body: draft.body, pieces: [draft.body, ...out.bodies] };
+      const into = newComponentFor(ctx, (raw as { newComponent?: string }).newComponent, true);
+      const out = await into(startSplitBody(hostFor(ctx), draft), commitSplit);
+      return { feature: out.feature, body: draft.body, pieces: [draft.body, ...out.bodies], ...(out.component !== undefined ? { component: out.component } : {}) };
     },
   });
 

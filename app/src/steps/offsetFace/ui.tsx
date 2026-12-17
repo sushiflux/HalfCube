@@ -8,6 +8,7 @@ import { faceByName } from "../../screens/main/profile-bridge.ts";
 import { PickHint, useEscapeToCancel } from "../../ui/feature-dialog/index.ts";
 import type { EntityRef } from "../../viewport/types.ts";
 import { useStoredFaceLookup } from "../common/use-face-lookup.ts";
+import { usePreviewPicks } from "../common/use-preview-pick.ts";
 import type { LimitFormat } from "../common/max-value-texts.ts";
 import { useFieldLimit } from "../common/use-limit-ui.tsx";
 import { readForm } from "./form.ts";
@@ -37,6 +38,7 @@ function useOffsetFaceStep(ctx: StepUiContext): StepCommandUi {
   useEffect(() => () => command.dispose(), [command]);
   const state = useSyncExternalStore(command.subscribe, command.getState);
   const running = state.phase !== "idle";
+  const { bodies: shownBodies, face: faceOn, refuses } = usePreviewPicks(ctx, running, state.featureId, state.faces);
 
   const hasBody = modelView.bodies.some((b) => !b.preview && b.faces.length > 0);
   const unavailable = !engineReady ? t("main.toolbar.engineNotReady") : !hasBody && !running ? t("steps.offsetFace.noBody") : null;
@@ -79,9 +81,10 @@ function useOffsetFaceStep(ctx: StepUiContext): StepCommandUi {
     viewport.setPickKinds(["face"]);
     const off = viewport.on("pick", (hit) => {
       if (!hit || hit.ref.kind !== "face") return;
-      const face = faceLookup(hit.ref.bodyId, hit.ref.faceId);
+      if (refuses(hit.ref)) return;
+      const face = faceOn(hit.ref.bodyId, hit.ref.faceId);
       if (!face) {
-        // A face of a body that is shown as a preview cannot be named yet.
+        // The shown model has just changed and has no such face any more.
         showStatus({ text: t("steps.offsetFace.faceNotNamed"), tone: "warning" });
         return;
       }
@@ -93,7 +96,7 @@ function useOffsetFaceStep(ctx: StepUiContext): StepCommandUi {
       viewport.setSelection([]);
       viewport.setHover(null);
     };
-  }, [viewport, running, command, faceLookup, showStatus, t]);
+  }, [viewport, running, command, faceOn, refuses, showStatus, t]);
 
   // What is chosen is marked in the view (the selection look), as far as the shown model has it.
   const { faces } = state;
@@ -101,11 +104,11 @@ function useOffsetFaceStep(ctx: StepUiContext): StepCommandUi {
     const view = viewportRef.current;
     if (!view || !running) return;
     const marked = faces.flatMap((f) => {
-      const found = faceByName(modelView.bodies, f);
+      const found = faceByName(shownBodies, f);
       return found ? [{ kind: "face" as const, bodyId: f.body, faceId: found.faceId }] : [];
     });
     view.setSelection(marked);
-  }, [viewportRef, running, faces, modelView.bodies]);
+  }, [viewportRef, running, faces, shownBodies]);
 
   // How far the faces can go out and in: both searches, the slider runs from the smallest to the largest distance.
   const format: LimitFormat = useMemo(() => ({ kind: "length", settings: doc.settings, decimalComma }), [doc.settings, decimalComma]);

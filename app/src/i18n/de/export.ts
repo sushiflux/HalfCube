@@ -11,7 +11,7 @@ const exportTexts = {
   formats: {
     "3mf": {
       name: "3MF",
-      description: "Dreiecksnetz mit Namen und Farben, für den 3D-Druck.",
+      description: "Dreiecksnetz mit Namen, Farben und Komponenten, für den 3D-Druck.",
       fileKind: "3D-Druck",
       filterName: "3MF-Dateien",
     },
@@ -29,7 +29,7 @@ const exportTexts = {
     },
     step: {
       name: "STEP",
-      description: "Exakte Körper mit Namen und Farben, für andere CAD-Programme.",
+      description: "Exakte Körper mit Namen, Farben und Komponenten, für andere CAD-Programme.",
       fileKind: "CAD",
       filterName: "STEP-Dateien",
     },

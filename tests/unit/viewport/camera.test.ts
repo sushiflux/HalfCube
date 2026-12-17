@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  alignedAxis, axisDirection, cameraBasis, DEFAULT_FOV_Y, defaultView, easeInOutCubic, eyeDirection, fitBounds, focalPlanePoint,
+  alignedAxis, axisDirection, cameraBasis, DEFAULT_FOV_Y, defaultView, easeInOutCubic, eyeDirection, coveredSides, fitBounds, fitBoundsBeside, focalPlanePoint,
   HALF_PI, HOME_ELEVATION, interpolateView, oppositeAxis, orbitByAngles, orbitByPixels, panByPixels, pixelsPerWorld, screenRay,
   shortestAngle, viewAfterAxisClick, viewFromAxis, worldPerPixel, worldToScreen, zoomAbout, axisKeys, type Lens, type ViewState,
 } from "../../../app/src/viewport/camera.ts";
@@ -179,6 +179,30 @@ describe("fit all", () => {
         expect(Math.max(maxX, maxY)).toBeLessThanOrEqual(1 + 1e-6);
       }
     }
+  });
+
+  it("beside a window: the corners lie in the free part, in the middle of it, in both projections", () => {
+    for (const projection of ["perspective", "orthographic"] as const)
+      for (const azimuth of [0, 0.8, 2])
+        for (const covered of [{ left: 460, right: 0 }, { left: 0, right: 460 }, { left: 700, right: 0 }]) {
+          const view = fitBoundsBeside({ ...defaultView(), azimuth, elevation: 0.5, projection }, lens, box, covered);
+          const at = [box.min[0], box.max[0]].flatMap((x) => [box.min[1], box.max[1]].flatMap((y) => [box.min[2], box.max[2]].map((z) => worldToScreen(view, lens, [x, y, z])!)));
+          for (const s of at) {
+            expect(s.x).toBeGreaterThanOrEqual(covered.left);
+            expect(s.x).toBeLessThanOrEqual(1000 - covered.right);
+            expect(s.y).toBeGreaterThanOrEqual(0);
+            expect(s.y).toBeLessThanOrEqual(600);
+          }
+          expect(worldToScreen(view, lens, [0, 0, 10])!.x).toBeCloseTo((covered.left + 1000 - covered.right) / 2, 3);
+        }
+  });
+
+  it("a window takes the width up to its far edge; none where it does not lie over the view or leaves too little", () => {
+    const view = { left: 240, top: 100, right: 1240, bottom: 700 };
+    expect(coveredSides(view, { left: 254, top: 140, right: 714, bottom: 640 })).toEqual({ left: 474, right: 0 });
+    expect(coveredSides(view, { left: 760, top: 140, right: 1220, bottom: 640 })).toEqual({ left: 0, right: 480 });
+    expect(coveredSides(view, { left: 0, top: 140, right: 240, bottom: 640 })).toBeNull();
+    expect(coveredSides({ ...view, right: 800 }, { left: 254, top: 140, right: 714, bottom: 640 })).toBeNull();
   });
 
   it("leaves a margin", () => {

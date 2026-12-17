@@ -22,7 +22,7 @@ function patternDoc(n: number, patch: Partial<PatternFeature> = {}): HalfCubeDoc
 }
 
 const madeBy = (doc: HalfCubeDocument) => doc.components.flatMap((c) => c.bodies).filter((b) => b.createdBy === "f10");
-const settled = (doc: HalfCubeDocument, newId?: (kind: "b") => string): HalfCubeDocument => {
+const settled = (doc: HalfCubeDocument, newId?: () => string): HalfCubeDocument => {
   const result = settleExpressions(doc, newId);
   if (!result.ok) throw new Error("should settle");
   return result.doc;
@@ -91,11 +91,19 @@ describe("reconcileBodies of the pattern", () => {
     expect(settleExpressions(plain)).toMatchObject({ ok: true, doc: plain });
   });
 
-  it("does not repair what the document check names: no copy at all, or more than a pattern may make", () => {
-    const one = patternDoc(1);
-    expect(settled(one).components).toEqual(one.components);
+  it("a formula that gives 1 leaves no copy: the records go, the document stays valid, and come back with the next count", () => {
+    const one = settled(patternDoc(1));
+    expect(madeBy(one)).toEqual([]);
+    expect(documentProblems(one)).toEqual([]);
+    const grown = settled({ ...one, parameters: [{ id: "q1", name: "N", value: { value: 3, unit: "mm" } }] });
+    expect(madeBy(grown)).toHaveLength(2);
+    expect(grown.timeline.find((f) => f.id === "f10")).toMatchObject({ body: madeBy(grown)[0]!.id });
+    expect(documentProblems(grown)).toEqual([]);
+  });
+
+  it("refuses a formula that gives more copies than a pattern may make, with the limit", () => {
     const many = patternDoc(PATTERN_MAX_COPIES + 5);
-    expect(settled(many).components).toEqual(many.components);
+    expect(settleExpressions(many)).toMatchObject({ ok: false, problems: [{ error: { code: "countTooLarge", args: { value: String(PATTERN_MAX_COPIES + 5), max: 1000 } } }] });
   });
 
   it("is not asked for a step without a record to anchor to (nothing listed)", () => {

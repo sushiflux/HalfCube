@@ -46,6 +46,8 @@ const texts = {
       splineFewFit: "Ein Spline durch Punkte braucht mindestens {min} Punkte, du hast {got}.",
       splineFewControl: "Ein Spline mit Kontrollpunkten braucht mindestens {min} Punkte, du hast {got}.",
       splineNoFit: "Durch diese Punkte lässt sich kein Spline legen. Prüfe, ob zwei Punkte aufeinanderliegen.",
+      splineFewClosed: "Ein geschlossener Spline braucht mindestens {min} Punkte, hier sind es {got}.",
+      splineCloseShape: "Dieser Spline wurde gestutzt, versetzt oder projiziert. Beim Schließen oder Öffnen würde sich seine Form ändern.",
       textOutline: "Aus diesem Text lassen sich keine Umrisse bilden. Prüfe Schrift und Zeichen.",
       // Mirror and patterns
       copyNothing: "Es ist nichts zum Kopieren gewählt.",

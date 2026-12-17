@@ -4,7 +4,7 @@ import { splitTargets } from "../../document/kinds/body-operation.ts";
 import { livePatternSkips, patternCopies } from "../../document/kinds/pattern.ts";
 import { replaceStepBodies } from "../../document/kinds/reconcile.ts";
 import type { Body, GeomRef, HalfCubeDocument, PatternFeature, Quantity, Scalar } from "../../document/types.ts";
-import { appendFeature, findFeature, replaceFeature, ROOT_COMPONENT } from "../../model/doc-edit.ts";
+import { appendFeature, findFeature, replaceFeature, type StepBase } from "../../model/doc-edit.ts";
 
 export type PatternLayout = PatternFeature["layout"];
 export type PatternSource = PatternFeature["source"];
@@ -57,7 +57,7 @@ export interface PatternValues {
  * is stored only where it changes something: a size other than 100 % (or one given by a formula), a distance at the end in rows spaced from
  * place to place, a radius around an axis.
  */
-export function patternFeature(v: PatternValues, rest: Partial<PatternFeature> = {}): PatternFeature {
+export function patternFeature(v: PatternValues, rest: StepBase<PatternFeature>): PatternFeature {
   const operation =
     v.choice.operation === "newBody" ? { operation: "newBody" as const, body: v.bodyIds[0] ?? "" } : { operation: v.choice.operation, ...splitTargets(v.choice.targets) };
   const second = v.layout === "rectangular" && v.direction2 && v.count2 && v.spacing2 ? { direction2: v.direction2, count2: v.count2, spacing2: v.spacing2 } : {};
@@ -74,7 +74,6 @@ export function patternFeature(v: PatternValues, rest: Partial<PatternFeature> =
   // that changes a count (kinds/pattern.ts).
   const skipped = livePatternSkips({ count1: v.count1, ...second, skipped: [...v.skipped] });
   return {
-    component: ROOT_COMPONENT,
     ...rest,
     id: v.id,
     type: "pattern",
@@ -120,5 +119,5 @@ export function withPattern(doc: HalfCubeDocument, feature: PatternFeature, made
   for (const b of made) if (b.createdBy !== feature.id) throw new Error(`The body record "${b.id}" is not made by the step "${feature.id}".`);
   if (feature.operation === "newBody" && needed > 0 && made[0]?.id !== feature.body) throw new Error(`The step "${feature.id}" names "${feature.body}" as its first body, not "${made[0]?.id}".`);
   // The run of this step's bodies is replaced where it stood (in the root component when it had none).
-  return replaceStepBodies(placed, feature.id, made, ROOT_COMPONENT);
+  return replaceStepBodies(placed, feature.id, made);
 }

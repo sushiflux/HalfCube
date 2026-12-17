@@ -71,13 +71,13 @@ describe("bomCsv", () => {
 
   it("writes the German file with semicolons, decimal commas and the units in the heads", () => {
     expect(lines(bomCsv(doc, model, "de"))).toEqual([
-      "Nr.;Komponente;Körper;Anzahl;Material;Dichte [g/cm³];Volumen [cm³];Masse [g];Ausgeblendet",
-      "1;Gehäuse;Boden;1;Stahl;7,85;10;78,5;",
-      "2;Gehäuse;Deckel;1;PLA;1,24;5;6,2;ja",
-      "3;Gehäuse;Schraube;1;;;0,2;;",
-      "4;Elektronik;Platine;1;PLA;1,24;2;2,48;",
+      "Nr.;Komponente;Körper;Anzahl;Material;Dichte [g/cm³];Volumen [cm³];Masse [g];Ausgeblendet;Pfad",
+      "1;Gehäuse;Boden;1;Stahl;7,85;10;78,5;;Gehäuse",
+      "2;Gehäuse;Deckel;1;PLA;1,24;5;6,2;ja;Gehäuse",
+      "3;Gehäuse;Schraube;1;;;0,2;;;Gehäuse",
+      "4;Elektronik;Platine;1;PLA;1,24;2;2,48;;Gehäuse / Elektronik",
       // A body has no material: the sum is empty (never a total that leaves it out) and says why.
-      ";;Summe;4;1 Körper ohne Material;;;;",
+      ";;Summe;4;1 Körper ohne Material;;;;;",
     ]);
   });
 
@@ -85,27 +85,27 @@ describe("bomCsv", () => {
     const complete = bomDocument(doc.components.map((c) => ({ ...c, bodies: c.bodies.map((b) => ({ ...b, material: b.material ?? "x1" })) })));
     const last = lines(bomCsv(complete, model, "de")).at(-1);
     // 78.5 + 6.2 + 1.57 (the former screw, steel) + 2.48
-    expect(last).toBe(";;Summe;4;;;;88,75;");
-    expect(lines(bomCsv(complete, model, "en")).at(-1)).toBe(",,Total,4,,,,88.75,");
+    expect(last).toBe(";;Summe;4;;;;88,75;;");
+    expect(lines(bomCsv(complete, model, "en")).at(-1)).toBe(",,Total,4,,,,88.75,,");
   });
 
   it("leaves the sum empty and counts a body with a material but no volume, next to one without a material", () => {
     const both = bomDocument([{ id: "root", name: "Teil", bodies: [body("b1", "Offen", { material: "x1" }), body("b2", "Roh"), body("b3", "Roh2"), body("b4", "Gut", { material: "x1" })] }]);
     const csv = lines(bomCsv(both, modelOf({ b1: Number.NaN, b2: 1000, b3: 1000, b4: 1000 }), "de"));
     // The open body has no volume cell and no mass; it is named in the sum row next to the two without a material.
-    expect(csv[1]).toBe("1;Teil;Offen;1;Stahl;7,85;;;");
-    expect(csv.at(-1)).toBe(";;Summe;4;2 Körper ohne Material · 1 Körper ohne Volumen;;;;");
-    expect(lines(bomCsv(both, modelOf({ b1: Number.NaN, b2: 1000, b3: 1000, b4: 1000 }), "en")).at(-1)).toBe(',,Total,4,2 bodies without material · 1 body without volume,,,,');
+    expect(csv[1]).toBe("1;Teil;Offen;1;Stahl;7,85;;;;Teil");
+    expect(csv.at(-1)).toBe(";;Summe;4;2 Körper ohne Material · 1 Körper ohne Volumen;;;;;");
+    expect(lines(bomCsv(both, modelOf({ b1: Number.NaN, b2: 1000, b3: 1000, b4: 1000 }), "en")).at(-1)).toBe(',,Total,4,2 bodies without material · 1 body without volume,,,,,');
   });
 
   it("writes the English file with commas and decimal points", () => {
     expect(lines(bomCsv(doc, model, "en"))).toEqual([
-      "No.,Component,Body,Quantity,Material,Density [g/cm³],Volume [cm³],Mass [g],Hidden",
-      "1,Gehäuse,Boden,1,Stahl,7.85,10,78.5,",
-      "2,Gehäuse,Deckel,1,PLA,1.24,5,6.2,yes",
-      "3,Gehäuse,Schraube,1,,,0.2,,",
-      "4,Elektronik,Platine,1,PLA,1.24,2,2.48,",
-      ",,Total,4,1 body without material,,,,",
+      "No.,Component,Body,Quantity,Material,Density [g/cm³],Volume [cm³],Mass [g],Hidden,Path",
+      "1,Gehäuse,Boden,1,Stahl,7.85,10,78.5,,Gehäuse",
+      "2,Gehäuse,Deckel,1,PLA,1.24,5,6.2,yes,Gehäuse",
+      "3,Gehäuse,Schraube,1,,,0.2,,,Gehäuse",
+      "4,Elektronik,Platine,1,PLA,1.24,2,2.48,,Gehäuse / Elektronik",
+      ",,Total,4,1 body without material,,,,,",
     ]);
   });
 
@@ -120,7 +120,7 @@ describe("bomCsv", () => {
   it("puts the mass unit of the document in the head and converts the numbers", () => {
     const kg = lines(bomCsv(bomDocument(doc.components, "kg"), model, "de"));
     expect(kg[0]).toContain("Masse [kg]");
-    expect(kg[1]).toBe("1;Gehäuse;Boden;1;Stahl;7,85;10;0,0785;");
+    expect(kg[1]).toBe("1;Gehäuse;Boden;1;Stahl;7,85;10;0,0785;;Gehäuse");
     expect(lines(bomCsv(bomDocument(doc.components, "lb"), model, "en"))[0]).toContain("Mass [lb]");
   });
 
@@ -139,9 +139,9 @@ describe("bomCsv", () => {
   it("separates by a tab on request: every field is plain unless it holds a tab, a quote or a line break, and the decimal sign stays that of the language", () => {
     const names = bomDocument([{ id: "root", name: "Teil", bodies: [body("b1", "Boden, innen", { material: "x1" }), body("b2", "a\tb", { material: "x1" })] }]);
     const lines = bomCsv(names, modelOf({ b1: 1000, b2: 1000 }), "de", { separator: "\t" }).replace(CSV_BOM, "").split("\r\n");
-    expect(lines[0]).toBe("Nr.\tKomponente\tKörper\tAnzahl\tMaterial\tDichte [g/cm³]\tVolumen [cm³]\tMasse [g]\tAusgeblendet");
-    expect(lines[1]).toBe("1\tTeil\tBoden, innen\t1\tStahl\t7,85\t1\t7,85\t");
-    expect(lines[2]).toBe('2\tTeil\t"a\tb"\t1\tStahl\t7,85\t1\t7,85\t');
+    expect(lines[0]).toBe("Nr.\tKomponente\tKörper\tAnzahl\tMaterial\tDichte [g/cm³]\tVolumen [cm³]\tMasse [g]\tAusgeblendet\tPfad");
+    expect(lines[1]).toBe("1\tTeil\tBoden, innen\t1\tStahl\t7,85\t1\t7,85\t\tTeil");
+    expect(lines[2]).toBe('2\tTeil\t"a\tb"\t1\tStahl\t7,85\t1\t7,85\t\tTeil');
   });
 
   it("protects names that a spreadsheet would read as a formula (the body, the component and the material)", () => {
@@ -167,13 +167,13 @@ describe("bomCsv", () => {
 
   it("leaves material, density and mass empty for a body without a material, and the sum is empty, never 0", () => {
     const only = bomDocument([{ id: "root", name: "Teil", bodies: [body("b1", "Roh")] }]);
-    expect(lines(bomCsv(only, modelOf({ b1: 3000 }), "de")).slice(1)).toEqual(["1;Teil;Roh;1;;;3;;", ";;Summe;1;1 Körper ohne Material;;;;"]);
+    expect(lines(bomCsv(only, modelOf({ b1: 3000 }), "de")).slice(1)).toEqual(["1;Teil;Roh;1;;;3;;;Teil", ";;Summe;1;1 Körper ohne Material;;;;;"]);
   });
 
   it("writes just the head and an empty sum for a document without bodies", () => {
     const none = bomDocument([{ id: "root", name: "Teil", bodies: [] }]);
     // Nothing was weighed: no 0.
-    expect(lines(bomCsv(none, modelOf({}), "de")).slice(1)).toEqual([";;Summe;0;;;;;"]);
+    expect(lines(bomCsv(none, modelOf({}), "de")).slice(1)).toEqual([";;Summe;0;;;;;;"]);
   });
 });
 

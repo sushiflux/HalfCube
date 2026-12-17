@@ -9,7 +9,7 @@ import type { GlyphName } from "../../ui/glyph-data.ts";
 export type ToolbarTab = "body" | "sketch";
 
 /** The groups of the toolbar rows; a group belongs to one tab (see TAB_GROUPS) and is not shown while it holds no tool. */
-export type ToolbarGroupId = "create" | "modify" | "construct" | "inspect" | "insert" | "dimension" | "constraints";
+export type ToolbarGroupId = "assembly" | "create" | "modify" | "construct" | "inspect" | "insert" | "dimension" | "constraints";
 
 export interface ToolbarGroupDef {
   id: ToolbarGroupId;
@@ -20,6 +20,7 @@ export interface ToolbarGroupDef {
 /** The groups of each tab, in the order they stand in the row. */
 export const TAB_GROUPS: Record<ToolbarTab, readonly ToolbarGroupDef[]> = {
   body: [
+    { id: "assembly", labelKey: "steps.component.toolGroup" },
     { id: "create", labelKey: "main.toolbar.groupCreate" },
     { id: "modify", labelKey: "main.toolbar.groupModify" },
     { id: "construct", labelKey: "main.toolbar.groupConstruct" },

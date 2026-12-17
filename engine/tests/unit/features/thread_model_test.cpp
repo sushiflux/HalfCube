@@ -613,6 +613,39 @@ TEST_CASE("thread step: StepStatus.threads carries where the thread lies, cosmet
     }
 }
 
+// A pitch that leaves less than a tenth of the nominal diameter as the core is refused, cosmetic as well as modelled, with the numbers the
+// text names; at the limit itself the thread is built. The body stays as it was.
+TEST_CASE("thread step: a pitch that leaves no core is refused, cosmetic and modelled") {
+    Client c;
+    const double allowed = th::largestPitch(10.0);
+    CHECK(10.0 - 2.0 * th::profileDepth(allowed) == doctest::Approx(1.0).epsilon(1e-12));
+    CHECK_FALSE(th::pitchProblem("T", "f3", 10.0, allowed).has_value());
+    CHECK(th::pitchProblem("T", "f3", 10.0, allowed * 1.001).has_value());
+    for (const bool modelled : {false, true}) {
+        INFO(modelled);
+        const auto synced = [&](double pitch) {
+            Json step = modelledStep("f3", pitch, false, {{"diameter", mm(10)}});
+            step["modelled"] = modelled;
+            return c.sync(boltDocument(5, 20, Json::array({step})));
+        };
+        const Reply fine = synced(allowed);
+        CHECK_MESSAGE(stateOf(fine, "f3") == "ok", stepResult(fine, "f3").dump());
+        for (const double pitch : {allowed + 0.01, 9.5, 40.0}) {
+            const Reply r = synced(pitch);
+            const Json& s = stepResult(r, "f3");
+            INFO(s.dump());
+            CHECK(s["state"] == "error");
+            CHECK(s["problem"]["code"] == "thread_size_mismatch");
+            CHECK(s["problem"]["refs"] == Json::array({"f3"}));
+            CHECK(s["problem"]["values"]["pitch"].get<double>() == doctest::Approx(pitch));
+            CHECK(s["problem"]["values"]["majorDiameter"].get<double>() == doctest::Approx(10.0));
+            CHECK(s["problem"]["values"]["allowed"].get<double>() == doctest::Approx(allowed));
+            CHECK_FALSE(s.contains("threads"));
+        }
+        CHECK(stateOf(synced(1.5), "f3") == "ok");
+    }
+}
+
 // Naming rule 6: the flanks, the root and the flat ends of a modelled thread come in pieces whose number follows
 // the thread's length, so another step may name them only as a set. A single reference to such a role, by its name, by one piece or by the
 // exact name of a role that has only one face now, is refused with reference_unsuitable naming the field; nothing is guessed. A name of

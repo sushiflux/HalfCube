@@ -15,7 +15,7 @@ interface Vp {
   getDisplayStyle(): string;
   getProjection(): string;
   getOrbitMode(): string;
-  getOrbitAroundPointer(): boolean;
+  getOrbitPivotMode(): string;
   getView(): ViewState;
   whenIdle(): Promise<void>;
   orbitBy(dx: number, dy: number): void;
@@ -39,7 +39,7 @@ async function openMain(app: AppUnderTest, search: string): Promise<void> {
 const state = (page: Page) =>
   page.evaluate(() => {
     const vp = (window as unknown as Hooks).__halfcube.viewport as Vp;
-    return { style: vp.getDisplayStyle(), projection: vp.getProjection(), orbit: vp.getOrbitMode(), atPointer: vp.getOrbitAroundPointer() };
+    return { style: vp.getDisplayStyle(), projection: vp.getProjection(), orbit: vp.getOrbitMode(), pivot: vp.getOrbitPivotMode() };
   });
 const view = (page: Page): Promise<ViewState> =>
   page.evaluate(async () => {
@@ -108,8 +108,9 @@ test.describe("the quick options of the navigation bar", () => {
     const { page } = app;
     await openMain(app, "lang=en");
     const display = page.getByTestId("nav-display");
-    expect(await state(page)).toMatchObject({ style: "shadedEdges", projection: "perspective" });
-    await expect(display).toHaveAccessibleName("Display: Shaded with visible edges, Perspective");
+    // A new window starts orthographic.
+    expect(await state(page)).toMatchObject({ style: "shadedEdges", projection: "orthographic" });
+    await expect(display).toHaveAccessibleName("Display: Shaded with visible edges, Orthographic");
 
     for (const style of STYLES) {
       await display.click();
@@ -117,12 +118,12 @@ test.describe("the quick options of the navigation bar", () => {
       await page.getByTestId(`nav-display-${style.id}`).click();
       await expect(page.getByTestId("nav-display-menu")).toHaveCount(0);
       expect((await state(page)).style, style.id).toBe(style.id);
-      await expect(display).toHaveAccessibleName(`Display: ${style.en}, Perspective`);
+      await expect(display).toHaveAccessibleName(`Display: ${style.en}, Orthographic`);
       // The tooltip names style and projection; the button's glyph shows the style.
-      await expect(page.locator("[data-tip]").filter({ has: display })).toHaveAttribute("data-tip", `Display · ${style.en}, Perspective`);
+      await expect(page.locator("[data-tip]").filter({ has: display })).toHaveAttribute("data-tip", `Display · ${style.en}, Orthographic`);
     }
 
-    for (const [id, name] of [["orthographic", "Orthographic"], ["perspective", "Perspective"]] as const) {
+    for (const [id, name] of [["perspective", "Perspective"], ["orthographic", "Orthographic"]] as const) {
       await display.click();
       await page.getByTestId(`nav-projection-${id}`).click();
       expect((await state(page)).projection, id).toBe(id);
@@ -139,7 +140,7 @@ test.describe("the quick options of the navigation bar", () => {
     await expect(menu.getByRole("group", { name: "Display" }).getByRole("menuitemradio")).toHaveCount(6);
     await expect(menu.getByRole("group", { name: "Projection" }).getByRole("menuitemradio")).toHaveCount(2);
     await expect(page.getByTestId("nav-display-shadedEdges")).toHaveAttribute("aria-checked", "true");
-    await expect(page.getByTestId("nav-projection-perspective")).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByTestId("nav-projection-orthographic")).toHaveAttribute("aria-checked", "true");
     for (const id of ["shaded", "shadedHidden", "wireframe", "wireframeHidden", "wireframeVisible"]) await expect(page.getByTestId(`nav-display-${id}`)).toHaveAttribute("aria-checked", "false");
     // Not colour alone: the current entry is bold and carries the accent line and the check mark.
     const weight = (id: string) => page.getByTestId(id).evaluate((el) => Number(getComputedStyle(el).fontWeight));
@@ -245,25 +246,25 @@ test.describe("the quick options of the navigation bar", () => {
     await expect(display).toBeFocused();
     expect((await state(page)).style).toBe("wireframe");
 
-    // The arrows run through both groups; End is the last entry (orthographic); Esc closes without changing anything.
+    // The arrows run through both groups; End is the last entry (perspective); Esc closes without changing anything.
     await page.keyboard.press("Enter");
     await expect(menu).toBeVisible();
     await expect(page.getByTestId("nav-display-wireframe")).toBeFocused();
     await page.keyboard.press("End");
-    // End is the last entry of the menu: the quick option "All opaque" after the two groups; the arrow up reaches orthographic.
+    // End is the last entry of the menu: the quick option "All opaque" after the two groups; the arrow up reaches the last projection (perspective, the second entry).
     await expect(page.getByTestId("nav-all-opaque")).toBeFocused();
     await page.keyboard.press("ArrowUp");
-    await expect(page.getByTestId("nav-projection-orthographic")).toBeFocused();
+    await expect(page.getByTestId("nav-projection-perspective")).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(menu).toHaveCount(0);
     await expect(display).toBeFocused();
-    expect((await state(page)).projection).toBe("perspective");
+    expect((await state(page)).projection).toBe("orthographic");
     await display.press("ArrowUp");
     await page.keyboard.press("End");
     await page.keyboard.press("ArrowUp");
     await page.keyboard.press("Space");
     await expect(menu).toHaveCount(0);
-    expect((await state(page)).projection).toBe("orthographic");
+    expect((await state(page)).projection).toBe("perspective");
 
     // Tab closes the menu and leaves the focus on its button.
     await display.press("ArrowUp");
@@ -354,10 +355,10 @@ test.describe("start values and navigation settings", () => {
     await expect.poll(() => page.url()).toContain("settings=view");
     // The defaults.
     await expect(page.getByTestId("start-display-shadedEdges")).toHaveAttribute("aria-checked", "true");
-    await expect(page.getByTestId("start-projection-perspective")).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByTestId("start-projection-orthographic")).toHaveAttribute("aria-checked", "true");
     await expect(page.getByTestId("start-grid")).toHaveAttribute("aria-checked", "true");
     await page.getByTestId("start-display-wireframeVisible").click();
-    await page.getByTestId("start-projection-orthographic").click();
+    await page.getByTestId("start-projection-perspective").click();
     await page.getByTestId("start-grid").click();
     await expect(page.getByTestId("start-grid")).toHaveAttribute("aria-checked", "false");
     await page.getByTestId("settings-tab-navigation").click();
@@ -368,12 +369,12 @@ test.describe("start values and navigation settings", () => {
     // Stored at once, but the open window keeps its own state.
     await expect.poll(() => ["startDisplayStyle", "startProjection", "startGrid", "startOrbitMode"].map((k) => app.settings.read(`settings.${k}`))).toEqual([
       "wireframeVisible",
-      "orthographic",
+      "perspective",
       "off",
       "free",
     ]);
     await page.keyboard.press("Escape");
-    expect(await state(page)).toMatchObject({ style: "shadedEdges", projection: "perspective", orbit: "turntable" });
+    expect(await state(page)).toMatchObject({ style: "shadedEdges", projection: "orthographic", orbit: "turntable" });
     await expect(page.getByTestId("nav-grid")).toHaveAttribute("aria-pressed", "true");
 
     // A new window (a reload) starts with them, and the bar shows them.
@@ -381,8 +382,8 @@ test.describe("start values and navigation settings", () => {
     await expect(page.getByTestId("loading-screen")).toHaveCount(0, { timeout: 60_000 });
     await expect(page.getByTestId("tool-sketch")).toBeEnabled({ timeout: 60_000 });
     await page.waitForFunction(() => Boolean((window as unknown as Hooks).__halfcube?.viewport), undefined, { timeout: 60_000 });
-    await expect.poll(() => state(page)).toMatchObject({ style: "wireframeVisible", projection: "orthographic", orbit: "free" });
-    await expect(page.getByTestId("nav-display")).toHaveAccessibleName("Display: Wireframe, visible edges only, Orthographic");
+    await expect.poll(() => state(page)).toMatchObject({ style: "wireframeVisible", projection: "perspective", orbit: "free" });
+    await expect(page.getByTestId("nav-display")).toHaveAccessibleName("Display: Wireframe, visible edges only, Perspective");
     await expect(page.getByTestId("nav-orbit")).toHaveAccessibleName("Orbit: Free orbit");
     await expect(page.getByTestId("nav-grid")).toHaveAttribute("aria-pressed", "false");
     // The bar still switches this window by itself.
@@ -437,28 +438,25 @@ test.describe("start values and navigation settings", () => {
     expect(app.errors).toEqual([]);
   });
 
-  test("orbiting about the point under the pointer is on by default and switches off at once; the navigation tab is in the address and survives a reload", async ({ app }) => {
+  test("the orbit point adapts by default, another choice applies at once; the navigation tab is in the address and survives a reload", async ({ app }) => {
     const { page } = app;
     await openMain(app, "lang=en");
-    expect((await state(page)).atPointer).toBe(true);
+    expect((await state(page)).pivot).toBe("auto");
     await page.getByTestId("settings-button").click();
     await page.getByTestId("settings-tab-navigation").click();
     await expect.poll(() => page.url()).toContain("settings=navigation");
-    const toggle = page.getByTestId("orbit-at-pointer");
-    await expect(toggle).toHaveAttribute("aria-checked", "true");
-    await expect(toggle).toHaveAccessibleName("Orbit around the point under the pointer");
-    await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-checked", "false");
-    await expect(page.getByTestId("setting-orbit-at-pointer")).toContainText("Off");
-    expect((await state(page)).atPointer).toBe(false);
-    await expect.poll(() => app.settings.read("settings.orbitAtPointer")).toBe("off");
+    await expect(page.getByTestId("orbit-pivot-auto")).toHaveAttribute("aria-checked", "true");
+    await page.getByTestId("orbit-pivot-target").click();
+    await expect(page.getByTestId("orbit-pivot-target")).toHaveAttribute("aria-checked", "true");
+    expect((await state(page)).pivot).toBe("target");
+    await expect.poll(() => app.settings.read("settings.orbitPivot")).toBe("target");
 
     await page.reload();
     await expect(page.getByTestId("settings-dialog")).toBeVisible({ timeout: 60_000 });
     await expect(page.getByTestId("settings-tab-navigation")).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByTestId("orbit-at-pointer")).toHaveAttribute("aria-checked", "false");
+    await expect(page.getByTestId("orbit-pivot-target")).toHaveAttribute("aria-checked", "true");
     await page.waitForFunction(() => Boolean((window as unknown as Hooks).__halfcube?.viewport), undefined, { timeout: 60_000 });
-    await expect.poll(async () => (await state(page)).atPointer).toBe(false);
+    await expect.poll(async () => (await state(page)).pivot).toBe("target");
     expect(app.errors).toEqual([]);
   });
 
@@ -471,14 +469,14 @@ test.describe("start values and navigation settings", () => {
       const rows: Targets = {
         dialog: page.getByTestId("settings-dialog"),
         device: page.getByTestId("setting-input-device"),
-        pivot: page.getByTestId("setting-orbit-at-pointer"),
+        pivot: page.getByTestId("setting-orbit-pivot"),
         orbit: page.getByTestId("setting-start-orbit"),
         wheel: page.getByTestId("setting-wheel-zoom"),
       };
       const start = await snapshot(page, rows);
       await page.getByTestId("input-touchpad").click();
       expectNothingMoved(start, await snapshot(page, rows), "input device changed");
-      await page.getByTestId("orbit-at-pointer").click();
+      await page.getByTestId("orbit-pivot-pointer").click();
       expectNothingMoved(start, await snapshot(page, rows), "orbit point switched");
       await page.getByTestId("start-orbit-free").click();
       expectNothingMoved(start, await snapshot(page, rows), "orbit kind chosen");

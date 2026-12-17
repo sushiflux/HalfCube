@@ -256,12 +256,13 @@ public:
         }
         cv_.notify_all();
     }
+    // The answer to request `id`; the progress messages before it are passed over.
     Json waitForReply(std::int64_t id, std::chrono::milliseconds timeout) {
         std::unique_lock<std::mutex> lk(m_);
         Json found;
         const bool ok = cv_.wait_for(lk, timeout, [&] {
             for (const Json& m : messages_)
-                if (m.contains("replyTo") && m["replyTo"] == id) {
+                if (m.contains("replyTo") && m["replyTo"] == id && m["type"] != "progress") {
                     found = m;
                     return true;
                 }

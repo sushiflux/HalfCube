@@ -4,6 +4,10 @@ import { serializeDocument } from "../../../app/src/document/validate.ts";
 import type { HalfCubeDocument, SketchData } from "../../../app/src/document/types.ts";
 import { faceDisc, faceJoinDocument, faceSketchDocument, mmQ } from "../../fixtures/engine/cases.ts";
 import { expect, type AppUnderTest } from "./fixtures.ts";
+import { dialogSettings } from "./settings.ts";
+
+/** The setting "Show groups in the timeline" switched on: the specs of the group strips start with it (the program's default is off). */
+export const GROUPS_ON = dialogSettings({ timelineGroups: "on" });
 
 const SESSION_KEY = "halfcube.session.document.2";
 
@@ -56,9 +60,9 @@ export function timelineDocument(): HalfCubeDocument {
 }
 
 /** Opens the main window with the document as the working document and waits until the engine has built it. */
-export async function openWithDocument(app: AppUnderTest, doc: HalfCubeDocument, search = "?screen=main&lang=en", built = 2): Promise<Page> {
+export async function openWithDocument(app: AppUnderTest, doc: HalfCubeDocument, search = "?screen=main&lang=en", built = 2, settings: Record<string, string> = {}): Promise<Page> {
   const { page } = app;
-  await app.open(search);
+  await app.open(search, settings);
   await expect(page.getByTestId("loading-screen")).toHaveCount(0, { timeout: 60_000 });
   await expect(page.getByTestId("tool-sketch")).toBeEnabled({ timeout: 60_000 });
   await page.evaluate(([key, text]) => sessionStorage.setItem(key!, text!), [SESSION_KEY, serializeDocument(doc)]);

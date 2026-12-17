@@ -57,6 +57,7 @@ describe("the register", () => {
     const tools = toolbarTools();
     const place = Object.fromEntries(tools.map((tool) => [tool.id, `${tool.tab ?? "body"}/${tool.group}/${tool.rank}`]));
     expect(place).toEqual({
+      newComponent: "body/assembly/10",
       sketch: "body/create/10",
       extrude: "body/create/20",
       revolve: "body/create/30",
@@ -202,10 +203,10 @@ describe("the register", () => {
     }
   });
 
-  it("the groups of the body tab are Erstellen, Ändern, Konstruktion, Prüfen, Einfügen, those of the sketch tab Erstellen, Ändern, Bemaßen, Abhängigkeiten", () => {
-    expect(TAB_GROUPS.body.map((g) => lookup(catalogues.de, g.labelKey))).toEqual(["Erstellen", "Ändern", "Konstruktion", "Prüfen", "Einfügen"]);
+  it("the groups of the body tab are Baugruppe, Erstellen, Ändern, Konstruktion, Prüfen, Einfügen, those of the sketch tab Erstellen, Ändern, Bemaßen, Abhängigkeiten", () => {
+    expect(TAB_GROUPS.body.map((g) => lookup(catalogues.de, g.labelKey))).toEqual(["Baugruppe", "Erstellen", "Ändern", "Konstruktion", "Prüfen", "Einfügen"]);
     expect(TAB_GROUPS.sketch.map((g) => lookup(catalogues.de, g.labelKey))).toEqual(["Erstellen", "Ändern", "Bemaßen", "Abhängigkeiten"]);
-    expect(TAB_GROUPS.body.map((g) => lookup(catalogues.en, g.labelKey))).toEqual(["Create", "Modify", "Construct", "Inspect", "Insert"]);
+    expect(TAB_GROUPS.body.map((g) => lookup(catalogues.en, g.labelKey))).toEqual(["Assembly", "Create", "Modify", "Construct", "Inspect", "Insert"]);
     expect(TAB_GROUPS.sketch.map((g) => lookup(catalogues.en, g.labelKey))).toEqual(["Create", "Modify", "Dimension", "Constraints"]);
   });
 
@@ -248,7 +249,9 @@ describe("the body tab", () => {
   const ids = (list: readonly ToolView[]) => list.map((v) => v.id);
 
   it("shows the same tools in the same groups as the fixed toolbar did, empty groups left out", () => {
-    const built = groups();
+    const [assembly, ...built] = groups();
+    // Baugruppe: one button on the far left, no menu.
+    expect([assembly!.id, ids(assembly!.buttons), ids(assembly!.menu)]).toEqual(["assembly", ["newComponent"], []]);
     expect(built.map((g) => g.id)).toEqual(["create", "modify", "construct", "inspect"]);
     // Erstellen: the four most used are the buttons, every other kind is in the menu in the order of its rank.
     expect(ids(built[0]!.buttons)).toEqual(["sketch", "extrude", "revolve", "hole"]);
@@ -356,6 +359,7 @@ describe("the body tab", () => {
         "tool-measure",
         "tool-mirror",
         "tool-move",
+        "tool-newComponent",
         "tool-offsetFace",
         "tool-parameters",
         "tool-pattern",

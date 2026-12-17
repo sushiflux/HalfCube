@@ -170,6 +170,54 @@ test.describe("manual figures: sketch tools", () => {
           save("skizze-spline-punkte", await compose(page, cdp, [hint, drawing], "column", 10));
         });
 
+        // Section 4.22: the closed spline: five points are set, the pointer stands on the first one (it snaps there); the hint says that a click closes
+        // the curve, the preview shows it closed (badge 1 = the first point, the frame = the hint).
+        await figures.run("skizze-spline-geschlossen", async () => {
+          await freshSketch();
+          await chooseTool(page, "splineFit");
+          await zoomTo(page, [3, 12], 4.5);
+          const loop: [number, number][] = [[-30, 8], [-12, 32], [6, 12], [24, 34], [36, 8]];
+          await clickSketch(page, ...loop);
+          const first = await sketchAt(page, loop[0]![0], loop[0]![1]);
+          await pointerTo(page, { x: first.x + 4, y: first.y - 3 });
+          const prompt = page.getByTestId("sketch-prompt");
+          await expect(prompt).toHaveAttribute("data-prompt", "splineFitClosing");
+          await settle(page);
+          await frame(page, prompt, 3);
+          const hint = await capture(cdp, padded((await prompt.boundingBox())!, 8));
+          await clearMarks(page);
+          await badge(page, first, 1, "l");
+          const drawing = await viewCrop(page, cdp, await sketchAt(page, 3, 12), 600, 300);
+          await clearMarks(page);
+          save("skizze-spline-geschlossen", await compose(page, cdp, [hint, drawing], "column", 10));
+        });
+
+        // Section 4.22: a finished closed spline, selected with no tool: the button at the hint line opens it again (the same card closes an open one).
+        await figures.run("skizze-spline-oeffnen", async () => {
+          await freshSketch();
+          await chooseTool(page, "splineFit");
+          await zoomTo(page, [3, 12], 4.5);
+          const loop: [number, number][] = [[-30, 8], [-12, 32], [6, 12], [24, 34], [36, 8]];
+          await clickSketch(page, ...loop);
+          const first = await sketchAt(page, loop[0]![0], loop[0]![1]);
+          await pointerTo(page, { x: first.x + 4, y: first.y - 3 });
+          await expect(page.getByTestId("sketch-prompt")).toHaveAttribute("data-prompt", "splineFitClosing");
+          await page.mouse.down();
+          await page.mouse.up();
+          await expect.poll(async () => (await readView(page)).splines.length).toBe(1);
+          await page.keyboard.press("Escape");
+          await selectIds(page, [(await readView(page)).splines[0]!.id]);
+          const card = page.getByTestId("sketch-spline-close");
+          await expect(card).toBeVisible();
+          await pointerAway(page);
+          await settle(page);
+          await frame(page, card, 3);
+          const cardPicture = await capture(cdp, padded(union([(await page.getByTestId("sketch-prompt").boundingBox())!, (await card.boundingBox())!]), 8));
+          await clearMarks(page);
+          const drawing = await viewCrop(page, cdp, await sketchAt(page, 3, 12), 600, 300);
+          save("skizze-spline-oeffnen", await compose(page, cdp, [cardPicture, drawing], "column", 10));
+        });
+
         // Section 4.23: the conic: start, end and apex set; the curve follows the pointer, which stands where it shall pass.
         await figures.run("skizze-kegelschnitt", async () => {
           await freshSketch();

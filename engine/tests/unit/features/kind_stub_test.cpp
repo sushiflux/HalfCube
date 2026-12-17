@@ -241,12 +241,16 @@ TEST_CASE("profiles: the same region twice in one step is refused with the path,
 }
 
 TEST_CASE("kind stubs: the mesh keys of older documents are unchanged") {
-    // The keys the engine computed before these kinds existed, for the documents of the recorded answers (registry_test.cpp checks the
+    // The keys these kinds must leave as they are (key generation hashed with SHA-256), for the documents of the recorded answers (registry_test.cpp checks the
     // whole answers): a new body from a profile, a face join and a sketch on a body face.
     const struct {
         const char* fixture;
         const char* meshKey;
-    } known[] = {{"sync-rectangle", "de091830b8c57d67"}, {"sync-face-join", "4f949f37ad8c2777"}, {"sync-face-sketch-split", "357d596f54534210"}};
+    } known[] = {
+        {"sync-rectangle", "7f8dd6ad0ab4ed8fe6635467e934df732725ab2c3c530b70289c73cd19882eb2"},
+        {"sync-face-join", "8ea5309e21de9cee75664777528cc9222ae46cb67e17575560c3ce333a67e48f"},
+        {"sync-face-sketch-split", "b66db4dbd8fe0aabd4edc6d6210c710b52cdf9454eb4fcbbab8b7b0ce28efdca"},
+    };
     for (const auto& k : known) {
         INFO(k.fixture);
         std::ifstream in(std::string(HC_ENGINE_FIXTURES_DIR) + "/" + k.fixture + ".json");

@@ -2,7 +2,7 @@
 // they need from the model (its document, the engine side, the default names) as a host, so no model class holds sweep rules.
 import type { DocumentStore } from "../../document/store.ts";
 import type { Body, GeomRef, ProfileRef, SweepFeature } from "../../document/types.ts";
-import { bodyOf, nextBodyNumber, nextNumber } from "../../model/doc-edit.ts";
+import { bodyOf, newStepBase, nextBodyNumber, nextNumber, type StepBase } from "../../model/doc-edit.ts";
 import type { HalfCubeModel } from "../../model/index.ts";
 import { editorHostOf, type ModelPreviewHost } from "../../model/preview-host.ts";
 import { SweepEditor, type SweepDraft } from "./sweep-editor.ts";
@@ -46,7 +46,7 @@ export function startSweep(host: SweepHost, draft: SweepDraft): SweepEditor {
     {
       id,
       name: host.names.step(nextNumber(doc, "sweep")),
-      rest: {},
+      rest: newStepBase(host.store),
       draft,
       // A step that works on existing bodies makes none; the record is made when the step makes one (now, or when the dialog switches to newBody).
       body: draft.choice.operation === "newBody" ? bodyRecord(host, id) : () => bodyRecord(host, id),
@@ -77,7 +77,7 @@ export function editSweep(host: SweepHost, featureId: string): SweepEditor {
   const own = feature.operation === "newBody" ? bodyOf(doc, feature.body) : undefined;
   if (feature.operation === "newBody" && !own) throw new Error(`The document has no body "${feature.body}" for the step "${featureId}".`);
   // What the draft does not carry stays as the step has it.
-  const rest: Partial<SweepFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
+  const rest: StepBase<SweepFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
   return new SweepEditor(
     { store: host.store, sync: host.sync },
     {

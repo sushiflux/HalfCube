@@ -23,6 +23,8 @@ export interface KeymapState {
   preset: KeyPresetId;
   /** The user's own changes: command id to chord, "" for "no key". Never holds a value equal to the preset's (normalised away). */
   overrides: KeyOverrides;
+  /** The keys held with a mouse button to move the view (mouse-binding.ts): they start no command. Not stored here; left out when there are none. */
+  mouse?: readonly string[];
 }
 
 export const scopesOverlap = (a: KeyScope, b: KeyScope): boolean => a === "global" || b === "global" || a === b;
@@ -36,9 +38,14 @@ const scopeOf = (commands: readonly KeyCommandScope[], id: string): KeyScope | u
 
 /**
  * The chord a command has now ("" for none): its own change when it has one; otherwise the preset's chord, unless an own change of another command
- * in an overlapping scope took that chord (then the preset's key stays free and the page says so, see droppedPresetKeys).
+ * in an overlapping scope took that chord or the mouse view needs it (then the preset's key stays free and the page says so, see droppedPresetKeys).
  */
 export function keyOf(state: KeymapState, commands: readonly KeyCommandScope[], id: string): string {
+  const chord = ownOrPresetKey(state, commands, id);
+  return state.mouse?.includes(chord) ? "" : chord;
+}
+
+function ownOrPresetKey(state: KeymapState, commands: readonly KeyCommandScope[], id: string): string {
   if (Object.hasOwn(state.overrides, id)) return state.overrides[id]!;
   const chord = presetKeyOf(state.preset, id);
   if (chord === "") return "";
@@ -87,6 +94,7 @@ export type KeyAttempt =
 export function checkKey(state: KeymapState, commands: readonly KeyCommandScope[], id: string, chord: string): KeyAttempt {
   const reason = reservedOf(chord);
   if (reason !== null) return { kind: "reserved", reason };
+  if (state.mouse?.includes(chord)) return { kind: "reserved", reason: "mouse" };
   if (keyOf(state, commands, id) === chord) return { kind: "same" };
   const clash = conflictsOf(state, commands, id, chord);
   return clash.length > 0 ? { kind: "conflict", with: clash } : { kind: "free" };
@@ -143,7 +151,7 @@ export function resetKey(state: KeymapState, commands: readonly KeyCommandScope[
   const chord = presetKeyOf(state.preset, id);
   const without: Record<string, string> = { ...state.overrides };
   delete without[id];
-  if (chord === "") return { state: { ...state, overrides: without } };
+  if (chord === "" || state.mouse?.includes(chord)) return { state: { ...state, overrides: without } };
   const clash = conflictsOf(state, commands, id, chord);
   if (clash.length > 0) return { pending: { id, chord, with: clash } };
   return { state: { ...state, overrides: without } };
@@ -156,7 +164,7 @@ export const resetAllKeys = (state: KeymapState): KeymapState => ({ ...state, ov
 export function switchPreset(state: KeymapState, preset: KeyPresetId): KeymapState {
   const overrides: Record<string, string> = {};
   for (const [id, chord] of Object.entries(state.overrides)) if (chord !== presetKeyOf(preset, id)) overrides[id] = chord;
-  return { preset, overrides };
+  return { ...state, preset, overrides };
 }
 
 /** The commands whose preset key stays free because an own change of another command took it (the page names them after a preset switch). */

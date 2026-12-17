@@ -72,7 +72,7 @@ export function stepProblemsOf(feature: Feature, check: StepCheck): string[] {
   const out = [...(rules.problems?.(feature, check) ?? [])];
   out.push(...refProblems(rules.refs(feature), check, feature.id));
   const op = rules.operation?.(feature);
-  if (op) out.push(...operationProblems(op, check, feature.id, { lenient: rules.lenientNewBody === true, perCopy: rules.bodiesPerCopy === true }));
+  if (op && !(op.operation === "newBody" && rules.makesNoBody?.(feature))) out.push(...operationProblems(op, check, feature.id, { lenient: rules.lenientNewBody === true, perCopy: rules.bodiesPerCopy === true }));
   if (rules.makesListedBodies?.(feature)) {
     // The bodies the steps before made: those the components list for them, and those a step names for itself (the engine counts both as created).
     const created = new Set(check.built);

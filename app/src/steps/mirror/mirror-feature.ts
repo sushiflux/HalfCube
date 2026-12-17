@@ -3,7 +3,7 @@
 import { splitTargets } from "../../document/kinds/body-operation.ts";
 import { replaceStepBodies } from "../../document/kinds/reconcile.ts";
 import type { Body, GeomRef, HalfCubeDocument, MirrorFeature } from "../../document/types.ts";
-import { appendFeature, findFeature, replaceFeature, ROOT_COMPONENT } from "../../model/doc-edit.ts";
+import { appendFeature, findFeature, replaceFeature, type StepBase } from "../../model/doc-edit.ts";
 
 export type MirrorSource = MirrorFeature["source"];
 
@@ -27,11 +27,10 @@ export interface MirrorValues {
 }
 
 /** The step for these values; `rest` carries what the dialog does not touch (the component, `suppressed`). */
-export function mirrorFeature(v: MirrorValues, rest: Partial<MirrorFeature> = {}): MirrorFeature {
+export function mirrorFeature(v: MirrorValues, rest: StepBase<MirrorFeature>): MirrorFeature {
   const operation =
     v.choice.operation === "newBody" ? { operation: "newBody" as const, body: v.bodyIds[0] ?? "" } : { operation: v.choice.operation, ...splitTargets(v.choice.targets) };
   return {
-    component: ROOT_COMPONENT,
     ...rest,
     id: v.id,
     type: "mirror",
@@ -68,5 +67,5 @@ export function withMirror(doc: HalfCubeDocument, feature: MirrorFeature, made: 
   for (const b of made) if (b.createdBy !== feature.id) throw new Error(`The body record "${b.id}" is not made by the step "${feature.id}".`);
   if (feature.operation === "newBody" && needed > 0 && made[0]?.id !== feature.body) throw new Error(`The step "${feature.id}" names "${feature.body}" as its first body, not "${made[0]?.id}".`);
   // The run of this step's bodies is replaced where it stood (in the root component when it had none).
-  return replaceStepBodies(placed, feature.id, made, ROOT_COMPONENT);
+  return replaceStepBodies(placed, feature.id, made);
 }

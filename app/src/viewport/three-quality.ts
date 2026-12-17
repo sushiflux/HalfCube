@@ -13,7 +13,7 @@
 //  5. output to the screen with the renderer's colour conversion, faded from the last moving frame over the first rest frames.
 // Every colour, strength and reach comes from the theme's lighting values; this file only wires them.
 import * as THREE from "three/webgpu";
-import { builtinAOContext, dot, float, getViewPosition, materialReference, max, mix, mrt, normalView, normalize, reflect, screenUV, select, texture, uniform, uv, vec3, vec4 } from "three/tsl";
+import { builtinAOContext, dot, Fn, float, getViewPosition, materialReference, max, mix, mrt, normalView, normalize, reflect, screenUV, select, texture, uniform, uv, vec3, vec4 } from "three/tsl";
 import GTAONode from "three/addons/tsl/display/GTAONode.js";
 import SSRNode from "three/addons/tsl/display/SSRNode.js";
 
@@ -21,6 +21,8 @@ import SSRNode from "three/addons/tsl/display/SSRNode.js";
 export const PREPASS_LAYER = 1;
 /** Material property that holds how strongly a surface reflects (read per material in the depth and normal pass). */
 export const REFLECT_PROPERTY = "hcReflect";
+/** Material property with a node that gives the strength instead: a material that draws many bodies (three-batch.ts). */
+export const REFLECT_NODE = "hcReflectNode";
 
 type Vec4Node = THREE.Node<"vec4">;
 type FloatNode = THREE.Node<"float">;
@@ -152,7 +154,9 @@ export class RestPipeline {
     this.preTarget.texture.name = "output";
     // Three accumulation buffers: the last moving frame (held for the fade), the running average and the next one.
     this.acc = [0, 1, 2].map(() => new THREE.RenderTarget(1, 1, { ...half, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }));
-    const reflectStrength = materialReference(REFLECT_PROPERTY, "float") as unknown as FloatNode;
+    const own = materialReference(REFLECT_PROPERTY, "float") as unknown as FloatNode;
+    const strengthOf = Fn((builder: { material: unknown }) => (builder.material as Record<string, FloatNode | undefined>)[REFLECT_NODE] ?? own) as unknown as () => FloatNode;
+    const reflectStrength = strengthOf();
     this.prepassMrt = mrt({ output: vec4(normalView, reflectStrength) });
     this.prevTex = texture(this.acc[0]!.texture);
     // The output binds each buffer once and picks by index. (Two texture nodes made from the same texture are merged into one

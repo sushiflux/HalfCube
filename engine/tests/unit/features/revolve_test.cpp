@@ -192,6 +192,56 @@ TEST_CASE("revolve: a partial turn has a start and an end cap, and an angle is t
     CHECK(facesOf(wedge).size() == 3);
 }
 
+TEST_CASE("revolve: a dome from a spline profile has the volume of its curve, and the step expects exactly that") {
+    // A uniform cubic B-spline with eight poles, closed by its chord at y = 178 and turned about a line along that chord. Its volume is pi times the integral of (y - 178)^2 dx over the curve, here from the spans' own polynomials by a rule
+    // that is exact for them. The volume the step expects once was 1.26e-6 below this, and the right body was refused.
+    const std::vector<std::pair<double, double>> poles{{-40, 178}, {-40, 250}, {-30, 300}, {-8, 322}, {8, 322}, {30, 300}, {40, 250}, {40, 178}};
+    Json sketch{{"points", Json::array()}, {"lines", Json::array({line("l1", "p8", "p1")})}, {"circles", Json::array()}, {"constraints", Json::array()}};
+    Json ids = Json::array();
+    for (std::size_t i = 0; i < poles.size(); ++i) {
+        const std::string id = "p" + std::to_string(i + 1);
+        sketch["points"].push_back(point(id, poles[i].first, poles[i].second));
+        sketch["constraints"].push_back(constraint("k" + std::to_string(i + 1), "fix", {id}));
+        ids.push_back(id);
+    }
+    sketch["splines"] = Json::array({{{"id", "n1"}, {"degree", 3}, {"poles", ids}, {"knots", {0.0, 1.0, 2.0, 3.0, 4.0, 5.0}}, {"mults", {4, 1, 1, 1, 1, 4}}, {"construction", false}}});
+    sketch = withAxisLine(sketch, -80, 178, -60, 178);
+
+    // De Boor's recursion for the point, and its derivative from the poles' differences.
+    const std::vector<double> knots{0, 0, 0, 0, 1, 2, 3, 4, 5, 5, 5, 5};
+    const auto deBoor = [&](std::vector<double> d, const std::vector<double>& u, int degree, int span, double t) {
+        for (int r = 1; r <= degree; ++r)
+            for (int j = span; j > span - degree + r - 1; --j) {
+                const auto k = static_cast<std::size_t>(j);
+                const double a = (t - u[k]) / (u[k + static_cast<std::size_t>(degree - r) + 1] - u[k]);
+                d[k] = (1.0 - a) * d[k - 1] + a * d[k];
+            }
+        return d[static_cast<std::size_t>(span)];
+    };
+    std::vector<double> height, slope;
+    for (const auto& q : poles) height.push_back(q.second - 178.0);
+    for (std::size_t i = 0; i + 1 < poles.size(); ++i) slope.push_back(3.0 * (poles[i + 1].first - poles[i].first) / (knots[i + 4] - knots[i + 1]));
+    const std::vector<double> inner(knots.begin() + 1, knots.end() - 1);
+    // Five points: exact to degree 9, and (cubic)^2 times a quadratic has degree 8.
+    const double nodes[] = {0.0, 0.5384693101056831, -0.5384693101056831, 0.9061798459386640, -0.9061798459386640};
+    const double weights[] = {0.5688888888888889, 0.4786286704993665, 0.4786286704993665, 0.2369268850561891, 0.2369268850561891};
+    double exact = 0.0;
+    for (int s = 0; s < 5; ++s)
+        for (int g = 0; g < 5; ++g) {
+            const double t = s + 0.5 + 0.5 * nodes[g];
+            const double h = deBoor(height, knots, 3, s + 3, t);
+            exact += 0.5 * weights[g] * h * h * deBoor(slope, inner, 2, s + 2, t);
+        }
+    exact *= kPi;
+
+    Client c;
+    const Reply r = c.sync(revolveDocument(sketch, {"l1,n1"}, sketchLine("f1", "la"), "full", 360));
+    INFO(stepResult(r, "f2").dump());
+    REQUIRE(stateOf(r, "f2") == "ok");
+    CHECK(volumeOf(r, "b1") == doctest::Approx(exact).epsilon(2e-9));
+    CHECK(stepResult(r, "f2")["check"]["expectedVolume"].get<double>() == doctest::Approx(exact).epsilon(1e-11));
+}
+
 TEST_CASE("revolve: the sign of the angle gives the direction, counted by the right-hand rule around the axis") {
     Client c;
     // About +y the profile in the xy plane turns towards -z: its start cap looks along +z, the end cap along the way the sweep ends.

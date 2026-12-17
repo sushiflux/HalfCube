@@ -4,6 +4,7 @@ import { defaultExportBodies } from "../export/engine-export.ts";
 import { existingBodyIds } from "../export/export-file.ts";
 import { fileNameOf } from "../screens/main/export-model.ts";
 import type { CommandError } from "../commands/registry.ts";
+import { hiddenBodyIds } from "../document/components.ts";
 import type { HalfCubeDocument } from "../document/types.ts";
 import type { MeshQuality } from "../files/export-types.ts";
 import { formatBytes } from "../files/when.ts";
@@ -25,7 +26,8 @@ export interface PrintBodyRow {
 /** The bodies that exist in the model now, in document order, with what the dialog shows of them. */
 export function printBodyRows(doc: Pick<HalfCubeDocument, "components" | "materials" | "appearances">, view: Pick<ModelView, "bodies">): PrintBodyRow[] {
   const exist = new Set(existingBodyIds(doc, view));
-  return doc.components.flatMap((c) => c.bodies.filter((b) => exist.has(b.id)).map((b) => ({ id: b.id, name: b.name, colour: bodyLookOf(doc, b)?.color ?? null, hidden: !b.visible })));
+  const hidden = new Set(hiddenBodyIds(doc));
+  return doc.components.flatMap((c) => c.bodies.filter((b) => exist.has(b.id)).map((b) => ({ id: b.id, name: b.name, colour: bodyLookOf(doc, b)?.color ?? null, hidden: hidden.has(b.id) })));
 }
 
 /** The bodies a print takes without a choice: the shown ones (every body when all are hidden), as the export does. */
@@ -37,7 +39,8 @@ export function defaultPrintBodies(doc: Pick<HalfCubeDocument, "components">, vi
 export function hiddenLeftOut(doc: Pick<HalfCubeDocument, "components">, view: Pick<ModelView, "bodies">, chosen: readonly string[]): string[] {
   const exist = new Set(existingBodyIds(doc, view));
   const taken = new Set(chosen);
-  return doc.components.flatMap((c) => c.bodies.filter((b) => exist.has(b.id) && !taken.has(b.id) && !b.visible).map((b) => b.name));
+  const hidden = new Set(hiddenBodyIds(doc));
+  return doc.components.flatMap((c) => c.bodies.filter((b) => exist.has(b.id) && !taken.has(b.id) && hidden.has(b.id)).map((b) => b.name));
 }
 
 /** What the notice after sending shows. */

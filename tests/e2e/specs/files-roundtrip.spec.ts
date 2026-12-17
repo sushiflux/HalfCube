@@ -5,6 +5,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { chooseUnit, expect, expectOneBodyWithVolume, extrudeWithDialog, lockFileOf, makeSketchWithRectangle, openMain, readDocument, readLock, sketchWithWidth, test } from "../support/files.ts";
+import { projectEntry } from "../support/project-file.ts";
 
 const tab = (page: Page) => page.getByTestId("document-tab");
 const name = (page: Page) => page.getByTestId("document-name");
@@ -68,6 +69,9 @@ test("a sketch with an extrude and the unit survive Save, New and Open; the tab 
   // The file is a ZIP container, and the program holds a lock next to it (hidden, named like Office's "~$" files).
   expect(readFileSync(target).subarray(0, 4).toString("latin1")).toBe("PK\u0003\u0004");
   expect(statSync(target).size).toBeGreaterThan(300);
+  // The history is stored without line breaks and indentation: a large document then needs less than half of the room.
+  const history = projectEntry(target, "history.json");
+  expect(history).toBe(JSON.stringify(JSON.parse(history)));
   expect(existsSync(lockFileOf(target))).toBe(true);
   expect(readLock(target)).toMatchObject({ app: "HalfCube" });
   // Saving left the work as it was.

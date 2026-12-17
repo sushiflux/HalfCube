@@ -19,11 +19,13 @@ import {
   HOLE_TYPES,
   readForm,
   withSize,
+  withSizeText,
   type HoleForm,
   type HoleFormProblem,
 } from "./hole-form.ts";
 import { editHoleEditor, holeContextOf, startHoleEditor, type HoleStarted } from "./hole-start.ts";
-import { CLEARANCE_FITS, type ClearanceFit } from "./standards.ts";
+import { maxPitch } from "../common/metric-pitches.ts";
+import { CLEARANCE_FITS, sizeRow, type ClearanceFit } from "./standards.ts";
 
 interface Params {
   points?: { sketch: string; curve?: string; point?: string }[];
@@ -37,6 +39,7 @@ interface Params {
   size?: string;
   fit?: ClearanceFit;
   threaded?: boolean;
+  pitch?: Quantity;
   diameter?: Quantity;
   throughAll?: boolean;
   depth?: Quantity;
@@ -79,7 +82,7 @@ function pointsOf(p: Params): GeomRef[] {
 
 /** Puts the parameters on top of the form of the step so far; the form's own rules (readForm) and the editor's checks decide whether it is a step. */
 function formOf(ctx: CommandContext, before: HoleForm, p: Params): HoleForm {
-  const form: HoleForm = { ...before };
+  const form: HoleForm = p.size !== undefined ? withSizeText(before, p.size) : { ...before };
   if (p.points !== undefined && p.face !== undefined) failParams([{ path: "face", message: "Name either points or face, not both.", code: "onePlacement" }]);
   if (p.points !== undefined) {
     if (p.points.length === 0) failParams([{ path: "points", message: "Name at least one point.", code: "required" }]);
@@ -107,12 +110,18 @@ function formOf(ctx: CommandContext, before: HoleForm, p: Params): HoleForm {
   if (p.body !== undefined) form.body = p.body;
 
   if (p.holeType !== undefined) form.holeType = p.holeType;
-  if (p.size !== undefined) form.size = p.size;
   if (p.fit !== undefined) form.fit = p.fit;
   if (p.threaded !== undefined) form.threaded = p.threaded;
+  if (p.pitch !== undefined) {
+    if (!form.threaded) failParams([{ path: "pitch", message: "Only a hole for a thread has a pitch; give threaded: true.", code: "notAllowed" }]);
+    const nominal = sizeRow(form.size)?.nominal;
+    const max = nominal === undefined ? Infinity : maxPitch(nominal);
+    if (p.pitch.value > max) failParams([{ path: "pitch", message: `The pitch of ${p.pitch.value} mm is too coarse for ${form.size}: at most ${Number(max.toFixed(3))} mm leave the thread a core.`, code: "tooLarge" }]);
+    form.pitch = p.pitch;
+  }
   // A size of the tables fills the numbers first; the explicit numbers below win over it.
   const settings = ctx.store.getSnapshot().settings;
-  const sized = p.size !== undefined || p.fit !== undefined || p.threaded !== undefined || p.holeType !== undefined ? withSize(form, settings, false) : form;
+  const sized = p.size !== undefined || p.fit !== undefined || p.threaded !== undefined || p.pitch !== undefined || p.holeType !== undefined ? withSize(form, settings, false) : form;
 
   if (p.throughAll === true && p.depth !== undefined) failParams([{ path: "depth", message: "A hole through all has no depth; give either throughAll or depth.", code: "oneEnd" }]);
   if (p.throughAll === true) sized.end = "through";
@@ -188,6 +197,7 @@ function shapeOf(forEdit: boolean) {
     size: optional(string({ description: "A metric size of the tables (M1.6 to M36): fills the diameter, the counterbore and the countersink; explicit numbers win." })),
     fit: optional(oneOf(CLEARANCE_FITS, { description: "The clearance of a hole for a screw of that size: fine, medium (default) or coarse (ISO 273)." })),
     threaded: optional(boolean({ description: "The hole is for a thread: its diameter is the thread hole (nominal size minus pitch) and the step carries a cosmetic thread of the size (no geometry)." })),
+    pitch: optional(quantity("length", { sign: "positive", description: "The pitch of that thread. Default: the coarse pitch of the size; unchanged when editing without a size." })),
     diameter: optional(quantity("length", { sign: "positive", description: "Diameter of the hole (default 10 mm)." })),
     throughAll: optional(boolean({ description: "The hole goes through the whole body; excludes depth." })),
     depth: optional(quantity("length", { sign: "positive", description: "Depth of a blind hole, without the drill point (default 10 mm)." })),

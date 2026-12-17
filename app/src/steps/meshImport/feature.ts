@@ -1,7 +1,7 @@
 // The step "insert mesh" as a document value: made from the dialog's values, and put into a document together with its body record. Small immutable edits
 // only; no engine, no React.
 import type { Body, Feature, HalfCubeDocument, MeshImportFeature, MeshPlacement, Quantity } from "../../document/types.ts";
-import { appendFeature, bodyOf, findFeature, replaceFeature, ROOT_COMPONENT, withBody } from "../../model/doc-edit.ts";
+import { appendFeature, bodyOf, findFeature, replaceFeature, withBody, type StepBase } from "../../model/doc-edit.ts";
 import { isMeshImportFeature, type MeshUnit } from "./spec.ts";
 
 /** The values of a step, as the dialog and the commands set them. */
@@ -15,10 +15,9 @@ export interface MeshDraft {
 const same = (q: Quantity): Quantity => ({ value: q.value, unit: q.unit, ...(q.expression !== undefined ? { expression: q.expression } : {}) });
 
 /** The step for these values; `rest` carries what the step has besides them when it is an edit (its component, `suppressed`). */
-export function meshImportFeature(v: MeshDraft & { id: string; name: string; body: string }, rest: Partial<Feature> = {}): MeshImportFeature {
+export function meshImportFeature(v: MeshDraft & { id: string; name: string; body: string }, rest: StepBase<Feature>): MeshImportFeature {
   const { x, y, z } = v.placement;
   return {
-    component: ROOT_COMPONENT,
     ...rest,
     id: v.id,
     type: "meshImport",

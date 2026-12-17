@@ -2,9 +2,10 @@
 // the names, colours and components the document holds, and the bytes of its answer. The engine builds the file and answers the bytes; the page
 // hands them to the desktop program, which writes them where the user chose (the engine opens no path). Pure apart from the request itself, so it
 // runs in the unit tests.
+import { componentsHolding, hiddenBodyIds, inTreeOrder, parentOf } from "../document/components.ts";
 import type { Body, Component, HalfCubeDocument } from "../document/types.ts";
 import type { CommandInput } from "../engine/client.ts";
-import type { ExportBody, ExportResult } from "../engine/generated/protocol.ts";
+import type { ExportBody, ExportComponent, ExportResult } from "../engine/generated/protocol.ts";
 import type { BodyExportFormat, MeshQuality } from "../files/export-types.ts";
 import { bodyLookOf } from "../materials/appearance.ts";
 import type { ModelView } from "../model/editors.ts";
@@ -13,10 +14,10 @@ import { existingBodyIds } from "./export-file.ts";
 /** The longest name the engine takes (ExportBody.name, component and title). */
 const MAX_NAME_CHARS = 200;
 
-/** The ids of the bodies that exist in the model now and are shown (eye open), in document order. */
+/** The ids of the bodies that exist in the model now and are shown (their eye and those of the components around them open), in document order. */
 export function visibleBodyIds(doc: Pick<HalfCubeDocument, "components">, view: Pick<ModelView, "bodies">): string[] {
-  const visible = new Set(doc.components.flatMap((c) => c.bodies.filter((b) => b.visible).map((b) => b.id)));
-  return existingBodyIds(doc, view).filter((id) => visible.has(id));
+  const hidden = new Set(hiddenBodyIds(doc));
+  return existingBodyIds(doc, view).filter((id) => !hidden.has(id));
 }
 
 /**
@@ -52,13 +53,43 @@ export function exportBodyOf(doc: Pick<HalfCubeDocument, "materials" | "appearan
   };
 }
 
-/** The request export.bodies for the chosen bodies, in document order. `title` names the whole file (the name of the top component). */
-export function bodiesCommand(doc: HalfCubeDocument, ids: readonly string[], format: BodyExportFormat, quality: MeshQuality): CommandInput & { type: "export.bodies" } {
+/**
+ * The components around the chosen bodies for a format that can say how they lie in each other, each after its parent; empty when all the bodies lie in the
+ * top component. STEP has the top component as the one assembly around everything, as it has for bodies of the top component alone; 3MF and OBJ name only what
+ * lies in it (the file itself is the top component there).
+ */
+function exportTree(doc: HalfCubeDocument, wanted: ReadonlySet<string>, format: BodyExportFormat): ExportComponent[] {
+  if (format !== "step" && format !== "3mf" && format !== "obj") return [];
+  const holding = componentsHolding(doc, (b) => wanted.has(b.id));
+  const tree = inTreeOrder(doc.components).filter((e) => holding.has(e.component.id));
+  if (!tree.some((e) => parentOf(e.component) !== null && e.component.bodies.some((b) => wanted.has(b.id)))) return [];
+  const listed = format === "step" ? tree : tree.filter((e) => parentOf(e.component) !== null);
+  const ids = new Set(listed.map((e) => e.component.id));
+  return listed.map(({ component }) => {
+    const parent = parentOf(component);
+    return { id: component.id, name: fileName200(component.name), ...(parent !== null && ids.has(parent) ? { parent } : {}) };
+  });
+}
+
+/**
+ * The request export.bodies for the chosen bodies, in document order. `title` names the whole file (the name of the top component). `nested`: the file says how
+ * the components lie in each other where its format can (false for what goes to a slicer, which takes every body as an object of its own).
+ */
+export function bodiesCommand(doc: HalfCubeDocument, ids: readonly string[], format: BodyExportFormat, quality: MeshQuality, nested = true): CommandInput & { type: "export.bodies" } {
   const wanted = new Set(ids);
+  const components = nested ? exportTree(doc, wanted, format) : [];
+  const listed = new Set(components.map((c) => c.id));
   const bodies: ExportBody[] = [];
   for (const component of doc.components) for (const body of component.bodies) if (wanted.has(body.id)) bodies.push(exportBodyOf(doc, component, body));
+  // A body at the top of the file names no component.
+  if (components.length > 0)
+    for (const body of bodies)
+      if (body.componentId === undefined || !listed.has(body.componentId)) {
+        delete body.component;
+        delete body.componentId;
+      }
   const title = fileName200(doc.components[0]?.name ?? "");
-  return { type: "export.bodies", format, bodies, ...(format === "stl" || format === "3mf" || format === "obj" ? { quality } : {}), ...(title ? { title } : {}) };
+  return { type: "export.bodies", format, bodies, ...(components.length > 0 ? { components } : {}), ...(format === "stl" || format === "3mf" || format === "obj" ? { quality } : {}), ...(title ? { title } : {}) };
 }
 
 export function sketchCommand(sketch: string): CommandInput & { type: "export.sketch" } {
@@ -101,6 +132,8 @@ export interface EngineExportInput {
   bodies?: readonly string[] | undefined;
   /** The mesh quality of STL, 3MF and OBJ; absent: normal. */
   quality?: MeshQuality | undefined;
+  /** Whether the file says how the components lie in each other (bodiesCommand). Absent: it does. */
+  nested?: boolean | undefined;
   /** DXF: the id of the sketch step. */
   sketch?: string | undefined;
   /** Absent: no engine runs (the request fails with engine_failed and the cause no_engine). */
@@ -124,8 +157,9 @@ export type EngineFailureCause = "no_engine" | "only_meshes" | "model_changed" |
 
 const errorFields = (error: unknown): { code?: string; message: string; detail?: string; limit?: { actual: number; allowed: number } } => {
   if (typeof error !== "object" || error === null) return { message: String(error) };
-  const e = error as { code?: unknown; message?: unknown; detail?: unknown; limit?: { actual?: unknown; allowed?: unknown } };
-  const limit = e.limit && typeof e.limit.actual === "number" && typeof e.limit.allowed === "number" ? { actual: e.limit.actual, allowed: e.limit.allowed } : undefined;
+  const e = error as { code?: unknown; message?: unknown; detail?: unknown; limit?: { what?: unknown; actual?: unknown; allowed?: unknown } };
+  // Only the size of the file: any other limit (the number of components) is told in the engine's words.
+  const limit = e.limit && e.limit.what !== "importComponents" && typeof e.limit.actual === "number" && typeof e.limit.allowed === "number" ? { actual: e.limit.actual, allowed: e.limit.allowed } : undefined;
   return {
     ...(typeof e.code === "string" ? { code: e.code } : {}),
     message: typeof e.message === "string" ? e.message : JSON.stringify(error),
@@ -148,7 +182,7 @@ export async function buildEngineExport(input: EngineExportInput): Promise<Engin
     const known = new Set(available);
     for (const id of chosen) if (!known.has(id)) return { ok: false, reason: "unknown_body", id };
     if (chosen.length === 0) return { ok: false, reason: "no_bodies" };
-    command = bodiesCommand(input.doc, chosen, input.format, input.quality ?? "normal");
+    command = bodiesCommand(input.doc, chosen, input.format, input.quality ?? "normal", input.nested ?? true);
   }
   if (!input.request) return { ok: false, reason: "engine_failed", cause: "no_engine", message: "No engine runs, so no geometry file can be built." };
   let answer: { message: ExportResult; payload: ArrayBuffer | null };

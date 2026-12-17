@@ -1,7 +1,7 @@
 // What the dialog "Physisches Material" works on and says: which bodies and components the selection stands for, the list of materials it offers
 // (the document's own or the library's, narrowed by the search), what the chosen material makes of the mass, and the words of the numbers. Pure and testable;
 // the dialog itself is MaterialDialog.tsx.
-import { allBodies } from "../../document/body-transparency.ts";
+import { allBodies, bodyIdsOfComponent } from "../../document/body-transparency.ts";
 import { findMaterial, materialsOf } from "../../document/materials.ts";
 import type { MaterialTargets } from "../../document/materials.ts";
 import type { HalfCubeDocument } from "../../document/types.ts";
@@ -59,7 +59,7 @@ export function targetsOf(doc: Pick<HalfCubeDocument, "components">, selection: 
     if (tree.kind === "component" && tree.componentId && doc.components.some((c) => c.id === tree.componentId)) addComponent(tree.componentId);
   }
   // A body of a chosen component is not listed twice.
-  const inComponents = new Set(doc.components.filter((c) => components.includes(c.id)).flatMap((c) => c.bodies.map((b) => b.id)));
+  const inComponents = new Set(components.flatMap((id) => bodyIdsOfComponent(doc, id)));
   const own = bodies.filter((id) => !inComponents.has(id));
   const wanted = new Set([...own, ...inComponents]);
   const bodyIds = allBodies(doc)

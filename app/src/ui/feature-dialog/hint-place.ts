@@ -1,6 +1,6 @@
 // Where the hint card of a pick ("Wähle eine Fläche ...") stands in the 3D view while a function dialog is open. The card used to be centred in
 // the view; its width is the width of its text, so on a narrower view its left end reached into the window of the dialog (372 px at the left)
-// and under its notched corner. It now stands in the free band between the dialog and the axis navigator, centred in it, and wraps inside it.
+// and under its corner tab. It now stands in the free band between the dialog and the axis navigator, centred in it, and wraps inside it.
 // When that band is too narrow for a readable card (a window of 960 px), it goes under the navigator's controls and takes the whole width to the
 // right of the dialog. Without a dialog (the pick before the dialog opens) nothing changes: the card stays centred in the view. Pure: numbers in
 // (CSS px, relative to the view the card is laid in), numbers out, so every size runs in the unit tests.

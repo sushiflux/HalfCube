@@ -65,5 +65,8 @@ export function sketchToolOfKey(input: KeyInput, keys: KeyResolver = keymap): To
   return drawToolOf(tool) ? (tool as ToolId) : null;
 }
 
+/** Whether a key press belongs to any command while a sketch is open (a tool or a command of the whole program). */
+export const isSketchKey = (input: KeyInput, keys: KeyResolver = keymap): boolean => keys.commandOf(input, "sketch") !== null;
+
 /** The key of a sketch tool as the interface shows it ("L"), or "" when it has none. */
 export const sketchToolKeyLabel = (id: ToolId): string => keyLabelOf(sketchCommandId(id));

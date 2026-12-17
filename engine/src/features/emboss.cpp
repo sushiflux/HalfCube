@@ -83,7 +83,7 @@ public:
         for (const protocol::ProfileRef& p : f.profiles) {
             const std::optional<StepRecord> source = ctx.step(p.sketch);
             if (!source) throw EngineError(protocol::err::kInternal, "Emboss " + f.id + ": its sketch " + p.sketch + " was not built before it.");
-            k.text += "profile " + shortHash(source->key) + " " + p.region + "\n";
+            k.text += "profile " + source->keyHash + " " + p.region + "\n";
         }
         const std::string& body = f.faces.front().body;
         k.text += "body " + body + " " + ctx.stateKey(body) + "\n";

@@ -4,7 +4,7 @@ export { FEATURE_START_LENGTH, FEATURE_START_LENGTH_MM } from "./defaults.ts";
 export { FeatureDialog, FeatureDialogPanel, PickHint, type FeatureDialogPanelProps, type FeatureDialogProps } from "./FeatureDialog.tsx";
 export { failureBlocks, failureReserveOf, type FeatureFailure } from "./failure.ts";
 export { LimitField, limitKeyValue, limitPointerValue } from "./LimitField.tsx";
-export { BrowseField, CheckField, ChoiceField, ColumnsRow, FieldRow, HeadingRow, NumberField, OperationField, PairField, PickField, SelectField, SetsField, TargetsField, TextField, ValueRow } from "./fields.tsx";
+export { BrowseField, CheckField, ChoiceField, ColumnsRow, FieldRow, HeadingRow, NewComponentRow, NumberField, OperationField, PairField, PickField, SelectField, SetsField, TargetsField, TextField, ValueRow } from "./fields.tsx";
 export {
   acceptedPickKinds,
   chosenTexts,
@@ -44,6 +44,7 @@ export {
   type LimitFieldSpec,
   type LimitSlider,
   type LimitValue,
+  type NewComponentSpec,
   type NumberFieldExtras,
   type NumberFieldSpec,
   type OperationFieldSpec,

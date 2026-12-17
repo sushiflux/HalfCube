@@ -3,7 +3,7 @@
 import type { DocumentStore } from "../../document/store.ts";
 import type { Body, BodyFaceRef, ThickenFeature } from "../../document/types.ts";
 import type { HalfCubeModel } from "../../model/index.ts";
-import { bodyOf, nextBodyNumber, nextNumber } from "../../model/doc-edit.ts";
+import { bodyOf, newStepBase, nextBodyNumber, nextNumber, type StepBase } from "../../model/doc-edit.ts";
 import { editorHostOf, type ModelPreviewHost } from "../../model/preview-host.ts";
 import { FEATURE_START_LENGTH_MM } from "../../ui/feature-dialog/index.ts";
 import { ThickenEditor, type ThickenDraft } from "./editor.ts";
@@ -40,7 +40,7 @@ export function startThicken(host: ThickenHost, draft: ThickenDraft): ThickenEdi
     {
       id,
       name: host.names.step(nextNumber(doc, "thicken")),
-      rest: {},
+      rest: newStepBase(host.store),
       draft,
       // A step that works on existing bodies makes none; the record is made when the step makes one (now, or when the dialog switches to newBody).
       body: draft.choice.operation === "newBody" ? bodyRecord(host, id) : () => bodyRecord(host, id),
@@ -64,7 +64,7 @@ export function editThicken(host: ThickenHost, featureId: string): ThickenEditor
   const own = feature.operation === "newBody" ? bodyOf(doc, feature.body) : undefined;
   if (feature.operation === "newBody" && !own) throw new Error(`The document has no body "${feature.body}" for the step "${featureId}".`);
   // What the draft does not carry stays as the step has it.
-  const rest: Partial<ThickenFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
+  const rest: StepBase<ThickenFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
   return new ThickenEditor(
     { store: host.store, sync: host.sync },
     { id: feature.id, name: feature.name, rest, draft: draftOf(feature), body: own ?? (() => bodyRecord(host, featureId)), editing: true, madeBefore: own ? own.id : null },

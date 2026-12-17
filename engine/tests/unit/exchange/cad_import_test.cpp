@@ -1,7 +1,8 @@
-// The import of STEP and IGES: files written by the engine's own exporter are read back (volumes, names, colours, assemblies flattened),
+// The import of STEP and IGES: files written by the engine's own exporter are read back (volumes, names, colours, the nesting of the components),
 // the unit of a file is converted to mm, the shape file keeps the bodies exactly, the commands cad.read and shape.load, the base step
 // cadImport in model.sync (face names, shape_missing until the file is given), and the shape files inside a project file.
 #include "exchange/cad_import.hpp"
+#include "exchange/reference_count.hpp"
 #include "export/export.hpp"
 #include "file/checksum.hpp"
 #include "file/project_file.hpp"
@@ -13,16 +14,28 @@
 #include <BRepPrimAPI_MakeBox.hxx>
 #include <BRepPrimAPI_MakeCylinder.hxx>
 #include <GProp_GProps.hxx>
+#include <STEPCAFControl_Writer.hxx>
+#include <TCollection_ExtendedString.hxx>
+#include <TDataStd_Name.hxx>
+#include <TDocStd_Document.hxx>
+#include <TopLoc_Location.hxx>
 #include <TopExp.hxx>
 #include <TopExp_Explorer.hxx>
 #include <TopTools_ShapeMapHasher.hxx>
 #include <NCollection_IndexedMap.hxx>
+#include <XCAFApp_Application.hxx>
+#include <XCAFDoc_DocumentTool.hxx>
+#include <XCAFDoc_ShapeTool.hxx>
 #include <gp_Ax2.hxx>
+#include <gp_Trsf.hxx>
 
 #include <doctest/doctest.h>
 
+#include <chrono>
 #include <cmath>
 #include <numbers>
+#include <set>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -112,6 +125,65 @@ Json cadDocument(const std::string& checksum) {
 
 Json fileRef(std::size_t bytes) { return Json{{"offset", 0}, {"byteLength", bytes}}; }
 
+// A STEP file as another program writes it: the assemblies and parts `fill` puts into an XCAF document, written without this program's header.
+struct ForeignStep {
+    occ::handle<XCAFApp_Application> app = XCAFApp_Application::GetApplication();
+    occ::handle<TDocStd_Document> doc;
+    occ::handle<XCAFDoc_ShapeTool> shapes;
+
+    ForeignStep() {
+        app->NewDocument("BinXCAF", doc);
+        shapes = XCAFDoc_DocumentTool::ShapeTool(doc->Main());
+    }
+    ~ForeignStep() { app->Close(doc); }
+    ForeignStep(const ForeignStep&) = delete;
+    ForeignStep& operator=(const ForeignStep&) = delete;
+
+    static void name(const TDF_Label& label, const std::string& text) { TDataStd_Name::Set(label, TCollection_ExtendedString(text.c_str(), true)); }
+    TDF_Label part(const std::string& text, double size) {
+        const TDF_Label l = shapes->AddShape(BRepPrimAPI_MakeBox(size, size, size).Shape(), false);
+        name(l, text);
+        return l;
+    }
+    TDF_Label assembly(const std::string& text) {
+        const TDF_Label l = shapes->NewShape();
+        name(l, text);
+        return l;
+    }
+    void place(const TDF_Label& into, const TDF_Label& what, double x) {
+        gp_Trsf t;
+        t.SetTranslation(gp_Vec(x, 0, 0));
+        shapes->AddComponent(into, what, TopLoc_Location(t));
+    }
+    Bytes write() {
+        shapes->UpdateAssemblies();
+        STEPCAFControl_Writer writer;
+        REQUIRE(writer.Transfer(doc, STEPControl_AsIs));
+        std::ostringstream out;
+        REQUIRE(writer.WriteStream(out) == IFSelect_RetDone);
+        return bytesOf(out.str());
+    }
+};
+
+// "Name" or "Name+" (a further place), with the parts of the tree above it: "Maschine/Rahmen/Schraube+".
+std::vector<std::string> pathsOf(const protocol::CadReadResult& r) {
+    std::vector<std::string> out;
+    if (!r.components) return out;
+    for (const auto& c : *r.components) {
+        REQUIRE((!c.parent || *c.parent < static_cast<std::int64_t>(out.size())));
+        out.push_back((c.parent ? out[static_cast<std::size_t>(*c.parent)] + "/" : "") + c.name + (c.repeated ? "+" : ""));
+    }
+    return out;
+}
+
+// By body: the path of its component and its name.
+std::vector<std::string> placesOf(const protocol::CadReadResult& r) {
+    const std::vector<std::string> paths = pathsOf(r);
+    std::vector<std::string> out;
+    for (const auto& b : r.bodies) out.push_back((b.component ? paths.at(static_cast<std::size_t>(*b.component)) : std::string()) + " | " + b.name);
+    return out;
+}
+
 } // namespace
 
 TEST_CASE("cad import: the kind of a file is found by its content, never by a name") {
@@ -165,7 +237,7 @@ TEST_CASE("cad import: STEP of the own exporter comes back with volumes, names a
     CHECK(read.facts.bbox.max.z == doctest::Approx(20.0).epsilon(1e-6));
 }
 
-TEST_CASE("cad import: assemblies are flattened into bodies placed where the file puts them") {
+TEST_CASE("cad import: an exported component comes back as a component with its bodies, placed where the file puts them") {
     const Model m;
     const Bytes step = exporting::writeStep(m.bodies(true), std::string("Testteil"), kNever);
     const exchange::ImportedCad read = exchange::readCad(step, kNever);
@@ -174,6 +246,127 @@ TEST_CASE("cad import: assemblies are flattened into bodies placed where the fil
     REQUIRE(bodyNamed(read.facts, "Welle"));
     CHECK(bodyNamed(read.facts, "Welle")->volume == doctest::Approx(kRodVolume).epsilon(1e-6));
     CHECK(read.facts.bbox.max.x == doctest::Approx(110.0).epsilon(1e-6));
+    CHECK(placesOf(read.facts) == std::vector<std::string>{"Baugruppe | Gehäuse", "Baugruppe | Welle"});
+}
+
+TEST_CASE("cad import: three levels of components with umlauts come back as they were exported, also with more than sixty bodies") {
+    exporting::ExportTree tree;
+    tree.nodes = {{"Träger", std::nullopt}, {"Größe Ø", 0}, {"Füße", 1}, {"Leer", 0}, {"Füße", 0}};
+    std::vector<TopoDS_Shape> shapes;
+    for (int i = 0; i < 66; ++i) shapes.push_back(BRepPrimAPI_MakeBox(gp_Pnt(20.0 * i, 0, 0), 10.0, 10.0, 1.0 + i).Shape());
+    const std::size_t nodes[] = {0, 1, 2, 4};
+    std::vector<exporting::CadBody> bodies;
+    std::map<std::string, std::string> expected;  // by body name: the path of its component
+    const char* paths[] = {"Träger", "Träger/Größe Ø", "Träger/Größe Ø/Füße", "Träger/Füße"};
+    for (std::size_t i = 0; i < shapes.size(); ++i) {
+        exporting::CadBody b;
+        b.name = "Körper ß" + std::to_string(i);
+        b.shape = &shapes[i];
+        b.node = nodes[i % 4];
+        bodies.push_back(b);
+        expected[b.name] = paths[i % 4];
+    }
+    const exchange::ImportedCad read = exchange::readCad(exporting::writeStep(bodies, std::string("T"), kNever, tree), kNever);
+    REQUIRE(read.facts.components.has_value());
+    // The component without a body is not in the file.
+    CHECK(read.facts.components->size() == 4);
+    REQUIRE(read.facts.bodies.size() == 66);
+    const std::vector<std::string> all = pathsOf(read.facts);
+    for (const auto& b : read.facts.bodies) {
+        REQUIRE(b.component.has_value());
+        CHECK(all.at(static_cast<std::size_t>(*b.component)) == expected[b.name]);
+        // The height of a body is its number plus one, so a swapped body would show.
+        CHECK(b.volume == doctest::Approx(100.0 * (1.0 + std::stoi(b.name.substr(b.name.find("ß") + 2)))).epsilon(1e-6));
+    }
+    for (const auto& c : *read.facts.components) CHECK_FALSE(c.repeated.has_value());
+}
+
+TEST_CASE("cad import: in a file of another program every part of an assembly is a component, and every further place of one is its own") {
+    ForeignStep f;
+    const TDF_Label screw = f.part("Schraube", 2), plate = f.part("Platte", 30);
+    const TDF_Label frame = f.assembly("Rahmen"), machine = f.assembly("Maschine");
+    f.place(frame, plate, 0);
+    f.place(frame, screw, 40);
+    f.place(frame, screw, 50);
+    f.place(machine, frame, 0);
+    f.place(machine, frame, 200);
+    const exchange::ImportedCad read = exchange::readCad(f.write(), kNever);
+    CHECK(pathsOf(read.facts) == std::vector<std::string>{"Maschine", "Maschine/Rahmen", "Maschine/Rahmen/Platte", "Maschine/Rahmen/Schraube", "Maschine/Rahmen/Schraube+", "Maschine/Rahmen+",
+                                                          "Maschine/Rahmen+/Platte+", "Maschine/Rahmen+/Schraube+", "Maschine/Rahmen+/Schraube+"});
+    REQUIRE(read.facts.bodies.size() == 6);
+    for (const auto& b : read.facts.bodies) CHECK(b.component.has_value());
+    CHECK(read.facts.bbox.max.x == doctest::Approx(252.0).epsilon(1e-6));
+}
+
+TEST_CASE("cad import: parts at the top of a file are bodies without a component") {
+    ForeignStep f;
+    f.part("A", 5);
+    f.part("B", 7);
+    const exchange::ImportedCad read = exchange::readCad(f.write(), kNever);
+    CHECK_FALSE(read.facts.components.has_value());
+    CHECK(placesOf(read.facts) == std::vector<std::string>{" | A", " | B"});
+}
+
+TEST_CASE("cad import: assemblies that hold each other twice are refused before they are walked without end") {
+    // 2^levels places of one small part out of a few kilobytes.
+    for (const int levels : {14, 16, 18}) {
+        INFO(levels);
+        ForeignStep f;
+        TDF_Label inner = f.part("Teil", 1);
+        for (int i = 0; i < levels; ++i) {
+            const TDF_Label outer = f.assembly("Ebene " + std::to_string(i));
+            f.place(outer, inner, 0);
+            f.place(outer, inner, 2.0 * (i + 1));
+            inner = outer;
+        }
+        const auto wrote = std::chrono::steady_clock::now();
+        const Bytes file = f.write();
+        MESSAGE("written in " << std::chrono::duration<double>(std::chrono::steady_clock::now() - wrote).count() << " s, " << file.size() << " bytes");
+        const auto start = std::chrono::steady_clock::now();
+        const EngineError e = failure([&] { exchange::readCad(file, kNever); });
+        CHECK(e.code() == std::string(protocol::err::kLimitExceeded));
+        const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+        MESSAGE("refused after " << seconds << " s");
+        CHECK(seconds < 5.0);
+    }
+}
+
+TEST_CASE("cad import: the places of a file are counted without placing anything, however many they are and whatever circles it holds") {
+    std::vector<int> things(200);
+    // Every level holds the next one twice: 2^1 + 2^2 + ... places below the one at the top.
+    const auto doubled = [&](std::size_t levels) {
+        exchange::ReferenceCount c;
+        for (std::size_t i = 0; i < levels; ++i)
+            for (int k = 0; k < 2; ++k) c.add(&things[i], &things[i + 1]);
+        return c;
+    };
+    CHECK(doubled(3).total(kNever).places == 15);
+    CHECK(doubled(3).total(kNever).depth == 3);
+    CHECK(doubled(100).total(kNever).places == UINT64_MAX);
+    const auto limitOf = [&](const exchange::ReferenceCount& c, bool flat) { return failure([&] { exchange::checkReferences(c, flat, kNever); }).limit()->what; };
+    CHECK(limitOf(doubled(32), false) == "importComponents");
+    CHECK(limitOf(doubled(32), true) == "importComponents");
+    CHECK(limitOf(doubled(100), false) == "assemblyDepth");
+
+    exchange::ReferenceCount circle;
+    circle.add(&things[0], &things[1]);
+    circle.add(&things[1], &things[2]);
+    circle.add(&things[2], &things[1]);
+    CHECK(limitOf(circle, false) == "assemblyDepth");
+    // A circle nothing outside holds.
+    exchange::ReferenceCount self;
+    self.add(&things[0], &things[0]);
+    CHECK(limitOf(self, true) == "assemblyDepth");
+
+    // Many single things beside each other are no multiplication: refused as parts, taken as symbols. The deepest nesting allowed passes.
+    exchange::ReferenceCount many;
+    std::vector<int> held(protocol::kMaxImportComponents + 5);
+    for (const int& h : held) many.add(&things[0], &h);
+    CHECK_NOTHROW(exchange::checkReferences(many, true, kNever));
+    CHECK(limitOf(many, false) == "importComponents");
+    exchange::ReferenceCount chain;
+    for (std::size_t i = 0; i <= protocol::kMaxImportAssemblyDepth; ++i) chain.add(&things[i], &things[i + 1]);
+    CHECK_NOTHROW(exchange::checkReferences(chain, false, kNever));
 }
 
 TEST_CASE("cad import: the length unit of a STEP file is converted to mm") {
@@ -311,8 +504,22 @@ TEST_CASE("cad import (Windows): the IGES pipe lets only the engine's own user i
     for (const wchar_t* c = sid; *c; ++c) userSid += static_cast<char>(*c);
     LocalFree(sid);
 
+    // Windows writes well-known accounts as a short name (the built-in administrator as "LA"), so the expected rule takes the same way
+    // through Windows before the two texts are compared.
+    const std::string plain = "D:P(A;;FA;;;" + userSid + ")";
+    PSECURITY_DESCRIPTOR expected = nullptr;
+    REQUIRE(ConvertStringSecurityDescriptorToSecurityDescriptorW(std::wstring(plain.begin(), plain.end()).c_str(), SDDL_REVISION_1, &expected, nullptr));
+    LPWSTR expectedSddl = nullptr;
+    const BOOL written = ConvertSecurityDescriptorToStringSecurityDescriptorW(expected, SDDL_REVISION_1, DACL_SECURITY_INFORMATION, &expectedSddl, nullptr);
+    LocalFree(expected);
+    REQUIRE(written);
+    std::string expectedRule;
+    for (const wchar_t* c = expectedSddl; *c; ++c) expectedRule += static_cast<char>(*c);
+    LocalFree(expectedSddl);
+
     CAPTURE(rule);
-    CHECK(rule == "D:P(A;;FA;;;" + userSid + ")");
+    CAPTURE(userSid);
+    CHECK(rule == expectedRule);
     CHECK(rule.find(";WD)") == std::string::npos);
     CHECK(rule.find(";AN)") == std::string::npos);
 }

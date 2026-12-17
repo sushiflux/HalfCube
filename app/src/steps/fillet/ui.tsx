@@ -9,6 +9,7 @@ import type { BodyView } from "../../model/editors.ts";
 import { PickHint, useEscapeToCancel } from "../../ui/feature-dialog/index.ts";
 import type { EntityRef } from "../../viewport/types.ts";
 import { edgesOfSelection, type ChainBody } from "../common/edge-chain.ts";
+import { usePreviewPickable } from "../common/use-preview-pick.ts";
 import { limitTolerance, type LimitFormat } from "../common/max-value-texts.ts";
 import { useSetLimitUi } from "../common/use-limit-ui.tsx";
 import { useMaxValues } from "../common/use-max-value.ts";
@@ -49,6 +50,8 @@ function useFilletStep(ctx: StepUiContext): StepCommandUi {
   useEffect(() => () => command.dispose(), [command]);
   const state = useSyncExternalStore(command.subscribe, command.getState);
   const running = state.phase !== "idle";
+  // Further edges and faces are chosen on the previewed body; what a click on it means is translated (pick-world.ts, pick.ts).
+  usePreviewPickable(viewport, running);
 
   const hasBody = modelView.bodies.some((b) => !b.preview && b.edges.length > 0);
   const unavailable = !engineReady ? t("main.toolbar.engineNotReady") : !hasBody && !running ? t("steps.fillet.noBody") : null;

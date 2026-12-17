@@ -194,14 +194,14 @@ export function clearanceDiameter(size: string, fit: ClearanceFit = DEFAULT_CLEA
 }
 
 /**
- * The diameter of the hole a thread of this size is cut into, mm: the nominal diameter less the pitch of the coarse thread. This is the rule of
+ * The diameter of the hole a thread of this size is cut into, mm: the nominal diameter less the pitch (the coarse one unless another is named). This is the rule of
  * thumb for metric threads (it gives 5 mm for M6, 8.5 mm for M10; the tapping drill tables differ from it by a tenth of a millimetre for some
  * sizes, for example 6.8 mm against 6.75 mm for M8), computed here, not tabulated.
  */
-export function threadHoleDiameter(size: string): number | undefined {
+export function threadHoleDiameter(size: string, pitch?: number): number | undefined {
   const row = sizeRow(size);
   if (!row) return undefined;
-  return Math.round((row.nominal - row.pitch) * 1000) / 1000;
+  return Math.round((row.nominal - (pitch ?? row.pitch)) * 1000) / 1000;
 }
 
 /** The counterbore for a cylinder-head screw of this size (ISO 4762), mm. */

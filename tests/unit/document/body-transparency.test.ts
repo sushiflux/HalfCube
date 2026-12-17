@@ -23,7 +23,7 @@ import { DocumentStore } from "../../../app/src/document/store.ts";
 import type { Body, HalfCubeDocument } from "../../../app/src/document/types.ts";
 import { documentProblems, serializeDocument } from "../../../app/src/document/validate.ts";
 
-const body = (id: string, extra: Partial<Body> = {}): Body => ({ id, name: `Körper ${id}`, createdBy: "f1", visible: true, ...extra });
+const body = (id: string, extra: Partial<Body> = {}): Body => ({ id, name: `Körper ${id}`, createdBy: id === "b3" || id === "b4" ? "f2" : "f1", visible: true, ...extra });
 
 function documentWith(): HalfCubeDocument {
   const base = createEmptyDocument({ rootName: "Teil", documentId: "doc-transparency" });

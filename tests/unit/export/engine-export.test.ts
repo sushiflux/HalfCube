@@ -68,8 +68,39 @@ describe("the request", () => {
         { body: "b2", name: "Stift", color: "#c8a23a", component: "Halter", componentId: "root" },
         { body: "b3", name: "Welle", component: "Antrieb", componentId: "c2" },
       ],
+      components: [
+        { id: "root", name: "Halter" },
+        { id: "c2", name: "Antrieb", parent: "root" },
+      ],
       title: "Halter",
     });
+  });
+
+  it("says how the components lie in each other: parents first, only those around a chosen body, the top one only in STEP", () => {
+    const doc = document();
+    // c3 stands before the component it lies in, as after moving one into another.
+    doc.components.splice(1, 0, { id: "c3", name: "Lager", parent: "c2", bodies: [] }, { id: "c4", name: "Leer", bodies: [] });
+    doc.components[1]!.bodies = doc.components.find((c) => c.id === "c2")!.bodies.splice(0);
+    expect(bodiesCommand(doc, ["b1", "b3"], "step", "fine").components).toEqual([
+      { id: "root", name: "Halter" },
+      { id: "c2", name: "Antrieb", parent: "root" },
+      { id: "c3", name: "Lager", parent: "c2" },
+    ]);
+    const mesh = bodiesCommand(doc, ["b1", "b3"], "3mf", "fine");
+    expect(mesh.components).toEqual([
+      { id: "c2", name: "Antrieb" },
+      { id: "c3", name: "Lager", parent: "c2" },
+    ]);
+    // A body of the top component lies at the top of the file.
+    expect(mesh.bodies.map((b) => b.componentId)).toEqual([undefined, "c3"]);
+    expect(bodiesCommand(doc, ["b3"], "obj", "fine").components).toHaveLength(2);
+  });
+
+  it("names no tree where there is none to tell: bodies of the top component alone, STL, IGES, and a file for a slicer", () => {
+    expect(bodiesCommand(document(), ["b1", "b2"], "step", "fine")).not.toHaveProperty("components");
+    expect(bodiesCommand(document(), ["b1", "b3"], "stl", "fine")).not.toHaveProperty("components");
+    expect(bodiesCommand(document(), ["b1", "b3"], "iges", "fine")).not.toHaveProperty("components");
+    expect(bodiesCommand(document(), ["b1", "b3"], "3mf", "fine", false)).not.toHaveProperty("components");
   });
 
   it("sends the id of each component with its name, so two components of one name stay two assemblies", () => {

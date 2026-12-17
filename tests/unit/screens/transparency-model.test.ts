@@ -31,7 +31,8 @@ describe("the bodies a thing in the view stands for", () => {
     expect(bodiesOfRef(doc, { kind: "body", bodyId: "b2" })).toEqual(["b2"]);
     expect(bodiesOfRef(doc, { kind: "face", bodyId: "b3", faceId: 4 })).toEqual(["b3"]);
     expect(bodiesOfRef(doc, { kind: "edge", bodyId: "b1", edgeId: 0 })).toEqual(["b1"]);
-    expect(bodiesOfRef(doc, { kind: "component", componentId: "root" })).toEqual(["b1", "b2"]);
+    expect(bodiesOfRef(doc, { kind: "component", componentId: "root" })).toEqual(["b1", "b2", "b3"]);
+    expect(bodiesOfRef(doc, { kind: "component", componentId: "c2" })).toEqual(["b3"]);
     expect(bodiesOfRef(doc, { kind: "body", bodyId: "gone" })).toEqual([]);
     expect(bodiesOfRef(doc, { kind: "plane", plane: "xy" })).toEqual([]);
     expect(bodiesOfRef(doc, { kind: "sketch", sketchId: "f1", entityId: 1 })).toEqual([]);

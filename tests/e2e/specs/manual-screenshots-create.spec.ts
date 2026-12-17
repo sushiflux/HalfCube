@@ -12,6 +12,7 @@ import { badge, capture, documentText, figureRunner, languages, manualDisabled, 
 import { buildPartA, drawBoss, openSketchOnTop } from "../support/manual-parts.ts";
 import {
   acrossPoints,
+  along,
   boxEdge,
   buildScene,
   circlePoints,
@@ -238,6 +239,21 @@ test.describe("manual figures: bodies, create", () => {
           await dialogShot("dialog-bohrung", "hole");
         });
 
+        // Hole for a thread (section 9.18): size M12, the check mark "for a thread" and a fine pitch; the diameter follows the core hole of that pitch.
+        await figures.run("dialog-bohrung-gewinde", async () => {
+          await withPart(partA2);
+          await page.getByTestId("tool-hole").click();
+          await expect(page.getByTestId("hole-dialog")).toBeVisible({ timeout: 15_000 });
+          await cameraSettled(page);
+          await withRim("hole-points");
+          await page.getByTestId("hole-size").fill("M12");
+          await page.getByTestId("hole-threaded").click();
+          await page.getByTestId("hole-pitch").click();
+          await page.getByTestId("hole-pitch-1.25").click();
+          await expect(page.getByTestId("hole-diameter")).toHaveValue(lang === "de" ? "10,75" : "10.75");
+          await dialogShot("dialog-bohrung-gewinde", "hole");
+        });
+
         await figures.run("dialog-entlang-pfad", async () => {
           await withPart(partA2);
           await menuEntry("create", "sweep");
@@ -302,7 +318,7 @@ test.describe("manual figures: bodies, create", () => {
           await expect(page.getByTestId("rib-dialog")).toBeVisible({ timeout: 15_000 });
           await frameRow(page, [0, 0, 0], [60, 0, 0]);
           await cameraSettled(page);
-          await clickAt(page, await clientNow(page, [30, 35, 10]));
+          await clickThe(page, { kind: "sketch" }, along([5, 35, 10], [55, 35, 10]));
           await expect(page.getByTestId("rib-curves")).not.toContainText(/(Keine|No) /);
           await dialogShot("dialog-rippe", "rib");
         });
@@ -331,6 +347,11 @@ test.describe("manual figures: bodies, create", () => {
           await clickWorld(page, [2.2, -4.5, 10] as V3, "face");
           await expect(page.getByTestId("thread-pitch")).not.toHaveText("–");
           await dialogShot("dialog-gewinde", "thread");
+          // The same dialog with a fine pitch of M10: the standard row and the designation follow the choice (section 9.28).
+          await page.getByTestId("thread-pitch").click();
+          await page.getByTestId("thread-pitch-1.25").click();
+          await expect(page.getByTestId("thread-designation")).toHaveText(`M10 × ${lang === "de" ? "1,25" : "1.25"}`);
+          await dialogShot("dialog-gewinde-fein", "thread");
         });
 
         await figures.run("dialog-verdicken", async () => {

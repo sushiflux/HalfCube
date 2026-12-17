@@ -16,6 +16,7 @@ import { failureText, messageReserve, invalidWords } from "./messages.ts";
 import { failureReserve } from "../common/message-reserve.ts";
 import { endedBodyWords } from "../common/ended-body.ts";
 import { failedProblem, referenceProblemOf } from "../common/reference-problem.ts";
+import { useNewComponent } from "../common/use-new-component.ts";
 import { THICKEN_GLYPH, THICKEN_SIDES, type ThickenSide } from "./spec.ts";
 
 export interface ThickenPanelProps {
@@ -30,6 +31,7 @@ const SIDE_TIP_KEY: Readonly<Record<ThickenSide, "sideOutsideTip" | "sideInsideT
 
 export function ThickenPanel({ command, state, doc }: ThickenPanelProps) {
   const { t, language } = useI18n();
+  const newComponent = useNewComponent({ featureId: state.featureId, mode: state.mode, makesBody: state.operation === "newBody" });
   const comma = language === "de";
   const failure = state.failure;
   const notice = useMemo(() => (failure ? failureText(t, failure, doc, comma) : null), [t, failure, doc, comma]);
@@ -145,6 +147,7 @@ export function ThickenPanel({ command, state, doc }: ThickenPanelProps) {
         message={message}
         messageReserve={messageReserve(t, comma)}
         messageAfter="side"
+        newComponent={newComponent}
         focusKey={focusKey}
         canConfirm={canConfirm}
         confirming={state.confirming}

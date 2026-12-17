@@ -7,7 +7,7 @@ import { i18n } from "../../../app/src/i18n/runtime.ts";
 import { descriptorOf } from "../../../app/src/steps/registry.ts";
 import { HoleCommand, type HoleModelApi } from "../../../app/src/steps/hole/hole-command.ts";
 import { withHole } from "../../../app/src/steps/hole/hole-editor.ts";
-import { featureFromForm, fieldsOf, formFromFeature, HOLE_START, readForm, startForm, withSize, type HoleForm } from "../../../app/src/steps/hole/hole-form.ts";
+import { featureFromForm, fieldsOf, formFromFeature, HOLE_START, readForm, startForm, withSize, withSizeText, type HoleForm } from "../../../app/src/steps/hole/hole-form.ts";
 import { editHoleEditor, holeContextOf, startHoleEditor } from "../../../app/src/steps/hole/hole-start.ts";
 import {
   CLEARANCE_FITS,
@@ -192,8 +192,25 @@ describe("the form", () => {
     expect(plain.thread).toBeUndefined();
     const tapped = started({ size: "M6", threaded: true, diameter: "5" }).feature;
     expect(tapped.standard).toMatchObject({ norm: "ISO 261", size: "M6" });
-    expect(tapped.thread).toMatchObject({ standard: "ISO metric", size: "M6", pitch: mmQ(1), fit: "6H" });
+    expect(tapped.thread).toMatchObject({ standard: "ISO metric", size: "M6", pitch: mmQ(1), diameter: mmQ(6), fit: "6H" });
     expect(started().feature.standard).toBeUndefined();
+  });
+
+  it("takes a fine pitch for the thread: the tap drill follows it, another size starts with its coarse pitch, and an edited step keeps it", () => {
+    const base = { ...startForm({}, settings, false), size: "M12", threaded: true };
+    expect(withSize(base, settings, false).diameter).toBe("10.25");
+    const fine = withSize({ ...base, pitch: mmQ(1.25) }, settings, false);
+    expect(fine.diameter).toBe("10.75");
+    expect(withSizeText(fine, "m12").pitch).toEqual(mmQ(1.25));
+    expect(withSizeText(fine, "M14").pitch).toBeNull();
+    const step = started({ size: "M12", threaded: true, pitch: mmQ(1.25), diameter: "10.75" }).feature;
+    expect(step.thread).toMatchObject({ size: "M12", pitch: mmQ(1.25), diameter: mmQ(12) });
+    expect(formFromFeature(step, settings, false).pitch).toEqual(mmQ(1.25));
+    // A pitch of no table and one that is a formula stay as they are stored.
+    for (const pitch of [mmQ(1.1), { value: 1.75, unit: "mm" as const, expression: "p" }]) {
+      expect(formFromFeature({ ...step, thread: { ...step.thread!, pitch } }, settings, false).pitch).toEqual(pitch);
+    }
+    expect(formFromFeature({ ...step, thread: { ...step.thread!, pitch: mmQ(1.75) } }, settings, false).pitch).toBeNull();
   });
 
   it("stores only the fields of the type and the end, and a drill point only on a blind hole", () => {
@@ -272,6 +289,11 @@ describe("the commands", () => {
     expect(last(store.getSnapshot())).toMatchObject({ diameter: mmQ(7.5), standard: { size: "M6", fit: "coarse" } });
     okResult(await commands.run("hole.create", { points: [{ sketch: "f5", curve: "c5" }], body: "b1", size: "M8", threaded: true, throughAll: true }));
     expect(last(store.getSnapshot())).toMatchObject({ diameter: mmQ(6.75), throughAll: true, thread: { size: "M8", pitch: mmQ(1.25) } });
+    okResult(await commands.run("hole.create", { points: [{ sketch: "f5", curve: "c5" }], body: "b1", size: "M8", threaded: true, pitch: "1" }));
+    expect(last(store.getSnapshot())).toMatchObject({ diameter: mmQ(7), thread: { size: "M8", pitch: { value: 1 } } });
+    const before = store.getSnapshot();
+    for (const wrong of [{ pitch: "1" }, { threaded: true, pitch: "8" }]) expect(await commands.run("hole.create", { points: [{ sketch: "f5", curve: "c5" }], body: "b1", size: "M8", ...wrong })).toMatchObject({ ok: false });
+    expect(store.getSnapshot()).toBe(before);
   });
 
   it("make countersunk and drill-point holes, and holes through all", async () => {

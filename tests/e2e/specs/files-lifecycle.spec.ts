@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
+import { builtBodies } from "../support/components.ts";
 import { launchElectron, type LaunchedElectron } from "../support/electron-app.ts";
 import {
   chooseUnit,
@@ -24,6 +25,8 @@ import {
   startMain,
   type FilesHarness,
 } from "../support/files.ts";
+import { documentOf } from "../support/materials.ts";
+import { projectEntry } from "../support/project-file.ts";
 
 interface Session {
   launched: LaunchedElectron;
@@ -70,6 +73,17 @@ async function waitForBackup(s: Session, name: string): Promise<void> {
   await expect
     .poll(() => (recoveryContainers(s.launched.userData).length > 0 ? recoveryNames(s.launched.userData) : []), { message: `an automatic backup of ${name}`, timeout: 30_000 })
     .toContain(name);
+}
+
+/** The history of the newest backup container of a data folder, or undefined while there is none. */
+function recoveryHistory(userData: string): Record<string, unknown> | undefined {
+  const name = recoveryContainers(userData).at(-1);
+  try {
+    return name === undefined ? undefined : (JSON.parse(projectEntry(join(userData, "data", "recovery", name), "history.json")) as Record<string, unknown>);
+  } catch {
+    // The program is just writing it.
+    return undefined;
+  }
 }
 
 test.describe("closing the window", () => {
@@ -225,6 +239,45 @@ test.describe("after the program was killed", () => {
     expect((await second.files.calls()).filter((c) => c.kind === "save")).toHaveLength(0);
     await expect.poll(() => recoveryRecords(second.launched.userData)).toEqual([]);
     expect(second.launched.errors).toEqual([]);
+  });
+
+  test("an assembly comes back as it was: the tree of components, their colours and eyes, where every body and step belongs, and the open rollback marker", async () => {
+    const first = await startSession("en");
+    const run = async (id: string, params: Record<string, unknown>): Promise<Record<string, unknown>> => {
+      const answer = await first.page.evaluate(([i, p]) => (window as unknown as { __halfcube: { model: { commands: { run(i: string, p: unknown): Promise<{ ok: boolean; result?: Record<string, unknown> }> } } } }).__halfcube.model.commands.run(i, p), [id, params] as const);
+      expect(answer.ok, `${id} ${JSON.stringify(answer)}`).toBe(true);
+      return answer.result!;
+    };
+    const mm = (value: number) => ({ value, unit: "mm" });
+    const block = (x: number, newComponent?: string) => run("box.create", { plane: "xy", width: mm(10), depth: mm(10), height: mm(10), centerX: x, centerY: 0, ...(newComponent ? { newComponent } : {}) });
+    // "Head" with "Nozzle" in it and "Frame" beside it, made the way the window makes them; a pattern gives "Frame" two bodies of one step.
+    const head = String((await run("component.create", { name: "Head" }))["component"]);
+    await block(0);
+    await block(20, "Nozzle");
+    await run("component.setColor", { component: head, color: 7 });
+    await run("component.activate", { component: "root" });
+    await run("component.create", { name: "Frame" });
+    await block(40);
+    const last = String((await block(60))["feature"]);
+    await run("component.setVisible", { components: [head], visible: false });
+    await run("timeline.rollTo", { before: last });
+    const before = await documentOf(first.page);
+    expect(before.components.map((c) => [c.name, before.components.find((x) => x.id === c.parent)?.name ?? null, c.bodies.length])).toEqual([[before.components[0]!.name, null, 0], ["Head", null, 1], ["Nozzle", "Head", 1], ["Frame", null, 2]]);
+    // The backup that is there when the program dies is the one of the last change.
+    await expect.poll(() => recoveryHistory(first.launched.userData)?.["rollbackBefore"], { message: "the automatic backup of the last change", timeout: 30_000 }).toBe(last);
+    await first.launched.kill();
+
+    const { page, launched } = await startSession("en", first.launched.userData);
+    await page.getByTestId("recovery-restore").click();
+    await expect(page.getByTestId("recovery-dialog")).toHaveCount(0);
+    const restored = await documentOf(page);
+    expect(restored.components).toEqual(before.components);
+    expect(restored.timeline).toEqual(before.timeline);
+    expect(restored.rollbackBefore).toBe(last);
+    // The document opens with the top component active, the hidden one stays hidden, and what stands before the marker is built.
+    await expect(page.getByTestId("tree-row-component:root")).toBeVisible();
+    await expect.poll(() => builtBodies(page)).toEqual(before.components.flatMap((c) => c.bodies).filter((b) => b.createdBy !== last).map((b) => b.id).sort());
+    expect(launched.errors).toEqual([]);
   });
 
   test("Decide later keeps the backup for the next start; Discard deletes it for good (German)", async () => {

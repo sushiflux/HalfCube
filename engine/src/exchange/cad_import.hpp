@@ -1,7 +1,10 @@
 // The import of exchange files with exact solid bodies (STEP, IGES) into a cadImport step, and the shape files those steps keep.
 //
 //   format_detect.cpp  what kind of file some bytes are, from their content
-//   cad_reader.cpp     STEP and IGES through OCCT's XCAF readers: shapes with names and colours, assemblies flattened, nothing repaired
+//   cad_reader.cpp     STEP and IGES through OCCT's XCAF readers: placed shapes with names and colours, the tree of assemblies, nothing repaired
+//   component_tree.hpp the components a reader finds, and the list its answer names
+//   external_references.cpp  the references to other files: counted, never followed
+//   reference_count.cpp  how often the parts of a file are placed in all, counted before the kernel places them
 //   iges_check.cpp     the record structure of an IGES file, checked before the kernel's reader sees it
 //   fault_guard.cpp    memory faults inside the kernel's readers become a clean error (and a restart of the engine)
 //   iges_source.cpp    hands the IGES reader the bytes through a pipe (OCCT reads IGES only from a named file; the engine opens no file)
@@ -53,7 +56,7 @@ struct ImportedCad {
 };
 
 // Reads a STEP or IGES file (the kind found by detectKind; anything else is cad_unreadable). Throws EngineError: cad_unreadable,
-// limit_exceeded (cadBytes, importBodies, importFaces, assemblyDepth), cancelled.
+// limit_exceeded (cadBytes, importBodies, importFaces, importComponents, assemblyDepth), cancelled.
 ImportedCad readCad(std::span<const std::uint8_t> bytes, const CancelCheck& cancelled);
 
 // Throws cad_unreadable (syntax) when the bytes do not have the fixed-column record structure of an IGES file (iges_check.cpp); the kernel's
@@ -108,7 +111,7 @@ model::Answer<protocol::CadReadResult> readCadCommand(std::span<const std::uint8
 protocol::ShapeLoadResult loadShapeCommand(const protocol::ShapeLoadCommand& command, std::span<const std::uint8_t> file, ShapeStore& store,
                                            const CancelCheck& cancelled);
 
-// EngineError(cad_unreadable) with a reason of the protocol (syntax, empty, checksum).
+// EngineError(cad_unreadable) with a reason of the protocol (syntax, empty, otherFiles, checksum).
 [[noreturn]] void cadUnreadable(const char* reason, const std::string& message, const std::string& detail = {});
 
 } // namespace hc::exchange

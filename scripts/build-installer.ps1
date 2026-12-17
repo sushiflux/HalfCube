@@ -321,6 +321,7 @@ try {
             Remove-Item $stageApp, $extra -Recurse -Force -ErrorAction SilentlyContinue
             New-Item -ItemType Directory -Force -Path $stageApp, (Join-Path $extra 'engine') | Out-Null
             Copy-Item (Join-Path $root 'installer\app\entry.cjs') $stageApp
+            Copy-Item (Join-Path $root 'installer\app\remove-saved-steps.cjs') $stageApp
             Copy-Item (Join-Path $root 'installer\app\package-lock.json') $stageApp
             $pkgJson = Get-Content -Raw (Join-Path $root 'installer\app\package.json') | ConvertFrom-Json
             $pkgJson.version = $packVersion

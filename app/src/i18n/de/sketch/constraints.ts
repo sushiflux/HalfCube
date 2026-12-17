@@ -39,6 +39,7 @@ const texts = {
     curvatureReplacesTangent: "Tangential durch Krümmung ersetzt.",
     tangentTwoLines: "Zwei Linien können nicht tangential sein. Sollen sie in einer Flucht weiterlaufen, nimm „Kollinear“.",
     tangentNoJoint: "Diese beiden Kurven sind nur an einem gemeinsamen Endpunkt tangential. Wähle eine zweite Kurve, die dort endet.",
+    tangentClosedSpline: "Ein geschlossener Spline hat keine Enden, an denen eine andere Kurve tangential anschließen könnte.",
     tangentEllipse: "Eine Ellipse kann nur zu einer Linie tangential sein.",
     curvatureNoJoint: "Krümmung geht nur zwischen zwei Kurven, die an einem gemeinsamen Endpunkt zusammentreffen.",
     curvatureNoEnds: "Ein Kreis, eine Ellipse und ein geschlossener Spline haben keine Enden; Krümmung braucht einen gemeinsamen Endpunkt.",

@@ -316,8 +316,10 @@ model::Answer<protocol::InterferenceResult> interference(const protocol::Inspect
     // Step 2: the common part of each pair that can meet.
     model::PayloadWriter payload;
     kernel::Interrupt interrupt(context.cancelled());
+    std::size_t compared = 0;
     for (const auto& [i, j] : candidates) {
         context.stopIfCancelled();
+        reportProgress(context.progress(), "pairs", compared++, candidates.size());
         const BuiltBody& a = *bodies[i];
         const BuiltBody& b = *bodies[j];
         const Common common = commonOf(a, b, interrupt, what);

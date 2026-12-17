@@ -8,6 +8,7 @@
 // target. The pointer is the last position seen over the view; a key pressed while it is elsewhere (over a bar or a dialog) pastes nothing and says so.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CommandError } from "../commands/registry.ts";
+import { bodyIdsOfComponent } from "../document/body-transparency.ts";
 import { isProjectedId, type HalfCubeDocument } from "../document/types.ts";
 import { useI18n } from "../i18n/runtime.ts";
 import type { HalfCubeModelImpl } from "../model/halfcube-model.ts";
@@ -68,7 +69,7 @@ export function bodiesOfSelection(refs: readonly EntityRef[], doc: Pick<HalfCube
   const ids: string[] = [];
   for (const ref of refs) {
     if (ref.kind === "body" || ref.kind === "face") ids.push(ref.bodyId);
-    else if (ref.kind === "component") ids.push(...(doc.components.find((c) => c.id === ref.componentId)?.bodies.map((b) => b.id) ?? []));
+    else if (ref.kind === "component") ids.push(...bodyIdsOfComponent(doc, ref.componentId));
   }
   return [...new Set(ids)];
 }

@@ -50,9 +50,10 @@ describe("ProfileCatalogue", () => {
     const a = feature("f1");
     const b = feature("f2");
     c.sync([a, b], true);
-    expect(calls).toHaveLength(2);
     expect(c.getSnapshot()).toEqual([]);
     calls[0]?.resolve({ frame, profiles: [area("l1,l2,l3")] });
+    await flush();
+    expect(calls).toHaveLength(2);
     calls[1]?.resolve({ frame, profiles: [] }); // an open sketch: no closed area, not listed
     await flush();
     expect(c.getSnapshot().map((e) => e.sketchId)).toEqual(["f1"]);
@@ -131,6 +132,81 @@ describe("ProfileCatalogue", () => {
     expect(calls).toHaveLength(1);
     c.sync([a], true); // up again
     expect(calls).toHaveLength(2);
+  });
+
+  it("keeps only one question open, so saving and every other command get in between, and goes on after a failed one", async () => {
+    const { probe, calls } = fakeProbe();
+    const c = new ProfileCatalogue(probe);
+    c.sync([feature("f1"), feature("f2"), feature("f3")], true);
+    expect(calls.map((x) => x.feature.id)).toEqual(["f1"]);
+    calls[0]?.reject(new Error("no answer"));
+    await flush();
+    expect(calls.map((x) => x.feature.id)).toEqual(["f1", "f2"]);
+    calls[1]?.resolve({ frame, profiles: [area("x")] });
+    await flush();
+    expect(calls.map((x) => x.feature.id)).toEqual(["f1", "f2", "f3"]);
+  });
+
+  it("asks for the sketch that changed last before the ones that still wait, and not for one that is gone", async () => {
+    const { probe, calls } = fakeProbe();
+    const c = new ProfileCatalogue(probe);
+    const [a, b, d, e] = [feature("f1"), feature("f2"), feature("f3"), feature("f4")];
+    c.sync([a, b, d], true);
+    c.sync([a, d, e], true); // f2 is gone before its turn came, f4 is new
+    calls[0]?.resolve({ frame, profiles: [] });
+    await flush();
+    calls[1]?.resolve({ frame, profiles: [] });
+    await flush();
+    calls[2]?.resolve({ frame, profiles: [] });
+    await flush();
+    expect(calls.map((x) => x.feature.id)).toEqual(["f1", "f4", "f3"]);
+  });
+
+  it("tells the listeners of many answers together, at most twice a second, and of the last one always", async () => {
+    const { probe, calls } = fakeProbe();
+    let now = 0;
+    const c = new ProfileCatalogue(probe, () => now);
+    c.sync(Array.from({ length: 6 }, (_, i) => feature(`f${i}`)), true);
+    const listed: number[] = [];
+    c.subscribe(() => listed.push(c.getSnapshot().length));
+    for (const [i, at] of [600, 700, 800, 1100, 1200, 1250].entries()) {
+      now = at;
+      calls[i]?.resolve({ frame, profiles: [area("x")] });
+      await flush();
+    }
+    expect(listed).toEqual([1, 4, 6]);
+  });
+
+  it("asks no further sketch while a save is at work, and goes on afterwards", async () => {
+    const { probe, calls } = fakeProbe();
+    const c = new ProfileCatalogue(probe);
+    c.sync([feature("f1"), feature("f2")], true);
+    c.setPaused(true);
+    calls[0]?.resolve({ frame, profiles: [area("x")] });
+    await flush();
+    expect(calls).toHaveLength(1);
+    c.setPaused(false);
+    expect(calls).toHaveLength(2);
+    calls[1]?.resolve({ frame, profiles: [area("y")] });
+    await flush();
+    expect(c.getSnapshot()).toHaveLength(2);
+  });
+
+  it("asks nothing more while the engine is away, and goes on when it is back", async () => {
+    const { probe, calls } = fakeProbe();
+    const c = new ProfileCatalogue(probe);
+    const [a, b] = [feature("f1"), feature("f2")];
+    c.sync([a, b], true);
+    c.sync([a, b], false);
+    calls[0]?.reject(new Error("The engine crashed"));
+    await flush();
+    expect(calls).toHaveLength(1);
+    c.sync([a, b], true);
+    calls[1]?.resolve({ frame, profiles: [area("x")] });
+    await flush();
+    calls[2]?.resolve({ frame, profiles: [area("y")] });
+    await flush();
+    expect(c.getSnapshot().map((s) => s.sketchId).sort()).toEqual(["f1", "f2"]);
   });
 
   it("follows a renamed sketch without asking again", async () => {

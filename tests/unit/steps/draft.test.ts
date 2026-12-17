@@ -30,7 +30,7 @@ const drafts = (doc: HalfCubeDocument) => doc.timeline.filter((f): f is DraftFea
 const bodyIds = (doc: HalfCubeDocument) => doc.components.flatMap((c) => c.bodies.map((b) => b.id));
 
 const step = (patch: Partial<Parameters<typeof draftFeature>[0]> = {}, rest: Partial<DraftFeature> = {}) =>
-  draftFeature({ id: "f11", name: "Formschräge1", faces: [side], neutral: xy, pull: null, angle: deg(3), angle2: null, flip: false, ...patch }, rest);
+  draftFeature({ id: "f11", name: "Formschräge1", faces: [side], neutral: xy, pull: null, angle: deg(3), angle2: null, flip: false, ...patch }, { component: "root", ...rest });
 
 describe("the register", () => {
   it("is in the menu of the group Ändern and has its commands", () => {

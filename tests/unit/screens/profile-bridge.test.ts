@@ -73,15 +73,19 @@ describe("what the 3D view gets", () => {
   it("while selecting offers only the areas of the shown sketches: a hidden sketch leaves the face under it to the click", () => {
     const other: CatalogueEntry = { ...entry, sketchId: "f5", name: "Skizze2" };
     const timeline = [
-      { id: "f1", type: "sketch", visible: true },
-      { id: "f2", type: "extrude" },
-      { id: "f5", type: "sketch", visible: false },
+      { id: "f1", type: "sketch", component: "root", visible: true },
+      { id: "f2", type: "extrude", component: "root" },
+      { id: "f5", type: "sketch", component: "c1", visible: false },
     ];
-    expect(restingProfiles([entry, other], timeline).map((p) => p.sketchId)).toEqual(["f1"]);
-    expect(restingProfiles([entry, other], [...timeline.slice(0, 2), { id: "f5", type: "sketch", visible: true }]).map((p) => p.sketchId)).toEqual(["f1", "f5"]);
+    const f5Shown = [...timeline.slice(0, 2), { ...timeline[2]!, visible: true }];
+    const docOf = (steps: readonly object[], lid: object = {}) => ({ timeline: steps, components: [{ id: "root", name: "Teil", bodies: [] }, { id: "c1", name: "Deckel", bodies: [], ...lid }] }) as unknown as Parameters<typeof restingProfiles>[1];
+    expect(restingProfiles([entry, other], docOf(timeline)).map((p) => p.sketchId)).toEqual(["f1"]);
+    expect(restingProfiles([entry, other], docOf(f5Shown)).map((p) => p.sketchId)).toEqual(["f1", "f5"]);
+    // A hidden component covers the open eye of its sketch.
+    expect(restingProfiles([entry, other], docOf(f5Shown, { hidden: true })).map((p) => p.sketchId)).toEqual(["f1"]);
     // A sketch without areas (not in the catalogue) and a step that is no sketch offer nothing.
-    expect(restingProfiles([], timeline)).toEqual([]);
-    expect(restingProfiles([entry], [{ id: "f1", type: "extrude", visible: true }])).toEqual([]);
+    expect(restingProfiles([], docOf(timeline))).toEqual([]);
+    expect(restingProfiles([entry], docOf([{ id: "f1", type: "extrude", component: "root", visible: true }]))).toEqual([]);
   });
 });
 

@@ -22,6 +22,7 @@ import {
   readForm,
   startForm,
   withSize,
+  withSizeText,
   type HoleEnd,
   type HoleFieldId,
   type HoleForm,
@@ -252,7 +253,12 @@ export class HoleCommand {
 
   /** The size field: a size of the tables fills the numbers; anything else is kept as typed and changes none. */
   setSize(size: string): void {
-    this.change((form) => this.sized({ ...form, size }), "size");
+    this.change((form) => this.sized(withSizeText(form, size)), "size");
+  }
+
+  /** The pitch of the thread the hole is for (mm); null: the coarse one of the size. The thread hole follows it. */
+  setPitch(pitch: number | null): void {
+    this.change((form) => this.sized({ ...form, pitch: pitch === null ? null : { value: pitch, unit: "mm" } }));
   }
 
   setFit(fit: ClearanceFit): void {

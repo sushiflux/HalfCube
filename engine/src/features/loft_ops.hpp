@@ -21,7 +21,8 @@
 //               ThruSections through all of them; every rail point lies within kRailTolerance of the side faces.
 //   centreLine  BRepOffsetAPI_MakePipeShell along the centre line chain with every section (the kernel places each section
 //               where it lies along the chain; it may move the start of a section's outline to the nearest matched corner to
-//               keep the loft from twisting).
+//               keep the loft from twisting). Where the kernel's frame breaks on a free-form centre line, the loft is built once more
+//               with a steadier one (features/path_frame.hpp) and has to pass the same checks.
 // A section with a hole lofts the holes on their own and cuts them out (every section must have the same number of holes,
 // at most one, and no section may be a point; rails do not take holes).
 //

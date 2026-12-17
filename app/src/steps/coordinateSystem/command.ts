@@ -9,7 +9,7 @@
 import type { DialogOwner } from "../../commands/workspace.ts";
 import type { CoordinateSystemFeature, GeomRef } from "../../document/types.ts";
 import type { Problem } from "../../engine/generated/protocol.ts";
-import { nextNumber, ROOT_COMPONENT } from "../../model/doc-edit.ts";
+import { newStepBase, nextNumber } from "../../model/doc-edit.ts";
 import type { HalfCubeModel } from "../../model/editors.ts";
 import { definitionOf, draftOf, START_DRAFT, type CoordinateSystemDraft, type CoordinateSystemWay, type RefField } from "./draft.ts";
 import { CoordinateSystemEditor, EMPTY_VIEW, type CoordinateSystemView } from "./editor.ts";
@@ -158,7 +158,7 @@ export class CoordinateSystemCommand {
     const definition = definitionOf(draft);
     if (featureId === null || name === null || definition === null) return null;
     const base = this.base;
-    return base ? { ...base, definition } : { id: featureId, type: "coordinateSystem", name, component: ROOT_COMPONENT, visible: true, definition };
+    return base ? { ...base, definition } : { id: featureId, type: "coordinateSystem", name, ...newStepBase(this.model.document), visible: true, definition };
   }
 
   // ------------------------------------------------------------------------------------------------ internals

@@ -67,6 +67,13 @@ export interface EngineTransport {
    * ignores it.
    */
   watchCancel?(target: number): void;
+  /**
+   * The next model.sync is the first one of the document with this id: the supervisor gives the engine the steps an earlier run computed for it,
+   * ahead of everything sent after this call. Only the time changes, never a result. Optional: without a supervisor every step is computed.
+   */
+  loadSteps?(document: string, accuracy: string): void;
+  /** The last model.sync was this document's and nothing else is to be done: the supervisor keeps its computed steps for the next opening. */
+  saveSteps?(document: string, accuracy: string): void;
   /** Recent diagnostic output of the engine, for problem reports. */
   readonly diagnostics?: string;
 }

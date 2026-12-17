@@ -139,5 +139,5 @@ TEST_CASE("emboss naming: an emboss on another body leaves the key of an extrusi
     REQUIRE_MESSAGE(with.header["outcome"] == "ok", with.header.dump().substr(0, 2000));
     CHECK(volumeOf(with, "b2") == doctest::Approx(3.14159265358979323846 * 100.0 * 10.0 + 36.0).epsilon(1e-9));
     CHECK(meshKeyOf(with, "b1") == meshKeyOf(plain, "b1"));
-    CHECK(meshKeyOf(plain, "b1") == "6c669f5cfb44d03d");
+    CHECK(meshKeyOf(plain, "b1") == "a65a41728724317f32191811029094c94e02514e74a0d2b0a1f0020c7ee793df");
 }

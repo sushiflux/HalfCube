@@ -42,6 +42,20 @@ protocol::Problem faceProblem(const ThreadInput& in, const std::string& message)
 
 double profileDepth(double pitch) { return 5.0 * std::sqrt(3.0) / 16.0 * pitch; }
 
+double largestPitch(double major) { return (1.0 - kMinCoreShare) * major / (2.0 * profileDepth(1.0)); }
+
+std::optional<protocol::Problem> pitchProblem(const std::string& what, const std::string& step, double major, double pitch) {
+    const double allowed = largestPitch(major);
+    // The application offers exactly this limit; the last digits of its calculation do not decide.
+    if (pitch <= allowed * (1.0 + 1e-9)) return std::nullopt;
+    protocol::Problem p = makeProblem(protocol::problem::kThreadSizeMismatch,
+                                      what + " has a pitch of " + mmText(pitch) + ", which is too large for the nominal diameter " + mmText(major) +
+                                          ": less than a tenth of it would be left as the core. The largest pitch is " + mmText(allowed) + ".",
+                                      {step});
+    p.values = std::map<std::string, double>{{"pitch", pitch}, {"majorDiameter", major}, {"allowed", allowed}};
+    return p;
+}
+
 std::optional<CylinderFace> cylinderFace(const TopoDS_Face& face, bool against) {
     // With the face's own restriction and location: Cylinder() and D1() answer in model coordinates.
     const BRepAdaptor_Surface surface(face, true);
@@ -117,6 +131,10 @@ ThreadOutcome placeThread(const TopoDS_Face& face, const ThreadInput& in) {
     const double depth = profileDepth(in.pitch);
     // Without a stored size the face is the crest of an outer thread and the minor diameter of an inner one.
     const double major = in.diameter ? *in.diameter : (cylinder->internal ? faceDiameter + 2.0 * depth : faceDiameter);
+    if (auto tooLarge = pitchProblem(in.what, in.step, major, in.pitch)) {
+        out.problem = std::move(*tooLarge);
+        return out;
+    }
 
     protocol::ThreadGeometry g;
     g.face.body = in.body;

@@ -2,7 +2,7 @@
   "$comment": "The section analysis entry of the document and the command that computes its exact values. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
   "documentTypes": {
     "SectionTarget": {
-      "doc": "What a section cuts: every body of one component or every visible body. There is no list of bodies: what belongs to the target is cut as a whole.",
+      "doc": "What a section cuts: every body of one component and of the components below it, or every visible body. There is no list of bodies: what belongs to the target is cut as a whole.",
       "union": { "tag": "kind", "variants": ["ComponentSurfaceTarget", "AllBodiesSurfaceTarget"] }
     },
     "FreeSectionPlane": {

@@ -1,5 +1,5 @@
-// Deterministic fuzzing of every reader of outside files: STEP, IGES, 3MF, STL (binary and text), OBJ, the project file and the shape
-// file. Valid files of each kind are made here (the engine's own writers), then changed on their raw bytes with a fixed seed: bit flips,
+// Deterministic fuzzing of every reader of outside files: STEP, IGES, 3MF, STL (binary and text), OBJ, the project file, the shape
+// file and the saved steps. Valid files of each kind are made here (the engine's own writers), then changed on their raw bytes with a fixed seed: bit flips,
 // bytes set to edge values, cuts, deleted and repeated ranges, and runs of digits replaced by huge numbers (counts, indices, lengths).
 // Every changed file must give a result or a clean EngineError; anything else (another exception, a crash, a hang) fails the run. Memory
 // faults inside the kernel's readers that the fault guard turns into a clean error are counted and reported apart (the engine itself
@@ -14,11 +14,13 @@
 // at the input it was reading, which fails the run.
 //
 // Usage: halfcube-engine-fuzz-tests [iterations per kind = 200] [seed = 20261214] [kind]
+#include "cache/step_memory.hpp"
 #include "exchange/cad_import.hpp"
 #include "export/export.hpp"
 #include "file/checksum.hpp"
 #include "file/project_file.hpp"
 #include "mesh/mesh_reader.hpp"
+#include "model/model.hpp"
 
 #include <BRepAlgoAPI_Cut.hxx>
 #include <BRepPrimAPI_MakeBox.hxx>
@@ -107,6 +109,25 @@ std::string projectHistory(const std::string& meshChecksum, const std::string& s
            "\",\"format\":\"stl\",\"unit\":\"mm\",\"placement\":{\"x\":{\"value\":0,\"unit\":\"mm\"},\"y\":{\"value\":0,\"unit\":\"mm\"},\"z\":{\"value\":0,\"unit\":\"mm\"}},"
            "\"body\":\"b1\"},{\"id\":\"f2\",\"type\":\"cadImport\",\"name\":\"c\",\"component\":\"root\",\"checksum\":\"" +
            shapeChecksum + "\",\"source\":\"step\",\"bodies\":[\"b2\",\"b3\"]}]}";
+}
+
+// The steps of a small document as the engine saves them: a block with a round post on its top face.
+Bytes savedSteps() {
+    static const char* text = R"({"format":2,"documentId":"fuzz","settings":{"lengthUnit":"mm"},"nextId":10,"parameters":[],
+"components":[{"id":"root","name":"Teil","bodies":[{"id":"b1","name":"b1","createdBy":"f2","visible":true}]}],"timeline":[
+{"id":"f1","type":"sketch","name":"s","component":"root","visible":true,"plane":{"kind":"originPlane","plane":"xy"},"sketch":{"points":[
+{"id":"pc","x":0,"y":0}],"lines":[],"circles":[{"id":"c","center":"pc","radius":9,"construction":false}],"constraints":[{"id":"k","kind":"fix","refs":["pc"]}]}},
+{"id":"f2","type":"extrude","name":"e","component":"root","profile":{"sketch":"f1","region":"c"},"extent":"oneSide","distance":{"value":10,"unit":"mm"},
+"operation":"newBody","body":"b1"},{"id":"f3","type":"extrude","name":"g","component":"root","face":{"body":"b1","face":"f2:end"},"extent":"oneSide",
+"distance":{"value":5,"unit":"mm"},"operation":"join","body":"b1"}]})";
+    protocol::ModelSyncCommand command;
+    protocol::parse(protocol::Json{{"revision", 1}, {"document", protocol::Json::parse(text)}, {"purpose", "commit"}}, command);
+    model::Model m;
+    (void)m.sync(command, kNever);
+    std::size_t steps = 0;
+    Bytes bytes = m.saveSteps(kNever, steps);
+    if (steps < 2) std::fprintf(stderr, "FUZZ SEED BROKEN: %zu steps saved\n", steps);
+    return bytes;
 }
 
 // One kind of input: its valid file and how it is read.
@@ -245,6 +266,7 @@ std::vector<Target> makeTargets() {
         {"obj", bytesOf(objText()), meshReader("obj")},
         {"project", project, [](const Bytes& b, const CancelCheck&) { (void)file::unpackProject(b); }},
         {"shape", shapeFile, [](const Bytes& b, const CancelCheck&) { (void)exchange::readShapeFile(b); }},
+        {"steps", savedSteps(), [](const Bytes& b, const CancelCheck& c) { (void)cache::loadSteps(b, c); }},
         {"detect", step, [](const Bytes& b, const CancelCheck&) { (void)exchange::detectKind(b); }},
     };
 }
@@ -399,7 +421,7 @@ int main(int argc, char** argv) {
     const std::string self = argv[0];
     const std::string statePath = (std::filesystem::temp_directory_path() / ("hc-fuzz-state-" + std::to_string(seed) + ".txt")).string();
     const Clock::time_point start = Clock::now();
-    const char* kinds[] = {"step", "iges", "iges-inplace", "3mf", "stl-binary", "stl-text", "obj", "project", "shape", "detect"};
+    const char* kinds[] = {"step", "iges", "iges-inplace", "3mf", "stl-binary", "stl-text", "obj", "project", "shape", "steps", "detect"};
 
     long failures = 0;
     long memoryFaults = 0;

@@ -5,7 +5,7 @@ import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { i18n } from "../../../app/src/i18n/runtime.ts";
-import { lookOf } from "../../../app/src/materials/appearance.ts";
+import { ballOf, lookOf } from "../../../app/src/materials/appearance.ts";
 import { clearSphereCache, renderSphere, SPHERE_CACHE_LIMIT, sphereCacheStats, sphereImage, sphereKey } from "../../../app/src/ui/appearance-preview/index.ts";
 
 const load = async <T>(path: string): Promise<T> => (await import(/* @vite-ignore */ path)) as T;
@@ -48,6 +48,33 @@ describe("renderSphere", () => {
   });
 });
 
+describe("a ball of glass", () => {
+  const glass = { color: "#eef5f8", metalness: 0, roughness: 0.08, seeThrough: "acrylic" as const };
+  const { seeThrough: _, ...solid } = glass;
+  it("lets its ground show through in the middle and is denser at the rim; the same values without it are a solid ball", () => {
+    const p = renderSphere(glass, 64, "light");
+    const middle = pixel(p, 32, 32)[3]!, rim = pixel(p, 2, 32)[3]!;
+    expect(middle).toBeGreaterThan(0);
+    expect(middle).toBeLessThan(150);
+    expect(rim).toBeGreaterThan(middle + 40);
+    expect(pixel(renderSphere(solid, 64, "light"), 32, 32)[3]).toBe(255);
+  });
+  it("shows the light of the upper left as a spot with an edge, and as a soft glow in a frosted one", () => {
+    const steepest = (roughness: number): number => {
+      const p = renderSphere({ ...glass, roughness }, 92, "dark");
+      const row = Array.from({ length: 45 }, (_, i) => sum(pixel(p, 15 + i, 31).slice(0, 3)) * (pixel(p, 15 + i, 31)[3]! / 255));
+      return Math.max(...row.slice(1).map((v, i) => Math.abs(v - row[i]!)));
+    };
+    expect(steepest(0.04)).toBeGreaterThan(4 * steepest(0.7));
+  });
+  it("tells glass from acrylic by the rim, and is another picture in the cache than the solid ball", () => {
+    const rim = (seeThrough: "glass" | "acrylic") => pixel(renderSphere({ ...glass, seeThrough }, 92, "dark"), 2, 46);
+    expect(rim("glass")[1]! - rim("glass")[0]!).toBeGreaterThan(20);
+    expect(sum(rim("acrylic").slice(0, 3))).toBeGreaterThan(sum(rim("glass").slice(0, 3)));
+    expect(sphereKey(glass, 30, "light")).not.toBe(sphereKey(solid, 30, "light"));
+  });
+});
+
 describe("the cache of pictures", () => {
   it("draws a set of values once", () => {
     sphereImage(plastic, 60, "light");
@@ -71,10 +98,10 @@ describe("the cache of pictures", () => {
 });
 
 const rows = [
-  { value: "doc:y1", name: "Messing", look: lookOf({ baseColor: "#c8a23a", metalness: 1, roughness: 0.3 }), own: true, usage: 3 },
-  { value: "doc:y2", name: "Rot", look: lookOf({ baseColor: "#c0392b", metalness: 0, roughness: 0.6 }), own: false, usage: 1 },
+  { value: "doc:y1", name: "Messing", look: lookOf({ baseColor: "#c8a23a", metalness: 1, roughness: 0.3 }), ball: ballOf(lookOf({ baseColor: "#c8a23a", metalness: 1, roughness: 0.3 })), own: true, usage: 3 },
+  { value: "doc:y2", name: "Rot", look: lookOf({ baseColor: "#c0392b", metalness: 0, roughness: 0.6 }), ball: ballOf(lookOf({ baseColor: "#c0392b", metalness: 0, roughness: 0.6 })), own: false, usage: 1 },
 ];
-const libraryRow = { value: "lib:alu", name: "Aluminium", look: lookOf({ baseColor: "#bcc2c8", metalness: 0.9, roughness: 0.4 }), own: false, usage: 0 };
+const libraryRow = { value: "lib:alu", name: "Aluminium", look: lookOf({ baseColor: "#bcc2c8", metalness: 0.9, roughness: 0.4 }), ball: ballOf(lookOf({ baseColor: "#bcc2c8", metalness: 0.9, roughness: 0.4 })), own: false, usage: 0 };
 const list = (props: Record<string, unknown> = {}) =>
   renderToStaticMarkup(
     createElement(AppearanceList, {

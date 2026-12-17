@@ -241,9 +241,9 @@ describe("tangent", () => {
     expect(pick("tangent", "n1", "r2")).toBe("tangentNoJoint");
     expect(pick("tangent", "o1", "l2")).toBe("tangentNoJoint");
     expect(pick("tangent", "n1", "n4")).toBe("tangentNoJoint");
-    // A circle has no ends, a closed spline none either.
+    // A circle has no ends, a closed spline none either: no other second curve would help there, so it has a message of its own.
     expect(pick("tangent", "n1", "c1")).toBe("tangentNoJoint");
-    expect(pick("tangent", "n2", "r1")).toBe("tangentNoJoint");
+    expect(pick("tangent", "n2", "r1")).toBe("tangentClosedSpline");
     // r5 starts at p11, joined to p2 (the start of r1) by k1: they meet there, so they may be tangent... as two arcs, which is allowed anywhere.
     expect(pick("tangent", "r1", "r5")).toBe(true);
     // The same point through a coincident constraint for a spline: n1 ends at p10 and p16 is joined to it.
@@ -777,7 +777,7 @@ describe("the hints in both languages", () => {
   });
 
   it("the notices are there in both languages and the five of curvature say what the refusals of the editor say", () => {
-    const notices = ["fixReleased", "curvatureReplacesTangent", "tangentTwoLines", "tangentNoJoint", "tangentEllipse", "curvatureNoJoint", "curvatureNoEnds", "curvatureTwoLines", "curvatureLineCurved", "curvatureSelf", "concentricSameCentre"] as const;
+    const notices = ["fixReleased", "curvatureReplacesTangent", "tangentTwoLines", "tangentNoJoint", "tangentClosedSpline", "tangentEllipse", "curvatureNoJoint", "curvatureNoEnds", "curvatureTwoLines", "curvatureLineCurved", "curvatureSelf", "concentricSameCentre"] as const;
     for (const language of ["de", "en"] as const) {
       for (const key of notices) {
         const text = lookup(catalogues[language], `sketch.notice.${key}`);

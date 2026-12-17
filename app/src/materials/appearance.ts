@@ -4,11 +4,13 @@
 // else none (the body then follows the colour of the theme, which the view decides). A theme never enters here: a body that has an appearance
 // looks the same in all seven themes, light and dark, because the themes only change the colours of the interface. The result is one fixed set of
 // values (colour, metalness, roughness) read by the view; nothing here depends on how the picture is made.
+import { allBodies, transparencyOf } from "../document/body-transparency.ts";
 import { findAppearance, findMaterial } from "../document/materials.ts";
 import type { Appearance, Body, HalfCubeDocument } from "../document/types.ts";
+import { glassTraits, type GlassKind, type GlassTraits } from "./glass.ts";
 
-/** The values a surface is drawn with. */
-export interface AppearanceLook {
+/** The values a surface is drawn with. Glass and clear plastic carry what they are beside them (glass.ts); it follows from the values and the library entry. */
+export interface AppearanceLook extends GlassTraits {
   /** sRGB, lowercase #rrggbb. */
   color: string;
   /** 0 (not metallic) to 1 (metal). */
@@ -32,20 +34,53 @@ export interface EffectiveAppearance {
   faces: readonly { face: string; appearanceId: string; look: AppearanceLook }[];
 }
 
-/** The same look for any two appearances with the same values (a name or an id does not make a different look). */
-export function lookOf(a: Pick<Appearance, "baseColor" | "metalness" | "roughness">): AppearanceLook {
-  return { color: a.baseColor.toLowerCase(), metalness: a.metalness, roughness: a.roughness };
+/**
+ * The same look for any two appearances with the same values (a name or an id does not make a different look). An entry of the library itself brings its
+ * `key`, a copy in a document its `libraryId`. `density`: of the material of the body it is on, when it has one: it tells clear plastic from glass.
+ */
+export function lookOf(a: Pick<Appearance, "baseColor" | "metalness" | "roughness" | "libraryId"> & { key?: string }, density?: number): AppearanceLook {
+  const libraryId = a.libraryId ?? a.key;
+  return { color: a.baseColor.toLowerCase(), metalness: a.metalness, roughness: a.roughness, ...glassTraits({ metalness: a.metalness, roughness: a.roughness, ...(libraryId === undefined ? {} : { libraryId }) }, density) };
 }
 
 /** A string that is equal for two looks exactly when their values are equal: the key of caches. */
 export function lookKey(look: AppearanceLook): string {
-  return `${look.color}|${look.metalness.toFixed(3)}|${look.roughness.toFixed(3)}`;
+  return `${look.color}|${look.metalness.toFixed(3)}|${look.roughness.toFixed(3)}${look.glass ? `|${look.glass}|${look.clear ?? ""}` : ""}`;
+}
+
+/** What the ball of an appearance is drawn with: its values and, when it is drawn as glass or clear plastic, which of the two. */
+export interface BallLook {
+  color: string;
+  metalness: number;
+  roughness: number;
+  seeThrough?: GlassKind;
+}
+
+/**
+ * The ball of a look. Clear entries of the library are glass by themselves; any other polished look only where a body shows it as glass (`through`: what a
+ * see-through body makes of it, see glassInUse). A glossy plastic stays the solid ball it is.
+ */
+export function ballOf(look: AppearanceLook, through?: GlassKind): BallLook {
+  const seeThrough = look.glass === undefined ? undefined : look.clear !== undefined ? look.glass : through;
+  return { color: look.color, metalness: look.metalness, roughness: look.roughness, ...(seeThrough === undefined ? {} : { seeThrough }) };
+}
+
+/** The appearances of a document that a see-through body shows as glass, by id. */
+export function glassInUse(doc: Pick<HalfCubeDocument, "materials" | "appearances" | "components">): ReadonlyMap<string, GlassKind> {
+  const out = new Map<string, GlassKind>();
+  for (const body of allBodies(doc)) {
+    if (transparencyOf(body) === 0) continue;
+    const { appearanceId, body: look, faces } = effectiveAppearance(doc, body);
+    if (appearanceId !== null && look?.glass) out.set(appearanceId, look.glass);
+    for (const f of faces) if (f.look.glass) out.set(f.appearanceId, f.look.glass);
+  }
+  return out;
 }
 
 /** True when both looks have the same values (null is "no look"). */
 export function sameLook(a: AppearanceLook | null, b: AppearanceLook | null): boolean {
   if (a === null || b === null) return a === b;
-  return a.color === b.color && a.metalness === b.metalness && a.roughness === b.roughness;
+  return a.color === b.color && a.metalness === b.metalness && a.roughness === b.roughness && a.glass === b.glass && a.clear === b.clear;
 }
 
 /**
@@ -60,15 +95,16 @@ export function effectiveAppearance(doc: Pick<HalfCubeDocument, "materials" | "a
     own = viaMaterial === undefined ? undefined : findAppearance(doc, viaMaterial);
     if (own) source = "material";
   }
+  const density = body.material === undefined ? undefined : findMaterial(doc, body.material)?.density;
   const faces: { face: string; appearanceId: string; look: AppearanceLook }[] = [];
   const seen = new Set<string>();
   for (const f of body.faceAppearances ?? []) {
     const a = findAppearance(doc, f.appearance);
     if (!a || seen.has(f.face)) continue;
     seen.add(f.face);
-    faces.push({ face: f.face, appearanceId: a.id, look: lookOf(a) });
+    faces.push({ face: f.face, appearanceId: a.id, look: lookOf(a, density) });
   }
-  return { body: own ? lookOf(own) : null, source: own ? source : null, appearanceId: own ? own.id : null, faces };
+  return { body: own ? lookOf(own, density) : null, source: own ? source : null, appearanceId: own ? own.id : null, faces };
 }
 
 /** The look of a body as a whole, for a place that draws one thing per body (the dot in the tree, a 3MF colour): the faces are not asked. */

@@ -55,6 +55,8 @@ export interface EntryStatus {
 export interface PlanContext {
   readonly doc: HalfCubeDocument;
   readonly view: ModelView;
+  /** The id of the active component (what a dialog makes goes there); absent: the top one. */
+  readonly activeComponent?: string;
 }
 
 /** The words and the number format of the window, for a kind that puts text into what it draws (a card beside a mark). */

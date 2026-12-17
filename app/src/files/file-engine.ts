@@ -35,7 +35,10 @@ export class DocumentCheckFailure extends Error {
 }
 
 export interface FileEngine {
-  /** Packs the document as it is now (the history text is made before the first await). Throws the engine's error. */
+  /**
+   * Packs the document as it is now (the history text is made before the first await) and reads the result back the way opening does, so a file the
+   * program would refuse is never handed out. Throws the engine's error, or what packDocument throws.
+   */
   pack(doc: HalfCubeDocument, thumbnail?: Uint8Array): Promise<Uint8Array>;
   /** Reads the bytes of a .hcube file. Throws the engine's error, or DocumentCheckFailure. */
   unpack(bytes: Uint8Array): Promise<UnpackedDocument>;
@@ -53,14 +56,23 @@ const alignUp = (n: number): number => Math.ceil(n / PAYLOAD_ALIGNMENT) * PAYLOA
  */
 export function createFileEngine(getClient: () => ClientLike | null, meshFile?: MeshFileSource): FileEngine {
   const client = (): ClientLike => getClient() ?? fail();
+  const readContainer = (bytes: Uint8Array) => {
+    // The buffer is handed over to the transport, so it gets its own copy and the caller's bytes stay usable.
+    const payload = new Uint8Array(alignUp(bytes.byteLength));
+    payload.set(bytes, 0);
+    return client().request({ type: "document.unpack", file: { offset: 0, byteLength: bytes.byteLength } }, { payload: payload.buffer }).reply;
+  };
   return {
-    pack: (doc, thumbnail) => packDocument(client(), doc, thumbnail, meshFile),
+    async pack(doc, thumbnail) {
+      const { bytes, historyDigest } = await packDocument(client(), doc, thumbnail, meshFile);
+      // The same reader with the same limits as opening: the structure, the limits, the checksums and the history are checked here, before anything on
+      // the drive is touched. The document itself is valid, the store refuses any other.
+      const { message } = await readContainer(bytes);
+      if (message.historyDigest !== historyDigest) throw new Error("The packed project file does not read back as the document it was made from.");
+      return bytes;
+    },
     async unpack(bytes) {
-      const c = client();
-      // The buffer is handed over to the transport, so it gets its own copy and the caller's bytes stay usable.
-      const payload = new Uint8Array(alignUp(bytes.byteLength));
-      payload.set(bytes, 0);
-      const { message, payload: answer } = await c.request({ type: "document.unpack", file: { offset: 0, byteLength: bytes.byteLength } }, { payload: payload.buffer }).reply;
+      const { message, payload: answer } = await readContainer(bytes);
       const { offset, byteLength } = message.history;
       if (!answer || offset < 0 || byteLength <= 0 || offset + byteLength > answer.byteLength) {
         throw new Error("The engine's answer to document.unpack carries no valid history.json.");

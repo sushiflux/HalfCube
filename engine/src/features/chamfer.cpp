@@ -54,7 +54,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstdio>
 #include <map>
 #include <memory>
 #include <numbers>
@@ -89,13 +88,6 @@ SetValues valuesOf(const protocol::ChamferSet& set, const std::string& where) {
     if (set.angle) v.angle = set.angle->value * std::numbers::pi / 180.0;
     v.flip = set.flip.value_or(false);
     return v;
-}
-
-// A number for a message: as short as it reads, up to 6 significant digits.
-std::string shortNumber(double v) {
-    char text[32];
-    std::snprintf(text, sizeof text, "%.6g", v);
-    return text;
 }
 
 // The values of a set as the problem carries them (for the app's words).

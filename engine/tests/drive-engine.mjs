@@ -118,6 +118,7 @@ class Session {
       this.all.push(m);
       const errs = validate(m, { $ref: "#/$defs/engineMessage" });
       if (errs.length) check(`schema of ${m.type} (replyTo ${m.replyTo})`, false, errs.join("; "));
+      if (m.type === "progress") return; // the answer still follows
       const w = this.waiting.get(m.replyTo);
       if (w) {
         this.waiting.delete(m.replyTo);

@@ -54,6 +54,22 @@ protocol::MeshLoadResult loadMesh(const protocol::MeshLoadCommand& command, std:
         }
         out.parts = std::move(parts);
     }
+    if (!read->pieces.empty()) {
+        std::vector<protocol::MeshPiece> pieces;
+        for (const mesh::MeshPiece& piece : read->pieces) {
+            const mesh::MeshPart& part = read->partAt(piece.part);
+            protocol::MeshPiece p;
+            p.part = static_cast<std::int64_t>(piece.part);
+            p.name = part.name;
+            if (part.color) p.color = exchange::colorText(*part.color);
+            p.triangleCount = static_cast<std::int64_t>(part.mesh->triangles.size());
+            p.closed = part.mesh->closed;
+            p.component = piece.component;
+            pieces.push_back(std::move(p));
+        }
+        out.pieces = std::move(pieces);
+        if (!read->components.empty()) out.components = read->components;
+    }
     if (!read->sourceUnit.empty()) out.unitFromFile = read->sourceUnit;
     out.timeMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
     return out;

@@ -168,6 +168,11 @@ bool sameParts(const std::map<std::string, gp_Pnt>& a, const std::map<std::strin
 
 } // namespace
 
+TEST_CASE("step cache: the hash that stands for a key is the whole SHA-256") {
+    CHECK(features::hashOfKey("sketch\nf1") == "63f06371b6d25db9cd8e1dadfea50b7f816550ed10363fcc8ca1630b3d531d87");
+    CHECK(features::hashOfKey("sketch\nf2") != features::hashOfKey("sketch\nf1"));
+}
+
 TEST_CASE("step cache: going back to an earlier value takes every step from the cache and gives the first answer byte for byte") {
     Client c;
     const Reply r2 = c.sync(boxWithBoss(2));

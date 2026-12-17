@@ -2,15 +2,19 @@
 
 #include "features/body_operation.hpp"
 #include "features/kind_stub.hpp"
+#include "features/tiny_edges.hpp"
+#include "features/tolerance_keeper.hpp"
 #include "model/document.hpp"
 #include "model/shape_tools.hpp"
 
 #include <Standard_Failure.hxx>
+#include <TopTools_ShapeMapHasher.hxx>
 
 #include <algorithm>
 #include <cmath>
 #include <set>
 #include <type_traits>
+#include <unordered_map>
 #include <utility>
 #include <variant>
 
@@ -26,6 +30,114 @@ ModifiedBody refused(protocol::Problem problem, std::optional<protocol::StepChec
     ModifiedBody out;
     out.problem = std::move(problem);
     out.check = std::move(check);
+    return out;
+}
+
+// The history of two operations one after the other as one: what became of the parts of the first one's input in the result of the second.
+naming::ShapeHistory oneAfterTheOther(naming::ShapeHistory first, naming::ShapeHistory second) {
+    struct Fate {
+        bool removed = false;
+        NCollection_List<TopoDS_Shape> images;  // empty: the part is there as it was
+    };
+    // A node-based map: the lists handed out stay where they are.
+    const auto known = std::make_shared<std::unordered_map<TopoDS_Shape, Fate, TopTools_ShapeMapHasher, TopTools_ShapeMapHasher>>();
+    const auto fateOf = [first = std::move(first), second = std::move(second), known](const TopoDS_Shape& s) -> const Fate& {
+        if (const auto it = known->find(s); it != known->end()) return it->second;
+        Fate fate;
+        bool changed = false, left = false;
+        const auto through = [&](const TopoDS_Shape& part) {
+            if (second.removed(part)) return;
+            const NCollection_List<TopoDS_Shape>& images = second.modified(part);
+            left = true;
+            if (images.IsEmpty()) fate.images.Append(part);
+            else {
+                changed = true;
+                for (const TopoDS_Shape& image : images) fate.images.Append(image);
+            }
+        };
+        if (!first.removed(s)) {
+            const NCollection_List<TopoDS_Shape>& images = first.modified(s);
+            if (images.IsEmpty()) through(s);
+            else {
+                changed = true;
+                for (const TopoDS_Shape& image : images) through(image);
+            }
+        }
+        fate.removed = !left;
+        if (!changed) fate.images.Clear();
+        return known->emplace(s, std::move(fate)).first->second;
+    };
+    return naming::ShapeHistory{[fateOf](const TopoDS_Shape& s) { return fateOf(s).removed; },
+                                [fateOf](const TopoDS_Shape& s) -> const NCollection_List<TopoDS_Shape>& { return fateOf(s).images; }};
+}
+
+// The named parts of `body` as they are in `to`, the same body without its tiny edges. Nothing when a list loses every part.
+std::optional<std::vector<std::vector<const model::Named*>>> partsIn(const WithoutTinyEdges& to, const std::vector<std::vector<const model::Named*>>& parts) {
+    std::unordered_map<TopoDS_Shape, const model::Named*, TopTools_ShapeMapHasher, TopTools_ShapeMapHasher> names;
+    for (const auto* list : {&to.body.faces, &to.body.edges, &to.body.vertices})
+        for (const model::Named& n : *list) names.emplace(n.shape, &n);
+    std::vector<std::vector<const model::Named*>> out;
+    for (const auto& list : parts) {
+        std::vector<const model::Named*> found;
+        const auto take = [&](const TopoDS_Shape& s) {
+            const auto it = names.find(s);
+            if (it != names.end() && std::find(found.begin(), found.end(), it->second) == found.end()) found.push_back(it->second);
+        };
+        for (const model::Named* n : list) {
+            if (to.history.removed(n->shape)) continue;
+            const NCollection_List<TopoDS_Shape>& images = to.history.modified(n->shape);
+            if (images.IsEmpty()) take(n->shape);
+            else
+                for (const TopoDS_Shape& s : images) take(s);
+        }
+        if (found.empty() && !list.empty()) return std::nullopt;
+        out.push_back(std::move(found));
+    }
+    return out;
+}
+
+// Steps 2 to 4 on one state of the body. `from`: the body whose names go onto the result; input.body is that body, or what `before` made of it.
+ModifiedBody changeBody(const ModifyParams& p, const StepContext& ctx, const ModifyKernel& kernel, const ModifyInput& input, const model::BodyShape& from,
+                        const naming::ShapeHistory* before) {
+    // 2. The kernel call of the kind. A cancel that came during it wins over whatever it made of the stopped call.
+    KernelStep k;
+    try {
+        k = kernel(input);
+    } catch (const Standard_Failure&) {
+        const std::string text = model::detail::describeFailure();
+        stopIfCancelled(ctx, p.what);
+        return refused(makeProblem(protocol::problem::kKernelFailed, p.what + ": the kernel failed (" + text + ").", {p.step}));
+    }
+    stopIfCancelled(ctx, p.what);
+    if (!k.shape) {
+        if (!k.problem) throw EngineError(protocol::err::kInternal, p.what + ": the kernel call gave neither a shape nor a problem.");
+        return refused(std::move(*k.problem));
+    }
+
+    // 3. The names, through the operation's own history and the role names of what it made.
+    model::OpHistory history;
+    history.step = p.step;
+    model::BodyShape body;
+    try {
+        body = naming::carryBody(*k.shape, from, before ? oneAfterTheOther(*before, k.history) : k.history, k.roles, p.step, p.newParts, history);
+    } catch (const naming::NamingLost& e) {
+        return refused(makeProblem(protocol::problem::kKernelFailed, p.what + ": the names of the body could not be carried onto the result (" + e.what() + ").",
+                                   {p.step}));
+    } catch (const Standard_Failure&) {
+        return refused(makeProblem(protocol::problem::kKernelFailed,
+                                   p.what + ": the kernel failed while the names were carried (" + model::detail::describeFailure() + ").", {p.step}));
+    }
+    body.history = std::move(history);
+    stopIfCancelled(ctx, p.what);
+
+    // 4. Every name once, BRepCheck_Analyzer, the kind's plausibility, the model extent.
+    const ToolCheck checked = checkTool(body, k.expect, p.what, ctx.cancelled());
+    if (checked.problem) return refused(*checked.problem, checked.check);
+    if (const auto reach = model::extentBeyondLimit(body.shape)) return refused(extentProblem(p.what, p.bodyId, *reach), checked.check);
+
+    ModifiedBody out;
+    out.body = std::move(body);
+    out.check = checked.check;
     return out;
 }
 
@@ -48,46 +160,28 @@ ModifiedBody modifyBodyShape(const ModifyParams& p, const StepContext& ctx, cons
         input.parts.push_back(std::move(found.parts));
     }
 
-    // 2. The kernel call of the kind. A cancel that came during it wins over whatever it made of the stopped call.
-    KernelStep k;
-    try {
-        k = kernel(input);
-    } catch (const Standard_Failure&) {
-        const std::string text = model::detail::describeFailure();
-        stopIfCancelled(ctx, p.what);
-        return refused(makeProblem(protocol::problem::kKernelFailed, p.what + ": the kernel failed (" + text + ").", {p.step}));
+    // 2. to 4. on the body as it is; where that fails and the kind asks for it, once more without the edges too short for the kernel.
+    ToleranceKeeper tolerances(state->shape.shape);
+    ModifiedBody out = changeBody(p, ctx, kernel, input, state->shape, nullptr);
+    if (out.ok()) {
+        tolerances.accept();
+        return out;
     }
+    tolerances.restore();
+    const auto worthASecondTry = [&](const std::string& code) {
+        if (code == protocol::problem::kKernelFailed || code == protocol::problem::kResultInvalid || code == protocol::problem::kResultImplausible) return true;
+        return std::find(p.retryWithoutTinyEdges.begin(), p.retryWithoutTinyEdges.end(), code) != p.retryWithoutTinyEdges.end();
+    };
+    if (p.retryWithoutTinyEdges.empty() || !worthASecondTry(out.problem->code)) return out;
+    const std::optional<WithoutTinyEdges> without = withoutTinyEdges(state->shape, p.step);
     stopIfCancelled(ctx, p.what);
-    if (!k.shape) {
-        if (!k.problem) throw EngineError(protocol::err::kInternal, p.what + ": the kernel call gave neither a shape nor a problem.");
-        return refused(std::move(*k.problem));
-    }
-
-    // 3. The names, through the operation's own history and the role names of what it made.
-    model::OpHistory history;
-    history.step = p.step;
-    model::BodyShape body;
-    try {
-        body = naming::carryBody(*k.shape, state->shape, k.history, k.roles, p.step, p.newParts, history);
-    } catch (const naming::NamingLost& e) {
-        return refused(makeProblem(protocol::problem::kKernelFailed, p.what + ": the names of the body could not be carried onto the result (" + e.what() + ").",
-                                   {p.step}));
-    } catch (const Standard_Failure&) {
-        return refused(makeProblem(protocol::problem::kKernelFailed,
-                                   p.what + ": the kernel failed while the names were carried (" + model::detail::describeFailure() + ").", {p.step}));
-    }
-    body.history = std::move(history);
-    stopIfCancelled(ctx, p.what);
-
-    // 4. Every name once, BRepCheck_Analyzer, the kind's plausibility, the model extent.
-    const ToolCheck checked = checkTool(body, k.expect, p.what, ctx.cancelled());
-    if (checked.problem) return refused(*checked.problem, checked.check);
-    if (const auto reach = model::extentBeyondLimit(body.shape)) return refused(extentProblem(p.what, p.bodyId, *reach), checked.check);
-
-    ModifiedBody out;
-    out.body = std::move(body);
-    out.check = checked.check;
-    return out;
+    if (!without) return out;
+    auto parts = partsIn(*without, input.parts);
+    if (!parts) return out;
+    ModifiedBody second = changeBody(p, ctx, kernel, ModifyInput{without->body, std::move(*parts)}, state->shape, &without->history);
+    if (!second.ok()) return out;
+    tolerances.accept();
+    return second;
 }
 
 StepOutcome modifyBody(const ModifyParams& p, const StepContext& ctx, const ModifyKernel& kernel) {

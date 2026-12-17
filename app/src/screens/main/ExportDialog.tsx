@@ -15,7 +15,7 @@ import { EXPORT_FORMAT_IDS, MESH_QUALITIES, type ExportFormatId, type MeshQualit
 import { useI18n } from "../../i18n/runtime.ts";
 import type { MessageKey } from "../../i18n/types.ts";
 import type { HalfCubeModelImpl } from "../../model/halfcube-model.ts";
-import { Button, IconButton } from "../../ui/Button.tsx";
+import { Button } from "../../ui/Button.tsx";
 import { Checkbox } from "../../ui/Checkbox.tsx";
 import { cx } from "../../ui/cx.ts";
 import { Dialog } from "../../ui/Dialog.tsx";
@@ -47,6 +47,7 @@ import {
   type ExportFailureText,
   type ExportPreset,
 } from "./export-model.ts";
+import { readLastExportFormat, rememberExportFormat } from "./export-last-format.ts";
 import { useDocument, useModelView } from "./hooks.ts";
 
 export interface ExportActions {
@@ -271,9 +272,11 @@ export function ExportView({ rows, sketches, draft, fileName, busy, savedName, s
               </SectionHead>
               <ScrollArea className="mt-1.5" viewportClassName="max-h-[300px] min-h-[160px]">
                 {rows.map((component) => {
-                  const n = component.bodies.filter((b) => draft.selected.has(b.id)).length;
+                  const n = component.within.filter((id) => draft.selected.has(id)).length;
+                  // Deep nesting keeps room for the names: the rows move in for the first levels only.
+                  const indent = Math.min(component.level, 8) * 16;
                   return (
-                    <div key={component.id} className="mb-1.5" data-testid={`export-component-row-${component.id}`}>
+                    <div key={component.id} className="mb-1.5" style={{ paddingLeft: indent }} data-level={component.level} data-testid={`export-component-row-${component.id}`}>
                       <div className="flex min-h-[30px] items-center gap-1.5 px-1">
                         <span aria-hidden="true" className="flex text-[15px] text-muted">
                           <Glyph name="component" strokeWidth={1.8} />
@@ -287,7 +290,7 @@ export function ExportView({ rows, sketches, draft, fileName, busy, savedName, s
                         <span className="ml-auto flex-none text-xs font-medium text-muted">
                           {t("steps.export.componentCount", {
                             selected: n,
-                            total: component.bodies.length,
+                            total: component.within.length,
                           })}
                         </span>
                       </div>
@@ -379,8 +382,8 @@ export function ExportView({ rows, sketches, draft, fileName, busy, savedName, s
               </span>
             </div>
             {/* The line for "waiting" and "saved" keeps its room from the start (every text it can show takes room as an invisible copy), so the buttons under the dialog never
-          move; a failure is rare and lies over the lower part of the dialog, growing upwards from this line, like the notice of the management dialog. */}
-            <div className="relative" data-testid="export-status">
+          move; a failure is rare and lies over the lower part of the dialog (below), like the notice of the management dialog. */}
+            <div data-testid="export-status">
               <div className="grid text-xs">
                 <p aria-hidden="true" className="invisible col-start-1 row-start-1">
                   {t("steps.export.waiting")}
@@ -403,26 +406,27 @@ export function ExportView({ rows, sketches, draft, fileName, busy, savedName, s
                   </p>
                 ) : null}
               </div>
-              {failure ? (
-                <div className="absolute inset-x-0 bottom-0 z-20 flex items-start gap-2 rounded-card border border-line bg-surface p-2 shadow-card" data-testid="export-failure">
-                  <ErrorNotice
-                    className="min-w-0 flex-1"
-                    headline={failure.headline}
-                    code={failure.code}
-                    details={failure.details}
-                    actions={
-                      <Button variant="neutral" onClick={actions.onRetry} data-testid="export-retry">
-                        {t("common.retry")}
-                      </Button>
-                    }
-                  />
-                  <IconButton label={t("common.close")} onClick={actions.onDismiss} className="flex-none" data-testid="export-failure-close">
-                    <Glyph name="close" strokeWidth={1.6} />
-                  </IconButton>
-                </div>
-              ) : null}
             </div>
           </div>
+          {/* Sticky, without a height of its own: the notice stands at the lower edge of what the dialog shows, also when the dialog scrolls, and moves nothing. */}
+          {failure ? (
+            <div className="sticky bottom-0 z-20 mt-auto h-0">
+              <div className="absolute inset-x-0 bottom-0">
+                <ErrorNotice
+                  data-testid="export-failure"
+                  headline={failure.headline}
+                  code={failure.code}
+                  details={failure.details}
+                  close={{ label: t("common.closeNotice", { name: failure.headline }), onClick: actions.onDismiss, testId: "export-failure-close" }}
+                  actions={
+                    <Button variant="neutral" onClick={actions.onRetry} data-testid="export-retry">
+                      {t("common.retry")}
+                    </Button>
+                  }
+                />
+              </div>
+            </div>
+          ) : null}
         </div>
       </div>
     </div>
@@ -442,7 +446,8 @@ export function ExportDialog({ open, onClose, model, preset }: ExportDialogProps
   const view = useModelView(model);
   const rows = useMemo(() => exportRows(doc, view), [doc, view]);
   const sketches = useMemo(() => exportableSketches(doc, view), [doc, view]);
-  const [state, setState] = useState<ExportDraft>(() => initialDraft(rows, language, preset, sketches));
+  // The dialog starts with the format of the last successful export (unless the opening request names one, or the document cannot write it).
+  const [state, setState] = useState<ExportDraft>(() => initialDraft(rows, language, preset, sketches, readLastExportFormat()));
   // A body that went away while the dialog is open is not exported any more; a sketch that failed or went is replaced by the first one.
   const draft = useMemo(() => withSketch(withoutMissing(state, rows), sketches), [state, rows, sketches]);
   const [busy, setBusy] = useState(false);
@@ -478,6 +483,8 @@ export function ExportDialog({ open, onClose, model, preset }: ExportDialogProps
           skipped?: unknown;
         };
         if (result.saved === true && typeof result.name === "string") {
+          // Only a file that was really written counts: a cancelled save dialog or a failure leaves the remembered format as it was.
+          rememberExportFormat(draft.format);
           setSavedName(result.name);
           setSavedSkipped(Array.isArray(result.skipped) ? result.skipped.length : 0);
         }
@@ -511,6 +518,7 @@ export function ExportDialog({ open, onClose, model, preset }: ExportDialogProps
       }}
       title={t("steps.export.title")}
       showClose
+      closeTestId="export-close"
       size="xl"
       footer={
         <>

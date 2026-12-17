@@ -2,7 +2,7 @@
 // from the model (its document, the engine side, the default names) as a host, so no model class holds fillet rules.
 import type { DocumentStore } from "../../document/store.ts";
 import type { BodyEdgeRef, FilletFeature } from "../../document/types.ts";
-import { nextNumber } from "../../model/doc-edit.ts";
+import { newStepBase, nextNumber, type StepBase } from "../../model/doc-edit.ts";
 import type { HalfCubeModel } from "../../model/index.ts";
 import { editorHostOf, type ModelPreviewHost } from "../../model/preview-host.ts";
 import { FEATURE_START_LENGTH_MM } from "../../ui/feature-dialog/index.ts";
@@ -36,7 +36,7 @@ export function defaultDraft(edges: readonly BodyEdgeRef[] = []): FilletDraft {
 export function startFillet(host: FilletHost, draft: FilletDraft): FilletEditor {
   const doc = host.store.getSnapshot();
   const id = host.store.newId("f");
-  return new FilletEditor({ store: host.store, sync: host.sync }, { id, name: host.names.step(nextNumber(doc, "fillet")), rest: {}, draft });
+  return new FilletEditor({ store: host.store, sync: host.sync }, { id, name: host.names.step(nextNumber(doc, "fillet")), rest: newStepBase(host.store), draft });
 }
 
 /** The draft an existing step stands for. */
@@ -49,6 +49,6 @@ export function editFillet(host: FilletHost, featureId: string, options: { defer
   const feature = filletStep(host.store.getSnapshot(), featureId);
   if (!feature) throw new Error(`The document has no fillet step "${featureId}".`);
   // What the draft does not carry stays as the step has it.
-  const rest: Partial<FilletFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
+  const rest: StepBase<FilletFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
   return new FilletEditor({ store: host.store, sync: host.sync }, { id: feature.id, name: feature.name, rest, draft: draftOf(feature), ...(options.deferred ? { deferred: true } : {}) });
 }

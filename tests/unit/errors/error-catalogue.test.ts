@@ -61,7 +61,7 @@ const CODES: Record<string, { surface: Surface; where: string }> = {
   "HC-FILE-008": { surface: "notice", where: "file flow" },
   "HC-FILE-009": { surface: "notice", where: "open: file to import is no STEP, IGES or 3MF by its content" },
   "HC-FILE-017": { surface: "notice", where: "open: the engine could not read the file to import" },
-  "HC-FILE-018": { surface: "notice", where: "open: import report" },
+  "HC-FILE-018": { surface: "notice", where: "import: too large together with the mesh files of the document" },
   "HC-FILE-010": { surface: "notice", where: "save: no space" },
   "HC-FILE-011": { surface: "notice", where: "save: no rights" },
   "HC-FILE-012": { surface: "notice", where: "save: name or path invalid" },
@@ -90,6 +90,7 @@ const CODES: Record<string, { surface: Surface; where: string }> = {
   "HC-PRINT-006": { surface: "notice", where: "3D print: the slicer could not be started" },
   "HC-PRINT-007": { surface: "notice", where: "3D print: the 3MF file could not be built or was refused" },
   "HC-PRINT-008": { surface: "notice", where: "3D print: the cache folder could not be emptied" },
+  "HC-STEPS-001": { surface: "notice", where: "settings: the remembered calculations could not be deleted" },
   // Settings file, updates, the 3D view.
   "HC-SETTINGS-001": { surface: "notice", where: "settings file damaged" },
   "HC-SETTINGS-002": { surface: "notice", where: "settings file not writable" },
@@ -151,6 +152,9 @@ const CODES: Record<string, { surface: Surface; where: string }> = {
   "HC-MAIN-046": { surface: "notice", where: "selection sets: select a set" },
   "HC-MAIN-047": { surface: "notice", where: "selection sets: delete a set" },
   "HC-MAIN-048": { surface: "notice", where: "selection sets: hide the bodies of a set" },
+  "HC-MAIN-049": { surface: "notice", where: "components: a change the document refuses" },
+  "HC-MAIN-050": { surface: "notice", where: "components: delete one that something else needs" },
+  "HC-MAIN-051": { surface: "notice", where: "the document or the computed model is larger than one message to or from the engine" },
   // Step dialogs: the engine did not answer, or the command refused the input (the engine's problem codes make HC-<KIND>-<PROBLEM> besides).
   "HC-CHAMFER-ENGINE": { surface: "notice", where: "chamfer dialog" },
   "HC-CHAMFER-INVALID": { surface: "notice", where: "chamfer dialog" },

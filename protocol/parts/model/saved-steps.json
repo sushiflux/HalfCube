@@ -1,0 +1,18 @@
+{
+  "$comment": "The results of the steps of the last rebuild as bytes, so that the next opening of the same document does not build them again. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs. The answers saveStepsResult and loadStepsResult and the constant maxSavedStepsBytes are in engine-protocol.json (parts cannot hold them).",
+  "commands": {
+    "model.saveSteps": {
+      "doc": "Returns the results of the steps the last model.sync used (bodies with their names and display meshes, the status of the steps, which result was built from which), as bytes only model.loadSteps of the same engine build reads. Steps that only publish numbers (sketches, construction geometry) and steps that bring in a file, with everything built on those, are left out. The key of a step is in it as a hash only. Nothing in the engine changes. Gives way to every newer command: as soon as one is queued it stops and answers cancelled. More than maxSavedStepsBytes is refused with limit_exceeded (savedStepsBytes).",
+      "fields": {},
+      "reply": "saveStepsResult"
+    },
+    "model.loadSteps": {
+      "doc": "Hands the engine what model.saveSteps returned, before the first model.sync of a document. The next model.sync that gets to its end takes the result of a step from there when the step is made from exactly the same things (its key) and the steps it was built from were taken from there too; everything else is built as always, and what was not taken is forgotten. So loading never changes a result, only the time. Every body is checked by the kernel first. Bytes that are no saved steps of this engine build, damaged or changed ones are refused with bad_message and nothing is kept.",
+      "payloadIn": { "doc": "The bytes model.saveSteps returned, as named by file." },
+      "fields": {
+        "file": { "ref": "BufferRef", "doc": "The bytes inside the payload; at most maxSavedStepsBytes." }
+      },
+      "reply": "loadStepsResult"
+    }
+  }
+}

@@ -1,5 +1,6 @@
 // STEP (ISO 10303, AP242) and IGES (5.3) of export.bodies through OCCT's XCAF writers: one XCAF document per file, one labelled shape per
-// body with its name and its surface colour, in STEP the bodies of a component under an assembly of that name. Both writers write into a
+// body with its name and its surface colour, in STEP the bodies of a component under an assembly of that name, inside the assembly of the
+// component it lies in. Both writers write into a
 // stream; the engine opens no file.
 //
 // The file headers name no person: OCCT's IGES writer puts the login name of the operating system into the author field of its global
@@ -42,6 +43,7 @@
 
 #include <map>
 #include <sstream>
+#include <utility>
 
 namespace hc::exporting {
 
@@ -68,19 +70,25 @@ public:
 
     const occ::handle<TDocStd_Document>& doc() const { return doc_; }
 
-    // Puts the bodies into the document. assemblies: the bodies of a component under an assembly of its name (STEP).
-    void add(const std::vector<CadBody>& bodies, bool assemblies) {
+    // Puts the bodies into the document. assemblies: the bodies of a component under an assembly of its name (STEP), with a tree one inside the other.
+    void add(const std::vector<CadBody>& bodies, bool assemblies, const ExportTree& tree = {}) {
         const occ::handle<XCAFDoc_ShapeTool> shapes = XCAFDoc_DocumentTool::ShapeTool(doc_->Main());
         const occ::handle<XCAFDoc_ColorTool> colors = XCAFDoc_DocumentTool::ColorTool(doc_->Main());
         // One assembly per component: by its id when the body has one, otherwise by its name. A prefix keeps an id and a name that happen to
         // read the same apart.
         std::map<std::string, TDF_Label> components;
+        const bool nested = assemblies && !tree.nodes.empty();
+        std::vector<std::vector<std::pair<TDF_Label, std::string>>> inNode(nested ? tree.nodes.size() : 0);  // the bodies of each component
         for (const CadBody& b : bodies) {
             const TDF_Label part = shapes->AddShape(*b.shape, false);
             TDataStd_Name::Set(part, TCollection_ExtendedString(b.name.c_str(), true));
             if (b.color) {
                 const Quantity_Color c((*b.color)[0] / 255.0, (*b.color)[1] / 255.0, (*b.color)[2] / 255.0, Quantity_TOC_sRGB);
                 colors->SetColor(part, c, XCAFDoc_ColorSurf);
+            }
+            if (nested) {
+                if (b.node) inNode[*b.node].emplace_back(part, b.name);
+                continue;
             }
             if (!assemblies || !b.component) continue;
             const std::string key = b.componentId ? "id:" + *b.componentId : "name:" + *b.component;
@@ -93,10 +101,35 @@ public:
             const TDF_Label instance = shapes->AddComponent(it->second, part, TopLoc_Location());
             TDataStd_Name::Set(instance, TCollection_ExtendedString(b.name.c_str(), true));
         }
+        if (nested) addNested(*shapes, tree, bodies, inNode);
         shapes->UpdateAssemblies();
     }
 
 private:
+    // One assembly per component that holds anything. An assembly is complete before it is placed in the next one, so the shape XCAF keeps for that one is
+    // complete as well; the list is in document order, its components after the ones they lie in, so it is gone through from the end.
+    static void addNested(XCAFDoc_ShapeTool& shapes, const ExportTree& tree, const std::vector<CadBody>& bodies,
+                          const std::vector<std::vector<std::pair<TDF_Label, std::string>>>& inNode) {
+        const auto place = [&](const TDF_Label& into, const TDF_Label& what, const std::string& name) {
+            const TDF_Label instance = shapes.AddComponent(into, what, TopLoc_Location());
+            TDataStd_Name::Set(instance, TCollection_ExtendedString(name.c_str(), true));
+        };
+        std::vector<std::optional<std::size_t>> nodes;
+        for (const CadBody& b : bodies) nodes.push_back(b.node);
+        const std::vector<bool> used = tree.used(nodes);
+        std::vector<std::vector<std::size_t>> children(tree.nodes.size());
+        for (std::size_t i = 0; i < tree.nodes.size(); ++i)
+            if (used[i] && tree.nodes[i].parent) children[*tree.nodes[i].parent].push_back(i);
+        std::vector<TDF_Label> labels(tree.nodes.size());
+        for (std::size_t i = tree.nodes.size(); i-- > 0;) {
+            if (!used[i]) continue;
+            labels[i] = shapes.NewShape();
+            TDataStd_Name::Set(labels[i], TCollection_ExtendedString(tree.nodes[i].name.c_str(), true));
+            for (const auto& [part, name] : inNode[i]) place(labels[i], part, name);
+            for (const std::size_t child : children[i]) place(labels[i], labels[child], tree.nodes[child].name);
+        }
+    }
+
     occ::handle<XCAFApp_Application> app_;
     occ::handle<TDocStd_Document> doc_;
 };
@@ -118,11 +151,12 @@ occ::handle<NCollection_HArray1<occ::handle<TCollection_HAsciiString>>> oneText(
 
 } // namespace
 
-std::vector<std::uint8_t> writeStep(const std::vector<CadBody>& bodies, const std::optional<std::string>& title, const CancelCheck& cancelled) {
+std::vector<std::uint8_t> writeStep(const std::vector<CadBody>& bodies, const std::optional<std::string>& title, const CancelCheck& cancelled,
+                                    const ExportTree& tree) {
     const std::string what = "The STEP export";
     try {
         CadDocument cad;
-        cad.add(bodies, true);
+        cad.add(bodies, true, tree);
         throwIfCancelled(cancelled, what);
         DESTEP_Parameters params;
         params.WriteSchema = DESTEP_Parameters::WriteMode_StepSchema_AP242DIS;

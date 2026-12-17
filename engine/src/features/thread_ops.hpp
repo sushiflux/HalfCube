@@ -26,6 +26,16 @@ namespace hc::features::thread {
 // How deep the 60 degree basic profile is below its crest: 5/8 H with H = sqrt(3)/2 x pitch (= 0.541266 x pitch).
 double profileDepth(double pitch);
 
+// The part of the nominal diameter a thread leaves as its core: with less the turns of its groove meet at the axis.
+inline constexpr double kMinCoreShare = 0.1;
+
+// The largest pitch a thread of this nominal diameter can have: its minor diameter is then kMinCoreShare of the nominal one.
+double largestPitch(double major);
+
+// thread_size_mismatch (values pitch, majorDiameter and allowed, the largest pitch; refs: the step) when the pitch is larger than
+// that; nothing when it fits. The same limit for a cosmetic and a modelled thread and for the thread of a hole.
+std::optional<protocol::Problem> pitchProblem(const std::string& what, const std::string& step, double major, double pitch);
+
 // A face that lies on a cylinder, as it sits in its solid.
 struct CylinderFace {
     gp_Pnt start;       // on the axis, at the end of the face where the face's axis begins
@@ -61,7 +71,7 @@ struct ThreadInput {
 
 struct ThreadOutcome {
     std::optional<protocol::ThreadGeometry> geometry;
-    std::optional<protocol::Problem> problem;  // thread_not_cylinder, kernel_failed
+    std::optional<protocol::Problem> problem;  // thread_not_cylinder, thread_size_mismatch (the pitch), kernel_failed
     // Set with geometry: the cylinder of the face, and whether the thread starts / ends at an end of the face (rather than inside
     // it, after an offset or before the end of a shorter length).
     CylinderFace cylinder;
@@ -71,7 +81,8 @@ struct ThreadOutcome {
 
 // Where the thread lies on the face. thread_not_cylinder (refs: body, stored face name; Problem.reference names the field
 // "face") when the face is no cylinder, when it is an inner face and the step stores an outer thread or the other way round
-// (values.internal), or when the offset leaves nothing of the face (values.faceLength, values.offset). A thread that reaches
+// (values.internal), or when the offset leaves nothing of the face (values.faceLength, values.offset). thread_size_mismatch when
+// the pitch leaves no core (pitchProblem). A thread that reaches
 // beyond the end of the face is shortened to it (clipped). Kernel exceptions become kernel_failed; a cancel throws
 // EngineError(cancelled).
 ThreadOutcome placeThread(const TopoDS_Face& face, const ThreadInput& in);

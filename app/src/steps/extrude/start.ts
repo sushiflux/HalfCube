@@ -4,7 +4,7 @@
 import { defaultExtrudeOperation } from "../../document/extrude-input.ts";
 import type { DocumentStore } from "../../document/store.ts";
 import type { Body, BodyFaceRef, ExtrudeFeature, Quantity } from "../../document/types.ts";
-import { bodyOf, nextBodyNumber, nextNumber, ROOT_COMPONENT, sketchFeature } from "../../model/doc-edit.ts";
+import { bodyOf, newStepBase, nextBodyNumber, nextNumber, sketchFeature } from "../../model/doc-edit.ts";
 import type { ExtrudeEditor, ExtrudeExtent, ExtrudeOperation } from "../../model/editors.ts";
 import { extrudeFeature } from "./doc-edit.ts";
 import { ExtrudeEditorImpl, type ExtrudeEditorDeps } from "./extrude-editor.ts";
@@ -47,7 +47,7 @@ export function startExtrudeEditor(
     id: featureId,
     type: "extrude",
     name: ctx.names.extrude(nextNumber(doc, "extrude")),
-    component: ROOT_COMPONENT,
+    ...newStepBase(ctx.store),
     profile: { sketch: init.sketch, region: init.region ?? "" },
     extent: init.extent ?? "oneSide",
     distance: init.distance ?? ctx.defaultDistance,
@@ -74,7 +74,7 @@ export function startFaceExtrudeEditor(
     id: featureId,
     type: "extrude",
     name: ctx.names.extrude(nextNumber(doc, "extrude")),
-    component: ROOT_COMPONENT,
+    ...newStepBase(ctx.store),
     face: { body: init.face.body, face: init.face.face },
     extent: init.extent ?? "oneSide",
     distance: init.distance ?? ctx.defaultDistance,

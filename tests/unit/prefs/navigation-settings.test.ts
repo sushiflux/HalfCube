@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { createPreferences } from "../../../app/src/prefs/preferences.ts";
 import { createSettingsStore, defaultSettings, inputDevices, onOffValues, orbitModes, projections } from "../../../app/src/prefs/settings.ts";
 import { navigationPresets } from "../../../app/src/viewport/navigation.ts";
+import { projectionEntries } from "../../../app/src/screens/main/nav-menu-model.ts";
 import { displayStyles } from "../../../app/src/viewport/types.ts";
 
 function memory(initial: Record<string, string> = {}) {
@@ -19,14 +20,17 @@ function memory(initial: Record<string, string> = {}) {
 }
 
 describe("navigation settings: defaults", () => {
-  it("start with shaded with visible edges, perspective, fixed up axis, grid on, mouse, orbit about the pointer on", () => {
+  it("start with shaded with visible edges, orthographic, fixed up axis, grid on, mouse with the middle button, an orbit point that adapts", () => {
     expect(defaultSettings).toMatchObject({
       startDisplayStyle: "shadedEdges",
-      startProjection: "perspective",
+      startProjection: "orthographic",
       startOrbitMode: "turntable",
       startGrid: "on",
       inputDevice: "mouse",
-      orbitAtPointer: "on",
+      mouseOrbit: "Shift+Middle",
+      mousePan: "Middle",
+      mouseRing: "Right",
+      orbitPivot: "auto",
     });
   });
 
@@ -48,7 +52,8 @@ describe("navigation settings: storing and reading", () => {
     store.set("startOrbitMode", "free");
     store.set("startGrid", "off");
     store.set("inputDevice", "touchpad");
-    store.set("orbitAtPointer", "off");
+    store.set("orbitPivot", "target");
+    store.setMany({ mouseOrbit: "Middle", mousePan: "Shift+Middle" });
     expect(data.get("halfcube.settings.startDisplayStyle")).toBe("wireframeHidden");
     expect(data.get("halfcube.settings.startGrid")).toBe("off");
     expect(createSettingsStore(prefs).getState()).toMatchObject({
@@ -57,7 +62,9 @@ describe("navigation settings: storing and reading", () => {
       startOrbitMode: "free",
       startGrid: "off",
       inputDevice: "touchpad",
-      orbitAtPointer: "off",
+      orbitPivot: "target",
+      mouseOrbit: "Middle",
+      mousePan: "Shift+Middle",
     });
   });
 
@@ -76,7 +83,8 @@ describe("navigation settings: storing and reading", () => {
       "settings.startOrbitMode": "trackball",
       "settings.startGrid": "yes",
       "settings.inputDevice": "pen",
-      "settings.orbitAtPointer": "1",
+      "settings.orbitPivot": "cursor",
+      "settings.mouseOrbit": "Left",
     });
     expect(createSettingsStore(prefs).getState()).toMatchObject({
       startDisplayStyle: defaultSettings.startDisplayStyle,
@@ -84,7 +92,8 @@ describe("navigation settings: storing and reading", () => {
       startOrbitMode: defaultSettings.startOrbitMode,
       startGrid: defaultSettings.startGrid,
       inputDevice: defaultSettings.inputDevice,
-      orbitAtPointer: defaultSettings.orbitAtPointer,
+      orbitPivot: defaultSettings.orbitPivot,
+      mouseOrbit: defaultSettings.mouseOrbit,
     });
   });
 
@@ -106,5 +115,64 @@ describe("navigation settings: storing and reading", () => {
     store.reset();
     expect(store.getState()).toEqual(defaultSettings);
     expect([...data.keys()].filter((k) => k.includes("settings."))).toEqual([]);
+  });
+});
+
+describe("navigation settings: the switch of earlier versions", () => {
+  const old = "settings.orbitAtPointer";
+
+  it("reads a switch that was off as the view centre, and one that was on as the new default", () => {
+    expect(createSettingsStore(memory({ [old]: "off" }).prefs).getState().orbitPivot).toBe("target");
+    expect(createSettingsStore(memory({ [old]: "on" }).prefs).getState().orbitPivot).toBe("auto");
+  });
+
+  it("a choice of the new setting wins and takes the old one away, and so does the reset", () => {
+    for (const change of [(s: ReturnType<typeof createSettingsStore>) => s.set("orbitPivot", "auto"), (s: ReturnType<typeof createSettingsStore>) => s.reset()]) {
+      const { prefs, data } = memory({ [old]: "off" });
+      change(createSettingsStore(prefs));
+      expect(data.has(`halfcube.${old}`)).toBe(false);
+      expect(createSettingsStore(prefs).getState().orbitPivot).toBe("auto");
+    }
+  });
+});
+
+describe("navigation settings: the start projection", () => {
+  it("writes nothing for the defaults: a user who never chose follows the default of the version", () => {
+    const { prefs, data } = memory();
+    createSettingsStore(prefs);
+    expect([...data.keys()]).toEqual([]);
+  });
+
+  it("keeps a stored perspective choice, also under the orthographic default", () => {
+    const { prefs } = memory({ "settings.startProjection": "perspective" });
+    expect(createSettingsStore(prefs).getState().startProjection).toBe("perspective");
+  });
+
+  it("stores a pick of perspective (a value other than the default) and keeps it in the next session", () => {
+    const { prefs, data } = memory();
+    createSettingsStore(prefs).set("startProjection", "perspective");
+    expect(data.get("halfcube.settings.startProjection")).toBe("perspective");
+    expect(createSettingsStore(prefs).getState().startProjection).toBe("perspective");
+  });
+
+  it("lists orthographic first in the menu and the settings dialog", () => {
+    expect([...projections]).toEqual(["orthographic", "perspective"]);
+    expect(projectionEntries.map((e) => e.value)).toEqual(["orthographic", "perspective"]);
+  });
+});
+
+describe("timeline setting: show groups", () => {
+  it("is off by default, stores the choice and reads it back", () => {
+    const { prefs, data } = memory();
+    const store = createSettingsStore(prefs);
+    expect(store.getState().timelineGroups).toBe("off");
+    store.set("timelineGroups", "on");
+    expect(data.get("halfcube.settings.timelineGroups")).toBe("on");
+    expect(createSettingsStore(prefs).getState().timelineGroups).toBe("on");
+  });
+
+  it("falls back to off for a stored value that does not exist", () => {
+    const { prefs } = memory({ "settings.timelineGroups": "maybe" });
+    expect(createSettingsStore(prefs).getState().timelineGroups).toBe("off");
   });
 });

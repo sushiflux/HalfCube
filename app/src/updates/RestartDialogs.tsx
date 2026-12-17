@@ -71,7 +71,7 @@ export function RestartingDialog() {
   const { restarting, restartError, state } = useUpdates();
   const channel = isSupported(state) ? state.channel : "";
   const error = restartError ? describeUpdateError(restartError, t, channel) : null;
-  const close = useRef<HTMLButtonElement>(null);
+  const retry = useRef<HTMLButtonElement>(null);
   return (
     <>
       <Dialog open={restarting} onClose={() => undefined} closeOnBackdrop={false} title={t("updates.restart.restartingTitle")} size="sm">
@@ -85,14 +85,13 @@ export function RestartingDialog() {
         onClose={() => updates.dismissRestartError()}
         title={t("updates.restart.failedTitle")}
         showClose
+        closeTestId="restart-error-close"
         size="md"
-        initialFocus={close}
+        initialFocus={retry}
         footer={
           <>
-            <Button ref={close} onClick={() => updates.dismissRestartError()} data-testid="restart-error-close">
-              {t("updates.window.close2")}
-            </Button>
             <Button
+              ref={retry}
               variant="primary"
               icon={<IconRefresh />}
               onClick={() => {
@@ -126,13 +125,11 @@ export function CheckErrorDialog({ open }: { open: boolean }) {
       onClose={() => updateUi.closeView()}
       title={newer ? t("updates.window.titleFailed") : t("updates.errorDialogTitle")}
       showClose
+      closeTestId="check-error-close"
       size="md"
       initialFocus={retry}
       footer={
         <>
-          <Button onClick={() => updateUi.closeView()} data-testid="check-error-close">
-            {t("updates.window.close2")}
-          </Button>
           <Button
             ref={retry}
             variant="primary"

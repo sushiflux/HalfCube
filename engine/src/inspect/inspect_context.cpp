@@ -9,8 +9,9 @@
 namespace hc::inspect {
 
 InspectContext::InspectContext(std::string command, std::map<std::string, BuiltBody> bodies, std::int64_t revision, model::DisplayAccuracy accuracy,
-                               CancelCheck cancelled)
-    : command_(std::move(command)), bodies_(std::move(bodies)), revision_(revision), accuracy_(accuracy), cancelled_(std::move(cancelled)) {}
+                               CancelCheck cancelled, ProgressSink progress)
+    : command_(std::move(command)), bodies_(std::move(bodies)), revision_(revision), accuracy_(accuracy), cancelled_(std::move(cancelled)),
+      progress_(std::move(progress)) {}
 
 const BuiltBody* InspectContext::find(const std::string& id) const {
     const auto it = bodies_.find(id);

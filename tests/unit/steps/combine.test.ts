@@ -112,7 +112,7 @@ describe("the picks of the dialog", () => {
 
 describe("the step as a document value", () => {
   it("stores the target, the tools in order, the operation and keepTools", () => {
-    expect(combineFeature({ id: "f9", name: "K", target: "b1", tools: ["b3", "b2"], operation: "cut", keepTools: true })).toEqual({
+    expect(combineFeature({ id: "f9", name: "K", target: "b1", tools: ["b3", "b2"], operation: "cut", keepTools: true }, { component: "root" })).toEqual({
       component: "root",
       id: "f9",
       type: "combine",
@@ -126,10 +126,10 @@ describe("the step as a document value", () => {
 
   it("is appended once and replaced in place afterwards, and adds no body record", () => {
     const doc = threeBodies();
-    const added = withCombine(doc, combineFeature({ id: "f5", name: "K", target: "b1", tools: ["b2"], operation: "join", keepTools: false }));
+    const added = withCombine(doc, combineFeature({ id: "f5", name: "K", target: "b1", tools: ["b2"], operation: "join", keepTools: false }, { component: "root" }));
     expect(last(added).id).toBe("f5");
     expect(added.components).toEqual(doc.components);
-    const again = withCombine(added, combineFeature({ id: "f5", name: "K", target: "b1", tools: ["b2", "b3"], operation: "join", keepTools: false }));
+    const again = withCombine(added, combineFeature({ id: "f5", name: "K", target: "b1", tools: ["b2", "b3"], operation: "join", keepTools: false }, { component: "root" }));
     expect(combines(again)).toHaveLength(1);
     expect(combines(again)[0]!.tools).toEqual(["b2", "b3"]);
     expect(stepProblems(again, "combine")).toEqual([]);

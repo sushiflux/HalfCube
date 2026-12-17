@@ -46,7 +46,8 @@ export function fileFailureWords(t: Translate, language: Language, failure: Mesh
     case "engine": {
       const { error } = failure;
       const details: ErrorBlock[] = [{ kind: "code", text: `${error.name}: ${error.message}` }];
-      if (isCommandError(error) && error.code === "mesh_unreadable" && error.reason !== undefined) {
+      // otherFiles is a reason of STEP and IGES files only.
+      if (isCommandError(error) && error.code === "mesh_unreadable" && error.reason !== undefined && error.reason !== "otherFiles") {
         const text = t(`steps.meshImport.unreadable_${error.reason}`, { name }) + placeOf(t, error.message);
         return { code: `HC-MESH-${error.reason.toUpperCase()}`, text, details };
       }

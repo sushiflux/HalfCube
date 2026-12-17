@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { createEmptyDocument } from "../../../app/src/document/create.ts";
 import { addParameter, setParameterComment, setParameterFavorite } from "../../../app/src/document/parameters.ts";
 import { DocumentStore } from "../../../app/src/document/store.ts";
-import { readParametersCsv } from "../../../app/src/parameters/parameter-csv.ts";
+import { parametersToCsv, readParametersCsv } from "../../../app/src/parameters/parameter-csv.ts";
 import { applyParameterImport, planParameterImport, skipMessage } from "../../../app/src/parameters/parameter-import.ts";
 
 function start() {
@@ -95,6 +95,22 @@ describe("planParameterImport", () => {
     const reason = plan.rows[2]?.outcome;
     expect(reason).toEqual({ kind: "skip", reason: { kind: "duplicate", name: "gut", firstLine: 3 } });
     expect(reason?.kind === "skip" && skipMessage(reason.reason)).toContain("line 3");
+  });
+
+  it("takes a plain number: the word of the unit column, a condition between numbers, and the kind a parameter has", () => {
+    const store = start();
+    const csv = "Name;Einheit;Ausdruck\nSpalten;;if(Breite >= 200 mm; 2; 1)\nReihen;Zahl;3\nTiefe;mm;Reihen * 10 mm\nBreite;;200 mm";
+    applyParameterImport(store, records(csv.replace("if(Breite >= 200 mm; 2; 1)", '"if(Breite >= 200 mm; 2; 1)"')));
+    expect(byName(store, "Spalten")).toMatchObject({ value: { value: 2, unit: "number" }, expression: "if(Breite >= 200 mm; 2; 1)" });
+    expect(byName(store, "Reihen")).toMatchObject({ value: { value: 3, unit: "number" } });
+    expect(byName(store, "Tiefe")).toMatchObject({ value: { value: 30, unit: "mm" } });
+    // Written and read again, nothing changes; a unit on a number is refused by name.
+    for (const language of ["de", "en"] as const) {
+      const file = parametersToCsv(store.getSnapshot(), { language });
+      expect(outcomes(store, file).map((o) => o.kind)).toEqual(["same", "same", "same", "same", "same"]);
+    }
+    expect(outcomes(store, "Name;Einheit;Ausdruck\nReihen;mm;4")).toMatchObject([{ kind: "skip", reason: { kind: "kind", has: "scalar" } }]);
+    expect(outcomes(store, "Name;Einheit;Ausdruck\nReihen;;4 mm")).toMatchObject([{ kind: "skip", reason: { kind: "value" } }]);
   });
 
   it("does not depend on the order of the rows: a row may use one that stands after it", () => {

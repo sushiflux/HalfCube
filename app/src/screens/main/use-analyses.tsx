@@ -43,6 +43,8 @@ export interface AnalysesOptions {
   beginPick?: () => boolean;
   /** What the window isolates, or null: an analysis draws on the bodies the 3D view shows (the eyes and the isolation), never on the others. */
   isolation?: Isolation | null;
+  /** The id of the active component: a new entry starts on it. */
+  activeComponent?: string;
 }
 
 /** What the legend shows: the colour bar of the entry that is selected, or else of the first one that is shown and has one. */
@@ -77,7 +79,7 @@ export interface AnalysesState {
 
 const EMPTY: BuiltAnalysis = { content: { surfaces: [], combs: [] }, statuses: new Map(), ranges: new Map() };
 
-export function useAnalyses({ model, doc, modelView, viewport, display, onDisplay, show, report, selectedSketchId, selectionRef, beginPick, isolation = null }: AnalysesOptions): AnalysesState {
+export function useAnalyses({ model, doc, modelView, viewport, display, onDisplay, show, report, selectedSketchId, selectionRef, beginPick, isolation = null, activeComponent }: AnalysesOptions): AnalysesState {
   const { t, language } = useI18n();
   const confirm = useConfirm();
   const commands = model.commands;
@@ -117,7 +119,7 @@ export function useAnalyses({ model, doc, modelView, viewport, display, onDispla
   // `version` is not read inside: it makes the memo run again when an answer has come in (the store is one object that changes inside).
   // What a kind writes into what it draws (a card beside a mark) follows the language of the window.
   const locale = useMemo(() => ({ t, decimalComma }), [t, decimalComma]);
-  const built = useMemo<BuiltAnalysis>(() => (version >= 0 ? buildAnalysisContent(shownDoc, modelView, store, { shaded, locale }, memo) : EMPTY), [shownDoc, modelView, shaded, locale, version, store, memo]);
+  const built = useMemo<BuiltAnalysis>(() => (version >= 0 ? buildAnalysisContent(shownDoc, modelView, store, { shaded, locale, ...(activeComponent !== undefined ? { activeComponent } : {}) }, memo) : EMPTY), [shownDoc, modelView, shaded, locale, activeComponent, version, store, memo]);
   // While a dialog previews a step the bodies are the preview's: what is drawn of the analysis stays as it was.
   const previewing = modelView.purpose === "preview";
   // The view is told only when something it draws changed: a commit that touches something else leaves the same surfaces and lines.
@@ -173,11 +175,11 @@ export function useAnalyses({ model, doc, modelView, viewport, display, onDispla
     async (kind: Analysis["kind"]) => {
       const now = model.document.getSnapshot();
       const selection = selectionRef?.current ?? [];
-      const target = defaultTargetFor(kind, now, modelView, selectedSketchId, selection);
+      const target = defaultTargetFor(kind, now, modelView, selectedSketchId, selection, activeComponent);
       if (!target) return;
       const descriptor = analysisOf(kind);
       const name = nextAnalysisName(analysesOf(now), kind, t(descriptor.entryName ?? `main.analysis.kind.${kind}`));
-      const settings = descriptor.startSettings?.({ doc: now, view: modelView, selectedSketchId, selection });
+      const settings = descriptor.startSettings?.({ doc: now, view: modelView, selectedSketchId, selection, ...(activeComponent !== undefined ? { activeComponent } : {}) });
       const answer = await commands.run("analysis.add", { kind, name, target, ...(settings ? { settings } : {}) }, { source: "ui" });
       if (!answer.ok) {
         failed(answer.error, t("main.errors.analysisAddTitle"), "HC-MAIN-019");
@@ -188,7 +190,7 @@ export function useAnalyses({ model, doc, modelView, viewport, display, onDispla
       setSelectedId(analysis.id);
       show({ text: hidden.length > 0 ? t(isCut(kind) ? "main.analysis.cutAddedHiding" : "main.analysis.addedHiding", { name: analysis.name, hidden: hidden.map(nameOf).join(", ") }) : t("main.analysis.added", { name: analysis.name }), tone: "info" });
     },
-    [commands, model, modelView, selectedSketchId, selectionRef, failed, show, t, nameOf, setExpanded, setSelectedId],
+    [commands, model, modelView, selectedSketchId, activeComponent, selectionRef, failed, show, t, nameOf, setExpanded, setSelectedId],
   );
 
   const tellHidden = useCallback(
@@ -407,6 +409,7 @@ export function useAnalyses({ model, doc, modelView, viewport, display, onDispla
       entry: selected,
       status: built.statuses.get(selected.id) ?? { state: "empty", missing: 0 },
       doc,
+      activeComponent,
       view: modelView,
       sketches: combSketches(doc),
       shaded,
@@ -419,7 +422,7 @@ export function useAnalyses({ model, doc, modelView, viewport, display, onDispla
       pickMode: pick,
       onPickMode: changePick,
     };
-  }, [requests, selected, built.statuses, doc, modelView, shaded, decimalComma, setSettings, setTarget, onDisplay, pick, changePick, setPreview]);
+  }, [requests, selected, built.statuses, doc, activeComponent, modelView, shaded, decimalComma, setSettings, setTarget, onDisplay, pick, changePick, setPreview]);
 
   // The legend belongs to a visible entry whose kind has one: the selected one, otherwise the first that is shown. Its limits are those the colours are
   // drawn with, also while a value is being typed.

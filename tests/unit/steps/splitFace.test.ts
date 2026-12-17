@@ -199,7 +199,7 @@ describe("the step as a document value", () => {
     expect(toolOf({ ...draft, toolKind: "curves" })).toEqual({ kind: "curves", sketch: "f1", curves: ["l1"], project: "normal" });
     expect(toolOf({ ...draft, toolKind: "curves", project: "along" })).toEqual({ kind: "curves", sketch: "f1", curves: ["l1"], project: "along", direction: zAxis });
     expect(toolOf({ ...draft, toolKind: "curves", curves: null })).toBeNull();
-    const step = splitFaceFeature("f11", "Fläche teilen1", draft, { suppressed: true });
+    const step = splitFaceFeature("f11", "Fläche teilen1", draft, { component: "root", suppressed: true });
     expect(step).toMatchObject({ type: "splitFace", faces: [end], tool: xz, suppressed: true, component: "root" });
     const doc = withSplitFace(twoBodies(), step);
     expect(stepProblems(doc, "splitFace")).toEqual([]);
@@ -215,7 +215,7 @@ describe("the step as a document value", () => {
     expect(firstActive(defaultDraft())).toBe("faces");
     expect(firstActive(defaultDraft([end]))).toBe("tool");
     expect(firstActive(along)).toBe("direction");
-    expect(draftOf(splitFaceFeature("f11", "S", { ...along, direction: zAxis }))).toEqual({ ...along, direction: zAxis, surface: null });
+    expect(draftOf(splitFaceFeature("f11", "S", { ...along, direction: zAxis }, { component: "root" }))).toEqual({ ...along, direction: zAxis, surface: null });
   });
 });
 

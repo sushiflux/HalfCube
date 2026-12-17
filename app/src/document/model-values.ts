@@ -12,11 +12,15 @@ import {
   PATTERN_FIELDS,
   patternFieldName,
   settleExpressions,
+  sketchCountFieldName,
+  sketchCountSlotId,
   type BindingWhere,
 } from "./expression-bindings.ts";
 import { parseScalarInput, parseValueInput } from "./expression-input.ts";
 import { fieldSign } from "./kinds/derive.ts";
-import { makeExpressionError } from "./expressions.ts";
+import { kindRules } from "./kinds/index.ts";
+import { POLYGON_SIDES, SKETCH_PATTERN_COUNT, sketchCounts, withCountExpression, type SketchCountField } from "./sketch-counts.ts";
+import { makeExpressionError, type CountRange } from "./expressions.ts";
 import type { ParameterResult } from "./parameters.ts";
 import { parameterName } from "./parameter-names.ts";
 import { documentRefusal } from "./value-refusal.ts";
@@ -31,7 +35,9 @@ export type ModelValueKind = "length" | "angle" | "scalar";
 export type ModelValueTarget =
   | { readonly t: "dimension"; readonly feature: string; readonly id: string }
   /** path: the keys from the step down to the quantity (["distance"], ["sketch", "patterns", "0", "spacing1"]). */
-  | { readonly t: "path"; readonly feature: string; readonly path: readonly string[] };
+  | { readonly t: "path"; readonly feature: string; readonly path: readonly string[] }
+  /** A count of a sketch (sketch-counts.ts): of a pattern or of a polygon (owner: its id, or that of the polygon's constraint). */
+  | { readonly t: "count"; readonly feature: string; readonly owner: string; readonly field: SketchCountField };
 
 export interface ModelValue {
   /** The id of the value in the graph of expression-bindings.ts; also the id of the row. */
@@ -49,6 +55,8 @@ export interface ModelValue {
   /** What a typed value must be besides a number: the same rules the graph uses for formula results. */
   readonly sign?: "positive" | "nonZero";
   readonly range?: { readonly min: number; readonly max: number };
+  /** The value is a count: a whole number in this range. */
+  readonly count?: CountRange;
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -131,6 +139,20 @@ export function modelValues(doc: HalfCubeDocument): ModelValue[] {
           });
         }
       });
+      for (const { owner, field, value, expression } of sketchCounts(sketch.sketch)) {
+        if (expression === undefined) continue;
+        out.push({
+          slot: sketchCountSlotId(sketch.id, owner, field),
+          target: { t: "count", feature: sketch.id, owner, field },
+          where: { kind: "field", feature: sketch.name, field: sketchCountFieldName(field) },
+          feature: sketch.id,
+          featureName: sketch.name,
+          kind: "scalar",
+          value,
+          expression,
+          count: field === "sides" ? POLYGON_SIDES : SKETCH_PATTERN_COUNT,
+        });
+      }
       continue;
     }
     const prefix = fieldSlotId(f.id, []);
@@ -140,6 +162,7 @@ export function modelValues(doc: HalfCubeDocument): ModelValue[] {
       const q = nodeAt(f, path) as Partial<Quantity & Scalar> | undefined;
       if (!isRecord(q) || typeof q["value"] !== "number") continue;
       const sign = fieldSign(f.type, path);
+      const count = kindRules(f.type)?.counts?.[path.join(".")];
       out.push({
         slot,
         target: { t: "path", feature: f.id, path },
@@ -149,7 +172,7 @@ export function modelValues(doc: HalfCubeDocument): ModelValue[] {
         kind: kindOfQuantity(q),
         value: q["value"],
         ...(typeof q["expression"] === "string" ? { expression: q["expression"] } : {}),
-        ...(sign ? { sign } : {}),
+        ...(count ? { count } : sign ? { sign } : {}),
       });
     }
   }
@@ -190,7 +213,7 @@ export function setModelValue(store: DocumentStore, slot: string, text: string):
   };
   let stored: Quantity | Scalar;
   if (current.kind === "scalar") {
-    const r = parseScalarInput(text, options);
+    const r = parseScalarInput(text, { ...options, ...(current.count ? { count: current.count } : {}) });
     if (!r.ok) return { ok: false, field: "value", error: r.error, text, ...(r.unit !== undefined ? { unit: r.unit } : {}), ...(r.expression !== undefined ? { expression: r.expression } : {}) };
     stored = r.value;
   } else {
@@ -201,7 +224,7 @@ export function setModelValue(store: DocumentStore, slot: string, text: string):
   if (current.range && (stored.value < current.range.min || stored.value > current.range.max)) {
     return { ok: false, field: "value", error: "expression", text, expression: makeExpressionError("outOfRange", 0, text.length, { min: current.range.min, max: current.range.max }) };
   }
-  const expression = stored.expression ?? (current.target.t === "path" ? plainExpression(text, current.kind, doc) : undefined);
+  const expression = stored.expression ?? (current.target.t !== "dimension" ? plainExpression(text, current.kind, doc) : undefined);
   // The same value and the same text is no change: nothing is committed and no undo step is made.
   if (stored.value === current.value && expression === current.expression) return { ok: true, value: current };
   const change = (old: unknown): unknown => {
@@ -216,6 +239,8 @@ export function setModelValue(store: DocumentStore, slot: string, text: string):
       if (target.t === "dimension" && f.type === "sketch") {
         return { ...f, sketch: { ...f.sketch, constraints: f.sketch.constraints.map((c) => (c.id === target.id && isDimension(c) ? { ...c, value: change(c.value) as Quantity } : c)) } };
       }
+      // The text only: calculating it finds the new count and rebuilds the sketch.
+      if (target.t === "count" && f.type === "sketch") return { ...f, sketch: withCountExpression(f.sketch, target.owner, target.field, expression ?? text.trim()) };
       return target.t === "path" ? (replaceAt(f, target.path, change) as typeof f) : f;
     }),
   };

@@ -235,9 +235,9 @@ describe("the command", () => {
   it("numbers its default names over the steps it wrote, next to the steps of Fläche versetzen", () => {
     const doc = faceJoinDocument();
     expect(nextPressPullNumber(doc)).toBe(1);
-    const offset = withOffsetFace(doc, offsetFaceFeature({ id: "f8", name: "Fläche versetzen1", faces: [top], distance: mmQ(1), tool: "offsetFace" }));
+    const offset = withOffsetFace(doc, offsetFaceFeature({ id: "f8", name: "Fläche versetzen1", faces: [top], distance: mmQ(1), tool: "offsetFace" }, { component: "root" }));
     expect(nextPressPullNumber(offset)).toBe(1);
-    const pressed = withOffsetFace(offset, offsetFaceFeature({ id: "f9", name: "Drücken/Ziehen4", faces: [top], distance: mmQ(1), tool: "pressPull" }));
+    const pressed = withOffsetFace(offset, offsetFaceFeature({ id: "f9", name: "Drücken/Ziehen4", faces: [top], distance: mmQ(1), tool: "pressPull" }, { component: "root" }));
     expect(nextPressPullNumber(pressed)).toBe(5);
   });
 });

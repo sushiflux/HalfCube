@@ -2,7 +2,7 @@
 // what they need from the model (its document, the engine side, the default names) as a host, so no model class holds primitive rules.
 import type { DocumentStore } from "../../document/store.ts";
 import type { Body, PlaneRef, Quantity } from "../../document/types.ts";
-import { bodyOf, nextBodyNumber, nextNumber } from "../../model/doc-edit.ts";
+import { bodyOf, newStepBase, nextBodyNumber, nextNumber, type StepBase } from "../../model/doc-edit.ts";
 import type { ModelPreviewHost } from "../../model/preview-host.ts";
 import { FEATURE_START_LENGTH_MM } from "../../ui/feature-dialog/index.ts";
 import { PrimitiveEditor, type PrimitiveDraft } from "./editor.ts";
@@ -37,7 +37,7 @@ export function startPrimitive(host: PrimitiveHost, type: PrimitiveType, draft: 
       type,
       id,
       name: host.names.step(type, nextNumber(doc, type)),
-      rest: {},
+      rest: newStepBase(host.store),
       draft,
       // A step that works on existing bodies makes none; the record is made when the step makes one (now, or when the dialog switches to newBody).
       body: draft.choice.operation === "newBody" ? bodyRecord(host, id) : () => bodyRecord(host, id),
@@ -70,7 +70,7 @@ export function editPrimitive(host: PrimitiveHost, featureId: string): Primitive
   const own = feature.operation === "newBody" ? bodyOf(doc, feature.body) : undefined;
   if (feature.operation === "newBody" && !own) throw new Error(`The document has no body "${feature.body}" for the step "${featureId}".`);
   // What the draft does not carry stays as the step has it.
-  const rest: Partial<PrimitiveFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
+  const rest: StepBase<PrimitiveFeature> = { component: feature.component, ...(feature.suppressed ? { suppressed: true as const } : {}) };
   return new PrimitiveEditor(
     { store: host.store, sync: host.sync },
     {

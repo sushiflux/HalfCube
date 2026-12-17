@@ -7,6 +7,7 @@
 // clicking it once more (split-common/tools.ts).
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { bodiesBefore } from "../../document/extrude-input.ts";
+import { usePreviewPickable } from "../common/use-preview-pick.ts";
 import { i18n } from "../../i18n/runtime.ts";
 import { featureNames } from "../../model/index.ts";
 import { PickHint, useEscapeToCancel } from "../../ui/feature-dialog/index.ts";
@@ -42,6 +43,8 @@ function useSplitBodyStep(ctx: StepUiContext): StepCommandUi {
   useEffect(() => () => command.dispose(), [command]);
   const state = useSyncExternalStore(command.subscribe, command.getState);
   const running = state.phase !== "idle";
+  // Further tools are chosen while the preview shows the pieces; a click on a piece says why it is no tool.
+  usePreviewPickable(viewport, running);
 
   const hasBody = modelView.bodies.some((b) => !b.preview && b.faces.length > 0);
   const unavailable = !engineReady ? t("main.toolbar.engineNotReady") : !hasBody && !running ? t("steps.splitBody.noBody") : null;

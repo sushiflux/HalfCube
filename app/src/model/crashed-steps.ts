@@ -5,7 +5,7 @@
 // it out (it fails with step_crashed) and the rest is built. The list is only a memory of what happened; the engine keeps none, and it is
 // never stored in the document.
 //
-// A step is remembered by what the engine reads of it (its content without the name and without the formulas of its values), never by its
+// A step is remembered by what the engine reads of it (its content without the name, the component and the formulas of its values), never by its
 // id alone: as soon as the step changes it is no longer on the list, because the user may have repaired it, and when it crashes again it
 // is put on the list again. Deleting or suppressing the step ends the memory as well (prune). Several contents may be remembered for one
 // id while a dialog previews other values than the committed ones; the committed state decides which of them are kept (prune).
@@ -27,9 +27,9 @@ function canonical(value: unknown): string {
   return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonical(v)}`).join(",")}}`;
 }
 
-/** What the engine reads of a step for its build: all but the name (a rename is no repair) and the formulas (it reads their numbers). */
+/** What the engine reads of a step for its build: all but the name and the component (a rename or a move to another component is no repair) and the formulas (it reads their numbers). */
 function contentOf(step: Step): string {
-  const { name: _name, ...rest } = step;
+  const { name: _name, component: _component, ...rest } = step;
   return canonical(withoutFormulas(rest));
 }
 

@@ -11,13 +11,13 @@ let drawn = 0;
 
 /** The key of a picture: values rounded to what a person can tell apart (a hundredth), the pixel size and the ground. */
 export function sphereKey(look: SphereLook, size: number, ground: SphereGround): string {
-  return `${look.color.toLowerCase()}|${look.metalness.toFixed(2)}|${look.roughness.toFixed(2)}|${Math.round(size)}|${ground}`;
+  return `${look.color.toLowerCase()}|${look.metalness.toFixed(2)}|${look.roughness.toFixed(2)}|${Math.round(size)}|${ground}${look.seeThrough ? `|${look.seeThrough}` : ""}`;
 }
 
 /** The picture of a ball, from the cache when it was drawn before. `size` is in device pixels. */
 export function sphereImage(look: SphereLook, size: number, ground: SphereGround): SpherePixels {
   // The values are rounded as the key is, so the picture of a key is always the same.
-  const rounded: SphereLook = { color: look.color.toLowerCase(), metalness: Math.round(look.metalness * 100) / 100, roughness: Math.round(look.roughness * 100) / 100 };
+  const rounded: SphereLook = { color: look.color.toLowerCase(), metalness: Math.round(look.metalness * 100) / 100, roughness: Math.round(look.roughness * 100) / 100, ...(look.seeThrough === undefined ? {} : { seeThrough: look.seeThrough }) };
   const key = sphereKey(rounded, size, ground);
   const known = cache.get(key);
   if (known) {

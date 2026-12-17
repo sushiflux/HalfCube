@@ -8,7 +8,9 @@ import type { BoundingBox, CadReadResult, MeshLoadResult } from "../engine/gener
 import type { MessageKey } from "../i18n/types.ts";
 import type { MeshFacts } from "../model/meshes.ts";
 import { guessUnit } from "../steps/meshImport/spec.ts";
-import { cadImportDocument, extensionMismatch, importName, meshFileDocument, threeMfDocument, type ImportKind, type ImportLabels, type ImportedDocument } from "./import.ts";
+import { MAX_COMPONENT_DEPTH } from "../document/components.ts";
+import { cadImportDocument, extensionMismatch, importName, meshFileDocument, objectsOf3mf, threeMfDocument, treeOf3mf, treeOfCad, type ImportKind, type ImportLabels, type ImportedDocument } from "./import.ts";
+import { planComponents, type FileTree, type ImportLayout, type TreePlan } from "./import-tree.ts";
 
 /** The units of a file that names none, in the order the dialog offers them. The numbers of such a file are meant in one of these. */
 export const MESH_UNIT_CHOICES = ["mm", "cm", "m", "in"] as const;
@@ -126,6 +128,50 @@ export const defaultTarget = (doc: Pick<HalfCubeDocument, "timeline">, hasFile: 
 
 // ---- the content ----------------------------------------------------------------------------------------------------------------
 
+/** The nesting the file holds; without components for a file that has none. */
+export function treeOfRead(read: ImportRead): FileTree {
+  if (read.kind === "step" || read.kind === "iges") return treeOfCad(read.facts);
+  return read.kind === "3mf" ? treeOf3mf(read.facts) : { components: [], bodies: [undefined] };
+}
+
+/** One row of the content of a file: a component, or a body (its number in contentOf), with the level it lies on. */
+export type ContentRow = { kind: "component"; name: string; level: number; repeated: boolean } | { kind: "body"; body: number; level: number };
+
+/** The content in the order of the tree: in every component its bodies, then the components in it. Without the nesting, only the bodies. */
+export function contentRows(tree: FileTree, nested: boolean): ContentRow[] {
+  if (!nested || tree.components.length === 0) return tree.bodies.map((_, body) => ({ kind: "body", body, level: 0 }));
+  const children = new Map<number | undefined, number[]>();
+  const bodies = new Map<number | undefined, number[]>();
+  const put = (map: Map<number | undefined, number[]>, key: number | undefined, value: number): void => {
+    const list = map.get(key);
+    if (list) list.push(value);
+    else map.set(key, [value]);
+  };
+  tree.components.forEach((c, i) => put(children, c.parent, i));
+  tree.bodies.forEach((component, i) => put(bodies, component, i));
+  const out: ContentRow[] = [];
+  const walk = (at: number | undefined, level: number): void => {
+    for (const body of bodies.get(at) ?? []) out.push({ kind: "body", body, level });
+    for (const i of children.get(at) ?? []) {
+      const c = tree.components[i]!;
+      out.push({ kind: "component", name: c.name, level, repeated: c.repeated === true });
+      walk(i, level + 1);
+    }
+  };
+  walk(undefined, 0);
+  return out;
+}
+
+/** What the layout makes of the nesting of the file (the same plan the import carries out). */
+export const planOfRead = (read: ImportRead, fileName: string, place: TreePlace): TreePlan => planComponents(treeOfRead(read), { ...place, fileName: importName(fileName) });
+
+/** The layout, how deep the target lies in the document, and whether the document is a new one. */
+export interface TreePlace {
+  layout: ImportLayout;
+  depth: number;
+  fresh: boolean;
+}
+
 export interface ContentBody {
   name: string;
   /** The colour the file gives the body, #rrggbb; absent when it gives none. */
@@ -149,7 +195,7 @@ export function contentOf(read: ImportRead, fileName: string, fallback: (n: numb
     }));
   }
   if (read.kind === "3mf") {
-    return (read.facts.parts ?? []).map((p, i) => ({
+    return objectsOf3mf(read.facts).map((p, i) => ({
       name: p.name.trim() !== "" ? p.name : fallback(i + 1),
       ...(p.color !== undefined ? { colour: p.color } : {}),
       mesh: true,
@@ -180,12 +226,14 @@ export interface ReportContext {
   unitName: (unit: MeshUnitChoice) => string;
   /** Names a body the file gives no name. */
   fallback: (n: number) => string;
+  /** Where the bodies go. Absent: the nesting is kept, in a document with room for it. */
+  place?: TreePlace;
 }
 
 /**
- * What the reading found, as plain lines: the unit of a file that names none, a size that is unusual, assemblies that were flattened, shapes that were left
- * out, bodies that were joined from single faces, bodies the kernel's check finds faults in, meshes that are not closed, and the colours the file gave. Every
- * line states a fact about the file or about what the reader did; nothing is judged beyond the size.
+ * What the reading found, as plain lines: the unit of a file that names none, a size that is unusual, what becomes of the nesting, references to other
+ * files (never read), shapes that were left out, bodies that were joined from single faces, bodies the kernel's check finds faults in, meshes that are not
+ * closed, and the colours the file gave. Every line states a fact about the file or about what the reader did; nothing is judged beyond the size.
  */
 export function reportOf(read: ImportRead, ctx: ReportContext): ReportEntry[] {
   const out: ReportEntry[] = [];
@@ -200,9 +248,18 @@ export function reportOf(read: ImportRead, ctx: ReportContext): ReportEntry[] {
   }
   const warning = sizeWarning(readSizeMm(read, ctx.meshUnit));
   if (warning !== null) out.push({ tone: "warn", key: warning === "big" ? "steps.import.report.sizeBig" : "steps.import.report.sizeSmall", values: {} });
+  const inFile = treeOfRead(read).components.length;
+  if (inFile > 0) {
+    const place = ctx.place ?? { layout: "keep", depth: 0, fresh: false };
+    const plan = planOfRead(read, ctx.fileName, place);
+    if (place.layout !== "keep") out.push({ tone: "warn", key: "files.import.report.flattened", values: { count: inFile } });
+    else if (plan.nodes.length > 0) out.push({ tone: "info", key: "files.import.report.components", values: { count: plan.nodes.length } });
+    if (plan.repeated > 0) out.push({ tone: "warn", key: "files.import.report.repeated", values: { count: plan.repeated } });
+    if (place.layout === "keep" && plan.folded > 0) out.push({ tone: "warn", key: "files.import.report.folded", values: { count: plan.folded, max: MAX_COMPONENT_DEPTH } });
+  }
   if (read.kind === "step" || read.kind === "iges") {
-    const { assemblies, skipped } = read.facts;
-    if (assemblies > 0) out.push({ tone: "warn", key: "files.import.report.flattened", values: { count: assemblies } });
+    const { skipped, otherFiles = 0 } = read.facts;
+    if (otherFiles > 0) out.push({ tone: "warn", key: "files.import.report.otherFiles", values: { count: otherFiles } });
     if (skipped > 0) out.push({ tone: "warn", key: "files.import.report.skipped", values: { count: skipped } });
     if (bodies.some((b) => b.sewn)) out.push({ tone: "warn", key: "files.import.report.sewn", values: { names: names((b) => b.sewn) } });
     if (bodies.some((b) => b.faulty)) out.push({ tone: "warn", key: "files.import.report.invalid", values: { names: names((b) => b.faulty) } });
@@ -228,14 +285,20 @@ export const joinedFaces = (read: ImportRead): boolean => (read.kind === "step" 
 
 export interface ImportChoice {
   meshUnit: MeshUnitChoice;
+  /** The component of the open document the steps and bodies belong to (the active one). Absent: root, the only one of a fresh document. */
+  component?: string | undefined;
+  /** What becomes of the nesting of the file. Absent: it is kept. */
+  layout?: ImportLayout;
+  /** The document is a new one made for this import (ImportPlace.fresh). */
+  fresh?: boolean;
 }
 
 /** The document the choice makes from `base` (the open document, or a fresh one); `base.nextId` has to be a number no id of the store reaches. */
 export function buildImport(read: ImportRead, fileName: string, bytes: Uint8Array, base: HalfCubeDocument, choice: ImportChoice, labels: ImportLabels): ImportedDocument {
   const name = importName(fileName);
-  if (read.kind === "step" || read.kind === "iges") return cadImportDocument(base, name, read.facts, read.shapeFile, labels);
-  if (read.kind === "3mf") return threeMfDocument(base, name, read.facts, bytes, labels);
-  return meshFileDocument(base, name, read.facts, bytes, choice.meshUnit satisfies MeshImportFeature["unit"]);
+  if (read.kind === "step" || read.kind === "iges") return cadImportDocument(base, name, read.facts, read.shapeFile, labels, choice);
+  if (read.kind === "3mf") return threeMfDocument(base, name, read.facts, bytes, labels, choice);
+  return meshFileDocument(base, name, read.facts, bytes, choice.meshUnit satisfies MeshImportFeature["unit"], labels, choice);
 }
 
 /** The note when the extension of the file does not fit its content, or null. */

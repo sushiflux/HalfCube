@@ -3,7 +3,7 @@
 // the command that takes the value when the menu closes (one undo step, or a hint in the status line when the model is busy). Selecting
 // never looks at the value.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { allBodies, opacityOfTransparency, transparencyOf } from "../../document/body-transparency.ts";
+import { allBodies, bodyIdsOfComponent, opacityOfTransparency, transparencyOf } from "../../document/body-transparency.ts";
 import type { HalfCubeDocument } from "../../document/types.ts";
 import { requestAppearanceDialog } from "../../commands/builtin-appearance.ts";
 import { requestMaterialDialog } from "../../commands/builtin-material.ts";
@@ -11,6 +11,7 @@ import { useI18n } from "../../i18n/runtime.ts";
 import type { HalfCubeModelImpl } from "../../model/halfcube-model.ts";
 import type { EntityRef, PickResult, Viewport } from "../../viewport/index.ts";
 import type { Failure } from "./report.tsx";
+import type { ComponentMenuTarget } from "./use-components.tsx";
 import { MaterialMenuEntries, type MaterialDialogKind } from "./MaterialMenuEntries.tsx";
 import { TransparencyMenu } from "./TransparencyMenu.tsx";
 import { refusalLine } from "./toolbar-dialog.ts";
@@ -31,8 +32,12 @@ export interface BodyTransparencyOptions {
   selection: readonly EntityRef[];
   /** Selects things in the view like a click does. */
   select: (refs: readonly EntityRef[]) => void;
-  /** More entries for the menu of a body row of the tree (renaming, deleting ...); the function gets the row's id and the way to end the menu. */
-  extraEntries?: ((rowId: string, done: () => void) => ReactNode) | undefined;
+  /** More entries for the menu of a body row of the tree (renaming, deleting ...); the function gets the row's id, the way to end the menu and the entries about components, which it puts in their place. */
+  extraEntries?: ((rowId: string, done: () => void, between: ReactNode) => ReactNode) | undefined;
+  /** The entries about components, for a component and for bodies, in the tree and in the view; the function gets the place of the menu and the way to end it. */
+  componentEntries?: ((target: ComponentMenuTarget, at: { x: number; y: number; host?: Window | undefined }, done: () => void) => ReactNode) | undefined;
+  /** The menu of a component without bodies was asked for: there is nothing to make see-through, so it has a menu of its own. */
+  onEmptyComponent?: ((componentId: string, at: { x: number; y: number; host?: Window | undefined }) => void) | undefined;
   show: (message: StatusMessage) => void;
   report: (failure: Failure) => Promise<void>;
 }
@@ -63,7 +68,7 @@ export interface BodyTransparency {
   makeAllOpaque: () => Promise<void>;
 }
 
-export function useBodyTransparency({ model, doc, viewport, modelRevision, enabled, selection, select, extraEntries, show, report }: BodyTransparencyOptions): BodyTransparency {
+export function useBodyTransparency({ model, doc, viewport, modelRevision, enabled, selection, select, extraEntries, componentEntries, onEmptyComponent, show, report }: BodyTransparencyOptions): BodyTransparency {
   const { t } = useI18n();
   const [request, setRequest] = useState<TransparencyRequest | null>(null);
   // The value the slider shows while the menu is open: only the view follows it, never the document.
@@ -103,12 +108,17 @@ export function useBodyTransparency({ model, doc, viewport, modelRevision, enabl
       if (row.kind === "component" && row.componentId) {
         const component = current.components.find((c) => c.id === row.componentId);
         if (!component) return;
-        open({ ...at, bodies: component.bodies.map((b) => b.id), component: { id: component.id, name: component.name }, source: { kind: "tree", rowId: row.id } });
+        const bodies = bodyIdsOfComponent(current, component.id);
+        if (bodies.length === 0) {
+          onEmptyComponent?.(component.id, at);
+          return;
+        }
+        open({ ...at, bodies, component: { id: component.id, name: component.name }, source: { kind: "tree", rowId: row.id } });
       } else if (row.kind === "body" && row.bodyId) {
         open({ ...at, bodies: chooseTargets([row.bodyId], bodiesOfSelection(current, selected)), component: null, source: { kind: "tree", rowId: row.id } });
       }
     },
-    [open],
+    [open, onEmptyComponent],
   );
 
   // A right-click on a body, a face or an edge of it, or a component in the view. What is under the pointer wins: when it is part of a
@@ -256,10 +266,12 @@ export function useBodyTransparency({ model, doc, viewport, modelRevision, enabl
     },
     [resolveView, select, openDialog],
   );
+  const aboutComponents = (r: TransparencyRequest, done: () => void): ReactNode =>
+    componentEntries?.(r.component ? { component: r.component.id } : { bodies: r.bodies }, { x: r.x, y: r.y, host: r.host }, done);
   const extra = request
     ? (done: () => void) => (
         <>
-          {request.source.kind === "tree" && request.component === null && extraEntries ? extraEntries(request.source.rowId, done) : null}
+          {request.source.kind === "tree" && request.component === null && extraEntries ? extraEntries(request.source.rowId, done, aboutComponents(request, done)) : aboutComponents(request, done)}
           <MaterialMenuEntries
             onChoose={(kind) => {
               done();

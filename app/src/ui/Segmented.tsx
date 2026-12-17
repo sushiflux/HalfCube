@@ -105,7 +105,14 @@ export function Segmented<T extends string>({ value, onChange, options, label, o
               option.disabled && "cursor-not-allowed opacity-70 hover:bg-transparent hover:text-muted",
             )}
           >
-            {option.label}
+            {typeof option.label === "string" ? (
+              // The room of the bold text is always kept, so the bar does not change its width with the choice.
+              <span data-label={option.label} className="inline-grid after:h-0 after:opacity-0 after:overflow-hidden after:font-semibold after:content-[attr(data-label)]">
+                {option.label}
+              </span>
+            ) : (
+              option.label
+            )}
             {active ? (
               <span
                 aria-hidden="true"

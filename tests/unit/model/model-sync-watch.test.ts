@@ -2,12 +2,12 @@
 // cancelled state is not sent again by itself) and a refusal of the engine client (told once, not sent again on its own).
 import { describe, expect, it } from "vitest";
 import type { CommandInput, Reply, RequestOptions } from "../../../app/src/engine/client.ts";
-import { EngineRefusedError, EngineUserCancelledError } from "../../../app/src/engine/errors.ts";
+import { EngineCommandError, EngineRefusedError, EngineUserCancelledError } from "../../../app/src/engine/errors.ts";
 import { fingerprint, HangGuard } from "../../../app/src/engine/hang-guard.ts";
 import { DocumentStore } from "../../../app/src/document/store.ts";
 import type { HalfCubeDocument, NamedView } from "../../../app/src/document/types.ts";
 import type { EngineLink } from "../../../app/src/model/engine-link.ts";
-import { ModelSync, type ModelEngineEvent } from "../../../app/src/model/model-sync.ts";
+import { ModelSync, type ModelEngineEvent, type ModelTooLargeEvent } from "../../../app/src/model/model-sync.ts";
 import type { DisplayAccuracySource } from "../../../app/src/model/display-accuracy.ts";
 import { document, rectangle } from "../../fixtures/engine/cases.ts";
 
@@ -62,7 +62,8 @@ const withView = (d: HalfCubeDocument): HalfCubeDocument => ({ ...d, views: [...
 const cancelled = (id: number) => new EngineUserCancelledError(id);
 const cancelledRestarted = (id: number) => new EngineUserCancelledError(id, { kind: "hang", message: "stopped" });
 
-const renamed =(name: string) => (d: HalfCubeDocument): HalfCubeDocument => ({ ...d, components: [{ ...d.components[0]!, name }] });
+/** A commit the engine reads: the first step has another name. */
+const renamed = (name: string) => (d: HalfCubeDocument): HalfCubeDocument => ({ ...d, timeline: d.timeline.map((f, i) => (i === 0 ? { ...f, name } : f)) });
 
 function refusedError(command: CommandInput): EngineRefusedError {
   const guard = new HangGuard();
@@ -112,6 +113,39 @@ describe("ModelSync and hanging work", () => {
     expect(f.sent).toHaveLength(3);
     expect(f.sent[2]!.command.document).toBe(before);
     expect(sync.getView().error).toBeUndefined();
+    sync.dispose();
+  });
+
+  it("tells a state that is too large for a message once, keeps the document, and tells it again after another state was computed", async () => {
+    const f = watchLink();
+    const store = new DocumentStore(document(rectangle(3)));
+    const sync = new ModelSync(f.link, store);
+    const told: ModelTooLargeEvent[] = [];
+    sync.onTooLarge((e) => told.push(e));
+    f.ok(0);
+    await flush();
+    store.commit(renamed("A"));
+    const changed = store.getSnapshot();
+    const error = new EngineCommandError(
+      { type: "error", replyTo: 2, code: "answer_too_large", message: "too large", command: "model.sync", answer: { part: "header", bytes: 300, allowed: 200 } },
+      2,
+    );
+    f.sent[1]!.reject(error);
+    await flush();
+    expect(told).toEqual([{ direction: "answer", bytes: 300, allowed: 200, error }]);
+    expect(store.getSnapshot()).toBe(changed);
+    expect(sync.getView().error).toBe(error);
+    void sync.sync();
+    f.sent[2]!.reject(error);
+    await flush();
+    expect(told).toHaveLength(1);
+    store.commit(renamed("B"));
+    f.ok(3);
+    await flush();
+    store.commit(renamed("C"));
+    f.sent[4]!.reject(error);
+    await flush();
+    expect(told).toHaveLength(2);
     sync.dispose();
   });
 

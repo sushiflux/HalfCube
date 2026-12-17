@@ -1,5 +1,6 @@
 // What a section entry gives the 3D view and the properties: the plane it cuts at (the stored plane, moved along its normal, with the side that is hidden), the
 // bodies it cuts, the frame the plane is shown with, and the exact area of the cut, which the engine is asked for. Pure functions, tested in Node.
+import { subtreeIds } from "../../document/components.ts";
 import { resolveBodiesTarget } from "../../document/index.ts";
 import { MAX_MODEL_EXTENT_MM } from "../../document/model-limits.ts";
 import { liveLengthText } from "../../document/display.ts";
@@ -90,7 +91,7 @@ export function buildSection(ctx: BuildContext, entry: Entry): EntryContent {
   // The picture also cuts the bodies of the target a dialog shows a preview of, and the ones it is about to add to the target.
   const ids = resolveBodiesTarget(ctx.doc, entry.target, { visibleOnly: true }).bodies.filter((id) => ctx.view.bodies.some((b) => b.id === id));
   if (!cut || ids.length === 0) return { status: { state: "empty", missing: 0, ...note } };
-  const takesNew = entry.target.kind === "allBodies" || (entry.target.kind === "component" && entry.target.component === activeComponent(ctx).component);
+  const takesNew = entry.target.kind === "allBodies" || (entry.target.kind === "component" && subtreeIds(ctx.doc, entry.target.component).includes(activeComponent(ctx).component));
   const target = new Set(resolveBodiesTarget(ctx.doc, entry.target).bodies);
   const leaves = takesNew ? ctx.doc.components.flatMap((c) => c.bodies.filter((b) => !target.has(b.id)).map((b) => b.id)) : null;
   const sections = ctx.memo("cut", [entry.id, ...triple(cut.point), ...triple(cut.normal), entry.showCap, leaves?.join("|") ?? null, ids.join("|")], (): AnalysisSection[] => [

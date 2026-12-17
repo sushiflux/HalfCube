@@ -48,8 +48,7 @@ export class ToolFields<Id extends string> extends TypedFields<Id> {
     const at = this.shown.indexOf(this.active ?? this.selected);
     const id = this.shown[(at + 1) % this.shown.length];
     if (id === undefined) return;
-    this.selected = id;
-    if (this.active !== null) this.active = id;
+    this.goTo(id);
   }
 
   override close(): void {

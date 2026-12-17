@@ -22,12 +22,16 @@ export const panelWindowName = (id: PanelId, page: string): string => `${brandin
 /** A page's part of the window names: a short random text of letters and digits. */
 export const PAGE_TAG = /^[a-z0-9]{1,16}$/;
 
-/** A rectangle on the screen in device-independent pixels (Electron's bounds). */
+/**
+ * A rectangle on the screen in device-independent pixels (Electron's bounds). `zoom` is the size of the interface the page is drawn at: one CSS pixel of the
+ * page is `zoom` device-independent pixels of the screen (1 at 100 %), so a place in the page and a place on the screen convert by it.
+ */
 export interface ScreenBounds {
   x: number;
   y: number;
   width: number;
   height: number;
+  zoom?: number;
 }
 
 export type PanelWindowEvent =

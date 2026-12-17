@@ -65,7 +65,7 @@ export function failureText(t: Translate, failure: CommandFailure, doc: HalfCube
 
 /** Every text the dialog's message line can show, for the room under the fields (FeatureDialog `messageReserve`). */
 export function messageReserve(t: Translate, decimalComma: boolean): string[] {
-  const names = [t("steps.thread.length"), t("steps.thread.offset")];
+  const names = [t("steps.thread.length"), t("steps.thread.offset"), t("steps.thread.pitchOwn")];
   const length = decimalComma ? "10,25 mm" : "10.25 mm";
   const hints = ["hintOuter", "hintInner"] as const;
   const kinds = ["hintCosmetic", "hintModelled"] as const;
@@ -77,11 +77,12 @@ export function messageReserve(t: Translate, decimalComma: boolean): string[] {
     // The hint is the kind of thread (outer or inner) and what the thread is (cosmetic or modelled) in one line.
     ...hints.flatMap((h) => kinds.map((k) => `${t(`steps.thread.${h}`)} ${t(`steps.thread.${k}`)}`)),
     ...hints.map((h) => `${t(`steps.thread.${h}`)} ${t("steps.thread.hintSlow", { turns: "96" })}`),
-    t("steps.thread.sizeMismatch", { size: "M10 x 1,5", diameter: length }),
+    t("steps.thread.sizeMismatch", { size: "M2,5 × 0,3125", diameter: length }),
     t("steps.thread.clipped", { length }),
     t("steps.thread.errorSizeEmpty"),
     t("steps.thread.errorSizeUnknown", { text: "M10x1,25" }),
     t("steps.thread.errorOffsetNegative"),
+    t("steps.thread.errorPitchTooLarge", { max: length, size: "M2,5" }),
     ...namedTexts(t, "steps.thread.errorZero", names),
     ...namedTexts(t, "steps.thread.errorPositive", names),
     // The problems of the thread step the dialog says in its own line (the same words the notice's reason has).
@@ -90,6 +91,7 @@ export function messageReserve(t: Translate, decimalComma: boolean): string[] {
     t("model.problem.thread_not_cylinder_outer"),
     t("model.problem.thread_not_cylinder_offset", { offset: length, faceLength: length }),
     t("model.problem.thread_size_mismatch", { faceDiameter: length, minorDiameter: length, majorDiameter: length }),
+    t("model.problem.thread_size_mismatch_pitch", { pitch: length, majorDiameter: length, allowed: length }),
     t("model.problem.thread_too_long", { turns: "120" }),
     ...quantityReserve(t, ["length"], decimalComma),
   ];

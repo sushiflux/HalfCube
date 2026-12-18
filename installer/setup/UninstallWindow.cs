@@ -101,7 +101,7 @@ internal sealed class UninstallWindow : WizardWindow
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or OperationCanceledException)
         {
             _state.Failed = true;
-            _state.Error = new Msg(ex.Message, ex.Message);
+            _state.Error = Msg.Literal(ex.Message);
         }
         _running = false;
         GoTo(2);

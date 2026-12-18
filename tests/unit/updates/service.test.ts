@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
-import type { UpdateError, UpdatePhase, UpdateState } from "../../../app/src/updates/types.ts";
+import type { UpdateChannel, UpdateError, UpdatePhase, UpdateState } from "../../../app/src/updates/types.ts";
 import type { Channel } from "../../../app/src/version.ts";
-import { githubFeed } from "../../../desktop/src/updates/feed.ts";
+import { channelFeed, type FeedSource } from "../../../desktop/src/updates/feed.ts";
 import {
   compareSemVer,
   MAX_NOTES_LENGTH,
@@ -33,7 +33,6 @@ const nightlyUpdate: FoundUpdate = {
   version: "2026.11.12-alpha.13.557",
   notesMarkdown: "",
   downloadBytes: 1000,
-  delta: false,
 };
 
 /** One release of the fake feed: its version and the checksum the feed states for it ("bad" never verifies). */
@@ -72,7 +71,6 @@ class FakeAdapter implements VelopackAdapter {
         version: newest.version,
         notesMarkdown: "",
         downloadBytes: 1000,
-        delta: false,
       });
     }
     return this.checkImpl();
@@ -94,26 +92,27 @@ interface Harness {
   states: UpdateState[];
   logs: string[];
   quit: Mock<() => void>;
-  loadAdapter: Mock<() => AdapterLoad>;
+  loadAdapter: Mock<(channel: UpdateChannel) => AdapterLoad>;
   clock: { ms: number };
 }
 
-function build(options: Partial<UpdateServiceOptions> & { prepare?: (adapter: FakeAdapter) => void; load?: AdapterLoad } = {}): Harness {
+function build(options: Partial<Omit<UpdateServiceOptions, "feed">> & { feed?: FeedSource; prepare?: (adapter: FakeAdapter) => void; load?: AdapterLoad } = {}): Harness {
   const adapter = new FakeAdapter();
   options.prepare?.(adapter);
   const channel = options.channel ?? "nightly";
   const logs: string[] = [];
   const quit = vi.fn<() => void>();
-  const loadAdapter = vi.fn<() => AdapterLoad>(() => options.load ?? ({ ok: true, adapter } satisfies AdapterLoad));
+  const loadAdapter = vi.fn<(channel: UpdateChannel) => AdapterLoad>(() => options.load ?? ({ ok: true, adapter } satisfies AdapterLoad));
   const clock = { ms: Date.parse("2026-11-26T12:00:00.000Z") };
   const service = new UpdateService({
     channel,
-    feed: options.feed ?? githubFeed(channel),
+    feed: (followed) => options.feed ?? channelFeed(followed),
     loadAdapter,
     quit,
     log: (line) => logs.push(line),
     now: () => new Date(clock.ms),
     progressIntervalMs: 200,
+    ...(options.storeChannel === undefined ? {} : { storeChannel: options.storeChannel }),
     ...(options.checkTimeoutMs === undefined ? {} : { checkTimeoutMs: options.checkTimeoutMs }),
   });
   const states: UpdateState[] = [];
@@ -221,14 +220,14 @@ describe("check", () => {
     });
     const pending = h.service.check(true);
     expect(h.service.getState()).toMatchObject({ checking: true, phase: { kind: "none" } });
-    gate.resolve({ ...nightlyUpdate, downloadBytes: 321, delta: true, notesMarkdown: "notes" });
+    gate.resolve({ ...nightlyUpdate, downloadBytes: 321, notesMarkdown: "notes" });
     const result = await pending;
     expect(result.ok).toBe(true);
     expect(phaseOf(result.state)).toEqual({
       kind: "downloading",
       receivedBytes: 0,
       percent: 0,
-      offer: { id: "v2026.11.12.13.557", channel: "nightly", display: "v2026.11.12.13.557 (α)", downloadBytes: 321, delta: true, notesMarkdown: "notes" },
+      offer: { id: "v2026.11.12.13.557", channel: "nightly", display: "v2026.11.12.13.557 (α)", downloadBytes: 321, notesMarkdown: "notes" },
     });
     const pushed = h.states.map((s) => (s.supported ? [s.checking, s.phase.kind] : []));
     expect(pushed[0]).toEqual([true, "none"]);
@@ -320,7 +319,7 @@ describe("check", () => {
     const error = !result.ok ? result.error : undefined;
     expect(error?.code).toBe("HC-UPDATE-001");
     expect(error?.detail).toContain("Channel: nightly");
-    expect(error?.detail).toContain("GitHub releases https://github.com/sushiflux/HalfCube (pre-releases: yes)");
+    expect(error?.detail).toContain("update feed https://github.com/sushiflux/HalfCube/releases/download/feed-nightly");
     expect(error?.detail).toContain("Network error: HTTP 403 rate limit exceeded");
     expect(error?.at).toBe("2026-11-26T12:00:00.000Z");
     expect(phaseOf(result.state)).toEqual({ kind: "check-failed", error });
@@ -416,7 +415,6 @@ describe("download", () => {
     version: "2026.11.13-alpha.14.600",
     notesMarkdown: "",
     downloadBytes: 2000,
-    delta: false,
   };
 
   /** A harness whose first download fails ("disk full"), after an automatic check: phase download-failed. */
@@ -496,7 +494,7 @@ describe("download", () => {
     expect(phase).toMatchObject({ kind: "download-failed", error: { code: "HC-UPDATE-003" } });
     const detail = phase.kind === "download-failed" ? phase.error.detail : "";
     expect(detail).toContain("Channel: nightly");
-    expect(detail).toContain("Source: GitHub releases");
+    expect(detail).toContain("Source: update feed https://github.com/");
     expect(detail).toContain("Network error: connection reset");
   });
 
@@ -1183,5 +1181,108 @@ describe("state pushes", () => {
     await expect(h.service.check(true)).resolves.toMatchObject({ ok: true });
     expect(h.states.length).toBeGreaterThan(0);
     expect(h.logs.join("\n")).toContain("window is gone");
+  });
+});
+
+describe("changing the channel", () => {
+  const release: FoundUpdate = { handle: { token: "release" }, version: "2026.11.12", notesMarkdown: "## v2026.11.12.13.557\n- x", downloadBytes: 1000 };
+
+  it("a Nightly user is offered a newer full release, and stays on Nightly", async () => {
+    const h = build({ prepare: (a) => (a.checkImpl = () => Promise.resolve(release)) });
+    const { state } = await h.service.check(true);
+    await flush();
+    expect(state.supported && state.channel).toBe("nightly");
+    expect(phaseOf(h.service.getState())).toMatchObject({ kind: "ready", offer: { channel: "release", display: "v2026.11.12.13.557" } });
+  });
+
+  it("stores the channel, loads its source and pushes the new state, without checking by itself", async () => {
+    const storeChannel = vi.fn<(channel: UpdateChannel) => void>();
+    const h = build({ storeChannel });
+    const result = await h.service.setChannel("beta");
+    expect(result).toEqual({ ok: true, state: { supported: true, channel: "beta", phase: { kind: "none" }, checking: false } });
+    expect(storeChannel.mock.calls).toEqual([["beta"]]);
+    expect(h.loadAdapter.mock.calls).toEqual([["nightly"], ["beta"]]);
+    expect(h.states.at(-1)).toEqual(result.state);
+    expect(h.adapter.checkCalls).toBe(0);
+    expect(h.logs.join("\n")).toContain("feed-beta");
+  });
+
+  it("the same channel again changes nothing", async () => {
+    const storeChannel = vi.fn<(channel: UpdateChannel) => void>();
+    const h = build({ storeChannel });
+    expect((await h.service.setChannel("nightly")).ok).toBe(true);
+    expect(storeChannel).not.toHaveBeenCalled();
+    expect(h.states).toEqual([]);
+  });
+
+  it("drops a ready nightly the new channel does not receive, with the wish to install it on exit", async () => {
+    const h = build();
+    await h.service.check(true);
+    await flush();
+    h.service.setInstallOnExit(true);
+    expect(phaseOf(h.service.getState()).kind).toBe("on-exit");
+    await h.service.setChannel("release");
+    expect(phaseOf(h.service.getState())).toEqual({ kind: "none" });
+    h.service.onBeforeQuit();
+    expect(h.adapter.applied).toEqual([]);
+  });
+
+  it("keeps a ready full release, which belongs to every channel", async () => {
+    const h = build({ prepare: (a) => (a.checkImpl = () => Promise.resolve(release)) });
+    await h.service.check(true);
+    await flush();
+    h.service.setInstallOnExit(true);
+    await h.service.setChannel("beta");
+    expect(phaseOf(h.service.getState())).toMatchObject({ kind: "on-exit", offer: { channel: "release" } });
+    h.service.onBeforeQuit();
+    expect(h.adapter.applied).toHaveLength(1);
+  });
+
+  it("is refused with HC-UPDATE-005 while an update downloads, and when the choice cannot be stored", async () => {
+    const storeChannel = vi.fn<(channel: UpdateChannel) => void>(() => {
+      throw new Error("EACCES: permission denied, open update-channel.json.tmp");
+    });
+    const h = build({ storeChannel, prepare: (a) => (a.downloadImpl = () => new Promise<void>(() => undefined)) });
+    await h.service.check(true);
+    const busy = await h.service.setChannel("beta");
+    expect(!busy.ok && busy.error.code).toBe("HC-UPDATE-005");
+    expect(!busy.ok && busy.error.detail).toContain("downloading");
+    expect(storeChannel).not.toHaveBeenCalled();
+
+    const other = build({ storeChannel });
+    const failed = await other.service.setChannel("beta");
+    expect(!failed.ok && failed.error.detail).toContain("EACCES: permission denied");
+    expect(failed.state.supported && failed.state.channel).toBe("nightly");
+    expect(other.states).toEqual([]);
+  });
+
+  it("waits for a running check and then belongs to the new channel", async () => {
+    const gate = deferred<FoundUpdate | null>();
+    const h = build({ prepare: (a) => (a.checkImpl = () => gate.promise) });
+    const check = h.service.check(true);
+    const change = h.service.setChannel("beta");
+    expect(await settled(change)).toBe(false);
+    gate.resolve(null);
+    await check;
+    expect((await change).ok).toBe(true);
+    expect(h.service.getState()).toMatchObject({ channel: "beta", phase: { kind: "none" } });
+  });
+
+  it("after a change to a calmer channel an older version is not offered", async () => {
+    const h = build({ prepare: (a) => (a.checkImpl = () => Promise.resolve({ ...release, version: "2026.11.4" })) });
+    await h.service.setChannel("release");
+    expect(phaseOf((await h.service.check(true)).state).kind).toBe("up-to-date");
+    expect(h.adapter.downloadCalls).toBe(0);
+  });
+
+  it("a nightly downloaded before the change is not offered after a restart on the new channel", () => {
+    const h = build({ channel: "release", prepare: (a) => (a.pendingImpl = () => nightlyUpdate) });
+    expect(phaseOf(h.service.getState())).toEqual({ kind: "none" });
+  });
+
+  it("a copy without an updater refuses with the code and the cause", async () => {
+    const h = build({ channel: "dev" });
+    const result = await h.service.setChannel("beta");
+    expect(!result.ok && result.error.code).toBe("HC-UPDATE-005");
   });
 });

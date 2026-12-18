@@ -1,11 +1,12 @@
 // The thread dialog of the gallery: a bolt and a hole, the size list, a partial thread and a face that is gone.
+import { usesDecimalComma } from "../../i18n/registry.ts";
 import { chosenOf, defaultForm, putSize, type ThreadForm } from "../../steps/thread/form.ts";
 import type { ThreadCommand, ThreadState } from "../../steps/thread/command.ts";
 import { ThreadPanel } from "../../steps/thread/ThreadPanel.tsx";
 import { noopCommand, type GalleryContext, type GalleryVariants } from "./registry.tsx";
 
 function panel(ctx: GalleryContext, options: { internal?: boolean; form?: Partial<ThreadForm>; face?: boolean; extra?: Partial<ThreadState> } = {}) {
-  const comma = ctx.language === "de";
+  const comma = usesDecimalComma(ctx.language);
   const size = chosenOf("M6");
   let form = defaultForm({ settings: ctx.doc.settings, decimalComma: comma });
   if (size) form = putSize(form, size, { settings: ctx.doc.settings, decimalComma: comma });

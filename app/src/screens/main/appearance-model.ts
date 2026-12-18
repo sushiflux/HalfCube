@@ -7,9 +7,11 @@ import type { Appearance, HalfCubeDocument } from "../../document/types.ts";
 import { ballOf, glassInUse, lookKey, lookOf, viewLookOf, hasAppearance, type AppearanceLook, type BallLook, type BodyViewLook } from "../../materials/appearance.ts";
 import { libraryAppearance } from "../../materials/library.ts";
 import type { AppearanceChoice } from "../../materials/assign-appearance.ts";
-import type { LibraryLanguage, MaterialLibrary } from "../../materials/types.ts";
+import type { MaterialLibrary } from "../../materials/types.ts";
 import type { EntityRef } from "../../viewport/types.ts";
 import { targetsOf, type MaterialTargetSet, type TreeTarget } from "./material-model.ts";
+import type { Language } from "../../i18n/registry.ts";
+import { libraryName } from "../../i18n/core.ts";
 
 /** The value of the entry "none" in the list: the target is drawn with the appearance of its material, else with the theme's colour. */
 export const NO_APPEARANCE = "none";
@@ -90,15 +92,16 @@ export interface AppearanceGroups {
 const matches = (name: string, query: string): boolean => query.trim() === "" || name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
 
 /** Both groups of the list narrowed by the search; the document's in its own order, the library's in the library's. */
-export function appearanceGroups(doc: Pick<HalfCubeDocument, "materials" | "appearances" | "components">, library: MaterialLibrary, query: string, lang: LibraryLanguage): AppearanceGroups {
+export function appearanceGroups(doc: Pick<HalfCubeDocument, "materials" | "appearances" | "components">, library: MaterialLibrary, query: string, lang: Language): AppearanceGroups {
   const glass = glassInUse(doc);
   return {
     document: appearancesOf(doc)
       .filter((a) => matches(a.name, query))
       .map((a) => ({ value: documentValue(a.id), name: a.name, look: lookOf(a), ball: ballOf(lookOf(a), glass.get(a.id)), own: a.source === "custom", usage: appearanceUsage(doc, a.id) })),
     library: library.appearances
-      .filter((a) => matches(a.name[lang], query))
-      .map((a) => ({ value: libraryValue(a.key), name: a.name[lang], look: lookOf(a), ball: ballOf(lookOf(a)), own: false, usage: 0 })),
+      .map((a) => ({ a, name: libraryName("appearances", a, lang) }))
+      .filter(({ name }) => matches(name, query))
+      .map(({ a, name }) => ({ value: libraryValue(a.key), name, look: lookOf(a), ball: ballOf(lookOf(a)), own: false, usage: 0 })),
   };
 }
 
@@ -126,10 +129,11 @@ export function ballOfChoice(doc: Pick<HalfCubeDocument, "materials" | "appearan
 }
 
 /** The name of the entry a list value stands for ("" for none, an unknown entry or no choice). */
-export function nameOfChoice(doc: Pick<HalfCubeDocument, "appearances">, library: MaterialLibrary, value: string, lang: LibraryLanguage): string {
+export function nameOfChoice(doc: Pick<HalfCubeDocument, "appearances">, library: MaterialLibrary, value: string, lang: Language): string {
   const choice = choiceOf(value);
   if (choice?.from === "document") return findAppearance(doc, choice.id)?.name ?? "";
-  if (choice?.from === "library") return libraryAppearance(library, choice.key)?.name[lang] ?? "";
+  const shipped = choice?.from === "library" ? libraryAppearance(library, choice.key) : undefined;
+  if (shipped) return libraryName("appearances", shipped, lang);
   return "";
 }
 

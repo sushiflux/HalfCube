@@ -3,7 +3,7 @@ project(halfcube_engine LANGUAGES CXX)
 
 # HalfCube engine: one C++20 code base built as
 #   - halfcube-engine          native process (stdio frames), Windows now, Linux compile-only for CI
-#   - halfcube-engine.mjs/.wasm WebAssembly module (Emscripten), a compile probe in CI only (docker/wasm-build.sh): nothing ships
+#   - halfcube-engine.mjs/.wasm WebAssembly module (Emscripten), the engine of the browser demo, and a compile probe in CI (docker/wasm-build.sh)
 #   - halfcube-engine-tests    C++ unit tests (native only)
 # Third-party sources come from engine/_deps (scripts/fetch-deps.ps1 or scripts/fetch-deps.sh); OCCT is found
 # through OpenCASCADE_DIR (the "cmake" folder of an OCCT 8.0.2 installation: shared libraries natively, static for
@@ -11,6 +11,8 @@ project(halfcube_engine LANGUAGES CXX)
 
 option(HALFCUBE_TEST_COMMANDS "Build the test commands diagnostics.crash and diagnostics.hang" OFF)
 option(HALFCUBE_BUILD_TESTS "Build the C++ unit tests (not for WebAssembly)" ON)
+option(HALFCUBE_FILE_EXCHANGE "Build the import and export of other file formats (STEP, IGES, STL, OBJ, 3MF, DXF)" ON)
+set(HALFCUBE_WASM_MAX_MEMORY "4GB" CACHE STRING "Most memory the WebAssembly engine takes (4 GB is the limit of wasm32)")
 option(HALFCUBE_WARNINGS_AS_ERRORS "Treat warnings in HalfCube's own code as errors" ON)
 set(HALFCUBE_DEPS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/_deps" CACHE PATH "Folder with the fetched third-party sources")
 
@@ -73,7 +75,10 @@ find_package(OpenCASCADE 8.0.2 EXACT CONFIG REQUIRED)
 # TKDESTEP, TKDEIGES, TKXCAF: the STEP and IGES writers of the export with names and colours (src/export); they bring TKXSBase, TKLCAF,
 # TKCAF, TKCDF, TKVCAF, TKV3d and TKService along (none of them opens a window or loads a font: OCCT is built without FreeType and OpenGL).
 set(HC_OCCT_LIBS TKernel TKMath TKG2d TKG3d TKGeomBase TKBRep TKGeomAlgo TKTopAlgo TKPrim TKBO TKShHealing TKBool
-    TKFillet TKOffset TKMesh TKHLR TKHelix TKDESTEP TKDEIGES TKXCAF TKXSBase TKLCAF TKCAF TKCDF)
+    TKFillet TKOffset TKMesh TKHLR TKHelix)
+if(HALFCUBE_FILE_EXCHANGE)
+    list(APPEND HC_OCCT_LIBS TKDESTEP TKDEIGES TKXCAF TKXSBase TKLCAF TKCAF TKCDF)
+endif()
 
 # ------------------------------------------------------------------------------------------------ compile flags
 
@@ -182,6 +187,17 @@ target_sources(halfcube_engine_core PRIVATE ${HC_SKETCH_OPS_SOURCES})
 # bodies and sketches (src/export): every source of these modules is compiled in.
 file(GLOB HC_INSPECT_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/inspect/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/mesh/*.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/export/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/exchange/*.cpp")
+if(NOT HALFCUBE_FILE_EXCHANGE)
+    # The readers and writers are left out as source files, so nothing of them is in the binary. What stays: the store of loaded shape files,
+    # the guard around kernel calls and the mesh data model, which the model itself uses. without_exchange.cpp answers the commands.
+    if(HALFCUBE_BUILD_TESTS)
+        message(FATAL_ERROR "The C++ unit tests need HALFCUBE_FILE_EXCHANGE=ON.")
+    endif()
+    list(FILTER HC_INSPECT_SOURCES EXCLUDE REGEX "/src/export/")
+    list(FILTER HC_INSPECT_SOURCES EXCLUDE REGEX "/src/mesh/(stl_reader|obj_reader|threemf_reader|xml_scan)\\.cpp$")
+    list(FILTER HC_INSPECT_SOURCES EXCLUDE REGEX "/src/exchange/(cad_reader|external_references|format_detect|iges_check|iges_source|reference_count|shape_file)\\.cpp$")
+    list(APPEND HC_INSPECT_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/without_exchange.cpp")
+endif()
 list(SORT HC_INSPECT_SOURCES)
 target_sources(halfcube_engine_core PRIVATE ${HC_INSPECT_SOURCES})
 target_include_directories(halfcube_engine_core PUBLIC
@@ -253,14 +269,16 @@ if(EMSCRIPTEN)
         -sEXPORT_ES6=1
         -sEXPORT_NAME=createEngineModule
         -sENVIRONMENT=web,worker,node
-        # Memory grows on demand so large sketches and bodies fit; 4 GB is the wasm32 limit.
+        # Memory grows on demand so large sketches and bodies fit.
         -sALLOW_MEMORY_GROWTH=1
         -sINITIAL_MEMORY=32MB
-        -sMAXIMUM_MEMORY=4GB
+        -sMAXIMUM_MEMORY=${HALFCUBE_WASM_MAX_MEMORY}
         # Explicit stack: the solver needs more than Emscripten's default of 64 KB for interactive sketch solving;
         # 4 MB leaves room for large sketches and the kernel's recursion on bodies.
         -sSTACK_SIZE=4MB
         -sEXIT_RUNTIME=0
+        # No code from strings, so a page needs no 'unsafe-eval' in its content security policy ('wasm-unsafe-eval' is enough).
+        -sDYNAMIC_EXECUTION=0
         -sINVOKE_RUN=0
         -sEXPORTED_FUNCTIONS=_hc_init,_hc_handle,_malloc,_free
         -sEXPORTED_RUNTIME_METHODS=HEAPU8)
@@ -380,4 +398,4 @@ if(UNIX AND NOT EMSCRIPTEN)
 endif()
 
 message(STATUS "HalfCube engine ${HC_VERSION_FULL}: platform ${HC_PLATFORM} (${HC_OS}), test commands ${HALFCUBE_TEST_COMMANDS}, "
-    "OCCT ${OpenCASCADE_VERSION}, planegcs ${HC_PLANEGCS_SOURCE} ${HC_PLANEGCS_COMMIT}")
+    "file exchange ${HALFCUBE_FILE_EXCHANGE}, OCCT ${OpenCASCADE_VERSION}, planegcs ${HC_PLANEGCS_SOURCE} ${HC_PLANEGCS_COMMIT}")

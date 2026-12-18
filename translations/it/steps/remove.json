@@ -1,0 +1,51 @@
+{
+  "$same": [
+    "steps.remove.pickHintKey"
+  ],
+  "steps": {
+    "remove": {
+      "title": "Rimuovi",
+      "toolLabel": "Rimuovi",
+      "toolTip": "Rimuovi: toglie corpi dal risultato a partire da questo punto della cronologia",
+      "dialogLabel": "Rimuovi corpi",
+      "close": "Chiudi la finestra «Rimuovi»",
+      "stepName": "Rimozione{n}",
+      "bodies": "Corpi",
+      "bodiesTip": "I corpi scelti non sono più nel risultato a partire da questo passaggio. I passaggi che li hanno costruiti restano nella cronologia; con «Annulla» o se disattivi questo passaggio, i corpi tornano.",
+      "bodiesNone": "Qui non c'è nessun corpo che questo passaggio possa rimuovere.",
+      "bodiesLabel": "Corpi da rimuovere",
+      "noBody": "Non c'è ancora nessun corpo da rimuovere.",
+      "pickHint": "Scegli i corpi da rimuovere",
+      "pickHintKey": "Esc",
+      "invalidNoBodies": "Scegli prima i corpi da rimuovere.",
+      "invalidNotOffered": "Il corpo «{body}» non c'è in questo punto della cronologia: lo costruisce un passaggio successivo oppure uno precedente l'ha già tolto dal risultato.",
+      "invalidInUse": "Il corpo «{body}» serve ancora a {steps} dopo. Rimuovilo solo quando nessun passaggio successivo ne ha più bisogno.",
+      "previewFailedTitle": "Anteprima non possibile",
+      "commitFailedTitle": "Rimozione non applicata",
+      "previewFailedLead": "Con questi corpi non c'è nessun risultato. Modifica la selezione.",
+      "commitFailedLead": "La rimozione non è stata applicata, il documento resta invariato.",
+      "engineTitle": "Il motore non ha calcolato l'anteprima",
+      "engineText": "Il motore è andato in crash o non ha risposto. Viene riavviato, l'anteprima tornerà da sola. Le tue immissioni restano.",
+      "invalidTitle": "Questa rimozione non è possibile",
+      "deleteNothing": "Scegli prima un corpo intero da eliminare.",
+      "deleteFailedTitle": "Eliminazione non possibile",
+      "deleteFailedText": "Il corpo e i suoi passaggi restano nel documento. Controlla se una formula ha ancora bisogno del passaggio e riprova.",
+      "deleteManyTitle": "Eliminare {count} corpi?",
+      "deleteManyLead": "Nascono dai passaggi {steps}. Vengono tolti dal documento insieme a questi passaggi.",
+      "severalTitle": "Il passaggio «{step}» costruisce più corpi",
+      "severalLead": "L'eliminazione toglierebbe dal documento tutti i corpi di questo passaggio insieme ad esso: {bodies}. «Rimuovi» toglie dal risultato solo {chosen} a partire da questo punto; i passaggi restano nella cronologia.",
+      "severalUndo": "Con «Annulla» (Ctrl + Z) il corpo torna.",
+      "severalConfirm": "Rimuovi",
+      "removedDone": "«{names}» rimosso",
+      "removeFailedTitle": "Impossibile rimuovere",
+      "removeFailedText": "Il documento resta invariato. Apri «Rimuovi» nella barra degli strumenti: lì c'è scritto perché non è possibile.",
+      "recomputeBusy": "Ricalcolo di tutti i passaggi in corso…",
+      "recomputeDone": "Tutti i {count} passaggi ricalcolati ({seconds} s)",
+      "recomputeDoneOne": "Il passaggio è stato ricalcolato ({seconds} s)",
+      "recomputeDoneProblems": "{count} passaggi ricalcolati, {failed} con errore ({seconds} s)",
+      "recomputeNothing": "Non c'è ancora nessun passaggio che si possa ricalcolare.",
+      "recomputeFailedTitle": "Impossibile ricalcolare",
+      "recomputeFailedText": "Il motore non ha risposto. Il documento è invariato. Riprova quando il motore è di nuovo pronto."
+    }
+  }
+}

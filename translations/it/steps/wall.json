@@ -1,0 +1,51 @@
+{
+  "$same": [
+    "steps.wall.curveChosen",
+    "steps.wall.pickHintKey"
+  ],
+  "steps": {
+    "wall": {
+      "curves": "Curve",
+      "curvesNone": "Nessuna curva scelta",
+      "curvesTip": "Fai clic nella vista su curve aperte di schizzi o spigoli di corpi, in qualsiasi ordine. Un nuovo clic su una curva scelta la toglie di nuovo.",
+      "curveChosen": "{sketch} · {curve}",
+      "pickHint": "Scegli le curve o gli spigoli aperti lungo cui deve correre la parete",
+      "pickHintKey": "Esc",
+      "curveOtherSketch": "Tutte le curve di schizzo devono provenire dallo stesso schizzo. Togli prima le curve scelte se vuoi usare un altro schizzo.",
+      "curveClosed": "Questa curva o questo spigolo è chiuso. Una parete richiede curve aperte.",
+      "curveNotUsable": "Questo non può portare una parete. Scegli una linea, un arco, una spline o una conica di uno schizzo oppure uno spigolo di un corpo.",
+      "curvesLost": "Una delle curve scelte non esiste più. Scegli di nuovo le curve.",
+      "noBody": "Non c'è ancora nessun corpo a cui si possa applicare la parete.",
+      "fieldLabel": "{name} (unità: {unit})",
+      "thickness": "Spessore",
+      "depth": "Profondità",
+      "depthLimit": "Estensione",
+      "depthLimitText": "Limita la profondità",
+      "side": "Lato",
+      "sideSymmetric": "Simmetrico",
+      "sideOne": "Un lato",
+      "sideOther": "Altro lato",
+      "sideSymmetricTip": "Lo spessore sta per metà su entrambi i lati.",
+      "sideOneTipInPlane": "Lo spessore sta sul lato verso cui punta la normale dello schizzo.",
+      "sideOtherTipInPlane": "Lo spessore sta sul lato contrario alla normale dello schizzo.",
+      "sideOneTipNormal": "Lo spessore sta a sinistra delle curve, guardando nella direzione di percorrenza delle curve.",
+      "sideOtherTipNormal": "Lo spessore sta a destra delle curve, guardando nella direzione di percorrenza delle curve.",
+      "direction": "Direzione",
+      "directionInPlane": "Nel piano dello schizzo",
+      "directionNormal": "Lungo la normale",
+      "hintInPlane": "La parete cresce nel piano dello schizzo fino al corpo. Una profondità limita fin dove arriva a partire dalle curve.",
+      "hintNormal": "La parete sta sulle curve e cresce lungo la normale dello schizzo fino al corpo.",
+      "errorZero": "{name} non può essere 0.",
+      "errorPositive": "{name} deve essere maggiore di 0.",
+      "invalidNoCurves": "Scegli prima le curve lungo cui deve correre la parete.",
+      "invalidNoBody": "Scegli il corpo a cui viene applicata la parete.",
+      "previewFailedTitle": "Anteprima non possibile",
+      "commitFailedTitle": "Parete non applicata",
+      "previewFailedLead": "Con questi valori non c'è nessuna parete. Modifica i valori, le curve o il corpo.",
+      "commitFailedLead": "La parete non è stata applicata, il documento resta invariato.",
+      "engineTitle": "Il motore non ha calcolato l'anteprima",
+      "engineText": "Il motore è andato in crash o non ha risposto. Viene riavviato, l'anteprima tornerà da sola. Le tue immissioni restano.",
+      "invalidTitle": "Questa parete non è possibile"
+    }
+  }
+}

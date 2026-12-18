@@ -1,0 +1,16 @@
+{
+  "features": {
+    "title": "Que sait faire {product} ?",
+    "link": "Que sait faire {product} ?",
+    "close": "Fermer la fenêtre « Que sait faire {product} ? »",
+    "versionLabel": "Préversion : état",
+    "areas": "Domaines",
+    "search": "Rechercher des fonctions",
+    "searchClear": "Effacer la recherche",
+    "none": "Aucune fonction ne correspond à « {query} ».",
+    "hits": "{count} résultats",
+    "hitsOne": "1 résultat",
+    "entries": "{count} entrées",
+    "entriesOne": "1 entrée"
+  }
+}

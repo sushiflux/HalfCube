@@ -1,7 +1,7 @@
 // The fixed key list of the settings file (app/src/prefs/setting-keys.ts) must be exactly the keys the page's stores use: a missing key
 // would make the main process refuse a setting, an extra one would let the page store something nothing reads.
 import { describe, expect, it } from "vitest";
-import { isSettingKey, isSettingValue, MAX_SETTING_ENTRIES, MAX_SETTING_VALUE_LENGTH, PARAMETERS_WINDOW_KEY, SETTING_KEYS } from "../../../app/src/prefs/setting-keys.ts";
+import { isSettingKey, isSettingValue, MAX_SETTING_ENTRIES, HELP_SEEN_KEY, HELP_WIDTH_KEY, MAX_SETTING_VALUE_LENGTH, PARAMETERS_WINDOW_KEY, SETTING_KEYS } from "../../../app/src/prefs/setting-keys.ts";
 import { LEGACY_ORBIT_AT_POINTER_KEY, settingKeys } from "../../../app/src/prefs/settings.ts";
 import { languagePreferenceKey } from "../../../app/src/i18n/core.ts";
 import { themePreferenceKeys } from "../../../app/src/theme/store.ts";
@@ -31,6 +31,10 @@ describe("setting keys", () => {
       // The place of the parameter window (screens/main/ParametersWindow.tsx).
       PARAMETERS_WINDOW_KEY,
       COMMAND_RECENTS_KEY,
+      // The width of the manual panel beside the view (help/help-store.ts).
+      HELP_WIDTH_KEY,
+      // What the live helper has shown (help/live-helper-store.ts).
+      HELP_SEEN_KEY,
       // The key map store (keys/keymap-store.ts): the preset and the user's own keys.
       KEY_PRESET_KEY,
       KEY_OVERRIDES_KEY,

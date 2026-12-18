@@ -1,0 +1,47 @@
+{
+  "$same": [
+    "steps.bom.colVolume"
+  ],
+  "steps": {
+    "bom": {
+      "title": "Lista de materiales",
+      "toolTip": "Enumera todos los cuerpos con material, volumen y masa, y suma la masa",
+      "close": "Cerrar",
+      "export": "Exportar…",
+      "exportTip": "Abre la exportación con la lista de materiales como archivo CSV",
+      "exportNoWindow": "La exportación no está disponible aquí.",
+      "tableLabel": "Lista de materiales del documento",
+      "colNr": "N.º",
+      "colComponent": "Componente",
+      "colBody": "Cuerpo",
+      "colQuantity": "Cantidad",
+      "colQuantityShort": "Cant.",
+      "colMaterial": "Material",
+      "colDensity": "Densidad",
+      "colVolume": "Volumen",
+      "colMass": "Masa",
+      "colHidden": "Oculto",
+      "colPath": "Ruta",
+      "sortBy": "Ordenar por «{column}»",
+      "sum": "Suma",
+      "sumNested": "Suma total",
+      "hiddenTag": "oculto",
+      "hiddenYes": "sí",
+      "noMaterial": "sin material",
+      "rowActionTip": "Doble clic elige el cuerpo en la vista y en el árbol",
+      "noteFullBody": "Masa = volumen × densidad de un cuerpo macizo. No se tienen en cuenta los huecos ni el relleno de la impresión.",
+      "missingOne": "{count} cuerpo no tiene material. Sin material no hay masa, por eso la suma queda vacía.",
+      "missingMany": "{count} cuerpos no tienen material. Sin material no hay masa, por eso la suma queda vacía.",
+      "missingVolumeOne": "{count} cuerpo no tiene volumen (por ejemplo, una malla abierta). Por eso la suma queda vacía.",
+      "missingVolumeMany": "{count} cuerpos no tienen volumen (por ejemplo, una malla abierta). Por eso la suma queda vacía.",
+      "sumWithoutMaterialOne": "{count} cuerpo sin material",
+      "sumWithoutMaterialMany": "{count} cuerpos sin material",
+      "sumWithoutVolumeOne": "{count} cuerpo sin volumen",
+      "sumWithoutVolumeMany": "{count} cuerpos sin volumen",
+      "noVolume": "sin volumen",
+      "empty": "No hay cuerpos en el documento",
+      "emptyHint": "La lista de materiales se rellena en cuanto exista un cuerpo.",
+      "commandRunning": "Hay una función abierta. Confírmala o descártala primero."
+    }
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "$same": [
+    "main.search.keyEnter",
+    "main.search.keyEsc",
+    "main.search.undoKeys",
+    "main.search.redoKeys"
+  ],
+  "main": {
+    "search": {
+      "label": "Поиск команд",
+      "field": "Найти команду",
+      "placeholder": "Найти команду, пункт меню или параметр",
+      "list": "Результаты поиска команд",
+      "groupRecent": "Недавно использованные",
+      "groupTool": "Команды",
+      "groupMenu": "Меню",
+      "groupSetting": "Настройки",
+      "recentMark": "Недавно использовано",
+      "emptyTitle": "Пока ничего не использовалось",
+      "emptyHint": "Введите начало названия команды, пункта меню или параметра.",
+      "noneTitle": "Ничего не найдено",
+      "noneHint": "Попробуйте ввести начало слова, например «скру» для «Скругление».",
+      "resultsOne": "1 результат",
+      "resultsMany": {
+        "$plural": "count",
+        "one": "{count} результат",
+        "few": "{count} результата",
+        "many": "{count} результатов",
+        "other": "{count} результата"
+      },
+      "hintMove": "выбрать",
+      "hintRun": "выполнить",
+      "hintClose": "закрыть",
+      "keyEnter": "Enter",
+      "keyEsc": "Esc",
+      "needsSketch": "Нужен открытый эскиз.",
+      "noFiles": "Файловые функции доступны только в настольной программе.",
+      "nothingToSave": "Сохранять нечего.",
+      "nothingToUndo": "Отменять нечего.",
+      "nothingToRedo": "Повторять нечего.",
+      "locSettings": "Настройки",
+      "locTitleBar": "Строка заголовка",
+      "undoKeys": "Ctrl+Z",
+      "redoKeys": "Ctrl+Y",
+      "unavailableName": "{name}, недоступно: {reason}",
+      "ringEntry": "Искать по всем командам"
+    }
+  }
+}

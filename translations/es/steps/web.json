@@ -1,0 +1,13 @@
+{
+  "steps": {
+    "web": {
+      "title": "Alma",
+      "toolLabel": "Alma",
+      "toolTip": "Alma: una pared a lo largo de cada curva o arista elegida, que crece hasta el cuerpo y se une a él",
+      "dialogLabel": "Alma",
+      "close": "Cerrar la ventana «Alma»",
+      "stepName": "Alma{n}",
+      "curvesHint": "Cada curva se convierte en una pared propia; las curvas no tienen que formar una cadena."
+    }
+  }
+}

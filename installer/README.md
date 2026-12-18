@@ -2,7 +2,7 @@
 
 The Windows installer of HalfCube: one file, `HalfCube-Setup-<version>-<channel>.exe`.
 
-- `setup/` is the designed setup window (.NET 11 WinForms, owner-drawn, light and dark, German and English). It carries
+- `setup/` is the designed setup window (.NET 11 WinForms, owner-drawn, light and dark, in every language the program offers). It carries
   Velopack's own `Setup.exe` (the output of `vpk pack`) as an appended ZIP and runs it silently underneath, per user and
   without administrator rights. Progress is measured as the fill level of the target folder against the known installed size.
   On finish it writes `%APPDATA%\HalfCube\setup-choices.json` (`{ "version": 1, "language", "colorMode" }`) for the program's
@@ -26,6 +26,10 @@ The Windows installer of HalfCube: one file, `HalfCube-Setup-<version>-<channel>
 Build it with `scripts/build-installer.ps1` (local build into `_build/installer/`). `vpk` is a local .NET tool from
 `.config/dotnet-tools.json`: run `dotnet tool restore` once, nothing is installed globally.
 
-Setup options for tests: `--headless` (no window), `--install-dir`, `--appdata`, `--lang de|en`, `--light`/`--dark`,
+The texts of the setup are data files: `setup/Localization/de.json` (the source) and `en.json`, every other language in
+`translations/<id>/setup.json`. All are embedded at build time; a missing text is English. `translations/offered.generated.json` says which
+languages can be chosen. `npm run check:setup-layout` builds the setup and checks every page in every language that has texts, without a window.
+
+Setup options for tests: `--headless` (no window), `--install-dir`, `--appdata`, `--lang <id>`, `--light`/`--dark`,
 `--uninstall` (with `--headless` or `--selftest-gui`: `--remove-settings` ticks the box), `--test-layout <folder>` (renders every page offscreen to PNG, checks the layout and tests the settings removal on real temp files) and
 `--selftest-gui <folder>` (drives the real window code through a real install or removal without showing a window).

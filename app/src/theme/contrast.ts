@@ -38,6 +38,14 @@ export const DOCK_TINT_SHARE = 0.15;
 /** The share of the primary colour in the mark of a parameter name inside a formula (index.css: --c-usage-mark = primary 75 % over the text colour). */
 export const USAGE_MARK_SHARE = 0.75;
 
+/** The dimming of the live helper's hints (index.css: --hint-veil, rgb(6 14 22 / 0.58)) as a colour and its share. */
+export const HINT_VEIL = { colour: "#060e16", share: 0.58 } as const;
+
+/** A colour of the page as it looks under the dimming of the hints. */
+export function dimmedByHint(colour: string): string {
+  return mixOverSurface(HINT_VEIL.colour, colour, HINT_VEIL.share);
+}
+
 /** A colour mixed over the surface as index.css's color-mix does it (srgb, rounded per channel). */
 export function mixOverSurface(colour: string, surface: string, share: number): string {
   const [pr, pg, pb] = parseHex(colour);
@@ -151,6 +159,11 @@ export const contrastPairs: readonly ContrastPair[] = [
   { id: "t27", label: "Context badge: its words (the text colour) on its own surface", kind: "text", fg: "text", bgs: ["surface"] },
   { id: "t28", label: "Context badge: its muted words (label, plane, icons) on its own surface", kind: "text", fg: "muted", bgs: ["surface"] },
   { id: "u25", label: "Context badge: its accent strip and the sketch pencil (primary) on its own surface", kind: "ui", fg: "primary", bgs: ["surface"] },
+  // The live helper (help/HintsLayer.tsx): the frame round a control stands on whatever the control sits on (a toolbar, a panel, the view, a selected or hovered surface); the
+  // card has its accent stroke (u31, the same primary on the card's surface) and its step count (t6). Against the dimmed page the frame and the card are held in
+  // tests/unit/help/live-helper-contrast.test.ts, because what stands out from the dimming differs by mode (the surface in light, the primary and the strong line in dark).
+  { id: "u30", label: "Live helper: the frame round a control (primary) next to the control's own surface, background and the view", kind: "ui", fg: "primary", bgs: ["surface", "surface2", "bg", "primarySoft", ...view] },
+  { id: "u31", label: "Live helper: the accent stroke of the card and the mark of the current step (primary) on the card", kind: "ui", fg: "primary", bgs: ["surface"] },
   { id: "u2", label: "Primary on selected surface", kind: "ui", fg: "primary", bgs: ["primarySoft"] },
   { id: "u3", label: "Toggle on, on surface", kind: "ui", fg: "toggleOn", bgs: ["surface"] },
   { id: "u4", label: "Toggle off, on surface", kind: "ui", fg: "toggleOff", bgs: ["surface"] },

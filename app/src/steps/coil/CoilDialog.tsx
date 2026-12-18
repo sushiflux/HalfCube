@@ -15,6 +15,7 @@ import { lengthUnitOf } from "../../document/units.ts";
 import type { Translate } from "../../i18n/core.ts";
 import type { MessageKey } from "../../i18n/types.ts";
 import { useI18n } from "../../i18n/runtime.ts";
+import { usesDecimalComma } from "../../i18n/registry.ts";
 import { bodyNameOf, stepNameOf } from "../common/geom-words.ts";
 import { problemText, quantityErrorText } from "../../model/index.ts";
 import { describeDocumentId } from "../../screens/sketch/describe.ts";
@@ -144,7 +145,7 @@ export function invalidWords(t: Translate, reason: CoilInvalid | null, doc: Pick
 export function CoilPanel({ command, state, doc }: CoilPanelProps) {
   const { t, language } = useI18n();
   const newComponent = useNewComponent({ featureId: state.featureId, mode: state.mode, makesBody: state.form?.operation === "newBody" });
-  const comma = language === "de";
+  const comma = usesDecimalComma(language);
   const form = state.form;
   const reading = state.reading;
   const failure = state.failure;

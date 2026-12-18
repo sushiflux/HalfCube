@@ -13,6 +13,7 @@ import { drawTools } from "../../sketch/draw-registry.ts";
 import type { ToolId } from "../../sketch/tool.ts";
 import { sketchToolKeyLabel } from "../../sketch/tools.ts";
 import type { MessageKey } from "../../../i18n/types.ts";
+import { lockedReason } from "../../../platform-limits.ts";
 import type { GlyphName } from "../../../ui/glyph-data.ts";
 import { TAB_GROUPS, type ToolbarGroupId, type ToolbarTab, type ToolView } from "../toolbar-types.ts";
 import { SETTINGS_GLYPH, SETTINGS_INDEX, SETTINGS_TAB_LABEL, targetOf, type SettingsTarget } from "./settings-index.ts";
@@ -50,6 +51,10 @@ export interface CatalogInput {
     undo: () => void;
     redo: () => void;
   };
+  /** The manual beside the view: the entry opens it at the section of what the reader is doing (or closes it, like the book of the title bar). */
+  help: { open: () => void };
+  /** The hints of the live helper: the entry shows them again; `waiting` is the reason they cannot show now (a dialog or a running command), or null. */
+  hints: { show: () => void; waiting: string | null };
   /** Going back and forward through the views of the 3D view. */
   views: { previous: () => void; next: () => void };
   /** Opens the settings dialog on the row's tab and brings the row into view. */
@@ -110,7 +115,7 @@ export function buildCatalog(input: CatalogInput): SearchEntry[] {
       name: label,
       where: place(t, "sketch", module.toolbar.group),
       keys: sketchToolKeyLabel(module.id) || undefined,
-      unavailable: !inSketch ? t("main.search.needsSketch") : session === null ? t("main.toolbar.engineNotReady") : null,
+      unavailable: lockedReason("sketchTool", module.id) ?? (!inSketch ? t("main.search.needsSketch") : session === null ? t("main.toolbar.engineNotReady") : null),
       run: () => session?.setTool(module.id),
     });
   }
@@ -124,7 +129,7 @@ export function buildCatalog(input: CatalogInput): SearchEntry[] {
       name: t(entry.label),
       where: t("files.menu.label"),
       keys: entry.shortcut === null ? undefined : t(entry.shortcut),
-      unavailable: !menu.files ? t("main.search.noFiles") : entry.key === "save" && !menu.canSave ? t("main.search.nothingToSave") : null,
+      unavailable: lockedReason("file", entry.key) ?? (!menu.files ? t("main.search.noFiles") : entry.key === "save" && !menu.canSave ? t("main.search.nothingToSave") : null),
       run: () => menu.run(entry.key),
     });
   }
@@ -150,6 +155,30 @@ export function buildCatalog(input: CatalogInput): SearchEntry[] {
       run: () => menu.redo(),
     },
   );
+
+  // The manual: the same action as the book of the title bar and the key F1.
+  entries.push({
+    id: "menu:help",
+    kind: "menu",
+    glyph: "book",
+    name: t("main.help.searchName"),
+    alias: t("main.help.searchAlias"),
+    where: t("main.search.locTitleBar"),
+    keys: "F1",
+    unavailable: lockedReason("help", "manual") ?? null,
+    run: () => input.help.open(),
+  });
+  // The hints of the view on the screen: the same action as the question mark of the title bar.
+  entries.push({
+    id: "menu:hints",
+    kind: "menu",
+    glyph: "help",
+    name: t("main.liveHelper.searchName"),
+    alias: t("main.liveHelper.searchAlias"),
+    where: t("main.search.locTitleBar"),
+    unavailable: input.hints.waiting,
+    run: () => input.hints.show(),
+  });
 
   // The earlier views of the 3D view (its fixed keys are no commands of the key map).
   for (const way of ["previous", "next"] as const) {

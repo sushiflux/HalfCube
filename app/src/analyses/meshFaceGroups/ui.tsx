@@ -1,5 +1,6 @@
 // The properties of a face group entry: the bodies it colours, the angle of a crease, and the list of the groups with their number, colour and area.
 import { useI18n, useT } from "../../i18n/runtime.ts";
+import { localeOf } from "../../i18n/registry.ts";
 import { measuredNumber, measuredUnit } from "../../document/measured.ts";
 import { bodyNameOf } from "../../screens/main/view-bridge.ts";
 import { groupColours, inkOn } from "../../theme/group-colours.ts";
@@ -29,7 +30,7 @@ function GroupsList({ status, doc, decimalComma }: Props) {
   const facts = status.facts as MeshGroupsFacts | undefined;
   if (!facts) return null;
   const colours = groupColours(theme, mode);
-  const count = (n: number) => new Intl.NumberFormat(language).format(n);
+  const count = (n: number) => new Intl.NumberFormat(localeOf(language)).format(n);
   return (
     <div className="border-t border-line px-3.5 pt-2 pb-1.5" data-testid="analysis-mesh-groups" data-state={status.state} data-groups={facts.groups}>
       <div className="flex h-6 items-center justify-between">

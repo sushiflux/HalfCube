@@ -1,7 +1,7 @@
 // Dev-only demo scenes for the loading screen and the loading panel. They play back a made-up sequence on a timer so
 // the screens can be looked at before the engine client exists; real data comes from the engine client later.
 // Sizes, file names and times are example values.
-import { catalogues } from "../i18n/core.ts";
+import { catalogueOf } from "../i18n/core.ts";
 import type { Language } from "../i18n/types.ts";
 import type { LoadingError, LoadingProgress, LoadingStep } from "../ui/loading/types.ts";
 import { branding } from "../branding.ts";
@@ -53,7 +53,7 @@ export function buildScenario(name: string, lang: Language): Scenario | undefine
   const of = (a: string, b: string, unit: string) => (lang === "de" ? `${a} von ${b} ${unit}` : `${a} of ${b} ${unit}`);
 
   // The real startup steps; their texts live in the catalogue (the engine session drives them in the app).
-  const start = catalogues[lang].loading.start;
+  const start = catalogueOf(lang).loading.start;
   const desktopStart: ScenarioStep[] = [
     { id: "engine", active: start.engineActive, done: start.engineDone, detail: () => L("Prozess 14208", "process 14208"), weight: 1, durationMs: 420 },
     { id: "kernel", active: start.kernelActive, done: start.kernelDone, detail: () => "OCCT 8.0.2", weight: 1, durationMs: 520 },

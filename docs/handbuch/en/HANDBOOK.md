@@ -78,7 +78,7 @@ The chapters follow your work: start first, then sketch, then build bodies, and 
 - A line with **Note**, **Tip** or **Warning** highlights something you should watch for.
 - Every picture has a number and a caption. The text says “see Figure …”. Orange frames and numbers in a picture point to what the text explains.
 - The pictures show the colour theme **Precision** in its light version. Your program looks different if you choose another colour theme (see section 15.2).
-- The English handbook shows the program in English. You set the language in the settings (see section 15.4).
+- The English handbook shows the program in English. You set the language in the settings (see section 15.4). The manual exists in German and in English. If you choose another language, the English one opens.
 
 ## 1.3 An early version: the handbook describes only what this version can do
 
@@ -293,6 +293,8 @@ The title bar is the narrow bar at the very top of the window. From left to righ
 | Tab of the document | Shows the name of the document, for example **Bracket.hcube**, or **Untitled** as long as it has no file. A dot behind the name means: there are changes that are in no file (see section 19.3). |
 | **Undo** | Takes the last step back. Key: “Ctrl + Z”. |
 | **Redo** | Does a step again that you took back. Key: “Ctrl + Y” or “Ctrl + Shift + Z”. |
+| Book (**Manual**) | Opens the manual to the right of the view, at the place that fits what you are doing now. Key: “F1” (see section 3.9). |
+| Question mark (**Show hints**) | Shows small cards for the most important places of the view (see section 3.9). |
 | “i” (**About HalfCube**) | Opens the window **About HalfCube** (see section 3.7). A dot or ring on the “i” reports something about updates (see section 18.2). |
 | Gear (**Settings**) | Opens the settings (see chapter 15). |
 
@@ -504,8 +506,8 @@ The window **About HalfCube** shows the version, the licence and the components 
 
 - **Updates:** The card for checking for updates (see section 18.3). Below it are three links. The link **What can HalfCube do?** opens the overview of functions (see section 3.6). The link **Show what’s new** opens the news (see section 18.9). The link **Update settings** opens the settings on the tab **Updates**.
 - A note on the early stage: features are missing, the file format may still change, and updates come often.
-- **Licence:** A summary of the licence (see chapter 21). The button **Show licence text** and the link **View NOTICE file** open the texts. The link **Source code on GitHub** opens the page with the source code in the web browser.
-- **Technical details:** The version of Electron and the version of the geometry kernel. The geometry kernel is the component that calculates the bodies. The line **Kernel isolation** says how strictly Windows keeps it away from your files (below). The button **Copy version** puts the version on the clipboard, with the isolation. This helps you when you report a bug (see section 20.6).
+- **Licence:** A summary of the licence (see chapter 21). The button **Show licence text** and the link **View NOTICE file** open the texts. The link **Source code on GitHub** opens the page with the source code in the web browser. Beside it, **Report a bug** opens the window for a bug report (see section 20.6).
+- **Technical details:** The version of Electron and the version of the geometry kernel. The geometry kernel is the component that calculates the bodies. The line **Kernel isolation** says how strictly Windows keeps it away from your files (below). The button **Copy version** puts the version on the clipboard, with the isolation. A bug report contains both by itself (see section 20.6).
 
 **When “The geometry kernel runs with less protection” appears:** The geometry kernel reads the files you open. So that a prepared file cannot reach your other files through a flaw in the kernel, HalfCube starts it on Windows in an isolated area (AppContainer). There it can neither read nor change your files, start programs nor reach the network. If that fails, HalfCube starts it with less protection and shows you: the notice **Less protection** in the status bar and a box with the explanation on the tab **Info**. With **Reduced: low integrity** the kernel cannot change your files, but it can read them. With **Reduced: memory limit only** it could read and change them. This only matters if a prepared file exploits a flaw in the kernel; you can keep working.
 
@@ -517,7 +519,7 @@ What to do:
 
 1. Until then, only open files from sources you trust.
 2. Reinstall HalfCube and restart Windows.
-3. If the notice stays, click **Copy version** and report it on GitHub (see section 20.6).
+3. If the notice stays, click **Report a bug** below it (see section 20.6).
 
 **Tab “Licences”:** A list of all components that are inside HalfCube, with their licence. A click on a component shows its licence, copyright notice, source and the full licence text. With the search field **Search components** you find a component, and **All components** leads back to the list (see section 21.2).
 
@@ -587,6 +589,38 @@ Shortcuts such as Ctrl + Z work only while the program window is active. Click o
 **The sketch palette** has a place of its own: at the start it stands in the view below the axis navigator. In the menu this place is called **Home place under the axis navigator**. The palette appears only while a sketch is open. This also holds when you have docked it: its column appears with the sketch and goes away when you finish the sketch. The next sketch shows the palette at the same place again. If it lies as a tab next to the browser, a new sketch shows its tab.
 
 HalfCube remembers the arrangement and shows it again at the next start. You get back to the arrangement from the start with **Reset arrangement** in the settings (see section 15.7).
+
+## 3.9 Help in the program
+
+HalfCube carries this manual inside. You do not need to open it in another program, and it ships with every installation. There are four ways to get help in the program: the manual beside the view, the small help at a tool, the introduction on the first start and the hints for each view.
+
+**The manual beside the view.** In the title bar, to the left of the question mark and the “i”, there is a book. A click on it or the key “F1” opens a **Manual** panel to the right of the view. The view gets narrower, nothing lies over your model, and you can keep working while you read.
+
+- The manual opens at the section that fits your moment: with no sketch, at the window at a glance; in a sketch, at the tools of the sketch; with a tool or command running (for example Line, Rectangle, Extrude, Fillet), at its section; and with a window open (Settings, Parameters, Import, Export), at the section of that window.
+- If you change the tool while the panel is open, it does not move on by itself: you may be reading. Press “F1” or the book once more, and the manual jumps to the section for the new moment. If you are already there, the same press closes the panel again.
+- In the header of the panel, **Show contents** opens the table of contents with a field to search the titles of the sections. **Open in browser** shows the same place of the manual in your browser, for example for a second screen. The red button at the top right (X) closes the panel.
+- You drag the width at the divider between the view and the panel. The arrow keys move it by 8 pixels, with the Shift key held by 32. A double-click restores the original width. HalfCube remembers the width, and after a reload the panel is still open.
+- Without a mouse: the command search (key S) finds **Open manual**.
+- References in the text such as “section 7.12”, “sections 7.3 and 7.4” or “chapter 9” are links in the panel and in the manual in the browser: a click jumps to that section.
+
+**The small help at a tool.** Point at a tool of the toolbar with the mouse, or go to it with the Tab key, and wait a moment. A card appears under the tool with its name, its key, one or two sentences and the link **More in the manual**. The link opens the panel at the section of that tool. If you stay on the tool a little longer, a short clip unfolds under the text and shows the tool at work. There is only this one clip for each tool. If you point at the next tool right afterwards, its card appears faster. Esc closes the card. If your system is set to reduce motion, the clip does not play by itself: a button **Play clip** starts it.
+
+The card only grows downwards, and nothing else in the window moves. A tool that cannot be used right now shows the small note why not instead of the card.
+
+**Tools in the group menus and the button 3D print.** Every tool of the toolbar has a card, also the ones that stand only in the menu under the name of a group, for example **Box** in the menu of the group **Create** or **Blend curve** in the sketch (tab **Sketch**). The button **3D print** has one too. Point at an entry of an open menu, or go to it with the arrow keys: the card appears beside the menu, at the height of the entry. It covers neither the entry nor its neighbours, and the menu keeps working with the mouse and the keyboard as usual. Esc closes the menu and the card with one press. The link **More in the manual** opens the panel at the section of the tool and closes the menu. If the tool has a clip, it unfolds after the text; otherwise the card stays at the text and the link. An entry that cannot be used right now shows no card; the menu itself says why.
+
+You switch both off in the settings (see section 15.14): the cards at the tools can be switched off completely, and you can switch off only the clips, so that the cards show text only. The manual itself is always reachable.
+
+**The introduction.** On the first start a small window **Getting to know HalfCube** opens. In six steps it shows what HalfCube is and how to begin: creating a sketch, making a body, moving the view and finding help. At the bottom it says which step you are at (“Step 2 of 6”). **Next** and **Back** move through the steps, and so do the arrow keys. **Skip** or Esc closes the window. In the last step the button **Show hints** offers the hints for the view. They never start by themselves after you have seen the introduction. The introduction appears once. It never lies on top of the welcome window: it opens only when the welcome window is closed, and the button **Short tour** of the welcome window opens it at any time.
+
+**The hints.** The hints show what the most important places of a window are for. The page is dimmed, and a sharp frame surrounds the place in question. Beside it there is a small card with a title and one or two sentences. The card shows which hint you are at (“3 of 6”); **Next** and **Back** move through the hints, and **Skip** or Esc ends them. The main window without a sketch has six hints, a sketch has seven. The last card has the button **Open manual**, which opens the manual at the matching place.
+
+- The **question mark** in the title bar, to the right of the book, shows the hints of the view you are in once more at any time. The command search (key S) finds **Show hints**.
+- A place that is not visible at the moment is skipped by the tour. The frame follows the place when you change the width of the window or of a column.
+- The sketch has hints of its own. They appear by themselves on the first visit to a sketch, once.
+- The introduction and the hints wait while a window (for example Settings, Import or “What's new”) or a running command needs the screen. The question mark is grey then, and its note says what it waits for.
+- HalfCube remembers what you have seen. In the settings under **Help**, **Start again** starts the introduction and all hints from the beginning (see section 15.14).
+- If your system is set to reduce motion, nothing moves by itself: the frame jumps from place to place, and the clip of the introduction starts with the button **Play clip**.
 
 # 4 Creating and drawing sketches
 
@@ -748,6 +782,8 @@ You set how the fields look in the settings: **Input fields** in the tab **Sketc
 
 ## 4.6 Line
 
+<!--clip:line-->
+
 With the line you draw a **chain**: a row of segments.
 
 1. Switch **Line** on (key L).
@@ -788,6 +824,8 @@ The arc leaves the last line or arc tangentially. The constraint **Tangent** is 
 
 ## 4.7 Rectangle
 
+<!--clip:rectangle-->
+
 A rectangle consists of four lines. HalfCube creates them with one tool and makes two of them horizontal and two vertical.
 
 1. Switch **Rectangle** on (key R).
@@ -807,6 +845,8 @@ If a corner lies on the origin, the rectangle is bound to it. Together with widt
 After the rectangle HalfCube goes back to selecting.
 
 ## 4.8 Circle
+
+<!--clip:circle-->
 
 1. Switch **Circle** on (key C).
 2. Click the centre.
@@ -1088,6 +1128,8 @@ If no circle touches the chosen curves, HalfCube refuses (“Circle not applied�
 
 ## 4.18 Arcs and tangent arc
 
+<!--clip:arc3p-->
+
 An **arc** is a piece of a circle. HalfCube stores it with three points: centre, start and end. It runs from the start counter-clockwise to the end. If you draw it clockwise, HalfCube swaps start and end for you.
 
 **Arc by 3 points.**
@@ -1311,6 +1353,8 @@ The dialog has these fields:
 
 ## 4.26 Mirror
 
+<!--clip:sketch-mirror-->
+
 With **Mirror** you put the mirror image of points and curves on the other side of a line.
 
 **Selection first:**
@@ -1351,6 +1395,8 @@ In these cases HalfCube shows the message “Cannot mirror”. It begins with �
 - If you delete the source or the mirror line, the mirror images stay as ordinary elements. They follow nothing any more.
 
 ## 4.27 Patterns: rectangular and circular
+
+<!--clip:patternRect-->
 
 A **pattern** puts copies of points and curves in a grid or round a centre. The elements you select are called **sources**. A **place** is a position of the pattern. The sources stand on one place and count in the count. The copies fill the other places.
 
@@ -1508,6 +1554,8 @@ A sketch with 0 degrees of freedom is called **fully defined**. Nothing can then
 
 ## 5.2 Dimensioning
 
+<!--clip:dimension-->
+
 With the tool **Dimension** (key D) you fix a number. The dimension results from what you click. Here is an example: you set the length of a line.
 
 1. Switch **Dimension** on.
@@ -1637,7 +1685,7 @@ You do not have to choose the kind of dimension. It results from what you click 
 
 You change such a dimension later like any other with a double-click on the number (see section 5.2).
 
-If there is no distance between two things, HalfCube sets no dimension and says so: “There is no distance between these two: they touch or overlap.” This applies, for example, to two circles that cross.
+If there is no distance between two things, HalfCube sets no dimension and says so: “There is no distance between these two: they touch or overlap.” This applies, for example, to two circles that cross. A **Horizontal distance** or **Vertical distance** of exactly 0 is possible, however, when the two points do not coincide: if one point lies exactly above or beside the other, HalfCube sets the dimension with 0 and so keeps the two points in line.
 
 ## 5.4 Reference dimension
 
@@ -2334,6 +2382,8 @@ If an extrusion has used an area of this sketch, it can fail after the change. T
 
 ## 6.2 Trim
 
+<!--clip:trim-->
+
 **Your goal:** A piece of a curve should go, for example the end of a line that sticks out over another one.
 
 1. Switch on **Trim** (group **Modify**).
@@ -2410,6 +2460,8 @@ The tool refuses projected edges, text and copies of a pattern like Trim. A clic
 The pieces of a line stay in line (constraint **Collinear**). The pieces of an arc keep centre and radius. A circle becomes arcs round the same centre. A spline stays smooth at the cuts. The hint line and the refusals are like those of Trim. HalfCube refuses a curve without a cut: “No other curve cuts this one, so there is nothing to break. Choose a piece that borders another curve.” A click on it opens **Break not possible**.
 
 ## 6.5 Fillet
+
+<!--clip:sketch-fillet-->
 
 **Your goal:** A corner should be round instead of sharp.
 
@@ -2518,6 +2570,8 @@ There is nothing to type. The shape results from the directions of the two curve
 The message after the click is called **Blend curve not possible**. Esc and right-click take back the first click.
 
 ## 6.8 Offset
+
+<!--clip:offset-->
 
 **Your goal:** You want a copy of a curve or a chain at a fixed distance, for example a wall round an outline.
 
@@ -2865,7 +2919,7 @@ A **CSV file** is a plain text file in which the cells of a table are separated 
 2. Choose the folder and the name in the save window. The suggestion is, for example, “Part-Parameters.csv”. If you cancel, nothing happens.
 3. Under the table you read “Exported 3 parameters to Part-Parameters.csv.” The document does not change and there is no step for undo.
 
-The file has a head line and one row per user parameter. The columns are **Name**, **Unit**, **Expression**, **Comment** and **Favorite** (yes or no). In the German interface a semicolon separates, in the English one a comma, and the head line is in the language of the interface. The file is UTF-8 with a byte order mark so that Excel shows umlauts and the degree sign correctly. If a cell begins with `=`, `+`, `-` or `@`, HalfCube puts an apostrophe in front so that a spreadsheet does not run it as a formula; the import takes it away again. The file may be at most 1 MiB.
+The file has a head line and one row per user parameter. The columns are **Name**, **Unit**, **Expression**, **Comment** and **Favorite** (yes or no). In German, Spanish, French, Italian and Russian a semicolon separates, in English a comma. The head line is in German if the interface is German, otherwise in English. The file is UTF-8 with a byte order mark so that Excel shows umlauts and the degree sign correctly. If a cell begins with `=`, `+`, `-` or `@`, HalfCube puts an apostrophe in front so that a spreadsheet does not run it as a formula; the import takes it away again. The file may be at most 1 MiB.
 
 **Importing:**
 
@@ -3623,6 +3677,8 @@ This chapter shows you:
 
 ## 9.1 Starting to extrude
 
+<!--clip:extrude-->
+
 **Your goal:** You want to pull a finished sketch or a body face up into height.
 
 You can extrude two kinds of shapes:
@@ -4340,6 +4396,8 @@ Figure 97<!--abb:dialog-extrudieren-zwei-seiten--> shows **Two sides** with two 
 
 ## 9.17 Revolve
 
+<!--clip:revolve-->
+
 **Your goal:** You want to make a round body from a sketch, for example a shaft, a bowl or a ring.
 
 With **Revolve**, HalfCube turns closed areas of a sketch about an **axis**. The axis is a line of the sketch, a straight edge or a construction axis. It lies in the plane of the sketch **or runs parallel to it**, at a distance. An axis beside the plane makes a tube: every point of the area stays as far from the axis as it is in the sketch from the line the axis falls onto in the plane, plus the distance of the axis from the plane. Seen from above onto the plane, the area must lie entirely on one side of that line. HalfCube refuses an axis that is tilted against the plane.
@@ -4370,6 +4428,8 @@ With **Full** there is no angle field. With **Symmetric** the field is called **
 Messages you may see: “Both angles together must be at most 360°.” – “Choose the axis the areas turn about first.” – “This area belongs to another sketch. A revolution turns areas of one sketch.” – “The axis must lie in the plane of the areas or run parallel to it.” (the axis is tilted against the plane).
 
 ## 9.18 Hole
+
+<!--clip:hole-->
 
 **Your goal:** You want to drill holes into a body, also with a countersink or as a tap drill for a thread.
 
@@ -4547,6 +4607,8 @@ A pipe uses no sketch areas. That is why it hides no sketch.
 
 ## 9.24 Pattern
 
+<!--clip:pattern-->
+
 **Your goal:** You want to copy a body or the work of a step several times: in rows, around an axis or along a curve.
 
 1. In the group menu of **Create**, click **Pattern**.
@@ -4588,6 +4650,8 @@ If the values change, what is left out stays where it still fits. If you type a 
 If the pattern with these values no longer fits the model, **OK** is off. The dialog then says: “With these values the pattern no longer fits the model. Check the objects, the direction and the left-out places.” Under it stands a box with the headline “This pattern is not possible” and the code `HC-PATTERN-INVALID`. The exact sentence of the check is only in the text that **Copy** copies.
 
 ## 9.25 Mirror
+
+<!--clip:mirror-->
 
 **Your goal:** You want to draw one half of a part and get the other half as a mirror image.
 
@@ -5076,6 +5140,8 @@ The step is called **Press/Pull1**, **Press/Pull2** and so on in the timeline. A
 
 ## 9.34 Fillet
 
+<!--clip:fillet-->
+
 **Your goal:** You want to round sharp edges of a body, evenly or with a changing radius.
 
 **Fillet** works with **sets of edges**. A set is a group of edges that get the same radius or the same course of the radius. If you want 2 mm at one edge and 5 mm at another, you make two sets.
@@ -5132,6 +5198,8 @@ You may write the radius and the positions as a formula with parameters (see sec
 
 ## 9.35 Chamfer
 
+<!--clip:chamfer-->
+
 **Your goal:** You want to bevel edges of a body.
 
 Like **Fillet**, **Chamfer** works with **sets of edges** (see section 9.34). A set has a kind and its distances. The chamfer always runs along the whole chain of smoothly joining edges. The dialog says how many edges that is: “The chamfer runs along the whole chain: 4 edges.”
@@ -5175,6 +5243,8 @@ Under the first **Distance** stand the slider and the largest distance of the se
 **Cancelling and undo:** **Esc** and **Cancel** discard the dialog. The right-click does nothing. You take back a confirmed chamfer with **Ctrl + Z**. The step is called **Chamfer1**, **Chamfer2** and so on.
 
 ## 9.36 Shell
+
+<!--clip:shell-->
 
 **Your goal:** You want to hollow out a body, for example a can or a housing, open at one or more faces.
 
@@ -7629,7 +7699,7 @@ A **triangle mesh** describes the surface of a body by many small triangles. Cur
 
 **How to export bodies:**
 
-1. Choose **File › Export…** (see Figure 223<!--abb:datei-menue-->).
+1. Choose **File › Export…** (see Figure 224<!--abb:datei-menue-->).
 2. Under **Format**, choose the format, for example **3MF**. The format with which you last wrote a file successfully is preselected; the very first time it is **3MF**. If the format does not work in the current document, for example **DXF (sketch)** without a sketch, **3MF** is preselected as well.
 3. On the right, under **Bodies and components**, choose which bodies go into the file. **All** and **None** set all boxes at once. The components are indented as in the browser. A box at a component applies to all bodies in it and in the components below it. At the start the shown bodies are chosen; a hidden body is in the list marked “hidden”, and you can add it. If every body is hidden, all are chosen. If none is chosen, the button **Export…** stays off.
 4. Under **Options for 3MF**, set the **Mesh quality** (see below). Figure 195<!--abb:export-dialog--> shows the dialog.
@@ -7676,7 +7746,7 @@ The file is a DXF of version R12, which almost every laser, milling and drawing 
 
 | Option | Choices | Default | What it does |
 |---|---|---|---|
-| **Separator** | Semicolon · Comma · Tab | Semicolon in the German, comma in the English interface | What separates the columns. Excel with a German language setting expects the semicolon. |
+| **Separator** | Semicolon · Comma · Tab | Semicolon if the language has a decimal comma (for example German), otherwise comma | What separates the columns. Excel with a German language setting expects the semicolon. |
 | **UTF-8 with byte order mark, so Excel recognises umlauts** | On · Off (box) | On | Writes a marker at the start of the file. By it Excel recognises that the text contains umlauts. Leave the box on if you open the file in Excel. |
 
 **What is in the bill of materials:**
@@ -7919,18 +7989,26 @@ Here you choose whether HalfCube works on a light or a dark background. The choi
 
 ## 15.4 Display: Language
 
-HalfCube speaks German and English. The language applies to all texts in the program.
+HalfCube is available in German, English, Spanish, French, Italian and Russian. The language applies to all texts in the program.
 
 **To change the language:**
 
 1. Open the settings, tab **Display**.
-2. In the row **Language**, click **Deutsch** or **English**.
+2. In the row **Language**, click the language you want. The names stand one below the other in a list.
 
 - **Choices:** Deutsch, English.
-- **Default:** At the first start, the language from the setup applies. Otherwise the language of your system applies: German if it is German, otherwise English.
+- **Default:** At the first start, the language from the setup applies. Otherwise the first language of your system applies, if HalfCube offers it. If HalfCube does not offer it, English applies.
 - **Effect:** applies at once. You do not have to restart HalfCube.
 
-The names of the two languages always appear in their own language: “Deutsch” and “English”.
+Every language stands in the list under its own name, for example “Español” and “Русский”. Figure 200<!--abb:einstellungen-sprache--> shows the row with all six languages.
+
+![The row “Language” with the six languages](bilder/einstellungen-sprache.png)
+
+**Manual, clips and news texts:** The manual, the short videos, the list of changes, the overview **What can HalfCube do?** and the notes on the bundled components exist in German and in English. With German, HalfCube shows the German version. With any other language, it shows the English one.
+
+> [!NOTE]
+> The translations into Spanish, French, Italian and Russian were made without native speakers. Some words may sound clumsy or be wrong. Corrections are welcome. Write them as an issue at `github.com/sushiflux/HalfCube/issues`. The folder `docs/uebersetzung` in the project explains how the translations are built.
+
 
 ### Interface size
 
@@ -8034,7 +8112,7 @@ On the page **Lines** you set every line type of the 3D view and the sketch your
 1. Open the settings, tab **Display**.
 2. Below the row of tabs there are two sub-tabs: **Colour theme** and **Lines**. Click **Lines**.
 
-Figure 200<!--abb:einstellungen-linien--> shows the page with the line type “Body edges” chosen.
+Figure 201<!--abb:einstellungen-linien--> shows the page with the line type “Body edges” chosen.
 
 ![Settings, tab “Display”, page “Lines”: on the left the list of line types, on the right the chosen line type with preview, light and dark, colour and line](bilder/einstellungen-linien.png)
 
@@ -8140,13 +8218,13 @@ Here you set how the tool **Measure** shows its result in the 3D view (see secti
 - **Default:** Ruler.
 - **Effect:** applies at once.
 
-Figure 201<!--abb:einstellungen-3d-ansicht--> shows the tab, scrolled down to its last row. The row **Measure: look** is framed in orange.
+Figure 202<!--abb:einstellungen-3d-ansicht--> shows the tab, scrolled down to its last row. The row **Measure: look** is framed in orange.
 
 ![Settings, tab “3D view”, scrolled down to the row “Measure: look” with its three choices](bilder/einstellungen-3d-ansicht.png)
 
 ## 15.10 Tab “Navigation” (input device, mouse buttons, orbit point, kind of orbit, zoom direction)
 
-To **navigate** means to move the view: orbit, pan and zoom. On this tab you set how that works with your device. Figure 202<!--abb:einstellungen-navigation--> shows the tab.
+To **navigate** means to move the view: orbit, pan and zoom. On this tab you set how that works with your device. Figure 203<!--abb:einstellungen-navigation--> shows the tab.
 
 ![Settings, “Navigation” tab](bilder/einstellungen-navigation.png)
 
@@ -8274,7 +8352,7 @@ When you type a value while drawing or dimensioning, it appears in a field at th
 
 **Add constraints automatically when finishing**
 
-If this setting is on, HalfCube runs the command **Add constraints automatically** whenever you finish a sketch (see section 5.5 and Figure 203<!--abb:skizze-abhaengigkeit-automatisch-einstellung-->). The row is framed in orange there.
+If this setting is on, HalfCube runs the command **Add constraints automatically** whenever you finish a sketch (see section 5.5 and Figure 204<!--abb:skizze-abhaengigkeit-automatisch-einstellung-->). The row is framed in orange there.
 
 1. In the row **Add constraints automatically when finishing**, click the switch. It shows **Off** or **On**.
 
@@ -8299,7 +8377,7 @@ Two tabs have a chapter of their own:
 
 On this tab you decide which key starts which command. Every command of the toolbar can get a key of its own, in the tab **Body** as well as in a sketch, and so can the keys of selecting and of the command search. A change applies **at once** and is stored, also across a restart.
 
-Figure 204<!--abb:einstellungen-tastatur--> shows the tab with the preset **Fusion-like**. Below **Hole** is the question that appears when the key you want already belongs to another command.
+Figure 205<!--abb:einstellungen-tastatur--> shows the tab with the preset **Fusion-like**. Below **Hole** is the question that appears when the key you want already belongs to another command.
 
 ![The tab “Keyboard” with the preset “Fusion-like” and the question for a key that is taken](bilder/einstellungen-tastatur.png)
 
@@ -8360,7 +8438,7 @@ At the end of the list, with a lock, are the keys you cannot change, each with i
 - the **Space bar** (repeats the last action, see section 3.3),
 - the digits **0 to 9** and **Ctrl + digit** (saved views, see section 11.2),
 - **Ctrl + N, O, S, Shift + S, Z, Y, C, V** (files, undo, copy and paste),
-- **Esc**, **Enter**, **Tab**, **Del**, **Backspace** and **F2**,
+- **Esc**, **Enter**, **Tab**, **Del**, **Backspace**, **F2** and **F1** (the manual, see section 3.9),
 - a key you hold for the mouse (see section 15.10),
 - every key with **Alt**, because Alt belongs to the mouse and holding **AltGr** shows the see-through look (see section 10.8).
 
@@ -8373,6 +8451,19 @@ The digits and the Ctrl shortcuts stay fixed.
 
 - **Default:** preset **HalfCube**, no own changes.
 - **Effect:** applies at once; the hints on the buttons, the ring menu and the command search show the new key straight away.
+
+## 15.14 Tab “Help” (cards and clips at the tools)
+
+The tab **Help** controls the small help at the tools of the toolbar and restarts the introduction and the hints (see section 3.9). A change applies **at once** and is saved.
+
+| Setting | What it does |
+|---|---|
+| **Help cards at tools** | On: if you point at a tool and wait a moment, the card with name, key and a short explanation appears. Off: there are no cards, you only see the small note with the name of the tool. |
+| **Clips in the help cards** | On: after pointing a little longer, a short clip unfolds under the text. Off: the card shows text only. The setting only matters while the cards are on. |
+| **Introduction and hints** | **Start again** shows the introduction once more as soon as you close the settings, and every view shows its hints by itself again on your next visit. |
+
+- **Default:** cards and clips on.
+- **Effect:** applies at once. The manual beside the view (key F1) does not depend on the cards and clips. **Start again** is not a switch: it only clears what you have already seen.
 
 # 16 Graphics quality
 
@@ -8397,7 +8488,7 @@ A **quality level** is a ready-made combination of all graphics options. You cho
 1. Open the settings and switch to the tab **Graphics**.
 2. In the row **Quality level**, click **Standard**, **High**, **Maximum** or **Custom**.
 
-Figure 205<!--abb:grafik-einstellungen--> shows the tab with the level “High”.
+Figure 206<!--abb:grafik-einstellungen--> shows the tab with the level “High”.
 
 ![Settings, “Graphics” tab: choosing the quality level](bilder/grafik-einstellungen.png)
 
@@ -8409,7 +8500,7 @@ Under the choice stands a sentence about the chosen level. Below it follow the b
 
 **To open the individual switches:**
 
-1. Click **Adjust individually** at the very bottom. The section opens and shows the individual switches (Figure 206<!--abb:grafik-einzeln-->).
+1. Click **Adjust individually** at the very bottom. The section opens and shows the individual switches (Figure 207<!--abb:grafik-einzeln-->).
 2. A second click closes it again.
 
 ![The opened section “Adjust individually” with the first individual switches](bilder/grafik-einzeln.png)
@@ -8435,7 +8526,7 @@ What you can expect from the levels:
 - **High:** Like Standard, plus environment light, a sharper shadow and ambient occlusion. The cost is low.
 - **Maximum:** Like High, plus double the render resolution and the sharpest shadow. That is about four times the drawing work per frame. On weaker graphics cards, orbiting may stutter.
 
-The statements about the cost are partly estimates made by the program. Figure 207<!--abb:grafik-vergleich--> shows the same part at the three levels.
+The statements about the cost are partly estimates made by the program. Figure 208<!--abb:grafik-vergleich--> shows the same part at the three levels.
 
 ![The same part at the three quality levels](bilder/grafik-vergleich.png)
 
@@ -8554,7 +8645,7 @@ This setting changes only the display. The model itself, its checks and its volu
 3. Click **Normal**, **Fine** or **Very fine**.
 4. HalfCube rebuilds the model at once.
 
-Figure 208<!--abb:grafik-genauigkeit--> shows a small circular edge at the levels “Normal” and “Very fine”.
+Figure 209<!--abb:grafik-genauigkeit--> shows a small circular edge at the levels “Normal” and “Very fine”.
 
 ![Display accuracy: Normal on the left, Very fine on the right](bilder/grafik-genauigkeit.png)
 
@@ -8589,7 +8680,7 @@ This is how it works:
 3. Click **Empty**.
 4. The row shows "Emptied."
 
-Figure 209<!--abb:grafik-gemerkte-berechnungen--> shows the row. The numbers in the picture: 1 the button **Empty**, 2 the line with the state. Here it says “Nothing is remembered.” Otherwise it names the space in use.
+Figure 210<!--abb:grafik-gemerkte-berechnungen--> shows the row. The numbers in the picture: 1 the button **Empty**, 2 the line with the state. Here it says “Nothing is remembered.” Otherwise it names the space in use.
 
 ![The row “Remembered calculations” on the tab “Graphics”: the button “Empty” (1) and the line with the state (2)](bilder/grafik-gemerkte-berechnungen.png)
 
@@ -8601,7 +8692,7 @@ If HalfCube cannot delete everything, the message "The remembered calculations c
 
 HalfCube comes with its own **setup**. This is an installation program in a single file. It leads you through the installation in five steps: Welcome, Licence, Location, Installing, Done.
 
-The setup installs HalfCube only for your Windows user account. You do not need administrator rights for this. The setup is available in German and in English, and you can have it shown light or dark.
+The setup installs HalfCube only for your Windows user account. You do not need administrator rights for this. The setup is available in German, English, Spanish, French, Italian and Russian, and you can have it shown light or dark.
 
 ## 17.1 Starting the setup, choosing the language and light or dark
 
@@ -8615,7 +8706,7 @@ The setup installs HalfCube only for your Windows user account. You do not need 
 1. Double-click the downloaded file. Start it normally, not with **Run as administrator**. As administrator, the program and its settings could end up in the account of the administrator instead of yours. The setup reports this with the code HC-SETUP-001.
 2. Windows may show a warning at the start because the setup is not digitally signed yet. For this reason, download the setup only from the page above.
 
-The setup does not have the usual Windows window frame but a window of its own. You drag it by the bar at the top. At the right end of the bar are three buttons (see Figure 210<!--abb:installation-willkommen-->):
+The setup does not have the usual Windows window frame but a window of its own. You drag it by the bar at the top. At the right end of the bar are three buttons (see Figure 211<!--abb:installation-willkommen-->):
 
 - the **sun** or the **moon**: The button switches between the light and the dark design. At the start the setup follows the Windows setting for apps.
 - **Minimize**,
@@ -8627,7 +8718,7 @@ On the left, a dark side panel shows the logo, the steps and the version of the 
 
 **On the page “Welcome”:**
 
-1. Choose the language. Two cards are offered: **Deutsch** and **English**. At the start the language of your Windows display is chosen: German for a German Windows, otherwise English. A click on the other card switches the whole window at once.
+1. Choose the language. Six cards are offered: **Deutsch**, **English**, **Español**, **Français**, **Italiano** and **Русский**. At the start the language of your Windows display is chosen if the setup offers it. Otherwise it is English. A click on another card switches the whole window at once.
 2. If you like, choose light or dark with the sun/moon button.
 3. Click **Next**.
 
@@ -8644,7 +8735,7 @@ Below the language cards there are three short lines about what HalfCube is: ske
 
 This page says which licence HalfCube is under. The short version: HalfCube is provided under the PolyForm Shield License 1.0.0. It permits free use, private and commercial, and changes for your own use. Offering products that compete with HalfCube is excluded. No warranty. More about it is in chapter 21.
 
-The page shows (see Figure 211<!--abb:installation-lizenz-->):
+The page shows (see Figure 212<!--abb:installation-lizenz-->):
 
 - a box with the **full licence text**. You can scroll it. The text is the English original. Below it, under the heading **Notices (file NOTICE)**, follow the required notices,
 - a line with a note on the source code of HalfCube,
@@ -8663,7 +8754,7 @@ As long as the tick is missing, **Next** is grey, and under the checkbox it says
 
 **The page “Location”:**
 
-Here you decide where HalfCube goes (see Figure 212<!--abb:installation-ort-->). The page is called **Where does HalfCube go?** and says: Installed just for you – no administrator rights.
+Here you decide where HalfCube goes (see Figure 213<!--abb:installation-ort-->). The page is called **Where does HalfCube go?** and says: Installed just for you – no administrator rights.
 
 ![The setup: the folder for HalfCube](bilder/installation-ort.png)
 
@@ -8741,7 +8832,7 @@ To uninstall, you use the same setup:
 
 Alternatively, Windows lists HalfCube in the list of installed apps. The way through the setup is described here. If you uninstall from the list of apps, Windows removes only the program. Your projects and settings always stay then, because that route does not have the box **Also remove settings**.
 
-**The page “Uninstall HalfCube?”** shows two cards (see Figure 213<!--abb:installation-deinstallieren-->):
+**The page “Uninstall HalfCube?”** shows two cards (see Figure 214<!--abb:installation-deinstallieren-->):
 
 - **Removed:** The program with its size, the entry in the Start menu and the shortcut on the desktop.
 - **Kept:** Your projects (`.hcube`) and your settings. The setup does not touch the project files. They are where you saved them.
@@ -8782,7 +8873,7 @@ The setup installs HalfCube for your user account only, into the folder `%LOCALA
 
 ## 18.2 The dot on the “i”
 
-On the right of the title bar of HalfCube there is an “i”. It opens the window “About HalfCube”. When there is something to say about updates, the “i” shows a small mark at its top right corner. The “i” itself stays the same size. The hint text appears when you point at the “i” with the mouse. Figure 214<!--abb:update-info-punkt--> shows the “i” with the dot for “Update available”.
+On the right of the title bar of HalfCube there is an “i”. It opens the window “About HalfCube”. When there is something to say about updates, the “i” shows a small mark at its top right corner. The “i” itself stays the same size. The hint text appears when you point at the “i” with the mouse. Figure 215<!--abb:update-info-punkt--> shows the “i” with the dot for “Update available”.
 
 ![The dot on the “i” in the title bar](bilder/update-info-punkt.png)
 
@@ -8795,7 +8886,7 @@ On the right of the title bar of HalfCube there is an “i”. It opens the wind
 | Empty ring | The update installs when you quit HalfCube. | Info · Update installs when you quit |
 | Warning triangle | A manual check or the download failed. | Info · Update check failed or Info · Update failed |
 
-Figure 215<!--abb:update-info-zustaende--> shows the marks from left to right in the order of the table: dot, ring with dot, ring with check mark, empty ring, warning triangle.
+Figure 216<!--abb:update-info-zustaende--> shows the marks from left to right in the order of the table: dot, ring with dot, ring with check mark, empty ring, warning triangle.
 
 ![The marks on the “i” in all states](bilder/update-info-zustaende.png)
 
@@ -8815,7 +8906,7 @@ Afterwards the card shows what HalfCube found:
 - **Update available:** A newer version exists. The download starts by itself (see section 18.5).
 - **Update check failed:** See section 18.8.
 
-Below the card are three links: **Show what’s new**, **What can HalfCube do?** and **Update settings**. Figure 216<!--abb:update-karte-zustaende--> shows the card in four states: update available, downloading, update ready and failed.
+Below the card are three links: **Show what’s new**, **What can HalfCube do?** and **Update settings**. Figure 217<!--abb:update-karte-zustaende--> shows the card in four states: update available, downloading, update ready and failed.
 
 ![The card “Updates” in “About HalfCube”](bilder/update-karte-zustaende.png)
 
@@ -8834,7 +8925,7 @@ By default HalfCube checks at every start. To change this:
 | Once a week | Checks at start, but at most once a week. |
 | Manually only | Never checks by itself. |
 
-Figure 217<!--abb:update-einstellungen--> shows the tab with the default.
+Figure 218<!--abb:update-einstellungen--> shows the tab with the default.
 
 ![Settings, tab “Updates”](bilder/update-einstellungen.png)
 
@@ -8842,8 +8933,25 @@ With every choice, **Check for updates now** (on the tab “Updates”) and **Ch
 
 The tab also shows:
 
-- the **channel** of your installation. It is set when you install and cannot be changed here. The channels are “Nightly”, “Beta” and “Release”. You only get updates from your channel.
-- the **installed version** and when HalfCube last checked.
+- at the top the **channel** your updates come from. You can change it here.
+- the **installed version** and, next to **Check for updates now**, when HalfCube last checked.
+- at the bottom **Show what’s new**.
+
+At first, the channel of the installer you installed HalfCube with applies. You get finished versions in every channel:
+
+| Channel | Which updates you get |
+|---|---|
+| Release | Finished versions only. |
+| Beta β | Finished versions and betas. A beta shows earlier what goes into the next finished version. |
+| Nightly α | Finished versions and nightlies. A nightly is the latest state and can still have bugs. |
+
+To change the channel:
+
+1. On the tab **Updates**, choose the new channel under **Channel**. HalfCube saves the choice at once. It applies from the next check on and also stays after updates.
+2. Click **Check for updates now** if you do not want to wait for the next check.
+
+> [!NOTE]
+> HalfCube never installs an older version. If you change from “Nightly” to “Release”, for example, you keep your version until a newer finished version appears. HalfCube no longer offers an already downloaded update that does not belong to the new channel. While an update is downloading, the channel cannot be changed. If you run an installer later, the channel of that installer applies again.
 
 > [!NOTE]
 > When it checks, HalfCube asks the update server on GitHub for the list of versions. HalfCube sends neither your designs nor personal details. This is a general property of every internet request: the server that answers it sees the internet address of your connection. On your computer HalfCube stores only the setting and the time of the last check.
@@ -8852,18 +8960,18 @@ The tab also shows:
 
 When a check finds an update, HalfCube downloads it **right away in the background**. You keep working as usual. You do not have to click anything.
 
-1. HalfCube downloads only the **changes** between your version and the new one. That is usually little. Only when this is not possible does it download the complete package.
+1. HalfCube downloads the **complete package** of the new version. If you skipped several versions, it downloads only the newest one.
 2. Then HalfCube checks the file with a **checksum** (SHA-256). A checksum is a fingerprint of the file. It shows that the file is complete and unchanged.
 3. Only when the checksum matches does HalfCube show “Update ready”.
 
 You see the progress on the ring around the “i” and in the card “Updates”. There you can choose **Show progress**. The window “Update” opens. It shows:
 
 - your **installed** version on the left and the **new** one on the right, each with its channel,
-- the size of the download and whether it is only the changes,
+- the size of the download,
 - under the heading “What’s new in …” with the version number, the **new features of the new version** as a list you can scroll, sorted by area,
 - below it the link **Show all changes** (see section 18.9).
 
-Figure 218<!--abb:update-fenster--> shows the window when the update is ready.
+Figure 219<!--abb:update-fenster--> shows the window when the update is ready.
 
 ![The window “Update”](bilder/update-fenster.png)
 
@@ -8880,7 +8988,7 @@ When the “i” shows the ring with a check mark, the update is ready. You have
 
 1. Click **Restart now** in the card “Updates”. You also find the button in the window “Update”.
 2. If the open document has unsaved changes, a warning appears. For an update HalfCube restarts without asking, and the changes would be lost. The warning names the document and the number of steps in the timeline. Save first (see chapter 19) if you want to keep them.
-3. In the warning (see Figure 219<!--abb:update-neustart-warnung-->), choose:
+3. In the warning (see Figure 220<!--abb:update-neustart-warnung-->), choose:
    - **Discard and restart:** HalfCube closes, installs the update and starts again. The unsaved changes are gone.
    - **Install on quit:** You keep working. The update is installed as soon as you quit HalfCube.
    - **Cancel:** Nothing happens. You keep working.
@@ -8905,7 +9013,7 @@ If you have not updated HalfCube for a while, that is no problem. You get the ne
 
 ## 18.8 When something goes wrong
 
-When an error occurs, HalfCube shows a message with an error code. The installed version stays unchanged and keeps working. Click **Details** in the card to see the complete message. **Copy** puts it on the clipboard, for example for a report to the developers. Figure 220<!--abb:update-fehler-details--> shows the message after a checksum error.
+When an error occurs, HalfCube shows a message with an error code. The installed version stays unchanged and keeps working. Click **Details** in the card to see the complete message. **Copy** puts it on the clipboard, for example for a report to the developers. Figure 221<!--abb:update-fehler-details--> shows the message after a checksum error.
 
 ![The complete error message with details](bilder/update-fehler-details.png)
 
@@ -8915,6 +9023,7 @@ When an error occurs, HalfCube shows a message with an error code. The installed
 | HC-UPDATE-002 | The checksum of the downloaded file does not match. The file is damaged or was changed. HalfCube does not use it. It stays behind as an unfinished file, and the next successful download replaces it. The installed version stays unchanged. | Click **Try again**. HalfCube then first asks the update server again. |
 | HC-UPDATE-003 | The download was interrupted, or the file could not be saved. | Check your internet connection and free disk space. Click **Try again**. |
 | HC-UPDATE-004 | The downloaded update could not be applied. HalfCube could not start the installation. | Try the restart again, or choose **Install on quit**. |
+| HC-UPDATE-005 | The channel could not be changed. The choice could not be saved, or an update was being downloaded. The previous channel still applies. | Check your free disk space and wait for a running download to finish. Then choose the channel again. |
 
 After a failed download, HalfCube tries again by itself at the next due check.
 
@@ -8948,7 +9057,7 @@ In these cases HalfCube does not check. The tab “Updates” in the settings na
 
 The window “What’s new” shows what is new in the version you are running now. It shows only this one version. At the top are the version number, a badge for the channel (Nightly or Beta; a release version has no badge) and the date of the entry, for example 2026-11-27. Below, the changes are sorted by area, for example “Sketch” or “Bodies”. A coloured badge before each line names the kind of change: New, Changed, Fixed, Security, Removed or Deprecated. If the entry is long, you scroll inside the window.
 
-**By itself:** After an update, the window opens at the first start of the new version (see Figure 221<!--abb:update-was-ist-neu-->).
+**By itself:** After an update, the window opens at the first start of the new version (see Figure 222<!--abb:update-was-ist-neu-->).
 
 ![The window “What’s new”](bilder/update-was-ist-neu.png)
 
@@ -8970,7 +9079,7 @@ The window “All changes” shows older versions. You reach it like this:
 1. Open the window “What’s new” or the window “Update”.
 2. Click the link **Show all changes**.
 
-At the top, the window says how many versions it contains. Below, every version is listed, the **newest first**. Each has its version number, its date and its changes, sorted by area and with the coloured badges. Figure 222<!--abb:update-alle-aenderungen--> shows it. You scroll inside the window. The close button, the Esc key or a click next to the window closes it.
+At the top, the window says how many versions it contains. Below, every version is listed, the **newest first**. Each has its version number, its date and its changes, sorted by area and with the coloured badges. Figure 223<!--abb:update-alle-aenderungen--> shows it. You scroll inside the window. The close button, the Esc key or a click next to the window closes it.
 
 ![The window “All changes”](bilder/update-alle-aenderungen.png)
 
@@ -8990,7 +9099,7 @@ A **document** is what you work on in HalfCube: sketches, bodies, dimensions and
 
 ## 19.2 The “File” menu
 
-Click **File** in the title bar, to the right of the name HalfCube. Figure 223<!--abb:datei-menue--> shows the menu.
+Click **File** in the title bar, to the right of the name HalfCube. Figure 224<!--abb:datei-menue--> shows the menu.
 
 ![The “File” menu](bilder/datei-menue.png)
 
@@ -9023,7 +9132,7 @@ HalfCube recognises its files by their content, not by their extension. A rename
 
 ## 19.3 The dot on the document tab
 
-The document tab shows the file name. A document without a file is called “Untitled”. A **dot** appears after the name as soon as you have changed something that is not saved yet. It disappears after saving. Figure 224<!--abb:datei-tab-punkt--> shows the tab with the dot. If you point at it with the mouse, you read “Unsaved changes”.
+The document tab shows the file name. A document without a file is called “Untitled”. A **dot** appears after the name as soon as you have changed something that is not saved yet. It disappears after saving. Figure 225<!--abb:datei-tab-punkt--> shows the tab with the dot. If you point at it with the mouse, you read “Unsaved changes”.
 
 ![The document tab with the dot for unsaved changes](bilder/datei-tab-punkt.png)
 
@@ -9034,7 +9143,7 @@ Every document has a **length unit**: millimetres, centimetres, metres, inches o
 To change it:
 
 1. In the **Browser** on the left, open the entry **Document settings** if it is closed.
-2. In the row **Units**, click the selection field. Figure 225<!--abb:datei-einheiten--> shows the open list.
+2. In the row **Units**, click the selection field. Figure 226<!--abb:datei-einheiten--> shows the open list.
 3. Choose a unit. The tick marks the chosen one.
 
 ![The unit of the document in the browser](bilder/datei-einheiten.png)
@@ -9062,7 +9171,7 @@ Lengths and coordinates go up to 500 metres. If you enter a larger value, the fi
 
 ## 19.5 “Save changes?”
 
-HalfCube asks before unsaved changes could be lost: with **New**, with **Open…** and when you close the window. Figure 226<!--abb:datei-speichern-fragen--> shows the question.
+HalfCube asks before unsaved changes could be lost: with **New**, with **Open…** and when you close the window. Figure 227<!--abb:datei-speichern-fragen--> shows the question.
 
 ![The question “Save changes?”](bilder/datei-speichern-fragen.png)
 
@@ -9076,7 +9185,7 @@ The question names the document and says what happens next: a new document, the 
 
 When you open a file, HalfCube creates a small, hidden **lock file** next to it. It is named like the project file, with `~$` in front and `.lock` at the end. It tells other HalfCube sessions: this file is open right now. HalfCube removes it again when you close the file.
 
-The lock **prevents nothing**. It only warns. If you want to open a file that someone else has open, you see the message in Figure 227<!--abb:datei-bereits-geoeffnet-->. It names the file, who has it open and since when.
+The lock **prevents nothing**. It only warns. If you want to open a file that someone else has open, you see the message in Figure 228<!--abb:datei-bereits-geoeffnet-->. It names the file, who has it open and since when.
 
 The lock file gives away no names. So the message only says whether it is **you** (in another HalfCube program on this computer) or **someone else, or another computer**. Lock files of older HalfCube versions still hold the user and the computer; then the message names both.
 
@@ -9102,7 +9211,7 @@ While you work, HalfCube backs up your document **automatically**:
 - Your project file stays untouched. The backup lies in the HalfCube data folder on your computer.
 - When you save or discard the changes, HalfCube deletes the backup.
 
-If you close HalfCube normally, no backup stays behind. If HalfCube crashes or is ended abruptly, for example by a power cut, it shows the window in Figure 228<!--abb:datei-wiederherstellung--> at the next start.
+If you close HalfCube normally, no backup stays behind. If HalfCube crashes or is ended abruptly, for example by a power cut, it shows the window in Figure 229<!--abb:datei-wiederherstellung--> at the next start.
 
 ![The window “HalfCube did not close properly”](bilder/datei-wiederherstellung.png)
 
@@ -9129,7 +9238,7 @@ If the document is too large, the notice “The document is too large to save”
 
 ## 19.8 Error messages when saving, opening and exporting
 
-Each message names the file and an error code. **Copy** puts the whole text on the clipboard so that you can pass it on. A failure **never** leaves a file half overwritten: the existing file stays unchanged, and your changes stay in the program. Figure 229<!--abb:datei-fehler-neuere-version--> shows the message for a file from a newer version as an example.
+Each message names the file and an error code. **Copy** puts the whole text on the clipboard so that you can pass it on. A failure **never** leaves a file half overwritten: the existing file stays unchanged, and your changes stay in the program. Figure 230<!--abb:datei-fehler-neuere-version--> shows the message for a file from a newer version as an example.
 
 ![Message for a file from a newer HalfCube version](bilder/datei-fehler-neuere-version.png)
 
@@ -9161,7 +9270,7 @@ In each of these cases the file on the drive stays unchanged. Except for the thi
 | HC-FILE-012 | The file name or path is not valid or too long, or the folder no longer exists. | Choose **Save as…** with another name or place. |
 | HC-FILE-013 | Another program is using the file, also after several tries. | Close the other program and save again. |
 | HC-FILE-014 | The system refused to write for another reason. | Try again or choose another place. The message names the system code. |
-| HC-FILE-015 | The engine could not pack the document. Nothing was written. | Try again. If that does not help, restart HalfCube and report the error with the copied text. |
+| HC-FILE-015 | The engine could not pack the document. Nothing was written. | Try again. If that does not help, restart HalfCube and report the error (see section 20.6). |
 | HC-FILE-015 (document too large) | The heading reads “… could not be saved: the document is too large”. The sketches and steps of the document need more space than a project file holds (at most 12 MiB). HalfCube could not open a larger file again. The message names the size and the allowed size. Nothing was written: the previous file is unchanged, and your changes are still in the program. | Delete steps you no longer need, or undo the last changes, and then save again. If the document exceeds another limit, the message names it. Then make the document smaller. |
 | HC-FILE-015 (mesh file missing) | The heading reads “… could not be saved: a mesh file is missing”. The mesh file of a step is no longer in the program. Without it the mesh would be lost in the saved file. The message names the steps. Nothing was written. | Open the step and choose the file again, or delete the step, and then save again (see section 9.51). |
 
@@ -9183,7 +9292,7 @@ In each of these cases the file on the drive stays unchanged. Except for the thi
 |---|---|---|
 | HC-PRINT-001 | The drive of the cache folder does not have enough free space. The slicer was not started. | Free some space and try again. |
 | HC-PRINT-002 | HalfCube may not write into its cache folder. | Check the permissions of the folder (Settings › Printing shows it) and try again. |
-| HC-PRINT-003 | The cache folder cannot be created, or the path is too long. | Try again. If that does not help, copy the details and report the error. |
+| HC-PRINT-003 | The cache folder cannot be created, or the path is too long. | Try again. If that does not help, click **Report a bug**. |
 | HC-PRINT-004 | Another program still has the file of the last print open, usually the slicer. | Close the file in the slicer and try again. |
 | HC-PRINT-005 | The system refused to write into the cache folder for another reason. | Try again. The message names the system code. |
 | HC-PRINT-006 | The slicer could not be started: the program is gone, or the system refused to start it. The 3MF file is written anyway. | Open the file by hand through **Show file in folder**, or choose another program with **Choose another slicer…** (see section 14.10). |
@@ -9216,7 +9325,7 @@ In each of these cases the file on the drive stays unchanged. Except for the thi
 - If HalfCube cannot open or write the file, for example because the disk is full, the notice “Settings are not being saved” (HC-SETTINGS-002) appears. Your settings then apply until you quit. Changes are lost after that. Make room or check that you may write to the folder, and start HalfCube again.
 - The files for **3D print** are in the cache folder `%APPDATA%\HalfCube\print-cache`, one per document; HalfCube deletes them after 30 days (see section 14.10). Which slicers it found and which one you chose, it remembers in the file `print-slicer.json` in the same data folder. The setup removes both on uninstall only if you tick **Also remove settings** (see section 17.4).
 - The **remembered calculations** for faster opening are in the local folder `%LOCALAPPDATA%\HalfCube\session\saved-steps`, not in the data folder and never in the project file. They are encrypted, take at most 2 GB and can be deleted in the settings on the tab **Graphics** with **Empty** (see section 16.6).
-- HalfCube does not send documents to the internet.
+- HalfCube sends no documents to the internet. A bug report contains none either, and it is only sent when you click **Send** (see section 20.6).
 
 # 20 When something goes wrong
 
@@ -9230,10 +9339,11 @@ When there is a problem, HalfCube tells you what happened. Every message is buil
 2. **Explaining text.** It gives the reason in plain words and says what stayed **unchanged**. Usually it says: “The document stays as it was.” Often it also says what you can do, for example after “What helps:”.
 3. **Details.** Click the arrow **Show details** to read the technical description. **Hide details** folds it again. The details are meant for bug reports. You do not need them to keep working.
 4. **Copy.** The button **Copy** puts the whole message on the clipboard, including the folded details. A line with the error code, the HalfCube version, the operating system and the time is added. Afterwards the button briefly says **Copied**. If copying does not work, it says **Not copied**.
+5. **Report a bug.** The button with the beetle opens the window for a bug report. The message is in it already, without file and folder names (see section 20.6). In narrow dialogs the button shows only the beetle. Quiet notices do not have it.
 
 Some messages have more buttons, for example **Try again**.
 
-Figure 220<!--abb:update-fehler-details--> shows a message with its details unfolded as an example.
+Figure 221<!--abb:update-fehler-details--> shows a message with its details unfolded as an example.
 
 There are two kinds of messages:
 
@@ -9246,12 +9356,13 @@ The start of the error code tells you where the problem lies:
 |---|---|---|
 | `HC-FILE-` | Saving, opening, backup, lock file | Section 19.8 |
 | `HC-PRINT-` | 3D printing: writing the file for the slicer, starting the slicer | Section 19.8 |
-| `HC-UPDATE-` | Checking for and downloading updates | Section 18.8 |
+| `HC-UPDATE-` | Checking for and downloading updates, changing the channel | Section 18.8 |
 | `HC-VIEW-` | The 3D view | Section 20.3 |
 | `HC-SKETCH-` | A change in a sketch that was refused | Section 20.4 |
 | `HC-EXTRUDE-` | The “Extrude” dialog | Section 20.4 |
 
 | `HC-REVOLVE-`, `HC-SWEEP-`, `HC-LOFT-`, `HC-PRIMITIVE-`, `HC-HOLE-`, `HC-COIL-`, `HC-PIPE-`, `HC-PATTERN-`, `HC-MIRROR-`, `HC-WALL-`, `HC-EMBOSS-`, `HC-THREAD-`, `HC-THICKEN-`, `HC-CONSTRUCT-` | The dialog of the function: **Revolve**, **Sweep**, **Loft**, **Box**, **Cylinder**, **Sphere** and **Torus**, **Hole**, **Coil**, **Pipe**, **Pattern**, **Mirror**, **Rib** and **Web**, **Emboss**, **Thread**, **Thicken** and construction geometry | Section 9.31 |
+| `HC-REPORT-` | Sending and saving a bug report | Section 20.6 |
 | `HC-STEP-` | A failed step in the timeline | Section 20.4 |
 | `HC-MAIN-` | An action in the main window, for example saving a view or deleting a step | Section 20.4 |
 | `engine_…` (lower case) | The engine, that is the calculation | Section 20.2 |
@@ -9277,15 +9388,14 @@ The **engine** is the part of the program that calculates. It computes the bodie
 If HalfCube has restarted the engine three times within one minute and it fails once more, HalfCube no longer restarts it by itself. The window then shows **The engine is not available** and the message “The engine was restarted too often, automatic restarts stopped” (`engine_restart_limit`).
 
 1. Click **Try again**. HalfCube starts the engine once more.
-2. If that does not help, unfold the **details** and click **Copy**.
-3. Quit HalfCube and start it again.
-4. If the problem keeps happening, report it (see section 20.6) and paste the copied text.
+2. If that does not help, quit HalfCube and start it again.
+3. If the problem keeps happening, click **Report a bug** in the message (see section 20.6).
 
 Other messages of this kind are “The engine could not be started” (`engine_start_failed`), “The engine refused the connection” (`engine_refused`), “The geometry kernel self-test failed” (`kernel_selftest_failed`) and “The sketch solver self-test failed” (`solver_selftest_failed`). The **geometry kernel** calculates the bodies, the **sketch solver** solves the sketches. At the start HalfCube checks both with a small test. For these messages too, give **Try again** a chance and report the problem if it stays.
 
 **When a calculation takes long**
 
-Most calculations are done in a moment. If one takes longer than 2 seconds, a notice appears at the bottom of the 3D view, above the navigation bar. It counts the seconds and has the button **Cancel**. A second line says what **Cancel** does. Figure 230<!--abb:engine-beschaeftigt--> shows the notice while the model is being calculated. It tells you what is running:
+Most calculations are done in a moment. If one takes longer than 2 seconds, a notice appears at the bottom of the 3D view, above the navigation bar. It counts the seconds and has the button **Cancel**. A second line says what **Cancel** does. Figure 231<!--abb:engine-beschaeftigt--> shows the notice while the model is being calculated. It tells you what is running:
 
 ![The notice during a long calculation](bilder/engine-beschaeftigt.png)
 
@@ -9328,7 +9438,7 @@ If you stop a calculation yourself with **Cancel**, it does not count. This also
 
 HalfCube does not calculate again by itself a state that you cancelled yourself. This applies until you quit the program. It applies after a restart of the engine and also with **Undo** and **Redo**. The state stays as it is until you change something. Only another state is calculated again.
 
-With **Show details** you see the message of the engine in English. With **Copy** you take it along into your bug report (see section 20.6).
+With **Show details** you see the message of the engine in English. With **Report a bug** you take it along into your report (see section 20.6).
 
 ## 20.3 The 3D view does not start or fails
 
@@ -9340,6 +9450,8 @@ Four error codes belong to these messages:
 |---|---|---|---|
 | `HC-VIEW-001` | The 3D view could not start: the graphics interface is not available | Neither WebGPU nor WebGL 2 is available on this device. | Update the graphics driver and turn on hardware acceleration in the system. Then restart HalfCube. |
 | `HC-VIEW-002` | The 3D view could not start: the graphics interface reports an error | WebGPU or WebGL 2 is there but could not be started. This is usually caused by the graphics driver or by hardware acceleration. | As for `HC-VIEW-001`. |
+| `HC-HELP-001` | The manual could not be shown: its files are missing | The folder with the manual of the chosen language is not in this installation or cannot be read. | Reinstall or update HalfCube. |
+| `HC-HELP-002` | The manual could not be opened in the browser | The system refused the call to the default browser. | Check that Windows has a default browser set and try again. The manual in the program is not affected. |
 | `HC-VIEW-003` | The 3D view stopped: the connection to the graphics card was lost and could not be restored | The graphics card or its driver ended the 3D view, for example after a driver update, a driver crash or when graphics memory ran out. HalfCube restarted the view once by itself. That did not work. The model is not affected, only the display is missing. | Click **Restart 3D view**. If it stops again, update the graphics driver and restart HalfCube. |
 | `HC-VIEW-004` | The 3D view could not be loaded: a program part could not be loaded | The program part that draws the 3D view could not be loaded. This is not caused by the graphics card. The model is not affected, only the display is missing. | Click **Reload**. If the error keeps happening, restart HalfCube. With an installed version, reinstalling helps otherwise (see chapter 17). |
 
@@ -9436,11 +9548,11 @@ These messages appear at a field into which you type a value. Section 19.4 expla
 
 ### Files and updates
 
-The error codes `HC-FILE-001` to `HC-FILE-040`, `HC-EXPORT-001` to `HC-EXPORT-007` and `HC-UPDATE-001` to `HC-UPDATE-004` are listed with meaning and remedy in their own tables.
+The error codes `HC-FILE-001` to `HC-FILE-040`, `HC-EXPORT-001` to `HC-EXPORT-007` and `HC-UPDATE-001` to `HC-UPDATE-005` are listed with meaning and remedy in their own tables.
 
 | Where the message appears | Where to find more |
 |---|---|
-| A file cannot be opened (`HC-FILE-001` to `-007`, `-016`), for example because it comes from a newer version (Figure 229<!--abb:datei-fehler-neuere-version-->) | Section 19.8 |
+| A file cannot be opened (`HC-FILE-001` to `-007`, `-016`), for example because it comes from a newer version (Figure 230<!--abb:datei-fehler-neuere-version-->) | Section 19.8 |
 | A file cannot be imported (`HC-FILE-009`, `HC-FILE-017`, `HC-FILE-018`, messages of the window “Import”) | Sections 19.8 and 14.9 |
 | Saving fails (`HC-FILE-010` to `-015`), also because a mesh file is missing | Section 19.8 |
 | Exporting fails (`HC-EXPORT-001` to `-006`) | Section 19.8 |
@@ -9448,7 +9560,7 @@ The error codes `HC-FILE-001` to `HC-FILE-040`, `HC-EXPORT-001` to `HC-EXPORT-00
 | The settings could not be read or are not being saved (`HC-SETTINGS-001`, `-002`) | Section 19.9 |
 | “File is already open” | Section 19.6 |
 | “HalfCube did not close properly” | Section 19.7 |
-| Checking for or downloading an update fails (`HC-UPDATE-001` to `-004`) | Section 18.8 |
+| Checking for or downloading an update or changing the channel fails (`HC-UPDATE-001` to `-005`) | Section 18.8 |
 
 ### Actions in the main window
 
@@ -9568,22 +9680,51 @@ The font does not have this character. The red sentence in the dialog names it. 
 
 ## 20.6 Reporting a bug
 
-If you find a bug or something is missing, write to us. HalfCube has a public place for this: the **issues** (reports) of the source code project on GitHub. You find them at `https://github.com/sushiflux/HalfCube/issues`. You can also get there from the program: open “About HalfCube” and click **Source code on GitHub**. There you find the tab **Issues**. For an issue you need a GitHub account. It is free.
+If you find a bug or something is missing, report it directly from the program. You need no account for this.
 
-To report a bug:
+**How to open the window “Report a bug”:**
 
-1. Write down what you did, step by step, before the problem appeared.
-2. Write down what you expected and what happened instead.
-3. In “About HalfCube” click **Copy version**. Paste the text into your issue.
-4. If HalfCube showed a message, click **Copy** in it and paste the text into your issue.
-5. Check the text before you send it. It can contain the name of a file or a folder path. Your user name can be part of it.
-6. Submit the issue.
+- **In an error message** with the button **Report a bug**. The message is then in the report already.
+- **Without an error message** in “About HalfCube” (the “i” in the title bar) with the link **Report a bug**.
+- **On the crash page** with **Report this error**. This page appears when the interface of HalfCube itself fails. The page and its window are always in English, so that they work even when nothing else does.
 
-> [!WARNING]
-> Anyone can read an issue on GitHub. Do not write anything private into it. Do not attach a project file whose content you do not want to share.
+Figure 232<!--abb:fehler-melden-fenster--> shows the window with an example text.
+
+![The “Report a bug” window with an example text](bilder/fehler-melden-fenster.png)
+
+**To report a bug:**
+
+1. Under **Subject**, write in a few words what does not work (at least 5 characters).
+2. Under **What happened?**, write what you did and what happened instead (at least 10 characters).
+3. If you know how to make the bug happen again, write it under **Steps to reproduce**. The field is optional.
+4. If you are happy to answer questions, enter your Discord name or your e-mail address under **Reply to**. Without it the report stays anonymous.
+5. Look at the report on the right. It is exactly the text that is sent. Untick under **What the report says too** whatever you do not want to send.
+6. Click **Send**.
+
+The window then shows the **report number**, for example `R-20261218-7K3QF`. Write it down if you want to come back to the report later.
+
+**What is sent along:** the version and channel, Windows, the graphics card and its driver, the graphics path, the memory, the displays, the language and the most recent error codes since the start. If the geometry kernel runs in isolation, that is listed too. If you open the window from an error message, its text is added. In that text HalfCube replaces file names, folder paths, names from your document, your user name and the name of your computer with placeholders such as `<file>`. What you write yourself stays as you write it.
+
+**Where the report goes:** it goes through a relay at Cloudflare into HalfCube’s Discord forum. Both companies are based in the USA. HalfCube never sends anything by itself.
 
 > [!NOTE]
-> HalfCube does not accept code contributions from outside at the moment. Bug reports and ideas are welcome as issues.
+> Not every version can send reports yet. The window then has the buttons **Save as file …** and **Copy report** instead of **Send**. Until there is a version that can send, you can also post the copied report at `https://github.com/sushiflux/HalfCube/issues`. You need a GitHub account for that, and everyone can read it there.
+
+**If sending does not work,** what you typed is kept. The message offers to copy the report or to save it as a file.
+
+| Code | What happened | What you can do |
+|---|---|---|
+| `HC-REPORT-001` | There is no connection to the relay. | Check the internet connection and whether a firewall blocks HalfCube. |
+| `HC-REPORT-002` | The relay did not answer in time. The report may have arrived all the same. | Try again. A second copy of a report does no harm. |
+| `HC-REPORT-003` | Too many reports came in during the last minute or today. | Wait a minute. If that does not help, try again tomorrow. |
+| `HC-REPORT-004` | The relay refused the report or answered something unexpected. | Check whether your network asks you to sign in first, for example in a hotel. |
+| `HC-REPORT-005` | The report is too large. | Shorten the description or untick the error message. |
+| `HC-REPORT-006` | The service takes no reports at the moment. | Save the report and try again later. |
+| `HC-REPORT-007` | The report could not be saved as a file. | Choose another folder or copy the report. |
+| `HC-REPORT-008` | An error occurred in HalfCube while handing over the report. | Copy the report and restart HalfCube. |
+
+> [!NOTE]
+> HalfCube does not accept code contributions from outside at the moment. Bug reports and ideas are welcome.
 
 # 21 Licence and bundled components
 
@@ -9663,6 +9804,13 @@ How to read the tables:
 | Ctrl + Shift + S | **Save as…**: saves under a new name or in a new place. | Also works while you type into a field. |
 
 Section 19.2 has more. If a dialog lies over the window, it keeps its keys.
+
+### Help
+
+| Key | What happens | Note |
+|---|---|---|
+| F1 | **Manual**: opens the panel at the fitting section, jumps there when it is open, and closes it when you are already there. | Works from anywhere in the window, also in the manual itself, but not while you type in a field. See section 3.9. |
+| Esc | Closes an open card at a tool. | See section 3.9. |
 
 ### Undo and redo
 

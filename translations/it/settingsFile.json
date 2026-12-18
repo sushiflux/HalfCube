@@ -1,0 +1,8 @@
+{
+  "settingsFile": {
+    "damagedTitle": "Impossibile leggere le impostazioni",
+    "damagedText": "Il file delle impostazioni era danneggiato. {product} lo ha conservato come «{name}» nella stessa cartella e ha ricominciato con le impostazioni predefinite. Reimposta le tue impostazioni nella finestra delle impostazioni.",
+    "unsavedTitle": "Le impostazioni non vengono salvate",
+    "unsavedText": "{product} non riesce ad aprire o scrivere il file delle impostazioni, ad esempio perché manca spazio o la cartella è bloccata. Le tue impostazioni valgono fino alla chiusura, poi le modifiche vanno perse. Il messaggio sotto indica il motivo."
+  }
+}

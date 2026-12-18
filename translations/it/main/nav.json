@@ -1,0 +1,41 @@
+{
+  "$same": [
+    "main.nav.zoom"
+  ],
+  "main": {
+    "nav": {
+      "label": "Barra delle viste",
+      "orbit": "Orbita",
+      "pan": "Panoramica",
+      "zoom": "Zoom",
+      "fit": "Mostra tutto",
+      "fitSelection": "Zoom sulla selezione",
+      "fitSelectionNone": "Zoom sulla selezione · seleziona prima qualcosa",
+      "fitSelectionNoExtent": "Zoom sulla selezione · l'elemento selezionato non ha dimensioni nella vista",
+      "fitSelectionEmpty": "Zoom sulla selezione: la selezione non ha dimensioni su cui eseguire lo zoom",
+      "display": "Visualizzazione",
+      "grid": "Griglia",
+      "shaded": "Ombreggiato",
+      "shadedHidden": "Ombreggiato con spigoli nascosti",
+      "shadedEdges": "Ombreggiato con spigoli visibili",
+      "wireframe": "Modello a fili",
+      "wireframeHidden": "Modello a fili con spigoli nascosti",
+      "wireframeVisible": "Modello a fili, solo spigoli visibili",
+      "projection": "Proiezione",
+      "projPerspective": "Prospettica",
+      "projOrthographic": "Ortogonale",
+      "orbitFree": "Orbita libera",
+      "orbitFreeHint": "In ogni direzione, anche capovolto",
+      "orbitFixed": "Orbita con asse verticale fisso",
+      "orbitFixedHint": "Z resta verticale, l'orizzonte resta orizzontale",
+      "orbitChoose": "Scegli il tipo di orbita",
+      "displayTip": "Visualizzazione · {style}, {projection}",
+      "gridOn": "Griglia · attiva, un clic la nasconde",
+      "gridOff": "Griglia · disattivata, un clic la mostra",
+      "allOpaque": "Tutti opachi",
+      "allOpaqueHint": "Riporta ogni corpo trasparente allo 0 % di trasparenza, in un solo passaggio",
+      "allOpaqueNone": "Nessun corpo è trasparente",
+      "modeHint": "Trascina tenendo premuto il tasto sinistro del mouse. Un altro clic o Esc termina."
+    }
+  }
+}

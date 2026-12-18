@@ -9,6 +9,7 @@ import {
   IPC_ENGINE_PORT,
   IPC_OPEN_CHROMIUM_LICENCES,
   IPC_OPEN_EXTERNAL,
+  IPC_OPEN_MANUAL,
   IPC_SETUP_CHOICES,
   IPC_START_ENGINE,
   type EnginePortEnvelope,
@@ -57,15 +58,27 @@ import {
 } from "../../app/src/files/types.ts";
 import type { DesktopBridge, OpenResult } from "../../app/src/platform.ts";
 import { createSettingsClient } from "../../app/src/prefs/settings-client.ts";
+import {
+  IPC_REPORT_INFO,
+  IPC_REPORT_REDACT,
+  IPC_REPORT_SAVE,
+  IPC_REPORT_SEND,
+  type ReportBridge,
+  type ReportInfo,
+  type ReportSaveResult,
+  type ReportSendResult,
+} from "../../app/src/report/report-types.ts";
 import { IPC_PANEL_MAIN_BOUNDS, IPC_PANEL_WINDOW_EVENT, type PanelWindowEvent, type PanelWindowsBridge, type ScreenBounds } from "../../app/src/screens/main/panels/panel-window-bridge.ts";
 import type { SetupChoices } from "../../app/src/setup-choices.ts";
 import {
+  IPC_UPDATES_CHANNEL,
   IPC_UPDATES_CHECK,
   IPC_UPDATES_DOWNLOAD,
   IPC_UPDATES_GET,
   IPC_UPDATES_ON_EXIT,
   IPC_UPDATES_RESTART,
   IPC_UPDATES_STATE,
+  type ChannelChangeResult,
   type UpdateCheckResult,
   type UpdateError,
   type UpdateState,
@@ -86,6 +99,7 @@ const updates: UpdatesBridge = {
   download: () => ipcRenderer.invoke(IPC_UPDATES_DOWNLOAD) as Promise<void>,
   restartNow: () => ipcRenderer.invoke(IPC_UPDATES_RESTART) as Promise<{ ok: false; error: UpdateError }>,
   setInstallOnExit: (on) => ipcRenderer.invoke(IPC_UPDATES_ON_EXIT, on === true) as Promise<UpdateState>,
+  setChannel: (channel) => ipcRenderer.invoke(IPC_UPDATES_CHANNEL, channel) as Promise<ChannelChangeResult>,
 };
 
 // The close question: the main process asks, the page's handler (if any) decides; the rules are in close-responder.ts.
@@ -142,6 +156,14 @@ const tables: TableFileBridge = {
   open: (request) => ipcRenderer.invoke(IPC_TABLE_OPEN, request) as Promise<TableOpenResult>,
 };
 
+// Thin wrapper over the channels of the bug report; the main process checks the sender and the arguments again and alone knows the address.
+const report: ReportBridge = {
+  info: () => ipcRenderer.invoke(IPC_REPORT_INFO) as Promise<ReportInfo>,
+  redact: (request) => ipcRenderer.invoke(IPC_REPORT_REDACT, request) as Promise<string>,
+  send: (payload) => ipcRenderer.invoke(IPC_REPORT_SEND, payload) as Promise<ReportSendResult>,
+  saveText: (request) => ipcRenderer.invoke(IPC_REPORT_SAVE, request) as Promise<ReportSaveResult>,
+};
+
 // The program settings: the values of this page, read synchronously before the page's own scripts run; the rules are in
 // settings-client.ts, the main process checks every write again.
 const settings = createSettingsClient({
@@ -176,12 +198,14 @@ const bridge: DesktopBridge = {
   setupChoices: ipcRenderer.sendSync(IPC_SETUP_CHOICES) as SetupChoices | null,
   openExternal: (url) => ipcRenderer.invoke(IPC_OPEN_EXTERNAL, url) as Promise<OpenResult>,
   openChromiumLicences: () => ipcRenderer.invoke(IPC_OPEN_CHROMIUM_LICENCES) as Promise<OpenResult>,
+  openManual: (request) => ipcRenderer.invoke(IPC_OPEN_MANUAL, request) as Promise<OpenResult>,
   updates,
   files,
   exporter,
   print,
   savedSteps,
   tables,
+  report,
   settings,
   panels,
 };

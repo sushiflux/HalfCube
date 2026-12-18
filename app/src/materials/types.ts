@@ -14,14 +14,11 @@ export interface LibrarySource {
   note?: string;
 }
 
-/** A name in both interface languages. */
+/** A name as the library carries it; the names of the translated languages are in their data files (i18n/core.ts, libraryName). */
 export interface LocalizedName {
   de: string;
   en: string;
 }
-
-/** The languages a name can be shown in. */
-export type LibraryLanguage = keyof LocalizedName;
 
 export interface LibraryMaterial {
   /** Unique, lowercase letters and digits ("pla", "al6061"). */

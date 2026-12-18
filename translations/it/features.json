@@ -1,0 +1,16 @@
+{
+  "features": {
+    "title": "Che cosa sa fare {product}?",
+    "link": "Che cosa sa fare {product}?",
+    "close": "Chiudi la finestra «Che cosa sa fare {product}?»",
+    "versionLabel": "Versione preliminare: stato al",
+    "areas": "Aree",
+    "search": "Cerca funzioni",
+    "searchClear": "Cancella ricerca",
+    "none": "Nessuna funzione corrisponde a «{query}».",
+    "hits": "{count} risultati",
+    "hitsOne": "1 risultato",
+    "entries": "{count} voci",
+    "entriesOne": "1 voce"
+  }
+}

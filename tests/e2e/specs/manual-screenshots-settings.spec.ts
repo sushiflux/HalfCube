@@ -60,6 +60,21 @@ test.describe("manual figures: settings", () => {
           save("einstellungen-darstellung", await around(cdp, dialogBox(), 14));
         });
 
+        // Chapter 15.4: the row "Language" scrolled into view, with all six languages in the list.
+        await figures.run("einstellungen-sprache", async () => {
+          await open("settings=display");
+          await expect(dialog()).toBeVisible({ timeout: 30_000 });
+          const row = page.getByTestId("setting-language");
+          await row.scrollIntoViewIfNeeded();
+          await expect(page.getByTestId("language-ru")).toBeVisible();
+          await page.getByTestId("language-ru").scrollIntoViewIfNeeded();
+          await settle(page);
+          await pointerAway(page);
+          await dropTabFocus();
+          await frame(page, row, 2);
+          save("einstellungen-sprache", await around(cdp, row, 24));
+        });
+
         // Chapter 15.8: the page "Appearance → Lines": the list of line types on the left, the chosen "Body edges" with its sample scenes, light and dark
         // side by side, colour, weight and contrast on the right (nothing changed, so every value is the theme's).
         await figures.run("einstellungen-linien", async () => {

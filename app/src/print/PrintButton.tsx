@@ -3,6 +3,7 @@
 // user, "Anderes Programm wählen…", "Körper und Qualität…" and "Einstellungen…". The button only asks the print host (PrintHost.tsx) through
 // the window event; it runs nothing itself. It takes no width from the tool row below and keeps one width whatever slicer is chosen.
 import { useState } from "react";
+import { useToolHelp } from "../help/ToolHelp.tsx";
 import { useT } from "../i18n/runtime.ts";
 import { cx } from "../ui/cx.ts";
 import { FloatingMenu, MenuHeading, MenuItem, MenuNote, MenuSeparator } from "../ui/FloatingMenu.tsx";
@@ -25,6 +26,9 @@ export function PrintButton({ unavailable, onRefused }: PrintButtonProps) {
   const [menu, setMenu] = useState<HTMLElement | null>(null);
   const chosen = chosenSlicer(state);
   const disabled = unavailable !== undefined;
+  // The help card of the button replaces its tooltip while it can be used (a button that cannot be used keeps the tooltip that says why).
+  const card = useToolHelp("body", "print", t("steps.print.button"), undefined);
+  const cardOn = card !== null && !disabled && card.replacesTip;
 
   const ask = (action: PrintAction) => {
     const answer = requestPrintDialog(action);
@@ -33,12 +37,17 @@ export function PrintButton({ unavailable, onRefused }: PrintButtonProps) {
 
   return (
     <span className={cx("relative inline-flex h-6 items-stretch self-center rounded-ctl border border-line-strong bg-surface text-[12.5px] font-semibold", menu && "bg-surface-2")} data-testid="print-button-group">
-      <Tip label={unavailable ?? (chosen ? t("steps.print.buttonTipChosen", { slicer: chosen.name }) : t("steps.print.buttonTip"))} align="end" fixed>
+      <Tip label={cardOn ? "" : (unavailable ?? (chosen ? t("steps.print.buttonTipChosen", { slicer: chosen.name }) : t("steps.print.buttonTip")))} align="end" fixed>
         <button
           type="button"
           disabled={disabled}
+          aria-describedby={cardOn ? card.describedBy : undefined}
           onMouseDown={releaseFocusOnPress}
-          onClick={() => ask({ action: "quick" })}
+          {...(cardOn ? { onPointerEnter: card.handlers.onPointerEnter, onPointerLeave: card.handlers.onPointerLeave, onPointerDown: card.handlers.onPointerDown, onFocus: card.handlers.onFocus, onBlur: card.handlers.onBlur } : {})}
+          onClick={() => {
+            if (cardOn) card.handlers.onClick();
+            ask({ action: "quick" });
+          }}
           data-testid="print-button"
           className={cx("inline-flex h-full items-center gap-1.5 rounded-l-ctl pr-2.5 pl-2 whitespace-nowrap text-fg", disabled ? "cursor-not-allowed opacity-45" : "cursor-pointer hover:bg-surface-2")}
         >

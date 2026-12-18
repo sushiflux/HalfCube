@@ -27,6 +27,7 @@ import {
 } from "../support/files.ts";
 import { documentOf } from "../support/materials.ts";
 import { projectEntry } from "../support/project-file.ts";
+import { settingsFileOf, writeSettings } from "../support/settings.ts";
 
 interface Session {
   launched: LaunchedElectron;
@@ -157,6 +158,36 @@ test.describe("closing the window", () => {
 });
 
 test.describe("after the program was killed", () => {
+  test("the offer of the backup comes first, however long the search for backups takes; the introduction waits until it is answered", async () => {
+    const first = await startSession("en");
+    await makeSketchWithRectangle(first.page);
+    await waitForBackup(first, "Untitled");
+    await first.launched.kill();
+
+    const second = await startSession("en", first.launched.userData);
+    const { page } = second;
+    await expect(page.getByTestId("recovery-dialog")).toBeVisible();
+    // The same start once more, with the introduction due and a slow search (longer than the moment the introduction waits by itself).
+    writeSettings(settingsFileOf(second.launched.userData), { "help.seen": "none" });
+    await second.launched.app.evaluate(({ ipcMain }) => {
+      type Handler = (...args: unknown[]) => unknown;
+      const channel = "halfcube:recovery-list";
+      const list = (ipcMain as unknown as { _invokeHandlers: Map<string, Handler> })._invokeHandlers.get(channel)!;
+      ipcMain.removeHandler(channel);
+      ipcMain.handle(channel, async (...args) => {
+        await new Promise((resolve) => setTimeout(resolve, 2500));
+        return list(...args);
+      });
+    });
+    await page.reload();
+    await expect(page.getByTestId("loading-screen")).toHaveCount(0, { timeout: 60_000 });
+    await expect(page.getByTestId("recovery-dialog")).toBeVisible();
+    await expect(page.getByTestId("intro-dialog")).toHaveCount(0);
+    await page.getByTestId("recovery-later").click();
+    await expect(page.getByTestId("recovery-dialog")).toHaveCount(0);
+    await expect(page.getByTestId("intro-dialog")).toBeVisible();
+  });
+
   test("the backup is offered: restore opens it as unsaved work, saving removes the backup", async () => {
     const first = await startSession("en");
     await makeSketchWithRectangle(first.page, 30, 20);

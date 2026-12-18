@@ -62,8 +62,11 @@ const MIME = {
 
 const dataUri = (file, mime) => `data:${mime};base64,${readFileSync(file).toString("base64")}`;
 
-/** Converts the Markdown body to HTML and collects the table of contents. */
-function renderBody(body, { sourceDir, en }) {
+/**
+ * Converts the Markdown body to HTML and collects the table of contents. Also used by the HTML manual (scripts/docs-html).
+ * `headingId(token)` replaces the slug ids of the PDF; `embed(href, title)` replaces the inlining of images (returns `{ src, style }`).
+ */
+export function renderBody(body, { sourceDir, en, headingId, embed }) {
   const toc = [];
   const used = new Set();
   let figureNo = 0;
@@ -97,7 +100,7 @@ function renderBody(body, { sourceDir, en }) {
   const marked = new Marked({
     renderer: {
       heading(token) {
-        const id = slugify(token.text);
+        const id = headingId ? headingId(token) : slugify(token.text);
         const html = this.parser.parseInline(token.tokens);
         if (token.depth === 1) {
           const numbered = /^(\d+)\s+(.*)$/.exec(token.text);
@@ -116,14 +119,14 @@ function renderBody(body, { sourceDir, en }) {
         const parts = token.tokens.filter((t) => !(t.type === "text" && !t.text.trim()));
         if (parts.length === 1 && parts[0].type === "image") {
           const image = parts[0];
-          const { src, style } = embedImage(image.href, image.title);
+          const { src, style } = (embed ?? embedImage)(image.href, image.title);
           figureNo += 1;
           return `<figure class="figure" id="figure-${figureNo}"><img src="${src}" alt="${escapeHtml(image.text)}"${style}><figcaption><span class="fig-no">${figureLabel} ${figureNo}:</span> ${escapeHtml(image.text)}</figcaption></figure>\n`;
         }
         return `<p>${this.parser.parseInline(token.tokens)}</p>\n`;
       },
       image(token) {
-        const { src, style } = embedImage(token.href, token.title);
+        const { src, style } = (embed ?? embedImage)(token.href, token.title);
         return `<img src="${src}" alt="${escapeHtml(token.text)}"${style}>`;
       },
       code(token) {

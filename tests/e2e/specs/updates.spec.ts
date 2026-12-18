@@ -566,7 +566,8 @@ test.describe("Einstellungen › Updates", () => {
     await openMain(app, "updates-demo=found&settings=updates");
     await expect(page.getByTestId("settings-tab-updates")).toHaveAttribute("aria-selected", "true");
     await expect(page.getByTestId("setting-update-channel")).toContainText("Nightly α");
-    await expect(page.getByTestId("setting-update-channel")).toContainText("Festgelegt bei der Installation.");
+    await expect(page.getByTestId("update-channel-nightly")).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByTestId("update-channel-help")).toContainText("Nightlys");
     await expect(page.getByTestId("settings-version")).toBeVisible();
     await expect(page.getByTestId("update-check-help")).toContainText("bei jedem Start");
     await page.getByTestId("update-check-week").click();
@@ -577,6 +578,22 @@ test.describe("Einstellungen › Updates", () => {
     await expect.poll(() => app.settings.read("settings.updateCheck")).toBe("manual");
     await page.reload();
     await expect(page.getByTestId("update-check-manual")).toHaveAttribute("aria-checked", "true", { timeout: 60_000 });
+  });
+
+  test("the channel is a choice: another one applies at once, moves nothing, and a failure shows its code and keeps the old one", async ({ app }) => {
+    const { page } = app;
+    await openMain(app, "updates-demo=none&settings=updates");
+    const version = page.getByTestId("setting-update-version");
+    const before = await version.boundingBox();
+    for (const channel of ["beta", "release", "nightly"]) {
+      await page.getByTestId(`update-channel-${channel}`).click();
+      await expect(page.getByTestId(`update-channel-${channel}`)).toHaveAttribute("aria-checked", "true");
+      expect(await version.boundingBox()).toEqual(before);
+    }
+    await openMain(app, "updates-demo=none&updates-channel=fail&settings=updates");
+    await page.getByTestId("update-channel-beta").click();
+    await expect(page.getByTestId("update-channel-error")).toContainText("HC-UPDATE-005");
+    await expect(page.getByTestId("update-channel-nightly")).toHaveAttribute("aria-checked", "true");
   });
 
   test("the help text keeps its room: choosing another frequency moves nothing", async ({ app }) => {

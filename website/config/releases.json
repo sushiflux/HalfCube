@@ -1,0 +1,18 @@
+{
+  "$comment": "The published versions the website may offer, written by \"node website/tools/releases.mjs\" from the GitHub releases. An empty list is fine: the site then says that no version has been published yet. functions: SHA-256 of docs/funktionen/funktionen.json at the tag; documentFormat: the file format the version can read.",
+  "releases": [
+    {
+      "version": "v2026.11.13.1.8",
+      "channel": "nightly",
+      "date": "2026-11-29",
+      "tag": "v2026.11.13.1.8-nightly",
+      "setup": {
+        "file": "HalfCube-Setup-v2026.11.13.1.8-nightly.exe",
+        "bytes": 229921042,
+        "sha256": "75391ecc8ec5d7b2660ac7b73ddd41f3b0c4796c436c4a284bfbabdc623a37df"
+      },
+      "functions": "a4220a9a6cbee0e37582ed1f5538ad57789baf38942b244894e11154ce3a8e65",
+      "documentFormat": 1
+    }
+  ]
+}

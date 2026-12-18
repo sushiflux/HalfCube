@@ -1,0 +1,43 @@
+{
+  "$same": [
+    "main.nav.zoom",
+    "main.nav.projection",
+    "main.nav.projPerspective"
+  ],
+  "main": {
+    "nav": {
+      "label": "Barre de vue",
+      "orbit": "Orbite",
+      "pan": "Panoramique",
+      "zoom": "Zoom",
+      "fit": "Tout afficher",
+      "fitSelection": "Zoom sur la sélection",
+      "fitSelectionNone": "Zoom sur la sélection · sélectionnez d’abord quelque chose",
+      "fitSelectionNoExtent": "Zoom sur la sélection · l’élément sélectionné n’a pas d’étendue dans la vue",
+      "fitSelectionEmpty": "Zoom sur la sélection : la sélection n’a pas d’étendue sur laquelle zoomer",
+      "display": "Affichage",
+      "grid": "Grille",
+      "shaded": "Ombré",
+      "shadedHidden": "Ombré avec arêtes cachées",
+      "shadedEdges": "Ombré avec arêtes visibles",
+      "wireframe": "Filaire",
+      "wireframeHidden": "Filaire avec arêtes cachées",
+      "wireframeVisible": "Filaire, arêtes visibles uniquement",
+      "projection": "Projection",
+      "projPerspective": "Perspective",
+      "projOrthographic": "Orthographique",
+      "orbitFree": "Orbite libre",
+      "orbitFreeHint": "Dans toutes les directions, y compris à l’envers",
+      "orbitFixed": "Orbite à axe vertical fixe",
+      "orbitFixedHint": "Z reste vertical, l’horizon reste horizontal",
+      "orbitChoose": "Choisir le type d’orbite",
+      "displayTip": "Affichage · {style}, {projection}",
+      "gridOn": "Grille · active, un clic la masque",
+      "gridOff": "Grille · inactive, un clic l’affiche",
+      "allOpaque": "Tout opaque",
+      "allOpaqueHint": "Remet chaque corps transparent à 0 % de transparence, en une seule étape",
+      "allOpaqueNone": "Aucun corps n’est transparent",
+      "modeHint": "Faites glisser en maintenant le bouton gauche de la souris. Cliquez à nouveau ou appuyez sur Échap pour arrêter."
+    }
+  }
+}

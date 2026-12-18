@@ -4,6 +4,7 @@ import { useCallback, useMemo } from "react";
 import { documentScope, fieldSlotId } from "../../document/expression-bindings.ts";
 import type { HalfCubeDocument } from "../../document/types.ts";
 import { useI18n } from "../../i18n/runtime.ts";
+import { usesDecimalComma } from "../../i18n/registry.ts";
 import { FeatureDialogPanel, PickHint } from "../../ui/feature-dialog/index.ts";
 import { ExtrudeDialog } from "./ExtrudeDialog.tsx";
 import type { ExtrudeCommand, ExtrudeState } from "./extrude-command.ts";
@@ -37,7 +38,7 @@ export interface ExtrudePanelProps {
 export function ExtrudePanel({ command, state, profileLabel, regionLabels = [], faceLabel = null, doc, limit, limit2 }: ExtrudePanelProps) {
   const { t, language } = useI18n();
   const failure = state.failure;
-  const text = useMemo(() => (failure ? failureText(t, failure, { doc, decimalComma: language === "de" }) : null), [t, failure, doc, language]);
+  const text = useMemo(() => (failure ? failureText(t, failure, { doc, decimalComma: usesDecimalComma(language) }) : null), [t, failure, doc, language]);
   // The names of the document for a formula in the distance field; this step's own distance is the value being edited.
   const featureId = state.featureId;
   const scope = useMemo(() => documentScope(doc, featureId === null ? undefined : fieldSlotId(featureId, ["distance"])), [doc, featureId]);

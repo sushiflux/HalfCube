@@ -7,6 +7,7 @@
 // It comes last in the column, so its appearing or going moves nothing else. The second note goes with the next action (SessionState.explained).
 import type { DocumentSettings } from "../../document/types.ts";
 import { useI18n, useT } from "../../i18n/runtime.ts";
+import { usesDecimalComma } from "../../i18n/registry.ts";
 import type { SketchView } from "../../model/index.ts";
 import { cx } from "../../ui/cx.ts";
 import type { SketchSession } from "./session.ts";
@@ -23,7 +24,7 @@ export interface SketchPartlyFixedProps {
 export function SketchPartlyFixed({ session, view, settings, explained }: SketchPartlyFixedProps) {
   const t = useT();
   const { language } = useI18n();
-  const decimalComma = language === "de";
+  const decimalComma = usesDecimalComma(language);
   const text = partlyFixedHint(t, view, decimalComma, settings);
   const entries = explainedEntries(t, view, explained, decimalComma, settings);
   if (text === null && entries.length === 0) return null;

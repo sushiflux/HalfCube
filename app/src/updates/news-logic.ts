@@ -1,11 +1,11 @@
 // "Was ist neu": which entries the window shows, when it opens by itself and how the sections are ordered. Pure, so the rules are
 // unit-tested without a window.
-import type { Language } from "../i18n/types.ts";
+import { contentLanguage, type ContentLanguage, type Language } from "../i18n/registry.ts";
 import type { Channel } from "../version.ts";
 import { compareVersionIds, parseChangelog, type ChangelogEntry, type ChangelogSection } from "./changelog.ts";
 
 /** The product areas of HalfCube in their fixed order (owner, 2026-11-26); "Allgemein" / "General" always comes last. */
-export const productAreas: readonly Record<Language, string>[] = [
+export const productAreas: readonly Record<ContentLanguage, string>[] = [
   { de: "Skizze", en: "Sketch" },
   { de: "Körper", en: "Bodies" },
   { de: "Ansicht & Navigation", en: "View & navigation" },
@@ -23,7 +23,7 @@ export function orderSections(sections: readonly ChangelogSection[], language: L
   const rank = (s: ChangelogSection): number => {
     if (s.general) return 1_000_000;
     if (s.area === null) return -1;
-    const known = productAreas.findIndex((a) => norm(a[language]) === norm(s.area ?? ""));
+    const known = productAreas.findIndex((a) => norm(a[contentLanguage(language)]) === norm(s.area ?? ""));
     return known >= 0 ? known : productAreas.length;
   };
   return sections.map((s, i) => ({ s, i })).sort((a, b) => rank(a.s) - rank(b.s) || a.i - b.i).map((x) => x.s);

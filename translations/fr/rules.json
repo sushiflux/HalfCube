@@ -1,0 +1,11 @@
+{
+  "rules": {
+    "required": "Champ obligatoire : veuillez saisir une valeur.",
+    "tooShort": "Trop court : {current} sur au moins {min} caractères.",
+    "tooLong": "Trop long : {current} sur {max} caractères au maximum.",
+    "mismatch": "Les saisies ne correspondent pas.",
+    "invalidFormat": "Format non valide : {expected}",
+    "notANumber": "Pas un nombre : veuillez saisir un nombre comme 12,5.",
+    "outOfRange": "Hors de la plage : {value} n’est pas compris entre {min} et {max}."
+  }
+}

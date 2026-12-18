@@ -1,0 +1,13 @@
+{
+  "engineProblem": {
+    "engine_start_failed": "Impossibile avviare il motore",
+    "engine_refused": "Il motore ha rifiutato la connessione",
+    "engine_crashed": "Il motore è andato in crash",
+    "engine_hung": "Il motore non risponde più",
+    "engine_connection_lost": "La connessione al motore si è interrotta",
+    "kernel_selftest_failed": "Autotest del kernel geometrico fallito",
+    "solver_selftest_failed": "Autotest del risolutore di schizzi fallito",
+    "engine_command_failed": "Il motore ha rifiutato un comando di avvio",
+    "engine_restart_limit": "Il motore è stato riavviato troppe volte, riavvii automatici interrotti"
+  }
+}

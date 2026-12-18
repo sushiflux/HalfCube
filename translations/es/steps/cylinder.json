@@ -1,0 +1,12 @@
+{
+  "steps": {
+    "cylinder": {
+      "title": "Cilindro",
+      "toolLabel": "Cilindro",
+      "toolTip": "Cilindro: un cilindro sobre un plano o una cara plana",
+      "dialogLabel": "Cilindro",
+      "close": "Cerrar la ventana «Cilindro»",
+      "stepName": "Cilindro{n}"
+    }
+  }
+}

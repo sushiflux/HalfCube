@@ -2,288 +2,233 @@ using HalfCube.Setup.Localization;
 
 namespace HalfCube.Setup;
 
-/// <summary>Every text of the setup and the uninstaller, German and English side by side.</summary>
+/// <summary>Every text of the setup by its key. The words are in Localization/de.json and en.json and, for every other language, in translations/&lt;id&gt;/setup.json.</summary>
 internal static class SetupTexts
 {
-    public static readonly Msg WindowTitle = new($"{ProductInfo.Name} installieren", $"Install {ProductInfo.Name}");
-    public static readonly Msg SideInstall = new("Installation", "Setup");
-    public static readonly Msg SideUpdate = new("Aktualisierung", "Update");
+    public static readonly Msg WindowTitle = new("install.windowTitle");
+    public static readonly Msg SideInstall = new("install.sideInstall");
+    public static readonly Msg SideUpdate = new("install.sideUpdate");
 
-    public static readonly Msg StepWelcome = new("Willkommen", "Welcome");
-    public static readonly Msg StepLicence = new("Lizenz", "Licence");
-    public static readonly Msg StepLocation = new("Ort", "Location");
-    public static readonly Msg StepInstall = new("Installieren", "Installing");
-    public static readonly Msg StepDone = new("Fertig", "Done");
+    public static readonly Msg StepWelcome = new("install.stepWelcome");
+    public static readonly Msg StepLicence = new("install.stepLicence");
+    public static readonly Msg StepLocation = new("install.stepLocation");
+    public static readonly Msg StepInstall = new("install.stepInstall");
+    public static readonly Msg StepDone = new("install.stepDone");
 
-    public static readonly Msg Install = new("Installieren", "Install");
-    public static readonly Msg Update = new("Aktualisieren", "Update");
-    public static readonly Msg StartNow = new($"{ProductInfo.Name} starten", $"Start {ProductInfo.Name}");
-    public static readonly Msg Uninstall = new("Deinstallieren", "Uninstall");
+    public static readonly Msg Install = new("install.install");
+    public static readonly Msg Update = new("install.update");
+    public static readonly Msg StartNow = new("install.startNow");
+    public static readonly Msg Uninstall = new("install.uninstall");
 
     // ---- welcome -------------------------------------------------------------------------------------------------------------
-    public static readonly Msg WelcomeKicker = new("Willkommen", "Welcome");
-    public static readonly Msg WelcomeTitle = new($"Willkommen bei {ProductInfo.Name}", $"Welcome to {ProductInfo.Name}");
-    public static readonly Msg WelcomeSubtitle = new(
-        "Parametrisches CAD für Windows: erst skizzieren, dann Körper bauen. Wähle deine Sprache.",
-        "Parametric CAD for Windows: sketch first, then build solid bodies. Choose your language.");
-    public static readonly Msg UpdateTitle = new($"{ProductInfo.Name} aktualisieren", $"Update {ProductInfo.Name}");
-    public static Msg UpdateSubtitle(string installed) => new(
-        $"{ProductInfo.Name} {installed} ist schon installiert und wird ersetzt. Deine Projekte und Einstellungen bleiben erhalten. Wähle deine Sprache.",
-        $"{ProductInfo.Name} {installed} is already installed and will be replaced. Your projects and settings are kept. Choose your language.");
-    public static readonly Msg GermanText = new("Programm und Handbuch auf Deutsch.", "Programm und Handbuch auf Deutsch.");
-    public static readonly Msg EnglishText = new("Program and manual in English.", "Program and manual in English.");
-    public static readonly Msg FeatureSketch = new("Skizzen mit Abhängigkeiten und Maßen", "Sketches with constraints and dimensions");
-    public static readonly Msg FeatureTimeline = new("Zeitleiste: jeder Schritt bleibt änderbar", "Timeline: every step stays editable");
-    public static readonly Msg FeatureFree = new("Kostenlos nutzbar, quelloffen, ohne Konto", "Free to use, source-available, no account");
+    public static readonly Msg WelcomeKicker = new("install.welcomeKicker");
+    public static readonly Msg WelcomeTitle = new("install.welcomeTitle");
+    public static readonly Msg WelcomeSubtitle = new("install.welcomeSubtitle");
+    public static readonly Msg UpdateTitle = new("install.updateTitle");
+    public static Msg UpdateSubtitle(string installed) => new("install.updateSubtitle", ("installed", installed));
+    /// <summary>The line under a language's name on the welcome page. It is always read in that language, whatever the setup speaks.</summary>
+    public static readonly Msg LanguageNote = new("install.languageNote");
+    public static readonly Msg FeatureSketch = new("install.featureSketch");
+    public static readonly Msg FeatureTimeline = new("install.featureTimeline");
+    public static readonly Msg FeatureFree = new("install.featureFree");
 
     // ---- licence -------------------------------------------------------------------------------------------------------------
-    public static readonly Msg LicenceKicker = new("Lizenz", "Licence");
-    public static readonly Msg LicenceTitle = new("Quelloffene Software", "Source-available software");
-    public static readonly Msg LicenceSubtitle = new(
-        $"{ProductInfo.Name} wird unter der PolyForm Shield License 1.0.0 bereitgestellt. Sie erlaubt die kostenlose Nutzung, privat und geschäftlich, sowie Änderungen für den eigenen Gebrauch. Ausgenommen ist das Anbieten von Produkten, die mit {ProductInfo.Name} im Wettbewerb stehen. Ohne Gewährleistung.",
-        $"{ProductInfo.Name} is provided under the PolyForm Shield License 1.0.0. It permits free use, private and commercial, and changes for your own use. Offering products that compete with {ProductInfo.Name} is excluded. No warranty.");
-    public static readonly Msg LicenceSource = new(
-        "Quellcode: github.com/sushiflux/HalfCube · der Lizenztext ist das englische Original des PolyForm Project (polyformproject.org).",
-        "Source code: github.com/sushiflux/HalfCube · the licence text is the original published by the PolyForm Project (polyformproject.org).");
-    public static readonly Msg LicenceAgree = new("Ich stimme den Lizenzbedingungen zu", "I agree to the licence terms");
-    public static readonly Msg LicenceAgreeHint = new("Bitte stimme den Lizenzbedingungen zu, um fortzufahren.", "Please agree to the licence terms to continue.");
+    public static readonly Msg LicenceKicker = new("install.licenceKicker");
+    public static readonly Msg LicenceTitle = new("install.licenceTitle");
+    public static readonly Msg LicenceSubtitle = new("install.licenceSubtitle");
+    public static readonly Msg LicenceSource = new("install.licenceSource");
+    public static readonly Msg LicenceAgree = new("install.licenceAgree");
+    public static readonly Msg LicenceAgreeHint = new("install.licenceAgreeHint");
     // Heading of the second section in the licence box (the NOTICE file: Required Notice, LGPL permission, OCCT notice, history)
-    public static readonly Msg NoticeHeading = new("Hinweise (Datei NOTICE, englisches Original)", "Notices (file NOTICE)");
-    public static readonly Msg LicenceMissing = new(
-        "Der Lizenztext fehlt im Installationspaket (HC-SETUP-005). Bitte die Installationsdatei erneut herunterladen.",
-        "The licence text is missing from the setup package (HC-SETUP-005). Please download the setup file again.");
-    public static readonly Msg LibOcct = new("Open CASCADE", "Open CASCADE");
-    public static readonly Msg LibOcctLicence = new("LGPL-2.1 mit Ausnahme", "LGPL-2.1 with exception");
-    public static readonly Msg LibPlanegcs = new("planegcs", "planegcs");
-    public static readonly Msg LibPlanegcsLicence = new("LGPL", "LGPL");
-    public static readonly Msg LibEigen = new("Eigen", "Eigen");
-    public static readonly Msg LibEigenLicence = new("MPL-2.0", "MPL-2.0");
+    public static readonly Msg NoticeHeading = new("install.noticeHeading");
+    public static readonly Msg LicenceMissing = new("install.licenceMissing");
+    public static readonly Msg LibOcct = new("install.libOcct");
+    public static readonly Msg LibOcctLicence = new("install.libOcctLicence");
+    public static readonly Msg LibPlanegcs = new("install.libPlanegcs");
+    public static readonly Msg LibPlanegcsLicence = new("install.libPlanegcsLicence");
+    public static readonly Msg LibEigen = new("install.libEigen");
+    public static readonly Msg LibEigenLicence = new("install.libEigenLicence");
 
     // ---- location ------------------------------------------------------------------------------------------------------------
-    public static readonly Msg LocationKicker = new("Ort", "Location");
-    public static readonly Msg LocationTitle = new($"Wohin kommt {ProductInfo.Name}?", $"Where does {ProductInfo.Name} go?");
-    public static readonly Msg LocationSubtitle = new(
-        "Nur für dich installiert – ohne Administratorrechte.",
-        "Installed just for you – no administrator rights.");
-    public static readonly Msg LocationUpdateSubtitle = new(
-        "Der bisherige Programmordner wird durch die neue Version ersetzt.",
-        "The previous program folder is replaced by the new version.");
-    public static readonly Msg ProgramFolder = new("Programmordner", "Program folder");
-    public static readonly Msg ChangeFolder = new("Ändern …", "Change …");
-    public static readonly Msg StartMenuTitle = new("Eintrag im Startmenü", "Start menu entry");
-    public static readonly Msg DesktopTitle = new("Verknüpfung auf dem Desktop", "Desktop shortcut");
-    public static readonly Msg DataNote = new(
-        "Deine Projekte (.hcube) und deine Einstellungen bleiben bei Updates und beim Deinstallieren erhalten.",
-        "Your projects (.hcube) and your settings stay on updates and uninstall.");
-    public static Msg FolderSpace(string needed, string free) => new(
-        $"Benötigt etwa {needed}, frei sind {free}",
-        $"Needs about {needed}, {free} free");
-    public static Msg FolderUnsafe(string path) => new(
-        $"„{path}“ kann nicht der Programmordner sein (Laufwerk, Benutzer- oder Systemordner). Bitte einen eigenen Unterordner wählen, z. B. …\\{ProductInfo.Name}.",
-        $"“{path}” cannot be the program folder (a drive, user or system folder). Please choose a folder of its own, e.g. …\\{ProductInfo.Name}.");
-    public static Msg FolderNotEmpty(string path) => new(
-        $"Im Ordner „{path}“ liegen schon andere Dateien. Bitte einen leeren Ordner oder einen neuen Unterordner wählen.",
-        $"The folder “{path}” already contains other files. Please choose an empty folder or a new subfolder.");
+    public static readonly Msg LocationKicker = new("install.locationKicker");
+    public static readonly Msg LocationTitle = new("install.locationTitle");
+    public static readonly Msg LocationSubtitle = new("install.locationSubtitle");
+    public static readonly Msg LocationUpdateSubtitle = new("install.locationUpdateSubtitle");
+    public static readonly Msg ProgramFolder = new("install.programFolder");
+    public static readonly Msg ChangeFolder = new("install.changeFolder");
+    public static readonly Msg StartMenuTitle = new("install.startMenuTitle");
+    public static readonly Msg DesktopTitle = new("install.desktopTitle");
+    public static readonly Msg DataNote = new("install.dataNote");
+    public static Msg FolderSpace(string needed, string free) => new("install.folderSpace", ("needed", needed), ("free", free));
+    public static Msg FolderUnsafe(string path) => new("install.folderUnsafe", ("path", path));
+    public static Msg FolderNotEmpty(string path) => new("install.folderNotEmpty", ("path", path));
 
     // ---- installing ----------------------------------------------------------------------------------------------------------
-    public static readonly Msg InstallKicker = new("Installation", "Installing");
-    public static readonly Msg InstallTitle = new($"{ProductInfo.Name} wird installiert", $"Installing {ProductInfo.Name}");
-    public static readonly Msg UpdatingTitle = new($"{ProductInfo.Name} wird aktualisiert", $"Updating {ProductInfo.Name}");
-    public static readonly Msg InstallSubtitle = new("Das dauert meist weniger als eine Minute.", "This usually takes less than a minute.");
-    public static readonly Msg FailedTitle = new("Installation unterbrochen", "Setup interrupted");
-    public static readonly Msg FailedSubtitle = new("Der Grund steht unten vollständig.", "The full reason is shown below.");
-    public static readonly Msg MeasuredHint = new("Fortschritt gemessen am Zielordner", "Progress measured on the target folder");
+    public static readonly Msg InstallKicker = new("install.installKicker");
+    public static readonly Msg InstallTitle = new("install.installTitle");
+    public static readonly Msg UpdatingTitle = new("install.updatingTitle");
+    public static readonly Msg InstallSubtitle = new("install.installSubtitle");
+    public static readonly Msg FailedTitle = new("install.failedTitle");
+    public static readonly Msg FailedSubtitle = new("install.failedSubtitle");
+    public static readonly Msg MeasuredHint = new("install.measuredHint");
 
     // Each task has the wording while it runs and the wording once it is done
-    public static readonly Msg TaskPrepare = new("Voraussetzungen werden geprüft", "Checking requirements");
-    public static readonly Msg TaskPrepareDone = new("Voraussetzungen geprüft", "Requirements checked");
-    public static readonly Msg TaskPackage = new("Paket wird vorbereitet", "Preparing the package");
-    public static readonly Msg TaskPackageDone = new("Paket vorbereitet", "Package prepared");
-    public static readonly Msg TaskFiles = new("Programmdateien werden entpackt", "Extracting program files");
-    public static readonly Msg TaskFilesDone = new("Programmdateien entpackt", "Program files extracted");
-    public static readonly Msg TaskShortcuts = new("Verknüpfungen werden angelegt", "Creating shortcuts");
-    public static readonly Msg TaskShortcutsDone = new("Verknüpfungen angelegt", "Shortcuts created");
-    public static readonly Msg TaskFinish = new("Abschließen", "Finishing");
-    public static readonly Msg TaskFinishDone = new("Abgeschlossen", "Finished");
+    public static readonly Msg TaskPrepare = new("install.taskPrepare");
+    public static readonly Msg TaskPrepareDone = new("install.taskPrepareDone");
+    public static readonly Msg TaskPackage = new("install.taskPackage");
+    public static readonly Msg TaskPackageDone = new("install.taskPackageDone");
+    public static readonly Msg TaskFiles = new("install.taskFiles");
+    public static readonly Msg TaskFilesDone = new("install.taskFilesDone");
+    public static readonly Msg TaskShortcuts = new("install.taskShortcuts");
+    public static readonly Msg TaskShortcutsDone = new("install.taskShortcutsDone");
+    public static readonly Msg TaskFinish = new("install.taskFinish");
+    public static readonly Msg TaskFinishDone = new("install.taskFinishDone");
 
-    public static Msg DetailRequirements(string windows, string free) => new($"{windows} · {free} frei", $"{windows} · {free} free");
-    public static Msg DetailSize(string size) => new(size, size);
-    public static Msg DetailProgress(string done, string total) => new($"{done} von {total}", $"{done} of {total}");
+    public static Msg DetailRequirements(string windows, string free) => new("install.detailRequirements", ("windows", windows), ("free", free));
+    public static Msg DetailSize(string size) => Msg.Literal(size);
+    public static Msg DetailProgress(string done, string total) => new("install.detailProgress", ("done", done), ("total", total));
 
-    public static readonly Msg CancelQuestion = new(
-        "Installation abbrechen? Es wurde noch nichts installiert.",
-        "Cancel setup? Nothing has been installed yet.");
-    public static readonly Msg CancelYes = new("Installation abbrechen", "Cancel setup");
-    public static readonly Msg CancelNo = new("Weiter installieren", "Continue setup");
+    public static readonly Msg CancelQuestion = new("install.cancelQuestion");
+    public static readonly Msg CancelYes = new("install.cancelYes");
+    public static readonly Msg CancelNo = new("install.cancelNo");
 
     // ---- errors (complete, with a code; the window shows them in a copyable box) ---------------------------------------------
-    private static Msg Fail(string code, Msg headline, Msg details) => new(
-        $"{headline.De} ({code})\n\n{details.De}",
-        $"{headline.En} ({code})\n\n{details.En}");
+    private static Msg Fail(string code, Msg headline, Msg details) => Msg.Literal($"{{headline}} ({code})\n\n{{details}}", ("headline", headline), ("details", details));
 
     public static Msg ErrElevated() => Fail("HC-SETUP-001",
-        new("Das Setup läuft mit Administratorrechten", "Setup is running with administrator rights"),
-        new($"{ProductInfo.Name} wird nur für dich installiert. Als Administrator landeten Programm und Einstellungen womöglich im Konto des Administrators statt in deinem. Bitte die Installationsdatei normal per Doppelklick starten (nicht „Als Administrator ausführen“).",
-            $"{ProductInfo.Name} is installed just for you. As administrator, program and settings could end up in the administrator's account instead of yours. Please start the setup file normally with a double-click (not “Run as administrator”)."));
+        new("install.errElevatedHeadline"),
+        new("install.errElevatedText"));
 
     public static Msg ErrFolderUnsafe(string path) => Fail("HC-SETUP-002",
-        new("Dieser Ordner kann nicht der Programmordner sein", "This folder cannot be the program folder"), FolderUnsafe(path));
+        new("install.errFolderUnsafeHeadline"), FolderUnsafe(path));
 
     public static Msg ErrFolderNotEmpty(string path) => Fail("HC-SETUP-003",
-        new("Der Zielordner ist nicht leer", "The target folder is not empty"), FolderNotEmpty(path));
+        new("install.errFolderNotEmptyHeadline"), FolderNotEmpty(path));
 
     public static Msg ErrNoSpace(string folder, string needed, string free) => Fail("HC-SETUP-004",
-        new("Nicht genug Platz auf dem Laufwerk", "Not enough space on the drive"),
-        new($"Für „{folder}“ werden etwa {needed} gebraucht, frei sind {free}. Schaffe Platz oder wähle einen anderen Ordner.",
-            $"“{folder}” needs about {needed}, {free} free. Free some space or choose another folder."));
+        new("install.errNoSpaceHeadline"),
+        new("install.errNoSpaceText", ("folder", folder), ("needed", needed), ("free", free)));
 
     public static Msg ErrPayloadBroken(string what) => Fail("HC-SETUP-005",
-        new("Die Installationsdatei ist beschädigt", "The setup file is damaged"),
-        new($"Die Datei ist unvollständig heruntergeladen oder verändert worden ({what}). Bitte erneut herunterladen.",
-            $"The file was not downloaded completely or was changed ({what}). Please download it again."));
+        new("install.errPayloadBrokenHeadline"),
+        new("install.errPayloadBrokenText", ("what", what)));
 
     public static Msg ErrExtractFailed(string folder, string reason) => Fail("HC-SETUP-006",
-        new("Das Installationspaket ließ sich nicht entpacken", "The installation package could not be extracted"),
-        new($"Der Zwischenordner „{folder}“ ließ sich nicht beschreiben: {reason} Ein Virenschutz kann die Datei gerade prüfen: kurz warten und erneut versuchen.",
-            $"The temporary folder “{folder}” could not be written: {reason} A virus scanner may be checking the file: wait a moment and try again."));
+        new("install.errExtractFailedHeadline"),
+        new("install.errExtractFailedText", ("folder", folder), ("reason", reason)));
 
     public static Msg ErrVelopackFailed(int exitCode, string logFile, string logTail) => Fail("HC-SETUP-007",
-        new("Programmdateien konnten nicht installiert werden", "The program files could not be installed"),
-        new($"Das Installationsprogramm (Velopack) endete mit Code {exitCode}. Häufige Ursache: Ein anderes Programm hält Dateien im Zielordner fest, zum Beispiel ein Virenschutz. Warte einen Moment und versuche es erneut. Deine Projekte sind nicht betroffen.\n\nProtokoll ({logFile}):\n{logTail}",
-            $"The installer (Velopack) ended with code {exitCode}. Common cause: another program holds files in the target folder, for example a virus scanner. Wait a moment and try again. Your projects are not affected.\n\nLog ({logFile}):\n{logTail}"));
+        new("install.errVelopackFailedHeadline"),
+        new("install.errVelopackFailedText", ("exitCode", exitCode), ("logFile", logFile), ("logTail", logTail)));
 
     public static Msg ErrVelopackTimeout(int minutes) => Fail("HC-SETUP-008",
-        new("Die Installation brauchte zu lange", "The installation took too long"),
-        new($"Das Installationsprogramm war nach {minutes} Minuten nicht fertig und wurde beendet. Der Zielordner kann unvollständig sein; ein neuer Versuch ersetzt ihn.",
-            $"The installer was not finished after {minutes} minutes and was stopped. The target folder may be incomplete; a new attempt replaces it."));
+        new("install.errVelopackTimeoutHeadline"),
+        new("install.errVelopackTimeoutText", ("minutes", minutes)));
 
     public static Msg ErrMainExeMissing(string path) => Fail("HC-SETUP-009",
-        new("Das Programm fehlt nach der Installation", "The program is missing after installation"),
-        new($"Die Datei „{path}“ wurde nicht angelegt. Ein Virenschutz kann sie entfernt haben. Prüfe dessen Meldungen und versuche es erneut.",
-            $"The file “{path}” was not created. A virus scanner may have removed it. Check its messages and try again."));
+        new("install.errMainExeMissingHeadline"),
+        new("install.errMainExeMissingText", ("path", path)));
 
     // The setup itself succeeded; only the optional start of the installed program after it failed.
     public static Msg ErrLaunchFailed(string reason) => Fail("HC-SETUP-011",
-        new($"{ProductInfo.Name} ließ sich nicht starten", $"{ProductInfo.Name} could not be started"),
-        new($"{reason} {ProductInfo.Name} ist installiert und bleibt unverändert. Starte es über das Startmenü.",
-            $"{reason} {ProductInfo.Name} is installed and stays unchanged. Start it from the Start menu."));
+        new("install.errLaunchFailedHeadline"),
+        new("install.errLaunchFailedText", ("reason", reason)));
 
     public static Msg ErrStartFailed(string reason) => Fail("HC-SETUP-010",
-        new("Das Installationsprogramm ließ sich nicht starten", "The installer could not be started"),
-        new($"{reason} Ein Virenschutz kann den Start verhindern. Bitte erneut versuchen.",
-            $"{reason} A virus scanner may be blocking it. Please try again."));
+        new("install.errStartFailedHeadline"),
+        new("install.errStartFailedText", ("reason", reason)));
 
     // ---- done ----------------------------------------------------------------------------------------------------------------
-    public static readonly Msg DoneKicker = new("Geschafft", "All set");
-    public static readonly Msg DoneTitle = new($"{ProductInfo.Name} ist bereit", $"{ProductInfo.Name} is ready");
-    public static readonly Msg DoneUpdatedTitle = new($"{ProductInfo.Name} ist aktuell", $"{ProductInfo.Name} is up to date");
-    public static readonly Msg DoneSubtitle = new(
-        $"Drei Hinweise für den Anfang mit {ProductInfo.Name}.",
-        $"Three hints to get you started with {ProductInfo.Name}.");
-    public static readonly Msg TipSketchTitle = new("Erst skizzieren, dann bemaßen", "Sketch first, then dimension");
-    public static readonly Msg TipSketchText = new("Zeichne eine Skizze und tippe die Maße direkt ein.", "Draw a sketch and type the dimensions right away.");
-    public static readonly Msg TipExtrudeTitle = new("Mit E extrudieren", "Extrude with E");
-    public static readonly Msg TipExtrudeText = new("E zieht eine Skizzenfläche oder Körperfläche in die Höhe.", "E pulls a sketch area or a body face up into height.");
-    public static readonly Msg TipViewsTitle = new("Ansichten auf Zifferntasten", "Views on the digit keys");
-    public static readonly Msg TipViewsText = new("Strg + Ziffer speichert die Kamera, die Ziffer springt zurück.", "Ctrl + digit saves the camera, the digit jumps back.");
+    public static readonly Msg DoneKicker = new("install.doneKicker");
+    public static readonly Msg DoneTitle = new("install.doneTitle");
+    public static readonly Msg DoneUpdatedTitle = new("install.doneUpdatedTitle");
+    public static readonly Msg DoneSubtitle = new("install.doneSubtitle");
+    public static readonly Msg TipSketchTitle = new("install.tipSketchTitle");
+    public static readonly Msg TipSketchText = new("install.tipSketchText");
+    public static readonly Msg TipExtrudeTitle = new("install.tipExtrudeTitle");
+    public static readonly Msg TipExtrudeText = new("install.tipExtrudeText");
+    public static readonly Msg TipViewsTitle = new("install.tipViewsTitle");
+    public static readonly Msg TipViewsText = new("install.tipViewsText");
 }
 
 /// <summary>The texts of the uninstall window.</summary>
 internal static class UninstallTexts
 {
-    public static readonly Msg WindowTitle = new($"{ProductInfo.Name} deinstallieren", $"Uninstall {ProductInfo.Name}");
-    public static readonly Msg Side = new("Deinstallation", "Uninstall");
+    public static readonly Msg WindowTitle = new("uninstall.windowTitle");
+    public static readonly Msg Side = new("uninstall.side");
 
-    public static readonly Msg StepConfirm = new("Bestätigen", "Confirm");
-    public static readonly Msg StepRemove = new("Entfernen", "Removing");
-    public static readonly Msg StepDone = new("Fertig", "Done");
+    public static readonly Msg StepConfirm = new("uninstall.stepConfirm");
+    public static readonly Msg StepRemove = new("uninstall.stepRemove");
+    public static readonly Msg StepDone = new("uninstall.stepDone");
 
-    public static readonly Msg ConfirmKicker = new("Deinstallation", "Uninstall");
-    public static readonly Msg ConfirmTitle = new($"{ProductInfo.Name} deinstallieren?", $"Uninstall {ProductInfo.Name}?");
-    public static readonly Msg ConfirmSubtitle = new(
-        $"Das Programm wird von diesem PC entfernt. Das lässt sich nicht rückgängig machen, du kannst {ProductInfo.Name} aber jederzeit neu installieren.",
-        $"The program is removed from this PC. This cannot be undone, but you can reinstall {ProductInfo.Name} at any time.");
-    public static readonly Msg RemovedTitle = new("Wird entfernt", "Removed");
+    public static readonly Msg ConfirmKicker = new("uninstall.confirmKicker");
+    public static readonly Msg ConfirmTitle = new("uninstall.confirmTitle");
+    public static readonly Msg ConfirmSubtitle = new("uninstall.confirmSubtitle");
+    public static readonly Msg RemovedTitle = new("uninstall.removedTitle");
     public static Msg RemovedText(string size, bool withSettings = false) => withSettings
-        ? new($"Das Programm ({size}), der Eintrag im Startmenü, die Verknüpfung auf dem Desktop und deine Einstellungen",
-            $"The program ({size}), the start menu entry, the desktop shortcut and your settings")
-        : new($"Das Programm ({size}), der Eintrag im Startmenü und die Verknüpfung auf dem Desktop",
-            $"The program ({size}), the start menu entry and the desktop shortcut");
-    public static readonly Msg KeptTitle = new("Bleibt erhalten", "Kept");
+        ? new("uninstall.removedTextWithSettings", ("size", size))
+        : new("uninstall.removedText", ("size", size));
+    public static readonly Msg KeptTitle = new("uninstall.keptTitle");
     public static Msg KeptText(bool settingsRemoved = false) => settingsRemoved
-        ? new("Deine Projekte (.hcube) und nicht gespeicherte Arbeit aus einem Absturz.",
-            "Your projects (.hcube) and unsaved work left by a crash.")
-        : new("Deine Projekte (.hcube) und deine Einstellungen.",
-            "Your projects (.hcube) and your settings.");
+        ? new("uninstall.keptTextWithoutSettings")
+        : new("uninstall.keptText");
     // The box on the confirm page: unticked by default, so the settings stay unless the user asks
-    public static readonly Msg RemoveSettingsLabel = new("Einstellungen auch entfernen", "Also remove settings");
-    public static readonly Msg RemoveSettingsHint = new(
-        "Löscht die Programm-Einstellungen und die Wahl aus dem Setup (Sprache, Hell oder Dunkel). Deine Projekte (.hcube) und nicht gespeicherte Arbeit aus einem Absturz bleiben erhalten.",
-        "Deletes the program settings and the choices made in the setup (language, light or dark). Your projects (.hcube) and unsaved work left by a crash are kept.");
-    public static readonly Msg ButtonUninstall = new("Deinstallieren", "Uninstall");
+    public static readonly Msg RemoveSettingsLabel = new("uninstall.removeSettingsLabel");
+    public static readonly Msg RemoveSettingsHint = new("uninstall.removeSettingsHint");
+    public static readonly Msg ButtonUninstall = new("uninstall.buttonUninstall");
 
-    public static readonly Msg RemoveKicker = new("Deinstallation", "Uninstall");
-    public static readonly Msg RemoveTitle = new($"{ProductInfo.Name} wird entfernt", $"Removing {ProductInfo.Name}");
+    public static readonly Msg RemoveKicker = new("uninstall.removeKicker");
+    public static readonly Msg RemoveTitle = new("uninstall.removeTitle");
     public static Msg RemoveSubtitle(bool settingsRemoved = false) => settingsRemoved
-        ? new("Deine Projekte bleiben erhalten.", "Your projects are kept.")
-        : new("Deine Projekte und Einstellungen bleiben erhalten.", "Your projects and settings are kept.");
-    public static readonly Msg TaskStop = new($"{ProductInfo.Name} wird beendet", $"Closing {ProductInfo.Name}");
-    public static readonly Msg TaskStopDone = new($"{ProductInfo.Name} beendet", $"{ProductInfo.Name} closed");
-    public static readonly Msg TaskFiles = new("Programmdateien werden entfernt", "Removing program files");
-    public static readonly Msg TaskFilesDone = new("Programmdateien entfernt", "Program files removed");
-    public static readonly Msg TaskShortcuts = new("Verknüpfungen werden entfernt", "Removing shortcuts");
-    public static readonly Msg TaskShortcutsDone = new("Verknüpfungen entfernt", "Shortcuts removed");
+        ? new("uninstall.removeSubtitleWithoutSettings")
+        : new("uninstall.removeSubtitle");
+    public static readonly Msg TaskStop = new("uninstall.taskStop");
+    public static readonly Msg TaskStopDone = new("uninstall.taskStopDone");
+    public static readonly Msg TaskFiles = new("uninstall.taskFiles");
+    public static readonly Msg TaskFilesDone = new("uninstall.taskFilesDone");
+    public static readonly Msg TaskShortcuts = new("uninstall.taskShortcuts");
+    public static readonly Msg TaskShortcutsDone = new("uninstall.taskShortcutsDone");
 
-    public static readonly Msg DoneKicker = new("Fertig", "Done");
-    public static readonly Msg DoneTitle = new($"{ProductInfo.Name} wurde entfernt", $"{ProductInfo.Name} was removed");
-    public static readonly Msg DoneSubtitle = new($"Danke, dass du {ProductInfo.Name} ausprobiert hast.", $"Thank you for trying {ProductInfo.Name}.");
-    public static readonly Msg StillThereTitle = new("Noch da", "Still there");
-    public static readonly Msg StillThereText = new(
-        $"Deine Projekte (.hcube) und deine Einstellungen. Nach einer neuen Installation sind die Einstellungen wieder da.",
-        $"Your projects (.hcube) and your settings. After a new installation, your settings are back.");
+    public static readonly Msg DoneKicker = new("uninstall.doneKicker");
+    public static readonly Msg DoneTitle = new("uninstall.doneTitle");
+    public static readonly Msg DoneSubtitle = new("uninstall.doneSubtitle");
+    public static readonly Msg StillThereTitle = new("uninstall.stillThereTitle");
+    public static readonly Msg StillThereText = new("uninstall.stillThereText");
     /// <summary>"Still there" after the settings were removed: the projects, and the unsaved work if autosave entries were found.</summary>
     public static Msg StillThereAfterSettings(bool recoveryKept) => recoveryKept
-        ? new("Deine Projekte (.hcube). Nicht gespeicherte Arbeit aus einem Absturz bleibt liegen und wird dir bei einer neuen Installation angeboten.",
-            "Your projects (.hcube). Unsaved work left by a crash stays and is offered to you again after a new installation.")
-        : new("Deine Projekte (.hcube).", "Your projects (.hcube).");
-    public static readonly Msg SettingsRemovedTitle = new("Einstellungen entfernt", "Settings removed");
+        ? new("uninstall.stillThereAfterSettingsWithRecovery")
+        : new("uninstall.stillThereAfterSettings");
+    public static readonly Msg SettingsRemovedTitle = new("uninstall.settingsRemovedTitle");
     public static Msg SettingsRemovedText(int count) => count > 0
-        ? new($"Deine Programm-Einstellungen und die Wahl aus dem Setup wurden gelöscht. Eine neue Installation startet mit den Standardwerten.",
-            "Your program settings and the choices made in the setup were deleted. A new installation starts with the defaults.")
-        : new("Es waren keine Einstellungen mehr vorhanden, die sich löschen ließen.", "There were no settings left to delete.");
-    public static readonly Msg SettingsNotRemovedTitle = new("Einstellungen nicht ganz entfernt", "Settings not removed completely");
+        ? new("uninstall.settingsRemovedText")
+        : new("uninstall.settingsRemovedTextNone");
+    public static readonly Msg SettingsNotRemovedTitle = new("uninstall.settingsNotRemovedTitle");
     /// <summary>The names that could not be deleted (at most two are listed); the uninstall itself succeeded.</summary>
     public static Msg SettingsNotRemovedText(IReadOnlyList<string> names)
     {
-        var shown = names.Take(2).ToList();
-        var more = names.Count - shown.Count;
-        var list = string.Join(", ", shown);
-        return new(
-            $"Nicht gelöscht: {list}{(more > 0 ? $" und {more} weitere" : string.Empty)}. Lösche sie von Hand im Ordner %APPDATA%\\{ProductInfo.Name}.",
-            $"Not deleted: {list}{(more > 0 ? $" and {more} more" : string.Empty)}. Delete them by hand in the folder %APPDATA%\\{ProductInfo.Name}.");
+        var list = string.Join(", ", names.Take(2));
+        return names.Count > 2
+            ? new("uninstall.settingsNotRemovedTextMore", ("list", list), ("count", names.Count - 2))
+            : new("uninstall.settingsNotRemovedText", ("list", list));
     }
-    public static readonly Msg FailedTitle = new("Deinstallation unterbrochen", "Uninstall interrupted");
-    public static readonly Msg FailedSubtitle = new("Der Grund steht unten vollständig.", "The full reason is shown below.");
+    public static readonly Msg FailedTitle = new("uninstall.failedTitle");
+    public static readonly Msg FailedSubtitle = new("uninstall.failedSubtitle");
 
-    private static Msg Fail(string code, Msg headline, Msg details) => new(
-        $"{headline.De} ({code})\n\n{details.De}",
-        $"{headline.En} ({code})\n\n{details.En}");
+    private static Msg Fail(string code, Msg headline, Msg details) => Msg.Literal($"{{headline}} ({code})\n\n{{details}}", ("headline", headline), ("details", details));
 
     public static Msg ErrNotFound() => Fail("HC-UNINST-001",
-        new($"{ProductInfo.Name} ist nicht installiert", $"{ProductInfo.Name} is not installed"),
-        new("Es wurde keine Installation gefunden, die sich entfernen ließe.", "No installation was found that could be removed."));
+        new("uninstall.errNotFoundHeadline"),
+        new("uninstall.errNotFoundText"));
 
     public static Msg ErrStartFailed(string reason) => Fail("HC-UNINST-002",
-        new("Das Deinstallationsprogramm ließ sich nicht starten", "The uninstaller could not be started"),
-        new(reason, reason));
+        new("uninstall.errStartFailedHeadline"),
+        Msg.Literal(reason));
 
     public static Msg ErrFailed(int exitCode, string folder, string logFile, string logTail) => Fail("HC-UNINST-003",
-        new($"{ProductInfo.Name} konnte nicht vollständig entfernt werden", $"{ProductInfo.Name} could not be removed completely"),
-        new($"Das Deinstallationsprogramm (Velopack) endete mit Code {exitCode}. Der Programmordner „{folder}“ kann teilweise noch vorhanden sein. Beende {ProductInfo.Name} und versuche es erneut. Deine Projekte sind nicht betroffen.\n\nProtokoll ({logFile}):\n{logTail}",
-            $"The uninstaller (Velopack) ended with code {exitCode}. The program folder “{folder}” may still be partly there. Close {ProductInfo.Name} and try again. Your projects are not affected.\n\nLog ({logFile}):\n{logTail}"));
+        new("uninstall.errFailedHeadline"),
+        new("uninstall.errFailedText", ("exitCode", exitCode), ("folder", folder), ("logFile", logFile), ("logTail", logTail)));
 
     public static Msg ErrLeftover(string folder) => Fail("HC-UNINST-004",
-        new("Der Programmordner ist noch vorhanden", "The program folder is still there"),
-        new($"Der Ordner „{folder}“ wurde nach der Deinstallation nicht entfernt, vermutlich hält ihn ein anderes Programm fest. Er lässt sich nach einem Neustart von Hand löschen. Deine Projekte sind nicht betroffen.",
-            $"The folder “{folder}” was not removed after uninstalling, probably because another program holds it. It can be deleted by hand after a restart. Your projects are not affected."));
+        new("uninstall.errLeftoverHeadline"),
+        new("uninstall.errLeftoverText", ("folder", folder)));
 }

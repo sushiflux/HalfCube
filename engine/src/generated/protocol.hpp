@@ -2812,7 +2812,7 @@ struct EngineInfo {
     std::string versionFull;
     // CMake build type, e.g. Release.
     std::string buildType;
-    // native = separate engine process started by the desktop program.
+    // native = separate engine process started by the desktop program, wasm = WebAssembly module in a worker of the browser demo.
     std::string platform;
     // Target, e.g. windows-x64, linux-x64.
     std::string os;
@@ -16462,7 +16462,7 @@ inline void read(const Json& v, EngineInfo& out, std::string_view cmd, const std
         throw FieldError(fieldWhat(cmd, path + ".buildType") + " is missing.", path + ".buildType");
     }
     if (const Json* p = findField(v, "platform")) {
-        out.platform = readEnum((*p), cmd, path + ".platform", {"native"});
+        out.platform = readEnum((*p), cmd, path + ".platform", {"native", "wasm"});
     } else {
         throw FieldError(fieldWhat(cmd, path + ".platform") + " is missing.", path + ".platform");
     }

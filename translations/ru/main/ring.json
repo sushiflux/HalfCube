@@ -1,0 +1,28 @@
+{
+  "$same": [
+    "main.ring.undoKeys"
+  ],
+  "main": {
+    "ring": {
+      "label": "Круговое меню",
+      "centre": "Повторить последнее действие",
+      "centreKey": "Пробел",
+      "repeatNothing": "Пока нет действия для повторения.",
+      "repeatBusy": "Сейчас выполняется команда: сначала подтвердите или завершите её.",
+      "repeatAlready": "Уже активно: «{name}».",
+      "repeatUnavailable": "Сейчас невозможно: «{name}».",
+      "listLabel": "Меню: {name}",
+      "listLabelSketch": "Меню эскиза",
+      "headBody": "Тело",
+      "headBodies": "Тела",
+      "headComponent": "Компонент",
+      "listBusy": "Это невозможно, пока функция использует вид: сначала подтвердите или завершите её.",
+      "construction": "Вспомогательная линия",
+      "constructionOff": "Убрать вспомогательную линию",
+      "constructionNone": "Сначала выберите линии или кривые эскиза.",
+      "align": "Смотреть на эскиз",
+      "undoKeys": "Ctrl + Z",
+      "unavailableName": "{name}, недоступно: {reason}"
+    }
+  }
+}

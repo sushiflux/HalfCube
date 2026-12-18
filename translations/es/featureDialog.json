@@ -1,0 +1,82 @@
+{
+  "featureDialog": {
+    "cancel": "Cancelar",
+    "confirm": "Aceptar",
+    "chosenCount": "Elegidos: {n}",
+    "clear": "Vaciar",
+    "clearTip": "Vaciar la selección",
+    "lost": "Referencia perdida",
+    "ambiguous": "Ambigua",
+    "lostTip": "Lo elegido ya no existe.",
+    "bodyRemoved": "El cuerpo «{body}» fue quitado por {step} y ya no existe en este punto de la línea de tiempo. Vuelve a elegir o cambia el paso anterior.",
+    "bodyUsedUp": "El cuerpo «{body}» fue consumido por {step} y ya no existe en este punto de la línea de tiempo. Vuelve a elegir o cambia el paso anterior.",
+    "repick": "Elegir de nuevo",
+    "repickTip": "Elegir de nuevo en la vista",
+    "kind": {
+      "profile": "Perfil",
+      "face": "Cara",
+      "edge": "Arista",
+      "body": "Cuerpo",
+      "axis": "Eje",
+      "plane": "Plano",
+      "point": "Punto",
+      "vertex": "Vértice",
+      "curve": "Curva"
+    },
+    "newComponent": {
+      "label": "Como componente nuevo",
+      "name": "Nombre del componente nuevo",
+      "tip": "El cuerpo nuevo recibe un componente propio bajo el activo",
+      "notNewBody": "Solo con «Cuerpo nuevo»: los demás resultados modifican un cuerpo que ya está en un componente.",
+      "notCopy": "Solo con «Copiar en lugar de mover»: sin copia no surge ningún cuerpo nuevo.",
+      "editing": "Solo en un paso nuevo. Lo que ya existe se mueve en el árbol a otro componente.",
+      "tooDeep": "Bajo el componente activo no queda ningún nivel libre. Activa uno más arriba.",
+      "hint": "El componente se crea bajo «{parent}», con el paso y los bocetos que solo él necesita.",
+      "hintPieces": "Las piezas separadas van al componente; este se crea bajo «{parent}».",
+      "nameEmpty": "Dale un nombre al componente.",
+      "nameTooLong": "El nombre del componente es demasiado largo. Puede tener como máximo {max} caracteres.",
+      "nameControl": "El nombre del componente contiene un carácter no permitido.",
+      "nameDuplicate": "Bajo «{parent}» ya hay un componente con este nombre."
+    },
+    "targets": {
+      "label": "Cuerpo de destino",
+      "labelJoin": "Cuerpo con el que se une",
+      "labelMany": "Cuerpos sobre los que actúa",
+      "none": "Todavía no hay ningún cuerpo al que se pueda aplicar.",
+      "invalidNone": "Elige al menos un cuerpo."
+    },
+    "limit": {
+      "computing": "Calculando el máximo…",
+      "open": "máx. aún sin determinar",
+      "unknown": "máx. no determinado",
+      "timeLimit": "Límite de tiempo alcanzado",
+      "none": "ningún valor construye el paso",
+      "unbounded": "Sin máximo hasta {bound}",
+      "max": "máx. {value}",
+      "min": "mín. {value}",
+      "maxTip": "Pone el mayor valor hallado que admite la geometría ({value}), redondeado hacia abajo a la precisión mostrada, nunca hacia arriba. Un valor menor aún puede fallar en un punto especial; la vista previa indica entonces el motivo.",
+      "minTip": "Pone el menor valor hallado que admite la geometría ({value}), redondeado a la precisión mostrada, nunca más allá. Un valor mayor aún puede fallar en un punto especial; la vista previa indica entonces el motivo.",
+      "edge": "Limita la arista {n}",
+      "face": "Limita la cara {n}",
+      "anyEdge": "limita una arista",
+      "anyFace": "limita una cara",
+      "markHere": "aquí está el límite",
+      "markOver": "a partir de aquí falla",
+      "tooLarge": "Demasiado grande: {value}; el máximo posible es {max}.",
+      "tooSmall": "Demasiado pequeño: {value}; el mínimo posible es {min}.",
+      "inSet": "Conjunto {n}: {text}",
+      "slider": "Ajustar {name} con el control deslizante"
+    },
+    "sets": {
+      "add": "Añadir otro conjunto",
+      "remove": "Quitar conjunto"
+    },
+    "operation": {
+      "label": "Resultado",
+      "newBody": "Cuerpo nuevo",
+      "join": "Unir",
+      "cut": "Restar",
+      "intersect": "Intersecar"
+    }
+  }
+}

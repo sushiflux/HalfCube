@@ -1,0 +1,13 @@
+{
+  "steps": {
+    "rib": {
+      "title": "Nervure",
+      "toolLabel": "Nervure",
+      "toolTip": "Nervure : une paroi le long de courbes ou d’arêtes ouvertes, qui s’étend jusqu’au corps et lui est jointe",
+      "dialogLabel": "Nervure",
+      "close": "Fermer la fenêtre « Nervure »",
+      "stepName": "Nervure{n}",
+      "curvesHint": "Les courbes forment ensemble une chaîne et deviennent une paroi."
+    }
+  }
+}

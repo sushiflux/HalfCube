@@ -2,6 +2,7 @@
 // text only; the UI shows the translated text and the engine text under "technical details").
 import type { Problem } from "../engine/generated/protocol.ts";
 import type { Translate } from "../i18n/core.ts";
+import { localeOf } from "../i18n/registry.ts";
 import { angleNumberText } from "../document/display.ts";
 import { expressionErrorText } from "../document/expressions.ts";
 import { MAX_ANGLE_DEG, formatLengthLimit, formatQuantity, typedUnitLists, type CountParse, type QuantityKind, type QuantityParse } from "../document/quantity.ts";
@@ -23,7 +24,10 @@ export function featureNames(t: Translate): FeatureNames & { root: string } {
   };
 }
 
-const round = (v: number): string => String(Number(v.toFixed(3)));
+const round = (v: number, decimalComma = false): string => {
+  const text = String(Number(v.toFixed(3)));
+  return decimalComma ? text.replace(".", ",") : text;
+};
 
 /** How numbers of a text are written: the document settings give the length unit and decimals; absent: mm. */
 export interface TextFormat {
@@ -112,9 +116,9 @@ export function problemText(t: Translate, problem: Problem, describe: (id: strin
   const counts = COUNT_VALUES[problem.code] ?? [];
   const angles = ANGLE_VALUES[problem.code] ?? [];
   for (const [k, v] of Object.entries(problem.values ?? {})) {
-    if (counts.includes(k)) values[k] = new Intl.NumberFormat(format.decimalComma ? "de" : "en").format(Math.round(v));
-    else if (angles.includes(k)) values[k] = format.settings ? angleNumberText(v, format.settings, format.decimalComma ?? false) : round(v);
-    else if (!lengths.includes(k)) values[k] = round(v);
+    if (counts.includes(k)) values[k] = new Intl.NumberFormat(localeOf(t.language ?? (format.decimalComma ? "de" : "en"))).format(Math.round(v));
+    else if (angles.includes(k)) values[k] = format.settings ? angleNumberText(v, format.settings, format.decimalComma ?? false) : round(v, format.decimalComma);
+    else if (!lengths.includes(k)) values[k] = round(v, format.decimalComma);
     // A limit is rounded down so the text never names more than is allowed; a found value is shown like every length.
     else if (k === "allowed") values[k] = formatLengthLimit(v, format.settings?.lengthUnit ?? "mm", format.decimalComma);
     else values[k] = formatQuantity({ value: v, unit: "mm" }, format.decimalComma, format.settings);

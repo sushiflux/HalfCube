@@ -10,6 +10,7 @@ import { OPEN_MATERIAL_EVENT, type OpenMaterialRequest } from "../../commands/bu
 import { answerClaiming } from "../../commands/dialog-request.ts";
 import { findMaterial, materialsOf } from "../../document/materials.ts";
 import { useI18n } from "../../i18n/runtime.ts";
+import { usesDecimalComma } from "../../i18n/registry.ts";
 import type { HalfCubeModelImpl } from "../../model/halfcube-model.ts";
 import { massText } from "../../materials/physical.ts";
 import { shippedLibrary } from "../../materials/shipped.ts";
@@ -50,7 +51,7 @@ export function MaterialDialog({ model, selection, tree, onClearSelection, onClo
   const doc = useDocument(model);
   const view = useModelView(model);
   const library = useMemo(() => shippedLibrary(), []);
-  const decimalComma = language === "de";
+  const decimalComma = usesDecimalComma(language);
   const target = useMemo(() => targetsOf(doc, selection, tree), [doc, selection, tree]);
 
   // The start: the list of the document when it has materials, else the library; the material the bodies share is already chosen.
@@ -155,6 +156,7 @@ export function MaterialDialog({ model, selection, tree, onClearSelection, onClo
       },
       options: options.map((o) => ({ value: o.value, label: o.label, testId: `material-option-${o.value}` })),
       placeholder: t("steps.material.chosen"),
+      typed: true,
       empty: { text: section === "document" && materialsOf(doc).length === 0 && query === "" ? t("steps.material.noDocumentMaterials") : t("steps.material.noMatches"), testId: "material-empty" },
       testId: "material-select",
     },

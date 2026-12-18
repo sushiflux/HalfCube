@@ -28,8 +28,7 @@ const NAME_KEY: Readonly<Record<FieldKey, "factor" | "factorX" | "factorY" | "fa
 const TIP_KEY: Readonly<Record<FieldKey, "factorTip" | "factorXTip" | "factorYTip" | "factorZTip">> = { factor: "factorTip", x: "factorXTip", y: "factorYTip", z: "factorZTip" };
 
 export function ScalePanel({ command, state, doc }: ScalePanelProps) {
-  const { t, language } = useI18n();
-  const comma = language === "de";
+  const { t, decimalComma: comma } = useI18n();
   const failure = state.failure;
   const notice = useMemo(() => (failure ? failureText(t, failure, doc, comma) : null), [t, failure, doc, comma]);
   const featureId = state.featureId;

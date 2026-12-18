@@ -1,0 +1,49 @@
+{
+  "$same": [
+    "library.materials.pa11",
+    "library.appearances.zinc"
+  ],
+  "library": {
+    "materials": {
+      "pla": "PLA",
+      "petg": "PETG",
+      "abs": "ABS",
+      "asa": "ASA",
+      "tpu95a": "TPU 95A",
+      "pa11": "PA11 (nylon)",
+      "pc": "PC (mélange)",
+      "pmma": "PMMA (acrylique)",
+      "pp": "PP (homopolymère)",
+      "al6061": "Aluminium 6061-T6",
+      "al6082": "Aluminium 6082-T6",
+      "ss14301": "Acier inoxydable 1.4301 (304)",
+      "ss14404": "Acier inoxydable 1.4404 (316L)",
+      "steel": "Acier de construction S235JR",
+      "cu": "Cuivre CW004A",
+      "brass": "Laiton CW614N",
+      "ti": "Titane grade 2",
+      "zinc": "Zinc-titane",
+      "glass": "Verre (sodocalcique)",
+      "beech": "Hêtre rouge, 12-15 % d’humidité du bois"
+    },
+    "appearances": {
+      "aluminium": "Aluminium",
+      "stainless": "Acier inoxydable",
+      "steel": "Acier",
+      "copper": "Cuivre",
+      "brass": "Laiton",
+      "titanium": "Titane",
+      "zinc": "Zinc",
+      "plasticlightgrey": "Plastique gris clair",
+      "plasticgrey": "Plastique gris",
+      "plasticdarkgrey": "Plastique gris foncé",
+      "plasticwhite": "Plastique blanc",
+      "plasticivory": "Plastique ivoire",
+      "plasticblue": "Plastique bleu",
+      "rubberblack": "Caoutchouc noir",
+      "glass": "Verre",
+      "acrylic": "Verre acrylique transparent",
+      "beech": "Bois de hêtre"
+    }
+  }
+}

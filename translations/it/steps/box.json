@@ -1,0 +1,12 @@
+{
+  "steps": {
+    "box": {
+      "title": "Parallelepipedo",
+      "toolLabel": "Parallelepipedo",
+      "toolTip": "Parallelepipedo: un parallelepipedo su un piano o su una faccia piana",
+      "dialogLabel": "Parallelepipedo",
+      "close": "Chiudi la finestra «Parallelepipedo»",
+      "stepName": "Parallelepipedo{n}"
+    }
+  }
+}

@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
 import { catalogues, makeState, type Translate } from "../../../app/src/i18n/core.ts";
-import type { Language } from "../../../app/src/i18n/types.ts";
+import type { ContentLanguage as Language } from "../../../app/src/i18n/registry.ts";
 import { messageReserve as chamferReserve } from "../../../app/src/steps/chamfer/messages.ts";
 import { messageReserve as combineReserve } from "../../../app/src/steps/combine/messages.ts";
 import { messageReserve as constructionReserve } from "../../../app/src/steps/construction-common/datum-dialog.ts";

@@ -8,7 +8,7 @@
 //
 // The parser is forgiving on purpose: the text comes from files and release bodies, and a malformed part must never take
 // "Was ist neu" down. Whatever cannot be understood is skipped.
-import type { Language } from "../i18n/types.ts";
+import { contentLanguage, type Language } from "../i18n/registry.ts";
 
 export type ChangelogCategory = "new" | "change" | "fix" | "security" | "removed" | "deprecated";
 
@@ -101,9 +101,9 @@ function makeLine(raw: string, fallback: ChangelogCategory | null): ChangelogLin
   return { category: fallback, text: withoutDecoration };
 }
 
-/** The part of the file for one language; the whole text when the file has no language headings at all (an excerpt). */
+/** The part of the file for one language (it is written in German and English; every other language reads the English part); the whole text when the file has no language headings at all (an excerpt). */
 function languageLines(lines: readonly string[], language: Language): string[] {
-  const wanted = language === "de" ? "deutsch" : "english";
+  const wanted = contentLanguage(language) === "de" ? "deutsch" : "english";
   let sawLanguageHeading = false;
   let current: string | null = null;
   const picked: string[] = [];

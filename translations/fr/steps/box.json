@@ -1,0 +1,12 @@
+{
+  "steps": {
+    "box": {
+      "title": "Boîte",
+      "toolLabel": "Boîte",
+      "toolTip": "Boîte : une boîte sur un plan ou une face plane",
+      "dialogLabel": "Boîte",
+      "close": "Fermer la fenêtre « Boîte »",
+      "stepName": "Boîte{n}"
+    }
+  }
+}

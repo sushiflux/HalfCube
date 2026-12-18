@@ -1,0 +1,22 @@
+{
+  "common": {
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "copyFailed": "No se copió",
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "closeWindow": "Cerrar la ventana «{name}»",
+    "closeNotice": "Cerrar el mensaje «{name}»",
+    "ok": "Aceptar",
+    "back": "Atrás",
+    "next": "Siguiente",
+    "skip": "Omitir",
+    "later": "Más tarde",
+    "retry": "Reintentar",
+    "reload": "Recargar",
+    "quit": "Salir",
+    "showDetails": "Mostrar detalles",
+    "hideDetails": "Ocultar detalles",
+    "stepOf": "{current} / {total}"
+  }
+}

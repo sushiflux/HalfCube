@@ -1,0 +1,13 @@
+{
+  "main": {
+    "title": {
+      "untitled": "Sin título",
+      "undo": "Deshacer",
+      "redo": "Rehacer",
+      "undoAtSketchStart": "Termina el boceto para seguir deshaciendo.",
+      "undoInCommand": "Confirma primero la función en curso con Aceptar o cancélala con Esc.",
+      "settings": "Ajustes",
+      "about": "Acerca de {product}"
+    }
+  }
+}

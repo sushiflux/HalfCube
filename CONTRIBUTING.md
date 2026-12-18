@@ -2,7 +2,7 @@
 
 **[English](#english) · [Deutsch](#deutsch)**
 
-> As of 2026-11-27 / Stand 27.11.2026.
+> As of 2026-12-18 / Stand 18.12.2026.
 
 ## English
 
@@ -10,30 +10,28 @@
 
 HalfCube does **not accept code contributions** (pull requests) at the moment. The foundation still changes every day, so outside code would often be outdated before anyone could look at it. Only the developer can open pull requests in this repository.
 
-**Issues are welcome.** You can use them for bug reports and for ideas.
+**Bug reports and ideas are welcome.** Both go through the program itself, without an account.
 
 ### Reporting a bug
 
-Open an [issue](https://github.com/sushiflux/HalfCube/issues) and include:
+1. Click **Report a bug** in the error message. Without a message, open "About HalfCube" (the "i" in the title bar) and click **Report a bug** there.
+2. Write **what you did**, step by step, so that someone else can repeat it, and **what happened instead** of what you expected.
+3. Look at the report on the right. It shows exactly what is sent: the version, the Windows version, the graphics card and the error message with its code are filled in already. You can untick each of them. File names, folder paths, user name and computer name are left out.
+4. Click **Send**.
 
-1. **What you did**, step by step, so that someone else can repeat it.
-2. **What you expected** and **what happened instead.**
-3. **The version.** Open "About HalfCube" (the "i" in the title bar) and copy the version with "Copy version".
-4. **The Windows version** and the version of Windows you use.
-5. **The full error message**, if the program showed one. Each message has a button to copy it. Paste it as it is, with its code (for example `HC-FILE-003`).
-6. **A screenshot** or a small example file, if that helps. Do not send files with private or confidential content.
+If the window offers only copying and saving, your version cannot send reports yet. The report is complete all the same. Until there is a version that can send it, you can post the copied text as an [issue](https://github.com/sushiflux/HalfCube/issues); everyone can read it there.
 
-One problem per issue makes it easier to follow.
+One problem per report makes it easier to follow.
 
 ### Suggesting an idea
 
-Open an [issue](https://github.com/sushiflux/HalfCube/issues) and describe:
+Use the same window and describe:
 
 1. **What you want to do** (your goal, not only the feature you imagine).
 2. **How you do it today** and what is hard about it.
 3. **Examples**, such as a part you want to build.
 
-Ideas are collected and sorted into the plan. An issue is not a promise that the idea is built.
+Ideas are collected and sorted into the plan. A report is not a promise that the idea is built.
 
 ### How it will open later
 
@@ -55,30 +53,28 @@ The text of the agreement will be published here when contributions open. Until 
 
 HalfCube nimmt derzeit **keine Code-Beiträge** (Pull Requests) an. Das Grundgerüst ändert sich noch täglich, fremder Code wäre oft schon veraltet, bevor jemand ihn ansehen könnte. Nur der Entwickler kann in diesem Repository Pull Requests eröffnen.
 
-**Issues sind willkommen.** Du kannst sie für Fehlermeldungen und für Ideen nutzen.
+**Fehlermeldungen und Ideen sind willkommen.** Beides geht direkt aus dem Programm, ohne Konto.
 
 ### Einen Fehler melden
 
-Eröffne ein [Issue](https://github.com/sushiflux/HalfCube/issues) und schreibe dazu:
+1. Klicke in der Fehlermeldung auf **Fehler melden**. Gibt es keine Meldung, öffne „Über HalfCube“ (das „i“ in der Titelleiste) und klicke dort auf **Fehler melden**.
+2. Schreibe, **was du getan hast**, Schritt für Schritt, damit jemand anderes es wiederholen kann, und **was stattdessen passiert ist.**
+3. Sieh dir rechts den Bericht an. Er zeigt genau, was gesendet wird: Version, Windows-Version, Grafikkarte und die Fehlermeldung mit ihrem Code stehen schon drin. Jede dieser Angaben kannst du abwählen. Dateinamen, Ordnerpfade, Benutzername und Rechnername bleiben draußen.
+4. Klicke auf **Senden**.
 
-1. **Was du getan hast**, Schritt für Schritt, damit jemand anderes es wiederholen kann.
-2. **Was du erwartet hast** und **was stattdessen passiert ist.**
-3. **Die Version.** Öffne „Über HalfCube“ (das „i“ in der Titelleiste) und kopiere die Version mit „Version kopieren“.
-4. **Die Windows-Version** und die Version von Windows, die du benutzt.
-5. **Die vollständige Fehlermeldung**, wenn das Programm eine gezeigt hat. Jede Meldung hat einen Knopf zum Kopieren. Füge sie unverändert ein, mit ihrem Code (zum Beispiel `HC-FILE-003`).
-6. **Einen Screenshot** oder eine kleine Beispieldatei, wenn das hilft. Schicke keine Dateien mit privaten oder vertraulichen Inhalten.
+Bietet das Fenster nur Kopieren und Speichern an, kann deine Version noch keine Berichte senden. Der Bericht ist trotzdem vollständig. Bis es eine Version gibt, die ihn senden kann, kannst du den kopierten Text als [Issue](https://github.com/sushiflux/HalfCube/issues) einstellen; dort kann ihn jeder lesen.
 
-Ein Problem pro Issue macht es leichter, den Überblick zu behalten.
+Ein Problem pro Bericht macht es leichter, den Überblick zu behalten.
 
 ### Eine Idee vorschlagen
 
-Eröffne ein [Issue](https://github.com/sushiflux/HalfCube/issues) und beschreibe:
+Nimm dasselbe Fenster und beschreibe:
 
 1. **Was du erreichen willst** (dein Ziel, nicht nur die Funktion, die du dir vorstellst).
 2. **Wie du es heute machst** und was daran schwierig ist.
 3. **Beispiele**, etwa ein Teil, das du bauen möchtest.
 
-Ideen werden gesammelt und in den Plan einsortiert. Ein Issue ist kein Versprechen, dass die Idee gebaut wird.
+Ideen werden gesammelt und in den Plan einsortiert. Ein Bericht ist kein Versprechen, dass die Idee gebaut wird.
 
 ### Wie es später aufgeht
 

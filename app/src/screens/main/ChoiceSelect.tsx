@@ -33,6 +33,8 @@ export function ChoiceSelect<T extends string>({ caption, label, value, options,
   const button = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
 
+  const reserve = options.reduce((longest, o) => (o.label.length > longest.length ? o.label : longest), "");
+
   const openList = () => {
     setActive(Math.max(0, options.findIndex((o) => o.value === value)));
     setPlace(null);
@@ -111,11 +113,14 @@ export function ChoiceSelect<T extends string>({ caption, label, value, options,
           openList();
         }}
         className={cx(
-          "inline-flex h-7 w-[112px] cursor-pointer items-center justify-between gap-1 rounded-ctl border bg-surface px-2 text-[12.5px] font-medium hover:bg-surface-2",
+          "inline-flex h-7 max-w-full min-w-[112px] cursor-pointer items-center justify-between gap-1 rounded-ctl border bg-surface px-2 text-[12.5px] font-medium hover:bg-surface-2",
           open ? "border-primary shadow-[inset_0_0_0_1px_var(--c-primary)]" : "border-line-strong",
         )}
       >
-        <span className="truncate">{options.find((o) => o.value === value)?.label ?? value}</span>
+        {/* The field is as wide as its longest entry (the room is taken by a pseudo element, never page text), so the chosen word is never cut and the field does not change its width with the choice. */}
+        <span data-reserve={reserve} className="inline-block min-w-0 text-left before:invisible before:block before:h-0 before:overflow-hidden before:content-[attr(data-reserve)]">
+          {options.find((o) => o.value === value)?.label ?? value}
+        </span>
         <span aria-hidden="true" className="text-[12px] text-muted">
           <Glyph name="chevronDown" />
         </span>

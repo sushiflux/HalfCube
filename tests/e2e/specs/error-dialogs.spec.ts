@@ -100,8 +100,8 @@ const CASES: Case[] = [
     code: "HC-MAIN-002",
     title: { de: ["Skizze konnte nicht geöffnet werden"], en: ["The sketch could not be opened"] },
     text: {
-      de: "Die Skizze wurde nicht geöffnet, das Dokument ist unverändert. Warte einen Moment, bis die Engine bereit ist, und öffne die Skizze mit Doppelklick in der Zeitleiste erneut. Bleibt der Fehler, melde ihn mit „Kopieren“; die Einzelheiten stehen unter den technischen Details.",
-      en: "The sketch was not opened and the document is unchanged. Wait a moment until the engine is ready, and open the sketch again with a double-click in the timeline. If the error stays, report it with “Copy”; the details are under the technical details.",
+      de: "Die Skizze wurde nicht geöffnet, das Dokument ist unverändert. Warte einen Moment, bis die Engine bereit ist, und öffne die Skizze mit Doppelklick in der Zeitleiste erneut. Bleibt der Fehler, klicke auf „Fehler melden“; die Einzelheiten stehen unter den technischen Details.",
+      en: "The sketch was not opened and the document is unchanged. Wait a moment until the engine is ready, and open the sketch again with a double-click in the timeline. If the error stays, click “Report a bug”; the details are under the technical details.",
     },
     command: "sketch.edit",
     prepare: async (page) => {
@@ -115,8 +115,8 @@ const CASES: Case[] = [
     code: "HC-MAIN-003",
     title: { de: ["Skizze konnte nicht beendet werden"], en: ["Sketch could not be finished"] },
     text: {
-      de: "Beim Beenden der Skizze ist ein Fehler aufgetreten. Prüfe in der Zeitleiste, ob deine Zeichnung noch vollständig ist (ein Doppelklick auf die Skizze öffnet sie), und beende sie bei Bedarf noch einmal. Mit Strg+Z nimmst du die letzte Änderung zurück. Bleibt der Fehler, melde ihn mit „Kopieren“; die Einzelheiten stehen unter den technischen Details.",
-      en: "An error occurred while finishing the sketch. Check in the timeline whether your drawing is still complete (a double-click on the sketch opens it), and finish it again if needed. Ctrl+Z takes back the last change. If the error stays, report it with “Copy”; the details are under the technical details.",
+      de: "Beim Beenden der Skizze ist ein Fehler aufgetreten. Prüfe in der Zeitleiste, ob deine Zeichnung noch vollständig ist (ein Doppelklick auf die Skizze öffnet sie), und beende sie bei Bedarf noch einmal. Mit Strg+Z nimmst du die letzte Änderung zurück. Bleibt der Fehler, klicke auf „Fehler melden“; die Einzelheiten stehen unter den technischen Details.",
+      en: "An error occurred while finishing the sketch. Check in the timeline whether your drawing is still complete (a double-click on the sketch opens it), and finish it again if needed. Ctrl+Z takes back the last change. If the error stays, click “Report a bug”; the details are under the technical details.",
     },
     command: "sketch.finish",
     prepare: async (page) => {

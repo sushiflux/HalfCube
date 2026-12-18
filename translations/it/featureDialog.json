@@ -1,0 +1,87 @@
+{
+  "$same": [
+    "featureDialog.confirm",
+    "featureDialog.limit.max",
+    "featureDialog.limit.min"
+  ],
+  "featureDialog": {
+    "cancel": "Annulla",
+    "confirm": "OK",
+    "chosenCount": "{n} scelti",
+    "clear": "Svuota",
+    "clearTip": "Svuota la selezione",
+    "lost": "Riferimento perso",
+    "ambiguous": "Ambiguo",
+    "lostTip": "Ciò che era stato scelto non esiste più.",
+    "bodyRemoved": "Il corpo «{body}» è stato rimosso da {step} e in questo punto della cronologia non c'è più. Scegli di nuovo oppure modifica il passaggio precedente.",
+    "bodyUsedUp": "Il corpo «{body}» è stato consumato da {step} e in questo punto della cronologia non c'è più. Scegli di nuovo oppure modifica il passaggio precedente.",
+    "repick": "Scegli di nuovo",
+    "repickTip": "Scegli di nuovo nella vista",
+    "kind": {
+      "profile": "Profilo",
+      "face": "Faccia",
+      "edge": "Spigolo",
+      "body": "Corpo",
+      "axis": "Asse",
+      "plane": "Piano",
+      "point": "Punto",
+      "vertex": "Vertice",
+      "curve": "Curva"
+    },
+    "newComponent": {
+      "label": "Come nuovo componente",
+      "name": "Nome del nuovo componente",
+      "tip": "Il nuovo corpo ottiene un componente proprio sotto quello attivo",
+      "notNewBody": "Solo con «Nuovo corpo»: gli altri risultati modificano un corpo che sta già in un componente.",
+      "notCopy": "Solo con «Copia invece di spostare»: senza copia non nasce nessun nuovo corpo.",
+      "editing": "Solo per un nuovo passaggio. Ciò che esiste già lo sposti nell'albero in un altro componente.",
+      "tooDeep": "Sotto il componente attivo non c'è più nessun livello libero. Attiva un componente più in alto.",
+      "hint": "Il componente nasce sotto «{parent}», con il passaggio e gli schizzi che servono solo a lui.",
+      "hintPieces": "Le parti separate vanno nel componente; nasce sotto «{parent}».",
+      "nameEmpty": "Dai un nome al componente.",
+      "nameTooLong": "Il nome del componente è troppo lungo. Può avere al massimo {max} caratteri.",
+      "nameControl": "Il nome del componente contiene un carattere non consentito.",
+      "nameDuplicate": "Sotto «{parent}» esiste già un componente con questo nome."
+    },
+    "targets": {
+      "label": "Corpo di destinazione",
+      "labelJoin": "Corpo a cui viene unito",
+      "labelMany": "Corpi su cui agisce",
+      "none": "Non c'è ancora nessun corpo a cui si possa applicare.",
+      "invalidNone": "Scegli almeno un corpo."
+    },
+    "limit": {
+      "computing": "Calcolo del massimo in corso…",
+      "open": "max. ancora aperto",
+      "unknown": "max. non determinato",
+      "timeLimit": "limite di tempo raggiunto",
+      "none": "nessun valore costruisce il passaggio",
+      "unbounded": "Nessun massimo fino a {bound}",
+      "max": "max. {value}",
+      "min": "min. {value}",
+      "maxTip": "Imposta il valore più grande trovato che la geometria consente ({value}), arrotondato per difetto alla precisione di visualizzazione, mai per eccesso. Un valore più piccolo può comunque fallire in un punto particolare; l'anteprima ne indica allora il motivo.",
+      "minTip": "Imposta il valore più piccolo trovato che la geometria consente ({value}), arrotondato alla precisione di visualizzazione, mai oltre. Un valore più grande può comunque fallire in un punto particolare; l'anteprima ne indica allora il motivo.",
+      "edge": "Lo spigolo {n} limita",
+      "face": "La faccia {n} limita",
+      "anyEdge": "uno spigolo limita",
+      "anyFace": "una faccia limita",
+      "markHere": "qui sta il limite",
+      "markOver": "da qui non funziona più",
+      "tooLarge": "Troppo grande: {value}, al massimo {max} possibile.",
+      "tooSmall": "Troppo piccolo: {value}, almeno {min} possibile.",
+      "inSet": "Gruppo {n}: {text}",
+      "slider": "Imposta {name} con il cursore"
+    },
+    "sets": {
+      "add": "Aggiungi un altro gruppo",
+      "remove": "Rimuovi gruppo"
+    },
+    "operation": {
+      "label": "Risultato",
+      "newBody": "Nuovo corpo",
+      "join": "Unisci",
+      "cut": "Sottrai",
+      "intersect": "Interseca"
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "$same": [
+    "main.context.pickPlaneKey"
+  ],
+  "main": {
+    "context": {
+      "activeComponent": "Componente attivo",
+      "single": "Parte singola, nessun altro componente",
+      "sketchEditing": "Schizzo in modifica",
+      "onPlane": "Piano {plane}",
+      "onFace": "su faccia di {body}",
+      "onConstruction": "su piano di costruzione {name}",
+      "onSystem": "su {plane} di {name}",
+      "pickPlaneKey": "Esc"
+    }
+  }
+}

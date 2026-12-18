@@ -30,8 +30,7 @@ export interface EmbossPanelProps {
 const MODE_KEY: Readonly<Record<EmbossMode, "modeEmboss" | "modeEngrave">> = { emboss: "modeEmboss", engrave: "modeEngrave" };
 
 export function EmbossPanel({ command, state, doc, profileTexts }: EmbossPanelProps) {
-  const { t, language } = useI18n();
-  const comma = language === "de";
+  const { t, decimalComma: comma } = useI18n();
   const failure = state.failure;
   const notice = useMemo(() => (failure ? failureText(t, failure, doc, comma) : null), [t, failure, doc, comma]);
   const featureId = state.featureId;

@@ -42,8 +42,7 @@ export interface HandleLayerProps {
 }
 
 export function HandleLayer({ viewport, command, state, bodies, doc }: HandleLayerProps) {
-  const { t, language } = useI18n();
-  const comma = language === "de";
+  const { t, decimalComma: comma } = useI18n();
   const layer = useRef<HTMLDivElement>(null);
 
   // ---- the boxes the chosen bodies had before the step ----------------------------------------------------------------------------

@@ -1,0 +1,28 @@
+{
+  "$same": [
+    "main.keyNames.Ctrl",
+    "main.keyNames.Alt",
+    "main.keyNames.Escape",
+    "main.keyNames.Tab",
+    "main.keyNames.Backspace",
+    "main.keyNames.Home"
+  ],
+  "main": {
+    "keyNames": {
+      "Ctrl": "Ctrl",
+      "Shift": "Maiusc",
+      "Alt": "Alt",
+      "Space": "Spazio",
+      "Escape": "Esc",
+      "Enter": "Invio",
+      "Tab": "Tab",
+      "Delete": "Canc",
+      "Backspace": "Backspace",
+      "Insert": "Ins",
+      "Home": "Home",
+      "End": "Fine",
+      "PageUp": "Pag↑",
+      "PageDown": "Pag↓"
+    }
+  }
+}

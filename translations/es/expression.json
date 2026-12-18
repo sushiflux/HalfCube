@@ -1,0 +1,101 @@
+{
+  "expression": {
+    "decimalSign": ",",
+    "dimension": {
+      "scalar": "número",
+      "length": "longitud",
+      "angle": "ángulo",
+      "area": "área",
+      "volume": "volumen",
+      "other": "otra magnitud",
+      "angleOrScalar": "ángulo o número",
+      "lengthAngleOrScalar": "longitud, ángulo o número"
+    },
+    "error": {
+      "empty": "Escribe un valor o una fórmula.",
+      "tooLong": "La fórmula es demasiado larga. Puede tener como máximo {max} caracteres.",
+      "tooDeep": "La fórmula está demasiado anidada. No son posibles más de {max} niveles de paréntesis, funciones y signos.",
+      "badCharacter": "El carácter «{char}» no puede aparecer en una fórmula.",
+      "badNumber": "«{text}» no es un número válido. Una coma entre dígitos es una coma decimal; varios valores se separan con punto y coma.",
+      "unknownUnit": "La unidad «{unit}» es desconocida. Longitudes: {lengthUnits}. Ángulos: {angleUnits}.",
+      "unexpectedUnit": "La unidad «{unit}» debe ir justo después de un número, por ejemplo 10 mm.",
+      "unexpectedToken": "Aquí no encaja «{token}».",
+      "unexpectedEnd": "La fórmula no está terminada: falta un valor.",
+      "unclosedParen": "Este paréntesis no se cierra.",
+      "unknownName": "«{name}» no es ni un parámetro ni una cota.",
+      "unknownFunction": "«{name}» no es una función.",
+      "functionNeedsParen": "Tras «{name}» falta el paréntesis, por ejemplo {name}(30°).",
+      "argumentCount": "«{name}» necesita exactamente un valor; encontrados: {found}.",
+      "argumentCountMin": "«{name}» necesita al menos dos valores; encontrados: {found}. Varios valores se separan con punto y coma; una coma entre dígitos es una coma decimal.",
+      "tooManyArguments": "«{name}» admite como máximo {max} valores.",
+      "dimensionMismatch": "{left} {op} {right} no es posible.",
+      "argumentKinds": "«{name}» solo compara magnitudes iguales: {left} y {right} no son compatibles.",
+      "ifParts": "«if» necesita exactamente tres partes, separadas con punto y coma: if(condición; valor si se cumple; valor si no). Encontradas: {found}.",
+      "ifNeedsParen": "Tras «if» falta el paréntesis, por ejemplo if(Ancho >= 200 mm; 2; 1).",
+      "wordNeedsValues": "«{name}» pertenece a una condición: A > 1 and B > 2, A > 1 or B > 2, not (A > 1).",
+      "foreignWord": "Escribe «{word}» en lugar de «{typed}». Las palabras de las fórmulas son iguales en todos los idiomas.",
+      "elseWord": "No necesitas «{typed}». Separa las partes con punto y coma: if(condición; valor si se cumple; valor si no).",
+      "chainedComparison": "Aquí hay una segunda comparación. Une ambas con «and», por ejemplo A > 1 and A < 3.",
+      "branchKinds": "Los dos valores de «if» deben ser de la misma magnitud: {left} y {right} no son compatibles.",
+      "conditionNeeded": "«{part}» no es una condición. Compara dos valores, por ejemplo Ancho >= 200 mm.",
+      "truthNotNumber": "«{part}» es una comparación y no un valor con el que se pueda calcular. Las comparaciones van en la primera parte de «if».",
+      "truthResult": "La fórmula es solo una comparación y no da ningún valor. Se espera: {expected}. Por ejemplo if(Ancho >= 200 mm; 2; 1).",
+      "functionArgumentKind": "«{name}» espera: {expected}. Encontrado: {found}.",
+      "sqrtDimension": "La raíz solo existe para números y magnitudes con potencia par, por ejemplo un área. Encontrado: {found}.",
+      "exponentNotScalar": "El exponente debe ser un número. Encontrado: {found}.",
+      "exponentNotInteger": "Una longitud o un ángulo solo se puede elevar a una potencia entera.",
+      "dimensionTooHigh": "La potencia es demasiado alta: la longitud y el ángulo aparecen como máximo a la potencia {max}.",
+      "domain": "«{name}» no está definido para este valor.",
+      "divisionByZero": "No se puede dividir entre 0.",
+      "notFinite": "El resultado es demasiado grande para seguir calculando con él.",
+      "resultKind": "Se espera: {expected}. La fórmula da: {found}.",
+      "tooLarge": "El resultado es demasiado grande. Las longitudes pueden llegar a {maxLength}; los ángulos, a {maxAngle}.",
+      "notPositive": "El resultado debe ser mayor que 0.",
+      "zero": "El resultado no puede ser 0.",
+      "countNotWhole": "Una cantidad debe ser un número entero; la fórmula da {value}. Con round(…), floor(…) o ceil(…) decides cómo se redondea.",
+      "countTooSmall": "La fórmula da {value}. Aquí hace falta al menos {min}.",
+      "countTooLarge": "La fórmula da {value}. Aquí son posibles como máximo {max}.",
+      "countLimit": "{value} no cabe en este boceto: tendría demasiados elementos.",
+      "countInUse": "Con {value} se perdería algo que aún se necesita: una cota que usa otra fórmula, o un lado que forma parte de un patrón, una simetría o un desfase.",
+      "outOfRange": "El resultado debe estar entre {min} y {max}.",
+      "cycle": "Referencia circular: {cycle}. Un valor no puede depender de sí mismo.",
+      "dependencyFailed": "«{name}» tiene un error propio, por eso este valor no se puede calcular."
+    },
+    "binding": {
+      "where": {
+        "parameter": "del parámetro «{name}»",
+        "dimension": "de la cota {name} en {sketch}",
+        "field": "del campo «{field}» de {feature}"
+      },
+      "subject": {
+        "parameter": "El parámetro «{name}»",
+        "dimension": "La cota {name} en {sketch}",
+        "field": "El campo «{field}» de {feature}"
+      },
+      "fieldName": {
+        "distance": "Distancia",
+        "patternSpacing1": "Separación 1 del patrón",
+        "patternSpacing2": "Separación 2 del patrón",
+        "patternDirection1": "Dirección 1 del patrón",
+        "patternDirection2": "Dirección 2 del patrón",
+        "patternAngle": "Ángulo del patrón",
+        "count1": "Cantidad",
+        "count2": "Cantidad 2",
+        "patternCount1": "Cantidad 1 del patrón",
+        "patternCount2": "Cantidad 2 del patrón",
+        "polygonSides": "Lados del polígono"
+      },
+      "invalid": "La fórmula «{formula}» {where} ya no se puede calcular o da un valor no admitido. {reason}",
+      "invalidMore": "Otras fórmulas afectadas: {count}.",
+      "inUse": "{what} aún se necesita, en concreto {users}. Cambia o quita primero esas fórmulas.",
+      "document": {
+        "patternNoCopy": "Con este valor no quedaría ninguna copia de «{step}»: todas las posiciones salvo la del original están omitidas. Usa un valor mayor o vuelve a copiar en el patrón posiciones omitidas.",
+        "step": "Con este valor el paso «{step}» dejaría de ser válido. Abre el paso para ver qué no encaja.",
+        "model": "Con este valor el modelo dejaría de ser válido.",
+        "more": "Otros pasos afectados: {count}."
+      },
+      "recalculatedOne": "Recalculado al abrir: un valor sigue ahora su fórmula.",
+      "recalculatedMany": "Recalculado al abrir: {count} valores siguen ahora su fórmula."
+    }
+  }
+}

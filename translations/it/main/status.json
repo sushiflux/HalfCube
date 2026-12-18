@@ -1,0 +1,22 @@
+{
+  "main": {
+    "status": {
+      "ready": "Pronto",
+      "selection": "Selezione: {name}",
+      "noSelection": "Nulla selezionato",
+      "view": "Vista: {name}",
+      "viewOf": "Vista: {name} ({n} di {m})",
+      "viewCoupled": "{text} · accoppiata",
+      "unit": "Unità {unit}",
+      "problemsOne": "1 problema nella cronologia",
+      "problems": "{count} problemi nella cronologia",
+      "problemsTitle": "Problemi nella cronologia",
+      "earlyAccess": "Fase iniziale",
+      "earlyAccessOpen": "Fase iniziale: apri Informazioni su {product}",
+      "sandboxWeak": "Meno protezione",
+      "sandboxWeakOpen": "Il kernel geometrico gira con meno protezione del previsto: apri Informazioni su {product}",
+      "sketchOpen": "{name} in modifica",
+      "stepOpen": "{name} in modifica"
+    }
+  }
+}

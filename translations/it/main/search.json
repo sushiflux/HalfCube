@@ -1,0 +1,42 @@
+{
+  "$same": [
+    "main.search.groupMenu",
+    "main.search.undoKeys",
+    "main.search.redoKeys"
+  ],
+  "main": {
+    "search": {
+      "label": "Ricerca comandi",
+      "field": "Cerca comando",
+      "placeholder": "Cerca un comando, una voce di menu o un'impostazione",
+      "list": "Risultati della ricerca comandi",
+      "groupRecent": "Usati di recente",
+      "groupTool": "Comandi",
+      "groupMenu": "Menu",
+      "groupSetting": "Impostazioni",
+      "recentMark": "Usato di recente",
+      "emptyTitle": "Ancora nulla di usato",
+      "emptyHint": "Digita l'inizio di un comando, di una funzione di menu o di un'impostazione.",
+      "noneTitle": "Nessun risultato",
+      "noneHint": "Prova con l'inizio di una parola, ad esempio «rac» per Raccordo.",
+      "resultsOne": "1 risultato",
+      "resultsMany": "{count} risultati",
+      "hintMove": "scegli",
+      "hintRun": "esegui",
+      "hintClose": "chiudi",
+      "keyEnter": "Invio",
+      "keyEsc": "Esc",
+      "needsSketch": "Serve uno schizzo aperto.",
+      "noFiles": "Le funzioni per i file esistono solo nel programma desktop.",
+      "nothingToSave": "Non c'è nulla da salvare.",
+      "nothingToUndo": "Non c'è nulla da annullare.",
+      "nothingToRedo": "Non c'è nulla da ripetere.",
+      "locSettings": "Impostazioni",
+      "locTitleBar": "Barra del titolo",
+      "undoKeys": "Ctrl+Z",
+      "redoKeys": "Ctrl+Y",
+      "unavailableName": "{name}, non disponibile: {reason}",
+      "ringEntry": "Cerca tutti i comandi"
+    }
+  }
+}

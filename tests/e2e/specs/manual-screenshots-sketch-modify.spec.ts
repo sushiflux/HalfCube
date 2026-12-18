@@ -43,7 +43,7 @@ async function zoomTo(page: Page, uv: [number, number], target: number): Promise
  * A picture of `width` x `height` CSS pixels centred on a page point, moved so that it holds neither the palette at the right nor the hint at the top of
  * the view (the figure shows the drawing), nor the card of the largest radius under it; cut to the page.
  */
-async function viewCrop(page: Page, cdp: CDPSession, centre: Point, width: number, height: number): Promise<Buffer> {
+async function viewCrop(page: Page, cdp: CDPSession, centre: Point, width: number, height: number, fixedX?: number): Promise<Buffer> {
   const palette = await page.getByTestId("sketch-palette").boundingBox();
   const prompt = await page.getByTestId("sketch-prompt").boundingBox();
   const options = (await page.getByTestId("sketch-tool-options").count()) ? await page.getByTestId("sketch-tool-options").boundingBox() : null;
@@ -51,6 +51,7 @@ async function viewCrop(page: Page, cdp: CDPSession, centre: Point, width: numbe
   let x = centre.x - width / 2;
   if (palette && x + width > palette.x - 8) x = palette.x - 8 - width;
   x = Math.max(0, x);
+  if (fixedX !== undefined) x = fixedX; // as wide and as far left as the hint picture above it
   // The card of the largest radius sits at the top left under the hint line: when the picture would show a piece of it, it starts at the card and
   // holds all of it (as wide as the palette at the right allows).
   let w = width;
@@ -64,7 +65,22 @@ async function viewCrop(page: Page, cdp: CDPSession, centre: Point, width: numbe
   const clearOf = Math.max(prompt ? prompt.y + prompt.height : 0, options ? options.y + options.height : 0);
   if (!(limit && w !== width) && clearOf > 0 && y < clearOf + 8) y = clearOf + 8;
   y = Math.min(Math.max(0, y), VIEWPORT.height - height);
-  return capture(cdp, { x, y, width: w, height });
+  // With a fixed left edge the picture may reach under the floating palette: the palette is hidden for the shot (the figure shows the drawing).
+  const palette2 = fixedX !== undefined ? page.getByTestId("sketch-palette") : null;
+  await palette2?.evaluate((el) => ((el as HTMLElement).style.visibility = "hidden"));
+  try {
+    return await capture(cdp, { x, y, width: w, height });
+  } finally {
+    await palette2?.evaluate((el) => ((el as HTMLElement).style.visibility = ""));
+  }
+}
+
+/** The page area of the hint picture; the view picture under it takes the same left edge and width, so no empty strip stays at its side. */
+async function hintRegion(page: Page): Promise<Rect> {
+  const boxes: Rect[] = [(await page.getByTestId("sketch-prompt").boundingBox())!];
+  const options = page.getByTestId("sketch-tool-options");
+  if (await options.count()) boxes.push((await options.boundingBox())!);
+  return padded(union(boxes), 8);
 }
 
 /** The hint line with the card of the switches under it (when the tool has one), as one picture; the frame marks it. */
@@ -240,7 +256,7 @@ test.describe("manual figures: sketch tools and the parameter dialog", () => {
           await settle(page);
           await badge(page, typed("offsetDistance"), 1, "r");
           await frame(page, page.getByTestId("tool-option-chain").locator("xpath=ancestor::label"), 3);
-          save("skizze-versatz", await compose(page, cdp, [hint, await viewCrop(page, cdp, await sketchAt(page, -35, 8), 640, 400)], "column", 10));
+          save("skizze-versatz", await compose(page, cdp, [hint, await viewCrop(page, cdp, await sketchAt(page, -35, 8), (await hintRegion(page)).width, 400, (await hintRegion(page)).x)], "column", 10));
         });
 
         // Move and copy: the selection, the base point, the shift typed; the switch "copy" is on.
@@ -265,7 +281,7 @@ test.describe("manual figures: sketch tools and the parameter dialog", () => {
           await badge(page, typed("moveDirection"), 2, "l");
           await badge(page, typed("moveTurn"), 3, "b");
           await frame(page, page.getByTestId("tool-option-copy").locator("xpath=ancestor::label"), 3);
-          save("skizze-verschieben", await compose(page, cdp, [hint, await viewCrop(page, cdp, await sketchAt(page, -30, 20), 640, 400)], "column", 10));
+          save("skizze-verschieben", await compose(page, cdp, [hint, await viewCrop(page, cdp, await sketchAt(page, -30, 20), (await hintRegion(page)).width, 400, (await hintRegion(page)).x)], "column", 10));
         });
 
         // Scale: the selection, the base point that stays, the factor typed.
@@ -285,7 +301,7 @@ test.describe("manual figures: sketch tools and the parameter dialog", () => {
           await settle(page);
           await badge(page, await sketchAt(page, -60, 0), 1, "bl");
           await badge(page, typed("scaleFactor"), 2, "t");
-          save("skizze-skalieren", await compose(page, cdp, [hint, await viewCrop(page, cdp, await sketchAt(page, -30, 22), 640, 400)], "column", 10));
+          save("skizze-skalieren", await compose(page, cdp, [hint, await viewCrop(page, cdp, await sketchAt(page, -30, 22), (await hintRegion(page)).width, 400, (await hintRegion(page)).x)], "column", 10));
         });
 
         // Edit a pattern: the circle with 4 x 2 places, one place switched off (a cross and a dashed copy), the count typed.
@@ -308,7 +324,7 @@ test.describe("manual figures: sketch tools and the parameter dialog", () => {
           await pointerAway(page);
           await badge(page, typed("count"), 1, "r");
           await badge(page, await sketchAt(page, 32, 10), 2, "t");
-          save("skizze-anordnung-bearbeiten", await compose(page, cdp, [hint, await viewCrop(page, cdp, await sketchAt(page, 28, 20), 700, 380)], "column", 10));
+          save("skizze-anordnung-bearbeiten", await compose(page, cdp, [hint, await viewCrop(page, cdp, await sketchAt(page, 28, 20), (await hintRegion(page)).width, 380, (await hintRegion(page)).x)], "column", 10));
         });
       } finally {
         await clearMarks(page).catch(() => undefined);

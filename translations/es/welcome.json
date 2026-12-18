@@ -1,0 +1,30 @@
+{
+  "welcome": {
+    "dialogLabel": "Bienvenida",
+    "firstStart": "Primer inicio",
+    "stepIntro": "Esto es {product}",
+    "stepStart": "A empezar",
+    "introKicker": "Esto es {product}",
+    "pointSketch": "Bocetos con restricciones y cotas: exactos en lugar de aproximados",
+    "pointBodies": "De ahí, cuerpos: extrusión, revolución, redondeo, agujeros",
+    "pointTimeline": "La línea de tiempo recuerda cada paso: todo sigue siendo modificable",
+    "pointFree": "De uso gratuito, con código fuente disponible, sin cuenta; tus archivos son tuyos",
+    "earlyTitle": "Acceso anticipado.",
+    "earlyText": "{product} crece con cada versión. Si algo falta o falla, haz clic arriba en la «i» y luego en «Notificar error».",
+    "startKicker": "A empezar",
+    "startTitle": "¿Por dónde quieres empezar?",
+    "newProject": "Proyecto nuevo",
+    "newProjectHint": "Empezar con un boceto sobre un plano",
+    "openProject": "Abrir o importar",
+    "openProjectHint": "Un proyecto (.hcube) o un archivo de otro programa",
+    "tour": "Recorrido breve",
+    "tourHint": "En seis pasos, {product} te muestra la interfaz",
+    "dontShowAgain": "No volver a mostrar en el próximo inicio",
+    "stepFeatures": "Lo que puede esta versión",
+    "featuresKicker": "Versión preliminar",
+    "featuresTitle": "Lo que puede esta versión preliminar",
+    "featuresLead": "Esto ya está dentro y se puede probar.",
+    "featuresTotal": "{entries} en {count} áreas",
+    "allFeatures": "Mostrar todas las funciones"
+  }
+}

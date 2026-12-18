@@ -1,4 +1,5 @@
 // The pattern dialog of the gallery: the three layouts, the kinds of distance, the progression table, the prefilled radius and places left out.
+import { usesDecimalComma } from "../../i18n/registry.ts";
 import type { Quantity } from "../../document/types.ts";
 import type { PatternCommand, PatternState } from "../../steps/pattern/pattern-command.ts";
 import { formOf, type FormValues } from "../../steps/pattern/pattern-form.ts";
@@ -24,7 +25,7 @@ function state(ctx: GalleryContext, over: Partial<PatternState>, formValues: Par
     path: [],
     orientation: "identical",
     distribution: "spacing",
-    form: formOf({ ...values, ...formValues }, { settings: ctx.doc.settings, decimalComma: ctx.language === "de" }),
+    form: formOf({ ...values, ...formValues }, { settings: ctx.doc.settings, decimalComma: usesDecimalComma(ctx.language) }),
     skipped: [],
     operation: "newBody",
     targets: [],

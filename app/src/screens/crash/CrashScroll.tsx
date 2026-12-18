@@ -6,17 +6,19 @@ interface Thumb {
 }
 
 /**
- * Full-window scroll container for the crash page. The native scrollbar is hidden and a slim overlay thumb is drawn
+ * Scroll container of the crash page and of the parts of its report window. The native scrollbar is hidden and a slim overlay thumb is drawn
  * instead, so becoming scrollable never takes layout space or shifts the content sideways. Self-contained on purpose
  * (plain CSS from crash.css, no Tailwind, no theme tokens), because the crash page must work when theming is broken.
  */
 export function CrashScroll({
   className,
   testId,
+  role = "alert",
   children,
 }: {
   className: string;
   testId: string;
+  role?: "alert" | "group" | "region";
   children: ReactNode;
 }) {
   const viewport = useRef<HTMLDivElement>(null);
@@ -79,7 +81,7 @@ export function CrashScroll({
   return (
     <div
       className={className}
-      role="alert"
+      role={role}
       data-testid={testId}
       onPointerEnter={() => thumb && setVisible(true)}
       onPointerLeave={() => !drag.current && setVisible(false)}

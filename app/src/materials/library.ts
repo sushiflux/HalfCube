@@ -3,7 +3,9 @@
 // document silently. Pure functions, tested in Node; the library file itself is data, not code.
 import { MAX_MATERIAL_DENSITY } from "../engine/generated/protocol.ts";
 import type { AppearanceInput, MaterialInput } from "../document/materials.ts";
-import type { LibraryAppearance, LibraryLanguage, LibraryMaterial, LibrarySource, MaterialLibrary } from "./types.ts";
+import type { LibraryAppearance, LibraryMaterial, LibrarySource, MaterialLibrary } from "./types.ts";
+import type { Language } from "../i18n/registry.ts";
+import { libraryName } from "../i18n/core.ts";
 
 /** The format version of library.json this program reads. */
 export const LIBRARY_VERSION = 1;
@@ -115,11 +117,11 @@ export function sourceLine(source: LibrarySource): string {
 }
 
 /** What to add to a document for a library material: the values are copied, the link back is kept in libraryId. `appearance` is the document id of the copied appearance, when there is one. */
-export function materialFromLibrary(entry: LibraryMaterial, lang: LibraryLanguage, appearance?: string): MaterialInput {
-  return { name: entry.name[lang], density: entry.density, source: "library", libraryId: entry.key, ...(appearance === undefined ? {} : { appearance }) };
+export function materialFromLibrary(entry: LibraryMaterial, lang: Language, appearance?: string): MaterialInput {
+  return { name: libraryName("materials", entry, lang), density: entry.density, source: "library", libraryId: entry.key, ...(appearance === undefined ? {} : { appearance }) };
 }
 
 /** What to add to a document for a library appearance. */
-export function appearanceFromLibrary(entry: LibraryAppearance, lang: LibraryLanguage): AppearanceInput {
-  return { name: entry.name[lang], baseColor: entry.baseColor, metalness: entry.metalness, roughness: entry.roughness, source: "library", libraryId: entry.key };
+export function appearanceFromLibrary(entry: LibraryAppearance, lang: Language): AppearanceInput {
+  return { name: libraryName("appearances", entry, lang), baseColor: entry.baseColor, metalness: entry.metalness, roughness: entry.roughness, source: "library", libraryId: entry.key };
 }

@@ -1,0 +1,28 @@
+{
+  "$same": [
+    "main.ring.undoKeys"
+  ],
+  "main": {
+    "ring": {
+      "label": "Menu ad anello",
+      "centre": "Ripeti l'ultima azione",
+      "centreKey": "Spazio",
+      "repeatNothing": "Non c'è ancora nessuna azione da ripetere.",
+      "repeatBusy": "Un comando è in corso: confermalo o terminalo prima.",
+      "repeatAlready": "«{name}» è già attivo.",
+      "repeatUnavailable": "«{name}» ora non è possibile.",
+      "listLabel": "Menu per {name}",
+      "listLabelSketch": "Menu dello schizzo",
+      "headBody": "Corpo",
+      "headBodies": "Corpi",
+      "headComponent": "Componente",
+      "listBusy": "Non è possibile finché un comando usa la vista: confermalo o terminalo prima.",
+      "construction": "Linea di costruzione",
+      "constructionOff": "Rimuovi linea di costruzione",
+      "constructionNone": "Scegli prima linee o curve dello schizzo.",
+      "align": "Allinea allo schizzo",
+      "undoKeys": "Ctrl + Z",
+      "unavailableName": "{name}, non disponibile: {reason}"
+    }
+  }
+}

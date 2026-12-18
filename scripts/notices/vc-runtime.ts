@@ -6,7 +6,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 /** The runtime files the engine DLLs import (checked with the import tables of the built engine, not guessed). */
-export const VC_RUNTIME_FILES = ["vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll", "msvcp140_2.dll"];
+export const VC_RUNTIME_FILES = ["vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll", "msvcp140_2.dll", "msvcp140_atomic_wait.dll"];
 
 export interface VcRuntimeCheck {
   /** null when nothing could be checked here. */

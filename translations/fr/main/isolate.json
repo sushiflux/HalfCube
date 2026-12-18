@@ -1,0 +1,24 @@
+{
+  "$same": [
+    "main.isolate.barLabel"
+  ],
+  "main": {
+    "isolate": {
+      "button": "Isoler : afficher seulement {name}",
+      "buttonEnd": "Terminer l’isolation",
+      "buttonLabel": "Isoler {name}",
+      "buttonEndLabel": "Terminer l’isolation de {name}",
+      "barLabel": "Isolation",
+      "barText": "Isolé :",
+      "endButton": "Terminer",
+      "endTip": "Terminer l’isolation (Échap)",
+      "status": "Isolé :",
+      "statusHiddenOne": "{count} corps masqué, les yeux restent inchangés",
+      "statusHiddenMany": "{count} corps masqués, les yeux restent inchangés",
+      "statusLeave": "Échap : fin",
+      "gone": "Isolation terminée : « {name} » n’existe plus",
+      "notFound": "« {name} » n’existe plus, il n’y a rien à isoler",
+      "notFoundSet": "Le jeu « {name} » ne contient plus rien d’isolable"
+    }
+  }
+}

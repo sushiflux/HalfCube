@@ -1,0 +1,23 @@
+{
+  "$same": [
+    "main.keyNames.Ctrl"
+  ],
+  "main": {
+    "keyNames": {
+      "Ctrl": "Ctrl",
+      "Shift": "Mayús",
+      "Alt": "Alt",
+      "Space": "Espacio",
+      "Escape": "Esc",
+      "Enter": "Intro",
+      "Tab": "Tab",
+      "Delete": "Supr",
+      "Backspace": "Retroceso",
+      "Insert": "Insert",
+      "Home": "Inicio",
+      "End": "Fin",
+      "PageUp": "Re Pág",
+      "PageDown": "Av Pág"
+    }
+  }
+}

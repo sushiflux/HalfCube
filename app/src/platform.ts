@@ -6,6 +6,7 @@ import type { TableFileBridge } from "./files/table-file-types.ts";
 import type { FilesBridge } from "./files/types.ts";
 import type { PrintBridge } from "./print/print-types.ts";
 import type { SettingsBridge } from "./prefs/settings-bridge.ts";
+import type { ReportBridge } from "./report/report-types.ts";
 import type { PanelWindowsBridge } from "./screens/main/panels/panel-window-bridge.ts";
 import type { SetupChoices } from "./setup-choices.ts";
 import type { UpdatesBridge } from "./updates/types.ts";
@@ -15,7 +16,8 @@ export type OpenResult = { ok: true } | { ok: false; message: string };
 
 /** The smallest possible bridge the preload script exposes to the page. */
 export interface DesktopBridge extends EngineBridge {
-  kind: "electron";
+  /** "browser": a page that brings its own small bridge (the browser demo); it lacks what platform-limits.ts locks. */
+  kind: "electron" | "browser";
   /** Operating system of the desktop program (process.platform). */
   os: string;
   versions: { electron: string; chrome: string; node: string };
@@ -28,6 +30,8 @@ export interface DesktopBridge extends EngineBridge {
   openExternal(url: string): Promise<OpenResult>;
   /** Opens LICENSES.chromium.html, the licence file that ships with Electron, in the program set up for HTML files. */
   openChromiumLicences(): Promise<OpenResult>;
+  /** Opens the HTML manual of the language, at a section when `anchor` is a section id, in the system browser; the main process checks the request and builds the address from its own manual file. */
+  openManual(request: { language: "de" | "en"; anchor?: string; theme?: "light" | "dark" }): Promise<OpenResult>;
   /** The updater (Velopack in the main process); see app/src/updates/types.ts. */
   updates: UpdatesBridge;
   /** Opening and saving project files and the close question; see app/src/files/types.ts. The page never names a path. */
@@ -42,6 +46,8 @@ export interface DesktopBridge extends EngineBridge {
   tables: TableFileBridge;
   /** The program settings in the settings file the main process owns; see app/src/prefs/settings-bridge.ts. The page never names a path. */
   settings: SettingsBridge;
+  /** Reporting a bug: sending, saving and what only the main process knows; see app/src/report/report-types.ts. Absent in a page that cannot send. */
+  report?: ReportBridge;
   /** Panels in their own windows: where the main process placed them and when the user closed one; see screens/main/panels/panel-window-bridge.ts. */
   panels: PanelWindowsBridge;
 }
@@ -55,5 +61,5 @@ declare global {
 export function getDesktopBridge(): DesktopBridge | undefined {
   if (typeof window === "undefined") return undefined;
   const bridge = window.desktopBridge;
-  return bridge?.kind === "electron" ? bridge : undefined;
+  return bridge?.kind === "electron" || bridge?.kind === "browser" ? bridge : undefined;
 }

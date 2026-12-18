@@ -34,6 +34,7 @@ export const SETTINGS_TAB_LABEL: Readonly<Record<SettingsTab, MessageKey>> = {
   sketch: "main.settings.tabSketch",
   keys: "main.keys.tab",
   print: "steps.print.settings.tab",
+  help: "main.help.settings.tab",
   updates: "main.settings.tabUpdates",
 };
 
@@ -76,7 +77,10 @@ export const SETTINGS_INDEX: readonly SettingsIndexEntry[] = [
   { id: "printSlicer", tab: "print", row: "setting-print-slicer", label: "steps.print.settings.slicer" },
   { id: "printQuality", tab: "print", row: "setting-print-quality", label: "steps.print.settings.quality" },
   { id: "printCache", tab: "print", row: "setting-print-cache", label: "steps.print.settings.cache" },
-  { id: "updateChannel", tab: "updates", row: "setting-update-channel", label: "updates.settings.channel" },
+  { id: "helpCards", tab: "help", row: "setting-help-cards", label: "main.help.settings.cards" },
+  { id: "helpClips", tab: "help", row: "setting-help-clips", label: "main.help.settings.clips" },
+  { id: "helpRestart", tab: "help", row: "setting-help-restart", label: "main.liveHelper.settings.restart" },
+  { id: "updateChannel", tab: "updates", row: "setting-update-channel", label: "updates.settings.channel", alias: "updates.settings.channelAlias" },
   { id: "updateFrequency", tab: "updates", row: "setting-update-frequency", label: "updates.settings.frequency" },
   { id: "updateCheck", tab: "updates", row: "setting-update-check", label: "updates.settings.checkNow" },
 ];

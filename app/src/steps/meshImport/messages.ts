@@ -6,6 +6,7 @@ import { problemFromBridge, problemText as fileProblemText } from "../../files/p
 import { formatBytes } from "../../files/when.ts";
 import type { Translate } from "../../i18n/core.ts";
 import type { Language } from "../../i18n/types.ts";
+import { localeOf, usesDecimalComma } from "../../i18n/registry.ts";
 import { problemText } from "../../model/index.ts";
 import { describeDocumentId } from "../../screens/sketch/describe.ts";
 import { unitName } from "../../screens/main/unit-labels.ts";
@@ -30,7 +31,7 @@ function placeOf(t: Translate, message: string): string {
   return ` ${t(found[1] === "line" ? "steps.meshImport.atLine" : "steps.meshImport.atTriangle", { n: found[2]! })}`;
 }
 
-const numberOf = (n: number, language: Language): string => new Intl.NumberFormat(language).format(n);
+const numberOf = (n: number, language: Language): string => new Intl.NumberFormat(localeOf(language)).format(n);
 
 export function fileFailureWords(t: Translate, language: Language, failure: MeshFileFailure): FileWords {
   const name = failure.name === "" ? t("steps.meshImport.aFile") : failure.name;
@@ -75,7 +76,7 @@ export function failureText(t: Translate, language: Language, failure: CommandFa
       const { problem } = failure;
       return {
         headline: t(rejected ? "steps.meshImport.commitFailedTitle" : "steps.meshImport.previewFailedTitle"),
-        reason: reasonOf(t, problem, doc, language === "de"),
+        reason: reasonOf(t, problem, doc, usesDecimalComma(language)),
         code: `HC-MESHIMPORT-${problem.code.toUpperCase()}`,
         details: [
           ...(rejected ? [{ kind: "text" as const, text: t("steps.meshImport.commitFailedLead") }] : []),

@@ -346,13 +346,15 @@
           { "kind": "contains", "file": "third_party/licenses/vcrt-notice.txt", "text": "msvcp140_2.dll" },
           { "kind": "contains", "file": "third_party/licenses/vcrt-notice.txt", "text": "(7) They are provided" },
           { "kind": "contains", "file": "NOTICE", "text": "msvcp140_2.dll" },
+          { "kind": "contains", "file": "NOTICE", "text": "msvcp140_atomic_wait.dll" },
+          { "kind": "contains", "file": "third_party/licenses/vcrt-notice.txt", "text": "msvcp140_atomic_wait.dll" },
           { "kind": "contains", "file": "NOTICE", "text": "(7) They are provided" }
         ]
       },
       "licenseLabel": { "de": "Microsoft-Bedingungen für verteilbaren Code", "en": "Microsoft terms for distributable code" },
       "purpose": {
-        "de": "Laufzeitdateien der Engine (vcruntime140, vcruntime140_1, msvcp140, msvcp140_2)",
-        "en": "Runtime files of the engine (vcruntime140, vcruntime140_1, msvcp140, msvcp140_2)"
+        "de": "Laufzeitdateien der Engine (vcruntime140, vcruntime140_1, msvcp140, msvcp140_2, msvcp140_atomic_wait)",
+        "en": "Runtime files of the engine (vcruntime140, vcruntime140_1, msvcp140, msvcp140_2, msvcp140_atomic_wait)"
       },
       "note": {
         "de": "Microsoft-Dateien, unverändert neben der Engine ausgeliefert; sie stehen unter den Bedingungen von Microsoft, nicht unter {product}s Lizenz. Die Bedingungen für diese Dateien stehen im Lizenztext.",

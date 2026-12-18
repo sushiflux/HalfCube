@@ -8,7 +8,7 @@
 // edge and never covers the button it hangs under. A menu that fits shows none of this. The rows (MenuItem) are shared with the menus of the
 // navigation bar: icon, name and an optional second line, a check mark and the accent line on the left for the chosen one.
 // Opened from a panel in its own window (ui/host-window.tsx), the menu opens in that window and measures against it.
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cx } from "./cx.ts";
 import { Glyph } from "./Glyph.tsx";
@@ -165,11 +165,13 @@ export interface MenuItemProps {
   initial?: boolean;
   autoFocus?: boolean;
   testId?: string;
+  /** The handlers and the description of the help card of the entry's tool (help/ToolHelp.tsx); absent: the entry has none. */
+  help?: Pick<ButtonHTMLAttributes<HTMLButtonElement>, "onPointerEnter" | "onPointerLeave" | "onPointerDown" | "onFocus" | "onBlur" | "aria-describedby"> | undefined;
   onSelect: () => void;
 }
 
 /** One row of a menu: shared by the floating menus and the menus of the navigation bar. */
-export function MenuItem({ role = "menuitem", label, hint, keyLabel, icon, checked, disabled, initial, autoFocus, testId, onSelect }: MenuItemProps) {
+export function MenuItem({ role = "menuitem", label, hint, keyLabel, icon, checked, disabled, initial, autoFocus, testId, help, onSelect }: MenuItemProps) {
   const isCheckbox = role === "menuitemcheckbox";
   return (
     <button
@@ -181,6 +183,7 @@ export function MenuItem({ role = "menuitem", label, hint, keyLabel, icon, check
       autoFocus={autoFocus}
       data-initial={initial ? "" : undefined}
       data-testid={testId}
+      {...help}
       onClick={() => !disabled && onSelect()}
       className={cx(
         "relative grid w-full grid-cols-[20px_1fr_16px] items-center gap-2 py-1 pr-2.5 pl-3 text-left text-[13px] hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",

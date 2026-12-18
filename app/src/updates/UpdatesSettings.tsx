@@ -1,4 +1,4 @@
-// The tab "Updates" of the settings dialog: the channel (read-only, set by the installer), the
+// The tab "Updates" of the settings dialog: the channel (a vertical segmented choice with a help text; it starts as the installer's), the
 // installed version, "Jetzt nach Updates suchen" with its result, how often HalfCube checks by itself (a vertical segmented choice
 // with a help text) and "Was ist neu". A program without an updater shows what makes sense there: the version, a note and
 // "Was ist neu".
@@ -12,11 +12,11 @@ import { IconCircleCheck, IconDownload, IconRefresh, IconSparkles } from "../ui/
 import { Segmented } from "../ui/Segmented.tsx";
 import { currentVersion } from "../version.ts";
 import { openAboutInfo, openNews } from "./actions.ts";
-import { ChannelBadge } from "./Badges.tsx";
 import { updates, useUpdates } from "./controller.ts";
 import { describeUpdateError } from "./errors.ts";
 import { describeWhen, useNow } from "./format.ts";
 import { updateCheckModes, type UpdateCheckMode } from "./schedule.ts";
+import { updateChannels, type UpdateChannel } from "./types.ts";
 import { isSupported } from "./view-model.ts";
 
 const modeLabels: Record<UpdateCheckMode, MessageKey> = {
@@ -32,10 +32,21 @@ const modeHelp: Record<UpdateCheckMode, MessageKey> = {
   manual: "updates.settings.manualHelp",
 };
 
+const channelLabels: Record<UpdateChannel, MessageKey> = {
+  release: "updates.channelRelease",
+  beta: "updates.channelBeta",
+  nightly: "updates.channelNightly",
+};
+const channelHelp: Record<UpdateChannel, MessageKey> = {
+  release: "updates.settings.channelReleaseHelp",
+  beta: "updates.settings.channelBetaHelp",
+  nightly: "updates.settings.channelNightlyHelp",
+};
+
 export function UpdatesSettings() {
   const { t, language } = useI18n();
   const settings = useSettings();
-  const { state, lastCheckAt, manual } = useUpdates();
+  const { state, lastCheckAt, manual, pendingChannel, channelError } = useUpdates();
   const version = currentVersion();
   const now = useNow();
   const newsRow = (
@@ -81,14 +92,40 @@ export function UpdatesSettings() {
   const when = lastIso ? describeWhen(lastIso, now, language) : null;
   const lastText = when ? t("updates.settings.lastChecked", { when: t(when.key, when.params) }) : t("updates.settings.neverChecked");
   const error = manual?.kind === "error" ? describeUpdateError(manual.error, t, state.channel) : null;
+  const channel = pendingChannel ?? state.channel;
+  const channelFailure = channelError ? describeUpdateError(channelError, t, state.channel) : null;
+  // A running download cannot be cancelled, so the other channels wait for its end.
+  const channelLocked = state.phase.kind === "downloading";
 
   return (
     <>
       <Row label={t("updates.settings.channel")} testId="setting-update-channel">
-        <div className="flex min-h-9 flex-wrap items-center gap-2.5">
-          <ChannelBadge channel={state.channel} />
-          <span className="text-[13px] text-muted">{t("updates.settings.channelNote")}</span>
-        </div>
+        <Segmented<UpdateChannel>
+          orientation="vertical"
+          label={t("updates.settings.channel")}
+          value={channel}
+          onChange={(next) => {
+            if (next !== channel) void updates.setChannel(next);
+          }}
+          options={updateChannels.map((name) => ({
+            value: name,
+            label: t(channelLabels[name]),
+            testId: `update-channel-${name}`,
+            ...(channelLocked && name !== channel ? { disabled: true, hint: t("updates.checkDisabledDownloading") } : {}),
+          }))}
+          className="min-w-[232px]"
+        />
+        <p className="mt-1.5 min-h-9 text-[12.5px] leading-[1.4] text-muted" data-testid="update-channel-help">
+          {t(channelHelp[channel])}
+        </p>
+        <p className="mt-1 text-[12.5px] leading-[1.4] text-muted" data-testid="update-channel-note">
+          {t("updates.settings.channelNote")}
+        </p>
+        {channelFailure ? (
+          <div className="mt-2" data-testid="update-channel-error">
+            <ErrorNotice headline={channelFailure.headline} code={channelFailure.code} details={channelFailure.details} occurredAt={channelFailure.occurredAt} />
+          </div>
+        ) : null}
       </Row>
       <Row label={t("updates.settings.version")} testId="setting-update-version">
         <div className="flex min-h-9 items-center gap-2.5">

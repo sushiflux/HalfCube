@@ -1,0 +1,12 @@
+{
+  "steps": {
+    "sphere": {
+      "title": "Sfera",
+      "toolLabel": "Sfera",
+      "toolTip": "Sfera: una sfera il cui centro sta su un piano o su una faccia piana",
+      "dialogLabel": "Sfera",
+      "close": "Chiudi la finestra «Sfera»",
+      "stepName": "Sfera{n}"
+    }
+  }
+}

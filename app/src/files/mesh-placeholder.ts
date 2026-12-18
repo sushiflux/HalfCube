@@ -3,6 +3,7 @@
 // text. The container is a sound project file. Reading it turns the step back (withoutPlaceholders), so the restored document is exactly the one that was
 // open: the step says that its file is missing, and the file can be found or chosen again. An explicit save never does this; it names the steps and refuses.
 import type { HalfCubeDocument } from "../document/types.ts";
+import { keepsFile } from "../model/meshes.ts";
 import { sha256Hex } from "./plain-pack.ts";
 
 const PREFIX = "This mesh file was not available when the backup was written. SHA-256 of the original: ";
@@ -36,5 +37,5 @@ export function withoutPlaceholders<M extends MeshFile>(doc: HalfCubeDocument, m
 }
 
 function renamed(doc: HalfCubeDocument, names: ReadonlyMap<string, string>): HalfCubeDocument {
-  return { ...doc, timeline: doc.timeline.map((f) => (f.type === "meshImport" && names.has(f.checksum) ? { ...f, checksum: names.get(f.checksum)! } : f)) };
+  return { ...doc, timeline: doc.timeline.map((f) => (keepsFile(f) && names.has(f.checksum) ? { ...f, checksum: names.get(f.checksum)! } : f)) };
 }

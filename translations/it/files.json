@@ -1,0 +1,275 @@
+{
+  "$same": [
+    "files.menu.label",
+    "files.menu.shortcutNew",
+    "files.menu.shortcutOpen",
+    "files.menu.shortcutSave",
+    "files.when.other",
+    "files.when.sinceWithAgo",
+    "files.nativeDialog.importFilterName",
+    "files.lock.file",
+    "files.lock.host",
+    "files.problem.file",
+    "files.units.shortMm",
+    "files.units.shortCm",
+    "files.units.shortM",
+    "files.units.shortIn",
+    "files.units.shortFt"
+  ],
+  "files": {
+    "menu": {
+      "label": "File",
+      "aria": "Menu File",
+      "new": "Nuovo",
+      "open": "Apri…",
+      "save": "Salva",
+      "saveAs": "Salva con nome…",
+      "shortcutNew": "Ctrl+N",
+      "shortcutOpen": "Ctrl+O",
+      "shortcutSave": "Ctrl+S",
+      "shortcutSaveAs": "Ctrl+Maiusc+S"
+    },
+    "tab": {
+      "unsaved": "Modifiche non salvate"
+    },
+    "when": {
+      "today": "oggi, {time}",
+      "yesterday": "ieri, {time}",
+      "other": "{date}, {time}",
+      "sinceWithAgo": "{when} ({ago})"
+    },
+    "nativeDialog": {
+      "openTitle": "Apri progetto",
+      "saveTitle": "Salva progetto",
+      "filterName": "Progetto {product}",
+      "importFilterName": "STEP, IGES, 3MF, STL, OBJ"
+    },
+    "import": {
+      "bodyName": "Corpo {n}",
+      "colourName": "Colore {hex}",
+      "report": {
+        "title": "{name} importato",
+        "components": "Componenti dal file: {count}, con i loro nomi e la loro struttura.",
+        "repeated": "Parti e assiemi che compaiono più volte: {count} altre occorrenze. Ognuna è un componente a sé con corpi propri; ciò che modifichi in una non cambia le altre.",
+        "folded": "Annidamento troppo profondo (al massimo {max} livelli): {count} componenti sono stati uniti con quello sovrastante. I loro corpi ci sono tutti.",
+        "flattened": "Componenti nel file: {count}. I loro corpi stanno al loro posto; la struttura non viene acquisita, perché hai scelto così.",
+        "skipped": "Omesse: {count} forme che non sono corpi (facce aperte, curve o punti).",
+        "otherFiles": "Riferimenti ad altri file: {count}. Non vengono letti insieme; se per questo mancano delle parti, importale singolarmente.",
+        "sewn": "Uniti in corpi a partire da singole facce: {names}. Le facce stesse sono invariate.",
+        "invalid": "Errori nella geometria così come sta nel file: {names}. Non è stato riparato nulla; i passaggi su questi corpi possono fallire.",
+        "open": "Non chiusi (senza volume): {names}."
+      }
+    },
+    "save": {
+      "title": "Salvare le modifiche a {name}?",
+      "sinceSave": "Dall'ultimo salvataggio ({time}) hai fatto delle modifiche.",
+      "neverSaved": "Hai fatto modifiche che non sono ancora in nessun file.",
+      "lost": "Se non salvi, andranno perse. Non si può annullare.",
+      "thenClose": "Poi {product} viene chiuso.",
+      "thenNew": "Poi viene creato un nuovo documento.",
+      "thenOpen": "Poi scegli il file da aprire.",
+      "thenRestore": "Poi viene aperto il documento ripristinato.",
+      "discard": "Non salvare",
+      "confirm": "Salva"
+    },
+    "lock": {
+      "title": "{name} è già aperto",
+      "intro": "Il file è aperto in questo momento in un'altra sessione di {product}:",
+      "file": "File",
+      "user": "Aperto da",
+      "host": "Computer",
+      "self": "Te, in un altro programma {product} su questo computer",
+      "other": "Qualcun altro o su un altro computer",
+      "since": "Dal",
+      "unknown": "sconosciuto",
+      "warnOpen": "Se lo apri comunque, entrambe le parti possono salvare e sovrascrivere le modifiche dell'altra. Ha senso solo se il blocco è obsoleto, ad esempio perché {product} lì è andato in crash.",
+      "warnSave": "Se salvi comunque, sovrascrivi il file che è aperto lì e le sue modifiche possono andare perse. Ha senso solo se il blocco è obsoleto, ad esempio perché {product} lì è andato in crash.",
+      "forceOpen": "Apri comunque",
+      "forceSave": "Salva comunque"
+    },
+    "recovery": {
+      "title": "{product} non è stato chiuso correttamente",
+      "introOne": "Di un documento esiste un salvataggio automatico con modifiche che non erano ancora salvate. Ripristinalo per continuare a lavorarci.",
+      "introMany": "Di {count} documenti esiste un salvataggio automatico con modifiche che non erano ancora salvate. Ripristinali per continuare a lavorarci.",
+      "autosaved": "Salvato automaticamente: {time}",
+      "savedFile": "File salvato: {time}",
+      "neverSaved": "Mai salvato",
+      "fileMissing": "Il file salvato non esiste più; il documento ritorna come «Senza titolo».",
+      "fileChanged": "Il file salvato è stato modificato dopo il salvataggio automatico.",
+      "oneWindow": "In questa finestra è aperto un documento. Gli altri salvataggi restano e vengono riproposti al prossimo avvio.",
+      "restore": "Ripristina",
+      "discard": "Scarta",
+      "discardTitle": "Scartare il salvataggio?",
+      "discardText": "Il salvataggio automatico di «{name}» viene eliminato. Le tue modifiche non salvate vanno perse definitivamente. Non si può annullare.",
+      "note": "«Scarta» elimina definitivamente il salvataggio. Se non decidi ora, resta e {product} lo richiede di nuovo al prossimo avvio.",
+      "later": "Decidi più tardi",
+      "restoreNewest": "Ripristina il più recente"
+    },
+    "saving": {
+      "title": "{name} in salvataggio… {s} s",
+      "waits": "Poi il file viene salvato."
+    },
+    "notice": {
+      "close": "Chiudi",
+      "lockUnavailableTitle": "Impossibile creare il file di blocco",
+      "lockUnavailableText": "Accanto a {name} non è stato possibile creare un file di blocco (cartella protetta da scrittura o condivisione di rete). Puoi continuare a modificare e salvare il file, ma gli altri che lo aprono contemporaneamente non vengono avvisati.",
+      "autosaveTitle": "Salvataggio automatico non possibile",
+      "autosaveText": "Il salvataggio automatico di {name} non è riuscito. Il tuo documento è invariato nel programma; salvalo con {shortcut}, così non si perde nulla. {product} riprova più tardi il salvataggio.",
+      "autosaveTooLongTitle": "Il documento è troppo grande per essere salvato",
+      "autosaveTooLongText": "Schizzi e passaggi di {name} richiedono {actual}, in un file di progetto stanno al massimo {allowed}. Le ultime modifiche perciò non sono né salvate automaticamente né salvabili. Elimina i passaggi che non ti servono più oppure annulla le ultime modifiche. {product} riprova più tardi il salvataggio.",
+      "commandBusyTitle": "{action} al momento non possibile",
+      "commandBusyText": "{action} non è stato eseguito perché è ancora in corso una modifica, ad esempio un campo quota aperto. Concludi l'inserimento con Invio o Esc e riprova. Il documento è invariato.",
+      "commandFailedTitle": "{action} non eseguito",
+      "commandFailedText": "Impossibile eseguire {action}. Il documento è invariato. Il messaggio sotto indica il motivo.",
+      "restoreOriginalTitle": "Impossibile collegare il file salvato",
+      "restoreOriginalText": "Il documento è ripristinato, ma non appartiene più a nessun file. Salvalo con «Salva con nome…»."
+    },
+    "problem": {
+      "closeButton": "Chiudi",
+      "file": "File",
+      "systemCode": "Codice di sistema",
+      "systemText": "Messaggio di sistema",
+      "engineMessage": "Messaggio del motore",
+      "fileFormat": "Formato del file",
+      "supportedFormat": "Formato file leggibile più alto",
+      "writtenBy": "Scritto con",
+      "limit": "Limite",
+      "found": "Trovato",
+      "allowed": "Consentito",
+      "e001": {
+        "headline": "Impossibile leggere {name}",
+        "text": "Impossibile leggere il file. Controlla se esiste ancora, se hai il permesso di leggerlo e se un altro programma lo blocca. Non è stato modificato nulla."
+      },
+      "e002": {
+        "headline": "{name} è troppo grande",
+        "text": "Il file è di {size}, {product} apre file fino a {max}. Non è stato modificato nulla."
+      },
+      "e003": {
+        "headline": "{name} non è un file di progetto {product}",
+        "text": "{product} riconosce i suoi file dal contenuto, non dall'estensione. Questo file non ha la struttura attesa. Non è stato modificato nulla."
+      },
+      "e004": {
+        "headline": "{name} è danneggiato",
+        "text": "Il file è un progetto {product}, ma è stato troncato o modificato, il suo contenuto non corrisponde alla somma di controllo o al formato del documento. Non è stato aperto e resta invariato. Ripristinalo da un salvataggio."
+      },
+      "e005": {
+        "headline": "{name} proviene da una versione più recente di {product}",
+        "text": "Il file ha il formato {fileFormat}; questa versione di {product} legge formati fino a {supported}{writtenBy}. Aggiorna {product} per aprire il file. Non è stato aperto e resta invariato.",
+        "writtenBy": " (scritto con {version})"
+      },
+      "e006": {
+        "headline": "{name} è stato rifiutato",
+        "textStructure": "Il file ha una struttura che {product} non legge. Questo ti protegge da file che potrebbero causare danni di proposito o per errore. Non è stato aperto e resta invariato.",
+        "textLimit": "Il file supera un limite: {what}, trovato {actual}, consentito {allowed}. Non è stato aperto e resta invariato."
+      },
+      "e010": {
+        "headline": "Impossibile salvare {name}: spazio esaurito",
+        "text": "Sull'unità di destinazione non c'è abbastanza spazio libero. Il file precedente è invariato, le tue modifiche sono ancora nel programma. Libera spazio oppure scegli «Salva con nome…» per un'altra unità."
+      },
+      "e011": {
+        "headline": "Impossibile salvare {name}: nessun permesso di scrittura",
+        "text": "Qui non puoi scrivere (il file, la cartella o l'unità è protetta da scrittura). Il file precedente è invariato, le tue modifiche sono ancora nel programma. Scegli «Salva con nome…» per un altro luogo."
+      },
+      "e012": {
+        "headline": "Impossibile salvare {name}: nome file o percorso non valido",
+        "text": "Il nome del file o il percorso non è valido o è troppo lungo, oppure la cartella non esiste più. Le tue modifiche sono ancora nel programma. Scegli «Salva con nome…» con un altro nome o luogo."
+      },
+      "e013": {
+        "headline": "Impossibile salvare {name}: file in uso",
+        "text": "Un altro programma ha aperto o bloccato il file, anche dopo più tentativi. Il file precedente è invariato, le tue modifiche sono ancora nel programma. Chiudi l'altro programma e salva di nuovo."
+      },
+      "e014": {
+        "headline": "Impossibile salvare {name}",
+        "text": "Il sistema ha rifiutato la scrittura. Il file precedente è invariato, le tue modifiche sono ancora nel programma. Riprova oppure scegli «Salva con nome…» per un altro luogo."
+      },
+      "e008": {
+        "headline": "{name} non è un file mesh",
+        "text": "Si possono inserire file con l'estensione .stl o .obj. Il file non è stato letto, non è stato modificato nulla."
+      },
+      "e009": {
+        "headline": "Impossibile importare {name}",
+        "text": "Dal suo contenuto il file non è né STEP né IGES né 3MF, qualunque cosa dica la sua estensione. Non è stato modificato nulla. Un progetto {product} si apre con l'estensione .hcube."
+      },
+      "e017": {
+        "headline": "Impossibile importare {name}",
+        "text": "Il motore non è riuscito a leggere il file: è danneggiato, vuoto o contiene qualcosa che {product} non legge. Non è stato modificato nulla. Sotto «Dettagli tecnici» c'è il motivo esatto.",
+        "textOtherFiles": "Il file non contiene corpi propri, ma rimanda solo ad altri file. Questi non vengono letti insieme; importali singolarmente. Non è stato modificato nulla.",
+        "textLimit": "Il file supera un limite: {what} è {actual}, consentito {allowed}. Non è stato modificato nulla."
+      },
+      "e018": {
+        "headline": "Il file non è stato importato",
+        "text": "Insieme ai file mesh del documento il file di progetto sarebbe troppo grande. Non è stato modificato nulla."
+      },
+      "e015": {
+        "headlineMesh": "Impossibile salvare {name}: manca un file mesh",
+        "textMesh": "Il file mesh di {steps} non è più nel programma; senza di esso la mesh andrebbe persa nel file salvato. Non è stato scritto nulla. Apri il passaggio e scegli di nuovo il file oppure elimina il passaggio, poi salva di nuovo.",
+        "headlineLimit": "Impossibile salvare {name}: il documento è troppo grande",
+        "textHistory": "Schizzi e passaggi del documento richiedono {actual}, in un file di progetto stanno al massimo {allowed}. {product} non potrebbe riaprire un file più grande. Non è stato scritto nulla: il file precedente è invariato, le tue modifiche sono ancora nel programma. Elimina i passaggi che non ti servono più oppure annulla le ultime modifiche, poi salva di nuovo.",
+        "textLimit": "Il documento supera un limite: {what}, trovato {actual}, consentito {allowed}. {product} non potrebbe riaprire il file. Non è stato scritto nulla: il file precedente è invariato, le tue modifiche sono ancora nel programma. Riduci il documento e salva di nuovo.",
+        "headline": "Impossibile salvare {name}: il motore non è riuscito a impacchettare il documento",
+        "text": "Non è stato scritto nulla, il file precedente è invariato e le tue modifiche sono ancora nel programma. Riprova; se non basta, riavvia {product} e segnala l'errore."
+      },
+      "e016": {
+        "headline": "Impossibile aprire {name}: il motore non ha letto il file",
+        "text": "Il motore non è in esecuzione o non ha risposto. Il file non è stato modificato. Attendi che il motore sia pronto e riapri il file."
+      },
+      "e020": {
+        "headline": "Salvataggio automatico non riuscito",
+        "text": "Spazio esaurito, nessun permesso di scrittura o un altro errore nella cartella dei salvataggi."
+      },
+      "e021": {
+        "headline": "Ripristino non riuscito",
+        "text": "Non è stato possibile leggere, ripristinare o eliminare il salvataggio. Resta, per quanto possibile, conservato."
+      },
+      "e030": {
+        "headline": "Impossibile creare il file di blocco",
+        "text": "Gli altri che aprono contemporaneamente questo file non vengono avvisati."
+      }
+    },
+    "limit": {
+      "fileBytes": "dimensione del file",
+      "entries": "numero di voci nel contenitore",
+      "manifestBytes": "dimensione del file manifest",
+      "historyBytes": "dimensione del file della cronologia",
+      "thumbnailBytes": "dimensione dell'anteprima",
+      "thumbnailPixels": "larghezza o altezza dell'anteprima",
+      "unpackedBytes": "dimensione totale dopo la decompressione",
+      "compressionRatio": "rapporto di compressione di una voce",
+      "jsonDepth": "profondità di annidamento dei testi JSON",
+      "entryNameBytes": "lunghezza del nome di una voce",
+      "modelExtent": "lunghezza o coordinata nel modello (valore assoluto)",
+      "sketchConstraints": "numero di vincoli, quote ed equazioni di matrice di uno schizzo",
+      "sketchGeometry": "numero di punti, curve e segmenti di contorno del testo di uno schizzo",
+      "projectedGeometry": "numero di punti, linee, cerchi e archi proiettati di uno schizzo",
+      "patternInstances": "numero di posizioni di una matrice in uno schizzo",
+      "patternValues": "numero di valori che le matrici di uno schizzo copiano",
+      "solverGroup": "dimensione del gruppo connesso più grande di uno schizzo per il risolutore",
+      "curveCuts": "numero di punti in cui le curve di uno schizzo si intersecherebbero o si incontrerebbero se prolungate",
+      "meshBytes": "dimensione di un file mesh",
+      "meshTriangles": "numero di triangoli di un file mesh",
+      "interferencePairs": "numero di coppie di corpi che potrebbero sovrapporsi",
+      "exportBytes": "dimensione di un file esportato",
+      "cadBytes": "dimensione di un file STEP o IGES",
+      "shapeBytes": "dimensione del file della forma di un passaggio di base",
+      "importBodies": "numero di corpi di un file importato",
+      "importFaces": "numero di facce di tutti i corpi di un file importato",
+      "importComponents": "numero di assiemi e parti con tutte le occorrenze",
+      "assemblyDepth": "profondità di annidamento degli assiemi di un file importato",
+      "solverGroupHint": "Un gruppo connesso così grande verrebbe risolto dal risolutore molto lentamente. Dividi lo schizzo oppure rimuovi i vincoli che collegano tra loro le sue parti (ad esempio vincoli sulle copie di una matrice).",
+      "patternValuesNone": "Con questa sorgente nello schizzo non c'è più posto per una copia (ogni posizione copia {perPlace} valori, al massimo {max} per schizzo).",
+      "patternValuesPlaces": "Le matrici di questo schizzo copiano troppi valori: con questa sorgente sono possibili al massimo {places} posizioni (ogni posizione copia {perPlace} valori, al massimo {max} per schizzo). Riduci la matrice oppure distribuiscila su più schizzi."
+    },
+    "units": {
+      "mm": "Millimetri",
+      "cm": "Centimetri",
+      "m": "Metri",
+      "in": "Pollici",
+      "ft": "Piedi",
+      "shortMm": "mm",
+      "shortCm": "cm",
+      "shortM": "m",
+      "shortIn": "in",
+      "shortFt": "ft"
+    }
+  }
+}

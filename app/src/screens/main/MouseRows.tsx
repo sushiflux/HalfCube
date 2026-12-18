@@ -198,7 +198,7 @@ function MouseRow({ action, testId, bindings, children }: { action: MouseAction;
   return (
     <Row label={name} testId={testId}>
       <div data-testid={`mouse-${action}`} data-binding={bindingParts(t, language, binding).join(" + ")} data-recording={recording || undefined}>
-        <div className="flex h-9 items-center gap-2">
+        <div className="flex min-h-9 items-center gap-2">
           {recording ? (
             <div
               ref={zone}
@@ -206,15 +206,15 @@ function MouseRow({ action, testId, bindings, children }: { action: MouseAction;
               role="group"
               aria-label={t("main.mouse.recordingLabel", { action: name })}
               data-testid="mouse-zone"
-              className="relative flex h-9 w-[376px] max-w-full cursor-crosshair items-center justify-between gap-3 overflow-hidden rounded-ctl border border-primary bg-primary-soft px-2.5 select-none"
+              className="relative flex min-h-9 w-[376px] max-w-full cursor-crosshair flex-wrap items-center justify-between gap-x-3 gap-y-0.5 overflow-hidden rounded-ctl border border-primary bg-primary-soft px-2.5 py-1 select-none"
             >
               <span className="text-[13px] font-semibold">{t("main.mouse.recording")}</span>
               <small className="text-[11.5px] text-muted">{t("main.mouse.recordingHint")}</small>
               <span aria-hidden="true" className="absolute right-0 bottom-0 left-0 h-[3px] bg-primary" />
             </div>
           ) : (
-            <div className="flex h-9 w-[376px] max-w-full items-center justify-between gap-2">
-              <span className="flex h-9 min-w-0 flex-1 items-center rounded-ctl border border-line px-2.5" data-testid="mouse-combination">
+            <div className="flex min-h-9 w-[376px] max-w-full items-center justify-between gap-2">
+              <span className="flex min-h-9 min-w-0 flex-1 items-center rounded-ctl border border-line px-2.5 py-1" data-testid="mouse-combination">
                 <ChordCaps parts={bindingParts(t, language, binding)} />
               </span>
               <Button
@@ -231,7 +231,7 @@ function MouseRow({ action, testId, bindings, children }: { action: MouseAction;
             </div>
           )}
           <Tip label={changed ? t("main.mouse.resetName", { action: name, value: label(preset) }) : t("main.mouse.resetNone", { action: name })} fixed align="end">
-            <IconButton label={t("main.mouse.resetName", { action: name, value: label(preset) })} disabled={!changed} onClick={() => wish(preset)} data-testid="mouse-reset" className="text-[16px]">
+            <IconButton label={t("main.mouse.resetName", { action: name, value: label(preset) })} disabled={!changed} onClick={() => wish(preset)} data-testid="mouse-reset" className="-my-0.5 text-[16px]">
               <Glyph name="undo" />
             </IconButton>
           </Tip>

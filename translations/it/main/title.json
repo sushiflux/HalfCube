@@ -1,0 +1,13 @@
+{
+  "main": {
+    "title": {
+      "untitled": "Senza titolo",
+      "undo": "Annulla",
+      "redo": "Ripeti",
+      "undoAtSketchStart": "Termina lo schizzo per annullare altro.",
+      "undoInCommand": "Conferma prima il comando in corso con OK o annullalo con Esc.",
+      "settings": "Impostazioni",
+      "about": "Info su {product}"
+    }
+  }
+}

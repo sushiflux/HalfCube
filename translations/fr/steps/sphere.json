@@ -1,0 +1,12 @@
+{
+  "steps": {
+    "sphere": {
+      "title": "Sphère",
+      "toolLabel": "Sphère",
+      "toolTip": "Sphère : une sphère dont le centre se trouve sur un plan ou une face plane",
+      "dialogLabel": "Sphère",
+      "close": "Fermer la fenêtre « Sphère »",
+      "stepName": "Sphère{n}"
+    }
+  }
+}

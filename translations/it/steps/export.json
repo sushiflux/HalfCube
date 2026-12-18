@@ -1,0 +1,151 @@
+{
+  "$same": [
+    "steps.export.formats.3mf.name",
+    "steps.export.formats.stl.name",
+    "steps.export.formats.stl.fileKind",
+    "steps.export.formats.obj.name",
+    "steps.export.formats.obj.fileKind",
+    "steps.export.formats.step.name",
+    "steps.export.formats.step.fileKind",
+    "steps.export.formats.iges.name",
+    "steps.export.formats.iges.fileKind",
+    "steps.export.mesh.fine",
+    "steps.export.error.fileLabel"
+  ],
+  "steps": {
+    "export": {
+      "title": "Esporta",
+      "menu": "Esporta…",
+      "saveDialogTitle": "Esporta: scegli dove salvare",
+      "formatHeading": "Formato",
+      "formats": {
+        "3mf": {
+          "name": "3MF",
+          "description": "Mesh di triangoli con nomi, colori e componenti, per la stampa 3D.",
+          "fileKind": "Stampa 3D",
+          "filterName": "File 3MF"
+        },
+        "stl": {
+          "name": "STL",
+          "description": "Mesh di triangoli senza colori, la legge qualsiasi programma di stampa.",
+          "fileKind": "mesh",
+          "filterName": "File STL"
+        },
+        "obj": {
+          "name": "OBJ",
+          "description": "Mesh di triangoli con un oggetto per corpo, per programmi di grafica.",
+          "fileKind": "mesh",
+          "filterName": "File OBJ"
+        },
+        "step": {
+          "name": "STEP",
+          "description": "Corpi esatti con nomi, colori e componenti, per altri programmi CAD.",
+          "fileKind": "CAD",
+          "filterName": "File STEP"
+        },
+        "iges": {
+          "name": "IGES",
+          "description": "Facce esatte per programmi CAD più vecchi.",
+          "fileKind": "CAD",
+          "filterName": "File IGES"
+        },
+        "dxf": {
+          "name": "DXF (schizzo)",
+          "description": "Le curve di uno schizzo, per programmi laser e di fresatura.",
+          "fileKind": "Schizzo",
+          "filterName": "File DXF"
+        },
+        "bom-csv": {
+          "name": "Distinta base (CSV)",
+          "description": "Tabella con materiale e massa, si apre in Excel e simili.",
+          "fileKind": "distinta-base",
+          "filterName": "File CSV"
+        }
+      },
+      "bodiesHeading": "Corpi e componenti",
+      "all": "Tutti",
+      "none": "Nessuno",
+      "hidden": "nascosto",
+      "componentCount": "{selected} su {total}",
+      "componentLabel": "Componente {name}",
+      "bodyLabel": "Corpo {name}",
+      "selected": "{selected} corpi su {total} scelti",
+      "noneSelected": "Scegli almeno un corpo, altrimenti non c'è nulla da esportare.",
+      "noBodies": "Non ci sono ancora corpi che si possano esportare.",
+      "sketchHeading": "Schizzo",
+      "noSketches": "Non c'è ancora nessuno schizzo risolto che si possa esportare.",
+      "optionsHeading": "Opzioni per {format}",
+      "csv": {
+        "separator": "Separatore",
+        "separatorAria": "Separatore delle colonne",
+        "semicolon": "Punto e virgola ;",
+        "comma": "Virgola ,",
+        "tab": "Tabulazione",
+        "bom": "UTF-8 con marcatore, così Excel riconosce le lettere accentate"
+      },
+      "mesh": {
+        "quality": "Qualità della mesh",
+        "qualityAria": "Quanto finemente le facce curve vengono divise in triangoli",
+        "coarse": "Grossolana",
+        "normal": "Normale",
+        "fine": "Fine",
+        "coarseHint": "Scostamento al massimo 0,1 mm e 20°: file piccolo, sfaccettature visibili.",
+        "normalHint": "Scostamento al massimo 0,02 mm e 10°: sufficiente per la stampa 3D.",
+        "fineHint": "Scostamento al massimo 0,005 mm e 5°: file grande, curve lisce.",
+        "unit": "Unità: millimetri"
+      },
+      "cad": {
+        "note": "Unità: millimetri. Nomi, colori e componenti dei corpi vengono scritti; i corpi mesh non hanno facce esatte e vengono omessi.",
+        "noteIges": "Unità: millimetri. Nomi e colori dei corpi vengono scritti; i corpi mesh non hanno facce esatte e vengono omessi."
+      },
+      "dxf": {
+        "note": "Unità: millimetri. Linee, cerchi e archi esatti, altre curve come polilinee (scostamento al massimo 0,01 mm). La geometria di costruzione sta nel layer CONSTRUCTION."
+      },
+      "suggestedName": "Nome file suggerito:",
+      "run": "Esporta…",
+      "waiting": "La finestra di salvataggio del sistema è aperta. Scegli lì dove salvare il file.",
+      "saved": "Salvato: {name}",
+      "savedSkipped": "Salvato: {name}. {count} corpi mesh omessi (senza facce esatte).",
+      "savedSkippedOne": "Salvato: {name}. {count} corpo mesh omesso (senza facce esatte).",
+      "error": {
+        "fileLabel": "File",
+        "systemLabel": "Messaggio di sistema",
+        "messageLabel": "Messaggio",
+        "engineLabel": "Motore di calcolo",
+        "e001": {
+          "headline": "Impossibile esportare {name}: spazio esaurito",
+          "text": "Sull'unità di destinazione non c'è abbastanza spazio libero. Non è stato scritto nulla. Libera spazio o scegli un'altra unità durante l'esportazione."
+        },
+        "e002": {
+          "headline": "Impossibile esportare {name}: nessun permesso di scrittura",
+          "text": "Qui non puoi scrivere (il file, la cartella o l'unità è protetta da scrittura). Non è stato scritto nulla. Scegli un altro luogo durante l'esportazione."
+        },
+        "e003": {
+          "headline": "Impossibile esportare {name}: nome file o percorso non valido",
+          "text": "Il nome del file o il percorso non è valido o è troppo lungo, oppure la cartella non esiste più. Non è stato scritto nulla. Scegli un altro nome o luogo durante l'esportazione."
+        },
+        "e004": {
+          "headline": "Impossibile esportare {name}: file in uso",
+          "text": "Un altro programma ha aperto o bloccato il file, anche dopo più tentativi. Chiudi l'altro programma ed esporta di nuovo."
+        },
+        "e005": {
+          "headline": "Impossibile esportare {name}",
+          "text": "Il sistema ha rifiutato la scrittura. Riprova o scegli un altro luogo."
+        },
+        "e006": {
+          "headline": "Impossibile preparare l'esportazione",
+          "text": "Impossibile creare o consegnare il file. Non è stato scritto nulla. Riprova; se non basta, riavvia {product} e segnala l'errore.",
+          "tooLarge": "Il file sarebbe più grande del consentito: {size}, il massimo è {max}."
+        },
+        "e007": {
+          "headline": "Impossibile creare il file",
+          "no_engine": "Il motore di calcolo al momento non è in esecuzione, perciò non si può creare nessun file di geometria. Non è stato scritto nulla. Attendi che sia di nuovo pronto e riprova.",
+          "only_meshes": "I corpi scelti sono tutti corpi mesh. STEP e IGES richiedono facce esatte, che una mesh non ha. Non è stato scritto nulla. Scegli 3MF, STL o OBJ oppure aggiungi un corpo esatto.",
+          "model_changed": "Il modello è cambiato mentre il file veniva creato. Non è stato scritto nulla, perché il file non mostri uno stato più vecchio. Riprova.",
+          "sketch_failed": "Lo schizzo nel modello al momento non è risolto o non esiste più. Non è stato scritto nulla. Correggi l'errore dello schizzo nella cronologia e riprova.",
+          "other": "Il motore di calcolo non è riuscito a scrivere il file. Non è stato scritto nulla. Riprova; se non basta, fai clic su «Segnala errore»."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "$same": [
+    "steps.bom.colVolume"
+  ],
+  "steps": {
+    "bom": {
+      "title": "Distinta base",
+      "toolTip": "Elenca tutti i corpi con materiale, volume e massa e somma le masse",
+      "close": "Chiudi",
+      "export": "Esporta…",
+      "exportTip": "Apre l'esportazione con la distinta base come file CSV",
+      "exportNoWindow": "L'esportazione qui non è disponibile.",
+      "tableLabel": "Distinta base del documento",
+      "colNr": "N.",
+      "colComponent": "Componente",
+      "colBody": "Corpo",
+      "colQuantity": "Quantità",
+      "colQuantityShort": "Q.tà",
+      "colMaterial": "Materiale",
+      "colDensity": "Densità",
+      "colVolume": "Volume",
+      "colMass": "Massa",
+      "colHidden": "Nascosto",
+      "colPath": "Percorso",
+      "sortBy": "Ordina per «{column}»",
+      "sum": "Somma",
+      "sumNested": "Somma totale",
+      "hiddenTag": "nascosto",
+      "hiddenYes": "sì",
+      "noMaterial": "nessun materiale",
+      "rowActionTip": "Un doppio clic sceglie il corpo nella vista e nell'albero",
+      "noteFullBody": "Massa = volume × densità di un corpo pieno. Cavità e grado di riempimento in stampa non sono considerati.",
+      "missingOne": "{count} corpo non ha materiale. Senza materiale non c'è massa, perciò la somma resta vuota.",
+      "missingMany": "{count} corpi non hanno materiale. Senza materiale non c'è massa, perciò la somma resta vuota.",
+      "missingVolumeOne": "{count} corpo non ha volume (ad esempio una mesh aperta). Perciò la somma resta vuota.",
+      "missingVolumeMany": "{count} corpi non hanno volume (ad esempio una mesh aperta). Perciò la somma resta vuota.",
+      "sumWithoutMaterialOne": "{count} corpo senza materiale",
+      "sumWithoutMaterialMany": "{count} corpi senza materiale",
+      "sumWithoutVolumeOne": "{count} corpo senza volume",
+      "sumWithoutVolumeMany": "{count} corpi senza volume",
+      "noVolume": "nessun volume",
+      "empty": "Nessun corpo nel documento",
+      "emptyHint": "La distinta base si riempie non appena esiste un corpo.",
+      "commandRunning": "Un comando è aperto. Confermalo o scartalo prima."
+    }
+  }
+}

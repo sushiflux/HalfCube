@@ -59,6 +59,9 @@ describe("settings store", () => {
       graphicsRestSamples: "32",
       graphicsAmbientOcclusion: "on",
       graphicsReflections: "off",
+      // The help cards at the tools and their clips are on unless the user switches them off.
+      helpCards: "on",
+      helpClips: "on",
     });
     expect(createSettingsStore(memoryPreferences().prefs).getState()).toEqual(defaultSettings);
   });

@@ -1,0 +1,32 @@
+{
+  "steps": {
+    "clipboard": {
+      "copiedBody": "«{name}» copiado · Ctrl+V lo pega en el puntero",
+      "copiedBodies": "{count} cuerpos copiados · Ctrl+V los pega en el puntero",
+      "copiedElement": "1 elemento de boceto copiado · Ctrl+V lo pega en el puntero",
+      "copiedElements": "{count} elementos de boceto copiados · Ctrl+V los pega en el puntero",
+      "projectedLeftOut": "Las aristas proyectadas no se copiaron.",
+      "pasted": "Pegado · Ctrl+Z: deshacer",
+      "failCopyTitle": "No se puede copiar",
+      "failPasteTitle": "No se puede pegar",
+      "nameQuoted": "«{name}»",
+      "noticeNothingChosen": "No hay nada elegido para copiar. Elige cuerpos en la vista o elementos de boceto en un boceto abierto.",
+      "noticeClipboardEmpty": "No hay nada que pegar. Copia primero cuerpos o elementos de boceto con Ctrl+C.",
+      "noticeNoOpenSketch": "Los elementos de boceto solo se pueden pegar en un boceto abierto. No se pegó nada.",
+      "noticeSketchOpen": "En un boceto solo se pueden pegar elementos de boceto. Termina el boceto para pegar cuerpos.",
+      "noticeOtherSketch": "Los elementos de boceto proceden de «{name}». Solo se pueden pegar en ese boceto.",
+      "noticeSourceGoneBody": "El original copiado {names} ya no existe (eliminado, consumido o deshecho). No se pegó nada.",
+      "noticeSourceGoneBodies": "Los originales copiados {names} ya no existen (eliminados, consumidos o deshechos). No se pegó nada.",
+      "noticeSourceGoneElements": "Los elementos de boceto copiados ya no existen. No se pegó nada.",
+      "noticeOnOriginal": "La copia quedaría justo sobre el original. Señala otro lugar.",
+      "noticeOutOfRange": "El destino está demasiado lejos del modelo. Señala un lugar más cerca del modelo.",
+      "noticeNotOverView": "Mueve el puntero sobre la vista y pulsa después Ctrl+V.",
+      "noticeNoTarget": "El puntero no señala ningún lugar del espacio (la mirada corre paralela al suelo). Inclina la vista o señala un cuerpo.",
+      "noticeProjectedOnly": "Las aristas proyectadas no se pueden copiar. Elige elementos del propio boceto.",
+      "noticeConstraintsOnly": "Las cotas y las restricciones no se pueden copiar solas; van con los elementos. Elige puntos, líneas u otros elementos de boceto.",
+      "noticeCopySourceGone": "Lo elegido ya no existe. No se copió nada.",
+      "noticeNotCopyable": "Esta selección no se puede copiar.",
+      "noticeBusy": "Ahora mismo se está aplicando un cambio. Inténtalo de nuevo enseguida."
+    }
+  }
+}

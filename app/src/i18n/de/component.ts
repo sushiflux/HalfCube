@@ -102,7 +102,7 @@ const component = {
   hiddenNow: "„{name}“ ausgeblendet",
   fromGroupDone: "Aus der Gruppe ist die Komponente „{name}“ geworden, sie ist aktiv",
   failedTitle: "Die Komponente konnte nicht geändert werden",
-  failedText: "Das Dokument wurde nicht geändert. Versuche es noch einmal; der Grund steht unter den technischen Details. Bleibt der Fehler, melde ihn mit „Kopieren“.",
+  failedText: "Das Dokument wurde nicht geändert. Versuche es noch einmal; der Grund steht unter den technischen Details. Bleibt der Fehler, klicke auf „Fehler melden“.",
   // ---- the line at the top of the view and the view ----
   toAssembly: "Zur Baugruppe",
   toAssemblyTip: "Die oberste Komponente aktivieren",

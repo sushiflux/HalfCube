@@ -1,0 +1,132 @@
+{
+  "$same": [
+    "steps.print.error.fileLabel",
+    "steps.print.settings.slicer"
+  ],
+  "steps": {
+    "print": {
+      "title": "Stampa 3D",
+      "button": "Stampa 3D",
+      "buttonTip": "Apre i corpi come file 3MF nello slicer",
+      "unavailableDesktop": "La stampa è disponibile solo nel programma desktop.",
+      "unavailableBodies": "Non c'è ancora nessun corpo che si possa stampare.",
+      "buttonTipChosen": "Apri in {slicer}",
+      "arrowAria": "Altri modi per stampare",
+      "menuAria": "Stampa 3D",
+      "openIn": "Apri in",
+      "lastUsed": "usato per ultimo",
+      "menuNothing": "Nessuno slicer trovato",
+      "menuOther": "Scegli un altro programma…",
+      "menuOptions": "Corpi e qualità…",
+      "menuSettings": "Impostazioni…",
+      "fileMenu": "Stampa 3D…",
+      "first": {
+        "title": "Quale slicer?",
+        "intro": "{product} ha trovato questi programmi sul tuo PC. D'ora in poi «Stampa 3D» apre il file in quello che scegli.",
+        "hint": "{product} se lo ricorda. Puoi cambiarlo più tardi in Impostazioni → Stampa.",
+        "other": "Scegli un altro programma…",
+        "open": "Apri in {slicer}"
+      },
+      "none": {
+        "title": "Nessuno slicer trovato",
+        "found": "{product} non ha trovato né Bambu Studio né OrcaSlicer né PrusaSlicer su questo PC.",
+        "notLooked": "Su questo sistema {product} non cerca ancora da solo gli slicer.",
+        "text": "Puoi scegliere un altro programma (riceve il file 3MF come parametro di avvio) oppure salvare soltanto il file e aprirlo da te.",
+        "save": "Salva 3MF…",
+        "pick": "Scegli programma…"
+      },
+      "options": {
+        "title": "Corpi e qualità",
+        "intro": "Vale per la prossima stampa. Si apre in {slicer}.",
+        "change": "Cambia",
+        "bodies": "Corpi",
+        "all": "Tutti",
+        "none": "Nessuno",
+        "hidden": "nascosto",
+        "noColour": "senza colore",
+        "selected": "{selected} corpi su {total} scelti · quelli nascosti non sono scelti",
+        "noneSelected": "Scegli almeno un corpo, altrimenti non c'è nulla da stampare.",
+        "quality": "Qualità della mesh",
+        "colours": "I colori dei corpi vengono inclusi nel file.",
+        "open": "Apri in {slicer}"
+      },
+      "sent": {
+        "headline": "{file} consegnato a {slicer}",
+        "summary": "{selected} corpi su {total} · qualità della mesh {quality}",
+        "hiddenOne": "{names} è nascosto e manca.",
+        "hiddenMany": "{names} sono nascosti e mancano.",
+        "bambu": "Bambu Studio all'apertura chiede quale filamento corrisponde a quale colore.",
+        "options": "Corpi e qualità…",
+        "show": "Mostra il file nella cartella",
+        "close": "Chiudi"
+      },
+      "note": {
+        "notProgram": "Il file scelto non è un programma che {product} possa avviare: {path}",
+        "revealFailed": "Impossibile aprire la cartella: {message}",
+        "busy": "Il file è già in viaggio verso lo slicer. Attendi un momento."
+      },
+      "pickTitle": "Scegli il programma che apre il file 3MF",
+      "pickFilter": "Programmi",
+      "error": {
+        "fileLabel": "File",
+        "programLabel": "Programma",
+        "systemLabel": "Messaggio di sistema",
+        "messageLabel": "Messaggio",
+        "e001": {
+          "headline": "Impossibile scrivere {name} per lo slicer: spazio esaurito",
+          "text": "Sull'unità con la cartella temporanea non c'è abbastanza spazio libero. Lo slicer non è stato avviato. Libera spazio e riprova."
+        },
+        "e002": {
+          "headline": "Impossibile scrivere {name} per lo slicer: nessun permesso di scrittura",
+          "text": "{product} non può scrivere nella sua cartella temporanea. Lo slicer non è stato avviato. Controlla i permessi della cartella (Impostazioni → Stampa la mostra) e riprova."
+        },
+        "e003": {
+          "headline": "Impossibile scrivere {name} per lo slicer: percorso non valido",
+          "text": "Impossibile creare la cartella temporanea, oppure il percorso è troppo lungo. Lo slicer non è stato avviato. Riprova; se non basta, fai clic su «Segnala errore»."
+        },
+        "e004": {
+          "headline": "Impossibile scrivere {name} per lo slicer: file in uso",
+          "text": "Un altro programma ha ancora aperto il file dell'ultima stampa, probabilmente lo slicer. Chiudilo lì e riprova."
+        },
+        "e005": {
+          "headline": "Impossibile scrivere {name} per lo slicer",
+          "text": "Il sistema ha rifiutato la scrittura nella cartella temporanea. Lo slicer non è stato avviato. Riprova."
+        },
+        "e006": {
+          "headline": "Impossibile avviare {slicer}",
+          "text": "Il programma non è stato trovato oppure il sistema ha rifiutato l'avvio. Il file 3MF è comunque pronto e si trova nella cartella temporanea; puoi aprirlo a mano nello slicer o scegliere un altro slicer."
+        },
+        "e007": {
+          "headline": "Impossibile creare il file per lo slicer",
+          "text": "Il motore di calcolo non ha creato nessun file 3MF, oppure sarebbe troppo grande. Non è stato scritto nulla e nessuno slicer è stato avviato. Riprova; se non basta, fai clic su «Segnala errore».",
+          "tooLarge": "Il file sarebbe più grande del consentito: {size}, il massimo è {max}."
+        },
+        "e008": {
+          "headline": "Impossibile svuotare completamente la cartella temporanea",
+          "text": "Almeno un file è ancora in uso o protetto, probabilmente è aperto nello slicer. Chiudilo lì e svuota di nuovo la cartella temporanea."
+        },
+        "showFile": "Mostra il file nella cartella",
+        "otherSlicer": "Scegli un altro slicer…"
+      },
+      "settings": {
+        "tab": "Stampa",
+        "slicer": "Slicer",
+        "slicerHelp": "Qui «Stampa 3D» avvia il file. Se un programma manca nell'elenco, scegli il suo file .exe.",
+        "slicerAria": "Programma in cui «Stampa 3D» apre il file",
+        "nothing": "Nessuno slicer trovato.",
+        "notLooked": "Su questo sistema {product} non cerca ancora da solo gli slicer; scegli tu il programma.",
+        "other": "Scegli un altro programma…",
+        "rescan": "Cerca di nuovo",
+        "quality": "Qualità della mesh",
+        "cache": "Cartella temporanea",
+        "cacheHelp": "Qui si trovano i file 3MF per lo slicer, uno per documento. I file più vecchi di 30 giorni vengono eliminati da {product} all'avvio.",
+        "openFolder": "Apri cartella",
+        "clear": "Svuota",
+        "cleared": "{count} file eliminati.",
+        "clearedOne": "1 file eliminato.",
+        "clearedNone": "La cartella temporanea era già vuota.",
+        "loading": "Ricerca degli slicer in corso…"
+      }
+    }
+  }
+}

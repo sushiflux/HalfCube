@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    The designed Windows setup of HalfCube (WinForms, owner-drawn, light/dark, German/English). It carries Velopack's Setup.exe
+    The designed Windows setup of HalfCube (WinForms, owner-drawn, light/dark, in the languages of the program). It carries Velopack's Setup.exe
     (the installer that vpk pack creates) inside itself as an appended ZIP and runs it silently underneath, so the user sees one
     designed window while Velopack does the installing (per user, no administrator rights, update-ready). Published as a
     self-contained, compressed single file; scripts/build-installer.ps1 appends the payload to the end of the exe.
@@ -50,5 +50,10 @@
     <!-- Geist and Geist Mono (SIL Open Font License 1.1, Resources\fonts\OFL.txt), registered for this process only -->
     <EmbeddedResource Include="Resources\fonts\*.ttf" LogicalName="font-%(Filename).ttf" />
     <EmbeddedResource Include="Resources\fonts\OFL.txt" LogicalName="OFL.txt" />
+    <!-- The texts: German and English here, every other language from the data files of the program (an unfinished one is inside but cannot be chosen) -->
+    <EmbeddedResource Include="Localization\*.json" LogicalName="texts-%(Filename).json" />
+    <EmbeddedResource Include="..\..\translations\**\setup.json" LogicalName="texts-%(RecursiveDir)setup.json" Link="Localization\%(RecursiveDir)setup.json" />
+    <EmbeddedResource Include="..\..\translations\languages.json" LogicalName="languages.json" Link="Localization\languages.json" />
+    <EmbeddedResource Include="..\..\translations\offered.generated.json" LogicalName="offered.json" Link="Localization\offered.json" />
   </ItemGroup>
 </Project>

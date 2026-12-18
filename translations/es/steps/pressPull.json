@@ -1,0 +1,16 @@
+{
+  "steps": {
+    "pressPull": {
+      "stepName": "Empujar/Tirar{n}",
+      "pickHint": "Elige una cara o una región de boceto",
+      "pickHintKey": "Esc",
+      "noTarget": "Todavía no hay ningún cuerpo ni región de boceto que se pueda empujar o tirar.",
+      "otherBody": "Esta cara pertenece a otro cuerpo. Empujar/Tirar mueve caras de un solo cuerpo.",
+      "faceNotNamed": "Esta cara pertenece a la vista previa y aún no tiene nombre. Espera a que termine la vista previa.",
+      "filletOpened": "Esta cara es un redondeo de «{step}». El paso está abierto: cambia ahí su radio.",
+      "filletCorner": "Esta cara rellena una esquina de «{step}». El paso está abierto: su forma sigue los radios de las aristas que se encuentran allí.",
+      "filletNotOpened": "Esta cara es un redondeo de «{step}». Abre el paso en la línea de tiempo para cambiar su radio.",
+      "extrudeMissing": "Ahora mismo no se puede iniciar Extruir. Elige la región del boceto e inicia Extruir por tu cuenta."
+    }
+  }
+}

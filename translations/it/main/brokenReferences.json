@@ -1,0 +1,48 @@
+{
+  "main": {
+    "brokenReferences": {
+      "statusOne": "1 riferimento non valido",
+      "status": "{count} riferimenti non validi",
+      "statusTip": "Mostra tutti i riferimenti non validi e sceglili di nuovo",
+      "title": "Riferimenti non validi",
+      "titleCount": "Riferimenti non validi ({count})",
+      "close": "Chiudi",
+      "never": "{product} non sceglie mai da solo un sostituto: sei tu a indicare nella vista che cosa intendi. Non c'è nessuna preassegnazione in base alla posizione né un'immagine del punto precedente.",
+      "tableLabel": "Passaggi con riferimento perso o ambiguo",
+      "colStep": "Passaggio",
+      "colReference": "Riferimento",
+      "colState": "Stato",
+      "colActions": "Azioni",
+      "rowLabel": "{name}, {reference}, {state}",
+      "kind": {
+        "plane": "Piano di schizzo",
+        "profile": "Profilo",
+        "face": "Faccia",
+        "edge": "Spigolo",
+        "vertex": "Vertice",
+        "body": "Corpo",
+        "reference": "Faccia, spigolo o vertice"
+      },
+      "state": {
+        "lost": "Riferimento perso",
+        "ambiguous": "Ambiguo",
+        "ended": "Corpo terminato"
+      },
+      "show": "Mostra",
+      "showTip": "Seleziona il passaggio nella cronologia",
+      "open": "Apri passaggio",
+      "openTip": "Apri il passaggio e scegli di nuovo il riferimento nella sua finestra",
+      "sentenceHead": "{name} · {state}",
+      "sentenceNone": "Scegli una riga per leggere la frase completa.",
+      "followersOne": "Un altro passaggio, «{step}», si basa solo su «{cause}» e non ha un riferimento proprio da scegliere; tornerà da solo non appena «{cause}» viene ricalcolato.",
+      "followers": "{count} altri passaggi ({steps}) si basano solo sui passaggi di questo elenco e non hanno un riferimento proprio da scegliere; torneranno da soli non appena questi passaggi vengono ricalcolati.",
+      "firstFinding": "Il motore segnala per ogni passaggio il primo problema. Dopo una riparazione lo stesso passaggio può indicare un altro riferimento; comparirà di nuovo nell'elenco.",
+      "allGood": "Tutti i riferimenti sono a posto.",
+      "allGoodSub": "Nessun passaggio ha un riferimento perso o ambiguo.",
+      "gone": "Questo passaggio non esiste più, ad esempio perché hai annullato una modifica.",
+      "backLabel": "Torna a Riferimenti non validi",
+      "backContext": "{name}",
+      "backDismiss": "Nascondi il pulsante Indietro"
+    }
+  }
+}

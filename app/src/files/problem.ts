@@ -4,6 +4,7 @@
 // document, and the cause (system code and text, the engine's own message, the limit with found and allowed) under the details.
 import type { Translate } from "../i18n/core.ts";
 import type { Language, MessageKey } from "../i18n/types.ts";
+import { localeOf, usesDecimalComma } from "../i18n/registry.ts";
 import type { ErrorBlock } from "../ui/errorText.ts";
 import { EngineCommandError, EngineCrashedError, EngineNotRunningError, isCommandError } from "../engine/errors.ts";
 import type { LimitDetail } from "../engine/generated/protocol.ts";
@@ -204,12 +205,12 @@ const LIMIT_KEY: Record<LimitDetail["what"], MessageKey> = {
  * allowed: the value is the limit itself, rounded down so the text never names more than is allowed.
  */
 export function limitValue(what: LimitDetail["what"], value: number, language: Language, lengthUnit: LengthUnit = "mm", allowed = false): string {
-  const number = new Intl.NumberFormat(language).format(value);
+  const number = new Intl.NumberFormat(localeOf(language)).format(value);
   switch (what) {
     case "modelExtent":
       return allowed
-        ? formatLengthLimit(value, lengthUnit, language === "de")
-        : formatQuantity({ value, unit: "mm" }, language === "de", { lengthUnit, lengthDecimals: 3, angleDecimals: 3 });
+        ? formatLengthLimit(value, lengthUnit, usesDecimalComma(language))
+        : formatQuantity({ value, unit: "mm" }, usesDecimalComma(language), { lengthUnit, lengthDecimals: 3, angleDecimals: 3 });
     case "fileBytes":
     case "manifestBytes":
     case "historyBytes":
@@ -250,7 +251,7 @@ export function limitValues(limit: LimitDetail, language: Language, lengthUnit: 
   const actual = limitValue(limit.what, limit.actual, language, lengthUnit);
   const allowed = limitValue(limit.what, limit.allowed, language, lengthUnit, true);
   if (actual !== allowed || limit.actual === limit.allowed) return { actual, allowed };
-  const exact = (n: number): string => new Intl.NumberFormat(language, { maximumFractionDigits: 6 }).format(n);
+  const exact = (n: number): string => new Intl.NumberFormat(localeOf(language), { maximumFractionDigits: 6 }).format(n);
   return BYTE_LIMITS.has(limit.what) ? { actual: `${exact(limit.actual)} B`, allowed: `${exact(limit.allowed)} B` } : { actual, allowed };
 }
 

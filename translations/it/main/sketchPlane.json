@@ -1,0 +1,20 @@
+{
+  "main": {
+    "sketchPlane": {
+      "pickHint": "Scegli un piano o una faccia piana per lo schizzo",
+      "repickHint": "Scegli una nuova faccia per {name}",
+      "repickMenu": "Scegli di nuovo il piano di schizzo",
+      "faceNotPlanar": "Questa faccia non è piana. Gli schizzi funzionano solo su facce piane.",
+      "faceNotFound": "Questa faccia non esiste nel modello visualizzato. Scegline un'altra.",
+      "faceAmbiguous": "Un passaggio precedente ha diviso questa faccia in più parti. Scegli una delle parti o un'altra faccia.",
+      "faceNotBefore": "Questa faccia nasce solo con questo passaggio o con uno successivo. Scegli una faccia che esiste già prima dello schizzo.",
+      "faceLabel": "Faccia di {body}",
+      "constructionLabel": "Piano di costruzione {name}",
+      "systemLabel": "{plane} di {name}",
+      "projected": "Proiettato",
+      "menuLabel": "Menu dello schizzo {name}",
+      "menuSketchOpen": "Termina prima lo schizzo aperto, poi potrai scegliere di nuovo il piano di schizzo.",
+      "menuStepRunning": "Conferma o termina prima il passaggio in corso, poi potrai scegliere di nuovo il piano di schizzo."
+    }
+  }
+}

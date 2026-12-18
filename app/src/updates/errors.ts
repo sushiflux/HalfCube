@@ -10,6 +10,7 @@ const headlineKeys = {
   "HC-UPDATE-002": "updates.errorHeadline2",
   "HC-UPDATE-003": "updates.errorHeadline3",
   "HC-UPDATE-004": "updates.errorHeadline4",
+  "HC-UPDATE-005": "updates.errorHeadline5",
 } as const satisfies Record<UpdateError["code"], MessageKey>;
 
 const textKeys = {
@@ -17,6 +18,7 @@ const textKeys = {
   "HC-UPDATE-002": "updates.errorText2",
   "HC-UPDATE-003": "updates.errorText3",
   "HC-UPDATE-004": "updates.errorText4",
+  "HC-UPDATE-005": "updates.errorText5",
 } as const satisfies Record<UpdateError["code"], MessageKey>;
 
 export interface UpdateErrorView {

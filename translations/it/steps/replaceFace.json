@@ -1,0 +1,45 @@
+{
+  "$same": [
+    "steps.replaceFace.pickHintKey"
+  ],
+  "steps": {
+    "replaceFace": {
+      "title": "Sostituisci faccia",
+      "toolLabel": "Sostituisci faccia",
+      "toolTip": "Sostituisci faccia: sostituisce facce piane di un corpo con una faccia di destinazione",
+      "close": "Chiudi la finestra «{title}»",
+      "stepName": "Sostituisci faccia{n}",
+      "faces": "Facce",
+      "facesNone": "Nessuna faccia scelta",
+      "facesTip": "Facce piane di un corpo. Un clic su altre facce dello stesso corpo le aggiunge; un clic su una faccia scelta la toglie di nuovo.",
+      "faceChosen": "Faccia · {body}",
+      "facesLost": "Una faccia scelta non esiste più sul corpo in questo punto della cronologia. Scegli di nuovo le facce.",
+      "facesAmbiguous": "Un passaggio precedente ha diviso in pezzi una faccia scelta. Scegli di nuovo le facce.",
+      "facesUnsuitable": "Una faccia scelta non si può sostituire in questo punto della cronologia. Scegli di nuovo le facce.",
+      "target": "Faccia di destinazione",
+      "targetNone": "Nessuna faccia di destinazione scelta",
+      "targetTip": "La faccia fino a cui arriva il corpo: una faccia di un corpo (anche curva), un piano di origine o un piano di costruzione.",
+      "targetLost": "La faccia di destinazione non esiste più in questo punto della cronologia. Scegli di nuovo la faccia di destinazione.",
+      "targetAmbiguous": "Un passaggio precedente ha diviso in pezzi la faccia di destinazione. Scegli di nuovo la faccia di destinazione.",
+      "targetUnsuitable": "La faccia di destinazione non si può usare in questo punto della cronologia. Scegli di nuovo la faccia di destinazione.",
+      "targetWrongKind": "Come faccia di destinazione vanno bene una faccia di un corpo, un piano di origine o un piano di costruzione.",
+      "hint": "Lungo la normale delle facce il corpo arriva fino alla faccia di destinazione: cresce fino ad essa o viene accorciato fino ad essa. Le facce adiacenti proseguono dritte.",
+      "noBody": "Non c'è ancora nessun corpo le cui facce si possano sostituire.",
+      "pickHintFaces": "Scegli le facce piane da sostituire",
+      "pickHintTarget": "Scegli la faccia di destinazione",
+      "pickHintKey": "Esc",
+      "otherBody": "Questa faccia appartiene a un altro corpo. Si sostituiscono facce di un solo corpo.",
+      "faceNotNamed": "Questa faccia non ha ancora un nome perché appartiene all'anteprima. Attendi che l'anteprima sia pronta.",
+      "invalidNoFaces": "Scegli prima le facce da sostituire.",
+      "invalidNoTarget": "Scegli prima la faccia di destinazione.",
+      "invalidDocument": "Questa selezione non si può sostituire così. Scegli di nuovo le facce di un corpo.",
+      "previewFailedTitle": "Anteprima non possibile",
+      "commitFailedTitle": "Sostituzione non applicata",
+      "previewFailedLead": "Con questa selezione il corpo non si può modificare. Scegli altre facce o un'altra faccia di destinazione.",
+      "commitFailedLead": "La sostituzione non è stata applicata, il documento resta invariato.",
+      "engineTitle": "Il motore non ha calcolato l'anteprima",
+      "engineText": "Il motore è andato in crash o non ha risposto. Viene riavviato e l'anteprima ritorna da sola. La tua selezione resta.",
+      "invalidTitle": "Questa sostituzione non è possibile"
+    }
+  }
+}

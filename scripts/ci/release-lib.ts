@@ -343,16 +343,15 @@ interface FeedAsset {
 }
 
 /**
- * The feed one release carries (`releases.<channel>.json`): the full package and the delta of this build, like `vpk upload` writes
- * it (the assets of this build only, not the older packages that were downloaded for the delta). Every client reads this file of each
- * of the newest GitHub releases on every check, so the notes stay small: no HTML (the program reads the Markdown), and only the full
- * package carries the Markdown (it is the target of an update; a missing field reads as empty in Velopack's Rust library, manager.rs).
+ * The feed one release carries (`releases.<channel>.json`): the full package of this build only (there are no deltas, and
+ * the output folder of a local test can hold older builds). scripts/ci/update-feeds.ts takes the entry from here into the fixed feeds, and
+ * older installed versions read this file directly. No HTML notes (the program reads the Markdown).
  */
 export function buildReleaseFeed(assetsJson: string, releasesJson: string): { feed: string; files: string[] } {
   const built = JSON.parse(assetsJson.replace(/^﻿/, "")) as { RelativeFileName?: string; Type?: string }[];
   const all = (JSON.parse(releasesJson.replace(/^﻿/, "")) as { Assets?: FeedAsset[] }).Assets ?? [];
-  const wanted = built.filter((a) => a.Type === "Full" || a.Type === "Delta").map((a) => a.RelativeFileName ?? "");
-  const assets = all.filter((a) => wanted.includes(a.FileName ?? "")).map((a) => ({ ...a, NotesHTML: "", NotesMarkdown: a.Type === "Full" ? (a.NotesMarkdown ?? "") : "" }));
+  const wanted = built.filter((a) => a.Type === "Full").map((a) => a.RelativeFileName ?? "");
+  const assets = all.filter((a) => wanted.includes(a.FileName ?? "")).map((a) => ({ ...a, NotesHTML: "", NotesMarkdown: a.NotesMarkdown ?? "" }));
   if (!assets.some((a) => a.Type === "Full")) {
     throw new ReleaseError("The Velopack output has no full package of this build in its releases file; nothing to publish.");
   }

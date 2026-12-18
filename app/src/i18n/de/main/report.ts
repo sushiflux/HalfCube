@@ -1,0 +1,93 @@
+// German texts of "Fehler melden": the report window, the words of the report itself and everything that can go wrong with it. Put into main.* of the catalogue
+// (core.ts). English has to match this shape exactly (en/main/report.ts). The crash page shows the English file directly, so nothing here may need the catalogue.
+const texts = {
+  report: {
+    button: "Fehler melden",
+    buttonTip: "Öffnet ein Fenster mit dem ganzen Bericht",
+    close: "Fenster „Fehler melden“ schließen",
+    intro: "Beschreibe kurz, was passiert ist. Rechts steht der ganze Bericht. Genau er wird gesendet und erscheint im Discord-Forum von {product}, ohne dass du ein Discord-Konto brauchst.",
+    introOff: "Beschreibe kurz, was passiert ist. Rechts steht der ganze Bericht. Genau er wird kopiert oder gespeichert.",
+    optional: "(freiwillig)",
+    fields: { subject: "Betreff", what: "Was ist passiert?", steps: "Schritte zum Nachstellen", reply: "Antwort an" },
+    placeholders: {
+      subject: "Kurz: Was geht nicht?",
+      what: "Was hast du gemacht, und was ist stattdessen passiert?",
+      steps: "1. …\n2. …",
+      reply: "Discord-Name oder E-Mail-Adresse",
+    },
+    hints: { subject: "Mindestens {min} Zeichen.", reply: "Nur für Rückfragen. Ohne Angabe bleibt die Meldung anonym." },
+    requiredSubject: "Pflichtfeld: Bitte gib einen Betreff ein.",
+    requiredWhat: "Pflichtfeld: Bitte beschreibe, was passiert ist.",
+    tooShort: "Zu kurz: {length} von mindestens {limit} Zeichen.",
+    tooLong: "Zu lang: {length} von höchstens {limit} Zeichen.",
+    alongHeading: "Das wird mitgeschickt",
+    alongHeadingOff: "Das steht mit im Bericht",
+    errorText: "Fehlermeldung (ohne Datei- und Ordnernamen)",
+    previewHeading: "So sieht der ganze Bericht aus",
+    anonymous: "Ohne Namen, Ordnerpfade, Rechnernamen und Dokumentinhalte.",
+    privacyHeading: "Datenschutz",
+    privacy: "Beim Senden geht der Bericht über einen Vermittler bei Cloudflare in das Discord-Forum von {product}. Beide haben ihren Sitz in den USA. Gesendet wird nur, was abgehakt ist und im Bericht steht.",
+    privacyOff: "Es wird nichts gesendet. Was du kopierst oder speicherst, bleibt bei dir, bis du es selbst weitergibst.",
+    facts: {
+      version: "Version und Kanal",
+      windows: "Windows",
+      gpu: "Grafikkarte und Treiber",
+      graphics: "Grafikweg",
+      memory: "Arbeitsspeicher",
+      displays: "Bildschirme",
+      language: "Sprache",
+      sandbox: "Engine-Sandbox",
+      codes: "Letzte Fehlercodes",
+    },
+    values: { system: "{name}, Build {build}", gpu: "{name}, Treiber {driver}", memory: "{amount} GB", display: "{width} × {height} ({scale} %)" },
+    text: {
+      title: "{product}-Fehlermeldung",
+      subject: "Betreff",
+      what: "Was ist passiert",
+      steps: "Schritte zum Nachstellen",
+      error: "Fehlermeldung",
+      system: "Systemangaben",
+      reply: "Antwort an",
+      none: "(keine Angabe)",
+      shortened: "[gekürzt]",
+      subjectGap: "‹Betreff›",
+      whatGap: "‹Was ist passiert›",
+    },
+    words: { file: "<Datei>", path: "<Pfad>", name: "<Name>", address: "<Adresse>" },
+    send: "Senden",
+    sent: "Gesendet",
+    copy: "Bericht kopieren",
+    save: "Als Datei speichern …",
+    saveTitle: "Bericht speichern",
+    saveType: "Textdatei",
+    fileName: "Fehlerbericht",
+    done: "Schließen",
+    idle: "Es wird erst etwas gesendet, wenn du auf „Senden“ klickst.",
+    off: "Direkt senden geht in dieser Version noch nicht. Du kannst den Bericht kopieren oder als Datei speichern.",
+    sending: "Der Bericht wird gesendet …",
+    success: "Gesendet. Danke! Dein Bericht liegt jetzt als neuer Beitrag im Forum von {product}.",
+    number: "Berichtsnummer: {number}",
+    saved: "Gespeichert: {name}",
+    incomplete: "Bitte zuerst die markierten Felder ausfüllen.",
+    failure: {
+      kept: "Deine Eingaben bleiben erhalten. Du kannst es noch einmal versuchen, den Bericht kopieren oder als Datei speichern.",
+      close: "Meldung „{title}“ schließen",
+      offline: { title: "Der Bericht wurde nicht gesendet: keine Verbindung", text: "Der Vermittler ist nicht erreichbar. Prüfe die Internetverbindung und ob eine Firewall {product} blockiert." },
+      timeout: { title: "Keine Antwort auf den Bericht", text: "Der Vermittler hat nicht rechtzeitig geantwortet. Der Bericht kann trotzdem angekommen sein; ein zweiter Versuch schadet nicht." },
+      tooMany: { title: "Der Bericht wurde nicht angenommen: zu viele Berichte", text: "In der letzten Minute oder heute sind schon zu viele Berichte eingegangen. Versuche es in einer Minute noch einmal, sonst morgen." },
+      refused: { title: "Der Bericht wurde nicht angenommen", text: "Der Vermittler hat den Bericht abgelehnt oder etwas Unerwartetes geantwortet. In einem Firmen- oder Gastnetz kann auch eine Anmeldeseite dazwischenstehen." },
+      tooLarge: { title: "Der Bericht ist zu groß", text: "Kürze die Beschreibung oder nimm den Haken bei der Fehlermeldung heraus." },
+      unavailable: { title: "Der Bericht wurde nicht gesendet: Dienst nicht verfügbar", text: "Der Vermittler oder das Forum nimmt gerade keine Berichte an. Das liegt nicht an deinem Computer." },
+      save: { title: "Der Bericht konnte nicht gespeichert werden", text: "Wähle einen anderen Ordner oder Namen, oder kopiere den Bericht." },
+      internal: { title: "Der Bericht konnte nicht übergeben werden", text: "In {product} ist dabei ein Fehler aufgetreten. Kopiere den Bericht, damit nichts verloren geht." },
+    },
+  },
+};
+
+declare module "../../types.ts" {
+  interface MainMessages {
+    report: typeof texts;
+  }
+}
+
+export default texts;

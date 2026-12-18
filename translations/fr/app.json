@@ -1,0 +1,6 @@
+{
+  "app": {
+    "notAvailableTitle": "Pas encore disponible",
+    "notAvailableOpen": "L’ouverture de fichiers n’est pas possible dans cette vue, car aucun service de fichiers n’y tourne (une vue d’exemple sans moteur). Dans le programme, ce bouton ouvre un fichier .hcube."
+  }
+}

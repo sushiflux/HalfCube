@@ -30,11 +30,13 @@ import { answerReading } from "../../commands/dialog-request.ts";
 import type { HalfCubeDocument } from "../../document/types.ts";
 import { unitLabelOf } from "../../document/display.ts";
 import { useI18n } from "../../i18n/runtime.ts";
+import { usesDecimalComma } from "../../i18n/registry.ts";
 import type { HalfCubeModelImpl } from "../../model/halfcube-model.ts";
 import type { ModelValueKind } from "../../document/model-values.ts";
 import { inferParameterKind } from "../../document/parameters.ts";
 import { decodeCsvBytes, readParametersCsv } from "../../parameters/parameter-csv.ts";
 import { planParameterImport, type ImportPlan } from "../../parameters/parameter-import.ts";
+import { lockedReason } from "../../platform-limits.ts";
 import { getDesktopBridge } from "../../platform.ts";
 import { buildUsageIndex } from "../../document/expression-bindings.ts";
 import { bindingRefusalText } from "../../model/expression-texts.ts";
@@ -47,6 +49,7 @@ import { Glyph } from "../../ui/Glyph.tsx";
 import { ScrollArea } from "../../ui/ScrollArea.tsx";
 import { SearchField } from "../../ui/SearchField.tsx";
 import { Segmented } from "../../ui/Segmented.tsx";
+import { setHelpDialogOpen } from "../../help/dialog-open.ts";
 import { Tip } from "../../ui/Tip.tsx";
 import type { Viewport } from "../../viewport/types.ts";
 import { useDocument, useOpenSketch, useWorkspaceState } from "./hooks.ts";
@@ -622,7 +625,7 @@ interface ImportDraft {
 
 export function ParametersDialog({ open, onClose, model, doc, sketchOpen, onShow, select, viewport, aside, fit }: ParametersDialogProps) {
   const { t, language } = useI18n();
-  const decimalComma = language === "de";
+  const decimalComma = usesDecimalComma(language);
   const rows = useMemo(() => buildRows(doc, { decimalComma, sketchOpen }), [doc, decimalComma, sketchOpen]);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [tab, setTab] = useState<DetailTab>("usage");
@@ -1073,8 +1076,9 @@ export function ParametersDialog({ open, onClose, model, doc, sketchOpen, onShow
 
   const count = queue.changes.length;
   const desktop = getDesktopBridge()?.tables !== undefined;
-  const importOff = !desktop ? t("main.parameters.importNoDesktop") : count > 0 ? t("main.parameters.importBlocked") : fileBusy ? t("main.parameters.import") : null;
-  const exportOff = !desktop ? t("main.parameters.exportNoDesktop") : doc.parameters.length === 0 ? t("main.parameters.exportOff") : fileBusy ? t("main.parameters.export") : null;
+  const tables = lockedReason("file", "table");
+  const importOff = tables ?? (!desktop ? t("main.parameters.importNoDesktop") : count > 0 ? t("main.parameters.importBlocked") : fileBusy ? t("main.parameters.import") : null);
+  const exportOff = tables ?? (!desktop ? t("main.parameters.exportNoDesktop") : doc.parameters.length === 0 ? t("main.parameters.exportOff") : fileBusy ? t("main.parameters.export") : null);
 
   return (
     <>
@@ -1180,6 +1184,10 @@ export function ParametersHost({ model, back, onShowPlace, viewport, aside }: {
   const { dialog } = useWorkspaceState(model.commands.workspace);
   // Opened by the user, not by a reload of the page: the model is fitted beside the window.
   const [fit, setFit] = useState(false);
+  useEffect(() => {
+    setHelpDialogOpen("parameters", open);
+    return () => setHelpDialogOpen("parameters", false);
+  }, [open]);
   useEffect(() => {
     patchUrl({ parameters: open ? "1" : null });
   }, [open]);

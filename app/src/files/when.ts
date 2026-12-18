@@ -1,21 +1,22 @@
 // Times in the file dialogs: "heute, 14:32", "gestern, 09:05", "24.11.2026, 17:40", and how long ago ("vor 52 Minuten").
 import type { Language } from "../i18n/types.ts";
 import type { Translate } from "../i18n/core.ts";
+import { localeOf } from "../i18n/registry.ts";
 
 const startOfDay = (d: Date): number => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 
 /** "heute, 14:32" / "gestern, 14:32" / "24.11.2026, 14:32" in the local time zone. `now` is injected for tests. */
 export function formatWhen(date: Date, now: Date, language: Language, t: Translate): string {
-  const time = new Intl.DateTimeFormat(language, { hour: "2-digit", minute: "2-digit" }).format(date);
+  const time = new Intl.DateTimeFormat(localeOf(language), { hour: "2-digit", minute: "2-digit" }).format(date);
   const days = Math.round((startOfDay(now) - startOfDay(date)) / 86_400_000);
   if (days === 0) return t("files.when.today", { time });
   if (days === 1) return t("files.when.yesterday", { time });
-  return t("files.when.other", { date: new Intl.DateTimeFormat(language, { day: "2-digit", month: "2-digit", year: "numeric" }).format(date), time });
+  return t("files.when.other", { date: new Intl.DateTimeFormat(localeOf(language), { day: "2-digit", month: "2-digit", year: "numeric" }).format(date), time });
 }
 
 /** "vor 52 Minuten" / "52 minutes ago": the largest unit that is at least one. A time in the future reads as "jetzt" (the language's word for now). */
 export function formatAgo(date: Date, now: Date, language: Language): string {
-  const rtf = new Intl.RelativeTimeFormat(language, { numeric: "auto" });
+  const rtf = new Intl.RelativeTimeFormat(localeOf(language), { numeric: "auto" });
   const seconds = Math.round((now.getTime() - date.getTime()) / 1000);
   if (seconds < 60) return rtf.format(0, "second");
   const minutes = Math.round(seconds / 60);
@@ -42,6 +43,6 @@ export function formatBytes(bytes: number, language: Language): string {
     value /= 1024;
     unit += 1;
   }
-  const text = new Intl.NumberFormat(language, { maximumFractionDigits: value >= 100 || unit === 0 ? 0 : 1 }).format(value);
+  const text = new Intl.NumberFormat(localeOf(language), { maximumFractionDigits: value >= 100 || unit === 0 ? 0 : 1 }).format(value);
   return `${text} ${units[unit]}`;
 }

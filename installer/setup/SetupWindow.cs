@@ -188,7 +188,7 @@ internal sealed partial class SetupWindow : WizardWindow
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or OperationCanceledException)
         {
-            Fail(new Msg(ex.Message, ex.Message));
+            Fail(Msg.Literal(ex.Message));
         }
         UpdateButtons();
     }
@@ -290,16 +290,41 @@ internal sealed partial class SetupWindow : WizardWindow
 
         public override void Build(PageCanvas c)
         {
-            var german = c.Add(new HcChoice { Text = "Deutsch", Description = SetupTexts.GermanText.De, Badge = "DE", Selected = UiLang.Current == UiLang.German }, 0, 0, PageCanvas.Width, 68, "choiceGerman");
-            var english = c.Add(new HcChoice { Text = "English", Description = SetupTexts.EnglishText.En, Badge = "EN", Selected = UiLang.Current == UiLang.English }, 0, 78, PageCanvas.Width, 68, "choiceEnglish");
-            // Switching re-renders the whole window in the chosen language at once
-            german.Click += (_, _) => UiLang.Current = UiLang.German;
-            english.Click += (_, _) => UiLang.Current = UiLang.English;
-
-            var y = 170;
+            var y = Math.Max(170, AddLanguages(c, UiLang.Choices) + 24);
             c.Add(new HcFeature { Text = SetupTexts.FeatureSketch, Icon = Glyphs.Sketch, Compact = true }, 0, y, PageCanvas.Width, 28, "featureSketch");
             c.Add(new HcFeature { Text = SetupTexts.FeatureTimeline, Icon = Glyphs.Timeline, Compact = true }, 0, y + 34, PageCanvas.Width, 28, "featureTimeline");
             c.Add(new HcFeature { Text = SetupTexts.FeatureFree, Icon = Glyphs.Branch, Compact = true }, 0, y + 68, PageCanvas.Width, 28, "featureFree");
+        }
+
+        /// <summary>
+        /// The languages to choose from: two as wide cards that say what is in that language, more as two columns of names with one such line
+        /// for the chosen language below. Returns where the block ends.
+        /// </summary>
+        private static int AddLanguages(PageCanvas c, IReadOnlyList<(string Id, string Name)> languages)
+        {
+            const int gap = 10;
+            var cards = languages.Count <= 2;
+            var width = cards ? PageCanvas.Width : (PageCanvas.Width - gap) / 2;
+            var height = cards ? 68 : 38;
+            var columns = cards ? 1 : 2;
+            for (var i = 0; i < languages.Count; i++)
+            {
+                var (id, name) = languages[i];
+                var choice = new HcChoice
+                {
+                    Text = name,
+                    Description = cards ? SetupTexts.LanguageNote.Resolve(id) : string.Empty,
+                    Badge = cards ? id.ToUpperInvariant() : string.Empty,
+                    Selected = UiLang.Current == id,
+                };
+                c.Add(choice, i % columns * (width + gap), i / columns * (height + gap), width, height, "choice-" + id);
+                // Switching re-renders the whole window in the chosen language at once
+                choice.Click += (_, _) => UiLang.Current = id;
+            }
+            var bottom = (languages.Count + columns - 1) / columns * (height + gap) - gap;
+            if (cards) return bottom;
+            c.Add(new HcText { Text = SetupTexts.LanguageNote, Points = 9.5f, Color = p => p.Muted }, 0, bottom + gap, PageCanvas.Width, 20, "languageNote");
+            return bottom + gap + 20;
         }
     }
 

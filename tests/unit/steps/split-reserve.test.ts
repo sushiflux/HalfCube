@@ -3,7 +3,7 @@
 // makes for the older kinds (message-reserve.test.ts), for the split kinds.
 import { describe, expect, it } from "vitest";
 import { catalogues, makeState, type Translate } from "../../../app/src/i18n/core.ts";
-import type { Language } from "../../../app/src/i18n/types.ts";
+import type { ContentLanguage as Language } from "../../../app/src/i18n/registry.ts";
 import { failureReserve } from "../../../app/src/steps/split-common/messages.ts";
 import { messageReserve as splitBodyReserve } from "../../../app/src/steps/splitBody/messages.ts";
 import { messageReserve as splitFaceReserve } from "../../../app/src/steps/splitFace/messages.ts";

@@ -1,0 +1,34 @@
+{
+  "main": {
+    "help": {
+      "button": "Manuale",
+      "buttonTip": "Manuale (F1)",
+      "buttonJump": "Manuale, vai a: {section}",
+      "panelName": "Manuale",
+      "title": "Manuale",
+      "toc": "Mostra indice",
+      "tocHide": "Nascondi indice",
+      "browser": "Apri nel browser",
+      "browserFailed": "Impossibile aprire il manuale nel browser: {message}",
+      "frameTitle": "Manuale",
+      "resize": "Cambia la larghezza della barra del manuale",
+      "loading": "Caricamento del manuale.",
+      "missingTitle": "Il manuale non c'è",
+      "missingText": "Mancano le pagine del manuale (in inglese): {address} non risponde. Fanno parte del programma. Reinstalla {product}, così il manuale torna disponibile. I tuoi progetti restano.",
+      "searchName": "Apri il manuale",
+      "searchAlias": "aiuto guida istruzioni documentazione libro F1 manuale manual handbook",
+      "more": "Altro nel manuale",
+      "playClip": "Riproduci clip",
+      "pauseClip": "Pausa clip",
+      "clipLabel": "Breve clip: {name}",
+      "cardLabel": "Aiuto per {name}",
+      "settings": {
+        "tab": "Aiuto",
+        "cards": "Schede di aiuto sugli strumenti",
+        "cardsHelp": "Attivo (predefinito): se punti su uno strumento e aspetti un attimo, compare una scheda con nome, tasto e breve spiegazione. Disattivo: c'è solo il piccolo suggerimento con il nome dello strumento. Il manuale accanto alla vista (tasto F1) resta sempre raggiungibile.",
+        "clips": "Clip nelle schede di aiuto",
+        "clipsHelp": "Attivo (predefinito): se resti più a lungo sullo strumento, sotto il testo si apre una breve clip. Disattivo: la scheda mostra solo testo. Vale solo finché le schede di aiuto sono attive."
+      }
+    }
+  }
+}

@@ -10,6 +10,7 @@ import { planeKey } from "../../document/index.ts";
 import { lengthUnitOf } from "../../document/units.ts";
 import type { HalfCubeDocument, PlaneRef } from "../../document/types.ts";
 import { useI18n } from "../../i18n/runtime.ts";
+import { usesDecimalComma } from "../../i18n/registry.ts";
 import { bodyNameOf, stepNameOf } from "../common/geom-words.ts";
 import { quantityErrorText } from "../../model/index.ts";
 import { unitName } from "../../screens/main/unit-labels.ts";
@@ -43,7 +44,7 @@ export function PrimitivePanel({ type, command, state, doc }: PrimitivePanelProp
   const { t, language } = useI18n();
   const newComponent = useNewComponent({ featureId: state.featureId, mode: state.mode, makesBody: state.operation === "newBody" });
   const spec = PRIMITIVES[type];
-  const comma = language === "de";
+  const comma = usesDecimalComma(language);
   const failure = state.failure;
   const notice = useMemo(() => (failure ? failureText(t, failure, doc, comma) : null), [t, failure, doc, comma]);
   const featureId = state.featureId;

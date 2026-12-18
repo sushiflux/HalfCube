@@ -1,6 +1,6 @@
 # Continuous integration: checks, engine builds and the UI build on every push to main, every pull request and
-# every v* tag. A v* tag also builds the Windows package and publishes the GitHub release (jobs "release-build" and
-# "release-publish").
+# every v* tag. A v* tag also builds the Windows package, publishes the GitHub release and updates the fixed update feeds (jobs
+# "release-build", "release-publish" and "update-feeds").
 #
 # Jobs
 #   windows      typecheck, lint, unit tests, protocol check, native engine (MSVC), C++ unit tests, engine drive test
@@ -15,21 +15,25 @@
 #   ci-ok        single result of all jobs above (what branch protection depends on)
 #   release-build    only for a v* tag, after every job above succeeded: Windows package (Velopack, our own setup), contents: read
 #   release-publish  the GitHub release from the artifacts of release-build, contents: write, runs no code of this repository
+#   update-feeds     the fixed feeds the installed program reads (releases feed-nightly, feed-beta, feed-release), contents: write; runs only
+#                    scripts/ci/update-feeds.ts, installs nothing
 #
 # Release jobs, in short. The tag decides the channel: v<id>-nightly, v<id>-beta, v<year>.<month>.<commit> (release). The annotated
 # tag's line "platform: ..." decides the targets; only windows-desktop (and all) is built so far. scripts/ci/release.ts checks the tag
 # against version.txt, writes the release text (only this version's changelog entry) and Velopack's release notes (the channel file's
-# frame with the newest entries); scripts/build-installer.ps1 -Ci builds the package, fetches the previous package of the channel
-# first (so vpk writes a delta) and stages exactly what is published: our setup (the download), the packages and releases.<channel>.json
-# (what the updater reads). release-build uploads them as artifacts. release-publish checks them (file set, names, sizes and hashes
+# frame with the newest entries); scripts/build-installer.ps1 -Ci builds the package (always the full one, no deltas) and stages
+# exactly what is published: our setup (the download), the package and releases.<channel>.json. release-build uploads them as artifacts. release-publish checks them (file set, names, sizes and hashes
 # against the feed, versions against the tag) and only then creates the release as a draft, fills it and publishes it; a tag build
 # never publishes before all jobs succeeded.
 #
 # OCCT is the expensive part. Each engine job caches its prebuilt OCCT; the key is the pinned OCCT commit, a hash of the
 # OCCT configure options read from the build scripts (scripts/ci/occt-key.mjs) and the compiler version.
 #
-# Keep the top-level permissions at contents: read; only the release-publish job gets contents: write. That job has no checkout and
-# runs no npm and no project script: whatever runs third-party code (npm ci, the build scripts) has no write token.
+# After that, update-feeds copies the package into the feed release of its channel (a full release into all three) and lists it in
+# the feed file there. The version releases stay as they are: downloads, release texts, and the source of older installed versions.
+#
+# Keep the top-level permissions at contents: read; only release-publish and update-feeds get contents: write. Neither runs npm or
+# third-party code: whatever does (npm ci, the build scripts) has no write token.
 name: CI
 
 on:
@@ -426,22 +430,18 @@ jobs:
         with:
           dotnet-version: 11.0.x
 
-      # vpk download first fetches the newest package of this channel from the GitHub releases (none yet: no delta), then vpk pack
-      # writes the full package and the delta to it. Result: _build/installer-ci/release (the files of the GitHub release).
-      # The token of this job is read-only (contents: read); vpk download is the only program that gets it.
+      # vpk pack writes the full package. Result: _build/installer-ci/release (the files of the GitHub release). No program in this step
+      # needs a token, so none is passed.
       - name: Build the Windows package
         if: steps.info.outputs.windows == 'true'
         shell: pwsh
         env:
           CHANNEL: ${{ steps.info.outputs.channel }}
-          # Read by vpk download (previous package of the channel) in scripts/build-installer.ps1, which removes it from the environment
-          # of every other program it starts
-          GITHUB_TOKEN: ${{ github.token }}
           # The packager fetches the Electron runtime it packs; the global setting only saved the download during npm ci
           ELECTRON_SKIP_BINARY_DOWNLOAD: ""
         run: |
           powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-installer.ps1 -Ci -Channel $env:CHANNEL `
-            -ReleaseNotes _build/release-text/notes.md -PreviousFrom "https://github.com/$env:GITHUB_REPOSITORY" -OutDir _build/installer-ci
+            -ReleaseNotes _build/release-text/notes.md -OutDir _build/installer-ci
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       # The publish job takes exactly these two artifacts and nothing else from this job.
@@ -464,7 +464,7 @@ jobs:
           retention-days: 3
           if-no-files-found: error
 
-  # The only job with write access. It runs no code of this repository: no checkout, no npm, no project script. What it gets from the
+  # Write access, so it runs no code of this repository: no checkout, no npm, no project script. What it gets from the
   # build job is data (the artifacts); the channel and the Velopack version are derived from the tag again here, and the files are
   # checked against them before the release is created. One publish per channel at a time: a second tag of the same channel waits for
   # the first one (the running publish is never cancelled; GitHub keeps only one waiting run per group, so of three tags of one channel
@@ -557,10 +557,10 @@ jobs:
             const assets = Array.isArray(feed.Assets) ? feed.Assets : [];
             const fulls = assets.filter((a) => a.Type === "Full");
             if (fulls.length !== 1) bad(`${feedName} must list exactly one full package, it lists ${fulls.length}.`);
-            if (assets.some((a) => a.Type !== "Full" && a.Type !== "Delta")) bad(`${feedName} lists an asset that is neither Full nor Delta.`);
+            if (assets.some((a) => a.Type !== "Full")) bad(`${feedName} lists an asset that is not a full package.`);
             for (const a of assets) {
               const label = `${feedName}, ${a.FileName}`;
-              const want = `HalfCube-${pack}-${channel}-${String(a.Type).toLowerCase()}.nupkg`;
+              const want = `HalfCube-${pack}-${channel}-full.nupkg`;
               if (a.PackageId !== "HalfCube") bad(`${label}: package id "${a.PackageId}".`);
               if (a.Version !== pack) bad(`${label}: version "${a.Version}", the tag means "${pack}".`);
               if (a.FileName !== want) bad(`${label}: file name does not match, expected "${want}".`);
@@ -632,3 +632,57 @@ jobs:
           done
           echo "::error::$TAG is published, but $url cannot be fetched. Check the release in the browser; to build the tag again delete the release (not the tag) first."
           exit 1
+
+  # The fixed update feeds (releases feed-nightly, feed-beta and feed-release): packages first, the feed file last. It runs after the
+  # version release is public, so a failure here leaves that release untouched; "Re-run failed jobs" does what is missing.
+  #
+  # Write access for the feed releases. The job runs one script of the tagged commit, which has no dependencies: no npm, no third-party
+  # code. The checkout holds only that script and the product name and keeps no credentials.
+  #
+  # One run at a time for all feeds, because a full release changes all three. GitHub keeps one waiting run per group and cancels the
+  # others; nothing is lost, because each run takes over every published version the feeds do not list yet.
+  update-feeds:
+    name: Update feeds
+    needs: [release-publish]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    concurrency:
+      group: update-feeds
+      cancel-in-progress: false
+    env:
+      TAG: ${{ github.ref_name }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/ci
+            branding
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+
+      - name: Bring the feeds up to date
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/update-feeds.ts update --tag "$TAG" --repo "$REPO" --work "$RUNNER_TEMP/update-feeds"
+
+      # Without a token, through the address the installed program uses.
+      - name: The feeds are reachable and list the version
+        shell: bash
+        run: node scripts/ci/update-feeds.ts verify --tag "$TAG" --repo "$REPO"
+
+      # Off. Removes packages the feed files no longer name from the three feed releases, never a version release or a tag. Switched on
+      # with the repository variable PRUNE_UPDATE_FEEDS = true (Settings, Secrets and variables, Actions, Variables).
+      - name: Remove packages the feeds no longer name
+        if: vars.PRUNE_UPDATE_FEEDS == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/update-feeds.ts prune --repo "$REPO" --work "$RUNNER_TEMP/update-feeds"

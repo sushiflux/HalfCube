@@ -505,7 +505,7 @@
         "version": { "type": "string", "doc": "Short product version of the build (first line of version.txt), e.g. v2026.11.4." },
         "versionFull": { "type": "string", "doc": "Full build version (second line of version.txt)." },
         "buildType": { "type": "string", "doc": "CMake build type, e.g. Release." },
-        "platform": { "type": "string", "enum": ["native"], "doc": "native = separate engine process started by the desktop program." },
+        "platform": { "type": "string", "enum": ["native", "wasm"], "doc": "native = separate engine process started by the desktop program, wasm = WebAssembly module in a worker of the browser demo." },
         "os": { "type": "string", "doc": "Target, e.g. windows-x64, linux-x64." },
         "compiler": { "type": "string", "doc": "Compiler and version." },
         "testCommands": { "type": "boolean", "doc": "true when the engine was built with test commands (diagnostics.crash, diagnostics.hang)." }

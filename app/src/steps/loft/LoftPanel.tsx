@@ -6,6 +6,7 @@ import { useMemo } from "react";
 import { bodiesBefore } from "../../document/extrude-input.ts";
 import type { HalfCubeDocument } from "../../document/types.ts";
 import { useI18n } from "../../i18n/runtime.ts";
+import { usesDecimalComma } from "../../i18n/registry.ts";
 import { FeatureDialog, FeatureDialogPanel, geomPickField, type DialogMessage, type FeatureOperation, type FieldSpec } from "../../ui/feature-dialog/index.ts";
 import { stepGeomWords } from "../common/geom-words.ts";
 import { chainTexts } from "../common/chain-pick.ts";
@@ -32,7 +33,7 @@ const GUIDE_KEY = { none: "guideNone", rails: "guideRails", centreLine: "guideCe
 export function LoftPanel({ command, state, doc, sectionTexts, startTexts }: LoftPanelProps) {
   const { t, language } = useI18n();
   const newComponent = useNewComponent({ featureId: state.featureId, mode: state.mode, makesBody: state.operation === "newBody" });
-  const comma = language === "de";
+  const comma = usesDecimalComma(language);
   const failure = state.failure;
   const notice = useMemo(() => (failure ? failureText(t, failure, doc, comma) : null), [t, failure, doc, comma]);
   const guide = state.guide;

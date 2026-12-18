@@ -1,0 +1,26 @@
+{
+  "$same": [
+    "common.ok",
+    "common.stepOf"
+  ],
+  "common": {
+    "copy": "Copia",
+    "copied": "Copiato",
+    "copyFailed": "Non copiato",
+    "cancel": "Annulla",
+    "close": "Chiudi",
+    "closeWindow": "Chiudi la finestra «{name}»",
+    "closeNotice": "Chiudi il messaggio «{name}»",
+    "ok": "OK",
+    "back": "Indietro",
+    "next": "Avanti",
+    "skip": "Salta",
+    "later": "Più tardi",
+    "retry": "Riprova",
+    "reload": "Ricarica",
+    "quit": "Termina",
+    "showDetails": "Mostra dettagli",
+    "hideDetails": "Nascondi dettagli",
+    "stepOf": "{current} / {total}"
+  }
+}

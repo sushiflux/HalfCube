@@ -1,11 +1,12 @@
 // The hole dialog of the gallery: placement on circles or on a face, the three hole types, blind and through.
+import { usesDecimalComma } from "../../i18n/registry.ts";
 import { readForm, startForm, type HoleForm } from "../../steps/hole/hole-form.ts";
 import type { HoleCommand, HoleState } from "../../steps/hole/hole-command.ts";
 import { HolePanel } from "../../steps/hole/HoleDialog.tsx";
 import { noopCommand, type GalleryContext, type GalleryVariants } from "./registry.tsx";
 
 function panel(ctx: GalleryContext, seed: Parameters<typeof startForm>[0], over: Partial<HoleForm> = {}, extra: Partial<HoleState> = {}) {
-  const comma = ctx.language === "de";
+  const comma = usesDecimalComma(ctx.language);
   const form = { ...startForm(seed, ctx.doc.settings, comma), ...over };
   const reading = readForm(form, { settings: ctx.doc.settings, decimalComma: comma });
   const state: HoleState = { phase: "dialog", mode: "create", featureId: null, name: null, form, reading, touched: [], invalid: null, pending: false, confirming: false, failure: null, ...extra };

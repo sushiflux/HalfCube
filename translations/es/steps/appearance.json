@@ -1,0 +1,73 @@
+{
+  "steps": {
+    "appearance": {
+      "title": "Apariencia",
+      "ariaLabel": "Diálogo Apariencia",
+      "close": "Cerrar Apariencia",
+      "toolTip": "Definir color, carácter metálico y rugosidad de cuerpos, componentes o caras sueltas",
+      "field": {
+        "target": "Cuerpo",
+        "targetFaces": "Caras",
+        "search": "Búsqueda"
+      },
+      "pick": {
+        "empty": "Nada elegido"
+      },
+      "facesOne": "1 cara · {name}",
+      "facesMany": "{count} caras · {name}",
+      "list": {
+        "rows": "Apariencias"
+      },
+      "previewHead": "Vista previa",
+      "previewFrom": {
+        "nothing": "Elige una apariencia de la lista",
+        "document": "En el documento",
+        "own": "En el documento · propia",
+        "library": "Biblioteca · se copia al asignar",
+        "none": "Sin apariencia propia"
+      },
+      "searchPlaceholder": "Buscar apariencia",
+      "searchAria": "Buscar apariencia",
+      "none": "Sin apariencia propia",
+      "noneNoteBody": "El cuerpo se dibuja con la apariencia de su material; si no, con el color del tema.",
+      "noneNoteFaces": "La cara vuelve a seguir al cuerpo.",
+      "emptyDocument": "El documento aún no tiene ninguna apariencia.",
+      "emptyMatches": "Sin resultados.",
+      "emptyAll": "No se encontró nada para «{query}». Revisa la ortografía o busca por el material.",
+      "preview": {
+        "empty": "Nada elegido",
+        "none": "Vista previa sin apariencia",
+        "of": "Vista previa de {name}",
+        "onLight": "{name} sobre fondo claro",
+        "onDark": "{name} sobre fondo oscuro",
+        "light": "Claro",
+        "dark": "Oscuro"
+      },
+      "value": {
+        "color": "Color base",
+        "metalness": "Metálico",
+        "roughness": "Rugosidad"
+      },
+      "hintNothing": "Elige primero un cuerpo o caras.",
+      "hintMixed": "Los cuerpos tienen apariencias distintas.",
+      "hintFaces": "Solo las caras elegidas la reciben.",
+      "failedTarget": "Ya no existe: {name}. Vuelve a elegir.",
+      "failedAppearance": "Esta apariencia ya no existe. Vuelve a elegir.",
+      "menu": {
+        "material": "Material físico…",
+        "appearance": "Apariencia…"
+      },
+      "dot": {
+        "label": "Apariencia: {name}",
+        "unnamed": "Apariencia",
+        "fromMaterial": "de la apariencia del material",
+        "theme": "Color del tema",
+        "facesOne": "1 cara con apariencia propia",
+        "facesMany": "{count} caras con apariencia propia",
+        "material": "Material: {name}",
+        "density": "Densidad {value}",
+        "transparency": "Transparencia {value} %"
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "$same": [
+    "error.meta",
+    "error.environmentDesktop"
+  ],
+  "error": {
+    "meta": "{code} · {version} · {environment} · {time}",
+    "environmentDesktop": "Desktop {os}",
+    "copyLabel": "Copia messaggio di errore"
+  }
+}

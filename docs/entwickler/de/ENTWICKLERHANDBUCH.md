@@ -9,10 +9,10 @@ lang: "de"
 
 # 1 Über dieses Handbuch
 
-HalfCube befindet sich in früher Entwicklung. Dieses Handbuch ist noch unvollständig und wächst mit dem Code. Es richtet sich an Entwickler, die den Quelltext verstehen oder erweitern wollen. Bisher beschreibt es:
+HalfCube befindet sich in früher Entwicklung. Dieses Handbuch wächst mit dem Code. Es richtet sich an Entwickler, die den Quelltext verstehen oder erweitern wollen. Bisher beschreibt es:
 
 - die Update-Funktion des Windows-Programms (Kapitel 2),
-- die Projektdatei `.hcube`, die automatische Sicherung mit Wiederherstellung und die Dateibefehle im Befehlsregister (Kapitel 3),
+- die Projektdatei `.hcube` mit Container, Manifest, Netz- und Formdateien, dem Inhalt von `history.json` (Komponenten, Formeln, Bedingungen, Anzahlen als Formeln), der automatischen Sicherung mit Wiederherstellung und den Dateibefehlen im Befehlsregister (Kapitel 3),
 - das Extrudieren einer Körperfläche und die Skizze auf einer ebenen Körperfläche (Kapitel 4 und 5),
 - das Fundament für neue Schrittarten: das Protokoll in Teilen (Kapitel 6), das Register der Schrittarten in der Engine (7), die Benennung (8) und den Abbruch in OCCT (9), das Register der Schrittarten in der App (10), die Register der Skizzenformen und Zeichenwerkzeuge (11), den Dialograhmen und die Werkzeugleiste (12), die Ausdrücke (13) und das Bearbeiten der Zeitleiste (14),
 - die Ansicht: den Knopf „Gegenseite“ und die Durchsicht auf Tastendruck (Kapitel 15),
@@ -40,9 +40,23 @@ HalfCube befindet sich in früher Entwicklung. Dieses Handbuch ist noch unvollst
 - der größte Wert eines Schrittwerts: der Befehl `model.maxValue`, die Suche durch Halbieren aus dem Zwischenspeicher, das Weichen vor neueren Befehlen und Regler und Zeile in den Dialogen (Kapitel 47).
 - der Export der Geometrie: 3MF, STL, OBJ, STEP, IGES und DXF aus der Engine, die Tabelle der Formate, die Prüfung des Inhalts und der Fehlercode `HC-EXPORT-007` (Kapitel 48),
 - die 3D-Kurven: Schnitt, Projektion, Kantenzug und Spline durch Punkte als eigener Schritt, Namen der Stücke, Pfad und Leitkurve, Linienart und Tiefe (Kapitel 49),
-- die Komponenten: der Baum im Dokument, die Reihenfolge der Körper eines Schritts, was die Engine davon sieht, die aktive Komponente und die Befehle `component.*` (Kapitel 52).
+- den Import: STEP, IGES, 3MF, STL und OBJ, die Härtung der Leser und die Formdateien im Container (Kapitel 50),
+- 3D drucken: 3MF an den Slicer (Kapitel 51),
+- die Komponenten: der Baum im Dokument, die Reihenfolge der Körper eines Schritts, was die Engine davon sieht, die aktive Komponente und die Befehle `component.*` (Kapitel 52),
+- das Handbuch und die Hilfe im Programm: das HTML-Handbuch, seine Abschnittskennungen und Clips, wie das Programm es ausliefert, der Bereich neben der 3D-Ansicht, die Karten an den Werkzeugen, die Einführung mit den Hinweisen und was du tust, wenn du ein Werkzeug anlegst (Kapitel 53),
+- die npm-Skripte im Überblick (Kapitel 54),
+- die Übersicht über das Ganze: Hauptprozess, Seite und Engine und wie sie miteinander sprechen (Kapitel 55), der Aufbau der Verzeichnisse (56),
+- das Bauen der Engine und der App und das Starten der Entwicklungsumgebung (Kapitel 57), die Teststufen im Ganzen (58),
+- das Farb- und Themensystem mit der Kontrastprüfung (Kapitel 59) und das System der Texte und Übersetzungen (60),
+- das Info-Fenster mit der erzeugten Liste der Drittbausteine und die Funktionsübersicht (Kapitel 61), das Willkommensbild mit der Einrichtung des Installers (62),
+- die Wahl der Anzeige und des Renderers (WebGPU oder WebGL 2) und die Größe der Oberfläche (Kapitel 63),
+- die Sicherheit im Überblick: Fensterhärtung, Kopfzeilen und Inhaltsrichtlinie, die Brücke, die Engine und das gepackte Programm (Kapitel 64),
+- die Browser-Demo: die Engine als WebAssembly-Modul, die Liste der offenen Werkzeuge, das Ausliefern und der Austausch der Bibliotheken (Kapitel 65),
+- „Fehler melden“: der Bericht, das Entfernen von Namen und Pfaden, das Senden aus dem Hauptprozess und der Vermittler zum Discord-Forum (Kapitel 66).
 
-Die Protokollversion, von der dieses Handbuch ausgeht, ist 10.
+Die Protokollversion, von der dieses Handbuch ausgeht, ist 10, das Dokumentformat 4.
+
+Dieses Handbuch beschreibt, was im Code steht. Wo eine Stelle nicht geprüft werden konnte, steht das an dieser Stelle.
 
 # 2 Update-Funktion (Windows-Programm)
 
@@ -54,9 +68,10 @@ Die Update-Funktion gibt es nur im Windows-Programm.
 |---|---|---|
 | Update-Dienst | `desktop/src/updates/service.ts` | Hält den einen Update-Zustand des Programms im Hauptprozess und führt die Übergänge aus. Sucht nie von selbst. |
 | Velopack-Adapter | `desktop/src/updates/velopack-adapter.ts` | Einzige Datei, die das npm-Paket `velopack` lädt. Hinter der Schnittstelle `VelopackAdapter`, damit der Dienst mit einer Attrappe getestet wird. |
-| Update-Quelle | `desktop/src/updates/feed.ts` | Wählt GitHub-Releases oder, für Tests, einen lokalen Ordner oder Server. |
+| Update-Quelle | `desktop/src/updates/feed.ts` | Der feste Feed des Kanals auf GitHub oder, für Tests, ein lokaler Ordner oder Server. |
+| Gewählter Kanal | `desktop/src/updates/channel-choice.ts` | Merkt sich den Kanal, dem die Installation folgt (`update-channel.json`). |
 | Versionsabbildung | `desktop/src/updates/version-map.ts` | Bildet die dreiteilige Paketversion auf die fünfteilige Kennung ab. |
-| IPC | `desktop/src/updates/updates-ipc.ts`, `desktop/src/preload.ts` | Fünf Kanäle zwischen Seite und Hauptprozess. |
+| IPC | `desktop/src/updates/updates-ipc.ts`, `desktop/src/preload.ts` | Die IPC-Kanäle zwischen Seite und Hauptprozess. |
 | Vertrag | `app/src/updates/types.ts` | Gemeinsame Typen und Kanalnamen. |
 | Oberfläche | `app/src/updates/` | Controller, Zeitplan, Info-Symbol, Update-Karte, Update-Fenster, „Was ist neu“, „Alle Änderungen“, Hinweis bei gescheitertem neuerem Update. |
 | Start | `installer/app/entry.cjs` | Velopack-Hooks zuerst, dann das Hauptprogramm. |
@@ -74,8 +89,9 @@ Der Hauptprozess besitzt Velopacks `UpdateManager` und den Zustand. Die Seite en
 - Ein neueres Update, das bei `ready` oder `on-exit` gefunden wird, ersetzt das geladene und wird ebenfalls geladen. Der Wunsch „beim Beenden installieren“ geht auf das neuere über. Scheitert der Download des neueren, bleibt das ältere (und seine Vormerkung) erhalten. Die Phase `ready` oder `on-exit` trägt dann `newerDownloadFailed` (Angebot und Fehler). `download` liest zuerst die Quelle neu (gemeinsame Suche, `sharedCheck`), weil Velopacks Objekt aus der früheren Suche Prüfsumme und Dateiliste von damals trägt und ein inzwischen repariertes Release damit wieder scheitern würde. Danach gelten dieselben Regeln wie nach jeder Suche (`applyFound`): ein repariertes Update wird mit dem frischen Objekt geladen, ein noch neueres stattdessen; ist das neuere Update nicht mehr neuer als das bereite, entfällt der Vermerk, und das bereite bleibt. Velopack meldet dabei weiter die schon bereite Version; der Vermerk fällt trotzdem weg, und das prüft jede Suche, nicht nur die Wiederholung. Aus `download-failed` ohne bereites Update wird bei einem zurückgezogenen Update `up-to-date`. Ist die Quelle nicht lesbar, bleibt die Phase und trägt `HC-UPDATE-001` (`retryCheckFailed`); ein bereites Update bleibt bereit. Ein Aufruf während einer Suche oder eines Downloads schließt sich dieser an.
 - Nur eine von Hand ausgelöste Suche (`check(true)`) führt zu `check-failed`. Eine automatische bleibt stumm (nur Log). Ein bekanntes Update ersetzt `check-failed` nie.
 - Ein beim Start vorgefundenes, früher geladenes Paket erscheint sofort als `ready`.
-- Prüfsummenfehler erkennt der Dienst am Wortlaut von Velopacks Fehlertext (`HC-UPDATE-002`), andere Downloadfehler sind `HC-UPDATE-003`. `001` ist die Suche, `004` das Anwenden. Jeder Fehler trägt `detail` (englisch, unübersetzt), Zeitpunkt und Kanal.
+- Prüfsummenfehler erkennt der Dienst am Wortlaut von Velopacks Fehlertext (`HC-UPDATE-002`), andere Downloadfehler sind `HC-UPDATE-003`. `001` ist die Suche, `004` das Anwenden, `005` der Wechsel des Kanals. Jeder Fehler trägt `detail` (englisch, unübersetzt), Zeitpunkt und Kanal.
 - Eine Suche bricht nach 10 s ab (`DEFAULT_CHECK_TIMEOUT_MS`).
+- `setChannel` wartet eine laufende Suche ab, lehnt während eines Downloads ab, lädt den Adapter für den neuen Kanal und speichert die Wahl. Erst wenn beides gelungen ist, gilt der neue Kanal. Ein bereites Update bleibt nur, wenn der neue Kanal es bekommt (`channelReceives`: der eigene Kanal und jedes Release); sonst wird die Phase `none`, und eine Vormerkung entfällt. Gesucht wird dabei nicht.
 
 `restartNow()` ruft `waitExitThenApplyUpdate(…, silent, restart=true)` und beendet das Programm. `onBeforeQuit()` (am `before-quit` des Hauptprozesses) übergibt ein vorgemerktes Update ohne Neustart.
 
@@ -91,18 +107,43 @@ Kanäle (`app/src/updates/types.ts`), alle mit Präfix `halfcube:updates-`:
 | `download` | Seite → Haupt | „Erneut versuchen“ nach Fehlschlag (`download-failed`) oder nach gescheitertem neuerem Download (`newerDownloadFailed`); liest die Quelle zuerst neu |
 | `restart` | Seite → Haupt | `restartNow()`; erfüllt sich nur mit Fehler |
 | `on-exit` | Seite → Haupt | `setInstallOnExit(boolean)` |
+| `channel` | Seite → Haupt | `setChannel("release" \| "beta" \| "nightly")` → `ChannelChangeResult` |
 
 `updates-ipc.ts` lässt nur den Hauptframe der eigenen Seite zu (`isTrustedFrame`) und prüft Argumente erneut. `preload.ts` stellt die Schnittstelle als `DesktopBridge.updates` bereit.
 
 ## 2.4 Velopack-Einstellungen
 
 - `installer/app/entry.cjs` ruft `VelopackApp.build().setAutoApplyOnStartup(false).run()`. Standardmäßig würde Velopack ein geladenes Paket beim nächsten Start von allein anwenden.
-- Die GitHub-Quelle wird mit `prerelease` ausdrücklich gesetzt (`new GithubSource(url, undefined, prerelease)`), für Nightly und Beta `true`.
+- Quelle ist `HttpSource` mit der Adresse des festen Feeds (siehe „Feste Feeds je Kanal“), nie eine bloße Zeichenkette: Aus einer github.com-Adresse würde Velopack die GitHub-Quelle machen, und die liest nur die zehn neuesten Releases des ganzen Repositories.
+- `UpdateOptions` werden immer übergeben: `ExplicitChannel` (der Kanal, dem die Installation folgt) und `AllowVersionDowngrade: false`. Jedes Update ist das Vollpaket; der Adapter reicht Velopack nie Deltas weiter.
 - `velopack` ist in `vite.desktop.config.ts` als extern markiert und wird erst nach der Prüfung `app.isPackaged` zur Laufzeit geladen.
 - Installation pro Nutzer in `%LOCALAPPDATA%\HalfCube`. Nur dort schreibt `Update.exe` ohne Administratorrechte.
 - Versionsabbildung (Velopack nimmt nur dreiteiliges SemVer 2): Release `2026.11.12`, Beta `2026.11.12-beta.13.557`, Nightly `2026.11.12-alpha.13.557`. Die Anzeige bleibt fünfteilig. Bei einem Release liest `version-map.ts` die fehlenden zwei Teile aus der ersten gestempelten Überschrift der Release-Hinweise.
-- Bekannte Grenze: Die GitHub-Quelle von Velopack liest nur die zehn neuesten Releases des Repositories und filtert danach nach Kanal. Mit mehreren Kanälen im Repository ist vor dem ersten Beta-Tag ein fester Feed je Kanal nötig.
-- **Der Kanal kommt mit dem Installer.** Ein einziger Wert `$Channel` in `scripts/build-installer.ps1` wird in die Bündel eingebacken (`HALFCUBE_CHANNEL`, daraus `currentVersion().channel` und die Quelle `githubFeed`), an `vpk pack --channel` gegeben (Velopack schreibt ihn als `<channel>` in die `.nuspec` des Pakets) und in die `payload.json` des Setups geschrieben. Das Programm baut den `UpdateManager` ohne `UpdateOptions` (`velopack-adapter.ts`), also ohne `ExplicitChannel`; dann nimmt Velopack den Kanal des installierten Pakets (`node_modules/velopack/lib/types.d.ts`, `UpdateOptions.ExplicitChannel`) und liest `releases.<Kanal>.json`. Wer ein Nightly-Setup installiert, sucht ohne eigene Wahl Nightlies, bei Beta Betas. Nach `vpk pack` liest das Bauskript die `<channel>` aus dem fertigen Paket zurück und bricht bei einer Abweichung ab. Ein Kanalwechsel durch den Nutzer ist nicht gebaut (die Einstellungsseite zeigt den Kanal nur an); wenn er kommt, ist `ExplicitChannel` die Stelle, und die Wahl des Nutzers gilt vor dem Kanal des Pakets. Tests: `tests/unit/updates/installer-channel.test.ts`. Nicht geprüft: ein echtes Update an einer echten Installation (Velopacks eigener Standardwert läuft nur in einer installierten Kopie).
+- **Der Kanal kommt mit dem Installer und lässt sich in den Einstellungen wechseln.** Ein einziger Wert `$Channel` in `scripts/build-installer.ps1` wird in die Bündel eingebacken (`HALFCUBE_CHANNEL`, daraus `currentVersion().channel`), an `vpk pack --channel` gegeben und in die `payload.json` des Setups geschrieben. Nach `vpk pack` liest das Bauskript den `<channel>` aus dem fertigen Paket zurück und bricht bei einer Abweichung ab. Beim ersten Start schreibt `followedChannel` den Kanal des Baus in `update-channel.json`; danach gilt nur noch diese Datei.
+- **Warum eine eigene Datei:** Ein Release erreicht jeden Kanal. Wer Nightly folgt und ein Release installiert, hat danach ein Paket mit `<channel>release</channel>`. Ohne `ExplicitChannel` würde Velopack ab dann nur noch Releases anbieten. Die Datei liegt in der Installation neben `Update.exe`: Ein Update ersetzt nur `current`, die Wahl bleibt also. Ein Setup, das über eine Installation läuft, beginnt mit einem leeren Ordner, dann gilt der Kanal dieses Setups. Eine Deinstallation entfernt sie.
+- **Reihenfolge über die Kanäle:** Von demselben Commit steht das Release über der Beta und die Beta über der Nightly, ein höherer Commit immer darüber. Velopack nimmt die höchste Version des Feeds und bietet sie nur an, wenn sie neuer als die installierte ist. Ein Wechsel zu einem ruhigeren Kanal heißt deshalb: warten, bis dort eine neuere Version erscheint.
+
+### Feste Feeds je Kanal
+
+Drei GitHub-Releases dienen nur dem Updater: `feed-nightly`, `feed-beta` und `feed-release`. Jedes enthält `releases.<Kanal>.json` und die Vollpakete, die diese Datei nennt. Das Programm liest `https://github.com/sushiflux/HalfCube/releases/download/feed-<Kanal>/releases.<Kanal>.json`, eine gewöhnliche Dateiadresse ohne API-Grenze.
+
+| Feed | Inhalt |
+|---|---|
+| `feed-nightly` | Nightlys und Releases |
+| `feed-beta` | Betas und Releases |
+| `feed-release` | nur Releases |
+
+`scripts/ci/update-feeds.ts` (Regeln in `update-feeds-lib.ts`, GitHub-Zugriff in `update-feeds-store.ts`) hält sie aktuell:
+
+- Die Datei nennt die zehn neuesten Versionen, die neueste zuerst. Nur der neueste Eintrag trägt Release-Hinweise, weil jedes Programm die Datei bei jeder Suche lädt.
+- Zusammengeführt wird der alte Feed mit den Feed-Dateien der veröffentlichten Versions-Releases. Ein Lauf holt deshalb nach, was ein früherer nicht geschafft hat, und eine beschädigte oder fehlende Feed-Datei entsteht neu.
+- Zuerst die Pakete, zuletzt die Feed-Datei. Sie wird unter `next.releases.<Kanal>.json` hochgeladen und nimmt durch Umbenennen den Platz der alten ein. Scheitert ein Schritt, gilt die alte Datei weiter. Beim Umbenennen fehlt die Datei für einen Augenblick; eine Suche genau dann meldet `HC-UPDATE-001`.
+- Ändert sich der Feed während des Laufs, beginnt die Zusammenführung von vorn (höchstens dreimal).
+- Versions-Releases und Tags ändert oder löscht das Skript nie. Installierte Versionen, die noch die GitHub-Quelle nutzen, finden ihre Updates dort weiter.
+- `prune` entfernt Pakete, die ein Feed nicht mehr nennt, nur aus den drei Feed-Releases. Der Schritt läuft im Workflow nur, wenn die Repository-Variable `PRUNE_UPDATE_FEEDS` auf `true` steht. Ohne ihn wachsen die Feed-Releases mit jeder Version um ein Vollpaket.
+- Eine Version zurückziehen: ihr Versions-Release löschen und ihren Eintrag aus den Feed-Dateien nehmen. Bleibt das Versions-Release, trägt der nächste Lauf sie wieder ein.
+
+Die Einstellung „Immutable releases“ des Repositories muss aus bleiben, sonst lassen sich die Feed-Releases nicht mehr ändern.
 
 ## 2.5 Lokale Tests
 
@@ -111,14 +152,16 @@ Umgebungsvariable `HALFCUBE_UPDATE_FEED` (gelesen in `desktop/src/main.ts`, ausg
 Test eines Updates über mehrere Versionen hinweg:
 
 1. `scripts/build-installer.ps1 -FeedDir <Ordner> -VersionId v2026.11.20.1.1` bauen.
-2. Das mit zwei weiteren, verschiedenen `-VersionId`-Werten wiederholen. Der Ordner wird nicht geleert, `vpk` schreibt Deltas zwischen den Paketen.
+2. Das mit zwei weiteren, verschiedenen `-VersionId`-Werten wiederholen. Der Ordner wird nicht geleert und dient als Feed.
 3. Das erste Setup installieren und das Programm mit `HALFCUBE_UPDATE_FEED=<Ordner>` starten.
 
 `-VersionId` und `-FeedDir` sind nur für lokale Tests. Mit `-Ci` und bei einem CI-Tag-Bau werden sie abgelehnt. Ein Bau mit `-VersionId` überschreibt die Bündel in `_build`, die die lokale Entwicklungsumgebung nutzt (danach `scripts\dev.ps1 -Neubau`).
 
 Entwicklungsstand: Der Parameter `?updates-demo=…` der Seite zeigt alle Zustände mit erfundenen Daten (`none`, `uptodate`, `found`, `dl`, `ready`, `exit`, `failed`, `faildl`, `newerfail`, `news`). `?updates-demo=newerfail` zeigt ein bereites Update, dessen neueres Update nicht geladen werden konnte (Fehlercode `HC-UPDATE-003`); der Knopf „Erneut versuchen“ gelingt dort. Das Demo-Modul gehört nur zum Kanal `dev` und fehlt in jedem ausgelieferten Bündel (`__HC_UPDATES_DEMO__`).
 
-Tests: `tests/unit/updates/`, `tests/unit/ci/`, `tests/e2e/specs/updates.spec.ts`.
+`&updates-channel=fail` lässt den Wechsel des Kanals mit `HC-UPDATE-005` scheitern.
+
+Tests: `tests/unit/updates/`, `tests/unit/ci/`, `tests/e2e/specs/updates.spec.ts`. `velopack-feed.test.ts` lädt die echte Velopack-Bibliothek und prüft an einer nachgebauten Installation, welche Version jeder Kanal angeboten bekommt, auch über einen Server, der wie GitHub weiterleitet. `update-feeds.test.ts` prüft die Feed-Pflege gegen ein GitHub im Speicher und bricht den längsten Lauf an jeder einzelnen Stelle ab.
 
 ### Dauertest der Absturzsicherheit der Engine
 
@@ -143,14 +186,14 @@ Der Bericht jedes Laufs (Startwert, je Durchlauf Art, Dauer und Speicherwerte) h
 
 ## 2.6 Release-Weg (CI)
 
-Der Release besteht aus zwei Jobs in `.github/workflows/ci.yml`. Beide laufen nur für ein Tag `v*`, nach allen anderen Jobs (`windows`, `web`, `ci-ok`). Die Jobs `linux` und `engine-wasm` laufen seit 2026-12-14 nur auf manuellen Start (`workflow_dispatch`); der Job `linux` (Kompilierprüfung der Engine unter Linux und `npm run check:notices`) gehört damit nicht mehr zu jedem Lauf, weil vorerst nur für Windows gebaut wird; die Drittanbieter-Hinweise prüft man vor einem Nightly, Beta oder Release deshalb lokal mit `npm run check:notices`. Der Aufbau trennt, wer Fremdcode ausführt, von dem, der schreiben darf: Der Job, der `npm ci` und die Projektskripte ausführt, hat nur Leserechte. Der Job mit Schreibrecht führt nichts aus dem Repository aus.
+Der Release besteht aus drei Jobs in `.github/workflows/ci.yml`. Sie laufen nur für ein Tag `v*`, nach allen anderen Jobs (`windows`, `web`, `ci-ok`). Die Jobs `linux` und `engine-wasm` laufen seit 2026-12-14 nur auf manuellen Start (`workflow_dispatch`); der Job `linux` (Kompilierprüfung der Engine unter Linux und `npm run check:notices`) gehört damit nicht mehr zu jedem Lauf, weil vorerst nur für Windows gebaut wird; die Drittanbieter-Hinweise prüft man vor einem Nightly, Beta oder Release deshalb lokal mit `npm run check:notices`. Der Aufbau trennt, wer Fremdcode ausführt, von dem, der schreiben darf: Der Job, der `npm ci` und die Projektskripte ausführt, hat nur Leserechte. Von den beiden Jobs mit Schreibrecht führt `release-publish` nichts aus dem Repository aus und `update-feeds` genau ein Skript ohne Abhängigkeiten.
 
 **Job `release-build`** (Windows, `contents: read`, 60 Minuten):
 
 1. Checkout ohne gespeicherte Zugangsdaten. Das annotierte Tag wird mit dem Lese-Token noch einmal ausdrücklich geholt, weil die Plattformzeile im Tag-Objekt steht.
 2. `npm ci`, dann `scripts/ci/release.ts info`: prüft das Tag gegen `version.txt`, liest Kanal und Plattformzeile. Nur `windows-desktop` und `all` werden gebaut; bei anderen Zielen endet der Job ohne Veröffentlichung. Ausgaben: Kanal, Titel (die lesbare Version), Vorabversion, Windows ja/nein.
 3. `release.ts body` schreibt den Release-Text (nur der Eintrag dieser Version, Englisch, dann Deutsch; ohne Eintrag ein neutraler Text mit Hinweiszeile im Log; ein Eintrag nur in einer Sprache lässt den Job scheitern). `release.ts excerpt` schreibt Velopacks Release-Hinweise (siehe unten).
-4. Die Engine kommt als Artefakt aus dem Job `windows`. `scripts/build-installer.ps1 -Ci` baut das Paket. Zuvor holt `vpk download github` das vorige Paket des Kanals (nur dieses Programm bekommt das Token), damit `vpk pack` ein Delta schreibt. Das Skript legt in `<OutDir>\release` bereit, was veröffentlicht wird: das eigene Setup, die Pakete, eine schlanke `releases.<Kanal>.json` (ohne HTML, nur das Vollpaket trägt Markdown) und `build-result.json`.
+4. Die Engine kommt als Artefakt aus dem Job `windows`. `scripts/build-installer.ps1 -Ci` baut das Paket, immer als Vollpaket ohne Delta. Der Schritt bekommt kein Token. Das Skript legt in `<OutDir>\release` bereit, was veröffentlicht wird: das eigene Setup, das Paket, eine schlanke `releases.<Kanal>.json` (ohne HTML) und `build-result.json`.
 5. Hochgeladen werden zwei Artefakte: `release-files` (der Ordner `release`) und `release-text` (nur `body.md`), Aufbewahrung drei Tage.
 
 **Job `release-publish`** (Ubuntu, `contents: write`, 15 Minuten, kein Checkout, kein npm, kein Projektskript):
@@ -158,6 +201,8 @@ Der Release besteht aus zwei Jobs in `.github/workflows/ci.yml`. Beide laufen nu
 1. Lädt beide Artefakte herunter. Ohne Token prüft ein eingebettetes Skript alles, was der Updater später liest: Dateimenge, Dateinamen, Größen und SHA-256-Werte gegen den Feed, die Velopack-Version gegen das Tag (die Zuordnung von Tag zu Kanal und Version ist die von `Get-PackVersion` in `build-installer.ps1`; `tests/unit/ci/release-workflow.test.ts` führt dieses Skript gegen Beispieldateien aus). Bei einem Fehler wird nichts veröffentlicht.
 2. Mit `gh`: Ein veröffentlichtes Release desselben Tags stoppt den Job, ein Entwurf eines früheren Laufs wird ersetzt. `gh release create --draft` mit den Dateien, dann `gh release edit --draft=false`. Der Updater sieht nie ein halb gefülltes Release.
 3. Zum Schluss ruft der Job die Feed-Datei öffentlich ab (bis zu sechs Versuche). Geprüft wird nur, dass sie erreichbar ist. Der Inhalt wurde vorher geprüft.
+
+**Job `update-feeds`** (Ubuntu, `contents: write`, 45 Minuten, nach `release-publish`): checkt nur `scripts/ci` und `branding` aus, ohne gespeicherte Zugangsdaten und ohne npm, und ruft `update-feeds.ts update` auf (Regeln in Abschnitt 2.4, „Feste Feeds je Kanal“). Danach liest `verify` die Feeds ohne Token über die öffentliche Adresse. Das Token steht nur in den Schritten, die Releases ändern. Es läuft immer nur ein solcher Job, weil ein Release alle drei Feeds ändert. Ein Fehler hier lässt das Versions-Release unberührt; „Re-run failed jobs“ holt nach, was fehlt.
 4. Pro Kanal läuft nur ein Veröffentlichen gleichzeitig (`concurrency`, ohne Abbruch). Ein wartender Lauf je Gruppe: Von drei Tags eines Kanals kurz nacheinander fällt das mittlere weg, dann das Tag erneut schieben.
 
 `vpk upload github` wird nicht benutzt: Es lädt Velopacks nacktes Setup mit hoch und macht die Hinweise des Pakets zum Release-Text. Der einzige Download im Release ist das eigene Setup.
@@ -168,7 +213,7 @@ Der Release besteht aus zwei Jobs in `.github/workflows/ci.yml`. Beide laufen nu
 
 ### WebAssembly-Probebau
 
-Der Job `engine-wasm` in `.github/workflows/ci.yml` baut die Engine mit Emscripten (Container `emscripten/emsdk`, Tag und Digest in `EMSDK_IMAGE`, dasselbe in `engine/scripts/build-wasm.ps1`) nur zur Probe: ohne Tests, ohne Paket, ohne Veröffentlichung, damit der Code bis zur Browser-Demo nicht auseinanderläuft. Ablauf: `scripts/ci/build-wasm-linux.sh` startet den Container, `engine/docker/wasm-build.sh` baut OCCT statisch für WebAssembly (zwischengespeichert unter `engine/_build/occt-wasm-install`, Schlüssel aus `scripts/ci/occt-key.mjs wasm` und `EMSDK_KEY`) und dann `engine/src/platform/main_wasm.cpp` mit den Zweigen `EMSCRIPTEN` in `engine/CMakeLists.txt`. Sein erster grüner Lauf auf GitHub war am 2026-12-14; seit demselben Tag läuft er wie `linux` nur auf manuellen Start (`workflow_dispatch`) und gehört weder zu `ci-ok` noch zu den Release-Jobs, weil vorerst nur für Windows gebaut wird. Ist das statische OCCT gebaut, scheitert aber die Engine, gibt `scripts/ci/build-wasm-linux.sh` das OCCT trotzdem heraus, damit der Cache es behält und der nächste Lauf diesen Bau spart. Die Engine läuft in WebAssembly einfädig (kein Abbrechen während einer Rechnung, kein Ping dabei). Der Worker auf der App-Seite ist nicht zurückgeholt. Tests: `tests/unit/ci/wasm-probe.test.ts`.
+Der Job `engine-wasm` in `.github/workflows/ci.yml` baut die Engine mit Emscripten (Container `emscripten/emsdk`, Tag und Digest in `EMSDK_IMAGE`, dasselbe in `engine/scripts/build-wasm.ps1`) nur zur Probe: ohne Tests, ohne Paket, ohne Veröffentlichung, damit der Code bis zur Browser-Demo nicht auseinanderläuft. Ablauf: `scripts/ci/build-wasm-linux.sh` startet den Container, `engine/docker/wasm-build.sh` baut OCCT statisch für WebAssembly (zwischengespeichert unter `engine/_build/occt-wasm-install`, Schlüssel aus `scripts/ci/occt-key.mjs wasm` und `EMSDK_KEY`) und dann `engine/src/platform/main_wasm.cpp` mit den Zweigen `EMSCRIPTEN` in `engine/CMakeLists.txt`. Sein erster grüner Lauf auf GitHub war am 2026-12-14; seit demselben Tag läuft er wie `linux` nur auf manuellen Start (`workflow_dispatch`) und gehört weder zu `ci-ok` noch zu den Release-Jobs, weil vorerst nur für Windows gebaut wird. Ist das statische OCCT gebaut, scheitert aber die Engine, gibt `scripts/ci/build-wasm-linux.sh` das OCCT trotzdem heraus, damit der Cache es behält und der nächste Lauf diesen Bau spart. Die Engine läuft in WebAssembly einfädig (kein Abbrechen während einer Rechnung, kein Ping dabei). Die Engine der Browser-Demo baut dasselbe Skript mit `-Demo` (Kapitel 65). Tests: `tests/unit/ci/wasm-probe.test.ts`.
 
 ### Release-Hinweise bis zur Größengrenze
 
@@ -202,9 +247,9 @@ Alle Anzeigen lesen Kunden-Changelogs derselben Form (Parser `app/src/updates/ch
 
 **Hinweis bei neuerem Update:** Phase `ready` oder `on-exit` mit `newerDownloadFailed` (Typ `NewerDownloadFailure`: Angebot und Fehler). `newerFailure(phase)` in `view-model.ts` liefert ihn; `detailError` gibt dessen Fehler an die Detailansicht. In der Update-Karte wächst die Karte dann von 128 auf 168 px, in der Zeile am unteren Rand; im Update-Fenster steht die Zeile über den Knöpfen. „Details“ öffnet die Fehleransicht (`openUpdateError`), „Erneut versuchen“ ruft `startDownload`, im Hauptprozess `download()`: Die Quelle wird zuerst neu gelesen (siehe 2.2). Wird das neuere Update nicht mehr angeboten, verschwindet der Hinweis. Das prüft jede Suche; Velopack meldet dann weiter die schon bereite Version. Ohne Netz zeigt der Hinweis `HC-UPDATE-001`. Das bereite Update bleibt in jedem Fall erhalten.
 
-# 3 Projektdatei .hcube, Format 1
+# 3 Projektdatei .hcube
 
-Eine HalfCube-Projektdatei (`.hcube`) ist ein ZIP-Container mit dem Dokument als Text. Dieses Kapitel beschreibt Format 1 so, wie es im Code steht: Aufbau, Manifest, Prüfsumme, Lese- und Schreibregeln, Grenzen, Fehlercodes, atomares Speichern, Sperrdatei, Pfad-Token, Schließschutz, automatische Sicherung mit Wiederherstellung und die Dateibefehle im Befehlsregister und das Extrudieren einer Körperfläche.
+Eine HalfCube-Projektdatei (`.hcube`) ist ein ZIP-Container mit dem Dokument als Text. Dieses Kapitel beschreibt das Dateiformat so, wie es im Code steht, für das heutige Dokumentformat 4 und die älteren Versionen, die der Leser noch liest (3.14): Aufbau des Containers (3.2), Manifest, Prüfsumme, Lese- und Schreibregeln, Grenzen, Fehlercodes, atomares Speichern, Sperrdatei, Pfad-Token, Schließschutz, automatische Sicherung mit Wiederherstellung und die Dateibefehle im Befehlsregister. Der Inhalt von `history.json` (Komponenten, Formeln, Bedingungen und Formeln für Anzahlen eingeschlossen) steht in 3.18. Quelle der Wahrheit sind der Code der Engine (`engine/src/file/`), die Protokolldateien unter `protocol/` und die Regeln der App (`app/src/document/`), nicht andere Dokumente.
 
 ## 3.1 Überblick
 
@@ -220,7 +265,7 @@ Eine HalfCube-Projektdatei (`.hcube`) ist ein ZIP-Container mit dem Dokument als
 | Schließschutz | `desktop/src/files/close-guard.ts` | Fragt die Seite, ob das Fenster schließen darf. |
 | Antwort der Seite | `app/src/files/close-responder.ts` | Die Seite beantwortet die Schließfrage; ohne Handler oder nach einem Absturz behält sie die Sicherungen. |
 | Dateiablauf der Seite | `app/src/files/flow.ts`, `problem.ts`, `host.ts` | Neu, Öffnen, Speichern, Schließfrage, Wiederherstellung; ordnet Fehler einem `HC-FILE`-Code zu. |
-| Automatische Sicherung | `app/src/files/autosave.ts`, `autosave-host.ts`, `autosave-writer.ts` | Planer, Verdrahtung und Übergabe an den Hauptprozess. |
+| Automatische Sicherung | `app/src/files/autosave.ts`, `autosave-host.ts`, `autosave-writer.ts`, `backup-pack.ts`, `plain-pack.ts` | Planer, Verdrahtung, Übergabe an den Hauptprozess und das Packen der Sicherung (3.15). |
 | Wiederherstellung | `desktop/src/recovery/recovery-service.ts`, `recovery-ipc.ts`, `recovery-main.ts` | Sicherungsordner, Instanzmarken, Anbieten und Wiederherstellen. |
 | Befehlsregister | `app/src/commands/` | `document.new`, `document.open`, `document.save`, `document.saveAs` in `builtin-document.ts`. |
 | IPC | `desktop/src/files/files-ipc.ts`, `files-main.ts`, `desktop/src/preload.ts` | Prüft jede Anfrage der Seite und verdrahtet Dienst, Schutz und Fenster. |
@@ -250,7 +295,9 @@ flowchart TB
   Z --> A["manifest.json<br/>stored, immer der erste Eintrag"]
   Z --> B["history.json<br/>deflate, Stufe 6"]
   Z --> C["thumbnails/preview.png<br/>stored, nur mit Vorschaubild"]
-  Z -.-> D["cache/<br/>in Format 1 nicht geschrieben"]
+  Z --> M["meshes/Prüfsumme.bin<br/>deflate Stufe 1, je Netzdatei"]
+  Z --> S["shapes/Prüfsumme.brep<br/>deflate Stufe 1, je Formdatei"]
+  Z -.-> D["cache/<br/>nicht geschrieben"]
 ```
 
 *Abbildung 3.2: Einträge des Containers.*
@@ -260,7 +307,9 @@ flowchart TB
 | `manifest.json` | stored | Erkennung der Datei und Metadaten (siehe 3.3). Immer der erste Eintrag. |
 | `history.json` | deflate | Der Dokumenttext (Feature-Verlauf) genau so, wie die Seite ihn übergeben hat. |
 | `thumbnails/preview.png` | stored (PNG ist schon komprimiert) | Vorschaubild; nur wenn die Seite eines mitgeschickt hat. |
-| `cache/` | – | Reserviert für berechnete Geometrie. Format 1 schreibt **keinen** Eintrag dafür (auch keinen leeren Ordner). Sein Format ist nicht entschieden; der Verlauf allein genügt immer. Der Leser liest nur die oben genannten Einträge, zählt unbekannte aber für die Grenzen mit. |
+| `meshes/<Prüfsumme>.bin` | deflate, Stufe 1 | Die Netzdatei eines Schritts `meshImport`, unverändert wie eingefügt, je Prüfsumme einmal. Die Prüfsumme im Namen ist SHA-256 über die Bytes der Datei (64 Kleinbuchstaben-Hexzeichen). Seit Dokumentformat 3 (`engine/src/file/project_file.hpp`). |
+| `shapes/<Prüfsumme>.brep` | deflate, Stufe 1 | Die Formdatei eines Schritts `cadImport` (Kapitel 50), genauso benannt. Seit Dokumentformat 3. |
+| `cache/` | – | Reserviert für berechnete Geometrie. Die Engine schreibt **keinen** Eintrag dafür (auch keinen leeren Ordner). Sein Format ist nicht entschieden; der Verlauf mit den Netz- und Formdateien allein genügt immer. Der Leser liest nur die oben genannten Einträge, zählt unbekannte aber für die Grenzen mit. |
 
 Es gibt keine ZIP-Kommentare, keine Extra-Felder und keine Verschlüsselung.
 
@@ -292,6 +341,8 @@ Der Text hat feste Schlüsselreihenfolge, zwei Leerzeichen Einrückung und einen
 
 Unbekannte weitere Felder ignoriert der Leser. Das Manifest darf höchstens `maxManifestBytes` groß sein.
 
+`packProject` schreibt `format`, `formatVersion`, `generator`, `documentId`, `historyDigest` und, mit Vorschaubild, `thumbnail` (`manifestText` in `project_file.cpp`). Die Seite schreibt für eine kleine Sicherung ein Manifest mit denselben Feldern ohne `thumbnail` selbst (3.15).
+
 ## 3.4 Prüfsumme des Verlaufs (historyDigest)
 
 `historyDigest(history)` in `project_file.cpp`:
@@ -308,22 +359,23 @@ Die Konstante trennt diese Prüfsumme von anderen SHA-256-Werten über dieselben
 
 `history.json` ist der Dokumenttext nach `protocol/document.schema.json`: ein JSON-Objekt mit mindestens dem ganzzahligen Feld `format` (Formatversion) und dem nicht leeren Textfeld `documentId`. `serializeDocument` bringt die Schlüssel in die Reihenfolge der Typbeschreibung und schreibt den Text ohne Zeilenumbrüche und ohne Einrückung (`JSON.stringify` ohne Abstandsargument): Beides machte mehr als die Hälfte des Textes eines großen Dokuments aus und zählt zu `maxHistoryBytes` (3.8). Dateien, die noch mit Einrückung geschrieben wurden, liest die Engine genauso.
 
-Die Engine prüft nur, was sie für den Container braucht: gültiges UTF-8-JSON (strenges Lesen, 3.7), ein Objekt, `format` und `documentId`. **Das Dokumentschema prüft sie weder beim Packen noch beim Entpacken**; das tun `assertValidDocument` in der Seite und der Befehl `model.sync`.
+Die Engine prüft nur, was sie für den Container braucht: gültiges UTF-8-JSON (strenges Lesen, 3.7), ein Objekt, `format` und `documentId`, dazu die Felder `type` und `checksum` der Schritte `meshImport` und `cadImport` (`namedFiles` in `project_file.cpp`). **Das Dokumentschema prüft sie weder beim Packen noch beim Entpacken**; das tun `assertValidDocument` in der Seite und der Befehl `model.sync`. Was in `history.json` steht und welche Regeln dafür gelten, beschreibt 3.18.
 
 ## 3.6 Schreiben (document.pack)
 
-`document.pack` bekommt im Payload den Text von `history.json` und optional ein PNG. Es antwortet mit den Bytes der Datei, `formatVersion` und `historyDigest`. Prüfungen in dieser Reihenfolge (`packProject`):
+`document.pack` bekommt im Payload den Text von `history.json`, optional ein PNG und optional die Netz- und Formdateien (Feld `meshes`, je Eintrag Prüfsumme und Bytes). Es antwortet mit den Bytes der Datei, `formatVersion` und `historyDigest`. Prüfungen in dieser Reihenfolge (`packProject`):
 
 1. `history.json` höchstens `maxHistoryBytes` (sonst `limit_exceeded`, `historyBytes`).
 2. Vorschaubild höchstens `maxThumbnailBytes`, mit PNG-Signatur und Bildkopf (sonst `bad_message`), Breite und Höhe je höchstens `maxThumbnailPixels`.
 3. Strenges JSON-Lesen von `history.json` (Fehler: `bad_document`), Objekt, ganzzahliges `format`.
 4. `format` größer als `documentFormat`: `unsupported_document`. Kleiner: `bad_document` (Dateien werden nur mit der aktuellen Version geschrieben).
 5. `documentId` ist ein nicht leerer Text.
-6. Manifest höchstens `maxManifestBytes`; fertige Datei höchstens `maxProjectFileBytes`.
+6. Netz- und Formdateien (`meshesToPack`): Jede gesendete Prüfsumme besteht aus 64 Kleinbuchstaben-Hexzeichen und kommt nur einmal vor (sonst `bad_message`). Jede Prüfsumme, die ein Schritt `meshImport` oder `cadImport` nennt, muss unter den gesendeten sein (sonst `bad_document`: Die Datei würde das Netz verlieren); jede Datei hat höchstens `maxMeshBytes` (`limit_exceeded`, `meshBytes`), und ihre Bytes müssen zur Prüfsumme passen (sonst `bad_message`). Gesendete Dateien, die kein Schritt nennt, bleiben aus dem Container weg; die Seite darf also alles schicken, was sie hat.
+7. Anzahl der Einträge höchstens `maxProjectEntries`, Summe der Größen höchstens `maxUnpackedBytes`, Manifest höchstens `maxManifestBytes`; fertige Datei höchstens `maxProjectFileBytes`.
 
 **Deterministisch:** Dieselbe Historie und dasselbe Vorschaubild ergeben dieselben Bytes (für denselben Engine-Build). Dafür gilt:
 
-- feste Eintragsreihenfolge: Manifest, Verlauf, Vorschaubild;
+- feste Eintragsreihenfolge: Manifest, Verlauf, Vorschaubild, dann die Netz- und Formdateien in der Reihenfolge, in der die Zeitleiste sie zuerst nennt (Deflate Stufe 1: Eine höhere Stufe braucht etwa dreimal so lange und macht sie kaum kleiner);
 - fester DOS-Zeitstempel 1980-01-01 00:00:00 in jedem Eintrag, kein echter Zeitpunkt;
 - „made by“ MS-DOS, Version 2.0, externe Attribute 0, keine Extra-Felder, kein Kommentar;
 - Deflate Stufe 6 über Boost.Beast (Portierung von zlib);
@@ -356,7 +408,9 @@ flowchart TD
   FV -->|"ja"| HI["history.json entpacken,<br/>Prüfsumme und JSON prüfen"]
   HI -->|"Fehler"| X3
   HI --> TH["Vorschaubild prüfen, falls genannt"]
-  TH --> OK["Ergebnis: Verlauf, Vorschaubild, Metadaten"]
+  TH --> NF["Netz- und Formdateien lesen,<br/>Prüfsumme je Datei prüfen"]
+  NF -->|"fehlt oder falsch"| X3
+  NF --> OK["Ergebnis: Verlauf, Vorschaubild, Dateien, Metadaten"]
 ```
 
 *Abbildung 3.3: Reihenfolge der Prüfungen beim Öffnen.*
@@ -367,7 +421,7 @@ Einzelheiten:
 - **Lokalkopf:** muss Kennzeichen, Methode, Namen, CRC und Größen des Verzeichnisses wiederholen (bei Datenbeschreibung auch diese).
 - **Überlappung:** Zwei Einträge, die Bytes teilen, sind ein bekannter Weg zu Dekompressionsbomben und werden abgelehnt.
 - **Entpacken:** in einen Puffer von genau der angegebenen Größe. Ein Strom, der mehr schreiben will, bricht dort ab. Danach müssen Länge und CRC-32 stimmen.
-- **Reihenfolge der Inhalte:** Manifest (Erkennung, dann Formatversion, dann Prüfsumme und Id), dann `history.json` (Prüfsumme, strenges JSON, `format` und `documentId` gleich dem Manifest), dann das Vorschaubild (PNG-Kopf, Größe). Die Formatversion wird **vor** der Prüfsumme geprüft, damit eine Datei aus einer neueren Version als neuere Version gemeldet wird.
+- **Reihenfolge der Inhalte:** Manifest (Erkennung, dann Formatversion, dann Prüfsumme und Id), dann `history.json` (Prüfsumme, strenges JSON, `format` und `documentId` gleich dem Manifest), dann das Vorschaubild (PNG-Kopf, Größe), dann die Netz- und Formdateien, die `history.json` nennt (`namedFiles`: Schritte `meshImport` und `cadImport`, je Prüfsumme einmal, in der Reihenfolge der Zeitleiste). Fehlt eine Datei oder passt ihr SHA-256 nicht zum Namen, ist die Datei beschädigt (`damaged_project_file`); ist sie größer als `maxMeshBytes`, ist es `limit_exceeded` (`meshBytes`). Weitere Einträge im Container werden nicht gelesen. Die Formatversion wird **vor** der Prüfsumme geprüft, damit eine Datei aus einer neueren Version als neuere Version gemeldet wird.
 - **Strenges JSON** (`parseStrictJson`, für Manifest und Verlauf): Verschachtelung höchstens `maxJsonDepth`; ein Schlüssel zweimal im selben Objekt wird abgelehnt (ein üblicher Parser behielte stillschweigend einen, zwei Leser könnten verschiedene Dokumente sehen); Syntaxfehler. Ungültiges JSON im Manifest oder Verlauf ist `damaged_project_file`, zu tiefe Verschachtelung `limit_exceeded` (`jsonDepth`).
 
 ## 3.8 Grenzen
@@ -383,6 +437,7 @@ Alle Werte sind Protokollkonstanten (`protocol/engine-protocol.json`) und stehen
 | `historyBytes` | `maxHistoryBytes` | 12 582 912 (12 MiB) | entpacktes `history.json`; auch das größte Dokument für `document.pack`. |
 | `thumbnailBytes` | `maxThumbnailBytes` | 2 097 152 (2 MiB) | Vorschaubild. |
 | `thumbnailPixels` | `maxThumbnailPixels` | 1024 | Breite und Höhe des Vorschaubilds, je einzeln. |
+| `meshBytes` | `maxMeshBytes` | 268 435 456 (256 MiB) | Eine Netzdatei oder Formdatei im Container (beim Packen und beim Lesen; `maxShapeBytes` hat denselben Wert und gilt für `shape.load` und `cad.read`). |
 | `unpackedBytes` | `maxUnpackedBytes` | 536 870 912 (512 MiB) | Summe der angegebenen Größen aller Einträge. |
 | `compressionRatio` | `maxCompressionRatio` | 1000 | Verhältnis entpackt zu gepackt je Deflate-Eintrag; mehr gilt als Dekompressionsbombe. Gespeicherte Einträge müssen gleiche Größen angeben. |
 | `jsonDepth` | `maxJsonDepth` | 64 | Verschachtelung von Arrays und Objekten in Manifest und Verlauf. |
@@ -422,7 +477,7 @@ Zu `refused_structure` gehören:
 - **Doppelte Namen**, Groß- und Kleinschreibung (ASCII) ignoriert; **überlappende** Einträge.
 - **Unsichere Namen:** leer; kein gültiges UTF-8 (nach RFC 3629: keine überlangen Formen, keine Ersatzzeichen, nichts über U+10FFFF); Steuerzeichen (unter U+0020, U+007F, U+0080 bis U+009F); Rückwärtsschrägstrich; Doppelpunkt (Laufwerksbuchstabe, alternativer Datenstrom); Anfang mit `/` (absoluter Pfad); leeres Pfadsegment; Segment `.` oder `..`.
 
-Vom Schreiben kommen `bad_message` (Vorschaubild kein PNG), `bad_document`, `unsupported_document` und `limit_exceeded` hinzu (3.6). Die Codes `HC-FILE-004` und `-006` sowie `-015` und `-016` vergibt nicht die Engine, sondern die Seite in `app/src/files/problem.ts`: `damaged_project_file` und eine Prüfung des entpackten Dokuments (`validate.ts`) ergeben `HC-FILE-004` (die Prüfung nennt höchstens `MAX_DOCUMENT_PROBLEMS` = 200 Verstöße und bricht dort ab; die Meldung zeigt davon die ersten 8, `problemFromDocumentCheck`); `refused_structure` und `limit_exceeded` ergeben `HC-FILE-006` (bei einer Grenze mit dem Namen der Grenze); jeder andere Engine-Fehler beim Lesen und eine nicht antwortende Engine ergeben `HC-FILE-016`; ein Fehler beim Packen ergibt `HC-FILE-015`. Die Fehlercodes des Dateidienstes (`HC-FILE-001`, `-002`, `-010` bis `-014`) stehen in 3.10, alle Codes in 3.16.
+Vom Schreiben kommen `bad_message` (Vorschaubild kein PNG, falsche Prüfsumme einer Netzdatei), `bad_document` (auch: eine Netzdatei, die ein Schritt nennt, wurde nicht mitgeschickt), `unsupported_document` und `limit_exceeded` hinzu (3.6). Die Codes `HC-FILE-004` und `-006` sowie `-015` und `-016` vergibt nicht die Engine, sondern die Seite in `app/src/files/problem.ts`: `damaged_project_file` und eine Prüfung des entpackten Dokuments (`validate.ts`) ergeben `HC-FILE-004` (die Prüfung nennt höchstens `MAX_DOCUMENT_PROBLEMS` = 200 Verstöße und bricht dort ab; die Meldung zeigt davon die ersten 8, `problemFromDocumentCheck`); `refused_structure` und `limit_exceeded` ergeben `HC-FILE-006` (bei einer Grenze mit dem Namen der Grenze); jeder andere Engine-Fehler beim Lesen und eine nicht antwortende Engine ergeben `HC-FILE-016`; ein Fehler beim Packen ergibt `HC-FILE-015`. Die Fehlercodes des Dateidienstes (`HC-FILE-001`, `-002`, `-010` bis `-014`) stehen in 3.10, alle Codes in 3.16.
 
 ## 3.10 Speichern: atomar
 
@@ -614,6 +669,7 @@ Ein Eintrag besteht aus zwei Dateien, und ein Absturz dazwischen darf kein ungle
 - **Grenzen:** `MAX_RECOVERY_DOCUMENTS` = 64 Einträge je Instanz; ein Container höchstens `maxProjectFileBytes`; die Dokument-Id muss `^[A-Za-z0-9_-]{8,64}$` entsprechen, damit sie nie einen Pfad benennen kann. Dateien im Ordner, auf die kein Satz zeigt, werden beim Start entfernt, wenn sie älter sind als `STRAY_AGE_MS` (1 Stunde). Ein beschädigter Satz wird übersprungen und einmal im Protokoll vermerkt.
 - **Wiederherstellen** (`restore`): Gehörte der Eintrag zu einer Datei, hängt `files.attach` sie wie beim Öffnen wieder an (mit Sperrdatei; bei fremder Sperre antwortet der Dienst `locked`, und die Seite fragt, danach folgt `force`). Fehlt die Datei, antwortet er `originalGone`, und das Dokument kommt unbenannt zurück. Hat sich die Datei nach der Sicherung um mehr als 2 s verändert, zeigt der Dialog den Hinweis „Datei verändert“. Der Eintrag wird mit `hold: "restored"` übernommen: Erst der erste Schreibvorgang der Seite, die den Container lesen konnte, hebt das auf. Scheitert das Entpacken, bleibt der Eintrag erhalten. Bekannter Rest: Schließt der Nutzer in weniger als 3 s nach dem Wiederherstellen mit „Nicht speichern“, bleibt der Eintrag und wird beim nächsten Start noch einmal angeboten.
 - **Ende eines Fensters:** `releaseOwner` löscht die Einträge eines geschlossenen Fensters, deren Dokumente entschieden sind (kein `hold`). `shutdownSync` tut das beim sauberen Programmende synchron und entfernt die eigene Marke; gehaltene Einträge bleiben, und weil die Marke verschwindet, werden sie beim nächsten Start angeboten.
+- **Packen der Sicherung** (`backup-pack.ts`, `plain-pack.ts`): Ein Dokument, dessen Verlauf und Netzdateien zusammen höchstens `MAX_PLAIN_BYTES` (8 MiB) haben, packt die Seite selbst (`packPlain`), damit die Sicherung auch entsteht, während die Engine rechnet oder neu startet. Der Container hat dann Manifest, `history.json` und die Netz- und Formdateien, alle unkomprimiert („stored“), ohne Vorschaubild, mit derselben Prüfsumme und dem festen Zeitstempel des Schreibers der Engine; die Engine liest ihn wie jeden anderen. Ein größeres Dokument packt die Engine (`packDocument`). Fehlt der Seite eine Netzdatei, sucht `createBackupPacker` sie zuerst in der letzten Sicherung und in der Projektdatei; bis das geklärt ist, wird keine Sicherung geschrieben (`MeshFilesPending`), damit sie nicht die eine Sicherung ersetzt, die die Datei noch hat. Nur eine Datei, die nirgends ist, wird durch einen Platzhalter ersetzt (`mesh-placeholder.ts`). Eine Datei, die der Benutzer speichert, packt und prüft immer die Engine.
 - **Fehler:** Schreiben und Löschen eigener Einträge ergeben `HC-FILE-020`; Auflisten, Wiederherstellen und Löschen eines fremden Eintrags ergeben `HC-FILE-021`.
 - **Zu großes Dokument:** Ist der Verlauf größer als `maxHistoryBytes`, wirft `packDocument` `HistoryTooLong`. `AutosaveHost.guardedWrite` macht daraus `HC-FILE-020` mit `size` und `maxSize`, ohne das „gleich noch einmal“, das für eine fehlende Engine gilt (`NOT_YET_CODE`). Der Hinweis heißt dann „Das Dokument ist zu groß zum Speichern“ und nennt beide Größen (`files.notice.autosaveTooLongTitle`, `autosaveTooLongText`); er sagt, dass die letzten Änderungen weder gesichert noch gespeichert werden können. Das Speichern meldet denselben Fall als `HC-FILE-015` (3.16). Beide schreiben nichts.
 
@@ -659,6 +715,112 @@ Regeln des Registers (`app/src/commands/registry.ts`):
 - Das Register führt kein Protokoll der Befehle. Ein Journal, das Bedienung in bearbeitbaren Skriptcode verwandelt, gehört bewusst nicht zum Entwurf.
 
 **Besitz des offenen Dokuments** (`CommandWorkspace`, `app/src/commands/workspace.ts`): Der Arbeitsbereich ist der alleinige Besitzer der offenen Skizze. Die Oberfläche öffnet und beendet Skizzen über die Skizzenbefehle und liest den offenen Editor von dort. Eine von einem Befehl, Kürzel oder Test geöffnete Skizze ist die, die die Oberfläche zeigt; es gibt nie zwei Editoren auf demselben Dokument. Rückgängig innerhalb einer offenen Skizze reicht nur so weit zurück wie die Schritte in der Skizze. Der Arbeitsbereich verwaltet auch, welcher Dialog die Modellvorschau hält (`claimDialog`).
+
+## 3.18 Inhalt von history.json (Dokumentformat 4)
+
+`history.json` ist das Dokument als ein JSON-Objekt. 3.2 bis 3.17 beschreiben den Container um diesen Text; dieser Abschnitt beschreibt den Text selbst. Er nennt nur, was im Code und im Schema steht.
+
+### Quellen
+
+| Quelle | Rolle |
+|---|---|
+| `protocol/engine-protocol.json` und `protocol/parts/` | Hier werden die Typen des gespeicherten Dokuments, ihre Felder und ihre Grenzen geschrieben (6.1). Nur hier ändern. |
+| `protocol/document.schema.json` | Daraus erzeugt (`node protocol/generate.mjs`, geprüft von `npm run check:protocol`): JSON Schema 2020-12 des gespeicherten Dokuments, `$id` `urn:halfcube:document:4`. Alle Objekttypen haben `additionalProperties: false`. |
+| `app/src/document/generated/document-schema.ts` | Dasselbe Schema als Wert für `validate.ts`. |
+| `app/src/document/validate.ts` | `documentProblems`: erst das Schema (ein Feld, das das Schema nicht kennt, ist ein Verstoß: „is not a field of this object“), dann die Grenzen des Modells (`modelLimitProblems`), die Länge der Parameter-Kommentare und, nur wenn bis dahin nichts gefunden wurde, die Regeln, die ein Schema nicht ausdrücken kann: Ansichten, Auswahlsätze, Ursprung und Startansicht, Transparenz, Ids, Komponenten, Materialien, Schritte, Bündel, Rückschritt-Marke, Gruppen, Analysen und zuletzt die Formeln. Höchstens `MAX_DOCUMENT_PROBLEMS` (200) Verstöße. |
+| `engine/src/model/document.cpp` | Die Prüfung der Engine bei `model.sync`; jeder Verstoß ist `bad_document` mit dem Pfad. |
+| `app/src/document/types.ts` | Die TypeScript-Typen (von Hand, auf dem Schema aufgebaut). |
+
+Die Engine liest nicht alle Felder: Was sie nicht liest, steht in der Beschreibung des Feldes im Schema („The engine does not read it“). Diese Felder prüft allein die App.
+
+### Die obersten Felder
+
+`serializeDocument` schreibt die Schlüssel in der Reihenfolge der Typbeschreibung (`canonicalDocument`) ohne Einrückung (3.5).
+
+| Feld | Pflicht | Inhalt |
+|---|---|---|
+| `format` | ja | Dokumentformat, ganze Zahl ab 1 (3.14). Gleich `formatVersion` im Manifest. |
+| `documentId` | ja | Nicht leerer Text. Gleich `documentId` im Manifest. |
+| `settings` | ja | `DocumentSettings`: `lengthUnit` (`mm`, `cm`, `m`, `in`, `ft`; Pflicht), `lengthDecimals` und `angleDecimals` (0 bis 6, ohne Angabe 3), `massUnit` (`g`, `kg`, `lb`, ohne Angabe `g`). Nur Anzeige und Eingabe; gespeichert wird immer in mm und Grad. Die Engine liest sie nicht. |
+| `nextId` | ja | Nächste freie Idnummer, ganze Zahl ab 1. Sinkt nie, auch nicht nach Rückgängig. |
+| `nextParameter` | nein | Zähler der Maßnamen `d0`, `d1` … (`Dimension.number`), ab 0. Fehlt er, rechnet ein Leser die Maße in der Reihenfolge ihrer Entstehung durch (`numberDimensions`). |
+| `parameters` | ja | Liste der Parameter (siehe „Formeln“). |
+| `components` | ja | Der Baum der Komponenten mit ihren Körpern (siehe „Komponenten“). |
+| `timeline` | ja | Die Schritte in Reihenfolge, jeder eine Variante der Union `Feature` mit `type`. |
+| `rollbackBefore` | nein | Id eines Schritts: Davor steht die Rückschritt-Marke, ab ihm wird nichts gebaut. Eine Id, die kein Schritt ist, ist `bad_document`. |
+| `stepGroups` | nein | Gruppen von Schritten der Zeitleiste (`TimelineGroup`). Nur die App prüft sie. |
+| `views`, `analyses`, `selectionSets`, `originHidden`, `startView` | nein | Gespeicherte Ansichten, Analyse-Einträge, Auswahlsätze (höchstens 100), versteckte Teile des Ursprungs, Startansicht. Die Engine liest sie nicht. |
+| `materials`, `appearances` | nein | Physikalische Materialien und Darstellungen, je höchstens `maxMaterialEntries`. Die Körper nennen sie mit der Id. Die Engine prüft sie (Ids, Dichte, Farbe, Bereiche) und rechnet nichts daraus. |
+
+Ids sind ein Kennbuchstabe plus eine Zahl aus `nextId`, im ganzen Dokument eindeutig und nie wiederverwendet: `p` Punkt, `l` Linie, `c` Kreis, `r` Bogen, `e` Ellipse, `u` Ellipsenbogen, `n` Spline, `o` Kegelschnitt, `t` Text, `m` Anordnung, `k` Abhängigkeit, `d` Maß, `f` Schritt der Zeitleiste, `b` Körper, `s` Skizzenschritt, `v` gespeicherte Ansicht, `a` Analyse, `x` Material, `y` Darstellung, `g` Gruppe, `w` Auswahlsatz, `h` Komponente, `q` Parameter (`store.newId("q")` in `parameters.ts`); die oberste Komponente heißt immer `root`. In einer Skizze dürfen die Ids ihrer Elemente keines der Zeichen `. [ ] ~ * # + , |` enthalten und nicht mit `@` beginnen; die Engine baut aus ihnen die Namen von Bereichsstücken, Schnittpunkten und Textumrissen. Ids mit `@` sind feste Bezüge einer Skizze (`@origin`, `@axisU`, `@axisV`, bei einer Skizze auf einer Körperfläche die projizierte Geometrie) und nie Elemente ihrer Listen.
+
+### Formeln
+
+Eine Größe ist ein Objekt mit `value` (zählt) und, wenn sie aus einer Formel kommt, `expression` (der Text, aus dem `value` berechnet wurde). Es gibt drei Formen:
+
+| Typ | Felder | Gebraucht für |
+|---|---|---|
+| `Quantity` | `value`, `unit` (`mm` oder `deg`), `expression` (wahlfrei) | Längen und Winkel: Maße, Felder der Schritte, Abstände und Richtungen einer Anordnung. Längen höchstens `maxModelExtentMm` (3.8). |
+| `Scalar` | `value`, `expression` (wahlfrei) | Zahlen ohne Einheit: Anzahlen eines Schritts `pattern`, Faktoren. |
+| `Parameter` | `id`, `name`, `value` (`ParameterValue`: `value`, `unit` `mm`, `deg` oder `number`), `expression`, `comment`, `favorite` | Benannte Werte des Dokuments. Der Text, den der Benutzer getippt hat, steht in `Parameter.expression`; `ParameterValue.expression` wird nicht geschrieben und nur gelesen, weil der Wert vor Format 4 eine `Quantity` war. `comment` hat höchstens `maxParameterCommentChars` Zeichen. `favorite` steht nur mit `true`. Die Einheit `number` ist eine einfache Zahl; die App schickt solche Parameter nie an die Engine (`withoutSingleCounts`, `model/engine-input.ts`). |
+
+Regeln, die für jede Formel gelten:
+
+- **`value` zählt, `expression` ist nur der Text.** Die Engine liest `expression` nie. Die App entfernt es vor `model.sync` und `sketch.solve` (`withoutFormulas`, `withoutCountFormulas`, `withoutSingleCounts`, 13.3). `document.pack` und `document.unpack` tragen die Formeln: Sie stehen in der Datei.
+- **Beim Öffnen gilt die Formel.** `recalculateOpened` (`expression-bindings.ts`) rechnet jede Formel neu und ersetzt einen abweichenden gespeicherten `value`; die Statuszeile nennt die Zahl der geänderten Werte (13.2). Eine Formel, die sich nicht berechnen lässt, ein Kreisbezug, ein doppelter Name oder eine Formel an einem Referenzmaß (`driving: false`) besteht die Dateiprüfung nicht (`expressionProblems`, `HC-FILE-004`).
+- **Wo eine Formel stehen darf** (`collectSlots`): an jedem Parameter, an jedem treibenden Maß (`Dimension.value.expression`), an jedem Objekt eines Schritts mit Zahl `value` und Text `expression` bis sechs Ebenen unter dem Schritt (`walkFields`) und an den Größen einer Skizzenanordnung: `spacing1`, `spacing2`, `direction1`, `direction2`, `angle`. Die Anzahlen haben eigene Felder (siehe „Anzahlen als Formeln“).
+- **Eine Schreibweise.** Gespeichert wird der Text mit den Zeichen und Wörtern der Bedingungen in einer festen Form (`canonicalExpression`): `<=`, `>=`, `<>`, `=` und kleingeschriebene Wörter. Eine Zahl ohne Einheit, die auf eine Länge traf, bekommt die Einheit des Dokuments dahinter („d0 + 5“ wird „d0 + 5 mm“, `pinBareLengths`), damit die Formel nach einem Wechsel der Einheit dasselbe bedeutet. Die Formelsprache ist in jeder Sprache der Oberfläche dieselbe, damit eine Datei überall gleich liest; Argumente trennt `;`.
+- **Grenzen:** höchstens `MAX_EXPRESSION_LENGTH` (1000) Zeichen, `MAX_EXPRESSION_DEPTH` (32) Verschachtelungen, 32 Argumente je Aufruf, Namen höchstens 64 Zeichen.
+
+**Bedingungen und Vergleiche.** Es gibt dafür kein eigenes Feld und keinen eigenen Typ: Sie stehen als Text in denselben `expression`-Feldern. Die Grammatik steht im Kopf von `app/src/document/expressions.ts`:
+
+```
+value   := and ("or" and)*
+and     := not ("and" not)*
+not     := "not" not | compare
+compare := sum [("=" | "<>" | "<" | "<=" | ">" | ">=") sum]      (auch == != ≤ ≥ ≠; keine Ketten)
+primary := … | "if" "(" value ";" value ";" value ")" | …
+```
+
+- `if(Bedingung; dann; sonst)` darf verschachtelt werden. Die Bedingung ist ein Vergleich oder mehrere, verbunden mit `and`, `or` und `not`. `and`, `or` und `not` stehen zwischen den Vergleichen und sind keine Funktionen.
+- Ein Vergleich liefert einen **Wahrheitswert**. Der ist keine Zahl, wird nie gespeichert, lässt sich nicht berechnen und ist kein Ergebnis (`truthNotNumber`, `truthResult`, `conditionNeeded`).
+- Beide Zweige eines `if` und beide Seiten eines Vergleichs haben dieselbe Größenart; eine Zahl ohne Einheit passt sich wie in einer Summe an (`branchKinds`, `dimensionMismatch`).
+- „Gleich“ gilt innerhalb von `COMPARE_ABSOLUTE` (1e-9) und `COMPARE_RELATIVE` (1e-11): 20 cm = 200 mm und 0,1 + 0,2 = 0,3 stimmen; `<` und `>` schließen Gleiches aus.
+- Der nicht gewählte Zweig muss trotzdem Sinn ergeben: Sein Text muss lesbar sein, seine Namen müssen es geben, seine Größenart muss passen. Nur Rechenfehler (Division durch null, Wurzel aus einer negativen Zahl, Überlauf) zählen dort nicht, daher geht `if(n = 0; 0; 10 / n)`. Das gilt ebenso für die rechte Seite von `and` und `or`. Die Namen **beider** Zweige zählen als benutzt (Abhängigkeitsgraph, Kreisprüfung, Umbenennen), damit sich nie mit einem Wert ändert, wovon ein Wert abhängt.
+- `if`, `and`, `or` und `not` sind für neue Namen reserviert, ein Dokument darf aber schon einen Parameter so nennen: Die Wörter werden nach ihrer Stelle gelesen (`if` nur vor `(`, `and` und `or` nur, wo ein Operator hingehört, `not` nur vor einem Operanden). Vorher waren alle diese Texte Syntaxfehler, deshalb behält jede ältere Formel ihre Bedeutung und nichts wird umgewandelt. Ein deutsches Wort an der Stelle („wenn“, „und“) beantwortet die App mit dem richtigen (`foreignWord`).
+
+**Anzahlen als Formeln.** Eine Anzahl wächst nicht nur als Zahl: Es müssen Kopien oder Seiten entstehen oder wegfallen. Darum speichern diese Felder die Anzahl **und** den Text getrennt:
+
+| Feld | Wo | Anzahl steht in | Bereich |
+|---|---|---|---|
+| `SketchPattern.count1Expression` | Anordnung einer Skizze (`rectangular`, `circular`) | `count1` (ganze Zahl ab 1) | 1 bis `MAX_PATTERN_INSTANCES` (`maxPatternInstances`, 500; `SKETCH_PATTERN_COUNT`) |
+| `SketchPattern.count2Expression` | nur `rectangular` | `count2` (ohne Angabe 1) | wie oben. Mit dieser Formel stehen `count2`, `direction2` und `spacing2` auch dann in der Datei, wenn die Anzahl gerade 1 ist. |
+| `GeometricConstraint.sidesExpression` | Abhängigkeit `polygon` | Die Zahl der Seiten ist `refs.length - 1` (die Bezüge: der Hilfskreis, dann die Linien) | 3 bis 100 (`POLYGON_SIDES`) |
+| `PatternFeature.count1`, `count2` | Schritt `pattern` | `Scalar.value`, Formel in `Scalar.expression` | Das Dokument darf 1 enthalten, wenn eine Formel es ergibt; die Engine nimmt mindestens 2 Plätze (siehe unten). |
+
+- Der Wert muss eine ganze Zahl sein (Rundungsrauschen wird abgefangen) im Bereich des Feldes; sonst ist die Formel unbrauchbar (`countNotWhole`, `countTooSmall`, `countTooLarge`).
+- Ergibt die Formel eine andere Anzahl als gespeichert, baut die App die Skizze selbst um, ohne Engine (`model/sketch-count-rebuild.ts`, `document/sketch-counts.ts`): Eine Anordnung ändert sich nach denselben Regeln wie beim Bearbeiten von Hand, ein Platz, der bleibt, behält seine Kopien und ihre Ids; ein Vieleck behält Ecken und Seiten von der ersten an und hängt neue am Ende an oder nimmt die letzten weg. `value` und die Listen (`instances`, `refs`) stehen danach zusammen in der Datei. Geht die neue Anzahl nicht (Grenze der Skizze, ein Maß, das eine andere Formel braucht, würde wegfallen), ist es ein Fehler der Formel (`countLimit`, `countInUse`).
+- Die Engine sieht keine dieser Formeln. `withoutCountFormulas` entfernt `count1Expression`, `count2Expression` und `sidesExpression` und lässt eine Anordnung weg, die nur den Platz ihrer Quellen hat; `enginePattern` macht aus einem Schritt `pattern` mit der Anzahl 1 eine Form, die die Engine kennt (eine Zeile ohne zweite Richtung, eine Spalte als zwei Spalten mit ausgelassenen Plätzen, nur der Platz der Quelle als abgeschalteter Schritt).
+- Die Zählfelder der Zeichenwerkzeuge und Dialoge nehmen eine einfache Zahl oder einen Text, der keine einfache Zahl ist, als Formel (20.4).
+
+### Komponenten
+
+Die Komponenten stehen als flache Liste in `components`; `root` steht vorn, `parent` macht den Baum (Felder und Regeln: 52.1). Geometrie wird nie gespeichert, nur die Körper-Einträge:
+
+| Feld von `Body` | Inhalt |
+|---|---|
+| `id`, `name`, `createdBy` | Id, Name und Id des Schritts, der den Körper erzeugt. Pflicht. |
+| `visible` | Auge des Körpers. Pflicht. |
+| `transparency` | Ganze Zahl von 5 bis 90 in Schritten von 5, nur wenn über 0. Anzeige. |
+| `material`, `appearance` | Ids aus `materials` und `appearances`; eine Id, die es nicht gibt, ist `bad_document`. |
+| `faceAppearances` | Flächen mit eigener Darstellung, nach Flächenname. Ein Name, den der Körper nicht mehr hat, bleibt stehen und wird ignoriert. |
+| `place` | Platz unter den Körpern des Schritts, ab 0. Entweder haben alle Körper eines Schritts ihn (jede Zahl von 0 bis Anzahl − 1 einmal) oder keiner. Pflicht, sobald die Körper eines Schritts in mehreren Komponenten liegen; sonst gilt die Reihenfolge der Liste. |
+
+`Component` hat `id`, `name` und `bodies` (Pflicht) sowie `parent` (fehlt: direkt unter `root`), `color` (Nummer 0 bis 63 in der Farbreihe des Themas, nie ein Farbwert) und `hidden` (nur mit `true`). Ein unbekannter Elternteil, ein Kreis, mehr als `maxComponentDepth` (32) Ebenen und eine Folge von `place`, die die Engine nicht lesen kann, sind `bad_document` (`checkComponentTree`, `checkBodyPlaces`). Jeder Schritt nennt seine Komponente in `Feature.component`; eine Komponente verschiebt, dreht oder ändert nichts am Rechnen. Die Engine bekommt die Komponenten nicht (52.3).
+
+### Was ein Programm mit einer neueren oder älteren Datei tut
+
+Version 4 brachte die Komponenten, die Bedingungen, die Anzahlen als Formeln und die Parameter mit Einheit `number` (3.14). Das alles ist optional oder eine neue Art, daher ist ein Dokument der Versionen 1 bis 3 auch eines der Version 4. Ein Programm, das nur bis Version 3 liest, lehnt eine Datei der Version 4 mit `newer_format` ab, noch vor jedem Feld.
 
 # 4 Extrudieren einer Körperfläche
 
@@ -1378,8 +1540,9 @@ Die App rechnet Formeln aus, die Engine liest nur Zahlen. Ein Wert ist eine `Qua
 | `expression-graph.ts` | Abhängigkeitsgraph über benannte Werte (Parameter, Maße `d0`, `d1` …, Felder von Schritten): Reihenfolge der Berechnung (Algorithmus von Kahn), Kreisbezüge, Neuberechnung dessen, was eine Änderung berührt. Alle Wege laufen iterativ, damit eine lange Kette in einer feindlichen Datei den Stapel nicht füllt. |
 | `expression-input.ts` | Was ein Wertfeld mit dem getippten Text tut: `parseValueInput` (Länge und Winkel), `parseScalarInput`. Eine Zahl mit Einheit liest weiter `quantity.ts` und speichert sie ohne `expression`; nur eine echte Formel behält ihren Text. `NameScope` liefert die Namen und meldet einen Kreisbezug schon beim Tippen. |
 | `expression-bindings.ts` | Formeln im Dokument: `collectSlots` (jeder Wert, der benannt wird oder eine Formel hat), `settleExpressions` (rechnet alle Formeln in der Reihenfolge ihrer Abhängigkeiten und schreibt die Ergebnisse in `value`, im selben Dokument, also im selben Rückgängig-Schritt), `documentScope` (die Namen für ein Feld), `removalRefusal` (was verhindert, dass ein Wert verschwindet, den eine Formel braucht), `recalculateOpened`, `expressionProblems` (die Dateiprüfung), `renameInFormulas`. |
-| `parameter-names.ts`, `parameters.ts` | Namen der Maße (`d` + Nummer) und die Parameter des Dokuments (Befehle `parameter.add`, `.set`, `.rename`, `.remove`; eine Oberfläche gibt es nicht). |
+| `parameter-names.ts`, `parameters.ts` | Namen der Maße (`d` + Nummer) und die Parameter des Dokuments (Befehle `parameter.add`, `.set`, `.rename`, `.remove`; den Dialog „Parameter ändern“ und die Tabellenbefehle beschreibt 25.3). |
 | `model/expression-texts.ts` | Die Worte zu Verweigerungen (`bindingRefusalText`) und der Hinweis nach dem Öffnen (`recalculatedText`). |
+| `sketch-counts.ts`, `model/sketch-count-rebuild.ts` | Anzahlen, die einer Formel folgen: die Plätze einer Anordnung und die Seiten eines Vielecks (13.6). |
 
 **Sprache der Formeln:** Grammatik und Regeln stehen im Kopf von `expressions.ts` (Rangfolge, Zahlen ohne Einheit, Trigonometrie im Bogenmaß, Trennzeichen, Namen, Grenzen: `MAX_EXPRESSION_LENGTH` 1000, `MAX_EXPRESSION_DEPTH` 32). Der Text einer Formel wird mit der Einheit des Dokuments an jeder Stelle gespeichert, an der eine Zahl ohne Einheit auf eine Länge traf (`pinBareLengths`: „d0 + 5“ wird „d0 + 5 mm“), damit sie bei einer späteren Änderung der Einheit dasselbe bedeutet.
 
@@ -1391,11 +1554,30 @@ Die App rechnet Formeln aus, die Engine liest nur Zahlen. Ein Wert ist eine `Qua
 
 ## 13.3 Was die Engine bekommt
 
-`app/src/model/engine-input.ts`: `withoutFormulas(data)` entfernt jedes `expression` neben einer Zahl `value` (ein Parameter mit seinem eigenen Text behält ihn, die Engine las ihn schon immer); `forEngine(command)` wendet es auf `model.sync` und `sketch.solve` an. `model/engine-link.ts` ruft es bei jeder Anfrage. Die Engine sieht damit nur Zahlen: Ändert sich eine Formel, ohne dass sich ihr Ergebnis ändert, ist es für die Engine dieselbe Arbeit (ihr Zwischenspeicher ist nach dem Gesendeten verschlüsselt), und eine Engine, die das Feld noch nicht kennt, liest das Dokument weiter. `document.pack` und `document.unpack` bekommen die Formeln: Sie gehören in die Datei. Dass die neue Engine `Quantity.expression` dort annimmt, ist beim Integrationsschritt mit einer Datei mit Formeln zu prüfen.
+`app/src/model/engine-input.ts`: `withoutFormulas(data)` entfernt jedes `expression` neben einer Zahl `value` (ein Parameter mit seinem eigenen Text behält ihn, die Engine las ihn schon immer); `forEngine(command)` wendet es auf `model.sync` und `sketch.solve` an. `model/engine-link.ts` ruft es bei jeder Anfrage. Die Engine sieht damit nur Zahlen: Ändert sich eine Formel, ohne dass sich ihr Ergebnis ändert, ist es für die Engine dieselbe Arbeit (ihr Zwischenspeicher ist nach dem Gesendeten verschlüsselt), und eine Engine, die das Feld noch nicht kennt, liest das Dokument weiter. `document.pack` und `document.unpack` bekommen die Formeln: Sie gehören in die Datei. Die Engine liest den Text von `history.json` beim Packen und Entpacken nicht als Dokument (3.5), die Formeln stehen daher in der Datei, ohne dass sie die Engine kennen muss. Dasselbe Prinzip gilt für die Formeln der Anzahlen (`withoutCountFormulas`), für Parameter mit der Einheit `number` und für Anordnungen mit der Anzahl 1 (`withoutSingleCounts`, `enginePattern`, 3.18).
 
 ## 13.4 Felder
 
 `ui/ValueField.tsx` liest mit `names` (`ValueNames`: Art, `NameScope`, Einstellungen, Vorzeichenregel) bei jedem Tastendruck, wird rot, wenn der Text weder Wert noch Formel ist, und zeigt das Ergebnis klein anstelle der Einheit („= 24 mm“); die Größe des Feldes ändert sich nie. Die Meldung gehört dem Rahmen des Feldes (`readFieldText`, `quantityErrorText`). Verwendet in: dem Maßfeld der Skizze (`screens/sketch/SketchOverlay.tsx`, `session.dimNames()`), den Feldern beim Zeichnen (`TypedFields`, `NameScope` aus `documentScope`) und dem Dialograhmen (`ui/feature-dialog/number.ts`, `fieldNames`). Eine Extrusion mit Richtung umgekehrt speichert die Formel als `-(…)` (`signedDistance`), das Feld zeigt sie wieder ohne Vorzeichen.
+
+## 13.5 Bedingungen und Vergleiche
+
+Die Grammatik und alle Regeln stehen im Kopf von `expressions.ts`; 3.18 fasst sie für die Datei zusammen. Hier die Umsetzung:
+
+- Der Syntaxbaum (`ExprNode`) hat die Knoten `CompareNode`, `LogicNode` (`and`, `or`), `NotNode` und `IfNode` neben Zahl, Bezug, Rechenzeichen und Aufruf. Der Auswerter führt neben Zahl und Größenart (Exponenten von Länge und Winkel) ein Kennzeichen `truth` mit. Ein Wahrheitswert wird nur dort angenommen, wo eine Bedingung hingehört (`evalTruth`), und ist nirgends ein Ergebnis (`conditionNeeded`, `truthNotNumber`, `truthResult`).
+- Beide Zweige eines `if` werden gelesen und auf Größenart geprüft; Rechenfehler eines nicht gewählten Zweigs unterdrückt der Auswerter (`Ctx.quiet`, `valueFail` liefert dann NaN). Die Namen aus beiden Zweigen gehören zu `references` des Ergebnisses der Zerlegung, also zum Abhängigkeitsgraphen (`expression-graph.ts`), zur Kreisprüfung und zum Umbenennen.
+- Die Wörter `if`, `and`, `or` und `not` sind in `CONDITION_WORDS` aufgeführt; sie werden nach ihrer Stelle gelesen, damit ein bestehender Parameter gleichen Namens weiter gilt. Ein fremdes Wort („wenn“, „und“, „sonst“) beantwortet der Zerleger mit `foreignWord` und `elseWord`; hat das Dokument aber einen Namen so, ist es `unexpectedToken` (`evaluateExpression`).
+- `canonicalExpression` schreibt Zeichen und Wörter der Bedingungen in die gespeicherte Form (`respellings` der Zerlegung). Das Lesen eines getippten Feldes ruft sie auf (`evaluateTyped` in `expression-input.ts`); wird der Text dadurch länger als `MAX_EXPRESSION_LENGTH`, bleibt der getippte erhalten.
+- Die Art eines neuen Parameters, dem niemand eine Art nennt, ergibt `inferParameterKind` (`parameters.ts`): Winkel, wenn der Text eine Winkeleinheit nennt; eine einfache Zahl, wenn die Formel nur eine solche sein kann (`Breite / Würfel`) oder eine Bedingung zwischen Zahlen ohne Einheit ist (`if(…)`, meist eine Anzahl); sonst Länge.
+- Tests: `tests/unit/document/expression-conditions.test.ts`, `expressions.test.ts`, `expression-bindings.test.ts`, `expression-graph.test.ts`; `manual-if-formulas.test.ts` prüft die Beispiele des Benutzerhandbuchs gegen den Auswerter.
+
+## 13.6 Anzahlen als Formeln
+
+Ein Zählfeld nimmt eine einfache ganze Zahl (`parseCount`) oder einen Text, der keine einfache Zahl ist, als Formel (`parseScalarInput` mit dem Bereich `count`; 20.4). Gespeichert wird die Anzahl **und** der Text (3.18): `count1Expression`, `count2Expression`, `sidesExpression`, bei einem Schritt `pattern` `Scalar.expression`. `document/sketch-counts.ts` kennt sie (`sketchCounts`, `SketchCount`, `withCountExpression`); `collectSlots` macht jede zu einem Wert des Graphen mit dem Bereich `SKETCH_PATTERN_COUNT` (1 bis `MAX_PATTERN_INSTANCES`) oder `POLYGON_SIDES` (3 bis 100).
+
+Eine neue Anzahl heißt: Kopien oder Seiten müssen entstehen oder wegfallen. Das tut `model/sketch-count-rebuild.ts` (`rebuildCounts`) im Dokument, ohne Engine und auch, wenn die Skizze nicht offen ist; die Schicht des Dokuments importiert das Modell nicht und bekommt die Funktion mit `registerSketchCountRebuild` eingetragen. Eine Anordnung ändert sich nach denselben Regeln wie beim Bearbeiten von Hand (`sketch-modify/pattern-edit.ts`): Ein Platz, der bleibt, behält seine Kopien und ihre Ids, damit sich nichts verschiebt, was darauf verweist (ein Maß, der Bereich einer Extrusion). Ein Vieleck (`setSides`) behält Ecken und Seiten von der ersten an, hängt neue am Ende an oder nimmt die letzten weg und behält, was der Benutzer bemaß: den Kreis durch die Ecken, den Kreis, den die Seiten berühren, oder die Länge der ersten Kante. Geht eine Anzahl nicht, ist es ein Fehler ihrer Formel: `countTooLarge` (die Skizze hat nur Platz für weniger Plätze oder kopierte Werte), `countLimit` (eine andere Grenze der Skizze), `countInUse` (ein Maß oder eine Spiegelung, die sich auf eine wegfallende Kurve stützt, würde verloren gehen). Nichts davon erreicht die Engine; sie löst die Skizze beim nächsten Neuaufbau aus Lagen, die schon passen.
+
+Die Zahl der Schritte `pattern` (`count1`, `count2` als `Scalar`) folgt demselben Weg über `kindRules(...).counts` (`kinds/pattern.ts`: 1 bis `PATTERN_MAX_COPIES`); der Schritt bringt seine Körper in Einklang (`KindRules.reconcileBodies`), und für die Engine steht die Anzahl 1 in einer Form, die sie annimmt (3.18).
 
 # 14 App: Zeitleiste bearbeiten
 
@@ -1629,7 +1811,7 @@ Die Reihenfolge, in der eine Art entsteht (Beispiel: `revolve`). Jeder Punkt nen
 8. **Werkzeugleiste.** Der Eintrag `toolbar` im Beschreiber (12.2) mit `repeatable` (Pflicht: `true`, wenn die Leertaste den Befehl wiederholen darf, Kapitel 16); steht die Art noch in `screens/main/toolbar/planned.ts` (nur Werkzeuge, die es noch nicht gibt, stehen dort; heute nur Abrunden), wandert der Eintrag in den Beschreiber und wird dort gelöscht.
 9. **Zeitleiste und Baum.** Nichts, wenn die Art die Felder des Beschreibers ausfüllt. Wie eine Art ohne die Stellen auskommt, die noch an Extrudieren gebunden sind, zeigt 10.5 (`<art>-start.ts`).
 10. **Bearbeiten.** Löschen, Unterdrücken, Zurückrollen und Umbenennen laufen über `needs` und die Felder des Beschreibers (Kapitel 14); die Art braucht dafür keinen eigenen Code.
-11. **Dokumentation.** `docs/funktionen/funktionen.json` (dann `npm run features`), die Kapitel im Handbuch (Deutsch und Englisch), dieses Handbuch bei Änderungen am Format oder an den Regeln.
+11. **Dokumentation.** `docs/funktionen/funktionen.json` (dann `npm run features`), die Kapitel im Benutzerhandbuch (Deutsch und Englisch) mit der Kennung für F1 und der Karte, bei einem Werkzeug dazu Karte, Clip und gegebenenfalls Hinweis (53.7), dieses Handbuch bei Änderungen am Format oder an den Regeln.
 12. **Prüfung.** `npm run ci:checks` (Typen, Lint, Tests, Protokoll), die Engine-Tests und die Spezifikationen für die Art; für Flächenbezüge der Test der Benennung. Die End-to-End-Spezifikationen laufen mit `npm run test:e2e` gegen das echte Programm (Electron mit der nativen Engine). Welche Engine sie starten, bestimmt `tests/e2e/support/electron-app.ts`: die Umgebungsvariable `HALFCUBE_E2E_ENGINE_EXE`, wenn sie gesetzt ist (ein Pfad zu einer `halfcube-engine.exe`, etwa zu der Kopie `engine/_build/e2e-snapshot/bin/halfcube-engine.exe`; so läuft ein Test mit einem frischen Bau, während ein laufendes Programm den Ordner `windows-release` festhält), sonst `engine/_build/windows-release/bin/halfcube-engine.exe` und, wenn es den nicht gibt, `engine/_build/windows-release-testing/bin/halfcube-engine.exe`. Zeigt die Variable auf eine Datei, die es nicht gibt, bricht der Lauf mit einer Meldung ab. Nach einer Änderung an Engine oder Protokoll muss die Engine, die die Spezifikationen starten, neu gebaut sein; eine Engine mit anderer Protokollversion lehnt schon den Gruß `hello` ab, und eine ältere Engine derselben Version liefert die alten Antworten (zum Beispiel `face_not_found` statt `reference_lost`).
 
 # 18 Protokoll 9: Kurvenarten der Skizze
@@ -1893,7 +2075,7 @@ Der Befehl **`sketch.element.linetype`** (`ids`, `type`: `normal`, `construction
 
 ## 20.4 Anzahlfelder
 
-Ein Feld der Art `count` (`TypedFields`, `screens/sketch/typed-fields.ts`) liest mit `parseCount` (`document/quantity.ts`) nur ganze Zahlen (Vorzeichen und Ziffern, keine Einheit, keine Formel). Eine `CountRule` hat `min`, `max` und `word` (`sides` oder `places`). Der Fehler (`notWhole`, `tooFew`, `tooMany`, bei der rechteckigen Anordnung `totalTooFew` und `totalTooMany`) wird mit `countErrorText` in `sketch.count.*` übersetzt; der Text nennt die getippte Zahl, damit er bei jedem Tastendruck stimmt. Regeln: `SIDES_RULE` 3 bis 100 (`arc-tool-parts.ts`), `CIRCULAR_COUNT_RULE` ab 2, `RECTANGULAR_COUNT_RULE` ab 1, beide bis `MAX_PATTERN_INSTANCES` (500, `sketch-shapes/pattern.ts`). Die rechteckige Anordnung prüft zusätzlich das Produkt der beiden Zahlen (`PlaceFields` in `draw/patternRect.ts`). Beide Anordnungswerkzeuge prüfen danach, ob die Plätze neben den vorhandenen Anordnungen der Skizze noch Platz haben (`patternRoom`, 19.6): Sonst ist der Fehler `valuesTooMany` (Text `sketch.count.valuesMax`: „Mit dieser Quelle gehen höchstens {places} Plätze (jeder Platz kopiert {perPlace} Werte, höchstens {limit} je Skizze).“). Der Gesamtwinkel der runden Anordnung hat die Grenze 360° (`MAX_ANGLE_DEG`, `draw/patternCirc.ts`); darüber meldet das Feld `angleTooLarge` (`model.quantity.angleTooLarge`: „Der Winkel darf höchstens {max}° betragen.“).
+Ein Feld der Art `count` (`TypedFields`, `screens/sketch/typed-fields.ts`) liest einen einfachen Text aus Vorzeichen und Ziffern mit `parseCount` (`document/quantity.ts`) als ganze Zahl ohne Einheit; jeder andere Text ist eine Formel, die `parseScalarInput` mit dem Bereich `count` liest (13.6). `formulaMin` nennt die kleinste Anzahl, die eine Formel ergeben darf, wenn sie von der einer festen Zahl abweicht (die Anordnungen erlauben 1). Eine `CountRule` hat `min`, `max` und `word` (`sides` oder `places`). Der Fehler (`notWhole`, `tooFew`, `tooMany`, bei der rechteckigen Anordnung `totalTooFew` und `totalTooMany`) wird mit `countErrorText` in `sketch.count.*` übersetzt; der Text nennt die getippte Zahl, damit er bei jedem Tastendruck stimmt. Regeln: `SIDES_RULE` 3 bis 100 (`arc-tool-parts.ts`), `CIRCULAR_COUNT_RULE` ab 2, `RECTANGULAR_COUNT_RULE` ab 1, beide bis `MAX_PATTERN_INSTANCES` (500, `sketch-shapes/pattern.ts`). Die rechteckige Anordnung prüft zusätzlich das Produkt der beiden Zahlen (`PlaceFields` in `draw/patternRect.ts`). Beide Anordnungswerkzeuge prüfen danach, ob die Plätze neben den vorhandenen Anordnungen der Skizze noch Platz haben (`patternRoom`, 19.6): Sonst ist der Fehler `valuesTooMany` (Text `sketch.count.valuesMax`: „Mit dieser Quelle gehen höchstens {places} Plätze (jeder Platz kopiert {perPlace} Werte, höchstens {limit} je Skizze).“). Der Gesamtwinkel der runden Anordnung hat die Grenze 360° (`MAX_ANGLE_DEG`, `draw/patternCirc.ts`); darüber meldet das Feld `angleTooLarge` (`model.quantity.angleTooLarge`: „Der Winkel darf höchstens {max}° betragen.“).
 
 ## 20.5 Text, Schriften und die Texte je Paket
 
@@ -2810,7 +2992,7 @@ Die Ids folgen den dauerhaften Namen (Kopf von `sketch_project.hpp`). Ändert ei
 
 ## 29.5 documentFormat
 
-`documentFormat` ist seit 2026-12-11 **3**. Die Beschreibung der Konstante in `protocol/engine-protocol.json` zählt alles auf, was Version 3 gegenüber Version 2 bringt, darunter alle Arten der Körperschritte. Ein Programm, das nur Version 1 oder 2 liest, lehnt eine Datei der Version 3 als zu neu ab (`newer_format`, `HC-FILE-005`), nicht als beschädigt; Dateien der Versionen 1 und 2 öffnen weiter und werden mit 3 gespeichert (3.14).
+Die Körperschritte kamen mit `documentFormat` **3** (seit 2026-12-11). Heute ist `documentFormat` **4** (3.14). Die Beschreibung der Konstante in `protocol/engine-protocol.json` zählt alles auf, was Version 3 gegenüber Version 2 und Version 4 gegenüber Version 3 bringt, darunter alle Arten der Körperschritte in Version 3. Ein Programm, das nur eine ältere Version liest, lehnt eine Datei einer neueren als zu neu ab (`newer_format`, `HC-FILE-005`), nicht als beschädigt; Dateien älterer Versionen öffnen weiter und werden mit der aktuellen gespeichert (3.14).
 
 # 30 Engine: Körperschritte
 
@@ -3349,7 +3531,7 @@ Entscheidung des Besitzers (2026-12-11): Das Deinstallationsfenster des Setups (
 - **Reihenfolge und Fehler:** `UninstallEngine.RunAsync(…, removeSettings)` räumt erst, nachdem Velopacks `Update.exe --uninstall --silent` mit Code 0 geendet hat und der Programmordner weg ist. Scheitert Velopack, bleiben die Einstellungen liegen. Eine Datei, die sich nicht löschen lässt (gesperrt, schreibgeschützt ohne Recht), kommt in `SettingsRemoval.NotRemoved`; die Fertig-Seite nennt sie in einer zweiten Karte, die Deinstallation gilt trotzdem als gelungen (Exitcode 0).
 - **Links:** Eine Verknüpfung oder Junction an der Stelle von `recovery\`, `instances\`, `print-cache\` oder einer der Dateien wird nicht betreten und nicht gelöscht, sondern gemeldet. Ist der Datenordner selbst eine Junction (der Nutzer hat ihn umgelegt), werden darin nur die bekannten Namen gelöscht und die Junction bleibt.
 - **Deinstallieren über „Apps“ in Windows:** Velopack trägt `UninstallString` = `"<Programmordner>\Update.exe" --uninstall` und `QuietUninstallString` = `… --uninstall --silent` ein (Velopack 1.2.161, `src/bins/src/windows/registry.rs`, `commands/uninstall.rs`). Dieser Weg führt direkt in Velopack, nicht durch unser Fenster: Velopacks eigener Systemdialog, kein Kästchen, die Einstellungen bleiben immer. Das steht im Handbuch (Abschnitt 17.4).
-- **Prüfung:** `HalfCube-Setup.exe --test-layout <Ordner>` prüft das Kästchen (Standard aus, Tastatur, Farben, beide Sprachen, hell und dunkel, 100/150/200 %), das Entfernen an echten Dateien in einem Temp-Ordner (bekannte Namen, `recovery` mit und ohne Eintrag, `print-cache` mit Unterordner, gesperrte Datei, Junction) und das Zusammenspiel mit dem Fenster (Wert geht an die Engine, ein Rest macht die Deinstallation nicht zum Fehler). `--selftest-gui <Ordner> --uninstall --remove-settings` fährt dieselbe Strecke mit der echten Engine und macht Bilder; `--headless --uninstall --remove-settings` ohne Fenster.
+- **Prüfung:** `HalfCube-Setup.exe --test-layout <Ordner>` prüft das Kästchen (Standard aus, Tastatur, Farben, jede Sprache mit Setup-Texten, hell und dunkel, 100/150/200 %), das Entfernen an echten Dateien in einem Temp-Ordner (bekannte Namen, `recovery` mit und ohne Eintrag, `print-cache` mit Unterordner, gesperrte Datei, Junction) und das Zusammenspiel mit dem Fenster (Wert geht an die Engine, ein Rest macht die Deinstallation nicht zum Fehler). `--selftest-gui <Ordner> --uninstall --remove-settings` fährt dieselbe Strecke mit der echten Engine und macht Bilder; `--headless --uninstall --remove-settings` ohne Fenster.
 - **Mehrere Fenster:** Bereiche in eigenen Fenstern (Kapitel 37.5) laufen in derselben Seite und demselben Renderer wie das Hauptfenster (React-Portal), ohne eigenen Preload. Ein zweiter Stand der Einstellungen entsteht nicht, eine Änderungsmeldung an andere Fenster ist nicht nötig.
 
 # 37 App: Bereiche verschieben und andocken
@@ -4453,3 +4635,919 @@ Ablehnungen tragen `code: "refused"` und in `details.reason` den Grund: `root`, 
 ## 52.5 Tests
 
 `tests/unit/document/components.test.ts` (Baum, Prüfung, Plätze, Fassung für die Engine, Farben), `tests/unit/commands/component.test.ts` (Befehle, Ablehnungen, je ein Rückgängig-Schritt), `engine/tests/unit/features/components_test.cpp` (Prüfung der Engine) und `tests/unit/engine/component-bodies-engine.test.ts`: Anordnung, Spiegeln, Verschieben mit Kopie und Teilen mit Körpern in zwei Komponenten gegen die echte Engine. Nach jeder Änderung hat jeder Körper noch seinen Namen, sein Volumen und seinen Ort.
+
+# 53 Handbuch und Hilfe im Programm
+
+Das Handbuch für die Benutzer gibt es drei Mal: als PDF, als HTML-Seite zum Offline-Lesen und als Hilfe im Programm, die dieselbe HTML-Seite in einem Bereich neben der 3D-Ansicht zeigt. Alle drei kommen aus denselben zwei Markdown-Dateien. Dieses Kapitel beschreibt den Bau, die Auslieferung und die Hilfe im Programm; was im Handbuch stehen soll, regelt dieses Handbuch nicht.
+
+## 53.1 Überblick
+
+```mermaid
+flowchart LR
+  MD["Markdown, Bilder, Clips<br/>docs/handbuch/de und en"] --> PDF["PDF<br/>scripts/docs-pdf"]
+  MD --> HTML["HTML-Handbuch<br/>scripts/docs-html/build.mjs"]
+  HTML --> DEV["_build/handbuch-html/de und en"]
+  HTML --> INS["resources/handbuch/de und en<br/>im installierten Programm"]
+  DEV --> SERVE["Hauptprozess<br/>app://halfcube/handbuch/sprache/"]
+  INS --> SERVE
+  SERVE --> FRAME["Bereich neben der 3D-Ansicht<br/>app/src/help/HelpPanel.tsx"]
+  SERVE --> CARD["Karten an den Werkzeugen<br/>holen die Clips"]
+```
+
+*Abbildung 53.1: Vom Markdown zur Hilfe im Programm.*
+
+| Teil | Ort | Aufgabe |
+|---|---|---|
+| Quelle | `docs/handbuch/de/HANDBUCH.md`, `docs/handbuch/en/HANDBOOK.md`, daneben `bilder/` und `clips/` | Text, Bilder und die Clips der Werkzeuge. Beide Sprachen nummern ihre Abschnitte gleich. |
+| HTML bauen | `scripts/docs-html/` | `build.mjs`, `anchors.mjs`, `check-anchors.mjs`, `clip-figures.mjs`, `clips.mjs`, `cross-refs.mjs`, `page.mjs`, `README.md` (53.2 bis 53.4). |
+| Ausliefern | `desktop/src/manual-serve.ts`, `desktop/src/manual-path.ts`, `serveManual` in `desktop/src/main.ts`, das Plug-in `manualFiles` in `vite.config.ts`, `manualResponseHeaders` in `config/security.ts` | Der Hauptprozess und der Entwicklungsserver geben das Handbuch aus dem Programm heraus (53.5). |
+| Hilfe | `app/src/help/` | Bereich, Karten an den Werkzeugen, Einführung und Hinweise (53.6). |
+| Tests | `tests/unit/docs/`, `tests/unit/help/`, `tests/e2e/specs/help-panel.spec.ts`, `live-helper.spec.ts`, `manual-clips.spec.ts` | 53.8. |
+
+## 53.2 Das HTML-Handbuch bauen
+
+| Befehl | Wirkung |
+|---|---|
+| `npm run build:manual` | `node scripts/docs-html/build.mjs`: schreibt `_build/handbuch-html/<de\|en>/`. Optionen: `--out-dir`, `--lang de\|en`, `--channel`, `--version-id` (fünf Zahlen), `--version-file`. |
+| `npm run build:clips` | `node scripts/docs-html/clips.mjs`: macht aus den Rohaufnahmen die Clips (53.4). |
+| `npm run check:manual-anchors` | `node scripts/docs-html/check-anchors.mjs`: prüft die Abschnittskennungen (53.3). |
+| `npm run check:manual` | `node scripts/docs-pdf/check-manual.mjs`: prüft das Benutzerhandbuch vor dem Rendern (Bilder da, beide Sprachen gleich, Abbildungsverweise tragen die Nummer, nichts Internes im öffentlichen Text). |
+
+`build.mjs` nimmt dieselbe Markdown-Datei und denselben Renderer wie das PDF (`renderBody` und `parseFrontMatter` aus `scripts/docs-pdf/render.mjs`); Version und Datum kommen wie dort aus `version.txt`. Ergebnis je Sprache, ein Ordner, der ohne Server von der Platte (`file://`) läuft:
+
+| Datei | Inhalt |
+|---|---|
+| `index.html` | das ganze Handbuch auf einer Seite, mit Navigation an der Seite, hell und dunkel |
+| `anchors.json` | jede Kennung einer Überschrift: `{ format, lang, version, anchors: [{ id, depth, number, title }] }` |
+| `manual.css`, `manual.js` | Stil und ein kleines Skript (Kontrastmodus, geöffnetes Kapitel der Navigation, die Clips) |
+| `fonts/`, `assets/` | Geist und Geist Mono mit `OFL-LICENSE.txt`, die Wortmarke in beiden Farbsätzen |
+| `bilder/` | die Bilder, wie sie sind; Breite und Höhe der PNG stehen als Attribute im HTML (Aufnahme mit Skalierung 2, gezeigt in halber Größe; der Titel `1x` im Markdown kennzeichnet ein Bild mit Skalierung 1) |
+| `clips/` | `docs/handbuch/<sprache>/clips/<id>.webm`, nur Dateien, die `CLIP_NAME` erlaubt (`^[A-Za-z0-9][A-Za-z0-9-]*\.webm$`) |
+
+Außerdem schreibt der Lauf `manifest.json` (Sprachen, Zahl der Kennungen und Bilder). Das Skript bricht ab, wenn die Seite etwas von außerhalb ihres Ordners laden würde (`verifyPage`: Verweise nach außen, CSS aus dem Netz, doppelte oder fehlende Kennungen), wenn ein Bild ein Netzverweis ist oder außerhalb des Handbuch-Ordners liegt, wenn ein Mermaid-Diagramm im Text steht (der HTML-Bau hat kein Skript dafür) und wenn eine Clip-Marke keine Datei hat. Die Seite trägt ihre eigene Content-Security-Policy (`CONTENT_SECURITY_POLICY` in `page.mjs`: nur der eigene Ordner, kein `unsafe-inline`), deshalb kommt alles aus `manual.css` und `manual.js`, nichts inline.
+
+**Querverweise.** Verweise im Text wie „Abschnitt 7.12“, „Abschnitte 7.3 und 7.4“ oder „Kapitel 9“ (englisch „section 7.12“, „sections 7.3 and 7.4“, „chapter 9“) macht `cross-refs.mjs` (`linkCrossReferences`) im HTML zu Links auf `#s-7-12`. Nur die Nummern sind der Link (`<a class="xref">`), und nur im Text: nicht in Code, vorformatierten Blöcken, Überschriften, vorhandenen Links und Zitaten in Anführungszeichen („Abschnitt 2 hinzugefügt“ ist eine Meldung des Programms, kein Verweis). Der Schritt läuft in `renderManual` hinter `renderBody`; das PDF kennt ihn nicht und bleibt unverändert. Nennt ein Verweis einen Abschnitt, den das Handbuch nicht hat, bricht der Bau ab und nennt die Stelle: Das Markdown ist dann falsch, nicht der Link. Im Rahmen des Bereichs gilt `<a href="#s-7-12">` ohne weiteres: Die Adresse ändert sich nur im Rahmen, und `HelpPanel.tsx` erfährt den neuen Abschnitt über `hashchange` (`reportShown`). Geprüft in `tests/unit/docs/manual-cross-refs.test.ts`.
+
+**Anzeige.** `index.html?theme=light` und `?theme=dark` erzwingen eine Farbe, sonst gilt die Einstellung des Systems. Mit `?embed=1` zeigt die Seite sich für den Bereich im Programm: keine Seitennavigation (das Programm setzt `data-toc` am Wurzelelement, wenn der Leser das Inhaltsverzeichnis will), engere Schrift.
+
+**Im Installer.** `scripts/build-installer.ps1` ruft `build.mjs --out-dir <…>/handbuch --channel <Kanal>` (und `--version-id`, wenn gesetzt), prüft, dass je Sprache `index.html` und `anchors.json` da sind, und packt den Ordner mit `--extra-resource` nach `resources\handbuch\de` und `resources\handbuch\en` des Programmordners; danach prüft es, dass `resources\handbuch\<sprache>\index.html` im verpackten Ordner steht. `docs\handbuch`, `scripts\docs-html`, die Schriften, `render.mjs` und `theme.json` des PDF-Baus und die Wortmarke gehen in den Stempel des Programmordners ein.
+
+## 53.3 Abschnittskennungen und die Tabelle des Programms
+
+Dieselbe Regel für beide Sprachen, in `scripts/docs-html/anchors.mjs`:
+
+| Überschrift | Kennung |
+|---|---|
+| `# 7 …` | `s-7` |
+| `## 7.12 …` | `s-7-12` |
+| `### Titel` ohne Nummer unter 7.12 | `s-7-12--titel` (Schlagwort des Textes, sprachabhängig; Code verweist nie darauf) |
+
+Doppelte Schlagwörter unter einem Abschnitt bekommen `-2`, `-3` …; eine Nummer, die in einem Handbuch zweimal vorkommt, ist ein Fehler. Eine Kennung ändert sich, wenn ein Abschnitt eine andere Nummer bekommt.
+
+`app/src/help/manual-anchors.ts` ist die einzige Tabelle, die Hilfethemen auf Kennungen abbildet (`MANUAL_ANCHORS`, `manualAnchor(topic)`). Code nennt ein Thema, nie eine Nummer. Die Datei muss reine Daten bleiben (kein Import), weil `check-anchors.mjs` sie unmittelbar lädt. `npm run check:manual-anchors` (und `tests/unit/docs/manual-anchors.test.ts`) schlägt fehl, wenn eine Kennung der Tabelle in einem der beiden Handbücher fehlt oder wenn die nummerierten Kennungen beider Sprachen nicht dieselben sind. Ein Handbuch umzunummerieren heißt also: die Tabelle anpassen; die Prüfung zeigt, was.
+
+`app/src/help/help-context.ts` sagt, welches Thema zum Augenblick gehört (`helpTopicFor`): ein offenes Fenster zuerst (Einstellungen, Parameter, Import, Export), dann ein laufender Befehl, dann das Skizzenwerkzeug, dann die Skizze, sonst das Hauptfenster. `COMMAND_TOPIC` bildet die Befehle der Körper-Werkzeuge ab (ein Befehl ohne Eintrag zeigt die Übersicht der Gruppe, `bodyFunctions`), `SKETCH_TOOL_TOPIC` die Skizzenwerkzeuge (ein Werkzeug ohne Eintrag zeigt „Zeichnen“, `drawing`). `help-context.ts` rechnet rein; das Hauptfenster gibt die Tatsachen hinein.
+
+`app/src/help/tool-topics.ts` (`furtherToolTopic`) kennt die Abschnitte der übrigen Werkzeuge der Werkzeugleiste: der Gruppenmenüs, der Konstruktionsgeometrie (Präfixe `constructionPlane-`, `constructionAxis-`, `constructionPoint-`) und des Knopfs „3D drucken“. Mehrere Werkzeuge dürfen sich einen Abschnitt teilen (Quader, Zylinder, Kugel und Torus in 9.21). `toolHelpTopic` fragt erst `help-context.ts`, dann diese Tabelle; was F1 bei einem laufenden Befehl zeigt, ändert sich dadurch nicht.
+
+## 53.4 Clips der Werkzeuge
+
+Jedes Werkzeug mit Karte kann einen kurzen Clip haben: `docs/handbuch/<sprache>/clips/<id>.webm`. Er wird aus dem echten Programm aufgenommen, nie gezeichnet.
+
+**Aufnehmen.** `tests/e2e/specs/manual-clips.spec.ts` startet das gebaute Programm in einem festen Fenster von 1280 × 800, macht die Schritte des Werkzeugs auf erfundenen Daten mit einem sichtbaren Zeiger (Hilfen in `tests/e2e/support/manual-clips.ts`: `openClipWindow`, `glide`, `tap`, `typeSlowly`, `hold`, `recordClip`, `crop16x9`) und nimmt das Fenster auf. Es prüft auch das Ergebnis (Skizzenlinien, Volumen des Teils) und, dass keine Karte und kein Dialog vom Ausschnitt halb abgeschnitten wird (`expectNothingCut`). Der Test läuft nur, wenn `HALFCUBE_MANUAL_CLIPS` gesetzt ist (`1` schreibt nach `_build/clips-raw/<sprache>/`); `HALFCUBE_CLIPS=line,extrude` begrenzt auf einige Clips. Die Rohaufnahme hat je Clip eine `<id>.webm` und eine `<id>.json` (Ausschnitt in CSS-Pixeln, zu überspringende und zu behaltende Sekunden, Bildrate).
+
+**Kodieren.** `npm run build:clips` (`clips.mjs`) schneidet und kodiert nach `docs/handbuch/<sprache>/clips/`: VP9 in WebM, ohne Ton, 640 × 360, 25 oder 15 Bilder je Sekunde. Ziel sind etwa 50 kB je Clip, Grenze 120 kB (`CLIP.aim`, `CLIP.limit`): Der Kodierer erhöht `crf` stufenweise von 34 bis 44, und der Lauf scheitert, wenn ein Clip darüber bleibt. Der Ausschnitt muss 16:9 sein. `ffmpeg` kommt aus Playwrights Registry (`npx playwright install ffmpeg`), aus `HALFCUBE_FFMPEG` oder von `--ffmpeg`; es ist nur ein Bauwerkzeug und wird nie mitgeliefert. Gleiche Eingabe gibt gleiche Datei (keine Kodiererversion, kein Datum im Container). `clips.json` im Quellordner listet jeden Clip mit Größe, Länge, Bildrate und `crf`; nur die `.webm`-Dateien gehen ins Handbuch. `npm run build:clips -- --check` prüft Größe, Index und dass beide Sprachen dieselben Clips haben, ohne `ffmpeg`.
+
+**Im Text.** Im Markdown steht eine Marke allein in ihrer Zeile, mit Leerzeile davor und danach, meist gleich unter der Überschrift des Werkzeugs: `<!--clip:line-->`. Das PDF druckt den Kommentar nicht. `clip-figures.mjs` macht daraus im HTML eine Abbildung mit dem Clip und der Unterschrift „Kurzer Clip: …“ beziehungsweise „Short clip: …“. Der Platz ist von Anfang an 16:9 reserviert (nichts springt); das Video ist stumm, wiederholt sich, hat `playsinline` und `preload="none"`, nie `autoplay`. `manual.js` lädt das erste Bild, sobald der Clip 600 px vor dem Bildschirm ist, spielt ihn nur, solange mindestens 40 % sichtbar sind, und hält ihn sonst an; mit der Systemeinstellung „Bewegung reduzieren“ startet nichts von selbst. Ohne Skript ist es ein einfaches Video mit den Bedienelementen des Browsers. Beim Drucken sind die Clips ausgeblendet. Eine Marke ohne Datei und eine Marke, die nicht allein in ihrer Zeile steht, halten den Bau an.
+
+Pro Clip gehören drei Dinge zusammen: die Marke in beiden Handbüchern, der Name in `CLIP_TITLES` (deutsch und englisch, `clip-figures.mjs`) und die Id in `SKETCH_CLIPS` oder `BODY_CLIPS` (Skizzen-Abschnitte in den Kapiteln 4 bis 8 nehmen die erste Liste, Kapitel 9 die zweite; `tests/unit/docs/manual-clip-figures.test.ts` prüft es). Der Name ist die Id des Werkzeugs, wie die Werkzeugleiste sie kennt; wo ein Skizzen- und ein Körperwerkzeug dieselbe Id haben (`fillet`, `mirror`), behält das Körperwerkzeug sie, das Skizzenwerkzeug heißt `sketch-fillet` beziehungsweise `sketch-mirror` (`clipFileOf` in `app/src/help/tool-help.ts`). Die Bögen über Mittelpunkt und über Tangente haben eine Karte und keinen Clip.
+
+## 53.5 Wie das Programm das Handbuch ausliefert
+
+Die Seite des Programms hat eine strenge Content-Security-Policy (`config/security.ts`, `default-src 'self'`): Ein Rahmen und ein Video dürfen nur vom eigenen Ursprung kommen. Deshalb liest der Bereich das Handbuch nicht von `file://`, sondern vom eigenen Schema: `app://halfcube/handbuch/<sprache>/<datei>` (der Host ist `branding.slug`).
+
+- **`desktop/src/manual-serve.ts`** (rein, ohne Electron getestet in `tests/unit/docs/manual-serve.test.ts`): `parseManualRequest(pfad)` erkennt `/handbuch/<sprache>/…`; die Sprache ist `de` oder `en`; die Datei ist relativ zum Ordner, ohne `..`, ohne absoluten Pfad oder Laufwerk, ohne Rückwärtsschrägstrich, Doppelpunkt und Steuerzeichen, ohne Teil, das mit Leerzeichen oder Punkt beginnt oder endet. `manualContentType` lässt nur zu, woraus das Handbuch besteht (`MANUAL_CONTENT_TYPES`: `.html`, `.css`, `.js`, `.json`, `.svg`, `.png`, `.woff2`, `.webm`, `.txt`). `manualFilePath` prüft den Pfad und `isInsideFolder` den echten Pfad nach dem Auflösen von Verknüpfungen. `parseByteRange` liest `Range: bytes=…` (ein Bereich, vom Ende `-N`; mehrere Bereiche und andere Einheiten bekommen die ganze Datei; ein nicht erfüllbarer Bereich ist `invalid`, Antwort 416). `clipsIndexOf` macht die Liste der Clips.
+- **`desktop/src/manual-path.ts`** (rein): `resolveManualFolder` findet den Ordner. Im verpackten Programm nur `process.resourcesPath/handbuch/<sprache>`, sonst `HALFCUBE_MANUAL_DIR/<sprache>` (die Ordner, die die Sprachordner enthalten), sonst `_build/handbuch-html/<sprache>` des Repositorys. Fehlt `index.html`, kommt eine Meldung mit dem Befehl zum Bauen (oder, im Programm, mit dem Hinweis auf die Neuinstallation). `manualUrl` baut die `file://`-Adresse für den Systembrowser mit geprüfter Kennung und Farbe; `isManualAnchor` und `MANUAL_ANCHOR_PATTERN` sind dieselbe Regel wie in `anchors.mjs`; `parseOpenManualRequest` prüft, was die Seite schickt (Sprache `de`/`en`, Kennung, Farbe `light`/`dark`).
+- **`serveManual`** in `desktop/src/main.ts`: Eine Anfrage, die `parseManualRequest` erkennt, bekommt die Datei aus dem Ordner der Sprache; alles andere unter `/handbuch/` ist 404 und wird nie im Web-Build gesucht. Die Antwort trägt `Cache-Control: no-store`, `Accept-Ranges: bytes` und `manualResponseHeaders` (die Header des Programms, nur mit `frame-ancestors 'self'` statt `'none'`, damit das Hauptfenster das Handbuch in einem Rahmen zeigen darf). Ein Video fragt Teile seiner Datei an (Abspielen, Wiederholen): `Range` wird mit 206 und `Content-Range` beantwortet, ein unerfüllbarer Bereich mit 416, `HEAD` mit `Content-Length`. Die Datei `clips/index.json` gibt es nicht auf der Platte: Der Hauptprozess macht sie aus dem Ordner `clips/` und liefert sie immer, ohne Handbuch oder Clips als leere Liste, damit die Frage der Karten nie mit einem Fehler endet.
+- **Das Schema `app` und `stream`.** `protocol.registerSchemesAsPrivileged` in `main.ts` gibt dem Schema `app` die Rechte `standard`, `secure`, `supportFetchAPI` und `stream`. Das Recht `stream` steht dort, weil ein Video-Element ohne es von diesem Schema nur Dateien bis 64 KiB abspielen kann (eine größere endet in einem Formatfehler). So steht es im Kommentar an der Stelle im Code; ein Lauf ohne `stream` wurde für dieses Handbuch nicht gemacht. Das Recht ist nötig, weil die Clips über dieses Schema laufen.
+- **Der Entwicklungsserver** (`vite.config.ts`, Plug-in `manualFiles`): dieselben Funktionen aus `manual-serve.ts` und `manual-path.ts`, dieselbe Liste `clips/index.json`, dieselben Header, `Range`, 416 und `HEAD`, unter `/handbuch/<sprache>/` seines eigenen Ursprungs. Der Ordner ist der Build (`npm run build:manual`) oder `HALFCUBE_MANUAL_DIR`; ist er leer, antwortet der Server 404, und der Bereich zeigt die Meldung `HC-HELP-001`.
+- **Im Systembrowser.** Der IPC-Kanal `IPC_OPEN_MANUAL` (`desktop/src/external-ipc.ts`) öffnet `index.html` des Programms als `file://`-Adresse mit `shell.openExternal`. Er antwortet nur dem Hauptframe der eigenen Seite, prüft die Anfrage mit `parseOpenManualRequest` und baut die Adresse allein aus dem eigenen Handbuch-Ordner, der Kennung und der Farbe; die Seite nennt nie eine Datei. Die Brücke heißt `openManual` (`app/src/platform.ts`).
+
+## 53.6 Die Hilfe im Programm (`app/src/help/`)
+
+Es gibt drei Teile: den Bereich mit dem Handbuch, die Karten an den Werkzeugen und den Live-Helfer (Einführung und Hinweise).
+
+### Der Bereich neben der 3D-Ansicht
+
+- **Zustand** (`help-store.ts`, ein Speicher je Fenster in `help-runtime.ts`): offen oder zu, der Abschnitt, den der Bereich zuletzt zeigen sollte (`anchor`), der Abschnitt, den das Handbuch jetzt zeigt (`shown`), ein Zähler `jump` für „noch einmal dorthin“ und die Breite. Das Buch in der Titelleiste und F1 rufen `press(kontextKennung)`: zu → öffnet am Abschnitt des Augenblicks; offen und woanders → springt dorthin; offen und schon dort → schließt. Eine Karte ruft `openAt`. **Der Bereich folgt dem Programm nie von selbst**; wer liest, wird nicht auf eine andere Seite geworfen.
+- **Adresse und Breite.** Der offene Bereich und sein Abschnitt stehen in der Adresse des Fensters (`?help=s-4-6`, `help` in `screens/main/url-state.ts`, geprüft mit `helpPattern`), damit F5 ihn so lässt. Die Breite ist die Einstellung `help.width` (`HELP_WIDTH_KEY`, 320 bis 720 px, Vorgabe 400, ohne gültigen Wert die Vorgabe); das Fenster nimmt zurück, was die 3D-Ansicht braucht (`panelWidthFor`, mindestens 480 px bleiben ihr).
+- **`HelpPanel.tsx`** zeichnet den Bereich an einem Platz in der Anordnung des Fensters (die Ansicht wird schmaler, nichts liegt über dem Modell), aber außerhalb des Wurzelelements der Seite, damit ein modales Fenster, das die Seite dahinter sperrt, das Handbuch nicht sperrt, das es erklärt. Die Seite steckt in einem `iframe` desselben Ursprungs (`manualFrameAddress`: `/handbuch/<sprache>/index.html?embed=1&theme=<hell|dunkel>#<kennung>`). Ein Rahmen ist der eine Weg, eine Seite mit eigenen Stilen, Skripten und Kennungen unter der strengen Policy zu zeigen. Weil er denselben Ursprung hat, liest der Bereich die Adresse im Rahmen (der Abschnitt des Lesers, `reportShown`), schaltet Farbe und Inhaltsverzeichnis, reicht F1 weiter und Esc schließt, und öffnet Links ins Netz mit der Brücke `openExternal` im Systembrowser statt im Rahmen. Hat die geladene Seite kein Element `#content` (404, fehlender Ordner), zeigt der Bereich `HC-HELP-001`; scheitert das Öffnen im Systembrowser, `HC-HELP-002`. Die Breite lässt sich am linken Rand ziehen, mit den Pfeiltasten (Umschalt: größerer Schritt, Pos1 und Ende: kleinste und größte), und mit Doppelklick auf die Vorgabe zurücksetzen.
+
+### Karten an den Werkzeugen
+
+Zeigt man eine Weile auf ein Werkzeug (oder geht mit der Tastatur hin), erscheint unter der Werkzeugzeile eine Karte: Name, Taste, ein oder zwei Sätze und der Link „Mehr im Handbuch“; etwas später rollt sich ein kurzer Clip des Werkzeugs aus, wenn es einen gibt. Die Karte liegt über der Ansicht, nie in der Werkzeugleiste, und nimmt keinen Platz.
+
+- `tool-help.ts` listet die Werkzeuge mit Karte (`TOOL_HELP_IDS`, je Reiter `body` und `sketch`), gibt den Schlüssel des Textes (`main.helpTools.<reiter>.<id>`), das Thema für den Link (`toolHelpTopic`, aus `help-context.ts`) und den Dateinamen des Clips (`clipFileOf`).
+- **Werkzeuge im Gruppenmenü und „3D drucken“.** Jedes Werkzeug des Katalogs der Werkzeugleiste hat eine Karte: die Knöpfe, die Einträge der Gruppenmenüs (`ToolMenuItem` in `Toolbar.tsx`; `MenuItem` nimmt dafür `help`, die Zeigerereignisse und `aria-describedby` der Karte) und die kleinen Knöpfe der Abhängigkeiten (`CompactTool`). Der Knopf „3D drucken“ (`print/PrintButton.tsx`) hat die Id `print` im Reiter `body` und ist kein Werkzeug des Katalogs (`OUTSIDE_THE_CATALOGUE` im Test). Die Karte eines Menüeintrags steht **neben dem ganzen Menü** auf der Höhe des Eintrags (`card-place.ts`: `placeBesideMenu` setzt sie rechts vom Menü, sonst links, im Abstand `MENU_GAP`; `placeBelowRow` ist die Stelle unter der Werkzeugzeile) und deckt so weder den Eintrag noch einen Nachbarn zu. In einem Fenster, in dem keine Seite 280 px Platz hat (ein Menü mit drei Spalten im kleinsten Fenster), steht sie am Fensterrand, der vom Eintrag weiter weg ist, und deckt die Spalte dort. Ein Eintrag, der nicht benutzbar ist, hat keine Karte; sein Grund steht im Menü. Die Karte neben einem Menü liegt bei `z-[91]` über dem Menü (`z-[90]`), die unter der Zeile bei `z-[55]`.
+- **Esc und Menü.** `ToolHelpHost` nimmt ein Esc, das in einem Menü (`[role="menu"]`) getippt wird, nie: Es schließt nur die Karte und lässt die Taste durch, das Menü (`FloatingMenu`) schließt mit demselben Druck. Verschwindet der Eintrag (das Menü schließt), ruft `useMenuToolHelp` beim Abbau `CardController.release(key)` auf: Die Karte geht sofort, außer der Zeiger ruht auf ihr (ein Druck auf „Mehr im Handbuch“ schließt das Menü als Druck außerhalb, und die Karte darf davor nicht verschwinden).
+- **Der Weg zur Karte.** Auf dem Weg zum Link „Mehr im Handbuch“ quert der Zeiger oft Nachbareinträge. Für die Einträge eines Menüs (`hold` in `CardRules`) bleibt die gezeigte Karte deshalb `HOLD_SWITCH_MS` (260 ms) stehen, wenn der Zeiger den nächsten Eintrag berührt; erst wenn er dort ruht, ersetzt dessen Karte sie ohne Lücke, und kommt der Zeiger vorher auf die Karte, bleibt sie.
+- `ToolHelp.tsx` (`ToolHelpHost`, `useToolHelp`, `useMenuToolHelp`) bindet die Werkzeug-Knöpfe an die Karte; ein Werkzeug, das nicht benutzbar ist, behält seinen kleinen Tooltip, der sagt, warum. `Toolbar.tsx` übergibt `help={{ tab, id, key }}` an jeden Werkzeug-Knopf, der Rest ergibt sich aus der Liste. Die Clips der Sprache fragt die Karte einmal ab: `clips/index.json` (`clipIndexAddress`), ein Clip wird nur gezeigt, wenn seine Datei dort steht (`clipAddress`).
+- `card-timing.ts` ist ein Zustandsautomat ohne DOM, der mit einer falschen Uhr getestet wird: Die Karte erscheint nach `CARD_DELAY_MS` (600 ms) Ruhe auf dem Werkzeug, nach einer Karte, die eben erst verschwand (`FAST_WITHIN_MS` 800), schon nach `FAST_DELAY_MS` (120). Nach `CLIP_DELAY_MS` (1400) rollt sich der Clip aus. Beim Verlassen bleibt die Karte `LEAVE_GRACE_MS` (260), damit der Zeiger zur Karte hinübergehen kann; Esc und ein Druck auf das Werkzeug schließen sie, bis der Zeiger gegangen und wiedergekommen ist.
+- Die Einstellungen `helpCards` („Hilfe-Karten an Werkzeugen“, Vorgabe an) und `helpClips` (Vorgabe an, wirkt nur bei `helpCards` an) stehen im Einstellungsdialog und sind in `prefs/settings.ts` als `settings.<schlüssel>` gespeichert. Mit reduzierter Bewegung (`prefers-reduced-motion`) startet ein Clip nicht von selbst.
+
+### Einführung und Hinweise (der Live-Helfer)
+
+- **Einführung** (`IntroDialog.tsx`, `IntroArt.tsx`): ein Dialog fester Größe mit sechs Schritten (`INTRO_STEPS`; `INTRO_CONTENT`: `welcome`, `sketch`, `draw`, `extrude`, `view`, `help`). Er kommt einmal von selbst beim ersten Start; der letzte Schritt bietet „Hinweise zeigen“ an. Die Wörter stehen in `main.liveHelper.intro.steps.<name>` (`i18n/de/main/liveHelper.ts` und `en`).
+- **Hinweise** (`HintsLayer.tsx`, `hint-place.ts`): Die Seite wird abgedunkelt, ein dünner scharfer Rahmen steht um das echte Bedienelement, und eine ruhige Karte mit Titel, ein oder zwei Sätzen, „Schritt x von y“, „Weiter“ und „Überspringen“ sagt, was es tut. Die Ebene liegt über dem ganzen Hauptfenster, auch über dem Bereich der Hilfe, und behält die Tastatur (Tab bleibt auf der Karte, Esc beendet, die Pfeiltasten gehen weiter und zurück). Die Bedienelemente erkennt sie an `data-hint="<id>"`; ein Element, das gerade nicht auf der Seite ist, wird übersprungen, ein Hinweis zeigt also nie ins Leere. Der Rahmen folgt dem Element, solange das Fenster seine Größe ändert oder etwas scrollt (jede Bildfolge eine Messung, nur solange die Hinweise offen sind). Die letzte Karte hat den Knopf „Handbuch öffnen“.
+- **Welche Hinweise es gibt** (`live-helper-model.ts`): zwei Ansichten (`HINT_VIEWS`: `main`, `sketch`). `HINT_ORDER.main` ist `start`, `tools`, `browser`, `timeline`, `search`, `help`; `HINT_ORDER.sketch` ist `draw`, `palette`, `browser`, `navigator`, `finish`, `timeline`, `help`. Die Wörter stehen in `main.liveHelper.hints.<ansicht>.<id>`.
+- **Die Marken `data-hint`** sitzen an: `start` am Werkzeug „Skizze“ (`Toolbar.tsx`, `ToolButton`), `tools` an der Werkzeugzeile (außerhalb der Skizze), `draw` an der Gruppe „Erzeugen“ des Skizzen-Reiters (`Group`, Eigenschaft `hint`), `finish` am Knopf „Skizze beenden“, `browser` am Baum (`BrowserTree.tsx`), `timeline` an der Zeitleiste (`Timeline.tsx`), `search` am Suchfeld (`CommandSearchField.tsx`), `help` an der Gruppe aus Buch und Fragezeichen in der Titelleiste (`TitleBar.tsx`), `palette` an der Skizzen-Palette (`SketchPalette.tsx`) und `navigator` am Achsen-Navigator (`viewport/AxisNavigator.tsx`). `tests/unit/help/hint-marks.test.ts` prüft, dass jede Id in `HINT_ORDER` irgendwo in `app/src/screens` oder `app/src/viewport` als Marke (oder als Eigenschaft `hint`) vorkommt.
+- **Wann etwas von selbst öffnet** (`LiveHelperHost.tsx`, `autoStart` und `isFree` in `live-helper-model.ts`): Die Einführung beim ersten Start, die Hinweise der Skizzen-Ansicht bei ihrem ersten Besuch, die des Hauptfensters nie von selbst (sie werden am Ende der Einführung angeboten und stehen hinter dem Fragezeichen). Nichts öffnet, solange etwas den Bildschirm besitzt: Lade- und Willkommensbild, ein Dialog (auch „Was ist neu“), ein laufender Funktionsbefehl, ein eingeschaltetes Skizzenwerkzeug (außer „Auswählen“). Danach wartet der Helfer noch `SETTLE_MS` (450 ms), damit das Fenster davor wirklich weg ist. Eine offene Hinweisfolge wird versteckt, solange ein Dialog offen ist; wechselt die Ansicht unter einer Folge, endet sie.
+- **Was schon gesehen wurde: die Einstellung `help.seen`** (`HELP_SEEN_KEY` in `prefs/setting-keys.ts`, `live-helper-store.ts`, `parseSeen` und `formatSeen`). Der Wert ist eine Liste von Namen mit Komma: `intro`, `main`, `sketch` (zulässig `^[a-z]+(,[a-z]+)*$`, höchstens 30 Zeichen). Ein Name gilt in dem Augenblick als gesehen, in dem das Ding gezeigt wird (nicht erst am Ende): Schließt ein Absturz, ein Fehler oder ein Neuladen den Helfer, kommt er nicht von selbst wieder. Beim Zeigen der Einführung zählen `intro` und `main` zusammen als gesehen. Unbekannte Wörter werden beim Lesen weggelassen. Ist nichts gesehen, wird der Schlüssel entfernt. Das Fragezeichen der Titelleiste (und der Suchbefehl „Hinweise zeigen“) zeigt die Hinweise der aktuellen Ansicht noch einmal und ändert nichts an `help.seen`; der Knopf unter Einstellungen → Hilfe (`HelperRestart.tsx`, `restartAll`) löscht den Schlüssel und fragt die Einführung an, sodass auch jede Ansicht ihre Hinweise wieder von selbst zeigt.
+- **Wie die Ende-zu-Ende-Läufe den Helfer abschalten.** Auf einem frischen Datenordner kämen Einführung und Hinweise über jedes Hauptfenster und stünden jedem anderen Test im Weg. Deshalb schreibt der Start des Testprogramms `help.seen` = `intro,main,sketch` (`HELP_ALL_SEEN` in `tests/e2e/support/electron-app.ts`, `markHelpSeen`) in die Einstellungsdatei, bevor das Programm startet, sofern die Datei noch keinen Wert hat. Und die Fixture setzt die Einstellungen vor jedem Test zurück und schreibt `help.seen` = `HELP_ALL_SEEN` wieder (`tests/e2e/support/fixtures.ts`, `app.open(suche, { settings … })`). Ein Test, der den Helfer prüft, bringt seinen eigenen Wert mit: `app.open(suche, { "help.seen": "none" })` (der Name `none` ist keiner, also ist nichts gesehen; `tests/e2e/specs/live-helper.spec.ts`).
+
+## 53.7 Was du tust, wenn du ein Werkzeug anlegst
+
+Ein neues Werkzeug (Körper- oder Skizzenwerkzeug; für die Art selbst gilt Kapitel 17) braucht diese Stellen, in dieser Reihenfolge:
+
+1. **Handbuch, beide Sprachen.** Ein Abschnitt in `docs/handbuch/de/HANDBUCH.md` und `docs/handbuch/en/HANDBOOK.md` mit derselben Nummer; Bilder aus dem Aufnahmeskript, nie von Hand. `npm run check:manual` und `npm run check:manual-anchors` zeigen, was nicht stimmt.
+2. **Kennung.** Jedes Werkzeug der Werkzeugleiste braucht einen Abschnitt für den Link der Karte: ein Thema in `MANUAL_ANCHORS` (`app/src/help/manual-anchors.ts`) mit der Kennung des Abschnitts, dann entweder ein Eintrag in `tool-topics.ts` (`furtherToolTopic`) oder, wenn auch F1 bei dem laufenden Werkzeug dorthin springen soll, ein Eintrag in `COMMAND_TOPIC` (Körperwerkzeug, Schlüssel ist der Befehl) oder in `SKETCH_TOOL_TOPIC` (Skizzenwerkzeug, Schlüssel ist die Id) in `help-context.ts`. Ohne Eintrag zeigt F1 die Übersicht der Gruppe beziehungsweise „Zeichnen“.
+3. **Karte.** Die Id in `TOOL_HELP_IDS` (`tool-help.ts`, im Reiter des Werkzeugs) und der Text unter `main.helpTools.<reiter>.<id>` in `app/src/i18n/de/main/helpTools.ts` und `en/main/helpTools.ts`: ein oder zwei Sätze, 20 bis 220 Zeichen (`tests/unit/help/tool-help.test.ts`). Das gilt für jedes Werkzeug der Werkzeugleiste, auch eines, das nur im Gruppenmenü steht: `tests/unit/help/tool-catalogue.test.ts` geht den ganzen Katalog durch (Knöpfe und Menüeinträge beider Reiter) und schlägt fehl, wenn ein Werkzeug keinen Text in beiden Sprachen oder keinen Abschnitt hat, der in beiden Handbüchern steht. Bei gleicher Id in beiden Reitern (`fillet`, `mirror`, `move`, `scale`) bekommt der Clip des Skizzenwerkzeugs den Vorsatz `sketch-` (`SKETCH_CLIP_PREFIXED`).
+4. **Clip (wahlfrei).** Eine Szene in `tests/e2e/specs/manual-clips.spec.ts` unter der Id des Werkzeugs (bei gleicher Id von Skizzen- und Körperwerkzeug mit dem Vorsatz `sketch-`), dann Aufnehmen und `npm run build:clips` (53.4). Dazu die Marke `<!--clip:id-->` in beiden Handbüchern, die Namen in `CLIP_TITLES` und die Id in `SKETCH_CLIPS` oder `BODY_CLIPS`. Jede Clip-Datei gehört genau einem Werkzeug mit Karte (`tests/unit/help/clip-map.test.ts`); jedes Werkzeug mit Karte muss in der Werkzeugleiste seines Reiters stehen.
+5. **Hinweis (selten).** Die zehn Hinweise gehören zu Bedienelementen der Ansicht, nicht zu einzelnen Werkzeugen. Ein neuer Hinweis braucht die Id in `HintId` und `HINT_ORDER` (`live-helper-model.ts`), die Marke `data-hint` am Element, die Wörter unter `main.liveHelper.hints.<ansicht>.<id>` in beiden Sprachen und, wenn der Hinweis die Einführung berührt, den passenden Schritt in `main.liveHelper.intro.steps`.
+6. **Dokumentation der Funktion.** `docs/funktionen/funktionen.json`, dann `npm run features` (Kapitel 17, Punkt 11).
+
+## 53.8 Tests
+
+- `tests/unit/docs/manual-anchors.test.ts` (Kennungen, Tabelle des Programms, HTML-Bau), `manual-clip-figures.test.ts` (Marken, gleiche Marken in beiden Sprachen, jede Clip-Datei genau einmal benutzt, das PDF ist mit und ohne Marken dasselbe), `manual-clips-build.test.ts` (`copyClips`), `manual-cross-refs.test.ts` (Querverweise werden Links, nicht in Code und Überschriften, ein fehlender Abschnitt bricht ab), `manual-path.test.ts` und `manual-serve.test.ts` (Pfade, Bereiche, Header, Anfrage zum Öffnen im Browser).
+- `tests/unit/help/`: `card-timing.test.ts`, `clip-map.test.ts`, `help-context.test.ts`, `help-store.test.ts`, `hint-marks.test.ts`, `hint-place.test.ts`, `live-helper-contrast.test.ts`, `live-helper-model.test.ts`, `live-helper-store.test.ts`, `tool-help.test.ts`, `card-place.test.ts`, `tool-catalogue.test.ts`.
+- Ende zu Ende: `help-panel.spec.ts` (baut das Handbuch in einen eigenen Ordner je Prozess und setzt `HALFCUBE_MANUAL_DIR`, weil das Testprogramm kein Repository neben sich hat; F1, Breite, Karten), `live-helper.spec.ts` (Einführung, Hinweise, Fragezeichen, ein fehlendes Element, Warten während eines Dialogs), `manual-clips.spec.ts` (nimmt nur auf, wenn `HALFCUBE_MANUAL_CLIPS` gesetzt ist), `help-menu-cards.spec.ts` (Karten an Menüeinträgen und am Knopf „3D drucken“: neben dem Menü, ein Esc schließt Menü und Karte, der Link öffnet den Abschnitt, ein Querverweis im Bereich springt).
+
+# 54 npm-Skripte im Überblick
+
+Die Skripte stehen in `package.json`. Die Spalte „Was es tut“ folgt dem Befehl und dem Kopf des Skripts.
+
+| Skript | Befehl | Was es tut |
+|---|---|---|
+| `typecheck` | `tsc -p tsconfig.app.json && tsc -p tsconfig.desktop.json && tsc -p tsconfig.node.json` | Prüft die Typen der App (`tsconfig.app.json`), des Desktop-Teils (`tsconfig.desktop.json`) und der Werkzeug-Dateien (`tsconfig.node.json`: `config`, `tests`, `scripts/notices`, `scripts/features`, `scripts/ci` und die Konfigurationen von Vite, Vitest und Playwright). |
+| `lint` | `oxlint --type-aware --deny-warnings …` über `app`, `desktop`, `config`, `scripts`, `tests` und die Konfigurationsdateien | Jede Warnung ist ein Fehler. |
+| `test` | `vitest run` | Alle Unit-Tests (`tests/unit/`). |
+| `test:e2e` | `node tests/e2e/run.mjs` | Die Ende-zu-Ende-Läufe gegen das echte Programm (Electron mit der nativen Engine) auf diesem Rechner; baut die Bündel einmal. Weitere Argumente gehen an `playwright test`. Umgebung: `HALFCUBE_E2E_SKIP_BUILD=1` (Bündel des vorigen Laufs), `HALFCUBE_E2E_ENGINE_EXE=<Pfad>` (andere Engine, Kapitel 17 Punkt 12), `HALFCUBE_E2E_FORCE_DPR=<Faktor>` (Skalierung der Fenster, Vorgabe 1). Die Fenster öffnen inaktiv und nehmen den Fokus nicht. |
+| `build:demo`, `serve:demo`, `test:demo` | `vite build --config vite.demo.config.ts`, `node config/demo/serve.ts`, `playwright test --config playwright.demo.config.ts` | Baut die Browser-Demo, zeigt sie auf diesem Rechner, prüft sie im Browser ohne Fenster (Kapitel 65). |
+| `check:protocol` | `node protocol/generate.mjs --check` | Schlägt fehl, wenn die erzeugten Dateien (TypeScript, C++, Schemas) nicht zu `protocol/engine-protocol.json` und `protocol/parts/` passen (6.1). Ohne `--check` schreibt das Skript sie. |
+| `ci:checks` | `typecheck`, `lint`, `test`, `check:protocol` nacheinander | Der Satz, den ein Beitrag besteht (Kapitel 17 Punkt 12). |
+| `notices`, `check:notices` | `node scripts/notices/generate.ts [--check]` | Schreibt oder prüft die Liste der Drittbausteine der Info-Ansicht (`app/src/about/third-party.generated.ts`, `app/public/licenses/*.txt`). Exitcodes: 0 in Ordnung, 1 erzeugte Dateien weichen ab, 2 eine Eingabe fehlt oder ist unstimmig. |
+| `check:notices-bundle` | `node scripts/notices/verify-bundle.ts` | Baut die Seite einmal in einen temporären Ordner und prüft, dass jedes Paket, das darin landet, zu einem Eintrag in `third_party/notices.sources.json` gehört. |
+| `features`, `check:features` | `node scripts/features/generate.ts [--check]` | Schreibt oder prüft die Funktionsübersicht `docs/funktionen/FUNKTIONEN.md` und `FEATURES.md` aus `app/src/features/data.ts`. |
+| `check:manual` | `node scripts/docs-pdf/check-manual.mjs` | Prüft das Benutzerhandbuch beider Sprachen (53.2). |
+| `check:manual-anchors` | `node scripts/docs-html/check-anchors.mjs` | Prüft die Kennungen, auf die das Programm verweist (53.3). |
+| `build:manual` | `node scripts/docs-html/build.mjs` | Baut das HTML-Handbuch nach `_build/handbuch-html/` (53.2). |
+| `build:clips` | `node scripts/docs-html/clips.mjs` | Kodiert die Rohaufnahmen zu den Clips (53.4). |
+| `dev:web`, `build:web` | `vite --config vite.config.ts`, `vite build --config vite.config.ts` | Entwicklungsserver und Build der Seite (`app/`). Der Entwicklungsserver gibt das Handbuch unter `/handbuch/` aus (53.5). |
+| `build:desktop` | `vite build --config vite.desktop.config.ts` | Baut den Hauptprozess und das Vorladeskript nach `_build/desktop/` (`main.cjs`, `preload.cjs`, `icon.png`). |
+| `start:desktop` | `electron .` | Startet das Programm aus `_build/desktop/main.cjs`. |
+| `make:icons` | `node scripts/make-icons.mjs` | Macht aus dem quadratischen Logo (`branding/source/logo-square.png`) die Symbole und `icon.ico`; das Logo wird nur verkleinert, nie umgezeichnet. |
+| `make:theme-css` | `node tests/unit/theme/generate-css.ts` | Schreibt `app/src/theme/themes.generated.css` aus den Themendaten. |
+
+Die PDFs der vier Handbücher (Benutzerhandbuch und dieses Handbuch, je Deutsch und Englisch) sind kein npm-Skript: `node scripts/docs-pdf/build-docs.mjs [--out-dir <Ordner>] [--channel <Name>]` schreibt sie neben ihre Markdown-Dateien; die Liste steht in `scripts/docs-pdf/documents.json`. Einzelne Seiten als Bild zum Ansehen macht `node scripts/docs-pdf/preview.mjs <Datei.pdf> <Ordner> [Seiten] [Maßstab]`. Einzelheiten stehen in `scripts/docs-pdf/README.md`.
+
+
+# 55 Überblick: Hauptprozess, Seite und Engine
+
+HalfCube läuft als Windows-Programm aus drei Teilen, die in getrennten Prozessen stecken. Dieses Kapitel zeigt, wer was tut und wie die Teile miteinander sprechen. Die Einzelheiten stehen in den Kapiteln, auf die es verweist.
+
+## 55.1 Die drei Teile
+
+```mermaid
+flowchart LR
+  P["Seite (Renderer-Prozess)<br/>app/src: React, three.js"] <-->|"MessagePort<br/>Engine-Rahmen"| M["Hauptprozess<br/>desktop/src/main.ts"]
+  P -->|"IPC über preload.cjs<br/>window.desktopBridge"| M
+  M <-->|"stdin und stdout<br/>anonyme Pipes"| S["Sandbox-Starter<br/>halfcube-engine-sandbox.exe"]
+  S <--> E["Engine<br/>halfcube-engine.exe<br/>OCCT, planegcs"]
+```
+
+*Abbildung 55.1: Die drei Teile und ihre Verbindungen.*
+
+| Teil | Ort | Aufgabe |
+|---|---|---|
+| Seite | `app/src/`, Einstieg `app/src/main.tsx`, `app/src/App.tsx` | Die ganze Oberfläche (React) und die 3D-Ansicht (three.js, Kapitel 63). Sie hält das Dokument und entscheidet, was berechnet wird. Sie rechnet keine Geometrie. |
+| Hauptprozess | `desktop/src/main.ts` und die Dateien daneben | Besitzt das Fenster, die Dateien, die Einstellungen, die Updates und den Engine-Prozess. Alles, was das Fenster verlässt, läuft hier durch und wird hier erneut geprüft (Kapitel 64). |
+| Vorladeskript | `desktop/src/preload.ts`, gebaut zu `_build/desktop/preload.cjs` | Legt genau ein Objekt `window.desktopBridge` in die Seite (Typ `DesktopBridge` in `app/src/platform.ts`). Es enthält feste Tatsachen und schmale Aufrufe, keinen allgemeinen IPC-Zugang. |
+| Engine | `engine/src/`, Programm `halfcube-engine.exe` | Ein eigenes C++-Programm: Geometrie mit OCCT, Skizzenlöser planegcs, Dateicontainer, Export und Import (Kapitel 3 bis 9 und 22 bis 51). |
+| Sandbox-Starter | `engine/src/sandbox/`, `engine/src/platform/sandbox_main.cpp` | Nur Windows. Startet die Engine in einer abgeschotteten Umgebung (Kapitel 43). |
+
+Die Seite kennt weder Dateipfade noch Prozesse. Sie bittet den Hauptprozess um etwas und bekommt ein Ergebnis oder eine Fehlermeldung zurück. Auf diese Weise kann kein Teil der Seite eine Datei, ein Programm oder eine Adresse wählen, die der Hauptprozess nicht selbst freigibt.
+
+## 55.2 Wie die Teile sprechen
+
+Es gibt zwei Wege, und sie sind getrennt:
+
+1. **Aufrufe der Seite an den Hauptprozess** laufen als IPC (Electrons Nachrichtenweg zwischen Seite und Hauptprozess) über das Vorladeskript. Die Kanalnamen stehen in den Vertragsdateien der App, zum Beispiel `app/src/engine/bridge.ts`, `app/src/files/types.ts`, `app/src/updates/types.ts` und `app/src/prefs/settings-bridge.ts`; sie beginnen mit dem Kurznamen des Produkts aus `branding/branding.json`. Der Hauptprozess antwortet nur, wenn die Anfrage aus dem obersten Rahmen der eigenen Seite kommt (`isTrustedFrame` in `main.ts`).
+2. **Engine-Nachrichten** laufen nicht durch das Vorladeskript. Der Hauptprozess legt je Fenster einen `MessageChannelMain` an und reicht der Seite ein Ende als `MessagePort` (`desktop/src/engine-ipc.ts`). Das Vorladeskript leitet den Port nur weiter (`IPC_ENGINE_PORT`, dann `window.postMessage`), es liest keine Nachricht mit.
+
+Der Ablauf, bis die Seite mit der Engine spricht:
+
+1. Die Seite ruft `startEngine()` auf (`IPC_START_ENGINE`).
+2. `installEngineIpc` prüft den Absender, legt für das Fenster einen `EngineHost` an (`desktop/src/engine-host.ts`) und ruft `host.start()`.
+3. Der Host sucht das Programm (`resolveEngineExecutable` in `desktop/src/engine-path.ts`), startet es als Kindprozess (`desktop/src/native-transport.ts`) und reicht der Seite den Port mit einer Zählnummer, der Generation.
+4. Die Seite wartet in `app/src/engine/transports/desktop-transport.ts` auf den Port dieser Generation. Sie nimmt nur Ports an, die aus ihrem eigenen Fenster kommen (`event.source === window`).
+5. Ab jetzt reisen Rahmen: Der Host schreibt, was die Seite sendet, auf stdin der Engine und leitet, was die Engine auf stdout schreibt, an den Port.
+
+**Der Rahmen** (`app/src/engine/frame.ts`, festgelegt in `protocol/engine-protocol.json`): ein Vorspann von 16 Byte (vier 32-Bit-Zahlen, Little-Endian: Kennung, Länge des Kopfes, Länge der Nutzdaten, reserviert), ein JSON-Kopf und eine binäre Nutzlast. Die Grenzen sind `MAX_HEADER_BYTES` (256 MiB) und `MAX_PAYLOAD_BYTES` (1 GiB); eine größere Nachricht wird gar nicht erst geschrieben (`FrameTooLargeError`). Die Nachrichten selbst, ihre Teile und die Erzeugung der Typen beschreibt Kapitel 6.
+
+**Anfragen und Antworten:** `app/src/engine/client.ts` ist die einzige Stelle der Seite, die mit der Engine spricht. Er ordnet Antworten den Anfragen zu, bricht ab, verwirft überholte Antworten und setzt Zeitgrenzen je Befehl. Die Nummern der Seite zählen von 1 aufwärts, die Pings des Hauptprozesses von `MAX_REQUEST_ID` abwärts (`app/src/engine/ids.ts`), damit sie sich nie treffen.
+
+## 55.3 Start des Programms
+
+Reihenfolge in `desktop/src/main.ts`:
+
+1. Umgebungsvariablen lesen und prüfen (`HALFCUBE_WINDOW`, `HALFCUBE_WINDOW_DISPLAY`, `HALFCUBE_DEV_URL`, `HALFCUBE_RENDERER`, `HALFCUBE_USER_DATA`, weitere im Kopf der Datei). Ein falscher Wert beendet das Programm, bei `HALFCUBE_RENDERER` wird er nur ignoriert.
+2. Datenordner und Sitzungsordner setzen, das Schema `app://` als privilegiert eintragen, `app.enableSandbox()`.
+3. Genau eine Instanz je Datenordner (`requestSingleInstanceLock`). Ein zweiter Start bringt das laufende Fenster nach vorn, außer er läuft im Hintergrund.
+4. Wenn Electron bereit ist: den `app://`-Handler eintragen, Berechtigungen und Netzwerkzugriff einschränken, dann der Reihe nach die Einstellungen (vor dem Fenster, weil die Seite sie beim Laden synchron liest, Kapitel 36), die gespeicherten Schritte, die Engine-Anbindung, die externen Aufrufe, die Updates (Kapitel 2), Dateien, Export, 3D-Druck, Tabellen und die Wiederherstellung (Kapitel 3).
+5. Das Fenster anlegen (`createWindow`), dann Oberflächengröße, Dateidienste und die Fenster der Bereiche (Kapitel 37) anbinden.
+
+Auf der Seite startet `useEngineSession` (`app/src/App.tsx`, `app/src/engine/session.ts`) die Engine und meldet den Fortschritt dem Ladebild: Engine starten, Selbsttest des Geometriekerns, Selbsttest des Skizzenlösers, bereit. Erst wenn die Übergabe vom Ladebild an das Hauptfenster fertig ist (`startupDone`), erscheint das Willkommensbild (Kapitel 62).
+
+## 55.4 Wenn die Engine endet oder hängt
+
+- **Überwachung:** Der Host schickt der Engine jede Sekunde einen Ping (`PING_INTERVAL_MS`) und erwartet binnen fünf Sekunden den Pong (`PING_TIMEOUT_MS`). Die Engine beantwortet Pings in einem eigenen Lesethread, auch während sie rechnet; eine lange Berechnung löst den Alarm also nicht aus, eine eingefrorene Engine schon.
+- **Abbruch durch den Benutzer:** Die Seite meldet zuerst `watchCancel` und schickt dann den Abbruch. Antwortet die Engine nicht binnen `CANCEL_GRACE_MS` (3 Sekunden) nach „läuft noch“, hält der Host sie an und meldet ein Hängen mit dem Auslöser.
+- **Neustart:** Der Host startet nie von selbst neu, denn die Seite muss ihren Handschlag wiederholen und entscheiden, was sie erneut sendet. Nach einem Absturz oder Hängen bekommt die Seite eine Austrittsmeldung, der Port schließt, und `EngineSession` fordert über `startEngine()` eine neue Engine an. Es sind höchstens 3 Neustarts je 60 Sekunden erlaubt (`restartLimit` in `session.ts`); danach erscheint eine Meldung statt einer Schleife. Arbeit, die die Engine zwei Mal angehalten hat, sendet die Seite nicht mehr (`app/src/engine/hang-guard.ts`).
+- **Austrittscodes** und die Stufe der Sandbox liest `native-transport.ts` aus Austrittscode und stderr.
+
+Die vollständige Beschreibung der Überwachung steht im Kopf von `desktop/src/engine-host.ts`.
+
+## 55.5 Plattformen
+
+- **Windows (x64):** das einzige Ziel, das ausgeliefert wird. Engine, Sandbox-Starter, Programm und Installer.
+- **Linux:** die Engine wird nur übersetzt (Prüfung, ob der Code auch dort baut), ohne Test und ohne Paket. Das Programm startet die Engine dort ohne Sandbox.
+- **WebAssembly:** die Engine der Browser-Demo, eines eigenen Baus (Kapitel 65). Das Programm selbst enthält kein WebAssembly-Modul, und seine Inhaltsrichtlinie erlaubt keins (Kapitel 64).
+
+# 56 Aufbau der Verzeichnisse
+
+Oberste Ebene des Repositorys:
+
+| Ordner oder Datei | Inhalt |
+|---|---|
+| `app/` | Die Oberfläche. `index.html`, `public/` (Lizenztexte der Info-Ansicht, vom Skript erzeugt) und `src/`. |
+| `desktop/src/` | Der Hauptprozess und das Vorladeskript (Electron). |
+| `engine/` | Die C++-Engine: `src/`, `tests/`, `scripts/`, `cmake/`, `docker/`, `third_party_shims/`. |
+| `protocol/` | Die Nachrichten der Engine als eine Quelle: `engine-protocol.json`, die Teile in `parts/`, das Schema des Dokuments, `generate.mjs` (Kapitel 6). |
+| `installer/` | Der Installer: `setup/` (Setup-Fenster in .NET) und `app/` (Einstieg des gepackten Programms). Siehe `installer/README.md`. |
+| `branding/` | Name, Slogan, Logo und Symbole (`branding.json`, `icons/`, `source/`, `wordmark/`). Der Produktname steht nur hier. |
+| `config/` | `build-info.ts` (Version und Kanal), `dev-ports.json`, `security.ts` (Kapitel 64). |
+| `scripts/` | Hilfsskripte: `dev.ps1`, `build-installer.ps1`, `docs-pdf/`, `docs-html/`, `features/`, `notices/`, `ci/`, `git-hooks/`. |
+| `tests/` | `unit/` (Vitest), `e2e/` (Playwright), `fixtures/` (Eingaben für Tests). |
+| `docs/` | `handbuch/` (Benutzerhandbuch), `entwickler/` (dieses Handbuch), `funktionen/` (Funktionsübersicht). |
+| `third_party/` | `manifest.json` (Bausteine der Engine mit Version, Lizenz und Quelle), `notices.sources.json`, Lizenztexte und Schriften. |
+| `spikes/` | Wegwerf-Versuche und Messungen aus der Entwurfszeit. Nichts davon gehört zum Produkt. |
+| `version.txt` | Zeile 1 die kurze Version, Zeile 2 die volle fünfteilige Kennung. |
+
+Erzeugt und nicht eingecheckt (`.gitignore`): `_build/` (Bündel, Lauf- und Testausgaben), `engine/_build/` (Engine-Bau und OCCT), `engine/_deps/` (geladene Quellen der Drittbausteine), `node_modules/`.
+
+## 56.1 Die Seite (`app/src/`)
+
+| Ordner | Inhalt |
+|---|---|
+| `engine/` | Client, Sitzung, Transport, Rahmen, Überwachung; `generated/protocol.ts` ist erzeugt. |
+| `document/`, `model/`, `steps/`, `commands/` | Das Dokument, sein Modell und die Schrittarten mit je einem Ordner (Kapitel 10, 17); das Befehlsregister. |
+| `screens/` | Fenster und Bildschirme: `main/` (Hauptfenster mit Bereichen, Dialogen, Statuszeile), `sketch/`, `welcome/`, `crash/`. |
+| `viewport/` | Die 3D-Ansicht auf three.js (Kapitel 63, 42). |
+| `theme/`, `ui/` | Farben und Themen (Kapitel 59); gemeinsame Bausteine der Oberfläche (Knöpfe, Dialoge, Felder, Symbole). |
+| `i18n/` | Texte und Übersetzung (Kapitel 60). |
+| `prefs/` | Einstellungen und ihr Speicher (Kapitel 36, 63). |
+| `files/`, `export/`, `print/`, `clipboard/` | Dateien, Wiederherstellung, Export, 3D-Druck, Zwischenablage. |
+| `about/`, `features/` | Info-Fenster und Funktionsübersicht (Kapitel 61). |
+| `help/` | Hilfe im Programm (Kapitel 53). |
+| `updates/` | Oberfläche der Update-Funktion (Kapitel 2). |
+| `keys/` | Tastaturbelegung (Kapitel 41). |
+| `dev/` | Nur für Entwickler: Demo-Szenen und Dev-Parameter. Sie wirken nur im Kanal `dev` (`app/src/dev/params.ts`). |
+| `version.ts`, `branding.ts`, `platform.ts`, `setup-choices.ts` | Version und Kanal, Produktname aus `branding.json`, die Brücke zum Desktop-Teil, die Wahl des Installers. |
+
+## 56.2 Der Hauptprozess (`desktop/src/`)
+
+| Datei oder Ordner | Aufgabe |
+|---|---|
+| `main.ts` | Einstieg, Fenster, Schema `app://`, Berechtigungen (Kapitel 55, 64). |
+| `preload.ts` | Die Brücke (55.1). |
+| `engine-ipc.ts`, `engine-host.ts`, `native-transport.ts`, `engine-path.ts` | Die Engine starten, überwachen und finden (55.2, 55.4, 43). |
+| `settings/`, `files/`, `recovery/`, `steps/`, `print/`, `updates/` | Dienste des Hauptprozesses mit je eigener IPC-Datei. |
+| `external-ipc.ts` | Adressen und Dateien außerhalb des Fensters öffnen (64.3). |
+| `manual-path.ts`, `manual-serve.ts` | Das HTML-Handbuch ausliefern (Kapitel 53). |
+| `display-choice.ts`, `renderer-choice.ts`, `interface-scale.ts`, `panel-windows.ts`, `panel-window-place.ts`, `native-window.ts` | Anzeige, Renderer, Größe der Oberfläche, Fenster der Bereiche (Kapitel 63, 37). |
+| `setup-choices-file.ts` | Die Datei des Installers für den ersten Start lesen (Kapitel 62). |
+
+## 56.3 Die Engine (`engine/src/`)
+
+| Ordner | Aufgabe |
+|---|---|
+| `core/` | Hauptschleife, Rahmen, Fehler, Threads (`engine.cpp`, `frame.cpp`, `workers.cpp`). |
+| `platform/` | Die Einstiegspunkte: `main_native.cpp`, `main_wasm.cpp`, `sandbox_main.cpp`. |
+| `model/`, `features/`, `naming/` | Das Modell, die Schrittarten und die Benennung (Kapitel 7, 8, 30). |
+| `sketch/`, `sketch_ops/` | Skizze, Löser und die Werkzeuge zum Ändern (Kapitel 19, 22, 27). |
+| `kernel/`, `mesh/`, `cache/` | OCCT-Anbindung, Netze, Zwischenspeicher. |
+| `file/`, `exchange/`, `export/` | Der Container `.hcube`, Import fremder Formate, Export (Kapitel 3, 48, 50). |
+| `inspect/` | Messen und Analysen (Kapitel 34). |
+| `sandbox/` | Regeln und Windows-Mechanik der Sandbox (Kapitel 43). |
+| `diagnostics/` | Die Testbefehle `diagnostics.crash` und `diagnostics.hang`, nur in Testbauten (57.2). |
+| `generated/` | `protocol.hpp` und `branding.hpp`, erzeugt. |
+
+# 57 Bauen und Entwicklungsumgebung
+
+## 57.1 Voraussetzungen
+
+- Node.js ab Version 24 (`engines` in `package.json`) und die Pakete aus `package-lock.json` mit `npm ci`.
+- Für die Engine unter Windows: Visual Studio 2022 oder die Build Tools mit der C++-Arbeitslast (`vswhere` findet sie, `engine/scripts/vsenv.ps1`), CMake ab 3.24, Ninja und git.
+- Für das Windows-Programm als Paket: das .NET-Werkzeug `vpk`, das als lokales Werkzeug in `.config/dotnet-tools.json` steht (`dotnet tool restore`, nichts wird global installiert).
+
+## 57.2 Die Engine bauen
+
+Es gibt keine CMake-Presets. Die Varianten wählen die Skripte über Schalter und Namen der Bauordner.
+
+```mermaid
+flowchart LR
+  F["fetch-deps.ps1<br/>pinnt Quellen nach engine/_deps"] --> B["build-windows.ps1"]
+  B --> O["OCCT aus engine/_deps/occt-src<br/>einmal nach engine/_build/occt-windows-install"]
+  O --> C["CMake + Ninja, Release<br/>engine/_build/windows-release"]
+  C --> T["halfcube-engine-tests.exe<br/>läuft am Ende"]
+  C --> X["bin/: halfcube-engine.exe, halfcube-engine-sandbox.exe, TK*.dll"]
+```
+
+*Abbildung 57.1: Von den geladenen Quellen zur Engine.*
+
+| Schritt | Befehl |
+|---|---|
+| Quellen der Drittbausteine laden | `powershell -File engine/scripts/fetch-deps.ps1 [-Skip occt] [-Only eigen,boost]`, unter Linux `sh engine/scripts/fetch-deps.sh` |
+| Windows bauen und C++-Tests laufen lassen | `powershell -File engine/scripts/build-windows.ps1 [Optionen]` |
+| Linux übersetzen (Prüfung) | `bash engine/scripts/build-linux.sh [--test] [--test-commands] [--occt-dir <Ordner>] [--fetch]` |
+| WebAssembly übersetzen (in Docker; Probe, mit `-Demo` die Engine der Browser-Demo, Kapitel 65) | `powershell -File engine/scripts/build-wasm.ps1 [-Demo] [-TestCommands]` |
+| Lösertests (Kapitel 45) | `powershell -File engine/scripts/run-solver-regression.ps1` |
+
+**Die Quellen** der Bausteine stehen mit festem Commit oder SHA-256 in `third_party/manifest.json` (Kapitel 61.2): OCCT 8.0.2, planegcs aus FreeCAD 1.1.4, Eigen, Boost, nlohmann-json, doctest. `fetch-deps` lädt sie nach `engine/_deps/` und bricht ab, wenn ein Ordner nicht beim gepinnten Stand steht. Ein Ordner mit passender Marke `.halfcube-pin` bleibt unverändert.
+
+**OCCT** wird einmal aus den Quellen gebaut (etwa 10 Minuten) und danach wiederverwendet: Eine Marke (`.halfcube-occt` im Installationsordner) hält Quellstand und Optionen fest; stimmt sie, wird nichts neu gebaut. Das Skript baut nur die Module, die die Engine braucht, ohne FreeType, OpenGL und andere Anbindungen (Liste `$occtOptions` im Skript). Mit `-OcctDir <Ordner>` oder `HALFCUBE_OCCT_DIR` nimmt es eine vorhandene Installation.
+
+**Schalter von `build-windows.ps1`:**
+
+| Schalter | Wirkung |
+|---|---|
+| `-TestCommands` | Baut mit den Testbefehlen `diagnostics.crash` und `diagnostics.hang` in den Ordner `windows-release-testing`. Ein Release-Bau lehnt sie mit `test_commands_disabled` ab. |
+| `-BuildName <Name>` | Anderer Bauordner unter `engine/_build/`, damit mehrere Arbeiten sich nicht einen Ordner teilen. |
+| `-Clean` | Löscht den Bauordner der Engine vorher. |
+| `-NoTests` | Lässt die C++-Tests aus. |
+| `-Jobs <n>` | Zahl der parallelen Übersetzungen. |
+
+Das Skript erkennt einen verschobenen Projektordner (die CMake-Zwischenspeicher tragen absolute Pfade) und baut dann neu. Das Ergebnis liegt in `engine/_build/windows-release[-testing]/bin/`: `halfcube-engine.exe`, `halfcube-engine-sandbox.exe`, die OCCT-DLLs (`TK*.dll`) und die Testprogramme. Die CMake-Optionen heißen `HALFCUBE_TEST_COMMANDS`, `HALFCUBE_BUILD_TESTS` und `HALFCUBE_WARNINGS_AS_ERRORS` (Vorgabe: an); eigene Warnungen sind Fehler, Warnungen der Drittbausteine werden nicht gezeigt.
+
+Version und Bauumgebung gehen als `build_info.hpp` in die Engine ein (aus `version.txt`); `engine/src/generated/branding.hpp` stammt aus `branding.json`.
+
+## 57.3 Die App bauen
+
+Die Seite und der Hauptprozess sind zwei getrennte Vite-Bauten:
+
+| Befehl | Konfiguration | Ergebnis |
+|---|---|---|
+| `npm run build:web` | `vite.config.ts` | `_build/web/`: die Seite, die Lizenztexte aus `app/public/` und die Änderungsliste des Kanals. Ziel `es2023`. |
+| `npm run build:desktop` | `vite.desktop.config.ts` | `_build/desktop/`: `main.cjs`, `preload.cjs` und `icon.png`. CommonJS, Ziel `node24`. |
+
+Das Vorladeskript ist ein eigener Bau, weil ein Vorladeskript mit Sandbox nur `electron` und wenige eingebaute Module laden darf und kein Modul neben sich. `velopack` bleibt außen vor: Es ist ein natives Paket und wird zur Laufzeit aus dem gepackten Programm geladen. Der Kanal (`dev`, `nightly`, `beta`, `release`) kommt aus der Umgebungsvariable `HALFCUBE_CHANNEL`, die Versionskennung aus `version.txt` Zeile 2 (`config/build-info.ts`); beides wird als `__BUILD_INFO__` eingebaut.
+
+Das Paket mit Installer baut `scripts/build-installer.ps1` (Kopf der Datei, `installer/README.md`): Bündel, Engine mit der Laufzeit von Visual C++, Packen mit `@electron/packager`, Setzen der Electron-Fuses (64.5), `vpk pack`, das Setup-Fenster. Offizielle Nightly-, Beta- und Release-Pakete baut die CI mit `-Ci`.
+
+## 57.4 Die Entwicklungsumgebung starten
+
+```
+powershell -ExecutionPolicy Bypass -File scripts\dev.ps1 [start|stop|restart|status|logs] [-Neubau] [-NurDesktop] [-Ausweichport] [-ImHintergrund] [-Zweitmonitor]
+```
+
+`dev.ps1` startet den Vite-Entwicklungsserver (die Seite mit Hot Reload) und das Electron-Fenster, das ihn lädt, und baut vorher, was fehlt oder veraltet ist:
+
+- Der Server lauscht nur auf `127.0.0.1`, mit festem Port aus `config/dev-ports.json` (`web-dev`; `e2e-cdp` ist für die Tests), und läuft mit `--force`, damit Vite seine Abhängigkeiten neu sucht.
+- Das Fenster startet mit `HALFCUBE_DEV_URL` (nur ungepackt und nur `http://127.0.0.1:<Port>/` erlaubt) und mit eigenem Datenordner `_build/dev-data` (`HALFCUBE_USER_DATA`).
+- Der Hauptprozess wird nicht live nachgeladen: Nach einer Änderung in `desktop/src` startet `dev.ps1 restart` ihn neu (er wird dann neu gebaut).
+- Die Engine ist **nicht** Teil von `dev.ps1`. Sie muss nach 57.2 gebaut sein; der Hauptprozess findet sie in dieser Reihenfolge: `HALFCUBE_ENGINE_EXE`, `engine/_build/windows-release/bin/`, dann `windows-release-testing`. Fehlt sie, zeigt das Ladebild den Grund.
+- `-NurDesktop` lädt das gebaute Bündel statt des Servers, `-ImHintergrund` startet das Fenster minimiert und ohne Fokus, `-Zweitmonitor` auf dem zweiten Monitor, `-Ausweichport` nimmt den nächsten freien Port, wenn ein fremdes Programm den eigenen belegt.
+- Außerdem verdrahtet das Skript die Git-Hooks (`core.hooksPath = scripts/git-hooks`). Sie liegen in `scripts/git-hooks/`.
+- `dev.ps1 status` zeigt, was läuft; `logs` die Enden der Protokolle in `_build/run/`.
+
+Ein reiner Browser-Tab genügt nicht: Ohne Vorladeskript gibt es keine Engine, und die Seite meldet im Ladebild, dass die Brücke fehlt (`MissingBridgeTransport` in `app/src/engine/create.ts`). Im Kanal `dev` lassen sich mit Adressparametern Zustände ansehen: `?theme=graphit&mode=dark&lang=en&demo=<Name>` (`app/src/dev/params.ts`, Szenen in `app/src/dev/demos.tsx`).
+
+# 58 Teststufen im Ganzen
+
+| Stufe | Werkzeug und Ort | Was sie prüft | Aufruf |
+|---|---|---|---|
+| 1 Typen und Stil | `tsc`, `oxlint` | Typen der App, des Desktop-Teils und der Werkzeuge; jede Lint-Warnung ist ein Fehler | `npm run typecheck`, `npm run lint` |
+| 2 C++-Einheitentests | doctest, `engine/tests/unit/` (`main.cpp` mit `DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN`) | Engine ohne Seite: Modell, Benennung, Löser, Dateien, Export, Netze | läuft am Ende von `build-windows.ps1`; einzeln siehe 58.1 |
+| 3 Vitest | `tests/unit/` | Die Seite, der Hauptprozess (ohne Electron), die Skripte, die Dokumentation; dazu Verträge gegen die echte Engine | `npm test` |
+| 4 Engine über die Schnittstelle | `engine/tests/drive-engine.mjs` | Das fertige Programm antwortet auf jede Nachricht schemagerecht | `node engine/tests/drive-engine.mjs --native <Engine> --out a.json` |
+| 5 Playwright auf Electron | `tests/e2e/specs/` | Das echte Programm: Fenster, Engine-Prozess, Bedienung, Farben und Kontrast, Layout | `npm run test:e2e` |
+| 6 Prüfungen der Erzeugnisse | Skripte in `package.json` | Erzeugte Dateien und Dokumente sind aktuell | `npm run check:…`, 58.5 |
+
+## 58.1 C++: doctest und die Ergänzungen
+
+CMake baut in `engine/_build/<Name>/bin/`:
+
+| Programm | Quelle | Zweck |
+|---|---|---|
+| `halfcube-engine-tests` | `engine/tests/unit/` | Die Einheitentests; CTest-Eintrag `engine-unit-tests`. |
+| `halfcube-engine-fuzz-tests` | `engine/tests/fuzz/fuzz_main.cpp` | Zufällige und beschädigte Eingaben für die Leser; CTest-Eintrag `engine-reader-fuzz` (Wiederholungszahl 150). |
+| `halfcube-solver-regression-tests` | `engine/tests/regression/` | Löser-Katalog und Zeittests (Kapitel 45); CTest-Einträge `solver-catalogue` und `solver-performance`. |
+| `halfcube-sandbox-probe-tests`, `halfcube-sandbox-fake-engine-tests` | `engine/tests/sandbox_probe_main.cpp`, `engine/tests/sandbox_fake_engine_main.cpp` | Die Sandbox unter Windows (Kapitel 43). |
+
+Ein einzelner Test: `halfcube-engine-tests.exe -tc="Name*"` wählt Testfälle nach Namen (doctest-Option `-tc`). Im Bauordner wählt `ctest -R <Muster>` die CTest-Einträge. Die Netz-Vergleichsdateien in `tests/fixtures/meshes/` schreibt `HC_WRITE_MESH_FIXTURES=<Ordner> halfcube-engine-tests -tc="mesh fixtures*"` neu (`engine/README.md`).
+
+## 58.2 Vitest
+
+Konfiguration in `vitest.config.ts`: Dateien `tests/unit/**/*.test.ts`, Umgebung `node`, fester Bau-Wert (`__BUILD_INFO__`, Kanal `dev`), Vorbereitung `tests/unit/setup/language.ts` (setzt die Startsprache auf Deutsch, unabhängig vom Rechner). Die Ordner folgen dem Code: `tests/unit/theme`, `i18n`, `engine`, `steps`, `files`, `docs` und weitere.
+
+- **Einzeln:** `npx vitest run tests/unit/theme/themes.test.ts`, einen Fall mit `-t "Teil des Namens"`.
+- **Tests gegen die echte Engine** (`tests/unit/engine/`, zum Beispiel `native.test.ts`) brauchen die Bauten `windows-release` und `windows-release-testing` (57.2). Fehlt ein Bau, wird der Test mit dem Grund im Namen **übersprungen** (`tests/unit/engine/helpers/builds.ts`: `describeUnless`), ein frischer Checkout ist also grün. Andere Pfade: `HC_ENGINE_TESTING_EXE`, `HC_ENGINE_RELEASE_EXE`; `HC_ENGINE_NO_SANDBOX` startet ohne Sandbox-Starter.
+- **Verträge:** `tests/unit/engine/helpers/contract.ts` hält fest, was jeder Engine-Bau einhalten muss (Handschlag, Abstürze, Abbruch), und prüft es am echten Engine-Prozess; `model-contract.ts` tut dasselbe für das Modell. Aufgezeichnete Antworten liegen in `tests/fixtures/engine/`.
+- Auch Dokumente und Erzeugnisse haben Tests: `tests/unit/docs/` (Handbuch-Auslieferung und Kennungen), `tests/unit/notices/`, `tests/unit/features/`, `tests/unit/ci/`.
+
+## 58.3 Playwright auf Electron
+
+`npm run test:e2e` ruft `tests/e2e/run.mjs`, das `playwright test` mit allen weiteren Argumenten startet (zum Beispiel `npm run test:e2e -- welcome`). Eine Spezifikation = eine Datei in `tests/e2e/specs/`.
+
+- Es gibt ein Projekt, `electron`. Jede Spezifikation läuft gegen das **echte Programm** mit dem echten Engine-Prozess, nicht gegen eine Seite im Browser (`playwright.config.ts`). Zwei Arbeiter, 60 Sekunden je Test, Ausgaben unter `_build/e2e/`.
+- Die Vorbereitung (`tests/e2e/support/global-setup.ts`, `prepare.ts`) baut einmal Seite, Hauptprozess und eine Prüfseite für die Engine nach `_build/e2e/`, im Kanal `dev` (nur dort gibt es die Demo-Szenen). `HALFCUBE_E2E_SKIP_BUILD=1` nimmt die Bündel des vorigen Laufs.
+- `tests/e2e/support/electron-app.ts` startet Electron mit `HALFCUBE_WINDOW=inactive` und `HALFCUBE_WINDOW_DISPLAY=secondary` (Fenster nehmen nie den Fokus), mit eigenem leerem Datenordner, einer Datei für den ersten Start und der Einstellung `help.seen`, damit die Einführung nicht stört. Nach dem Lauf prüft sie, dass kein Engine-Prozess zurückbleibt. Eingaben gehen über das DevTools-Protokoll, nie über den Fokus des Systems.
+- Die Engine wählt der Lauf aus `HALFCUBE_E2E_ENGINE_EXE`, sonst `windows-release`, sonst `windows-release-testing`.
+- `HALFCUBE_E2E_FORCE_DPR` legt die Skalierung der Fenster fest (Vorgabe 1, damit Pixelprüfungen auf jedem Monitor gleich ausfallen). `HALFCUBE_SOAK=1` schaltet den langen Dauertest ein.
+- Hilfen in `tests/e2e/support/` lesen und schreiben die Einstellungen der laufenden Instanz (`settings.ts`), messen Farben und Linien im echten Fenster (`contrast.ts`, `line-ink.ts`, `png.ts`) und bauen Dokumente auf (`hand-build.ts`, `project-file.ts`).
+
+## 58.4 Was zusammen gehört
+
+Dieselbe Eigenschaft wird oft auf zwei Stufen geprüft: die Zahlen in Vitest (zum Beispiel die Kontrastpaare, 59.3), das echte Bild im Fenster in Playwright (`contrast.spec.ts`, `cvd-shots.spec.ts`). Ein Test in Vitest ist schneller; ein Playwright-Test nur dort, wo das echte Fenster, die echte Engine oder echte Pixel nötig sind.
+
+## 58.5 Prüfungen der Erzeugnisse
+
+| Skript | Prüft |
+|---|---|
+| `check:protocol` | Erzeugte Protokolldateien passen zu `protocol/` (6.1) |
+| `check:notices` | Liste der Drittbausteine und Lizenztexte aktuell (61.2); braucht die geladenen Quellen der Engine |
+| `check:notices-bundle` | Jedes Paket im Bündel gehört zu einem Eintrag der Liste (61.2) |
+| `check:features` | Funktionsübersicht aktuell (61.3) |
+| `check:manual` | Benutzerhandbuch beider Sprachen: Bilder, gleiche Gliederung, Bildverweise, nichts Internes (53.2) |
+| `check:manual-anchors` | Kennungen, auf die das Programm verweist (53.3) |
+| `ci:checks` | `typecheck`, `lint`, `test`, `check:protocol` nacheinander |
+
+Die CI (`.github/workflows/ci.yml`) führt bei jedem Push auf `main`, bei jedem Pull Request und bei jedem Tag `v*` den Job `windows` (Typen, Lint, Vitest, Protokoll, Engine bauen, C++-Tests, Engine-Ansteuerung) und den Job `web` (Seite bauen, `check:notices-bundle`) aus. Die Jobs `linux` und `engine-wasm` laufen nur auf Handstart. Die Ende-zu-Ende-Läufe gehören nicht zur CI; sie laufen auf dem Entwicklungsrechner.
+
+# 59 Farben und Themen
+
+Alle Farben der Oberfläche und der 3D-Ansicht kommen aus einer Tabelle. Ein Baustein trägt nie eine eigene Farbe, er benutzt einen Namen aus dieser Tabelle.
+
+## 59.1 Die Daten
+
+`app/src/theme/themes.ts` hält die Tabelle:
+
+- **Sieben Themen** (`themeKeys`): `praezision` (Vorgabe, „Präzision“), `skizze` („Skizze → Körper“), `graphit`, `blaupause`, `kontrast` („Hoher Kontrast“), `farbsicher`, `daemmerung` („Dämmerung“); jedes in **hell und dunkel** (`Mode`). Das sind 14 Farbwelten.
+- **Farbnamen** (`colourTokenNames`): 56 benannte Werte als `#rrggbb`, zum Beispiel `bg`, `surface`, `text`, `primary`, `viewport`, `sketchFull`, `selection`, `error`. Jedes Thema führt jeden Namen in beiden Modi.
+- **Linienarten** (`lineTypeNames`) mit Stärke und Strichmuster je Thema, **Deckkraftwerte** (`opacityNames`) und die Maße der 3D-Ansicht (`viewportDesign`: Punkte, Hüllen, Achsen, Griffe) und ihre Beleuchtung je Modus.
+- Zwei Marken eines Themas: `highContrast` (strengere Ziele, 59.3) und `colourSafe` (blau und orange statt rot und grün für gepaarte Zustände).
+- Feste Farben außerhalb der Themen: die Wortmarke (`wordmarkColours`, je Modus) und die Farben der Symbole der Palette (`symbolColours`).
+
+Die Linienstile, die der Benutzer selbst setzt, liegen darüber (Kapitel 40); weitere Farbquellen sind `component-colours.ts`, `group-colours.ts`, `analysis-colours.ts` und `analysis-scales.ts` im selben Ordner.
+
+## 59.2 Vom Wert zum Pixel
+
+```mermaid
+flowchart LR
+  T["themes.ts<br/>Tabelle"] --> G["css.ts<br/>buildThemeCss"]
+  G --> C["themes.generated.css<br/>--c-…, --w-…, --d-…, --o-…"]
+  C --> TW["index.css<br/>Tailwind-Namen: bg-surface, text-fg …"]
+  S["store.ts<br/>Thema und Modus"] -->|"data-theme, data-mode<br/>auf html"| C
+```
+
+*Abbildung 59.1: Die Themen vom Wert zur Oberfläche.*
+
+1. `app/src/theme/css.ts` macht aus der Tabelle Stylesheet-Blöcke: `:root[data-theme="…"][data-mode="…"] { --c-surface-2: …; }`. Der Name wird in Bindestrich-Schreibweise gewandelt (`surface2` wird `--c-surface-2`, `kebab` in `css.ts`); Linien bekommen `--w-` (Stärke) und `--d-` (Strich), Deckkräfte `--o-`.
+2. Das Ergebnis ist **eingecheckt** als `app/src/theme/themes.generated.css`, weil die Sicherheitsrichtlinie keine eingebetteten Stile erlaubt (Kapitel 64). `npm run make:theme-css` schreibt es neu; ein Test (`tests/unit/theme/themes.test.ts`, „is up to date“) schlägt fehl, wenn es nicht zur Tabelle passt.
+3. `app/src/index.css` bindet die Variablen an Tailwind (`@theme inline`): `--color-surface: var(--c-surface)` und so weiter. Die Standardfarben und Standardradien von Tailwind sind entfernt; ein Baustein kann nur Namen aus der Tabelle benutzen (`bg-surface`, `text-fg`, `text-muted`, `border-line`, `bg-primary`, …).
+4. `app/src/theme/store.ts` hält Thema und Modus und schreibt sie als `data-theme` und `data-mode` auf das Wurzelelement; `runtime.ts` ist der Speicher des laufenden Programms (`useTheme`). Die Wahl liegt in den Einstellungen unter `theme.key` und `theme.mode`.
+5. Hell oder dunkel folgt **beim allerersten Start einmal** der Wahl des Installers, sonst dem System (`prefers-color-scheme`), und wird dann gespeichert. Ein „System“ gibt es danach nicht mehr. Vor dem ersten Skript gilt der Rückfall im Stylesheet: Vorgabethema, hell oder dunkel nach dem System.
+6. Die 3D-Ansicht liest ihre Farben, Stärken und Maße aus demselben Thema (`styleFromTheme` in `app/src/viewport/style.ts`); sie hat keine eigenen.
+
+**Eine neue Farbe anlegen:**
+
+1. Namen in `colourTokenNames` aufnehmen und in `themes.ts` für alle sieben Themen in beiden Modi einen Wert eintragen (der Typ `ColourTokens` und der Test „has every token“ erzwingen es).
+2. In `index.css` die Tailwind-Zeile ergänzen (der Test „maps every colour token to a Tailwind colour“ prüft es).
+3. `npm run make:theme-css`.
+4. Wo die Farbe vor einem Grund steht, das Paar in `contrastPairs` aufnehmen (59.3).
+
+## 59.3 Die Kontrastprüfung
+
+`app/src/theme/contrast.ts` rechnet nach WCAG 2.x (`luminance`, `contrastRatio`) und führt die Liste `contrastPairs`: je Paar eine Vordergrundfarbe auf einer oder mehreren Hintergrundfarben, mit Art und Nummer (`t…` Text, `u…` Bedienelemente, `l…` Linien der 3D-Ansicht).
+
+| Art | Mindestverhältnis normal | Hoher Kontrast |
+|---|---|---|
+| Text (`text`) und Markenfarbe (`brand`) | 4,5 : 1 | 7 : 1 |
+| Bedienelement (`ui`) und Linie (`line`) | 3 : 1 | 4,5 : 1 |
+
+Die Werte stehen in `contrastTargets`. Zum Hintergrund eines Paares gehören auch **abgeleitete Farben**, die das Stylesheet mischt und die in keinem Thema stehen (`fieldTint`, `fieldTintError`, `progressTrack`, `dockTint`, `usageMark`; ihre Anteile als Konstanten wie `FIELD_TINT_SHARE` müssen zu `index.css` passen). `evaluatePairs(theme, mode)` gibt je Paar das schlechteste Verhältnis über seine Hintergründe zurück. Ein Test je Thema und Modus (`themes.test.ts`, „contrast of every theme in both modes“) fordert, dass kein Paar unter dem Ziel liegt; das Thema `kontrast` hat das strengere Ziel (`highContrast`).
+
+Weitere Prüfungen, jeweils in `tests/unit/theme/`: das Thema „Farbsicher“ für Farbfehlsichtigkeit (`cvd-pairs.test.ts`, Simulation und Farbabstand CIEDE2000 in `tests/e2e/support/cvd.ts`), die drei Skizzenzustände (`sketch-states.test.ts`), die Farben der Bauteile (`component-colours.test.ts`) und die der Symbole. In Playwright misst `contrast.spec.ts` und weitere Spezifikationen mit `contrast` im Namen dieselben Verhältnisse am echten Fenster.
+
+Gilt ein Paar nur mit einer begründeten Ausnahme, steht sie im Test mit dem Grund, und ein weiterer Test stellt sicher, dass die Ausnahme verschwindet, sobald sie unnötig ist (`themes.test.ts`, Ecklasche).
+
+# 60 Texte und Übersetzungen
+
+Deutsch ist die Quelle aller Texte, Englisch der Ersatz für alles, was einer Sprache fehlt. Beide stehen als getippter Code im Projekt. Jede weitere Sprache ist ein Ordner mit Datendateien (60.4), den auch jemand ohne Programmierkenntnisse pflegen kann. Angelegt sind Italienisch, Spanisch, Französisch und Russisch; wählbar wird eine Sprache erst, wenn sie vollständig ist und die Prüfung besteht (60.6).
+
+## 60.1 Aufbau
+
+- **Kern:** `app/src/i18n/de.ts` und `en.ts`. Deutsch legt die Form fest (`typeof de`), Englisch ist gegen sie getippt (`CoreMessages` in `types.ts`): Ein Schlüssel, der nur in einer Sprache steht, lässt sich nicht übersetzen.
+- **Stücke je Paket:** Wer eine Schrittart oder ein Werkzeug anlegt, bringt eigene Dateien mit, statt `de.ts` zu ändern. `core.ts` findet sie mit `import.meta.glob`:
+
+| Ordner (je `de/` und `en/`) | Landet in | Inhalt |
+|---|---|---|
+| `de/<art>.ts` | `steps.<art>.*` | Texte einer Schrittart; der Dateiname ist die Art |
+| `de/sketch/<name>.ts` | `sketch.*` | Skizzenwerkzeuge und -formen |
+| `de/main/<name>.ts` | `main.*` | Hauptfenster |
+| `de/commands/<name>.ts` | `commands.*` | Titel der Befehle (Befehlssuche, Kapitel 39) |
+| `de/problem/<art>.ts` | `model.problem.*` | Worte zu den Problemcodes der Engine |
+
+- **Zusammenführen:** `mergeTexts` setzt Gruppen zusammen. Ein Schlüssel, den zwei Dateien (oder eine Datei und der Kern) setzen, ist ein Fehler im Code und wirft beim Laden, mit Namen von Datei und Schlüssel. Die Reihenfolge der Dateien ändert das Ergebnis nicht.
+- **Typen:** Jede deutsche Datei trägt ihre Form in eine Schnittstelle ein (`declare module "../types.ts" { interface StepMessages { … } }`, ebenso `SketchMessages`, `MainMessages`, `CommandMessages`, `ProblemMessages`); die englische Datei wird gegen sie getippt (`MainTexts<K>` und die Verwandten). `MessageKey` ist die Vereinigung aller Pfade und wird beim Übersetzen geprüft.
+- **Produktname:** In Texten steht `{product}`; `bindProduct` ersetzt es einmal beim Laden durch den Namen aus `branding/branding.json`. Der Test `tests/unit/branding-literals.test.ts` verbietet den Namen als Wortlaut im Code.
+
+## 60.2 Laufzeit
+
+`app/src/i18n/runtime.ts` ist der Speicher des Programms: `i18n` (`createI18nStore`) und die Haken `useI18n()` (Sprache, `decimalComma` und `t`) und `useT()`.
+
+- `t(key, params)` schlägt den Schlüssel nach und füllt `{name}`-Platzhalter (`formatMessage`). Ein Platzhalter ohne Wert bleibt sichtbar, ein unbekannter Schlüssel wirft (`lookup`).
+- **Startsprache:** die gespeicherte Wahl (Einstellung `language`); gibt es keine, die Wahl des Installers (Kapitel 62), sonst die erste Systemsprache, wenn das Programm sie anbietet, sonst Englisch (`resolveInitialLanguage`). Die Wahl wird einmal gespeichert; später gilt nur noch die des Benutzers. Eine gespeicherte Sprache, die diese Fassung nicht anbietet, zeigt Englisch und bleibt gespeichert. `document.documentElement.lang` folgt.
+- **Laden:** Deutsch und Englisch sind immer da. Jede andere Sprache ist ein eigenes Stück des Bündels (`app/src/i18n/files/<kürzel>.ts`) und wird beim ersten Gebrauch aus den Dateien des Programms gelesen, nie aus dem Netz. `main.tsx` zeichnet erst nach `i18n.ready`; so blitzt beim Start keine andere Sprache auf. Beim Umschalten bleibt das Fenster in der alten Sprache, bis die neue da ist; die letzte Wahl gilt. Lässt sich eine Sprache nicht lesen, bleibt das Fenster, wie es ist (beim Start: Englisch), und der Fehler steht im Protokoll.
+- **Fenster:** Abgelöste Bereichsfenster gehören zum selben Baum und wechseln mit. Der Hauptprozess hat keine Texte; die Beschriftung seiner Dialoge schickt die Seite mit.
+- Im Kanal `dev` erzwingt `?lang=<kürzel>` eine Sprache für einen Seitenaufruf, ohne zu speichern, auch eine unfertige. `?lang=pseudo` verlängert jeden deutschen Text (60.7).
+- **Zahlen und Daten:** `localeOf(language)` gibt die Kennung für `Intl`, `usesDecimalComma(language)` oder `decimalComma` aus `useI18n()` das Dezimalzeichen, `formatTimestamp` den Zeitstempel. Nie `language === "de"` abfragen, um etwas über Zahlen zu erfahren. Eingabefelder lesen in jeder Sprache Komma und Punkt; Formeln und Dokumente ändern sich durch die Sprache nicht.
+- **Nur auf Deutsch und Englisch** gibt es Handbuch, Clips, Änderungsprotokoll, Funktionsübersicht, Angaben zu Drittbausteinen und die Kopfzeile der Parametertabelle (CSV). `contentLanguage(language)` sagt, welche der beiden eine Sprache dort bekommt: Deutsch nur für Deutsch, sonst Englisch. Abschnitte und Sprungmarken des Handbuchs bleiben dadurch dieselben.
+
+## 60.3 Einen Text anlegen
+
+1. Passende Stelle wählen: gehört der Text zu einer Schrittart, ihre Datei `de/<art>.ts`; zu einem Skizzenwerkzeug `de/sketch/<name>.ts`; zum Hauptfenster `de/main/<name>.ts`; sonst den Kern `de.ts`.
+2. Den deutschen Schlüssel mit Text eintragen. Platzhalter als `{name}`. Den Produktnamen als `{product}`, nie als Wort.
+3. Dieselbe Stelle in `en/…` mit demselben Schlüssel und denselben Platzhaltern eintragen. Der Übersetzer ist der Compiler: Es lässt sich sonst nicht bauen.
+4. Im Code `t("…")` mit dem vollen Pfad benutzen.
+5. `npx vitest run tests/unit/i18n` prüfen lassen.
+
+Die Tests in `tests/unit/i18n/i18n.test.ts` stellen zur Laufzeit sicher: gleiche Schlüssel und gleiche Platzhalter in beiden Sprachen, kein leerer Text (bis auf eine genannte Ausnahme), im Deutschen Anrede mit „du“, kein deutscher Text, der unübersetzt im Englischen steht. Weitere Dateien halten festgenagelte Formulierungen und Namensräume (`ui-texts.test.ts`, `text-namespaces.test.ts`, `step-texts.test.ts`, `sketch-texts.test.ts`, `problem-texts.test.ts`).
+
+Die Texte der Engine-Probleme kommen nicht als Text aus der Engine: Sie schickt einen Code mit Werten, die Seite macht den Satz (`model.problem.*`). Das Benutzerhandbuch und die Hilfe sind kein Teil dieses Systems (Kapitel 53).
+
+Ein neuer oder geänderter Text macht eine fertige Übersetzung unvollständig: `npm run check:translations` nennt den fehlenden Schlüssel, und der Test `translation-check.test.ts` schlägt an. Ändert sich nur der deutsche Wortlaut, merkt die Prüfung das nicht; dann die Übersetzungen von Hand mitziehen.
+
+## 60.4 Weitere Sprachen: die Dateien
+
+| Datei | Inhalt |
+|---|---|
+| `translations/languages.json` | Alle bekannten Sprachen: Kürzel, eigener Name, Kennung für Zahlen und Daten. Programm und Installationsprogramm lesen dieselbe Liste. |
+| `translations/offered.generated.json` | Die wählbaren Sprachen; schreibt nur `npm run check:translations -- --write`. |
+| `translations/<kürzel>/language.json` | `{ "complete": false }`, bis die Übersetzung fertig ist. |
+| `translations/<kürzel>/<bereich>.json` | Die Texte eines Bereichs: `common.json`, `sketch.json`, `steps/<art>.json`, `main/<gruppe>.json` … (`fileOfKey` in `scripts/i18n/source.ts`). |
+| `translations/<kürzel>/setup.json` | Die Texte des Installationsprogramms (Schlüssel `setup.*`). |
+| `translations/<kürzel>/library.json` | Namen der mitgelieferten Materialien und Aussehen (`library.*`). |
+| `docs/uebersetzung/` | Anleitung für Übersetzer und ein Glossar je Sprache. |
+
+Es gibt bewusst eine Datei je Bereich statt einer je Sprache: Mehrere Menschen oder Agenten können gleichzeitig arbeiten, ohne dieselbe Datei anzufassen. Jede Datei trägt ihre Texte unter dem vollen Schlüssel, versteht sich also für sich allein, und `putFiles` legt sie einfach übereinander. `overlay` (`merge.ts`) legt das Ergebnis über Englisch: Ein fehlender, leerer oder falsch geformter Eintrag bleibt Englisch, ein unbekannter wird übergangen.
+
+**Mehrzahl** (`plural.ts`): Deutsch und Englisch haben für „eins“ einen eigenen Schlüssel (`…One`). Eine Sprache mit mehr Formen schreibt statt des Textes `{ "$plural": "count", "one": …, "few": …, "many": …, "other": … }`; die Form wählt `Intl.PluralRules`. Im Code ändert sich nichts, solange die Zahl als Parameter übergeben wird. Das Installationsprogramm kennt keine Formen.
+
+**Eine Sprache hinzufügen:** Zeile in `languages.json`, Ordner mit `language.json`, `app/src/i18n/files/<kürzel>.ts` nach dem Muster der anderen, Eintrag in `loaders` (`core.ts`; der Compiler verlangt ihn), dann `npm run translations:glossary`.
+
+## 60.5 Übersetzen
+
+| Befehl | Tut |
+|---|---|
+| `npm run translations:glossary` | Schreibt `docs/uebersetzung/glossar.<kürzel>.md` neu: Deutsch und Englisch aus der Oberfläche, ausgefüllte Spalten bleiben. Die Begriffe stehen in `scripts/i18n/glossary-terms.ts`. |
+| `npm run translations:work -- --lang it --area steps/hole` | Schreibt die offenen Texte eines Bereichs als flache Liste nach `_build/i18n/work/`. |
+| `npm run translations:apply -- --lang it <datei>` | Ordnet eine flache Liste `{ "<schlüssel>": "<text>" }` in die Dateien ein, in der Reihenfolge der Quelle. |
+| `npm run check:translations` | Tabelle aller Sprachen; mit `--lang`, `--area` und `--hints` die Einzelheiten. |
+
+## 60.6 Die Prüfung
+
+`scripts/i18n/rules.ts` kennt Fehler und Hinweise. **Fehler** halten eine Sprache aus dem Programm: fehlender oder überzähliger Text, falsche Platzhalter, ausgeschriebener Produktname, fehlende oder unbekannte Mehrzahlformen, unveränderter englischer oder deutscher Text (außer unter `"$same"` genannt), veränderte Fehlercodes und Formelwörter, Zeichen, die der Schrift fehlen, falsche Leerzeichen, doppelte Schlüssel, Text in der falschen Datei. **Hinweise** sind Ausreißer in der Länge gegenüber dem Deutschen, ein anderes Satzende, ein Zahlwort ohne Formen und eine Abweichung vom Glossar.
+
+Wählbar ist eine Sprache, wenn `language.json` sie fertig nennt **und** kein Fehler bleibt. Der Test `tests/unit/i18n/translation-check.test.ts` vergleicht die Liste der wählbaren Sprachen mit diesem Ergebnis und verlangt ein aktuelles Glossar.
+
+Die Schrift Geist enthält alle Buchstaben der angelegten Sprachen, auch das kyrillische Alphabet. Es fehlt das schmale geschützte Leerzeichen U+202F, das `Intl` im Französischen zwischen Tausendern setzt; es kommt aus der Systemschrift und ist unsichtbar.
+
+## 60.7 Platz für längere Texte
+
+`npm run check:text-room` öffnet Ladebild, Willkommensbild, Hauptfenster, Einstellungen und alle Funktionsdialoge der Galerie in einem Edge ohne Fenster bei 960 und 1280 Pixeln Breite, einmal auf Deutsch und einmal mit verlängerten Texten, und nennt jeden Text, der nur verlängert abgeschnitten wird. Mit `--lang it` prüft es eine Übersetzung, mit `--shots` legt es Bilder nach `_build/i18n/text-room/`. Es läuft ohne Engine: Was nur mit einem Modell erscheint, sieht es nicht. `npm run check:setup-layout` baut das Installationsprogramm und prüft jede seiner Seiten in jeder Sprache, die Texte dafür hat.
+
+**Auswahlleisten bei langen Wörtern.** `Segmented` (`app/src/ui/Segmented.tsx`) ist die verbundene Leiste für eine Wahl. Mit `orientation="auto"` (Voreinstellung) bleibt sie eine Reihe, solange die Wörter in den Platz passen, und wird sonst dieselbe Leiste als senkrechte Liste, ohne dass etwas abgeschnitten, versteckt oder seitlich gescrollt wird. Gemessen wird vor dem ersten Zeichnen: Die Breite der Reihe wird gemerkt, solange sie eine Reihe ist, und neu gemessen, wenn sich die Wörter ändern, die Schrift geladen ist oder der Platz wechselt (`ResizeObserver`). Nur Wörter und Platz entscheiden, nie der gewählte Wert, die Form wechselt also nicht während der Arbeit. Den Platz bestimmt der Elternknoten abzüglich der Geschwister in derselben Zeile; `BarRoom` nennt ein anderes Element, wenn die Leiste dessen Breite nutzen darf. `onOrientation` meldet den Wechsel. `"horizontal"` und `"vertical"` erzwingen eine Form. `LanguageChoice.tsx` erzwingt die Liste ab mehr als drei Sprachen.
+
+# 61 Info-Fenster, Drittbausteine und Funktionsübersicht
+
+## 61.1 Das Info-Fenster
+
+„Über HalfCube“ (`app/src/about/`) ist ein Dialog mit einem dunklen Markenstreifen links (Logo, Wortmarke, Version mit Kanalzeichen, Marken „Frühphase“ und Kanal, Urheberzeile) und zwei Reitern rechts, „Info“ und „Lizenzen“.
+
+| Datei | Aufgabe |
+|---|---|
+| `AboutDialog.tsx`, `AboutInfo.tsx`, `AboutLicences.tsx`, `about.css` | Dialog, die beiden Reiter. |
+| `state.ts` | Der Zustand liegt in der Adresse: `?about=info` oder `?about=licenses&item=<id>`, `aboutStore.open(...)`. Ein Neuladen (F5) behält die Ansicht. Eine Quelle für das ganze Fenster: Titelleiste, Statuszeile und Willkommensbild rufen nur `open`, der eine Dialog in `App.tsx` liest. |
+| `catalogue.ts` | Die Liste der Lizenzen: eigene Texte (`selfItems`: die Lizenz des Programms, PolyForm Shield 1.0.0, und die Datei `NOTICE`) und die erzeugten Drittbausteine, gruppiert und durchsucht. `EARLY_ACCESS` schaltet die Marke „Frühphase“. |
+| `licences-data.ts` | Die einzige Stelle, die `third-party.generated.ts` einliest und gegen den Typ `ThirdPartyEntry` prüft. |
+| `licence-text.ts` | Lädt eine Lizenz als Textdatei der Seite (`licenses/<id>.txt`), nur Pfade der Form `licenses/<name>.txt`. |
+| `external-url.ts` | Welche Adressen das Programm an den Browser gibt (nur einfache https-Adressen, 64.3). |
+| `sandbox-view.ts`, `version-report.ts` | Die Stufe der Sandbox der Engine in den technischen Einzelheiten; der Text von „Version kopieren“ (Produkt, Version, Electron, OCCT, Stufe). |
+
+## 61.2 Die Liste der Drittbausteine
+
+Die Liste im Reiter „Lizenzen“ wird erzeugt, nie von Hand geschrieben: `npm run notices` (`scripts/notices/generate.ts`, Bausteine in `notices.ts`). Eingaben, alle gelesen und nichts erfunden:
+
+| Eingabe | Gibt |
+|---|---|
+| `third_party/manifest.json` | Bausteine der Engine: Version, SPDX-Lizenz, Quelle, Lizenzdateien, wo gepinnt geladen |
+| `package.json`, `package-lock.json`, `node_modules/` | Baum der Pakete der Seite, ihre Versionen, Lizenzen und Texte |
+| `engine/_deps/` | Lizenzdateien und Kopfzeilen der Quellen der Engine (nach `fetch-deps`) |
+| `third_party/licenses/` | Eingelegte Texte, wo ein Baustein keinen mitbringt (durch SHA-256 festgelegt) |
+| `third_party/notices.sources.json` | Von Hand: Gruppen (`engine`, `ui`, `shell`), Zwecke und Anzeigenamen, die wenigen Tatsachen, die keine Datei hält (mit Gegenprüfung); Electron, Velopack und die Laufzeit von Visual C++ müssen bei neuer Version bestätigt werden |
+| `LICENSE`, `NOTICE`, Schriften | Eigene Texte |
+
+Ausgabe: `app/src/about/third-party.generated.ts` (die Einträge) und `app/public/licenses/<id>.txt` (die Texte, im Bündel unter `licenses/`). Ein fehlender oder widersprüchlicher Eintrag erzeugt nie ein Teilergebnis: Alle Probleme werden gesammelt gemeldet (Ausgang 2). `--check` meldet Abweichung mit Ausgang 1. Veraltete Texte von Bausteinen, die es nicht mehr gibt, löscht das Schreiben.
+
+`npm run check:notices-bundle` (`verify-bundle.ts`) baut die Seite in einen temporären Ordner und prüft, dass jedes Paket im Bündel zu einem Eintrag gehört, keines der als „nicht gebündelt“ geführten darin steckt und jede genannte Textdatei im Bau liegt; außerdem importieren Hauptprozess und Vorladeskript nichts außer `electron`.
+
+Wer ein Paket in `package.json` aufnimmt oder eine Bibliothek in die Engine, muss es in `notices.sources.json` oder `manifest.json` eintragen und `npm run notices` ausführen, sonst schlagen die Prüfungen an.
+
+## 61.3 Die Funktionsübersicht
+
+„Was kann HalfCube?“ zeigt, was die aktuelle Fassung wirklich kann (nichts Geplantes). Die **eine Quelle** ist `docs/funktionen/funktionen.json`.
+
+- Form: Bereiche (`featureAreaIds`: `sketch`, `body`, `view`, `ui`, `install`, `general`, in dieser Reihenfolge wie im Änderungsprotokoll), je mit Titel und einer kurzen Zeile für die Karte des Willkommensbildes, und Einträge mit Titel, Anmerkung und Taste, Unterpunkte eine Ebene tief. Alle Texte stehen in beiden Sprachen. Tasten stehen sprachneutral (`Ctrl+Z`), das Programm schreibt sie in der Sprache der Oberfläche.
+- `app/src/features/data.ts` liest die Datei und prüft die Form beim Laden; ein Test (`tests/unit/features/data.test.ts`) prüft die echte Datei. Ein verformter Eintrag fällt in der CI auf, nicht beim Benutzer.
+- Der Dialog (`FeaturesDialog.tsx`, `FeatureEntries.tsx`, `search.ts`, `state.ts`) liegt wie das Info-Fenster in der Adresse (`?features=<Bereich>`), hat links die Bereiche mit Trefferzahl und rechts die Einträge, und eine Suche.
+- `npm run features` (`scripts/features/generate.ts`, `render.ts`) schreibt daraus die öffentlichen Dateien `docs/funktionen/FUNKTIONEN.md` und `FEATURES.md`; `check:features` prüft sie.
+
+Eine sichtbare Funktion verlangt also zwei Änderungen: einen Eintrag in `funktionen.json` und danach `npm run features`.
+
+# 62 Willkommensbild und Einrichtung
+
+Zwei Dinge hängen am ersten Start: die Wahl, die der Installer trifft, und das Willkommensbild des Programms.
+
+## 62.1 Die Wahl des Installers
+
+Das Setup-Fenster (`installer/setup/`, Seiten Willkommen, Lizenz, Ort, Installieren, Fertig) schreibt am Ende `setup-choices.json` in den Datenordner des Benutzers (`%APPDATA%\HalfCube`): genau die Felder `version` (1), `language` (das Kürzel einer angebotenen Sprache, 60.4) und `colorMode` (`light` oder `dark`).
+
+1. Der Hauptprozess liest die Datei beim Start (`readSetupChoices` in `desktop/src/setup-choices-file.ts`). Sie darf höchstens 4096 Byte groß sein, wird als JSON gelesen (eine Byte-Order-Marke am Anfang, wie sie PowerShell schreibt, wird abgeschnitten) und streng geprüft (`parseSetupChoices` in `app/src/setup-choices.ts`: genau diese drei Schlüssel, Version 1, nur die erlaubten Worte). Alles andere gilt als „keine Datei“ und wird mit einer Zeile ins Protokoll vermerkt. Ein fehlendes Dokument ist der Normalfall.
+2. Das Vorladeskript fragt den Hauptprozess **synchron** (`ipcRenderer.sendSync(IPC_SETUP_CHOICES)`), weil die Seite die Wahl vor ihrem ersten Bild braucht. Der Hauptprozess antwortet nur dem eigenen obersten Rahmen. Die Seite liest `window.desktopBridge.setupChoices`.
+3. Die Wahl wirkt **nur beim ersten Start**: `language` bestimmt die Startsprache (60.2), `colorMode` hell oder dunkel (59.2). Danach gelten die gespeicherten Einstellungen.
+4. Entwicklung und Tests (ungepackt) können eine andere Datei angeben: `HALFCUBE_SETUP_CHOICES_FILE`. Im gepackten Programm wirkt die Variable nicht.
+
+Die Seite „Sprache“ gibt es im Programm selbst nicht; die Sprache wählt der Installer (Kommentar in `Welcome.tsx`). Das Setup-Fenster und das Entfernen beschreibt `installer/README.md`.
+
+## 62.2 Das Willkommensbild
+
+`app/src/screens/welcome/Welcome.tsx` ist ein Dialog mit drei Seiten, links eine Schrittleiste:
+
+| Seite | Inhalt |
+|---|---|
+| 1 | Der Leitsatz (`branding.slogan`, auch in der deutschen Fassung englisch, mit `lang="en"` für Vorlesegeräte) und vier Merkpunkte. |
+| 2 | „Was diese Vorabversion kann“: eine Karte je Bereich der Funktionsübersicht (`FeaturesPage.tsx`); eine Karte öffnet „Was kann HalfCube?“ bei diesem Bereich (61.3). |
+| 3 | „Womit möchtest du anfangen?“: Neues Projekt, Projekt öffnen, Kurze Tour. |
+
+Die Seitenfolge ist in `steps.ts` als reine Funktionen (`nextPage`, `previousPage`, `stepState`) und damit einzeln zu testen.
+
+**Wann es erscheint:** `App.tsx` öffnet es, wenn die Einstellung `welcome.hidden` nicht `1` ist **und** die Adresse nicht `screen=main` trägt, und zeigt es erst, wenn das Ladebild an das Hauptfenster übergeben hat (`welcomeOpen && startupDone`). Es kommt also bei jedem Start, bis der Benutzer „Beim nächsten Start nicht mehr anzeigen“ ankreuzt (`preference.ts`, `welcomeHiddenKey`).
+
+**Was es auslöst:**
+
+- **Neues Projekt:** `files.flow.newDocument()`; gibt es ungespeicherte Änderungen, fragt der Dateiablauf zuerst. Bricht der Benutzer ab, bleibt das Willkommensbild offen. Ohne Dateidienst (Demo-Szenen) wird ein leeres Dokument angelegt.
+- **Projekt öffnen:** `files.flow.open()` mit dem Dialog des Systems.
+- **Kurze Tour:** schließt das Willkommensbild und fordert die Einführung des lebendigen Helfers an (`helperStore.requestIntro()`, Kapitel 53.6).
+- Jede Schließung (Esc, Knopf, „Später“) setzt die Adresse auf `screen=main`, damit ein Neuladen gleich im Hauptfenster landet.
+
+Solange das Willkommensbild offen ist, warten drei Dinge: die Wiederherstellung nach einem Absturz (`checkRecovery`), die Meldung über beschädigte Einstellungen (`useSettingsProblems`) und die Hinweise des Helfers (`helperReady`). Das Info-Fenster und die Funktionsübersicht liegen über dem Willkommensbild; ihr Zustand steht in der Adresse.
+
+# 63 Anzeige, Renderer und Skalierung
+
+## 63.1 Der Renderer der 3D-Ansicht
+
+`app/src/viewport/three-viewport.ts` benutzt `THREE.WebGPURenderer` aus `three/webgpu`. Dieser Renderer nimmt **WebGPU**, wenn es vorhanden ist, sonst einen **WebGL-2-Zweig** derselben Bibliothek. Beide zeichnen mit vierfacher Kantenglättung (MSAA 4x) und mit umgekehrtem Float-Tiefenpuffer (`reversedDepthBuffer`, Kapitel 42); ohne die Erweiterung `EXT_clip_control` fällt der WebGL-Zweig auf den normalen Tiefenpuffer zurück, und `BackendInfo.reversedDepth` meldet es.
+
+- `createRenderer` legt den Renderer an, ruft `renderer.init()` und liest zurück, womit er wirklich läuft (`BackendInfo`: `backend` `"WebGPU"` oder `"WebGL2"`, `forcedWebGL2`, Adapter oder `webglRenderer`, `msaaSamples`, `reversedDepth`, `initMs`). Das geht in die Meldungen und in „Über HalfCube“.
+- `createViewport` (`app/src/viewport/index.ts`) lädt three.js erst bei Bedarf und meldet einen Fehler, wenn weder WebGPU noch WebGL 2 anspringt.
+- **Erzwungenes WebGL 2:** Die Umgebungsvariable `HALFCUBE_RENDERER=webgl2` (auch im installierten Programm) ist für Tests und zur Diagnose auf einer bestimmten Grafikkarte. Es ist **keine Einstellung des Benutzers**. `desktop/src/renderer-choice.ts` hängt `renderer=webgl2` an die Adresse des Fensters (`addressWithRenderer`); `MainWindow.tsx` liest es einmal beim Öffnen, `ViewportView.tsx` gibt es als `renderer` weiter. Ein anderer Wert als `webgl2` oder `auto` wird im Protokoll vermerkt und ignoriert.
+- **Wenn die Ansicht nicht startet:** `app/src/viewport/unavailable.ts` macht aus der Messung (`GraphicsProbe`: gibt es WebGPU, gibt es WebGL 2) einen Text mit Code. `HC-VIEW-001`: keine Grafikschnittstelle. `HC-VIEW-002`: eine ist da, der Start scheiterte. `HC-VIEW-003`: Grafikgerät verloren und nicht wiederherzustellen. `HC-VIEW-004`: ein Programmteil der Ansicht ließ sich nicht laden. Die rohe Fehlermeldung der Bibliothek ist nie der Text, sie steht nur in den Einzelheiten.
+
+**Grafikoptionen:** `app/src/viewport/graphics.ts` kennt drei Stufen (`standard`, `high`, `maximum`, Vorgabe `high`) und Einzeloptionen (Tonwertkurve, Umgebungslicht, Bodenschatten, Größe der Schattenkarte, Auflösung, Ruhebild mit 0, 16, 32 oder 64 Bildern, Umgebungsverdeckung, Spiegelungen). `app/src/prefs/graphics-settings.ts` speichert die Wahl: die Stufe oder `custom`; die eigenen Werte bleiben beim Wechsel der Stufe erhalten. Eine neue Option braucht ihren Eintrag in `graphicsOptionSpecs`, eine Beschreibung in `app/src/screens/main/graphics-options.ts` und Texte; ein Test fällt, solange eine Option der Ansicht fehlt.
+
+## 63.2 Wahl des Monitors
+
+Nur wenn `HALFCUBE_WINDOW_DISPLAY` gesetzt ist (`primary` oder `secondary`), wählt das Programm den Monitor; sonst entscheidet das System. Der Hauptprozess (`planPlacement`, `placeOnDisplay` in `main.ts`) benutzt die reinen Funktionen in `desktop/src/display-choice.ts`:
+
+- `chooseDisplay`: „primary“ ist der Hauptmonitor. „secondary“: unter den anderen zuerst Querformat, dann die größte Fläche in echten Pixeln, dann der nächste zum Hauptmonitor, dann die kleinste Kennung. Mit nur einem Monitor bleibt es der Hauptmonitor.
+- `windowRectOn`: das Fenster zentriert im Arbeitsbereich, in Standardgröße 1440 × 900 oder, wenn es nicht passt, Arbeitsbereich minus 6 % Rand je Seite.
+- Weil Windows bei gemischten Skalierungen Größe und Lage falsch umrechnet, setzt `placeOnDisplay` das Rechteck bis zu dreimal neu und schreibt das Ergebnis ins Protokoll.
+
+`HALFCUBE_WINDOW` (`inactive` oder `minimized`) startet das Fenster, ohne den Fokus zu nehmen; das Fenster ist dann nicht aktivierbar (`focusable: false`) und die Fenster der Bereiche bleiben auf dem Monitor des Hauptfensters (`panel-windows.ts`, Kapitel 37). Das minimierte Zeigen läuft über `native-window.ts` (Windows: `SW_SHOWMINNOACTIVE`), weil `minimize()` das nächste Fenster aktivieren würde. Beide Variablen sind für Tests und den Start im Hintergrund durch `dev.ps1` da (57.4).
+
+## 63.3 Größe der Oberfläche
+
+Einstellung „Größe der Oberfläche“ (Reiter „Darstellung“), gespeichert als `settings.interfaceScale`. Die Stufen stehen in `app/src/prefs/interface-scale.ts`: `90`, `100` (Vorgabe), `110`, `125`, `150` Prozent.
+
+- Die Größe ist der **Zoomfaktor der Fenster** (`webContents.setZoomFactor`, `desktop/src/interface-scale.ts`). Die Seite zeichnet weiter in CSS-Pixeln, Schrift, Symbole, Knöpfe, Abstände und Dialoge wachsen zusammen, die Zeichenfläche der 3D-Ansicht bleibt scharf (ihre Gerätepixel folgen dem Pixelverhältnis der Seite) und zeigt denselben Teil des Modells auf derselben körperlichen Fläche.
+- Der Hauptprozess liest den Wert beim Laden der Einstellungen und bei jedem Schreiben (`onLoaded` und `onWritten` in `main.ts`) und wendet ihn nach jedem Laden eines Fensters erneut an, weil eine neu geladene Seite bei 100 % beginnt.
+- **Wenn das Fenster zu klein ist:** Eine Stufe gilt nur, solange der Inhaltsbereich mindestens `MIN_PAGE` (940 × 550) mal Stufe groß ist (`effectiveInterfaceScale`); sonst gilt die nächstkleinere, die passt. So bleibt nichts unerreichbar, und ein größeres Fenster bringt die gewählte Stufe zurück. Die Stufen unter 100 % passen überall, wo 100 % passt.
+- Die Fenster der Bereiche folgen immer dem Faktor des Hauptfensters (`attachPanel`), damit ein Bereich überall gleich aussieht.
+- Sonst ändert nichts den Zoom: Das Programm hat kein Menü, also tun Strg + Plus, Strg + Minus und Strg + 0 nichts.
+
+# 64 Sicherheit im Überblick
+
+Dieses Kapitel fasst zusammen, was das Programm gegen Fehlgebrauch schützt, und nennt für jede Maßnahme die Stelle. Es ersetzt nicht die Kapitel zu einzelnen Bereichen (Sandbox, Kapitel 43; Leser, Kapitel 50; Updates, Kapitel 2).
+
+## 64.1 Das Fenster (Electron)
+
+In `desktop/src/main.ts` (`createWindow` und die Anmeldungen darum):
+
+| Maßnahme | Stelle |
+|---|---|
+| Kontextisolation an, keine Node-Integration (auch nicht in Arbeitern), Sandbox, Websicherheit an, keine unsicheren Inhalte, kein `webview`-Tag | `webPreferences` in `createWindow`, `app.enableSandbox()` |
+| Entwicklerwerkzeuge nur im ungepackten Programm | `devTools: !app.isPackaged` |
+| Genau eine Instanz je Datenordner | `requestSingleInstanceLock` |
+| Keine Navigation weg von der eigenen Seite, auch kein Umleiten | `will-navigate`, `will-redirect` mit `isOwnUrl` |
+| Keine neuen Fenster, außer den Fenstern der Bereiche (`about:blank`, geprüfte Merkmale) | `setWindowOpenHandler` mit `deny`; `panel-windows.ts` erlaubt genau diese |
+| Kein `webview` | `will-attach-webview` wird verhindert |
+| Nur eine Berechtigung: Schreiben in die Zwischenablage | `setPermissionRequestHandler`, `setPermissionCheckHandler` |
+| Kein Netzzugriff der Seite außer der eigenen Herkunft (und dem Entwicklungsserver) | `webRequest.onBeforeRequest`: erlaubt sind `app://<Name>/`, `blob:`, `data:`, im ungepackten Programm `devtools://` und der Entwicklungsserver |
+| Der Entwicklungsserver nur auf `127.0.0.1`, nur ungepackt | `readDevUrl` |
+| Eine andere Engine und andere Dateien für den ersten Start nur ungepackt | `engine-path.ts` |
+
+Das Schema `app://<Name>/` liefert `serveApp` aus dem Ordner `_build/web` (im installierten Programm im Paket): nur `GET` und `HEAD`, der Pfad wird normalisiert und muss im Bündelordner liegen, Dateitypen aus einer festen Tabelle. Das Handbuch kommt aus einem eigenen Ordner mit denselben Prüfungen und zusätzlich einer Prüfung der echten Pfade (Kapitel 53.5).
+
+## 64.2 Kopfzeilen und Inhaltsrichtlinie
+
+`config/security.ts` ist die eine Quelle für den `app://`-Handler und den Entwicklungsserver (`vite.config.ts`, `isolationHeaders`):
+
+- **Isolation:** `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Embedder-Policy: require-corp`, `Cross-Origin-Resource-Policy: same-origin`. Andere Herkünfte können Ressourcen weder einbetten noch die Browsing-Gruppe teilen; das Programm hängt von der Isolation nicht ab.
+- **Inhaltsrichtlinie (CSP):** `default-src 'self'`, `script-src 'self'`, `style-src 'self'` (keine eingebetteten Skripte und Stile, daher das eingecheckte Stylesheet der Themen, 59.2), `img-src 'self' data: blob:`, `font-src 'self'`, `worker-src 'self'` (Arbeiter nur aus dem Bündel, nie aus `blob:` oder `data:`), `connect-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `frame-ancestors 'none'`, `form-action 'none'`. Es gibt **kein** `wasm-unsafe-eval`: Die Seite lädt kein WebAssembly.
+- Dazu `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` und eine `Permissions-Policy`, die Kamera, Mikrofon, Ortung, USB, seriell, HID und Bluetooth sperrt.
+- **Handbuch:** `manualResponseHeaders` sind dieselben, aber mit `frame-ancestors 'self'`, damit das Fenster das Handbuch in einem Rahmen zeigen darf. Die Seiten des Handbuchs tragen eine eigene, noch strengere Richtlinie (`scripts/docs-html/page.mjs`).
+
+Die E2E-Spezifikation `csp-workers.spec.ts` prüft, dass der Arbeiter der Silhouetten unter der Richtlinie läuft; `main-window-navigation.spec.ts` die Sperre der Navigation.
+
+## 64.3 Der Weg nach draußen und die Brücke
+
+- **Kein allgemeiner IPC-Zugang.** Das Vorladeskript legt nur benannte, schmale Aufrufe in die Seite (`bridge` in `preload.ts`). Engine-Nachrichten laufen am Vorladeskript vorbei über den Port (55.2).
+- **Jeder Handler prüft den Absender** mit `isTrustedFrame` (oberster Rahmen, eigene Adresse) und die Argumente noch einmal. Die Seite wird nie als vertrauenswürdig behandelt.
+- **Nach draußen** geht nur: eine einfache https-Adresse (`parseExternalUrl`: kein Benutzername, kein Kennwort, höchstens 2048 Zeichen), die Lizenzdatei von Chromium, die neben der ausführbaren Datei liegt, und das Handbuch an einem geprüften Abschnitt (`desktop/src/external-ipc.ts`). Die Seite nennt nie einen Dateipfad.
+- **Ins Netz** gehen nur zwei Dinge, beide aus dem Hauptprozess: die Suche nach Updates (Kapitel 2) und ein Fehlerbericht, nachdem der Benutzer auf „Senden“ geklickt hat (Kapitel 66).
+- **Dateien und Programme** wählt der Benutzer im Dialog des Systems; ein Pfad, den die Seite liefert, wird nicht benutzt. „3D drucken“ startet nie ein Programm, das die Seite nennt (`desktop/src/print/`, Kapitel 51). Dasselbe gilt für Tabellen und Export.
+- **Fenster der Bereiche** bekommen die Einstellungen des Hauptfensters ohne Vorladeskript: ohne Brücke, mit Sandbox, und es wird nie etwas in sie geladen (`panel-windows.ts`).
+
+## 64.4 Die Engine
+
+- **Eigener Prozess**, verbunden nur über anonyme Pipes (`native-transport.ts`): kein Port, kein Name, den ein anderer Prozess öffnen könnte.
+- **Sandbox unter Windows:** AppContainer-Profil mit Job-Objekt, mit Stufen von LPAC bis „nur Job“; im installierten Programm lässt sich der Starter nicht abschalten, ein fehlender Starter ist eine beschädigte Installation (Kapitel 43). Die Stufe geht an die Seite und erscheint bei einer schwächeren Stufe in der Statuszeile und in „Über HalfCube“.
+- **Eingaben der Engine sind Eingaben von außen:** die Leser fremder Formate sind gehärtet und werden mit zufälligen und beschädigten Dateien getestet (Kapitel 50, `halfcube-engine-fuzz-tests` in 58.1); Rahmen haben feste Grenzen (55.2).
+- **Absturz und Hängen** gefährden die Seite nicht: Der Host überwacht und meldet, die Seite entscheidet über den Neustart und setzt eine Grenze (55.4).
+
+## 64.5 Das gepackte Programm
+
+Beim Packen setzt `scripts/ci/electron-fuses-lib.ts` fünf Fuses der Electron-Datei und liest sie zurück (`scripts/ci/electron-fuses.ts`, von `build-installer.ps1` gerufen):
+
+| Fuse | Zustand | Wirkung |
+|---|---|---|
+| `RunAsNode` | aus | `ELECTRON_RUN_AS_NODE=1` macht das Programm nicht zum Node-Interpreter |
+| `EnableNodeOptionsEnvironmentVariable` | aus | `NODE_OPTIONS` wird nicht gelesen |
+| `EnableNodeCliInspectArguments` | aus | `--inspect` öffnet keinen Debugger-Port |
+| `OnlyLoadAppFromAsar` | an | nur `resources\app.asar` wird geladen, nie ein loser Ordner daneben |
+| `EnableEmbeddedAsarIntegrityValidation` | an | `app.asar` muss zum eingebetteten Hashwert passen |
+
+Die Fuses gelten nur für die gepackte Kopie; das Electron aus `node_modules`, das `dev.ps1` und die E2E-Läufe starten, behält seine Voreinstellung. Der Schutz vor dem Verändern der Dateien wirkt erst, wenn der Installationsordner für andere Programme nicht beschreibbar oder die Datei signiert ist; **ob das Programm signiert wird, ist in den Quellen nicht festgelegt** und hier nicht geprüft. Den Test der Fuses enthält `tests/unit/ci/electron-fuses.test.ts`.
+
+## 64.6 Eigene Sicherheitsregeln beim Ändern
+
+- Neuer IPC-Aufruf: Kanalname im Vertrag der App, Handler mit `isTrustedFrame` und Prüfung der Argumente, schmaler Aufruf im Vorladeskript, einschließlich Test.
+- Neue Seite oder neue Quelle von Inhalten: sie muss unter der Inhaltsrichtlinie von 64.2 laufen; wer sie lockern will, ändert `config/security.ts` an der einen Stelle und begründet es dort.
+- Neue Datei, die das Programm öffnet oder schreibt: über einen Dialog des Systems, nie über einen Pfad der Seite.
+
+# 65 Die Browser-Demo
+
+Die Demo ist ein Ordner mit statischen Dateien: die Oberfläche des Programms und die Engine als WebAssembly-Modul. Alles rechnet im Browser des Besuchers; der Server liefert nur Dateien aus. Sie ist ein eigener Bau. Das Windows-Programm enthält davon nur die kleine Weiche in `app/src/platform-limits.ts`.
+
+## 65.1 Bauen und ansehen
+
+| Schritt | Befehl | Ergebnis |
+|---|---|---|
+| Engine | `powershell -File engine/scripts/build-wasm.ps1 -Demo` | `engine/_build/wasm-demo/`: `halfcube-engine.mjs`, `halfcube-engine.wasm` und `licenses/` mit den Texten der Laufzeit (Emscripten, musl, LLVM). Braucht Docker. |
+| Engine für die Tests | dasselbe mit `-TestCommands` | `engine/_build/wasm-demo-testing/` mit den Befehlen, die die Engine abstürzen oder hängen lassen. |
+| Seite | `npm run build:demo` | `_build/demo/` |
+| Ansehen | `npm run serve:demo` | Ein kleiner Server auf `127.0.0.1` mit den richtigen Kopfzeilen; er nennt die Adresse. `HALFCUBE_DEMO_PORT` legt den Port fest. |
+
+`-Demo` setzt `HALFCUBE_FILE_EXCHANGE=OFF`: Die Leser und Schreiber fremder Formate (STEP, IGES, STL, OBJ, 3MF, DXF) werden nicht übersetzt, und die OCCT-Teile, die nur sie brauchen, nicht gelinkt. Ihre Befehle beantwortet `engine/src/platform/without_exchange.cpp` mit `unknown_command`. Das Modul ist dadurch ein Viertel kleiner (23,4 statt 31,5 MB). Dazu gelten höchstens 2 GB Speicher (`HALFCUBE_WASM_MAX_MEMORY`) und `-sDYNAMIC_EXECUTION=0`: kein Code aus Zeichenketten.
+
+`vite.demo.config.ts` baut `app/demo.html`, legt die zwei Dateien der Engine mit einer Prüfsumme im Namen in `engine/`, schreibt die Lizenzseiten und legt neben jede große Datei eine gepackte Fassung (`.br`, `.gz`). Umgebungsvariablen: `HALFCUBE_DEMO_ENGINE` (anderer Engine-Ordner), `HALFCUBE_DEMO_OUT` (anderer Ausgabeordner), `HALFCUBE_DEMO_QUICK=1` (schnell statt klein packen).
+
+## 65.2 Was offen und was gesperrt ist
+
+**Die Liste steht in einer Datei:** `app/src/demo/open-tools.ts`. Sie nennt die offenen Werkzeuge des Körper- und des Skizzenreiters und die offenen Einträge des Menüs „Datei“. Alles andere bleibt sichtbar, ausgegraut, mit dem Grund „Nur im Programm möglich“. Ein Werkzeug öffnen oder sperren heißt: seine Id dort eintragen oder entfernen. `tests/unit/demo/page.test.ts` prüft, dass es jede Id gibt und dass die Beispiele nur offene Werkzeuge brauchen.
+
+**Die Weiche.** `app/src/platform-limits.ts` kennt nur `lockedReason(bereich, id)`. Die Werkzeugleiste, die Befehlssuche, das Ringmenü, das Menü „Datei“, die Tastenkürzel und die Einstellungen fragen dort. Das Programm setzt nichts und sperrt darum nichts; die Demo setzt ihre Regeln (`app/src/demo/limits.ts`), bevor das Fenster gezeichnet wird. Eine neue Stelle, die ein Werkzeug startet, ohne die Werkzeugleiste zu fragen, muss `lockedReason` selbst fragen.
+
+## 65.3 Aufbau der Seite
+
+| Datei in `app/src/demo/` | Aufgabe |
+|---|---|
+| `main.tsx`, `setup.ts` | Einstieg. `setup.ts` ist der erste Import: Es setzt `window.desktopBridge` mit `kind: "browser"`, denn Einstellungen, Sprache und Thema lesen die Brücke schon beim Laden. Was der Brücke fehlt (Updates, Export, Drucken, Tabellen), behandelt das Programm als nicht vorhanden. |
+| `engine-download.ts` | Lädt und übersetzt das Modul und zeigt den wirklichen Anteil als ersten Schritt des Ladebilds. Ein Neustart der Engine lädt nichts noch einmal. |
+| `engine-host.ts` | Gegenstück zu `desktop/src/engine-host.ts`: startet den Worker, gibt der Seite einen `MessagePort` und überwacht. |
+| `engine-worker.ts`, `engine-worker-core.ts` | Der Worker: Speicher belegen, `_hc_handle` rufen, Antworten weitergeben, Absturz melden. |
+| `files.ts`, `ExamplePicker.tsx`, `examples.ts`, `examples/` | „Öffnen“ bietet die Beispiele an, „Speichern unter“ lädt die Projektdatei herunter. Die Beispiele sind lesbare Dokumente mit deutschen Namen; `examples.ts` übersetzt die Namen, auch in Formeln. |
+| `settings.ts` | Einstellungen im `sessionStorage` des Tabs. Die Demo setzt keine Cookies. |
+| `DemoBar.tsx`, `ScreenGate.tsx`, `texts.ts` | Die Zeile über dem Programm; der Hinweis für Telefone und Fenster unter 960 Pixel Breite (vorher wird nichts von der Engine geladen); die Texte der Demo. |
+
+**Ein Faden.** Die Engine liest nichts, während sie rechnet. Darum wartet die Schlange der Befehle im Host: Er gibt der Engine einen Befehl nach dem anderen, beantwortet `ping` selbst und nimmt einen abgebrochenen Befehl aus der Schlange. Der laufende lässt sich nicht unterbrechen. Bricht ihn der Benutzer ab, hat er `CANCEL_GRACE_MS` Zeit; eine Engine mit Arbeit, die 180 Sekunden (`SILENCE_MS`) weder antwortet noch einen Fortschritt meldet, gilt als hängend. In beiden Fällen endet der Worker, und die Seite startet einen neuen, wie nach einem Absturz (55.4). `SharedArrayBuffer` wird nicht gebraucht.
+
+## 65.4 Ausliefern
+
+- **Ordner:** `_build/demo/` vollständig unter einen eigenen Pfad. Alle Adressen sind relativ, der Pfad ist frei.
+- **Als eigene Seite verlinken,** nicht in einem Rahmen: Die Richtlinie verbietet Rahmen (`frame-ancestors 'none'`).
+- **Auf einer Website:** Die Seiten unter `website/` nehmen den fertigen Ordner beim Bauen unter `/demo/` auf (Schalter `demo` in `website/config/site.json`, Beschreibung in `website/demo/README.md`). Die Kopfzeilen für den Pfad schreibt der Bau aus `config/demo/headers.ts` in die `_headers` der Website und `node website/tools/hosting.mjs` in das Caddy-Beispiel; die Seiten der Website behalten ihre strenge Richtlinie. Die Links geben Sprache und Ansicht mit (`?lang=de&mode=dark`). Veröffentlicht wird nie der Dev-Bau: `HALFCUBE_CHANNEL=release npm run build:demo`; `npm run check:website` meldet einen Dev-Bau als Fehler.
+- **Kopfzeilen** für jede Datei des Pfads, auch für das Skript des Workers: `demoHeaders` in `config/demo/headers.ts`. Das sind die des Programms (64.2) mit einer Ergänzung, `script-src 'self' 'wasm-unsafe-eval'`. Schickt der Server für denselben Pfad eine zweite `Content-Security-Policy`, gelten beide zusammen, und die strengere sperrt WebAssembly: Die Richtlinie der übrigen Website muss für diesen Pfad ersetzt werden.
+- **Typen:** `.wasm` als `application/wasm`, `.mjs` als `text/javascript` (`CONTENT_TYPES`).
+- **Packen:** die `.br`- oder `.gz`-Dateien mit `Content-Encoding` ausliefern oder den Server packen lassen. Dateien in `assets/` und `engine/` ändern ihren Inhalt nie und dürfen ein Jahr zwischengespeichert werden, die HTML-Seiten nicht.
+
+## 65.5 Lizenzen und Austausch der Bibliotheken
+
+OCCT und planegcs stehen unter der LGPL und sind hier fest in das Modul gebunden, anders als im Windows-Programm, wo OCCT aus eigenen DLLs kommt. Die Demo liefert darum mit:
+
+- die Seiten `notices-de.html` und `notices-en.html` (`config/demo/notices.ts`), von jeder Ansicht aus über „Lizenzen und Quellcode“ erreichbar: alle Bestandteile mit Version, Lizenztext und Quelle, dazu den Hinweis auf OCCT;
+- den Verweis auf den Quellcode von Oberfläche und Engine;
+- die Anleitung, die Engine mit geänderten Bibliotheken zu bauen: Quellen mit `fetch-deps.ps1` laden, in `engine/_deps/` ändern, `build-wasm.ps1 -Demo -FreshOcct`, `npm run build:demo`. `-FreshOcct` ist nötig, weil sonst das schon gebaute OCCT benutzt wird.
+
+Die zwei Dateien in `engine/` lassen sich auch einzeln tauschen, solange Namen und Protokoll gleich bleiben. Wird eine ausgelieferte Fassung veröffentlicht, muss der Quellcode genau dieser Version öffentlich sein.
+
+## 65.6 Tests
+
+- `tests/unit/demo/`: Host, Worker-Logik, Download, Dateien, Einstellungen, Liste, Lizenzen und Kopfzeilen; `wasm-engine.test.ts` lädt das echte Modul in einem Node-Worker, rechnet jedes Beispiel in beiden Sprachen und vergleicht es mit der nativen Engine. Fehlt ein Bau, wird die Gruppe mit dem Grund im Namen übersprungen.
+- `npm run test:demo`: Playwright mit dem installierten Microsoft Edge, ohne Fenster (`playwright.demo.config.ts`, `tests/demo/`, Ausgabe in `_build/demo-e2e/`). Jeder Test schlägt fehl, wenn die Seite eine fremde Adresse anfragt, einen Cookie setzt oder einen Fehler in die Konsole schreibt. `HALFCUBE_DEMO_SKIP_BUILD=1` nimmt den vorigen Bau.
+
+# 66 Fehler melden
+
+Ein Fehlerbericht ist ein Text, den das Programm zusammenstellt, der Benutzer vorher vollständig sieht und ein kleiner Vermittler in ein Discord-Forum legt. Das Fenster gibt es zweimal: in der Oberfläche und, ohne ihre Teile, auf der Absturzseite.
+
+## 66.1 Die Teile
+
+| Datei | Aufgabe |
+|---|---|
+| `app/src/report/wire.ts` | Der Vertrag zwischen Programm und Vermittler: Arten, Längen, Prüfung, Antworten, Berichtsnummer. Beide Seiten benutzen dieselbe Datei. |
+| `app/src/report/report-text.ts`, `texts.ts` | Der Text des Berichts und seine Prüfungen |
+| `app/src/report/scrub.ts`, `known-names.ts` | Entfernt Pfade, Dateinamen, Adressen und Namen aus technischen Texten |
+| `app/src/report/recent-codes.ts` | Merkt sich die letzten Fehlercodes seit dem Start; `ErrorNotice` trägt sie ein |
+| `app/src/report/session.ts`, `ReportDialog.tsx`, `ReportButton.tsx` | Zustand, Fenster und Knopf |
+| `app/src/screens/crash/CrashReport.tsx` | Dasselbe Fenster für die Absturzseite: eigenes Markup, eigenes CSS, englische Texte direkt aus `i18n/en/main/report.ts` |
+| `desktop/src/report/` | Systemangaben, Namen des Kontos und des Rechners, Senden, Speichern |
+| `services/report-relay/` | Der Vermittler (Cloudflare Worker) mit einer Anleitung zum Einrichten |
+
+## 66.2 Was im Bericht steht
+
+- **Was der Benutzer schreibt, bleibt unverändert.** Nur unsichtbare Zeichen fallen weg (`cleanText`).
+- **Alle technischen Texte werden bereinigt,** bevor der Benutzer sie sieht: zuerst auf der Seite (Pfade, Dateinamen, Adressen, Namen aus dem offenen Dokument), dann im Hauptprozess (Konto, Rechner, Domäne). Antwortet der Hauptprozess nicht, steht nur der Fehlercode im Bericht.
+- **Jede Systemangabe** hat ein eigenes Kästchen. Die Vorschau ist Zeichen für Zeichen der Text in `ReportPayload.text`; es gibt kein Feld, das nebenher mitgeht.
+- Das Bereinigen ist ein Muster-Abgleich. Einen Namen, der weder im Dokument noch im System vorkommt und wie ein gewöhnliches Wort aussieht, erkennt es nicht. Darum die Vorschau.
+
+## 66.3 Senden
+
+`RelayClient` (`desktop/src/report/relay-client.ts`) schickt ein `POST` mit JSON an **eine** Adresse. Die Seite kann sie weder nennen noch erfahren. Nur https, keine Weiterleitung, eine Zeitgrenze, höchstens 64 KiB, immer nur eine Sendung zugleich. Die Anfrage läuft in einer eigenen Sitzung, die nur im Speicher liegt, ohne Cookies, mit einem neutralen User-Agent und einer Sperre für jede andere Adresse. Die Antwort wird mit `parseAnswer` geprüft; alles Unerwartete ist ein Fehler.
+
+| Code | Bedeutung |
+|---|---|
+| `HC-REPORT-001` | keine Verbindung |
+| `HC-REPORT-002` | keine Antwort in der Zeit; der Bericht kann angekommen sein |
+| `HC-REPORT-003` | zu viele Berichte |
+| `HC-REPORT-004` | abgelehnt oder unerwartete Antwort |
+| `HC-REPORT-005` | zu groß |
+| `HC-REPORT-006` | der Dienst nimmt keine Berichte an |
+| `HC-REPORT-007` | nicht als Datei gespeichert |
+| `HC-REPORT-008` | Fehler im Programm selbst |
+
+## 66.4 Die Adresse eintragen
+
+`config/report-relay.json` enthält die Adresse (`endpoint`); der Bau backt sie ein. Leer heißt: Es wird nichts gesendet, das Fenster bietet statt „Senden“ Kopieren und Speichern an, und die Website sagt nichts über das Senden. Mit einer Adresse erscheint „Senden“, und die Datenschutzseite der Website beschreibt es beim nächsten Bau von selbst. Eine ungültige Adresse gilt im Programm als leer (eine Zeile im Protokoll); der Bau der Website bricht damit ab.
+
+Die Adresse ist kein Geheimnis. Geheim ist nur die Adresse des Webhooks, und sie steht nur beim Vermittler.
+
+Im ungepackten Programm lenkt `HALFCUBE_REPORT_URL=http://127.0.0.1:<Port>/<Pfad>` das Senden auf einen Testdienst auf demselben Rechner um. Andere Adressen werden abgelehnt, das installierte Programm liest die Variable nicht.
+
+## 66.5 Der Vermittler
+
+Er prüft jede Anfrage vollständig neu und vertraut dem Programm nicht: Methode, Typ, Größe beim Lesen, genaue Felder. Anfragen mit `Origin` (Webseiten) lehnt er ab. Es gelten 3 Berichte je Minute und Absender und 100 am Tag insgesamt; lässt sich eine Grenze nicht prüfen, wird nichts weitergegeben. Der Text steht in einem Code-Block, Erwähnungen und Vorschauen sind aus, ein langer Bericht hängt als Textdatei an. Im Protokoll stehen nur feste Wörter und Statuszahlen.
+
+Einrichten, Abschalten, der mögliche Missbrauch und was nicht geprüft ist: `services/report-relay/README.md`.
+
+## 66.6 Einen neuen Ort anbinden
+
+- Ein Fehlerhinweis mit `ErrorNotice` hat den Knopf von selbst. In schmalen Bereichen `reportable="small"`, ohne Knopf `reportable={false}`.
+- Sonst `openReport()` aus `app/src/report/open.ts` aufrufen, mit dem Fehler, wenn es einen gibt. Was dort hineingeht, wird bereinigt.
+- In der Browser-Demo sind alle Wege gesperrt (`lockedReason("report", …)`), denn sie kann nicht senden.
+
+## 66.7 Tests
+
+- `tests/unit/report/`: Bereinigen, Text, Zustand, Zugänge, Absturzseite, Senden, IPC und der Vermittler gegen ein nachgebautes Discord (`relay.test.ts`).
+- `tests/e2e/specs/report.spec.ts`: das echte Programm gegen einen Testdienst auf `127.0.0.1`.
+- Das Hochladen zu Cloudflare und ein echtes Discord-Forum prüft kein Test.

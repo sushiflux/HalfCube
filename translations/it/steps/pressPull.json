@@ -1,0 +1,19 @@
+{
+  "$same": [
+    "steps.pressPull.pickHintKey"
+  ],
+  "steps": {
+    "pressPull": {
+      "stepName": "Premi/Tira{n}",
+      "pickHint": "Scegli una faccia o un'area di schizzo",
+      "pickHintKey": "Esc",
+      "noTarget": "Non c'è ancora nessun corpo né area di schizzo che si possa premere o tirare.",
+      "otherBody": "Questa faccia appartiene a un altro corpo. Premi/Tira muove facce di un solo corpo.",
+      "faceNotNamed": "Questa faccia appartiene all'anteprima e non ha ancora un nome. Attendi che l'anteprima sia pronta.",
+      "filletOpened": "Questa faccia è un raccordo di «{step}». Il passaggio è aperto: modifica lì il suo raggio.",
+      "filletCorner": "Questa faccia riempie un angolo di «{step}». Il passaggio è aperto: la sua forma segue i raggi degli spigoli che si incontrano lì.",
+      "filletNotOpened": "Questa faccia è un raccordo di «{step}». Apri il passaggio nella cronologia per modificarne il raggio.",
+      "extrudeMissing": "Al momento non si può avviare Estrudi. Scegli l'area di schizzo e avvia Estrudi manualmente."
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "$same": [
+    "main.ring.undoKeys"
+  ],
+  "main": {
+    "ring": {
+      "label": "Menu circulaire",
+      "centre": "Répéter la dernière action",
+      "centreKey": "Espace",
+      "repeatNothing": "Il n’y a pas encore d’action à répéter.",
+      "repeatBusy": "Une commande est en cours : validez-la ou terminez-la d’abord.",
+      "repeatAlready": "Déjà actif : « {name} ».",
+      "repeatUnavailable": "Impossible pour le moment : « {name} ».",
+      "listLabel": "Menu de {name}",
+      "listLabelSketch": "Menu de l’esquisse",
+      "headBody": "Corps",
+      "headBodies": "Corps",
+      "headComponent": "Composant",
+      "listBusy": "Impossible tant qu’une fonction utilise la vue : validez-la ou terminez-la d’abord.",
+      "construction": "Ligne de construction",
+      "constructionOff": "Retirer la ligne de construction",
+      "constructionNone": "Sélectionnez d’abord des lignes ou des courbes de l’esquisse.",
+      "align": "Aligner sur l’esquisse",
+      "undoKeys": "Ctrl + Z",
+      "unavailableName": "{name}, indisponible : {reason}"
+    }
+  }
+}

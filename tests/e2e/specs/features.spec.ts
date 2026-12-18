@@ -211,7 +211,7 @@ for (const lang of ["en", "de"] as const) {
       // selected browser row and comes first because the browser entry stands before undo in the file; the Space bar (repeat last action) stands between them.
       await page.getByTestId("features-area-ui").click();
       const caps = page.getByTestId("features-scroll").getByTestId("feature-key");
-      await expect(caps).toHaveText(lang === "de" ? ["V", "Leertaste", "Strg+Z", "Strg+Y"] : ["V", "Space", "Ctrl+Z", "Ctrl+Y"]);
+      await expect(caps).toHaveText(lang === "de" ? ["V", "Leertaste", "Strg+Z", "Strg+Y", "F1"] : ["V", "Space", "Ctrl+Z", "Ctrl+Y", "F1"]);
       await page.getByTestId("features-area-general").click();
       await expect(page.getByTestId("features-scroll").getByTestId("feature-key")).toHaveText(
         lang === "de" ? ["Strg+N", "Strg+O", "Strg+S", "Strg+Umschalt+S"] : ["Ctrl+N", "Ctrl+O", "Ctrl+S", "Ctrl+Shift+S"],

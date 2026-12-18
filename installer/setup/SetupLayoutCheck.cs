@@ -5,8 +5,8 @@ using HalfCube.Setup.Ui;
 namespace HalfCube.Setup;
 
 /// <summary>
-/// <c>--test-layout &lt;folder&gt;</c>: renders every page of the setup - new installation and update - and of the uninstaller in German and
-/// English, light and dark, at 100, 150 and 200 % into PNG files (never shown, nothing installed) and checks that every owner-drawn text
+/// <c>--test-layout &lt;folder&gt;</c>: renders every page of the setup - new installation and update - and of the uninstaller in every
+/// language it has texts of, light and dark, at 100, 150 and 200 % into PNG files (never shown, nothing installed) and checks that every owner-drawn text
 /// fits its fixed box, every control lies inside its parent and the frame (primary button, content area, close button) never moves
 /// between states.
 /// </summary>
@@ -27,13 +27,14 @@ internal static class SetupLayoutCheck
         failures += CheckFolderGoneWait(report);
         failures += CheckRemoveSettingsBox(template, report);
         failures += CheckLicenceText(template, folder, report);
+        failures += CheckLanguageList(template, folder, report, ref pictures);
 
         foreach (var update in new[] { false, true })
-        foreach (var language in new[] { UiLang.German, UiLang.English })
+        foreach (var language in TextFiles.Known.Select(l => l.Id).Where(id => TextFiles.KeysOf(id).Count > 0))
         foreach (var dark in new[] { false, true })
         foreach (var scale in new[] { 1f, 1.5f, 2f })
         {
-            UiLang.Current = language;
+            UiLang.SetForCheck(language);
             ThemeMode.Set(dark);
             var tag = $"{(update ? "update" : "install")}-{language}-{(dark ? "dark" : "light")}-{scale * 100:0}";
             var state = new SetupState
@@ -67,6 +68,39 @@ internal static class SetupLayoutCheck
         File.WriteAllText(Path.Combine(folder, "layout-report.txt"), report.ToString(), new UTF8Encoding(false));
         Console.Out.WriteLine(summary);
         return failures == 0 ? 0 : 1;
+    }
+
+    /// <summary>The welcome page with every known language in its list: more than two stand in two columns, and the page has to hold them.</summary>
+    private static int CheckLanguageList(SetupState template, string folder, StringBuilder report, ref int pictures)
+    {
+        var failures = 0;
+        try
+        {
+            UiLang.Choices = TextFiles.Known;
+            foreach (var dark in new[] { false, true })
+            foreach (var scale in new[] { 1f, 1.5f, 2f })
+            {
+                UiLang.Current = UiLang.German;
+                ThemeMode.Set(dark);
+                var state = new SetupState { Info = template.Info, LicenceText = template.LicenceText, NoticeText = template.NoticeText, InstallDir = $@"C:\Users\Name\AppData\Local\{ProductInfo.Name}" };
+                using var window = new SetupWindow(state, (_, _) => Task.CompletedTask, scale);
+                var results = Capture(window, window.TestStates().Take(1), folder, $"languages-{(dark ? "dark" : "light")}-{scale * 100:0}");
+                pictures += results.Pictures;
+                failures += results.Failures;
+                report.Append(results.Report);
+                var listed = Descendants(window).OfType<HcChoice>().Count();
+                if (listed != TextFiles.Known.Count)
+                {
+                    failures++;
+                    report.AppendLine($"FAIL language list: {listed} of {TextFiles.Known.Count} languages are listed");
+                }
+            }
+        }
+        finally
+        {
+            UiLang.Choices = TextFiles.Offered;
+        }
+        return failures;
     }
 
     /// <summary>

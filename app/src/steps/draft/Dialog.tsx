@@ -29,8 +29,7 @@ export interface DraftPanelProps {
 const FIELD_OF = (field: string): "faces" | "neutral" | "pull" | null => (field.startsWith("faces") ? "faces" : field.startsWith("neutral") ? "neutral" : field.startsWith("pull") ? "pull" : null);
 
 export function DraftPanel({ command, state, doc, limits }: DraftPanelProps) {
-  const { t, language } = useI18n();
-  const comma = language === "de";
+  const { t, decimalComma: comma } = useI18n();
   const format = { kind: "angle" as const, settings: doc.settings, decimalComma: comma };
   // An angle too large for the faces: said while typing, OK waits. The kernel's failure of that preview stays under the dialog (no preview).
   const tooLarge = (() => {

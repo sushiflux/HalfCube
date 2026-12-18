@@ -5,6 +5,7 @@
 import { useMemo } from "react";
 import type { HalfCubeDocument } from "../../document/types.ts";
 import { useI18n } from "../../i18n/runtime.ts";
+import { usesDecimalComma } from "../../i18n/registry.ts";
 import { FeatureDialog, FeatureDialogPanel, type DialogMessage, type FieldSpec } from "../../ui/feature-dialog/index.ts";
 import { bodyNameOf, stepGeomWords } from "../common/geom-words.ts";
 import { endedBodyWords } from "../common/ended-body.ts";
@@ -32,7 +33,7 @@ const KIND_TIP_KEY: Readonly<Record<SplitBodyToolKind, "toolKindSurfaceTip" | "t
 export function SplitBodyPanel({ command, state, doc }: SplitBodyPanelProps) {
   const { t, language } = useI18n();
   const newComponent = useNewComponent({ featureId: state.featureId, mode: state.mode, makesBody: true, pieces: true });
-  const comma = language === "de";
+  const comma = usesDecimalComma(language);
   const failure = state.failure;
   const notice = useMemo(() => (failure ? failureText(t, "splitBody", failure, doc, comma) : null), [t, failure, doc, comma]);
   const draft = state.draft;

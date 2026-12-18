@@ -4,7 +4,7 @@
 import type { EngineClient } from "../engine/client.ts";
 import { MAX_HISTORY_BYTES, MAX_THUMBNAIL_BYTES, PAYLOAD_ALIGNMENT, type LimitDetail } from "../engine/generated/protocol.ts";
 import type { HalfCubeDocument } from "../document/types.ts";
-import { meshesNamedBy } from "../model/meshes.ts";
+import { keepsFile, meshesNamedBy } from "../model/meshes.ts";
 import { withCurrentFormat } from "../document/create.ts";
 import { serializeDocument } from "../document/validate.ts";
 
@@ -63,7 +63,7 @@ export async function packDocument(client: Pick<EngineClient, "request">, doc: H
   const thumbnailRef = thumbnail ? place(thumbnail) : undefined;
   const checksums = [...new Set(meshesNamedBy(doc).map((m) => m.checksum))];
   const missing = checksums.filter((c) => meshFile(c) === undefined);
-  if (missing.length > 0) throw new MeshFileMissing(doc.timeline.flatMap((f) => (f.type === "meshImport" && missing.includes(f.checksum) ? [f.name] : [])));
+  if (missing.length > 0) throw new MeshFileMissing(doc.timeline.flatMap((f) => (keepsFile(f) && missing.includes(f.checksum) ? [f.name] : [])));
   const meshes = checksums.map((checksum) => ({ checksum, data: place(meshFile(checksum)!) }));
   const payload = new Uint8Array(length);
   for (const part of parts) payload.set(part.bytes, part.offset);

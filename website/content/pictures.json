@@ -1,0 +1,570 @@
+{
+ "bracket-2-dark": {
+  "width": 900,
+  "height": 720,
+  "widths": [
+   450,
+   900
+  ]
+ },
+ "bracket-2-light": {
+  "width": 900,
+  "height": 720,
+  "widths": [
+   450,
+   900
+  ]
+ },
+ "bracket-3-dark": {
+  "width": 900,
+  "height": 720,
+  "widths": [
+   450,
+   900
+  ]
+ },
+ "bracket-3-light": {
+  "width": 900,
+  "height": 720,
+  "widths": [
+   450,
+   900
+  ]
+ },
+ "bracket-4-dark": {
+  "width": 900,
+  "height": 720,
+  "widths": [
+   450,
+   900
+  ]
+ },
+ "bracket-4-light": {
+  "width": 900,
+  "height": 720,
+  "widths": [
+   450,
+   900
+  ]
+ },
+ "case-dark": {
+  "width": 1200,
+  "height": 1041,
+  "widths": [
+   700,
+   1200
+  ]
+ },
+ "case-light": {
+  "width": 1200,
+  "height": 1041,
+  "widths": [
+   700,
+   1200
+  ]
+ },
+ "console-dark": {
+  "width": 1600,
+  "height": 977,
+  "widths": [
+   800,
+   1600
+  ]
+ },
+ "console-light": {
+  "width": 1600,
+  "height": 977,
+  "widths": [
+   800,
+   1600
+  ]
+ },
+ "loft-dark": {
+  "width": 1800,
+  "height": 1372,
+  "widths": [
+   900,
+   1800
+  ]
+ },
+ "loft-light": {
+  "width": 1800,
+  "height": 1372,
+  "widths": [
+   900,
+   1800
+  ]
+ },
+ "part-barhocker-dark": {
+  "width": 800,
+  "height": 647,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "part-barhocker-light": {
+  "width": 800,
+  "height": 647,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "part-beistelltisch-dark": {
+  "width": 800,
+  "height": 647,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "part-beistelltisch-light": {
+  "width": 800,
+  "height": 647,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "part-besucherstuhl-dark": {
+  "width": 800,
+  "height": 647,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "part-besucherstuhl-light": {
+  "width": 800,
+  "height": 647,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "part-buerostuhl-netzruecken-dark": {
+  "width": 800,
+  "height": 647,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "part-buerostuhl-netzruecken-light": {
+  "width": 800,
+  "height": 647,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "part-chefsessel-leder-dark": {
+  "width": 800,
+  "height": 647,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "part-chefsessel-leder-light": {
+  "width": 800,
+  "height": 647,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "part-doppelmonitorarm-dark": {
+  "width": 800,
+  "height": 647,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "part-doppelmonitorarm-light": {
+  "width": 800,
+  "height": 647,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "part-ecktisch-links-dark": {
+  "width": 800,
+  "height": 647,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "part-ecktisch-links-light": {
+  "width": 800,
+  "height": 647,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "part-ecktisch-rechts-dark": {
+  "width": 800,
+  "height": 647,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "part-ecktisch-rechts-light": {
+  "width": 800,
+  "height": 647,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "part-konferenzbildschirm-dark": {
+  "width": 800,
+  "height": 647,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "part-konferenzbildschirm-light": {
+  "width": 800,
+  "height": 647,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "part-konferenzstuhl-dark": {
+  "width": 800,
+  "height": 647,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "part-konferenzstuhl-light": {
+  "width": 800,
+  "height": 647,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "part-konferenztisch-dark": {
+  "width": 800,
+  "height": 647,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "part-konferenztisch-light": {
+  "width": 800,
+  "height": 647,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "part-mini-pc-set-dark": {
+  "width": 800,
+  "height": 647,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "part-mini-pc-set-light": {
+  "width": 800,
+  "height": 647,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "part-monitor-dark": {
+  "width": 800,
+  "height": 647,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "part-monitor-light": {
+  "width": 800,
+  "height": 647,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "part-monitor-ultrawide-dark": {
+  "width": 800,
+  "height": 647,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "part-monitor-ultrawide-light": {
+  "width": 800,
+  "height": 647,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "part-rollcontainer-dark": {
+  "width": 800,
+  "height": 647,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "part-rollcontainer-light": {
+  "width": 800,
+  "height": 647,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "part-schreibtisch-dark": {
+  "width": 800,
+  "height": 647,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "part-schreibtisch-light": {
+  "width": 800,
+  "height": 647,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "part-schreibtischleuchte-dark": {
+  "width": 800,
+  "height": 647,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "part-schreibtischleuchte-light": {
+  "width": 800,
+  "height": 647,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "part-sitz-steh-tisch-dark": {
+  "width": 800,
+  "height": 647,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "part-sitz-steh-tisch-light": {
+  "width": 800,
+  "height": 647,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "pc-dark": {
+  "width": 1800,
+  "height": 1561,
+  "widths": [
+   1000,
+   1800
+  ]
+ },
+ "pc-light": {
+  "width": 1800,
+  "height": 1561,
+  "widths": [
+   1000,
+   1800
+  ]
+ },
+ "pc-lines-dark": {
+  "width": 1800,
+  "height": 1561,
+  "widths": [
+   1000,
+   1800
+  ]
+ },
+ "pc-lines-light": {
+  "width": 1800,
+  "height": 1561,
+  "widths": [
+   1000,
+   1800
+  ]
+ },
+ "printer": {
+  "width": 1375,
+  "height": 1211,
+  "widths": [
+   700,
+   1375
+  ]
+ },
+ "screen-analyse-schnitt-de": {
+  "width": 1500,
+  "height": 909,
+  "widths": [
+   700,
+   1500
+  ],
+  "source": "f2e6d4c5d2fd0d4d8000bc0ab492854fc4e60dbf26f13317ea212aba79782293"
+ },
+ "screen-analyse-schnitt-en": {
+  "width": 1500,
+  "height": 909,
+  "widths": [
+   700,
+   1500
+  ],
+  "source": "4a331193cf513b1b519b62d4a093481d7a5e3080fec17df83c559e4cdf850da9"
+ },
+ "screen-dialog-abrunden-de": {
+  "width": 1400,
+  "height": 795,
+  "widths": [
+   700,
+   1400
+  ],
+  "source": "329d823022313e1b63a5b418ea7dfedec4aa324e34d516850c94240b9c6a9a8d"
+ },
+ "screen-dialog-abrunden-en": {
+  "width": 1400,
+  "height": 795,
+  "widths": [
+   700,
+   1400
+  ],
+  "source": "c5a05611647296de55576b7d839b5201b601b4c9224c2eb166fa3394ca91c52d"
+ },
+ "screen-export-dialog-de": {
+  "width": 1500,
+  "height": 1013,
+  "widths": [
+   700,
+   1500
+  ],
+  "source": "9b2426d7289e6480cf20edc056620e651048970134e8403448179e801a686ad8"
+ },
+ "screen-export-dialog-en": {
+  "width": 1500,
+  "height": 1013,
+  "widths": [
+   700,
+   1500
+  ],
+  "source": "bbac473d625c81833d4cf2144b34352c092b0e8022d6b7cf3e14e7c131251cf7"
+ },
+ "screen-fenster-ueberblick-de": {
+  "width": 2000,
+  "height": 1250,
+  "widths": [
+   1000,
+   2000
+  ],
+  "source": "08248f3801b7b9bef9bc3eb65711e9ca0a95deebe8d0a67b3290c55938d2368e"
+ },
+ "screen-fenster-ueberblick-en": {
+  "width": 2000,
+  "height": 1250,
+  "widths": [
+   1000,
+   2000
+  ],
+  "source": "61e81c927fc6ea1ddd6e7dec37107acd9457bf57dc5bab5f2f457f9146031e68"
+ },
+ "screen-installation-willkommen-de": {
+  "width": 1200,
+  "height": 783,
+  "widths": [
+   700,
+   1200
+  ],
+  "source": "0209c7049e95806f06c2775573026dfc8b79197448de94bd24e43fb4e624412f"
+ },
+ "screen-installation-willkommen-en": {
+  "width": 1200,
+  "height": 783,
+  "widths": [
+   700,
+   1200
+  ],
+  "source": "7a610e58d8e592374fdda0e22aa5fa88aa1607b15c6d33f63028e25e29d65a07"
+ },
+ "screen-mass-bereiche-de": {
+  "width": 1200,
+  "height": 444,
+  "widths": [
+   700,
+   1200
+  ],
+  "source": "f17342979693eb7143df8a5b68ee1fd1bf204fed8fe91e357faede1e005f98f4"
+ },
+ "screen-mass-bereiche-en": {
+  "width": 1200,
+  "height": 444,
+  "widths": [
+   700,
+   1200
+  ],
+  "source": "f17342979693eb7143df8a5b68ee1fd1bf204fed8fe91e357faede1e005f98f4"
+ },
+ "screen-messen-bemassung-de": {
+  "width": 1500,
+  "height": 909,
+  "widths": [
+   700,
+   1500
+  ],
+  "source": "606a7a656629411871f183bb5768bfbee7411cc173f02931673ae8cba9ab1bc8"
+ },
+ "screen-messen-bemassung-en": {
+  "width": 1500,
+  "height": 909,
+  "widths": [
+   700,
+   1500
+  ],
+  "source": "b867728655b70c42d47bfc957b1a1e18670dae240734e6a6a9022b4c8aaf1619"
+ },
+ "screen-stueckliste-de": {
+  "width": 1500,
+  "height": 473,
+  "widths": [
+   700,
+   1500
+  ],
+  "source": "fca925894045cf9dba2afc17e1a7a783b20576ae43c44fd1ad77979fad87677d"
+ },
+ "screen-stueckliste-en": {
+  "width": 1500,
+  "height": 473,
+  "widths": [
+   700,
+   1500
+  ],
+  "source": "0c6499087f7c3c6ec61bdb1e215a56457ce79c6d6b463769ea3aca6bfa6c8132"
+ }
+}

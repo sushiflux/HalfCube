@@ -1,0 +1,16 @@
+{
+  "steps": {
+    "pressPull": {
+      "stepName": "Appuyer/Tirer{n}",
+      "pickHint": "Choisissez une face ou une zone d’esquisse",
+      "pickHintKey": "Échap",
+      "noTarget": "Il n’y a pas encore de corps ni de zone d’esquisse utilisable avec Appuyer/Tirer.",
+      "otherBody": "Cette face appartient à un autre corps. Appuyer/Tirer déplace des faces d’un seul corps.",
+      "faceNotNamed": "Cette face fait partie de l’aperçu et n’a pas encore de nom. Attendez que l’aperçu soit terminé.",
+      "filletOpened": "Cette face est un arrondi de « {step} ». L’étape est ouverte : modifiez-y son rayon.",
+      "filletCorner": "Cette face remplit un coin de « {step} ». L’étape est ouverte : sa forme suit les rayons des arêtes qui s’y rencontrent.",
+      "filletNotOpened": "Cette face est un arrondi de « {step} ». Ouvrez l’étape dans la chronologie pour modifier son rayon.",
+      "extrudeMissing": "L’extrusion ne peut pas être lancée en ce moment. Choisissez la zone d’esquisse et lancez vous-même l’extrusion."
+    }
+  }
+}

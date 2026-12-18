@@ -20,8 +20,8 @@ const html = (id: string, variant: string, language: "de" | "en"): string => {
   i18n.setLanguage(language);
   return renderToStaticMarkup(createElement("div", null, galleryDialog(id, variant, { doc: galleryDocument(), language })));
 };
-/** The markup without the invisible copies of the message texts that hold the room of the message line (data-reserve): what is left is the rows. */
-const withoutReserve = (markup: string): string => markup.replace(/<span[^>]*data-reserve="[^"]*"[^>]*><\/span>/g, "");
+/** The markup without the invisible copies that hold room (data-reserve): the message texts, and the longest entry in front of the chosen one of a selection field. What is left is the rows. */
+const withoutReserve = (markup: string): string => markup.replace(/<span[^>]*data-reserve="[^"]*"[^>]*><\/span>/g, "").replace(/<span data-reserve="[^"]*"[^>]*>/g, "<span>");
 const has = (markup: string, testId: string): boolean => markup.includes(`data-testid="${testId}"`);
 // The load of the components through a variable path (see above) also serves the glyph and the card.
 const { Glyph } = await load<{ Glyph: (props: { name: string }) => ReactNode }>("../../../app/src/ui/Glyph.tsx");

@@ -49,8 +49,8 @@ CASCADE Technology software."
 Microsoft Visual C++ runtime
 ----------------------------
 
-The Windows version of HalfCube ships four files of the Microsoft Visual C++ runtime, unmodified, in the folder of the engine
-program: vcruntime140.dll, vcruntime140_1.dll, msvcp140.dll and msvcp140_2.dll. Microsoft owns these files. Microsoft makes
+The Windows version of HalfCube ships five files of the Microsoft Visual C++ runtime, unmodified, in the folder of the engine
+program: vcruntime140.dll, vcruntime140_1.dll, msvcp140.dll, msvcp140_2.dll and msvcp140_atomic_wait.dll. Microsoft owns these files. Microsoft makes
 them available for distribution with applications as "Distributable Code" under the Microsoft Software License Terms for
 Visual Studio 2022 (section "Distributable Code"; the file list is at https://aka.ms/vs/17/redistribution).
 

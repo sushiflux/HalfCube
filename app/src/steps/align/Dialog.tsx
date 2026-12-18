@@ -5,6 +5,7 @@
 import { useMemo } from "react";
 import type { GeomRef, HalfCubeDocument } from "../../document/types.ts";
 import { useI18n } from "../../i18n/runtime.ts";
+import { usesDecimalComma } from "../../i18n/registry.ts";
 import { chosenTexts, FeatureDialog, FeatureDialogPanel, type DialogMessage, type FieldSpec, type PickFieldSpec, type PickKind } from "../../ui/feature-dialog/index.ts";
 import { endedBodyWords } from "../common/ended-body.ts";
 import { stepGeomWords, stepNameOf } from "../common/geom-words.ts";
@@ -34,7 +35,7 @@ const ACCEPTS: Readonly<Record<AlignWant, readonly PickKind[]>> = { plane: ["pla
 export function AlignPanel({ command, state, doc, objectTexts }: AlignPanelProps) {
   const { t, language } = useI18n();
   const newComponent = useNewComponent({ featureId: state.featureId, mode: state.mode, makesBody: state.copy, otherwise: "notCopy" });
-  const comma = language === "de";
+  const comma = usesDecimalComma(language);
   const failure = state.failure;
   const notice = useMemo(() => (failure ? failureText(t, "align", failure, doc, comma) : invalidFailure(t, "align", state.invalid)), [t, failure, doc, comma, state.invalid]);
 

@@ -1,0 +1,8 @@
+{
+  "main": {
+    "sketch": {
+      "autoFinishedOne": "Schizzo terminato. Un vincolo impostato automaticamente.",
+      "autoFinishedMany": "Schizzo terminato. {count} vincoli impostati automaticamente."
+    }
+  }
+}

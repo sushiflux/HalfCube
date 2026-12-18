@@ -1,0 +1,16 @@
+{
+  "$comment": "Who runs the website: shown on the pages Impressum and Datenschutz. Empty values are allowed for a preview build; npm run check:website fails until everything except phone is filled in. HALFCUBE_WEBSITE_OWNER=<file> reads another file of the same shape instead, so that the address does not have to be in the repository. hosting.accessLog: true or false, whether the server keeps an access log; hosting.logDays: for how many days (only with accessLog true).",
+  "name": "",
+  "street": "",
+  "postalCode": "",
+  "city": "",
+  "country": "",
+  "email": "",
+  "phone": "",
+  "hosting": {
+    "provider": "",
+    "address": "",
+    "accessLog": null,
+    "logDays": null
+  }
+}

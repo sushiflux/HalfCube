@@ -1,0 +1,40 @@
+{
+  "engineWatch": {
+    "busy": {
+      "model": "Calculando el modelo… {s} s",
+      "modelHint": "Cancelar deshace el último cambio.",
+      "open": "Calculando {name}… {s} s",
+      "openHint": "Cancelar vuelve a cerrar el documento; el archivo no cambia.",
+      "restoreHint": "Cancelar detiene el cálculo; el documento recuperado sigue abierto.",
+      "restoredHint": "Cancelar detiene el cálculo. El documento se queda como está y no se recalcula.",
+      "sketch": "Resolviendo el boceto… {s} s",
+      "sketchHint": "Cancelar descarta el último cambio del boceto.",
+      "other": "El motor está calculando… {s} s",
+      "progressSteps": "Paso {n} de {total}",
+      "progressBodies": "Cuerpo {n} de {total}",
+      "progressPairs": "Par de cuerpos {n} de {total}",
+      "cancel": "Cancelar",
+      "cancelling": "Cancelando…",
+      "cancellingTooltip": "La cancelación ya está en curso.",
+      "restarted": "El cálculo no se pudo detener de inmediato; el motor se ha reiniciado."
+    },
+    "refused": {
+      "fileHeadline": "{name} no se abrió: el cálculo no termina",
+      "fileText": "El motor se ha quedado colgado o se ha bloqueado dos veces con este documento ({what}) y se reinició cada vez. Para que no vuelva a ocurrir una y otra vez, {product} ya no abre exactamente este estado en esta sesión. Sin cambios: el archivo en el disco y el documento abierto hasta ahora. Qué hacer: abre una copia de seguridad más antigua del archivo. Si un boceto tiene muchísimas restricciones conectadas entre sí (a partir de unas 2.000 se vuelve muy lento), divídelo en varios bocetos. Si es un archivo normal, haz clic en «Notificar error».",
+      "fileTextClosed": "El motor se ha quedado colgado o se ha bloqueado dos veces con este documento ({what}) y se reinició cada vez. Para que no vuelva a ocurrir una y otra vez, {product} ya no calcula exactamente este estado en esta sesión; el documento se ha vuelto a cerrar. Sin cambios: el archivo en el disco. Qué hacer: abre una copia de seguridad más antigua del archivo. Si un boceto tiene muchísimas restricciones conectadas entre sí (a partir de unas 2.000 se vuelve muy lento), divídelo en varios bocetos. Si es un archivo normal, haz clic en «Notificar error».",
+      "fileHeadlineKept": "{name} no se calcula: el cálculo no termina",
+      "fileTextKept": "El motor se ha quedado colgado o se ha bloqueado dos veces con este documento ({what}) y se reinició cada vez. Para que no vuelva a ocurrir una y otra vez, {product} ya no calcula exactamente este estado en esta sesión. El documento recuperado sigue abierto para que no se pierda nada, pero no muestra cuerpos; guárdalo con «Guardar como…». Qué hacer: si un boceto tiene muchísimas restricciones conectadas entre sí (a partir de unas 2.000 se vuelve muy lento), divídelo en varios bocetos. Si es un archivo normal, haz clic en «Notificar error».",
+      "changeHeadline": "Cambio no calculado: el cálculo no termina",
+      "changeText": "El motor se ha quedado colgado o se ha bloqueado dos veces con este estado del documento ({what}) y se reinició cada vez. {product} ya no calcula exactamente este estado en esta sesión. Sin cambios: tu documento con todos los pasos anteriores; no se guardó nada. Qué hacer: deshaz el último cambio (Ctrl+Z) o modifícalo; cualquier otro estado se calcula de nuevo.",
+      "sketchText": "El motor se ha quedado colgado o se ha bloqueado dos veces con este estado del boceto ({what}) y se reinició cada vez. {product} ya no calcula exactamente este estado en esta sesión. El cambio no se aplicó, el boceto no ha cambiado; no se guardó nada. Qué hacer: prueba el cambio de otra forma, por ejemplo con otros valores. Si el boceto tiene muchísimas restricciones conectadas entre sí (a partir de unas 2.000 se vuelve muy lento), repártelo en varios bocetos.",
+      "whatModel": "al calcular el modelo",
+      "whatSketch": "al resolver el boceto «{sketch}»",
+      "whatSketchUnnamed": "al resolver el boceto"
+    },
+    "tooLarge": {
+      "headline": "Modelo no mostrado: es demasiado grande",
+      "answerText": "El motor ha calculado el modelo, pero la lista de sus caras, aristas y vértices es demasiado grande para mostrarla, con {actual}; el máximo permitido es {allowed}. Por eso la vista 3D sigue mostrando el estado anterior. Sin cambios: tu documento con todos los pasos; no se guardó nada. Qué hacer: deshaz el último cambio (Ctrl+Z) o reduce el número de caras, por ejemplo con menos copias en un patrón o menos cuerpos.",
+      "requestText": "El documento es demasiado grande para el motor, con {actual}; el máximo permitido es {allowed}. No se calculó y la vista 3D sigue mostrando el estado anterior. Sin cambios: tu documento con todos los pasos; no se guardó nada. Qué hacer: deshaz el último cambio (Ctrl+Z) o divide el documento en varios archivos."
+    }
+  }
+}

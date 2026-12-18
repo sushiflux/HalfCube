@@ -253,6 +253,8 @@ export interface SelectFieldSpec extends FieldBase {
   invalid?: boolean;
   /** A hint on hover and keyboard focus of the field; absent: none. */
   tip?: string;
+  /** The entries are names the user typed: a long one is cut in the field (the list shows it whole) instead of making the field taller. */
+  typed?: boolean;
   testId?: string;
 }
 

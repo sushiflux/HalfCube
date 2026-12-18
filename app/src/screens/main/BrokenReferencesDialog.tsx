@@ -13,6 +13,7 @@ import { answerReading } from "../../commands/dialog-request.ts";
 import type { HalfCubeDocument } from "../../document/types.ts";
 import type { StepStatus } from "../../engine/generated/protocol.ts";
 import { useI18n } from "../../i18n/runtime.ts";
+import { usesDecimalComma } from "../../i18n/registry.ts";
 import type { HalfCubeModelImpl } from "../../model/halfcube-model.ts";
 import { glyphOfStep } from "../../steps/registry.ts";
 import { Button } from "../../ui/Button.tsx";
@@ -290,8 +291,8 @@ export function BrokenReferencesDialog({ open, onClose, doc, steps, sketchOpen, 
   // The place of the chosen row is kept with the choice: when that step is repaired by the time the list opens again, the row at its place is chosen.
   const chosen = rowToChoose(found.rows, choice.wanted, choice.place);
 
-  const nameOf = useCallback((id: string) => describeDocumentId(t, doc, id, language === "de"), [t, doc, language]);
-  const format = useMemo(() => ({ settings: doc.settings, decimalComma: language === "de" }), [doc.settings, language]);
+  const nameOf = useCallback((id: string) => describeDocumentId(t, doc, id, usesDecimalComma(language)), [t, doc, language]);
+  const format = useMemo(() => ({ settings: doc.settings, decimalComma: usesDecimalComma(language) }), [doc.settings, language]);
   const words = useCallback(
     (r: BrokenReference): BrokenRowWords => {
       const feature = doc.timeline.find((f) => f.id === r.featureId);

@@ -94,6 +94,8 @@ import {
 } from "./types.ts";
 
 const TRANSITION_MS = 240;
+/** A gap between two frames of a running turn that is longer than this counts as a stall, ms. */
+const STALL_MS = 50;
 /** No coordinate system is revealed. */
 const NO_SYSTEMS: ReadonlySet<string> = new Set();
 const AXIS_NAMES = ["x", "y", "z"] as const;
@@ -607,7 +609,7 @@ class ThreeViewport implements PaneViewport {
   /** The views before this one ("Vorherige Ansicht"). */
   private readonly history = new ViewHistory();
   private zoomPlace = { x: 0, y: 0, n: 0 };
-  private animation: { from: ViewState; to: ViewState; start: number; duration: number; ease?: (t: number) => number } | null = null;
+  private animation: { from: ViewState; to: ViewState; start: number; duration: number; ease?: (t: number) => number; lastAt?: number; stallForgiven?: boolean } | null = null;
   /** Wheel zoom that is still to be applied: the logarithm of the distance factor left, about the world point under the pointer. */
   private zoomEase: { anchor: Vec3; pendingLn: number; lastAt: number } | null = null;
 
@@ -3443,7 +3445,15 @@ class ThreeViewport implements PaneViewport {
     this.stepZoomEase(now);
     if (this.animation) {
       const a = this.animation;
-      const t = Math.min(1, (performance.now() - a.start) / a.duration);
+      const at = performance.now(), gap = at - (a.lastAt ?? a.start);
+      // The first turn after loading meets a slow frame (the graphics card prepares its programs): the turn goes on from there instead of
+      // jumping to its end. Only once per turn, so a slow computer does not get a longer one.
+      if (gap > STALL_MS && !a.stallForgiven) {
+        a.start += gap - STALL_MS;
+        a.stallForgiven = true;
+      }
+      a.lastAt = at;
+      const t = Math.min(1, (at - a.start) / a.duration);
       this.view = interpolateView(a.from, a.to, (a.ease ?? easeInOutCubic)(t));
       this.sketchLayerImpl.cameraChanged();
       for (const l of this.listeners.view) l(this.getView());

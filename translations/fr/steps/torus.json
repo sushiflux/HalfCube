@@ -1,0 +1,12 @@
+{
+  "steps": {
+    "torus": {
+      "title": "Tore",
+      "toolLabel": "Tore",
+      "toolTip": "Tore : un anneau dont le centre se trouve sur un plan ou une face plane",
+      "dialogLabel": "Tore",
+      "close": "Fermer la fenêtre « Tore »",
+      "stepName": "Tore{n}"
+    }
+  }
+}

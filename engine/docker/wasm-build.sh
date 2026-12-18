@@ -1,12 +1,13 @@
 #!/bin/bash
 # Runs inside the emscripten/emsdk container started by engine/scripts/build-wasm.ps1 (or by CI through scripts/ci/build-wasm-linux.sh).
-# A probe build: it shows that the engine still compiles and links for WebAssembly. Nothing from it is shipped or published (the
-# Emscripten runtime licence texts, which a shipped module would need, are only collected when that is built).
+# Without DEMO=1 a probe build: it shows that the engine still compiles and links for WebAssembly, and nothing from it is shipped or
+# published. DEMO=1 builds the engine of the browser demo: without the import and export of other file formats, and with the texts the
+# Emscripten runtime parts in the module ask for (the demo carries them in its notices).
 # Expects:  /work/src        repository subset: engine/ (sources, cmake, _deps without occt-src), version.txt,
 #                            third_party/manifest.json
 #           /work/occt-src   OCCT sources, unless /work/occt-install/.halfcube-occt exists (prebuilt static OCCT)
-# Produces: /work/out/halfcube-engine.mjs, halfcube-engine.wasm, build logs and times.
-# Environment: JOBS (default 8), TEST_COMMANDS=1 builds the test commands diagnostics.crash and diagnostics.hang.
+# Produces: /work/out/halfcube-engine.mjs, halfcube-engine.wasm, build logs and times; with DEMO=1 also /work/out/licenses/.
+# Environment: JOBS (default 8), DEMO=1 (see above), TEST_COMMANDS=1 builds the test commands diagnostics.crash and diagnostics.hang.
 set -euo pipefail
 JOBS="${JOBS:-8}"
 mkdir -p /work/out
@@ -55,16 +56,30 @@ fi
 
 CFG=$(dirname "$(find /work/occt-install -name OpenCASCADEConfig.cmake | head -1)")
 TEST=OFF; [ "${TEST_COMMANDS:-0}" = 1 ] && TEST=ON
+# The demo stays below half of what a browser tab can address, so a model that is too large ends in an error instead of a slow computer.
+EXCHANGE=ON; MAX_MEMORY=4GB; [ "${DEMO:-0}" = 1 ] && EXCHANGE=OFF && MAX_MEMORY=2GB
 t2=$(date +%s.%N)
 emcmake cmake -S /work/src/engine -B /work/engine-build -G "$GEN" -DCMAKE_BUILD_TYPE=Release \
   -DOpenCASCADE_DIR="$CFG" -DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=BOTH \
-  -DHALFCUBE_BUILD_TESTS=OFF -DHALFCUBE_TEST_COMMANDS=$TEST > /work/out/engine-configure.log \
+  -DHALFCUBE_BUILD_TESTS=OFF -DHALFCUBE_TEST_COMMANDS=$TEST -DHALFCUBE_FILE_EXCHANGE=$EXCHANGE -DHALFCUBE_WASM_MAX_MEMORY=$MAX_MEMORY > /work/out/engine-configure.log \
   || { cat /work/out/engine-configure.log; exit 1; }
 ( cd /work/engine-build && "${BUILD_TOOL[@]}" ) > /work/out/engine-build.log 2>&1 || { cat /work/out/engine-build.log; exit 1; }
 t3=$(date +%s.%N)
 awk "BEGIN{printf \"engine_build_s=%.1f\n\", $t3-$t2}" | tee /work/out/engine-times.txt
 
 cp /work/engine-build/bin/halfcube-engine.mjs /work/engine-build/bin/halfcube-engine.wasm /work/out/
+
+if [ "${DEMO:-0}" = 1 ]; then
+  # The texts of the runtime parts that are linked into the module or generated around it, under the names the notices use.
+  EM=$(dirname "$(readlink -f "$(command -v emcc)")")
+  mkdir -p /work/out/licenses
+  cp "$EM/LICENSE" /work/out/licenses/emscripten.txt
+  cp "$EM/system/lib/libc/musl/COPYRIGHT" /work/out/licenses/musl.txt
+  cp "$EM/system/lib/libcxx/LICENSE.TXT" /work/out/licenses/llvm-libcxx.txt
+  cp "$EM/system/lib/libcxxabi/LICENSE.TXT" /work/out/licenses/llvm-libcxxabi.txt
+  cp "$EM/system/lib/libunwind/LICENSE.TXT" /work/out/licenses/llvm-libunwind.txt
+  cp "$EM/system/lib/compiler-rt/LICENSE.TXT" /work/out/licenses/llvm-compiler-rt.txt
+fi
 
 stat -c "%s %n" /work/out/halfcube-engine.mjs /work/out/halfcube-engine.wasm
 gzip -9 -c /work/out/halfcube-engine.wasm | wc -c | awk '{print "wasm_gzip_bytes=" $1}'

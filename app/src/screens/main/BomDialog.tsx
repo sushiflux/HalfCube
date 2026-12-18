@@ -10,6 +10,7 @@ import type { HalfCubeDocument } from "../../document/types.ts";
 import { DEFAULT_LENGTH_DECIMALS } from "../../document/units.ts";
 import { useI18n } from "../../i18n/runtime.ts";
 import type { Language, MessageKey } from "../../i18n/types.ts";
+import { localeOf, usesDecimalComma } from "../../i18n/registry.ts";
 import { requestExportDialog, OPEN_BOM_EVENT, type OpenBomRequest } from "../../materials/dialog-events.ts";
 import {
   BOM_DEFAULT_SORT,
@@ -94,10 +95,10 @@ const COLUMNS = (
 
 export function BomView({ bom, sort, markedBody, language, decimals, actions }: BomViewProps) {
   const { t } = useI18n();
-  const density = useMemo(() => new Intl.NumberFormat(language, { minimumFractionDigits: 2, maximumFractionDigits: 3 }), [language]);
+  const density = useMemo(() => new Intl.NumberFormat(localeOf(language), { minimumFractionDigits: 2, maximumFractionDigits: 3 }), [language]);
   // A mass is written like everywhere else in the program (the material dialog, measuring, the centre of mass): the document's unit, never rounded to 0. The
   // volume follows the same rule (the document's length decimals, at least three significant digits), so a very small body does not show 0 cm³ either.
-  const massFormat = useMemo((): MassFormat => ({ settings: { massUnit: bom.unit, lengthDecimals: decimals }, decimalComma: language === "de" }), [bom.unit, decimals, language]);
+  const massFormat = useMemo((): MassFormat => ({ settings: { massUnit: bom.unit, lengthDecimals: decimals }, decimalComma: usesDecimalComma(language) }), [bom.unit, decimals, language]);
 
   if (bom.rows.length === 0) {
     return (

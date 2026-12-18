@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { UpdateOffer, UpdatePhase, UpdateState } from "../../../app/src/updates/types.ts";
 import { detailError, newerFailure, checkDisabled, checkIsPrimary, downloadPercent, iconKind, isSupported, isVerifying, mainActionIsPrimary, offerOf, slotKind, updateWindowValid, type SlotKind, type SupportedState } from "../../../app/src/updates/view-model.ts";
 
-const offer: UpdateOffer = { id: "v2026.11.12.4.4410", channel: "nightly", display: "v2026.11.12.4.4410 (α)", downloadBytes: 1000, delta: true, notesMarkdown: "" };
+const offer: UpdateOffer = { id: "v2026.11.12.4.4410", channel: "nightly", display: "v2026.11.12.4.4410 (α)", downloadBytes: 1000, notesMarkdown: "" };
 const error = { code: "HC-UPDATE-001", detail: "x", at: "2026-11-26T10:00:00.000Z" } as const;
 const state = (phase: UpdatePhase, checking = false): SupportedState => ({ supported: true, channel: "nightly", phase, checking });
 

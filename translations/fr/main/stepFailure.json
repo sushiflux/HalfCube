@@ -1,0 +1,12 @@
+{
+  "main": {
+    "stepFailure": {
+      "cause": "Cause : {name}",
+      "causeDetail": "Cause : {name}. {reason}",
+      "timeline": "{name} : échec. {reason}",
+      "tree": "Échec. {reason}",
+      "treeWarning": "Avertissement. {reason}",
+      "timelineWarning": "{name} : avertissement. {reason}"
+    }
+  }
+}

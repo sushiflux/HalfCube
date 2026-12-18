@@ -27,6 +27,7 @@ function setup() {
     download: vi.fn<() => Promise<void>>(() => Promise.resolve()),
     restartNow: vi.fn<() => Promise<{ ok: false }>>(() => Promise.resolve({ ok: false })),
     setInstallOnExit: vi.fn<(on: boolean) => typeof state>(() => state),
+    setChannel: vi.fn<(channel: string) => Promise<{ ok: true }>>(() => Promise.resolve({ ok: true })),
     onChange: vi.fn<() => () => void>(() => () => undefined),
   };
   const log = vi.fn<(line: string) => void>();
@@ -53,6 +54,7 @@ describe("updates IPC", () => {
     [types.IPC_UPDATES_DOWNLOAD, []],
     [types.IPC_UPDATES_RESTART, []],
     [types.IPC_UPDATES_ON_EXIT, [true]],
+    [types.IPC_UPDATES_CHANNEL, ["beta"]],
   ] as const;
 
   it.each(channels)("%s refuses an embedded frame, a foreign page and a missing frame", async (channel, args) => {
@@ -63,6 +65,12 @@ describe("updates IPC", () => {
     expect(ctx.service.download).not.toHaveBeenCalled();
     expect(ctx.service.restartNow).not.toHaveBeenCalled();
     expect(ctx.service.setInstallOnExit).not.toHaveBeenCalled();
+    expect(ctx.service.setChannel).not.toHaveBeenCalled();
+  });
+
+  it.each([["dev"], ["Beta"], ["../nightly"], [""], [1], [null], [undefined], [["beta"]]])("setChannel refuses %s as the channel", async (value) => {
+    await expect(call(types.IPC_UPDATES_CHANNEL, own, value)).rejects.toThrow("An update channel is expected.");
+    expect(ctx.service.setChannel).not.toHaveBeenCalled();
   });
 
   it.each([["yes"], [1], [null], [undefined], [{ valueOf: (): boolean => true }]])("check and setInstallOnExit refuse %s as the flag", async (value) => {
@@ -77,6 +85,8 @@ describe("updates IPC", () => {
     await call(types.IPC_UPDATES_ON_EXIT, own, true);
     await call(types.IPC_UPDATES_DOWNLOAD, own);
     await call(types.IPC_UPDATES_RESTART, own);
+    await call(types.IPC_UPDATES_CHANNEL, own, "beta");
+    expect(ctx.service.setChannel).toHaveBeenCalledWith("beta");
     expect(ctx.service.check).toHaveBeenCalledWith(false);
     expect(ctx.service.setInstallOnExit).toHaveBeenCalledWith(true);
     expect(ctx.service.download).toHaveBeenCalledOnce();

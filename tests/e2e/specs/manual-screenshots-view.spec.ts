@@ -68,7 +68,7 @@ test.describe("manual figures: window and views", () => {
           ];
           const at = async (testId: string, place: Place): Promise<[Rect | Point, Place]> => {
             const box = await boxOf(page.getByTestId(testId));
-            const right = testId === "browser-tree" ? box.x + box.width - 60 : testId === "viewport-host" ? box.x + box.width * 0.6 : testId === "timeline" ? box.x + box.width * 0.55 : testId === "status-bar" ? box.x + box.width * 0.42 : box.x + box.width * 0.66;
+            const right = testId === "browser-tree" ? box.x + box.width - 60 : testId === "viewport-host" ? box.x + box.width * 0.6 : testId === "timeline" ? box.x + box.width * 0.55 : testId === "status-bar" ? box.x + box.width * 0.42 : testId === "titlebar" ? box.x + box.width * 0.5 : box.x + box.width * 0.66; // the title bar badge sits in its empty middle (the right part holds the search field and the buttons)
             const y = testId === "viewport-host" ? box.y + 110 : testId === "browser-tree" ? box.y + box.height * 0.82 : box.y + box.height / 2;
             return [testId === "navbar" ? box : { x: right, y }, place];
           };

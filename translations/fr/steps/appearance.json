@@ -1,0 +1,78 @@
+{
+  "$same": [
+    "steps.appearance.field.targetFaces",
+    "steps.appearance.facesOne",
+    "steps.appearance.facesMany"
+  ],
+  "steps": {
+    "appearance": {
+      "title": "Aspect",
+      "ariaLabel": "Boîte de dialogue Aspect",
+      "close": "Fermer Aspect",
+      "toolTip": "Définir la couleur, la part métallique et la rugosité de corps, de composants ou de faces",
+      "field": {
+        "target": "Corps",
+        "targetFaces": "Faces",
+        "search": "Recherche"
+      },
+      "pick": {
+        "empty": "Aucune sélection"
+      },
+      "facesOne": "1 face · {name}",
+      "facesMany": "{count} faces · {name}",
+      "list": {
+        "rows": "Aspects"
+      },
+      "previewHead": "Aperçu",
+      "previewFrom": {
+        "nothing": "Choisissez un aspect dans la liste",
+        "document": "Dans le document",
+        "own": "Dans le document · propre",
+        "library": "Bibliothèque · copié lors de l’attribution",
+        "none": "Aucun aspect propre"
+      },
+      "searchPlaceholder": "Rechercher un aspect",
+      "searchAria": "Rechercher un aspect",
+      "none": "Aucun aspect propre",
+      "noneNoteBody": "Le corps est dessiné avec l’aspect de son matériau, sinon dans la couleur du thème.",
+      "noneNoteFaces": "La face suit de nouveau le corps.",
+      "emptyDocument": "Le document n’a pas encore d’aspect.",
+      "emptyMatches": "Aucun résultat.",
+      "emptyAll": "Rien trouvé pour « {query} ». Vérifiez l’orthographe ou cherchez le matériau.",
+      "preview": {
+        "empty": "Aucune sélection",
+        "none": "Aperçu sans aspect",
+        "of": "Aperçu de {name}",
+        "onLight": "{name} sur fond clair",
+        "onDark": "{name} sur fond sombre",
+        "light": "Clair",
+        "dark": "Sombre"
+      },
+      "value": {
+        "color": "Couleur de base",
+        "metalness": "Métallique",
+        "roughness": "Rugosité"
+      },
+      "hintNothing": "Choisissez d’abord un corps ou des faces.",
+      "hintMixed": "Les corps ont des aspects différents.",
+      "hintFaces": "Seules les faces choisies le reçoivent.",
+      "failedTarget": "Cet élément n’existe plus : {name}. Choisissez à nouveau.",
+      "failedAppearance": "Cet aspect n’existe plus. Choisissez à nouveau.",
+      "menu": {
+        "material": "Matériau physique…",
+        "appearance": "Aspect…"
+      },
+      "dot": {
+        "label": "Aspect : {name}",
+        "unnamed": "Aspect",
+        "fromMaterial": "de l’aspect du matériau",
+        "theme": "Couleur du thème",
+        "facesOne": "1 face avec son propre aspect",
+        "facesMany": "{count} faces avec leur propre aspect",
+        "material": "Matériau : {name}",
+        "density": "Masse volumique {value}",
+        "transparency": "Transparence {value} %"
+      }
+    }
+  }
+}

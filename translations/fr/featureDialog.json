@@ -1,0 +1,87 @@
+{
+  "$same": [
+    "featureDialog.kind.profile",
+    "featureDialog.kind.face",
+    "featureDialog.kind.point"
+  ],
+  "featureDialog": {
+    "cancel": "Annuler",
+    "confirm": "OK",
+    "chosenCount": "{n} choisi(s)",
+    "clear": "Effacer",
+    "clearTip": "Effacer la sélection",
+    "lost": "Référence perdue",
+    "ambiguous": "Ambigu",
+    "lostTip": "Ce qui était choisi n’existe plus.",
+    "bodyRemoved": "Le corps « {body} » a été retiré par {step} et n’existe plus à cet endroit de la chronologie. Choisissez à nouveau ou modifiez l’étape antérieure.",
+    "bodyUsedUp": "Le corps « {body} » a été consommé par {step} et n’existe plus à cet endroit de la chronologie. Choisissez à nouveau ou modifiez l’étape antérieure.",
+    "repick": "Choisir à nouveau",
+    "repickTip": "Choisir à nouveau dans la vue",
+    "kind": {
+      "profile": "Profil",
+      "face": "Face",
+      "edge": "Arête",
+      "body": "Corps",
+      "axis": "Axe",
+      "plane": "Plan",
+      "point": "Point",
+      "vertex": "Sommet",
+      "curve": "Courbe"
+    },
+    "newComponent": {
+      "label": "Comme nouveau composant",
+      "name": "Nom du nouveau composant",
+      "tip": "Le nouveau corps reçoit un composant propre sous le composant actif",
+      "notNewBody": "Seulement avec « Nouveau corps » : les autres résultats modifient un corps qui se trouve déjà dans un composant.",
+      "notCopy": "Seulement avec « Copier au lieu de déplacer » : sans copie, il n’y a pas de nouveau corps.",
+      "editing": "Seulement pour une nouvelle étape. Ce qui existe déjà, vous le déplacez dans un autre composant depuis l’arbre.",
+      "tooDeep": "Sous le composant actif, il n’y a plus de niveau libre. Activez-en un plus haut.",
+      "hint": "Le composant est créé sous « {parent} », avec l’étape et les esquisses dont elle seule a besoin.",
+      "hintPieces": "Les parties détachées vont dans le composant ; il est créé sous « {parent} ».",
+      "nameEmpty": "Donnez un nom au composant.",
+      "nameTooLong": "Le nom du composant est trop long. Il ne doit pas dépasser {max} caractères.",
+      "nameControl": "Le nom du composant contient un caractère non autorisé.",
+      "nameDuplicate": "Il existe déjà un composant de ce nom sous « {parent} »."
+    },
+    "targets": {
+      "label": "Corps cible",
+      "labelJoin": "Corps auquel joindre",
+      "labelMany": "Corps sur lesquels cela agit",
+      "none": "Il n’y a pas encore de corps auquel cela puisse s’appliquer.",
+      "invalidNone": "Choisissez au moins un corps."
+    },
+    "limit": {
+      "computing": "Maximum en cours de calcul…",
+      "open": "max. encore ouvert",
+      "unknown": "max. non déterminé",
+      "timeLimit": "Limite de temps atteinte",
+      "none": "aucune valeur ne construit l’étape",
+      "unbounded": "Pas de maximum jusqu’à {bound}",
+      "max": "max. {value}",
+      "min": "min. {value}",
+      "maxTip": "Prend la plus grande valeur trouvée que la géométrie autorise ({value}), arrondie vers le bas à la précision d’affichage, jamais vers le haut. Une valeur plus petite peut tout de même échouer à un endroit particulier ; l’aperçu en indique alors la raison.",
+      "minTip": "Prend la plus petite valeur trouvée que la géométrie autorise ({value}), arrondie à la précision d’affichage, jamais au-delà. Une valeur plus grande peut tout de même échouer à un endroit particulier ; l’aperçu en indique alors la raison.",
+      "edge": "Limité par l’arête {n}",
+      "face": "Limité par la face {n}",
+      "anyEdge": "limité par une arête",
+      "anyFace": "limité par une face",
+      "markHere": "la limite se trouve ici",
+      "markOver": "au-delà, ce n’est plus possible",
+      "tooLarge": "Trop grand : {value}, {max} au maximum possible.",
+      "tooSmall": "Trop petit : {value}, {min} au minimum possible.",
+      "inSet": "Jeu {n} : {text}",
+      "slider": "Régler {name} avec le curseur"
+    },
+    "sets": {
+      "add": "Ajouter un autre jeu",
+      "remove": "Retirer le jeu"
+    },
+    "operation": {
+      "label": "Résultat",
+      "newBody": "Nouveau corps",
+      "join": "Joindre",
+      "cut": "Soustraire",
+      "intersect": "Intersecter"
+    }
+  }
+}

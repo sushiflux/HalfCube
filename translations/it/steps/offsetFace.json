@@ -1,0 +1,40 @@
+{
+  "$same": [
+    "steps.offsetFace.pickHintKey"
+  ],
+  "steps": {
+    "offsetFace": {
+      "title": "Offset faccia",
+      "titlePressPull": "Premi/Tira",
+      "toolLabel": "Offset faccia",
+      "toolTip": "Offset faccia: sposta le facce di un corpo lungo le loro normali",
+      "close": "Chiudi la finestra «{title}»",
+      "stepName": "Offset faccia{n}",
+      "faces": "Facce",
+      "facesNone": "Nessuna faccia scelta",
+      "facesTip": "Un clic su altre facce dello stesso corpo le aggiunge; un clic su una faccia scelta la toglie di nuovo. Tutte le facce scelte si spostano della stessa distanza.",
+      "faceChosen": "Faccia · {body}",
+      "facesLost": "Una faccia scelta non esiste più sul corpo in questo punto della cronologia. Scegli di nuovo le facce.",
+      "facesAmbiguous": "Un passaggio precedente ha diviso in pezzi una faccia scelta. Scegli di nuovo le facce.",
+      "facesUnsuitable": "Una faccia scelta non si può spostare in questo punto della cronologia. Scegli di nuovo le facce.",
+      "noBody": "Non c'è ancora nessun corpo le cui facce si possano spostare.",
+      "distance": "Distanza",
+      "fieldLabel": "{name} (unità: {unit})",
+      "distanceTip": "Una distanza positiva spinge le facce fuori dal corpo, una negativa al suo interno. Le facce adiacenti crescono o si riducono di conseguenza.",
+      "errorZero": "Una distanza 0 non sposta nulla. Inserisci una distanza diversa da 0.",
+      "pickHint": "Scegli le facce da spostare",
+      "pickHintKey": "Esc",
+      "otherBody": "Questa faccia appartiene a un altro corpo. Si spostano facce di un solo corpo.",
+      "faceNotNamed": "Questa faccia non ha ancora un nome perché appartiene all'anteprima. Attendi che l'anteprima sia pronta.",
+      "invalidNoFaces": "Scegli prima le facce da spostare.",
+      "invalidDocument": "Questa selezione non si può spostare così. Scegli di nuovo le facce di un corpo.",
+      "previewFailedTitle": "Anteprima non possibile",
+      "commitFailedTitle": "Offset non applicato",
+      "previewFailedLead": "Con questi valori il corpo non si può modificare. Modifica la distanza o le facce.",
+      "commitFailedLead": "L'offset non è stato applicato, il documento resta invariato.",
+      "engineTitle": "Il motore non ha calcolato l'anteprima",
+      "engineText": "Il motore è andato in crash o non ha risposto. Viene riavviato, l'anteprima tornerà da sola. Le tue immissioni restano.",
+      "invalidTitle": "Questo offset non è possibile"
+    }
+  }
+}

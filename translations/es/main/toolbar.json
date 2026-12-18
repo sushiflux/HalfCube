@@ -1,0 +1,38 @@
+{
+  "main": {
+    "toolbar": {
+      "label": "Barra de herramientas",
+      "tabs": "Pestañas de herramientas",
+      "tabBody": "Cuerpo",
+      "tabSketch": "Boceto",
+      "groupCreate": "Crear",
+      "groupModify": "Modificar",
+      "groupConstruct": "Construcción",
+      "groupInspect": "Inspeccionar",
+      "groupInsert": "Insertar",
+      "moreTools": "{group}: más herramientas",
+      "groupSketch": "Herramientas de boceto",
+      "sketch": "Boceto",
+      "revolve": "Revolución",
+      "hole": "Agujero",
+      "notYet": "Llegará en una versión posterior.",
+      "engineNotReady": "El motor no está listo en este momento.",
+      "pickPlane": "Crear boceto: elige un plano o una cara plana",
+      "finishSketch": "Terminar boceto",
+      "finishFirst": "Termina primero el boceto.",
+      "noProfile": "Para extruir hace falta un boceto terminado con al menos una región cerrada, o un cuerpo con una cara plana.",
+      "commandRunning": "Confirma o termina primero la función abierta.",
+      "dialogOpen": "Hay un cuadro de diálogo abierto. Confírmalo o ciérralo primero.",
+      "changeRunning": "Hay un cambio en curso. Inténtalo de nuevo en un momento.",
+      "dialogNotOpened": "No se pudo abrir el cuadro de diálogo.",
+      "pressPull": "Empujar/Tirar",
+      "pressPullTip": "Empujar/Tirar: desplazar una cara a lo largo de su normal; las caras vecinas la siguen",
+      "delete": "Eliminar",
+      "deleteTip": "Eliminar: quitar del documento el objeto elegido junto con los pasos que lo crearon",
+      "recompute": "Recalcular todo",
+      "recomputeTip": "Recalcular todo: reconstruir toda la pieza desde cero",
+      "parameters": "Cambiar parámetros",
+      "parametersTip": "Ver y cambiar parámetros, fórmulas y comentarios"
+    }
+  }
+}

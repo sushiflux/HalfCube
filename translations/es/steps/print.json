@@ -1,0 +1,128 @@
+{
+  "steps": {
+    "print": {
+      "title": "Imprimir en 3D",
+      "button": "Imprimir en 3D",
+      "buttonTip": "Abrir los cuerpos como archivo 3MF en el slicer",
+      "unavailableDesktop": "Imprimir solo existe en el programa de escritorio.",
+      "unavailableBodies": "Todavía no hay ningún cuerpo que se pueda imprimir.",
+      "buttonTipChosen": "Abrir en {slicer}",
+      "arrowAria": "Más opciones de impresión",
+      "menuAria": "Imprimir en 3D",
+      "openIn": "Abrir en",
+      "lastUsed": "usado por última vez",
+      "menuNothing": "No se encontró ningún slicer",
+      "menuOther": "Elegir otro programa…",
+      "menuOptions": "Cuerpos y calidad…",
+      "menuSettings": "Ajustes…",
+      "fileMenu": "Imprimir en 3D…",
+      "first": {
+        "title": "¿Qué slicer?",
+        "intro": "{product} ha encontrado estos programas en tu PC. En el que elijas, «Imprimir en 3D» abrirá el archivo a partir de ahora.",
+        "hint": "{product} lo recuerda. Puedes cambiarlo después en Ajustes → Impresión.",
+        "other": "Elegir otro programa…",
+        "open": "Abrir en {slicer}"
+      },
+      "none": {
+        "title": "No se encontró ningún slicer",
+        "found": "{product} no ha encontrado en este PC ni Bambu Studio, ni OrcaSlicer, ni PrusaSlicer.",
+        "notLooked": "En este sistema {product} aún no busca slicers por sí mismo.",
+        "text": "Puedes elegir otro programa (recibe el archivo 3MF como parámetro de llamada) o solo guardar el archivo y abrirlo tú.",
+        "save": "Guardar 3MF…",
+        "pick": "Elegir programa…"
+      },
+      "options": {
+        "title": "Cuerpos y calidad",
+        "intro": "Vale para la próxima impresión. Se abre en {slicer}.",
+        "change": "Cambiar",
+        "bodies": "Cuerpos",
+        "all": "Todos",
+        "none": "Ninguno",
+        "hidden": "oculto",
+        "noColour": "sin color",
+        "selected": "{selected} de {total} cuerpos elegidos · los ocultos están desmarcados",
+        "noneSelected": "Elige al menos un cuerpo; si no, no hay nada que imprimir.",
+        "quality": "Calidad de malla",
+        "colours": "Los colores de los cuerpos van en el archivo.",
+        "open": "Abrir en {slicer}"
+      },
+      "sent": {
+        "headline": "{file} entregado a {slicer}",
+        "summary": "{selected} de {total} cuerpos · calidad de malla {quality}",
+        "hiddenOne": "{names} está oculto y falta.",
+        "hiddenMany": "{names} están ocultos y faltan.",
+        "bambu": "Bambu Studio pregunta al abrir qué filamento corresponde a cada color.",
+        "options": "Cuerpos y calidad…",
+        "show": "Mostrar archivo en la carpeta",
+        "close": "Cerrar"
+      },
+      "note": {
+        "notProgram": "El archivo elegido no es un programa que {product} pueda iniciar: {path}",
+        "revealFailed": "No se pudo abrir la carpeta: {message}",
+        "busy": "El archivo ya está de camino al slicer. Espera un momento."
+      },
+      "pickTitle": "Elegir el programa con el que abrir el archivo 3MF",
+      "pickFilter": "Programas",
+      "error": {
+        "fileLabel": "Archivo",
+        "programLabel": "Programa",
+        "systemLabel": "Mensaje del sistema",
+        "messageLabel": "Mensaje",
+        "e001": {
+          "headline": "No se pudo escribir {name} para el slicer: no hay espacio",
+          "text": "En la unidad con la caché no hay suficiente espacio libre. El slicer no se inició. Libera espacio e inténtalo de nuevo."
+        },
+        "e002": {
+          "headline": "No se pudo escribir {name} para el slicer: sin permiso de escritura",
+          "text": "{product} no puede escribir en su caché. El slicer no se inició. Revisa los permisos de la carpeta (Ajustes → Impresión la muestra) e inténtalo de nuevo."
+        },
+        "e003": {
+          "headline": "No se pudo escribir {name} para el slicer: ruta no válida",
+          "text": "La carpeta de la caché no se puede crear, o la ruta es demasiado larga. El slicer no se inició. Inténtalo de nuevo; si no ayuda, haz clic en «Notificar error»."
+        },
+        "e004": {
+          "headline": "No se pudo escribir {name} para el slicer: archivo en uso",
+          "text": "Otro programa tiene aún abierto el archivo de la última impresión, probablemente el slicer. Ciérralo allí e inténtalo de nuevo."
+        },
+        "e005": {
+          "headline": "No se pudo escribir {name} para el slicer",
+          "text": "El sistema ha rechazado la escritura en la caché. El slicer no se inició. Inténtalo de nuevo."
+        },
+        "e006": {
+          "headline": "No se pudo iniciar {slicer}",
+          "text": "No se encontró el programa o el sistema ha rechazado el inicio. El archivo 3MF está listo igualmente y está en la caché; puedes abrirlo a mano en el slicer o elegir otro slicer."
+        },
+        "e007": {
+          "headline": "No se pudo generar el archivo para el slicer",
+          "text": "El núcleo de cálculo no ha creado ningún archivo 3MF, o sería demasiado grande. No se escribió nada y no se inició ningún slicer. Inténtalo de nuevo; si no ayuda, haz clic en «Notificar error».",
+          "tooLarge": "El archivo sería mayor de lo permitido: {size}; el máximo es {max}."
+        },
+        "e008": {
+          "headline": "No se pudo vaciar del todo la caché",
+          "text": "Al menos un archivo sigue en uso o está protegido, probablemente abierto en el slicer. Ciérralo allí y vuelve a vaciar la caché."
+        },
+        "showFile": "Mostrar archivo en la carpeta",
+        "otherSlicer": "Elegir otro slicer…"
+      },
+      "settings": {
+        "tab": "Impresión",
+        "slicer": "Slicer",
+        "slicerHelp": "Aquí inicia «Imprimir en 3D» el archivo. Si falta un programa en la lista, elige su archivo .exe.",
+        "slicerAria": "Programa en el que «Imprimir en 3D» abre el archivo",
+        "nothing": "No se encontró ningún slicer.",
+        "notLooked": "En este sistema {product} aún no busca slicers por sí mismo; elige tú el programa.",
+        "other": "Elegir otro programa…",
+        "rescan": "Buscar de nuevo",
+        "quality": "Calidad de malla",
+        "cache": "Carpeta de caché",
+        "cacheHelp": "Aquí están los archivos 3MF para el slicer, uno por documento. {product} elimina al iniciar los archivos de más de 30 días.",
+        "openFolder": "Abrir carpeta",
+        "clear": "Vaciar",
+        "cleared": "{count} archivos eliminados.",
+        "clearedOne": "1 archivo eliminado.",
+        "clearedNone": "La caché ya estaba vacía.",
+        "loading": "Buscando slicers…"
+      }
+    }
+  }
+}

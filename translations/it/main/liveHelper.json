@@ -1,0 +1,132 @@
+{
+  "main": {
+    "liveHelper": {
+      "button": "Mostra suggerimenti",
+      "buttonTip": "Mostra i suggerimenti per questa vista",
+      "buttonWaits": "I suggerimenti aspettano che tu abbia terminato il comando o chiuso la finestra",
+      "searchName": "Mostra suggerimenti",
+      "searchAlias": "aiuto introduzione tour giro punto interrogativo suggerimenti consigli spiegare",
+      "searchWaits": "I suggerimenti aspettano che tu abbia terminato il comando o chiuso la finestra.",
+      "intro": {
+        "title": "Conosci {product}",
+        "closeLabel": "Chiudi l'introduzione",
+        "step": "Passaggio {current} di {total}",
+        "skip": "Salta",
+        "back": "Indietro",
+        "next": "Avanti",
+        "done": "Fatto",
+        "hints": "Mostra suggerimenti",
+        "clipLabel": "Breve clip: {name}",
+        "playClip": "Riproduci clip",
+        "pauseClip": "Pausa clip",
+        "steps": {
+          "welcome": {
+            "title": "Benvenuto in {product}",
+            "text": "Con {product} costruisci parti sullo schermo, ad esempio da stampare. Prima disegni uno schizzo e poi ne ricavi un corpo. In sei brevi passaggi vedi come iniziare."
+          },
+          "sketch": {
+            "title": "Crea uno schizzo",
+            "text": "Ogni parte inizia con uno schizzo. Scegli Schizzo nella barra degli strumenti e poi una faccia su cui disegnare."
+          },
+          "draw": {
+            "title": "Disegna le forme",
+            "text": "Disegni con Linea, Rettangolo e Cerchio. Lunghezza e angolo si possono digitare direttamente."
+          },
+          "extrude": {
+            "title": "Crea un corpo",
+            "text": "Con Estrudi tiri verso l'alto l'area disegnata. Così lo schizzo diventa un corpo."
+          },
+          "view": {
+            "title": "Muovi la vista",
+            "text": "Con il mouse ruoti, sposti e ingrandisci la vista. Il navigatore degli assi la orienta con un clic."
+          },
+          "help": {
+            "title": "Trova aiuto",
+            "text": "Il libro in alto a destra apre il manuale nel punto giusto. Il punto interrogativo mostra i suggerimenti su ciò che vedi. Il campo di ricerca trova ogni comando."
+          }
+        },
+        "art": {
+          "search": "Cerca comando",
+          "manual": "Manuale",
+          "hints": "Suggerimenti",
+          "about": "Info",
+          "sketchTool": "Schizzo",
+          "planeLabel": "Scegli una faccia"
+        }
+      },
+      "hint": {
+        "label": "Suggerimento: {title}",
+        "count": "{current} di {total}",
+        "skip": "Salta",
+        "back": "Indietro",
+        "next": "Avanti",
+        "done": "Fatto",
+        "manual": "Apri il manuale"
+      },
+      "hints": {
+        "main": {
+          "start": {
+            "title": "Qui inizi",
+            "text": "Ogni parte inizia con uno schizzo. Scegli Schizzo e poi una faccia su cui disegnare."
+          },
+          "tools": {
+            "title": "Gli strumenti",
+            "text": "Qui trovi tutti gli strumenti in gruppi. Punta su uno e aspetta un attimo: una scheda lo spiega, con una breve clip."
+          },
+          "browser": {
+            "title": "Il browser",
+            "text": "Tutte le parti del documento sono qui in un elenco. Con l'occhio le mostri o le nascondi."
+          },
+          "timeline": {
+            "title": "La cronologia",
+            "text": "Ogni passaggio che fai compare qui. Puoi modificarlo anche più tardi."
+          },
+          "search": {
+            "title": "Cerca comandi",
+            "text": "Digita ciò che cerchi e trovi il comando senza sfogliare i menu."
+          },
+          "help": {
+            "title": "Aiuto",
+            "text": "Il libro apre il manuale nel punto in cui ti trovi. Con il punto interrogativo rivedi questi suggerimenti."
+          }
+        },
+        "sketch": {
+          "draw": {
+            "title": "Gli strumenti di disegno",
+            "text": "Linea, rettangolo, cerchio e altro. Punta su uno strumento e aspetta un attimo: una breve clip mostra come funziona."
+          },
+          "finish": {
+            "title": "Termina schizzo",
+            "text": "Quando la forma è pronta, termini qui lo schizzo. Poi puoi tirarlo verso l'alto in un corpo."
+          },
+          "palette": {
+            "title": "Lo stato del tuo schizzo",
+            "text": "Qui vedi se lo schizzo è definito in modo univoco e imposti che cosa mostrare nella vista."
+          },
+          "browser": {
+            "title": "Il browser",
+            "text": "Il tuo schizzo è qui tra le altre parti. Con l'occhio lo mostri o lo nascondi."
+          },
+          "navigator": {
+            "title": "Il navigatore degli assi",
+            "text": "Un clic su un asse orienta la vista. Così trovi subito Frontale, Superiore o Destra."
+          },
+          "timeline": {
+            "title": "La cronologia",
+            "text": "Appena termini lo schizzo, compare qui come passaggio. Ogni passaggio si può modificare anche più tardi."
+          },
+          "help": {
+            "title": "Aiuto",
+            "text": "Il libro apre il manuale al capitolo sugli schizzi. Con il punto interrogativo rivedi questi suggerimenti."
+          }
+        }
+      },
+      "settings": {
+        "restart": "Introduzione e suggerimenti",
+        "restartButton": "Riavvia",
+        "restartHelp": "Mostra di nuovo l'introduzione quando chiudi le impostazioni, e ogni vista mostra di nuovo da sola i suoi suggerimenti alla prossima visita. Con il punto interrogativo in alto a destra richiami i suggerimenti quando vuoi.",
+        "restartDone": "Fatto: l'introduzione compare quando chiudi le impostazioni."
+      }
+    }
+  }
+}

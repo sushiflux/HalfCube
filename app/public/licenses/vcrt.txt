@@ -9,6 +9,7 @@ because the engine and the Open CASCADE libraries use the Visual C++ runtime:
   vcruntime140_1.dll
   msvcp140.dll
   msvcp140_2.dll
+  msvcp140_atomic_wait.dll
 
 Version of these files: 14.44.35211.0 (Visual Studio 2022, toolset v143).
 

@@ -1,0 +1,58 @@
+{
+  "steps": {
+    "material": {
+      "title": "Material físico",
+      "toolTip": "Define de qué material está hecho un cuerpo y calcula a partir de ello su masa",
+      "ariaLabel": "Asignar un material físico",
+      "close": "Cerrar",
+      "field": {
+        "bodies": "Cuerpos",
+        "list": "Lista",
+        "search": "Búsqueda",
+        "material": "Material",
+        "density": "Densidad",
+        "mass": "Masa"
+      },
+      "list": {
+        "ariaLabel": "Lista de materiales",
+        "document": "En el documento",
+        "library": "Biblioteca"
+      },
+      "searchAria": "Buscar material",
+      "searchPlaceholder": "Escribe un nombre",
+      "pick": {
+        "empty": "Nada elegido",
+        "clear": "Vaciar"
+      },
+      "none": "Sin material",
+      "chosen": "Elegir material",
+      "noDocumentMaterials": "El documento aún no tiene ningún material. Elige «Biblioteca».",
+      "noMatches": "No se encontró ningún material.",
+      "densityNone": "–",
+      "massTip": "Masa de un cuerpo macizo: volumen por densidad",
+      "hint": "Masa de un cuerpo macizo. Una pieza impresa con relleno pesa menos.",
+      "hintNothing": "Elige cuerpos o componentes en la vista o en el árbol.",
+      "hintMixed": "Los cuerpos elegidos tienen materiales distintos. Un material nuevo vale para todos.",
+      "hintNoVolume": "Para esta selección no hay masa: al menos un cuerpo aún no tiene volumen calculado.",
+      "failedTarget": "Ya no existe: {name}. Vuelve a elegir.",
+      "failedMaterial": "Este material ya no existe. Vuelve a elegir.",
+      "mass": {
+        "row": "Masa",
+        "noMaterial": "Ningún material asignado",
+        "someWithout": "{count} cuerpos sin material"
+      },
+      "unit": {
+        "label": "Unidad de masa",
+        "select": "Unidad de masa: {unit}",
+        "list": "Unidades de masa",
+        "chip": "Unidad de masa del documento: {unit}",
+        "g": "Gramo",
+        "kg": "Kilogramo",
+        "lb": "Libra",
+        "shortG": "g",
+        "shortKg": "kg",
+        "shortLb": "lb"
+      }
+    }
+  }
+}

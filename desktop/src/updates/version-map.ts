@@ -4,9 +4,11 @@
 //   beta     2026.11.12-beta.13.557
 //   nightly  2026.11.12-alpha.13.557
 // This module maps a package version from the feed back to the id the program shows. Pure, no Electron, no Velopack.
-import type { Channel } from "../../../app/src/version.ts";
+import type { UpdateChannel } from "../../../app/src/updates/types.ts";
 
 export interface MappedVersion {
+  /** The channel the version belongs to: "alpha" is nightly, "beta" is beta, no label is a release. */
+  channel: UpdateChannel;
   /** "v2026.11.12.13.557", or "v2026.11.12" when the last two segments are unknown (a release without stamped notes). */
   id: string;
   /** True when all five segments are known. */
@@ -27,22 +29,35 @@ export function stampedIdFromNotes(notes: string, year: string, month: string, c
   return `v${Number(match[1])}.${Number(match[2])}.${Number(match[3])}.${Number(match[4])}.${Number(match[5])}`;
 }
 
-/** Maps a package version of the feed back to the five-segment id; null when it is not one of the shapes above. */
-export function mapPackVersion(version: string, channel: Exclude<Channel, "dev">, notesMarkdown: string): MappedVersion | null {
+/** What a channel receives: its own versions and every full release. */
+export function channelReceives(followed: UpdateChannel, offered: UpdateChannel): boolean {
+  return offered === followed || offered === "release";
+}
+
+/** The channel a package version was built for; null when it is not one of the shapes above. */
+export function channelOfPackVersion(version: string): UpdateChannel | null {
   const match = packVersion.exec(version.trim());
   if (!match) return null;
-  const [, year, month, commit, label, prompts, lines] = match;
+  return match[4] === undefined ? "release" : match[4].toLowerCase() === "alpha" ? "nightly" : "beta";
+}
+
+/**
+ * Maps a package version of the feed back to the five-segment id and its channel; null when it is not one of the shapes above or
+ * belongs to a channel that `followed` does not receive.
+ */
+export function mapPackVersion(version: string, followed: UpdateChannel, notesMarkdown: string): MappedVersion | null {
+  const match = packVersion.exec(version.trim());
+  const channel = channelOfPackVersion(version);
+  if (!match || channel === null || !channelReceives(followed, channel)) return null;
+  const [, year, month, commit, , prompts, lines] = match;
   if (year === undefined || month === undefined || commit === undefined) return null;
   const core = `v${Number(year)}.${Number(month)}.${Number(commit)}`;
 
-  if (label === undefined) {
-    // A release: the last two segments are not part of the SemVer, take them from the release notes if they say so.
-    const stamped = channel === "release" ? stampedIdFromNotes(notesMarkdown, year, month, commit) : null;
-    return stamped ? { id: stamped, complete: true } : { id: core, complete: false };
+  if (channel === "release") {
+    // The last two segments are not part of a release's SemVer, take them from the release notes if they say so.
+    const stamped = stampedIdFromNotes(notesMarkdown, year, month, commit);
+    return stamped ? { channel, id: stamped, complete: true } : { channel, id: core, complete: false };
   }
-  // The label must belong to the channel the program follows (nightly packs "alpha", beta packs "beta").
-  const expected = channel === "nightly" ? "alpha" : channel === "beta" ? "beta" : null;
-  if (expected === null || label.toLowerCase() !== expected) return null;
   if (prompts === undefined || lines === undefined) return null;
-  return { id: `${core}.${Number(prompts)}.${Number(lines)}`, complete: true };
+  return { channel, id: `${core}.${Number(prompts)}.${Number(lines)}`, complete: true };
 }

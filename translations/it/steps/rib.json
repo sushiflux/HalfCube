@@ -1,0 +1,13 @@
+{
+  "steps": {
+    "rib": {
+      "title": "Nervatura",
+      "toolLabel": "Nervatura",
+      "toolTip": "Nervatura: una parete lungo curve o spigoli aperti che cresce fino al corpo e viene unita ad esso",
+      "dialogLabel": "Nervatura",
+      "close": "Chiudi la finestra «Nervatura»",
+      "stepName": "Nervatura{n}",
+      "curvesHint": "Le curve formano insieme una catena e diventano una parete."
+    }
+  }
+}

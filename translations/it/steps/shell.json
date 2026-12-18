@@ -1,0 +1,53 @@
+{
+  "$same": [
+    "steps.shell.pickHintKey"
+  ],
+  "steps": {
+    "shell": {
+      "title": "Guscio",
+      "toolLabel": "Guscio",
+      "toolTip": "Guscio: svuota un corpo, aperto sulle facce scelte",
+      "dialogLabel": "Guscio",
+      "close": "Chiudi la finestra «Guscio»",
+      "stepName": "Guscio{n}",
+      "body": "Corpo",
+      "bodyNone": "Nessun corpo scelto",
+      "bodyTip": "Il corpo che viene svuotato. Senza faccia aperta diventa un corpo cavo chiuso.",
+      "noBody": "Non c'è ancora nessun corpo che si possa svuotare.",
+      "faces": "Facce aperte",
+      "facesNone": "Nessuna faccia scelta",
+      "facesClosed": "Nessuna: corpo cavo chiuso",
+      "facesTip": "Un clic su una faccia del corpo la rimuove, lì il guscio resta aperto. Un clic su una parete interna apre anche questa, un clic su una faccia aperta la richiude.",
+      "faceChosen": "Faccia aperta",
+      "facesLost": "Una faccia aperta non esiste più sul corpo in questo punto della cronologia. Scegli di nuovo le facce aperte.",
+      "facesAmbiguous": "Un passaggio precedente ha diviso in pezzi una faccia aperta. Scegli di nuovo le facce aperte.",
+      "facesUnsuitable": "Una faccia scelta non si può aprire in questo punto della cronologia. Scegli di nuovo le facce aperte.",
+      "thickness": "Spessore parete",
+      "thicknessTotal": "Spessore parete totale",
+      "fieldLabel": "{name} (unità: {unit})",
+      "side": "Lato",
+      "sideInside": "Interno",
+      "sideOutside": "Esterno",
+      "sideBoth": "Entrambi i lati",
+      "sideInsideTip": "La parete cresce verso l'interno del corpo, il suo lato esterno resta dov'è.",
+      "sideOutsideTip": "La parete cresce verso l'esterno del corpo, la cavità è il corpo precedente.",
+      "sideBothTip": "La parete va per metà verso l'interno e per metà verso l'esterno.",
+      "closedTip": "Senza faccia aperta il corpo diventa un corpo cavo chiuso.",
+      "errorPositive": "{name} deve essere maggiore di 0.",
+      "errorTooThin": "{name} deve essere almeno {min}.",
+      "pickHint": "Scegli le facce su cui il guscio deve essere aperto, oppure in alto il corpo",
+      "pickHintKey": "Esc",
+      "otherBody": "Questa faccia appartiene a un altro corpo. Chiudi prima le facce aperte oppure scegli in alto il corpo.",
+      "rimNotFace": "Questa faccia nasce solo con il guscio. Scegli una faccia del corpo.",
+      "faceLater": "Questa faccia nasce solo da un passaggio successivo. Scegli una faccia che esiste già prima del guscio.",
+      "invalidNoBody": "Scegli prima il corpo o le facce su cui il guscio deve essere aperto.",
+      "previewFailedTitle": "Anteprima non possibile",
+      "commitFailedTitle": "Guscio non applicato",
+      "previewFailedLead": "Con questi valori non c'è nessun guscio. Modifica lo spessore parete, il lato o le facce aperte.",
+      "commitFailedLead": "Il guscio non è stato applicato, il documento resta invariato.",
+      "engineTitle": "Il motore non ha calcolato l'anteprima",
+      "engineText": "Il motore è andato in crash o non ha risposto. Viene riavviato, l'anteprima tornerà da sola. Le tue immissioni restano.",
+      "invalidTitle": "Questo guscio non è possibile"
+    }
+  }
+}

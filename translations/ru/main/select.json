@@ -1,0 +1,109 @@
+{
+  "main": {
+    "select": {
+      "toolLabel": "Режим выбора",
+      "toolTip": "Режим выбора · {tool} · щелчок переключает режим",
+      "toolChoose": "Выбрать режим выбора",
+      "toolWindow": "Рамка",
+      "toolWindowHint": "Слева направо: только то, что целиком внутри рамки. Справа налево: и то, чего рамка касается.",
+      "toolFreehand": "От руки",
+      "toolFreehandHint": "По часовой стрелке: только то, что целиком охвачено. Против часовой стрелки: и то, чего касается линия.",
+      "toolPaint": "Кисть",
+      "toolPaintHint": "Всё, чего касается кисть. Размер меняется клавишами [ и ].",
+      "filterLabel": "Фильтр выбора",
+      "filterButton": "Фильтр выбора: {count} из 6",
+      "filterTip": "Фильтр выбора · {kinds}",
+      "filterHeading": "Можно выбирать",
+      "filterAll": "Включить все фильтры",
+      "filterComponent": "Компонент",
+      "filterBody": "Тело",
+      "filterFace": "Грань",
+      "filterEdge": "Ребро",
+      "filterVertex": "Вершина",
+      "filterSketch": "Эскиз, конструкция",
+      "filterNone": "ничего",
+      "throughLabel": "Выбор сквозь",
+      "throughTipOff": "Выбор сквозь · выбирать и детали, скрытые за другими",
+      "throughTipOn": "Выбор сквозь · включён, щелчок выключит",
+      "tagWindowRight": "Рамка · слева направо: только охваченное",
+      "tagWindowLeft": "Рамка · справа налево: и затронутое",
+      "tagFreeClockwise": "От руки · по часовой стрелке: только охваченное",
+      "tagFreeCounter": "От руки · против часовой стрелки: и затронутое",
+      "tagPaint": "Кисть · всё, чего касается кисть",
+      "tagNothing": "ничего",
+      "brushKeys": "Размер",
+      "hitTitle": "Объект {index} из {count}",
+      "hitHidden": "заслонено",
+      "hitPrevious": "Предыдущий объект",
+      "hitNext": "Следующий объект",
+      "hitKeys": "+ колесо мыши",
+      "refFace": "Грань · {name}",
+      "refBody": "Тело · {name}",
+      "refComponent": "Компонент · {name}",
+      "refEdge": "Ребро · {name}",
+      "refVertex": "Вершина · {name}",
+      "refSketch": "Линия эскиза · {name}",
+      "refProfile": "Область {n} · {sketch}",
+      "countComponentOne": "{count} компонент",
+      "countComponentMany": {
+        "$plural": "count",
+        "one": "{count} компонент",
+        "few": "{count} компонента",
+        "many": "{count} компонентов",
+        "other": "{count} компонента"
+      },
+      "countBodyOne": "{count} тело",
+      "countBodyMany": {
+        "$plural": "count",
+        "one": "{count} тело",
+        "few": "{count} тела",
+        "many": "{count} тел",
+        "other": "{count} тела"
+      },
+      "countFaceOne": "{count} грань",
+      "countFaceMany": {
+        "$plural": "count",
+        "one": "{count} грань",
+        "few": "{count} грани",
+        "many": "{count} граней",
+        "other": "{count} грани"
+      },
+      "countEdgeOne": "{count} ребро",
+      "countEdgeMany": {
+        "$plural": "count",
+        "one": "{count} ребро",
+        "few": "{count} ребра",
+        "many": "{count} рёбер",
+        "other": "{count} ребра"
+      },
+      "countVertexOne": "{count} вершина",
+      "countVertexMany": {
+        "$plural": "count",
+        "one": "{count} вершина",
+        "few": "{count} вершины",
+        "many": "{count} вершин",
+        "other": "{count} вершины"
+      },
+      "countSketchOne": "{count} линия эскиза",
+      "countSketchMany": {
+        "$plural": "count",
+        "one": "{count} линия эскиза",
+        "few": "{count} линии эскиза",
+        "many": "{count} линий эскиза",
+        "other": "{count} линии эскиза"
+      },
+      "countProfileOne": "{count} область эскиза",
+      "countProfileMany": {
+        "$plural": "count",
+        "one": "{count} область эскиза",
+        "few": "{count} области эскиза",
+        "many": "{count} областей эскиза",
+        "other": "{count} области эскиза"
+      },
+      "statusFilter": "Можно выбирать: {kinds}",
+      "statusThrough": "Выбор сквозь",
+      "statusBrush": "Кисть {size} px",
+      "unavailable": "Недоступно, пока эскиз или команда использует вид"
+    }
+  }
+}

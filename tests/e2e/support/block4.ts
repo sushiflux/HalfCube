@@ -212,7 +212,8 @@ export async function bodyShown(page: Page, body: string): Promise<void> {
 
 /**
  * The box of every element with a test id inside `panel`, by test id, rounded to 0.01 px, without the ones whose id matches `leave` (a field whose own
- * words change when its state does, the failure notice that stands beside the window): what the "nothing moves" checks compare.
+ * words change when its state does, the failure notice that stands beside the window) and without the button "Report a bug", which is a part of that
+ * failure notice and comes and goes with it: what the "nothing moves" checks compare.
  */
 export async function dialogLayout(page: Page, panel: string, leave: RegExp): Promise<Record<string, { x: number; y: number; width: number; height: number }>> {
   const all = await page.getByTestId(panel).evaluate((root) => {
@@ -224,7 +225,7 @@ export async function dialogLayout(page: Page, panel: string, leave: RegExp): Pr
     }
     return out;
   });
-  return Object.fromEntries(Object.entries(all).filter(([id]) => !id.endsWith("-failure") && !leave.test(id)));
+  return Object.fromEntries(Object.entries(all).filter(([id]) => !id.endsWith("-failure") && id !== "report-button" && !leave.test(id)));
 }
 
 /** How often `needle` stands in `text`. */

@@ -1,0 +1,28 @@
+{
+  "features": {
+    "title": "Что умеет {product}?",
+    "link": "Что умеет {product}?",
+    "close": "Закрыть окно «Что умеет {product}?»",
+    "versionLabel": "Предварительная версия, состояние на",
+    "areas": "Разделы",
+    "search": "Поиск по функциям",
+    "searchClear": "Очистить поиск",
+    "none": "Ни одна функция не подходит к «{query}».",
+    "hits": {
+      "$plural": "count",
+      "one": "Совпадений: {count}",
+      "few": "Совпадений: {count}",
+      "many": "Совпадений: {count}",
+      "other": "Совпадений: {count}"
+    },
+    "hitsOne": "Совпадений: 1",
+    "entries": {
+      "$plural": "count",
+      "one": "Записей: {count}",
+      "few": "Записей: {count}",
+      "many": "Записей: {count}",
+      "other": "Записей: {count}"
+    },
+    "entriesOne": "Записей: 1"
+  }
+}

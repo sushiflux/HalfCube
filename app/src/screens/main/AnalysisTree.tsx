@@ -7,6 +7,7 @@ import { analysisOf } from "../../analyses/registry.ts";
 import { analysisNameIssue, MAX_ANALYSIS_NAME_LENGTH } from "../../document/index.ts";
 import type { Analysis } from "../../document/types.ts";
 import { useT } from "../../i18n/runtime.ts";
+import { lockedReason } from "../../platform-limits.ts";
 import { cx } from "../../ui/cx.ts";
 import { Glyph, type GlyphName } from "../../ui/Glyph.tsx";
 import { IconAlert } from "../../ui/icons.tsx";
@@ -25,6 +26,7 @@ const stop = (event: MouseEvent) => event.stopPropagation();
 export function AnalysesNodeRow({ row, node, onKeyDown, onActivate }: { row: TreeRow; node: AnalysesNodeProps; onKeyDown: RowKeyDown; onActivate: () => void }) {
   const t = useT();
   const count = row.count ?? 0;
+  const locked = lockedReason("bodyTool", "analysis");
   return (
     <div
       role="treeitem"
@@ -61,18 +63,19 @@ export function AnalysesNodeRow({ row, node, onKeyDown, onActivate }: { row: Tre
           {count}
         </small>
       </span>
-      <Tip label={t("main.analysis.add")} align="end" className="[--hc-tip-max:200px]">
+      <Tip label={locked ?? t("main.analysis.add")} align="end" className="[--hc-tip-max:200px]">
         <button
           type="button"
           tabIndex={-1}
           aria-label={t("main.analysis.add")}
           aria-haspopup="menu"
           data-testid="analyses-add"
+          disabled={locked !== undefined}
           onClick={(e) => {
             e.stopPropagation();
             node.onAdd(e.currentTarget.getBoundingClientRect());
           }}
-          className="inline-grid size-6 cursor-pointer place-items-center rounded-sm text-[18px] text-create hover:bg-surface-2"
+          className="inline-grid size-6 cursor-pointer place-items-center rounded-sm text-[18px] text-create hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-45"
         >
           <Glyph name="plus" />
         </button>

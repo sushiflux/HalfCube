@@ -4,6 +4,7 @@
 // that height and scrolls inside. The credit line closes the strip on the same line as the last row of the right column.
 import { useId, useMemo, useRef, type RefObject } from "react";
 import { useI18n } from "../i18n/runtime.ts";
+import { lockedReason } from "../platform-limits.ts";
 import { CreditLine, Logo, Wordmark } from "../ui/Brand.tsx";
 import { cx } from "../ui/cx.ts";
 import { Modal } from "../ui/Modal.tsx";
@@ -77,7 +78,7 @@ export function AboutDialog({ ready }: { ready: boolean }) {
     }),
     [],
   );
-  const items = useMemo(() => buildItems(thirdParty, currentVersion().id.slice(1)), []);
+  const items = useMemo(() => buildItems(thirdParty, currentVersion().id.slice(1)).filter((item) => lockedReason("notices", item.group) === undefined), []);
   const info = shown.tab === "info";
 
   return (

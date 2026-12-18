@@ -12,6 +12,7 @@ import type { CommandError } from "../../commands/index.ts";
 import { analysesOf, nextAnalysisName, MAX_ANALYSES } from "../../document/index.ts";
 import type { Analysis, HalfCubeDocument } from "../../document/types.ts";
 import { useI18n } from "../../i18n/runtime.ts";
+import { usesDecimalComma } from "../../i18n/registry.ts";
 import type { HalfCubeModelImpl } from "../../model/halfcube-model.ts";
 import type { ModelView } from "../../model/index.ts";
 import { useConfirm } from "../../ui/Confirm.tsx";
@@ -84,7 +85,7 @@ export function useAnalyses({ model, doc, modelView, viewport, display, onDispla
   const confirm = useConfirm();
   const commands = model.commands;
   const entries = analysesOf(doc);
-  const decimalComma = language === "de";
+  const decimalComma = usesDecimalComma(language);
 
   const [expanded, setExpanded] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(null);

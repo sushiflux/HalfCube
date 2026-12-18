@@ -32,8 +32,7 @@ const SIDE_KEY: Readonly<Record<ShellSide, "sideInside" | "sideOutside" | "sideB
 const SIDE_TIP_KEY: Readonly<Record<ShellSide, "sideInsideTip" | "sideOutsideTip" | "sideBothTip">> = { inside: "sideInsideTip", outside: "sideOutsideTip", both: "sideBothTip" };
 
 export function ShellPanel({ command, state, doc, limit }: ShellPanelProps) {
-  const { t, language } = useI18n();
-  const comma = language === "de";
+  const { t, decimalComma: comma } = useI18n();
   const format = { kind: "length" as const, settings: doc.settings, decimalComma: comma };
   // Too thick for the geometry: said while typing, OK waits. The kernel's own failure of that preview stays under the dialog (no preview).
   const tooLarge = limit ? limitProblem(t, limit.value, limit.answers, format) : null;
@@ -88,6 +87,7 @@ export function ShellPanel({ command, state, doc, limit }: ShellPanelProps) {
       placeholder: t("steps.shell.bodyNone"),
       empty: { text: t("steps.shell.noBody"), testId: "shell-no-body" },
       invalid: bodyEnded,
+      typed: true,
       tip: t("steps.shell.bodyTip"),
       testId: "shell-body",
     },

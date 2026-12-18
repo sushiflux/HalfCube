@@ -2,6 +2,7 @@
 // searched. Pure functions; the generated data comes in as an argument, so tests can use a fixture.
 import { catalogues } from "../i18n/core.ts";
 import type { Language } from "../i18n/types.ts";
+import { contentLanguage } from "../i18n/registry.ts";
 import { licenceGroups, type LicenceGroup, type LicenceItem, type LocalizedText, type ThirdPartyEntry } from "./types.ts";
 import { branding } from "../branding.ts";
 
@@ -70,7 +71,7 @@ export function buildItems(entries: readonly ThirdPartyEntry[], version: string)
 
 export function pickText(value: string | LocalizedText | undefined, language: Language): string {
   if (value === undefined) return "";
-  return typeof value === "string" ? value : value[language];
+  return typeof value === "string" ? value : value[contentLanguage(language)];
 }
 
 /** What the right-hand side of a list row says about the licence: the friendly name when there is one, else the SPDX expression. */

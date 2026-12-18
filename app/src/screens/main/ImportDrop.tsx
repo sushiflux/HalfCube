@@ -7,6 +7,7 @@ import type { FileFlow } from "../../files/flow.ts";
 import { showImportDialog } from "../../files/host.ts";
 import { filePrompts } from "../../files/prompts.ts";
 import { useI18n } from "../../i18n/runtime.ts";
+import { lockedReason } from "../../platform-limits.ts";
 import { Glyph } from "../../ui/Glyph.tsx";
 
 const MAX_IMPORT_BYTES = Math.max(MAX_CAD_FILE_BYTES, MAX_MESH_BYTES);
@@ -30,7 +31,7 @@ export function ImportDrop({ flow }: { flow: FileFlow | null }) {
     const onOver = (event: DragEvent) => {
       if (!hasFiles(event)) return;
       event.preventDefault();
-      if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
+      if (event.dataTransfer) event.dataTransfer.dropEffect = lockedReason("file", "drop") === undefined ? "copy" : "none";
     };
     const onLeave = (event: DragEvent) => {
       if (!hasFiles(event)) return;
@@ -43,7 +44,7 @@ export function ImportDrop({ flow }: { flow: FileFlow | null }) {
       depth.current = 0;
       setOver(false);
       const file = event.dataTransfer?.files[0];
-      if (!file) return;
+      if (!file || lockedReason("file", "drop") !== undefined) return;
       void (async () => {
         if (file.size > MAX_IMPORT_BYTES) {
           await filePrompts.ask<"problem">({ kind: "problem", problem: { code: "HC-FILE-002", name: file.name, size: file.size, maxSize: MAX_IMPORT_BYTES } });
@@ -76,7 +77,7 @@ export function ImportDrop({ flow }: { flow: FileFlow | null }) {
     <div aria-hidden="true" data-testid="import-drop" className="pointer-events-none fixed inset-2 z-[60] grid place-items-center rounded-card border-2 border-dashed border-primary bg-primary-soft/60">
       <span className="flex items-center gap-2 rounded-card border border-primary bg-surface px-4 py-2 text-[14px] font-semibold text-fg shadow-card">
         <Glyph name="fileImport" strokeWidth={1.8} />
-        {t("steps.import.dropHint")}
+        {lockedReason("file", "drop") ?? t("steps.import.dropHint")}
       </span>
     </div>
   );

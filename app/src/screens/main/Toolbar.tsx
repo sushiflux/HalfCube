@@ -11,6 +11,8 @@ import { FloatingMenu, MenuItem, MenuSeparator } from "../../ui/FloatingMenu.tsx
 import { Glyph, type GlyphName } from "../../ui/Glyph.tsx";
 import { releaseFocusOnPress } from "../../ui/pointer-focus.ts";
 import { Tip } from "../../ui/Tip.tsx";
+import { useMenuToolHelp, useToolHelp } from "../../help/ToolHelp.tsx";
+import type { HelpTab } from "../../help/tool-help.ts";
 import { MENU_COLUMN_PX, menuColumns } from "./menu-columns.ts";
 import { bodyGroups, menuHint, menuSections, type ToolbarWiring } from "./toolbar-registry.ts";
 import type { GroupLayout, ToolbarTab, ToolView } from "./toolbar-types.ts";
@@ -27,6 +29,10 @@ export interface ToolProps {
   /** The tool's command is running (shown as the highlighted tool). */
   active?: boolean;
   tip?: string;
+  /** The help card of the tool (help/ToolHelp.tsx): the tab and id name the tool, the key is the one the interface shows for it. A tool without a card text keeps its tooltip. */
+  help?: { tab: HelpTab; id: string; key?: string | undefined };
+  /** The live helper's mark: the hint that points at this tool (data-hint, help/live-helper-model.ts). */
+  hint?: string;
 }
 
 /** The gap between a button and its menu, and the margin a menu keeps to the window (as ui/menu-placement.ts). */
@@ -35,18 +41,27 @@ const MENU_MARGIN_PX = 8;
 
 const TOOL_BUTTON = "relative flex min-w-14 flex-col items-center justify-center gap-0.5 rounded-ctl px-[5px] py-px text-[11.5px] leading-[14px] font-medium whitespace-nowrap";
 
-export function Tool({ glyph, label, testId, onClick, unavailable, active, tip }: ToolProps) {
+export function Tool({ glyph, label, testId, onClick, unavailable, active, tip, help, hint }: ToolProps) {
   const disabled = unavailable !== undefined;
+  const card = useToolHelp(help?.tab ?? "body", help?.id ?? "", label, help?.key);
+  // The card replaces the tooltip while the tool can be used; a tool that cannot be used keeps the tooltip that says why.
+  const cardOn = card !== null && !disabled && card.replacesTip;
   return (
-    <Tip label={unavailable ?? tip ?? label} align="start" className="self-stretch" fixed>
+    <Tip label={cardOn ? "" : (unavailable ?? tip ?? label)} align="start" className="self-stretch" fixed>
       <button
         type="button"
         disabled={disabled}
         aria-label={label}
         aria-pressed={active === undefined ? undefined : active}
+        aria-describedby={cardOn ? card.describedBy : undefined}
         onMouseDown={releaseFocusOnPress}
-        onClick={onClick}
+        {...(cardOn ? { onPointerEnter: card.handlers.onPointerEnter, onPointerLeave: card.handlers.onPointerLeave, onPointerDown: card.handlers.onPointerDown, onFocus: card.handlers.onFocus, onBlur: card.handlers.onBlur } : {})}
+        onClick={() => {
+          if (cardOn) card.handlers.onClick();
+          onClick?.();
+        }}
         data-testid={testId}
+        data-hint={hint}
         className={cx(TOOL_BUTTON, disabled ? "cursor-not-allowed opacity-45" : "cursor-pointer hover:bg-surface-2", active ? "bg-primary-soft" : "")}
       >
         <span className={cx("flex text-[22px] leading-none", active ? "text-primary" : "text-fg")}>
@@ -60,19 +75,26 @@ export function Tool({ glyph, label, testId, onClick, unavailable, active, tip }
 }
 
 /** A tool with a small chevron that opens its menu under it (the window shows the menu; the click hands over the button's rectangle). */
-export function MenuTool({ glyph, label, testId, tip, open, onOpen, unavailable }: { glyph: GlyphName; label: string; testId: string; tip?: string; open: boolean; onOpen: (anchor: DOMRect) => void; unavailable?: string }) {
+export function MenuTool({ glyph, label, testId, tip, open, onOpen, unavailable, help }: { glyph: GlyphName; label: string; testId: string; tip?: string; open: boolean; onOpen: (anchor: DOMRect) => void; unavailable?: string; help?: ToolProps["help"] }) {
   const disabled = unavailable !== undefined;
+  const card = useToolHelp(help?.tab ?? "body", help?.id ?? "", label, help?.key);
+  const cardOn = card !== null && !disabled && card.replacesTip;
   return (
-    <Tip label={unavailable ?? tip ?? label} align="start" className="self-stretch" fixed>
+    <Tip label={cardOn ? "" : (unavailable ?? tip ?? label)} align="start" className="self-stretch" fixed>
       <button
         type="button"
         disabled={disabled}
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
+        aria-describedby={cardOn ? card.describedBy : undefined}
         data-testid={testId}
         onMouseDown={releaseFocusOnPress}
-        onClick={(e) => onOpen(e.currentTarget.getBoundingClientRect())}
+        {...(cardOn ? { onPointerEnter: card.handlers.onPointerEnter, onPointerLeave: card.handlers.onPointerLeave, onPointerDown: card.handlers.onPointerDown, onFocus: card.handlers.onFocus, onBlur: card.handlers.onBlur } : {})}
+        onClick={(e) => {
+          if (cardOn) card.handlers.onClick();
+          onOpen(e.currentTarget.getBoundingClientRect());
+        }}
         className={cx(TOOL_BUTTON, disabled ? "cursor-not-allowed opacity-45" : "cursor-pointer hover:bg-surface-2", open && "bg-surface-2")}
       >
         <span className="flex text-[22px] leading-none text-fg">
@@ -88,18 +110,25 @@ export function MenuTool({ glyph, label, testId, tip, open, onOpen, unavailable 
 }
 
 /** A small icon button of a grid (the constraints of the sketch tab): the name is its tooltip and its accessible name. */
-export function CompactTool({ glyph, label, testId, onClick, unavailable, active }: Pick<ToolProps, "glyph" | "label" | "testId" | "onClick" | "unavailable" | "active">) {
+export function CompactTool({ glyph, label, testId, onClick, unavailable, active, help }: Pick<ToolProps, "glyph" | "label" | "testId" | "onClick" | "unavailable" | "active" | "help">) {
   const off = unavailable !== undefined;
+  const card = useToolHelp(help?.tab ?? "body", help?.id ?? "", label, help?.key);
+  const cardOn = card !== null && !off && card.replacesTip;
   return (
-    <Tip label={unavailable ?? label} align="start" fixed>
+    <Tip label={cardOn ? "" : (unavailable ?? label)} align="start" fixed>
       <button
         type="button"
         disabled={off}
         aria-label={label}
         aria-pressed={active === undefined ? undefined : active}
+        aria-describedby={cardOn ? card.describedBy : undefined}
         data-testid={testId}
         onMouseDown={releaseFocusOnPress}
-        onClick={onClick}
+        {...(cardOn ? { onPointerEnter: card.handlers.onPointerEnter, onPointerLeave: card.handlers.onPointerLeave, onPointerDown: card.handlers.onPointerDown, onFocus: card.handlers.onFocus, onBlur: card.handlers.onBlur } : {})}
+        onClick={() => {
+          if (cardOn) card.handlers.onClick();
+          onClick?.();
+        }}
         className={cx(
           "relative grid size-[21px] place-items-center rounded-ctl text-[15px]",
           off ? "cursor-not-allowed opacity-45" : "cursor-pointer hover:bg-surface-2",
@@ -113,9 +142,13 @@ export function CompactTool({ glyph, label, testId, onClick, unavailable, active
   );
 }
 
-export function Group({ name, children, className, nameControl }: { name: string; children: ReactNode; className?: string; nameControl?: ReactNode }) {
+/**
+ * A group of the tool row. The dividers sit on the right of a group that another group follows (with the same 8 px on either side as before), so a group
+ * that has to wrap into a second line (longer words of another language) starts at the left edge of the row like the first one.
+ */
+export function Group({ name, children, className, nameControl, hint }: { name: string; children: ReactNode; className?: string; nameControl?: ReactNode; hint?: string }) {
   return (
-    <div role="group" aria-label={name} className={cx("flex flex-col px-2 first:pl-0 [&+&]:border-l [&+&]:border-line", className)}>
+    <div role="group" aria-label={name} data-hint={hint} className={cx("flex flex-col pr-2 has-[+[role=group]]:mr-2 has-[+[role=group]]:border-r has-[+[role=group]]:border-line", className)}>
       <div className="flex flex-1 gap-px">{children}</div>
       {nameControl ?? <div className="text-center text-[11px] leading-[14px] font-medium text-muted">{name}</div>}
     </div>
@@ -123,18 +156,43 @@ export function Group({ name, children, className, nameControl }: { name: string
 }
 
 /** One tool as the button it is drawn as. */
-function ToolButton({ view }: { view: ToolView }) {
+function ToolButton({ view, helpTab }: { view: ToolView; helpTab: HelpTab }) {
   const { state } = view;
   const common = { glyph: view.glyph, label: view.label, testId: view.testId, ...(state.unavailable !== undefined ? { unavailable: state.unavailable } : {}) };
   const run = state.run;
-  if (view.variant === "menu") return <MenuTool {...common} {...(view.tip ? { tip: view.tip } : {})} open={state.open === true} onOpen={(anchor) => run?.(anchor)} />;
+  const help = { tab: helpTab, id: view.id, key: view.key };
+  // The live helper's first hint of the main window points at the tool that starts a sketch.
+  const hint = helpTab === "body" && view.id === "sketch" ? "start" : undefined;
+  if (view.variant === "menu") return <MenuTool {...common} help={help} {...(view.tip ? { tip: view.tip } : {})} open={state.open === true} onOpen={(anchor) => run?.(anchor)} />;
   const click = run ? () => run(new DOMRect()) : undefined;
-  if (view.compact) return <CompactTool {...common} {...(click ? { onClick: click } : {})} {...(state.active !== undefined ? { active: state.active } : {})} />;
-  return <Tool {...common} {...(view.tip ? { tip: view.tip } : {})} {...(click ? { onClick: click } : {})} {...(state.active !== undefined ? { active: state.active } : {})} />;
+  if (view.compact) return <CompactTool {...common} help={help} {...(click ? { onClick: click } : {})} {...(state.active !== undefined ? { active: state.active } : {})} />;
+  return <Tool {...common} help={help} {...(hint ? { hint } : {})} {...(view.tip ? { tip: view.tip } : {})} {...(click ? { onClick: click } : {})} {...(state.active !== undefined ? { active: state.active } : {})} />;
+}
+
+/** One entry of a group's menu. A tool with a help card gets the card beside the menu while the pointer or the keyboard focus rests on the entry. */
+function ToolMenuItem({ view, helpTab, onSelect }: { view: ToolView; helpTab: HelpTab; onSelect: () => void }) {
+  const card = useMenuToolHelp(helpTab, view.id, view.label, view.key);
+  const disabled = view.state.unavailable !== undefined;
+  const cardOn = card !== null && !disabled && card.replacesTip;
+  return (
+    <MenuItem
+      label={view.label}
+      hint={menuHint(view)}
+      keyLabel={view.key}
+      icon={<Glyph name={view.glyph} />}
+      disabled={disabled}
+      testId={`toolmenu-${view.id}`}
+      help={cardOn ? { onPointerEnter: card.handlers.onPointerEnter, onPointerLeave: card.handlers.onPointerLeave, onPointerDown: card.handlers.onPointerDown, onFocus: card.handlers.onFocus, onBlur: card.handlers.onBlur, "aria-describedby": card.describedBy } : undefined}
+      onSelect={() => {
+        if (cardOn) card.handlers.onClick();
+        onSelect();
+      }}
+    />
+  );
 }
 
 /** The text under a group's tools that opens the menu of the other tools of the group. */
-function GroupMenu({ layout, name }: { layout: GroupLayout; name: string }) {
+function GroupMenu({ layout, name, helpTab }: { layout: GroupLayout; name: string; helpTab: HelpTab }) {
   const t = useT();
   // The button the menu hangs under while it is open; null while it is closed.
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
@@ -194,14 +252,10 @@ function GroupMenu({ layout, name }: { layout: GroupLayout; name: string }) {
                   <Fragment key={section[0]!.view.id}>
                     {index > 0 ? <MenuSeparator /> : null}
                     {section.map(({ view }) => (
-                      <MenuItem
+                      <ToolMenuItem
                         key={view.id}
-                        label={view.label}
-                        hint={menuHint(view)}
-                        keyLabel={view.key}
-                        icon={<Glyph name={view.glyph} />}
-                        disabled={view.state.unavailable !== undefined}
-                        testId={`toolmenu-${view.id}`}
+                        view={view}
+                        helpTab={helpTab}
                         onSelect={() => {
                           setAnchor(null);
                           view.state.run?.(anchor.getBoundingClientRect());
@@ -220,15 +274,16 @@ function GroupMenu({ layout, name }: { layout: GroupLayout; name: string }) {
 }
 
 /** The groups of a tab, drawn: the buttons of each, and under its name the menu of the others (when it has any). */
-export function ToolGroups({ groups }: { groups: readonly GroupLayout[] }) {
+/** `helpTab` is the tab the tools belong to: the cards of the sketch tab's tools and of the body tab's tools have different words (the fillet exists in both). */
+export function ToolGroups({ groups, helpTab = "body" }: { groups: readonly GroupLayout[]; helpTab?: HelpTab }) {
   const t = useT();
   return (
     <>
       {groups.map((layout) => {
         const name = t(layout.labelKey);
-        const buttons = layout.buttons.map((view) => <ToolButton key={view.id} view={view} />);
+        const buttons = layout.buttons.map((view) => <ToolButton key={view.id} view={view} helpTab={helpTab} />);
         return (
-          <Group key={layout.id} name={name} {...(layout.compact ? { className: "min-w-0" } : {})} {...(layout.menu.length > 0 ? { nameControl: <GroupMenu layout={layout} name={name} /> } : {})}>
+          <Group key={layout.id} name={name} {...(helpTab === "sketch" && layout.id === "create" ? { hint: "draw" } : {})} {...(layout.compact ? { className: "min-w-0" } : {})} {...(layout.menu.length > 0 ? { nameControl: <GroupMenu layout={layout} name={name} helpTab={helpTab} /> } : {})}>
             {layout.compact ? (
               <div className="grid grid-cols-4 grid-rows-2 content-center" role="group" aria-label={name}>
                 {buttons}
@@ -291,13 +346,14 @@ export function Toolbar({ tab, wiring, onFinishSketch, finishing, sketchTools, t
         </div>
         {tabRowEnd ? <div className="ml-auto flex flex-none items-center">{tabRowEnd}</div> : null}
       </div>
-      {/* overflow-x: clip keeps a tooltip that is not shown out of the width of the page, whatever sits at the right edge (the tooltips are fixed, so one that is shown is not clipped). */}
-      <div className="flex h-[64px] items-stretch overflow-x-clip border-y border-line px-3 py-[3px]" data-testid="tool-row">
+      {/* overflow-x: clip keeps a tooltip that is not shown out of the width of the page, whatever sits at the right edge (the tooltips are fixed, so one that is shown is not clipped).
+          The groups wrap into a further line when their words need more than the width of the window, so no tool is ever cut off or hidden. */}
+      <div className="flex min-h-[64px] flex-wrap items-stretch gap-y-1 overflow-x-clip border-y border-line px-3 py-[3px]" data-testid="tool-row" data-hint={sketching ? undefined : "tools"}>
         {sketching ? (
           <>
             {sketchTools}
             <div className="ml-auto flex flex-none items-center pl-3">
-              <Button variant="primary" size="lg" icon={<Glyph name="check" />} onClick={onFinishSketch} loading={finishing} data-testid="finish-sketch">
+              <Button variant="primary" size="lg" icon={<Glyph name="check" />} onClick={onFinishSketch} loading={finishing} data-testid="finish-sketch" data-hint="finish">
                 {t("main.toolbar.finishSketch")}
               </Button>
             </div>

@@ -1,8 +1,8 @@
 // Small pure helpers of the update views: sizes, the time of the last check.
 import { useState } from "react";
-import type { Language } from "../i18n/types.ts";
+import { localeOf, usesDecimalComma, type Language } from "../i18n/registry.ts";
 
-const decimal = (n: number, language: Language): string => (language === "de" ? n.toFixed(1).replace(".", ",") : n.toFixed(1));
+const decimal = (n: number, language: Language): string => (usesDecimalComma(language) ? n.toFixed(1).replace(".", ",") : n.toFixed(1));
 
 /** "18,4 MB" / "18.4 MB"; below one megabyte in KB. */
 export function formatSize(bytes: number, language: Language): string {
@@ -26,9 +26,11 @@ export interface When {
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** The date as the UI language writes it: "27.11.2026" in German, "2026-11-27" in English. */
+/** The date as the UI language writes it: "27.11.2026" in German, "2026-11-27" in English, any other language in its own order. */
 function formatDate(year: number, month: number, day: number, language: Language): string {
-  return language === "de" ? `${pad(day)}.${pad(month)}.${year}` : `${year}-${pad(month)}-${pad(day)}`;
+  if (language === "de") return `${pad(day)}.${pad(month)}.${year}`;
+  if (language === "en") return `${year}-${pad(month)}-${pad(day)}`;
+  return new Intl.DateTimeFormat(localeOf(language), { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(year, month - 1, day));
 }
 
 /** An ISO date ("2026-11-27", as the changelog headings carry it) in the UI language; null when it is not one. */

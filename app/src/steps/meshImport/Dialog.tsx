@@ -5,6 +5,7 @@ import { lengthNumberText } from "../../document/display.ts";
 import { documentScope, fieldSlotId } from "../../document/expression-bindings.ts";
 import type { HalfCubeDocument } from "../../document/types.ts";
 import { useI18n } from "../../i18n/runtime.ts";
+import { localeOf, usesDecimalComma } from "../../i18n/registry.ts";
 import { fieldErrorText } from "../../model/index.ts";
 import { unitName, unitShort } from "../../screens/main/unit-labels.ts";
 import { FeatureDialog, FeatureDialogPanel, type DialogMessage, type FieldSpec } from "../../ui/feature-dialog/index.ts";
@@ -26,10 +27,10 @@ const AXIS_KEY: Readonly<Record<MeshAxis, "placeX" | "placeY" | "placeZ">> = { x
 export function MeshImportPanel({ command, state, doc }: MeshImportPanelProps) {
   const { t, language } = useI18n();
   const newComponent = useNewComponent({ featureId: state.featureId, mode: state.mode, makesBody: true });
-  const comma = language === "de";
+  const comma = usesDecimalComma(language);
   const { failure, facts, featureId } = state;
   const notice = useMemo(() => (failure ? failureText(t, language, failure, doc) : null), [t, language, failure, doc]);
-  const number = (n: number) => new Intl.NumberFormat(language).format(n);
+  const number = (n: number) => new Intl.NumberFormat(localeOf(language)).format(n);
   const unit = unitShort(t, doc.settings.lengthUnit);
 
   // The engine has no mesh for the step and neither has the program: the file is lost and has to be chosen again.

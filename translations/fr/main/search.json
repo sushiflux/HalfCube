@@ -1,0 +1,42 @@
+{
+  "$same": [
+    "main.search.groupMenu",
+    "main.search.undoKeys",
+    "main.search.redoKeys"
+  ],
+  "main": {
+    "search": {
+      "label": "Recherche de commandes",
+      "field": "Rechercher une commande",
+      "placeholder": "Rechercher une commande, un menu ou un paramètre",
+      "list": "Résultats de la recherche de commandes",
+      "groupRecent": "Utilisées récemment",
+      "groupTool": "Commandes",
+      "groupMenu": "Menu",
+      "groupSetting": "Paramètres",
+      "recentMark": "Utilisée récemment",
+      "emptyTitle": "Rien d’utilisé pour l’instant",
+      "emptyHint": "Saisissez le début d’une commande, d’une fonction de menu ou d’un paramètre.",
+      "noneTitle": "Aucun résultat",
+      "noneHint": "Essayez le début d’un mot, par exemple « con » pour Congé.",
+      "resultsOne": "1 résultat",
+      "resultsMany": "{count} résultats",
+      "hintMove": "choisir",
+      "hintRun": "exécuter",
+      "hintClose": "fermer",
+      "keyEnter": "Entrée",
+      "keyEsc": "Échap",
+      "needsSketch": "Nécessite une esquisse ouverte.",
+      "noFiles": "Les fonctions de fichier n’existent que dans le programme de bureau.",
+      "nothingToSave": "Il n’y a rien à enregistrer.",
+      "nothingToUndo": "Il n’y a rien à défaire.",
+      "nothingToRedo": "Il n’y a rien à rétablir.",
+      "locSettings": "Paramètres",
+      "locTitleBar": "Barre de titre",
+      "undoKeys": "Ctrl+Z",
+      "redoKeys": "Ctrl+Y",
+      "unavailableName": "{name}, indisponible : {reason}",
+      "ringEntry": "Rechercher toutes les commandes"
+    }
+  }
+}

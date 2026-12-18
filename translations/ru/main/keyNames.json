@@ -1,0 +1,35 @@
+{
+  "$same": [
+    "main.keyNames.Ctrl",
+    "main.keyNames.Shift",
+    "main.keyNames.Alt",
+    "main.keyNames.Escape",
+    "main.keyNames.Enter",
+    "main.keyNames.Tab",
+    "main.keyNames.Delete",
+    "main.keyNames.Backspace",
+    "main.keyNames.Insert",
+    "main.keyNames.Home",
+    "main.keyNames.End",
+    "main.keyNames.PageUp",
+    "main.keyNames.PageDown"
+  ],
+  "main": {
+    "keyNames": {
+      "Ctrl": "Ctrl",
+      "Shift": "Shift",
+      "Alt": "Alt",
+      "Space": "Пробел",
+      "Escape": "Esc",
+      "Enter": "Enter",
+      "Tab": "Tab",
+      "Delete": "Del",
+      "Backspace": "Backspace",
+      "Insert": "Ins",
+      "Home": "Home",
+      "End": "End",
+      "PageUp": "PgUp",
+      "PageDown": "PgDn"
+    }
+  }
+}

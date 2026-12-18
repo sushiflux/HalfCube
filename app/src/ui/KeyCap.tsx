@@ -17,9 +17,10 @@ export function KeyCap({ className, children, ...rest }: HTMLAttributes<HTMLElem
 /** The key caps of a chord's parts with a quiet "+" between them ("Strg" + "Umschalt" + "S"); the larger caps of the settings page. */
 export function ChordCaps({ parts, className }: { parts: readonly string[]; className?: string }) {
   return (
-    <span className={cx("inline-flex items-center gap-[3px]", className)}>
+    // The caps wrap into a second line when a chord is longer than its room (words of another language), each cap and its "+" staying together.
+    <span className={cx("inline-flex flex-wrap items-center gap-x-[3px] gap-y-[3px]", className)}>
       {parts.map((part, i) => (
-        <span key={i} className="inline-flex items-center gap-[3px]">
+        <span key={i} className="inline-flex items-center gap-[3px] whitespace-nowrap">
           {i > 0 ? (
             <span aria-hidden="true" className="text-[11px] text-muted">
               +

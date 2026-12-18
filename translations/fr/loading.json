@@ -1,0 +1,21 @@
+{
+  "loading": {
+    "earlyAccess": "Accès anticipé",
+    "ready": "Prêt",
+    "progress": "Progression",
+    "start": {
+      "engineActive": "Démarrage du moteur",
+      "engineDone": "Moteur démarré",
+      "kernelActive": "Vérification du noyau géométrique",
+      "kernelDone": "Noyau géométrique prêt",
+      "solverActive": "Vérification du solveur d’esquisse",
+      "solverDone": "Solveur d’esquisse prêt"
+    },
+    "panel": {
+      "startingTitle": "Démarrage du moteur",
+      "restartingTitle": "Redémarrage du moteur",
+      "restartingNote": "Cela se fait automatiquement, vous n’avez rien à faire.",
+      "failedTitle": "Moteur indisponible"
+    }
+  }
+}

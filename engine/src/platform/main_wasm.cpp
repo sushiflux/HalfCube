@@ -2,8 +2,8 @@
 // The worker writes a message header (and payload) into linear memory and calls hc_handle; replies come back
 // synchronously through Module.onEngineMessage(headerText, payloadArrayBuffer | null).
 // Single-threaded: ping and cancel messages are only read between commands, so a running command cannot be cancelled
-// (the hello reply says so: pingWhileBusy and cancelWhileBusy are false). Today this file is only compiled as the CI
-// probe of the WebAssembly build (engine/docker/wasm-build.sh); nothing ships from it.
+// (the hello reply says so: pingWhileBusy and cancelWhileBusy are false). Used by the browser demo (app/src/demo) and compiled as a
+// probe in CI (engine/docker/wasm-build.sh).
 
 #include "core/engine.hpp"
 
@@ -15,6 +15,9 @@
 
 // clang-format off
 EM_JS(void, hc_js_emit, (const char* h, int hl, const uint8_t* p, int pl), {
+    // An address beyond 2 GB arrives as a negative number.
+    h = h >>> 0;
+    p = p >>> 0;
     const header = new TextDecoder().decode(HEAPU8.subarray(h, h + hl));
     // slice() copies out of linear memory into an own ArrayBuffer that the worker can transfer.
     const payload = pl > 0 ? HEAPU8.slice(p, p + pl).buffer : null;

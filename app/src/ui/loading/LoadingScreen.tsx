@@ -179,6 +179,7 @@ export function LoadingScreen({ progress, onAction, onHandoverDone }: LoadingScr
         {error ? (
           <div className="hc-slot-error">
             <ErrorNotice
+              reportable="small"
               headline={error.headline}
               code={error.code}
               details={error.details}

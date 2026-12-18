@@ -1,0 +1,138 @@
+{
+  "steps": {
+    "export": {
+      "title": "Exportar",
+      "menu": "Exportar…",
+      "saveDialogTitle": "Exportar: elegir ubicación",
+      "formatHeading": "Formato",
+      "formats": {
+        "3mf": {
+          "name": "3MF",
+          "description": "Malla de triángulos con nombres, colores y componentes, para impresión 3D.",
+          "fileKind": "Impresión 3D",
+          "filterName": "Archivos 3MF"
+        },
+        "stl": {
+          "name": "STL",
+          "description": "Malla de triángulos sin colores; la lee cualquier programa de impresión.",
+          "fileKind": "Malla",
+          "filterName": "Archivos STL"
+        },
+        "obj": {
+          "name": "OBJ",
+          "description": "Malla de triángulos con un objeto por cuerpo, para programas de gráficos.",
+          "fileKind": "Malla",
+          "filterName": "Archivos OBJ"
+        },
+        "step": {
+          "name": "STEP",
+          "description": "Cuerpos exactos con nombres, colores y componentes, para otros programas CAD.",
+          "fileKind": "CAD",
+          "filterName": "Archivos STEP"
+        },
+        "iges": {
+          "name": "IGES",
+          "description": "Superficies exactas para programas CAD más antiguos.",
+          "fileKind": "CAD",
+          "filterName": "Archivos IGES"
+        },
+        "dxf": {
+          "name": "DXF (boceto)",
+          "description": "Las curvas de un boceto, para programas de láser y fresado.",
+          "fileKind": "Boceto",
+          "filterName": "Archivos DXF"
+        },
+        "bom-csv": {
+          "name": "Lista de materiales (CSV)",
+          "description": "Tabla con material y masa; se abre en Excel y similares.",
+          "fileKind": "Materiales",
+          "filterName": "Archivos CSV"
+        }
+      },
+      "bodiesHeading": "Cuerpos y componentes",
+      "all": "Todos",
+      "none": "Ninguno",
+      "hidden": "oculto",
+      "componentCount": "{selected} de {total}",
+      "componentLabel": "Componente {name}",
+      "bodyLabel": "Cuerpo {name}",
+      "selected": "{selected} de {total} cuerpos elegidos",
+      "noneSelected": "Elige al menos un cuerpo; si no, no hay nada que exportar.",
+      "noBodies": "Todavía no hay cuerpos que se puedan exportar.",
+      "sketchHeading": "Boceto",
+      "noSketches": "Todavía no hay ningún boceto resuelto que se pueda exportar.",
+      "optionsHeading": "Opciones para {format}",
+      "csv": {
+        "separator": "Separador",
+        "separatorAria": "Separador de columnas",
+        "semicolon": "Punto y coma ;",
+        "comma": "Coma ,",
+        "tab": "Tabulador",
+        "bom": "UTF-8 con marca, para que Excel reconozca los acentos"
+      },
+      "mesh": {
+        "quality": "Calidad de malla",
+        "qualityAria": "Con qué finura se dividen en triángulos las caras curvas",
+        "coarse": "Baja",
+        "normal": "Normal",
+        "fine": "Alta",
+        "coarseHint": "Desviación máxima de 0,1 mm y 20°: archivo pequeño, facetas visibles.",
+        "normalHint": "Desviación máxima de 0,02 mm y 10°: suficiente para la impresión 3D.",
+        "fineHint": "Desviación máxima de 0,005 mm y 5°: archivo grande, curvas suaves.",
+        "unit": "Unidad: milímetros"
+      },
+      "cad": {
+        "note": "Unidad: milímetros. Se escriben los nombres, colores y componentes de los cuerpos; los cuerpos de malla no tienen superficies exactas y se omiten.",
+        "noteIges": "Unidad: milímetros. Se escriben los nombres y colores de los cuerpos; los cuerpos de malla no tienen superficies exactas y se omiten."
+      },
+      "dxf": {
+        "note": "Unidad: milímetros. Líneas, círculos y arcos exactos; otras curvas como polilíneas (desviación máxima de 0,01 mm). La geometría auxiliar va en la capa CONSTRUCTION."
+      },
+      "suggestedName": "Nombre de archivo sugerido:",
+      "run": "Exportar…",
+      "waiting": "El diálogo de guardado del sistema está abierto. Elige allí la ubicación del archivo.",
+      "saved": "Guardado: {name}",
+      "savedSkipped": "Guardado: {name}. {count} cuerpos de malla omitidos (sin superficies exactas).",
+      "savedSkippedOne": "Guardado: {name}. {count} cuerpo de malla omitido (sin superficies exactas).",
+      "error": {
+        "fileLabel": "Archivo",
+        "systemLabel": "Mensaje del sistema",
+        "messageLabel": "Mensaje",
+        "engineLabel": "Núcleo de cálculo",
+        "e001": {
+          "headline": "No se pudo exportar {name}: no hay espacio",
+          "text": "En la unidad de destino no hay suficiente espacio libre. No se escribió nada. Libera espacio o elige otra unidad al exportar."
+        },
+        "e002": {
+          "headline": "No se pudo exportar {name}: sin permiso de escritura",
+          "text": "No tienes permiso para escribir en este lugar (el archivo, la carpeta o la unidad es de solo lectura). No se escribió nada. Elige otra ubicación al exportar."
+        },
+        "e003": {
+          "headline": "No se pudo exportar {name}: nombre de archivo o ruta no válidos",
+          "text": "El nombre de archivo o la ruta no son válidos o son demasiado largos, o la carpeta ya no existe. No se escribió nada. Elige otro nombre u otra ubicación al exportar."
+        },
+        "e004": {
+          "headline": "No se pudo exportar {name}: archivo en uso",
+          "text": "Otro programa ha abierto o bloqueado el archivo, incluso tras varios intentos. Cierra el otro programa y exporta de nuevo."
+        },
+        "e005": {
+          "headline": "No se pudo exportar {name}",
+          "text": "El sistema ha rechazado la escritura. Inténtalo de nuevo o elige otra ubicación."
+        },
+        "e006": {
+          "headline": "No se pudo preparar la exportación",
+          "text": "No se pudo generar o entregar el archivo. No se escribió nada. Inténtalo de nuevo; si no ayuda, reinicia {product} y notifica el error.",
+          "tooLarge": "El archivo sería mayor de lo permitido: {size}; el máximo es {max}."
+        },
+        "e007": {
+          "headline": "No se pudo generar el archivo",
+          "no_engine": "El núcleo de cálculo no está en marcha ahora, así que no se puede crear ningún archivo de geometría. No se escribió nada. Espera a que vuelva a estar listo e inténtalo de nuevo.",
+          "only_meshes": "Los cuerpos elegidos son todos cuerpos de malla. STEP e IGES necesitan superficies exactas, que una malla no tiene. No se escribió nada. Elige 3MF, STL u OBJ, o añade un cuerpo exacto.",
+          "model_changed": "El modelo cambió mientras se creaba el archivo. No se escribió nada para que el archivo no muestre un estado anterior. Inténtalo de nuevo.",
+          "sketch_failed": "El boceto no está resuelto en el modelo ahora mismo o ya no existe. No se escribió nada. Corrige el error del boceto en la línea de tiempo e inténtalo de nuevo.",
+          "other": "El núcleo de cálculo no pudo escribir el archivo. No se escribió nada. Inténtalo de nuevo; si no ayuda, haz clic en «Notificar error»."
+        }
+      }
+    }
+  }
+}

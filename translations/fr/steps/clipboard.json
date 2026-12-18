@@ -1,0 +1,32 @@
+{
+  "steps": {
+    "clipboard": {
+      "copiedBody": "« {name} » copié · Ctrl+V colle au pointeur",
+      "copiedBodies": "{count} corps copiés · Ctrl+V colle au pointeur",
+      "copiedElement": "1 élément d’esquisse copié · Ctrl+V colle au pointeur",
+      "copiedElements": "{count} éléments d’esquisse copiés · Ctrl+V colle au pointeur",
+      "projectedLeftOut": "Les arêtes projetées n’ont pas été copiées.",
+      "pasted": "Collé · Ctrl+Z : défaire",
+      "failCopyTitle": "Copie impossible",
+      "failPasteTitle": "Collage impossible",
+      "nameQuoted": "« {name} »",
+      "noticeNothingChosen": "Rien à copier n’est choisi. Choisissez des corps dans la vue ou des éléments d’esquisse dans une esquisse ouverte.",
+      "noticeClipboardEmpty": "Rien à coller. Copiez d’abord des corps ou des éléments d’esquisse avec Ctrl+C.",
+      "noticeNoOpenSketch": "Les éléments d’esquisse ne se collent que dans une esquisse ouverte. Rien n’a été collé.",
+      "noticeSketchOpen": "Dans une esquisse, seuls des éléments d’esquisse peuvent être collés. Terminez l’esquisse pour coller des corps.",
+      "noticeOtherSketch": "Les éléments d’esquisse proviennent de « {name} ». Ils ne peuvent être collés que dans cette esquisse.",
+      "noticeSourceGoneBody": "L’original copié {names} n’existe plus (supprimé, consommé ou défait). Rien n’a été collé.",
+      "noticeSourceGoneBodies": "Les originaux copiés {names} n’existent plus (supprimés, consommés ou défaits). Rien n’a été collé.",
+      "noticeSourceGoneElements": "Les éléments d’esquisse copiés n’existent plus. Rien n’a été collé.",
+      "noticeOnOriginal": "La copie serait exactement sur l’original. Pointez un autre endroit.",
+      "noticeOutOfRange": "La cible est trop éloignée du modèle. Pointez un endroit plus proche du modèle.",
+      "noticeNotOverView": "Déplacez le pointeur sur la vue, puis appuyez sur Ctrl+V.",
+      "noticeNoTarget": "Le pointeur ne vise aucun endroit dans l’espace (le regard est parallèle au sol). Inclinez la vue ou pointez un corps.",
+      "noticeProjectedOnly": "Les arêtes projetées ne peuvent pas être copiées. Choisissez des éléments de l’esquisse elle-même.",
+      "noticeConstraintsOnly": "Les cotes et les contraintes ne peuvent pas être copiées seules, elles suivent les éléments. Choisissez des points, des lignes ou d’autres éléments d’esquisse.",
+      "noticeCopySourceGone": "Ce qui était choisi n’existe plus. Rien n’a été copié.",
+      "noticeNotCopyable": "Cette sélection ne peut pas être copiée.",
+      "noticeBusy": "Une modification est encore en cours. Réessayez dans un instant."
+    }
+  }
+}

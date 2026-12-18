@@ -90,7 +90,7 @@ const printTexts = {
     },
     e003: {
       headline: "{name} konnte nicht für den Slicer geschrieben werden: Pfad ungültig",
-      text: "Der Ordner des Zwischenspeichers lässt sich nicht anlegen, oder der Pfad ist zu lang. Der Slicer wurde nicht gestartet. Versuche es erneut; hilft das nicht, kopiere die Details und melde den Fehler.",
+      text: "Der Ordner des Zwischenspeichers lässt sich nicht anlegen, oder der Pfad ist zu lang. Der Slicer wurde nicht gestartet. Versuche es erneut; hilft das nicht, klicke auf „Fehler melden“.",
     },
     e004: {
       headline: "{name} konnte nicht für den Slicer geschrieben werden: Datei in Benutzung",
@@ -106,7 +106,7 @@ const printTexts = {
     },
     e007: {
       headline: "Die Datei für den Slicer konnte nicht erzeugt werden",
-      text: "Der Rechenkern hat keine 3MF-Datei gebaut, oder sie wäre zu groß. Es wurde nichts geschrieben und kein Slicer gestartet. Versuche es erneut; hilft das nicht, kopiere die Details und melde den Fehler.",
+      text: "Der Rechenkern hat keine 3MF-Datei gebaut, oder sie wäre zu groß. Es wurde nichts geschrieben und kein Slicer gestartet. Versuche es erneut; hilft das nicht, klicke auf „Fehler melden“.",
       tooLarge: "Die Datei wäre größer als erlaubt: {size}, erlaubt sind {max}.",
     },
     e008: {

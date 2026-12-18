@@ -26,8 +26,7 @@ export interface OffsetFacePanelProps {
 }
 
 export function OffsetFacePanel({ command, state, doc, limit }: OffsetFacePanelProps) {
-  const { t, language } = useI18n();
-  const comma = language === "de";
+  const { t, decimalComma: comma } = useI18n();
   const format = { kind: "length" as const, settings: doc.settings, decimalComma: comma };
   // A distance beyond what the faces allow: said while typing, OK waits. The kernel's failure of that preview stays under the dialog (no preview).
   const tooLarge = limit ? limitProblem(t, limit.value, limit.answers, format) : null;

@@ -15,6 +15,7 @@ import { createTool, hoverHit, isConstraintTool, isSketchKey, sketchToolOfKey, s
 import type { BodyPicker } from "./project/body-pick.ts";
 import { deleteSelection, removeProjectedSelection } from "./project/remove.ts";
 import { unlinkSelection } from "./project/unlink.ts";
+import { lockedReason } from "../../platform-limits.ts";
 import { splineCloseChoice } from "../../model/sketch-modify/spline-close.ts";
 import { notifyOutcome } from "./tool.ts";
 import type { DimensionEdit, EditAction, FieldNote, Ghost, Notice, PendingDimension, Pointer, PromptId, Tool, ToolContext, ToolId, ToolLimit, ToolOptionId } from "./tool.ts";
@@ -50,6 +51,8 @@ export interface SessionDeps {
    * the last tool of the sketch for the repeat key. Not called for the tool the session starts with.
    */
   onTool?: (id: ToolId) => void;
+  /** A tool was asked for (by its key) that this build does not have: the reason, for the status line. */
+  onLocked?: (reason: string) => void;
   /** The bodies of the 3D view for the projection tools (project/body-pick.ts); absent: they cannot pick. */
   bodies?: BodyPicker;
 }
@@ -511,6 +514,11 @@ export class SketchSession {
 
   /** The user chooses a tool: clicks that still wait were meant for the one before and are given up. */
   setTool(id: ToolId): void {
+    const locked = lockedReason("sketchTool", id);
+    if (locked !== undefined) {
+      this.deps.onLocked?.(locked);
+      return;
+    }
     this.dropWaiting();
     this.turns = { running: 0, waiting: [] };
     this.changeTool(id);

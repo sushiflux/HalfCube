@@ -1,0 +1,8 @@
+{
+  "settingsFile": {
+    "damagedTitle": "Les paramètres n’ont pas pu être lus",
+    "damagedText": "Le fichier de paramètres était endommagé. {product} l’a conservé sous le nom « {name} » dans le même dossier et a recommencé avec les paramètres par défaut. Réglez à nouveau vos paramètres dans la boîte de dialogue des paramètres.",
+    "unsavedTitle": "Les paramètres ne sont pas enregistrés",
+    "unsavedText": "{product} ne peut pas ouvrir ou écrire le fichier de paramètres, par exemple faute d’espace disque ou parce que le dossier est verrouillé. Vos paramètres valent jusqu’à la fermeture, ensuite les modifications sont perdues. Le message ci-dessous donne la raison."
+  }
+}

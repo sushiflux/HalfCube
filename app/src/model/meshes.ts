@@ -49,7 +49,7 @@ export function meshesNamedBy(doc: Pick<HalfCubeDocument, "timeline">): { checks
   const seen = new Set<string>();
   const out: { checksum: string; format: KeptFormat }[] = [];
   for (const f of doc.timeline) {
-    if (f.type !== "meshImport" && f.type !== "cadImport") continue;
+    if (!keepsFile(f)) continue;
     const format: KeptFormat = f.type === "meshImport" ? f.format : "brep";
     if (seen.has(keyOf(f.checksum, format))) continue;
     seen.add(keyOf(f.checksum, format));
@@ -57,6 +57,9 @@ export function meshesNamedBy(doc: Pick<HalfCubeDocument, "timeline">): { checks
   }
   return out;
 }
+
+/** Whether the step brings a file of its own that the project file holds: a mesh (meshImport) or the shapes of a STEP or IGES file (cadImport). */
+export const keepsFile = (f: HalfCubeDocument["timeline"][number]): f is Extract<HalfCubeDocument["timeline"][number], { type: "meshImport" | "cadImport" }> => f.type === "meshImport" || f.type === "cadImport";
 
 export class ModelMeshes {
   private readonly link: EngineLink;

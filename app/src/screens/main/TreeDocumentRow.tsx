@@ -5,7 +5,7 @@
 // Colours: the active component and everything below it is one band, with a line down its whole left edge. Every other component has a short line of its colour in
 // front of its row. The line is the only place a component's colour is used in the tree (with the ground of the band, when the setting says so); the name says the
 // same without any colour.
-import { memo, type KeyboardEvent, type PointerEvent } from "react";
+import { memo, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import type { OriginPlane } from "../../document/types.ts";
 import { useT } from "../../i18n/runtime.ts";
 import { cx } from "../../ui/cx.ts";
@@ -104,6 +104,27 @@ function sameProps(a: DocumentRowProps, b: DocumentRowProps): boolean {
 function markText(t: ReturnType<typeof useT>, row: TreeRow): string {
   if (row.state === "error") return row.reason ? t("main.stepFailure.tree", { reason: row.reason }) : t("main.tree.stepFailed");
   return row.reason ? t("main.stepFailure.treeWarning", { reason: row.reason }) : t("main.tree.stepWarning");
+}
+
+/**
+ * The name of a row that has no tip of its own. The row cuts a name that is longer than the tree is wide, so the whole name stands in our own tooltip then. Whether it is cut is
+ * measured when the pointer arrives (as ClippedText of the parameters does); a tip of "" shows nothing.
+ */
+function ClippedName({ label, className, children }: { label: string; className: string; children: ReactNode }) {
+  const [clipped, setClipped] = useState(false);
+  return (
+    <Tip label={clipped ? label : ""} align="start" className={className} fixed>
+      <span
+        className="block"
+        onPointerEnter={(event) => {
+          const box = event.currentTarget.parentElement;
+          setClipped(box !== null && box.scrollWidth > box.clientWidth);
+        }}
+      >
+        {children}
+      </span>
+    </Tip>
+  );
 }
 
 export const DocumentRow = memo(function DocumentRow(props: DocumentRowProps) {
@@ -241,7 +262,9 @@ export const DocumentRow = memo(function DocumentRow(props: DocumentRowProps) {
           {name}
         </Tip>
       ) : (
-        <span className={nameClass}>{name}</span>
+        <ClippedName label={row.label} className={nameClass}>
+          {name}
+        </ClippedName>
       )}
       {row.mesh && !renaming ? (
         <span data-testid="mesh-body-tag" className="flex-none text-[11px] font-medium text-muted">

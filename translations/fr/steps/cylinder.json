@@ -1,0 +1,12 @@
+{
+  "steps": {
+    "cylinder": {
+      "title": "Cylindre",
+      "toolLabel": "Cylindre",
+      "toolTip": "Cylindre : un cylindre sur un plan ou une face plane",
+      "dialogLabel": "Cylindre",
+      "close": "Fermer la fenêtre « Cylindre »",
+      "stepName": "Cylindre{n}"
+    }
+  }
+}

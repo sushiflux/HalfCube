@@ -1,0 +1,21 @@
+{
+  "main": {
+    "isolate": {
+      "button": "Aislar: mostrar solo {name}",
+      "buttonEnd": "Terminar aislamiento",
+      "buttonLabel": "Aislar {name}",
+      "buttonEndLabel": "Terminar el aislamiento de {name}",
+      "barLabel": "Aislamiento",
+      "barText": "Aislado:",
+      "endButton": "Terminar",
+      "endTip": "Terminar aislamiento (Esc)",
+      "status": "Aislado:",
+      "statusHiddenOne": "{count} cuerpo oculto, los ojos se quedan como están",
+      "statusHiddenMany": "{count} cuerpos ocultos, los ojos se quedan como están",
+      "statusLeave": "Esc termina",
+      "gone": "Aislamiento terminado: «{name}» ya no existe",
+      "notFound": "«{name}» ya no existe, no hay nada que aislar",
+      "notFoundSet": "El conjunto «{name}» ya no tiene nada que se pueda aislar"
+    }
+  }
+}

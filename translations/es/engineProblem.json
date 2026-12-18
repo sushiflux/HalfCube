@@ -1,0 +1,13 @@
+{
+  "engineProblem": {
+    "engine_start_failed": "No se pudo iniciar el motor",
+    "engine_refused": "El motor ha rechazado la conexión",
+    "engine_crashed": "El motor se ha bloqueado",
+    "engine_hung": "El motor ya no responde",
+    "engine_connection_lost": "Se perdió la conexión con el motor",
+    "kernel_selftest_failed": "Falló la autoprueba del núcleo geométrico",
+    "solver_selftest_failed": "Falló la autoprueba del solucionador de bocetos",
+    "engine_command_failed": "El motor ha rechazado una orden de inicio",
+    "engine_restart_limit": "El motor se reinició demasiadas veces; se detuvieron los reinicios automáticos"
+  }
+}

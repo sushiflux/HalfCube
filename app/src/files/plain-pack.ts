@@ -1,13 +1,13 @@
 // Writes the container of a .hcube file without the engine, for the automatic backup of a document that is not large: the engine works off its commands one by
 // one, so a backup it packs would wait for a long computation, and there would be none at all while the engine is restarted. The container is the one
-// the engine writes (engine/src/file/project_file.cpp: manifest.json, history.json, the mesh files), only not compressed, and it reads it like its own.
+// the engine writes (engine/src/file/project_file.cpp: manifest.json, history.json, the mesh and shape files), only not compressed, and it reads it like its own.
 // A project the user saves is always packed and checked by the engine.
 import { branding } from "../branding.ts";
 import { withCurrentFormat } from "../document/create.ts";
 import type { HalfCubeDocument } from "../document/types.ts";
 import { serializeDocument } from "../document/validate.ts";
 import { DOCUMENT_FORMAT, DOCUMENT_FORMAT_ID, HISTORY_DIGEST_CONTEXT } from "../engine/generated/protocol.ts";
-import { meshesNamedBy } from "../model/meshes.ts";
+import { keepsFile, meshesNamedBy } from "../model/meshes.ts";
 import { MeshFileMissing, type MeshFileSource } from "./pack.ts";
 
 /** The largest document that is packed here (history and mesh files together): its checksums take the page a few hundredths of a second. */
@@ -77,10 +77,14 @@ function storedZip(entries: readonly { name: string; data: Uint8Array }[]): Uint
  */
 export async function packPlain(doc: HalfCubeDocument, writtenBy: string, meshFile: MeshFileSource = () => undefined): Promise<Uint8Array<ArrayBuffer> | null> {
   const history = new TextEncoder().encode(serializeDocument(withCurrentFormat(doc)));
-  const checksums = [...new Set(meshesNamedBy(doc).map((m) => m.checksum))];
-  const meshes = checksums.map((checksum) => ({ checksum, data: meshFile(checksum) }));
+  // Each file once, under the name the reader looks for: the shapes of a STEP or IGES file have a folder of their own (shapeEntry in project_file.cpp).
+  const entries = new Map<string, string>();
+  for (const { checksum, format } of meshesNamedBy(doc)) {
+    if (!entries.has(checksum)) entries.set(checksum, format === "brep" ? `shapes/${checksum}.brep` : `meshes/${checksum}.bin`);
+  }
+  const meshes = Array.from(entries, ([checksum, name]) => ({ checksum, name, data: meshFile(checksum) }));
   const missing = new Set(meshes.filter((m) => m.data === undefined).map((m) => m.checksum));
-  if (missing.size > 0) throw new MeshFileMissing(doc.timeline.flatMap((f) => (f.type === "meshImport" && missing.has(f.checksum) ? [f.name] : [])));
+  if (missing.size > 0) throw new MeshFileMissing(doc.timeline.flatMap((f) => (keepsFile(f) && missing.has(f.checksum) ? [f.name] : [])));
   if (history.length + meshes.reduce((n, m) => n + m.data!.length, 0) > MAX_PLAIN_BYTES) return null;
 
   // The digest covers the context, one zero byte and the text (engine/src/file/checksum.hpp).
@@ -98,6 +102,6 @@ export async function packPlain(doc: HalfCubeDocument, writtenBy: string, meshFi
   return storedZip([
     { name: "manifest.json", data: new TextEncoder().encode(`${JSON.stringify(manifest, null, 2)}\n`) },
     { name: "history.json", data: history },
-    ...meshes.map((m) => ({ name: `meshes/${m.checksum}.bin`, data: m.data! })),
+    ...meshes.map((m) => ({ name: m.name, data: m.data! })),
   ]);
 }

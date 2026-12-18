@@ -32,6 +32,6 @@ export function readSetupChoices(file: string, log: (line: string) => void): Set
     return null;
   }
   const choices = parseSetupChoices(raw);
-  if (!choices) log(`setup choices ignored: ${file} does not have exactly the fields version 1, language de|en, colorMode light|dark`);
+  if (!choices) log(`setup choices ignored: ${file} does not have exactly the fields version 1, a known language, colorMode light|dark`);
   return choices;
 }

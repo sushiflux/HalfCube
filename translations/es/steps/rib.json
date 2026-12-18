@@ -1,0 +1,13 @@
+{
+  "steps": {
+    "rib": {
+      "title": "Nervio",
+      "toolLabel": "Nervio",
+      "toolTip": "Nervio: una pared a lo largo de curvas o aristas abiertas que crece hasta el cuerpo y se une a él",
+      "dialogLabel": "Nervio",
+      "close": "Cerrar la ventana «Nervio»",
+      "stepName": "Nervio{n}",
+      "curvesHint": "Las curvas forman juntas una cadena y se convierten en una pared."
+    }
+  }
+}

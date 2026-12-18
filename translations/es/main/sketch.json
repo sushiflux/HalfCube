@@ -1,0 +1,8 @@
+{
+  "main": {
+    "sketch": {
+      "autoFinishedOne": "Boceto terminado. Se aplicó 1 restricción automáticamente.",
+      "autoFinishedMany": "Boceto terminado. Se aplicaron {count} restricciones automáticamente."
+    }
+  }
+}

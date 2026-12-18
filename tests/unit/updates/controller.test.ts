@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { UpdatesController, knownOffer, lastCheckPreferenceKey } from "../../../app/src/updates/controller.ts";
 import { isCheckDue, type UpdateCheckMode } from "../../../app/src/updates/schedule.ts";
-import type { UpdateCheckResult, UpdateError, UpdateOffer, UpdatePhase, UpdateState, UpdatesBridge } from "../../../app/src/updates/types.ts";
-import { githubFeed } from "../../../desktop/src/updates/feed.ts";
+import type { ChannelChangeResult, UpdateChannel, UpdateCheckResult, UpdateError, UpdateOffer, UpdatePhase, UpdateState, UpdatesBridge } from "../../../app/src/updates/types.ts";
+import { channelFeed } from "../../../desktop/src/updates/feed.ts";
 import { UpdateService, type FoundUpdate, type VelopackAdapter } from "../../../desktop/src/updates/service.ts";
 
-const offer: UpdateOffer = { id: "v2026.11.12.4.4410", channel: "nightly", display: "v2026.11.12.4.4410 (α)", downloadBytes: 1000, delta: true, notesMarkdown: "" };
+const offer: UpdateOffer = { id: "v2026.11.12.4.4410", channel: "nightly", display: "v2026.11.12.4.4410 (α)", downloadBytes: 1000, notesMarkdown: "" };
 const idle: UpdateState = { supported: true, channel: "nightly", phase: { kind: "none" }, checking: false };
 const error: UpdateError = { code: "HC-UPDATE-001", detail: "timeout", at: "2026-11-26T10:00:00.000Z" };
 
@@ -35,6 +35,12 @@ class FakeBridge implements UpdatesBridge {
   setInstallOnExit = (on: boolean) => {
     this.calls.push(`exit:${on}`);
     return Promise.resolve(this.state);
+  };
+  channelResult: (channel: UpdateChannel) => Promise<ChannelChangeResult> = (channel) =>
+    Promise.resolve({ ok: true, state: { supported: true, channel, phase: { kind: "none" }, checking: false } });
+  setChannel = (channel: UpdateChannel) => {
+    this.calls.push(`channel:${channel}`);
+    return this.channelResult(channel);
   };
   push(state: UpdateState) {
     this.state = state;
@@ -274,8 +280,46 @@ describe("downloading, restarting, installing on exit", () => {
   });
 });
 
+describe("changing the channel", () => {
+  const channelOf = (controller: UpdatesController) => {
+    const { state } = controller.getSnapshot();
+    return state?.supported ? state.channel : null;
+  };
+
+  it("shows the choice at once, sends it one time and takes the answer, without a check", async () => {
+    const { bridge, controller } = setup({ mode: "manual" });
+    controller.attach(bridge);
+    await settle();
+    const change = controller.setChannel("beta");
+    expect(controller.getSnapshot().pendingChannel).toBe("beta");
+    await controller.setChannel("release");
+    await change;
+    expect(bridge.calls).toEqual(["channel:beta"]);
+    expect(controller.getSnapshot()).toMatchObject({ pendingChannel: null, channelError: null, manual: null });
+    expect(channelOf(controller)).toBe("beta");
+  });
+
+  it("keeps the old channel and the whole error when it fails, and clears the error with the next try", async () => {
+    const { bridge, controller } = setup({ mode: "manual" });
+    const failure: UpdateError = { code: "HC-UPDATE-005", detail: "EACCES", at: "2026-11-26T10:00:00.000Z" };
+    const works = bridge.channelResult;
+    bridge.channelResult = () => Promise.resolve({ ok: false, error: failure, state: idle });
+    controller.attach(bridge);
+    await settle();
+    await controller.setChannel("beta");
+    expect(controller.getSnapshot().channelError).toEqual(failure);
+    expect(channelOf(controller)).toBe("nightly");
+    bridge.channelResult = () => Promise.reject(new Error("the main process is gone"));
+    await controller.setChannel("beta");
+    expect(controller.getSnapshot().channelError).toMatchObject({ code: "HC-UPDATE-005", detail: expect.stringContaining("the main process is gone") as string });
+    bridge.channelResult = works;
+    await controller.setChannel("beta");
+    expect(controller.getSnapshot().channelError).toBeNull();
+  });
+});
+
 describe("with the real update service of the main process", () => {
-  const found: FoundUpdate = { handle: { token: "v12" }, version: "2026.11.12-alpha.13.557", notesMarkdown: "", downloadBytes: 1000, delta: false };
+  const found: FoundUpdate = { handle: { token: "v12" }, version: "2026.11.12-alpha.13.557", notesMarkdown: "", downloadBytes: 1000 };
 
   /** A Velopack stand-in for UpdateService, scripted per test. */
   function adapterWith(overrides: Partial<VelopackAdapter> = {}): VelopackAdapter {
@@ -299,13 +343,14 @@ describe("with the real update service of the main process", () => {
       download: () => service.download(),
       restartNow: () => service.restartNow(),
       setInstallOnExit: (on) => Promise.resolve(service.setInstallOnExit(on)),
+      setChannel: (channel) => service.setChannel(channel),
     };
   }
 
   function wire(adapter: VelopackAdapter, options: Parameters<typeof setup>[0] = {}) {
     const service = new UpdateService({
       channel: "nightly",
-      feed: githubFeed("nightly"),
+      feed: channelFeed,
       loadAdapter: () => ({ ok: true, adapter }),
       quit: () => undefined,
       log: () => undefined,

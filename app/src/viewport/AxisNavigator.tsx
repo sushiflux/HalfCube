@@ -129,6 +129,7 @@ export function AxisNavigator({ viewport, labels = "views", size = 128, classNam
       className={cx("pointer-events-none relative", className)}
       style={{ width: box, height: box }}
       data-testid="axis-navigator"
+      data-hint="navigator"
       data-labels={labels}
       data-aligned={standardViewOf(goal) !== null}
       data-locked={locked || undefined}

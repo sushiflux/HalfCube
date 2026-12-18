@@ -1,0 +1,36 @@
+{
+  "main": {
+    "timeline": {
+      "label": "Cronologia",
+      "empty": "Ancora nessun passaggio. Il primo nasce con lo schizzo.",
+      "expand": "Mostra i passaggi dello schizzo «{name}»",
+      "collapse": "Nascondi i passaggi dello schizzo «{name}»",
+      "position": "Posizione: passaggio {current} di {total}",
+      "stepFailed": "{name}: passaggio non riuscito",
+      "stepWarning": "{name}: passaggio con avviso",
+      "draft": "{name} (in corso)",
+      "subLine": "Linea",
+      "subConstruction": "Linea di costruzione",
+      "subRectangle": "Rettangolo",
+      "subCircle": "Cerchio",
+      "subConstructionNamed": "{name} (costruzione)",
+      "constraints": {
+        "coincident": "Coincidente",
+        "pointOnCurve": "Punto su curva",
+        "horizontal": "Orizzontale",
+        "vertical": "Verticale",
+        "parallel": "Parallelo",
+        "perpendicular": "Perpendicolare",
+        "equal": "Uguale",
+        "fix": "Fisso",
+        "tangent": "Tangente",
+        "midpoint": "Punto medio",
+        "concentric": "Concentrico",
+        "collinear": "Collineare",
+        "symmetric": "Simmetrico",
+        "curvature": "Curvatura",
+        "polygon": "Poligono"
+      }
+    }
+  }
+}

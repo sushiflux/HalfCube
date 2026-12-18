@@ -21,8 +21,7 @@ export interface CombinePanelProps {
 const TIP_KEY = { join: "steps.combine.joinTip", cut: "steps.combine.cutTip", intersect: "steps.combine.intersectTip" } as const;
 
 export function CombinePanel({ command, state, doc }: CombinePanelProps) {
-  const { t, language } = useI18n();
-  const comma = language === "de";
+  const { t, decimalComma: comma } = useI18n();
   const failure = state.failure;
   const notice = useMemo(() => (failure ? failureText(t, failure, doc, comma) : null), [t, failure, doc, comma]);
 

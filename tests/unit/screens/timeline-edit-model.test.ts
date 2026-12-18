@@ -6,7 +6,8 @@ import type { Problem, StepStatus } from "../../../app/src/engine/generated/prot
 import { planDelete } from "../../../app/src/model/timeline-edit.ts";
 import { buildTimeline, type TimelineText } from "../../../app/src/screens/main/timeline-model.ts";
 import { catalogues, formatMessage, lookup } from "../../../app/src/i18n/core.ts";
-import type { Language, MessageKey } from "../../../app/src/i18n/types.ts";
+import type { ContentLanguage as Language } from "../../../app/src/i18n/registry.ts";
+import type { MessageKey } from "../../../app/src/i18n/types.ts";
 import { bodyIsBuilt, deleteSummary, dependentsText, editBlockReason, editEntries, hasLostInput, isGroupKey, lineAboveEntry, markerIndexAt, markerKey, markerPosition, markerStepAt, renameBlockReason, stepLook, type DependentsText, type RepairInfo } from "../../../app/src/screens/main/timeline-edit-model.ts";
 import { buildTree, type TreeText } from "../../../app/src/screens/main/tree-model.ts";
 import { fixture } from "../model/timeline-fixture.ts";

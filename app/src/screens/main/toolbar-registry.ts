@@ -10,6 +10,7 @@
 import { tipWithKey } from "../../keys/chord-label.ts";
 import { bodyCommandId } from "../../keys/key-commands.ts";
 import { keyLabelOf } from "../../keys/keymap-runtime.ts";
+import { lockedReason } from "../../platform-limits.ts";
 import { allSteps, type StepDescriptor } from "../../steps/registry.ts";
 import { dialogLockReason } from "./toolbar-dialog.ts";
 import {
@@ -103,7 +104,8 @@ export function toolViews(tab: ToolbarTab, context: ToolbarContext, tools: reado
     .filter((tool) => tabOf(tool) === tab)
     .map((tool): ToolView => {
       const planned = tool.state === undefined;
-      const base: ToolState = planned ? { unavailable: context.t("main.toolbar.notYet") } : tool.state!(context);
+      const left = lockedReason("bodyTool", tool.id);
+      const base: ToolState = left !== undefined ? { unavailable: left } : planned ? { unavailable: context.t("main.toolbar.notYet") } : tool.state!(context);
       // A dialog holds the window: a tool that is not on already would start and find the window taken, so it is locked with the reason, not left to do nothing.
       const locked = dialogLockReason(context);
       const own: ToolState = locked !== undefined && base.unavailable === undefined && base.active !== true ? { ...base, unavailable: locked, run: undefined } : base;

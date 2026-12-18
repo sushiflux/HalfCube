@@ -1,0 +1,53 @@
+{
+  "$same": [
+    "steps.thicken.pickHintKey"
+  ],
+  "steps": {
+    "thicken": {
+      "title": "Ispessisci",
+      "toolLabel": "Ispessisci",
+      "toolTip": "Ispessisci: trasforma facce di un corpo in un corpo con spessore",
+      "dialogLabel": "Ispessisci",
+      "close": "Chiudi la finestra «Ispessisci»",
+      "stepName": "Ispessisci{n}",
+      "faces": "Facce",
+      "facesNone": "Nessuna faccia scelta",
+      "facesTip": "Un clic su altre facce dello stesso corpo le aggiunge; un clic su una faccia scelta la toglie di nuovo. Facce che non si toccano danno corpi separati in un solo passaggio.",
+      "faceChosen": "Faccia · {body}",
+      "facesLost": "Una faccia scelta non esiste più sul corpo in questo punto della cronologia. Scegli di nuovo le facce.",
+      "facesAmbiguous": "Un passaggio precedente ha diviso in pezzi una faccia scelta. Scegli di nuovo le facce.",
+      "facesUnsuitable": "Una faccia scelta non si può ispessire in questo punto della cronologia. Scegli di nuovo le facce.",
+      "noBody": "Non c'è ancora nessun corpo le cui facce si possano ispessire.",
+      "thickness": "Spessore",
+      "thicknessTotal": "Spessore totale",
+      "fieldLabel": "{name} (unità: {unit})",
+      "side": "Lato",
+      "sideOutside": "Esterno",
+      "sideInside": "Interno",
+      "sideBoth": "Entrambi i lati",
+      "sideOutsideTip": "Lo spessore cresce nella direzione della normale della faccia, allontanandosi dalla faccia verso l'esterno.",
+      "sideInsideTip": "Lo spessore cresce contro la normale della faccia, verso l'interno del corpo.",
+      "sideBothTip": "Lo spessore va per metà su ciascun lato della faccia.",
+      "errorPositive": "{name} deve essere maggiore di 0.",
+      "errorTooThin": "{name} deve essere almeno {min}.",
+      "pickHint": "Scegli le facce da ispessire",
+      "pickHintKey": "Esc",
+      "otherBody": "Questa faccia appartiene a un altro corpo. «Ispessisci» prende facce di un solo corpo.",
+      "faceNotNamed": "Questa faccia non ha ancora un nome perché appartiene all'anteprima. Attendi che l'anteprima sia pronta.",
+      "invalidNoFaces": "Scegli prima le facce da ispessire.",
+      "invalidNoTarget": "Scegli il corpo su cui agisce.",
+      "invalidInUse": "Il corpo «{body}» serve a {steps}. Questo passaggio non può più crearlo.",
+      "newBodyTip": "L'ispessimento diventa un corpo nuovo e a sé stante.",
+      "joinTip": "L'ispessimento viene unito a un corpo.",
+      "cutTip": "L'ispessimento viene sottratto ai corpi scelti.",
+      "intersectTip": "Dei corpi scelti resta solo ciò che si trova nell'ispessimento.",
+      "previewFailedTitle": "Anteprima non possibile",
+      "commitFailedTitle": "Ispessisci non applicato",
+      "previewFailedLead": "Con questi valori non c'è nessun corpo. Modifica lo spessore, il lato o le facce.",
+      "commitFailedLead": "L'ispessimento non è stato applicato, il documento resta invariato.",
+      "engineTitle": "Il motore non ha calcolato l'anteprima",
+      "engineText": "Il motore è andato in crash o non ha risposto. Viene riavviato, l'anteprima tornerà da sola. Le tue immissioni restano.",
+      "invalidTitle": "Questo ispessimento non è possibile"
+    }
+  }
+}

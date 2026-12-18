@@ -331,6 +331,7 @@ export function BrowserTree({ rows: documentRows, documentSettings, views, analy
       aria-label={t("main.tree.label")}
       className={fill ? "flex min-h-0 w-full flex-1 flex-col bg-surface" : "flex min-h-0 w-[252px] flex-none flex-col border-r border-line bg-surface min-[1100px]:w-[280px]"}
       data-testid="browser-tree"
+      data-hint="browser"
     >
       {head === undefined ? <div className="flex h-[38px] flex-none items-center border-b border-line px-3.5 text-[13px] font-semibold">{t("main.tree.label")}</div> : head}
       {isolation?.target && isolation.label !== null ? <IsolationBar label={isolation.label} onEnd={isolation.onEnd} /> : null}
@@ -463,6 +464,7 @@ function SettingsRow({
 }) {
   const t = useT();
   const isNode = row.kind === "settings";
+  const closedNode = isNode && !row.expanded;
   return (
     <>
       <div
@@ -477,7 +479,7 @@ function SettingsRow({
         onKeyDown={onKeyDown}
         style={{ paddingLeft: 10 + row.depth * 18 }}
         className={cx(
-          "relative flex h-7 items-center gap-1.5 bg-transparent pr-2 text-[13px] font-medium whitespace-nowrap",
+          "relative flex min-h-7 flex-wrap items-center gap-x-1.5 gap-y-0.5 bg-transparent pr-2 text-[13px] font-medium whitespace-nowrap",
           isNode && "cursor-pointer hover:bg-surface-2",
         )}
         data-index={index}
@@ -501,23 +503,30 @@ function SettingsRow({
         <span className="text-[16px] text-muted">
           <Glyph name={row.datum ?? rowGlyph[row.kind]} />
         </span>
-        <span className="min-w-0 flex-1 overflow-hidden">{row.label}</span>
-        {isNode && !row.expanded ? (
-          <span
-            role="img"
-            aria-label={t("main.tree.unitChip", { unit: unitName(t, node.unit) })}
-            data-testid="units-chip"
-            className="mono inline-flex h-5 items-center gap-1 rounded-ctl border border-line bg-bg px-[7px] text-[11.5px] font-semibold text-fg"
-          >
-            <span className="text-[13px] text-muted">
-              <Glyph name="ruler" />
-            </span>
-            {unitShort(t, node.unit)}
+        {/* The name of a fixed row wraps between its words when the tree is too narrow for it (a longer word of another language), never cut: the row grows by a line.
+            A word is never broken, so it may reach 2 px into the gap (as it did when it was clipped there). What stands at the right end (the chips of the closed node, the
+            field of a unit) drops under the name, still at the right, when the name and it do not fit one line. */}
+        <span className="-mr-0.5 min-w-min flex-1 whitespace-normal">{row.label}</span>
+        {closedNode || row.kind === "units" || row.kind === "massUnits" ? (
+          <span className="ml-auto flex flex-none items-center gap-1.5">
+            {closedNode ? (
+              <span
+                role="img"
+                aria-label={t("main.tree.unitChip", { unit: unitName(t, node.unit) })}
+                data-testid="units-chip"
+                className="mono inline-flex h-5 items-center gap-1 rounded-ctl border border-line bg-bg px-[7px] text-[11.5px] font-semibold text-fg"
+              >
+                <span className="text-[13px] text-muted">
+                  <Glyph name="ruler" />
+                </span>
+                {unitShort(t, node.unit)}
+              </span>
+            ) : null}
+            {closedNode ? <MassUnitBadge value={node.massUnit} /> : null}
+            {row.kind === "units" ? <UnitSelect value={node.unit} onChange={node.onChangeUnit} disabledReason={node.unitDisabledReason} /> : null}
+            {row.kind === "massUnits" ? <MassUnitChip value={node.massUnit} onChange={node.onChangeMassUnit} disabledReason={node.unitDisabledReason} /> : null}
           </span>
         ) : null}
-        {isNode && !row.expanded ? <MassUnitBadge value={node.massUnit} /> : null}
-        {row.kind === "units" ? <UnitSelect value={node.unit} onChange={node.onChangeUnit} disabledReason={node.unitDisabledReason} /> : null}
-        {row.kind === "massUnits" ? <MassUnitChip value={node.massUnit} onChange={node.onChangeMassUnit} disabledReason={node.unitDisabledReason} /> : null}
       </div>
       {separatorBelow ? <div aria-hidden="true" className="my-1 h-px bg-line" /> : null}
     </>

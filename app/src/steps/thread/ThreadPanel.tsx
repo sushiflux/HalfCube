@@ -44,8 +44,7 @@ const faceLostIn = (failure: CommandFailure | null, faceBody: string | undefined
 };
 
 export function ThreadPanel({ command, state, doc }: ThreadPanelProps) {
-  const { t, language } = useI18n();
-  const comma = language === "de";
+  const { t, decimalComma: comma } = useI18n();
   const failure = state.failure;
   const notice = useMemo(() => (failure ? failureText(t, failure, doc, comma) : null), [t, failure, doc, comma]);
   const featureId = state.featureId;

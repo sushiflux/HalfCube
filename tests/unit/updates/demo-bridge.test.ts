@@ -5,7 +5,7 @@ import type { UpdateState } from "../../../app/src/updates/types.ts";
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
-const options = (patch: Partial<DemoOptions> = {}): DemoOptions => ({ scenario: "found", progress: 42, check: "uptodate", restartFails: false, auto: true, first: false, ...patch });
+const options = (patch: Partial<DemoOptions> = {}): DemoOptions => ({ scenario: "found", progress: 42, check: "uptodate", restartFails: false, channelFails: false, auto: true, first: false, ...patch });
 const phaseOf = (s: UpdateState) => (s.supported ? s.phase.kind : "unsupported");
 
 describe("the demo parameters", () => {
@@ -107,6 +107,18 @@ describe("the demo updater", () => {
     const bridge = createDemoBridge(options({ scenario: "ready" }));
     expect(phaseOf(await bridge.setInstallOnExit(true))).toBe("on-exit");
     expect(phaseOf(await bridge.setInstallOnExit(false))).toBe("ready");
+  });
+
+  it("changes the channel, drops an update the new one does not receive, and fails when told to", async () => {
+    const bridge = createDemoBridge(options({ scenario: "ready" }));
+    const changed = await bridge.setChannel("release");
+    expect(changed.ok).toBe(true);
+    expect(changed.state).toMatchObject({ channel: "release", phase: { kind: "none" } });
+    const failing = createDemoBridge(options({ scenario: "none", channelFails: true }));
+    const refused = await failing.setChannel("beta");
+    expect(!refused.ok && refused.error.code).toBe("HC-UPDATE-005");
+    expect(refused.state).toMatchObject({ channel: "nightly" });
+    expect(parseDemoOptions("?updates-demo=none&updates-channel=fail")?.channelFails).toBe(true);
   });
 
   it("answers a manual check as the option says, and an automatic failure changes nothing visible", async () => {

@@ -39,6 +39,7 @@ import { problemFromImport, problemText, type FileProblem } from "../../files/pr
 import { formatBytes } from "../../files/when.ts";
 import { useI18n } from "../../i18n/runtime.ts";
 import type { MessageKey } from "../../i18n/types.ts";
+import { localeOf } from "../../i18n/registry.ts";
 import type { HalfCubeModelImpl } from "../../model/halfcube-model.ts";
 import { featureNames } from "../../model/texts.ts";
 import { MAX_DOCUMENT_MESH_BYTES } from "../../model/meshes.ts";
@@ -50,6 +51,7 @@ import { ErrorNotice } from "../../ui/ErrorNotice.tsx";
 import { Glyph } from "../../ui/Glyph.tsx";
 import { ScrollArea } from "../../ui/ScrollArea.tsx";
 import { Segmented } from "../../ui/Segmented.tsx";
+import { setHelpDialogOpen } from "../../help/dialog-open.ts";
 import { ChoiceRow, SectionHead, choiceKeys } from "./ExportDialog.tsx";
 import { useDocument } from "./hooks.ts";
 
@@ -162,7 +164,7 @@ export function ImportView({ source, phase, draft, into, busy, failure, actions 
   const detail = !read
     ? ""
     : read.kind === "stl" || read.kind === "obj" || read.kind === "3mf"
-      ? t("steps.import.triangles", { count: new Intl.NumberFormat(language).format(read.facts.triangleCount) })
+      ? t("steps.import.triangles", { count: new Intl.NumberFormat(localeOf(language)).format(read.facts.triangleCount) })
       : (read.facts.schema ?? "");
   const bodyCount = bodies.length;
 
@@ -609,6 +611,10 @@ export function ImportHost({ model, flow, pickAnother }: { model: HalfCubeModelI
   // Every opening starts a fresh dialog (the key), so nothing of an earlier choice stays.
   const [session, setSession] = useState(0);
   const [request, setRequest] = useState<{ source: ImportSource; target: ImportTarget | undefined; confirmed: boolean } | null>(null);
+  useEffect(() => {
+    setHelpDialogOpen("importing", open);
+    return () => setHelpDialogOpen("importing", false);
+  }, [open]);
   useEffect(() => {
     const onOpen = (event: Event) => {
       const detail = (event as CustomEvent<OpenImportRequest>).detail;

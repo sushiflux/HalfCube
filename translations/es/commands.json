@@ -1,0 +1,391 @@
+{
+  "commands": {
+    "analysis": {
+      "add": "Añadir análisis",
+      "delete": "Eliminar análisis",
+      "rename": "Cambiar nombre de análisis",
+      "setSettings": "Cambiar los ajustes de un análisis",
+      "setTarget": "Cambiar el objeto de un análisis",
+      "setVisible": "Mostrar u ocultar análisis"
+    },
+    "body": {
+      "rename": "Cambiar nombre de cuerpo",
+      "setTransparency": "Cambiar la transparencia de un cuerpo",
+      "setVisible": "Mostrar u ocultar cuerpo",
+      "setAppearance": "Definir la apariencia de cuerpos o caras",
+      "setMaterial": "Definir el material de un cuerpo",
+      "delete": "Eliminar cuerpo"
+    },
+    "document": {
+      "new": "Documento nuevo",
+      "open": "Abrir documento",
+      "save": "Guardar documento",
+      "saveAs": "Guardar documento como",
+      "setUnits": "Cambiar la unidad del documento",
+      "setMassUnit": "Cambiar la unidad de masa"
+    },
+    "edit": {
+      "redo": "Rehacer",
+      "undo": "Deshacer"
+    },
+    "extrude": {
+      "create": "Extruir",
+      "edit": "Editar extrusión"
+    },
+    "origin": {
+      "setHidden": "Mostrar u ocultar origen"
+    },
+    "parameter": {
+      "add": "Añadir parámetro",
+      "remove": "Quitar parámetro",
+      "rename": "Cambiar nombre de parámetro",
+      "set": "Cambiar parámetro",
+      "comment": "Cambiar el comentario de un parámetro",
+      "favorite": "Marcar parámetro como favorito",
+      "setModelValue": "Cambiar el valor de un paso"
+    },
+    "sketch": {
+      "arc": {
+        "add": "Dibujar arco"
+      },
+      "centerline": {
+        "add": "Dibujar línea de centro"
+      },
+      "circle": {
+        "add": "Dibujar círculo"
+      },
+      "circle2p": {
+        "add": "Dibujar círculo por 2 puntos"
+      },
+      "circle3p": {
+        "add": "Dibujar círculo por 3 puntos"
+      },
+      "circleTan": {
+        "add": "Dibujar círculo tangente a curvas"
+      },
+      "conic": {
+        "add": "Dibujar cónica"
+      },
+      "constraint": {
+        "add": "Añadir restricción"
+      },
+      "create": "Boceto nuevo",
+      "dimension": {
+        "add": "Añadir cota",
+        "set": "Cambiar cota"
+      },
+      "edit": "Editar boceto",
+      "element": {
+        "linetype": "Cambiar tipo de línea"
+      },
+      "ellipse": {
+        "add": "Dibujar elipse"
+      },
+      "finish": "Terminar boceto",
+      "line": {
+        "add": "Dibujar línea"
+      },
+      "lineMidpoint": {
+        "add": "Dibujar línea desde el centro"
+      },
+      "point": {
+        "add": "Colocar punto"
+      },
+      "polygon": {
+        "add": "Dibujar polígono"
+      },
+      "rectangle": {
+        "add": "Dibujar rectángulo"
+      },
+      "rectangle3p": {
+        "add": "Dibujar rectángulo por 3 puntos"
+      },
+      "rectangleCenter": {
+        "add": "Dibujar rectángulo desde el centro"
+      },
+      "remove": "Eliminar elementos del boceto",
+      "setPlane": "Cambiar el plano de un boceto",
+      "setVisible": "Mostrar u ocultar boceto",
+      "slot": {
+        "add": "Dibujar ranura"
+      },
+      "spline": {
+        "add": "Dibujar spline"
+      },
+      "text": {
+        "add": "Insertar texto"
+      },
+      "autoConstrain": "Boceto: aplicar restricciones automáticamente",
+      "fillet": {
+        "modify": "Boceto: redondear una esquina"
+      },
+      "chamfer": {
+        "modify": "Boceto: achaflanar una esquina"
+      },
+      "blend": {
+        "modify": "Boceto: curva de transición entre dos extremos"
+      },
+      "trim": {
+        "modify": "Boceto: recortar una curva"
+      },
+      "extend": {
+        "modify": "Boceto: alargar una curva"
+      },
+      "break": {
+        "modify": "Boceto: partir una curva"
+      },
+      "curveCuts": "Boceto: cortes de una curva",
+      "offset": {
+        "modify": "Boceto: desfasar una curva o cadena"
+      },
+      "patternEdit": {
+        "modify": "Editar patrón"
+      },
+      "splineClose": {
+        "modify": "Cerrar o abrir spline"
+      },
+      "move": {
+        "modify": "Boceto: mover y girar la selección"
+      },
+      "copy": {
+        "modify": "Boceto: copiar la selección"
+      },
+      "scale": {
+        "modify": "Boceto: escalar la selección"
+      },
+      "project": "Proyectar",
+      "intersect": "Intersecar",
+      "projection": {
+        "unlink": "Romper vínculo",
+        "remove": "Quitar proyección"
+      }
+    },
+    "timeline": {
+      "delete": "Eliminar paso",
+      "group": "Agrupar pasos",
+      "move": "Mover paso",
+      "rename": "Cambiar nombre de paso",
+      "renameGroup": "Cambiar nombre de grupo",
+      "rollTo": "Retroceder la línea de tiempo",
+      "setSuppressed": "Suprimir o activar paso",
+      "ungroup": "Desagrupar"
+    },
+    "view": {
+      "add": "Añadir vista",
+      "assignKey": "Cambiar la tecla de una vista",
+      "clearStart": "Quitar vista inicial",
+      "delete": "Eliminar vista",
+      "recall": "Recuperar la vista de una tecla",
+      "recallById": "Recuperar una vista guardada",
+      "rename": "Cambiar nombre de vista",
+      "save": "Guardar vista en una tecla",
+      "setStart": "Definir como vista inicial",
+      "update": "Actualizar vista",
+      "isolate": "Aislar cuerpo, boceto, componente o conjunto de selección",
+      "endIsolation": "Terminar aislamiento"
+    },
+    "align": {
+      "create": "Alinear cuerpos",
+      "edit": "Editar alineación"
+    },
+    "appearance": {
+      "open": "Abrir el diálogo Apariencia"
+    },
+    "brokenReferences": {
+      "open": "Mostrar referencias rotas"
+    },
+    "chamfer": {
+      "create": "Chaflán",
+      "edit": "Editar chaflán"
+    },
+    "clipboard": {
+      "copy": "Copiar cuerpos o elementos de boceto",
+      "paste": "Pegar la copia en el puntero"
+    },
+    "coil": {
+      "create": "Crear espiral",
+      "edit": "Editar espiral"
+    },
+    "combine": {
+      "create": "Combinar",
+      "edit": "Editar combinación"
+    },
+    "component": {
+      "activate": "Activar componente",
+      "create": "Componente nuevo",
+      "delete": "Eliminar componente",
+      "dissolve": "Disolver componente",
+      "fromGroup": "Convertir grupo en componente",
+      "moveBodies": "Mover cuerpos a un componente",
+      "rename": "Cambiar nombre de componente",
+      "setColor": "Cambiar el color de un componente",
+      "setParent": "Colocar un componente dentro de otro",
+      "setVisible": "Mostrar u ocultar componente"
+    },
+    "construction": {
+      "setVisible": "Mostrar u ocultar construcción"
+    },
+    "constructionPlane": {
+      "create": "Crear plano de construcción",
+      "edit": "Editar plano de construcción"
+    },
+    "constructionAxis": {
+      "create": "Crear eje de construcción",
+      "edit": "Editar eje de construcción"
+    },
+    "constructionPoint": {
+      "create": "Crear punto de construcción",
+      "edit": "Editar punto de construcción"
+    },
+    "coordinateSystem": {
+      "create": "Crear sistema de coordenadas",
+      "edit": "Editar sistema de coordenadas"
+    },
+    "curve3d": {
+      "create": "Crear curva 3D",
+      "edit": "Editar curva 3D"
+    },
+    "draft": {
+      "create": "Desmoldeo",
+      "edit": "Editar desmoldeo"
+    },
+    "emboss": {
+      "create": "Estampar",
+      "edit": "Editar estampado"
+    },
+    "export": {
+      "open": "Abrir el diálogo de exportación",
+      "run": "Exportar (sin diálogo)"
+    },
+    "fillet": {
+      "create": "Redondear",
+      "edit": "Editar redondeo"
+    },
+    "hole": {
+      "create": "Crear agujero",
+      "edit": "Editar agujero"
+    },
+    "import": {
+      "open": "Abrir el diálogo de importación"
+    },
+    "loft": {
+      "create": "Solevación",
+      "edit": "Editar solevación"
+    },
+    "material": {
+      "open": "Abrir el diálogo Material físico"
+    },
+    "meshImport": {
+      "create": "Insertar malla",
+      "edit": "Editar malla"
+    },
+    "mirror": {
+      "create": "Simetría",
+      "edit": "Editar simetría"
+    },
+    "move": {
+      "create": "Mover o copiar cuerpos",
+      "edit": "Editar movimiento"
+    },
+    "offsetFace": {
+      "create": "Desfasar cara",
+      "edit": "Editar desfase de cara"
+    },
+    "parameters": {
+      "open": "Abrir el diálogo de parámetros",
+      "exportCsv": "Exportar parámetros como archivo CSV",
+      "importCsv": "Importar parámetros desde un archivo CSV",
+      "apply": "Aplicar varios valores a la vez"
+    },
+    "pattern": {
+      "create": "Patrón",
+      "edit": "Editar patrón"
+    },
+    "pipe": {
+      "create": "Crear tubería",
+      "edit": "Editar tubería"
+    },
+    "box": {
+      "create": "Crear caja",
+      "edit": "Editar caja"
+    },
+    "cylinder": {
+      "create": "Crear cilindro",
+      "edit": "Editar cilindro"
+    },
+    "sphere": {
+      "create": "Crear esfera",
+      "edit": "Editar esfera"
+    },
+    "torus": {
+      "create": "Crear toro",
+      "edit": "Editar toro"
+    },
+    "print": {
+      "open": "Imprimir en 3D: elegir cuerpos y calidad",
+      "run": "Imprimir en 3D (sin diálogo)"
+    },
+    "remove": {
+      "create": "Quitar",
+      "edit": "Editar quitar"
+    },
+    "model": {
+      "recomputeAll": "Recalcular todo"
+    },
+    "replaceFace": {
+      "create": "Reemplazar cara",
+      "edit": "Editar reemplazo de cara"
+    },
+    "revolve": {
+      "create": "Revolución",
+      "edit": "Editar revolución"
+    },
+    "scale": {
+      "create": "Escalar",
+      "edit": "Editar escala"
+    },
+    "selectionSet": {
+      "create": "Crear conjunto de selección",
+      "rename": "Cambiar nombre de conjunto",
+      "replace": "Reemplazar el contenido de un conjunto de selección",
+      "delete": "Eliminar conjunto de selección",
+      "select": "Elegir conjunto de selección"
+    },
+    "shell": {
+      "create": "Vaciado",
+      "edit": "Editar vaciado"
+    },
+    "splitBody": {
+      "create": "Dividir cuerpo",
+      "edit": "Editar división de cuerpo"
+    },
+    "splitFace": {
+      "create": "Dividir cara",
+      "edit": "Editar división de cara"
+    },
+    "splitSilhouette": {
+      "create": "Dividir silueta",
+      "edit": "Editar división de silueta"
+    },
+    "sweep": {
+      "create": "Barrido",
+      "edit": "Editar barrido"
+    },
+    "thicken": {
+      "create": "Engrosar",
+      "edit": "Editar engrosado"
+    },
+    "thread": {
+      "create": "Crear rosca",
+      "edit": "Editar rosca"
+    },
+    "rib": {
+      "create": "Crear nervio",
+      "edit": "Editar nervio"
+    },
+    "web": {
+      "create": "Crear alma",
+      "edit": "Editar alma"
+    }
+  }
+}

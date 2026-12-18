@@ -2582,8 +2582,8 @@ export interface EngineInfo {
   versionFull: string;
   /** CMake build type, e.g. Release. */
   buildType: string;
-  /** native = separate engine process started by the desktop program. */
-  platform: "native";
+  /** native = separate engine process started by the desktop program, wasm = WebAssembly module in a worker of the browser demo. */
+  platform: "native" | "wasm";
   /** Target, e.g. windows-x64, linux-x64. */
   os: string;
   /** Compiler and version. */

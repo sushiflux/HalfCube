@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { branding } from "../../branding.ts";
 import { useT } from "../../i18n/runtime.ts";
 import type { MessageKey } from "../../i18n/types.ts";
+import { openEntry } from "../../platform-limits.ts";
 import { Button } from "../../ui/Button.tsx";
 import { CreditLine, Logo, Wordmark } from "../../ui/Brand.tsx";
 import { Checkbox } from "../../ui/Checkbox.tsx";
@@ -64,9 +65,10 @@ export function Welcome({ open, onClose, onNewProject, onOpenProject, onTour, do
     { page: 3, label: t("welcome.stepStart") },
   ];
 
+  const opening = openEntry() ?? { title: t("welcome.openProject"), hint: t("welcome.openProjectHint") };
   const actions: readonly { icon: ReactNode; title: string; hint: string; run: () => void; primary?: boolean; ref?: typeof firstActionRef }[] = [
     { icon: <Glyph name="plus" strokeWidth={1.8} />, title: t("welcome.newProject"), hint: t("welcome.newProjectHint"), run: onNewProject, primary: true, ref: firstActionRef },
-    { icon: <IconOpen />, title: t("welcome.openProject"), hint: t("welcome.openProjectHint"), run: onOpenProject },
+    { icon: <IconOpen />, title: opening.title, hint: opening.hint, run: onOpenProject },
     { icon: <IconTour />, title: t("welcome.tour"), hint: t("welcome.tourHint"), run: onTour },
   ];
 

@@ -7,6 +7,7 @@ import { bodiesBefore } from "../../document/extrude-input.ts";
 import { documentScope, fieldSlotId } from "../../document/expression-bindings.ts";
 import type { HalfCubeDocument } from "../../document/types.ts";
 import { useI18n } from "../../i18n/runtime.ts";
+import { usesDecimalComma } from "../../i18n/registry.ts";
 import { fieldErrorText } from "../../model/index.ts";
 import { FeatureDialog, FeatureDialogPanel, geomPickField, type DialogMessage, type FeatureOperation, type FieldSpec } from "../../ui/feature-dialog/index.ts";
 import { stepGeomWords } from "../common/geom-words.ts";
@@ -35,7 +36,7 @@ const ORIENTATION_KEY: Readonly<Record<SweepOrientation, "orientationFrenet" | "
 export function SweepPanel({ command, state, doc, profileTexts }: SweepPanelProps) {
   const { t, language } = useI18n();
   const newComponent = useNewComponent({ featureId: state.featureId, mode: state.mode, makesBody: state.operation === "newBody" });
-  const comma = language === "de";
+  const comma = usesDecimalComma(language);
   const failure = state.failure;
   const notice = useMemo(() => (failure ? failureText(t, failure, doc, comma) : null), [t, failure, doc, comma]);
   const featureId = state.featureId;

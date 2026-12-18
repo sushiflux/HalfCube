@@ -1,0 +1,38 @@
+{
+  "main": {
+    "toolbar": {
+      "label": "Barre d’outils",
+      "tabs": "Onglets d’outils",
+      "tabBody": "Corps",
+      "tabSketch": "Esquisse",
+      "groupCreate": "Créer",
+      "groupModify": "Modifier",
+      "groupConstruct": "Construction",
+      "groupInspect": "Vérifier",
+      "groupInsert": "Insérer",
+      "moreTools": "{group} : autres outils",
+      "groupSketch": "Outils d’esquisse",
+      "sketch": "Esquisse",
+      "revolve": "Révolution",
+      "hole": "Trou",
+      "notYet": "Disponible dans une version ultérieure.",
+      "engineNotReady": "Le moteur n’est pas prêt pour le moment.",
+      "pickPlane": "Créer une esquisse : choisissez un plan ou une face plane",
+      "finishSketch": "Terminer l’esquisse",
+      "finishFirst": "Terminez d’abord l’esquisse.",
+      "noProfile": "Pour extruder, il faut une esquisse terminée avec au moins une zone fermée, ou un corps avec une face plane.",
+      "commandRunning": "Validez ou annulez d’abord la fonction ouverte.",
+      "dialogOpen": "Une boîte de dialogue est ouverte. Validez-la ou fermez-la d’abord.",
+      "changeRunning": "Une modification est en cours. Réessayez dans un instant.",
+      "dialogNotOpened": "Impossible d’ouvrir la boîte de dialogue.",
+      "pressPull": "Appuyer/Tirer",
+      "pressPullTip": "Appuyer/Tirer : déplacer une face le long de sa normale ; les faces voisines suivent",
+      "delete": "Supprimer",
+      "deleteTip": "Supprimer : retirer du document l’objet choisi avec les étapes qui l’ont créé",
+      "recompute": "Tout recalculer",
+      "recomputeTip": "Tout recalculer : reconstruire toute la pièce depuis le début",
+      "parameters": "Modifier les paramètres",
+      "parametersTip": "Afficher et modifier les paramètres, formules et commentaires"
+    }
+  }
+}

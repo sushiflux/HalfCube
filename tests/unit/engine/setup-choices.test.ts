@@ -19,7 +19,7 @@ describe("parseSetupChoices", () => {
     ["an array", [1, "de", "dark"]],
     ["another version", { ...good, version: 2 }],
     ["a string version", { ...good, version: "1" }],
-    ["an unknown language", { ...good, language: "fr" }],
+    ["an unknown language", { ...good, language: "xx" }],
     ["a capitalised language", { ...good, language: "DE" }],
     ["an unknown colour mode", { ...good, colorMode: "auto" }],
     ["a missing field", { version: 1, language: "de" }],
@@ -59,7 +59,7 @@ describe("readSetupChoices", () => {
   it("ignores a malformed file with one log line that names the reason", () => {
     logs.length = 0;
     expect(readSetupChoices(write("broken.json", "{not json"), log)).toBeNull();
-    expect(readSetupChoices(write("shape.json", '{"version":1,"language":"fr","colorMode":"dark"}'), log)).toBeNull();
+    expect(readSetupChoices(write("shape.json", '{"version":1,"language":"xx","colorMode":"dark"}'), log)).toBeNull();
     expect(readSetupChoices(write("big.json", Buffer.alloc(5000, 32)), log)).toBeNull();
     const folder = join(dir, "folder.json");
     mkdirSync(folder);

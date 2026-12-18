@@ -1,6 +1,7 @@
 // The dialogs of the gallery by name: each one a set of variants (a state a person can reach), drawn by the real component over a made-up command.
 import type { ReactNode } from "react";
 import type { HalfCubeDocument } from "../../document/types.ts";
+import type { Language } from "../../i18n/registry.ts";
 import { cardVariants } from "./cards.tsx";
 import { coilVariants } from "./coil.tsx";
 import { extrudeVariants } from "./extrude.tsx";
@@ -11,7 +12,7 @@ import { boxVariants, cylinderVariants, embossVariants, loftVariants, mirrorVari
 
 export interface GalleryContext {
   doc: HalfCubeDocument;
-  language: "de" | "en";
+  language: Language;
 }
 
 export type GalleryVariants = Readonly<Record<string, (ctx: GalleryContext) => ReactNode>>;

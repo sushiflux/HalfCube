@@ -8,6 +8,7 @@
 import type { Translate } from "../../../i18n/core.ts";
 import { SEARCH_COMMAND, sketchCommandId } from "../../../keys/key-commands.ts";
 import { keyLabelOf } from "../../../keys/keymap-runtime.ts";
+import { lockedReason } from "../../../platform-limits.ts";
 import { MEASURE } from "../../../steps/measure/tool.ts";
 import { PRESS_PULL } from "../../../steps/press-pull/tool.ts";
 import type { LineType } from "../../../model/sketch-linetype.ts";
@@ -87,8 +88,8 @@ export function buildBodyRing({ t, views, repeat, target, listReason, anchorAt, 
     ...(target
       ? [
           { id: "transparency", glyph: "dropletHalf", label: t("main.transparency.entry"), value: target.transparency, submenu: true, unavailable: listReason } satisfies RingRow,
-          { id: "material", glyph: "fnMaterial", label: t("steps.appearance.menu.material"), unavailable: listReason, separator: true } satisfies RingRow,
-          { id: "appearance", glyph: "fnAppearance", label: t("steps.appearance.menu.appearance"), unavailable: listReason } satisfies RingRow,
+          { id: "material", glyph: "fnMaterial", label: t("steps.appearance.menu.material"), unavailable: lockedReason("bodyTool", "material") ?? listReason, separator: true } satisfies RingRow,
+          { id: "appearance", glyph: "fnAppearance", label: t("steps.appearance.menu.appearance"), unavailable: lockedReason("bodyTool", "appearance") ?? listReason } satisfies RingRow,
         ]
       : []),
     searchRow(t, target !== null),

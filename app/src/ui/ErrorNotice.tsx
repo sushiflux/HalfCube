@@ -1,7 +1,9 @@
-import { useCallback, useId, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { formatTimestamp } from "../i18n/core.ts";
 import { useI18n } from "../i18n/runtime.ts";
 import { getDesktopBridge } from "../platform.ts";
+import { rememberCode } from "../report/recent-codes.ts";
+import { ReportButton } from "../report/ReportButton.tsx";
 import { currentVersion } from "../version.ts";
 import { CopyButton } from "./CopyButton.tsx";
 import { CornerTab } from "./CornerTabFrame.tsx";
@@ -39,6 +41,8 @@ export interface ErrorNoticeProps {
    * label names the notice ("Meldung „…“ schließen"). Such a notice lies over other content, so its outline is the strong line of the windows.
    */
   close?: { label: string; onClick: () => void; testId?: string };
+  /** An error carries the button "report a bug". "small": the symbol alone, in a narrow card; false: none (the report window's own errors). */
+  reportable?: boolean | "small";
   "data-testid"?: string;
 }
 
@@ -66,6 +70,7 @@ function ErrorNoticeBody({
   tone = "error",
   detailsMaxHeight = "min(32vh, 220px)",
   close,
+  reportable = true,
   "data-testid": testId,
   open,
   onToggle,
@@ -89,6 +94,11 @@ function ErrorNoticeBody({
   }, [headline, code, details, t, language, occurredAt, firstShown]);
 
   const getText = useCallback(() => buildErrorText(report), [report]);
+  const isError = tone === "error";
+  // The last codes go along with a bug report (report/recent-codes.ts).
+  useEffect(() => {
+    if (isError && reportable !== false) rememberCode(code);
+  }, [isError, reportable, code]);
 
   return (
     <div
@@ -123,7 +133,8 @@ function ErrorNoticeBody({
         </div>
       </div>
 
-      <div className={cx("flex flex-wrap items-center justify-end gap-2 pl-[26px]", close ? "mt-2" : "mt-3")}>
+      {/* A narrow card has no room for the indent and the wide padding: its three buttons have to stand in one row, or the card gets taller than the room kept for it. */}
+      <div className={cx("flex flex-wrap items-center justify-end", reportable === "small" ? "gap-1.5" : "gap-2 pl-[26px]", close ? "mt-2" : "mt-3")}>
         <button
           type="button"
           aria-expanded={open}
@@ -145,7 +156,8 @@ function ErrorNoticeBody({
             </span>
           </span>
         </button>
-        <CopyButton getText={getText} />
+        <CopyButton getText={getText} className={reportable === "small" ? "px-2.5!" : undefined} />
+        {isError && reportable !== false ? <ReportButton small={reportable === "small"} getError={() => ({ headline, code, details })} /> : null}
         {actions}
       </div>
 

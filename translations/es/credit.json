@@ -1,0 +1,9 @@
+{
+  "$same": [
+    "credit.after"
+  ],
+  "credit": {
+    "before": "Hecho con",
+    "after": ""
+  }
+}

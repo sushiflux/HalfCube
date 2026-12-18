@@ -1,0 +1,52 @@
+{
+  "$same": [
+    "library.materials.pla",
+    "library.materials.petg",
+    "library.materials.abs",
+    "library.materials.asa",
+    "library.materials.tpu95a"
+  ],
+  "library": {
+    "materials": {
+      "pla": "PLA",
+      "petg": "PETG",
+      "abs": "ABS",
+      "asa": "ASA",
+      "tpu95a": "TPU 95A",
+      "pa11": "PA11 (нейлон)",
+      "pc": "PC (смесь)",
+      "pmma": "PMMA (акрил)",
+      "pp": "PP (гомополимер)",
+      "al6061": "Алюминий 6061-T6",
+      "al6082": "Алюминий 6082-T6",
+      "ss14301": "Нержавеющая сталь 1.4301 (304)",
+      "ss14404": "Нержавеющая сталь 1.4404 (316L)",
+      "steel": "Конструкционная сталь S235JR",
+      "cu": "Медь CW004A",
+      "brass": "Латунь CW614N",
+      "ti": "Титан Grade 2",
+      "zinc": "Титан-цинк",
+      "glass": "Стекло (натриево-кальциевое)",
+      "beech": "Бук европейский, влажность 12-15 %"
+    },
+    "appearances": {
+      "aluminium": "Алюминий",
+      "stainless": "Нержавеющая сталь",
+      "steel": "Сталь",
+      "copper": "Медь",
+      "brass": "Латунь",
+      "titanium": "Титан",
+      "zinc": "Цинк",
+      "plasticlightgrey": "Пластик светло-серый",
+      "plasticgrey": "Пластик серый",
+      "plasticdarkgrey": "Пластик тёмно-серый",
+      "plasticwhite": "Пластик белый",
+      "plasticivory": "Пластик цвета слоновой кости",
+      "plasticblue": "Пластик синий",
+      "rubberblack": "Резина чёрная",
+      "glass": "Стекло",
+      "acrylic": "Прозрачный акрил",
+      "beech": "Дерево бук"
+    }
+  }
+}

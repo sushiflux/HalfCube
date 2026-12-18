@@ -1,0 +1,135 @@
+{
+  "$same": [
+    "main.liveHelper.intro.art.manual"
+  ],
+  "main": {
+    "liveHelper": {
+      "button": "Mostrar sugerencias",
+      "buttonTip": "Mostrar sugerencias sobre esta vista",
+      "buttonWaits": "Las sugerencias esperan a que termines el comando o la ventana",
+      "searchName": "Mostrar sugerencias",
+      "searchAlias": "ayuda introducción tour recorrido interrogación sugerencias consejos explicar",
+      "searchWaits": "Las sugerencias esperan a que termines el comando o la ventana.",
+      "intro": {
+        "title": "Conoce {product}",
+        "closeLabel": "Cerrar la introducción",
+        "step": "Paso {current} de {total}",
+        "skip": "Omitir",
+        "back": "Atrás",
+        "next": "Siguiente",
+        "done": "Listo",
+        "hints": "Mostrar sugerencias",
+        "clipLabel": "Clip corto: {name}",
+        "playClip": "Reproducir clip",
+        "pauseClip": "Pausar clip",
+        "steps": {
+          "welcome": {
+            "title": "Te damos la bienvenida a {product}",
+            "text": "Con {product} construyes piezas en la pantalla, por ejemplo para imprimirlas. Primero dibujas un boceto y de él haces un cuerpo. En seis pasos cortos verás cómo empezar."
+          },
+          "sketch": {
+            "title": "Crear un boceto",
+            "text": "Toda pieza empieza con un boceto. Elige Boceto en la barra de herramientas y luego una cara sobre la que dibujar."
+          },
+          "draw": {
+            "title": "Dibujar formas",
+            "text": "Dibujas con Línea, Rectángulo y Círculo. Puedes escribir directamente la longitud y el ángulo."
+          },
+          "extrude": {
+            "title": "Crear un cuerpo",
+            "text": "Con Extruir elevas la región dibujada. Así el boceto se convierte en un cuerpo."
+          },
+          "view": {
+            "title": "Mover la vista",
+            "text": "Con el ratón giras, desplazas y haces zoom en la vista. El navegador de ejes la orienta con un clic."
+          },
+          "help": {
+            "title": "Encontrar ayuda",
+            "text": "El libro de arriba a la derecha abre el manual en el lugar adecuado. La interrogación muestra sugerencias sobre lo que ves. El campo de búsqueda encuentra cualquier comando."
+          }
+        },
+        "art": {
+          "search": "Buscar comando",
+          "manual": "Manual",
+          "hints": "Sugerencias",
+          "about": "Acerca de",
+          "sketchTool": "Boceto",
+          "planeLabel": "Elegir una cara"
+        }
+      },
+      "hint": {
+        "label": "Sugerencia: {title}",
+        "count": "{current} de {total}",
+        "skip": "Omitir",
+        "back": "Atrás",
+        "next": "Siguiente",
+        "done": "Listo",
+        "manual": "Abrir manual"
+      },
+      "hints": {
+        "main": {
+          "start": {
+            "title": "Empieza aquí",
+            "text": "Toda pieza empieza con un boceto. Elige Boceto y luego una cara sobre la que dibujar."
+          },
+          "tools": {
+            "title": "Las herramientas",
+            "text": "Aquí están todas las herramientas, en grupos. Señala una y espera un momento: una tarjeta la explica, con un clip corto."
+          },
+          "browser": {
+            "title": "El navegador",
+            "text": "Todas las partes de tu documento aparecen aquí en una lista. Con el ojo las muestras u ocultas."
+          },
+          "timeline": {
+            "title": "La línea de tiempo",
+            "text": "Cada paso que das queda aquí. Más tarde aún puedes cambiarlo."
+          },
+          "search": {
+            "title": "Buscar comandos",
+            "text": "Escribe lo que buscas y encontrarás el comando sin recorrer menús."
+          },
+          "help": {
+            "title": "Ayuda",
+            "text": "El libro abre el manual en el lugar donde estás. Con la interrogación vuelves a ver estas sugerencias."
+          }
+        },
+        "sketch": {
+          "draw": {
+            "title": "Las herramientas de dibujo",
+            "text": "Línea, rectángulo, círculo y más. Señala una herramienta y espera un momento: un clip corto muestra cómo se usa."
+          },
+          "finish": {
+            "title": "Terminar boceto",
+            "text": "Cuando la forma está lista, termina aquí el boceto. Luego puedes elevarlo a un cuerpo."
+          },
+          "palette": {
+            "title": "El estado de tu boceto",
+            "text": "Aquí ves si el boceto está definido sin ambigüedad y ajustas lo que se muestra en la vista."
+          },
+          "browser": {
+            "title": "El navegador",
+            "text": "Tu boceto aparece aquí entre las demás partes. Con el ojo lo muestras u ocultas."
+          },
+          "navigator": {
+            "title": "El navegador de ejes",
+            "text": "Un clic en un eje orienta la vista. Así encuentras al instante Frontal, Superior o Derecha."
+          },
+          "timeline": {
+            "title": "La línea de tiempo",
+            "text": "En cuanto termines el boceto, aparecerá aquí como un paso. Cada paso se puede cambiar más tarde."
+          },
+          "help": {
+            "title": "Ayuda",
+            "text": "El libro abre el manual en el capítulo sobre bocetos. Con la interrogación vuelves a ver estas sugerencias."
+          }
+        }
+      },
+      "settings": {
+        "restart": "Introducción y sugerencias",
+        "restartButton": "Reiniciar",
+        "restartHelp": "Muestra la introducción de nuevo en cuanto cierres los ajustes, y cada vista vuelve a mostrar sus sugerencias por sí sola en la próxima visita. Con la interrogación de arriba a la derecha puedes llamar a las sugerencias cuando quieras.",
+        "restartDone": "Hecho: la introducción aparecerá en cuanto cierres los ajustes."
+      }
+    }
+  }
+}

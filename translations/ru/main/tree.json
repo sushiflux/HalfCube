@@ -1,0 +1,38 @@
+{
+  "main": {
+    "tree": {
+      "label": "Браузер",
+      "origin": "Начало координат",
+      "planeXy": "Сверху (XY)",
+      "planeXz": "Спереди (XZ)",
+      "planeYz": "Справа (YZ)",
+      "axisX": "Ось X",
+      "axisY": "Ось Y",
+      "axisZ": "Ось Z",
+      "sketches": "Эскизы",
+      "bodies": "Тела",
+      "analyses": "Анализы",
+      "activeComponent": "Активный компонент",
+      "stepFailed": "Не удалось выполнить эту операцию",
+      "stepWarning": "У этой операции есть предупреждение",
+      "expand": "Развернуть",
+      "collapse": "Свернуть",
+      "documentSettings": "Параметры документа",
+      "units": "Единицы",
+      "unitsSelect": "Единица документа: {unit}",
+      "unitsList": "Единица документа",
+      "unitChip": "Единица: {unit}",
+      "views": "Виды",
+      "hide": "Скрыть: {name}",
+      "show": "Показать: {name}",
+      "eyeCovered": "{name}: скрыто, так как скрыто начало координат",
+      "eyeBusy": "Не выполнено: идёт другое изменение или открыт диалог · повторите попытку через мгновение",
+      "transparency": "Прозрачность: {percent}",
+      "transparentBelow": "Содержит прозрачные тела",
+      "endedBy": "использовано операцией «{step}»",
+      "endedByRemoved": "удалено операцией «{step}»",
+      "construction": "Конструкция",
+      "curves3d": "3D-кривые"
+    }
+  }
+}

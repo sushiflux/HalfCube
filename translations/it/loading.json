@@ -1,0 +1,21 @@
+{
+  "loading": {
+    "earlyAccess": "Fase iniziale",
+    "ready": "Pronto",
+    "progress": "Avanzamento",
+    "start": {
+      "engineActive": "Avvio del motore in corso",
+      "engineDone": "Motore avviato",
+      "kernelActive": "Verifica del kernel geometrico in corso",
+      "kernelDone": "Kernel geometrico pronto",
+      "solverActive": "Verifica del risolutore di schizzi in corso",
+      "solverDone": "Risolutore di schizzi pronto"
+    },
+    "panel": {
+      "startingTitle": "Avvio del motore in corso",
+      "restartingTitle": "Riavvio del motore in corso",
+      "restartingNote": "Avviene automaticamente, non devi fare nulla.",
+      "failedTitle": "Motore non disponibile"
+    }
+  }
+}

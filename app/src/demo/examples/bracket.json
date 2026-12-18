@@ -1,0 +1,513 @@
+{
+ "format": 4,
+ "documentId": "example-bracket",
+ "settings": {
+  "lengthUnit": "mm",
+  "lengthDecimals": 3,
+  "angleDecimals": 3,
+  "massUnit": "g"
+ },
+ "nextId": 40,
+ "nextParameter": 7,
+ "parameters": [],
+ "components": [
+  {
+   "id": "root",
+   "name": "Winkel",
+   "bodies": [
+    {
+     "id": "b27",
+     "name": "Winkel",
+     "createdBy": "f28",
+     "visible": true,
+     "material": "x2",
+     "appearance": "y1"
+    }
+   ]
+  }
+ ],
+ "timeline": [
+  {
+   "id": "f26",
+   "type": "sketch",
+   "name": "Profil",
+   "component": "root",
+   "visible": false,
+   "plane": {
+    "kind": "originPlane",
+    "plane": "xz"
+   },
+   "sketch": {
+    "points": [
+     {
+      "id": "p3",
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "p4",
+      "x": 60,
+      "y": 0
+     },
+     {
+      "id": "p5",
+      "x": 60,
+      "y": 6
+     },
+     {
+      "id": "p6",
+      "x": 6,
+      "y": 6
+     },
+     {
+      "id": "p7",
+      "x": 6,
+      "y": 50
+     },
+     {
+      "id": "p8",
+      "x": 0,
+      "y": 50
+     }
+    ],
+    "lines": [
+     {
+      "id": "l9",
+      "p1": "p3",
+      "p2": "p4",
+      "construction": false
+     },
+     {
+      "id": "l10",
+      "p1": "p4",
+      "p2": "p5",
+      "construction": false
+     },
+     {
+      "id": "l11",
+      "p1": "p5",
+      "p2": "p6",
+      "construction": false
+     },
+     {
+      "id": "l12",
+      "p1": "p6",
+      "p2": "p7",
+      "construction": false
+     },
+     {
+      "id": "l13",
+      "p1": "p7",
+      "p2": "p8",
+      "construction": false
+     },
+     {
+      "id": "l14",
+      "p1": "p8",
+      "p2": "p3",
+      "construction": false
+     }
+    ],
+    "circles": [],
+    "constraints": [
+     {
+      "id": "k15",
+      "kind": "coincident",
+      "refs": [
+       "p3",
+       "@origin"
+      ]
+     },
+     {
+      "id": "k16",
+      "kind": "horizontal",
+      "refs": [
+       "l9"
+      ]
+     },
+     {
+      "id": "k17",
+      "kind": "horizontal",
+      "refs": [
+       "l11"
+      ]
+     },
+     {
+      "id": "k18",
+      "kind": "horizontal",
+      "refs": [
+       "l13"
+      ]
+     },
+     {
+      "id": "k19",
+      "kind": "vertical",
+      "refs": [
+       "l10"
+      ]
+     },
+     {
+      "id": "k20",
+      "kind": "vertical",
+      "refs": [
+       "l12"
+      ]
+     },
+     {
+      "id": "k21",
+      "kind": "vertical",
+      "refs": [
+       "l14"
+      ]
+     },
+     {
+      "id": "d22",
+      "kind": "distance",
+      "refs": [
+       "l9"
+      ],
+      "value": {
+       "value": 60,
+       "unit": "mm"
+      },
+      "driving": true,
+      "number": 0,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     },
+     {
+      "id": "d23",
+      "kind": "distance",
+      "refs": [
+       "l14"
+      ],
+      "value": {
+       "value": 50,
+       "unit": "mm"
+      },
+      "driving": true,
+      "number": 1,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     },
+     {
+      "id": "d24",
+      "kind": "distance",
+      "refs": [
+       "l10"
+      ],
+      "value": {
+       "value": 6,
+       "unit": "mm"
+      },
+      "driving": true,
+      "number": 2,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     },
+     {
+      "id": "k25",
+      "kind": "equal",
+      "refs": [
+       "l10",
+       "l13"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "f28",
+   "type": "extrude",
+   "name": "Extrusion1",
+   "component": "root",
+   "profile": {
+    "sketch": "f26",
+    "region": "l9,l10,l11,l12,l13,l14"
+   },
+   "extent": "symmetric",
+   "distance": {
+    "value": 40,
+    "unit": "mm"
+   },
+   "operation": "newBody",
+   "body": "b27"
+  },
+  {
+   "id": "f35",
+   "type": "sketch",
+   "name": "Bohrbild",
+   "component": "root",
+   "visible": false,
+   "plane": {
+    "kind": "bodyFace",
+    "face": {
+     "body": "b27",
+     "face": "f28:side:l11"
+    },
+    "up": {
+     "x": 0,
+     "y": 1,
+     "z": 0
+    }
+   },
+   "sketch": {
+    "points": [
+     {
+      "id": "p29",
+      "x": 40,
+      "y": -12
+     },
+     {
+      "id": "p30",
+      "x": 40,
+      "y": 12
+     }
+    ],
+    "lines": [],
+    "circles": [],
+    "constraints": [
+     {
+      "id": "d31",
+      "kind": "distanceX",
+      "refs": [
+       "@origin",
+       "p29"
+      ],
+      "value": {
+       "value": 40,
+       "unit": "mm"
+      },
+      "driving": true,
+      "number": 3,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     },
+     {
+      "id": "d32",
+      "kind": "distanceY",
+      "refs": [
+       "@origin",
+       "p29"
+      ],
+      "value": {
+       "value": -12,
+       "unit": "mm"
+      },
+      "driving": true,
+      "number": 4,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     },
+     {
+      "id": "d33",
+      "kind": "distanceX",
+      "refs": [
+       "@origin",
+       "p30"
+      ],
+      "value": {
+       "value": 40,
+       "unit": "mm"
+      },
+      "driving": true,
+      "number": 5,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     },
+     {
+      "id": "d34",
+      "kind": "distanceY",
+      "refs": [
+       "@origin",
+       "p30"
+      ],
+      "value": {
+       "value": 12,
+       "unit": "mm"
+      },
+      "driving": true,
+      "number": 6,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "f36",
+   "type": "hole",
+   "name": "Bohrung1",
+   "component": "root",
+   "placement": {
+    "kind": "points",
+    "points": [
+     {
+      "kind": "sketchPoint",
+      "sketch": "f35",
+      "point": "p29"
+     },
+     {
+      "kind": "sketchPoint",
+      "sketch": "f35",
+      "point": "p30"
+     }
+    ]
+   },
+   "holeType": "counterbore",
+   "diameter": {
+    "value": 6.6,
+    "unit": "mm"
+   },
+   "throughAll": true,
+   "counterboreDiameter": {
+    "value": 11,
+    "unit": "mm"
+   },
+   "counterboreDepth": {
+    "value": 3.4,
+    "unit": "mm"
+   },
+   "standard": {
+    "norm": "ISO 273",
+    "size": "M6",
+    "fit": "medium"
+   },
+   "body": "b27"
+  },
+  {
+   "id": "f37",
+   "type": "hole",
+   "name": "Bohrung2",
+   "component": "root",
+   "placement": {
+    "kind": "face",
+    "face": {
+     "body": "b27",
+     "face": "f28:side:l14"
+    },
+    "edge1": {
+     "body": "b27",
+     "edge": "f28:start:l14"
+    },
+    "distance1": {
+     "value": 20,
+     "unit": "mm"
+    },
+    "edge2": {
+     "body": "b27",
+     "edge": "f28:lateral:p8"
+    },
+    "distance2": {
+     "value": 18,
+     "unit": "mm"
+    }
+   },
+   "holeType": "simple",
+   "diameter": {
+    "value": 8.5,
+    "unit": "mm"
+   },
+   "throughAll": true,
+   "body": "b27"
+  },
+  {
+   "id": "f38",
+   "type": "fillet",
+   "name": "Abrunden1",
+   "component": "root",
+   "sets": [
+    {
+     "edges": [
+      {
+       "body": "b27",
+       "edge": "f28:lateral:p6"
+      }
+     ],
+     "radius": {
+      "value": 4,
+      "unit": "mm"
+     }
+    },
+    {
+     "edges": [
+      {
+       "body": "b27",
+       "edge": "f28:lateral:p3"
+      }
+     ],
+     "radius": {
+      "value": 10,
+      "unit": "mm"
+     }
+    }
+   ]
+  },
+  {
+   "id": "f39",
+   "type": "chamfer",
+   "name": "Fase1",
+   "component": "root",
+   "sets": [
+    {
+     "edges": [
+      {
+       "body": "b27",
+       "edge": "f28:lateral:p4"
+      },
+      {
+       "body": "b27",
+       "edge": "f28:lateral:p5"
+      },
+      {
+       "body": "b27",
+       "edge": "f28:lateral:p7"
+      },
+      {
+       "body": "b27",
+       "edge": "f28:lateral:p8"
+      }
+     ],
+     "kind": "equal",
+     "distance": {
+      "value": 1.5,
+      "unit": "mm"
+     }
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "id": "x2",
+   "name": "Stahl",
+   "density": 7.85,
+   "source": "custom",
+   "appearance": "y1"
+  }
+ ],
+ "appearances": [
+  {
+   "id": "y1",
+   "name": "Stahl verzinkt",
+   "baseColor": "#9aa4ad",
+   "metalness": 0.85,
+   "roughness": 0.35,
+   "source": "custom"
+  }
+ ]
+}

@@ -145,7 +145,7 @@ export function UpdateDialog({ open }: { open: boolean }) {
                 <dl className="mt-3 grid grid-cols-[96px_1fr] gap-x-2.5 gap-y-[3px] text-[12.5px]" data-testid="update-facts">
                   <dt className="text-muted">{t("updates.window.download")}</dt>
                   <dd className="m-0" data-testid="update-download">
-                    {t(offer.delta ? "updates.window.downloadDelta" : "updates.window.downloadFull", { size: formatSize(offer.downloadBytes, language) })}
+                    {t("updates.window.downloadFull", { size: formatSize(offer.downloadBytes, language) })}
                   </dd>
                 </dl>
                 <div className="mt-3.5 text-[13px] font-semibold" data-testid="update-notes-heading">

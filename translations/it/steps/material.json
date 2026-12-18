@@ -1,0 +1,64 @@
+{
+  "$same": [
+    "steps.material.densityNone",
+    "steps.material.unit.shortG",
+    "steps.material.unit.shortKg",
+    "steps.material.unit.shortLb"
+  ],
+  "steps": {
+    "material": {
+      "title": "Materiale fisico",
+      "toolTip": "Stabilisce di quale materiale è fatto un corpo e ne calcola la massa",
+      "ariaLabel": "Assegna materiale fisico",
+      "close": "Chiudi",
+      "field": {
+        "bodies": "Corpi",
+        "list": "Elenco",
+        "search": "Cerca",
+        "material": "Materiale",
+        "density": "Densità",
+        "mass": "Massa"
+      },
+      "list": {
+        "ariaLabel": "Elenco dei materiali",
+        "document": "Nel documento",
+        "library": "Libreria"
+      },
+      "searchAria": "Cerca materiale",
+      "searchPlaceholder": "Inserisci un nome",
+      "pick": {
+        "empty": "Nulla selezionato",
+        "clear": "Svuota"
+      },
+      "none": "Nessun materiale",
+      "chosen": "Scegli un materiale",
+      "noDocumentMaterials": "Il documento non ha ancora nessun materiale. Scegli «Libreria».",
+      "noMatches": "Nessun materiale trovato.",
+      "densityNone": "–",
+      "massTip": "Massa di un corpo pieno: volume per densità",
+      "hint": "Massa di un corpo pieno. Un pezzo stampato con riempimento pesa meno.",
+      "hintNothing": "Scegli corpi o componenti nella vista o nell'albero.",
+      "hintMixed": "I corpi scelti hanno materiali diversi. Un nuovo materiale vale per tutti.",
+      "hintNoVolume": "Per questa selezione non c'è nessuna massa: almeno un corpo non ha ancora un volume calcolato.",
+      "failedTarget": "Non esiste più: {name}. Scegli di nuovo.",
+      "failedMaterial": "Questo materiale non esiste più. Scegli di nuovo.",
+      "mass": {
+        "row": "Massa",
+        "noMaterial": "Nessun materiale assegnato",
+        "someWithout": "{count} corpi senza materiale"
+      },
+      "unit": {
+        "label": "Unità di massa",
+        "select": "Unità di massa: {unit}",
+        "list": "Unità di massa",
+        "chip": "Unità di massa del documento: {unit}",
+        "g": "Grammi",
+        "kg": "Chilogrammi",
+        "lb": "Libbre",
+        "shortG": "g",
+        "shortKg": "kg",
+        "shortLb": "lb"
+      }
+    }
+  }
+}

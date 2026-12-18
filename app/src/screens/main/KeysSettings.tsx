@@ -314,7 +314,8 @@ function CommandRow({ command, state, commands, recording, pending, onRecord, on
           <Glyph name={command.glyph} />
         </span>
         <span className="flex min-w-0 items-center gap-2 text-[13px]">
-          <span className="min-w-0 truncate font-medium">{name}</span>
+          {/* The name of a command wraps when the row is too narrow for it (a longer word of another language), never cut: the row grows by a line. */}
+          <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{name}</span>
           {own ? (
             <span className="flex-none rounded-sm border border-primary px-1.5 text-[11px] leading-[15px] font-semibold text-primary" data-testid="keys-changed">
               {t("main.keys.changed")}

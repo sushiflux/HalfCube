@@ -2,6 +2,7 @@
 // from fields.ts and messages.ts.
 import type { HalfCubeDocument } from "../../document/types.ts";
 import { useI18n } from "../../i18n/runtime.ts";
+import { usesDecimalComma } from "../../i18n/registry.ts";
 import { FeatureDialog, FeatureDialogPanel } from "../../ui/feature-dialog/index.ts";
 import type { Curve3dCommand, Curve3dState } from "./command.ts";
 import { dialogFields } from "./fields.ts";
@@ -17,7 +18,7 @@ export interface Curve3dPanelProps {
 export function Curve3dPanel({ command, state, doc }: Curve3dPanelProps) {
   const { t, language } = useI18n();
   return (
-    <FeatureDialogPanel id="curve3d" failure={failureNotice(t, state, doc, language === "de")} failureReserve={failureReserve(t)}>
+    <FeatureDialogPanel id="curve3d" failure={failureNotice(t, state, doc, usesDecimalComma(language))} failureReserve={failureReserve(t)}>
       <FeatureDialog
         id="curve3d"
         title={t("steps.curve3d.title")}

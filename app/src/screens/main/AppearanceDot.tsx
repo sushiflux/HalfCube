@@ -5,6 +5,7 @@
 // other ball stays plain whatever the row's state or see-through value is (the drop and the warning sign are their own marks), and is only dimmed together with the name when the row is covered or ended.
 import type { I18nState } from "../../i18n/core.ts";
 import { useI18n } from "../../i18n/runtime.ts";
+import { usesDecimalComma } from "../../i18n/registry.ts";
 import { ballOf } from "../../materials/appearance.ts";
 import { AppearanceSphere } from "../../ui/appearance-preview/index.ts";
 import { Tip } from "../../ui/Tip.tsx";
@@ -44,7 +45,7 @@ export function AppearanceDot({ row }: { row: TreeRow }) {
   const dim = row.endedBy !== undefined || row.eye?.covered === true;
   const empty = <span data-testid={`tree-dot-${row.id}`} data-empty="" style={{ width: DOT_SIZE }} className="inline-block flex-none" aria-hidden="true" />;
   if (!appearance) return empty;
-  const label = dotTipParts(t, row, appearance, language === "de").join(" · ");
+  const label = dotTipParts(t, row, appearance, usesDecimalComma(language)).join(" · ");
   // A material without an appearance and no face of its own: nothing to draw, but the row's tip still names the material.
   if (appearance.look === null && appearance.faces === 0) {
     return (

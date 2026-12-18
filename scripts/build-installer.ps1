@@ -4,7 +4,7 @@
 # Usage: powershell -ExecutionPolicy Bypass -File scripts\build-installer.ps1 [-Channel dev] [-Neubau] [-OhneEngine]
 #          [-AlleSprachen] [-LayoutPruefung] [-PackId <name>] [-Title <name>] [-OutDir <folder>]
 #          [-VersionId v2026.11.20.1.1] [-FeedDir <folder>]
-#          CI (release job of .github/workflows/ci.yml): -Ci -Channel nightly -ReleaseNotes <file> [-PreviousFrom https://github.com/<owner>/<repo>]
+#          CI (release job of .github/workflows/ci.yml): -Ci -Channel nightly -ReleaseNotes <file>
 #   -Neubau         rebuild every step even if its inputs did not change
 #   -OhneEngine     build without the engine (only for tests of the installer itself; the program then has no geometry)
 #   -AlleSprachen   keep all Chromium locale files (by default only en-US and de stay: the program speaks German and English)
@@ -14,16 +14,14 @@
 #   -VersionId      TEST ONLY: bakes this five-part id into the bundles, the package and the setup instead of version.txt line 2 (through
 #                   HALFCUBE_VERSION_ID, read by config/build-info.ts). Rejected together with -Ci and in a CI tag build. A build with it
 #                   overwrites the bundles in _build that the local dev environment uses (run scripts\dev.ps1 -Neubau afterwards).
-#   -FeedDir        TEST ONLY: one local folder that collects the successive packages of one channel (not wiped between builds), so vpk
-#                   writes deltas between them and the folder works as a local update feed (releases.<channel>.json). Older setups in
+#   -FeedDir        TEST ONLY: one local folder that collects the successive packages of one channel (not wiped between builds), so
+#                   the folder works as a local update feed (releases.<channel>.json). Older setups in
 #                   -OutDir are kept. Test across skipped versions: build with -FeedDir and three different -VersionId values in a row,
 #                   install the first setup, point the program's update source to the folder.
 #   -Ci             release job: non-interactive, no layout check, no local-only steps; needs -ReleaseNotes; builds nightly, beta or
 #                   release only; writes the files for the GitHub release (setup, packages, releases.<channel>.json) to <OutDir>\release
 #                   and build-result.json next to them
 #   -ReleaseNotes   markdown file for vpk pack --releaseNotes (the channel changelog excerpt, scripts/ci/release.ts excerpt)
-#   -PreviousFrom   repository URL (https://github.com/<owner>/<repo>): fetches the newest full package of the channel from its GitHub
-#                   releases first (vpk download github, token from GITHUB_TOKEN if set), so vpk pack writes a delta to it
 #
 # What it does, in this order (each step is skipped when nothing it depends on changed):
 #   1. bundles      npm run build:web and build:desktop (HALFCUBE_CHANNEL is baked into both). _build\web and _build\desktop are shared with
@@ -32,7 +30,8 @@
 #   2. engine      halfcube-engine.exe and its DLLs from engine\_build\windows-release\bin plus the app-local VC++ runtime
 #   3. app folder   installer\app\entry.cjs (Velopack hooks first, then the built main process) + velopack from npm, packaged with
 #                   @electron/packager (pinned devDependency, run from node_modules) into an Electron application folder with the engine in
-#                   resources\engine
+#                   resources\engine and the offline HTML manual (German and English, scripts\docs-html\build.mjs) in resources\handbuch\de
+#                   and resources\handbuch\en (contract in desktop\src\manual-path.ts)
 #      fuses        right after packaging (before vpk pack) the Electron fuses of the packaged exe are set and read back
 #                   (scripts\ci\electron-fuses.ts: RunAsNode, NODE_OPTIONS and --inspect off, only app.asar, asar integrity on); the
 #                   Electron of node_modules (dev start, end-to-end tests) is never touched
@@ -59,7 +58,6 @@ param(
     [string]$VersionId,
     [string]$FeedDir,
     [string]$ReleaseNotes,
-    [string]$PreviousFrom,
     [switch]$Ci,
     [switch]$Neubau, [switch]$OhneEngine, [switch]$AlleSprachen, [switch]$LayoutPruefung
 )
@@ -79,14 +77,11 @@ if ($VersionId) {
     }
     if ($VersionId -notmatch '^v(0|[1-9]\d*)(\.(0|[1-9]\d*)){4}$') { throw "-VersionId '$VersionId' ist keine fuenfteilige Kennung wie v2026.11.4.58.26093." }
 }
-if ($FeedDir -and $PreviousFrom) { throw '-FeedDir und -PreviousFrom schliessen sich aus: der Feed-Ordner ist selbst die Vorgaengerquelle.' }
-if ($PreviousFrom -and $PreviousFrom -notmatch '^https://[^/]+/[^/]+/[^/]+$') { throw "-PreviousFrom '$PreviousFrom' muss die Form https://github.com/<owner>/<repo> haben." }
 if ($ReleaseNotes -and -not (Test-Path -LiteralPath $ReleaseNotes -PathType Leaf)) { throw "-ReleaseNotes: Datei nicht gefunden: $ReleaseNotes" }
 if ($ReleaseNotes) { $ReleaseNotes = (Resolve-Path -LiteralPath $ReleaseNotes).Path }
 
-# The GitHub token of the release-build job (contents: read) is needed by "vpk download" only. It leaves the environment here, before
-# any program starts, so the npm builds, npx and the packager (and whatever their dependencies run) never see it.
-$githubToken = $env:GITHUB_TOKEN
+# Nothing here needs a GitHub token. One that is in the environment anyway leaves it before any program starts, so the npm builds and the
+# packager (and whatever their dependencies run) never see it.
 Remove-Item Env:\GITHUB_TOKEN -ErrorAction SilentlyContinue
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
@@ -127,9 +122,7 @@ function Run {
     param([string]$Exe, [Parameter(ValueFromRemainingArguments)]$Arguments)
     & $Exe @Arguments
     if ($LASTEXITCODE -ne 0) {
-        $shown = "$Exe $($Arguments -join ' ')"
-        if ($githubToken) { $shown = $shown.Replace($githubToken, '***') }
-        throw "$shown fehlgeschlagen (Code $LASTEXITCODE)"
+        throw "$Exe $($Arguments -join ' ') fehlgeschlagen (Code $LASTEXITCODE)"
     }
 }
 function Npm { param([Parameter(ValueFromRemainingArguments)]$a) Run 'npm.cmd' @a }
@@ -248,10 +241,10 @@ try {
     # The engine and the OCCT libraries link the VC++ runtime dynamically: the runtime DLLs go next to them (app-local), so no
     # separate Visual C++ redistributable (which needs administrator rights) is required on the target PC.
     # Exactly these four are imported by the shipped programs (checked with dumpbin /dependents on halfcube-engine.exe and every OCCT
-    # DLL): vcruntime140, vcruntime140_1, msvcp140 and msvcp140_2 (TKG3d.dll). The Universal CRT (api-ms-win-crt-*) is part of Windows 10+.
+    # DLL): vcruntime140, vcruntime140_1, msvcp140, msvcp140_2 (TKG3d.dll) and msvcp140_atomic_wait (std::atomic wait in the engine). The Universal CRT (api-ms-win-crt-*) is part of Windows 10+.
     # They are the Distributable Code of Visual Studio 2022 and come unmodified from the stable (never a preview) Microsoft.VC143.CRT
     # folder, never from debug_nonredist. When the imports change, the check below stops the build until this list is updated.
-    $crtNames = @('vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll', 'msvcp140_2.dll')
+    $crtNames = @('vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll', 'msvcp140_2.dll', 'msvcp140_atomic_wait.dll')
     $crtFiles = @()
     if ($engineFiles.Count -gt 0) {
         $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
@@ -307,6 +300,10 @@ try {
     $stampParts = @($id, $Channel, $packVersion, $PackId, $Title, "electron=$electronVersion", "packager=$packagerVersion", "all-locales=$($AlleSprachen.IsPresent)",
         (Get-Newest (Join-Path $root '_build\desktop')), (Get-Newest (Join-Path $root '_build\web')),
         (Get-Newest (Join-Path $root 'installer\app')), (Get-Newest (Join-Path $root 'branding\icons')),
+        # What the HTML manual is made of (scripts\docs-html\build.mjs): the Markdown and images, the page code, the renderer it shares with the PDF, fonts, wordmark
+        (Get-Newest (Join-Path $root 'docs\handbuch')), (Get-Newest (Join-Path $root 'scripts\docs-html')), (Get-Newest (Join-Path $root 'scripts\docs-pdf\fonts')),
+        (Get-Newest (Join-Path $root 'scripts\docs-pdf\render.mjs')), (Get-Newest (Join-Path $root 'scripts\docs-pdf\theme.json')),
+        (Get-Newest (Join-Path $root 'branding\wordmark')),
         (Get-FileHash $PSCommandPath -Algorithm SHA256).Hash)
     if ($ReleaseNotes) { $stampParts += (Get-FileHash -LiteralPath $ReleaseNotes -Algorithm SHA256).Hash }
     foreach ($f in ($engineFiles + $crtFiles)) { $stampParts += "$($f.Name)|$($f.Length)|$($f.LastWriteTimeUtc.Ticks)" }
@@ -341,6 +338,16 @@ try {
                 Copy-Item $f.FullName $dest
             }
             foreach ($f in $crtFiles) { Copy-Item $f.FullName (Join-Path $extra 'engine') }
+            # The offline HTML manual, one folder per language, next to the engine in resources (it is opened from disk, never from the asar).
+            # The channel symbol and the id come into the version line of the pages like into the program's own display.
+            $manualArgs = @((Join-Path $root 'scripts\docs-html\build.mjs'), '--out-dir', (Join-Path $extra 'handbuch'), '--channel', $Channel)
+            if ($VersionId) { $manualArgs += @('--version-id', $VersionId) }
+            Run 'node' @manualArgs
+            foreach ($lang in @('de', 'en')) {
+                foreach ($name in @('index.html', 'anchors.json')) {
+                    if (-not (Test-Path (Join-Path $extra "handbuch\$lang\$name"))) { throw "Das HTML-Handbuch ($lang) hat keine Datei $name." }
+                }
+            }
             Push-Location $stageApp
             try { Npm 'ci' '--omit=dev' '--no-audit' '--no-fund' } finally { Pop-Location }
             # The npm package carries the native module of every platform (20 MB); only the Windows x64 one is loaded
@@ -357,11 +364,15 @@ try {
                 '--win32metadata.CompanyName=SushiFlux', "--win32metadata.ProductName=$productName",
                 "--win32metadata.FileDescription=$productName", "--win32metadata.OriginalFilename=$mainExeName")
             if ($engineFiles.Count -gt 0) { $packagerArgs += "--extra-resource=$(Join-Path $extra 'engine')" }
+            $packagerArgs += "--extra-resource=$(Join-Path $extra 'handbuch')"
             Run 'node' @packagerArgs
         }
         $pkgDir = (Get-ChildItem $pkgOut -Directory | Select-Object -First 1).FullName
         if (-not (Test-Path (Join-Path $pkgDir $mainExeName))) { throw "$mainExeName fehlt im verpackten Ordner $pkgDir" }
         if ($engineFiles.Count -gt 0 -and -not (Test-Path (Join-Path $pkgDir 'resources\engine\halfcube-engine.exe'))) { throw 'resources\engine\halfcube-engine.exe fehlt im verpackten Ordner.' }
+        foreach ($lang in @('de', 'en')) {
+            if (-not (Test-Path (Join-Path $pkgDir "resources\handbuch\$lang\index.html"))) { throw "resources\handbuch\$lang\index.html fehlt im verpackten Ordner." }
+        }
         # Hardening of the packaged Electron: set the fuses, then read them back together with app.asar and the integrity hash
         # embedded in the exe. This runs before vpk pack (and before any signing); a deviation stops the build.
         Step 'Electron-Fuses setzen und pruefen' { Run 'node' $fusesCli 'apply' $pkgDir }
@@ -375,21 +386,13 @@ try {
             if ($FeedDir -and (Test-Path (Join-Path $feed $vpkFullName))) {
                 throw "Im Feed-Ordner liegt schon ein Paket dieser Version ($vpkFullName). Eine neue, hoehere -VersionId waehlen oder das Paket loeschen."
             }
-            if ($PreviousFrom) {
-                # The newest full package of this channel from the GitHub releases (only the 10 newest releases are looked at, see
-                # sources/github.rs of Velopack); vpk pack finds it in the output folder and writes the delta. No release yet = nothing to fetch.
-                $download = @('download', 'github', '--repoUrl', $PreviousFrom, '--channel', $Channel, '--pre', '--outputDir', $feed)
-                if ($githubToken) { $download += @('--token', $githubToken) }
-                Run 'dotnet' 'tool' 'run' 'vpk' '--' @download
-            }
-            # Without a feed (local dev build) no delta packages are made. The portable zip is never made. The Velopack installer
-            # (Setup.exe) is carried inside our own setup, which runs it silently. Shortcuts (desktop and start menu) are fixed in the
-            # package; the setup removes the ones the user switches off.
-            $delta = if ($FeedDir -or $PreviousFrom) { 'BestSpeed' } else { 'None' }
+            # Every update is the full package, so no deltas are made and no earlier package is needed. The portable zip is never made.
+            # The Velopack installer (Setup.exe) is carried inside our own setup, which runs it silently. Shortcuts (desktop and start
+            # menu) are fixed in the package; the setup removes the ones the user switches off.
             $packArgs = @('pack', '--packId', $PackId, '--packVersion', $packVersion, '--packDir', $pkgDir,
                 '--mainExe', $mainExeName, '--packTitle', $Title, '--packAuthors', 'SushiFlux',
                 '--icon', (Join-Path $root 'branding\icons\icon.ico'), '--channel', $Channel, '--runtime', 'win-x64',
-                '--outputDir', $feed, '--delta', $delta, '--noPortable', '--shortcuts', 'Desktop,StartMenuRoot')
+                '--outputDir', $feed, '--delta', 'None', '--noPortable', '--shortcuts', 'Desktop,StartMenuRoot')
             if ($ReleaseNotes) { $packArgs += @('--releaseNotes', (Resolve-Path -LiteralPath $ReleaseNotes).Path) }
             Run 'dotnet' 'tool' 'run' 'vpk' '--' @packArgs
         }
@@ -435,7 +438,7 @@ try {
     $installedBytes = [int64]$appBytes + $nupkg[0].Length + 4MB
 
     # ---------------------------------------------------------------- 5. the designed setup
-    $setupSources = @('installer\setup', 'installer\Directory.Build.props', 'branding\icons\icon-512.png', 'branding\icons\icon.ico')
+    $setupSources = @('installer\setup', 'translations', 'installer\Directory.Build.props', 'branding\icons\icon-512.png', 'branding\icons\icon.ico')
     $setupPublished = Join-Path $setupOut "$productName-Setup.exe"
     $setupStale = $Neubau -or (Test-Stale $setupPublished $setupSources)
     # NuGet's restore files hold absolute paths; after a move or rename of the project folder they are recreated from scratch.

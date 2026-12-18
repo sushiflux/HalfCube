@@ -3,6 +3,7 @@
 import type { MessageKey } from "../i18n/types.ts";
 import { chordOf } from "../keys/chord.ts";
 import { FIXED_CHORD } from "../keys/keymap-schema.ts";
+import { lockedReason } from "../platform-limits.ts";
 
 export type FileCommandKey = "new" | "open" | "save" | "saveAs" | "import" | "export" | "print";
 
@@ -45,7 +46,7 @@ export interface MenuAvailability {
 
 /** Whether an entry can be used now. */
 export function entryEnabled(key: FileCommandKey, availability: MenuAvailability): boolean {
-  if (!availability.available) return false;
+  if (!availability.available || lockedReason("file", key) !== undefined) return false;
   return key === "save" ? availability.canSave : true;
 }
 

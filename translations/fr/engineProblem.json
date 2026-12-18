@@ -1,0 +1,13 @@
+{
+  "engineProblem": {
+    "engine_start_failed": "Le moteur n’a pas pu être démarré",
+    "engine_refused": "Le moteur a refusé la connexion",
+    "engine_crashed": "Le moteur a planté",
+    "engine_hung": "Le moteur ne répond plus",
+    "engine_connection_lost": "La connexion au moteur a été interrompue",
+    "kernel_selftest_failed": "Échec de l’autotest du noyau géométrique",
+    "solver_selftest_failed": "Échec de l’autotest du solveur d’esquisse",
+    "engine_command_failed": "Le moteur a refusé une commande de démarrage",
+    "engine_restart_limit": "Le moteur a été redémarré trop souvent, les redémarrages automatiques sont arrêtés"
+  }
+}

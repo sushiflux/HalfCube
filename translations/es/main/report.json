@@ -1,0 +1,127 @@
+{
+  "main": {
+    "report": {
+      "button": "Notificar error",
+      "buttonTip": "Abre una ventana con el informe completo",
+      "close": "Cerrar la ventana «Notificar error»",
+      "intro": "Describe brevemente qué ha pasado. A la derecha está el informe completo. Se envía exactamente ese texto y aparece en el foro de Discord de {product}, sin que necesites una cuenta de Discord.",
+      "introOff": "Describe brevemente qué ha pasado. A la derecha está el informe completo. Se copia o se guarda exactamente ese texto.",
+      "optional": "(opcional)",
+      "fields": {
+        "subject": "Asunto",
+        "what": "¿Qué ha pasado?",
+        "steps": "Pasos para reproducirlo",
+        "reply": "Responder a"
+      },
+      "placeholders": {
+        "subject": "En breve: ¿qué no funciona?",
+        "what": "¿Qué hiciste y qué ocurrió en su lugar?",
+        "steps": "1. …\n2. …",
+        "reply": "Nombre de Discord o correo"
+      },
+      "hints": {
+        "subject": "Al menos {min} caracteres.",
+        "reply": "Solo para preguntas. Si lo dejas vacío, el informe es anónimo."
+      },
+      "requiredSubject": "Campo obligatorio: escribe un asunto.",
+      "requiredWhat": "Campo obligatorio: describe qué ha pasado.",
+      "tooShort": "Demasiado corto: {length} de al menos {limit} caracteres.",
+      "tooLong": "Demasiado largo: {length} de {limit} caracteres como máximo.",
+      "alongHeading": "Qué se envía además",
+      "alongHeadingOff": "Qué más dice el informe",
+      "errorText": "Mensaje de error (sin nombres de archivos ni carpetas)",
+      "previewHeading": "Así queda el informe completo",
+      "anonymous": "Sin nombres, rutas, nombre del equipo ni contenido del documento.",
+      "privacyHeading": "Protección de datos",
+      "privacy": "Al enviarlo, el informe pasa por un intermediario de Cloudflare al foro de Discord de {product}. Ambas empresas tienen su sede en EE. UU. Solo se envía lo que está marcado y figura en el informe.",
+      "privacyOff": "No se envía nada. Lo que copies o guardes se queda contigo hasta que tú lo compartas.",
+      "facts": {
+        "version": "Versión y canal",
+        "windows": "Windows",
+        "gpu": "Gráfica y controlador",
+        "graphics": "Modo gráfico",
+        "memory": "Memoria RAM",
+        "displays": "Pantallas",
+        "language": "Idioma",
+        "sandbox": "Aislamiento",
+        "codes": "Últimos códigos de error"
+      },
+      "values": {
+        "system": "{name}, compilación {build}",
+        "gpu": "{name}, controlador {driver}",
+        "memory": "{amount} GB",
+        "display": "{width} × {height} ({scale} %)"
+      },
+      "text": {
+        "title": "Informe de error de {product}",
+        "subject": "Asunto",
+        "what": "Qué ha pasado",
+        "steps": "Pasos para reproducirlo",
+        "error": "Mensaje de error",
+        "system": "Datos del sistema",
+        "reply": "Responder a",
+        "none": "(sin datos)",
+        "shortened": "[acortado]",
+        "subjectGap": "‹asunto›",
+        "whatGap": "‹qué ha pasado›"
+      },
+      "words": {
+        "file": "<archivo>",
+        "path": "<ruta>",
+        "name": "<nombre>",
+        "address": "<dirección>"
+      },
+      "send": "Enviar",
+      "sent": "Enviado",
+      "copy": "Copiar informe",
+      "save": "Guardar como archivo…",
+      "saveTitle": "Guardar informe",
+      "saveType": "Archivo de texto",
+      "fileName": "Informe de error",
+      "done": "Cerrar",
+      "idle": "No se envía nada hasta que hagas clic en «Enviar».",
+      "off": "Esta versión todavía no puede enviar informes directamente. Puedes copiar el informe o guardarlo como archivo.",
+      "sending": "Enviando el informe…",
+      "success": "Enviado. ¡Gracias! Tu informe ya es una nueva entrada en el foro de {product}.",
+      "number": "Número de informe: {number}",
+      "saved": "Guardado: {name}",
+      "incomplete": "Rellena primero los campos marcados.",
+      "failure": {
+        "kept": "Lo que has escrito se conserva. Puedes intentarlo de nuevo, copiar el informe o guardarlo como archivo.",
+        "close": "Cerrar el aviso «{title}»",
+        "offline": {
+          "title": "El informe no se ha enviado: sin conexión",
+          "text": "No se puede acceder al intermediario. Comprueba la conexión a internet y si un cortafuegos bloquea {product}."
+        },
+        "timeout": {
+          "title": "Sin respuesta al informe",
+          "text": "El intermediario no respondió a tiempo. Aun así, puede que el informe haya llegado; un segundo intento no hace daño."
+        },
+        "tooMany": {
+          "title": "El informe no se ha aceptado: demasiados informes",
+          "text": "En el último minuto o en el día de hoy ya han llegado demasiados informes. Inténtalo de nuevo en un minuto; si no, mañana."
+        },
+        "refused": {
+          "title": "El informe no se ha aceptado",
+          "text": "El intermediario ha rechazado el informe o ha respondido algo inesperado. En una red de empresa o de invitados también puede interponerse una página de inicio de sesión."
+        },
+        "tooLarge": {
+          "title": "El informe es demasiado grande",
+          "text": "Acorta la descripción o desmarca el mensaje de error."
+        },
+        "unavailable": {
+          "title": "El informe no se ha enviado: servicio no disponible",
+          "text": "El intermediario o el foro no acepta informes en este momento. La causa no es tu equipo."
+        },
+        "save": {
+          "title": "No se pudo guardar el informe",
+          "text": "Elige otra carpeta u otro nombre, o copia el informe."
+        },
+        "internal": {
+          "title": "No se pudo entregar el informe",
+          "text": "Se ha producido un error en {product}. Copia el informe para no perder nada."
+        }
+      }
+    }
+  }
+}

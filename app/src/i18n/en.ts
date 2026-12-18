@@ -26,7 +26,6 @@ export const en: CoreMessages = {
     notAvailableTitle: "Not available yet",
     notAvailableOpen:
       "Opening files is not possible in this view because no file service runs here (an example view without an engine). In the program this button opens a .hcube file.",
-    notAvailableTour: "The tour does not exist in this version yet. It comes in a later version.",
   },
   theme: {
     praezision: "Precision",
@@ -96,7 +95,7 @@ export const en: CoreMessages = {
     pointFree: "Free to use, source-available, no account, your files are yours",
     earlyTitle: "Early access.",
     earlyText:
-      "{product} grows with every version. If something is missing or breaks, a report on GitHub is very welcome.",
+      "{product} grows with every version. If something is missing or breaks, click the “i” at the top and then “Report a bug”.",
     startKicker: "Let’s go",
     startTitle: "How do you want to start?",
     newProject: "New project",
@@ -852,7 +851,7 @@ export const en: CoreMessages = {
         missing: "The target names faces or edges that the model does not have any more: {count}. They are skipped.",
         failedTitle: "The analysis could not be calculated",
         failedText:
-          "The engine did not calculate the analysis and the document is unchanged. The analysis is asked for again by itself as soon as the model changes. If that does not help, add the analysis again. If the error stays, report it with “Copy”.",
+          "The engine did not calculate the analysis and the document is unchanged. The analysis is asked for again by itself as soon as the model changes. If that does not help, add the analysis again. If the error stays, click “Report a bug”.",
         unknownBody: "The engine does not know the body yet. The analysis is asked for again as soon as the model is ready.",
         unbuiltSuppressed: "The body “{body}” is not computed right now: its step “{step}” is suppressed.",
         unbuiltRolledBack: "The body “{body}” is not computed right now: its step “{step}” is behind the rollback marker.",
@@ -885,15 +884,15 @@ export const en: CoreMessages = {
       sketchStartText: "The sketch was created in the document, but the engine did not open it. You can open it again with a double-click in the timeline once the engine is ready.",
       sketchEditTitle: "The sketch could not be opened",
       sketchEditText:
-        "The sketch was not opened and the document is unchanged. Wait a moment until the engine is ready, and open the sketch again with a double-click in the timeline. If the error stays, report it with “Copy”; the details are under the technical details.",
+        "The sketch was not opened and the document is unchanged. Wait a moment until the engine is ready, and open the sketch again with a double-click in the timeline. If the error stays, click “Report a bug”; the details are under the technical details.",
       sketchEditRefusedTitle: "Sketch not opened: its computation does not finish",
       sketchEditRefusedText:
-        "The engine got stuck or crashed on this sketch twice and was restarted each time. {product} will not open exactly this state of the sketch again in this session. Unchanged: your document; nothing was saved. Remedy: undo the last changes to the sketch (Ctrl+Z) or open an older backup of the file. If the sketch has very many connected constraints (from about 2,000 on it gets very slow), spread them over several sketches. If it is an ordinary sketch, report the error with “Copy”.",
+        "The engine got stuck or crashed on this sketch twice and was restarted each time. {product} will not open exactly this state of the sketch again in this session. Unchanged: your document; nothing was saved. Remedy: undo the last changes to the sketch (Ctrl+Z) or open an older backup of the file. If the sketch has very many connected constraints (from about 2,000 on it gets very slow), spread them over several sketches. If it is an ordinary sketch, click “Report a bug”.",
       sketchPlaneTitle: "The plane of “{name}” could not be changed",
       sketchPlaneText: "The sketch stays as it was. The details are under the technical details.",
       sketchFinishTitle: "Sketch could not be finished",
       sketchFinishText:
-        "An error occurred while finishing the sketch. Check in the timeline whether your drawing is still complete (a double-click on the sketch opens it), and finish it again if needed. Ctrl+Z takes back the last change. If the error stays, report it with “Copy”; the details are under the technical details.",
+        "An error occurred while finishing the sketch. Check in the timeline whether your drawing is still complete (a double-click on the sketch opens it), and finish it again if needed. Ctrl+Z takes back the last change. If the error stays, click “Report a bug”; the details are under the technical details.",
       unitsTitle: "The unit could not be changed",
       unitsText: "The document stays as it was. Wait a moment until a running change has finished, and choose the unit again.",
       sketchRestoreMissingTitle: "The sketch from the address does not exist",
@@ -904,10 +903,10 @@ export const en: CoreMessages = {
         "The sketch “{name}” was open before the reload, but the engine could not open it again. The page starts without an open sketch; the document is unchanged. You can open the sketch again in the timeline with a double-click.",
       extrudeStartTitle: "Extrude could not be started",
       extrudeStartText:
-        "No extrusion was made. Choose the face or the sketch area again and start the extrusion again. If the error stays, report it with “Copy”; the details are under the technical details.",
+        "No extrusion was made. Choose the face or the sketch area again and start the extrusion again. If the error stays, click “Report a bug”; the details are under the technical details.",
       extrudeEditTitle: "The extrusion could not be opened",
       extrudeEditText:
-        "The extrusion could not be opened for editing and is unchanged. Select it in the timeline again and open it again. If the error stays, report it with “Copy”; the details are under the technical details.",
+        "The extrusion could not be opened for editing and is unchanged. Select it in the timeline again and open it again. If the error stays, click “Report a bug”; the details are under the technical details.",
       lineTypeText:
         "The line type of the chosen elements stayed as it was, and the sketch is unchanged. Wait a moment until the engine is ready, and choose the line type again. The details are under the technical details.",
       viewSaveTitle: "View {key} could not be saved",
@@ -1243,12 +1242,12 @@ export const en: CoreMessages = {
     refused: {
       fileHeadline: "{name} was not opened: its computation does not finish",
       fileText:
-        "The engine got stuck or crashed on this document twice ({what}) and was restarted each time. So that this does not happen again and again, {product} will not open exactly this state again in this session. Unchanged: the file on disk and the document that was open before. Remedy: open an older backup of the file. If a sketch has very many connected constraints (from about 2,000 on it gets very slow), split it into several sketches. If it is an ordinary file, report the error with “Copy”.",
+        "The engine got stuck or crashed on this document twice ({what}) and was restarted each time. So that this does not happen again and again, {product} will not open exactly this state again in this session. Unchanged: the file on disk and the document that was open before. Remedy: open an older backup of the file. If a sketch has very many connected constraints (from about 2,000 on it gets very slow), split it into several sketches. If it is an ordinary file, click “Report a bug”.",
       fileTextClosed:
-        "The engine got stuck or crashed on this document twice ({what}) and was restarted each time. So that this does not happen again and again, {product} will not compute exactly this state again in this session; the document was closed again. Unchanged: the file on disk. Remedy: open an older backup of the file. If a sketch has very many connected constraints (from about 2,000 on it gets very slow), split it into several sketches. If it is an ordinary file, report the error with “Copy”.",
+        "The engine got stuck or crashed on this document twice ({what}) and was restarted each time. So that this does not happen again and again, {product} will not compute exactly this state again in this session; the document was closed again. Unchanged: the file on disk. Remedy: open an older backup of the file. If a sketch has very many connected constraints (from about 2,000 on it gets very slow), split it into several sketches. If it is an ordinary file, click “Report a bug”.",
       fileHeadlineKept: "{name} is not computed: its computation does not finish",
       fileTextKept:
-        "The engine got stuck or crashed on this document twice ({what}) and was restarted each time. So that this does not happen again and again, {product} will not compute exactly this state again in this session. The restored document stays open so that nothing is lost, but it shows no bodies; keep it with “Save as…”. Remedy: if a sketch has very many connected constraints (from about 2,000 on it gets very slow), split it into several sketches. If it is an ordinary file, report the error with “Copy”.",
+        "The engine got stuck or crashed on this document twice ({what}) and was restarted each time. So that this does not happen again and again, {product} will not compute exactly this state again in this session. The restored document stays open so that nothing is lost, but it shows no bodies; keep it with “Save as…”. Remedy: if a sketch has very many connected constraints (from about 2,000 on it gets very slow), split it into several sketches. If it is an ordinary file, click “Report a bug”.",
       changeHeadline: "Change not computed: its computation does not finish",
       changeText:
         "The engine got stuck or crashed on this state of the document twice ({what}) and was restarted each time. {product} will not compute exactly this state again in this session. Unchanged: your document with all steps before; nothing was saved. Remedy: undo the last change (Ctrl+Z) or change it; any other state is computed again.",
@@ -1314,7 +1313,7 @@ export const en: CoreMessages = {
     sandboxWeakJob:
       "Windows could start the geometry kernel neither isolated nor at low integrity. It runs with your user rights; only its memory and starting programs are limited: it could read and change your files. This only matters if a prepared file exploits a flaw in the kernel.",
     sandboxWeakTodo:
-      "You can keep working. Until then, only open files from sources you trust. Reinstall {product} and restart Windows. If the notice stays, copy the version below and report it on GitHub.",
+      "You can keep working. Until then, only open files from sources you trust. Reinstall {product} and restart Windows. If the notice stays, click “Report a bug” below.",
     copyVersion: "Copy version",
     searchLabel: "Search components",
     searchClear: "Clear search",
@@ -1388,14 +1387,17 @@ export const en: CoreMessages = {
     whenDate: "{date}, {time}",
     channelNightly: "Nightly α",
     channelBeta: "Beta β",
+    channelRelease: "Release",
     errorHeadline1: "Update check failed: the update server did not answer",
     errorHeadline2: "Update download failed: the checksum of the file does not match",
     errorHeadline3: "Update download failed: the file was not fully downloaded",
     errorHeadline4: "Update could not be installed: the restart could not be started",
+    errorHeadline5: "The channel could not be changed: the previous channel still applies",
     errorText1: "{product} could not check whether a new version exists: the update server did not answer or its answer was unreadable. Check your internet connection, a firewall or a proxy, and try again. {product} keeps working as before.",
     errorText2: "The checksum of the downloaded file does not match the one of the release. The download is damaged or was changed. {product} does not use the file; the next successful download replaces it. The installed version stays unchanged and keeps working. Try again.",
     errorText3: "The download was interrupted or the file could not be saved. Check your internet connection and free disk space, and try again. The installed version stays unchanged.",
     errorText4: "The downloaded update is ready but could not be applied: {product} could not start the installation. {product} keeps running in the installed version. Try the restart again or install when you quit.",
+    errorText5: "{product} could not switch to the new channel: it could not be saved, or an update is downloading right now. Check your free disk space, wait for a running download to finish, and choose the channel again. Your version and all settings stay unchanged.",
     errorMeta: "Channel: {channel}",
     errorDialogTitle: "Check for updates",
     retry: "Try again",
@@ -1420,7 +1422,6 @@ export const en: CoreMessages = {
       installed: "Installed",
       newVersion: "New",
       download: "Download",
-      downloadDelta: "{size}, only the changes since your version",
       downloadFull: "{size}, the complete package",
       notesNone: "There is no description of the new features for this version.",
       notesHeading: "What’s new in {version}",
@@ -1463,7 +1464,11 @@ export const en: CoreMessages = {
     },
     settings: {
       channel: "Channel",
-      channelNote: "Set when {product} was installed.",
+      channelAlias: "Nightly Beta Release pre-release update channel",
+      channelReleaseHelp: "Finished versions only.",
+      channelBetaHelp: "Finished versions and betas. A beta shows earlier what goes into the next finished version.",
+      channelNightlyHelp: "Finished versions and nightlies. A nightly is the latest state and can still have bugs.",
+      channelNote: "A change applies from the next check on. {product} never installs an older version: if yours is newer than the one of the chosen channel, it stays until a newer one appears there.",
       version: "Installed version",
       check: "Check",
       frequency: "Check for updates",

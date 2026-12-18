@@ -1,4 +1,4 @@
-// The parameter checks at the top of scripts/build-installer.ps1 (CI mode, -VersionId, -FeedDir, -PreviousFrom). They run before
+// The parameter checks at the top of scripts/build-installer.ps1 (CI mode, -VersionId, -FeedDir, -ReleaseNotes). They run before
 // anything is built or created, so these tests start the real script and only look at its refusal. Windows only (PowerShell 5.1).
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -67,13 +67,7 @@ describe.skipIf(process.platform !== "win32")("build-installer.ps1 refuses wrong
     }
   });
 
-  it("-FeedDir and -PreviousFrom exclude each other, -PreviousFrom needs a repository URL, -ReleaseNotes a file", () => {
-    const both = run(["-FeedDir", join(dir, "feed"), "-PreviousFrom", "https://github.com/a/b"]);
-    expect(both.status).not.toBe(0);
-    expect(both.text).toContain("schliessen sich aus");
-    const url = run(["-PreviousFrom", "github.com/a/b"]);
-    expect(url.status).not.toBe(0);
-    expect(url.text).toContain("https://github.com/<owner>/<repo>");
+  it("-ReleaseNotes needs a file", () => {
     const missing = run(["-ReleaseNotes", join(dir, "nope.md")]);
     expect(missing.status).not.toBe(0);
     expect(missing.text).toContain("Datei nicht gefunden");

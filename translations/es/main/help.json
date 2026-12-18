@@ -1,0 +1,41 @@
+{
+  "$same": [
+    "main.help.button",
+    "main.help.buttonTip",
+    "main.help.panelName",
+    "main.help.title",
+    "main.help.frameTitle"
+  ],
+  "main": {
+    "help": {
+      "button": "Manual",
+      "buttonTip": "Manual (F1)",
+      "buttonJump": "Manual, salta a: {section}",
+      "panelName": "Manual",
+      "title": "Manual",
+      "toc": "Mostrar índice",
+      "tocHide": "Ocultar índice",
+      "browser": "Abrir en el navegador",
+      "browserFailed": "No se pudo abrir el manual en el navegador: {message}",
+      "frameTitle": "Manual",
+      "resize": "Cambiar el ancho de la barra del manual",
+      "loading": "Cargando el manual.",
+      "missingTitle": "Falta el manual",
+      "missingText": "Faltan las páginas del manual (en inglés): {address} no responde. Forman parte del programa. Reinstala {product} y el manual volverá a estar disponible. Tus proyectos se conservan.",
+      "searchName": "Abrir manual",
+      "searchAlias": "ayuda guía documentación libro F1 manual",
+      "more": "Más en el manual",
+      "playClip": "Reproducir clip",
+      "pauseClip": "Pausar clip",
+      "clipLabel": "Clip corto: {name}",
+      "cardLabel": "Ayuda sobre {name}",
+      "settings": {
+        "tab": "Ayuda",
+        "cards": "Tarjetas de ayuda en las herramientas",
+        "cardsHelp": "Activado (predeterminado): si señalas una herramienta y esperas un momento, aparece una tarjeta con el nombre, la tecla y una breve explicación. Desactivado: solo aparece la pequeña etiqueta con el nombre de la herramienta. El manual junto a la vista (tecla F1) siempre está disponible.",
+        "clips": "Clips en las tarjetas de ayuda",
+        "clipsHelp": "Activado (predeterminado): si te quedas un poco más sobre la herramienta, se despliega un clip corto bajo el texto. Desactivado: la tarjeta solo muestra texto. Solo vale mientras las tarjetas de ayuda estén activadas."
+      }
+    }
+  }
+}

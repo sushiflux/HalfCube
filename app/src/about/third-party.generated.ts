@@ -519,8 +519,8 @@ export const THIRD_PARTY: readonly ThirdPartyEntry[] = [
     ],
     "source": "https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files",
     "purpose": {
-      "de": "Laufzeitdateien der Engine (vcruntime140, vcruntime140_1, msvcp140, msvcp140_2)",
-      "en": "Runtime files of the engine (vcruntime140, vcruntime140_1, msvcp140, msvcp140_2)"
+      "de": "Laufzeitdateien der Engine (vcruntime140, vcruntime140_1, msvcp140, msvcp140_2, msvcp140_atomic_wait)",
+      "en": "Runtime files of the engine (vcruntime140, vcruntime140_1, msvcp140, msvcp140_2, msvcp140_atomic_wait)"
     },
     "textFile": "licenses/vcrt.txt",
     "note": {

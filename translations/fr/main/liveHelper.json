@@ -1,0 +1,132 @@
+{
+  "main": {
+    "liveHelper": {
+      "button": "Afficher les conseils",
+      "buttonTip": "Afficher les conseils pour cette vue",
+      "buttonWaits": "Les conseils attendent que vous ayez terminé la commande ou fermé la fenêtre",
+      "searchName": "Afficher les conseils",
+      "searchAlias": "aide introduction visite guidée point d’interrogation conseils astuces expliquer",
+      "searchWaits": "Les conseils attendent que vous ayez terminé la commande ou fermé la fenêtre.",
+      "intro": {
+        "title": "Découvrir {product}",
+        "closeLabel": "Fermer l’introduction",
+        "step": "Étape {current} sur {total}",
+        "skip": "Passer",
+        "back": "Retour",
+        "next": "Suivant",
+        "done": "Terminé",
+        "hints": "Afficher les conseils",
+        "clipLabel": "Courte vidéo : {name}",
+        "playClip": "Lire la vidéo",
+        "pauseClip": "Pause vidéo",
+        "steps": {
+          "welcome": {
+            "title": "Bienvenue dans {product}",
+            "text": "Avec {product}, vous construisez des pièces à l’écran, par exemple pour l’impression. Vous dessinez d’abord une esquisse, puis vous en faites un corps. Six courtes étapes vous montrent comment commencer."
+          },
+          "sketch": {
+            "title": "Créer une esquisse",
+            "text": "Chaque pièce commence par une esquisse. Choisissez Esquisse dans la barre d’outils, puis une face sur laquelle dessiner."
+          },
+          "draw": {
+            "title": "Dessiner des formes",
+            "text": "Dessinez avec Ligne, Rectangle et Cercle. Vous pouvez aussi saisir directement la longueur et l’angle."
+          },
+          "extrude": {
+            "title": "Créer un corps",
+            "text": "L’extrusion donne de la hauteur à la zone dessinée. L’esquisse devient ainsi un corps."
+          },
+          "view": {
+            "title": "Déplacer la vue",
+            "text": "Avec la souris, vous faites tourner, déplacez et zoomez la vue. Le navigateur d’axes l’oriente en un clic."
+          },
+          "help": {
+            "title": "Trouver de l’aide",
+            "text": "Le livre en haut à droite ouvre le manuel à la bonne page. Le point d’interrogation affiche des conseils sur ce que vous voyez. Le champ de recherche trouve chaque commande."
+          }
+        },
+        "art": {
+          "search": "Chercher une commande",
+          "manual": "Manuel",
+          "hints": "Conseils",
+          "about": "À propos",
+          "sketchTool": "Esquisse",
+          "planeLabel": "Choisir une face"
+        }
+      },
+      "hint": {
+        "label": "Conseil : {title}",
+        "count": "{current} sur {total}",
+        "skip": "Passer",
+        "back": "Retour",
+        "next": "Suivant",
+        "done": "Terminé",
+        "manual": "Ouvrir le manuel"
+      },
+      "hints": {
+        "main": {
+          "start": {
+            "title": "Ici, tout commence",
+            "text": "Chaque pièce commence par une esquisse. Choisissez Esquisse, puis une face sur laquelle dessiner."
+          },
+          "tools": {
+            "title": "Les outils",
+            "text": "Tous les outils sont ici, en groupes. Pointez-en un et patientez un instant : une carte l’explique, avec une courte vidéo."
+          },
+          "browser": {
+            "title": "Le navigateur",
+            "text": "Toutes les parties de votre document figurent ici sous forme de liste. L’œil les affiche ou les masque."
+          },
+          "timeline": {
+            "title": "La chronologie",
+            "text": "Chaque étape que vous effectuez figure ici. Vous pourrez encore la modifier plus tard."
+          },
+          "search": {
+            "title": "Rechercher des commandes",
+            "text": "Saisissez ce que vous cherchez et vous trouvez la commande sans parcourir les menus."
+          },
+          "help": {
+            "title": "Aide",
+            "text": "Le livre ouvre le manuel à l’endroit où vous vous trouvez. Le point d’interrogation affiche à nouveau ces conseils."
+          }
+        },
+        "sketch": {
+          "draw": {
+            "title": "Les outils de dessin",
+            "text": "Ligne, rectangle, cercle et plus encore. Pointez un outil et patientez un instant : une courte vidéo montre comment il fonctionne."
+          },
+          "finish": {
+            "title": "Terminer l’esquisse",
+            "text": "Quand la forme est terminée, vous terminez l’esquisse ici. Vous pouvez ensuite la tirer vers le haut pour en faire un corps."
+          },
+          "palette": {
+            "title": "L’état de votre esquisse",
+            "text": "Vous voyez ici si l’esquisse est entièrement définie et réglez ce qui est affiché dans la vue."
+          },
+          "browser": {
+            "title": "Le navigateur",
+            "text": "Votre esquisse figure ici parmi les autres parties. L’œil l’affiche ou la masque."
+          },
+          "navigator": {
+            "title": "Le navigateur d’axes",
+            "text": "Un clic sur un axe oriente la vue. Vous trouvez ainsi tout de suite Avant, Dessus ou Droite."
+          },
+          "timeline": {
+            "title": "La chronologie",
+            "text": "Dès que vous terminez l’esquisse, elle apparaît ici comme une étape. Vous pourrez encore modifier chaque étape plus tard."
+          },
+          "help": {
+            "title": "Aide",
+            "text": "Le livre ouvre le manuel au chapitre sur l’esquisse. Le point d’interrogation affiche à nouveau ces conseils."
+          }
+        }
+      },
+      "settings": {
+        "restart": "Introduction et conseils",
+        "restartButton": "Recommencer",
+        "restartHelp": "Affiche à nouveau l’introduction dès que vous fermez les paramètres, et chaque vue réaffiche d’elle-même ses conseils à votre prochaine visite. Avec le point d’interrogation en haut à droite, vous pouvez afficher les conseils à tout moment.",
+        "restartDone": "Fait : l’introduction apparaît dès que vous fermez les paramètres."
+      }
+    }
+  }
+}

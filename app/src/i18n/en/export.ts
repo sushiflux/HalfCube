@@ -131,7 +131,7 @@ const exportTexts: StepTexts<"export"> = {
       only_meshes: "The chosen bodies are all mesh bodies. STEP and IGES need exact faces, which a mesh does not have. Nothing was written. Choose 3MF, STL or OBJ, or add an exact body.",
       model_changed: "The model changed while the file was being made. Nothing was written, so the file does not show an older state. Try again.",
       sketch_failed: "The sketch is not solved in the model right now, or it is gone. Nothing was written. Fix the sketch's error in the timeline and try again.",
-      other: "The engine could not write the file. Nothing was written. Try again; if that does not help, copy the details and report the error.",
+      other: "The engine could not write the file. Nothing was written. Try again; if that does not help, click “Report a bug”.",
     },
   },
 };

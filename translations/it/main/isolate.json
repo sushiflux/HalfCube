@@ -1,0 +1,21 @@
+{
+  "main": {
+    "isolate": {
+      "button": "Isola: mostra solo {name}",
+      "buttonEnd": "Termina isolamento",
+      "buttonLabel": "Isola {name}",
+      "buttonEndLabel": "Termina l'isolamento di {name}",
+      "barLabel": "Isolamento",
+      "barText": "Isolato:",
+      "endButton": "Termina",
+      "endTip": "Termina isolamento (Esc)",
+      "status": "Isolato:",
+      "statusHiddenOne": "{count} corpo nascosto, gli occhi restano come sono",
+      "statusHiddenMany": "{count} corpi nascosti, gli occhi restano come sono",
+      "statusLeave": "Esc termina",
+      "gone": "Isolamento terminato: «{name}» non esiste più",
+      "notFound": "«{name}» non esiste più, non c'è nulla da isolare",
+      "notFoundSet": "Nel set «{name}» non resta nulla da isolare"
+    }
+  }
+}

@@ -221,12 +221,12 @@ internal sealed class InstallEngine(SetupLayout layout, Payload payload, Payload
 
     /// <summary>
     /// <c>%APPDATA%\HalfCube\setup-choices.json</c>: what the user chose in the setup, for the app's first start
-    /// (<c>{ "version": 1, "language": "de"|"en", "colorMode": "light"|"dark" }</c>). Written through a temporary file so the app never
+    /// (<c>{ "version": 1, "language": one of the offered ids ("de", "en"), "colorMode": "light"|"dark" }</c>). Written through a temporary file so the app never
     /// reads half a file.
     /// </summary>
     public static void WriteChoices(string file, string language, bool dark)
     {
-        var lang = language == UiLang.English ? "en" : "de";
+        var lang = UiLang.Normalize(language) ?? UiLang.English;
         var json = "{\n  \"version\": 1,\n  \"language\": \"" + lang + "\",\n  \"colorMode\": \"" + (dark ? "dark" : "light") + "\"\n}\n";
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         var temp = file + ".tmp";
@@ -282,7 +282,7 @@ internal sealed class InstallEngine(SetupLayout layout, Payload payload, Payload
         }
     }
 
-    // The setup runs with invariant globalization: the decimal comma for German is set by hand
+    // The setup runs with invariant globalization: the decimal sign is one of the texts
     public static string Size(long bytes, bool omitUnit = false)
     {
         string text;
@@ -290,7 +290,7 @@ internal sealed class InstallEngine(SetupLayout layout, Payload payload, Payload
         else
         {
             var number = (bytes / (double)(1L << 30)).ToString("0.0", CultureInfo.InvariantCulture);
-            text = (UiLang.Current == UiLang.English ? number : number.Replace('.', ',')) + (omitUnit ? string.Empty : " GB");
+            text = number.Replace(".", CommonTexts.DecimalSign) + (omitUnit ? string.Empty : " GB");
         }
         return text;
     }

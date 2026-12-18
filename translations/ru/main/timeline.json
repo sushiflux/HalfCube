@@ -1,0 +1,36 @@
+{
+  "main": {
+    "timeline": {
+      "label": "Хронология",
+      "empty": "Операций пока нет. Первая операция появится вместе с эскизом.",
+      "expand": "Показать операции эскиза «{name}»",
+      "collapse": "Скрыть операции эскиза «{name}»",
+      "position": "Позиция: операция {current} из {total}",
+      "stepFailed": "{name}: операция не выполнена",
+      "stepWarning": "{name}: операция с предупреждением",
+      "draft": "{name} (в работе)",
+      "subLine": "Линия",
+      "subConstruction": "Вспомогательная линия",
+      "subRectangle": "Прямоугольник",
+      "subCircle": "Окружность",
+      "subConstructionNamed": "{name} (вспомогательная линия)",
+      "constraints": {
+        "coincident": "Совпадение",
+        "pointOnCurve": "Точка на кривой",
+        "horizontal": "Горизонтально",
+        "vertical": "Вертикально",
+        "parallel": "Параллельно",
+        "perpendicular": "Перпендикулярно",
+        "equal": "Равно",
+        "fix": "Фиксация",
+        "tangent": "Касательно",
+        "midpoint": "Средняя точка",
+        "concentric": "Концентрично",
+        "collinear": "Коллинеарно",
+        "symmetric": "Симметрия",
+        "curvature": "Кривизна",
+        "polygon": "Многоугольник"
+      }
+    }
+  }
+}

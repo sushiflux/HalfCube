@@ -4,6 +4,7 @@
 import { useCallback } from "react";
 import type { DocumentSettings } from "../../document/types.ts";
 import { useI18n } from "../../i18n/runtime.ts";
+import { usesDecimalComma } from "../../i18n/registry.ts";
 import { useConfirm } from "../../ui/Confirm.tsx";
 import { ErrorNotice } from "../../ui/ErrorNotice.tsx";
 import { rejectText } from "./reject-model.ts";
@@ -18,7 +19,7 @@ export function useSketchReject(settings?: DocumentSettings, sketchName?: (sketc
   const { t, language } = useI18n();
   return useCallback(
     async (rejection) => {
-      const text = rejectText(t, rejection, language === "de", settings, sketchName?.(rejection.view.sketchId));
+      const text = rejectText(t, rejection, usesDecimalComma(language), settings, sketchName?.(rejection.view.sketchId));
       const message = (
         <div data-testid="sketch-reject-dialog" data-code={text.code}>
           <ErrorNotice headline={text.title} code={text.code} details={text.blocks} defaultOpen />

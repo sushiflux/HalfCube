@@ -6,7 +6,8 @@ import { resolveTransparencyTargets } from "../document/body-transparency.ts";
 import type { DocumentStore } from "../document/store.ts";
 import { documentCopyOfAppearance } from "./assign.ts";
 import { appearanceFromLibrary, libraryAppearance } from "./library.ts";
-import type { LibraryLanguage, MaterialLibrary } from "./types.ts";
+import type { MaterialLibrary } from "./types.ts";
+import type { Language } from "../i18n/registry.ts";
 
 /** What the user picked in the list: an appearance of the document, an entry of the library, or none (the body is drawn with its material's appearance or the theme's colour again). */
 export type AppearanceChoice = { from: "document"; id: string } | { from: "library"; key: string } | { from: "none" };
@@ -23,7 +24,7 @@ export type ApplyAppearanceResult =
  * Draws the target with the chosen appearance as one undo step. Nothing is changed when the target or the choice is unknown; nothing is a step when the
  * target has that appearance already (a library entry that had to be copied is a step, because the document changed).
  */
-export function applyAppearance(store: DocumentStore, target: AppearanceTarget, choice: AppearanceChoice, library: MaterialLibrary, lang: LibraryLanguage): ApplyAppearanceResult {
+export function applyAppearance(store: DocumentStore, target: AppearanceTarget, choice: AppearanceChoice, library: MaterialLibrary, lang: Language): ApplyAppearanceResult {
   const doc = store.getSnapshot();
   if (target.kind === "bodies") {
     const resolved = resolveTransparencyTargets(doc, target.targets);

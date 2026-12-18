@@ -1,0 +1,31 @@
+{
+  "main": {
+    "panels": {
+      "palette": "Paleta de boceto",
+      "handle": "{name}: mover o acoplar",
+      "handleHint": "Arrastrar mueve el panel, también fuera de la ventana del programa a una ventana propia; un doble clic lo acopla o lo suelta. Intro o la tecla de menú abren «Acoplar a…».",
+      "pin": "Acoplar {name}",
+      "pinHint": "Acoplar en el último lugar (un doble clic en el encabezado hace lo mismo)",
+      "menuLabel": "Acoplar {name} a…",
+      "menuHeading": "Acoplar a…",
+      "left": "Izquierda",
+      "right": "Derecha",
+      "above": "Encima de «{name}»",
+      "below": "Debajo de «{name}»",
+      "tab": "Como pestaña de «{name}»",
+      "float": "Flotante",
+      "window": "Ventana propia",
+      "home": "Lugar predeterminado bajo el navegador de ejes",
+      "size": "{w} × {h} px",
+      "dropLeft": "Acoplar a la izquierda · {size}",
+      "dropRight": "Acoplar a la derecha · {size}",
+      "dropAbove": "Acoplar encima de «{name}» · {size}",
+      "dropBelow": "Acoplar debajo de «{name}» · {size}",
+      "dropTab": "Acoplar como pestaña de «{name}» · {size}",
+      "dropWindow": "Ventana propia · {size}",
+      "dividerLeft": "Ancho de la columna izquierda",
+      "dividerRight": "Ancho de la columna derecha",
+      "resize": "Cambiar el tamaño de {name}"
+    }
+  }
+}

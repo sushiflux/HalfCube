@@ -17,9 +17,37 @@ import { isSupported } from "../updates/view-model.ts";
 import { currentVersion } from "../version.ts";
 import { kernelVersion, lgplItems, lgplLibraries, LICENCE_ITEM, NOTICE_ITEM, REPOSITORY_URL } from "./catalogue.ts";
 import { sandboxLabel, sandboxWeakText, useSandboxLevel } from "./sandbox-view.ts";
+import { openReport } from "../report/open.ts";
+import { lockedReason } from "../platform-limits.ts";
+import { Tip } from "../ui/Tip.tsx";
 import { aboutStore } from "./state.ts";
 import type { LicenceItem } from "./types.ts";
 import { versionReport } from "./version-report.ts";
+
+/** "Report a bug" beside the source link; greyed out with the reason where the page cannot send. */
+function AboutReport() {
+  const { t } = useI18n();
+  const locked = lockedReason("report", "about");
+  const button = (
+    <button
+      type="button"
+      disabled={locked !== undefined}
+      onClick={() => openReport()}
+      data-testid="about-report"
+      className="inline-flex cursor-pointer items-center gap-[5px] rounded-ctl text-[13px] font-medium text-primary hover:underline disabled:cursor-not-allowed disabled:no-underline disabled:opacity-45"
+    >
+      <span className="inline-flex text-base">
+        <Glyph name="bug" />
+      </span>
+      {t("main.report.button")}
+    </button>
+  );
+  return locked === undefined ? button : (
+    <Tip label={locked} side="top" align="start" fixed>
+      {button}
+    </Tip>
+  );
+}
 
 export function AboutInfo({ items }: { items: readonly LicenceItem[] }) {
   const { t } = useI18n();
@@ -89,7 +117,7 @@ export function AboutInfo({ items }: { items: readonly LicenceItem[] }) {
             {t("about.showNotice")}
           </button>
         </div>
-        <div className="mt-3">
+        <div className="mt-3 flex flex-wrap items-center gap-x-[18px] gap-y-0.5">
           <ExternalLink href={REPOSITORY_URL} data-testid="about-source" className="inline-flex items-center gap-[5px] rounded-ctl text-[13px] font-medium text-primary hover:underline">
             <span className="inline-flex text-base">
               <IconGithub />
@@ -99,6 +127,7 @@ export function AboutInfo({ items }: { items: readonly LicenceItem[] }) {
               <IconExternal />
             </span>
           </ExternalLink>
+          <AboutReport />
         </div>
         {lgpl !== "" ? (
           <p className="mt-3 text-[12px] leading-snug text-muted" data-testid="about-lgpl">

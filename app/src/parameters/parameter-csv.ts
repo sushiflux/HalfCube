@@ -5,13 +5,14 @@
 // favourite mark, their ids change when a step is deleted or rebuilt, and reading them into another part would rewrite its sketch dimensions without anyone
 // asking. A file of named parameters can be carried to any part; a file of model values could not.
 //
-// The head line is written in the interface language (German: Name;Einheit;Ausdruck;Kommentar;Favorit) and read in German or English whatever the language is, so a
-// file travels between the two. The separator is the one of the language (";" German, "," English) and is found again from the head line when reading.
+// The head line is written in German (Name;Einheit;Ausdruck;Kommentar;Favorit) or English and read in both whatever the language is, so a file travels between
+// the two. Every other interface language writes the English words: the file is for exchange, and a word from a translation would be one the program cannot
+// read back in another language. The separator is the one of the language (";" with a decimal comma, "," with a point) and is found again from the head line.
 import { angleNumberText, lengthNumberText, unitLabelOf } from "../document/display.ts";
 import type { ValueKind } from "../document/expressions.ts";
 import type { HalfCubeDocument } from "../document/types.ts";
 import { LENGTH_UNITS } from "../document/units.ts";
-import type { Language } from "../i18n/types.ts";
+import { contentLanguage, usesDecimalComma, type ContentLanguage, type Language } from "../i18n/registry.ts";
 import { defaultSeparator, encodeText, SEPARATOR_CHAR, type CsvSeparator } from "../export/csv-text.ts";
 import { parseCsv, serializeCsv, unguardCell, type CsvParseError, type CsvSeparatorChar } from "./csv-table.ts";
 
@@ -19,16 +20,16 @@ import { parseCsv, serializeCsv, unguardCell, type CsvParseError, type CsvSepara
 export const PARAMETER_COLUMNS = ["name", "unit", "expression", "comment", "favorite"] as const;
 export type ParameterColumn = (typeof PARAMETER_COLUMNS)[number];
 
-const HEADS: Readonly<Record<Language, Readonly<Record<ParameterColumn, string>>>> = {
+const HEADS: Readonly<Record<ContentLanguage, Readonly<Record<ParameterColumn, string>>>> = {
   de: { name: "Name", unit: "Einheit", expression: "Ausdruck", comment: "Kommentar", favorite: "Favorit" },
   en: { name: "Name", unit: "Unit", expression: "Expression", comment: "Comment", favorite: "Favorite" },
 };
 
 /** The words for the favourite mark in a written file. */
-const YES_NO: Readonly<Record<Language, readonly [string, string]>> = { de: ["ja", "nein"], en: ["yes", "no"] };
+const YES_NO: Readonly<Record<ContentLanguage, readonly [string, string]>> = { de: ["ja", "nein"], en: ["yes", "no"] };
 
 /** The word of the unit column for a plain number: an empty cell says nothing about the kind (other programs leave it empty for lengths too). */
-const NUMBER_WORD: Readonly<Record<Language, string>> = { de: "Zahl", en: "number" };
+const NUMBER_WORD: Readonly<Record<ContentLanguage, string>> = { de: "Zahl", en: "number" };
 
 /** What a head cell may say for each column, lower case: German and English, and the words Fusion writes. "value" is only the fallback for a missing expression column. */
 const SYNONYMS: Readonly<Record<ParameterColumn | "value", readonly string[]>> = {
@@ -76,13 +77,14 @@ function expressionText(doc: HalfCubeDocument, index: number, decimalComma: bool
 /** The CSV text of the user parameters in document order, with the head line. */
 export function parametersToCsv(doc: HalfCubeDocument, options: ParameterCsvOptions): string {
   const { language } = options;
-  const head = HEADS[language];
-  const [yes, no] = YES_NO[language];
-  const decimalComma = language === "de";
+  const words = contentLanguage(language);
+  const head = HEADS[words];
+  const [yes, no] = YES_NO[words];
+  const decimalComma = usesDecimalComma(language);
   const separator: CsvSeparatorChar = SEPARATOR_CHAR[options.separator ?? defaultSeparator(language)];
   const rows: string[][] = [PARAMETER_COLUMNS.map((c) => head[c])];
   doc.parameters.forEach((p, index) => {
-    rows.push([p.name, p.value.unit === "deg" ? "°" : p.value.unit === "number" ? NUMBER_WORD[language] : unitLabelOf(doc.settings), expressionText(doc, index, decimalComma), p.comment ?? "", p.favorite === true ? yes : no]);
+    rows.push([p.name, p.value.unit === "deg" ? "°" : p.value.unit === "number" ? NUMBER_WORD[words] : unitLabelOf(doc.settings), expressionText(doc, index, decimalComma), p.comment ?? "", p.favorite === true ? yes : no]);
   });
   return serializeCsv(rows, separator, { bom: options.bom ?? true });
 }

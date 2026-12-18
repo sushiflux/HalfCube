@@ -1,0 +1,12 @@
+{
+  "steps": {
+    "torus": {
+      "title": "Toro",
+      "toolLabel": "Toro",
+      "toolTip": "Toro: un anillo cuyo centro está en un plano o una cara plana",
+      "dialogLabel": "Toro",
+      "close": "Cerrar la ventana «Toro»",
+      "stepName": "Toro{n}"
+    }
+  }
+}

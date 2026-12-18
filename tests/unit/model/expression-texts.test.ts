@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { BindingRefusal, BindingWhere } from "../../../app/src/document/expression-bindings.ts";
 import { makeExpressionError } from "../../../app/src/document/expressions.ts";
 import { catalogues, formatMessage, lookup, type Translate } from "../../../app/src/i18n/core.ts";
-import type { Language } from "../../../app/src/i18n/types.ts";
+import type { ContentLanguage as Language } from "../../../app/src/i18n/registry.ts";
 import { bindingRefusalText, bindingSubjectText, bindingWhereText } from "../../../app/src/model/expression-texts.ts";
 
 const translate = (language: Language): Translate => (key, params) => formatMessage(lookup(catalogues[language], key), params);

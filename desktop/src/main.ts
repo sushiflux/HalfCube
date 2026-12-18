@@ -23,16 +23,17 @@
 //   HALFCUBE_SETUP_CHOICES_FILE  another first-start file than the one in the roaming HalfCube folder (unpackaged only)
 //   HALFCUBE_RENDERER   "webgl2": the 3D view runs on the WebGL 2 fallback instead of WebGPU (tests and diagnosis on a given graphics
 //                        card, also in an installed build; renderer-choice.ts). Unset or "auto": WebGPU when available. No user setting.
-//   HALFCUBE_UPDATE_FEED  where the installed program looks for updates instead of the GitHub releases: an absolute path of
+//   HALFCUBE_UPDATE_FEED  where the installed program looks for updates instead of the fixed feeds on GitHub: an absolute path of
 //                        an existing local folder (Velopack release files) or http://127.0.0.1:<port>/; anything else is
 //                        logged and ignored. For local update tests across skipped versions.
 //   HALFCUBE_PRINT_PROGRAMS_DIR  "3D drucken" looks for the slicers only in this folder, never in the registry (unpackaged only; tests)
 //   HALFCUBE_PRINT_SPAWN_LOG  "3D drucken" starts no program and appends the command line to this file instead (unpackaged only; tests)
+//   HALFCUBE_REPORT_URL  bug reports go to this local relay, http://127.0.0.1:<port>/..., instead of the address of the build (unpackaged only; tests)
 import { app, BrowserWindow, protocol, screen, session } from "electron";
 import { existsSync, statSync } from "node:fs";
-import { readFile, stat } from "node:fs/promises";
+import { readdir, readFile, realpath, stat } from "node:fs/promises";
 import { dirname, extname, join, normalize, relative, resolve, sep } from "node:path";
-import { responseHeaders } from "../../config/security.ts";
+import { manualResponseHeaders, responseHeaders } from "../../config/security.ts";
 import { branding } from "../../app/src/branding.ts";
 import { currentVersion } from "../../app/src/version.ts";
 import { addressWithRenderer, parseRendererChoice, type RendererChoice } from "./renderer-choice.ts";
@@ -42,6 +43,7 @@ import { installExport } from "./files/export-main.ts";
 import { installSavedSteps } from "./steps/steps-main.ts";
 import { installPrint } from "./print/print-main.ts";
 import { installTables } from "./files/table-main.ts";
+import { installReports } from "./report/report-main.ts";
 import { installFiles } from "./files/files-main.ts";
 import { installRecovery } from "./recovery/recovery-main.ts";
 import { installPanelWindows } from "./panel-windows.ts";
@@ -49,9 +51,12 @@ import { installSettings } from "./settings/settings-main.ts";
 import { createInterfaceScale, storedInterfaceScale } from "./interface-scale.ts";
 import { INTERFACE_SCALE_KEY } from "../../app/src/prefs/interface-scale.ts";
 import { installExternalIpc } from "./external-ipc.ts";
+import { resolveManualFolder, type ManualLanguage, type ManualPathResult } from "./manual-path.ts";
+import { CLIPS_INDEX, clipsIndexOf, isInsideFolder, MANUAL_PREFIX, manualContentType, manualFilePath, parseByteRange, parseManualRequest, type ManualRequest } from "./manual-serve.ts";
 import { resolveEngineExecutable, sessionDataDir, setupChoicesPath } from "./engine-path.ts";
 import { showMinimizedNoActivate } from "./native-window.ts";
 import { readSetupChoices } from "./setup-choices-file.ts";
+import { channelFileOf, fileChannelStore, followedChannel } from "./updates/channel-choice.ts";
 import { chooseFeed, describeFeed } from "./updates/feed.ts";
 import { UpdateService } from "./updates/service.ts";
 import { installUpdatesIpc } from "./updates/updates-ipc.ts";
@@ -118,7 +123,8 @@ const sessionDir = sessionDataDir({ packaged: app.isPackaged, platform: process.
 if (sessionDir) app.setPath("sessionData", sessionDir);
 
 protocol.registerSchemesAsPrivileged([
-  { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true } },
+  // "stream": without it a video element can only play files of up to 64 KiB from this scheme (a larger one ends in a format error).
+  { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
 ]);
 
 app.enableSandbox();
@@ -134,9 +140,53 @@ const mimeTypes: Record<string, string> = {
   ".ico": "image/x-icon",
   ".woff2": "font/woff2",
   ".txt": "text/plain; charset=utf-8",
+  ".webm": "video/webm",
 };
 
-/** Serves files of the web build over app://; nothing outside that folder. */
+/** The folder of the HTML manual of a language: in the installed program resources/handbuch/<language>, in development the build folder (manual-path.ts). */
+function manualFolderOf(language: ManualLanguage): ManualPathResult {
+  return resolveManualFolder({ packaged: app.isPackaged, resourcesPath: process.resourcesPath, repoRoot: resolve(buildDir, "..", ".."), env: process.env, exists: existsSync, language });
+}
+
+/**
+ * Serves a file of the HTML manual (resources/handbuch/<language> of the installation, or the build folder in development) under /handbuch/<language>/.
+ * The window shows the manual in a frame and plays its clips from here; only the kinds of file the manual consists of, only inside its folder.
+ */
+async function serveManual(manual: ManualRequest, method: string, rangeHeader: string | null): Promise<Response> {
+  const notFound = () => new Response("Not found", { status: 404 });
+  const folder = manualFolderOf(manual.language);
+  // The list of the clips is made from the folder and is always there (empty without clips or without a manual), so the program's question never ends in an error.
+  if (manual.file === CLIPS_INDEX) {
+    const names = folder.ok ? await readdir(join(folder.dir, "clips")).catch(() => [] as string[]) : [];
+    return new Response(method === "HEAD" ? null : clipsIndexOf(names), { status: 200, headers: new Headers({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...manualResponseHeaders }) });
+  }
+  if (!folder.ok) return notFound();
+  const file = manualFilePath(folder.dir, manual);
+  const type = manualContentType(manual.file);
+  if (file === null || type === null) return notFound();
+  // The real paths (links resolved) must lie inside the real manual folder as well.
+  const [realDir, realFile] = await Promise.all([realpath(folder.dir).catch(() => null), realpath(file).catch(() => null)]);
+  if (realDir === null || realFile === null || !isInsideFolder(realDir, realFile)) return notFound();
+  const info = await stat(realFile).catch(() => undefined);
+  if (!info?.isFile()) return notFound();
+  const headers = new Headers({ "Content-Type": type, "Cache-Control": "no-store", "Accept-Ranges": "bytes", ...manualResponseHeaders });
+  // A video asks for parts of its file (to play it, to loop it): answered like a file server does.
+  const range = parseByteRange(rangeHeader, info.size);
+  if (range === "invalid") {
+    headers.set("Content-Range", `bytes */${info.size}`);
+    return new Response(null, { status: 416, headers });
+  }
+  if (method === "HEAD") {
+    headers.set("Content-Length", String(info.size));
+    return new Response(null, { status: 200, headers });
+  }
+  const whole = await readFile(realFile);
+  if (range === null) return new Response(whole, { status: 200, headers });
+  headers.set("Content-Range", `bytes ${range.start}-${range.end}/${info.size}`);
+  return new Response(whole.subarray(range.start, range.end + 1), { status: 206, headers });
+}
+
+/** Serves files of the web build over app://; nothing outside that folder. The manual is served from its own folder (serveManual). */
 async function serveApp(request: Request): Promise<Response> {
   const notFound = () => new Response("Not found", { status: 404 });
   if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
@@ -148,6 +198,10 @@ async function serveApp(request: Request): Promise<Response> {
   } catch {
     return notFound();
   }
+  const manual = parseManualRequest(rel);
+  if (manual) return serveManual(manual, request.method, request.headers.get("range"));
+  // Anything else under /handbuch/ is no manual file (another language, a path that is not allowed): never looked up in the web build.
+  if (rel.startsWith(MANUAL_PREFIX)) return notFound();
   const file = normalize(join(webDir, rel));
   const inside = relative(webDir, file);
   if (inside === "" || inside.startsWith("..") || inside.includes(`..${sep}`)) return notFound();
@@ -377,22 +431,27 @@ if (!app.requestSingleInstanceLock({ background: windowMode !== "normal" })) {
     installExternalIpc({
       isTrustedFrame: (frame) => frame !== null && frame.parent === null && isOwnUrl(frame.url),
       chromiumLicencesFile: join(dirname(process.execPath), "LICENSES.chromium.html"),
+      manualFolder: manualFolderOf,
       log,
     });
 
     // Updates: Velopack in this process (installed builds only), driven by the page's requests. A dev build and a build
     // that is not installed through the installer get a state that says so and never load Velopack.
-    const channel = currentVersion().channel;
-    const feedChoice = chooseFeed(process.env.HALFCUBE_UPDATE_FEED, channel, (path) => statSync(path, { throwIfNoEntry: false })?.isDirectory() === true);
+    const buildChannel = currentVersion().channel;
+    const feedChoice = chooseFeed(process.env.HALFCUBE_UPDATE_FEED, (path) => statSync(path, { throwIfNoEntry: false })?.isDirectory() === true);
     if (feedChoice.ignored) log(`HALFCUBE_UPDATE_FEED ignoriert (${feedChoice.ignored}); es bleibt bei GitHub.`);
-    else if (feedChoice.source.kind !== "github") log(`HALFCUBE_UPDATE_FEED gilt: ${describeFeed(feedChoice.source)}`);
+    else if (feedChoice.local) log(`HALFCUBE_UPDATE_FEED gilt: ${describeFeed(feedChoice.local)}`);
+    // The followed channel is kept in the installation folder; a copy that is not installed has none.
+    const channelFile = app.isPackaged ? channelFileOf(process.execPath) : null;
+    const channelStore = channelFile === null ? null : fileChannelStore(channelFile, log);
     const updates = new UpdateService({
-      channel,
-      feed: feedChoice.source,
-      loadAdapter: () =>
+      channel: buildChannel === "dev" ? "dev" : followedChannel(buildChannel, channelStore, log),
+      feed: feedChoice.sourceFor,
+      loadAdapter: (channel) =>
         app.isPackaged
-          ? loadVelopackAdapter({ feed: feedChoice.source })
+          ? loadVelopackAdapter({ feed: feedChoice.sourceFor(channel), channel })
           : { ok: false, reason: "not-installed", detail: "The program runs from the build folder, not from the installer's package." },
+      storeChannel: (channel) => channelStore?.write(channel),
       quit: () => app.quit(),
       log,
     });
@@ -413,6 +472,8 @@ if (!app.requestSingleInstanceLock({ background: windowMode !== "normal" })) {
     installPrint({ dataFolder: app.getPath("userData"), packaged: app.isPackaged, isTrustedFrame: (frame) => frame !== null && frame.parent === null && isOwnUrl(frame.url), log });
     // Table files (the parameter table as CSV): saved and read through the system's own dialogs, never a path from the page.
     installTables({ isTrustedFrame: (frame) => frame !== null && frame.parent === null && isOwnUrl(frame.url), log });
+    // Bug reports: sent to the one address of the build, never to one the page names.
+    installReports({ packaged: app.isPackaged, isTrustedFrame: (frame) => frame !== null && frame.parent === null && isOwnUrl(frame.url), log });
 
     // Autosave entries and the offer after a crash. A clean end removes this instance's entries.
     const recovery = installRecovery({

@@ -88,14 +88,13 @@ function baseState(over: Partial<DatumState>): DatumState {
 
 /** The dialog of the point through two curves with the real fields, message and notice, and a browse bar that pages (the engine's answer is made up). */
 function CrossingScene({ doc, which }: { doc: HalfCubeDocument; which: string }) {
-  const { t, language } = useI18n();
+  const { t, decimalComma } = useI18n();
   const scene = CROSSING[which] ?? CROSSING.n3!;
   const [text, setText] = useState(String(scene.k));
   const k = /^\d+$/.test(text) ? Number(text) : 0;
   // The made-up engine: a number above the count is refused, the others are built.
   const step: StepStatus = scene.n > 0 && k > scene.n ? stepOf({ n: scene.n, problem: CROSSING.lost!.problem! }) : stepOf(scene.problem ? scene : { n: scene.n });
   const state = baseState({ whichText: text, whichOk: k >= 1, view: { step, pending: false, error: null, invalid: null } });
-  const decimalComma = language === "de";
   const fields = datumFields(t, state, datumWords(t, doc), {
     clear: noop,
     clearPath: noop,
@@ -136,8 +135,7 @@ const BEYOND = problem("datum_point_beyond_curve", "Construction plane f9: its p
 
 /** The dialog of the plane normal to a curve with the card of a step built with a remark. */
 function WarningScene({ doc }: { doc: HalfCubeDocument }) {
-  const { t, language } = useI18n();
-  const decimalComma = language === "de";
+  const { t, decimalComma } = useI18n();
   const method = "normalToCurve" as const;
   const state = baseState({
     method,

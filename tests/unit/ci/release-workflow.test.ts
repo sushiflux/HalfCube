@@ -1,6 +1,6 @@
 // The release part of .github/workflows/ci.yml cannot run here, so these tests read the workflow as text and hold it to the rules the
-// release was hardened for: the write token lives in one job that runs no repository code, the build job is read-only, nothing is
-// pasted into script text, one publish per channel at a time. The check script of the publish job is taken out of the workflow and run
+// release was hardened for: the write tokens live in two jobs, of which one runs no repository code and the other a single script without
+// dependencies, the build job is read-only, nothing is pasted into script text, one publish per channel at a time. The check script of the publish job is taken out of the workflow and run
 // against sample release folders, so the checks that decide what goes public are tested as they will run.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -64,8 +64,8 @@ describe("the release jobs of ci.yml", () => {
   const publish = jobLines("release-publish");
   const all = workflow.split("\n").filter((l) => !l.trimStart().startsWith("#"));
 
-  it("only the publish job has the write permission, the build job is read-only", () => {
-    expect(all.filter((l) => /contents:\s*write/.test(l))).toHaveLength(1);
+  it("only the publish job and the feed job have the write permission, the build job is read-only", () => {
+    expect(all.filter((l) => /contents:\s*write/.test(l))).toHaveLength(2);
     expect(publish.some((l) => /^\s+contents: write\s*$/.test(l))).toBe(true);
     expect(build.some((l) => /^\s+contents: read\s*$/.test(l))).toBe(true);
     expect(build.some((l) => /contents:\s*write/.test(l))).toBe(false);
@@ -75,7 +75,9 @@ describe("the release jobs of ci.yml", () => {
   it("the build job runs no gh release command and holds no token for it", () => {
     const text = build.join("\n");
     expect(text).not.toMatch(/gh release|GH_TOKEN/);
-    expect(text).toContain("scripts/build-installer.ps1");
+    const pack = text.slice(text.indexOf("- name: Build the Windows package"), text.indexOf("- name: Keep the release files"));
+    expect(pack).toContain("scripts/build-installer.ps1");
+    expect(pack, "the step that runs npm and the packager gets no token").not.toMatch(/token/i);
   });
 
   it("the publish job runs no code of the repository: no checkout, no npm, no node, no project script", () => {
@@ -128,6 +130,48 @@ describe("the release jobs of ci.yml", () => {
   });
 });
 
+describe("the job that updates the fixed feeds", () => {
+  const job = jobLines("update-feeds");
+  const text = job.join("\n");
+  const steps = runSteps(job);
+
+  it("runs after the release is public and only with it", () => {
+    expect(text).toContain("needs: [release-publish]");
+    expect(job.some((l) => /^ {4}if:/.test(l))).toBe(false);
+  });
+
+  it("has the write permission for the releases and nothing else", () => {
+    expect(text).toMatch(/permissions:\n {6}contents: write\n {4}\S/);
+  });
+
+  it("runs one project script without any package, from a checkout that keeps no credentials", () => {
+    expect(text).not.toMatch(/\bnpm\b|\bnpx\b|\.ps1|setup-dotnet/);
+    expect(text).toContain("persist-credentials: false");
+    for (const step of steps) expect(step.body).toMatch(/^node scripts\/ci\/update-feeds\.ts (update|verify|prune) /);
+    for (const file of ["update-feeds.ts", "update-feeds-lib.ts", "update-feeds-store.ts"]) {
+      const source = readFileSync(join(repoRoot, "scripts", "ci", file), "utf8");
+      for (const m of source.matchAll(/^import .* from "([^"]+)";$/gm)) expect(m[1], `${file}`).toMatch(/^(node:|\.\/update-feeds)/);
+    }
+  });
+
+  it("gives the token to the two steps that change releases, never to the check, and pastes nothing into a script", () => {
+    expect(text.match(/\$\{\{ github\.token \}\}/g)).toHaveLength(2);
+    const verify = text.slice(text.indexOf("The feeds are reachable"), text.indexOf("Remove packages the feeds"));
+    expect(verify).toContain("update-feeds.ts verify");
+    expect(verify).not.toContain("token");
+    for (const step of steps) expect(step.body).not.toContain("${{");
+  });
+
+  it("one run at a time for all feeds, never cancelled while it runs", () => {
+    expect(text).toMatch(/concurrency:\n\s+group: update-feeds\n\s+cancel-in-progress: false/);
+  });
+
+  it("removes nothing unless the repository variable is switched on", () => {
+    expect(steps.filter((s) => s.body.includes(" prune "))).toHaveLength(1);
+    expect(text).toMatch(/- name: Remove packages the feeds no longer name\n\s+if: vars\.PRUNE_UPDATE_FEEDS == 'true'\n/);
+  });
+});
+
 describe("the mapping from tag to Velopack version matches build-installer.ps1", () => {
   it("the script builds the same versions the check script expects", () => {
     const ps1 = readFileSync(join(repoRoot, "scripts", "build-installer.ps1"), "utf8");
@@ -146,7 +190,7 @@ describe("the release check in ci.yml names the product like branding.json", () 
   it("expects the setup and the Velopack package under the product name", () => {
     const check = runSteps(jobLines("release-publish")).find((s) => s.name.startsWith("Check the release files"))?.body ?? "";
     expect(check).toContain("const setupName = `" + branding.name + "-Setup-${TAG}.exe`;");
-    expect(check).toContain("const want = `" + branding.name + "-${pack}-${channel}-${String(a.Type).toLowerCase()}.nupkg`;");
+    expect(check).toContain("const want = `" + branding.name + "-${pack}-${channel}-full.nupkg`;");
     expect(check).toContain('a.PackageId !== "' + branding.name + '"');
   });
 });
@@ -178,13 +222,12 @@ interface Sample {
   channel: string;
   pack: string;
   full: string;
-  delta: string;
   setup: string;
   feedName: string;
 }
 
-/** A release folder the way build-installer.ps1 -Ci leaves it: setup, full package, delta, slim feed, build-result.json. */
-function sample(tag: string, withDelta = true): Sample {
+/** A release folder the way build-installer.ps1 -Ci leaves it: setup, full package, slim feed, build-result.json. */
+function sample(tag: string): Sample {
   const dir = join(root, `rel-${counter++}`);
   mkdirSync(dir);
   const pre = /^v(\d+)\.(\d+)\.(\d+)\.(\d+)\.(\d+)-(nightly|beta)$/.exec(tag);
@@ -194,11 +237,9 @@ function sample(tag: string, withDelta = true): Sample {
     ? `${pre[1]}.${pre[2]}.${pre[3]}-${channel === "nightly" ? "alpha" : "beta"}.${pre[4]}.${pre[5]}`
     : `${rel?.[1]}.${rel?.[2]}.${rel?.[3]}`;
   const full = `HalfCube-${pack}-${channel}-full.nupkg`;
-  const delta = `HalfCube-${pack}-${channel}-delta.nupkg`;
   const setup = `HalfCube-Setup-${tag}.exe`;
   const feedName = `releases.${channel}.json`;
   const files: Record<string, string> = { [full]: "full package bytes", [setup]: "setup bytes" };
-  if (withDelta) files[delta] = "delta package bytes";
   for (const [name, content] of Object.entries(files)) writeFileSync(join(dir, name), content);
   const asset = (name: string, type: string) => ({
     PackageId: "HalfCube",
@@ -211,10 +252,10 @@ function sample(tag: string, withDelta = true): Sample {
     NotesMarkdown: "",
     NotesHTML: "",
   });
-  const assets = [asset(full, "Full"), ...(withDelta ? [asset(delta, "Delta")] : [])];
+  const assets = [asset(full, "Full")];
   writeFileSync(join(dir, feedName), JSON.stringify({ Assets: assets }));
   writeFileSync(join(dir, "build-result.json"), JSON.stringify({ id: "x", channel, displayVersion: "x", packVersion: pack, setup, files: [] }));
-  return { dir, tag, channel, pack, full, delta, setup, feedName };
+  return { dir, tag, channel, pack, full, setup, feedName };
 }
 
 function check(s: Sample, overrides: { tag?: string; claimed?: string } = {}) {
@@ -244,9 +285,9 @@ function editJson<T>(file: string, edit: (json: T) => void) {
 describe("the check script of the publish job", () => {
   const nightly = "v2026.11.14.3.120-nightly";
 
-  it("accepts the files of a nightly with a delta, of a beta without a delta and of a release", () => {
+  it("accepts the files of a nightly, of a beta and of a release", () => {
     expect(check(sample(nightly)).status).toBe(0);
-    expect(check(sample("v2026.11.14.3.120-beta", false)).status).toBe(0);
+    expect(check(sample("v2026.11.14.3.120-beta")).status).toBe(0);
     const r = check(sample("v2026.11.14"));
     expect(r.out).toContain("(release, Velopack 2026.11.14)");
     expect(r.status).toBe(0);
@@ -263,7 +304,7 @@ describe("the check script of the publish job", () => {
     expect(r.out).toContain("Nothing was published.");
   });
 
-  it("refuses a feed without a full package, with two, or with an unknown asset type", () => {
+  it("refuses a feed without a full package, with two, or with another kind of package beside it", () => {
     const none = sample(nightly);
     editJson<FeedJson>(join(none.dir, none.feedName), (j) => {
       j.Assets = j.Assets.filter((a) => a.Type !== "Full");
@@ -276,9 +317,9 @@ describe("the check script of the publish job", () => {
     expect(check(twice).out).toContain("it lists 2");
     const odd = sample(nightly);
     editJson<FeedJson>(join(odd.dir, odd.feedName), (j) => {
-      (j.Assets[1] as FeedAsset).Type = "Patch";
+      j.Assets.push({ ...(j.Assets[0] as FeedAsset), Type: "Delta" });
     });
-    expect(check(odd).out).toContain("neither Full nor Delta");
+    expect(check(odd).out).toContain("lists an asset that is not a full package");
   });
 
   it("refuses file names that do not match the feed and files the feed does not know", () => {
@@ -294,8 +335,8 @@ describe("the check script of the publish job", () => {
     writeFileSync(join(extra.dir, "evil.dll"), "x");
     expect(check(extra).out).toContain("evil.dll is not expected in the release files");
     const missing = sample(nightly);
-    rmSync(join(missing.dir, missing.delta));
-    expect(check(missing).out).toContain(`${missing.delta}: the file is not among the uploaded assets`);
+    rmSync(join(missing.dir, missing.full));
+    expect(check(missing).out).toContain(`${missing.full}: the file is not among the uploaded assets`);
     const noSetup = sample(nightly);
     rmSync(join(noSetup.dir, noSetup.setup));
     expect(check(noSetup).out).toContain(`${noSetup.setup} is missing from the release files`);

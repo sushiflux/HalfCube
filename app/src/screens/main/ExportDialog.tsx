@@ -23,6 +23,7 @@ import { ErrorNotice } from "../../ui/ErrorNotice.tsx";
 import { Glyph } from "../../ui/Glyph.tsx";
 import { ScrollArea } from "../../ui/ScrollArea.tsx";
 import { Segmented } from "../../ui/Segmented.tsx";
+import { setHelpDialogOpen } from "../../help/dialog-open.ts";
 import {
   canExport,
   chooseAll,
@@ -552,6 +553,10 @@ export function ExportHost({ model }: { model: HalfCubeModelImpl }) {
   // Every opening starts a fresh dialog (the key), so nothing of an earlier choice stays.
   const [session, setSession] = useState(0);
   const [preset, setPreset] = useState<ExportPreset>({});
+  useEffect(() => {
+    setHelpDialogOpen("exporting", open);
+    return () => setHelpDialogOpen("exporting", false);
+  }, [open]);
   useEffect(() => {
     const onOpen = (event: Event) => {
       const request = (event as CustomEvent<OpenExportRequest>).detail;

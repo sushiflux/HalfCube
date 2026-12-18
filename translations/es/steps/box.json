@@ -1,0 +1,12 @@
+{
+  "steps": {
+    "box": {
+      "title": "Caja",
+      "toolLabel": "Caja",
+      "toolTip": "Caja: una caja sobre un plano o una cara plana",
+      "dialogLabel": "Caja",
+      "close": "Cerrar la ventana «Caja»",
+      "stepName": "Caja{n}"
+    }
+  }
+}

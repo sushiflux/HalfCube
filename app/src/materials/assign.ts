@@ -17,7 +17,8 @@ import { resolveTransparencyTargets } from "../document/body-transparency.ts";
 import type { DocumentStore } from "../document/store.ts";
 import type { HalfCubeDocument } from "../document/types.ts";
 import { appearanceFromLibrary, libraryAppearance, libraryMaterial, materialFromLibrary } from "./library.ts";
-import type { LibraryAppearance, LibraryLanguage, LibraryMaterial, MaterialLibrary } from "./types.ts";
+import type { LibraryAppearance, LibraryMaterial, MaterialLibrary } from "./types.ts";
+import type { Language } from "../i18n/registry.ts";
 
 /** What the user picked in the list. */
 export type MaterialChoice = { from: "document"; id: string } | { from: "library"; key: string } | { from: "none" };
@@ -46,7 +47,7 @@ export function documentCopyOfMaterial(doc: Pick<HalfCubeDocument, "materials" |
  * Makes the bodies the targets stand for (a component: all its bodies) of the chosen material, as one undo step. Nothing is changed when the targets or
  * the choice are unknown; nothing is a step when the bodies have that material already.
  */
-export function applyMaterial(store: DocumentStore, targets: MaterialTargets, choice: MaterialChoice, library: MaterialLibrary, lang: LibraryLanguage): ApplyResult {
+export function applyMaterial(store: DocumentStore, targets: MaterialTargets, choice: MaterialChoice, library: MaterialLibrary, lang: Language): ApplyResult {
   const doc = store.getSnapshot();
   const resolved = resolveTransparencyTargets(doc, targets);
   if (!resolved.ok) return { ok: false, reason: "unknown_target", kind: resolved.kind, id: resolved.unknown };

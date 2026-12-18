@@ -1,15 +1,16 @@
 // The bill of materials as a CSV file text. A pure function of the document, the model's bodies and the interface language, so the export dialog
 // only has to write what it returns.
 //
-// The file: UTF-8 with a byte order mark (spreadsheet programs then read umlauts right), lines end with CR LF (RFC 4180), the separator is ";" in the
-// German interface and "," in the English one (a tab on request), and the decimal sign follows the interface language (comma / point). The unit stands in the head
+// The file: UTF-8 with a byte order mark (spreadsheet programs then read umlauts right), lines end with CR LF (RFC 4180), the decimal sign follows the
+// interface language, and so does the separator: ";" where the decimal sign is a comma, "," in the English interface (a tab on request). The unit stands in the head
 // of the column ("Masse [g]"). A field with the separator, a quote or a line break is put in quotes with its quotes doubled (RFC 4180).
 //
 // Body and component names are text of the user, and a spreadsheet program reads a cell that starts with = + - @ (or with a tab or a carriage return)
 // as a formula; so every text cell that starts with one of these gets a leading apostrophe, which the spreadsheet shows as plain text. Numbers are
 // written by this program and never get it.
 import { makeState } from "../i18n/core.ts";
-import type { Language, MessageKey } from "../i18n/types.ts";
+import { usesDecimalComma, type Language } from "../i18n/registry.ts";
+import type { MessageKey } from "../i18n/types.ts";
 import type { HalfCubeDocument } from "../document/types.ts";
 import { buildBom, sumNote, type Bom, type BomModelView } from "./bom-model.ts";
 
@@ -21,12 +22,12 @@ const LINE_END = "\r\n";
 export type CsvSeparatorChar = ";" | "," | "	";
 
 export interface BomCsvOptions {
-  /** Overrides the separator of the language (";" German, "," English); a field that holds it is quoted. The decimal sign stays that of the language. */
+  /** Overrides the separator of the language (";" with a decimal comma, "," with a point); a field that holds it is quoted. The decimal sign stays that of the language. */
   separator?: CsvSeparatorChar;
 }
 
 /** The separator a language uses. */
-export const separatorOf = (language: Language): CsvSeparatorChar => (language === "de" ? ";" : ",");
+export const separatorOf = (language: Language): CsvSeparatorChar => (usesDecimalComma(language) ? ";" : ",");
 
 /** The characters that make a spreadsheet read a cell as a formula (also behind blanks and line breaks, and the two control characters that can hide one in front of it). */
 const FORMULA_START = /^[\t\r]/;
@@ -73,7 +74,7 @@ export function bomCsvOfTable(bom: Bom, language: Language, options: BomCsvOptio
   const translate = makeState(language).t;
   const t = (key: MessageKey): string => translate(key);
   const separator = options.separator ?? separatorOf(language);
-  const decimalSign = language === "de" ? "," : ".";
+  const decimalSign = usesDecimalComma(language) ? "," : ".";
   const text = (value: string): string => textCell(value, separator);
   const number = (value: number | null): string => (value === null ? "" : quoteField(formatCsvNumber(value, decimalSign), separator));
 

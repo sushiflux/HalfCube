@@ -27,8 +27,6 @@ export const de = {
     notAvailableTitle: "Noch nicht verfügbar",
     notAvailableOpen:
       "Dateien öffnen geht in dieser Ansicht nicht, weil hier kein Dateidienst läuft (eine Beispielansicht ohne Engine). Im Programm öffnet dieser Knopf eine .hcube-Datei.",
-    notAvailableTour:
-      "Die Tour gibt es in dieser Version noch nicht. Sie kommt in einer späteren Version.",
   },
   theme: {
     praezision: "Präzision",
@@ -98,7 +96,7 @@ export const de = {
     pointFree: "Kostenlos nutzbar, quelloffen, ohne Konto, deine Dateien gehören dir",
     earlyTitle: "Frühphase.",
     earlyText:
-      "{product} wächst mit jeder Version. Wenn etwas fehlt oder hakt, freuen wir uns über eine Meldung auf GitHub.",
+      "{product} wächst mit jeder Version. Wenn etwas fehlt oder hakt, klicke oben auf das „i“ und dann auf „Fehler melden“.",
     startKicker: "Los geht’s",
     startTitle: "Womit möchtest du anfangen?",
     newProject: "Neues Projekt",
@@ -858,7 +856,7 @@ export const de = {
         missing: "Im Ziel fehlen Flächen oder Kanten, die es im Modell nicht mehr gibt: {count}. Sie werden übersprungen.",
         failedTitle: "Die Analyse konnte nicht berechnet werden",
         failedText:
-          "Die Engine hat die Analyse nicht berechnet, das Dokument ist unverändert. Die Analyse wird von selbst neu angefragt, sobald sich das Modell ändert. Hilft das nicht, lege die Analyse neu an. Bleibt der Fehler, melde ihn mit „Kopieren“.",
+          "Die Engine hat die Analyse nicht berechnet, das Dokument ist unverändert. Die Analyse wird von selbst neu angefragt, sobald sich das Modell ändert. Hilft das nicht, lege die Analyse neu an. Bleibt der Fehler, klicke auf „Fehler melden“.",
         unknownBody: "Die Engine kennt den Körper noch nicht. Die Analyse wird neu angefragt, sobald das Modell fertig ist.",
         // A body of the target has no mesh because its step builds nothing (one sentence for exactly the case that applies, see analysis-unbuilt.ts).
         unbuiltSuppressed: "Der Körper „{body}“ ist gerade nicht berechnet: Sein Schritt „{step}“ ist unterdrückt.",
@@ -892,15 +890,15 @@ export const de = {
       sketchStartText: "Die Skizze wurde im Dokument angelegt, aber die Engine hat sie nicht geöffnet. Du kannst sie in der Zeitleiste mit Doppelklick erneut öffnen, sobald die Engine bereit ist.",
       sketchEditTitle: "Skizze konnte nicht geöffnet werden",
       sketchEditText:
-        "Die Skizze wurde nicht geöffnet, das Dokument ist unverändert. Warte einen Moment, bis die Engine bereit ist, und öffne die Skizze mit Doppelklick in der Zeitleiste erneut. Bleibt der Fehler, melde ihn mit „Kopieren“; die Einzelheiten stehen unter den technischen Details.",
+        "Die Skizze wurde nicht geöffnet, das Dokument ist unverändert. Warte einen Moment, bis die Engine bereit ist, und öffne die Skizze mit Doppelklick in der Zeitleiste erneut. Bleibt der Fehler, klicke auf „Fehler melden“; die Einzelheiten stehen unter den technischen Details.",
       sketchEditRefusedTitle: "Skizze nicht geöffnet: Die Berechnung wird nicht fertig",
       sketchEditRefusedText:
-        "Die Engine ist an dieser Skizze zweimal hängen geblieben oder abgestürzt und wurde jedes Mal neu gestartet. {product} öffnet genau diesen Stand der Skizze in dieser Sitzung nicht mehr. Unverändert: dein Dokument; gespeichert wurde nichts. Abhilfe: Mache die letzten Änderungen an der Skizze rückgängig (Strg+Z) oder öffne eine ältere Sicherung der Datei. Hat die Skizze sehr viele miteinander verbundene Abhängigkeiten (ab etwa 2.000 wird es sehr langsam), verteile sie auf mehrere Skizzen. Ist es eine gewöhnliche Skizze, melde den Fehler mit „Kopieren“.",
+        "Die Engine ist an dieser Skizze zweimal hängen geblieben oder abgestürzt und wurde jedes Mal neu gestartet. {product} öffnet genau diesen Stand der Skizze in dieser Sitzung nicht mehr. Unverändert: dein Dokument; gespeichert wurde nichts. Abhilfe: Mache die letzten Änderungen an der Skizze rückgängig (Strg+Z) oder öffne eine ältere Sicherung der Datei. Hat die Skizze sehr viele miteinander verbundene Abhängigkeiten (ab etwa 2.000 wird es sehr langsam), verteile sie auf mehrere Skizzen. Ist es eine gewöhnliche Skizze, klicke auf „Fehler melden“.",
       sketchPlaneTitle: "Die Skizzenebene von „{name}“ konnte nicht geändert werden",
       sketchPlaneText: "Die Skizze bleibt, wie sie war. Die Einzelheiten stehen unter den technischen Details.",
       sketchFinishTitle: "Skizze konnte nicht beendet werden",
       sketchFinishText:
-        "Beim Beenden der Skizze ist ein Fehler aufgetreten. Prüfe in der Zeitleiste, ob deine Zeichnung noch vollständig ist (ein Doppelklick auf die Skizze öffnet sie), und beende sie bei Bedarf noch einmal. Mit Strg+Z nimmst du die letzte Änderung zurück. Bleibt der Fehler, melde ihn mit „Kopieren“; die Einzelheiten stehen unter den technischen Details.",
+        "Beim Beenden der Skizze ist ein Fehler aufgetreten. Prüfe in der Zeitleiste, ob deine Zeichnung noch vollständig ist (ein Doppelklick auf die Skizze öffnet sie), und beende sie bei Bedarf noch einmal. Mit Strg+Z nimmst du die letzte Änderung zurück. Bleibt der Fehler, klicke auf „Fehler melden“; die Einzelheiten stehen unter den technischen Details.",
       unitsTitle: "Die Einheit konnte nicht geändert werden",
       unitsText: "Das Dokument bleibt, wie es war. Warte einen Moment, bis eine laufende Änderung abgeschlossen ist, und wähle die Einheit erneut.",
       sketchRestoreMissingTitle: "Die Skizze aus der Adresse gibt es nicht",
@@ -911,10 +909,10 @@ export const de = {
         "Die Skizze „{name}“ war vor dem Neuladen offen, die Engine konnte sie aber nicht wieder öffnen. Die Seite startet ohne geöffnete Skizze, das Dokument bleibt unverändert. Du kannst die Skizze in der Zeitleiste mit Doppelklick erneut öffnen.",
       extrudeStartTitle: "Extrudieren konnte nicht gestartet werden",
       extrudeStartText:
-        "Es wurde keine Extrusion angelegt. Wähle die Fläche oder den Skizzenbereich noch einmal aus und starte das Extrudieren erneut. Bleibt der Fehler, melde ihn mit „Kopieren“; die Einzelheiten stehen unter den technischen Details.",
+        "Es wurde keine Extrusion angelegt. Wähle die Fläche oder den Skizzenbereich noch einmal aus und starte das Extrudieren erneut. Bleibt der Fehler, klicke auf „Fehler melden“; die Einzelheiten stehen unter den technischen Details.",
       extrudeEditTitle: "Die Extrusion konnte nicht geöffnet werden",
       extrudeEditText:
-        "Die Extrusion ließ sich nicht zum Bearbeiten öffnen und ist unverändert. Wähle sie in der Zeitleiste noch einmal aus und öffne sie erneut. Bleibt der Fehler, melde ihn mit „Kopieren“; die Einzelheiten stehen unter den technischen Details.",
+        "Die Extrusion ließ sich nicht zum Bearbeiten öffnen und ist unverändert. Wähle sie in der Zeitleiste noch einmal aus und öffne sie erneut. Bleibt der Fehler, klicke auf „Fehler melden“; die Einzelheiten stehen unter den technischen Details.",
       lineTypeText:
         "Die Linienart der gewählten Elemente blieb, wie sie war, und die Skizze ist unverändert. Warte einen Moment, bis die Engine bereit ist, und wähle die Linienart noch einmal. Die Einzelheiten stehen unter den technischen Details.",
       viewSaveTitle: "Ansicht {key} konnte nicht gespeichert werden",
@@ -1251,12 +1249,12 @@ export const de = {
     refused: {
       fileHeadline: "{name} wurde nicht geöffnet: Die Berechnung wird nicht fertig",
       fileText:
-        "Die Engine ist an diesem Dokument zweimal hängen geblieben oder abgestürzt ({what}) und wurde jedes Mal neu gestartet. Damit das nicht immer wieder passiert, öffnet {product} genau diesen Stand in dieser Sitzung nicht mehr. Unverändert: Die Datei auf dem Datenträger und das bisher offene Dokument. Abhilfe: Öffne eine ältere Sicherung der Datei. Hat eine Skizze sehr viele miteinander verbundene Abhängigkeiten (ab etwa 2.000 wird es sehr langsam), teile sie in mehrere Skizzen auf. Ist es eine gewöhnliche Datei, melde den Fehler mit „Kopieren“.",
+        "Die Engine ist an diesem Dokument zweimal hängen geblieben oder abgestürzt ({what}) und wurde jedes Mal neu gestartet. Damit das nicht immer wieder passiert, öffnet {product} genau diesen Stand in dieser Sitzung nicht mehr. Unverändert: Die Datei auf dem Datenträger und das bisher offene Dokument. Abhilfe: Öffne eine ältere Sicherung der Datei. Hat eine Skizze sehr viele miteinander verbundene Abhängigkeiten (ab etwa 2.000 wird es sehr langsam), teile sie in mehrere Skizzen auf. Ist es eine gewöhnliche Datei, klicke auf „Fehler melden“.",
       fileTextClosed:
-        "Die Engine ist an diesem Dokument zweimal hängen geblieben oder abgestürzt ({what}) und wurde jedes Mal neu gestartet. Damit das nicht immer wieder passiert, berechnet {product} genau diesen Stand in dieser Sitzung nicht mehr; das Dokument wurde wieder geschlossen. Unverändert: Die Datei auf dem Datenträger. Abhilfe: Öffne eine ältere Sicherung der Datei. Hat eine Skizze sehr viele miteinander verbundene Abhängigkeiten (ab etwa 2.000 wird es sehr langsam), teile sie in mehrere Skizzen auf. Ist es eine gewöhnliche Datei, melde den Fehler mit „Kopieren“.",
+        "Die Engine ist an diesem Dokument zweimal hängen geblieben oder abgestürzt ({what}) und wurde jedes Mal neu gestartet. Damit das nicht immer wieder passiert, berechnet {product} genau diesen Stand in dieser Sitzung nicht mehr; das Dokument wurde wieder geschlossen. Unverändert: Die Datei auf dem Datenträger. Abhilfe: Öffne eine ältere Sicherung der Datei. Hat eine Skizze sehr viele miteinander verbundene Abhängigkeiten (ab etwa 2.000 wird es sehr langsam), teile sie in mehrere Skizzen auf. Ist es eine gewöhnliche Datei, klicke auf „Fehler melden“.",
       fileHeadlineKept: "{name} wird nicht berechnet: Die Berechnung wird nicht fertig",
       fileTextKept:
-        "Die Engine ist an diesem Dokument zweimal hängen geblieben oder abgestürzt ({what}) und wurde jedes Mal neu gestartet. Damit das nicht immer wieder passiert, berechnet {product} genau diesen Stand in dieser Sitzung nicht mehr. Das wiederhergestellte Dokument bleibt offen, damit nichts verloren geht, zeigt aber keine Körper; sichere es mit „Speichern unter…“. Abhilfe: Hat eine Skizze sehr viele miteinander verbundene Abhängigkeiten (ab etwa 2.000 wird es sehr langsam), teile sie in mehrere Skizzen auf. Ist es eine gewöhnliche Datei, melde den Fehler mit „Kopieren“.",
+        "Die Engine ist an diesem Dokument zweimal hängen geblieben oder abgestürzt ({what}) und wurde jedes Mal neu gestartet. Damit das nicht immer wieder passiert, berechnet {product} genau diesen Stand in dieser Sitzung nicht mehr. Das wiederhergestellte Dokument bleibt offen, damit nichts verloren geht, zeigt aber keine Körper; sichere es mit „Speichern unter…“. Abhilfe: Hat eine Skizze sehr viele miteinander verbundene Abhängigkeiten (ab etwa 2.000 wird es sehr langsam), teile sie in mehrere Skizzen auf. Ist es eine gewöhnliche Datei, klicke auf „Fehler melden“.",
       changeHeadline: "Änderung nicht berechnet: Die Berechnung wird nicht fertig",
       changeText:
         "Die Engine ist an diesem Stand des Dokuments zweimal hängen geblieben oder abgestürzt ({what}) und wurde jedes Mal neu gestartet. {product} berechnet genau diesen Stand in dieser Sitzung nicht mehr. Unverändert: dein Dokument mit allen Schritten davor; gespeichert wurde nichts. Abhilfe: Mache die letzte Änderung rückgängig (Strg+Z) oder ändere sie; jeder andere Stand wird wieder berechnet.",
@@ -1322,7 +1320,7 @@ export const de = {
     sandboxWeakJob:
       "Windows konnte den Geometriekern weder abgeschottet noch mit niedriger Integrität starten. Er läuft mit deinen Benutzerrechten, begrenzt sind nur sein Speicher und das Starten von Programmen: Er könnte deine Dateien lesen und ändern. Das zählt nur, wenn eine präparierte Datei eine Lücke im Kern ausnutzt.",
     sandboxWeakTodo:
-      "Du kannst normal weiterarbeiten. Öffne bis dahin nur Dateien aus Quellen, denen du vertraust. Installiere {product} neu und starte Windows neu. Bleibt der Hinweis, kopiere unten die Version und melde es auf GitHub.",
+      "Du kannst normal weiterarbeiten. Öffne bis dahin nur Dateien aus Quellen, denen du vertraust. Installiere {product} neu und starte Windows neu. Bleibt der Hinweis, klicke unten auf „Fehler melden“.",
     copyVersion: "Version kopieren",
     searchLabel: "Bausteine durchsuchen",
     searchClear: "Suche leeren",
@@ -1396,14 +1394,17 @@ export const de = {
     whenDate: "{date}, {time}",
     channelNightly: "Nightly α",
     channelBeta: "Beta β",
+    channelRelease: "Release",
     errorHeadline1: "Update-Suche fehlgeschlagen: Der Update-Server hat nicht geantwortet",
     errorHeadline2: "Update-Download fehlgeschlagen: Die Prüfsumme der Datei stimmt nicht",
     errorHeadline3: "Update-Download fehlgeschlagen: Die Datei wurde nicht vollständig geladen",
     errorHeadline4: "Update konnte nicht installiert werden: Der Neustart ließ sich nicht starten",
+    errorHeadline5: "Kanal konnte nicht gewechselt werden: Der bisherige Kanal gilt weiter",
     errorText1: "{product} konnte nicht prüfen, ob eine neue Version vorliegt: Der Update-Server hat nicht geantwortet oder seine Antwort war nicht lesbar. Prüfe die Internetverbindung, eine Firewall oder einen Proxy und versuche es erneut. {product} arbeitet unverändert weiter.",
     errorText2: "Die Prüfsumme der heruntergeladenen Datei stimmt nicht mit der des Releases überein. Der Download ist beschädigt oder wurde verändert. {product} verwendet die Datei nicht, der nächste erfolgreiche Download ersetzt sie. Die installierte Version bleibt unverändert und funktioniert weiter. Versuche es erneut.",
     errorText3: "Der Download wurde unterbrochen oder die Datei ließ sich nicht speichern. Prüfe die Internetverbindung und den freien Speicherplatz und versuche es erneut. Die installierte Version bleibt unverändert.",
     errorText4: "Das heruntergeladene Update liegt bereit, ließ sich aber nicht anwenden: {product} konnte die Installation nicht anstoßen. {product} arbeitet in der installierten Version weiter. Versuche den Neustart erneut oder installiere beim Beenden.",
+    errorText5: "{product} konnte den neuen Kanal nicht übernehmen: Er ließ sich nicht speichern, oder es wird gerade ein Update geladen. Prüfe den freien Speicherplatz, warte einen laufenden Download ab und wähle den Kanal noch einmal. Deine Version und alle Einstellungen bleiben unverändert.",
     errorMeta: "Kanal: {channel}",
     errorDialogTitle: "Nach Updates suchen",
     retry: "Erneut versuchen",
@@ -1428,7 +1429,6 @@ export const de = {
       installed: "Installiert",
       newVersion: "Neu",
       download: "Download",
-      downloadDelta: "{size}, nur die Änderungen seit deiner Version",
       downloadFull: "{size}, das vollständige Paket",
       notesNone: "Zu dieser Version gibt es keine Beschreibung der Neuerungen.",
       notesHeading: "Das ist neu in {version}",
@@ -1471,7 +1471,11 @@ export const de = {
     },
     settings: {
       channel: "Kanal",
-      channelNote: "Festgelegt bei der Installation.",
+      channelAlias: "Nightly Beta Release Vorabversion Update-Kanal",
+      channelReleaseHelp: "Nur fertige Versionen.",
+      channelBetaHelp: "Fertige Versionen und Betas. Eine Beta zeigt früher, was in die nächste fertige Version kommt.",
+      channelNightlyHelp: "Fertige Versionen und Nightlys. Eine Nightly ist der neueste Stand und kann noch Fehler haben.",
+      channelNote: "Ein Wechsel gilt ab der nächsten Suche. {product} installiert nie eine ältere Version: Ist deine neuer als die des gewählten Kanals, bleibt sie, bis dort eine neuere erscheint.",
       version: "Installierte Version",
       check: "Suche",
       frequency: "Nach Updates suchen",

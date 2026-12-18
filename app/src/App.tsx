@@ -1,12 +1,16 @@
 import { MotionConfig } from "motion/react";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AboutDialog } from "./about/AboutDialog.tsx";
 import { devParams } from "./dev/params.ts";
 import { FeaturesDialog } from "./features/FeaturesDialog.tsx";
 import { FileDialogs } from "./files/FileDialogs.tsx";
+import { setDocumentSource } from "./report/known-names.ts";
+import { ReportDialog } from "./report/ReportDialog.tsx";
+import { helperStore } from "./help/live-helper-runtime.ts";
 import { getFileServices } from "./files/host.ts";
 import { useI18n } from "./i18n/runtime.ts";
 import { MainWindow } from "./screens/main/MainWindow.tsx";
+import { startStep } from "./platform-limits.ts";
 import { getMainModel, startNewDocument } from "./screens/main/main-model.ts";
 import { useSettingsProblems } from "./prefs/use-settings-problems.tsx";
 import { patchUrl, readUrlState } from "./screens/main/url-state.ts";
@@ -15,7 +19,7 @@ import { isWelcomeHidden, setWelcomeHidden } from "./screens/welcome/preference.
 import { Welcome } from "./screens/welcome/Welcome.tsx";
 import { UpdatesHost } from "./updates/UpdatesHost.tsx";
 import { ConfirmProvider, useConfirm } from "./ui/Confirm.tsx";
-import { engineStatusToProgress, selectEngineView, type CrashNames } from "./ui/loading/engine.ts";
+import { engineStatusToProgress, selectEngineView, withStartStep, type CrashNames } from "./ui/loading/engine.ts";
 import { LoadingPanel } from "./ui/loading/LoadingPanel.tsx";
 import { LoadingScreen } from "./ui/loading/LoadingScreen.tsx";
 import { useEngineSession } from "./ui/loading/useEngineSession.ts";
@@ -39,6 +43,7 @@ function Shell() {
   // Without a demo parameter the real engine starts. Demo scenes (dev channel only) replace it with a made-up sequence.
   const real = demo === undefined;
   const engine = useEngineSession(real);
+  const before = useSyncExternalStore(startStep.subscribe, startStep.get, startStep.get);
   const [startupDone, setStartupDone] = useState(!real && startupDemo === undefined);
   // Once the welcome screen was dealt with the address says so (screen=main), so a reload goes straight to the main window.
   const [welcomeOpen, setWelcomeOpen] = useState(() =>
@@ -54,18 +59,24 @@ function Shell() {
   const engineSession = engine?.session ?? null;
   const files = useMemo(() => (engineSession ? getFileServices(getMainModel(engineSession), engineSession) : null), [engineSession]);
 
+  // The names in the open document are taken out of an error text before it goes into a bug report.
+  useEffect(() => {
+    if (engineSession) setDocumentSource(() => getMainModel(engineSession).document.getSnapshot());
+  }, [engineSession]);
+
   // After a crash the backups are offered once the start is over and the welcome screen is out of the way.
   const recoveryChecked = useRef(false);
+  const [recoveryAnswered, setRecoveryAnswered] = useState(false);
   useEffect(() => {
     if (!files || recoveryChecked.current || !startupDone || welcomeOpen) return;
     recoveryChecked.current = true;
-    void files.flow.checkRecovery();
+    void files.flow.checkRecovery().finally(() => setRecoveryAnswered(true));
   }, [files, startupDone, welcomeOpen]);
 
   // A damaged or unwritable settings file is told once the start is over and the welcome screen is out of the way.
   useSettingsProblems(startupDone && !welcomeOpen);
 
-  const notAvailable = (messageKey: "app.notAvailableOpen" | "app.notAvailableTour") => {
+  const notAvailable = (messageKey: "app.notAvailableOpen") => {
     void confirm({ title: t("app.notAvailableTitle"), message: t(messageKey), confirmLabel: t("common.ok"), hideCancel: true });
   };
 
@@ -118,6 +129,8 @@ function Shell() {
         session={engine?.session ?? null}
         engineReady={engine?.status.phase === "ready"}
         arrived={startupDone}
+        // The live helper never comes before the offer to restore a backup: the search for backups has ended and the offer, if there was one, is answered.
+        helperReady={startupDone && !welcomeOpen && (files === null || recoveryAnswered)}
         overlay={
           <>
             <Suspense fallback={null}>
@@ -133,7 +146,7 @@ function Shell() {
 
       {engine && view === "screen" ? (
         <LoadingScreen
-          progress={engineStatusToProgress(engine.status, t, "start")}
+          progress={withStartStep(engineStatusToProgress(engine.status, t, "start"), before)}
           onAction={onEngineAction}
           onHandoverDone={() => setStartupDone(true)}
         />
@@ -169,7 +182,11 @@ function Shell() {
             if (outcome === "done") closeWelcome();
           });
         }}
-        onTour={() => notAvailable("app.notAvailableTour")}
+        onTour={() => {
+          // The short tour is the intro of the live helper: the welcome screen goes, the intro opens once nothing else is on the screen.
+          closeWelcome();
+          helperStore.requestIntro();
+        }}
         dontShowAgain={dontShowAgain}
         onDontShowAgainChange={(value) => {
           setDontShowAgain(value);
@@ -185,6 +202,9 @@ function Shell() {
 
       {/* The feature overview "Was kann HalfCube?": from the welcome screen and from "About HalfCube"; its state is in the address too. */}
       <FeaturesDialog ready={startupDone} />
+
+      {/* "Report a bug": from "About HalfCube" and from every error notice, over whatever is open. */}
+      <ReportDialog />
 
       {/* The update function: automatic checks, the update windows, "What's new" after an update. */}
       <UpdatesHost ready={startupDone} welcomeOpen={welcomeOpen} />

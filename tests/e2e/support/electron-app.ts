@@ -3,17 +3,23 @@
 // (HALFCUBE_WINDOW=inactive, HALFCUBE_WINDOW_DISPLAY=secondary), with its own empty user data folder, a first-start
 // file, and a check that no engine process is left behind when it is closed. Keyboard, focus and clicks of the tests go
 // through the DevTools protocol and Playwright's focus emulation, never through the operating system's focus.
-import { spawnSync } from "node:child_process";
+import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { _electron, expect, type ElectronApplication, type Page } from "@playwright/test";
+import { DatabaseSync } from "node:sqlite";
+import { SettingsDb, settingsFileIn } from "../../../desktop/src/settings/settings-db.ts";
 import { desktopDir, repoRoot } from "./paths.ts";
 
 export interface ElectronOptions {
   /** Language the first-start file hands to the program (what the installer would write). */
-  language?: "de" | "en";
+  language?: "de" | "en" | "es" | "fr" | "it" | "ru";
+  /** False: the installer left no first-start file (a program that was not installed by the setup): the language then follows the system. */
+  setupChoices?: boolean;
+  /** Extra command line switches of Electron (before the program), e.g. "--lang=ru" for the language of the system. */
+  args?: string[];
   colorMode?: "light" | "dark";
   /** Extra environment for this launch. */
   env?: Record<string, string>;
@@ -22,6 +28,38 @@ export interface ElectronOptions {
    * on purpose and starts it again on the same data (crash recovery). The caller removes it; close() leaves it alone.
    */
   userDataFolder?: string;
+}
+
+/** The value of the "help.seen" setting that marks the introduction and the hints of every view as seen (app/src/help/live-helper-model.ts). */
+export const HELP_ALL_SEEN = "intro,main,sketch";
+
+/**
+ * Stores "help.seen" in the settings file before the program starts, unless the file has a value for it already: the introduction and the
+ * hints of the live helper open over the main window on a first start and would stand in the way of every other spec. A spec that is about
+ * the helper writes its own value (app.open(search, { "help.seen": "..." }) or the file of a started program). A file that cannot be read is
+ * left exactly as it is: opening it here would repair it, and the program under test is the one that has to find the damage and report it.
+ */
+function markHelpSeen(dataFolder: string): void {
+  if (existsSync(settingsFileIn(dataFolder)) && !readable(settingsFileIn(dataFolder))) return;
+  const { db } = SettingsDb.open({ file: settingsFileIn(dataFolder) });
+  try {
+    if (db.load().values["help.seen"] === undefined) db.write({ "help.seen": HELP_ALL_SEEN }, []);
+  } finally {
+    db.close();
+  }
+}
+
+function readable(file: string): boolean {
+  let db: DatabaseSync | null = null;
+  try {
+    db = new DatabaseSync(file, { readOnly: true });
+    db.prepare("SELECT count(*) FROM settings").get();
+    return true;
+  } catch {
+    return false;
+  } finally {
+    db?.close();
+  }
 }
 
 export interface LaunchedElectron {
@@ -118,36 +156,73 @@ function pickEngineExecutable(): string {
   return found;
 }
 
+/** One process: its id alone does not name it, Windows gives the id of an ended process to a new one at any time. */
+interface ProcessIdentity {
+  pid: number;
+  name: string;
+  /** When it started (ticks); together with the id this is one process and no other. */
+  started: string;
+}
+
+/** Asks Windows about its processes. On a machine short of memory PowerShell itself fails to start now and then: that says nothing about the program, so it is asked again. */
+function ask(script: string): SpawnSyncReturns<string> {
+  for (let attempt = 1; ; attempt++) {
+    const r = spawnSync("powershell", ["-NoProfile", "-NonInteractive", "-Command", script], { encoding: "utf8", windowsHide: true });
+    if (r.status === 0 || attempt === 3) return r;
+  }
+}
+
+/** The processes with these ids as they are now (Windows). */
+function identify(pids: readonly number[]): ProcessIdentity[] {
+  if (process.platform !== "win32" || pids.length === 0) return [];
+  const script = `Get-CimInstance Win32_Process -Filter "${pids.map((id) => `ProcessId=${id}`).join(" OR ")}" | ForEach-Object { "$($_.ProcessId) $($_.CreationDate.Ticks) $($_.Name)" }`;
+  const r = ask(script);
+  if (r.status !== 0) throw new Error(`Could not look for the processes ${pids.join(", ")}: ${r.stderr}`);
+  return r.stdout.split(/\r?\n/).flatMap((line) => {
+    const m = /^(\d+) (\d+) (.+)$/.exec(line.trim());
+    return m ? [{ pid: Number(m[1]), started: m[2]!, name: m[3]! }] : [];
+  });
+}
+
+/** Those of the processes that are still running, as the very same processes (Windows). */
+function stillRunning(processes: readonly ProcessIdentity[]): ProcessIdentity[] {
+  const now = identify(processes.map((p) => p.pid));
+  return processes.filter((p) => now.some((q) => q.pid === p.pid && q.started === p.started));
+}
+
 /** Engine and sandbox launcher processes that belong to the program `parentPid` (Windows). */
-function engineProcesses(parentPid: number): { engines: number[]; launchers: number[] } {
+function engineProcesses(parentPid: number): { engines: ProcessIdentity[]; launchers: ProcessIdentity[] } {
   if (process.platform !== "win32") return { engines: [], launchers: [] };
   // The program starts the engine through the sandbox launcher (desktop/src/engine-path.ts), so the engine is a grandchild:
   // program -> halfcube-engine-sandbox.exe -> halfcube-engine.exe. Without the launcher (an older build, or
   // HALFCUBE_ENGINE_SANDBOX=0) it is a direct child.
   const script =
     `$all = @(Get-CimInstance Win32_Process -Filter "Name='halfcube-engine.exe' OR Name='halfcube-engine-sandbox.exe'"); ` +
-    `$l = @($all | Where-Object { $_.Name -eq 'halfcube-engine-sandbox.exe' -and $_.ParentProcessId -eq ${parentPid} } | ForEach-Object { $_.ProcessId }); ` +
-    `$l | ForEach-Object { "L $_" }; ` +
-    `$all | Where-Object { $_.Name -eq 'halfcube-engine.exe' -and ($_.ParentProcessId -eq ${parentPid} -or $l -contains $_.ParentProcessId) } | ForEach-Object { "E $($_.ProcessId)" }`;
-  const r = spawnSync("powershell", ["-NoProfile", "-NonInteractive", "-Command", script], { encoding: "utf8" });
+    `$l = @($all | Where-Object { $_.Name -eq 'halfcube-engine-sandbox.exe' -and $_.ParentProcessId -eq ${parentPid} }); ` +
+    `$l | ForEach-Object { "L $($_.ProcessId) $($_.CreationDate.Ticks)" }; ` +
+    `$ids = @($l | ForEach-Object { $_.ProcessId }); ` +
+    `$all | Where-Object { $_.Name -eq 'halfcube-engine.exe' -and ($_.ParentProcessId -eq ${parentPid} -or $ids -contains $_.ParentProcessId) } | ForEach-Object { "E $($_.ProcessId) $($_.CreationDate.Ticks)" }`;
+  const r = ask(script);
   if (r.status !== 0) throw new Error(`Could not list engine processes: ${r.stderr}`);
-  const engines: number[] = [];
-  const launchers: number[] = [];
+  const engines: ProcessIdentity[] = [];
+  const launchers: ProcessIdentity[] = [];
   for (const line of r.stdout.split(/\r?\n/)) {
-    const m = /^([EL]) (\d+)$/.exec(line.trim());
-    if (m) (m[1] === "E" ? engines : launchers).push(Number(m[2]));
+    const m = /^([EL]) (\d+) (\d+)$/.exec(line.trim());
+    if (!m) continue;
+    const engine = m[1] === "E";
+    (engine ? engines : launchers).push({ pid: Number(m[2]), name: engine ? "halfcube-engine.exe" : "halfcube-engine-sandbox.exe", started: m[3]! });
   }
   return { engines, launchers };
 }
 
 /** PIDs of the halfcube-engine.exe processes of the program `parentPid` (its children, or its sandbox launcher's) (Windows). */
 export function engineChildren(parentPid: number): number[] {
-  return engineProcesses(parentPid).engines;
+  return engineProcesses(parentPid).engines.map((p) => p.pid);
 }
 
 /** PIDs of the halfcube-engine-sandbox.exe processes the program `parentPid` started (Windows). */
 export function sandboxLaunchers(parentPid: number): number[] {
-  return engineProcesses(parentPid).launchers;
+  return engineProcesses(parentPid).launchers.map((p) => p.pid);
 }
 
 export function processAlive(pid: number): boolean {
@@ -161,6 +236,9 @@ export const printProgramsFolder = (userData: string): string => join(userData, 
 /** The file a test's "3D drucken" writes its program starts to, one JSON line each, instead of starting anything. */
 export const printSpawnLog = (userData: string): string => join(userData, "print-spawn.log");
 
+/** How long the start of the program may take until its page is there. */
+const START_MS = 55_000;
+
 export async function launchElectron(options: ElectronOptions = {}): Promise<LaunchedElectron> {
   const mainFile = join(desktopDir, "main.cjs");
   if (!existsSync(mainFile)) throw new Error(`${mainFile} does not exist; the desktop bundle was not built (tests/e2e/support/prepare.ts).`);
@@ -170,7 +248,9 @@ export async function launchElectron(options: ElectronOptions = {}): Promise<Lau
   const userData = options.userDataFolder ?? mkdtempSync(join(tmpdir(), "halfcube-e2e-"));
   mkdirSync(userData, { recursive: true });
   const choices = join(userData, "setup-choices.json");
-  writeFileSync(choices, JSON.stringify({ version: 1, language: options.language ?? "en", colorMode: options.colorMode ?? "light" }));
+  if (options.setupChoices !== false) writeFileSync(choices, JSON.stringify({ version: 1, language: options.language ?? "en", colorMode: options.colorMode ?? "light" }));
+
+  markHelpSeen(join(userData, "data"));
 
   const env: Record<string, string> = {};
   for (const [k, v] of Object.entries(process.env)) if (v !== undefined) env[k] = v;
@@ -192,14 +272,33 @@ export async function launchElectron(options: ElectronOptions = {}): Promise<Lau
 
   const scale = forcedScale();
   const switches = scale === null ? [] : [`--force-device-scale-factor=${scale}`];
-  const app = await _electron.launch({ executablePath: electronExe, args: [...switches, mainFile], env, timeout: 60_000 });
+  // Every step of the start has the same deadline, a little before the one of the tests (60 s): a start that hangs names the step and shows what the program wrote.
+  const deadline = Date.now() + START_MS;
+  const left = (): number => Math.max(1, deadline - Date.now());
+  const app = await _electron.launch({ executablePath: electronExe, args: [...switches, ...(options.args ?? []), mainFile], env, timeout: START_MS });
+  let written = "";
+  for (const stream of [app.process().stdout, app.process().stderr]) stream?.on("data", (chunk: Buffer) => (written = (written + chunk.toString("utf8")).slice(-8000)));
+  const step = async <T>(name: string, work: Promise<T>): Promise<T> => {
+    let timer: NodeJS.Timeout | undefined;
+    const late = new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(() => {
+        spawnSync("taskkill", ["/PID", String(app.process().pid), "/T", "/F"], { windowsHide: true });
+        reject(new Error(`The program hangs while it starts: "${name}" was not done ${START_MS / 1000} s after the start. What it wrote:\n${written}`));
+      }, left());
+    });
+    try {
+      return await Promise.race([work, late]);
+    } finally {
+      clearTimeout(timer);
+    }
+  };
   // app.process() is the process Playwright started; the main process (parent of the engine) is what the program reports.
   const launcherPid = app.process().pid;
-  const pid = await app.evaluate(() => process.pid);
-  const page = await app.firstWindow({ timeout: 60_000 });
+  const pid = await step("the main process answers", app.evaluate(() => process.pid));
+  const page = await step("the first window", app.firstWindow({ timeout: START_MS + 5000 }));
   // A test window that could be activated could take the foreground from whatever the owner is doing (a fullscreen
   // game loses its frame): refuse to run with it.
-  const focusable = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map((w) => w.isFocusable()));
+  const focusable = await step("the state of the window", app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map((w) => w.isFocusable())));
   if (focusable.some(Boolean)) {
     await app.close().catch(() => undefined);
     if (ownsFolder) rmSync(userData, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
@@ -210,7 +309,7 @@ export async function launchElectron(options: ElectronOptions = {}): Promise<Lau
   page.on("console", (m) => {
     if (m.type() === "error") errors.push(`console.error: ${m.text()}`);
   });
-  await page.waitForLoadState("domcontentloaded");
+  await step("the page is loaded", page.waitForLoadState("domcontentloaded"));
 
   return {
     app,
@@ -226,25 +325,30 @@ export async function launchElectron(options: ElectronOptions = {}): Promise<Lau
       if (processAlive(pid)) throw new Error(`The program (pid ${pid}) did not end after taskkill.`);
     },
     async close() {
-      const found = engineProcesses(pid);
+      let found: ReturnType<typeof engineProcesses>;
+      let own: ProcessIdentity[];
+      try {
+        found = engineProcesses(pid);
+        own = identify([...new Set([pid, ...(launcherPid === undefined ? [] : [launcherPid])])]);
+      } catch (error) {
+        // Nothing can be checked, but the program is closed all the same.
+        await app.close().catch(() => undefined);
+        throw error;
+      }
       // The launchers end with their engines; a launcher left behind would hold its engine's job open.
       const engines = [...found.engines, ...found.launchers];
       await app.close().catch(() => undefined);
-      const survivors: number[] = [];
-      for (const enginePid of engines) {
-        // The engine ends with its host; give the operating system a moment to finish the process.
-        const deadline = Date.now() + 5000;
-        while (processAlive(enginePid) && Date.now() < deadline) await new Promise((r) => setTimeout(r, 100));
-        if (processAlive(enginePid)) {
-          survivors.push(enginePid);
-          spawnSync("taskkill", ["/PID", String(enginePid), "/T", "/F"]);
-        }
+      // The engine ends with its host; give the operating system a moment to finish the process.
+      const deadline = Date.now() + 5000;
+      let survivors = stillRunning(engines);
+      while (survivors.length > 0 && Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 100));
+        survivors = stillRunning(survivors);
       }
-      for (const p of [pid, launcherPid]) {
-        if (p !== undefined && processAlive(p)) spawnSync("taskkill", ["/PID", String(p), "/T", "/F"]);
-      }
+      const programs = stillRunning(own);
+      for (const p of [...survivors, ...programs]) spawnSync("taskkill", ["/PID", String(p.pid), "/T", "/F"], { windowsHide: true });
       if (ownsFolder) rmSync(userData, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
-      if (survivors.length > 0) throw new Error(`Engine process(es) ${survivors.join(", ")} survived the end of the program (parent ${pid}); killed by the test.`);
+      if (survivors.length > 0) throw new Error(`Engine process(es) ${survivors.map((p) => `${p.name} ${p.pid}`).join(", ")} survived the end of the program (parent ${pid}, ${programs.length > 0 ? "still running" : "ended"}) by 5 s; killed by the test.`);
     },
   };
 }

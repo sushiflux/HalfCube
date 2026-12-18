@@ -1,8 +1,9 @@
 // The status bar: what is selected, how many steps failed, the unit and the version. The version carries the channel
 // symbol; the program kind is a data attribute for tests, not text. The early-access label next to it is a button that opens
 // "About HalfCube". After "Bereit" comes the line about the active view (its room is reserved for the longest text, so nothing moves).
-// The bar never gets wider than the window: the sketch name and the selection are the parts that shrink (ellipsis, full text as the tooltip), each
-// at most 40 % of the left side; the view line, the problem count, the unit and the version keep their size, and a failure text is not in this
+// The bar never gets wider than the window: the sketch name and the selection (names the user typed) are the parts that shrink (ellipsis, full text as
+// the tooltip), each at most 40 % of the left side; the fixed words and the view line, the problem count, the unit and the version keep their size and, when
+// the left side is too narrow for them (longer words of another language), wrap into a second line of the bar. A failure text is not in this
 // bar (it has its own dialog). The message of the bar is laid over the whole left side, so it never takes room from the names and is never cut.
 // While the engine runs with less protection than an AppContainer gives (about/sandbox-view.ts), a chip "Weniger Schutz" next to the version
 // opens "About", where the note says what it means and what to do. It is a rare technical state, so its room is not reserved.
@@ -77,12 +78,12 @@ export function StatusBar({ view, selection, selectNote, editing, message, onHol
   const warning = message?.tone === "warning";
   const sandbox = useSandboxLevel();
   return (
-    <footer className="relative flex h-[22px] flex-none items-center gap-[18px] border-t border-line bg-surface px-3 text-[12px] whitespace-nowrap text-muted" data-testid="status-bar" data-platform="desktop">
+    <footer className="relative flex min-h-[22px] flex-none items-center gap-[18px] border-t border-line bg-surface px-3 text-[12px] whitespace-nowrap text-muted" data-testid="status-bar" data-platform="desktop">
       {/* The left side is one box that takes the room between the window edge and the right group; the message is laid over exactly that box. */}
-      <div className="relative flex min-w-0 flex-1 items-center gap-[18px] self-stretch" data-testid="status-left">
+      <div className="relative flex min-w-0 flex-1 flex-wrap content-center items-center gap-x-[18px] self-stretch" data-testid="status-left">
         {/* The two names that can be long (the sketch being edited, the selection) may be cut with an ellipsis when the window is too narrow: the full text is the tooltip,
             and the tree names the same things. They are the only shrinking parts of the left side, so the bar never gets wider than the window. */}
-        <span data-testid="status-editing" title={editing ?? undefined} className="max-w-[40%] min-w-0 truncate">
+        <span data-testid="status-editing" title={editing ?? undefined} className={editing === null ? "flex-none" : "max-w-[40%] min-w-0 truncate"}>
           {editing ?? t("main.status.ready")}
         </span>
         {view ? (
@@ -95,7 +96,7 @@ export function StatusBar({ view, selection, selectNote, editing, message, onHol
             {view.text}
           </span>
         ) : null}
-        <span data-testid="status-selection" title={selection ? t("main.status.selection", { name: selection }) : undefined} className="max-w-[40%] min-w-0 truncate">
+        <span data-testid="status-selection" title={selection ? t("main.status.selection", { name: selection }) : undefined} className={selection ? "max-w-[40%] min-w-0 truncate" : "flex-none"}>
           {selection ? t("main.status.selection", { name: selection }) : t("main.status.noSelection")}
         </span>
         {selectNote ? (
@@ -132,7 +133,7 @@ export function StatusBar({ view, selection, selectNote, editing, message, onHol
           onFocus={() => warning && onHoldMessage?.(true)}
           onBlur={() => warning && onHoldMessage?.(false)}
           className={cx(
-            "absolute bottom-0 -left-3 z-20 flex min-h-[22px] w-[calc(100%+0.75rem)] items-center gap-2 border-t border-line bg-surface pr-1 pl-3 whitespace-normal",
+            "absolute bottom-0 -left-3 z-20 flex min-h-[max(22px,100%)] w-[calc(100%+0.75rem)] items-center gap-2 border-t border-line bg-surface pr-1 pl-3 whitespace-normal",
             !open && "pointer-events-none opacity-0",
           )}
         >

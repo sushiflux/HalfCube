@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { TypedFields } from "../../../app/src/screens/sketch/typed-fields.ts";
 import { catalogues, formatMessage, lookup } from "../../../app/src/i18n/core.ts";
-import type { Language } from "../../../app/src/i18n/types.ts";
+import type { ContentLanguage as Language } from "../../../app/src/i18n/registry.ts";
 import { fieldErrorText } from "../../../app/src/model/texts.ts";
 
 const fields = () => new TypedFields<"scaleFactor">([{ id: "scaleFactor", kind: "factor" }]);

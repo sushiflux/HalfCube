@@ -2,7 +2,9 @@
 // page's requests. It never checks by itself. Velopack sits behind the small `VelopackAdapter` interface (the real one is
 // velopack-adapter.ts), so every transition is unit-tested with a fake and this file loads neither Electron nor Velopack.
 import type {
+  ChannelChangeResult,
   NewerDownloadFailure,
+  UpdateChannel,
   UpdateCheckResult,
   UpdateError,
   UpdateErrorCode,
@@ -13,7 +15,7 @@ import type {
 } from "../../../app/src/updates/types.ts";
 import { formatVersion, type Channel } from "../../../app/src/version.ts";
 import { describeFeed, type FeedSource } from "./feed.ts";
-import { mapPackVersion } from "./version-map.ts";
+import { channelOfPackVersion, channelReceives, mapPackVersion } from "./version-map.ts";
 import { branding } from "../../../app/src/branding.ts";
 
 /** An update package as the adapter reports it: the feed's version and sizes, plus Velopack's own object, opaque here. */
@@ -24,10 +26,8 @@ export interface FoundUpdate {
   version: string;
   /** The release notes the feed carries; "" when there are none. */
   notesMarkdown: string;
-  /** Bytes the download will fetch (the sum of the deltas, or the full package). */
+  /** Bytes the download will fetch. */
   downloadBytes: number;
-  /** True when Velopack applies deltas, false when it fetches the full package. */
-  delta: boolean;
 }
 
 export interface VelopackAdapter {
@@ -48,11 +48,14 @@ export type AdapterLoad =
   | { ok: false; reason: Exclude<UpdatesUnavailableReason, "dev-build">; detail: string };
 
 export interface UpdateServiceOptions {
-  /** The channel the program was built for; the installer packs the same one, so it is also Velopack's channel. */
+  /** The channel this installation follows at the start (channel-choice.ts), or "dev" for a dev build, which has no updates. */
   channel: Channel;
-  feed: FeedSource;
-  /** Loads Velopack and builds the adapter. Called once, and never for a dev build. */
-  loadAdapter: () => AdapterLoad;
+  /** The update source of a channel. */
+  feed: (channel: UpdateChannel) => FeedSource;
+  /** Loads Velopack and builds the adapter for a channel: at the start and for each change of the channel, never for a dev build. */
+  loadAdapter: (channel: UpdateChannel) => AdapterLoad;
+  /** Keeps the chosen channel for the next starts; throws the system's error when that fails. */
+  storeChannel?: (channel: UpdateChannel) => void;
   /** Ends the program (app.quit()). */
   quit: () => void;
   /** Operator log, one line per call. */
@@ -140,7 +143,9 @@ export class UpdateService {
   private readonly now: () => Date;
   private readonly listeners = new Set<(state: UpdateState) => void>();
   private readonly unsupported: UpdatesUnavailableReason | null;
-  private readonly adapter: VelopackAdapter | null;
+  /** The channel followed now; null for a dev build. */
+  private channel: UpdateChannel | null;
+  private adapter: VelopackAdapter | null;
   /** The version Velopack installed (its manifest); no offer at or below it is ever taken. "" when unsupported. */
   private readonly installedVersion: string;
   private phase: UpdatePhase = { kind: "none" };
@@ -169,14 +174,16 @@ export class UpdateService {
     this.options = options;
     this.now = options.now ?? (() => new Date());
 
-    if (options.channel === "dev") {
+    this.channel = options.channel === "dev" ? null : options.channel;
+
+    if (this.channel === null) {
       this.unsupported = "dev-build";
       this.adapter = null;
       this.installedVersion = "";
       this.log("Updates: Entwicklungsstand (Kanal dev), die Update-Funktion ist aus.");
       return;
     }
-    const loaded = options.loadAdapter();
+    const loaded = options.loadAdapter(this.channel);
     if (!loaded.ok) {
       this.unsupported = loaded.reason;
       this.adapter = null;
@@ -187,12 +194,15 @@ export class UpdateService {
     this.unsupported = null;
     this.adapter = loaded.adapter;
     this.installedVersion = loaded.adapter.currentVersion();
-    this.log(`Updates: Kanal ${options.channel}, installierte Version ${this.installedVersion}, Quelle ${describeFeed(options.feed)}.`);
+    this.log(`Updates: Kanal ${this.channel}, installierte Version ${this.installedVersion}, Quelle ${describeFeed(options.feed(this.channel))}.`);
 
     // An update an earlier session downloaded and nobody installed shows as ready right away.
     try {
       const pending = loaded.adapter.pending();
-      if (pending && this.isNewerThanInstalled(pending)) {
+      if (pending && !this.isReceived(pending)) {
+        // Downloaded before the channel was changed. The package stays unused on disk; the next download removes it.
+        this.log(`Updates: Das geladene Paket ${pending.version} gehört nicht zum Kanal ${this.channel} und wird nicht angeboten.`);
+      } else if (pending && this.isNewerThanInstalled(pending)) {
         this.known = this.sanitize(pending);
         const offer = this.buildOffer(this.known);
         this.phase = { kind: "ready", offer };
@@ -206,10 +216,10 @@ export class UpdateService {
   }
 
   getState(): UpdateState {
-    if (this.unsupported !== null || this.options.channel === "dev") {
+    if (this.unsupported !== null || this.channel === null) {
       return { supported: false, reason: this.unsupported ?? "dev-build" };
     }
-    return { supported: true, channel: this.options.channel, phase: this.phase, checking: this.checking };
+    return { supported: true, channel: this.channel, phase: this.phase, checking: this.checking };
   }
 
   /** Registers a listener for every state change; returns the function that removes it. */
@@ -304,6 +314,49 @@ export class UpdateService {
       this.emit();
     }
     return this.getState();
+  }
+
+  /**
+   * Follows another channel from now on. A check that runs is waited for; a download that runs refuses the change, since Velopack can
+   * neither cancel it nor start a second one beside it. Nothing is checked or installed here, and a version older than the installed
+   * one is never offered afterwards either, so changing to a calmer channel means waiting for its next newer version.
+   */
+  async setChannel(channel: UpdateChannel): Promise<ChannelChangeResult> {
+    if (this.inflight) await this.inflight;
+    // From here on synchronous, so no check can start in between.
+    const refuse = (cause: unknown): ChannelChangeResult => {
+      const error = this.makeError("HC-UPDATE-005", `Changing the update channel to ${channel} failed.`, cause);
+      this.log(`Updates: Der Kanal konnte nicht auf ${channel} geändert werden (${error.detail})`);
+      return { ok: false, error, state: this.getState() };
+    };
+    if (this.adapter === null || this.channel === null) return refuse(new Error("This copy has no updater."));
+    if (channel === this.channel) return { ok: true, state: this.getState() };
+    if (this.phase.kind === "downloading") return refuse(new Error("An update is downloading; the channel can be changed when the download has ended."));
+
+    const loaded = this.options.loadAdapter(channel);
+    if (!loaded.ok) return refuse(new Error(loaded.detail));
+    try {
+      this.options.storeChannel?.(channel);
+    } catch (error) {
+      return refuse(error);
+    }
+    const before = this.channel;
+    this.adapter = loaded.adapter;
+    this.channel = channel;
+    this.failedNewer = null;
+    this.fallback = null;
+    const phase = this.phase;
+    if ((phase.kind === "ready" || phase.kind === "on-exit") && this.known && this.isReceived(this.known)) {
+      // A full release that is already downloaded belongs to the new channel as well.
+      this.phase = { kind: phase.kind, offer: phase.offer };
+    } else {
+      this.known = null;
+      this.installOnExit = false;
+      this.phase = { kind: "none" };
+    }
+    this.log(`Updates: Kanal von ${before} auf ${channel} geändert, Quelle ${describeFeed(this.options.feed(channel))}.`);
+    this.emit();
+    return { ok: true, state: this.getState() };
   }
 
   /**
@@ -405,6 +458,10 @@ export class UpdateService {
     if (phase.kind === "downloading") return null;
 
     let found = raw === null ? null : this.sanitize(raw);
+    if (found !== null && !this.isReceived(found)) {
+      this.log(`Updates: Das Angebot ${found.version} gehört nicht zum Kanal ${this.channel} und wird verworfen.`);
+      found = null;
+    }
     // Never a downgrade, and not the installed version again: checked here too instead of relying on Velopack alone
     // (a feed entry or a future option such as AllowVersionDowngrade must not make HalfCube install an older version).
     if (found !== null && !this.isNewerThanInstalled(found)) {
@@ -439,7 +496,7 @@ export class UpdateService {
     const offer = this.buildOffer(found);
     this.known = found;
     this.phase = { kind: "available", offer };
-    this.log(`Updates: ${offer.display} ist verfügbar (${offer.delta ? "Delta" : "volles Paket"}, ${offer.downloadBytes} Bytes).`);
+    this.log(`Updates: ${offer.display} ist verfügbar (${offer.downloadBytes} Bytes).`);
     return found;
   }
 
@@ -455,7 +512,7 @@ export class UpdateService {
     this.known = found;
     this.lastProgressAt = 0;
     this.phase = { kind: "downloading", offer, receivedBytes: 0, percent: 0 };
-    this.log(`Updates: Herunterladen von ${offer.display} beginnt (${offer.delta ? "Delta" : "volles Paket"}, ${offer.downloadBytes} Bytes).`);
+    this.log(`Updates: Herunterladen von ${offer.display} beginnt (${offer.downloadBytes} Bytes).`);
     this.emit();
 
     try {
@@ -505,6 +562,12 @@ export class UpdateService {
     return order !== null && order > 0;
   }
 
+  /** False for a version of a channel the followed one does not receive (a beta for a Nightly user, any pre-release for "release"). */
+  private isReceived(found: FoundUpdate): boolean {
+    const channel = channelOfPackVersion(found.version);
+    return channel === null || this.channel === null || channelReceives(this.channel, channel);
+  }
+
   private isNewer(found: FoundUpdate, current: FoundUpdate): boolean {
     const order = compareSemVer(found.version, current.version);
     return order !== null && order > 0;
@@ -532,17 +595,19 @@ export class UpdateService {
   }
 
   private buildOffer(found: FoundUpdate): UpdateOffer {
-    const channel = this.options.channel;
-    if (channel === "dev") throw new Error("A dev build has no update offers.");
-    const mapped = mapPackVersion(found.version, channel, found.notesMarkdown);
+    const followed = this.channel;
+    if (followed === null) throw new Error("A dev build has no update offers.");
+    const mapped = mapPackVersion(found.version, followed, found.notesMarkdown);
     // A version that is not one of the shapes of the installer script is shown as it came, with a "v".
     const id = mapped?.id ?? `v${found.version}`;
-    return { id, channel, display: formatVersion(id, channel), downloadBytes: found.downloadBytes, delta: found.delta, notesMarkdown: found.notesMarkdown };
+    const channel = mapped?.channel ?? followed;
+    return { id, channel, display: formatVersion(id, channel), downloadBytes: found.downloadBytes, notesMarkdown: found.notesMarkdown };
   }
 
   /** The complete English cause with channel, source and the original text, for "Details" and the copied message. */
   private makeError(code: UpdateErrorCode, what: string, cause: unknown): UpdateError {
-    const detail = `${what} Channel: ${this.options.channel}. Source: ${describeFeed(this.options.feed)}. Cause: ${errorText(cause)}`;
+    const source = this.channel === null ? "none" : describeFeed(this.options.feed(this.channel));
+    const detail = `${what} Channel: ${this.channel ?? "dev"}. Source: ${source}. Cause: ${errorText(cause)}`;
     return { code, detail, at: this.now().toISOString() };
   }
 

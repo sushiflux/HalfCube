@@ -4,6 +4,7 @@
 // without a tool is not shown. Only tools live here; the status and the display switches are in the floating palette. A tool stays on
 // until Esc or a second click on its button.
 import { useT } from "../../i18n/runtime.ts";
+import { lockedReason } from "../../platform-limits.ts";
 import { ToolGroups } from "../main/Toolbar.tsx";
 import { layoutGroups, toolViews } from "../main/toolbar-registry.ts";
 import type { ToolbarWiring, ToolView } from "../main/toolbar-types.ts";
@@ -24,11 +25,10 @@ export function SketchToolbar({ session, wiring }: { session: SketchSession | nu
     const key = sketchToolKeyLabel(id);
     return key ? t("sketch.tools.tip", { name, key }) : name;
   };
-  const stateOf = (id: ToolId): ToolView["state"] => ({
-    active: state.tool === id,
-    run: () => session?.toggleTool(id),
-    ...(off ? { unavailable: t("main.toolbar.engineNotReady") } : {}),
-  });
+  const stateOf = (id: ToolId): ToolView["state"] => {
+    const unavailable = lockedReason("sketchTool", id) ?? (off ? t("main.toolbar.engineNotReady") : undefined);
+    return { active: state.tool === id, run: () => session?.toggleTool(id), ...(unavailable !== undefined ? { unavailable } : {}) };
+  };
   const views: ToolView[] = [
     // Every tool of the registry, in the order and with the icon, key and group its module gives. The constraints are small icon buttons of a grid.
     ...drawTools.map(
@@ -52,5 +52,5 @@ export function SketchToolbar({ session, wiring }: { session: SketchSession | nu
     // The tools of the register that belong to this tab and are no sketch tools (the parameter dialog), as entries of their groups.
     ...(wiring ? toolViews("sketch", { ...wiring, t }) : []),
   ];
-  return <ToolGroups groups={layoutGroups("sketch", views)} />;
+  return <ToolGroups groups={layoutGroups("sketch", views)} helpTab="sketch" />;
 }

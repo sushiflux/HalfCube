@@ -1,0 +1,28 @@
+{
+  "$same": [
+    "main.ring.undoKeys"
+  ],
+  "main": {
+    "ring": {
+      "label": "Menú radial",
+      "centre": "Repetir la última acción",
+      "centreKey": "Espacio",
+      "repeatNothing": "Todavía no hay ninguna acción que repetir.",
+      "repeatBusy": "Hay un comando en curso: confírmalo o termínalo primero.",
+      "repeatAlready": "«{name}» ya está activo.",
+      "repeatUnavailable": "«{name}» no es posible ahora.",
+      "listLabel": "Menú de {name}",
+      "listLabelSketch": "Menú del boceto",
+      "headBody": "Cuerpo",
+      "headBodies": "Cuerpos",
+      "headComponent": "Componente",
+      "listBusy": "No es posible mientras una función use la vista: confírmala o termínala primero.",
+      "construction": "Línea de construcción",
+      "constructionOff": "Quitar línea de construcción",
+      "constructionNone": "Elige primero líneas o curvas del boceto.",
+      "align": "Mirar el boceto",
+      "undoKeys": "Ctrl + Z",
+      "unavailableName": "{name}, no disponible: {reason}"
+    }
+  }
+}

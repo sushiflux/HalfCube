@@ -171,7 +171,12 @@ test("a new key starts its command in the 3D view and shows in the tooltip; the 
   await expect(row(page, "body:measure")).toHaveAttribute("data-key", "J");
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("settings-dialog")).toHaveCount(0);
-  await expect(page.locator(".hc-tip", { has: page.getByTestId("tool-measure") })).toHaveAttribute("data-tip", /· Key J$/);
+  // The help card of the tool names the key (it replaces the small tooltip of the tools that have a card).
+  await page.getByTestId("tool-measure").hover();
+  await expect(page.getByTestId("tool-help-card")).toHaveAttribute("data-tool", "body:measure");
+  await expect(page.getByTestId("tool-help-key")).toHaveText("J");
+  await page.mouse.move(2, 2);
+  await expect(page.getByTestId("tool-help-card")).toHaveCount(0);
   await box(page);
   const view = page.getByTestId("viewport-host");
   const area = (await view.boundingBox())!;
@@ -193,7 +198,11 @@ test("a key recorded for a sketch tool starts it in an open sketch and shows in 
   await page.getByTestId("tree-row-plane:xy").click();
   await expect(page.getByTestId("sketch-palette")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("tool-line")).toBeEnabled();
-  await expect(page.locator(".hc-tip", { has: page.getByTestId("tool-trim") })).toHaveAttribute("data-tip", "Trim (Y)");
+  await page.getByTestId("tool-trim").hover();
+  await expect(page.getByTestId("tool-help-card")).toHaveAttribute("data-tool", "sketch:trim");
+  await expect(page.getByTestId("tool-help-key")).toHaveText("Y");
+  await page.mouse.move(2, 2);
+  await expect(page.getByTestId("tool-help-card")).toHaveCount(0);
   await page.keyboard.press("t");
   await expect(page.getByTestId("tool-trim")).toHaveAttribute("aria-pressed", "false");
   await page.keyboard.press("y");

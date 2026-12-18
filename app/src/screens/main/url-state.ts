@@ -2,14 +2,14 @@
 // the open sketch (`sketch=f1`), the open settings dialog with its tab (`settings=display|lines|view|graphics|navigation|sketch|keys|updates`, `lines` being the
 // page "Darstellung → Linien", with the chosen line type `line=bodyEdge`) and the open "About
 // HalfCube" view with its tab and chosen component (`about=info|licenses`, `item=occt`), the update views (`update=window|restart|error`)
-// the parameter dialog (`parameters=1`), "Was ist neu" (`news=1`), "Alle Änderungen" (`changes=app|update`), the feature overview "Was kann HalfCube?" with its chosen area (`features=sketch|body|view|ui|install|general`), and the open edit of a saved view in the tree
+// the parameter dialog (`parameters=1`), the manual panel beside the view with its section (`help=s-4-6`), "Was ist neu" (`news=1`), "Alle Änderungen" (`changes=app|update`), the feature overview "Was kann HalfCube?" with its chosen area (`features=sketch|body|view|ui|install|general`), and the open edit of a saved view in the tree
 // (`view=v3&viewop=rename|key|delete`: the inline rename, the key picker, the delete question) and the split of the 3D view
 // into several views (`views=four.top-perspective-front-right.k1`, view-layout.ts; absent = one view). The dev-only
 // parameters (theme, mode, lang, demo ...) are left untouched. Parsing and building are pure functions; only patchUrl
 // touches the address bar, with replaceState, so the back button does not collect a step for every click.
 
 /** The pages of the settings dialog. "display" and "lines" are the two sub-tabs "Farbthema" and "Linien" of the tab "Darstellung". */
-export const settingsTabs = ["display", "lines", "view", "graphics", "navigation", "sketch", "keys", "print", "updates"] as const;
+export const settingsTabs = ["display", "lines", "view", "graphics", "navigation", "sketch", "keys", "print", "help", "updates"] as const;
 export type SettingsTab = (typeof settingsTabs)[number];
 
 export const aboutTabs = ["info", "licenses"] as const;
@@ -58,6 +58,8 @@ export interface UrlState {
   update?: UpdateView;
   /** The parameter dialog "Parameter ändern" is open. */
   parameters?: "1";
+  /** The manual panel beside the 3D view is open, at this section (a section id of the manual, see helpPattern). */
+  help?: string;
   /** "Was ist neu" is open. */
   news?: "1";
   /** "Alle Änderungen" is open, with the source of its entries. */
@@ -79,6 +81,8 @@ const itemIdPattern = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const viewIdPattern = /^v[1-9]\d*$/;
 const viewsPattern = /^[a-zA-Z]{2,8}\.[a-z-]{3,64}\.k[01]$/;
 const linePattern = /^[a-zA-Z]{2,24}$/;
+/** A section id of the manual ("s-7-12", or "s-7-12--slug" for an unnumbered sub-heading); the same rule as scripts/docs-html/anchors.mjs and desktop/src/manual-path.ts. */
+export const helpPattern = /^s-\d+(?:-\d+)*(?:--[a-z0-9]+(?:-[a-z0-9]+)*)?$/;
 
 export function isAboutTab(value: unknown): value is AboutTab {
   return typeof value === "string" && (aboutTabs as readonly string[]).includes(value);
@@ -110,6 +114,8 @@ export function parseUrlState(search: string): UrlState {
   if (isUpdateView(update)) out.update = update;
   if (q.get("news") === "1") out.news = "1";
   if (q.get("parameters") === "1") out.parameters = "1";
+  const help = q.get("help");
+  if (help !== null && help.length <= 200 && helpPattern.test(help)) out.help = help;
   const changes = q.get("changes");
   if (isChangesSource(changes)) out.changes = changes;
   const features = q.get("features");
@@ -128,7 +134,7 @@ export function parseUrlState(search: string): UrlState {
 /** The query string after applying the patch: null removes a key, undefined leaves it, everything else is kept. */
 export function applyUrlPatch(search: string, patch: UrlPatch): string {
   const q = new URLSearchParams(search);
-  for (const key of ["screen", "sketch", "settings", "line", "about", "item", "update", "news", "changes", "features", "view", "viewop", "views", "parameters"] as const) {
+  for (const key of ["screen", "sketch", "settings", "line", "about", "item", "update", "news", "changes", "features", "view", "viewop", "views", "parameters", "help"] as const) {
     const value = patch[key];
     if (value === undefined) continue;
     if (value === null) q.delete(key);

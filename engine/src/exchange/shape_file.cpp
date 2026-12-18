@@ -1,4 +1,4 @@
-// The shape file of a cadImport step, the store of the shape files the engine was given, and the commands cad.read and shape.load.
+// The shape file of a cadImport step and the commands cad.read and shape.load (the store of the loaded files: shape_store.cpp).
 //
 // Layout of a shape file (all numbers little-endian):
 //   8 bytes  "HCSHAPE1"
@@ -128,30 +128,6 @@ std::vector<TopoDS_Shape> readShapeFile(std::span<const std::uint8_t> bytes) {
     if (bodies.size() != count)
         cadUnreadable("syntax", "The shape file is damaged: its header names " + std::to_string(count) + " bodies, its shapes are " + std::to_string(bodies.size()) + ".");
     return bodies;
-}
-
-// ------------------------------------------------------------------------------------------------ the store
-
-std::shared_ptr<const ShapeFile> ShapeStore::find(const std::string& checksum) const {
-    const auto it = files_.find(checksum);
-    return it == files_.end() ? nullptr : it->second.file;
-}
-
-void ShapeStore::put(const std::string& checksum, std::shared_ptr<const ShapeFile> file) {
-    Entry& kept = files_[checksum];
-    kept.file = std::move(file);
-    kept.age = ++lastAge_;
-    // As mesh::MeshStore: what a built step holds stays; of the rest the youngest up to the limit.
-    using Place = std::map<std::string, Entry>::iterator;
-    std::vector<Place> unused;
-    for (Place it = files_.begin(); it != files_.end(); ++it)
-        if (it->first != checksum && it->second.file.use_count() == 1) unused.push_back(it);
-    std::sort(unused.begin(), unused.end(), [](const Place& a, const Place& b) { return a->second.age > b->second.age; });
-    std::size_t bytes = 0;
-    for (const Place& it : unused) {
-        bytes += it->second.file->bytes;
-        if (bytes > keepUnusedBytes_) files_.erase(it);
-    }
 }
 
 // ------------------------------------------------------------------------------------------------ the commands

@@ -7445,10 +7445,11 @@
           "type": "string"
         },
         "platform": {
-          "description": "native = separate engine process started by the desktop program.",
+          "description": "native = separate engine process started by the desktop program, wasm = WebAssembly module in a worker of the browser demo.",
           "type": "string",
           "enum": [
-            "native"
+            "native",
+            "wasm"
           ]
         },
         "os": {

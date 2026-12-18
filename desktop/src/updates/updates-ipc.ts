@@ -2,12 +2,15 @@
 // Like external-ipc.ts, only the main frame of the program's own page may call; arguments are validated here again.
 import { BrowserWindow, ipcMain } from "electron";
 import {
+  IPC_UPDATES_CHANNEL,
   IPC_UPDATES_CHECK,
   IPC_UPDATES_DOWNLOAD,
   IPC_UPDATES_GET,
   IPC_UPDATES_ON_EXIT,
   IPC_UPDATES_RESTART,
   IPC_UPDATES_STATE,
+  isUpdateChannel,
+  type ChannelChangeResult,
   type UpdateCheckResult,
   type UpdateError,
   type UpdateState,
@@ -55,6 +58,14 @@ export function installUpdatesIpc(opts: UpdatesIpcOptions): void {
   ipcMain.handle(IPC_UPDATES_ON_EXIT, (event, on: unknown): UpdateState => {
     requireOwnPage(IPC_UPDATES_ON_EXIT, event.senderFrame);
     return service.setInstallOnExit(requireBoolean(IPC_UPDATES_ON_EXIT, on));
+  });
+  ipcMain.handle(IPC_UPDATES_CHANNEL, async (event, channel: unknown): Promise<ChannelChangeResult> => {
+    requireOwnPage(IPC_UPDATES_CHANNEL, event.senderFrame);
+    if (!isUpdateChannel(channel)) {
+      opts.log(`${IPC_UPDATES_CHANNEL} abgelehnt: kein gültiger Kanal`);
+      throw new TypeError("An update channel is expected.");
+    }
+    return service.setChannel(channel);
   });
 
   // Every change goes to every window of the program (there is one), also download progress.

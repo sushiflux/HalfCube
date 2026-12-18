@@ -8,9 +8,11 @@ import type { HalfCubeDocument } from "../../document/types.ts";
 import type { MaterialChoice } from "../../materials/assign.ts";
 import { libraryMaterial } from "../../materials/library.ts";
 import { massInGrams } from "../../materials/physical.ts";
-import type { LibraryLanguage, MaterialLibrary } from "../../materials/types.ts";
+import type { MaterialLibrary } from "../../materials/types.ts";
 import type { EntityRef } from "../../viewport/types.ts";
 import { bodiesOfRef } from "./transparency-model.ts";
+import type { Language } from "../../i18n/registry.ts";
+import { libraryName } from "../../i18n/core.ts";
 
 /** Which list the dialog shows. */
 export type MaterialSection = "document" | "library";
@@ -127,7 +129,7 @@ export function optionOf(
   doc: Pick<HalfCubeDocument, "materials">,
   library: MaterialLibrary,
   value: string,
-  lang: LibraryLanguage,
+  lang: Language,
   decimalComma: boolean,
   noneLabel: string,
 ): MaterialOption | undefined {
@@ -139,7 +141,7 @@ export function optionOf(
     return m ? { value, label: `${m.name} · ${densityText(m.density, decimalComma)}` } : undefined;
   }
   const e = libraryMaterial(library, choice.key);
-  return e ? { value, label: `${e.name[lang]} · ${densityText(e.density, decimalComma)}` } : undefined;
+  return e ? { value, label: `${libraryName("materials", e, lang)} · ${densityText(e.density, decimalComma)}` } : undefined;
 }
 
 /**
@@ -151,7 +153,7 @@ export function materialOptions(
   library: MaterialLibrary,
   section: MaterialSection,
   query: string,
-  lang: LibraryLanguage,
+  lang: Language,
   decimalComma: boolean,
   noneLabel: string,
   keep: string,
@@ -166,7 +168,7 @@ export function materialOptions(
     add(NO_MATERIAL, noneLabel);
     for (const m of materialsOf(doc)) add(documentValue(m.id), m.name);
   } else {
-    for (const e of library.materials) add(libraryValue(e.key), e.name.de, e.name.en, e.key);
+    for (const e of library.materials) add(libraryValue(e.key), e.name.de, e.name.en, libraryName("materials", e, lang), e.key);
   }
   if (keep !== "" && !out.some((o) => o.value === keep)) {
     const option = optionOf(doc, library, keep, lang, decimalComma, noneLabel);

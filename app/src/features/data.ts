@@ -2,9 +2,9 @@
 // docs/funktionen/funktionen.json (read by this module and published in the repository); nothing is copied. parseFeatures checks the
 // shape when the module loads, and a unit test feeds it the real file, so a broken entry fails CI instead of the program.
 import featuresFile from "../../../docs/funktionen/funktionen.json" with { type: "json" };
-import type { Language } from "../i18n/types.ts";
+import { contentLanguage, type ContentLanguage, type Language } from "../i18n/registry.ts";
 
-/** A text in both UI languages. */
+/** A text of the overview. It exists in German and English; every other language shows the English one. */
 export interface Localised {
   de: string;
   en: string;
@@ -42,7 +42,7 @@ export function isFeatureAreaId(value: unknown): value is FeatureAreaId {
 
 /** The text in the given language. */
 export function pick(text: Localised, language: Language): string {
-  return text[language];
+  return text[contentLanguage(language)];
 }
 
 // ---------- keys ----------
@@ -80,7 +80,7 @@ export function keyCombos(key: string): string[] {
   return combos;
 }
 
-const keyNames: Record<Language, Record<string, string>> = {
+const keyNames: Record<ContentLanguage, Record<string, string>> = {
   de: { Ctrl: "Strg", Shift: "Umschalt", Del: "Entf", Backspace: "Rücktaste", Enter: "Eingabe", Space: "Leertaste", Home: "Pos1", End: "Ende" },
   en: {},
 };
@@ -88,7 +88,7 @@ const keyNames: Record<Language, Record<string, string>> = {
 /** The text of one key cap in the language, e.g. "Ctrl+Z" gives "Strg+Z" in German. */
 export function keyLabel(combo: string, language: Language): string {
   if (combo === "+") return combo;
-  const names = keyNames[language];
+  const names = keyNames[contentLanguage(language)];
   return combo
     .split("+")
     .map((token) => names[token] ?? token)

@@ -8,6 +8,7 @@ import { unitLabelOf } from "../../document/display.ts";
 import { documentScope, fieldSlotId } from "../../document/expression-bindings.ts";
 import type { GeomRef, HalfCubeDocument } from "../../document/types.ts";
 import { useI18n } from "../../i18n/runtime.ts";
+import { usesDecimalComma } from "../../i18n/registry.ts";
 import { quantityErrorText } from "../../model/index.ts";
 import { chosenTexts, FeatureDialog, FeatureDialogPanel, geomPickField, type DialogMessage, type FieldSpec } from "../../ui/feature-dialog/index.ts";
 import { endedBodyWords } from "../common/ended-body.ts";
@@ -37,7 +38,7 @@ const DIR_TIP_KEY = { x: "dirXTip", y: "dirYTip", z: "dirZTip" } as const satisf
 export function MovePanel({ command, state, doc, objectTexts }: MovePanelProps) {
   const { t, language } = useI18n();
   const newComponent = useNewComponent({ featureId: state.featureId, mode: state.mode, makesBody: state.copy, otherwise: "notCopy" });
-  const comma = language === "de";
+  const comma = usesDecimalComma(language);
   const decimal = comma ? ("comma" as const) : ("point" as const);
   const failure = state.failure;
   // A failure of the preview or of OK; without one, a refusal of the document check that has no words of the dialog's own keeps its English

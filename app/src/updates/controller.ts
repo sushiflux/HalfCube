@@ -7,7 +7,7 @@ import type { Preferences } from "../prefs/preferences.ts";
 import { preferences } from "../prefs/preferences.ts";
 import { settingsStore } from "../prefs/settings-runtime.ts";
 import { isCheckDue, type UpdateCheckMode } from "./schedule.ts";
-import type { UpdateError, UpdateErrorCode, UpdateOffer, UpdatePhase, UpdateState, UpdatesBridge } from "./types.ts";
+import type { UpdateChannel, UpdateError, UpdateErrorCode, UpdateOffer, UpdatePhase, UpdateState, UpdatesBridge } from "./types.ts";
 import { isSupported } from "./view-model.ts";
 
 /** The outcome of the last check the user started, kept for the settings view ("Update gefunden", "Du hast die neueste Version"). */
@@ -22,6 +22,9 @@ export interface UpdatesSnapshot {
   /** "Jetzt neu starten" was confirmed and the program is about to close. */
   restarting: boolean;
   restartError: UpdateError | null;
+  /** The channel the user just chose, until the main process has answered; null otherwise. */
+  pendingChannel: UpdateChannel | null;
+  channelError: UpdateError | null;
 }
 
 export const lastCheckPreferenceKey = "updates.lastCheckAt";
@@ -73,6 +76,8 @@ export class UpdatesController {
       manual: null,
       restarting: false,
       restartError: null,
+      pendingChannel: null,
+      channelError: null,
     };
   }
 
@@ -201,6 +206,19 @@ export class UpdatesController {
 
   dismissRestartError(): void {
     this.update({ restartError: null });
+  }
+
+  /** Follows another channel. The result of the last check by hand goes with the old channel; a failure keeps that channel. */
+  async setChannel(channel: UpdateChannel): Promise<void> {
+    const bridge = this.bridge;
+    if (!bridge || this.snapshot.pendingChannel !== null) return;
+    this.update({ pendingChannel: channel, channelError: null });
+    try {
+      const result = await bridge.setChannel(channel);
+      this.update({ state: result.state, pendingChannel: null, ...(result.ok ? { manual: null } : { channelError: result.error }) });
+    } catch (cause) {
+      this.update({ pendingChannel: null, channelError: unexpected("HC-UPDATE-005", cause, this.now()) });
+    }
   }
 
   async setInstallOnExit(on: boolean): Promise<void> {

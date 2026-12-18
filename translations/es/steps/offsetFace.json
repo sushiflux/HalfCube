@@ -1,0 +1,37 @@
+{
+  "steps": {
+    "offsetFace": {
+      "title": "Desfasar cara",
+      "titlePressPull": "Empujar/Tirar",
+      "toolLabel": "Desfasar cara",
+      "toolTip": "Desfasar cara: mover caras de un cuerpo a lo largo de su normal",
+      "close": "Cerrar la ventana «{title}»",
+      "stepName": "Desfase de cara{n}",
+      "faces": "Caras",
+      "facesNone": "Ninguna cara elegida",
+      "facesTip": "Un clic en más caras del mismo cuerpo las añade; un clic en una cara elegida la quita. Todas las caras elegidas se desplazan la misma distancia.",
+      "faceChosen": "Cara · {body}",
+      "facesLost": "Una cara elegida ya no existe en el cuerpo en este punto de la línea de tiempo. Vuelve a elegir las caras.",
+      "facesAmbiguous": "Un paso anterior ha dividido en piezas una cara elegida. Vuelve a elegir las caras.",
+      "facesUnsuitable": "En este punto de la línea de tiempo una cara elegida no se puede desfasar. Vuelve a elegir las caras.",
+      "noBody": "Todavía no hay ningún cuerpo cuyas caras se puedan desfasar.",
+      "distance": "Distancia",
+      "fieldLabel": "{name} (unidad: {unit})",
+      "distanceTip": "Una distancia positiva empuja las caras hacia fuera del cuerpo; una negativa, hacia dentro. Las caras vecinas crecen o se encogen con ellas.",
+      "errorZero": "Una distancia de 0 no mueve nada. Escribe una distancia distinta de 0.",
+      "pickHint": "Elige las caras que quieres desfasar",
+      "pickHintKey": "Esc",
+      "otherBody": "Esta cara pertenece a otro cuerpo. Se desfasan caras de un solo cuerpo.",
+      "faceNotNamed": "Esta cara aún no tiene nombre porque pertenece a la vista previa. Espera a que termine la vista previa.",
+      "invalidNoFaces": "Elige primero las caras que quieres desfasar.",
+      "invalidDocument": "Esta selección no se puede desfasar así. Vuelve a elegir las caras de un cuerpo.",
+      "previewFailedTitle": "Vista previa no posible",
+      "commitFailedTitle": "Desfase no aplicado",
+      "previewFailedLead": "Con estos valores no se puede modificar el cuerpo. Cambia la distancia o las caras.",
+      "commitFailedLead": "El desfase no se aplicó; el documento no ha cambiado.",
+      "engineTitle": "El motor no calculó la vista previa",
+      "engineText": "El motor se ha bloqueado o no ha respondido. Se reinicia y la vista previa volverá por sí sola. Tus entradas se conservan.",
+      "invalidTitle": "Este desfase no es posible"
+    }
+  }
+}

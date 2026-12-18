@@ -42,7 +42,7 @@ describe("the date of a changelog entry", () => {
 });
 
 describe("update errors", () => {
-  it.each(["HC-UPDATE-001", "HC-UPDATE-002", "HC-UPDATE-003", "HC-UPDATE-004"] as const)("%s has a specific headline, an explanation and the untranslated cause in both languages", (code) => {
+  it.each(["HC-UPDATE-001", "HC-UPDATE-002", "HC-UPDATE-003", "HC-UPDATE-004", "HC-UPDATE-005"] as const)("%s has a specific headline, an explanation and the untranslated cause in both languages", (code) => {
     for (const language of ["de", "en"] as const) {
       const messages = catalogues[language];
       const tr = (key: string, params?: Record<string, string | number>) => {

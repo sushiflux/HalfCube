@@ -1,0 +1,22 @@
+{
+  "main": {
+    "status": {
+      "ready": "Prêt",
+      "selection": "Sélection : {name}",
+      "noSelection": "Aucune sélection",
+      "view": "Vue : {name}",
+      "viewOf": "Vue : {name} ({n} sur {m})",
+      "viewCoupled": "{text} · couplé",
+      "unit": "Unité {unit}",
+      "problemsOne": "1 problème dans la chronologie",
+      "problems": "{count} problèmes dans la chronologie",
+      "problemsTitle": "Problèmes dans la chronologie",
+      "earlyAccess": "Accès anticipé",
+      "earlyAccessOpen": "Accès anticipé : ouvrir « À propos de {product} »",
+      "sandboxWeak": "Protection réduite",
+      "sandboxWeakOpen": "Le noyau géométrique s’exécute avec moins de protection que prévu : ouvrir « À propos de {product} »",
+      "sketchOpen": "{name} en cours d’édition",
+      "stepOpen": "{name} en cours d’édition"
+    }
+  }
+}

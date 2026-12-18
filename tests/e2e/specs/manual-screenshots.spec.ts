@@ -70,7 +70,12 @@ test.describe("manual figures: updates", () => {
         await open("updates-demo=uptodate&settings=updates", "start");
         await expect(page.getByTestId("settings-tab-updates")).toHaveAttribute("aria-selected", "true");
         await expect(page.getByTestId("settings-version")).toBeVisible();
-        await expect(page.getByTestId("settings-result")).toBeVisible({ timeout: 20_000 });
+        const result = page.getByTestId("settings-result");
+        await expect(result).toBeVisible({ timeout: 20_000 });
+        // The automatic check of the start runs first; the figure shows the finished result of a check by hand ("up to date"), not the running one.
+        await expect(result.locator("span[aria-hidden=true]")).toHaveCount(0, { timeout: 20_000 });
+        await page.getByTestId("settings-check").click();
+        await expect(result.locator("svg")).toBeVisible({ timeout: 20_000 });
         await settle(page);
         await page.mouse.move(2, 2);
         save("update-einstellungen", await around(cdp, page.getByRole("dialog"), 14));

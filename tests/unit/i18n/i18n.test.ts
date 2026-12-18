@@ -62,6 +62,8 @@ describe("catalogue parity (the type system already rejects a missing key; this 
     // Texts that are the same in both languages on purpose (names, code-like or template-only texts).
     const allowed = new Set([
       "theme.graphit",
+      // The key "Enter" is called the same on both keyboards.
+      "main.keyNames.Enter",
       "error.meta",
       "error.environmentDesktop",
       "common.stepOf",
@@ -92,6 +94,7 @@ describe("catalogue parity (the type system already rejects a missing key; this 
       "updates.whenDate",
       "updates.channelNightly",
       "updates.channelBeta",
+      "updates.channelRelease",
       "updates.window.download",
       // Sketch tools and texts that read the same in German and English.
       "sketch.tools.horizontal",
@@ -201,6 +204,9 @@ describe("catalogue parity (the type system already rejects a missing key; this 
       "main.keys.fixed.seeThroughKeys",
       // The list of broken references: templates that only join translated parts (a row's name, what it refers to and its state; a step's name; the head of the sentence), the same in both languages.
       "main.brokenReferences.rowLabel",
+      // A bug report: the name of the system and a template with a unit.
+      "main.report.facts.windows",
+      "main.report.values.memory",
       "main.brokenReferences.sentenceHead",
       "main.brokenReferences.backContext",
       // The largest and smallest value under a value field: "max." and "min." with the number are the same in both languages.
@@ -222,7 +228,12 @@ describe("normalizeLanguage and the initial language", () => {
     ["de_AT", "de"],
     ["DE-ch", "de"],
     ["en-US", "en"],
-    ["fr", "en"],
+    // The four translated languages are offered, so a system in one of them starts in it; a language that is not offered gives English.
+    ["fr", "fr"],
+    ["es-MX", "es"],
+    ["it_IT", "it"],
+    ["RU-ru", "ru"],
+    ["pt-BR", "en"],
     ["ja-JP", "en"],
     ["deu", "en"],
   ])("%s -> %s", (tag, expected) => {
@@ -234,9 +245,10 @@ describe("normalizeLanguage and the initial language", () => {
     expect(normalizeLanguage("  ")).toBeUndefined();
   });
 
-  it("follows the first system language (de* -> de, else en)", () => {
+  it("follows the first system language (an offered language, else en)", () => {
     expect(resolveInitialLanguage({ browserLanguages: ["de-AT", "en"] })).toBe("de");
-    expect(resolveInitialLanguage({ browserLanguages: ["fr-FR", "de"] })).toBe("en");
+    expect(resolveInitialLanguage({ browserLanguages: ["fr-FR", "de"] })).toBe("fr");
+    expect(resolveInitialLanguage({ browserLanguages: ["pt-BR", "de"] })).toBe("en");
     expect(resolveInitialLanguage({ browserLanguages: [] })).toBe("en");
     expect(resolveInitialLanguage({})).toBe("en");
   });

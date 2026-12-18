@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import "./theme/themes.generated.css";
+/* The class names of the browser demo are not the program's; vite.demo.config.ts takes this line out. */
+@source not "./demo";
 
 /* Dark variant follows the theme mode attribute, not the operating system. */
 @custom-variant dark (&:where([data-mode="dark"], [data-mode="dark"] *));
@@ -15,6 +17,11 @@
   :root:not([data-theme]) {
     --veil: rgb(0 0 0 / 0.58);
   }
+}
+
+/* The dimming of the live helper's hints: the page behind the frame and the card. The same in both modes (a dark scrim); contrast.ts holds the frame and the card to it. */
+:root {
+  --hint-veil: rgb(6 14 22 / 0.58);
 }
 
 /* Fonts: Geist and Geist Mono, SIL Open Font License (assets/fonts/OFL-LICENSE.txt). */

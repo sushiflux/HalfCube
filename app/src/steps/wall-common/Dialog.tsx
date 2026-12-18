@@ -9,6 +9,7 @@ import { lengthUnitOf } from "../../document/units.ts";
 import type { GeomRef, HalfCubeDocument } from "../../document/types.ts";
 import type { Translate } from "../../i18n/core.ts";
 import { useI18n } from "../../i18n/runtime.ts";
+import { usesDecimalComma } from "../../i18n/registry.ts";
 import { quantityErrorText } from "../../model/index.ts";
 import { unitName } from "../../screens/main/unit-labels.ts";
 import { sketchElementName, stepGeomWords, stepNameOf } from "../common/geom-words.ts";
@@ -43,7 +44,7 @@ const curvesLostIn = (failure: CommandFailure | null): boolean => failure?.kind 
 export function WallPanel({ type, command, state, doc }: WallPanelProps) {
   const { t, language } = useI18n();
   const spec = WALLS[type];
-  const comma = language === "de";
+  const comma = usesDecimalComma(language);
   const failure = state.failure;
   const notice = useMemo(() => (failure ? failureText(t, failure, doc, comma) : null), [t, failure, doc, comma]);
   const featureId = state.featureId;

@@ -1,0 +1,7 @@
+{
+  "error": {
+    "meta": "{code} · {version} · {environment} · {time}",
+    "environmentDesktop": "Bureau {os}",
+    "copyLabel": "Copier le message d’erreur"
+  }
+}

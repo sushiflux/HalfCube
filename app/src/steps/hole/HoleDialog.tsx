@@ -152,8 +152,7 @@ export function holePointTexts(t: Translate, doc: HalfCubeDocument, points: read
 }
 
 export function HolePanel({ command, state, doc }: HolePanelProps) {
-  const { t, language } = useI18n();
-  const comma = language === "de";
+  const { t, decimalComma: comma } = useI18n();
   const form = state.form;
   const reading = state.reading;
   const failure = state.failure;

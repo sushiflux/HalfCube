@@ -1,0 +1,36 @@
+# Cloudflare Worker that passes bug reports on to a Discord forum. Set up and deployed by hand, see README.md.
+name = "bug-report-relay"
+main = "src/worker.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+# No second address for every version.
+preview_urls = false
+
+# No stored logs: the service keeps nothing about reports or senders.
+[observability]
+enabled = false
+
+[vars]
+# Reports a day, over all senders.
+DAILY_LIMIT = "100"
+# Ids of the forum's tags (README.md, "Tags"). Empty: the post gets no tag.
+TAG_GENERAL = ""
+TAG_ERROR = ""
+TAG_CRASH = ""
+
+# At most 3 reports a minute from one address.
+[[ratelimits]]
+name = "SENDER_LIMIT"
+namespace_id = "1001"
+simple = { limit = 3, period = 60 }
+
+# The counter behind DAILY_LIMIT.
+[[durable_objects.bindings]]
+name = "DAILY_COUNTER"
+class_name = "DailyCounter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DailyCounter"]
+
+# DISCORD_WEBHOOK_URL is a secret and never stands in this file: wrangler secret put DISCORD_WEBHOOK_URL

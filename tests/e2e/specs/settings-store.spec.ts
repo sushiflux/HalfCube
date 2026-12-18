@@ -101,7 +101,7 @@ test("the settings of an older version in the page's local storage are moved int
   await expect.poll(() => second.page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("halfcube.")))).toEqual([]);
 });
 
-test("a damaged settings file is put aside, the program starts with the defaults and says so once (HC-SETTINGS-001)", async () => {
+test("a damaged settings file is put aside, the program starts with the defaults and says so once, before the introduction opens (HC-SETTINGS-001)", async () => {
   const first = await start();
   const file = settingsFileOf(first.userData);
   await expect(welcome(first.page)).toBeVisible({ timeout: 60_000 });
@@ -121,8 +121,15 @@ test("a damaged settings file is put aside, the program starts with the defaults
   const kept = readdirSync(join(folder, "data")).filter((n) => /^settings\.damaged-\d{8}-\d{6}\.sqlite$/.test(n));
   expect(kept).toHaveLength(1);
   await expect(page.getByTestId("failure-dialog")).toContainText(kept[0]!);
+  // The damaged file took "help.seen" with it, so the introduction is due as on a first start: it waits behind the notice for as long as that is open.
+  await page.waitForTimeout(1500);
+  await expect(page.getByTestId("intro-dialog")).toHaveCount(0);
+  await expect(notice).toBeVisible();
   await page.getByRole("button", { name: "Close" }).click();
   await expect(page.getByTestId("failure-dialog")).toHaveCount(0);
+  await expect(page.getByTestId("intro-dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("intro-dialog")).toHaveCount(0);
 
   // The new file works, and the notice does not come back with the next page load.
   await expect.poll(() => readSetting(file, "language")).toBe("en");

@@ -1,0 +1,46 @@
+{
+  "$same": [
+    "steps.replaceFace.faces",
+    "steps.replaceFace.faceChosen"
+  ],
+  "steps": {
+    "replaceFace": {
+      "title": "Remplacer la face",
+      "toolLabel": "Remplacer la face",
+      "toolTip": "Remplacer la face : remplacer des faces planes d’un corps par une face cible",
+      "close": "Fermer la fenêtre « {title} »",
+      "stepName": "Remplacement de face{n}",
+      "faces": "Faces",
+      "facesNone": "Aucune face choisie",
+      "facesTip": "Faces planes d’un corps. Un clic sur d’autres faces du même corps les ajoute ; un clic sur une face choisie la retire.",
+      "faceChosen": "Face · {body}",
+      "facesLost": "Une face choisie n’existe plus sur le corps à cet endroit de la chronologie. Choisissez à nouveau les faces.",
+      "facesAmbiguous": "Une étape antérieure a découpé une face choisie en morceaux. Choisissez à nouveau les faces.",
+      "facesUnsuitable": "Une face choisie ne peut pas être remplacée à cet endroit de la chronologie. Choisissez à nouveau les faces.",
+      "target": "Face cible",
+      "targetNone": "Aucune face cible choisie",
+      "targetTip": "La face jusqu’où le corps s’étend : une face de corps (même courbe), un plan d’origine ou un plan de construction.",
+      "targetLost": "La face cible n’existe plus à cet endroit de la chronologie. Choisissez à nouveau la face cible.",
+      "targetAmbiguous": "Une étape antérieure a découpé la face cible en morceaux. Choisissez à nouveau la face cible.",
+      "targetUnsuitable": "La face cible ne peut pas être utilisée à cet endroit de la chronologie. Choisissez à nouveau la face cible.",
+      "targetWrongKind": "Une face de corps, un plan d’origine ou un plan de construction conviennent comme face cible.",
+      "hint": "Le long de la normale des faces, le corps s’étend jusqu’à la face cible : il grandit jusqu’à elle ou est raccourci jusqu’à elle. Les faces voisines se prolongent en ligne droite.",
+      "noBody": "Il n’y a pas encore de corps dont les faces puissent être remplacées.",
+      "pickHintFaces": "Choisissez les faces planes à remplacer",
+      "pickHintTarget": "Choisissez la face cible",
+      "pickHintKey": "Échap",
+      "otherBody": "Cette face appartient à un autre corps. Seules les faces d’un seul corps sont remplacées.",
+      "faceNotNamed": "Cette face n’a pas encore de nom, car elle fait partie de l’aperçu. Attendez que l’aperçu soit terminé.",
+      "invalidNoFaces": "Choisissez d’abord les faces à remplacer.",
+      "invalidNoTarget": "Choisissez d’abord la face cible.",
+      "invalidDocument": "Cette sélection ne peut pas être remplacée ainsi. Choisissez à nouveau les faces d’un corps.",
+      "previewFailedTitle": "Aperçu impossible",
+      "commitFailedTitle": "Remplacement non appliqué",
+      "previewFailedLead": "Avec cette sélection, le corps ne peut pas être modifié. Choisissez d’autres faces ou une autre face cible.",
+      "commitFailedLead": "Le remplacement n’a pas été appliqué, le document reste inchangé.",
+      "engineTitle": "Le moteur n’a pas calculé l’aperçu",
+      "engineText": "Le moteur a planté ou n’a pas répondu. Il redémarre, l’aperçu reviendra ensuite de lui-même. Votre sélection est conservée.",
+      "invalidTitle": "Ce remplacement est impossible"
+    }
+  }
+}

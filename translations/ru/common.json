@@ -1,0 +1,26 @@
+{
+  "$same": [
+    "common.ok",
+    "common.stepOf"
+  ],
+  "common": {
+    "copy": "Копировать",
+    "copied": "Скопировано",
+    "copyFailed": "Не скопировано",
+    "cancel": "Отмена",
+    "close": "Закрыть",
+    "closeWindow": "Закрыть окно «{name}»",
+    "closeNotice": "Закрыть сообщение «{name}»",
+    "ok": "OK",
+    "back": "Назад",
+    "next": "Далее",
+    "skip": "Пропустить",
+    "later": "Позже",
+    "retry": "Повторить",
+    "reload": "Перезагрузить",
+    "quit": "Выйти",
+    "showDetails": "Показать подробности",
+    "hideDetails": "Скрыть подробности",
+    "stepOf": "{current} / {total}"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "$same": [
+    "main.timeline.subRectangle",
+    "main.timeline.subConstructionNamed"
+  ],
+  "main": {
+    "timeline": {
+      "label": "Chronologie",
+      "empty": "Aucune étape pour l’instant. La première étape est créée par l’esquisse.",
+      "expand": "Afficher les étapes de l’esquisse « {name} »",
+      "collapse": "Masquer les étapes de l’esquisse « {name} »",
+      "position": "Position : étape {current} sur {total}",
+      "stepFailed": "{name} : étape échouée",
+      "stepWarning": "{name} : étape avec avertissement",
+      "draft": "{name} (en cours)",
+      "subLine": "Ligne",
+      "subConstruction": "Ligne de construction",
+      "subRectangle": "Rectangle",
+      "subCircle": "Cercle",
+      "subConstructionNamed": "{name} (construction)",
+      "constraints": {
+        "coincident": "Coïncidence",
+        "pointOnCurve": "Point sur courbe",
+        "horizontal": "Horizontale",
+        "vertical": "Verticale",
+        "parallel": "Parallèle",
+        "perpendicular": "Perpendiculaire",
+        "equal": "Égale",
+        "fix": "Fixe",
+        "tangent": "Tangente",
+        "midpoint": "Point milieu",
+        "concentric": "Concentrique",
+        "collinear": "Colinéaire",
+        "symmetric": "Symétrique",
+        "curvature": "Courbure",
+        "polygon": "Polygone"
+      }
+    }
+  }
+}

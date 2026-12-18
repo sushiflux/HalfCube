@@ -1,0 +1,31 @@
+{
+  "main": {
+    "panels": {
+      "palette": "Tavolozza schizzo",
+      "handle": "{name}: sposta o ancora",
+      "handleHint": "Trascina per spostare il pannello, anche fuori dalla finestra del programma in una finestra propria; con un doppio clic lo ancori o lo stacchi. Invio o il tasto menu aprono «Ancora a…».",
+      "pin": "Ancora {name}",
+      "pinHint": "Ancora nell'ultima posizione (un doppio clic sull'intestazione fa lo stesso)",
+      "menuLabel": "Ancora {name} a…",
+      "menuHeading": "Ancora a…",
+      "left": "Sinistra",
+      "right": "Destra",
+      "above": "Sopra «{name}»",
+      "below": "Sotto «{name}»",
+      "tab": "Come scheda di «{name}»",
+      "float": "Fluttuante",
+      "window": "Finestra propria",
+      "home": "Posizione standard sotto il navigatore degli assi",
+      "size": "{w} × {h} px",
+      "dropLeft": "Ancora a sinistra · {size}",
+      "dropRight": "Ancora a destra · {size}",
+      "dropAbove": "Ancora sopra «{name}» · {size}",
+      "dropBelow": "Ancora sotto «{name}» · {size}",
+      "dropTab": "Ancora come scheda di «{name}» · {size}",
+      "dropWindow": "Finestra propria · {size}",
+      "dividerLeft": "Larghezza della colonna sinistra",
+      "dividerRight": "Larghezza della colonna destra",
+      "resize": "Ridimensiona {name}"
+    }
+  }
+}

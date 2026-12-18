@@ -6,7 +6,7 @@ import { Checkbox } from "../Checkbox.tsx";
 import { cx } from "../cx.ts";
 import { FloatingMenu, MenuItem } from "../FloatingMenu.tsx";
 import { Glyph, type GlyphName } from "../Glyph.tsx";
-import { Segmented } from "../Segmented.tsx";
+import { BarRoom, Segmented } from "../Segmented.tsx";
 import { Tip } from "../Tip.tsx";
 import { ValueField, type ValueFieldProps } from "../ValueField.tsx";
 import { operationOptions } from "./operation.ts";
@@ -50,6 +50,13 @@ const LABEL_COLUMNS = "grid-cols-[var(--hc-label-w,78px)_1fr]";
 const LABEL_BOX = "w-[var(--hc-label-w,78px)]";
 
 /**
+ * A bar of words that turned into a vertical list (Segmented, "auto") has its name beside its first entry, not in the middle of the list's height,
+ * as a tall control does (the `tall` rows below).
+ */
+const LIST_ALIGN = "has-[[data-bar-vertical]]:items-start";
+const LIST_LABEL = "group-has-[[data-bar-vertical]]/row:pt-[6px]";
+
+/**
  * One row: the name on the left (78 px), the control on the right. A `stacked` row puts the name over the control instead, for a control that
  * is wider than the column right of the name (a bar of four words); the row is then one line taller, in every state alike.
  *
@@ -71,14 +78,7 @@ export function FieldRow({ label, children, stacked = false, wrap = false, tall 
     );
   }
   if (wrap && !stacked) {
-    return (
-      <div className="mb-2.5 flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1" data-wrap="">
-        <span className={cx("flex-none text-[12px] font-medium text-muted", LABEL_BOX)} data-row-label="">
-          {label}
-        </span>
-        <div className="min-w-0 flex-[1_0_auto]">{children}</div>
-      </div>
-    );
+    return <WrapRow label={label}>{children}</WrapRow>;
   }
   if (stacked) {
     return (
@@ -89,11 +89,26 @@ export function FieldRow({ label, children, stacked = false, wrap = false, tall 
     );
   }
   return (
-    <div className={cx("mb-2.5 grid min-h-7 items-center gap-2", LABEL_COLUMNS)}>
-      <span className="text-[12px] font-medium text-muted" data-row-label="">
+    <div className={cx("mb-2.5 grid min-h-7 items-center gap-2 group/row", LABEL_COLUMNS, LIST_ALIGN)}>
+      <span className={cx("text-[12px] font-medium text-muted", LIST_LABEL)} data-row-label="">
         {label}
       </span>
       <div className="min-w-0">{children}</div>
+    </div>
+  );
+}
+
+/** The wrapping row: a bar of words in it is measured against the whole line (it drops under the name before it turns into a list, see Segmented). */
+function WrapRow({ label, children }: { label: string; children: ReactNode }) {
+  const [line, setLine] = useState<HTMLElement | null>(null);
+  return (
+    <div ref={setLine} className={cx("mb-2.5 flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1 group/row", LIST_ALIGN)} data-wrap="">
+      <span className={cx("flex-none text-[12px] font-medium text-muted", LABEL_BOX, LIST_LABEL)} data-row-label="">
+        {label}
+      </span>
+      <div className="min-w-0 flex-[1_0_auto]">
+        <BarRoom.Provider value={line}>{children}</BarRoom.Provider>
+      </div>
     </div>
   );
 }
@@ -265,8 +280,10 @@ export function PickField({ spec, api, describedBy }: { spec: PickFieldSpec; api
       {spec.trailing !== undefined ? <span className="ml-1.5 inline-block flex-none align-top whitespace-nowrap">{typeof spec.trailing === "function" ? spec.trailing(api) : spec.trailing}</span> : null}
     </>
   );
-  // With something right of the field, everything stays on one line (a button never drops under the field, so the row keeps its height).
-  return spec.trailing === undefined ? row : <div className="flex flex-nowrap items-center whitespace-nowrap">{row}</div>;
+  // With something right of the field, everything stays on one line while it fits. When the words need more than the line (a longer word of another language),
+  // what trails drops under the field, and the row has the same two lines in every state: a trailing control that comes and goes keeps its room when it is gone
+  // (invisible, see the pattern step), so nothing moves.
+  return spec.trailing === undefined ? row : <div className="flex flex-wrap items-center gap-y-1 whitespace-nowrap">{row}</div>;
 }
 
 export function ChoiceField({ spec, api }: { spec: ChoiceFieldSpec; api: FieldApi }) {
@@ -292,8 +309,9 @@ const SELECT_LIST_MIN_WIDTH = 200;
 
 /**
  * A select field: the chosen entry and a chevron in the height and the look of the other fields; a press (or an arrow key) opens the shared
- * floating list under it, with the keyboard of that list (arrows, Home, End, Enter, Esc). The chosen text is cut, never wrapped, so the row
- * keeps its height whatever is chosen. An entry's `tip` is its tooltip, a disabled entry says its `hint` as a second line.
+ * floating list under it, with the keyboard of that list (arrows, Home, End, Enter, Esc). The chosen text wraps in the width of the field, never cut,
+ * and the longest entry reserves its lines, so the row keeps its height whatever is chosen; the entries of a `typed` field are names the user typed and
+ * are cut instead. An entry's `tip` is its tooltip, a disabled entry says its `hint` as a second line.
  */
 export function SelectField({ spec }: { spec: SelectFieldSpec }) {
   const button = useRef<HTMLButtonElement>(null);
@@ -306,6 +324,7 @@ export function SelectField({ spec }: { spec: SelectFieldSpec }) {
     );
   }
   const chosen = spec.options.find((o) => o.value === spec.value);
+  const reserve = spec.options.reduce((longest, o) => (o.label.length > longest.length ? o.label : longest), spec.placeholder ?? "");
   const openList = () => {
     const el = button.current;
     if (el) setOpen({ el, width: Math.max(el.offsetWidth, SELECT_LIST_MIN_WIDTH) });
@@ -329,13 +348,20 @@ export function SelectField({ spec }: { spec: SelectFieldSpec }) {
       onClick={() => (open ? setOpen(null) : openList())}
       onKeyDown={onKeyDown}
       className={cx(
-        "inline-flex h-7 w-full min-w-0 cursor-pointer items-center justify-between gap-1.5 rounded-ctl border bg-surface pr-1.5 pl-2 text-[12px] hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary",
+        "inline-flex min-h-7 w-full min-w-0 cursor-pointer items-center justify-between gap-1.5 rounded-ctl border bg-surface align-top py-[3px] pr-1.5 pl-2 text-left text-[12px] hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary",
         spec.invalid === true ? "border-error" : open ? "border-primary" : "border-line-strong",
         chosen ? "font-semibold text-fg" : "font-medium text-muted",
       )}
     >
-      <span className="truncate">{chosen?.label ?? spec.placeholder ?? ""}</span>
-      <span aria-hidden="true" className="text-[14px] text-muted">
+      {spec.typed === true ? (
+        <span className="min-w-0 flex-1 truncate">{chosen?.label ?? spec.placeholder ?? ""}</span>
+      ) : (
+        // The chosen entry wraps in the width of the field; the longest entry takes its room as a pseudo element (never page text), so the field keeps one height whatever is chosen.
+        <span data-reserve={reserve} className="min-w-0 flex-1 [overflow-wrap:anywhere] before:invisible before:block before:h-0 before:overflow-hidden before:content-[attr(data-reserve)]">
+          {chosen?.label ?? spec.placeholder ?? ""}
+        </span>
+      )}
+      <span aria-hidden="true" className="relative top-px flex text-[14px] leading-none text-muted">
         <Glyph name="chevronDown" />
       </span>
     </button>
@@ -464,15 +490,15 @@ export function BrowseField({ spec, describedBy }: { spec: BrowseFieldSpec; desc
   );
 }
 
-/** A value shown and not typed: the height of an input, quiet (no frame colour of an input, no caret), cut when it is longer than the row. */
+/** A value shown and not typed: the height of an input, quiet (no frame colour of an input, no caret); a text longer than the row wraps (the field grows by a line), never cut. */
 export function ValueRow({ spec }: { spec: ValueRowSpec }) {
   const value = (
     <span
       data-testid={spec.testId}
       data-kind="value"
-      className={cx("inline-flex h-7 max-w-full min-w-0 items-center rounded-ctl border border-line bg-surface-2 px-2 text-[13.5px] font-medium text-fg", spec.mono && "mono")}
+      className={cx("inline-flex min-h-7 max-w-full min-w-0 items-center rounded-ctl border border-line bg-surface-2 px-2 py-[3px] text-[13.5px] font-medium text-fg", spec.mono && "mono")}
     >
-      <span className="truncate">{spec.text}</span>
+      <span className="min-w-0 [overflow-wrap:anywhere]">{spec.text}</span>
     </span>
   );
   return spec.tip ? (

@@ -75,7 +75,12 @@ describe("the job engine-wasm", () => {
 describe("the build scripts", () => {
   it("run the probe without tests, test commands and licence files, and ship nothing", () => {
     expect(dockerScript).toContain("-DHALFCUBE_BUILD_TESTS=OFF");
-    expect(dockerScript).not.toMatch(/licen[cs]es/i);
+    // Only the engine of the browser demo leaves out the file formats and comes with the licence texts; CI never asks for it.
+    const [common, demoOnly] = dockerScript.replace(/^#.*\n/gm, "").split('if [ "${DEMO:-0}" = 1 ]; then\n');
+    expect(common).not.toMatch(/licen[cs]es/i);
+    expect(demoOnly).toContain("/work/out/licenses");
+    expect(dockerScript).toContain('EXCHANGE=ON; MAX_MEMORY=4GB; [ "${DEMO:-0}" = 1 ] && EXCHANGE=OFF && MAX_MEMORY=2GB');
+    expect(`${ciScript}${workflow}`).not.toMatch(/\bDEMO=|-Demo\b/);
     expect(ciScript).toContain('-e TEST_COMMANDS=0');
   });
 

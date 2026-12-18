@@ -26,8 +26,10 @@ import { ballOf, glassInUse, lookOf, type BallLook } from "../../materials/appea
 import { documentCopyOfAppearance } from "../../materials/assign.ts";
 import type { GlassKind } from "../../materials/glass.ts";
 import { appearanceFromLibrary, libraryAppearance, libraryMaterial, materialFromLibrary, parseMaterialLibrary, sourceLine } from "../../materials/library.ts";
-import type { LibraryLanguage, MaterialLibrary } from "../../materials/types.ts";
+import type { MaterialLibrary } from "../../materials/types.ts";
 import { checkNumber } from "../../ui/colour-picker/colour-model.ts";
+import type { Language } from "../../i18n/registry.ts";
+import { libraryName } from "../../i18n/core.ts";
 
 export type MaterialsTab = "appearance" | "physical";
 export const MATERIALS_TABS: readonly MaterialsTab[] = ["appearance", "physical"];
@@ -114,7 +116,7 @@ export function bundledLibrary(): BundledLibrary {
 // ---------------------------------------------------------------------------------------------------------------------------------- the rows
 
 /** The appearances of the document, in document order, then those of the library. */
-export function appearanceRows(doc: HalfCubeDocument, library: MaterialLibrary, lang: LibraryLanguage): AppearanceRow[] {
+export function appearanceRows(doc: HalfCubeDocument, library: MaterialLibrary, lang: Language): AppearanceRow[] {
   const glass = glassInUse(doc);
   const own = appearancesOf(doc).map(
     (a): AppearanceRow => ({
@@ -140,7 +142,7 @@ export function appearanceRows(doc: HalfCubeDocument, library: MaterialLibrary, 
       origin: "library",
       id: null,
       libraryKey: a.key,
-      name: a.name[lang],
+      name: libraryName("appearances", a, lang),
       sourceKind: "library",
       usage: 0,
       sourceLine: sourceLine(a.source),
@@ -153,7 +155,7 @@ export function appearanceRows(doc: HalfCubeDocument, library: MaterialLibrary, 
 }
 
 /** The physical materials of the document, in document order, then those of the library. */
-export function materialRows(doc: HalfCubeDocument, library: MaterialLibrary, lang: LibraryLanguage): MaterialRow[] {
+export function materialRows(doc: HalfCubeDocument, library: MaterialLibrary, lang: Language): MaterialRow[] {
   const own = materialsOf(doc).map(
     (m): MaterialRow => ({
       kind: "material",
@@ -175,7 +177,7 @@ export function materialRows(doc: HalfCubeDocument, library: MaterialLibrary, la
       origin: "library",
       id: null,
       libraryKey: m.key,
-      name: m.name[lang],
+      name: libraryName("materials", m, lang),
       sourceKind: "library",
       usage: 0,
       sourceLine: sourceLine(m.source),
@@ -366,7 +368,7 @@ export function addEntry(store: DocumentStore, tab: MaterialsTab, words: ActionW
  * document is an own entry). The copy of a library material brings the library appearance it names (an appearance copied from the same library entry before is
  * reused), so the material and its look arrive together.
  */
-export function copyEntry(store: DocumentStore, row: EntryRow, library: MaterialLibrary, lang: LibraryLanguage, words: ActionWords): ActionResult {
+export function copyEntry(store: DocumentStore, row: EntryRow, library: MaterialLibrary, lang: Language, words: ActionWords): ActionResult {
   try {
     return store.group((): ActionResult => {
       const doc = store.getSnapshot();

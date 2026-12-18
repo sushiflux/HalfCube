@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import type { DocumentSettings } from "../../document/types.ts";
 import { useI18n } from "../../i18n/runtime.ts";
+import { usesDecimalComma } from "../../i18n/registry.ts";
 import type { SketchView } from "../../model/index.ts";
 import type { LineType } from "../../model/sketch-linetype.ts";
 import type { FieldLook } from "../../prefs/settings.ts";
@@ -216,7 +217,7 @@ export function SketchMode({ session, layer, view, options, colour, fieldLook, s
         {/* The switches of the active tool: move's "copy", offset's "chain" (nothing for the other tools). */}
         <SketchToolOptions session={session} state={state} />
         {/* The slider and "max." of the fillet's radius for the corners that are chosen (nothing for the other tools). */}
-        <SketchLimitCard session={session} state={state} settings={settings} decimalComma={language === "de"} />
+        <SketchLimitCard session={session} state={state} settings={settings} decimalComma={usesDecimalComma(language)} />
         {/* "Verknüpfung lösen" for selected projected geometry. */}
         <UnlinkCard session={session} state={state} view={view} />
         {/* "Als Referenzmaß" / "Als treibendes Maß" for one selected dimension. */}
@@ -228,7 +229,7 @@ export function SketchMode({ session, layer, view, options, colour, fieldLook, s
       </div>
       {/* Before the overlay, so the value fields and texts of the sketch lie over it. */}
       <SketchCursor host={host} layer={layer} state={state} />
-      <SketchOverlay layer={layer} session={session} view={view} state={state} options={options} decimalComma={language === "de"} settings={settings} look={fieldLook} />
+      <SketchOverlay layer={layer} session={session} view={view} state={state} options={options} decimalComma={usesDecimalComma(language)} settings={settings} look={fieldLook} />
       {/* One column under the axis navigator, from its top down to the bottom margin of the view (above the navigation bar where that reaches under it). */}
       {palette ? (
         <SketchColumn

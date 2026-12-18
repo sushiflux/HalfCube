@@ -1,0 +1,49 @@
+{
+  "$same": [
+    "steps.bom.colVolume",
+    "steps.bom.colMass",
+    "steps.bom.sum"
+  ],
+  "steps": {
+    "bom": {
+      "title": "Nomenclature",
+      "toolTip": "Liste tous les corps avec matériau, volume et masse et additionne la masse",
+      "close": "Fermer",
+      "export": "Exporter…",
+      "exportTip": "Ouvre l’export avec la nomenclature en fichier CSV",
+      "exportNoWindow": "L’export n’est pas disponible ici.",
+      "tableLabel": "Nomenclature du document",
+      "colNr": "N°",
+      "colComponent": "Composant",
+      "colBody": "Corps",
+      "colQuantity": "Quantité",
+      "colQuantityShort": "Qté",
+      "colMaterial": "Matériau",
+      "colDensity": "Masse volumique",
+      "colVolume": "Volume",
+      "colMass": "Masse",
+      "colHidden": "Masqué",
+      "colPath": "Chemin",
+      "sortBy": "Trier par « {column} »",
+      "sum": "Total",
+      "sumNested": "Total général",
+      "hiddenTag": "masqué",
+      "hiddenYes": "oui",
+      "noMaterial": "aucun matériau",
+      "rowActionTip": "Un double-clic choisit le corps dans la vue et dans l’arbre",
+      "noteFullBody": "Masse = volume × masse volumique d’un corps plein. Les cavités et le taux de remplissage à l’impression ne sont pas pris en compte.",
+      "missingOne": "{count} corps n’a pas de matériau. Sans matériau, il n’y a pas de masse, le total reste donc vide.",
+      "missingMany": "{count} corps n’ont pas de matériau. Sans matériau, il n’y a pas de masse, le total reste donc vide.",
+      "missingVolumeOne": "{count} corps n’a pas de volume (par exemple un maillage ouvert). Le total reste donc vide.",
+      "missingVolumeMany": "{count} corps n’ont pas de volume (par exemple un maillage ouvert). Le total reste donc vide.",
+      "sumWithoutMaterialOne": "{count} corps sans matériau",
+      "sumWithoutMaterialMany": "{count} corps sans matériau",
+      "sumWithoutVolumeOne": "{count} corps sans volume",
+      "sumWithoutVolumeMany": "{count} corps sans volume",
+      "noVolume": "aucun volume",
+      "empty": "Aucun corps dans le document",
+      "emptyHint": "La nomenclature se remplit dès qu’un corps existe.",
+      "commandRunning": "Une fonction est ouverte. Confirmez-la ou annulez-la d’abord."
+    }
+  }
+}

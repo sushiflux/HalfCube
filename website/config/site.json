@@ -1,0 +1,8 @@
+{
+  "$comment": "Everything about the website that can change without touching code. earlyAccess: false removes the early-access label and texts from every page. collection: the name of the parts collection, its address follows from it. siteUrl: the public https address without a slash at the end; empty until it is known (then sitemap.xml, canonical links and link previews are written too). demo: true puts the finished browser demo (npm run build:demo, folder _build/demo) below /demo/ and links to it; false leaves the demo and every link to it out.",
+  "earlyAccess": true,
+  "collection": "CubeLoft",
+  "repository": "https://github.com/sushiflux/HalfCube",
+  "siteUrl": "",
+  "demo": true
+}

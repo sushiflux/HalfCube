@@ -4,7 +4,7 @@
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test as base, type CDPSession, type ElectronApplication, type Page } from "@playwright/test";
-import { engineChildren, launchElectron, resizeWindow, sizeWindow, type LaunchedElectron } from "./electron-app.ts";
+import { engineChildren, HELP_ALL_SEEN, launchElectron, resizeWindow, sizeWindow, type LaunchedElectron } from "./electron-app.ts";
 import { e2eBuild } from "./paths.ts";
 import { clearSettings, readSetting, removeSetting, settingsFileOf, writeSettings } from "./settings.ts";
 
@@ -24,7 +24,7 @@ export interface AppUnderTest {
   settings: { file: string; read(key: string): string | null; write(values: Record<string, string>): void; remove(key: string): void; clear(): void };
   /**
    * Opens the app. `search` is the query string with its "?", e.g. "?demo=gallery&lang=de". Starts with nothing stored (settings file and page
-   * storage) except `settings` (full keys, e.g. { "settings.updateCheck": "manual" }) and `session` (session storage entries, e.g. the
+   * storage) except "help.seen" (everything seen: no introduction, no hints), `settings` (full keys, e.g. { "settings.updateCheck": "manual" }) and `session` (session storage entries, e.g. the
    * working document), which are stored before the page loads.
    */
   open(search?: string, settings?: Record<string, string>, session?: Record<string, string>): Promise<void>;
@@ -154,7 +154,8 @@ export const test = base.extend<{ app: AppUnderTest }, { electronHandle: Launche
         // One turn of the main process first, so a write the page before still had on its way is stored before the file is emptied.
         await electron.evaluate(() => undefined);
         clearSettings(settingsFile);
-        writeSettings(settingsFile, settings);
+        // The introduction and the hints stay closed unless the test brings its own "help.seen".
+        writeSettings(settingsFile, { "help.seen": HELP_ALL_SEEN, ...settings });
         await resizeWindow(electron, 1440, 900);
         await page.goto(`${origin}/index.html${search}`);
       },

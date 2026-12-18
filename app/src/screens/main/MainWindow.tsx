@@ -16,6 +16,7 @@ import { FILE_COMMAND, fileShortcut, worksInTextFields } from "../../files/menu-
 import { getFileServices, useFileState, useSavingSince } from "../../files/host.ts";
 import { formatBytes } from "../../files/when.ts";
 import { useI18n } from "../../i18n/runtime.ts";
+import { usesDecimalComma } from "../../i18n/registry.ts";
 import { chordOf } from "../../keys/chord.ts";
 import { FIXED_CHORD } from "../../keys/keymap-schema.ts";
 import { useKeymap } from "../../keys/keymap-runtime.ts";
@@ -67,6 +68,7 @@ import { EngineBusyNotice } from "./EngineBusyNotice.tsx";
 import { ExportHost } from "./ExportDialog.tsx";
 import { existingBodyIds } from "../../export/export-file.ts";
 import { getDesktopBridge } from "../../platform.ts";
+import { lockedReason } from "../../platform-limits.ts";
 import { PrintButton } from "../../print/PrintButton.tsx";
 import { PrintHost } from "../../print/PrintHost.tsx";
 import { ImportDrop } from "./ImportDrop.tsx";
@@ -107,6 +109,16 @@ import { faceReferenceOf, restingProfiles } from "./profile-bridge.ts";
 import { profileNumber } from "./profile-catalogue.ts";
 import { buildTimeline, problemSteps, type TimelineText } from "./timeline-model.ts";
 import { TitleBar } from "./TitleBar.tsx";
+import { useHelpDialogs } from "../../help/dialog-open.ts";
+import { helpAnchorFor, type HelpContext } from "../../help/help-context.ts";
+import { useHelpState } from "../../help/help-store.ts";
+import { helpStore } from "../../help/help-runtime.ts";
+import { HelpDock } from "../../help/HelpPanel.tsx";
+import { LiveHelperHost } from "../../help/LiveHelperHost.tsx";
+import type { HelperGate, HintView } from "../../help/live-helper-model.ts";
+import { helperStore } from "../../help/live-helper-runtime.ts";
+import { ToolHelpHost, type ToolHelpHandle } from "../../help/ToolHelp.tsx";
+import { useSessionState } from "../sketch/use-session.ts";
 import { BrokenReferencesBack } from "./BrokenReferencesBack.tsx";
 import { BrokenReferencesHost } from "./BrokenReferencesDialog.tsx";
 import { ParametersBack } from "./ParametersBack.tsx";
@@ -163,13 +175,15 @@ export interface MainWindowProps {
   arrived: boolean;
   /** Overlays over the work area: the loading panel, demo scenes. */
   overlay?: ReactNode;
+  /** The loading screen and the welcome screen are over: the live helper (intro and hints) may open by itself. False in scenes without them. */
+  helperReady?: boolean;
 }
 
 const DRAG_SENSITIVITY_ZOOM = 0.01;
 /** How long a save waits for the picture of the view before it writes the file without one. */
 const THUMBNAIL_WAIT_MS = 2000;
 
-export function MainWindow({ session, engineReady, arrived, overlay }: MainWindowProps) {
+export function MainWindow({ session, engineReady, arrived, overlay, helperReady = false }: MainWindowProps) {
   const { t, language } = useI18n();
   const settings = useSettings();
   // The colour of "fully constrained": the user's choice, or while there is none the start colour of the active theme and mode.
@@ -235,6 +249,8 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
   const documentName = fileState.displayName ?? t("main.title.untitled");
 
   const catalogue = useProfileCatalogue(model, doc, editor?.sketchId ?? null, engineReady, savingSince !== null);
+  // Says in the status line why something this build does not have did nothing (filled below, once the status line exists).
+  const sayLocked = useRef<(reason: string) => void>(() => undefined);
   // Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Shift+S, from anywhere in the window. Save also works while a text field has the focus (it
   // types nothing); New and Open leave typing alone. A dialog on top keeps its keys (the page behind is inert then).
   useEffect(() => {
@@ -246,7 +262,9 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
       if (document.getElementById("root")?.hasAttribute("inert")) return;
       if (keysBelongToTarget(event.target) && !worksInTextFields(key)) return;
       event.preventDefault();
-      void files.run(FILE_COMMAND[key], "shortcut");
+      const locked = lockedReason("file", key);
+      if (locked === undefined) void files.run(FILE_COMMAND[key], "shortcut");
+      else sayLocked.current(locked);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -274,6 +292,9 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
   }, [sketchSession]);
   const sketchToolRunning = useCallback(() => sketchSessionRef.current?.getState().inProgress ?? false, []);
   const { statusMessage, show: showStatus, holdStatus, tree: viewsNode } = useViews({ model, doc, viewport, sketchToolRunning, report });
+  useEffect(() => {
+    sayLocked.current = (text) => showStatus({ text, tone: "warning" });
+  }, [showStatus]);
   // The start view of the document: the 3D view's Home goes there; the menu of the Home button sets and resets it.
   const homeMenu = useStartView({ model, doc, viewport, show: showStatus, report });
   // Engine watch: a changed state whose computation stopped the engine twice is not computed again (HC-MAIN-026). A
@@ -418,7 +439,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
       // The names the sketch itself shows (Rechteck 1, Linie 3, d3 · 40 mm), never an internal id.
       shape: (kind, number) => shapeName(t, { kind, number }),
       constructionNamed: (name) => t("main.timeline.subConstructionNamed", { name }),
-      dimension: (d) => dimensionLabel(t, d, language === "de", doc.settings),
+      dimension: (d) => dimensionLabel(t, d, usesDecimalComma(language), doc.settings),
       constraint: (sketch, kind, refs) => constraintLabel(t, describeSketchData(sketch), kind, refs),
     }),
     [t, language, doc.settings],
@@ -442,14 +463,14 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
 
   // Why each failed step failed, in words, and for a step that only fails because of an earlier one, which step to fix.
   const failureWordsOf = useMemo(() => {
-    const nameOf = (id: string) => describeDocumentId(t, doc, id, language === "de");
-    const format = { settings: doc.settings, decimalComma: language === "de" };
+    const nameOf = (id: string) => describeDocumentId(t, doc, id, usesDecimalComma(language));
+    const format = { settings: doc.settings, decimalComma: usesDecimalComma(language) };
     return new Map(stepFailures(modelView.steps).map((f) => [f.featureId, failureWords(t, f, nameOf, format)] as const));
   }, [modelView.steps, doc, t, language]);
   // What the warning of each step with one says (a sketch whose face turned, constraints on edges the face lost).
   const warningWordsOf = useMemo(() => {
-    const nameOf = (id: string) => describeDocumentId(t, doc, id, language === "de");
-    const format = { settings: doc.settings, decimalComma: language === "de" };
+    const nameOf = (id: string) => describeDocumentId(t, doc, id, usesDecimalComma(language));
+    const format = { settings: doc.settings, decimalComma: usesDecimalComma(language) };
     return new Map(modelView.steps.flatMap((s) => (s.state === "warning" && s.problem ? [[s.featureId, warningReason(t, s.problem, nameOf, format)] as const] : [])));
   }, [modelView.steps, doc, t, language]);
   // The failure dialog of one step with a problem: its name and reason as the headline, the cause step when it is another one, the engine's own
@@ -463,7 +484,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
       let text = problem?.message ?? "";
       if (problem) {
         try {
-          text = problemText(t, problem, (id) => describeDocumentId(t, doc, id, language === "de"), { settings: doc.settings, decimalComma: language === "de" });
+          text = problemText(t, problem, (id) => describeDocumentId(t, doc, id, usesDecimalComma(language)), { settings: doc.settings, decimalComma: usesDecimalComma(language) });
         } catch {
           text = problem.message;
         }
@@ -571,7 +592,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     modelView,
     engineReady,
     t,
-    decimalComma: language === "de",
+    decimalComma: usesDecimalComma(language),
     viewport,
     viewportRef,
     catalogue,
@@ -868,12 +889,13 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
       layer,
       options: optionsRef.current,
       reject: (rejection) => rejectRef.current(rejection),
-      decimalComma: languageRef.current === "de",
+      decimalComma: usesDecimalComma(languageRef.current),
       // The unit and decimals of the document, read at every use: changing the unit while a sketch is open applies at once.
       settings: () => model.document.getSnapshot().settings,
       // The parameters and dimensions a formula typed into a value may use.
       scope: sketchScopeProvider(() => model.document.getSnapshot(), editor.sketchId),
       // The tool the user chose last (a button, a key, the repeat key) is what the Space bar starts again.
+      onLocked: (reason) => sayLocked.current(reason),
       onTool: (id) => {
         if (isRepeatableTool(id)) repeatMemory.note("sketch", id);
       },
@@ -1318,6 +1340,50 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     setSettingsFocus((current) => ({ row: target.row, n: (current?.n ?? 0) + 1 }));
     setSettingsTab(target.tab);
   };
+  // The manual panel beside the view: what the reader is doing decides which section the book and F1 open (help/help-context.ts); the panel never follows it by itself.
+  const helpDialogs = useHelpDialogs();
+  const helpState = useHelpState(helpStore);
+  const sketchState = useSessionState(sketchSession);
+  const helpContext: HelpContext = {
+    settings: settingsTab !== null,
+    parameters: helpDialogs.parameters,
+    importing: helpDialogs.importing,
+    exporting: helpDialogs.exporting,
+    command: stepCommands.active?.type ?? null,
+    sketch: editor !== null,
+    sketchTool: editor !== null && sketchState.tool !== "select" ? sketchState.tool : null,
+  };
+  const helpContextRef = useRef(helpContext);
+  useEffect(() => {
+    helpContextRef.current = helpContext;
+  });
+  const toolHelp = useRef<ToolHelpHandle | null>(null);
+  const setToolHelp = useCallback((handle: ToolHelpHandle | null) => {
+    toolHelp.current = handle;
+  }, []);
+  // The live helper (help/LiveHelperHost.tsx): the hints belong to the view on the screen, and it waits while a dialog, a running command or a flow the user is in the middle of owns the screen.
+  const helperView: HintView = editor !== null ? "sketch" : "main";
+  const helperGate: HelperGate = {
+    ready: helperReady,
+    dialogOpen: settingsTab !== null || helpDialogs.parameters || helpDialogs.importing || helpDialogs.exporting || workspaceState.dialog !== null || components.window !== null,
+    busy: commandRunning || planeChoice.hint !== null,
+  };
+  const hintsWaiting = helperGate.dialogOpen || helperGate.busy;
+  const showHints = useCallback(() => {
+    helperStore.requestHints();
+  }, []);
+  /** The book and F1: a card that is shown opens the manual at its tool; otherwise the section of the moment (open there already: the panel closes). */
+  const pressHelp = useCallback(() => {
+    const locked = lockedReason("help", "manual");
+    if (locked !== undefined) return sayLocked.current(locked);
+    if (toolHelp.current?.openShown()) return;
+    helpStore.press(helpAnchorFor(helpContextRef.current));
+  }, []);
+  const openManualAt = useCallback((anchor: string) => {
+    const locked = lockedReason("help", "manual");
+    if (locked === undefined) helpStore.openAt(anchor);
+    else sayLocked.current(locked);
+  }, []);
   const buildSearch = () =>
     buildCatalog({
       t,
@@ -1339,6 +1405,8 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
       },
       views: viewHistory,
       openSettings: openSettingsFor,
+      help: { open: pressHelp },
+      hints: { show: showHints, waiting: hintsWaiting ? t("main.liveHelper.searchWaits") : null },
     });
   /** Opens the command search at a point (the ring menu's entry); the focus goes back to what had it when the list closes. */
   const openSearchAt = (at: SearchPoint) => searchStore.openAt(at, document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null);
@@ -1402,6 +1470,17 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  // F1 opens the manual (also over a dialog and in a text field: it types nothing).
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "F1" || event.defaultPrevented || event.repeat || event.ctrlKey || event.altKey || event.shiftKey || event.metaKey) return;
+      event.preventDefault();
+      pressHelp();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [pressHelp]);
 
   // The unit of the document is chosen in the tree: the settings command makes it one undo step.
   const changeUnit = useCallback(
@@ -1604,157 +1683,168 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
         onUndo={undo}
         onRedo={redo}
         onSettings={() => setSettingsTab((tab) => tab ?? "display")}
+        helpOpen={helpState.open}
+        onHelp={pressHelp}
+        onHints={showHints}
+        hintsWaiting={hintsWaiting}
         search={searchStore}
       />
-      <Toolbar
-        tab={editor ? "sketch" : "body"}
-        wiring={toolbarWiring}
-        onFinishSketch={() => void finishSketch()}
-        finishing={finishing}
-        sketchTools={<SketchToolbar session={sketchSession} wiring={toolbarWiring} />}
-        tabRowEnd={
-          <PrintButton
-            unavailable={!getDesktopBridge()?.print ? t("steps.print.unavailableDesktop") : existingBodyIds(doc, modelView).length === 0 ? t("steps.print.unavailableBodies") : undefined}
-            onRefused={(reason) => showStatus({ text: reason, tone: "warning" })}
-          />
-        }
-      />
-      <PanelDock store={panelLayoutStore} panels={panels} overlay={overlay}>
-        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-          <div
-            className={cx("relative min-h-0 flex-1", navMode && "cursor-grab")}
-            // --view-top: the 30 px header of the views; --badge-clear: where what opens at the top (prompts, panels, hints) starts, under the context badge: at least 40 px (56 px under a view header, where
-            // the badge may wrap to two rows) and always 8 px under the badge's real lower edge (it wraps to more rows in a narrow view or with a long name). --badge-reserve: what the badge leaves free on its
-            // right for the Home button and the axis navigator of its view (a single view has the larger navigator); --badge-reserve-wrapped: the same when the badge wraps, so that no row lies over the Home
-            // button and the button "Gegenseite" beside the navigator (which start 26 px lower than its top, under a one-row badge).
-            // The changed error line style applies to the view and what lies on it only (the error colour of panels and dialogs stays the theme's).
-            style={{ "--view-top": headerRows ? "30px" : "0px", "--badge-clear": `max(${headerRows ? "3.5rem" : "2.5rem"}, ${badgeClearance}px)`, "--badge-reserve": headerRows ? "164px" : "252px", "--badge-reserve-wrapped": headerRows ? "208px" : "252px", ...viewAreaLineVars } as CSSProperties}
-            data-nav-mode={navMode ?? undefined}
-            data-view-area=""
-            ref={setViewArea}
-            onDoubleClick={activateAt}
-            onPointerDownCapture={(event) => {
-              if (!navMode || !viewport || event.button !== 0) return;
-              if ((event.target as Element).closest("[data-testid='axis-navigator'],[data-overlay]")) return;
-              event.preventDefault();
-              event.stopPropagation();
-              // The press stops here, before the view under it sees it: that view becomes the active one the drag acts on.
-              viewport.activateAt(event.clientX, event.clientY);
-              event.currentTarget.setPointerCapture(event.pointerId);
-              // The orbit turns around the point under the pointer (or the view centre), chosen once at the press like the view's own drags.
-              const orbit = navMode === "orbit";
-              if (orbit) viewport.beginOrbit(event.clientX, event.clientY);
-              drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, orbit };
-            }}
-            onPointerMove={(event) => {
-              const d = drag.current;
-              if (!d || d.id !== event.pointerId || !viewport) return;
-              const dx = event.clientX - d.x;
-              const dy = event.clientY - d.y;
-              d.x = event.clientX;
-              d.y = event.clientY;
-              if (navMode === "orbit") viewport.orbitBy(dx, dy);
-              else if (navMode === "pan") viewport.panBy(dx, dy);
-              else if (navMode === "zoom") viewport.zoomBy(Math.exp(dy * DRAG_SENSITIVITY_ZOOM));
-            }}
-            onPointerUp={endDrag}
-            onPointerCancel={endDrag}
-          >
-            <ViewportView
-              className="h-full w-full"
-              axisLabels={settings.axisLabels}
-              wheelZoom={settings.wheelZoom}
-              navigationPreset={settings.inputDevice}
-              displayStyle={display}
-              projection={projection}
-              orbitMode={orbitMode}
-              orbitPivotMode={orbitPivot}
-              graphics={graphics}
-              renderer={renderer}
-              onViewport={setViewport}
-              initialLayout={initialLayout}
-              onLayout={onLayout}
-              paneOverlay={paneOverlay}
-              homeMenu={homeMenu}
+      <ToolHelpHost onHandle={setToolHelp} onOpenManual={openManualAt}>
+        <Toolbar
+          tab={editor ? "sketch" : "body"}
+          wiring={toolbarWiring}
+          onFinishSketch={() => void finishSketch()}
+          finishing={finishing}
+          sketchTools={<SketchToolbar session={sketchSession} wiring={toolbarWiring} />}
+          tabRowEnd={
+            <PrintButton
+              unavailable={lockedReason("file", "print") ?? (!getDesktopBridge()?.print ? t("steps.print.unavailableDesktop") : existingBodyIds(doc, modelView).length === 0 ? t("steps.print.unavailableBodies") : undefined)}
+              onRefused={(reason) => showStatus({ text: reason, tone: "warning" })}
             />
-            {viewport ? <OriginHoverTip viewport={viewport} /> : null}
-            {viewport ? <SelectionOverlay dragStore={selection.dragStore} hitStore={selection.hitStore} names={selectNames} onCycleHit={selection.cycleHit} /> : null}
-            {planeChoice.hint !== null ? (
-              <div
-                role="status"
-                data-overlay=""
-                data-testid="pick-plane-hint"
-                className="absolute top-[calc(var(--view-top,0px)+var(--badge-clear,2.5rem))] left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-ctl border border-line-strong bg-surface px-3 py-1.5 text-[12.5px] font-medium shadow-card"
-              >
-                <span className="text-[16px] text-primary">
-                  <Glyph name="plane" />
-                </span>
-                {planeChoice.hint}
-                <span aria-hidden="true" className="h-4 w-px bg-line" />
-                <kbd className="mono rounded-sm border border-line-strong px-1.5 text-[11px] text-muted">{t("main.context.pickPlaneKey")}</kbd>
-              </div>
-            ) : null}
-            {paleBody ? <PaleHint body={paleBody.bodies.find((b) => b.id === paleRef[0])?.name ?? ""} component={paleBody.name} /> : null}
-            {components.window}
-            <ParametersHost model={model} back={parametersBack} onShowPlace={showPlace} viewport={viewport} aside={components.window !== null} />
-            <ParametersBack store={parametersBack} onRefused={(reason) => showStatus({ text: reason, tone: "warning" })} />
-            <BrokenReferencesBack store={broken.back} onRefused={(reason) => showStatus({ text: reason, tone: "warning" })} />
-            {stepCommands.overlay}
-            {analyses.overlay}
-            {/* The material and appearance dialogs use the function-dialog frame, which sits absolutely over the view. */}
-            <MaterialHost model={model} selection={selection.selection} tree={treeRow ?? null} onClearSelection={() => selection.select([])} />
-            <AppearanceHost model={model} viewport={viewport} selection={selection.selection} tree={treeRow ?? null} onClearSelection={() => selection.select([])} />
-            {analyses.legend ? <AnalysisLegend legend={analyses.legend} decimalComma={language === "de"} /> : null}
-            {session ? <EngineBusyNotice client={session.client} documentName={documentName} dirty={dirty} savingSince={savingSince} onRestarted={onEngineRestarted} /> : null}
-            <ClipboardNotice notice={clipboard.notice} />
-            <NavBar
-              mode={navMode}
-              onMode={setNavMode}
-              orbitMode={orbitMode}
-              onOrbitMode={setOrbitMode}
-              onFit={() => viewport?.fitAll()}
-              hasSelection={fitSelectionReason === null}
-              fitSelectionReason={fitSelectionReason}
-              onFitSelection={() => {
-                if (!viewport) return;
-                const framed = selection.selection.length > 0 ? viewport.zoomToSelection() : treeFitTarget ? viewport.zoomToTarget(treeFitTarget) : false;
-                if (!framed) showStatus({ text: t("main.nav.fitSelectionEmpty"), tone: "warning" });
+          }
+        />
+      </ToolHelpHost>
+      {/* The manual panel is a column beside the dock: the view gets narrower, nothing lies over the model. */}
+      <div className="flex min-h-0 flex-1">
+        <PanelDock store={panelLayoutStore} panels={panels} overlay={overlay}>
+          <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+            <div
+              className={cx("relative min-h-0 flex-1", navMode && "cursor-grab")}
+              // --view-top: the 30 px header of the views; --badge-clear: where what opens at the top (prompts, panels, hints) starts, under the context badge: at least 40 px (56 px under a view header, where
+              // the badge may wrap to two rows) and always 8 px under the badge's real lower edge (it wraps to more rows in a narrow view or with a long name). --badge-reserve: what the badge leaves free on its
+              // right for the Home button and the axis navigator of its view (a single view has the larger navigator); --badge-reserve-wrapped: the same when the badge wraps, so that no row lies over the Home
+              // button and the button "Gegenseite" beside the navigator (which start 26 px lower than its top, under a one-row badge). --badge-compact: what the compact badge of a very narrow view leaves free on its
+              // right (the navigator's box only; the Home button starts below its one row); --badge-under: how far below the top of the view body the compact badge sits when even that has no room, under the navigator's box.
+              // The changed error line style applies to the view and what lies on it only (the error colour of panels and dialogs stays the theme's).
+              style={{ "--view-top": headerRows ? "30px" : "0px", "--badge-clear": `max(${headerRows ? "3.5rem" : "2.5rem"}, ${badgeClearance}px)`, "--badge-reserve": headerRows ? "164px" : "252px", "--badge-reserve-wrapped": headerRows ? "208px" : "252px", "--badge-compact": headerRows ? "168px" : "212px", "--badge-under": headerRows ? "156px" : "200px", ...viewAreaLineVars } as CSSProperties}
+              data-nav-mode={navMode ?? undefined}
+              data-view-area=""
+              ref={setViewArea}
+              onDoubleClick={activateAt}
+              onPointerDownCapture={(event) => {
+                if (!navMode || !viewport || event.button !== 0) return;
+                if ((event.target as Element).closest("[data-testid='axis-navigator'],[data-overlay]")) return;
+                event.preventDefault();
+                event.stopPropagation();
+                // The press stops here, before the view under it sees it: that view becomes the active one the drag acts on.
+                viewport.activateAt(event.clientX, event.clientY);
+                event.currentTarget.setPointerCapture(event.pointerId);
+                // The orbit turns around the point under the pointer (or the view centre), chosen once at the press like the view's own drags.
+                const orbit = navMode === "orbit";
+                if (orbit) viewport.beginOrbit(event.clientX, event.clientY);
+                drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, orbit };
               }}
-              display={display}
-              onDisplay={setDisplay}
-              projection={projection}
-              onProjection={(p) => {
-                // A coupled view stays orthographic (its direction is held); the bar keeps showing that.
-                if (!viewport?.activeLocked()) setProjection(p);
+              onPointerMove={(event) => {
+                const d = drag.current;
+                if (!d || d.id !== event.pointerId || !viewport) return;
+                const dx = event.clientX - d.x;
+                const dy = event.clientY - d.y;
+                d.x = event.clientX;
+                d.y = event.clientY;
+                if (navMode === "orbit") viewport.orbitBy(dx, dy);
+                else if (navMode === "pan") viewport.panBy(dx, dy);
+                else if (navMode === "zoom") viewport.zoomBy(Math.exp(dy * DRAG_SENSITIVITY_ZOOM));
               }}
-              grid={grid}
-              onGrid={setGrid}
-              opaque={{ available: bodyTransparency.anyTransparent, onAll: () => void bodyTransparency.makeAllOpaque() }}
-              select={{
-                tool: selection.tool,
-                onTool: selection.setTool,
-                onNextTool: selection.nextTool,
-                filter: selection.filter,
-                onToggleFilter: selection.toggleFilter,
-                onResetFilters: selection.resetFilters,
-                through: selection.through,
-                onThrough: selection.setThrough,
-                filterMenuToken: selection.filterMenuToken,
-                unavailable: !selectEnabled,
-              }}
-              views={{
-                layout: viewLayout,
-                solo: viewSnap.solo,
-                active: activeSlot,
-                activeLocked,
-                onKind: (kind) => viewport?.setLayoutKind(kind),
-                onCoupled: (on) => viewport?.setCoupled(on),
-                disabledReason: editor ? t("viewport.multi.sketchOpen") : undefined,
-              }}
-            />
+              onPointerUp={endDrag}
+              onPointerCancel={endDrag}
+            >
+              <ViewportView
+                className="h-full w-full"
+                axisLabels={settings.axisLabels}
+                wheelZoom={settings.wheelZoom}
+                navigationPreset={settings.inputDevice}
+                displayStyle={display}
+                projection={projection}
+                orbitMode={orbitMode}
+                orbitPivotMode={orbitPivot}
+                graphics={graphics}
+                renderer={renderer}
+                onViewport={setViewport}
+                initialLayout={initialLayout}
+                onLayout={onLayout}
+                paneOverlay={paneOverlay}
+                homeMenu={homeMenu}
+              />
+              {viewport ? <OriginHoverTip viewport={viewport} /> : null}
+              {viewport ? <SelectionOverlay dragStore={selection.dragStore} hitStore={selection.hitStore} names={selectNames} onCycleHit={selection.cycleHit} /> : null}
+              {planeChoice.hint !== null ? (
+                <div
+                  role="status"
+                  data-overlay=""
+                  data-testid="pick-plane-hint"
+                  className="absolute top-[calc(var(--view-top,0px)+var(--badge-clear,2.5rem))] left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-ctl border border-line-strong bg-surface px-3 py-1.5 text-[12.5px] font-medium shadow-card"
+                >
+                  <span className="text-[16px] text-primary">
+                    <Glyph name="plane" />
+                  </span>
+                  {planeChoice.hint}
+                  <span aria-hidden="true" className="h-4 w-px bg-line" />
+                  <kbd className="mono rounded-sm border border-line-strong px-1.5 text-[11px] text-muted">{t("main.context.pickPlaneKey")}</kbd>
+                </div>
+              ) : null}
+              {paleBody ? <PaleHint body={paleBody.bodies.find((b) => b.id === paleRef[0])?.name ?? ""} component={paleBody.name} /> : null}
+              {components.window}
+              <ParametersHost model={model} back={parametersBack} onShowPlace={showPlace} viewport={viewport} aside={components.window !== null} />
+              <ParametersBack store={parametersBack} onRefused={(reason) => showStatus({ text: reason, tone: "warning" })} />
+              <BrokenReferencesBack store={broken.back} onRefused={(reason) => showStatus({ text: reason, tone: "warning" })} />
+              {stepCommands.overlay}
+              {analyses.overlay}
+              {/* The material and appearance dialogs use the function-dialog frame, which sits absolutely over the view. */}
+              <MaterialHost model={model} selection={selection.selection} tree={treeRow ?? null} onClearSelection={() => selection.select([])} />
+              <AppearanceHost model={model} viewport={viewport} selection={selection.selection} tree={treeRow ?? null} onClearSelection={() => selection.select([])} />
+              {analyses.legend ? <AnalysisLegend legend={analyses.legend} decimalComma={usesDecimalComma(language)} /> : null}
+              {session ? <EngineBusyNotice client={session.client} documentName={documentName} dirty={dirty} savingSince={savingSince} onRestarted={onEngineRestarted} /> : null}
+              <ClipboardNotice notice={clipboard.notice} />
+              <NavBar
+                mode={navMode}
+                onMode={setNavMode}
+                orbitMode={orbitMode}
+                onOrbitMode={setOrbitMode}
+                onFit={() => viewport?.fitAll()}
+                hasSelection={fitSelectionReason === null}
+                fitSelectionReason={fitSelectionReason}
+                onFitSelection={() => {
+                  if (!viewport) return;
+                  const framed = selection.selection.length > 0 ? viewport.zoomToSelection() : treeFitTarget ? viewport.zoomToTarget(treeFitTarget) : false;
+                  if (!framed) showStatus({ text: t("main.nav.fitSelectionEmpty"), tone: "warning" });
+                }}
+                display={display}
+                onDisplay={setDisplay}
+                projection={projection}
+                onProjection={(p) => {
+                  // A coupled view stays orthographic (its direction is held); the bar keeps showing that.
+                  if (!viewport?.activeLocked()) setProjection(p);
+                }}
+                grid={grid}
+                onGrid={setGrid}
+                opaque={{ available: bodyTransparency.anyTransparent, onAll: () => void bodyTransparency.makeAllOpaque() }}
+                select={{
+                  tool: selection.tool,
+                  onTool: selection.setTool,
+                  onNextTool: selection.nextTool,
+                  filter: selection.filter,
+                  onToggleFilter: selection.toggleFilter,
+                  onResetFilters: selection.resetFilters,
+                  through: selection.through,
+                  onThrough: selection.setThrough,
+                  filterMenuToken: selection.filterMenuToken,
+                  unavailable: !selectEnabled,
+                }}
+                views={{
+                  layout: viewLayout,
+                  solo: viewSnap.solo,
+                  active: activeSlot,
+                  activeLocked,
+                  onKind: (kind) => viewport?.setLayoutKind(kind),
+                  onCoupled: (on) => viewport?.setCoupled(on),
+                  disabledReason: editor ? t("viewport.multi.sketchOpen") : undefined,
+                }}
+              />
+            </div>
           </div>
-        </div>
-      </PanelDock>
+        </PanelDock>
+        <HelpDock store={helpStore} onPress={pressHelp} />
+      </div>
       <Timeline
         steps={shownSteps}
         assembly={timelineParts}
@@ -1819,6 +1909,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
       {ringMenu}
       <CommandSearch store={searchStore} build={buildSearch} recents={commandRecents} />
       {timelineEdit.menu}
+      <LiveHelperHost view={helperView} gate={helperGate} idle={editor === null || sketchState.tool === "select"} onOpenManual={() => openManualAt(helpAnchorFor(helpContextRef.current))} />
       {analyses.menuAnchor ? <AnalysisMenu anchor={analyses.menuAnchor} onClose={analyses.closeMenu} onPick={(kind) => void analyses.create(kind)} unavailable={analyses.unavailable} /> : null}
     </div>
   );

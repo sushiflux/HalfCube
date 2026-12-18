@@ -1,6 +1,6 @@
 // The settings dialog (every setting lives here and nowhere in the work area; the arrangement of the panels is changed in the work area by
-// moving them, and reset only here). Seven areas as a segmented tab bar (display,
-// 3D view, graphics, navigation, sketch, keyboard, updates), the active one in the URL (`?settings=display|lines|view|graphics|navigation|sketch|keys|print|updates`);
+// moving them, and reset only here). Nine areas as a segmented tab bar (display,
+// 3D view, graphics, navigation, sketch, keyboard, print, help, updates), the active one in the URL (`?settings=display|lines|view|graphics|navigation|sketch|keys|print|help|updates`);
 // the page "Tastatur" (`keys`) is KeysSettings.tsx; the area
 // "Darstellung" has two pages as sub-tabs, "Farbthema" (`display`) and "Linien" (`lines`, LinesSettings.tsx). The dialog has one fixed size for every
 // page, so it does not jump when the page changes; a page that is longer scrolls inside it. A choice
@@ -8,9 +8,10 @@
 // dark and the language have their own stores; the rest goes through the settings store. The start values of the navigation
 // bar (display style, projection, grid, orbit kind) set the state of a new window; the bar itself only switches the open window.
 // The graphics tab is the opposite: its choices apply to the open view at once.
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { i18n, useI18n } from "../../i18n/runtime.ts";
-import type { Language, MessageKey } from "../../i18n/types.ts";
+import type { MessageKey } from "../../i18n/types.ts";
+import { lockedReason } from "../../platform-limits.ts";
 import { settingsStore, useSettings } from "../../prefs/settings-runtime.ts";
 import { resolveSketchColour } from "../../prefs/settings.ts";
 import { themeStore, useTheme } from "../../theme/runtime.ts";
@@ -20,8 +21,9 @@ import { cx } from "../../ui/cx.ts";
 import { Dialog } from "../../ui/Dialog.tsx";
 import { Glyph } from "../../ui/Glyph.tsx";
 import { ScrollArea } from "../../ui/ScrollArea.tsx";
-import { Segmented } from "../../ui/Segmented.tsx";
+import { BarRoom, Segmented } from "../../ui/Segmented.tsx";
 import { Toggle } from "../../ui/Toggle.tsx";
+import { HelperRestart } from "../../help/HelperRestart.tsx";
 import { PrintSettings } from "../../print/PrintSettings.tsx";
 import { UpdatesSettings } from "../../updates/UpdatesSettings.tsx";
 import type { DisplayStyle, OrbitMode, OrbitPivotMode, Projection } from "../../viewport/types.ts";
@@ -30,6 +32,7 @@ import { LinesSettings } from "./LinesSettings.tsx";
 import { MouseHelp, MouseRows } from "./MouseRows.tsx";
 import { displayEntries, orbitEntries, projectionEntries } from "./nav-menu-model.ts";
 import { KeysSettings } from "./KeysSettings.tsx";
+import { LanguageChoice } from "./LanguageChoice.tsx";
 import { isDefaultArrangement } from "./panels/panel-layout.ts";
 import { panelLayoutStore } from "./panels/panel-runtime.ts";
 import { usePanelLayout } from "./panels/panel-store.ts";
@@ -137,6 +140,7 @@ export const SETTINGS_AREAS: readonly { id: string; label: MessageKey; pages: re
   { id: "sketch", label: "main.settings.tabSketch", pages: [{ tab: "sketch" }] },
   { id: "keys", label: "main.keys.tab", pages: [{ tab: "keys" }] },
   { id: "print", label: "steps.print.settings.tab", pages: [{ tab: "print" }] },
+  { id: "help", label: "main.help.settings.tab", pages: [{ tab: "help" }] },
   { id: "updates", label: "main.settings.tabUpdates", pages: [{ tab: "updates" }] },
 ];
 
@@ -157,320 +161,361 @@ export function SettingsDialog({ tab, onTab, onClose, focusRow = null }: Setting
   const { theme, mode } = useTheme();
   const settings = useSettings();
   // The dialog keeps showing the last area while it fades out.
-  const shown: SettingsTab = tab ?? "display";
+  const asked: SettingsTab = tab ?? "display";
+  // An area this build does not have (the command search or the address may still ask for it): the dialog opens on its first page.
+  const shown: SettingsTab = lockedReason("settings", areaOf(asked).id) === undefined ? asked : "display";
 
   const area = areaOf(shown);
+  // The tab bar turns into a list when the words of the areas need more than the width of the dialog (Segmented, "auto"); the list then stands in a column
+  // of its own on the left, so the page keeps its height, and the sub-tabs and the page stand right of it. The tree is the same in both shapes.
+  const [tabsListed, setTabsListed] = useState(false);
+  const [body, setBody] = useState<HTMLElement | null>(null);
 
   return (
     <Dialog open={tab !== null} onClose={onClose} title={t("main.settings.title")} showClose closeTestId="settings-close" size="page">
-      <div className="flex min-h-0 flex-1 flex-col" data-testid="settings-dialog">
-        <Segmented<string>
-          tabs
-          label={t("main.settings.tabs")}
-          value={area.id}
-          onChange={(id) => {
-            const next = SETTINGS_AREAS.find((a) => a.id === id);
-            if (next) onTab(next.pages[0]!.tab);
-          }}
-          options={SETTINGS_AREAS.map((a) => ({ value: a.id, label: t(a.label), testId: `settings-tab-${a.id}` }))}
-          className="mb-2 self-start"
-        />
-        {area.pages.length > 1 ? (
-          <Segmented<SettingsTab>
+      <div
+        className={cx("flex min-h-0 flex-1", tabsListed ? "flex-row gap-5" : "flex-col")}
+        data-testid="settings-dialog"
+        ref={setBody}
+      >
+        <BarRoom.Provider value={body}>
+          <Segmented<string>
             tabs
-            size="sm"
-            label={t(area.label)}
-            value={shown}
-            onChange={onTab}
-            options={area.pages.map((page) => ({ value: page.tab, label: t(page.label ?? area.label), testId: `settings-sub-${page.tab}` }))}
-            className="mb-1 self-start"
+            label={t("main.settings.tabs")}
+            value={area.id}
+            onChange={(id) => {
+              const next = SETTINGS_AREAS.find((a) => a.id === id);
+              if (next) onTab(next.pages[0]!.tab);
+            }}
+            options={SETTINGS_AREAS.map((a) => {
+              const locked = lockedReason("settings", a.id);
+              return { value: a.id, label: t(a.label), testId: `settings-tab-${a.id}`, ...(locked !== undefined ? { disabled: true, hint: locked } : {}) };
+            })}
+            onOrientation={setTabsListed}
+            className={cx("flex-none self-start", !tabsListed && "mb-2")}
           />
-        ) : null}
-        {shown === "lines" ? (
-          <div role="tabpanel" className="flex min-h-0 flex-1 flex-col pb-4">
-            <LinesSettings focusRow={focusRow} />
-          </div>
-        ) : shown === "keys" ? (
-          <div role="tabpanel" className="flex min-h-0 flex-1 flex-col">
-            <KeysSettings />
-          </div>
-        ) : (
-        <ScrollArea role="tabpanel" className="flex-1" viewportClassName="pb-4" edgeCues>
-          {shown === "display" ? (
-            <>
-              <Row label={t("main.settings.theme")} testId="setting-theme">
-                <Segmented<ThemeKey>
-                  orientation="vertical"
-                  label={t("main.settings.theme")}
-                  value={theme}
-                  onChange={(key) => themeStore.setTheme(key)}
-                  options={themeKeys.map((key) => ({
-                    value: key,
-                    testId: `theme-${key}`,
-                    label: (
-                      <>
-                        <Swatch themeKey={key} mode={mode} />
-                        {t(`theme.${key}`)}
-                      </>
-                    ),
-                  }))}
-                  className="min-w-[220px]"
-                />
-              </Row>
-              <Row label={t("main.settings.mode")} testId="setting-mode">
-                <Segmented<Mode>
-                  label={t("main.settings.mode")}
-                  value={mode}
-                  onChange={(m) => themeStore.setMode(m)}
-                  options={[
-                    { value: "light", label: t("main.settings.modeLight"), testId: "mode-light" },
-                    { value: "dark", label: t("main.settings.modeDark"), testId: "mode-dark" },
-                  ]}
-                />
-              </Row>
-              <Row label={t("main.settings.language")} testId="setting-language">
-                <Segmented<Language>
-                  label={t("main.settings.language")}
-                  value={language}
-                  onChange={(l) => i18n.setLanguage(l)}
-                  options={[
-                    { value: "de", label: "Deutsch", testId: "language-de" },
-                    { value: "en", label: "English", testId: "language-en" },
-                  ]}
-                />
-              </Row>
-              <InterfaceScaleRow />
-              <Row label={t("main.settings.timeline")} testId="setting-timeline">
-                <Segmented
-                  label={t("main.settings.timeline")}
-                  value={settings.timelineLabels}
-                  onChange={(v) => settingsStore.set("timelineLabels", v)}
-                  options={[
-                    { value: "icons", label: t("main.settings.timelineIcons"), testId: "timeline-icons" },
-                    { value: "names", label: t("main.settings.timelineNames"), testId: "timeline-names" },
-                  ]}
-                />
-              </Row>
-              <Row label={t("main.settings.timelineGroups")} testId="setting-timeline-groups">
-                <div className="flex min-h-9 items-center">
-                  <Toggle
-                    checked={settings.timelineGroups === "on"}
-                    onChange={(on) => settingsStore.set("timelineGroups", on ? "on" : "off")}
-                    label={settings.timelineGroups === "on" ? t("main.settings.on") : t("main.settings.off")}
-                    aria-label={t("main.settings.timelineGroups")}
-                    testId="timeline-groups"
-                  />
-                </div>
-                <p className="mt-1.5 text-[12.5px] leading-[1.4] text-muted">{t("main.settings.timelineGroupsHelp")}</p>
-              </Row>
-              <Row label={t("steps.component.bandSetting")} testId="setting-component-band">
-                <Segmented
-                  label={t("steps.component.bandSetting")}
-                  value={settings.componentBand}
-                  onChange={(v) => settingsStore.set("componentBand", v)}
-                  options={[
-                    { value: "uniform", label: t("steps.component.bandEven"), testId: "component-band-uniform" },
-                    { value: "own", label: t("steps.component.bandOwn"), testId: "component-band-own" },
-                  ]}
-                />
-                <p className="mt-1.5 text-[12.5px] leading-[1.4] text-muted">{t("steps.component.bandHint")}</p>
-              </Row>
-              <Row label={t("main.settings.axisLabels")} testId="setting-axis-labels">
-                <Segmented
-                  label={t("main.settings.axisLabels")}
-                  value={settings.axisLabels}
-                  onChange={(v) => settingsStore.set("axisLabels", v)}
-                  options={[
-                    { value: "views", label: t("main.settings.axisViews"), testId: "axis-views" },
-                    { value: "xyz", label: t("main.settings.axisXyz"), testId: "axis-xyz" },
-                  ]}
-                />
-              </Row>
-              <Row label={t("main.settings.panelLayout")} testId="setting-panel-layout">
-                <PanelLayoutReset />
-              </Row>
-            </>
-          ) : shown === "view" ? (
-            <>
-              <Row label={t("main.settings.bodyDisplay")} testId="setting-start-display">
-                <Segmented<DisplayStyle>
-                  orientation="vertical"
-                  label={t("main.settings.bodyDisplay")}
-                  value={settings.startDisplayStyle}
-                  onChange={(v) => settingsStore.set("startDisplayStyle", v)}
-                  options={displayEntries.map((entry) => ({
-                    value: entry.value,
-                    testId: `start-display-${entry.value}`,
-                    label: (
-                      <>
-                        <span className="text-[18px]">
-                          <Glyph name={entry.glyph} />
-                        </span>
-                        {t(entry.label)}
-                      </>
-                    ),
-                  }))}
-                  className="min-w-[300px]"
-                />
-              </Row>
-              <Row label={t("main.settings.projection")} testId="setting-start-projection">
-                <Segmented<Projection>
-                  label={t("main.settings.projection")}
-                  value={settings.startProjection}
-                  onChange={(v) => settingsStore.set("startProjection", v)}
-                  options={projectionEntries.map((entry) => ({ value: entry.value, label: t(entry.label), testId: `start-projection-${entry.value}` }))}
-                />
-              </Row>
-              <Row label={t("main.settings.gridStart")} testId="setting-start-grid">
-                <div className="flex min-h-9 items-center">
-                  <Toggle
-                    checked={settings.startGrid === "on"}
-                    onChange={(on) => settingsStore.set("startGrid", on ? "on" : "off")}
-                    label={settings.startGrid === "on" ? t("main.settings.on") : t("main.settings.off")}
-                    aria-label={t("main.settings.gridStart")}
-                    testId="start-grid"
-                  />
-                </div>
-              </Row>
-              <Row label={t("main.settings.measureLook")} testId="setting-measure-look">
-                <Segmented
-                  orientation="vertical"
-                  label={t("main.settings.measureLook")}
-                  value={settings.measureLook}
-                  onChange={(v) => settingsStore.set("measureLook", v)}
-                  options={[
-                    { value: "ruler", label: t("main.settings.measureLookRuler"), testId: "measure-look-ruler" },
-                    { value: "dimension", label: t("main.settings.measureLookDimension"), testId: "measure-look-dimension" },
-                    { value: "leader", label: t("main.settings.measureLookLeader"), testId: "measure-look-leader" },
-                  ]}
-                />
-                <p className="mt-1.5 text-[12.5px] leading-[1.4] text-muted">{t("main.settings.measureLookHelp")}</p>
-              </Row>
-              <p className="pt-3 text-[12.5px] leading-snug text-muted">{t("main.settings.viewNote")}</p>
-            </>
-          ) : shown === "graphics" ? (
-            <GraphicsSettingsTab />
-          ) : shown === "navigation" ? (
-            <>
-              <Row label={t("main.settings.inputDevice")} testId="setting-input-device">
-                <Segmented
-                  label={t("main.settings.inputDevice")}
-                  value={settings.inputDevice}
-                  onChange={(v) => settingsStore.set("inputDevice", v)}
-                  options={[
-                    { value: "mouse", label: t("main.settings.inputMouse"), testId: "input-mouse" },
-                    { value: "touchpad", label: t("main.settings.inputTouchpad"), testId: "input-touchpad" },
-                  ]}
-                />
-                <p className="mt-1.5 min-h-9 text-[12.5px] leading-[1.4] text-muted" data-testid="input-device-help">
-                  {settings.inputDevice === "mouse" ? <MouseHelp /> : t("main.settings.inputTouchpadHelp")}
-                </p>
-              </Row>
-              <MouseRows />
-              <Row label={t("main.mouse.pivot")} testId="setting-orbit-pivot">
-                <Segmented<OrbitPivotMode>
-                  label={t("main.mouse.pivot")}
-                  value={settings.orbitPivot}
-                  onChange={(v) => settingsStore.set("orbitPivot", v)}
-                  options={[
-                    { value: "auto", label: t("main.mouse.pivotAuto"), testId: "orbit-pivot-auto" },
-                    { value: "pointer", label: t("main.mouse.pivotPointer"), testId: "orbit-pivot-pointer" },
-                    { value: "target", label: t("main.mouse.pivotTarget"), testId: "orbit-pivot-target" },
-                  ]}
-                />
-                <p className="mt-1.5 min-h-9 text-[12.5px] leading-[1.4] text-muted" data-testid="orbit-pivot-help">
-                  {t(settings.orbitPivot === "auto" ? "main.mouse.pivotAutoHelp" : settings.orbitPivot === "pointer" ? "main.mouse.pivotPointerHelp" : "main.mouse.pivotTargetHelp")}
-                </p>
-              </Row>
-              <Row label={t("main.settings.orbitKind")} testId="setting-start-orbit">
-                <Segmented<OrbitMode>
-                  label={t("main.settings.orbitKind")}
-                  value={settings.startOrbitMode}
-                  onChange={(v) => settingsStore.set("startOrbitMode", v)}
-                  options={orbitEntries.map((entry) => ({
-                    value: entry.value,
-                    testId: `start-orbit-${entry.value}`,
-                    label: (
-                      <>
-                        <span className="text-[18px]">
-                          <Glyph name={entry.glyph} />
-                        </span>
-                        {t(entry.label)}
-                      </>
-                    ),
-                  }))}
-                />
-              </Row>
-              <Row label={t("main.settings.wheelZoom")} testId="setting-wheel-zoom">
-                <Segmented
-                  orientation="vertical"
-                  label={t("main.settings.wheelZoom")}
-                  value={settings.wheelZoom}
-                  onChange={(v) => settingsStore.set("wheelZoom", v)}
-                  options={[
-                    { value: "down-out", label: t("main.settings.wheelZoomOut"), testId: "wheel-zoom-down-out" },
-                    { value: "down-in", label: t("main.settings.wheelZoomIn"), testId: "wheel-zoom-down-in" },
-                  ]}
-                />
-              </Row>
-              <p className="pt-3 text-[12.5px] leading-snug text-muted">{t("main.settings.navigationNote")}</p>
-            </>
-          ) : shown === "print" ? (
-            <PrintSettings />
-          ) : shown === "updates" ? (
-            <UpdatesSettings />
+        </BarRoom.Provider>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          {area.pages.length > 1 ? (
+            <Segmented<SettingsTab>
+              tabs
+              size="sm"
+              label={t(area.label)}
+              value={shown}
+              onChange={onTab}
+              options={area.pages.map((page) => ({ value: page.tab, label: t(page.label ?? area.label), testId: `settings-sub-${page.tab}` }))}
+              className="mb-1 self-start"
+            />
+          ) : null}
+          {shown === "lines" ? (
+            <div role="tabpanel" className="flex min-h-0 flex-1 flex-col pb-4">
+              <LinesSettings focusRow={focusRow} />
+            </div>
+          ) : shown === "keys" ? (
+            <div role="tabpanel" className="flex min-h-0 flex-1 flex-col">
+              <KeysSettings />
+            </div>
           ) : (
-            <>
-              <Row label={t("main.settings.sketchFill")} testId="setting-sketch-fill">
-                <Segmented
-                  label={t("main.settings.sketchFill")}
-                  value={settings.sketchFill}
-                  onChange={(v) => settingsStore.set("sketchFill", v)}
-                  options={[
-                    { value: "band", label: t("main.settings.sketchBand"), testId: "sketch-fill-band" },
-                    { value: "fill", label: t("main.settings.sketchArea"), testId: "sketch-fill-fill" },
-                  ]}
-                />
-              </Row>
-              <Row label={t("main.settings.sketchColour")} testId="setting-sketch-colour">
-                <Segmented
-                  label={t("main.settings.sketchColour")}
-                  value={resolveSketchColour(settings.sketchColour, theme, mode)}
-                  onChange={(v) => settingsStore.set("sketchColour", v)}
-                  options={[
-                    { value: "green", label: t("main.settings.sketchGreen"), testId: "sketch-colour-green" },
-                    { value: "blue", label: t("main.settings.sketchBlue"), testId: "sketch-colour-blue" },
-                  ]}
-                />
-              </Row>
-              <Row label={t("main.settings.fieldLook")} testId="setting-field-look">
-                <Segmented
-                  label={t("main.settings.fieldLook")}
-                  value={settings.fieldLook}
-                  onChange={(v) => settingsStore.set("fieldLook", v)}
-                  options={[
-                    { value: "dimension", label: t("main.settings.fieldLookDimension"), testId: "field-look-dimension" },
-                    { value: "tag", label: t("main.settings.fieldLookTag"), testId: "field-look-tag" },
-                  ]}
-                />
-              </Row>
-              <Row label={t("main.settings.sketchAutoOnFinish")} testId="setting-sketch-auto-on-finish">
-                <div className="flex min-h-9 items-center">
-                  <Toggle
-                    checked={settings.sketchAutoOnFinish === "on"}
-                    onChange={(on) => settingsStore.set("sketchAutoOnFinish", on ? "on" : "off")}
-                    label={settings.sketchAutoOnFinish === "on" ? t("main.settings.on") : t("main.settings.off")}
-                    aria-label={t("main.settings.sketchAutoOnFinish")}
-                    testId="sketch-auto-on-finish"
+          <ScrollArea role="tabpanel" className="flex-1" viewportClassName="pb-4" edgeCues>
+            {shown === "display" ? (
+              <>
+                <Row label={t("main.settings.theme")} testId="setting-theme">
+                  <Segmented<ThemeKey>
+                    orientation="vertical"
+                    label={t("main.settings.theme")}
+                    value={theme}
+                    onChange={(key) => themeStore.setTheme(key)}
+                    options={themeKeys.map((key) => ({
+                      value: key,
+                      testId: `theme-${key}`,
+                      label: (
+                        <>
+                          <Swatch themeKey={key} mode={mode} />
+                          {t(`theme.${key}`)}
+                        </>
+                      ),
+                    }))}
+                    className="min-w-[220px]"
                   />
-                </div>
-                <p className="mt-1.5 text-[12.5px] leading-[1.4] text-muted">{t("main.settings.sketchAutoOnFinishHelp")}</p>
-              </Row>
-              <p className="pt-3 text-[12.5px] leading-snug text-muted">{t("main.settings.sketchNote")}</p>
-            </>
+                </Row>
+                <Row label={t("main.settings.mode")} testId="setting-mode">
+                  <Segmented<Mode>
+                    label={t("main.settings.mode")}
+                    value={mode}
+                    onChange={(m) => themeStore.setMode(m)}
+                    options={[
+                      { value: "light", label: t("main.settings.modeLight"), testId: "mode-light" },
+                      { value: "dark", label: t("main.settings.modeDark"), testId: "mode-dark" },
+                    ]}
+                  />
+                </Row>
+                <Row label={t("main.settings.language")} testId="setting-language">
+                  <LanguageChoice label={t("main.settings.language")} value={language} onChange={(l) => i18n.setLanguage(l)} />
+                </Row>
+                <InterfaceScaleRow />
+                <Row label={t("main.settings.timeline")} testId="setting-timeline">
+                  <Segmented
+                    label={t("main.settings.timeline")}
+                    value={settings.timelineLabels}
+                    onChange={(v) => settingsStore.set("timelineLabels", v)}
+                    options={[
+                      { value: "icons", label: t("main.settings.timelineIcons"), testId: "timeline-icons" },
+                      { value: "names", label: t("main.settings.timelineNames"), testId: "timeline-names" },
+                    ]}
+                  />
+                </Row>
+                <Row label={t("main.settings.timelineGroups")} testId="setting-timeline-groups">
+                  <div className="flex min-h-9 items-center">
+                    <Toggle
+                      checked={settings.timelineGroups === "on"}
+                      onChange={(on) => settingsStore.set("timelineGroups", on ? "on" : "off")}
+                      label={settings.timelineGroups === "on" ? t("main.settings.on") : t("main.settings.off")}
+                      aria-label={t("main.settings.timelineGroups")}
+                      testId="timeline-groups"
+                    />
+                  </div>
+                  <p className="mt-1.5 text-[12.5px] leading-[1.4] text-muted">{t("main.settings.timelineGroupsHelp")}</p>
+                </Row>
+                <Row label={t("steps.component.bandSetting")} testId="setting-component-band">
+                  <Segmented
+                    label={t("steps.component.bandSetting")}
+                    value={settings.componentBand}
+                    onChange={(v) => settingsStore.set("componentBand", v)}
+                    options={[
+                      { value: "uniform", label: t("steps.component.bandEven"), testId: "component-band-uniform" },
+                      { value: "own", label: t("steps.component.bandOwn"), testId: "component-band-own" },
+                    ]}
+                  />
+                  <p className="mt-1.5 text-[12.5px] leading-[1.4] text-muted">{t("steps.component.bandHint")}</p>
+                </Row>
+                <Row label={t("main.settings.axisLabels")} testId="setting-axis-labels">
+                  <Segmented
+                    label={t("main.settings.axisLabels")}
+                    value={settings.axisLabels}
+                    onChange={(v) => settingsStore.set("axisLabels", v)}
+                    options={[
+                      { value: "views", label: t("main.settings.axisViews"), testId: "axis-views" },
+                      { value: "xyz", label: t("main.settings.axisXyz"), testId: "axis-xyz" },
+                    ]}
+                  />
+                </Row>
+                <Row label={t("main.settings.panelLayout")} testId="setting-panel-layout">
+                  <PanelLayoutReset />
+                </Row>
+              </>
+            ) : shown === "view" ? (
+              <>
+                <Row label={t("main.settings.bodyDisplay")} testId="setting-start-display">
+                  <Segmented<DisplayStyle>
+                    orientation="vertical"
+                    label={t("main.settings.bodyDisplay")}
+                    value={settings.startDisplayStyle}
+                    onChange={(v) => settingsStore.set("startDisplayStyle", v)}
+                    options={displayEntries.map((entry) => ({
+                      value: entry.value,
+                      testId: `start-display-${entry.value}`,
+                      label: (
+                        <>
+                          <span className="text-[18px]">
+                            <Glyph name={entry.glyph} />
+                          </span>
+                          {t(entry.label)}
+                        </>
+                      ),
+                    }))}
+                    className="min-w-[300px]"
+                  />
+                </Row>
+                <Row label={t("main.settings.projection")} testId="setting-start-projection">
+                  <Segmented<Projection>
+                    label={t("main.settings.projection")}
+                    value={settings.startProjection}
+                    onChange={(v) => settingsStore.set("startProjection", v)}
+                    options={projectionEntries.map((entry) => ({ value: entry.value, label: t(entry.label), testId: `start-projection-${entry.value}` }))}
+                  />
+                </Row>
+                <Row label={t("main.settings.gridStart")} testId="setting-start-grid">
+                  <div className="flex min-h-9 items-center">
+                    <Toggle
+                      checked={settings.startGrid === "on"}
+                      onChange={(on) => settingsStore.set("startGrid", on ? "on" : "off")}
+                      label={settings.startGrid === "on" ? t("main.settings.on") : t("main.settings.off")}
+                      aria-label={t("main.settings.gridStart")}
+                      testId="start-grid"
+                    />
+                  </div>
+                </Row>
+                <Row label={t("main.settings.measureLook")} testId="setting-measure-look">
+                  <Segmented
+                    orientation="vertical"
+                    label={t("main.settings.measureLook")}
+                    value={settings.measureLook}
+                    onChange={(v) => settingsStore.set("measureLook", v)}
+                    options={[
+                      { value: "ruler", label: t("main.settings.measureLookRuler"), testId: "measure-look-ruler" },
+                      { value: "dimension", label: t("main.settings.measureLookDimension"), testId: "measure-look-dimension" },
+                      { value: "leader", label: t("main.settings.measureLookLeader"), testId: "measure-look-leader" },
+                    ]}
+                  />
+                  <p className="mt-1.5 text-[12.5px] leading-[1.4] text-muted">{t("main.settings.measureLookHelp")}</p>
+                </Row>
+                <p className="pt-3 text-[12.5px] leading-snug text-muted">{t("main.settings.viewNote")}</p>
+              </>
+            ) : shown === "graphics" ? (
+              <GraphicsSettingsTab />
+            ) : shown === "navigation" ? (
+              <>
+                <Row label={t("main.settings.inputDevice")} testId="setting-input-device">
+                  <Segmented
+                    label={t("main.settings.inputDevice")}
+                    value={settings.inputDevice}
+                    onChange={(v) => settingsStore.set("inputDevice", v)}
+                    options={[
+                      { value: "mouse", label: t("main.settings.inputMouse"), testId: "input-mouse" },
+                      { value: "touchpad", label: t("main.settings.inputTouchpad"), testId: "input-touchpad" },
+                    ]}
+                  />
+                  <p className="mt-1.5 min-h-9 text-[12.5px] leading-[1.4] text-muted" data-testid="input-device-help">
+                    {settings.inputDevice === "mouse" ? <MouseHelp /> : t("main.settings.inputTouchpadHelp")}
+                  </p>
+                </Row>
+                <MouseRows />
+                <Row label={t("main.mouse.pivot")} testId="setting-orbit-pivot">
+                  <Segmented<OrbitPivotMode>
+                    label={t("main.mouse.pivot")}
+                    value={settings.orbitPivot}
+                    onChange={(v) => settingsStore.set("orbitPivot", v)}
+                    options={[
+                      { value: "auto", label: t("main.mouse.pivotAuto"), testId: "orbit-pivot-auto" },
+                      { value: "pointer", label: t("main.mouse.pivotPointer"), testId: "orbit-pivot-pointer" },
+                      { value: "target", label: t("main.mouse.pivotTarget"), testId: "orbit-pivot-target" },
+                    ]}
+                  />
+                  <p className="mt-1.5 min-h-9 text-[12.5px] leading-[1.4] text-muted" data-testid="orbit-pivot-help">
+                    {t(settings.orbitPivot === "auto" ? "main.mouse.pivotAutoHelp" : settings.orbitPivot === "pointer" ? "main.mouse.pivotPointerHelp" : "main.mouse.pivotTargetHelp")}
+                  </p>
+                </Row>
+                <Row label={t("main.settings.orbitKind")} testId="setting-start-orbit">
+                  <Segmented<OrbitMode>
+                    label={t("main.settings.orbitKind")}
+                    value={settings.startOrbitMode}
+                    onChange={(v) => settingsStore.set("startOrbitMode", v)}
+                    options={orbitEntries.map((entry) => ({
+                      value: entry.value,
+                      testId: `start-orbit-${entry.value}`,
+                      label: (
+                        <>
+                          <span className="text-[18px]">
+                            <Glyph name={entry.glyph} />
+                          </span>
+                          {t(entry.label)}
+                        </>
+                      ),
+                    }))}
+                  />
+                </Row>
+                <Row label={t("main.settings.wheelZoom")} testId="setting-wheel-zoom">
+                  <Segmented
+                    orientation="vertical"
+                    label={t("main.settings.wheelZoom")}
+                    value={settings.wheelZoom}
+                    onChange={(v) => settingsStore.set("wheelZoom", v)}
+                    options={[
+                      { value: "down-out", label: t("main.settings.wheelZoomOut"), testId: "wheel-zoom-down-out" },
+                      { value: "down-in", label: t("main.settings.wheelZoomIn"), testId: "wheel-zoom-down-in" },
+                    ]}
+                  />
+                </Row>
+                <p className="pt-3 text-[12.5px] leading-snug text-muted">{t("main.settings.navigationNote")}</p>
+              </>
+            ) : shown === "print" ? (
+              <PrintSettings />
+            ) : shown === "help" ? (
+              <>
+                <Row label={t("main.help.settings.cards")} testId="setting-help-cards">
+                  <div className="flex min-h-9 items-center">
+                    <Toggle
+                      checked={settings.helpCards === "on"}
+                      onChange={(on) => settingsStore.set("helpCards", on ? "on" : "off")}
+                      label={settings.helpCards === "on" ? t("main.settings.on") : t("main.settings.off")}
+                      aria-label={t("main.help.settings.cards")}
+                      testId="help-cards"
+                    />
+                  </div>
+                  <p className="mt-1.5 text-[12.5px] leading-[1.4] text-muted">{t("main.help.settings.cardsHelp")}</p>
+                </Row>
+                <Row label={t("main.help.settings.clips")} testId="setting-help-clips">
+                  <div className="flex min-h-9 items-center">
+                    <Toggle
+                      checked={settings.helpClips === "on"}
+                      onChange={(on) => settingsStore.set("helpClips", on ? "on" : "off")}
+                      label={settings.helpClips === "on" ? t("main.settings.on") : t("main.settings.off")}
+                      aria-label={t("main.help.settings.clips")}
+                      testId="help-clips"
+                      disabled={settings.helpCards !== "on"}
+                    />
+                  </div>
+                  <p className="mt-1.5 text-[12.5px] leading-[1.4] text-muted">{t("main.help.settings.clipsHelp")}</p>
+                </Row>
+                <Row label={t("main.liveHelper.settings.restart")} testId="setting-help-restart">
+                  <HelperRestart />
+                </Row>
+              </>
+            ) : shown === "updates" ? (
+              <UpdatesSettings />
+            ) : (
+              <>
+                <Row label={t("main.settings.sketchFill")} testId="setting-sketch-fill">
+                  <Segmented
+                    label={t("main.settings.sketchFill")}
+                    value={settings.sketchFill}
+                    onChange={(v) => settingsStore.set("sketchFill", v)}
+                    options={[
+                      { value: "band", label: t("main.settings.sketchBand"), testId: "sketch-fill-band" },
+                      { value: "fill", label: t("main.settings.sketchArea"), testId: "sketch-fill-fill" },
+                    ]}
+                  />
+                </Row>
+                <Row label={t("main.settings.sketchColour")} testId="setting-sketch-colour">
+                  <Segmented
+                    label={t("main.settings.sketchColour")}
+                    value={resolveSketchColour(settings.sketchColour, theme, mode)}
+                    onChange={(v) => settingsStore.set("sketchColour", v)}
+                    options={[
+                      { value: "green", label: t("main.settings.sketchGreen"), testId: "sketch-colour-green" },
+                      { value: "blue", label: t("main.settings.sketchBlue"), testId: "sketch-colour-blue" },
+                    ]}
+                  />
+                </Row>
+                <Row label={t("main.settings.fieldLook")} testId="setting-field-look">
+                  <Segmented
+                    label={t("main.settings.fieldLook")}
+                    value={settings.fieldLook}
+                    onChange={(v) => settingsStore.set("fieldLook", v)}
+                    options={[
+                      { value: "dimension", label: t("main.settings.fieldLookDimension"), testId: "field-look-dimension" },
+                      { value: "tag", label: t("main.settings.fieldLookTag"), testId: "field-look-tag" },
+                    ]}
+                  />
+                </Row>
+                <Row label={t("main.settings.sketchAutoOnFinish")} testId="setting-sketch-auto-on-finish">
+                  <div className="flex min-h-9 items-center">
+                    <Toggle
+                      checked={settings.sketchAutoOnFinish === "on"}
+                      onChange={(on) => settingsStore.set("sketchAutoOnFinish", on ? "on" : "off")}
+                      label={settings.sketchAutoOnFinish === "on" ? t("main.settings.on") : t("main.settings.off")}
+                      aria-label={t("main.settings.sketchAutoOnFinish")}
+                      testId="sketch-auto-on-finish"
+                    />
+                  </div>
+                  <p className="mt-1.5 text-[12.5px] leading-[1.4] text-muted">{t("main.settings.sketchAutoOnFinishHelp")}</p>
+                </Row>
+                <p className="pt-3 text-[12.5px] leading-snug text-muted">{t("main.settings.sketchNote")}</p>
+              </>
+            )}
+          </ScrollArea>
           )}
-        </ScrollArea>
-        )}
+        </div>
       </div>
     </Dialog>
   );

@@ -1,0 +1,20 @@
+{
+  "main": {
+    "sketchPlane": {
+      "pickHint": "Choisissez un plan ou une face plane pour l’esquisse",
+      "repickHint": "Choisir une nouvelle face pour {name}",
+      "repickMenu": "Choisir à nouveau le plan d’esquisse",
+      "faceNotPlanar": "Cette face n’est pas plane. Les esquisses ne se font que sur des faces planes.",
+      "faceNotFound": "Cette face n’existe pas dans le modèle affiché. Choisissez-en une autre.",
+      "faceAmbiguous": "Une étape antérieure a découpé cette face en plusieurs morceaux. Choisissez l’un des morceaux ou une autre face.",
+      "faceNotBefore": "Cette face n’apparaît qu’avec cette étape ou une étape ultérieure. Choisissez une face qui existe avant l’esquisse.",
+      "faceLabel": "Face de {body}",
+      "constructionLabel": "Plan de construction {name}",
+      "systemLabel": "{plane} de {name}",
+      "projected": "Projeté",
+      "menuLabel": "Menu de l’esquisse {name}",
+      "menuSketchOpen": "Terminez d’abord l’esquisse ouverte, puis vous pourrez choisir à nouveau le plan d’esquisse.",
+      "menuStepRunning": "Validez ou annulez d’abord l’étape en cours, puis vous pourrez choisir à nouveau le plan d’esquisse."
+    }
+  }
+}

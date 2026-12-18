@@ -1,0 +1,20 @@
+{
+  "main": {
+    "transparency": {
+      "entry": "Trasparenza",
+      "mixed": "misto",
+      "menuLabel": "Menu per {name}",
+      "submenuLabel": "Trasparenza di {name}",
+      "slider": "Trasparenza",
+      "valueText": "{value} percento",
+      "quickLabel": "Livelli rapidi",
+      "quickStep": "Trasparenza {value} percento",
+      "targetBodies": "{count} corpi",
+      "targetComponent": "{name} · tutte le occorrenze",
+      "noteRest": "Esc ripristina il valore precedente. Il valore viene applicato alla chiusura del menu.",
+      "notePending": "Anteprima: ancora nulla applicato. Alla chiusura del menu vale il valore, Esc lo scarta.",
+      "noteMixed": "Un valore per tutti i {count} corpi. Ora: {list}.",
+      "noteComponent": "Vale per tutti i corpi in {name}, anche in tutte le occorrenze."
+    }
+  }
+}

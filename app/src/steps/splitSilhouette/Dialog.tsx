@@ -27,8 +27,7 @@ const SCOPE_KEY: Readonly<Record<SilhouetteScope, "scopeFaces" | "scopeBody">> =
 const SCOPE_TIP_KEY: Readonly<Record<SilhouetteScope, "scopeFacesTip" | "scopeBodyTip">> = { faces: "scopeFacesTip", body: "scopeBodyTip" };
 
 export function SplitSilhouettePanel({ command, state, doc }: SplitSilhouettePanelProps) {
-  const { t, language } = useI18n();
-  const comma = language === "de";
+  const { t, decimalComma: comma } = useI18n();
   const failure = state.failure;
   const notice = useMemo(() => (failure ? failureText(t, "splitSilhouette", failure, doc, comma) : null), [t, failure, doc, comma]);
   const draft = state.draft;

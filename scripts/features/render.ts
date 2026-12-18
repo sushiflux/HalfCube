@@ -2,7 +2,7 @@
 // The validation and the language-specific key names come from app/src/features/data.ts, so there is no second copy.
 import { keyCaps, type FeatureCatalogue, type FeatureItem } from "../../app/src/features/data.ts";
 import { branding } from "../../app/src/branding.ts";
-import type { Language } from "../../app/src/i18n/types.ts";
+import type { ContentLanguage as Language } from "../../app/src/i18n/registry.ts";
 
 interface Texts {
   title: string;

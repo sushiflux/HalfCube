@@ -42,8 +42,7 @@ function setOfReference(field: string | undefined): number | null {
 }
 
 export function ChamferPanel({ command, state, doc, limits }: ChamferPanelProps) {
-  const { t, language } = useI18n();
-  const comma = language === "de";
+  const { t, decimalComma: comma } = useI18n();
   const format = { kind: "length" as const, settings: doc.settings, decimalComma: comma };
   // The first set whose distance is too large for its edges: said while typing, OK waits. The kernel's failure of that preview stays under the dialog (no preview).
   const angleFormat = { kind: "angle" as const, settings: doc.settings, decimalComma: comma };

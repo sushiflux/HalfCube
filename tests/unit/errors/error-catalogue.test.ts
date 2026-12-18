@@ -14,7 +14,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { STEP_PROBLEM_CODES } from "../../../app/src/engine/generated/protocol.ts";
 import { catalogues, makeState, type Translate } from "../../../app/src/i18n/core.ts";
-import type { Language } from "../../../app/src/i18n/types.ts";
+import type { ContentLanguage as Language } from "../../../app/src/i18n/registry.ts";
 import { i18n } from "../../../app/src/i18n/runtime.ts";
 import { problemFromBridge, problemFromPack, problemFromRefusal, problemText } from "../../../app/src/files/problem.ts";
 import type { FileErrorCode } from "../../../app/src/files/types.ts";
@@ -26,6 +26,7 @@ import { createEmptyDocument } from "../../../app/src/document/create.ts";
 import type { HalfCubeDocument } from "../../../app/src/document/types.ts";
 import type { FeatureFailure } from "../../../app/src/ui/feature-dialog/failure.ts";
 import { failureText as exportFailureText, type ExportFailure } from "../../../app/src/screens/main/export-model.ts";
+import { failureWords } from "../../../app/src/report/texts.ts";
 import { printFailureText, type PrintFailure } from "../../../app/src/print/print-model.ts";
 import { buildErrorText, type ErrorBlock } from "../../../app/src/ui/errorText.ts";
 import { currentVersion } from "../../../app/src/version.ts";
@@ -90,6 +91,15 @@ const CODES: Record<string, { surface: Surface; where: string }> = {
   "HC-PRINT-006": { surface: "notice", where: "3D print: the slicer could not be started" },
   "HC-PRINT-007": { surface: "notice", where: "3D print: the 3MF file could not be built or was refused" },
   "HC-PRINT-008": { surface: "notice", where: "3D print: the cache folder could not be emptied" },
+  // Reporting a bug (app/src/report/texts.ts): the notice lies over the report window; the crash page shows the same words on its own.
+  "HC-REPORT-001": { surface: "notice", where: "bug report: no connection" },
+  "HC-REPORT-002": { surface: "notice", where: "bug report: no answer in time" },
+  "HC-REPORT-003": { surface: "notice", where: "bug report: too many reports" },
+  "HC-REPORT-004": { surface: "notice", where: "bug report: refused or an unexpected answer" },
+  "HC-REPORT-005": { surface: "notice", where: "bug report: too large" },
+  "HC-REPORT-006": { surface: "notice", where: "bug report: the service takes none" },
+  "HC-REPORT-007": { surface: "notice", where: "bug report: not saved as a file" },
+  "HC-REPORT-008": { surface: "notice", where: "bug report: the program's own part failed" },
   "HC-STEPS-001": { surface: "notice", where: "settings: the remembered calculations could not be deleted" },
   // Settings file, updates, the 3D view.
   "HC-SETTINGS-001": { surface: "notice", where: "settings file damaged" },
@@ -98,6 +108,7 @@ const CODES: Record<string, { surface: Surface; where: string }> = {
   "HC-UPDATE-002": { surface: "notice", where: "update verification failed" },
   "HC-UPDATE-003": { surface: "notice", where: "update download failed" },
   "HC-UPDATE-004": { surface: "notice", where: "update restart failed" },
+  "HC-UPDATE-005": { surface: "notice", where: "changing the update channel failed" },
   "HC-VIEW-001": { surface: "notice", where: "3D view: no graphics interface" },
   "HC-VIEW-002": { surface: "notice", where: "3D view: start failed" },
   "HC-VIEW-003": { surface: "notice", where: "3D view: device lost" },
@@ -155,6 +166,8 @@ const CODES: Record<string, { surface: Surface; where: string }> = {
   "HC-MAIN-049": { surface: "notice", where: "components: a change the document refuses" },
   "HC-MAIN-050": { surface: "notice", where: "components: delete one that something else needs" },
   "HC-MAIN-051": { surface: "notice", where: "the document or the computed model is larger than one message to or from the engine" },
+  "HC-HELP-001": { surface: "notice", where: "the manual panel: the manual files of the language are missing" },
+  "HC-HELP-002": { surface: "notice", where: "the manual panel: the system browser did not open the manual" },
   // Step dialogs: the engine did not answer, or the command refused the input (the engine's problem codes make HC-<KIND>-<PROBLEM> besides).
   "HC-CHAMFER-ENGINE": { surface: "notice", where: "chamfer dialog" },
   "HC-CHAMFER-INVALID": { surface: "notice", where: "chamfer dialog" },
@@ -534,13 +547,26 @@ describe("the words of every error with a pure text builder, in German and Engli
     expect(problems).toEqual([]);
   });
 
-  it("updates: the four codes", () => {
+  it("updates: the five codes", () => {
     const problems: string[] = [];
     for (const language of languages) {
       const { t } = stateOf(language);
-      for (const code of ["HC-UPDATE-001", "HC-UPDATE-002", "HC-UPDATE-003", "HC-UPDATE-004"] as const) {
+      for (const code of ["HC-UPDATE-001", "HC-UPDATE-002", "HC-UPDATE-003", "HC-UPDATE-004", "HC-UPDATE-005"] as const) {
         const view = describeUpdateError({ code, detail: "HTTP 503", at: "2026-12-12T10:00:00.000Z" }, t, "nightly");
         problems.push(...complaints({ code: view.code, headline: view.headline, blocks: view.details }, language, code));
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it("bug report: the eight codes", () => {
+    const problems: string[] = [];
+    for (const language of languages) {
+      const { t } = stateOf(language);
+      for (const n of [1, 2, 3, 4, 5, 6, 7, 8] as const) {
+        const code = `HC-REPORT-00${n}` as const;
+        const words = failureWords((key, params) => t(`main.report.${key}`, params), code);
+        problems.push(...complaints({ code, headline: words.title, blocks: [{ kind: "text", text: words.text }, { kind: "text", text: words.kept }, { kind: "code", text: "net::ERR_FAILED" }] }, language, code));
       }
     }
     expect(problems).toEqual([]);

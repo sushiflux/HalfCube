@@ -1,13 +1,12 @@
 // Types of the message catalogues. German defines the shape; English is typed against it, so a key that exists in
-// only one language does not compile.
+// only one language does not compile. Every other language is a data file (registry.ts, translations/) laid over the English texts.
 //
 // The catalogue has two parts. The core texts are de.ts and en.ts. The texts of a step kind are one file per language and kind,
 // de/<kind>.ts and en/<kind>.ts, found by core.ts and put at steps.<kind>.*; the German file adds its shape to StepMessages (below), so
 // the keys of every module are checked like the core ones, and the English file is typed against that shape.
 import type { de } from "./de.ts";
 
-export type Language = "de" | "en";
-export const languages: readonly Language[] = ["de", "en"];
+export type { Language } from "./registry.ts";
 
 type Widen<T> = T extends string ? string : { [K in keyof T]: Widen<T[K]> };
 /** The core catalogue: what de.ts holds. en.ts is typed against it. */

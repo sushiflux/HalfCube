@@ -460,6 +460,42 @@ describe("dimension tool", () => {
     expect(session.getState().ghost).toMatchObject({ dimKind: "distance", value: 50 });
   });
 
+  it("two points exactly above or beside each other: the horizontal or vertical distance of 0 is placed and its value box opens", async () => {
+    editor.seed({ points: [["p20", 100, 100], ["p21", 100, 380], ["p22", 160, 100]] });
+    layer.setSketch(editor.view, { highlight: "band", colour: "green", showConstraints: true, showDimensions: true });
+    for (const { other, to, label, kind } of [
+      { other: "p21", to: [100, 380], label: [100, 60], kind: "distanceX" },
+      { other: "p22", to: [160, 100], label: [200, 102], kind: "distanceY" },
+    ] as const) {
+      session.setTool("dimension");
+      await click(100, 100);
+      await click(to[0], to[1]);
+      await move(label[0], label[1]);
+      expect(session.getState().ghost).toMatchObject({ dimKind: kind, value: 0 });
+      await click(label[0], label[1]);
+      expect(session.getState().notice).toBeNull();
+      expect(calls("addDimension").at(-1)!.args.slice(0, 2)).toEqual([kind, ["p20", other]]);
+      expect(session.getState().dimEdit).toMatchObject({ text: "0" });
+      session.setDimText("0");
+      await session.commitDimEdit();
+      expect(session.getState().dimEdit).toBeNull();
+    }
+  });
+
+  it("two points that came to lie in the same place have no distance: a notice, nothing is added", async () => {
+    editor.seed({ points: [["p20", 100, 100], ["p21", 160, 100]] });
+    layer.setSketch(editor.view, { highlight: "band", colour: "green", showConstraints: true, showDimensions: true });
+    session.setTool("dimension");
+    await click(100, 100);
+    await click(160, 100);
+    expect(session.getState().prompt).toBe("dimensionPlace");
+    const moved = editor.view.points.find((p) => p.id === "p21")!;
+    moved.x = 100;
+    await click(100, 60);
+    expect(session.getState().notice).toBe("noDistance");
+    expect(calls("addDimension")).toHaveLength(0);
+  });
+
   it("two lines measure the angle, a circle its diameter", async () => {
     session.setTool("dimension");
     await click(20, 0);

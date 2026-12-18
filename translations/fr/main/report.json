@@ -1,0 +1,130 @@
+{
+  "$same": [
+    "main.report.values.system"
+  ],
+  "main": {
+    "report": {
+      "button": "Signaler une erreur",
+      "buttonTip": "Ouvre une fenêtre avec le rapport complet",
+      "close": "Fermer la fenêtre « Signaler une erreur »",
+      "intro": "Décrivez brièvement ce qui s’est passé. À droite figure le rapport complet. C’est exactement lui qui est envoyé et qui apparaît dans le forum Discord de {product}, sans que vous ayez besoin d’un compte Discord.",
+      "introOff": "Décrivez brièvement ce qui s’est passé. À droite figure le rapport complet. C’est exactement lui qui est copié ou enregistré.",
+      "optional": "(facultatif)",
+      "fields": {
+        "subject": "Objet",
+        "what": "Que s’est-il passé ?",
+        "steps": "Étapes pour reproduire",
+        "reply": "Réponse à"
+      },
+      "placeholders": {
+        "subject": "En bref : qu’est-ce qui ne marche pas ?",
+        "what": "Qu’avez-vous fait et que s’est-il passé à la place ?",
+        "steps": "1. …\n2. …",
+        "reply": "Nom Discord ou adresse e-mail"
+      },
+      "hints": {
+        "subject": "Au moins {min} caractères.",
+        "reply": "Seulement pour des questions. Sans indication, le signalement reste anonyme."
+      },
+      "requiredSubject": "Champ obligatoire : veuillez saisir un objet.",
+      "requiredWhat": "Champ obligatoire : veuillez décrire ce qui s’est passé.",
+      "tooShort": "Trop court : {length} sur au moins {limit} caractères.",
+      "tooLong": "Trop long : {length} sur {limit} caractères au maximum.",
+      "alongHeading": "Ce qui est envoyé avec",
+      "alongHeadingOff": "Ce qui figure dans le rapport",
+      "errorText": "Message d’erreur (sans noms de fichiers ni de dossiers)",
+      "previewHeading": "Voici le rapport complet",
+      "anonymous": "Sans noms, chemins de dossiers, noms d’ordinateur ni contenu de document.",
+      "privacyHeading": "Protection des données",
+      "privacy": "À l’envoi, le rapport passe par un intermédiaire chez Cloudflare avant d’arriver dans le forum Discord de {product}. Les deux ont leur siège aux États-Unis. Seul ce qui est coché et figure dans le rapport est envoyé.",
+      "privacyOff": "Rien n’est envoyé. Ce que vous copiez ou enregistrez reste chez vous jusqu’à ce que vous le transmettiez vous-même.",
+      "facts": {
+        "version": "Version et canal",
+        "windows": "Windows",
+        "gpu": "Carte graphique et pilote",
+        "graphics": "Voie graphique",
+        "memory": "Mémoire vive",
+        "displays": "Écrans",
+        "language": "Langue",
+        "sandbox": "Isolation du moteur",
+        "codes": "Derniers codes d’erreur"
+      },
+      "values": {
+        "system": "{name}, build {build}",
+        "gpu": "{name}, pilote {driver}",
+        "memory": "{amount} Go",
+        "display": "{width} × {height} ({scale} %)"
+      },
+      "text": {
+        "title": "Rapport d’erreur {product}",
+        "subject": "Objet",
+        "what": "Ce qui s’est passé",
+        "steps": "Étapes pour reproduire",
+        "error": "Message d’erreur",
+        "system": "Informations système",
+        "reply": "Réponse à",
+        "none": "(aucune indication)",
+        "shortened": "[raccourci]",
+        "subjectGap": "‹Objet›",
+        "whatGap": "‹Ce qui s’est passé›"
+      },
+      "words": {
+        "file": "<fichier>",
+        "path": "<chemin>",
+        "name": "<nom>",
+        "address": "<adresse>"
+      },
+      "send": "Envoyer",
+      "sent": "Envoyé",
+      "copy": "Copier le rapport",
+      "save": "Enregistrer en fichier…",
+      "saveTitle": "Enregistrer le rapport",
+      "saveType": "Fichier texte",
+      "fileName": "Rapport d’erreur",
+      "done": "Fermer",
+      "idle": "Rien n’est envoyé tant que vous ne cliquez pas sur « Envoyer ».",
+      "off": "L’envoi direct n’est pas encore possible dans cette version. Vous pouvez copier le rapport ou l’enregistrer en fichier.",
+      "sending": "Envoi du rapport…",
+      "success": "Envoyé. Merci ! Votre rapport figure maintenant comme nouveau message dans le forum de {product}.",
+      "number": "Numéro du rapport : {number}",
+      "saved": "Enregistré : {name}",
+      "incomplete": "Veuillez d’abord remplir les champs marqués.",
+      "failure": {
+        "kept": "Vos saisies sont conservées. Vous pouvez réessayer, copier le rapport ou l’enregistrer en fichier.",
+        "close": "Fermer le message « {title} »",
+        "offline": {
+          "title": "Rapport non envoyé : pas de connexion",
+          "text": "L’intermédiaire est injoignable. Vérifiez la connexion Internet et si un pare-feu bloque {product}."
+        },
+        "timeout": {
+          "title": "Pas de réponse au rapport",
+          "text": "L’intermédiaire n’a pas répondu à temps. Le rapport peut tout de même être arrivé ; une seconde tentative ne fait pas de mal."
+        },
+        "tooMany": {
+          "title": "Rapport non accepté : trop de rapports",
+          "text": "Trop de rapports sont déjà arrivés dans la dernière minute ou aujourd’hui. Réessayez dans une minute, sinon demain."
+        },
+        "refused": {
+          "title": "Rapport non accepté",
+          "text": "L’intermédiaire a refusé le rapport ou répondu quelque chose d’inattendu. Sur un réseau d’entreprise ou d’invités, une page de connexion peut aussi s’interposer."
+        },
+        "tooLarge": {
+          "title": "Le rapport est trop volumineux",
+          "text": "Raccourcissez la description ou décochez le message d’erreur."
+        },
+        "unavailable": {
+          "title": "Rapport non envoyé : service indisponible",
+          "text": "L’intermédiaire ou le forum n’accepte pas de rapports pour le moment. Cela ne vient pas de votre ordinateur."
+        },
+        "save": {
+          "title": "Le rapport n’a pas pu être enregistré",
+          "text": "Choisissez un autre dossier ou un autre nom, ou copiez le rapport."
+        },
+        "internal": {
+          "title": "Le rapport n’a pas pu être transmis",
+          "text": "Une erreur est survenue dans {product}. Copiez le rapport pour que rien ne soit perdu."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "main": {
+    "help": {
+      "button": "Manuel",
+      "buttonTip": "Manuel (F1)",
+      "buttonJump": "Manuel, accède à : {section}",
+      "panelName": "Manuel",
+      "title": "Manuel",
+      "toc": "Afficher le sommaire",
+      "tocHide": "Masquer le sommaire",
+      "browser": "Ouvrir dans le navigateur",
+      "browserFailed": "Impossible d’ouvrir le manuel dans le navigateur : {message}",
+      "frameTitle": "Manuel",
+      "resize": "Modifier la largeur du panneau du manuel",
+      "loading": "Chargement du manuel.",
+      "missingTitle": "Le manuel est introuvable",
+      "missingText": "Les pages du manuel (en anglais) sont absentes : {address} ne répond pas. Elles font partie du programme. Réinstallez {product} pour retrouver le manuel. Vos projets sont conservés.",
+      "searchName": "Ouvrir le manuel",
+      "searchAlias": "aide guide documentation livre F1 manuel",
+      "more": "Plus dans le manuel",
+      "playClip": "Lire la vidéo",
+      "pauseClip": "Pause vidéo",
+      "clipLabel": "Courte vidéo : {name}",
+      "cardLabel": "Aide pour {name}",
+      "settings": {
+        "tab": "Aide",
+        "cards": "Cartes d’aide sur les outils",
+        "cardsHelp": "Activé (par défaut) : si vous pointez un outil et patientez un instant, une carte apparaît avec le nom, la touche et une courte explication. Désactivé : seule la petite info-bulle avec le nom de l’outil s’affiche. Le manuel à côté de la vue (touche F1) reste toujours accessible.",
+        "clips": "Vidéos dans les cartes d’aide",
+        "clipsHelp": "Activé (par défaut) : si vous restez un peu plus longtemps sur l’outil, une courte vidéo se déploie sous le texte. Désactivé : la carte n’affiche que du texte. Ne joue que tant que les cartes d’aide sont activées."
+      }
+    }
+  }
+}

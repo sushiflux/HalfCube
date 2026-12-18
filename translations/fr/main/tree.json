@@ -1,0 +1,42 @@
+{
+  "$same": [
+    "main.tree.analyses",
+    "main.tree.construction"
+  ],
+  "main": {
+    "tree": {
+      "label": "Navigateur",
+      "origin": "Origine",
+      "planeXy": "Dessus (XY)",
+      "planeXz": "Avant (XZ)",
+      "planeYz": "Droite (YZ)",
+      "axisX": "Axe X",
+      "axisY": "Axe Y",
+      "axisZ": "Axe Z",
+      "sketches": "Esquisses",
+      "bodies": "Corps",
+      "analyses": "Analyses",
+      "activeComponent": "Composant actif",
+      "stepFailed": "Cette étape a échoué",
+      "stepWarning": "Cette étape a un avertissement",
+      "expand": "Développer",
+      "collapse": "Réduire",
+      "documentSettings": "Paramètres du document",
+      "units": "Unités",
+      "unitsSelect": "Unité du document : {unit}",
+      "unitsList": "Unité du document",
+      "unitChip": "Unité {unit}",
+      "views": "Vues",
+      "hide": "Masquer {name}",
+      "show": "Afficher {name}",
+      "eyeCovered": "{name} : masqué, car l’origine est masquée",
+      "eyeBusy": "Non exécuté : une autre modification ou une boîte de dialogue est en cours · réessayez dans un instant",
+      "transparency": "Transparence {percent}",
+      "transparentBelow": "Contient des corps transparents",
+      "endedBy": "consommé par {step}",
+      "endedByRemoved": "retiré par {step}",
+      "construction": "Construction",
+      "curves3d": "Courbes 3D"
+    }
+  }
+}

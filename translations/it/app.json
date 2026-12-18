@@ -1,0 +1,6 @@
+{
+  "app": {
+    "notAvailableTitle": "Non ancora disponibile",
+    "notAvailableOpen": "In questa vista non si possono aprire file perché qui non è in esecuzione nessun servizio di file (una vista di esempio senza motore). Nel programma questo pulsante apre un file .hcube."
+  }
+}

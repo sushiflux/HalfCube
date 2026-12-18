@@ -1,0 +1,11 @@
+{
+  "rules": {
+    "required": "Campo obligatorio: escribe un valor.",
+    "tooShort": "Demasiado corto: {current} de al menos {min} caracteres.",
+    "tooLong": "Demasiado largo: {current} de un máximo de {max} caracteres.",
+    "mismatch": "Las entradas no coinciden.",
+    "invalidFormat": "Formato no válido: {expected}",
+    "notANumber": "No es un número: escribe un número como 12,5.",
+    "outOfRange": "Fuera de rango: {value} no está entre {min} y {max}."
+  }
+}

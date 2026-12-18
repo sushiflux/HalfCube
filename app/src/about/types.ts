@@ -1,7 +1,8 @@
 // Types of the licence list of "About HalfCube", built from the generated third-party data (app/src/about/third-party.generated.ts).
-import type { Language } from "../i18n/types.ts";
+import type { ContentLanguage } from "../i18n/registry.ts";
 
-export type LocalizedText = Readonly<Record<Language, string>>;
+/** Notes on a component exist in German and English; every other language shows the English one. */
+export type LocalizedText = Readonly<Record<ContentLanguage, string>>;
 
 /** One bundled component as the generator writes it (the entry type is defined next to the data it describes). */
 export type { ThirdPartyEntry } from "./third-party.generated.ts";

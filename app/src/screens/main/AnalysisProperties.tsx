@@ -76,6 +76,7 @@ function Hint(props: AnalysisPropertiesProps) {
     body = (
       <div data-testid="analysis-hint-failed">
         <ErrorNotice
+          reportable="small"
           headline={t("main.analysis.hint.failedTitle")}
           code="HC-MAIN-022"
           details={[

@@ -16,12 +16,13 @@
 //   &updates-first=1                      the program counts as freshly installed ("Was ist neu" remembers the version and shows nothing)
 //   &updates-auto=off                     keeps "found" where it is: the download does not start by itself (for screenshots and tests)
 //   &updates-check=found|uptodate|error   what a check by hand finds (default: error in the scenario failed, otherwise uptodate)
+//   &updates-channel=fail                 changing the channel in the settings fails with HC-UPDATE-005; otherwise it changes at once
 //   &updates-restart=fail                 "Jetzt neu starten" fails with HC-UPDATE-004 after a moment; otherwise it stays on
 //                                         "wird neu gestartet" (the real program would close here)
 import { currentVersion, formatVersion } from "../version.ts";
 import { demoChangelogMarkdown, demoIds } from "./demo-changelog.ts";
 import type { NewsSource } from "./news-logic.ts";
-import type { UpdateCheckResult, UpdateError, UpdateOffer, UpdatesBridge, UpdateState } from "./types.ts";
+import type { UpdateChannel, UpdateCheckResult, UpdateError, UpdateOffer, UpdatesBridge, UpdateState } from "./types.ts";
 import { branding } from "../branding.ts";
 
 export const demoScenarios = ["none", "uptodate", "found", "dl", "ready", "exit", "failed", "faildl", "newerfail", "news"] as const;
@@ -33,6 +34,7 @@ export interface DemoOptions {
   progress: number;
   check: "found" | "uptodate" | "error";
   restartFails: boolean;
+  channelFails: boolean;
   /** The download starts by itself when an update is found (the real program does); off freezes the state "found". */
   auto: boolean;
   /** A first installation: nothing was shown yet. */
@@ -52,6 +54,7 @@ export function parseDemoOptions(search: string): DemoOptions | null {
     progress: Number.isFinite(p) ? Math.max(0, Math.min(100, Math.round(p))) : 42,
     check: check === "found" || check === "uptodate" || check === "error" ? check : scenario === "failed" ? "error" : "uptodate",
     restartFails: q.get("updates-restart") === "fail",
+    channelFails: q.get("updates-channel") === "fail",
     auto: q.get("updates-auto") !== "off",
     first: q.get("updates-first") === "1",
   };
@@ -70,7 +73,9 @@ function demoError(code: UpdateError["code"]): UpdateError {
     ? { code, at, detail: `SHA-256 expected: 9f2c4d81a07be3c1…e41a\nSHA-256 received: 3b7d90aa51c2f6b8…0c58\nPackage: ${branding.name}-delta.nupkg` }
     : code === "HC-UPDATE-004"
       ? { code, at, detail: "The update could not be applied: the updater process did not start (the demo parameter updates-restart=fail)." }
-      : { code, at, detail: "The update server (github.com) did not answer within 10000 ms (timeout)." };
+      : code === "HC-UPDATE-005"
+        ? { code, at, detail: "Changing the update channel failed. Cause: EACCES: permission denied (the demo parameter updates-channel=fail)." }
+        : { code, at, detail: "The update server (github.com) did not answer within 10000 ms (timeout)." };
 }
 
 export function demoOffer(installedId: string, which: "offer" | "newer" = "offer"): UpdateOffer {
@@ -80,7 +85,6 @@ export function demoOffer(installedId: string, which: "offer" | "newer" = "offer
     channel: "nightly",
     display: formatVersion(ids[which], "nightly"),
     downloadBytes: TOTAL_BYTES,
-    delta: true,
     notesMarkdown: demoChangelogMarkdown(installedId),
   };
 }
@@ -99,7 +103,8 @@ export function createDemoBridge(options: DemoOptions): UpdatesBridge {
     timers.add(timer);
   };
 
-  const supported = (phase: Extract<UpdateState, { supported: true }>["phase"], checking = false): UpdateState => ({ supported: true, channel: "nightly", phase, checking });
+  let channel: UpdateChannel = "nightly";
+  const supported = (phase: Extract<UpdateState, { supported: true }>["phase"], checking = false): UpdateState => ({ supported: true, channel, phase, checking });
   const initial = (): UpdateState => {
     switch (options.scenario) {
       case "found":
@@ -192,6 +197,13 @@ export function createDemoBridge(options: DemoOptions): UpdatesBridge {
       if (on && known.kind === "ready") push(supported({ kind: "on-exit", offer }));
       else if (!on && known.kind === "on-exit") push(supported({ kind: "ready", offer }));
       return Promise.resolve(state);
+    },
+    setChannel(next) {
+      if (options.channelFails || phaseOf().kind === "downloading") return Promise.resolve({ ok: false, error: demoError("HC-UPDATE-005"), state });
+      channel = next;
+      // The demo's update is a nightly: another channel does not receive it.
+      push(supported(next === "nightly" ? phaseOf() : { kind: "none" }));
+      return Promise.resolve({ ok: true, state });
     },
   };
 }

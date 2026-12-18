@@ -56,7 +56,7 @@ describe("the generated third-party data", () => {
     expect(rust).toMatch(/\n {2}ureq \S+ {2}/);
     expect(rust).toContain("Rust standard library: LICENSE-MIT");
     const vcrt = text("vcrt");
-    for (const dll of ["vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll", "msvcp140_2.dll"]) expect(vcrt).toContain(dll);
+    for (const dll of ["vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll", "msvcp140_2.dll", "msvcp140_atomic_wait.dll"]) expect(vcrt).toContain(dll);
     expect(vcrt).toContain("You may not reverse engineer, decompile or disassemble them");
     expect(vcrt).toContain("If you pass on a copy of HalfCube that contains these files");
   });

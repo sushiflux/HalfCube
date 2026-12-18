@@ -5,7 +5,8 @@ import { catalogues, formatMessage, lookup } from "../../../app/src/i18n/core.ts
 import { LENGTH_UNITS } from "../../../app/src/document/units.ts";
 import { parseQuantity, typedUnitLists } from "../../../app/src/document/quantity.ts";
 import { quantityErrorText } from "../../../app/src/model/texts.ts";
-import type { Language, MessageKey } from "../../../app/src/i18n/types.ts";
+import type { ContentLanguage as Language } from "../../../app/src/i18n/registry.ts";
+import type { MessageKey } from "../../../app/src/i18n/types.ts";
 
 const translate = (language: Language) => (key: MessageKey, params?: Record<string, string | number>) => formatMessage(lookup(catalogues[language], key), params);
 

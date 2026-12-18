@@ -1,0 +1,32 @@
+{
+  "steps": {
+    "clipboard": {
+      "copiedBody": "«{name}» copiato · Ctrl+V incolla al puntatore",
+      "copiedBodies": "{count} corpi copiati · Ctrl+V incolla al puntatore",
+      "copiedElement": "1 elemento di schizzo copiato · Ctrl+V incolla al puntatore",
+      "copiedElements": "{count} elementi di schizzo copiati · Ctrl+V incolla al puntatore",
+      "projectedLeftOut": "Gli spigoli proiettati non sono stati copiati.",
+      "pasted": "Incollato · Ctrl+Z: annulla",
+      "failCopyTitle": "Copia non possibile",
+      "failPasteTitle": "Incolla non possibile",
+      "nameQuoted": "«{name}»",
+      "noticeNothingChosen": "Nulla da copiare. Scegli dei corpi nella vista o degli elementi di schizzo in uno schizzo aperto.",
+      "noticeClipboardEmpty": "Nulla da incollare. Copia prima dei corpi o degli elementi di schizzo con Ctrl+C.",
+      "noticeNoOpenSketch": "Gli elementi di schizzo si possono incollare solo in uno schizzo aperto. Non è stato incollato nulla.",
+      "noticeSketchOpen": "In uno schizzo si possono incollare solo elementi di schizzo. Termina lo schizzo per incollare dei corpi.",
+      "noticeOtherSketch": "Gli elementi di schizzo provengono da «{name}». Si possono incollare solo in questo schizzo.",
+      "noticeSourceGoneBody": "L'originale copiato {names} non esiste più (eliminato, consumato o annullato). Non è stato incollato nulla.",
+      "noticeSourceGoneBodies": "Gli originali copiati {names} non esistono più (eliminati, consumati o annullati). Non è stato incollato nulla.",
+      "noticeSourceGoneElements": "Gli elementi di schizzo copiati non esistono più. Non è stato incollato nulla.",
+      "noticeOnOriginal": "La copia starebbe esattamente sull'originale. Punta su un altro punto.",
+      "noticeOutOfRange": "La destinazione è troppo lontana dal modello. Punta su un punto più vicino al modello.",
+      "noticeNotOverView": "Muovi il puntatore sulla vista e poi premi Ctrl+V.",
+      "noticeNoTarget": "Il puntatore non indica nessun punto nello spazio (lo sguardo corre parallelo al pavimento). Inclina la vista o punta su un corpo.",
+      "noticeProjectedOnly": "Gli spigoli proiettati non si possono copiare. Scegli elementi dello schizzo stesso.",
+      "noticeConstraintsOnly": "Quote e vincoli non si possono copiare da soli, vanno con gli elementi. Scegli punti, linee o altri elementi di schizzo.",
+      "noticeCopySourceGone": "Ciò che avevi scelto non esiste più. Non è stato copiato nulla.",
+      "noticeNotCopyable": "Questa selezione non si può copiare.",
+      "noticeBusy": "È ancora in corso una modifica. Riprova tra un attimo."
+    }
+  }
+}

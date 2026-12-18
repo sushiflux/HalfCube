@@ -1,0 +1,40 @@
+{
+  "engineWatch": {
+    "busy": {
+      "model": "Le modèle est en cours de calcul… {s} s",
+      "modelHint": "Annuler défait la dernière modification.",
+      "open": "{name} est en cours de calcul… {s} s",
+      "openHint": "Annuler referme le document ; le fichier reste inchangé.",
+      "restoreHint": "Annuler arrête le calcul ; le document restauré reste ouvert.",
+      "restoredHint": "Annuler arrête le calcul. Le document reste tel qu’il est et n’est pas recalculé.",
+      "sketch": "L’esquisse est en cours de résolution… {s} s",
+      "sketchHint": "Annuler abandonne la dernière modification de l’esquisse.",
+      "other": "Le moteur calcule… {s} s",
+      "progressSteps": "Étape {n} sur {total}",
+      "progressBodies": "Corps {n} sur {total}",
+      "progressPairs": "Paire de corps {n} sur {total}",
+      "cancel": "Annuler",
+      "cancelling": "Annulation en cours…",
+      "cancellingTooltip": "L’annulation est déjà en cours.",
+      "restarted": "Le calcul n’a pas pu être arrêté immédiatement ; le moteur a été redémarré."
+    },
+    "refused": {
+      "fileHeadline": "{name} n’a pas été ouvert : le calcul n’aboutit pas",
+      "fileText": "Le moteur est resté bloqué ou a planté deux fois sur ce document ({what}) et a été redémarré à chaque fois. Pour que cela ne se reproduise pas sans cesse, {product} n’ouvre plus exactement cet état dans cette session. Inchangés : le fichier sur le disque et le document ouvert jusqu’ici. Remède : ouvrez une sauvegarde plus ancienne du fichier. Si une esquisse a beaucoup de contraintes reliées entre elles (cela devient très lent à partir d’environ 2 000), divisez-la en plusieurs esquisses. S’il s’agit d’un fichier ordinaire, cliquez sur « Signaler une erreur ».",
+      "fileTextClosed": "Le moteur est resté bloqué ou a planté deux fois sur ce document ({what}) et a été redémarré à chaque fois. Pour que cela ne se reproduise pas sans cesse, {product} ne calcule plus exactement cet état dans cette session ; le document a été refermé. Inchangé : le fichier sur le disque. Remède : ouvrez une sauvegarde plus ancienne du fichier. Si une esquisse a beaucoup de contraintes reliées entre elles (cela devient très lent à partir d’environ 2 000), divisez-la en plusieurs esquisses. S’il s’agit d’un fichier ordinaire, cliquez sur « Signaler une erreur ».",
+      "fileHeadlineKept": "{name} n’est pas calculé : le calcul n’aboutit pas",
+      "fileTextKept": "Le moteur est resté bloqué ou a planté deux fois sur ce document ({what}) et a été redémarré à chaque fois. Pour que cela ne se reproduise pas sans cesse, {product} ne calcule plus exactement cet état dans cette session. Le document restauré reste ouvert pour que rien ne soit perdu, mais n’affiche aucun corps ; sauvegardez-le avec « Enregistrer sous… ». Remède : si une esquisse a beaucoup de contraintes reliées entre elles (cela devient très lent à partir d’environ 2 000), divisez-la en plusieurs esquisses. S’il s’agit d’un fichier ordinaire, cliquez sur « Signaler une erreur ».",
+      "changeHeadline": "Modification non calculée : le calcul n’aboutit pas",
+      "changeText": "Le moteur est resté bloqué ou a planté deux fois sur cet état du document ({what}) et a été redémarré à chaque fois. {product} ne calcule plus exactement cet état dans cette session. Inchangés : votre document avec toutes les étapes précédentes ; rien n’a été enregistré. Remède : annulez la dernière modification (Ctrl+Z) ou changez-la ; tout autre état est de nouveau calculé.",
+      "sketchText": "Le moteur est resté bloqué ou a planté deux fois sur cet état de l’esquisse ({what}) et a été redémarré à chaque fois. {product} ne calcule plus exactement cet état dans cette session. La modification n’a pas été reprise, l’esquisse est inchangée ; rien n’a été enregistré. Remède : essayez la modification autrement, par exemple avec d’autres valeurs. Si l’esquisse a beaucoup de contraintes reliées entre elles (cela devient très lent à partir d’environ 2 000), répartissez-la sur plusieurs esquisses.",
+      "whatModel": "lors du calcul du modèle",
+      "whatSketch": "lors de la résolution de l’esquisse « {sketch} »",
+      "whatSketchUnnamed": "lors de la résolution de l’esquisse"
+    },
+    "tooLarge": {
+      "headline": "Modèle non affiché : il est trop grand",
+      "answerText": "Le moteur a calculé le modèle, mais la liste de ses faces, arêtes et sommets est trop grande pour l’affichage avec {actual} ; {allowed} sont autorisés. La vue 3D montre donc encore l’état précédent. Inchangés : votre document avec toutes les étapes ; rien n’a été enregistré. Remède : annulez la dernière modification (Ctrl+Z) ou réduisez le nombre de faces, par exemple avec moins de copies dans une répétition ou moins de corps.",
+      "requestText": "Le document est trop grand pour le moteur avec {actual} ; {allowed} sont autorisés. Il n’a pas été calculé, la vue 3D montre encore l’état précédent. Inchangés : votre document avec toutes les étapes ; rien n’a été enregistré. Remède : annulez la dernière modification (Ctrl+Z) ou répartissez le document sur plusieurs fichiers."
+    }
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "steps": {
+    "appearance": {
+      "title": "Aspetto",
+      "ariaLabel": "Finestra Aspetto",
+      "close": "Chiudi Aspetto",
+      "toolTip": "Imposta colore, metallicità e rugosità di corpi, componenti o singole facce",
+      "field": {
+        "target": "Corpo",
+        "targetFaces": "Facce",
+        "search": "Cerca"
+      },
+      "pick": {
+        "empty": "Nulla selezionato"
+      },
+      "facesOne": "1 faccia · {name}",
+      "facesMany": "{count} facce · {name}",
+      "list": {
+        "rows": "Aspetti"
+      },
+      "previewHead": "Anteprima",
+      "previewFrom": {
+        "nothing": "Scegli un aspetto dall'elenco",
+        "document": "Nel documento",
+        "own": "Nel documento · propri",
+        "library": "Libreria · copiato all'assegnazione",
+        "none": "Nessun aspetto proprio"
+      },
+      "searchPlaceholder": "Cerca aspetto",
+      "searchAria": "Cerca aspetto",
+      "none": "Nessun aspetto proprio",
+      "noneNoteBody": "Il corpo viene disegnato con l'aspetto del suo materiale, altrimenti nel colore del tema.",
+      "noneNoteFaces": "La faccia segue di nuovo il corpo.",
+      "emptyDocument": "Il documento non ha ancora nessun aspetto.",
+      "emptyMatches": "Nessun risultato.",
+      "emptyAll": "Nessun risultato per «{query}». Controlla l'ortografia o cerca per materiale.",
+      "preview": {
+        "empty": "Nulla selezionato",
+        "none": "Anteprima senza aspetto",
+        "of": "Anteprima di {name}",
+        "onLight": "{name} su sfondo chiaro",
+        "onDark": "{name} su sfondo scuro",
+        "light": "Chiaro",
+        "dark": "Scuro"
+      },
+      "value": {
+        "color": "Colore di base",
+        "metalness": "Metallico",
+        "roughness": "Rugosità"
+      },
+      "hintNothing": "Scegli prima un corpo o delle facce.",
+      "hintMixed": "I corpi hanno aspetti diversi.",
+      "hintFaces": "Lo ottengono solo le facce scelte.",
+      "failedTarget": "Non esiste più: {name}. Scegli di nuovo.",
+      "failedAppearance": "Questo aspetto non esiste più. Scegli di nuovo.",
+      "menu": {
+        "material": "Materiale fisico…",
+        "appearance": "Aspetto…"
+      },
+      "dot": {
+        "label": "Aspetto: {name}",
+        "unnamed": "Aspetto",
+        "fromMaterial": "dall'aspetto del materiale",
+        "theme": "Colore del tema",
+        "facesOne": "1 faccia con aspetto proprio",
+        "facesMany": "{count} facce con aspetto proprio",
+        "material": "Materiale: {name}",
+        "density": "Densità {value}",
+        "transparency": "Trasparenza {value} %"
+      }
+    }
+  }
+}

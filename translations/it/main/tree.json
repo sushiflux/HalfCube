@@ -1,0 +1,38 @@
+{
+  "main": {
+    "tree": {
+      "label": "Browser",
+      "origin": "Origine",
+      "planeXy": "Superiore (XY)",
+      "planeXz": "Frontale (XZ)",
+      "planeYz": "Destra (YZ)",
+      "axisX": "Asse X",
+      "axisY": "Asse Y",
+      "axisZ": "Asse Z",
+      "sketches": "Schizzi",
+      "bodies": "Corpi",
+      "analyses": "Analisi",
+      "activeComponent": "Componente attivo",
+      "stepFailed": "Questo passaggio non è riuscito",
+      "stepWarning": "Questo passaggio ha un avviso",
+      "expand": "Espandi",
+      "collapse": "Comprimi",
+      "documentSettings": "Impostazioni del documento",
+      "units": "Unità",
+      "unitsSelect": "Unità del documento: {unit}",
+      "unitsList": "Unità del documento",
+      "unitChip": "Unità {unit}",
+      "views": "Viste",
+      "hide": "Nascondi {name}",
+      "show": "Mostra {name}",
+      "eyeCovered": "{name}: nascosto perché l'origine è nascosta",
+      "eyeBusy": "Non eseguito: è in corso un'altra modifica o c'è una finestra aperta. Riprova tra un attimo",
+      "transparency": "Trasparenza {percent}",
+      "transparentBelow": "Contiene corpi trasparenti",
+      "endedBy": "consumato da {step}",
+      "endedByRemoved": "rimosso da {step}",
+      "construction": "Costruzione",
+      "curves3d": "Curve 3D"
+    }
+  }
+}

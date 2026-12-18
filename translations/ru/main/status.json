@@ -1,0 +1,28 @@
+{
+  "main": {
+    "status": {
+      "ready": "Готово",
+      "selection": "Выбрано: {name}",
+      "noSelection": "Ничего не выбрано",
+      "view": "Вид: {name}",
+      "viewOf": "Вид: {name} ({n} из {m})",
+      "viewCoupled": "{text} · связан",
+      "unit": "Единица: {unit}",
+      "problemsOne": "1 проблема в хронологии",
+      "problems": {
+        "$plural": "count",
+        "one": "{count} проблема в хронологии",
+        "few": "{count} проблемы в хронологии",
+        "many": "{count} проблем в хронологии",
+        "other": "{count} проблемы в хронологии"
+      },
+      "problemsTitle": "Проблемы в хронологии",
+      "earlyAccess": "Ранний доступ",
+      "earlyAccessOpen": "Ранний доступ: открыть «О программе {product}»",
+      "sandboxWeak": "Меньше защиты",
+      "sandboxWeakOpen": "Ядро геометрии работает с меньшей защитой, чем предусмотрено: открыть «О программе {product}»",
+      "sketchOpen": "Редактируется: {name}",
+      "stepOpen": "Редактируется: {name}"
+    }
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "$same": [
+    "expression.binding.fieldName.distance"
+  ],
+  "expression": {
+    "decimalSign": ",",
+    "dimension": {
+      "scalar": "Nombre",
+      "length": "Longueur",
+      "angle": "Angle",
+      "area": "Aire",
+      "volume": "Volume",
+      "other": "autre grandeur",
+      "angleOrScalar": "Angle ou nombre",
+      "lengthAngleOrScalar": "Longueur, angle ou nombre"
+    },
+    "error": {
+      "empty": "Veuillez saisir une valeur ou une formule.",
+      "tooLong": "La formule est trop longue. Elle ne doit pas dépasser {max} caractères.",
+      "tooDeep": "La formule est trop imbriquée. Plus de {max} niveaux de parenthèses, de fonctions et de signes ne sont pas possibles.",
+      "badCharacter": "Le caractère « {char} » ne doit pas apparaître dans une formule.",
+      "badNumber": "« {text} » n’est pas un nombre valide. Une virgule entre des chiffres est une virgule décimale ; vous séparez plusieurs valeurs par un point-virgule.",
+      "unknownUnit": "L’unité « {unit} » est inconnue. Longueurs : {lengthUnits}. Angles : {angleUnits}.",
+      "unexpectedUnit": "L’unité « {unit} » doit se trouver directement après un nombre, par exemple 10 mm.",
+      "unexpectedToken": "« {token} » ne convient pas ici.",
+      "unexpectedEnd": "La formule n’est pas terminée : il manque une valeur.",
+      "unclosedParen": "Cette parenthèse n’est pas fermée.",
+      "unknownName": "« {name} » n’est ni un paramètre ni une cote.",
+      "unknownFunction": "« {name} » n’est pas une fonction.",
+      "functionNeedsParen": "Après « {name} », il manque la parenthèse, par exemple {name}(30°).",
+      "argumentCount": "« {name} » exige exactement une valeur, trouvé : {found}.",
+      "argumentCountMin": "« {name} » exige au moins deux valeurs, trouvé : {found}. Vous séparez plusieurs valeurs par un point-virgule ; une virgule entre des chiffres est une virgule décimale.",
+      "tooManyArguments": "« {name} » accepte {max} valeurs au maximum.",
+      "dimensionMismatch": "{left} {op} {right} n’est pas possible.",
+      "argumentKinds": "« {name} » ne compare que des grandeurs identiques : {left} et {right} ne vont pas ensemble.",
+      "ifParts": "« if » exige exactement trois parties, séparées par des points-virgules : if(condition; valeur si elle est vraie; valeur sinon). Trouvé : {found}.",
+      "ifNeedsParen": "Après « if », il manque la parenthèse, par exemple if(largeur >= 200 mm; 2; 1).",
+      "wordNeedsValues": "« {name} » appartient à une condition : A > 1 and B > 2, A > 1 or B > 2, not (A > 1).",
+      "foreignWord": "Écrivez « {word} » au lieu de « {typed} ». Les mots des formules sont les mêmes dans toutes les langues.",
+      "elseWord": "Vous n’avez pas besoin de « {typed} ». Séparez les parties par des points-virgules : if(condition; valeur si elle est vraie; valeur sinon).",
+      "chainedComparison": "Il y a ici une seconde comparaison. Reliez les deux avec « and », par exemple A > 1 and A < 3.",
+      "branchKinds": "Les deux valeurs de « if » doivent avoir la même grandeur : {left} et {right} ne vont pas ensemble.",
+      "conditionNeeded": "« {part} » n’est pas une condition. Comparez deux valeurs, par exemple largeur >= 200 mm.",
+      "truthNotNumber": "« {part} » est une comparaison et non une valeur avec laquelle on peut calculer. Les comparaisons vont dans la première partie de « if ».",
+      "truthResult": "La formule n’est qu’une comparaison et ne donne aucune valeur. Attendu : {expected}. Par exemple if(largeur >= 200 mm; 2; 1).",
+      "functionArgumentKind": "« {name} » attend : {expected}. Trouvé : {found}.",
+      "sqrtDimension": "La racine n’existe que pour les nombres et les grandeurs de puissance paire, par exemple une aire. Trouvé : {found}.",
+      "exponentNotScalar": "L’exposant doit être un nombre. Trouvé : {found}.",
+      "exponentNotInteger": "Une longueur ou un angle ne peut être élevé qu’à une puissance entière.",
+      "dimensionTooHigh": "La puissance est trop élevée : la longueur et l’angle n’apparaissent qu’à la puissance {max} au maximum.",
+      "domain": "« {name} » n’est pas défini pour cette valeur.",
+      "divisionByZero": "On ne peut pas diviser par 0.",
+      "notFinite": "Le résultat est trop grand pour qu’on calcule avec.",
+      "resultKind": "Attendu : {expected}. La formule donne : {found}.",
+      "tooLarge": "Le résultat est trop grand. Les longueurs vont jusqu’à {maxLength}, les angles jusqu’à {maxAngle}.",
+      "notPositive": "Le résultat doit être supérieur à 0.",
+      "zero": "Le résultat ne doit pas être 0.",
+      "countNotWhole": "Un nombre d’éléments doit être un entier, la formule donne {value}. Avec round(…), floor(…) ou ceil(…), vous définissez comment arrondir.",
+      "countTooSmall": "La formule donne {value}. Il en faut au moins {min} ici.",
+      "countTooLarge": "La formule donne {value}. {max} au maximum sont possibles ici.",
+      "countLimit": "{value} ne tient pas dans cette esquisse : elle aurait alors trop d’éléments.",
+      "countInUse": "Avec {value}, quelque chose qui est encore utilisé serait perdu : une cote qu’une autre formule utilise, ou un côté pris dans une répétition, un miroir ou un décalage.",
+      "outOfRange": "Le résultat doit être compris entre {min} et {max}.",
+      "cycle": "Référence circulaire : {cycle}. Une valeur ne doit pas dépendre d’elle-même.",
+      "dependencyFailed": "« {name} » a elle-même une erreur, cette valeur ne peut donc pas être calculée."
+    },
+    "binding": {
+      "where": {
+        "parameter": "du paramètre « {name} »",
+        "dimension": "de la cote {name} dans {sketch}",
+        "field": "du champ « {field} » de {feature}"
+      },
+      "subject": {
+        "parameter": "Le paramètre « {name} »",
+        "dimension": "La cote {name} dans {sketch}",
+        "field": "Le champ « {field} » de {feature}"
+      },
+      "fieldName": {
+        "distance": "Distance",
+        "patternSpacing1": "Espacement 1 de la répétition",
+        "patternSpacing2": "Espacement 2 de la répétition",
+        "patternDirection1": "Direction 1 de la répétition",
+        "patternDirection2": "Direction 2 de la répétition",
+        "patternAngle": "Angle de la répétition",
+        "count1": "Nombre",
+        "count2": "Nombre 2",
+        "patternCount1": "Nombre 1 de la répétition",
+        "patternCount2": "Nombre 2 de la répétition",
+        "polygonSides": "Côtés du polygone"
+      },
+      "invalid": "La formule « {formula} » {where} ne peut alors plus être calculée ou donne une valeur non autorisée. {reason}",
+      "invalidMore": "D’autres formules sont concernées : {count}.",
+      "inUse": "{what} est encore utilisé, à savoir {users}. Modifiez ou supprimez d’abord ces formules.",
+      "document": {
+        "patternNoCopy": "Avec cette valeur, il ne resterait aucune copie de « {step} » : tous les emplacements sauf celui de l’original sont omis. Prenez une valeur plus grande ou copiez à nouveau des emplacements omis dans la répétition.",
+        "step": "Avec cette valeur, l’étape « {step} » ne serait plus valide. Ouvrez l’étape pour voir ce qui ne convient pas.",
+        "model": "Avec cette valeur, le modèle ne serait plus valide.",
+        "more": "D’autres étapes sont concernées : {count}."
+      },
+      "recalculatedOne": "Recalculé à l’ouverture : une valeur suit maintenant sa formule.",
+      "recalculatedMany": "Recalculé à l’ouverture : {count} valeurs suivent maintenant leur formule."
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "$same": [
+    "main.timeline.constraints.vertical",
+    "main.timeline.constraints.perpendicular"
+  ],
+  "main": {
+    "timeline": {
+      "label": "Línea de tiempo",
+      "empty": "Todavía no hay pasos. El primer paso surge con el boceto.",
+      "expand": "Mostrar los pasos del boceto «{name}»",
+      "collapse": "Ocultar los pasos del boceto «{name}»",
+      "position": "Estado: paso {current} de {total}",
+      "stepFailed": "{name}: el paso ha fallado",
+      "stepWarning": "{name}: paso con aviso",
+      "draft": "{name} (en curso)",
+      "subLine": "Línea",
+      "subConstruction": "Línea de construcción",
+      "subRectangle": "Rectángulo",
+      "subCircle": "Círculo",
+      "subConstructionNamed": "{name} (línea de construcción)",
+      "constraints": {
+        "coincident": "Coincidente",
+        "pointOnCurve": "Punto sobre curva",
+        "horizontal": "Horizontal",
+        "vertical": "Vertical",
+        "parallel": "Paralela",
+        "perpendicular": "Perpendicular",
+        "equal": "Igual",
+        "fix": "Fija",
+        "tangent": "Tangente",
+        "midpoint": "Punto medio",
+        "concentric": "Concéntrica",
+        "collinear": "Colineal",
+        "symmetric": "Simétrica",
+        "curvature": "Curvatura",
+        "polygon": "Polígono"
+      }
+    }
+  }
+}

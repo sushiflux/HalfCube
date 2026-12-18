@@ -1,0 +1,101 @@
+{
+  "expression": {
+    "decimalSign": ",",
+    "dimension": {
+      "scalar": "Numero",
+      "length": "Lunghezza",
+      "angle": "Angolo",
+      "area": "Faccia",
+      "volume": "Volume",
+      "other": "altra grandezza",
+      "angleOrScalar": "Angolo o numero",
+      "lengthAngleOrScalar": "Lunghezza, angolo o numero"
+    },
+    "error": {
+      "empty": "Inserisci un valore o una formula.",
+      "tooLong": "La formula è troppo lunga. Può avere al massimo {max} caratteri.",
+      "tooDeep": "La formula è annidata troppo in profondità. Non sono possibili più di {max} livelli di parentesi, funzioni e segni.",
+      "badCharacter": "Il carattere «{char}» non può comparire in una formula.",
+      "badNumber": "«{text}» non è un numero valido. Una virgola tra cifre è una virgola decimale; più valori si separano con il punto e virgola.",
+      "unknownUnit": "L'unità «{unit}» è sconosciuta. Lunghezze: {lengthUnits}. Angoli: {angleUnits}.",
+      "unexpectedUnit": "L'unità «{unit}» deve stare subito dopo un numero, ad esempio 10 mm.",
+      "unexpectedToken": "Qui «{token}» non va bene.",
+      "unexpectedEnd": "La formula non è finita: manca un valore.",
+      "unclosedParen": "Questa parentesi non viene chiusa.",
+      "unknownName": "«{name}» non è né un parametro né una quota.",
+      "unknownFunction": "«{name}» non è una funzione.",
+      "functionNeedsParen": "Dopo «{name}» manca la parentesi, ad esempio {name}(30°).",
+      "argumentCount": "«{name}» richiede esattamente un valore, trovati: {found}.",
+      "argumentCountMin": "«{name}» richiede almeno due valori, trovati: {found}. Più valori si separano con il punto e virgola; una virgola tra cifre è una virgola decimale.",
+      "tooManyArguments": "«{name}» accetta al massimo {max} valori.",
+      "dimensionMismatch": "{left} {op} {right} non è possibile.",
+      "argumentKinds": "«{name}» confronta solo grandezze uguali: {left} e {right} non vanno insieme.",
+      "ifParts": "«if» richiede esattamente tre parti, separate da punto e virgola: if(condizione; valore se è vera; valore se no). Trovate: {found}.",
+      "ifNeedsParen": "Dopo «if» manca la parentesi, ad esempio if(Larghezza >= 200 mm; 2; 1).",
+      "wordNeedsValues": "«{name}» appartiene a una condizione: A > 1 and B > 2, A > 1 or B > 2, not (A > 1).",
+      "foreignWord": "Scrivi «{word}» invece di «{typed}». Le parole delle formule sono uguali in ogni lingua.",
+      "elseWord": "«{typed}» non serve. Separa le parti con il punto e virgola: if(condizione; valore se è vera; valore se no).",
+      "chainedComparison": "Qui c'è un secondo confronto. Collega entrambi con «and», ad esempio A > 1 and A < 3.",
+      "branchKinds": "Entrambi i valori di «if» devono avere la stessa grandezza: {left} e {right} non vanno insieme.",
+      "conditionNeeded": "«{part}» non è una condizione. Confronta due valori, ad esempio Larghezza >= 200 mm.",
+      "truthNotNumber": "«{part}» è un confronto e non un valore con cui si possa calcolare. I confronti vanno nella prima parte di «if».",
+      "truthResult": "La formula è solo un confronto e non dà nessun valore. Atteso: {expected}. Ad esempio if(Larghezza >= 200 mm; 2; 1).",
+      "functionArgumentKind": "«{name}» si aspetta: {expected}. Trovato: {found}.",
+      "sqrtDimension": "La radice esiste solo per numeri e grandezze con potenza pari, ad esempio un'area. Trovato: {found}.",
+      "exponentNotScalar": "L'esponente deve essere un numero. Trovato: {found}.",
+      "exponentNotInteger": "Una lunghezza o un angolo si può elevare a potenza solo con un numero intero.",
+      "dimensionTooHigh": "La potenza è troppo alta: lunghezza e angolo compaiono al massimo alla potenza {max}.",
+      "domain": "«{name}» non è definito per questo valore.",
+      "divisionByZero": "Non si può dividere per 0.",
+      "notFinite": "Il risultato è troppo grande per poterci calcolare.",
+      "resultKind": "Atteso: {expected}. La formula dà: {found}.",
+      "tooLarge": "Il risultato è troppo grande. Le lunghezze sono possibili fino a {maxLength}, gli angoli fino a {maxAngle}.",
+      "notPositive": "Il risultato deve essere maggiore di 0.",
+      "zero": "Il risultato non può essere 0.",
+      "countNotWhole": "Un numero deve essere intero, la formula dà {value}. Con round(…), floor(…) o ceil(…) stabilisci come arrotondare.",
+      "countTooSmall": "La formula dà {value}. Qui serve almeno {min}.",
+      "countTooLarge": "La formula dà {value}. Qui sono possibili al massimo {max}.",
+      "countLimit": "{value} non entra in questo schizzo: avrebbe troppi elementi.",
+      "countInUse": "Con {value} andrebbe perso qualcosa che serve ancora: una quota usata da un'altra formula oppure un lato che sta in una matrice, in uno specchio o in un offset.",
+      "outOfRange": "Il risultato deve essere compreso tra {min} e {max}.",
+      "cycle": "Riferimento circolare: {cycle}. Un valore non può dipendere da sé stesso.",
+      "dependencyFailed": "«{name}» ha a sua volta un errore, perciò questo valore non si può calcolare."
+    },
+    "binding": {
+      "where": {
+        "parameter": "dal parametro «{name}»",
+        "dimension": "dalla quota {name} in {sketch}",
+        "field": "dal campo «{field}» di {feature}"
+      },
+      "subject": {
+        "parameter": "Il parametro «{name}»",
+        "dimension": "La quota {name} in {sketch}",
+        "field": "Il campo «{field}» di {feature}"
+      },
+      "fieldName": {
+        "distance": "Distanza",
+        "patternSpacing1": "Distanza 1 della matrice",
+        "patternSpacing2": "Distanza 2 della matrice",
+        "patternDirection1": "Direzione 1 della matrice",
+        "patternDirection2": "Direzione 2 della matrice",
+        "patternAngle": "Angolo della matrice",
+        "count1": "Numero",
+        "count2": "Numero 2",
+        "patternCount1": "Numero 1 della matrice",
+        "patternCount2": "Numero 2 della matrice",
+        "polygonSides": "Lati del poligono"
+      },
+      "invalid": "La formula «{formula}» {where} non si può più calcolare o dà un valore non ammesso. {reason}",
+      "invalidMore": "Sono interessate altre formule: {count}.",
+      "inUse": "{what} serve ancora, e precisamente {users}. Modifica o rimuovi prima queste formule.",
+      "document": {
+        "patternNoCopy": "Con questo valore di «{step}» non resterebbe nessuna copia: tutte le posizioni tranne quella dell'originale sono omesse. Scegli un valore maggiore oppure copia di nuovo nella matrice le posizioni omesse.",
+        "step": "Con questo valore il passaggio «{step}» non sarebbe più valido. Apri il passaggio per vedere che cosa non va.",
+        "model": "Con questo valore il modello non sarebbe più valido.",
+        "more": "Sono interessati altri passaggi: {count}."
+      },
+      "recalculatedOne": "Ricalcolato all'apertura: un valore ora segue la sua formula.",
+      "recalculatedMany": "Ricalcolato all'apertura: {count} valori ora seguono le loro formule."
+    }
+  }
+}

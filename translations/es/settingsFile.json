@@ -1,0 +1,8 @@
+{
+  "settingsFile": {
+    "damagedTitle": "No se pudieron leer los ajustes",
+    "damagedText": "El archivo de ajustes estaba dañado. {product} lo ha conservado como «{name}» en la misma carpeta y ha empezado de nuevo con los ajustes por defecto. Vuelve a configurar tus ajustes en el diálogo de ajustes.",
+    "unsavedTitle": "Los ajustes no se guardan",
+    "unsavedText": "{product} no puede abrir o escribir el archivo de ajustes, por ejemplo porque no hay espacio o la carpeta está bloqueada. Tus ajustes valen hasta que cierres el programa; después los cambios se pierden. El mensaje de abajo indica el motivo."
+  }
+}

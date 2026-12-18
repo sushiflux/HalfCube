@@ -35,3 +35,13 @@ export const responseHeaders = {
   "Referrer-Policy": "no-referrer",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=(), usb=(), serial=(), hid=(), bluetooth=()",
 } as const;
+
+/**
+ * The headers of the manual files (served under /handbuch/ of the same origin, desktop/src/manual-serve.ts): the same policy as the program's own
+ * pages, except that the window itself may show the manual in a frame (frame-ancestors 'self' instead of 'none'). Nothing else is loosened; the
+ * manual's own pages carry a stricter policy of their own (scripts/docs-html/page.mjs).
+ */
+export const manualResponseHeaders = {
+  ...responseHeaders,
+  "Content-Security-Policy": contentSecurityPolicy.replace("frame-ancestors 'none'", "frame-ancestors 'self'"),
+} as const;

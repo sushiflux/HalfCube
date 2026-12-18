@@ -5,7 +5,8 @@
 import { describe, expect, it } from "vitest";
 import { parseCount, type CountRule } from "../../../app/src/document/quantity.ts";
 import { catalogues, formatMessage, lookup } from "../../../app/src/i18n/core.ts";
-import type { Language, MessageKey } from "../../../app/src/i18n/types.ts";
+import type { ContentLanguage as Language } from "../../../app/src/i18n/registry.ts";
+import type { MessageKey } from "../../../app/src/i18n/types.ts";
 import { countErrorText, fieldErrorText } from "../../../app/src/model/texts.ts";
 import { SketchSession } from "../../../app/src/screens/sketch/session.ts";
 import { PatternCircTool } from "../../../app/src/screens/sketch/draw/patternCirc.ts";

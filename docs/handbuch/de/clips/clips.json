@@ -1,0 +1,186 @@
+{
+  "format": 1,
+  "lang": "de",
+  "clips": [
+    {
+      "id": "arc3p",
+      "file": "arc3p.webm",
+      "bytes": 36544,
+      "seconds": 4.7,
+      "width": 640,
+      "height": 360,
+      "fps": 25,
+      "crf": 34
+    },
+    {
+      "id": "chamfer",
+      "file": "chamfer.webm",
+      "bytes": 101843,
+      "seconds": 6,
+      "width": 640,
+      "height": 360,
+      "fps": 15,
+      "crf": 34
+    },
+    {
+      "id": "circle",
+      "file": "circle.webm",
+      "bytes": 52655,
+      "seconds": 3.8,
+      "width": 640,
+      "height": 360,
+      "fps": 25,
+      "crf": 34
+    },
+    {
+      "id": "dimension",
+      "file": "dimension.webm",
+      "bytes": 22795,
+      "seconds": 4.3,
+      "width": 640,
+      "height": 360,
+      "fps": 25,
+      "crf": 34
+    },
+    {
+      "id": "extrude",
+      "file": "extrude.webm",
+      "bytes": 87659,
+      "seconds": 6.3,
+      "width": 640,
+      "height": 360,
+      "fps": 15,
+      "crf": 34
+    },
+    {
+      "id": "fillet",
+      "file": "fillet.webm",
+      "bytes": 117054,
+      "seconds": 6,
+      "width": 640,
+      "height": 360,
+      "fps": 15,
+      "crf": 34
+    },
+    {
+      "id": "hole",
+      "file": "hole.webm",
+      "bytes": 91344,
+      "seconds": 5.7,
+      "width": 640,
+      "height": 360,
+      "fps": 15,
+      "crf": 34
+    },
+    {
+      "id": "line",
+      "file": "line.webm",
+      "bytes": 44568,
+      "seconds": 5,
+      "width": 640,
+      "height": 360,
+      "fps": 25,
+      "crf": 34
+    },
+    {
+      "id": "mirror",
+      "file": "mirror.webm",
+      "bytes": 98306,
+      "seconds": 5.6,
+      "width": 640,
+      "height": 360,
+      "fps": 15,
+      "crf": 34
+    },
+    {
+      "id": "offset",
+      "file": "offset.webm",
+      "bytes": 23740,
+      "seconds": 4,
+      "width": 640,
+      "height": 360,
+      "fps": 25,
+      "crf": 34
+    },
+    {
+      "id": "pattern",
+      "file": "pattern.webm",
+      "bytes": 112766,
+      "seconds": 7.1,
+      "width": 640,
+      "height": 360,
+      "fps": 15,
+      "crf": 34
+    },
+    {
+      "id": "patternRect",
+      "file": "patternRect.webm",
+      "bytes": 29795,
+      "seconds": 3.6,
+      "width": 640,
+      "height": 360,
+      "fps": 25,
+      "crf": 34
+    },
+    {
+      "id": "rectangle",
+      "file": "rectangle.webm",
+      "bytes": 47852,
+      "seconds": 3.9,
+      "width": 640,
+      "height": 360,
+      "fps": 25,
+      "crf": 34
+    },
+    {
+      "id": "revolve",
+      "file": "revolve.webm",
+      "bytes": 115237,
+      "seconds": 5.6,
+      "width": 640,
+      "height": 360,
+      "fps": 15,
+      "crf": 34
+    },
+    {
+      "id": "shell",
+      "file": "shell.webm",
+      "bytes": 113816,
+      "seconds": 6,
+      "width": 640,
+      "height": 360,
+      "fps": 15,
+      "crf": 34
+    },
+    {
+      "id": "sketch-fillet",
+      "file": "sketch-fillet.webm",
+      "bytes": 20296,
+      "seconds": 3.9,
+      "width": 640,
+      "height": 360,
+      "fps": 25,
+      "crf": 34
+    },
+    {
+      "id": "sketch-mirror",
+      "file": "sketch-mirror.webm",
+      "bytes": 21470,
+      "seconds": 3.7,
+      "width": 640,
+      "height": 360,
+      "fps": 25,
+      "crf": 34
+    },
+    {
+      "id": "trim",
+      "file": "trim.webm",
+      "bytes": 15552,
+      "seconds": 3.6,
+      "width": 640,
+      "height": 360,
+      "fps": 25,
+      "crf": 34
+    }
+  ]
+}

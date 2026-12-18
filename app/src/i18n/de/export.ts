@@ -141,7 +141,7 @@ const exportTexts = {
       only_meshes: "Die gewählten Körper sind alle Netzkörper. STEP und IGES brauchen exakte Flächen, die ein Netz nicht hat. Es wurde nichts geschrieben. Wähle 3MF, STL oder OBJ oder nimm einen exakten Körper dazu.",
       model_changed: "Das Modell hat sich geändert, während die Datei entstand. Es wurde nichts geschrieben, damit die Datei nicht einen älteren Stand zeigt. Versuche es erneut.",
       sketch_failed: "Die Skizze ist im Modell gerade nicht gelöst oder nicht mehr vorhanden. Es wurde nichts geschrieben. Behebe den Fehler der Skizze im Zeitstrahl und versuche es erneut.",
-      other: "Der Rechenkern konnte die Datei nicht schreiben. Es wurde nichts geschrieben. Versuche es erneut; hilft das nicht, kopiere die Details und melde den Fehler.",
+      other: "Der Rechenkern konnte die Datei nicht schreiben. Es wurde nichts geschrieben. Versuche es erneut; hilft das nicht, klicke auf „Fehler melden“.",
     },
   },
 } as const;

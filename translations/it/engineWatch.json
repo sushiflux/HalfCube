@@ -1,0 +1,40 @@
+{
+  "engineWatch": {
+    "busy": {
+      "model": "Calcolo del modello… {s} s",
+      "modelHint": "«Annulla» annulla l'ultima modifica.",
+      "open": "Calcolo di {name}… {s} s",
+      "openHint": "«Annulla» richiude il documento; il file resta invariato.",
+      "restoreHint": "«Annulla» interrompe il calcolo; il documento ripristinato resta aperto.",
+      "restoredHint": "«Annulla» interrompe il calcolo. Il documento resta com'è e non viene ricalcolato.",
+      "sketch": "Risoluzione dello schizzo… {s} s",
+      "sketchHint": "«Annulla» scarta l'ultima modifica allo schizzo.",
+      "other": "Il motore sta calcolando… {s} s",
+      "progressSteps": "Passaggio {n} di {total}",
+      "progressBodies": "Corpo {n} di {total}",
+      "progressPairs": "Coppia di corpi {n} di {total}",
+      "cancel": "Annulla",
+      "cancelling": "Annullamento in corso…",
+      "cancellingTooltip": "L'annullamento è già in corso.",
+      "restarted": "Il calcolo non si è potuto interrompere subito; il motore è stato riavviato."
+    },
+    "refused": {
+      "fileHeadline": "{name} non è stato aperto: il calcolo non termina",
+      "fileText": "Il motore si è bloccato o è andato in crash due volte su questo documento ({what}) ed è stato riavviato ogni volta. Perché non succeda sempre di nuovo, {product} in questa sessione non apre più proprio questo stato. Invariati: il file sul disco e il documento finora aperto. Rimedio: apri un salvataggio più vecchio del file. Se uno schizzo ha moltissimi vincoli collegati tra loro (da circa 2.000 diventa molto lento), dividilo in più schizzi. Se è un file normale, fai clic su «Segnala errore».",
+      "fileTextClosed": "Il motore si è bloccato o è andato in crash due volte su questo documento ({what}) ed è stato riavviato ogni volta. Perché non succeda sempre di nuovo, {product} in questa sessione non calcola più proprio questo stato; il documento è stato richiuso. Invariato: il file sul disco. Rimedio: apri un salvataggio più vecchio del file. Se uno schizzo ha moltissimi vincoli collegati tra loro (da circa 2.000 diventa molto lento), dividilo in più schizzi. Se è un file normale, fai clic su «Segnala errore».",
+      "fileHeadlineKept": "{name} non viene calcolato: il calcolo non termina",
+      "fileTextKept": "Il motore si è bloccato o è andato in crash due volte su questo documento ({what}) ed è stato riavviato ogni volta. Perché non succeda sempre di nuovo, {product} in questa sessione non calcola più proprio questo stato. Il documento ripristinato resta aperto perché non si perda nulla, ma non mostra corpi; salvalo con «Salva con nome…». Rimedio: se uno schizzo ha moltissimi vincoli collegati tra loro (da circa 2.000 diventa molto lento), dividilo in più schizzi. Se è un file normale, fai clic su «Segnala errore».",
+      "changeHeadline": "Modifica non calcolata: il calcolo non termina",
+      "changeText": "Il motore si è bloccato o è andato in crash due volte su questo stato del documento ({what}) ed è stato riavviato ogni volta. {product} in questa sessione non calcola più proprio questo stato. Invariato: il tuo documento con tutti i passaggi precedenti; non è stato salvato nulla. Rimedio: annulla l'ultima modifica (Ctrl+Z) oppure modificala; ogni altro stato viene calcolato di nuovo.",
+      "sketchText": "Il motore si è bloccato o è andato in crash due volte su questo stato dello schizzo ({what}) ed è stato riavviato ogni volta. {product} in questa sessione non calcola più proprio questo stato. La modifica non è stata acquisita, lo schizzo è invariato; non è stato salvato nulla. Rimedio: prova la modifica in un altro modo, ad esempio con altri valori. Se lo schizzo ha moltissimi vincoli collegati tra loro (da circa 2.000 diventa molto lento), distribuiscilo su più schizzi.",
+      "whatModel": "durante il calcolo del modello",
+      "whatSketch": "durante la risoluzione dello schizzo «{sketch}»",
+      "whatSketchUnnamed": "durante la risoluzione dello schizzo"
+    },
+    "tooLarge": {
+      "headline": "Modello non mostrato: è troppo grande",
+      "answerText": "Il motore ha calcolato il modello, ma l'elenco delle sue facce, spigoli e vertici è troppo grande per la visualizzazione con {actual}; sono consentiti {allowed}. La vista 3D mostra perciò ancora lo stato precedente. Invariato: il tuo documento con tutti i passaggi; non è stato salvato nulla. Rimedio: annulla l'ultima modifica (Ctrl+Z) oppure riduci il numero di facce, ad esempio con meno copie in una matrice o meno corpi.",
+      "requestText": "Con {actual} il documento è troppo grande per il motore; sono consentiti {allowed}. Non è stato calcolato, la vista 3D mostra ancora lo stato precedente. Invariato: il tuo documento con tutti i passaggi; non è stato salvato nulla. Rimedio: annulla l'ultima modifica (Ctrl+Z) oppure dividi il documento in più file."
+    }
+  }
+}

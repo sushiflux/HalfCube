@@ -1,0 +1,17 @@
+{
+  "$same": [
+    "main.context.pickPlaneKey"
+  ],
+  "main": {
+    "context": {
+      "activeComponent": "Активный компонент",
+      "single": "Отдельная деталь, других компонентов нет",
+      "sketchEditing": "Эскиз редактируется",
+      "onPlane": "Плоскость {plane}",
+      "onFace": "на грани тела «{body}»",
+      "onConstruction": "на конструктивной плоскости «{name}»",
+      "onSystem": "на плоскости {plane} («{name}»)",
+      "pickPlaneKey": "Esc"
+    }
+  }
+}

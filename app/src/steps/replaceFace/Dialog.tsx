@@ -22,8 +22,7 @@ export interface ReplaceFacePanelProps {
 const FIELD_OF = (field: string): "faces" | "target" | null => (field.startsWith("faces") ? "faces" : field.startsWith("target") ? "target" : null);
 
 export function ReplaceFacePanel({ command, state, doc }: ReplaceFacePanelProps) {
-  const { t, language } = useI18n();
-  const comma = language === "de";
+  const { t, decimalComma: comma } = useI18n();
   const failure = state.failure;
   const notice = useMemo(() => (failure ? failureText(t, failure, doc, comma) : null), [t, failure, doc, comma]);
   const title = t("steps.replaceFace.title");

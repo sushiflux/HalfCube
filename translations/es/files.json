@@ -1,0 +1,265 @@
+{
+  "$same": [
+    "files.menu.shortcutNew",
+    "files.menu.shortcutOpen",
+    "files.menu.shortcutSave",
+    "files.units.shortIn",
+    "files.units.shortFt"
+  ],
+  "files": {
+    "menu": {
+      "label": "Archivo",
+      "aria": "Menú Archivo",
+      "new": "Nuevo",
+      "open": "Abrir…",
+      "save": "Guardar",
+      "saveAs": "Guardar como…",
+      "shortcutNew": "Ctrl+N",
+      "shortcutOpen": "Ctrl+O",
+      "shortcutSave": "Ctrl+S",
+      "shortcutSaveAs": "Ctrl+Mayús+S"
+    },
+    "tab": {
+      "unsaved": "Cambios sin guardar"
+    },
+    "when": {
+      "today": "hoy, {time}",
+      "yesterday": "ayer, {time}",
+      "other": "{date}, {time}",
+      "sinceWithAgo": "{when} ({ago})"
+    },
+    "nativeDialog": {
+      "openTitle": "Abrir proyecto",
+      "saveTitle": "Guardar proyecto",
+      "filterName": "Proyecto de {product}",
+      "importFilterName": "STEP, IGES, 3MF, STL, OBJ"
+    },
+    "import": {
+      "bodyName": "Cuerpo {n}",
+      "colourName": "Color {hex}",
+      "report": {
+        "title": "{name} importado",
+        "components": "Componentes del archivo: {count}, con sus nombres y su estructura.",
+        "repeated": "Piezas y ensamblajes que aparecen varias veces: {count} apariciones más. Cada una es un componente propio con cuerpos propios; lo que cambies en una no cambia las demás.",
+        "folded": "Demasiado anidado (máximo {max} niveles): {count} componentes se fusionaron con el de arriba. Todos sus cuerpos están.",
+        "flattened": "Componentes del archivo: {count}. Sus cuerpos están en su sitio; la estructura no se conserva porque así lo elegiste.",
+        "skipped": "Omitidas: {count} formas que no son cuerpos (superficies abiertas, curvas o puntos).",
+        "otherFiles": "Referencias a otros archivos: {count}. No se leen; si por eso faltan piezas, impórtalas por separado.",
+        "sewn": "Unidos en cuerpos a partir de caras sueltas: {names}. Las propias caras no han cambiado.",
+        "invalid": "Errores en la geometría, tal como está en el archivo: {names}. No se reparó nada; los pasos sobre estos cuerpos pueden fallar.",
+        "open": "No cerrados (sin volumen): {names}."
+      }
+    },
+    "save": {
+      "title": "¿Guardar los cambios de {name}?",
+      "sinceSave": "Has hecho cambios desde el último guardado ({time}).",
+      "neverSaved": "Has hecho cambios que aún no están en ningún archivo.",
+      "lost": "Si no guardas, se perderán. Esto no se puede deshacer.",
+      "thenClose": "Después se cerrará {product}.",
+      "thenNew": "Después se creará un documento nuevo.",
+      "thenOpen": "Después elegirás el archivo que quieres abrir.",
+      "thenRestore": "Después se abrirá el documento recuperado.",
+      "discard": "No guardar",
+      "confirm": "Guardar"
+    },
+    "lock": {
+      "title": "{name} ya está abierto",
+      "intro": "El archivo está abierto ahora mismo en otra sesión de {product}:",
+      "file": "Archivo",
+      "user": "Abierto por",
+      "host": "Equipo",
+      "self": "Tú, en otro programa {product} de este equipo",
+      "other": "Otra persona o en otro equipo",
+      "since": "Desde",
+      "unknown": "desconocido",
+      "warnOpen": "Si lo abres de todos modos, ambas partes pueden guardar y sobrescribir los cambios de la otra. Solo tiene sentido si el bloqueo está obsoleto, por ejemplo porque {product} se bloqueó allí.",
+      "warnSave": "Si guardas de todos modos, sobrescribes el archivo que está abierto allí y sus cambios pueden perderse. Solo tiene sentido si el bloqueo está obsoleto, por ejemplo porque {product} se bloqueó allí.",
+      "forceOpen": "Abrir de todos modos",
+      "forceSave": "Guardar de todos modos"
+    },
+    "recovery": {
+      "title": "{product} no se cerró correctamente",
+      "introOne": "De un documento hay una copia de seguridad automática con cambios que aún no estaban guardados. Recupérala para seguir trabajando en él.",
+      "introMany": "De {count} documentos hay una copia de seguridad automática con cambios que aún no estaban guardados. Recupéralas para seguir trabajando en ellos.",
+      "autosaved": "Copia automática: {time}",
+      "savedFile": "Archivo guardado: {time}",
+      "neverSaved": "Nunca guardado",
+      "fileMissing": "El archivo guardado ya no existe; el documento vuelve como «Sin título».",
+      "fileChanged": "El archivo guardado se modificó después de la copia de seguridad.",
+      "oneWindow": "En esta ventana hay un documento abierto. Las demás copias se conservan y se ofrecerán de nuevo en el próximo inicio.",
+      "restore": "Recuperar",
+      "discard": "Descartar",
+      "discardTitle": "¿Descartar la copia?",
+      "discardText": "La copia de seguridad automática de «{name}» se eliminará. Tus cambios no guardados se perderán definitivamente. Esto no se puede deshacer.",
+      "note": "Descartar elimina la copia definitivamente. Si no decides ahora, se conserva y {product} vuelve a preguntar en el próximo inicio.",
+      "later": "Decidir más tarde",
+      "restoreNewest": "Recuperar la más reciente"
+    },
+    "saving": {
+      "title": "Guardando {name}… {s} s",
+      "waits": "Después se guardará el archivo."
+    },
+    "notice": {
+      "close": "Cerrar",
+      "lockUnavailableTitle": "No se pudo crear el archivo de bloqueo",
+      "lockUnavailableText": "Junto a {name} no se pudo crear ningún archivo de bloqueo (carpeta de solo lectura o recurso de red). Puedes seguir editando y guardando el archivo, pero quienes lo abran a la vez no recibirán ningún aviso.",
+      "autosaveTitle": "Copia de seguridad automática no posible",
+      "autosaveText": "Ha fallado la copia de seguridad automática de {name}. Tu documento sigue sin cambios en el programa; guárdalo con {shortcut} para no perder nada. {product} volverá a intentar la copia más tarde.",
+      "autosaveTooLongTitle": "El documento es demasiado grande para guardarlo",
+      "autosaveTooLongText": "Los bocetos y pasos de {name} ocupan {actual}; en un archivo de proyecto caben como máximo {allowed}. Por eso los últimos cambios no se copian automáticamente ni se pueden guardar. Elimina pasos que ya no necesites o deshaz los últimos cambios. {product} volverá a intentar la copia más tarde.",
+      "commandBusyTitle": "{action} no es posible ahora mismo",
+      "commandBusyText": "{action} no se ejecutó porque aún hay un cambio en curso, por ejemplo un campo de cota abierto. Termina la entrada con Intro o Esc e inténtalo de nuevo. El documento no ha cambiado.",
+      "commandFailedTitle": "{action} no se ejecutó",
+      "commandFailedText": "No se pudo ejecutar {action}. El documento no ha cambiado. El mensaje de abajo indica el motivo.",
+      "restoreOriginalTitle": "No se pudo vincular el archivo guardado",
+      "restoreOriginalText": "El documento está recuperado, pero ya no pertenece a ningún archivo. Guárdalo con «Guardar como…»."
+    },
+    "problem": {
+      "closeButton": "Cerrar",
+      "file": "Archivo",
+      "systemCode": "Código del sistema",
+      "systemText": "Mensaje del sistema",
+      "engineMessage": "Mensaje del motor",
+      "fileFormat": "Formato del archivo",
+      "supportedFormat": "Formato más alto legible",
+      "writtenBy": "Escrito con",
+      "limit": "Límite",
+      "found": "Encontrado",
+      "allowed": "Permitido",
+      "e001": {
+        "headline": "No se pudo leer {name}",
+        "text": "No se pudo leer el archivo. Comprueba si sigue existiendo, si tienes permiso para leerlo y si otro programa lo bloquea. No se cambió nada."
+      },
+      "e002": {
+        "headline": "{name} es demasiado grande",
+        "text": "El archivo ocupa {size}; {product} abre archivos de hasta {max}. No se cambió nada."
+      },
+      "e003": {
+        "headline": "{name} no es un archivo de proyecto de {product}",
+        "text": "{product} reconoce sus archivos por el contenido, no por la extensión. Este archivo no tiene la estructura esperada. No se cambió nada."
+      },
+      "e004": {
+        "headline": "{name} está dañado",
+        "text": "El archivo es un proyecto de {product}, pero está truncado o alterado; su contenido no coincide con la suma de comprobación o con el formato del documento. No se abrió y no ha cambiado. Recupéralo desde una copia de seguridad."
+      },
+      "e005": {
+        "headline": "{name} procede de una versión más reciente de {product}",
+        "text": "El archivo tiene el formato {fileFormat}; esta versión de {product} lee formatos hasta {supported}{writtenBy}. Actualiza {product} para abrir el archivo. No se abrió y no ha cambiado.",
+        "writtenBy": " (escrito con {version})"
+      },
+      "e006": {
+        "headline": "{name} fue rechazado",
+        "textStructure": "El archivo tiene una estructura que {product} no lee. Esto te protege de archivos que, a propósito o por un error, podrían causar daños. No se abrió y no ha cambiado.",
+        "textLimit": "El archivo supera un límite: {what}, encontrado {actual}, permitido {allowed}. No se abrió y no ha cambiado."
+      },
+      "e010": {
+        "headline": "No se pudo guardar {name}: no hay espacio",
+        "text": "En la unidad de destino no hay suficiente espacio libre. El archivo anterior no ha cambiado y tus cambios siguen en el programa. Libera espacio o elige «Guardar como…» en otra unidad."
+      },
+      "e011": {
+        "headline": "No se pudo guardar {name}: sin permiso de escritura",
+        "text": "No tienes permiso para escribir en este lugar (el archivo, la carpeta o la unidad es de solo lectura). El archivo anterior no ha cambiado y tus cambios siguen en el programa. Elige «Guardar como…» en otra ubicación."
+      },
+      "e012": {
+        "headline": "No se pudo guardar {name}: nombre de archivo o ruta no válidos",
+        "text": "El nombre de archivo o la ruta no son válidos o son demasiado largos, o la carpeta ya no existe. Tus cambios siguen en el programa. Elige «Guardar como…» con otro nombre u otra ubicación."
+      },
+      "e013": {
+        "headline": "No se pudo guardar {name}: archivo en uso",
+        "text": "Otro programa ha abierto o bloqueado el archivo, incluso tras varios intentos. El archivo anterior no ha cambiado y tus cambios siguen en el programa. Cierra el otro programa y vuelve a guardar."
+      },
+      "e014": {
+        "headline": "No se pudo guardar {name}",
+        "text": "El sistema ha rechazado la escritura. El archivo anterior no ha cambiado y tus cambios siguen en el programa. Inténtalo de nuevo o elige «Guardar como…» en otra ubicación."
+      },
+      "e008": {
+        "headline": "{name} no es un archivo de malla",
+        "text": "Se pueden insertar archivos con la extensión .stl u .obj. El archivo no se leyó y no se cambió nada."
+      },
+      "e009": {
+        "headline": "{name} no se puede importar",
+        "text": "Por su contenido, el archivo no es STEP, ni IGES, ni 3MF, diga lo que diga su extensión. No se cambió nada. Un proyecto de {product} se abre con la extensión .hcube."
+      },
+      "e017": {
+        "headline": "No se pudo importar {name}",
+        "text": "El motor no pudo leer el archivo: está dañado, vacío o contiene algo que {product} no lee. No se cambió nada. En «Detalles técnicos» figura el motivo exacto.",
+        "textOtherFiles": "El archivo no contiene cuerpos propios, solo remite a otros archivos. Estos no se leen; impórtalos por separado. No se cambió nada.",
+        "textLimit": "El archivo supera un límite: {what} es {actual}; lo permitido es {allowed}. No se cambió nada."
+      },
+      "e018": {
+        "headline": "El archivo no se importó",
+        "text": "Junto con los archivos de malla del documento, el archivo de proyecto sería demasiado grande. No se cambió nada."
+      },
+      "e015": {
+        "headlineMesh": "No se pudo guardar {name}: falta un archivo de malla",
+        "textMesh": "El archivo de malla de {steps} ya no está en el programa; sin él, la malla se perdería en el archivo guardado. No se escribió nada. Abre el paso y vuelve a elegir el archivo, o elimina el paso, y guarda de nuevo.",
+        "headlineLimit": "No se pudo guardar {name}: el documento es demasiado grande",
+        "textHistory": "Los bocetos y pasos del documento ocupan {actual}; en un archivo de proyecto caben como máximo {allowed}. {product} no podría volver a abrir un archivo mayor. No se escribió nada: el archivo anterior no ha cambiado y tus cambios siguen en el programa. Elimina pasos que ya no necesites o deshaz los últimos cambios, y guarda de nuevo.",
+        "textLimit": "El documento supera un límite: {what}, encontrado {actual}, permitido {allowed}. {product} no podría volver a abrir el archivo. No se escribió nada: el archivo anterior no ha cambiado y tus cambios siguen en el programa. Reduce el documento y guarda de nuevo.",
+        "headline": "No se pudo guardar {name}: el motor no pudo empaquetar el documento",
+        "text": "No se escribió nada, el archivo anterior no ha cambiado y tus cambios siguen en el programa. Inténtalo de nuevo; si no ayuda, reinicia {product} y notifica el error."
+      },
+      "e016": {
+        "headline": "No se pudo abrir {name}: el motor no leyó el archivo",
+        "text": "El motor no está en marcha o no ha respondido. El archivo no se modificó. Espera a que el motor esté listo y abre el archivo de nuevo."
+      },
+      "e020": {
+        "headline": "La copia de seguridad automática ha fallado",
+        "text": "No hay espacio, no hay permisos de escritura u otro error en la carpeta de copias de seguridad."
+      },
+      "e021": {
+        "headline": "La recuperación ha fallado",
+        "text": "No se pudo leer, recuperar o eliminar la copia de seguridad. Se conserva en la medida de lo posible."
+      },
+      "e030": {
+        "headline": "No se pudo crear el archivo de bloqueo",
+        "text": "Quienes abran este archivo a la vez no recibirán ningún aviso."
+      }
+    },
+    "limit": {
+      "fileBytes": "tamaño del archivo",
+      "entries": "número de entradas del contenedor",
+      "manifestBytes": "tamaño del archivo de manifiesto",
+      "historyBytes": "tamaño del archivo de historial",
+      "thumbnailBytes": "tamaño de la miniatura",
+      "thumbnailPixels": "ancho o alto de la miniatura",
+      "unpackedBytes": "tamaño total tras descomprimir",
+      "compressionRatio": "relación de compresión de una entrada",
+      "jsonDepth": "profundidad de anidamiento de los textos JSON",
+      "entryNameBytes": "longitud del nombre de una entrada",
+      "modelExtent": "longitud o coordenada en el modelo (valor absoluto)",
+      "sketchConstraints": "número de restricciones, cotas y ecuaciones de patrón de un boceto",
+      "sketchGeometry": "número de puntos, curvas y segmentos de contorno de texto de un boceto",
+      "projectedGeometry": "número de puntos, líneas, círculos y arcos proyectados de un boceto",
+      "patternInstances": "número de posiciones de un patrón en un boceto",
+      "patternValues": "número de valores que copian los patrones de un boceto",
+      "solverGroup": "tamaño del mayor grupo conectado de un boceto para el solucionador",
+      "curveCuts": "número de puntos en los que las curvas de un boceto se cortarían o se encontrarían prolongadas",
+      "meshBytes": "tamaño de un archivo de malla",
+      "meshTriangles": "número de triángulos de un archivo de malla",
+      "interferencePairs": "número de pares de cuerpos que podrían solaparse",
+      "exportBytes": "tamaño de un archivo exportado",
+      "cadBytes": "tamaño de un archivo STEP o IGES",
+      "shapeBytes": "tamaño del archivo de forma de un paso base",
+      "importBodies": "número de cuerpos de un archivo importado",
+      "importFaces": "número de caras de todos los cuerpos de un archivo importado",
+      "importComponents": "número de ensamblajes y piezas con todas sus apariciones",
+      "assemblyDepth": "profundidad de anidamiento de los ensamblajes de un archivo importado",
+      "solverGroupHint": "El solucionador resolvería muy despacio un grupo conectado tan grande. Divide el boceto o quita restricciones que unan sus partes (por ejemplo, restricciones sobre copias de un patrón).",
+      "patternValuesNone": "Con este original ya no hay sitio en el boceto para ninguna copia (cada posición copia {perPlace} valores; el máximo es {max} por boceto).",
+      "patternValuesPlaces": "Los patrones de este boceto copian demasiados valores: con este original caben como máximo {places} posiciones (cada posición copia {perPlace} valores; el máximo es {max} por boceto). Reduce el patrón o repártelo en varios bocetos."
+    },
+    "units": {
+      "mm": "Milímetro",
+      "cm": "Centímetro",
+      "m": "Metro",
+      "in": "Pulgada",
+      "ft": "Pie",
+      "shortMm": "mm",
+      "shortCm": "cm",
+      "shortM": "m",
+      "shortIn": "in",
+      "shortFt": "ft"
+    }
+  }
+}

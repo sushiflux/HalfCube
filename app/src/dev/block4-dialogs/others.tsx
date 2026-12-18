@@ -1,4 +1,5 @@
 // The other function dialogs of the gallery: emboss, loft, mirror, revolve, sweep, thicken, rib, web, the four primitives and the pipe.
+import { usesDecimalComma } from "../../i18n/registry.ts";
 import type { PlaneRef } from "../../document/types.ts";
 import { defaultForm as embossForm } from "../../steps/emboss/form.ts";
 import type { EmbossCommand, EmbossState } from "../../steps/emboss/command.ts";
@@ -32,7 +33,7 @@ import { noopCommand, type GalleryContext, type GalleryVariants } from "./regist
 const XY: PlaneRef = { kind: "originPlane", plane: "xy" };
 const profile = { sketch: "f3", region: "l1,l2,l3,l4" };
 const curve = { kind: "sketchCurve" as const, sketch: "f1", curve: "l1" };
-const comma = (ctx: GalleryContext) => ctx.language === "de";
+const comma = (ctx: GalleryContext) => usesDecimalComma(ctx.language);
 const fmt = (ctx: GalleryContext) => ({ settings: ctx.doc.settings, decimalComma: comma(ctx) });
 /** A refused preview whose problem is the reference of one field (the states "reference lost" and "ambiguous" of the pick fields). */
 const refused = (code: string, extra: { refs?: string[]; field?: string } = {}) => ({

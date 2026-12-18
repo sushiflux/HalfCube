@@ -1,0 +1,141 @@
+{
+  "$same": [
+    "steps.export.error.messageLabel"
+  ],
+  "steps": {
+    "export": {
+      "title": "Exporter",
+      "menu": "Exporter…",
+      "saveDialogTitle": "Exporter : choisir l’emplacement",
+      "formatHeading": "Format",
+      "formats": {
+        "3mf": {
+          "name": "3MF",
+          "description": "Maillage triangulaire avec noms, couleurs et composants, pour l’impression 3D.",
+          "fileKind": "Impression 3D",
+          "filterName": "Fichiers 3MF"
+        },
+        "stl": {
+          "name": "STL",
+          "description": "Maillage triangulaire sans couleurs, lu par tout logiciel d’impression.",
+          "fileKind": "Maillage",
+          "filterName": "Fichiers STL"
+        },
+        "obj": {
+          "name": "OBJ",
+          "description": "Maillage triangulaire avec un objet par corps, pour les logiciels graphiques.",
+          "fileKind": "Maillage",
+          "filterName": "Fichiers OBJ"
+        },
+        "step": {
+          "name": "STEP",
+          "description": "Corps exacts avec noms, couleurs et composants, pour d’autres logiciels de CAO.",
+          "fileKind": "CAO",
+          "filterName": "Fichiers STEP"
+        },
+        "iges": {
+          "name": "IGES",
+          "description": "Faces exactes pour d’anciens logiciels de CAO.",
+          "fileKind": "CAO",
+          "filterName": "Fichiers IGES"
+        },
+        "dxf": {
+          "name": "DXF (esquisse)",
+          "description": "Les courbes d’une esquisse, pour les logiciels de découpe laser et de fraisage.",
+          "fileKind": "Esquisse",
+          "filterName": "Fichiers DXF"
+        },
+        "bom-csv": {
+          "name": "Nomenclature (CSV)",
+          "description": "Tableau avec matériau et masse, s’ouvre dans Excel et consorts.",
+          "fileKind": "Nomenclature",
+          "filterName": "Fichiers CSV"
+        }
+      },
+      "bodiesHeading": "Corps et composants",
+      "all": "Tous",
+      "none": "Aucun",
+      "hidden": "masqué",
+      "componentCount": "{selected} sur {total}",
+      "componentLabel": "Composant {name}",
+      "bodyLabel": "Corps {name}",
+      "selected": "{selected} corps sur {total} choisis",
+      "noneSelected": "Choisissez au moins un corps, sinon il n’y a rien à exporter.",
+      "noBodies": "Il n’y a pas encore de corps pouvant être exportés.",
+      "sketchHeading": "Esquisse",
+      "noSketches": "Il n’y a pas encore d’esquisse résolue pouvant être exportée.",
+      "optionsHeading": "Options pour {format}",
+      "csv": {
+        "separator": "Séparateur",
+        "separatorAria": "Séparateur des colonnes",
+        "semicolon": "Point-virgule ;",
+        "comma": "Virgule ,",
+        "tab": "Tabulation",
+        "bom": "UTF-8 avec marque, pour qu’Excel reconnaisse les accents"
+      },
+      "mesh": {
+        "quality": "Qualité du maillage",
+        "qualityAria": "Finesse de la division des faces courbes en triangles",
+        "coarse": "Grossier",
+        "normal": "Normal",
+        "fine": "Fin",
+        "coarseHint": "Écart de 0,1 mm et 20° au maximum : petit fichier, facettes visibles.",
+        "normalHint": "Écart de 0,02 mm et 10° au maximum : suffisant pour l’impression 3D.",
+        "fineHint": "Écart de 0,005 mm et 5° au maximum : gros fichier, arrondis lisses.",
+        "unit": "Unité : millimètre"
+      },
+      "cad": {
+        "note": "Unité : millimètre. Les noms, couleurs et composants des corps sont écrits aussi ; les corps maillés n’ont pas de faces exactes et sont omis.",
+        "noteIges": "Unité : millimètre. Les noms et couleurs des corps sont écrits aussi ; les corps maillés n’ont pas de faces exactes et sont omis."
+      },
+      "dxf": {
+        "note": "Unité : millimètre. Lignes, cercles et arcs exacts, autres courbes en polylignes (écart de 0,01 mm au maximum). La géométrie auxiliaire se trouve sur le calque CONSTRUCTION."
+      },
+      "suggestedName": "Nom de fichier proposé :",
+      "run": "Exporter…",
+      "waiting": "La boîte de dialogue d’enregistrement du système est ouverte. Choisissez-y l’emplacement du fichier.",
+      "saved": "Enregistré : {name}",
+      "savedSkipped": "Enregistré : {name}. {count} corps maillés omis (sans faces exactes).",
+      "savedSkippedOne": "Enregistré : {name}. {count} corps maillé omis (sans faces exactes).",
+      "error": {
+        "fileLabel": "Fichier",
+        "systemLabel": "Message du système",
+        "messageLabel": "Message",
+        "engineLabel": "Moteur de calcul",
+        "e001": {
+          "headline": "{name} n’a pas pu être exporté : espace disque insuffisant",
+          "text": "Il n’y a pas assez de place sur le lecteur cible. Rien n’a été écrit. Libérez de la place ou choisissez un autre lecteur lors de l’export."
+        },
+        "e002": {
+          "headline": "{name} n’a pas pu être exporté : pas de droits d’écriture",
+          "text": "Vous n’avez pas le droit d’écrire à cet endroit (le fichier, le dossier ou le lecteur est en lecture seule). Rien n’a été écrit. Choisissez un autre emplacement lors de l’export."
+        },
+        "e003": {
+          "headline": "{name} n’a pas pu être exporté : nom de fichier ou chemin non valide",
+          "text": "Le nom du fichier ou le chemin est non valide ou trop long, ou le dossier n’existe plus. Rien n’a été écrit. Choisissez un autre nom ou emplacement lors de l’export."
+        },
+        "e004": {
+          "headline": "{name} n’a pas pu être exporté : fichier en cours d’utilisation",
+          "text": "Un autre programme a ouvert ou verrouillé le fichier, même après plusieurs tentatives. Fermez l’autre programme et exportez à nouveau."
+        },
+        "e005": {
+          "headline": "{name} n’a pas pu être exporté",
+          "text": "Le système a refusé l’écriture. Réessayez ou choisissez un autre emplacement."
+        },
+        "e006": {
+          "headline": "L’export n’a pas pu être préparé",
+          "text": "Le fichier n’a pas pu être créé ou transmis. Rien n’a été écrit. Réessayez ; si cela n’aide pas, redémarrez {product} et signalez l’erreur.",
+          "tooLarge": "Le fichier serait plus grand que permis : {size}, le maximum est {max}."
+        },
+        "e007": {
+          "headline": "Le fichier n’a pas pu être créé",
+          "no_engine": "Le moteur de calcul ne tourne pas en ce moment, aucun fichier de géométrie ne peut donc être créé. Rien n’a été écrit. Attendez qu’il soit de nouveau prêt et réessayez.",
+          "only_meshes": "Les corps choisis sont tous des corps maillés. STEP et IGES exigent des faces exactes, qu’un maillage n’a pas. Rien n’a été écrit. Choisissez 3MF, STL ou OBJ, ou ajoutez un corps exact.",
+          "model_changed": "Le modèle a changé pendant la création du fichier. Rien n’a été écrit, pour que le fichier ne montre pas un état plus ancien. Réessayez.",
+          "sketch_failed": "L’esquisse n’est pas résolue dans le modèle en ce moment ou n’existe plus. Rien n’a été écrit. Corrigez l’erreur de l’esquisse dans la chronologie et réessayez.",
+          "other": "Le moteur de calcul n’a pas pu écrire le fichier. Rien n’a été écrit. Réessayez ; si cela n’aide pas, cliquez sur « Signaler une erreur »."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "$same": [
+    "main.report.values.gpu",
+    "main.report.values.system",
+    "main.report.words.file"
+  ],
+  "main": {
+    "report": {
+      "button": "Segnala errore",
+      "buttonTip": "Apre una finestra con il rapporto completo",
+      "close": "Chiudi la finestra «Segnala errore»",
+      "intro": "Descrivi in breve cosa è successo. A destra c'è il rapporto completo. Viene inviato esattamente quel testo e appare nel forum Discord di {product}, senza che ti serva un account Discord.",
+      "introOff": "Descrivi in breve cosa è successo. A destra c'è il rapporto completo. Viene copiato o salvato esattamente quel testo.",
+      "optional": "(facoltativo)",
+      "fields": {
+        "subject": "Oggetto",
+        "what": "Cosa è successo?",
+        "steps": "Passaggi per riprodurlo",
+        "reply": "Rispondi a"
+      },
+      "placeholders": {
+        "subject": "In breve: cosa non funziona?",
+        "what": "Cosa hai fatto e cosa è successo invece?",
+        "steps": "1. …\n2. …",
+        "reply": "Nome Discord o indirizzo e-mail"
+      },
+      "hints": {
+        "subject": "Almeno {min} caratteri.",
+        "reply": "Solo per eventuali domande. Se lo lasci vuoto, il rapporto resta anonimo."
+      },
+      "requiredSubject": "Campo obbligatorio: inserisci un oggetto.",
+      "requiredWhat": "Campo obbligatorio: descrivi cosa è successo.",
+      "tooShort": "Troppo corto: {length} di almeno {limit} caratteri.",
+      "tooLong": "Troppo lungo: {length} di al massimo {limit} caratteri.",
+      "alongHeading": "Cosa viene inviato insieme",
+      "alongHeadingOff": "Cos'altro dice il rapporto",
+      "errorText": "Messaggio di errore (senza nomi di file e cartelle)",
+      "previewHeading": "Ecco il rapporto completo",
+      "anonymous": "Senza nomi, percorsi, nome del computer e contenuti del documento.",
+      "privacyHeading": "Protezione dei dati",
+      "privacy": "All'invio il rapporto passa da un intermediario presso Cloudflare al forum Discord di {product}. Entrambe le aziende hanno sede negli USA. Viene inviato solo ciò che è spuntato e compare nel rapporto.",
+      "privacyOff": "Non viene inviato nulla. Ciò che copi o salvi resta a te, finché non lo trasmetti tu.",
+      "facts": {
+        "version": "Versione e canale",
+        "windows": "Windows",
+        "gpu": "Scheda grafica e driver",
+        "graphics": "Modalità grafica",
+        "memory": "Memoria RAM",
+        "displays": "Schermi",
+        "language": "Lingua",
+        "sandbox": "Sandbox del motore",
+        "codes": "Ultimi codici di errore"
+      },
+      "values": {
+        "system": "{name}, build {build}",
+        "gpu": "{name}, driver {driver}",
+        "memory": "{amount} GB",
+        "display": "{width} × {height} ({scale}%)"
+      },
+      "text": {
+        "title": "Rapporto di errore di {product}",
+        "subject": "Oggetto",
+        "what": "Cosa è successo",
+        "steps": "Passaggi per riprodurlo",
+        "error": "Messaggio di errore",
+        "system": "Dati di sistema",
+        "reply": "Rispondi a",
+        "none": "(nessuna indicazione)",
+        "shortened": "[accorciato]",
+        "subjectGap": "‹oggetto›",
+        "whatGap": "‹cosa è successo›"
+      },
+      "words": {
+        "file": "<file>",
+        "path": "<percorso>",
+        "name": "<nome>",
+        "address": "<indirizzo>"
+      },
+      "send": "Invia",
+      "sent": "Inviato",
+      "copy": "Copia rapporto",
+      "save": "Salva come file…",
+      "saveTitle": "Salva rapporto",
+      "saveType": "File di testo",
+      "fileName": "Rapporto di errore",
+      "done": "Chiudi",
+      "idle": "Non viene inviato nulla finché non fai clic su «Invia».",
+      "off": "Questa versione non può ancora inviare rapporti direttamente. Puoi copiare il rapporto o salvarlo come file.",
+      "sending": "Invio del rapporto…",
+      "success": "Inviato. Grazie! Il tuo rapporto è ora un nuovo post nel forum di {product}.",
+      "number": "Numero del rapporto: {number}",
+      "saved": "Salvato: {name}",
+      "incomplete": "Compila prima i campi evidenziati.",
+      "failure": {
+        "kept": "Ciò che hai scritto resta. Puoi riprovare, copiare il rapporto o salvarlo come file.",
+        "close": "Chiudi l'avviso «{title}»",
+        "offline": {
+          "title": "Il rapporto non è stato inviato: nessuna connessione",
+          "text": "L'intermediario non è raggiungibile. Controlla la connessione a Internet e se un firewall blocca {product}."
+        },
+        "timeout": {
+          "title": "Nessuna risposta al rapporto",
+          "text": "L'intermediario non ha risposto in tempo. Il rapporto può essere arrivato lo stesso; un secondo tentativo non fa danni."
+        },
+        "tooMany": {
+          "title": "Il rapporto non è stato accettato: troppi rapporti",
+          "text": "Nell'ultimo minuto o oggi sono già arrivati troppi rapporti. Riprova tra un minuto, altrimenti domani."
+        },
+        "refused": {
+          "title": "Il rapporto non è stato accettato",
+          "text": "L'intermediario ha rifiutato il rapporto o ha risposto qualcosa di inatteso. In una rete aziendale o per ospiti può anche frapporsi una pagina di accesso."
+        },
+        "tooLarge": {
+          "title": "Il rapporto è troppo grande",
+          "text": "Accorcia la descrizione o togli la spunta al messaggio di errore."
+        },
+        "unavailable": {
+          "title": "Il rapporto non è stato inviato: servizio non disponibile",
+          "text": "L'intermediario o il forum al momento non accetta rapporti. La causa non è il tuo computer."
+        },
+        "save": {
+          "title": "Impossibile salvare il rapporto",
+          "text": "Scegli un'altra cartella o un altro nome, oppure copia il rapporto."
+        },
+        "internal": {
+          "title": "Impossibile consegnare il rapporto",
+          "text": "Si è verificato un errore in {product}. Copia il rapporto, così non si perde nulla."
+        }
+      }
+    }
+  }
+}

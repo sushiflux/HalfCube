@@ -28,7 +28,7 @@ HalfCube is still in an early stage: functions are missing, the file format may 
 
 ### Contributing
 
-HalfCube does not accept code contributions (pull requests) at the moment, because its foundation still changes every day. Bug reports and ideas are welcome as [issues](https://github.com/sushiflux/HalfCube/issues).
+HalfCube does not accept code contributions (pull requests) at the moment, because its foundation still changes every day. Bug reports and ideas are welcome: in the program, open "About HalfCube" (the "i" in the title bar) and click "Report a bug". More in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ### License
 
@@ -66,7 +66,7 @@ HalfCube ist noch in der Frühphase: Es fehlen Funktionen, das Dateiformat kann 
 
 ### Mitwirken
 
-HalfCube nimmt derzeit keine Code-Beiträge (Pull Requests) an, weil sich das Grundgerüst noch täglich ändert. Fehlermeldungen und Ideen sind als [Issue](https://github.com/sushiflux/HalfCube/issues) willkommen.
+HalfCube nimmt derzeit keine Code-Beiträge (Pull Requests) an, weil sich das Grundgerüst noch täglich ändert. Fehlermeldungen und Ideen sind willkommen: Öffne im Programm „Über HalfCube“ (das „i“ in der Titelleiste) und klicke auf „Fehler melden“. Mehr dazu in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ### Lizenz
 

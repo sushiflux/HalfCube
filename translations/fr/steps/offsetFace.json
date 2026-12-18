@@ -1,0 +1,42 @@
+{
+  "$same": [
+    "steps.offsetFace.faces",
+    "steps.offsetFace.faceChosen",
+    "steps.offsetFace.distance"
+  ],
+  "steps": {
+    "offsetFace": {
+      "title": "Décaler la face",
+      "titlePressPull": "Appuyer/Tirer",
+      "toolLabel": "Décaler la face",
+      "toolTip": "Décaler la face : déplacer des faces d’un corps le long de leur normale",
+      "close": "Fermer la fenêtre « {title} »",
+      "stepName": "Décalage de face{n}",
+      "faces": "Faces",
+      "facesNone": "Aucune face choisie",
+      "facesTip": "Un clic sur d’autres faces du même corps les ajoute ; un clic sur une face choisie la retire. Toutes les faces choisies se déplacent de la même distance.",
+      "faceChosen": "Face · {body}",
+      "facesLost": "Une face choisie n’existe plus sur le corps à cet endroit de la chronologie. Choisissez à nouveau les faces.",
+      "facesAmbiguous": "Une étape antérieure a découpé une face choisie en morceaux. Choisissez à nouveau les faces.",
+      "facesUnsuitable": "Une face choisie ne peut pas être décalée à cet endroit de la chronologie. Choisissez à nouveau les faces.",
+      "noBody": "Il n’y a pas encore de corps dont les faces puissent être décalées.",
+      "distance": "Distance",
+      "fieldLabel": "{name} (unité : {unit})",
+      "distanceTip": "Une distance positive pousse les faces hors du corps, une négative vers l’intérieur. Les faces voisines grandissent ou rétrécissent avec elles.",
+      "errorZero": "Une distance de 0 ne déplace rien. Saisissez une distance différente de 0.",
+      "pickHint": "Choisissez les faces à décaler",
+      "pickHintKey": "Échap",
+      "otherBody": "Cette face appartient à un autre corps. Seules les faces d’un seul corps sont décalées.",
+      "faceNotNamed": "Cette face n’a pas encore de nom, car elle fait partie de l’aperçu. Attendez que l’aperçu soit terminé.",
+      "invalidNoFaces": "Choisissez d’abord les faces à décaler.",
+      "invalidDocument": "Cette sélection ne peut pas être décalée ainsi. Choisissez à nouveau les faces d’un corps.",
+      "previewFailedTitle": "Aperçu impossible",
+      "commitFailedTitle": "Décalage non appliqué",
+      "previewFailedLead": "Avec ces valeurs, le corps ne peut pas être modifié. Modifiez la distance ou les faces.",
+      "commitFailedLead": "Le décalage n’a pas été appliqué, le document reste inchangé.",
+      "engineTitle": "Le moteur n’a pas calculé l’aperçu",
+      "engineText": "Le moteur a planté ou n’a pas répondu. Il redémarre, l’aperçu reviendra ensuite de lui-même. Vos saisies sont conservées.",
+      "invalidTitle": "Ce décalage est impossible"
+    }
+  }
+}

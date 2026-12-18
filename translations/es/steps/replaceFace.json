@@ -1,0 +1,42 @@
+{
+  "steps": {
+    "replaceFace": {
+      "title": "Reemplazar cara",
+      "toolLabel": "Reemplazar cara",
+      "toolTip": "Reemplazar cara: sustituir caras planas de un cuerpo por una cara de destino",
+      "close": "Cerrar la ventana «{title}»",
+      "stepName": "Reemplazo de cara{n}",
+      "faces": "Caras",
+      "facesNone": "Ninguna cara elegida",
+      "facesTip": "Caras planas de un cuerpo. Un clic en más caras del mismo cuerpo las añade; un clic en una cara elegida la quita.",
+      "faceChosen": "Cara · {body}",
+      "facesLost": "Una cara elegida ya no existe en el cuerpo en este punto de la línea de tiempo. Vuelve a elegir las caras.",
+      "facesAmbiguous": "Un paso anterior ha dividido en piezas una cara elegida. Vuelve a elegir las caras.",
+      "facesUnsuitable": "En este punto de la línea de tiempo una cara elegida no se puede reemplazar. Vuelve a elegir las caras.",
+      "target": "Cara de destino",
+      "targetNone": "Ninguna cara de destino elegida",
+      "targetTip": "La cara hasta la que llega el cuerpo: una cara de un cuerpo (también curva), un plano de origen o un plano de construcción.",
+      "targetLost": "La cara de destino ya no existe en este punto de la línea de tiempo. Vuelve a elegirla.",
+      "targetAmbiguous": "Un paso anterior ha dividido en piezas la cara de destino. Vuelve a elegirla.",
+      "targetUnsuitable": "La cara de destino no se puede usar en este punto de la línea de tiempo. Vuelve a elegirla.",
+      "targetWrongKind": "Como cara de destino sirven una cara de un cuerpo, un plano de origen o un plano de construcción.",
+      "hint": "A lo largo de la normal de la cara, el cuerpo llega hasta la cara de destino: crece hasta ella o se recorta hasta ella. Las caras vecinas siguen rectas.",
+      "noBody": "Todavía no hay ningún cuerpo cuyas caras se puedan reemplazar.",
+      "pickHintFaces": "Elige las caras planas que quieres reemplazar",
+      "pickHintTarget": "Elige la cara de destino",
+      "pickHintKey": "Esc",
+      "otherBody": "Esta cara pertenece a otro cuerpo. Se reemplazan caras de un solo cuerpo.",
+      "faceNotNamed": "Esta cara aún no tiene nombre porque pertenece a la vista previa. Espera a que termine la vista previa.",
+      "invalidNoFaces": "Elige primero las caras que quieres reemplazar.",
+      "invalidNoTarget": "Elige primero la cara de destino.",
+      "invalidDocument": "Esta selección no se puede reemplazar así. Vuelve a elegir las caras de un cuerpo.",
+      "previewFailedTitle": "Vista previa no posible",
+      "commitFailedTitle": "Reemplazo no aplicado",
+      "previewFailedLead": "Con esta selección no se puede modificar el cuerpo. Elige otras caras u otra cara de destino.",
+      "commitFailedLead": "El reemplazo no se aplicó; el documento no ha cambiado.",
+      "engineTitle": "El motor no calculó la vista previa",
+      "engineText": "El motor se ha bloqueado o no ha respondido. Se reinicia y la vista previa volverá por sí sola. Tus elecciones se conservan.",
+      "invalidTitle": "Este reemplazo no es posible"
+    }
+  }
+}

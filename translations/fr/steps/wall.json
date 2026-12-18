@@ -1,0 +1,50 @@
+{
+  "$same": [
+    "steps.wall.direction"
+  ],
+  "steps": {
+    "wall": {
+      "curves": "Courbes",
+      "curvesNone": "Aucune courbe choisie",
+      "curvesTip": "Cliquez dans la vue sur des courbes ouvertes d’esquisses ou des arêtes de corps, dans n’importe quel ordre. Un nouveau clic sur une courbe choisie la retire.",
+      "curveChosen": "{sketch} · {curve}",
+      "pickHint": "Choisissez les courbes ouvertes ou arêtes le long desquelles la paroi doit courir",
+      "pickHintKey": "Échap",
+      "curveOtherSketch": "Toutes les courbes d’esquisse doivent provenir de la même esquisse. Retirez d’abord les courbes choisies si vous voulez prendre une autre esquisse.",
+      "curveClosed": "Cette courbe ou arête est fermée. Une paroi demande des courbes ouvertes.",
+      "curveNotUsable": "Cela ne peut pas porter de paroi. Choisissez une ligne, un arc, une spline ou une conique d’une esquisse, ou une arête d’un corps.",
+      "curvesLost": "Une des courbes choisies n’existe plus. Choisissez à nouveau les courbes.",
+      "noBody": "Il n’y a pas encore de corps auquel la paroi puisse être ajoutée.",
+      "fieldLabel": "{name} (unité : {unit})",
+      "thickness": "Épaisseur",
+      "depth": "Profondeur",
+      "depthLimit": "Étendue",
+      "depthLimitText": "Limiter la profondeur",
+      "side": "Côté",
+      "sideSymmetric": "Symétrique",
+      "sideOne": "Un côté",
+      "sideOther": "Autre côté",
+      "sideSymmetricTip": "L’épaisseur se répartit pour moitié de chaque côté.",
+      "sideOneTipInPlane": "L’épaisseur se trouve du côté vers lequel pointe la normale de l’esquisse.",
+      "sideOtherTipInPlane": "L’épaisseur se trouve du côté opposé à la normale de l’esquisse.",
+      "sideOneTipNormal": "L’épaisseur se trouve à gauche des courbes, vu dans le sens de parcours des courbes.",
+      "sideOtherTipNormal": "L’épaisseur se trouve à droite des courbes, vu dans le sens de parcours des courbes.",
+      "direction": "Direction",
+      "directionInPlane": "Dans le plan de l’esquisse",
+      "directionNormal": "Le long des normales",
+      "hintInPlane": "La paroi grandit dans le plan de l’esquisse jusqu’au corps. Une profondeur limite sa portée à partir des courbes.",
+      "hintNormal": "La paroi repose sur les courbes et grandit le long de la normale de l’esquisse jusqu’au corps.",
+      "errorZero": "{name} ne doit pas être 0.",
+      "errorPositive": "{name} doit être supérieur à 0.",
+      "invalidNoCurves": "Choisissez d’abord les courbes le long desquelles la paroi doit courir.",
+      "invalidNoBody": "Choisissez le corps auquel la paroi est ajoutée.",
+      "previewFailedTitle": "Aperçu impossible",
+      "commitFailedTitle": "Paroi non appliquée",
+      "previewFailedLead": "Avec ces valeurs, il n’y a pas de paroi. Modifiez les valeurs, les courbes ou le corps.",
+      "commitFailedLead": "La paroi n’a pas été appliquée, le document reste inchangé.",
+      "engineTitle": "Le moteur n’a pas calculé l’aperçu",
+      "engineText": "Le moteur a planté ou n’a pas répondu. Il redémarre, l’aperçu reviendra ensuite de lui-même. Vos saisies sont conservées.",
+      "invalidTitle": "Cette paroi est impossible"
+    }
+  }
+}

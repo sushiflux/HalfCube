@@ -1,0 +1,265 @@
+{
+  "$same": [
+    "files.menu.shortcutNew",
+    "files.menu.shortcutOpen",
+    "files.menu.shortcutSave",
+    "files.units.shortIn",
+    "files.units.shortFt"
+  ],
+  "files": {
+    "menu": {
+      "label": "Fichier",
+      "aria": "Menu Fichier",
+      "new": "Nouveau",
+      "open": "Ouvrir…",
+      "save": "Enregistrer",
+      "saveAs": "Enregistrer sous…",
+      "shortcutNew": "Ctrl+N",
+      "shortcutOpen": "Ctrl+O",
+      "shortcutSave": "Ctrl+S",
+      "shortcutSaveAs": "Ctrl+Maj+S"
+    },
+    "tab": {
+      "unsaved": "Modifications non enregistrées"
+    },
+    "when": {
+      "today": "aujourd’hui, {time}",
+      "yesterday": "hier, {time}",
+      "other": "{date}, {time}",
+      "sinceWithAgo": "{when} ({ago})"
+    },
+    "nativeDialog": {
+      "openTitle": "Ouvrir un projet",
+      "saveTitle": "Enregistrer le projet",
+      "filterName": "Projet {product}",
+      "importFilterName": "STEP, IGES, 3MF, STL, OBJ"
+    },
+    "import": {
+      "bodyName": "Corps {n}",
+      "colourName": "Couleur {hex}",
+      "report": {
+        "title": "{name} importé",
+        "components": "Composants du fichier : {count}, avec leurs noms et leur hiérarchie.",
+        "repeated": "Pièces et assemblages présents plusieurs fois : {count} occurrences supplémentaires. Chacune est un composant distinct avec ses propres corps ; ce que vous modifiez sur l’une ne modifie pas les autres.",
+        "folded": "Imbrication trop profonde ({max} niveaux au maximum) : {count} composants ont été fusionnés avec celui du dessus. Tous leurs corps sont présents.",
+        "flattened": "Composants dans le fichier : {count}. Leurs corps sont à leur place ; la hiérarchie n’est pas reprise, car vous l’avez choisi ainsi.",
+        "skipped": "Omis : {count} formes qui ne sont pas des corps (faces ouvertes, courbes ou points).",
+        "otherFiles": "Renvois à d’autres fichiers : {count}. Ils ne sont pas lus avec ; si des pièces manquent de ce fait, importez-les séparément.",
+        "sewn": "Assemblés en corps à partir de faces isolées : {names}. Les faces elles-mêmes sont inchangées.",
+        "invalid": "Erreurs dans la géométrie telle qu’elle figure dans le fichier : {names}. Rien n’a été réparé ; les étapes sur ces corps peuvent échouer.",
+        "open": "Non fermés (sans volume) : {names}."
+      }
+    },
+    "save": {
+      "title": "Enregistrer les modifications de {name} ?",
+      "sinceSave": "Depuis le dernier enregistrement ({time}), vous avez fait des modifications.",
+      "neverSaved": "Vous avez fait des modifications qui ne figurent encore dans aucun fichier.",
+      "lost": "Si vous n’enregistrez pas, elles seront perdues. Cela ne peut pas être annulé.",
+      "thenClose": "{product} se fermera ensuite.",
+      "thenNew": "Un nouveau document sera ensuite créé.",
+      "thenOpen": "Vous choisirez ensuite le fichier à ouvrir.",
+      "thenRestore": "Le document restauré sera ensuite ouvert.",
+      "discard": "Ne pas enregistrer",
+      "confirm": "Enregistrer"
+    },
+    "lock": {
+      "title": "{name} est déjà ouvert",
+      "intro": "Le fichier est actuellement ouvert dans une autre session de {product} :",
+      "file": "Fichier",
+      "user": "Ouvert par",
+      "host": "Ordinateur",
+      "self": "Vous, dans un autre programme {product} sur cet ordinateur",
+      "other": "Quelqu’un d’autre ou sur un autre ordinateur",
+      "since": "Depuis",
+      "unknown": "inconnu",
+      "warnOpen": "Si vous l’ouvrez quand même, les deux parties peuvent enregistrer et écraser les modifications de l’autre. Cela n’a de sens que si le verrou est périmé, par exemple parce que {product} a planté là-bas.",
+      "warnSave": "Si vous enregistrez quand même, vous écrasez le fichier ouvert là-bas, et ses modifications peuvent être perdues. Cela n’a de sens que si le verrou est périmé, par exemple parce que {product} a planté là-bas.",
+      "forceOpen": "Ouvrir quand même",
+      "forceSave": "Enregistrer quand même"
+    },
+    "recovery": {
+      "title": "{product} n’a pas été fermé correctement",
+      "introOne": "Il existe une sauvegarde automatique d’un document avec des modifications qui n’étaient pas encore enregistrées. Restaurez-la pour y continuer le travail.",
+      "introMany": "Il existe une sauvegarde automatique de {count} documents avec des modifications qui n’étaient pas encore enregistrées. Restaurez-les pour y continuer le travail.",
+      "autosaved": "Sauvegardé automatiquement : {time}",
+      "savedFile": "Fichier enregistré : {time}",
+      "neverSaved": "Jamais enregistré",
+      "fileMissing": "Le fichier enregistré n’existe plus ; le document revient comme « Sans titre ».",
+      "fileChanged": "Le fichier enregistré a été modifié depuis la sauvegarde.",
+      "oneWindow": "Un document est ouvert dans cette fenêtre. Les autres sauvegardes sont conservées et seront proposées de nouveau au prochain démarrage.",
+      "restore": "Restaurer",
+      "discard": "Abandonner",
+      "discardTitle": "Abandonner la sauvegarde ?",
+      "discardText": "La sauvegarde automatique de « {name} » sera supprimée. Vos modifications non enregistrées seront définitivement perdues. Cela ne peut pas être annulé.",
+      "note": "Abandonner supprime définitivement la sauvegarde. Si vous ne décidez pas maintenant, elle est conservée et {product} redemande au prochain démarrage.",
+      "later": "Décider plus tard",
+      "restoreNewest": "Restaurer la plus récente"
+    },
+    "saving": {
+      "title": "{name} est en cours d’enregistrement… {s} s",
+      "waits": "Le fichier sera enregistré ensuite."
+    },
+    "notice": {
+      "close": "Fermer",
+      "lockUnavailableTitle": "Le fichier de verrouillage n’a pas pu être créé",
+      "lockUnavailableText": "Aucun fichier de verrouillage n’a pu être créé à côté de {name} (dossier en lecture seule ou partage réseau). Vous pouvez continuer à modifier et à enregistrer le fichier, mais les autres qui l’ouvrent en même temps ne sont pas avertis.",
+      "autosaveTitle": "Sauvegarde automatique impossible",
+      "autosaveText": "La sauvegarde automatique de {name} a échoué. Votre document est inchangé dans le programme ; enregistrez-le avec {shortcut} pour que rien ne soit perdu. {product} réessaiera la sauvegarde plus tard.",
+      "autosaveTooLongTitle": "Le document est trop grand pour être enregistré",
+      "autosaveTooLongText": "Les esquisses et les étapes de {name} occupent {actual}, un fichier de projet peut contenir {allowed} au maximum. Les dernières modifications ne sont donc ni sauvegardées automatiquement ni enregistrables. Supprimez des étapes dont vous n’avez plus besoin ou annulez les dernières modifications. {product} réessaiera la sauvegarde plus tard.",
+      "commandBusyTitle": "{action} impossible pour le moment",
+      "commandBusyText": "{action} n’a pas été exécuté, car une modification est encore en cours, par exemple un champ de cote ouvert. Terminez la saisie avec Entrée ou Échap, puis réessayez. Le document est inchangé.",
+      "commandFailedTitle": "{action} non exécuté",
+      "commandFailedText": "{action} n’a pas pu être exécuté. Le document est inchangé. Le message ci-dessous donne la raison.",
+      "restoreOriginalTitle": "Le fichier enregistré n’a pas pu être relié",
+      "restoreOriginalText": "Le document est restauré, mais n’appartient plus à aucun fichier. Enregistrez-le avec « Enregistrer sous… »."
+    },
+    "problem": {
+      "closeButton": "Fermer",
+      "file": "Fichier",
+      "systemCode": "Code système",
+      "systemText": "Message du système",
+      "engineMessage": "Message du moteur",
+      "fileFormat": "Format du fichier",
+      "supportedFormat": "Format de fichier lisible le plus élevé",
+      "writtenBy": "Écrit avec",
+      "limit": "Limite",
+      "found": "Trouvé",
+      "allowed": "Autorisé",
+      "e001": {
+        "headline": "{name} n’a pas pu être lu",
+        "text": "Le fichier n’a pas pu être lu. Vérifiez qu’il existe encore, que vous avez le droit de le lire et qu’un autre programme ne le verrouille pas. Rien n’a été modifié."
+      },
+      "e002": {
+        "headline": "{name} est trop grand",
+        "text": "Le fichier fait {size}, {product} ouvre des fichiers jusqu’à {max}. Rien n’a été modifié."
+      },
+      "e003": {
+        "headline": "{name} n’est pas un fichier de projet {product}",
+        "text": "{product} reconnaît ses fichiers à leur contenu, pas à l’extension. Ce fichier n’a pas la structure attendue. Rien n’a été modifié."
+      },
+      "e004": {
+        "headline": "{name} est endommagé",
+        "text": "Le fichier est un projet {product}, mais il a été tronqué ou modifié, son contenu ne correspond pas à la somme de contrôle ou au format du document. Il n’a pas été ouvert et reste inchangé. Restaurez-le à partir d’une sauvegarde."
+      },
+      "e005": {
+        "headline": "{name} provient d’une version plus récente de {product}",
+        "text": "Le fichier a le format {fileFormat} ; cette version de {product} lit les formats jusqu’à {supported}{writtenBy}. Mettez à jour {product} pour ouvrir le fichier. Il n’a pas été ouvert et reste inchangé.",
+        "writtenBy": " (écrit avec {version})"
+      },
+      "e006": {
+        "headline": "{name} a été refusé",
+        "textStructure": "Le fichier est construit d’une manière que {product} ne lit pas. Cela vous protège de fichiers qui pourraient causer des dégâts, volontairement ou par erreur. Il n’a pas été ouvert et reste inchangé.",
+        "textLimit": "Le fichier dépasse une limite : {what}, trouvé {actual}, autorisé {allowed}. Il n’a pas été ouvert et reste inchangé."
+      },
+      "e010": {
+        "headline": "{name} n’a pas pu être enregistré : espace disque insuffisant",
+        "text": "Il n’y a pas assez de place sur le lecteur cible. Le fichier précédent est inchangé, vos modifications sont toujours dans le programme. Libérez de la place ou choisissez « Enregistrer sous… » pour un autre lecteur."
+      },
+      "e011": {
+        "headline": "{name} n’a pas pu être enregistré : pas de droits d’écriture",
+        "text": "Vous n’avez pas le droit d’écrire à cet endroit (le fichier, le dossier ou le lecteur est en lecture seule). Le fichier précédent est inchangé, vos modifications sont toujours dans le programme. Choisissez « Enregistrer sous… » pour un autre emplacement."
+      },
+      "e012": {
+        "headline": "{name} n’a pas pu être enregistré : nom de fichier ou chemin non valide",
+        "text": "Le nom du fichier ou le chemin est non valide ou trop long, ou le dossier n’existe plus. Vos modifications sont toujours dans le programme. Choisissez « Enregistrer sous… » avec un autre nom ou emplacement."
+      },
+      "e013": {
+        "headline": "{name} n’a pas pu être enregistré : fichier en cours d’utilisation",
+        "text": "Un autre programme a ouvert ou verrouillé le fichier, même après plusieurs tentatives. Le fichier précédent est inchangé, vos modifications sont toujours dans le programme. Fermez l’autre programme et enregistrez à nouveau."
+      },
+      "e014": {
+        "headline": "{name} n’a pas pu être enregistré",
+        "text": "Le système a refusé l’écriture. Le fichier précédent est inchangé, vos modifications sont toujours dans le programme. Réessayez ou choisissez « Enregistrer sous… » pour un autre emplacement."
+      },
+      "e008": {
+        "headline": "{name} n’est pas un fichier de maillage",
+        "text": "Les fichiers avec l’extension .stl ou .obj peuvent être insérés. Le fichier n’a pas été lu, rien n’a été modifié."
+      },
+      "e009": {
+        "headline": "{name} ne peut pas être importé",
+        "text": "D’après son contenu, le fichier n’est ni STEP, ni IGES, ni 3MF, quelle que soit son extension. Rien n’a été modifié. Un projet {product} s’ouvre avec l’extension .hcube."
+      },
+      "e017": {
+        "headline": "{name} n’a pas pu être importé",
+        "text": "Le moteur n’a pas pu lire le fichier : il est endommagé, vide ou contient quelque chose que {product} ne lit pas. Rien n’a été modifié. La raison exacte figure sous « Détails techniques ».",
+        "textOtherFiles": "Le fichier ne contient pas de corps lui-même, mais renvoie seulement à d’autres fichiers. Ceux-ci ne sont pas lus avec ; importez-les séparément. Rien n’a été modifié.",
+        "textLimit": "Le fichier dépasse une limite : {what} est {actual}, {allowed} sont autorisés. Rien n’a été modifié."
+      },
+      "e018": {
+        "headline": "Le fichier n’a pas été importé",
+        "text": "Avec les fichiers de maillage du document, le fichier de projet serait trop grand. Rien n’a été modifié."
+      },
+      "e015": {
+        "headlineMesh": "{name} n’a pas pu être enregistré : un fichier de maillage manque",
+        "textMesh": "Le fichier de maillage de {steps} n’est plus dans le programme ; sans lui, le maillage serait perdu dans le fichier enregistré. Rien n’a été écrit. Ouvrez l’étape et choisissez à nouveau le fichier, ou supprimez l’étape, puis enregistrez de nouveau.",
+        "headlineLimit": "{name} n’a pas pu être enregistré : le document est trop grand",
+        "textHistory": "Les esquisses et les étapes du document occupent {actual}, un fichier de projet peut contenir {allowed} au maximum. {product} ne pourrait pas rouvrir un fichier plus grand. Rien n’a été écrit : le fichier précédent est inchangé, vos modifications sont toujours dans le programme. Supprimez des étapes dont vous n’avez plus besoin ou annulez les dernières modifications, puis enregistrez de nouveau.",
+        "textLimit": "Le document dépasse une limite : {what}, trouvé {actual}, autorisé {allowed}. {product} ne pourrait pas rouvrir le fichier. Rien n’a été écrit : le fichier précédent est inchangé, vos modifications sont toujours dans le programme. Réduisez le document et enregistrez de nouveau.",
+        "headline": "{name} n’a pas pu être enregistré : le moteur n’a pas pu empaqueter le document",
+        "text": "Rien n’a été écrit, le fichier précédent est inchangé et vos modifications sont toujours dans le programme. Réessayez ; si cela n’aide pas, redémarrez {product} et signalez l’erreur."
+      },
+      "e016": {
+        "headline": "{name} n’a pas pu être ouvert : le moteur n’a pas lu le fichier",
+        "text": "Le moteur ne tourne pas ou n’a pas répondu. Le fichier n’a pas été modifié. Attendez que le moteur soit prêt et ouvrez à nouveau le fichier."
+      },
+      "e020": {
+        "headline": "Échec de la sauvegarde automatique",
+        "text": "Pas d’espace disque, pas de droits d’écriture ou une autre erreur dans le dossier des sauvegardes."
+      },
+      "e021": {
+        "headline": "Échec de la restauration",
+        "text": "La sauvegarde n’a pas pu être lue, restaurée ou supprimée. Elle est conservée dans la mesure du possible."
+      },
+      "e030": {
+        "headline": "Le fichier de verrouillage n’a pas pu être créé",
+        "text": "Les autres qui ouvrent ce fichier en même temps ne sont pas avertis."
+      }
+    },
+    "limit": {
+      "fileBytes": "Taille du fichier",
+      "entries": "Nombre d’entrées dans le conteneur",
+      "manifestBytes": "Taille du fichier manifeste",
+      "historyBytes": "Taille du fichier d’historique",
+      "thumbnailBytes": "Taille de l’image d’aperçu",
+      "thumbnailPixels": "Largeur ou hauteur de l’image d’aperçu",
+      "unpackedBytes": "Taille totale après décompression",
+      "compressionRatio": "Rapport de compression d’une entrée",
+      "jsonDepth": "Profondeur d’imbrication des textes JSON",
+      "entryNameBytes": "Longueur du nom d’une entrée",
+      "modelExtent": "Longueur ou coordonnée dans le modèle (valeur absolue)",
+      "sketchConstraints": "Nombre de contraintes, de cotes et d’équations de répétition d’une esquisse",
+      "sketchGeometry": "Nombre de points, de courbes et de segments de contour de texte d’une esquisse",
+      "projectedGeometry": "Nombre de points, de lignes, de cercles et d’arcs projetés d’une esquisse",
+      "patternInstances": "Nombre d’emplacements d’une répétition dans une esquisse",
+      "patternValues": "Nombre de valeurs que copient les répétitions d’une esquisse",
+      "solverGroup": "Taille du plus grand groupe connexe d’une esquisse pour le solveur",
+      "curveCuts": "Nombre d’endroits où les courbes d’une esquisse se couperaient ou se rejoindraient une fois prolongées",
+      "meshBytes": "Taille d’un fichier de maillage",
+      "meshTriangles": "Nombre de triangles d’un fichier de maillage",
+      "interferencePairs": "Nombre de paires de corps qui pourraient se chevaucher",
+      "exportBytes": "Taille d’un fichier exporté",
+      "cadBytes": "Taille d’un fichier STEP ou IGES",
+      "shapeBytes": "Taille du fichier de forme d’une étape de base",
+      "importBodies": "Nombre de corps d’un fichier importé",
+      "importFaces": "Nombre de faces de tous les corps d’un fichier importé",
+      "importComponents": "Nombre d’assemblages et de pièces avec toutes les occurrences",
+      "assemblyDepth": "Profondeur d’imbrication des assemblages d’un fichier importé",
+      "solverGroupHint": "Le solveur ne résoudrait un groupe connexe aussi grand que très lentement. Divisez l’esquisse ou supprimez les contraintes qui relient ses parties entre elles (par exemple des contraintes sur des copies d’une répétition).",
+      "patternValuesNone": "Avec cette source, il n’y a plus de place dans l’esquisse pour une copie (chaque emplacement copie {perPlace} valeurs, {max} au maximum par esquisse).",
+      "patternValuesPlaces": "Les répétitions de cette esquisse copient trop de valeurs : avec cette source, {places} emplacements au maximum sont possibles (chaque emplacement copie {perPlace} valeurs, {max} au maximum par esquisse). Réduisez la répétition ou répartissez-la sur plusieurs esquisses."
+    },
+    "units": {
+      "mm": "Millimètre",
+      "cm": "Centimètre",
+      "m": "Mètre",
+      "in": "Pouce",
+      "ft": "Pied",
+      "shortMm": "mm",
+      "shortCm": "cm",
+      "shortM": "m",
+      "shortIn": "in",
+      "shortFt": "ft"
+    }
+  }
+}

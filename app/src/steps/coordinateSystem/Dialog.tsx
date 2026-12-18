@@ -2,6 +2,7 @@
 // are data from fields.ts and messages.ts.
 import type { HalfCubeDocument } from "../../document/types.ts";
 import { useI18n } from "../../i18n/runtime.ts";
+import { usesDecimalComma } from "../../i18n/registry.ts";
 import { FeatureDialog, FeatureDialogPanel } from "../../ui/feature-dialog/index.ts";
 import type { CoordinateSystemCommand, CoordinateSystemState } from "./command.ts";
 import { dialogFields } from "./fields.ts";
@@ -17,7 +18,7 @@ export interface CoordinateSystemPanelProps {
 export function CoordinateSystemPanel({ command, state, doc }: CoordinateSystemPanelProps) {
   const { t, language } = useI18n();
   return (
-    <FeatureDialogPanel id="coordinate-system" failure={failureNotice(t, state, doc, language === "de")} failureReserve={failureReserve(t)}>
+    <FeatureDialogPanel id="coordinate-system" failure={failureNotice(t, state, doc, usesDecimalComma(language))} failureReserve={failureReserve(t)}>
       <FeatureDialog
         id="coordinate-system"
         title={t("steps.coordinateSystem.title")}

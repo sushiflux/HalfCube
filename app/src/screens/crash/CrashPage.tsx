@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { devParams } from "../../dev/params.ts";
-import { copyText } from "../../ui/clipboard.ts";
 import { currentVersion } from "../../version.ts";
 import "./crash.css";
+import { CrashCopy, CrashReportButton } from "./CrashReport.tsx";
 import { CrashScroll } from "./CrashScroll.tsx";
 import {
   buildCrashReport,
@@ -49,42 +49,6 @@ function useReport(error: Error, componentStack: string | undefined): { report: 
   }, [error, componentStack]);
 }
 
-type CopyState = "idle" | "copied" | "failed";
-
-function CopyReport({ text }: { text: string }) {
-  const [state, setState] = useState<CopyState>("idle");
-  const labels: readonly { id: CopyState; text: string }[] = [
-    { id: "idle", text: "Copy details" },
-    { id: "copied", text: "Copied" },
-    { id: "failed", text: "Not copied" },
-  ];
-  return (
-    <>
-      <button
-        type="button"
-        className="pcc-btn"
-        onClick={() => {
-          void copyText(text).then((ok) => {
-            setState(ok ? "copied" : "failed");
-            window.setTimeout(() => setState("idle"), 1600);
-          });
-        }}
-      >
-        <span className="pcc-copy">
-          {labels.map((label) => (
-            <span key={label.id} data-hidden={state === label.id ? "false" : "true"} aria-hidden={state !== label.id}>
-              {label.text}
-            </span>
-          ))}
-        </span>
-      </button>
-      <span role="status" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>
-        {state === "copied" ? "Copied" : state === "failed" ? "Not copied" : ""}
-      </span>
-    </>
-  );
-}
-
 const chevron = (
   <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M9 6l6 6-6 6" />
@@ -101,7 +65,7 @@ function CalmCrashPage({ report, text }: { report: CrashReport; text: string }) 
         <h1>Something went wrong</h1>
         <p className="pcc-lead">
           {branding.name} hit a problem it could not recover from and had to stop showing this screen. Reloading usually
-          helps. If it happens again, copy the details and add them to your report on GitHub.
+          helps. If it happens again, use “Report this error”: you see exactly what is sent before anything leaves your computer.
         </p>
         <p className="pcc-message">
           {report.name}: {report.message}
@@ -114,7 +78,8 @@ function CalmCrashPage({ report, text }: { report: CrashReport; text: string }) 
               <span data-hidden={open ? "false" : "true"}>Hide technical details</span>
             </span>
           </button>
-          <CopyReport text={text} />
+          <CrashCopy getText={() => text} label="Copy details" />
+          <CrashReportButton error={report} />
           <button type="button" className="pcc-btn pcc-btn-primary" onClick={() => location.reload()}>
             Reload
           </button>
@@ -164,7 +129,8 @@ function DevCrashConsole({ report, text }: { report: CrashReport; text: string }
           <button type="button" className="pcc-btn pcc-btn-primary" onClick={() => location.reload()}>
             Reload
           </button>
-          <CopyReport text={text} />
+          <CrashCopy getText={() => text} label="Copy details" />
+          <CrashReportButton error={report} />
         </div>
 
         <div className="pcc-tabs" role="tablist" aria-label="Crash details">

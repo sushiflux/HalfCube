@@ -1,0 +1,13 @@
+{
+  "steps": {
+    "web": {
+      "title": "Voile",
+      "toolLabel": "Voile",
+      "toolTip": "Voile : une paroi le long de chaque courbe ou arête choisie, qui s’étend jusqu’au corps et lui est jointe",
+      "dialogLabel": "Voile",
+      "close": "Fermer la fenêtre « Voile »",
+      "stepName": "Voile{n}",
+      "curvesHint": "Chaque courbe devient une paroi distincte ; les courbes n’ont pas besoin de former une chaîne."
+    }
+  }
+}

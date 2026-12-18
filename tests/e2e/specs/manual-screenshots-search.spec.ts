@@ -40,7 +40,7 @@ test.describe("manual figures: the command search", () => {
         const rowWithReason = page.locator("[data-testid^='command-search-row-']").filter({ has: page.getByTestId("command-search-reason") }).first();
         await expect(rowWithReason).toBeVisible();
         await badge(page, rowWithReason, 2, "l");
-        await badge(page, page.getByTestId("command-search-group-setting").locator("> div").first(), 3, "l");
+        await badge(page, page.locator("[data-testid^='command-search-group-']").nth(1).locator("> div").first(), 3, "l");
         save("ansicht-befehlssuche", await aroundAll(cdp, [list], 36));
         await clearMarks(page);
       });

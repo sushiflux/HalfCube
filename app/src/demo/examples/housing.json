@@ -1,0 +1,1895 @@
+{
+ "format": 4,
+ "documentId": "example-housing",
+ "settings": {
+  "lengthUnit": "mm",
+  "lengthDecimals": 3,
+  "angleDecimals": 3,
+  "massUnit": "g"
+ },
+ "nextId": 143,
+ "nextParameter": 33,
+ "parameters": [
+  {
+   "id": "q1",
+   "name": "Laenge",
+   "value": {
+    "value": 120,
+    "unit": "mm"
+   },
+   "expression": "120 mm",
+   "comment": "Außenlänge des Gehäuses",
+   "favorite": true
+  },
+  {
+   "id": "q2",
+   "name": "Breite",
+   "value": {
+    "value": 80,
+    "unit": "mm"
+   },
+   "expression": "80 mm",
+   "comment": "Außenbreite des Gehäuses",
+   "favorite": true
+  },
+  {
+   "id": "q3",
+   "name": "Hoehe",
+   "value": {
+    "value": 45,
+    "unit": "mm"
+   },
+   "expression": "45 mm",
+   "comment": "Höhe des Unterteils",
+   "favorite": true
+  },
+  {
+   "id": "q4",
+   "name": "Wand",
+   "value": {
+    "value": 2.5,
+    "unit": "mm"
+   },
+   "expression": "2.5 mm",
+   "comment": "Wandstärke"
+  },
+  {
+   "id": "q5",
+   "name": "Eckradius",
+   "value": {
+    "value": 8,
+    "unit": "mm"
+   },
+   "expression": "Wand * 3.2",
+   "comment": "Außenradius der Ecken, folgt der Wandstärke"
+  },
+  {
+   "id": "q6",
+   "name": "DomRand",
+   "value": {
+    "value": 10,
+    "unit": "mm"
+   },
+   "expression": "Eckradius + 2 mm",
+   "comment": "Abstand der Schraubendome vom Außenrand"
+  },
+  {
+   "id": "q7",
+   "name": "DomD",
+   "value": {
+    "value": 8,
+    "unit": "mm"
+   },
+   "expression": "8 mm",
+   "comment": "Durchmesser der Schraubendome"
+  },
+  {
+   "id": "q8",
+   "name": "Deckel",
+   "value": {
+    "value": 4,
+    "unit": "mm"
+   },
+   "expression": "4 mm",
+   "comment": "Dicke des Deckels"
+  },
+  {
+   "id": "q9",
+   "name": "Spalt",
+   "value": {
+    "value": 12,
+    "unit": "mm"
+   },
+   "expression": "12 mm",
+   "comment": "Abstand des Deckels über dem Unterteil (Explosionsdarstellung)"
+  },
+  {
+   "id": "q10",
+   "name": "Schlitz",
+   "value": {
+    "value": 3,
+    "unit": "mm"
+   },
+   "expression": "Wand + 0.5 mm",
+   "comment": "Breite der Lüftungsschlitze"
+  }
+ ],
+ "components": [
+  {
+   "id": "root",
+   "name": "Gehäuse",
+   "bodies": [
+    {
+     "id": "b31",
+     "name": "Unterteil",
+     "createdBy": "f32",
+     "visible": true,
+     "material": "x13",
+     "appearance": "y11"
+    },
+    {
+     "id": "b78",
+     "name": "Deckel",
+     "createdBy": "f79",
+     "visible": true,
+     "material": "x13",
+     "appearance": "y12"
+    }
+   ]
+  }
+ ],
+ "timeline": [
+  {
+   "id": "f30",
+   "type": "sketch",
+   "name": "Grundriss",
+   "component": "root",
+   "visible": false,
+   "plane": {
+    "kind": "originPlane",
+    "plane": "xy"
+   },
+   "sketch": {
+    "points": [
+     {
+      "id": "p14",
+      "x": -60,
+      "y": -40
+     },
+     {
+      "id": "p15",
+      "x": 60,
+      "y": -40
+     },
+     {
+      "id": "p16",
+      "x": 60,
+      "y": 40
+     },
+     {
+      "id": "p17",
+      "x": -60,
+      "y": 40
+     }
+    ],
+    "lines": [
+     {
+      "id": "l18",
+      "p1": "p14",
+      "p2": "p15",
+      "construction": false
+     },
+     {
+      "id": "l19",
+      "p1": "p15",
+      "p2": "p16",
+      "construction": false
+     },
+     {
+      "id": "l20",
+      "p1": "p16",
+      "p2": "p17",
+      "construction": false
+     },
+     {
+      "id": "l21",
+      "p1": "p17",
+      "p2": "p14",
+      "construction": false
+     },
+     {
+      "id": "l26",
+      "p1": "p14",
+      "p2": "p16",
+      "construction": true
+     }
+    ],
+    "circles": [],
+    "constraints": [
+     {
+      "id": "k22",
+      "kind": "horizontal",
+      "refs": [
+       "l18"
+      ]
+     },
+     {
+      "id": "k23",
+      "kind": "horizontal",
+      "refs": [
+       "l20"
+      ]
+     },
+     {
+      "id": "k24",
+      "kind": "vertical",
+      "refs": [
+       "l19"
+      ]
+     },
+     {
+      "id": "k25",
+      "kind": "vertical",
+      "refs": [
+       "l21"
+      ]
+     },
+     {
+      "id": "k27",
+      "kind": "midpoint",
+      "refs": [
+       "@origin",
+       "l26"
+      ]
+     },
+     {
+      "id": "d28",
+      "kind": "distance",
+      "refs": [
+       "l18"
+      ],
+      "value": {
+       "value": 120,
+       "unit": "mm",
+       "expression": "Laenge"
+      },
+      "driving": true,
+      "number": 0,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     },
+     {
+      "id": "d29",
+      "kind": "distance",
+      "refs": [
+       "l19"
+      ],
+      "value": {
+       "value": 80,
+       "unit": "mm",
+       "expression": "Breite"
+      },
+      "driving": true,
+      "number": 1,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "f32",
+   "type": "extrude",
+   "name": "Unterteil",
+   "component": "root",
+   "profile": {
+    "sketch": "f30",
+    "region": "l18,l19,l20,l21"
+   },
+   "extent": "oneSide",
+   "distance": {
+    "value": 45,
+    "unit": "mm",
+    "expression": "Hoehe"
+   },
+   "operation": "newBody",
+   "body": "b31"
+  },
+  {
+   "id": "f33",
+   "type": "fillet",
+   "name": "Ecken",
+   "component": "root",
+   "sets": [
+    {
+     "edges": [
+      {
+       "body": "b31",
+       "edge": "f32:lateral:p14"
+      },
+      {
+       "body": "b31",
+       "edge": "f32:lateral:p15"
+      },
+      {
+       "body": "b31",
+       "edge": "f32:lateral:p16"
+      },
+      {
+       "body": "b31",
+       "edge": "f32:lateral:p17"
+      }
+     ],
+     "radius": {
+      "value": 8,
+      "unit": "mm",
+      "expression": "Eckradius"
+     }
+    }
+   ]
+  },
+  {
+   "id": "f34",
+   "type": "shell",
+   "name": "Schale",
+   "component": "root",
+   "body": "b31",
+   "openFaces": [
+    {
+     "body": "b31",
+     "face": "f32:end"
+    }
+   ],
+   "thickness": {
+    "value": 2.5,
+    "unit": "mm",
+    "expression": "Wand"
+   },
+   "side": "inside"
+  },
+  {
+   "id": "f40",
+   "type": "sketch",
+   "name": "Dom",
+   "component": "root",
+   "visible": false,
+   "plane": {
+    "kind": "bodyFace",
+    "face": {
+     "body": "b31",
+     "face": "f34:inner:f32:start"
+    },
+    "up": {
+     "x": 0,
+     "y": 1,
+     "z": 0
+    }
+   },
+   "sketch": {
+    "points": [
+     {
+      "id": "p35",
+      "x": -50,
+      "y": -30
+     }
+    ],
+    "lines": [],
+    "circles": [
+     {
+      "id": "c36",
+      "center": "p35",
+      "radius": 4,
+      "construction": false
+     }
+    ],
+    "constraints": [
+     {
+      "id": "d37",
+      "kind": "distanceX",
+      "refs": [
+       "@origin",
+       "p35"
+      ],
+      "value": {
+       "value": -50,
+       "unit": "mm",
+       "expression": "DomRand - Laenge / 2"
+      },
+      "driving": true,
+      "number": 2,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     },
+     {
+      "id": "d38",
+      "kind": "distanceY",
+      "refs": [
+       "@origin",
+       "p35"
+      ],
+      "value": {
+       "value": -30,
+       "unit": "mm",
+       "expression": "DomRand - Breite / 2"
+      },
+      "driving": true,
+      "number": 3,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     },
+     {
+      "id": "d39",
+      "kind": "diameter",
+      "refs": [
+       "c36"
+      ],
+      "value": {
+       "value": 8,
+       "unit": "mm",
+       "expression": "DomD"
+      },
+      "driving": true,
+      "number": 4,
+      "label": {
+       "x": 0.7,
+       "y": 0.7
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "f41",
+   "type": "extrude",
+   "name": "Schraubendom",
+   "component": "root",
+   "profile": {
+    "sketch": "f40",
+    "region": "c36"
+   },
+   "extent": "oneSide",
+   "distance": {
+    "value": 39.5,
+    "unit": "mm",
+    "expression": "Hoehe - Wand - 3 mm"
+   },
+   "operation": "join",
+   "body": "b31"
+  },
+  {
+   "id": "f42",
+   "type": "pattern",
+   "name": "Dome",
+   "component": "root",
+   "source": "steps",
+   "objects": [
+    "f41"
+   ],
+   "layout": "rectangular",
+   "direction1": {
+    "kind": "originAxis",
+    "axis": "x"
+   },
+   "direction2": {
+    "kind": "originAxis",
+    "axis": "y"
+   },
+   "count1": {
+    "value": 2
+   },
+   "count2": {
+    "value": 2
+   },
+   "distribution": "spacing",
+   "spacing1": {
+    "value": 100,
+    "unit": "mm",
+    "expression": "Laenge - 2 * DomRand"
+   },
+   "spacing2": {
+    "value": 60,
+    "unit": "mm",
+    "expression": "Breite - 2 * DomRand"
+   },
+   "operation": "join",
+   "body": "b31"
+  },
+  {
+   "id": "f55",
+   "type": "sketch",
+   "name": "Schraubenpunkte",
+   "component": "root",
+   "visible": false,
+   "plane": {
+    "kind": "bodyFace",
+    "face": {
+     "body": "b31",
+     "face": "f41:end"
+    },
+    "up": {
+     "x": 0,
+     "y": 1,
+     "z": 0
+    }
+   },
+   "sketch": {
+    "points": [
+     {
+      "id": "p43",
+      "x": -50,
+      "y": -30
+     },
+     {
+      "id": "p46",
+      "x": 50,
+      "y": -30
+     },
+     {
+      "id": "p49",
+      "x": 50,
+      "y": 30
+     },
+     {
+      "id": "p52",
+      "x": -50,
+      "y": 30
+     }
+    ],
+    "lines": [],
+    "circles": [],
+    "constraints": [
+     {
+      "id": "d44",
+      "kind": "distanceX",
+      "refs": [
+       "@origin",
+       "p43"
+      ],
+      "value": {
+       "value": -50,
+       "unit": "mm",
+       "expression": "DomRand - Laenge / 2"
+      },
+      "driving": true,
+      "number": 5,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     },
+     {
+      "id": "d45",
+      "kind": "distanceY",
+      "refs": [
+       "@origin",
+       "p43"
+      ],
+      "value": {
+       "value": -30,
+       "unit": "mm",
+       "expression": "DomRand - Breite / 2"
+      },
+      "driving": true,
+      "number": 6,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     },
+     {
+      "id": "d47",
+      "kind": "distanceX",
+      "refs": [
+       "@origin",
+       "p46"
+      ],
+      "value": {
+       "value": 50,
+       "unit": "mm",
+       "expression": "Laenge / 2 - DomRand"
+      },
+      "driving": true,
+      "number": 7,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     },
+     {
+      "id": "d48",
+      "kind": "distanceY",
+      "refs": [
+       "@origin",
+       "p46"
+      ],
+      "value": {
+       "value": -30,
+       "unit": "mm",
+       "expression": "DomRand - Breite / 2"
+      },
+      "driving": true,
+      "number": 8,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     },
+     {
+      "id": "d50",
+      "kind": "distanceX",
+      "refs": [
+       "@origin",
+       "p49"
+      ],
+      "value": {
+       "value": 50,
+       "unit": "mm",
+       "expression": "Laenge / 2 - DomRand"
+      },
+      "driving": true,
+      "number": 9,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     },
+     {
+      "id": "d51",
+      "kind": "distanceY",
+      "refs": [
+       "@origin",
+       "p49"
+      ],
+      "value": {
+       "value": 30,
+       "unit": "mm",
+       "expression": "Breite / 2 - DomRand"
+      },
+      "driving": true,
+      "number": 10,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     },
+     {
+      "id": "d53",
+      "kind": "distanceX",
+      "refs": [
+       "@origin",
+       "p52"
+      ],
+      "value": {
+       "value": -50,
+       "unit": "mm",
+       "expression": "DomRand - Laenge / 2"
+      },
+      "driving": true,
+      "number": 11,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     },
+     {
+      "id": "d54",
+      "kind": "distanceY",
+      "refs": [
+       "@origin",
+       "p52"
+      ],
+      "value": {
+       "value": 30,
+       "unit": "mm",
+       "expression": "Breite / 2 - DomRand"
+      },
+      "driving": true,
+      "number": 12,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "f56",
+   "type": "hole",
+   "name": "Kernlöcher M3",
+   "component": "root",
+   "placement": {
+    "kind": "points",
+    "points": [
+     {
+      "kind": "sketchPoint",
+      "sketch": "f55",
+      "point": "p43"
+     },
+     {
+      "kind": "sketchPoint",
+      "sketch": "f55",
+      "point": "p46"
+     },
+     {
+      "kind": "sketchPoint",
+      "sketch": "f55",
+      "point": "p49"
+     },
+     {
+      "kind": "sketchPoint",
+      "sketch": "f55",
+      "point": "p52"
+     }
+    ]
+   },
+   "holeType": "simple",
+   "diameter": {
+    "value": 2.5,
+    "unit": "mm"
+   },
+   "depth": {
+    "value": 12,
+    "unit": "mm"
+   },
+   "tipAngle": {
+    "value": 118,
+    "unit": "deg"
+   },
+   "thread": {
+    "standard": "ISO metrisch",
+    "size": "M3",
+    "pitch": {
+     "value": 0.5,
+     "unit": "mm"
+    },
+    "fit": "6H",
+    "length": {
+     "value": 8,
+     "unit": "mm"
+    }
+   },
+   "body": "b31"
+  },
+  {
+   "id": "f73",
+   "type": "sketch",
+   "name": "Schlitz",
+   "component": "root",
+   "visible": false,
+   "plane": {
+    "kind": "bodyFace",
+    "face": {
+     "body": "b31",
+     "face": "f32:side:l18"
+    },
+    "up": {
+     "x": 0,
+     "y": 0,
+     "z": 1
+    }
+   },
+   "sketch": {
+    "points": [
+     {
+      "id": "p57",
+      "x": -31.5,
+      "y": 14
+     },
+     {
+      "id": "p58",
+      "x": -28.5,
+      "y": 14
+     },
+     {
+      "id": "p59",
+      "x": -28.5,
+      "y": 32
+     },
+     {
+      "id": "p60",
+      "x": -31.5,
+      "y": 32
+     }
+    ],
+    "lines": [
+     {
+      "id": "l61",
+      "p1": "p57",
+      "p2": "p58",
+      "construction": false
+     },
+     {
+      "id": "l62",
+      "p1": "p58",
+      "p2": "p59",
+      "construction": false
+     },
+     {
+      "id": "l63",
+      "p1": "p59",
+      "p2": "p60",
+      "construction": false
+     },
+     {
+      "id": "l64",
+      "p1": "p60",
+      "p2": "p57",
+      "construction": false
+     }
+    ],
+    "circles": [],
+    "constraints": [
+     {
+      "id": "k65",
+      "kind": "horizontal",
+      "refs": [
+       "l61"
+      ]
+     },
+     {
+      "id": "k66",
+      "kind": "horizontal",
+      "refs": [
+       "l63"
+      ]
+     },
+     {
+      "id": "k67",
+      "kind": "vertical",
+      "refs": [
+       "l62"
+      ]
+     },
+     {
+      "id": "k68",
+      "kind": "vertical",
+      "refs": [
+       "l64"
+      ]
+     },
+     {
+      "id": "d69",
+      "kind": "distance",
+      "refs": [
+       "l61"
+      ],
+      "value": {
+       "value": 3,
+       "unit": "mm",
+       "expression": "Schlitz"
+      },
+      "driving": true,
+      "number": 13,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     },
+     {
+      "id": "d70",
+      "kind": "distance",
+      "refs": [
+       "l62"
+      ],
+      "value": {
+       "value": 18,
+       "unit": "mm",
+       "expression": "Hoehe * 0.4"
+      },
+      "driving": true,
+      "number": 14,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     },
+     {
+      "id": "d71",
+      "kind": "distanceX",
+      "refs": [
+       "@origin",
+       "p57"
+      ],
+      "value": {
+       "value": -31.5,
+       "unit": "mm",
+       "expression": "-30 mm - Schlitz / 2"
+      },
+      "driving": true,
+      "number": 15,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     },
+     {
+      "id": "d72",
+      "kind": "distanceY",
+      "refs": [
+       "@origin",
+       "p57"
+      ],
+      "value": {
+       "value": 14,
+       "unit": "mm",
+       "expression": "Hoehe / 2 - 8.5 mm"
+      },
+      "driving": true,
+      "number": 16,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "f74",
+   "type": "extrude",
+   "name": "Schlitz",
+   "component": "root",
+   "profile": {
+    "sketch": "f73",
+    "region": "l61,l62,l63,l64"
+   },
+   "extent": "oneSide",
+   "distance": {
+    "value": -5,
+    "unit": "mm",
+    "expression": "-2 * Wand"
+   },
+   "operation": "cut",
+   "body": "b31"
+  },
+  {
+   "id": "f75",
+   "type": "pattern",
+   "name": "Schlitzreihe",
+   "component": "root",
+   "source": "steps",
+   "objects": [
+    "f74"
+   ],
+   "layout": "rectangular",
+   "direction1": {
+    "kind": "originAxis",
+    "axis": "x"
+   },
+   "count1": {
+    "value": 7
+   },
+   "distribution": "spacing",
+   "spacing1": {
+    "value": 10,
+    "unit": "mm"
+   },
+   "operation": "cut",
+   "body": "b31"
+  },
+  {
+   "id": "f76",
+   "type": "mirror",
+   "name": "Schlitze hinten",
+   "component": "root",
+   "source": "steps",
+   "objects": [
+    "f74",
+    "f75"
+   ],
+   "plane": {
+    "kind": "originPlane",
+    "plane": "xz"
+   },
+   "operation": "cut",
+   "body": "b31"
+  },
+  {
+   "id": "f77",
+   "type": "chamfer",
+   "name": "Fase unten",
+   "component": "root",
+   "sets": [
+    {
+     "edges": [
+      {
+       "body": "b31",
+       "edge": "f32:start:l18"
+      }
+     ],
+     "kind": "equal",
+     "distance": {
+      "value": 1,
+      "unit": "mm"
+     }
+    }
+   ]
+  },
+  {
+   "id": "f79",
+   "type": "extrude",
+   "name": "Deckel",
+   "component": "root",
+   "profile": {
+    "sketch": "f30",
+    "region": "l18,l19,l20,l21"
+   },
+   "extent": "oneSide",
+   "distance": {
+    "value": 4,
+    "unit": "mm",
+    "expression": "Deckel"
+   },
+   "startOffset": {
+    "value": 57,
+    "unit": "mm",
+    "expression": "Hoehe + Spalt"
+   },
+   "operation": "newBody",
+   "body": "b78"
+  },
+  {
+   "id": "f80",
+   "type": "fillet",
+   "name": "Deckelecken",
+   "component": "root",
+   "sets": [
+    {
+     "edges": [
+      {
+       "body": "b78",
+       "edge": "f79:lateral:p14"
+      },
+      {
+       "body": "b78",
+       "edge": "f79:lateral:p15"
+      },
+      {
+       "body": "b78",
+       "edge": "f79:lateral:p16"
+      },
+      {
+       "body": "b78",
+       "edge": "f79:lateral:p17"
+      }
+     ],
+     "radius": {
+      "value": 8,
+      "unit": "mm",
+      "expression": "Eckradius"
+     }
+    }
+   ]
+  },
+  {
+   "id": "f113",
+   "type": "sketch",
+   "name": "Rand",
+   "component": "root",
+   "visible": false,
+   "plane": {
+    "kind": "bodyFace",
+    "face": {
+     "body": "b78",
+     "face": "f79:start"
+    },
+    "up": {
+     "x": 0,
+     "y": -1,
+     "z": 0
+    }
+   },
+   "sketch": {
+    "points": [
+     {
+      "id": "p81",
+      "x": -57.3,
+      "y": -37.3
+     },
+     {
+      "id": "p82",
+      "x": 57.3,
+      "y": -37.3
+     },
+     {
+      "id": "p83",
+      "x": 57.3,
+      "y": 37.3
+     },
+     {
+      "id": "p84",
+      "x": -57.3,
+      "y": 37.3
+     },
+     {
+      "id": "p97",
+      "x": -55.3,
+      "y": -35.3
+     },
+     {
+      "id": "p98",
+      "x": 55.3,
+      "y": -35.3
+     },
+     {
+      "id": "p99",
+      "x": 55.3,
+      "y": 35.3
+     },
+     {
+      "id": "p100",
+      "x": -55.3,
+      "y": 35.3
+     }
+    ],
+    "lines": [
+     {
+      "id": "l85",
+      "p1": "p81",
+      "p2": "p82",
+      "construction": false
+     },
+     {
+      "id": "l86",
+      "p1": "p82",
+      "p2": "p83",
+      "construction": false
+     },
+     {
+      "id": "l87",
+      "p1": "p83",
+      "p2": "p84",
+      "construction": false
+     },
+     {
+      "id": "l88",
+      "p1": "p84",
+      "p2": "p81",
+      "construction": false
+     },
+     {
+      "id": "l93",
+      "p1": "p81",
+      "p2": "p83",
+      "construction": true
+     },
+     {
+      "id": "l101",
+      "p1": "p97",
+      "p2": "p98",
+      "construction": false
+     },
+     {
+      "id": "l102",
+      "p1": "p98",
+      "p2": "p99",
+      "construction": false
+     },
+     {
+      "id": "l103",
+      "p1": "p99",
+      "p2": "p100",
+      "construction": false
+     },
+     {
+      "id": "l104",
+      "p1": "p100",
+      "p2": "p97",
+      "construction": false
+     },
+     {
+      "id": "l109",
+      "p1": "p97",
+      "p2": "p99",
+      "construction": true
+     }
+    ],
+    "circles": [],
+    "constraints": [
+     {
+      "id": "k89",
+      "kind": "horizontal",
+      "refs": [
+       "l85"
+      ]
+     },
+     {
+      "id": "k90",
+      "kind": "horizontal",
+      "refs": [
+       "l87"
+      ]
+     },
+     {
+      "id": "k91",
+      "kind": "vertical",
+      "refs": [
+       "l86"
+      ]
+     },
+     {
+      "id": "k92",
+      "kind": "vertical",
+      "refs": [
+       "l88"
+      ]
+     },
+     {
+      "id": "k94",
+      "kind": "midpoint",
+      "refs": [
+       "@origin",
+       "l93"
+      ]
+     },
+     {
+      "id": "d95",
+      "kind": "distance",
+      "refs": [
+       "l85"
+      ],
+      "value": {
+       "value": 114.6,
+       "unit": "mm",
+       "expression": "Laenge - 2 * Wand - 0.4 mm"
+      },
+      "driving": true,
+      "number": 17,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     },
+     {
+      "id": "d96",
+      "kind": "distance",
+      "refs": [
+       "l86"
+      ],
+      "value": {
+       "value": 74.6,
+       "unit": "mm",
+       "expression": "Breite - 2 * Wand - 0.4 mm"
+      },
+      "driving": true,
+      "number": 18,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     },
+     {
+      "id": "k105",
+      "kind": "horizontal",
+      "refs": [
+       "l101"
+      ]
+     },
+     {
+      "id": "k106",
+      "kind": "horizontal",
+      "refs": [
+       "l103"
+      ]
+     },
+     {
+      "id": "k107",
+      "kind": "vertical",
+      "refs": [
+       "l102"
+      ]
+     },
+     {
+      "id": "k108",
+      "kind": "vertical",
+      "refs": [
+       "l104"
+      ]
+     },
+     {
+      "id": "k110",
+      "kind": "midpoint",
+      "refs": [
+       "@origin",
+       "l109"
+      ]
+     },
+     {
+      "id": "d111",
+      "kind": "distance",
+      "refs": [
+       "l85",
+       "l101"
+      ],
+      "value": {
+       "value": 2,
+       "unit": "mm"
+      },
+      "driving": true,
+      "number": 19,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     },
+     {
+      "id": "d112",
+      "kind": "distance",
+      "refs": [
+       "l86",
+       "l102"
+      ],
+      "value": {
+       "value": 2,
+       "unit": "mm"
+      },
+      "driving": true,
+      "number": 20,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "f114",
+   "type": "extrude",
+   "name": "Zentrierrand",
+   "component": "root",
+   "profile": {
+    "sketch": "f113",
+    "region": "l85,l86,l87,l88|l101,l102,l103,l104"
+   },
+   "extent": "oneSide",
+   "distance": {
+    "value": 4,
+    "unit": "mm"
+   },
+   "operation": "join",
+   "body": "b78"
+  },
+  {
+   "id": "f115",
+   "type": "fillet",
+   "name": "Randecken",
+   "component": "root",
+   "sets": [
+    {
+     "edges": [
+      {
+       "body": "b78",
+       "edge": "f114:lateral:p81"
+      },
+      {
+       "body": "b78",
+       "edge": "f114:lateral:p82"
+      },
+      {
+       "body": "b78",
+       "edge": "f114:lateral:p83"
+      },
+      {
+       "body": "b78",
+       "edge": "f114:lateral:p84"
+      }
+     ],
+     "radius": {
+      "value": 5.3,
+      "unit": "mm",
+      "expression": "Eckradius - Wand - 0.2 mm"
+     }
+    },
+    {
+     "edges": [
+      {
+       "body": "b78",
+       "edge": "f114:lateral:p97"
+      },
+      {
+       "body": "b78",
+       "edge": "f114:lateral:p98"
+      },
+      {
+       "body": "b78",
+       "edge": "f114:lateral:p99"
+      },
+      {
+       "body": "b78",
+       "edge": "f114:lateral:p100"
+      }
+     ],
+     "radius": {
+      "value": 3.3,
+      "unit": "mm",
+      "expression": "Eckradius - Wand - 2.2 mm"
+     }
+    }
+   ]
+  },
+  {
+   "id": "f128",
+   "type": "sketch",
+   "name": "Deckelschrauben",
+   "component": "root",
+   "visible": false,
+   "plane": {
+    "kind": "bodyFace",
+    "face": {
+     "body": "b78",
+     "face": "f79:end"
+    },
+    "up": {
+     "x": 0,
+     "y": 1,
+     "z": 0
+    }
+   },
+   "sketch": {
+    "points": [
+     {
+      "id": "p116",
+      "x": -50,
+      "y": -30
+     },
+     {
+      "id": "p119",
+      "x": 50,
+      "y": -30
+     },
+     {
+      "id": "p122",
+      "x": 50,
+      "y": 30
+     },
+     {
+      "id": "p125",
+      "x": -50,
+      "y": 30
+     }
+    ],
+    "lines": [],
+    "circles": [],
+    "constraints": [
+     {
+      "id": "d117",
+      "kind": "distanceX",
+      "refs": [
+       "@origin",
+       "p116"
+      ],
+      "value": {
+       "value": -50,
+       "unit": "mm",
+       "expression": "DomRand - Laenge / 2"
+      },
+      "driving": true,
+      "number": 21,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     },
+     {
+      "id": "d118",
+      "kind": "distanceY",
+      "refs": [
+       "@origin",
+       "p116"
+      ],
+      "value": {
+       "value": -30,
+       "unit": "mm",
+       "expression": "DomRand - Breite / 2"
+      },
+      "driving": true,
+      "number": 22,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     },
+     {
+      "id": "d120",
+      "kind": "distanceX",
+      "refs": [
+       "@origin",
+       "p119"
+      ],
+      "value": {
+       "value": 50,
+       "unit": "mm",
+       "expression": "Laenge / 2 - DomRand"
+      },
+      "driving": true,
+      "number": 23,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     },
+     {
+      "id": "d121",
+      "kind": "distanceY",
+      "refs": [
+       "@origin",
+       "p119"
+      ],
+      "value": {
+       "value": -30,
+       "unit": "mm",
+       "expression": "DomRand - Breite / 2"
+      },
+      "driving": true,
+      "number": 24,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     },
+     {
+      "id": "d123",
+      "kind": "distanceX",
+      "refs": [
+       "@origin",
+       "p122"
+      ],
+      "value": {
+       "value": 50,
+       "unit": "mm",
+       "expression": "Laenge / 2 - DomRand"
+      },
+      "driving": true,
+      "number": 25,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     },
+     {
+      "id": "d124",
+      "kind": "distanceY",
+      "refs": [
+       "@origin",
+       "p122"
+      ],
+      "value": {
+       "value": 30,
+       "unit": "mm",
+       "expression": "Breite / 2 - DomRand"
+      },
+      "driving": true,
+      "number": 26,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     },
+     {
+      "id": "d126",
+      "kind": "distanceX",
+      "refs": [
+       "@origin",
+       "p125"
+      ],
+      "value": {
+       "value": -50,
+       "unit": "mm",
+       "expression": "DomRand - Laenge / 2"
+      },
+      "driving": true,
+      "number": 27,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     },
+     {
+      "id": "d127",
+      "kind": "distanceY",
+      "refs": [
+       "@origin",
+       "p125"
+      ],
+      "value": {
+       "value": 30,
+       "unit": "mm",
+       "expression": "Breite / 2 - DomRand"
+      },
+      "driving": true,
+      "number": 28,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "f129",
+   "type": "hole",
+   "name": "Senkungen M3",
+   "component": "root",
+   "placement": {
+    "kind": "points",
+    "points": [
+     {
+      "kind": "sketchPoint",
+      "sketch": "f128",
+      "point": "p116"
+     },
+     {
+      "kind": "sketchPoint",
+      "sketch": "f128",
+      "point": "p119"
+     },
+     {
+      "kind": "sketchPoint",
+      "sketch": "f128",
+      "point": "p122"
+     },
+     {
+      "kind": "sketchPoint",
+      "sketch": "f128",
+      "point": "p125"
+     }
+    ]
+   },
+   "holeType": "countersink",
+   "diameter": {
+    "value": 3.4,
+    "unit": "mm"
+   },
+   "throughAll": true,
+   "countersinkDiameter": {
+    "value": 6.5,
+    "unit": "mm"
+   },
+   "countersinkAngle": {
+    "value": 90,
+    "unit": "deg"
+   },
+   "standard": {
+    "norm": "ISO 273",
+    "size": "M3",
+    "fit": "medium"
+   },
+   "body": "b78"
+  },
+  {
+   "id": "f139",
+   "type": "sketch",
+   "name": "Lüftung",
+   "component": "root",
+   "visible": false,
+   "plane": {
+    "kind": "bodyFace",
+    "face": {
+     "body": "b78",
+     "face": "f79:end"
+    },
+    "up": {
+     "x": 0,
+     "y": 1,
+     "z": 0
+    }
+   },
+   "sketch": {
+    "points": [
+     {
+      "id": "p130",
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "p134",
+      "x": 16,
+      "y": 0
+     }
+    ],
+    "lines": [],
+    "circles": [
+     {
+      "id": "c131",
+      "center": "p130",
+      "radius": 4,
+      "construction": false
+     },
+     {
+      "id": "c135",
+      "center": "p134",
+      "radius": 2.5,
+      "construction": false
+     }
+    ],
+    "constraints": [
+     {
+      "id": "k132",
+      "kind": "coincident",
+      "refs": [
+       "p130",
+       "@origin"
+      ]
+     },
+     {
+      "id": "d133",
+      "kind": "diameter",
+      "refs": [
+       "c131"
+      ],
+      "value": {
+       "value": 8,
+       "unit": "mm"
+      },
+      "driving": true,
+      "number": 29,
+      "label": {
+       "x": 0.7,
+       "y": 0.7
+      }
+     },
+     {
+      "id": "d136",
+      "kind": "distanceX",
+      "refs": [
+       "@origin",
+       "p134"
+      ],
+      "value": {
+       "value": 16,
+       "unit": "mm"
+      },
+      "driving": true,
+      "number": 30,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     },
+     {
+      "id": "d137",
+      "kind": "distanceY",
+      "refs": [
+       "@origin",
+       "p134"
+      ],
+      "value": {
+       "value": 0,
+       "unit": "mm"
+      },
+      "driving": true,
+      "number": 31,
+      "label": {
+       "x": 0,
+       "y": 6
+      }
+     },
+     {
+      "id": "d138",
+      "kind": "diameter",
+      "refs": [
+       "c135"
+      ],
+      "value": {
+       "value": 5,
+       "unit": "mm"
+      },
+      "driving": true,
+      "number": 32,
+      "label": {
+       "x": 0.7,
+       "y": 0.7
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "f140",
+   "type": "extrude",
+   "name": "Lüftungsloch",
+   "component": "root",
+   "profile": {
+    "sketch": "f139",
+    "region": "c135"
+   },
+   "regions": [
+    "c131"
+   ],
+   "extent": "oneSide",
+   "distance": {
+    "value": -5,
+    "unit": "mm",
+    "expression": "-Deckel - 1 mm"
+   },
+   "operation": "cut",
+   "body": "b78"
+  },
+  {
+   "id": "f141",
+   "type": "pattern",
+   "name": "Lochkranz",
+   "component": "root",
+   "source": "steps",
+   "objects": [
+    "f140"
+   ],
+   "layout": "circular",
+   "axis": {
+    "kind": "originAxis",
+    "axis": "z"
+   },
+   "count1": {
+    "value": 8
+   },
+   "distribution": "spacing",
+   "spacing1": {
+    "value": 45,
+    "unit": "deg"
+   },
+   "operation": "cut",
+   "body": "b78"
+  },
+  {
+   "id": "f142",
+   "type": "chamfer",
+   "name": "Fase Deckel",
+   "component": "root",
+   "sets": [
+    {
+     "edges": [
+      {
+       "body": "b78",
+       "edge": "f79:end:l18"
+      }
+     ],
+     "kind": "equal",
+     "distance": {
+      "value": 1,
+      "unit": "mm"
+     }
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "id": "x13",
+   "name": "PETG",
+   "density": 1.27,
+   "source": "custom"
+  }
+ ],
+ "appearances": [
+  {
+   "id": "y11",
+   "name": "Anthrazit",
+   "baseColor": "#3b4048",
+   "metalness": 0.05,
+   "roughness": 0.6,
+   "source": "custom"
+  },
+  {
+   "id": "y12",
+   "name": "Petrol",
+   "baseColor": "#2b8a9e",
+   "metalness": 0.05,
+   "roughness": 0.45,
+   "source": "custom"
+  }
+ ],
+ "originHidden": {
+  "origin": true
+ }
+}

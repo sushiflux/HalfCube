@@ -79,7 +79,7 @@ const printTexts: StepTexts<"print"> = {
     },
     e003: {
       headline: "{name} could not be written for the slicer: invalid path",
-      text: "The cache folder cannot be created, or the path is too long. The slicer was not started. Try again; if that does not help, copy the details and report the error.",
+      text: "The cache folder cannot be created, or the path is too long. The slicer was not started. Try again; if that does not help, click “Report a bug”.",
     },
     e004: {
       headline: "{name} could not be written for the slicer: file in use",
@@ -95,7 +95,7 @@ const printTexts: StepTexts<"print"> = {
     },
     e007: {
       headline: "The file for the slicer could not be made",
-      text: "The engine built no 3MF file, or it would be too large. Nothing was written and no slicer was started. Try again; if that does not help, copy the details and report the error.",
+      text: "The engine built no 3MF file, or it would be too large. Nothing was written and no slicer was started. Try again; if that does not help, click “Report a bug”.",
       tooLarge: "The file would be larger than allowed: {size}, {max} are allowed.",
     },
     e008: {

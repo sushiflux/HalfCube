@@ -373,8 +373,8 @@ describe("update feed of a release", () => {
   });
   const v1 = "2026.11.8-alpha.1.100";
   const v2 = "2026.11.9-alpha.2.200";
-  // What vpk pack leaves behind after a second build with the first one downloaded: the index lists every package of the channel,
-  // assets.<channel>.json only what this build created
+  // What vpk pack leaves behind after a second build in the same folder: the index lists every package of the channel,
+  // assets.<channel>.json only what this build created. The delta stands for a build that made one all the same.
   const releasesJson = JSON.stringify({ Assets: [asset(v2, "Full"), asset(v2, "Delta"), asset(v1, "Full")] });
   const assetsJson = JSON.stringify([
     { RelativeFileName: `HalfCube-${v2}-nightly-delta.nupkg`, Type: "Delta" },
@@ -382,18 +382,17 @@ describe("update feed of a release", () => {
     { RelativeFileName: `HalfCube-${v2}-nightly-full.nupkg`, Type: "Full" },
   ]);
 
-  it("lists the packages of this build only, without HTML, with the notes on the full package", () => {
+  it("lists the full package of this build only, with its notes and without HTML", () => {
     const { feed, files } = buildReleaseFeed(assetsJson, releasesJson);
     const parsed = JSON.parse(feed) as { Assets: { Version: string; Type: string; NotesMarkdown: string; NotesHTML: string; SHA256: string }[] };
-    expect(parsed.Assets.map((a) => `${a.Version} ${a.Type}`)).toEqual([`${v2} Full`, `${v2} Delta`]);
+    expect(parsed.Assets.map((a) => `${a.Version} ${a.Type}`)).toEqual([`${v2} Full`]);
     expect(parsed.Assets.every((a) => a.NotesHTML === "")).toBe(true);
     expect(parsed.Assets.find((a) => a.Type === "Full")?.NotesMarkdown).toBe(`notes ${v2}`);
-    expect(parsed.Assets.find((a) => a.Type === "Delta")?.NotesMarkdown).toBe("");
     expect(parsed.Assets[0]?.SHA256).toBe("BB");
-    expect(files.sort()).toEqual([`HalfCube-${v2}-nightly-delta.nupkg`, `HalfCube-${v2}-nightly-full.nupkg`]);
+    expect(files).toEqual([`HalfCube-${v2}-nightly-full.nupkg`]);
   });
 
-  it("works for a first build without a delta and fails without a full package", () => {
+  it("works for a first build and fails without a full package", () => {
     const first = buildReleaseFeed(JSON.stringify([{ RelativeFileName: `HalfCube-${v1}-nightly-full.nupkg`, Type: "Full" }]), JSON.stringify({ Assets: [asset(v1, "Full")] }));
     expect(first.files).toEqual([`HalfCube-${v1}-nightly-full.nupkg`]);
     expect(() => buildReleaseFeed("[]", releasesJson)).toThrow(/no full package/);
@@ -408,7 +407,7 @@ describe("update feed of a release", () => {
     writeFileSync(join(src, "assets.nightly.json"), assetsJson);
     writeFileSync(join(src, "releases.nightly.json"), releasesJson);
     const names = stageFeedAssets(src, "nightly", out);
-    expect(readdirSync(out).sort()).toEqual([`HalfCube-${v2}-nightly-delta.nupkg`, `HalfCube-${v2}-nightly-full.nupkg`, "releases.nightly.json"]);
+    expect(readdirSync(out).sort()).toEqual([`HalfCube-${v2}-nightly-full.nupkg`, "releases.nightly.json"]);
     expect(names).toContain("releases.nightly.json");
     expect(existsSync(join(out, "HalfCube-nightly-Setup.exe"))).toBe(false);
   });

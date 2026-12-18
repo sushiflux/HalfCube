@@ -9,10 +9,10 @@ lang: "en"
 
 # 1 About this manual
 
-HalfCube is in early development. This manual is incomplete and grows with the code. It is for developers who want to understand or extend the source. So far it describes:
+HalfCube is in early development. This manual grows with the code. It is for developers who want to understand or extend the source. So far it describes:
 
 - the update function of the Windows program (chapter 2),
-- the project file `.hcube`, the automatic backup with recovery and the file commands in the command registry (chapter 3),
+- the project file `.hcube` with container, manifest, mesh and shape files, the contents of `history.json` (components, formulas, conditions, counts as formulas), the automatic backup with recovery and the file commands in the command registry (chapter 3),
 - the extrusion of a body face and the sketch on a planar body face (chapters 4 and 5),
 - the foundation for new step kinds: the protocol in parts (chapter 6), the register of step kinds in the engine (7), naming (8) and cancelling inside OCCT (9), the register of step kinds in the app (10), the registers of sketch shapes and drawing tools (11), the dialog frame and the toolbar (12), expressions (13) and editing the timeline (14),
 - the view: the button "Opposite side" and the see-through look on a key press (chapter 15),
@@ -40,9 +40,23 @@ HalfCube is in early development. This manual is incomplete and grows with the c
 - the largest value of a step value: the command `model.maxValue`, the bisection from the cache, giving way to newer commands, and the slider and line in the dialogs (chapter 47).
 - the export of geometry: 3MF, STL, OBJ, STEP, IGES and DXF built by the engine, the table of formats, the check of the content and the error code `HC-EXPORT-007` (chapter 48),
 - the 3D curves: intersection, projection, edge chain and spline through points as a step of their own, piece names, path and rail, line type and depth (chapter 49),
-- the components: the tree in the document, the order of the bodies of a step, what the engine sees of it, the active component and the commands `component.*` (chapter 52).
+- the import: STEP, IGES, 3MF, STL and OBJ, the hardening of the readers and the shape files in the container (chapter 50),
+- 3D printing: 3MF to the slicer (chapter 51),
+- the components: the tree in the document, the order of the bodies of a step, what the engine sees of it, the active component and the commands `component.*` (chapter 52),
+- the manual and the help in the program: the HTML manual, its section ids and clips, how the program delivers it, the panel beside the 3D view, the cards at the tools, the intro with the hints and what you do when you add a tool (chapter 53),
+- the npm scripts at a glance (chapter 54),
+- the overview of the whole: main process, page and engine and how they talk (chapter 55), the layout of the folders (56),
+- building the engine and the app and starting the development environment (chapter 57), the test levels as a whole (58),
+- the colour and theme system with the contrast check (chapter 59) and the system of texts and translations (60),
+- the info window with the generated list of third-party components and the feature overview (chapter 61), the welcome screen with the installer's setup choice (62),
+- the choice of display and renderer (WebGPU or WebGL 2) and the interface scale (chapter 63),
+- security at a glance: window hardening, headers and content policy, the bridge, the engine and the packaged program (chapter 64),
+- the browser demo: the engine as a WebAssembly module, the list of open tools, serving it and exchanging the libraries (chapter 65),
+- "Report a bug": the report, taking out names and paths, sending from the main process and the relay to the Discord forum (chapter 66).
 
-The protocol version this manual is based on is 10.
+The protocol version this manual is based on is 10, the document format 4.
+
+This manual describes what is in the code. Where a place could not be checked, that is stated at that place.
 
 # 2 Update function (Windows program)
 
@@ -54,9 +68,10 @@ The update function exists only in the Windows program.
 |---|---|---|
 | Update service | `desktop/src/updates/service.ts` | Holds the program's one update state in the main process and runs the transitions. Never checks by itself. |
 | Velopack adapter | `desktop/src/updates/velopack-adapter.ts` | The only file that loads the npm package `velopack`. Behind the interface `VelopackAdapter`, so the service is tested with a fake. |
-| Update source | `desktop/src/updates/feed.ts` | Chooses GitHub releases or, for tests, a local folder or server. |
+| Update source | `desktop/src/updates/feed.ts` | The fixed feed of the channel on GitHub or, for tests, a local folder or server. |
+| Chosen channel | `desktop/src/updates/channel-choice.ts` | Remembers the channel the installation follows (`update-channel.json`). |
 | Version mapping | `desktop/src/updates/version-map.ts` | Maps the three-part package version to the five-part id. |
-| IPC | `desktop/src/updates/updates-ipc.ts`, `desktop/src/preload.ts` | Five channels between the page and the main process. |
+| IPC | `desktop/src/updates/updates-ipc.ts`, `desktop/src/preload.ts` | The IPC channels between the page and the main process. |
 | Contract | `app/src/updates/types.ts` | Shared types and channel names. |
 | UI | `app/src/updates/` | Controller, schedule, info icon, update card, update window, "What's new", "All changes", notice for a failed newer update. |
 | Start | `installer/app/entry.cjs` | Velopack hooks first, then the main program. |
@@ -74,8 +89,9 @@ The main process owns Velopack's `UpdateManager` and the state. The page decides
 - A newer update found during `ready` or `on-exit` replaces the downloaded one and is downloaded too. The wish "install on exit" carries over to the newer one. If the download of the newer one fails, the older one (and its scheduling) stays. The phase `ready` or `on-exit` then carries `newerDownloadFailed` (offer and error). `download` first reads the source again (shared check, `sharedCheck`), because Velopack's object from the earlier check carries the checksum and file list of that moment and a release repaired since would fail again with it. Then the same rules as after any check apply (`applyFound`): a repaired update is downloaded with the fresh object, an even newer one instead; if the newer update is no longer newer than the ready one, the mark is removed and the ready one stays. Velopack keeps reporting the already ready version; the mark goes anyway, and every check tests this, not only the retry. From `download-failed` without a ready update, a withdrawn update leads to `up-to-date`. If the source cannot be read, the phase stays and carries `HC-UPDATE-001` (`retryCheckFailed`); a ready update stays ready. A call during a check or a download joins it.
 - Only a manually started check (`check(true)`) leads to `check-failed`. An automatic one stays silent (log only). A known update is never replaced by `check-failed`.
 - A package that an earlier session downloaded and found at start shows as `ready` at once.
-- The service recognises a checksum failure by the wording of Velopack's error text (`HC-UPDATE-002`); other download failures are `HC-UPDATE-003`. `001` is the check, `004` applying. Every error carries `detail` (English, untranslated), time and channel.
+- The service recognises a checksum failure by the wording of Velopack's error text (`HC-UPDATE-002`); other download failures are `HC-UPDATE-003`. `001` is the check, `004` applying, `005` changing the channel. Every error carries `detail` (English, untranslated), time and channel.
 - A check gives up after 10 s (`DEFAULT_CHECK_TIMEOUT_MS`).
+- `setChannel` waits for a running check, refuses during a download, loads the adapter for the new channel and stores the choice. The new channel applies only when both succeeded. A ready update stays only if the new channel receives it (`channelReceives`: the own channel and every release); otherwise the phase becomes `none` and a scheduled installation is dropped. It does not check for updates.
 
 `restartNow()` calls `waitExitThenApplyUpdate(…, silent, restart=true)` and quits the program. `onBeforeQuit()` (on the main process's `before-quit`) hands a scheduled update over without restart.
 
@@ -91,18 +107,43 @@ Channels (`app/src/updates/types.ts`), all prefixed `halfcube:updates-`:
 | `download` | page → main | "Try again" after a failure (`download-failed`) or after a failed newer download (`newerDownloadFailed`); reads the source again first |
 | `restart` | page → main | `restartNow()`; resolves only with an error |
 | `on-exit` | page → main | `setInstallOnExit(boolean)` |
+| `channel` | page → main | `setChannel("release" \| "beta" \| "nightly")` → `ChannelChangeResult` |
 
 `updates-ipc.ts` accepts only the main frame of the program's own page (`isTrustedFrame`) and validates arguments again. `preload.ts` exposes the interface as `DesktopBridge.updates`.
 
 ## 2.4 Velopack settings
 
 - `installer/app/entry.cjs` calls `VelopackApp.build().setAutoApplyOnStartup(false).run()`. By default Velopack would apply a downloaded package at the next start by itself.
-- The GitHub source is created with `prerelease` set explicitly (`new GithubSource(url, undefined, prerelease)`), `true` for nightly and beta.
+- The source is `HttpSource` with the address of the fixed feed (see "Fixed feeds per channel"), never a plain string: Velopack would turn a github.com address into its GitHub source, which reads only the ten newest releases of the whole repository.
+- `UpdateOptions` are always passed: `ExplicitChannel` (the channel the installation follows) and `AllowVersionDowngrade: false`. Every update is the full package; the adapter never hands deltas to Velopack.
 - `velopack` is marked external in `vite.desktop.config.ts` and loaded at run time, only after the check `app.isPackaged`.
 - Install per user in `%LOCALAPPDATA%\HalfCube`. In a folder without write access `Update.exe` would relaunch itself as administrator and trigger a UAC prompt on every update.
 - Version mapping (Velopack accepts only three-part SemVer 2): release `2026.11.12`, beta `2026.11.12-beta.13.557`, nightly `2026.11.12-alpha.13.557`. The display stays five-part. For a release, `version-map.ts` reads the two missing parts from the first stamped heading of the release notes.
-- Known limit: Velopack's GitHub source reads only the ten newest releases of the repository and filters by channel afterwards. With several channels in one repository, a fixed feed per channel is needed before the first beta tag.
-- **The channel comes with the installer.** One value `$Channel` in `scripts/build-installer.ps1` is baked into the bundles (`HALFCUBE_CHANNEL`, from which `currentVersion().channel` and the source `githubFeed` follow), passed to `vpk pack --channel` (Velopack writes it as `<channel>` into the package's `.nuspec`) and written into the setup's `payload.json`. The program builds its `UpdateManager` without `UpdateOptions` (`velopack-adapter.ts`), so without `ExplicitChannel`; Velopack then takes the channel of the installed package (`node_modules/velopack/lib/types.d.ts`, `UpdateOptions.ExplicitChannel`) and reads `releases.<channel>.json`. Whoever installs a nightly setup looks for nightlies without choosing anything, a beta setup for betas. After `vpk pack` the build script reads `<channel>` back from the finished package and stops on a mismatch. A channel switch by the user is not built (the settings page only shows the channel); when it comes, `ExplicitChannel` is the place, and the user's choice wins over the package's channel. Tests: `tests/unit/updates/installer-channel.test.ts`. Not verified: a real update on a real installation (Velopack's own default only runs in an installed copy).
+- **The channel comes with the installer and can be changed in the settings.** One value `$Channel` in `scripts/build-installer.ps1` is baked into the bundles (`HALFCUBE_CHANNEL`, from which `currentVersion().channel` follows), passed to `vpk pack --channel` and written into the setup's `payload.json`. After `vpk pack` the build script reads `<channel>` back from the finished package and stops on a mismatch. At the first start, `followedChannel` writes the channel of the build into `update-channel.json`; from then on only this file counts.
+- **Why a file of its own:** a release reaches every channel. Whoever follows Nightly and installs a release then has a package with `<channel>release</channel>`. Without `ExplicitChannel`, Velopack would offer only releases from then on. The file lies in the installation next to `Update.exe`: an update replaces only `current`, so the choice stays. A setup that is run over an installation starts with an empty folder, so the channel of that setup applies. Uninstalling removes it.
+- **Order across the channels:** of one commit the release is above the beta and the beta above the nightly, and a higher commit is always above. Velopack takes the highest version of the feed and offers it only if it is newer than the installed one. Changing to a calmer channel therefore means waiting until a newer version appears there.
+
+### Fixed feeds per channel
+
+Three GitHub releases serve only the updater: `feed-nightly`, `feed-beta` and `feed-release`. Each holds `releases.<channel>.json` and the full packages this file names. The program reads `https://github.com/sushiflux/HalfCube/releases/download/feed-<channel>/releases.<channel>.json`, a plain file address without an API limit.
+
+| Feed | Content |
+|---|---|
+| `feed-nightly` | nightlies and releases |
+| `feed-beta` | betas and releases |
+| `feed-release` | releases only |
+
+`scripts/ci/update-feeds.ts` (rules in `update-feeds-lib.ts`, access to GitHub in `update-feeds-store.ts`) keeps them current:
+
+- The file names the ten newest versions, newest first. Only the newest entry carries release notes, because every program loads the file on every check.
+- The old feed is merged with the feed files of the published version releases. A run therefore catches up on what an earlier one did not manage, and a damaged or missing feed file is made anew.
+- Packages first, the feed file last. It is uploaded as `next.releases.<channel>.json` and takes the place of the old one by renaming. If a step fails, the old file still applies. While it is renamed the file is missing for a moment; a check at exactly that time reports `HC-UPDATE-001`.
+- If the feed changes during the run, the merge starts over (at most three times).
+- The script never changes or deletes version releases and tags. Installed versions that still use the GitHub source keep finding their updates there.
+- `prune` removes packages a feed no longer names, only from the three feed releases. The step runs in the workflow only when the repository variable `PRUNE_UPDATE_FEEDS` is `true`. Without it, the feed releases grow by one full package per version.
+- To withdraw a version: delete its version release and take its entry out of the feed files. If the version release stays, the next run enters it again.
+
+The repository setting "Immutable releases" has to stay off, otherwise the feed releases can no longer be changed.
 
 ## 2.5 Local tests
 
@@ -111,14 +152,16 @@ Environment variable `HALFCUBE_UPDATE_FEED` (read in `desktop/src/main.ts`, eval
 Test of an update across several versions:
 
 1. Build with `scripts/build-installer.ps1 -FeedDir <folder> -VersionId v2026.11.20.1.1`.
-2. Repeat with two more, different `-VersionId` values. The folder is not wiped, `vpk` writes deltas between the packages.
+2. Repeat with two more, different `-VersionId` values. The folder is not wiped and serves as the feed.
 3. Install the first setup and start the program with `HALFCUBE_UPDATE_FEED=<folder>`.
 
 `-VersionId` and `-FeedDir` are for local tests only. With `-Ci` and in a CI tag build they are rejected. A build with `-VersionId` overwrites the bundles in `_build` that the local dev environment uses (run `scripts\dev.ps1 -Neubau` afterwards).
 
 Dev build: the page parameter `?updates-demo=…` shows every state with made-up data (`none`, `uptodate`, `found`, `dl`, `ready`, `exit`, `failed`, `faildl`, `newerfail`, `news`). `?updates-demo=newerfail` shows a ready update whose newer update could not be downloaded (error code `HC-UPDATE-003`); the button """Try again""" succeeds there. The demo module belongs to the `dev` channel only and is missing from every shipped bundle (`__HC_UPDATES_DEMO__`).
 
-Tests: `tests/unit/updates/`, `tests/unit/ci/`, `tests/e2e/specs/updates.spec.ts`.
+`&updates-channel=fail` makes changing the channel fail with `HC-UPDATE-005`.
+
+Tests: `tests/unit/updates/`, `tests/unit/ci/`, `tests/e2e/specs/updates.spec.ts`. `velopack-feed.test.ts` loads the real Velopack library and checks, on a made-up installation, which version each channel is offered, also through a server that redirects like GitHub. `update-feeds.test.ts` checks the feed job against a GitHub in memory and breaks the longest run off at every single step.
 
 ### Soak test of the engine's crash safety
 
@@ -143,14 +186,14 @@ The report of each run (seed, per cycle the kind, duration and memory values) is
 
 ## 2.6 Release path (CI)
 
-The release consists of two jobs in `.github/workflows/ci.yml`. Both run only for a `v*` tag, after all other jobs (`windows`, `web`, `ci-ok`). The jobs `linux` and `engine-wasm` run only on a manual start (`workflow_dispatch`) since 2026-12-14; the job `linux` (compile check of the engine on Linux and `npm run check:notices`) is therefore no longer part of every run, because only Windows is built for now; check the third-party notices locally with `npm run check:notices` before a Nightly, Beta or Release. The split separates who runs third-party code from who may write: the job that runs `npm ci` and the project scripts has read access only. The job with write access runs nothing from the repository.
+The release consists of three jobs in `.github/workflows/ci.yml`. They run only for a `v*` tag, after all other jobs (`windows`, `web`, `ci-ok`). The jobs `linux` and `engine-wasm` run only on a manual start (`workflow_dispatch`) since 2026-12-14; the job `linux` (compile check of the engine on Linux and `npm run check:notices`) is therefore no longer part of every run, because only Windows is built for now; check the third-party notices locally with `npm run check:notices` before a Nightly, Beta or Release. The split separates who runs third-party code from who may write: the job that runs `npm ci` and the project scripts has read access only. Of the two jobs with write access, `release-publish` runs nothing from the repository and `update-feeds` exactly one script without dependencies.
 
 **Job `release-build`** (Windows, `contents: read`, 60 minutes):
 
 1. Checkout without stored credentials. The annotated tag is fetched again explicitly with the read-only token, because the platform line lives in the tag object.
 2. `npm ci`, then `scripts/ci/release.ts info`: checks the tag against `version.txt`, reads the channel and the platform line. Only `windows-desktop` and `all` are built; for other targets the job ends without publishing. Outputs: channel, title (the readable version), prerelease, Windows yes/no.
 3. `release.ts body` writes the release text (only this version's entry, English then German; without an entry a neutral text with a notice line in the log; an entry in one language only fails the job). `release.ts excerpt` writes Velopack's release notes (see below).
-4. The engine comes as an artifact from the `windows` job. `scripts/build-installer.ps1 -Ci` builds the package. Before that, `vpk download github` fetches the channel's previous package (only that program gets the token) so that `vpk pack` writes a delta. The script puts what is published into `<OutDir>\release`: the own setup, the packages, a slim `releases.<channel>.json` (no HTML, only the full package carries Markdown) and `build-result.json`.
+4. The engine comes as an artifact from the `windows` job. `scripts/build-installer.ps1 -Ci` builds the package, always the full one without a delta. The step gets no token. The script puts what is published into `<OutDir>\release`: the own setup, the package, a slim `releases.<channel>.json` (no HTML) and `build-result.json`.
 5. Two artifacts are uploaded: `release-files` (the `release` folder) and `release-text` (only `body.md`), kept for three days.
 
 **Job `release-publish`** (Ubuntu, `contents: write`, 15 minutes, no checkout, no npm, no project script):
@@ -158,6 +201,8 @@ The release consists of two jobs in `.github/workflows/ci.yml`. Both run only fo
 1. Downloads both artifacts. Without a token, an embedded script checks everything the updater will read later: file set, file names, sizes and SHA-256 values against the feed, the Velopack version against the tag (the mapping of tag to channel and version is that of `Get-PackVersion` in `build-installer.ps1`; `tests/unit/ci/release-workflow.test.ts` runs this script against sample files). On any problem nothing is published.
 2. With `gh`: a published release of the same tag stops the job, a draft of an earlier run is replaced. `gh release create --draft` with the files, then `gh release edit --draft=false`. The updater never sees a half-filled release.
 3. Finally the job fetches the feed file publicly (up to six attempts). Only reachability is checked; the content was checked before.
+
+**Job `update-feeds`** (Ubuntu, `contents: write`, 45 minutes, after `release-publish`): checks out only `scripts/ci` and `branding`, without stored credentials and without npm, and calls `update-feeds.ts update` (rules in section 2.4, "Fixed feeds per channel"). Then `verify` reads the feeds through the public address, without a token. The token is only in the steps that change releases. Only one such job runs at a time, because a release changes all three feeds. A failure here leaves the version release untouched; "Re-run failed jobs" does what is missing.
 4. Only one publish per channel runs at a time (`concurrency`, no cancelling). GitHub keeps one waiting run per group: of three tags of one channel pushed in quick succession the middle one is dropped; push that tag again.
 
 `vpk upload github` is not used: it also uploads Velopack's bare setup and makes the package's notes the release body. The only download of the release is the own setup.
@@ -168,7 +213,7 @@ Right after packaging, `scripts/build-installer.ps1` uses `@electron/fuses` (MIT
 
 ### WebAssembly compile probe
 
-The job `engine-wasm` in `.github/workflows/ci.yml` compiles the engine with Emscripten (container `emscripten/emsdk`, tag and digest in `EMSDK_IMAGE`, the same in `engine/scripts/build-wasm.ps1`) as a probe only: no tests, no package, nothing published, so the code does not drift away before the browser demo. Flow: `scripts/ci/build-wasm-linux.sh` starts the container, `engine/docker/wasm-build.sh` builds OCCT statically for WebAssembly (cached in `engine/_build/occt-wasm-install`, key from `scripts/ci/occt-key.mjs wasm` and `EMSDK_KEY`) and then `engine/src/platform/main_wasm.cpp` through the `EMSCRIPTEN` branches of `engine/CMakeLists.txt`. Its first green run on GitHub was on 2026-12-14; since the same day it runs, like `linux`, only on a manual start (`workflow_dispatch`) and is part of neither `ci-ok` nor the release jobs, because only Windows is built for now. When the static OCCT is built but the engine fails, `scripts/ci/build-wasm-linux.sh` still hands the OCCT out, so the cache keeps it and the next run saves that build. In WebAssembly the engine runs single-threaded (no cancel during a computation, no ping while busy). The worker on the app side is not restored. Tests: `tests/unit/ci/wasm-probe.test.ts`.
+The job `engine-wasm` in `.github/workflows/ci.yml` compiles the engine with Emscripten (container `emscripten/emsdk`, tag and digest in `EMSDK_IMAGE`, the same in `engine/scripts/build-wasm.ps1`) as a probe only: no tests, no package, nothing published, so the code does not drift away before the browser demo. Flow: `scripts/ci/build-wasm-linux.sh` starts the container, `engine/docker/wasm-build.sh` builds OCCT statically for WebAssembly (cached in `engine/_build/occt-wasm-install`, key from `scripts/ci/occt-key.mjs wasm` and `EMSDK_KEY`) and then `engine/src/platform/main_wasm.cpp` through the `EMSCRIPTEN` branches of `engine/CMakeLists.txt`. Its first green run on GitHub was on 2026-12-14; since the same day it runs, like `linux`, only on a manual start (`workflow_dispatch`) and is part of neither `ci-ok` nor the release jobs, because only Windows is built for now. When the static OCCT is built but the engine fails, `scripts/ci/build-wasm-linux.sh` still hands the OCCT out, so the cache keeps it and the next run saves that build. In WebAssembly the engine runs single-threaded (no cancel during a computation, no ping while busy). The same script with `-Demo` builds the engine of the browser demo (chapter 65). Tests: `tests/unit/ci/wasm-probe.test.ts`.
 
 ### Release notes up to the size limit
 
@@ -202,9 +247,9 @@ All views read customer changelogs of the same shape (parser `app/src/updates/ch
 
 **Notice for a newer update:** phase `ready` or `on-exit` with `newerDownloadFailed` (type `NewerDownloadFailure`: offer and error). `newerFailure(phase)` in `view-model.ts` returns it; `detailError` hands its error to the detail view. In the update card the card then grows from 128 to 168 px, with the row at its bottom edge; in the update window the row sits above the buttons. "Details" opens the error view (`openUpdateError`), "Try again" calls `startDownload`, in the main process `download()`: the source is read again first (see 2.2). If the newer update is no longer offered, the notice disappears. Every check tests this; Velopack keeps reporting the already ready version. Without a network the notice shows `HC-UPDATE-001`. The ready update is kept in every case.
 
-# 3 Project file .hcube, format 1
+# 3 Project file .hcube
 
-A HalfCube project file (`.hcube`) is a ZIP container that holds the document as text. This chapter describes format 1 as the code has it: layout, manifest, digest, reading and writing rules, limits, error codes, atomic saving, lock file, path tokens, the close guard, automatic backup with recovery and the file commands in the command registry and the extrusion of a body face.
+A HalfCube project file (`.hcube`) is a ZIP container that holds the document as text. This chapter describes the file format as the code has it, for today's document format 4 and the older versions the reader still reads (3.14): layout of the container (3.2), manifest, digest, reading and writing rules, limits, error codes, atomic saving, lock file, path tokens, the close guard, automatic backup with recovery and the file commands in the command registry. The contents of `history.json` (components, formulas, conditions and formulas for counts included) are in 3.18. The source of truth is the code of the engine (`engine/src/file/`), the protocol files under `protocol/` and the rules of the app (`app/src/document/`), not other documents.
 
 ## 3.1 Overview
 
@@ -220,7 +265,7 @@ A HalfCube project file (`.hcube`) is a ZIP container that holds the document as
 | Close guard | `desktop/src/files/close-guard.ts` | Asks the page whether the window may close. |
 | Page answer | `app/src/files/close-responder.ts` | The page answers the close question; without a handler or after a crash it keeps the backups. |
 | File flow of the page | `app/src/files/flow.ts`, `problem.ts`, `host.ts` | New, open, save, close question, recovery; maps errors to an `HC-FILE` code. |
-| Automatic backup | `app/src/files/autosave.ts`, `autosave-host.ts`, `autosave-writer.ts` | Scheduler, wiring and hand-over to the main process. |
+| Automatic backup | `app/src/files/autosave.ts`, `autosave-host.ts`, `autosave-writer.ts`, `backup-pack.ts`, `plain-pack.ts` | Scheduler, wiring, hand-over to the main process and packing of the backup (3.15). |
 | Recovery | `desktop/src/recovery/recovery-service.ts`, `recovery-ipc.ts`, `recovery-main.ts` | Backup folder, instance markers, offering and restoring. |
 | Command registry | `app/src/commands/` | `document.new`, `document.open`, `document.save`, `document.saveAs` in `builtin-document.ts`. |
 | IPC | `desktop/src/files/files-ipc.ts`, `files-main.ts`, `desktop/src/preload.ts` | Validates every request from the page and wires service, guard and window together. |
@@ -250,7 +295,9 @@ flowchart TB
   Z --> A["manifest.json<br/>stored, always the first entry"]
   Z --> B["history.json<br/>deflate, level 6"]
   Z --> C["thumbnails/preview.png<br/>stored, only with a thumbnail"]
-  Z -.-> D["cache/<br/>not written in format 1"]
+  Z --> M["meshes/checksum.bin<br/>deflate level 1, one per mesh file"]
+  Z --> S["shapes/checksum.brep<br/>deflate level 1, one per shape file"]
+  Z -.-> D["cache/<br/>not written"]
 ```
 
 *Figure 3.2: Entries of the container.*
@@ -260,7 +307,9 @@ flowchart TB
 | `manifest.json` | stored | Recognition of the file and metadata (see 3.3). Always the first entry. |
 | `history.json` | deflate | The document text (feature history) exactly as the page handed it over. |
 | `thumbnails/preview.png` | stored (PNG is already compressed) | Preview image; only when the page sent one. |
-| `cache/` | – | Reserved for computed geometry. Format 1 writes **no** entry for it (not even an empty folder). Its format is not decided; the history alone always suffices. The reader reads only the entries named above but counts unknown ones towards the limits. |
+| `meshes/<checksum>.bin` | deflate, level 1 | The mesh file of a `meshImport` step, unchanged as it was inserted, once per checksum. The checksum in the name is SHA-256 over the bytes of the file (64 lower-case hex characters). Since document format 3 (`engine/src/file/project_file.hpp`). |
+| `shapes/<checksum>.brep` | deflate, level 1 | The shape file of a `cadImport` step (chapter 50), named the same way. Since document format 3. |
+| `cache/` | – | Reserved for computed geometry. The engine writes **no** entry for it (not even an empty folder). Its format is not decided; the history with the mesh and shape files alone always suffices. The reader reads only the entries named above but counts unknown ones towards the limits. |
 
 There are no ZIP comments, no extra fields and no encryption.
 
@@ -290,7 +339,7 @@ The text has a fixed key order, two-space indentation and a newline at the end. 
 | `thumbnail` | string, optional | Entry name of the preview image. If the field is missing, the file has none. If it names an entry that is not there, the file is damaged. |
 | `savedAt` | string, optional | The reader knows the field (UTC, ISO 8601) and reports it as `savedAt`. **The writer does not write it**, so that two saves of the same document give the same bytes (see 3.6). |
 
-The reader ignores any other fields. The manifest may be at most `maxManifestBytes` long.
+The reader ignores any other fields. The manifest may be at most `maxManifestBytes` long. `packProject` writes the manifest with exactly these fields and with `thumbnail` only when a thumbnail is in the file. The page writes a manifest of the same kind (without a thumbnail) when it packs a small backup itself (3.15).
 
 ## 3.4 Digest of the history (historyDigest)
 
@@ -308,22 +357,23 @@ The constant separates this digest from other SHA-256 values over the same bytes
 
 `history.json` is the document text according to `protocol/document.schema.json`: a JSON object with at least the integer field `format` (format version) and the non-empty string field `documentId`. `serializeDocument` puts the keys in the order of the type description and writes the text without line breaks and without indentation (`JSON.stringify` without a spacing argument): both made up more than half of the text of a large document and count towards `maxHistoryBytes` (3.8). Files that were still written with indentation are read by the engine all the same.
 
-The engine checks only what it needs for the container: valid UTF-8 JSON (strict reading, 3.7), an object, `format` and `documentId`. **It checks the document schema neither when packing nor when unpacking**; `assertValidDocument` in the page and the command `model.sync` do that.
+The engine checks only what it needs for the container: valid UTF-8 JSON (strict reading, 3.7), an object, `format` and `documentId`, and it reads `type` and `checksum` of the steps `meshImport` and `cadImport` to find the mesh and shape files (`namedFiles`). **It checks the document schema neither when packing nor when unpacking**; `assertValidDocument` in the page and the command `model.sync` do that. What the text contains is in 3.18.
 
 ## 3.6 Writing (document.pack)
 
-`document.pack` receives the text of `history.json` and optionally a PNG in its payload. It answers with the bytes of the file, `formatVersion` and `historyDigest`. Checks in this order (`packProject`):
+`document.pack` receives the text of `history.json`, optionally a PNG and optionally the mesh and shape files (field `meshes`, each entry a checksum and the bytes) in its payload. It answers with the bytes of the file, `formatVersion` and `historyDigest`. Checks in this order (`packProject`):
 
 1. `history.json` at most `maxHistoryBytes` (otherwise `limit_exceeded`, `historyBytes`).
 2. Thumbnail at most `maxThumbnailBytes`, with a PNG signature and image header (otherwise `bad_message`), width and height each at most `maxThumbnailPixels`.
 3. Strict JSON reading of `history.json` (error: `bad_document`), an object, integer `format`.
 4. `format` greater than `documentFormat`: `unsupported_document`. Smaller: `bad_document` (files are written with the current version only).
 5. `documentId` is a non-empty string.
-6. Manifest at most `maxManifestBytes`; finished file at most `maxProjectFileBytes`.
+6. Mesh and shape files (`meshesToPack`): every checksum sent consists of 64 lower-case hex characters and occurs only once (otherwise `bad_message`). Every checksum that a `meshImport` or `cadImport` step names must be among those sent (otherwise `bad_document`: the file would lose the mesh); every file is at most `maxMeshBytes` (`limit_exceeded`, `meshBytes`) and its bytes must match the checksum (otherwise `bad_message`). Files that are sent but named by no step stay out of the container, so the page may send everything it has.
+7. Manifest at most `maxManifestBytes`; finished file at most `maxProjectFileBytes`.
 
 **Deterministic:** the same history and the same thumbnail give the same bytes (for the same engine build). This is how:
 
-- fixed entry order: manifest, history, thumbnail;
+- fixed entry order: manifest, history, thumbnail, then the mesh and shape files in the order in which the timeline first names them (deflate level 1: a higher level takes about three times as long and hardly makes them smaller);
 - fixed DOS time stamp 1980-01-01 00:00:00 in every entry, never a real time;
 - "made by" MS-DOS, version 2.0, external attributes 0, no extra fields, no comment;
 - deflate level 6 through Boost.Beast (a port of zlib);
@@ -356,7 +406,8 @@ flowchart TD
   FV -->|"yes"| HI["Unpack history.json,<br/>check digest and JSON"]
   HI -->|"error"| X3
   HI --> TH["Check thumbnail, if named"]
-  TH --> OK["Result: history, thumbnail, metadata"]
+  TH --> NF["Read mesh and shape files,<br/>check the checksum of each"]
+  NF --> OK["Result: history, thumbnail, files, metadata"]
 ```
 
 *Figure 3.3: Order of the checks when opening.*
@@ -367,7 +418,7 @@ Details:
 - **Local header:** must repeat flags, method, name, CRC and sizes of the directory (with a data descriptor, those as well).
 - **Overlap:** two entries that share bytes are a known route to decompression bombs and are refused.
 - **Unpacking:** into a buffer of exactly the declared size. A stream that wants to write more stops there. Afterwards length and CRC-32 must match.
-- **Order of contents:** manifest (recognition, then format version, then digest and id), then `history.json` (digest, strict JSON, `format` and `documentId` equal to the manifest), then the thumbnail (PNG header, size). The format version is checked **before** the digest, so a file from a newer version is reported as newer.
+- **Order of contents:** manifest (recognition, then format version, then digest and id), then `history.json` (digest, strict JSON, `format` and `documentId` equal to the manifest), then the thumbnail (PNG header, size), then the mesh and shape files `history.json` names (`namedFiles`: steps `meshImport` and `cadImport`, one per checksum, in the order of the timeline). If a file is missing or its SHA-256 does not match the name, the file is damaged (`damaged_project_file`); if it is larger than `maxMeshBytes` it is `limit_exceeded` (`meshBytes`). Other entries in the container are not read. The format version is checked **before** the digest, so a file from a newer version is reported as newer.
 - **Strict JSON** (`parseStrictJson`, for manifest and history): nesting at most `maxJsonDepth`; a key twice in the same object is refused (a common parser would silently keep one, and two readers could see different documents); syntax errors. Invalid JSON in the manifest or history is `damaged_project_file`, nesting that is too deep is `limit_exceeded` (`jsonDepth`).
 
 ## 3.8 Limits
@@ -383,6 +434,7 @@ All values are protocol constants (`protocol/engine-protocol.json`) and appear i
 | `historyBytes` | `maxHistoryBytes` | 12,582,912 (12 MiB) | Unpacked `history.json`; also the largest document `document.pack` accepts. |
 | `thumbnailBytes` | `maxThumbnailBytes` | 2,097,152 (2 MiB) | Thumbnail. |
 | `thumbnailPixels` | `maxThumbnailPixels` | 1024 | Width and height of the thumbnail, each on its own. |
+| `meshBytes` | `maxMeshBytes` | 268,435,456 (256 MiB) | One mesh or shape file in the container (when packing and when reading; `maxShapeBytes` has the same value and applies to `shape.load` and `cad.read`). |
 | `unpackedBytes` | `maxUnpackedBytes` | 536,870,912 (512 MiB) | Sum of the declared sizes of all entries. |
 | `compressionRatio` | `maxCompressionRatio` | 1000 | Ratio of unpacked to packed size per deflate entry; more counts as a decompression bomb. Stored entries must declare equal sizes. |
 | `jsonDepth` | `maxJsonDepth` | 64 | Nesting of arrays and objects in manifest and history. |
@@ -422,7 +474,7 @@ The engine answers with the protocol error (`code`, `message`, optional `detail`
 - **Duplicate names**, ignoring (ASCII) letter case; **overlapping** entries.
 - **Unsafe names:** empty; not valid UTF-8 (per RFC 3629: no overlong forms, no surrogates, nothing above U+10FFFF); control characters (below U+0020, U+007F, U+0080 to U+009F); backslash; colon (drive letter, alternate data stream); a leading `/` (absolute path); an empty path segment; a segment `.` or `..`.
 
-Writing adds `bad_message` (thumbnail is not a PNG), `bad_document`, `unsupported_document` and `limit_exceeded` (3.6). The codes `HC-FILE-004`, `-006`, `-015` and `-016` are not assigned by the engine but by the page in `app/src/files/problem.ts`: `damaged_project_file` and a failed check of the unpacked document (`validate.ts`) give `HC-FILE-004` (the check names at most `MAX_DOCUMENT_PROBLEMS` = 200 violations and stops there; the message shows the first 8 of them, `problemFromDocumentCheck`); `refused_structure` and `limit_exceeded` give `HC-FILE-006` (for a limit with the name of the limit); every other engine error when reading and an engine that does not answer give `HC-FILE-016`; an error when packing gives `HC-FILE-015`. The error codes of the file service (`HC-FILE-001`, `-002`, `-010` to `-014`) are in 3.10, all codes in 3.16.
+Writing adds `bad_message` (thumbnail is not a PNG, wrong checksum of a mesh file), `bad_document` (also: a mesh file that a step names was not sent), `unsupported_document` and `limit_exceeded` (3.6). The codes `HC-FILE-004`, `-006`, `-015` and `-016` are not assigned by the engine but by the page in `app/src/files/problem.ts`: `damaged_project_file` and a failed check of the unpacked document (`validate.ts`) give `HC-FILE-004` (the check names at most `MAX_DOCUMENT_PROBLEMS` = 200 violations and stops there; the message shows the first 8 of them, `problemFromDocumentCheck`); `refused_structure` and `limit_exceeded` give `HC-FILE-006` (for a limit with the name of the limit); every other engine error when reading and an engine that does not answer give `HC-FILE-016`; an error when packing gives `HC-FILE-015`. The error codes of the file service (`HC-FILE-001`, `-002`, `-010` to `-014`) are in 3.10, all codes in 3.16.
 
 ## 3.10 Saving: atomic
 
@@ -614,6 +666,7 @@ An entry is two files, and a crash between them must not leave a mismatched pair
 - **Limits:** `MAX_RECOVERY_DOCUMENTS` = 64 entries per instance; a container at most `maxProjectFileBytes`; the document id must match `^[A-Za-z0-9_-]{8,64}$`, so it can never name a path. Files in the folder that no record points to are removed at start when older than `STRAY_AGE_MS` (1 hour). A damaged record is skipped and noted once in the log.
 - **Restore** (`restore`): If the entry belonged to a file, `files.attach` binds it again like an open (with a lock file; with a foreign lock the service answers `locked`, the page asks, and `force` follows). If the file is gone, it answers `originalGone` and the document comes back untitled. If the file changed by more than 2 s after the backup, the dialog shows the note “file changed”. The entry is taken over with `hold: "restored"`: only the first write of the page that could read the container lifts that. If unpacking fails, the entry stays. Known remainder: if the user closes with “Don't save” less than 3 s after restoring, the entry stays and is offered once more at the next start.
 - **End of a window:** `releaseOwner` deletes the entries of a closed window whose documents are decided (no `hold`). `shutdownSync` does so synchronously at a clean end of the program and removes the own marker; held entries stay, and because the marker goes they are offered at the next start.
+- **Packing the backup** (`backup-pack.ts`, `plain-pack.ts`): a document whose history and mesh files together are at most `MAX_PLAIN_BYTES` (8 MiB) is packed by the page itself (`packPlain`), so the backup is also made while the engine is calculating or restarting. The container then has the manifest, `history.json` and the mesh and shape files, all uncompressed ("stored"), without a thumbnail, with the same digest and the fixed time stamp of the engine's writer; the engine reads it like any other. A larger document is packed by the engine (`packDocument`). If the page lacks a mesh file, `createBackupPacker` looks for it first in the last backup and in the project file; until that is settled no backup is written (`MeshFilesPending`), so it does not replace the one backup that still has the file. Only a file that is nowhere is replaced by a placeholder (`mesh-placeholder.ts`). A file the user saves is always packed and checked by the engine.
 - **Errors:** writing and deleting own entries give `HC-FILE-020`; listing, restoring and deleting a foreign entry give `HC-FILE-021`.
 - **A document that is too large:** If the history is larger than `maxHistoryBytes`, `packDocument` throws `HistoryTooLong`. `AutosaveHost.guardedWrite` turns it into `HC-FILE-020` with `size` and `maxSize`, without the "again soon" that applies to a missing engine (`NOT_YET_CODE`). The notice is then called "The document is too large to save" and names both sizes (`files.notice.autosaveTooLongTitle`, `autosaveTooLongText`); it says that the last changes can neither be backed up nor saved. Saving reports the same case as `HC-FILE-015` (3.16). Neither writes anything.
 
@@ -659,6 +712,112 @@ Rules of the registry (`app/src/commands/registry.ts`):
 - The registry keeps no record of the commands that ran. A journal that turns direct manipulation into editable script code is deliberately not part of the design.
 
 **Ownership of the open document** (`CommandWorkspace`, `app/src/commands/workspace.ts`): The workspace is the single owner of the open sketch. The UI opens and finishes sketches through the sketch commands and reads the open editor from there. A sketch opened by a command, a shortcut or a test is the one the UI shows; there is never a second editor on the same document. Undo inside an open sketch reaches back only as far as the steps made in the sketch. The workspace also keeps track of which dialog holds the model preview (`claimDialog`).
+
+## 3.18 Contents of history.json (document format 4)
+
+`history.json` is the document as one JSON object. 3.2 to 3.17 describe the container around this text; this section describes the text itself. It names only what is in the code and in the schema.
+
+### Sources
+
+| Source | Role |
+|---|---|
+| `protocol/engine-protocol.json` and `protocol/parts/` | The types of the stored document, their fields and their limits are written here (6.1). Change them only here. |
+| `protocol/document.schema.json` | Generated from them (`node protocol/generate.mjs`, checked by `npm run check:protocol`): JSON Schema 2020-12 of the stored document, `$id` `urn:halfcube:document:4`. All object types have `additionalProperties: false`. |
+| `app/src/document/generated/document-schema.ts` | The same schema as a value for `validate.ts`. |
+| `app/src/document/validate.ts` | `documentProblems`: first the schema (a field the schema does not know is a violation: "is not a field of this object"), then the limits of the model (`modelLimitProblems`), the length of the parameter comments and, only if nothing was found up to then, the rules a schema cannot express: views, selection sets, origin and start view, transparency, ids, components, materials, steps, bundles, the rollback marker, groups, analyses and last the formulas. At most `MAX_DOCUMENT_PROBLEMS` (200) violations. |
+| `engine/src/model/document.cpp` | The engine's check at `model.sync`; every violation is `bad_document` with the path. |
+| `app/src/document/types.ts` | The TypeScript types (by hand, built on the schema). |
+
+The engine does not read every field: what it does not read is said in the description of the field in the schema ("The engine does not read it"). Only the app checks those fields.
+
+### The top-level fields
+
+`serializeDocument` writes the keys in the order of the type description (`canonicalDocument`) without indentation (3.5).
+
+| Field | Required | Content |
+|---|---|---|
+| `format` | yes | Document format, an integer from 1 (3.14). Equal to `formatVersion` in the manifest. |
+| `documentId` | yes | A non-empty string. Equal to `documentId` in the manifest. |
+| `settings` | yes | `DocumentSettings`: `lengthUnit` (`mm`, `cm`, `m`, `in`, `ft`; required), `lengthDecimals` and `angleDecimals` (0 to 6, 3 when absent), `massUnit` (`g`, `kg`, `lb`, `g` when absent). Display and input only; everything is stored in mm and degrees. The engine does not read them. |
+| `nextId` | yes | The next free id number, an integer from 1. Never goes down, also not after undo. |
+| `nextParameter` | no | Counter of the dimension names `d0`, `d1` … (`Dimension.number`), from 0. When it is absent a reader numbers the dimensions in the order they were made (`numberDimensions`). |
+| `parameters` | yes | The list of parameters (see "Formulas"). |
+| `components` | yes | The tree of components with their bodies (see "Components"). |
+| `timeline` | yes | The steps in order, each a variant of the union `Feature` with `type`. |
+| `rollbackBefore` | no | Id of a step: the rollback marker stands before it, from it on nothing is built. An id that is no step is `bad_document`. |
+| `stepGroups` | no | Groups of steps of the timeline (`TimelineGroup`). Only the app checks them. |
+| `views`, `analyses`, `selectionSets`, `originHidden`, `startView` | no | Saved views, analysis entries, selection sets (at most 100), hidden parts of the origin, the start view. The engine does not read them. |
+| `materials`, `appearances` | no | Physical materials and appearances, each at most `maxMaterialEntries`. The bodies name them by id. The engine checks them (ids, density, colour, ranges) and computes nothing from them. |
+
+Ids are a kind letter plus a number from `nextId`, unique in the whole document and never reused: `p` point, `l` line, `c` circle, `r` arc, `e` ellipse, `u` ellipse arc, `n` spline, `o` conic, `t` text, `m` pattern, `k` constraint, `d` dimension, `f` timeline step, `b` body, `s` sketch step, `v` saved view, `a` analysis, `x` material, `y` appearance, `g` group, `w` selection set, `h` component, `q` parameter (`store.newId("q")` in `parameters.ts`); the top component is always called `root`. In a sketch the ids of its elements must not contain any of the characters `. [ ] ~ * # + , |` and must not start with `@`; the engine builds the names of region pieces, crossings and text outlines from them. Ids with `@` are fixed references of a sketch (`@origin`, `@axisU`, `@axisV`, and in a sketch on a body face its projected geometry) and never elements of its lists.
+
+### Formulas
+
+A quantity is an object with `value` (what counts) and, when it comes from a formula, `expression` (the text `value` was calculated from). There are three forms:
+
+| Type | Fields | Used for |
+|---|---|---|
+| `Quantity` | `value`, `unit` (`mm` or `deg`), `expression` (optional) | Lengths and angles: dimensions, fields of the steps, distances and directions of a pattern. Lengths at most `maxModelExtentMm` (3.8). |
+| `Scalar` | `value`, `expression` (optional) | Numbers without a unit: the counts of a `pattern` step, factors. |
+| `Parameter` | `id`, `name`, `value` (`ParameterValue`: `value`, `unit` `mm`, `deg` or `number`), `expression`, `comment`, `favorite` | Named values of the document. The text the user typed is in `Parameter.expression`; `ParameterValue.expression` is not written and only read because the value was a `Quantity` before format 4. `comment` has at most `maxParameterCommentChars` characters. `favorite` is only stored as `true`. The unit `number` is a plain number; the app never sends such parameters to the engine (`withoutSingleCounts`, `model/engine-input.ts`). |
+
+Rules that hold for every formula:
+
+- **`value` counts, `expression` is only the text.** The engine never reads `expression`. The app removes it before `model.sync` and `sketch.solve` (`withoutFormulas`, `withoutCountFormulas`, `withoutSingleCounts`, 13.3). `document.pack` and `document.unpack` carry the formulas: they are in the file.
+- **On opening, the formula wins.** `recalculateOpened` (`expression-bindings.ts`) calculates every formula again and replaces a stored `value` that differs; the status line names the number of changed values (13.2). A formula that cannot be calculated, a circular reference, a doubled name or a formula on a reference dimension (`driving: false`) does not pass the file check (`expressionProblems`, `HC-FILE-004`).
+- **Where a formula may stand** (`collectSlots`): at every parameter, at every driving dimension (`Dimension.value.expression`), at every object of a step that has a numeric `value` and a text `expression` up to six levels below the step (`walkFields`) and at the quantities of a sketch pattern: `spacing1`, `spacing2`, `direction1`, `direction2`, `angle`. The counts have fields of their own (see "Counts as formulas").
+- **One spelling.** The text is stored with the signs and words of conditions in one fixed form (`canonicalExpression`): `<=`, `>=`, `<>`, `=` and lower-case words. A number without a unit that met a length gets the unit of the document behind it ("d0 + 5" becomes "d0 + 5 mm", `pinBareLengths`), so the formula means the same after a change of the unit. The formula language is the same in every interface language, so a file reads the same everywhere; arguments are separated by `;`.
+- **Limits:** at most `MAX_EXPRESSION_LENGTH` (1000) characters, `MAX_EXPRESSION_DEPTH` (32) nesting levels, 32 arguments per call, names at most 64 characters.
+
+**Conditions and comparisons.** There is no field and no type of its own for them: they are text in the same `expression` fields. The grammar is in the head of `app/src/document/expressions.ts`:
+
+```
+value   := and ("or" and)*
+and     := not ("and" not)*
+not     := "not" not | compare
+compare := sum [("=" | "<>" | "<" | "<=" | ">" | ">=") sum]      (also == != ≤ ≥ ≠; no chains)
+primary := … | "if" "(" value ";" value ";" value ")" | …
+```
+
+- `if(condition; then; else)` may be nested. The condition is one comparison or several joined by `and`, `or` and `not`. `and`, `or` and `not` stand between the comparisons and are no functions.
+- A comparison gives a **truth value**. It is no number, is never stored, cannot be calculated with and is no result (`truthNotNumber`, `truthResult`, `conditionNeeded`).
+- Both branches of an `if` and both sides of a comparison have the same kind of quantity; a number without a unit adapts as in a sum (`branchKinds`, `dimensionMismatch`).
+- "Equal" holds within `COMPARE_ABSOLUTE` (1e-9) and `COMPARE_RELATIVE` (1e-11): 20 cm = 200 mm and 0.1 + 0.2 = 0.3 hold; `<` and `>` exclude what is equal.
+- The branch that is not chosen must still make sense: its text must be readable, its names must exist and its kind of quantity must fit. Only calculation errors (division by zero, square root of a negative number, overflow) do not count there, so `if(n = 0; 0; 10 / n)` works. The same holds for the right side of `and` and `or`. The names of **both** branches count as used (dependency graph, cycle check, renaming), so which values depend on which never changes with a value.
+- `if`, `and`, `or` and `not` are reserved for new names, but a document may already have a parameter with such a name: the words are read by their place (`if` only before `(`, `and` and `or` only where an operator belongs, `not` only when an operand follows). All these texts were syntax errors before, so every older formula keeps its meaning and nothing is converted. A German word in their place ("wenn", "und") is answered by the app with the right one (`foreignWord`).
+
+**Counts as formulas.** A count is more than a number: copies or sides have to be made or taken away. These fields therefore store the count **and** the text apart:
+
+| Field | Where | The count is stored in | Range |
+|---|---|---|---|
+| `SketchPattern.count1Expression` | pattern of a sketch (`rectangular`, `circular`) | `count1` (an integer from 1) | 1 to `MAX_PATTERN_INSTANCES` (`maxPatternInstances`, 500; `SKETCH_PATTERN_COUNT`) |
+| `SketchPattern.count2Expression` | `rectangular` only | `count2` (1 when absent) | as above. With this formula `count2`, `direction2` and `spacing2` are in the file also while the count is 1. |
+| `GeometricConstraint.sidesExpression` | constraint `polygon` | The number of sides is `refs.length - 1` (the references: the helper circle, then the lines) | 3 to 100 (`POLYGON_SIDES`) |
+| `PatternFeature.count1`, `count2` | step `pattern` | `Scalar.value`, formula in `Scalar.expression` | The document may hold 1 when a formula gives it; the engine takes at least 2 places (see below). |
+
+- The value must be a whole number (rounding noise is caught) in the range of the field; otherwise the formula is unusable (`countNotWhole`, `countTooSmall`, `countTooLarge`).
+- When the formula gives another count than the stored one, the app rebuilds the sketch itself, without the engine (`model/sketch-count-rebuild.ts`, `document/sketch-counts.ts`): a pattern changes by the same rules as editing it by hand, a place that stays keeps its copies and their ids; a polygon keeps corners and sides from the first one on and adds new ones at the end or removes the last ones. `value` and the lists (`instances`, `refs`) are then in the file together. If the new count is not possible (a limit of the sketch, a dimension another formula uses would go) it is an error of the formula (`countLimit`, `countInUse`).
+- The engine sees none of these formulas. `withoutCountFormulas` removes `count1Expression`, `count2Expression` and `sidesExpression` and leaves out a pattern that has only the place of its sources; `enginePattern` turns a `pattern` step with the count 1 into a form the engine knows (one row without a second direction, one column as two columns with places left out, only the place of the source as a switched-off step).
+- The count fields of the drawing tools and dialogs take a plain number, or a text that is no plain number as a formula (20.4).
+
+### Components
+
+The components are a flat list in `components`; `root` stands first, `parent` makes the tree (fields and rules: 52.1). Geometry is never stored, only the body entries:
+
+| Field of `Body` | Content |
+|---|---|
+| `id`, `name`, `createdBy` | Id, name and the id of the step that makes the body. Required. |
+| `visible` | The eye of the body. Required. |
+| `transparency` | An integer from 5 to 90 in steps of 5, only when above 0. Display. |
+| `material`, `appearance` | Ids from `materials` and `appearances`; an id that does not exist is `bad_document`. |
+| `faceAppearances` | Faces with an own appearance, by face name. A name the body no longer has is kept and ignored. |
+| `place` | Place among the bodies of the step, from 0. Either all bodies of a step have it (each number from 0 to count − 1 once) or none. Required as soon as the bodies of a step lie in several components; otherwise the order of the list counts. |
+
+`Component` has `id`, `name` and `bodies` (required) and `parent` (absent: directly below `root`), `color` (a number 0 to 63 in the colour row of the theme, never a colour value) and `hidden` (only with `true`). An unknown parent, a circle, more than `maxComponentDepth` (32) levels and a sequence of `place` the engine cannot read are `bad_document` (`checkComponentTree`, `checkBodyPlaces`). Every step names its component in `Feature.component`; a component moves, turns or changes nothing about the calculation. The engine does not get the components (52.3).
+
+### What a program does with a newer or an older file
+
+Version 4 brought the components, the conditions, the counts as formulas and the parameters with the unit `number` (3.14). All of it is optional or a new kind, so a document of versions 1 to 3 is also one of version 4. A program that reads only up to version 3 refuses a file of version 4 with `newer_format`, before any field is read.
 
 # 4 Extruding a body face
 
@@ -1378,8 +1537,9 @@ The app calculates formulas; the engine reads only numbers. A value is a `Quanti
 | `expression-graph.ts` | Dependency graph over named values (parameters, dimensions `d0`, `d1` …, fields of steps): order of calculation (Kahn's algorithm), cycles, recalculation of what a change touches. All walks are iterative, so a long chain in a hostile file does not fill the stack. |
 | `expression-input.ts` | What a value field does with the typed text: `parseValueInput` (length and angle), `parseScalarInput`. A number with a unit is still read by `quantity.ts` and stored without `expression`; only a real formula keeps its text. `NameScope` supplies the names and reports a cycle while typing. |
 | `expression-bindings.ts` | Formulas in the document: `collectSlots` (every value that is named or has a formula), `settleExpressions` (calculates all formulas in the order of their dependencies and writes the results into `value`, in the same document, so in the same undo step), `documentScope` (the names for a field), `removalRefusal` (what prevents a value from disappearing that a formula needs), `recalculateOpened`, `expressionProblems` (the file check), `renameInFormulas`. |
-| `parameter-names.ts`, `parameters.ts` | Names of the dimensions (`d` + number) and the parameters of the document (commands `parameter.add`, `.set`, `.rename`, `.remove`; there is no user interface). |
+| `parameter-names.ts`, `parameters.ts` | Names of the dimensions (`d` + number) and the parameters of the document (commands `parameter.add`, `.set`, `.rename`, `.remove`; the dialog "Change parameters" and the table commands are in 25.3). |
 | `model/expression-texts.ts` | The words for refusals (`bindingRefusalText`) and the note after opening (`recalculatedText`). |
+| `sketch-counts.ts`, `model/sketch-count-rebuild.ts` | Counts that follow a formula: the places of a pattern and the sides of a polygon (13.6). |
 
 **The language of formulas:** grammar and rules are in the head of `expressions.ts` (precedence, numbers without a unit, trigonometry in radians, separators, names, limits: `MAX_EXPRESSION_LENGTH` 1000, `MAX_EXPRESSION_DEPTH` 32). The text of a formula is stored with the document unit written in wherever a number without a unit met a length (`pinBareLengths`: "d0 + 5" becomes "d0 + 5 mm"), so that it means the same when the unit is changed later.
 
@@ -1391,11 +1551,30 @@ The app calculates formulas; the engine reads only numbers. A value is a `Quanti
 
 ## 13.3 What the engine gets
 
-`app/src/model/engine-input.ts`: `withoutFormulas(data)` removes every `expression` next to a number `value` (a parameter with its own text keeps it, the engine has always read it); `forEngine(command)` applies it to `model.sync` and `sketch.solve`. `model/engine-link.ts` calls it for every request. The engine thus sees only numbers: if a formula changes without its result changing, it is the same work for the engine (its cache is keyed by what is sent), and an engine that does not know the field yet still reads the document. `document.pack` and `document.unpack` get the formulas: they belong in the file. That the new engine accepts `Quantity.expression` there is to be checked with a file with formulas in the integration step.
+`app/src/model/engine-input.ts`: `withoutFormulas(data)` removes every `expression` next to a number `value` (a parameter with its own text keeps it, the engine has always read it); `forEngine(command)` applies it to `model.sync` and `sketch.solve`. `model/engine-link.ts` calls it for every request. The engine thus sees only numbers: if a formula changes without its result changing, it is the same work for the engine (its cache is keyed by what is sent), and an engine that does not know the field yet still reads the document. `document.pack` and `document.unpack` get the formulas: they belong in the file. The engine does not read the text of `history.json` as a document when packing and unpacking (3.5), so the formulas are in the file without the engine having to know them. The same principle holds for the formulas of the counts (`withoutCountFormulas`), for parameters with the unit `number` and for patterns with the count 1 (`withoutSingleCounts`, `enginePattern`, 3.18).
 
 ## 13.4 Fields
 
 `ui/ValueField.tsx` reads with `names` (`ValueNames`: kind, `NameScope`, settings, sign rule) on every key press, turns red when the text is neither a value nor a formula, and shows the result in small type in place of the unit ("= 24 mm"); the size of the field never changes. The message belongs to the frame of the field (`readFieldText`, `quantityErrorText`). Used in: the dimension field of the sketch (`screens/sketch/SketchOverlay.tsx`, `session.dimNames()`), the fields while drawing (`TypedFields`, `NameScope` from `documentScope`) and the dialog frame (`ui/feature-dialog/number.ts`, `fieldNames`). An extrusion with the direction reversed stores the formula as `-(…)` (`signedDistance`); the field shows it again without the sign.
+
+## 13.5 Conditions and comparisons
+
+The grammar and all rules are in the head of `expressions.ts`; 3.18 summarises them for the file. Here is the implementation:
+
+- The syntax tree (`ExprNode`) has the nodes `CompareNode`, `LogicNode` (`and`, `or`), `NotNode` and `IfNode` next to number, reference, operator and call. Next to number and kind of quantity (exponents of length and angle) the evaluator carries a flag `truth`. A truth value is accepted only where a condition belongs (`evalTruth`) and is a result nowhere (`conditionNeeded`, `truthNotNumber`, `truthResult`).
+- Both branches of an `if` are read and checked for the kind of quantity; calculation errors of a branch that is not chosen are suppressed by the evaluator (`Ctx.quiet`, `valueFail` then returns NaN). The names of both branches belong to `references` of the parse result, so to the dependency graph (`expression-graph.ts`), the cycle check and renaming.
+- The words `if`, `and`, `or` and `not` are listed in `CONDITION_WORDS`; they are read by their place, so an existing parameter of the same name stays valid. A foreign word ("wenn", "und", "sonst") is answered by the parser with `foreignWord` and `elseWord`; if the document does have a name like that, it is `unexpectedToken` (`evaluateExpression`).
+- `canonicalExpression` writes the signs and words of conditions in the stored form (`respellings` of the parse). Reading a typed field calls it (`evaluateTyped` in `expression-input.ts`); if the text becomes longer than `MAX_EXPRESSION_LENGTH` by it, the typed one is kept.
+- The kind of a new parameter that nobody names a kind for is given by `inferParameterKind` (`parameters.ts`): angle when the text names an angle unit; a plain number when the formula can only be one (`Breite / Würfel`) or is a condition between numbers without a unit (`if(…)`, mostly a count); otherwise length.
+- Tests: `tests/unit/document/expression-conditions.test.ts`, `expressions.test.ts`, `expression-bindings.test.ts`, `expression-graph.test.ts`; `manual-if-formulas.test.ts` checks the examples of the user manual against the evaluator.
+
+## 13.6 Counts as formulas
+
+A count field takes a plain whole number (`parseCount`) or, for a text that is not a plain number, a formula (`parseScalarInput` with the range `count`; 20.4). The count **and** the text are stored (3.18): `count1Expression`, `count2Expression`, `sidesExpression`, and for a `pattern` step `Scalar.expression`. `document/sketch-counts.ts` knows them (`sketchCounts`, `SketchCount`, `withCountExpression`); `collectSlots` makes each of them a value of the graph with the range `SKETCH_PATTERN_COUNT` (1 to `MAX_PATTERN_INSTANCES`) or `POLYGON_SIDES` (3 to 100).
+
+A new count means: copies or sides must be made or taken away. `model/sketch-count-rebuild.ts` (`rebuildCounts`) does that in the document, without the engine and also when the sketch is not open; the layer of the document does not import the model and gets the function registered with `registerSketchCountRebuild`. A pattern changes by the same rules as editing it by hand (`sketch-modify/pattern-edit.ts`): a place that stays keeps its copies and their ids, so nothing that refers to them (a dimension, the range of an extrusion) moves. A polygon (`setSides`) keeps corners and sides from the first on, adds new ones at the end or removes the last ones, and keeps what the user dimensioned: the circle through the corners, the circle the sides touch, or the length of the first edge. If a count is not possible it is an error of its formula: `countTooLarge` (the sketch has room for fewer places or copied values), `countLimit` (another limit of the sketch), `countInUse` (a dimension or a mirror that rests on a curve that would go would be lost). None of this reaches the engine; it solves the sketch at the next rebuild from positions that already fit.
+
+The count of the `pattern` steps (`count1`, `count2` as `Scalar`) follows the same way through `kindRules(...).counts` (`kinds/pattern.ts`: 1 to `PATTERN_MAX_COPIES`); the step brings its bodies into line (`KindRules.reconcileBodies`), and for the engine the count 1 stands in a form it accepts (3.18).
 
 # 14 App: editing the timeline
 
@@ -1629,7 +1808,7 @@ The order in which a kind comes into being (example: `revolve`). Every item name
 8. **Toolbar.** The `toolbar` entry in the descriptor (12.2) with `repeatable` (mandatory: `true` if the Space bar may repeat the command, chapter 16); if the kind is still listed in `screens/main/toolbar/planned.ts` (only tools that do not exist yet stand there; today only Fillet), the entry moves into the descriptor and is deleted there.
 9. **Timeline and tree.** Nothing, if the kind fills in the fields of the descriptor. How a kind gets by without the places that are still tied to Extrude is shown in 10.5 (`<kind>-start.ts`).
 10. **Editing.** Delete, suppress, roll back and rename work through `needs` and the fields of the descriptor (chapter 14); the kind needs no code of its own for that.
-11. **Documentation.** `docs/funktionen/funktionen.json` (then `npm run features`), the chapters of the user manual (German and English), this manual when the format or the rules change.
+11. **Documentation.** `docs/funktionen/funktionen.json` (then `npm run features`), the chapters of the user manual (German and English) with the id for F1 and the card, for a tool also card, clip and possibly a hint (53.7), this manual when the format or the rules change.
 12. **Checking.** `npm run ci:checks` (types, lint, tests, protocol), the engine tests and the specs for the kind; for face references the naming test. The end-to-end specs run with `npm run test:e2e` against the real program (Electron with the native engine). Which engine they start is decided by `tests/e2e/support/electron-app.ts`: the environment variable `HALFCUBE_E2E_ENGINE_EXE` if it is set (a path to a `halfcube-engine.exe`, for example the copy `engine/_build/e2e-snapshot/bin/halfcube-engine.exe`; that way a test runs with a fresh build while a running program holds the folder `windows-release`), otherwise `engine/_build/windows-release/bin/halfcube-engine.exe` and, if that does not exist, `engine/_build/windows-release-testing/bin/halfcube-engine.exe`. If the variable points at a file that does not exist, the run stops with a message. After a change to the engine or the protocol, the engine the specs start has to be built again; an engine with another protocol version already refuses the greeting `hello`, and an older engine of the same version gives the old answers (for example `face_not_found` instead of `reference_lost`).
 
 # 18 Protocol 9: curve kinds of the sketch
@@ -1893,7 +2072,7 @@ The command **`sketch.element.linetype`** (`ids`, `type`: `normal`, `constructio
 
 ## 20.4 Count fields
 
-A field of the kind `count` (`TypedFields`, `screens/sketch/typed-fields.ts`) reads only whole numbers with `parseCount` (`document/quantity.ts`) (sign and digits, no unit, no formula). A `CountRule` has `min`, `max` and `word` (`sides` or `places`). The error (`notWhole`, `tooFew`, `tooMany`, with the rectangular pattern `totalTooFew` and `totalTooMany`) is translated by `countErrorText` into `sketch.count.*`; the text names the number typed, so it is true at every key press. Rules: `SIDES_RULE` 3 to 100 (`arc-tool-parts.ts`), `CIRCULAR_COUNT_RULE` from 2, `RECTANGULAR_COUNT_RULE` from 1, both up to `MAX_PATTERN_INSTANCES` (500, `sketch-shapes/pattern.ts`). The rectangular pattern also checks the product of the two numbers (`PlaceFields` in `draw/patternRect.ts`). Both pattern tools then check whether the places still fit next to the patterns the sketch already has (`patternRoom`, 19.6): otherwise the error is `valuesTooMany` (text `sketch.count.valuesMax`: “With this source at most {places} places fit (each place copies {perPlace} values, at most {limit} per sketch).”). The total angle of the circular pattern has the limit 360° (`MAX_ANGLE_DEG`, `draw/patternCirc.ts`); above it the field reports `angleTooLarge` (`model.quantity.angleTooLarge`: “The angle may be at most {max}°.”).
+A field of the kind `count` (`TypedFields`, `screens/sketch/typed-fields.ts`) reads a plain text of sign and digits with `parseCount` (`document/quantity.ts`) as a whole number without a unit; every other text is a formula that `parseScalarInput` reads with the range `count` (13.6). `formulaMin` names the smallest count a formula may give when it differs from that of a fixed number (the patterns allow 1). A `CountRule` has `min`, `max` and `word` (`sides` or `places`). The error (`notWhole`, `tooFew`, `tooMany`, with the rectangular pattern `totalTooFew` and `totalTooMany`) is translated by `countErrorText` into `sketch.count.*`; the text names the number typed, so it is true at every key press. Rules: `SIDES_RULE` 3 to 100 (`arc-tool-parts.ts`), `CIRCULAR_COUNT_RULE` from 2, `RECTANGULAR_COUNT_RULE` from 1, both up to `MAX_PATTERN_INSTANCES` (500, `sketch-shapes/pattern.ts`). The rectangular pattern also checks the product of the two numbers (`PlaceFields` in `draw/patternRect.ts`). Both pattern tools then check whether the places still fit next to the patterns the sketch already has (`patternRoom`, 19.6): otherwise the error is `valuesTooMany` (text `sketch.count.valuesMax`: “With this source at most {places} places fit (each place copies {perPlace} values, at most {limit} per sketch).”). The total angle of the circular pattern has the limit 360° (`MAX_ANGLE_DEG`, `draw/patternCirc.ts`); above it the field reports `angleTooLarge` (`model.quantity.angleTooLarge`: “The angle may be at most {max}°.”).
 
 ## 20.5 Text, fonts and the texts per package
 
@@ -2810,7 +2989,7 @@ The ids follow the persistent names (header of `sketch_project.hpp`). When a ste
 
 ## 29.5 documentFormat
 
-`documentFormat` is **3** since 2026-12-11. The description of the constant in `protocol/engine-protocol.json` lists everything version 3 brings over version 2, among it all kinds of the body steps. A program that reads only version 1 or 2 refuses a file of version 3 as too new (`newer_format`, `HC-FILE-005`), not as damaged; files of versions 1 and 2 still open and are saved with 3 (3.14).
+The body steps came with `documentFormat` **3** (since 2026-12-11). Today `documentFormat` is **4** (3.14). The description of the constant in `protocol/engine-protocol.json` lists everything version 3 brings over version 2 and version 4 over version 3, among it all kinds of the body steps in version 3. A program that reads only an older version refuses a file of a newer one as too new (`newer_format`, `HC-FILE-005`), not as damaged; files of older versions still open and are saved with the current one (3.14).
 
 # 30 Engine: body steps
 
@@ -3349,7 +3528,7 @@ Owner decision (2026-12-11): the setup's uninstall window (`installer/setup/Unin
 - **Order and errors:** `UninstallEngine.RunAsync(…, removeSettings)` cleans up only after Velopack's `Update.exe --uninstall --silent` has ended with code 0 and the program folder is gone. If Velopack fails, the settings stay. A file that cannot be deleted (locked, read-only without the right) goes into `SettingsRemoval.NotRemoved`; the done page names it in a second card, and the uninstall still counts as done (exit code 0).
 - **Links:** a symbolic link or junction in place of `recovery\`, `instances\`, `print-cache\` or one of the files is not entered and not deleted, but reported. If the data folder itself is a junction (the user moved it), only the known names are deleted in it and the junction stays.
 - **Uninstalling through "Apps" in Windows:** Velopack registers `UninstallString` = `"<program folder>\Update.exe" --uninstall` and `QuietUninstallString` = `… --uninstall --silent` (Velopack 1.2.161, `src/bins/src/windows/registry.rs`, `commands/uninstall.rs`). That route goes straight to Velopack, not through our window: Velopack's own system dialog, no box, the settings always stay. The handbook says so (section 17.4).
-- **Checks:** `HalfCube-Setup.exe --test-layout <folder>` checks the box (off by default, keyboard, colours, both languages, light and dark, 100/150/200 %), the removal on real files in a temp folder (known names, `recovery` with and without an entry, `print-cache` with a sub-folder, a locked file, a junction) and the interplay with the window (the value reaches the engine, a leftover does not turn the uninstall into a failure). `--selftest-gui <folder> --uninstall --remove-settings` runs the same path with the real engine and takes pictures; `--headless --uninstall --remove-settings` runs without a window.
+- **Checks:** `HalfCube-Setup.exe --test-layout <folder>` checks the box (off by default, keyboard, colours, every language with setup texts, light and dark, 100/150/200 %), the removal on real files in a temp folder (known names, `recovery` with and without an entry, `print-cache` with a sub-folder, a locked file, a junction) and the interplay with the window (the value reaches the engine, a leftover does not turn the uninstall into a failure). `--selftest-gui <folder> --uninstall --remove-settings` runs the same path with the real engine and takes pictures; `--headless --uninstall --remove-settings` runs without a window.
 - **Several windows:** panels in windows of their own (chapter 37.5) run in the same page and the same renderer as the main window (a React portal), without a preload of their own. No second state of the settings comes about, no change message to other windows is needed.
 
 # 37 App: Moving and docking panels
@@ -4453,3 +4632,919 @@ Refusals have `code: "refused"` and the reason in `details.reason`: `root`, `nam
 ## 52.5 Tests
 
 `tests/unit/document/components.test.ts` (tree, check, places, the version for the engine, colours), `tests/unit/commands/component.test.ts` (commands, refusals, one undo step each), `engine/tests/unit/features/components_test.cpp` (the check of the engine) and `tests/unit/engine/component-bodies-engine.test.ts`: pattern, mirror, move with copies and split with bodies in two components against the real engine. After every change each body still has its name, its volume and its place.
+
+# 53 Manual and help in the program
+
+The user manual exists three times: as a PDF, as an HTML page for reading offline and as the help in the program, which shows the same HTML page in a panel beside the 3D view. All three come from the same two Markdown files. This chapter describes the build, the delivery and the help in the program; what the manual should say is not regulated here.
+
+## 53.1 Overview
+
+```mermaid
+flowchart LR
+  MD["Markdown, images, clips<br/>docs/handbuch/de and en"] --> PDF["PDF<br/>scripts/docs-pdf"]
+  MD --> HTML["HTML manual<br/>scripts/docs-html/build.mjs"]
+  HTML --> DEV["_build/handbuch-html/de and en"]
+  HTML --> INS["resources/handbuch/de and en<br/>in the installed program"]
+  DEV --> SERVE["Main process<br/>app://halfcube/handbuch/language/"]
+  INS --> SERVE
+  SERVE --> FRAME["Panel beside the 3D view<br/>app/src/help/HelpPanel.tsx"]
+  SERVE --> CARD["Cards at the tools<br/>fetch the clips"]
+```
+
+*Figure 53.1: From Markdown to the help in the program.*
+
+| Part | Where | Job |
+|---|---|---|
+| Source | `docs/handbuch/de/HANDBUCH.md`, `docs/handbuch/en/HANDBOOK.md`, next to them `bilder/` and `clips/` | Text, images and the clips of the tools. Both languages number their sections alike. |
+| Building HTML | `scripts/docs-html/` | `build.mjs`, `anchors.mjs`, `check-anchors.mjs`, `clip-figures.mjs`, `clips.mjs`, `cross-refs.mjs`, `page.mjs`, `README.md` (53.2 to 53.4). |
+| Delivery | `desktop/src/manual-serve.ts`, `desktop/src/manual-path.ts`, `serveManual` in `desktop/src/main.ts`, the plug-in `manualFiles` in `vite.config.ts`, `manualResponseHeaders` in `config/security.ts` | The main process and the dev server hand the manual out to the program (53.5). |
+| Help | `app/src/help/` | Panel, cards at the tools, intro and hints (53.6). |
+| Tests | `tests/unit/docs/`, `tests/unit/help/`, `tests/e2e/specs/help-panel.spec.ts`, `live-helper.spec.ts`, `manual-clips.spec.ts` | 53.8. |
+
+## 53.2 Building the HTML manual
+
+| Command | Effect |
+|---|---|
+| `npm run build:manual` | `node scripts/docs-html/build.mjs`: writes `_build/handbuch-html/<de\|en>/`. Options: `--out-dir`, `--lang de\|en`, `--channel`, `--version-id` (five numbers), `--version-file`. |
+| `npm run build:clips` | `node scripts/docs-html/clips.mjs`: makes the clips from the raw recordings (53.4). |
+| `npm run check:manual-anchors` | `node scripts/docs-html/check-anchors.mjs`: checks the section ids (53.3). |
+| `npm run check:manual` | `node scripts/docs-pdf/check-manual.mjs`: checks the user manual before it is rendered (images exist, both languages match, figure references carry the number, nothing internal in the public text). |
+
+`build.mjs` takes the same Markdown file and the same renderer as the PDF (`renderBody` and `parseFrontMatter` from `scripts/docs-pdf/render.mjs`); version and date come from `version.txt` as there. Result per language, one folder that runs from disk (`file://`) without a server:
+
+| File | Content |
+|---|---|
+| `index.html` | the whole manual on one page, with navigation at the side, light and dark |
+| `anchors.json` | every id of a heading: `{ format, lang, version, anchors: [{ id, depth, number, title }] }` |
+| `manual.css`, `manual.js` | style and a small script (contrast mode, open chapter of the navigation, the clips) |
+| `fonts/`, `assets/` | Geist and Geist Mono with `OFL-LICENSE.txt`, the wordmark in both colour sets |
+| `bilder/` | the images as they are; width and height of the PNG are attributes in the HTML (taken at scale 2, shown at half size; the title `1x` in the Markdown marks an image taken at scale 1) |
+| `clips/` | `docs/handbuch/<language>/clips/<id>.webm`, only files `CLIP_NAME` allows (`^[A-Za-z0-9][A-Za-z0-9-]*\.webm$`) |
+
+The run also writes `manifest.json` (languages, number of ids and images). The script stops when the page would load anything from outside its folder (`verifyPage`: references to the outside, CSS from the network, doubled or missing ids), when an image is a network reference or lies outside the manual folder, when a Mermaid diagram is in the text (the HTML build has no script for it) and when a clip marker has no file. The page carries its own Content-Security-Policy (`CONTENT_SECURITY_POLICY` in `page.mjs`: only its own folder, no `unsafe-inline`), so everything comes from `manual.css` and `manual.js`, nothing inline.
+
+**Cross references.** References in the text such as “section 7.12”, “sections 7.3 and 7.4” or “chapter 9” (German “Abschnitt 7.12”, “Abschnitte 7.3 und 7.4”, “Kapitel 9”) become links to `#s-7-12` in the HTML through `cross-refs.mjs` (`linkCrossReferences`). Only the numbers are the link (`<a class="xref">`), and only in text: not in code, preformatted blocks, headings, existing links and quotations in quotation marks (“Section 2 added” is a message of the program, not a reference). The step runs in `renderManual` after `renderBody`; the PDF does not know it and stays as it is. A reference that names a section the manual does not have stops the build and names the place: the Markdown is wrong then, not the link. Inside the frame of the panel `<a href="#s-7-12">` just works: the address changes only inside the frame, and `HelpPanel.tsx` learns the new section through `hashchange` (`reportShown`). Tested in `tests/unit/docs/manual-cross-refs.test.ts`.
+
+**Display.** `index.html?theme=light` and `?theme=dark` force a colour, otherwise the system setting counts. With `?embed=1` the page shows itself for the panel in the program: no side navigation (the program sets `data-toc` on the root element when the reader wants the contents) and narrower typography.
+
+**In the installer.** `scripts/build-installer.ps1` calls `build.mjs --out-dir <…>/handbuch --channel <channel>` (and `--version-id` when set), checks that each language has `index.html` and `anchors.json`, and packs the folder with `--extra-resource` to `resources\handbuch\de` and `resources\handbuch\en` of the program folder; afterwards it checks that `resources\handbuch\<language>\index.html` is in the packed folder. `docs\handbuch`, `scripts\docs-html`, the fonts, `render.mjs` and `theme.json` of the PDF build and the wordmark go into the stamp of the program folder.
+
+## 53.3 Section ids and the table of the program
+
+The same rule for both languages, in `scripts/docs-html/anchors.mjs`:
+
+| Heading | Id |
+|---|---|
+| `# 7 …` | `s-7` |
+| `## 7.12 …` | `s-7-12` |
+| `### Title` without a number under 7.12 | `s-7-12--title` (slug of the text, language-specific; code never refers to it) |
+
+Repeated slugs below one section get `-2`, `-3` …; a number that occurs twice in one manual is an error. An id changes when a section gets another number.
+
+`app/src/help/manual-anchors.ts` is the one table that maps help topics to ids (`MANUAL_ANCHORS`, `manualAnchor(topic)`). Code names a topic, never a number. The file must stay plain data (no import) because `check-anchors.mjs` loads it directly. `npm run check:manual-anchors` (and `tests/unit/docs/manual-anchors.test.ts`) fails when an id of the table is missing in one of the two manuals or when the numbered ids of the two languages are not the same. Renumbering a manual therefore means: adapt the table; the check shows what.
+
+`app/src/help/help-context.ts` says which topic belongs to the moment (`helpTopicFor`): an open window first (settings, parameters, import, export), then a running command, then the sketch tool, then the sketch, otherwise the main window. `COMMAND_TOPIC` maps the commands of the body tools (a command without an entry shows the overview of its group, `bodyFunctions`), `SKETCH_TOOL_TOPIC` the sketch tools (a tool without an entry shows "Drawing", `drawing`). `help-context.ts` is pure; the main window hands in the facts.
+
+`app/src/help/tool-topics.ts` (`furtherToolTopic`) knows the sections of the other tools of the toolbar: those of the group menus, of the construction geometry (prefixes `constructionPlane-`, `constructionAxis-`, `constructionPoint-`) and of the button “3D drucken”. Several tools may share one section (box, cylinder, sphere and torus in 9.21). `toolHelpTopic` asks `help-context.ts` first, then this table; what F1 shows while a command runs does not change.
+
+## 53.4 Clips of the tools
+
+Every tool with a card can have a short clip: `docs/handbuch/<language>/clips/<id>.webm`. It is recorded from the real program, never drawn.
+
+**Recording.** `tests/e2e/specs/manual-clips.spec.ts` starts the built program in a fixed window of 1280 × 800, does the steps of the tool on made-up data with a visible pointer (helpers in `tests/e2e/support/manual-clips.ts`: `openClipWindow`, `glide`, `tap`, `typeSlowly`, `hold`, `recordClip`, `crop16x9`) and records the window. It also checks the result (sketch lines, volume of the part) and that no card or dialog is cut in half by the crop (`expectNothingCut`). The test runs only when `HALFCUBE_MANUAL_CLIPS` is set (`1` writes to `_build/clips-raw/<language>/`); `HALFCUBE_CLIPS=line,extrude` limits it to some clips. The raw recording has a `<id>.webm` and a `<id>.json` per clip (crop in CSS pixels, the seconds to skip and keep, the frame rate).
+
+**Encoding.** `npm run build:clips` (`clips.mjs`) crops and encodes into `docs/handbuch/<language>/clips/`: VP9 in WebM, no sound, 640 × 360, 25 or 15 frames per second. The aim is about 50 kB per clip, the limit 120 kB (`CLIP.aim`, `CLIP.limit`): the encoder raises `crf` step by step from 34 to 44 and the run fails when a clip stays above. The crop must be 16:9. `ffmpeg` comes from Playwright's registry (`npx playwright install ffmpeg`), from `HALFCUBE_FFMPEG` or from `--ffmpeg`; it is a build tool only and never shipped. The same input gives the same file (no encoder version, no date in the container). `clips.json` in the source folder lists every clip with size, length, frame rate and `crf`; only the `.webm` files go into the manual. `npm run build:clips -- --check` checks size, index and that both languages have the same clips, without `ffmpeg`.
+
+**In the text.** In the Markdown a marker stands alone on its line, with a blank line before and after, usually right under the heading of the tool: `<!--clip:line-->`. The PDF does not print the comment. `clip-figures.mjs` turns it into a figure with the clip and the caption "Short clip: …" or "Kurzer Clip: …" in the HTML. The room is reserved at 16:9 from the start (nothing moves); the video is muted, loops, has `playsinline` and `preload="none"`, never `autoplay`. `manual.js` loads the first picture when the clip comes within 600 px of the screen, plays it only while at least 40 % is in view and pauses it otherwise; with the system setting "reduce motion" nothing starts by itself. Without the script it is a plain video with the browser's controls. When printing, the clips are hidden. A marker without a file and a marker that does not stand alone on its line stop the build.
+
+Three things belong together for every clip: the marker in both manuals, the name in `CLIP_TITLES` (German and English, `clip-figures.mjs`) and the id in `SKETCH_CLIPS` or `BODY_CLIPS` (sketch sections in chapters 4 to 8 use the first list, chapter 9 the second; `tests/unit/docs/manual-clip-figures.test.ts` checks it). The name is the id of the tool as the toolbar knows it; where a sketch tool and a body tool have the same id (`fillet`, `mirror`) the body tool keeps it and the sketch tool is called `sketch-fillet` or `sketch-mirror` (`clipFileOf` in `app/src/help/tool-help.ts`). The arcs by centre and by tangent have a card and no clip.
+
+## 53.5 How the program delivers the manual
+
+The program's page has a strict Content-Security-Policy (`config/security.ts`, `default-src 'self'`): a frame and a video may only come from the own origin. The panel therefore does not read the manual from `file://` but from the own scheme: `app://halfcube/handbuch/<language>/<file>` (the host is `branding.slug`).
+
+- **`desktop/src/manual-serve.ts`** (pure, tested without Electron in `tests/unit/docs/manual-serve.test.ts`): `parseManualRequest(path)` recognises `/handbuch/<language>/…`; the language is `de` or `en`; the file is relative to the folder, without `..`, without an absolute path or drive, without backslash, colon and control characters, without a part that begins or ends with a space or a dot. `manualContentType` allows only what the manual consists of (`MANUAL_CONTENT_TYPES`: `.html`, `.css`, `.js`, `.json`, `.svg`, `.png`, `.woff2`, `.webm`, `.txt`). `manualFilePath` checks the path and `isInsideFolder` the real path after links are resolved. `parseByteRange` reads `Range: bytes=…` (one range, from the end `-N`; several ranges and other units get the whole file; an unsatisfiable range is `invalid`, answer 416). `clipsIndexOf` makes the list of the clips.
+- **`desktop/src/manual-path.ts`** (pure): `resolveManualFolder` finds the folder. In the packaged program only `process.resourcesPath/handbuch/<language>`, otherwise `HALFCUBE_MANUAL_DIR/<language>` (the folder that holds the language folders), otherwise `_build/handbuch-html/<language>` of the repository. When `index.html` is missing, a message names the command to build it (or, in the program, the hint to reinstall). `manualUrl` builds the `file://` address for the system browser with a checked id and colour; `isManualAnchor` and `MANUAL_ANCHOR_PATTERN` are the same rule as in `anchors.mjs`; `parseOpenManualRequest` checks what the page sends (language `de`/`en`, id, colour `light`/`dark`).
+- **`serveManual`** in `desktop/src/main.ts`: a request that `parseManualRequest` recognises gets the file from the folder of the language; everything else under `/handbuch/` is 404 and is never looked up in the web build. The answer carries `Cache-Control: no-store`, `Accept-Ranges: bytes` and `manualResponseHeaders` (the program's headers, only with `frame-ancestors 'self'` instead of `'none'`, so the main window may show the manual in a frame). A video asks for parts of its file (to play it, to loop it): `Range` is answered with 206 and `Content-Range`, an unsatisfiable range with 416, `HEAD` with `Content-Length`. The file `clips/index.json` does not exist on disk: the main process makes it from the folder `clips/` and always answers it, as an empty list without a manual or without clips, so the cards' question never ends in an error.
+- **The scheme `app` and `stream`.** `protocol.registerSchemesAsPrivileged` in `main.ts` gives the scheme `app` the privileges `standard`, `secure`, `supportFetchAPI` and `stream`. `stream` is there because without it a video element can only play files of up to 64 KiB from this scheme (a larger one ends in a format error). That is what the comment at that place in the code says; a run without `stream` was not made for this manual. The privilege is needed because the clips come through this scheme.
+- **The dev server** (`vite.config.ts`, plug-in `manualFiles`): the same functions from `manual-serve.ts` and `manual-path.ts`, the same list `clips/index.json`, the same headers, `Range`, 416 and `HEAD`, under `/handbuch/<language>/` of its own origin. The folder is the build (`npm run build:manual`) or `HALFCUBE_MANUAL_DIR`; when it is empty the server answers 404 and the panel shows the notice `HC-HELP-001`.
+- **In the system browser.** The IPC channel `IPC_OPEN_MANUAL` (`desktop/src/external-ipc.ts`) opens the program's `index.html` as a `file://` address with `shell.openExternal`. It answers only the main frame of the own page, checks the request with `parseOpenManualRequest` and builds the address only from the own manual folder, the id and the colour; the page never names a file. The bridge is called `openManual` (`app/src/platform.ts`).
+
+## 53.6 The help in the program (`app/src/help/`)
+
+There are three parts: the panel with the manual, the cards at the tools and the live helper (intro and hints).
+
+### The panel beside the 3D view
+
+- **State** (`help-store.ts`, one store per window in `help-runtime.ts`): open or closed, the section the panel was last asked to show (`anchor`), the section the manual shows now (`shown`), a counter `jump` for "go there again" and the width. The book in the title bar and F1 call `press(contextId)`: closed, it opens at the section of the moment; open and elsewhere, it jumps there; open and already there, it closes. A card calls `openAt`. **The panel never follows the program by itself**; whoever is reading is not thrown to another page.
+- **Address and width.** The open panel and its section are in the address of the window (`?help=s-4-6`, `help` in `screens/main/url-state.ts`, checked with `helpPattern`), so F5 leaves it as it was. The width is the setting `help.width` (`HELP_WIDTH_KEY`, 320 to 720 px, default 400, the default without a valid value); the window takes back what the 3D view needs (`panelWidthFor`, at least 480 px stay for it).
+- **`HelpPanel.tsx`** draws the panel at a slot in the window's layout (the view gets narrower, nothing lies over the model), but from outside the root element of the page, so a modal window that makes the page behind it inert does not lock the manual that explains it. The page sits in an `iframe` of the same origin (`manualFrameAddress`: `/handbuch/<language>/index.html?embed=1&theme=<light|dark>#<id>`). A frame is the one way to show a page with its own styles, scripts and ids under the strict policy. Because it has the same origin, the panel reads the address in the frame (the reader's section, `reportShown`), sets colour and contents, forwards F1 and closes on Esc, and opens links to the Internet with the bridge `openExternal` in the system browser instead of in the frame. When the loaded page has no element `#content` (404, missing folder) the panel shows `HC-HELP-001`; when opening in the system browser fails, `HC-HELP-002`. The width can be dragged at the left edge, set with the arrow keys (Shift: bigger step, Home and End: smallest and largest) and reset to the default with a double click.
+
+### Cards at the tools
+
+Pointing at a tool for a while (or going to it with the keyboard) shows a card under the tool row: name, key, one or two sentences and the link "Mehr im Handbuch" ("More in the manual"); a little later a short clip of the tool unfolds, if there is one. The card lies over the view, never inside the toolbar, and takes no room.
+
+- `tool-help.ts` lists the tools with a card (`TOOL_HELP_IDS`, per tab `body` and `sketch`), gives the key of the text (`main.helpTools.<tab>.<id>`), the topic for the link (`toolHelpTopic`, from `help-context.ts`) and the file name of the clip (`clipFileOf`).
+- **Tools in a group menu and “3D drucken”.** Every tool of the toolbar catalogue has a card: the buttons, the entries of the group menus (`ToolMenuItem` in `Toolbar.tsx`; `MenuItem` takes `help` for it, the pointer events and `aria-describedby` of the card) and the small buttons of the constraints (`CompactTool`). The button “3D drucken” (`print/PrintButton.tsx`) has the id `print` in the tab `body` and is no tool of the catalogue (`OUTSIDE_THE_CATALOGUE` in the test). The card of a menu entry stands **beside the whole menu** at the height of the entry (`card-place.ts`: `placeBesideMenu` puts it right of the menu, else left, at the distance `MENU_GAP`; `placeBelowRow` is the place under the tool row), so it covers neither the entry nor a neighbour. In a window where neither side has 280 px of room (a menu of three columns in the smallest window) it stands at the window edge that is farther from the entry and covers the column there. An entry that cannot be used has no card; its reason stands in the menu. The card beside a menu is at `z-[91]` over the menu (`z-[90]`), the one under the row at `z-[55]`.
+- **Esc and the menu.** `ToolHelpHost` never takes an Esc that is typed inside a menu (`[role="menu"]`): it only closes the card and lets the key through, and the menu (`FloatingMenu`) closes with the same press. When the entry goes away (the menu closes), `useMenuToolHelp` calls `CardController.release(key)` on unmount: the card goes at once, unless the pointer rests on it (a press on “More in the manual” closes the menu as a press outside, and the card must not vanish before that).
+- **The way to the card.** On the way to the link “More in the manual” the pointer often crosses neighbouring entries. For the entries of one menu (`hold` in `CardRules`) the shown card therefore stays `HOLD_SWITCH_MS` (260 ms) when the pointer touches the next entry; only when the pointer rests there does that entry's card replace it, without a gap, and if the pointer reaches the card first, the card stays.
+- `ToolHelp.tsx` (`ToolHelpHost`, `useToolHelp`, `useMenuToolHelp`) binds the tool buttons to the card; a tool that cannot be used keeps its small tooltip, which says why. `Toolbar.tsx` passes `help={{ tab, id, key }}` to every tool button, the rest follows from the list. The card asks once per language for the clips: `clips/index.json` (`clipIndexAddress`); a clip is shown only when its file is in that list (`clipAddress`).
+- `card-timing.ts` is a state machine without DOM, tested with a fake clock: the card appears after `CARD_DELAY_MS` (600 ms) of rest on the tool, and after `FAST_DELAY_MS` (120) when a card just went away (`FAST_WITHIN_MS` 800). After `CLIP_DELAY_MS` (1400) the clip unfolds. On leaving, the card stays `LEAVE_GRACE_MS` (260) so the pointer can cross over to the card; Esc and a press on the tool close it until the pointer has left and come back.
+- The settings `helpCards` ("Hilfe-Karten an Werkzeugen", default on) and `helpClips` (default on, matters only while `helpCards` is on) are in the settings dialog and stored as `settings.<key>` (`prefs/settings.ts`). With reduced motion (`prefers-reduced-motion`) a clip does not start by itself.
+
+### Intro and hints (the live helper)
+
+- **Intro** (`IntroDialog.tsx`, `IntroArt.tsx`): a dialog of one fixed size with six steps (`INTRO_STEPS`; `INTRO_CONTENT`: `welcome`, `sketch`, `draw`, `extrude`, `view`, `help`). It comes once by itself on the first start; the last step offers "Hinweise zeigen" ("Show hints"). The words are in `main.liveHelper.intro.steps.<name>` (`i18n/de/main/liveHelper.ts` and `en`).
+- **Hints** (`HintsLayer.tsx`, `hint-place.ts`): the page is dimmed, a thin sharp frame stands round the real control, and a calm card with a title, one or two sentences, "step x of y", "next" and "skip" says what it does. The layer lies over the whole main window, over the help panel as well, and keeps the keyboard (Tab stays on the card, Esc ends, the arrow keys go on and back). It finds the controls by `data-hint="<id>"`; a control that is not on the page right now is skipped, so a hint never points at nothing. The frame follows the control while the window is resized or something scrolls (one measurement per frame, only while the hints are open). The last card has the button "Handbuch öffnen" ("Open manual").
+- **Which hints there are** (`live-helper-model.ts`): two views (`HINT_VIEWS`: `main`, `sketch`). `HINT_ORDER.main` is `start`, `tools`, `browser`, `timeline`, `search`, `help`; `HINT_ORDER.sketch` is `draw`, `palette`, `browser`, `navigator`, `finish`, `timeline`, `help`. The words are in `main.liveHelper.hints.<view>.<id>`.
+- **The `data-hint` marks** sit at: `start` at the tool "Sketch" (`Toolbar.tsx`, `ToolButton`), `tools` at the tool row (outside a sketch), `draw` at the group "Create" of the sketch tab (`Group`, property `hint`), `finish` at the button "Finish sketch", `browser` at the tree (`BrowserTree.tsx`), `timeline` at the timeline (`Timeline.tsx`), `search` at the search field (`CommandSearchField.tsx`), `help` at the group of book and question mark in the title bar (`TitleBar.tsx`), `palette` at the sketch palette (`SketchPalette.tsx`) and `navigator` at the axis navigator (`viewport/AxisNavigator.tsx`). `tests/unit/help/hint-marks.test.ts` checks that every id in `HINT_ORDER` occurs somewhere in `app/src/screens` or `app/src/viewport` as a mark (or as a property `hint`).
+- **When something opens by itself** (`LiveHelperHost.tsx`, `autoStart` and `isFree` in `live-helper-model.ts`): the intro on the first start, the hints of the sketch view on its first visit, those of the main window never by themselves (they are offered at the end of the intro and stay behind the question mark). Nothing opens while something owns the screen: the loading and welcome screens, a dialog (also "What's new"), a running function command, a switched-on sketch tool (other than "Select"). After that the helper waits `SETTLE_MS` (450 ms) so the window before it has really gone. An open run of hints is hidden while a dialog is open; when the view changes under a run, it ends.
+- **What has been seen: the setting `help.seen`** (`HELP_SEEN_KEY` in `prefs/setting-keys.ts`, `live-helper-store.ts`, `parseSeen` and `formatSeen`). The value is a list of names separated by commas: `intro`, `main`, `sketch` (allowed `^[a-z]+(,[a-z]+)*$`, at most 30 characters). A name counts as seen the moment the thing is shown (not only at its end): when a crash, an error or a reload closes the helper, it does not come back by itself. Showing the intro makes `intro` and `main` seen together. Unknown words are left out when it is read. When nothing is seen the key is removed. The question mark of the title bar (and the search command "Hinweise zeigen") shows the hints of the current view again and changes nothing in `help.seen`; the button under Settings → Help (`HelperRestart.tsx`, `restartAll`) removes the key and asks for the intro, so every view shows its hints by itself again.
+- **How the end-to-end runs turn the helper off.** On a fresh data folder the intro and the hints would come over every main window and stand in the way of every other test. So the start of the test program writes `help.seen` = `intro,main,sketch` (`HELP_ALL_SEEN` in `tests/e2e/support/electron-app.ts`, `markHelpSeen`) into the settings file before the program starts, unless the file has a value already. And the fixture resets the settings before every test and writes `help.seen` = `HELP_ALL_SEEN` again (`tests/e2e/support/fixtures.ts`, `app.open(search, settings)`). A test that is about the helper brings its own value: `app.open(search, { "help.seen": "none" })` (the name `none` is none of the names, so nothing is seen; `tests/e2e/specs/live-helper.spec.ts`).
+
+## 53.7 What you do when you add a tool
+
+A new tool (body tool or sketch tool; for the step kind itself chapter 17 applies) needs these places, in this order:
+
+1. **Manual, both languages.** A section in `docs/handbuch/de/HANDBUCH.md` and `docs/handbuch/en/HANDBOOK.md` with the same number; images from the capture script, never by hand. `npm run check:manual` and `npm run check:manual-anchors` show what is wrong.
+2. **Id.** Every tool of the toolbar needs a section for the link of the card: a topic in `MANUAL_ANCHORS` (`app/src/help/manual-anchors.ts`) with the id of the section, then either an entry in `tool-topics.ts` (`furtherToolTopic`) or, when F1 should also jump there while the tool runs, an entry in `COMMAND_TOPIC` (body tool, the key is the command) or in `SKETCH_TOOL_TOPIC` (sketch tool, the key is the id) in `help-context.ts`. Without an entry F1 shows the overview of the group or "Drawing".
+3. **Card.** The id in `TOOL_HELP_IDS` (`tool-help.ts`, in the tab of the tool) and the text under `main.helpTools.<tab>.<id>` in `app/src/i18n/de/main/helpTools.ts` and `en/main/helpTools.ts`: one or two sentences, 20 to 220 characters (`tests/unit/help/tool-help.test.ts`). This holds for every tool of the toolbar, also one that stands only in the group menu: `tests/unit/help/tool-catalogue.test.ts` walks the whole catalogue (buttons and menu entries of both tabs) and fails when a tool has no text in both languages or no section that exists in both manuals. When a sketch tool and a body tool share an id (`fillet`, `mirror`, `move`, `scale`), the clip of the sketch tool gets the prefix `sketch-` (`SKETCH_CLIP_PREFIXED`).
+4. **Clip (optional).** A scene in `tests/e2e/specs/manual-clips.spec.ts` under the id of the tool (with the prefix `sketch-` when a sketch tool and a body tool have the same id), then recording and `npm run build:clips` (53.4). Also the marker `<!--clip:id-->` in both manuals, the names in `CLIP_TITLES` and the id in `SKETCH_CLIPS` or `BODY_CLIPS`. Every clip file belongs to exactly one tool with a card (`tests/unit/help/clip-map.test.ts`); every tool with a card must be in the toolbar of its tab.
+5. **Hint (rare).** The ten hints belong to controls of the view, not to single tools. A new hint needs the id in `HintId` and `HINT_ORDER` (`live-helper-model.ts`), the mark `data-hint` at the element, the words under `main.liveHelper.hints.<view>.<id>` in both languages and, when the hint touches the intro, the matching step in `main.liveHelper.intro.steps`.
+6. **Documentation of the function.** `docs/funktionen/funktionen.json`, then `npm run features` (chapter 17, point 11).
+
+## 53.8 Tests
+
+- `tests/unit/docs/manual-anchors.test.ts` (ids, the program's table, the HTML build), `manual-clip-figures.test.ts` (markers, the same markers in both languages, every clip file used exactly once, the PDF is the same with and without markers), `manual-clips-build.test.ts` (`copyClips`), `manual-cross-refs.test.ts` (references become links, not in code and headings, a missing section stops the build), `manual-path.test.ts` and `manual-serve.test.ts` (paths, ranges, headers, the request to open in the browser).
+- `tests/unit/help/`: `card-timing.test.ts`, `clip-map.test.ts`, `help-context.test.ts`, `help-store.test.ts`, `hint-marks.test.ts`, `hint-place.test.ts`, `live-helper-contrast.test.ts`, `live-helper-model.test.ts`, `live-helper-store.test.ts`, `tool-help.test.ts`, `card-place.test.ts`, `tool-catalogue.test.ts`.
+- End to end: `help-panel.spec.ts` (builds the manual into a folder of its own per process and sets `HALFCUBE_MANUAL_DIR`, because the test program has no repository next to it; F1, width, cards), `live-helper.spec.ts` (intro, hints, question mark, a missing control, waiting during a dialog), `manual-clips.spec.ts` (records only when `HALFCUBE_MANUAL_CLIPS` is set), `help-menu-cards.spec.ts` (cards at menu entries and at the button “3D drucken”: beside the menu, one Esc closes menu and card, the link opens the section, a cross reference in the panel jumps).
+
+# 54 npm scripts at a glance
+
+The scripts are in `package.json`. The column "What it does" follows the command and the head of the script.
+
+| Script | Command | What it does |
+|---|---|---|
+| `typecheck` | `tsc -p tsconfig.app.json && tsc -p tsconfig.desktop.json && tsc -p tsconfig.node.json` | Checks the types of the app (`tsconfig.app.json`), of the desktop part (`tsconfig.desktop.json`) and of the tool files (`tsconfig.node.json`: `config`, `tests`, `scripts/notices`, `scripts/features`, `scripts/ci` and the configurations of Vite, Vitest and Playwright). |
+| `lint` | `oxlint --type-aware --deny-warnings …` over `app`, `desktop`, `config`, `scripts`, `tests` and the configuration files | Every warning is an error. |
+| `test` | `vitest run` | All unit tests (`tests/unit/`). |
+| `test:e2e` | `node tests/e2e/run.mjs` | The end-to-end runs against the real program (Electron with the native engine) on this computer; builds the bundles once. Further arguments go to `playwright test`. Environment: `HALFCUBE_E2E_SKIP_BUILD=1` (bundles of the previous run), `HALFCUBE_E2E_ENGINE_EXE=<path>` (another engine, chapter 17 point 12), `HALFCUBE_E2E_FORCE_DPR=<factor>` (scaling of the windows, default 1). The windows open inactive and do not take the focus. |
+| `build:demo`, `serve:demo`, `test:demo` | `vite build --config vite.demo.config.ts`, `node config/demo/serve.ts`, `playwright test --config playwright.demo.config.ts` | Builds the browser demo, shows it on this computer, tests it in a browser without a window (chapter 65). |
+| `check:protocol` | `node protocol/generate.mjs --check` | Fails when the generated files (TypeScript, C++, schemas) do not match `protocol/engine-protocol.json` and `protocol/parts/` (6.1). Without `--check` the script writes them. |
+| `ci:checks` | `typecheck`, `lint`, `test`, `check:protocol` one after the other | The set a contribution passes (chapter 17 point 12). |
+| `notices`, `check:notices` | `node scripts/notices/generate.ts [--check]` | Writes or checks the list of third-party components of the About view (`app/src/about/third-party.generated.ts`, `app/public/licenses/*.txt`). Exit codes: 0 fine, 1 generated files differ, 2 an input is missing or inconsistent. |
+| `check:notices-bundle` | `node scripts/notices/verify-bundle.ts` | Builds the page once into a temporary folder and checks that every package that ends up in it belongs to an entry in `third_party/notices.sources.json`. |
+| `features`, `check:features` | `node scripts/features/generate.ts [--check]` | Writes or checks the feature overview `docs/funktionen/FUNKTIONEN.md` and `FEATURES.md` from `app/src/features/data.ts`. |
+| `check:manual` | `node scripts/docs-pdf/check-manual.mjs` | Checks the user manual of both languages (53.2). |
+| `check:manual-anchors` | `node scripts/docs-html/check-anchors.mjs` | Checks the ids the program refers to (53.3). |
+| `build:manual` | `node scripts/docs-html/build.mjs` | Builds the HTML manual into `_build/handbuch-html/` (53.2). |
+| `build:clips` | `node scripts/docs-html/clips.mjs` | Encodes the raw recordings into the clips (53.4). |
+| `dev:web`, `build:web` | `vite --config vite.config.ts`, `vite build --config vite.config.ts` | Dev server and build of the page (`app/`). The dev server hands out the manual under `/handbuch/` (53.5). |
+| `build:desktop` | `vite build --config vite.desktop.config.ts` | Builds the main process and the preload script into `_build/desktop/` (`main.cjs`, `preload.cjs`, `icon.png`). |
+| `start:desktop` | `electron .` | Starts the program from `_build/desktop/main.cjs`. |
+| `make:icons` | `node scripts/make-icons.mjs` | Makes the icons and `icon.ico` from the square logo (`branding/source/logo-square.png`); the logo is only scaled down, never redrawn. |
+| `make:theme-css` | `node tests/unit/theme/generate-css.ts` | Writes `app/src/theme/themes.generated.css` from the theme data. |
+
+The PDFs of the four manuals (user manual and this manual, each in German and English) are no npm script: `node scripts/docs-pdf/build-docs.mjs [--out-dir <folder>] [--channel <name>]` writes them next to their Markdown files; the list is in `scripts/docs-pdf/documents.json`. Single pages as an image to look at come from `node scripts/docs-pdf/preview.mjs <file.pdf> <folder> [pages] [scale]`. Details are in `scripts/docs-pdf/README.md`.
+
+
+# 55 Overview: main process, page and engine
+
+HalfCube runs as a Windows program made of three parts that live in separate processes. This chapter shows who does what and how the parts talk to each other. The details are in the chapters it points to.
+
+## 55.1 The three parts
+
+```mermaid
+flowchart LR
+  P["Page (renderer process)<br/>app/src: React, three.js"] <-->|"MessagePort<br/>engine frames"| M["Main process<br/>desktop/src/main.ts"]
+  P -->|"IPC through preload.cjs<br/>window.desktopBridge"| M
+  M <-->|"stdin and stdout<br/>anonymous pipes"| S["Sandbox launcher<br/>halfcube-engine-sandbox.exe"]
+  S <--> E["Engine<br/>halfcube-engine.exe<br/>OCCT, planegcs"]
+```
+
+*Figure 55.1: The three parts and their connections.*
+
+| Part | Where | Job |
+|---|---|---|
+| Page | `app/src/`, entry `app/src/main.tsx`, `app/src/App.tsx` | The whole interface (React) and the 3D view (three.js, chapter 63). It holds the document and decides what is computed. It computes no geometry. |
+| Main process | `desktop/src/main.ts` and the files next to it | Owns the window, the files, the settings, the updates and the engine process. Everything that leaves the window passes through here and is checked here again (chapter 64). |
+| Preload script | `desktop/src/preload.ts`, built to `_build/desktop/preload.cjs` | Puts exactly one object, `window.desktopBridge`, into the page (type `DesktopBridge` in `app/src/platform.ts`). It holds static facts and narrow calls, no general IPC access. |
+| Engine | `engine/src/`, program `halfcube-engine.exe` | A program of its own in C++: geometry with OCCT, the sketch solver planegcs, the file container, export and import (chapters 3 to 9 and 22 to 51). |
+| Sandbox launcher | `engine/src/sandbox/`, `engine/src/platform/sandbox_main.cpp` | Windows only. Starts the engine in a sealed-off environment (chapter 43). |
+
+The page knows neither file paths nor processes. It asks the main process for something and gets a result or an error message back. That way no part of the page can pick a file, a program or an address that the main process does not release itself.
+
+## 55.2 How the parts talk
+
+There are two paths, and they are separate:
+
+1. **Calls from the page to the main process** run as IPC (Electron's message path between page and main process) through the preload script. The channel names are in the contract files of the app, for example `app/src/engine/bridge.ts`, `app/src/files/types.ts`, `app/src/updates/types.ts` and `app/src/prefs/settings-bridge.ts`; they begin with the product's short name (`slug`) from `branding/branding.json`. The main process answers only when the request comes from the top frame of its own page (`isTrustedFrame` in `main.ts`).
+2. **Engine messages** do not pass through the preload script. The main process creates one `MessageChannelMain` per window and hands the page one end as a `MessagePort` (`desktop/src/engine-ipc.ts`). The preload script only passes the port on (`IPC_ENGINE_PORT`, then `window.postMessage`); it reads no message.
+
+How the page ends up talking to the engine:
+
+1. The page calls `startEngine()` (`IPC_START_ENGINE`).
+2. `installEngineIpc` checks the sender, creates an `EngineHost` for the window (`desktop/src/engine-host.ts`) and calls `host.start()`.
+3. The host looks for the program (`resolveEngineExecutable` in `desktop/src/engine-path.ts`), starts it as a child process (`desktop/src/native-transport.ts`) and hands the page the port with a counter, the generation.
+4. In `app/src/engine/transports/desktop-transport.ts` the page waits for the port of that generation. It accepts only ports that come from its own window (`event.source === window`).
+5. From then on frames travel: the host writes what the page sends to the engine's stdin and passes what the engine writes to stdout on to the port.
+
+**The frame** (`app/src/engine/frame.ts`, defined in `protocol/engine-protocol.json`): a 16-byte prefix (four 32-bit numbers, little-endian: magic, header length, payload length, reserved), a JSON header and a binary payload. The limits are `MAX_HEADER_BYTES` (256 MiB) and `MAX_PAYLOAD_BYTES` (1 GiB); a larger message is not even written (`FrameTooLargeError`). The messages themselves, their parts and the generation of the types are described in chapter 6.
+
+**Requests and answers:** `app/src/engine/client.ts` is the only place in the page that talks to the engine. It matches answers to requests, cancels, drops superseded answers and sets time limits per command. The page's ids count up from 1, the main process's pings count down from `MAX_REQUEST_ID` (`app/src/engine/ids.ts`), so they never meet.
+
+## 55.3 Starting the program
+
+Order in `desktop/src/main.ts`:
+
+1. Read and check the environment variables (`HALFCUBE_WINDOW`, `HALFCUBE_WINDOW_DISPLAY`, `HALFCUBE_DEV_URL`, `HALFCUBE_RENDERER`, `HALFCUBE_USER_DATA`, more in the head of the file). A wrong value ends the program; for `HALFCUBE_RENDERER` it is only ignored.
+2. Set the data folder and the session folder, register the `app://` scheme as privileged, `app.enableSandbox()`.
+3. Exactly one instance per data folder (`requestSingleInstanceLock`). A second start brings the running window forward, unless it runs in the background.
+4. When Electron is ready: register the `app://` handler, restrict permissions and network access, then in turn the settings (before the window, because the page reads them synchronously while it loads, chapter 36), the saved steps, the engine connection, the external calls, the updates (chapter 2), files, export, 3D printing, tables and the recovery (chapter 3).
+5. Create the window (`createWindow`), then attach the interface size, the file services and the windows of the panels (chapter 37).
+
+On the page, `useEngineSession` (`app/src/App.tsx`, `app/src/engine/session.ts`) starts the engine and reports progress to the loading screen: start the engine, self-test of the geometry kernel, self-test of the sketch solver, ready. Only when the hand-over from the loading screen to the main window is done (`startupDone`) does the welcome screen appear (chapter 62).
+
+## 55.4 When the engine ends or hangs
+
+- **Supervision:** the host sends the engine a ping every second (`PING_INTERVAL_MS`) and expects the pong within five seconds (`PING_TIMEOUT_MS`). The engine answers pings in a reader thread of its own, even while it computes; a long computation does not raise the alarm, a frozen engine does.
+- **Cancel by the user:** the page first reports `watchCancel` and then sends the cancel. If the engine does not answer within `CANCEL_GRACE_MS` (3 seconds) after "still running", the host stops it and reports a hang with the cause.
+- **Restart:** the host never restarts on its own, because the page has to repeat its handshake and decide what to send again. After a crash or hang the page gets an exit message, the port closes, and `EngineSession` asks for a new engine through `startEngine()`. At most 3 restarts per 60 seconds are allowed (`restartLimit` in `session.ts`); after that a message appears instead of a loop. Work that has stopped the engine twice is not sent again (`app/src/engine/hang-guard.ts`).
+- **Exit codes** and the sandbox level are read by `native-transport.ts` from the exit code and stderr.
+
+The full description of the supervision is in the head of `desktop/src/engine-host.ts`.
+
+## 55.5 Platforms
+
+- **Windows (x64):** the only target that is shipped. Engine, sandbox launcher, program and installer.
+- **Linux:** the engine is only compiled (a check that the code builds there too), without tests and without a package. The program starts the engine there without a sandbox.
+- **WebAssembly:** the engine of the browser demo, a build of its own (chapter 65). The program itself contains no WebAssembly module, and its content policy allows none (chapter 64).
+
+# 56 Directory layout
+
+Top level of the repository:
+
+| Folder or file | Content |
+|---|---|
+| `app/` | The interface. `index.html`, `public/` (licence texts of the info view, written by a script) and `src/`. |
+| `desktop/src/` | The main process and the preload script (Electron). |
+| `engine/` | The C++ engine: `src/`, `tests/`, `scripts/`, `cmake/`, `docker/`, `third_party_shims/`. |
+| `protocol/` | The engine's messages as one source: `engine-protocol.json`, the parts in `parts/`, the document schema, `generate.mjs` (chapter 6). |
+| `installer/` | The installer: `setup/` (setup window in .NET) and `app/` (entry of the packaged program). See `installer/README.md`. |
+| `branding/` | Name, slogan, logo and icons (`branding.json`, `icons/`, `source/`, `wordmark/`). The product name stands only here. |
+| `config/` | `build-info.ts` (version and channel), `dev-ports.json`, `security.ts` (chapter 64). |
+| `scripts/` | Helper scripts: `dev.ps1`, `build-installer.ps1`, `docs-pdf/`, `docs-html/`, `features/`, `notices/`, `ci/`, `git-hooks/`. |
+| `tests/` | `unit/` (Vitest), `e2e/` (Playwright), `fixtures/` (inputs for tests). |
+| `docs/` | `handbuch/` (user manual), `entwickler/` (this manual), `funktionen/` (feature overview). |
+| `third_party/` | `manifest.json` (components of the engine with version, licence and source), `notices.sources.json`, licence texts and fonts. |
+| `spikes/` | Throwaway experiments and measurements from the design phase. None of it is part of the product. |
+| `version.txt` | Line 1 the short version, line 2 the full five-part id. |
+
+Generated and not checked in (`.gitignore`): `_build/` (bundles, run and test output), `engine/_build/` (engine build and OCCT), `engine/_deps/` (fetched sources of the third-party components), `node_modules/`.
+
+## 56.1 The page (`app/src/`)
+
+| Folder | Content |
+|---|---|
+| `engine/` | Client, session, transport, frames, supervision; `generated/protocol.ts` is generated. |
+| `document/`, `model/`, `steps/`, `commands/` | The document, its model and the step kinds with one folder each (chapters 10, 17); the command register. |
+| `screens/` | Windows and screens: `main/` (main window with panels, dialogs, status bar), `sketch/`, `welcome/`, `crash/`. |
+| `viewport/` | The 3D view on three.js (chapters 63, 42). |
+| `theme/`, `ui/` | Colours and themes (chapter 59); shared building blocks of the interface (buttons, dialogs, fields, icons). |
+| `i18n/` | Texts and translation (chapter 60). |
+| `prefs/` | Settings and their storage (chapters 36, 63). |
+| `files/`, `export/`, `print/`, `clipboard/` | Files, recovery, export, 3D printing, clipboard. |
+| `about/`, `features/` | Info window and feature overview (chapter 61). |
+| `help/` | Help in the program (chapter 53). |
+| `updates/` | Interface of the update function (chapter 2). |
+| `keys/` | Keyboard layout (chapter 41). |
+| `dev/` | For developers only: demo scenes and dev parameters. They work only in the `dev` channel (`app/src/dev/params.ts`). |
+| `version.ts`, `branding.ts`, `platform.ts`, `setup-choices.ts` | Version and channel, product name from `branding.json`, the bridge to the desktop part, the installer's choice. |
+
+## 56.2 The main process (`desktop/src/`)
+
+| File or folder | Job |
+|---|---|
+| `main.ts` | Entry, window, `app://` scheme, permissions (chapters 55, 64). |
+| `preload.ts` | The bridge (55.1). |
+| `engine-ipc.ts`, `engine-host.ts`, `native-transport.ts`, `engine-path.ts` | Start, supervise and find the engine (55.2, 55.4, 43). |
+| `settings/`, `files/`, `recovery/`, `steps/`, `print/`, `updates/` | Services of the main process, each with its own IPC file. |
+| `external-ipc.ts` | Open addresses and files outside the window (64.3). |
+| `manual-path.ts`, `manual-serve.ts` | Serve the HTML manual (chapter 53). |
+| `display-choice.ts`, `renderer-choice.ts`, `interface-scale.ts`, `panel-windows.ts`, `panel-window-place.ts`, `native-window.ts` | Display, renderer, interface size, panel windows (chapters 63, 37). |
+| `setup-choices-file.ts` | Read the installer's first-start file (chapter 62). |
+
+## 56.3 The engine (`engine/src/`)
+
+| Folder | Job |
+|---|---|
+| `core/` | Main loop, frames, errors, threads (`engine.cpp`, `frame.cpp`, `workers.cpp`). |
+| `platform/` | The entry points: `main_native.cpp`, `main_wasm.cpp`, `sandbox_main.cpp`. |
+| `model/`, `features/`, `naming/` | The model, the step kinds and the naming (chapters 7, 8, 30). |
+| `sketch/`, `sketch_ops/` | Sketch, solver and the modifying tools (chapters 19, 22, 27). |
+| `kernel/`, `mesh/`, `cache/` | OCCT connection, meshes, caches. |
+| `file/`, `exchange/`, `export/` | The `.hcube` container, import of foreign formats, export (chapters 3, 48, 50). |
+| `inspect/` | Measuring and analyses (chapter 34). |
+| `sandbox/` | Rules and Windows mechanics of the sandbox (chapter 43). |
+| `diagnostics/` | The test commands `diagnostics.crash` and `diagnostics.hang`, in test builds only (57.2). |
+| `generated/` | `protocol.hpp` and `branding.hpp`, generated. |
+
+# 57 Building and the development environment
+
+## 57.1 Requirements
+
+- Node.js version 24 or later (`engines` in `package.json`) and the packages of `package-lock.json` with `npm ci`.
+- For the engine on Windows: Visual Studio 2022 or the Build Tools with the C++ workload (`vswhere` finds them, `engine/scripts/vsenv.ps1`), CMake 3.24 or later, Ninja and git.
+- For the Windows program as a package: the .NET tool `vpk`, which is a local tool in `.config/dotnet-tools.json` (`dotnet tool restore`, nothing is installed globally).
+
+## 57.2 Building the engine
+
+There are no CMake presets. The scripts choose the variants through switches and the names of the build folders.
+
+```mermaid
+flowchart LR
+  F["fetch-deps.ps1<br/>pins sources into engine/_deps"] --> B["build-windows.ps1"]
+  B --> O["OCCT from engine/_deps/occt-src<br/>once into engine/_build/occt-windows-install"]
+  O --> C["CMake + Ninja, Release<br/>engine/_build/windows-release"]
+  C --> T["halfcube-engine-tests.exe<br/>runs at the end"]
+  C --> X["bin/: halfcube-engine.exe, halfcube-engine-sandbox.exe, TK*.dll"]
+```
+
+*Figure 57.1: From the fetched sources to the engine.*
+
+| Step | Command |
+|---|---|
+| Fetch the sources of the third-party components | `powershell -File engine/scripts/fetch-deps.ps1 [-Skip occt] [-Only eigen,boost]`, on Linux `sh engine/scripts/fetch-deps.sh` |
+| Build on Windows and run the C++ tests | `powershell -File engine/scripts/build-windows.ps1 [options]` |
+| Compile on Linux (check) | `bash engine/scripts/build-linux.sh [--test] [--test-commands] [--occt-dir <folder>] [--fetch]` |
+| Compile for WebAssembly (in Docker; a probe, with `-Demo` the engine of the browser demo, chapter 65) | `powershell -File engine/scripts/build-wasm.ps1 [-Demo] [-TestCommands]` |
+| Solver tests (chapter 45) | `powershell -File engine/scripts/run-solver-regression.ps1` |
+
+**The sources** of the components stand with a fixed commit or SHA-256 in `third_party/manifest.json` (chapter 61.2): OCCT 8.0.2, planegcs from FreeCAD 1.1.4, Eigen, Boost, nlohmann-json, doctest. `fetch-deps` loads them into `engine/_deps/` and stops if a folder is not at the pinned state. A folder with a matching `.halfcube-pin` stamp stays as it is.
+
+**OCCT** is built from source once (about 10 minutes) and reused afterwards: a stamp (`.halfcube-occt` in the install folder) records source state and options; if it matches, nothing is rebuilt. The script builds only the modules the engine needs, without FreeType, OpenGL and other connections (list `$occtOptions` in the script). With `-OcctDir <folder>` or `HALFCUBE_OCCT_DIR` it uses an existing installation.
+
+**Switches of `build-windows.ps1`:**
+
+| Switch | Effect |
+|---|---|
+| `-TestCommands` | Builds with the test commands `diagnostics.crash` and `diagnostics.hang` into the folder `windows-release-testing`. A release build refuses them with `test_commands_disabled`. |
+| `-BuildName <name>` | Another build folder under `engine/_build/`, so several pieces of work do not share one folder. |
+| `-Clean` | Deletes the engine build folder first. |
+| `-NoTests` | Skips the C++ tests. |
+| `-Jobs <n>` | Number of parallel compile jobs. |
+
+The script detects a moved project folder (CMake caches carry absolute paths) and rebuilds in that case. The result is in `engine/_build/windows-release[-testing]/bin/`: `halfcube-engine.exe`, `halfcube-engine-sandbox.exe`, the OCCT DLLs (`TK*.dll`) and the test programs. The CMake options are `HALFCUBE_TEST_COMMANDS`, `HALFCUBE_BUILD_TESTS` and `HALFCUBE_WARNINGS_AS_ERRORS` (default: on); own warnings are errors, warnings of the third-party components are not shown.
+
+Version and build environment go into the engine as `build_info.hpp` (from `version.txt`); `engine/src/generated/branding.hpp` comes from `branding.json`.
+
+## 57.3 Building the app
+
+The page and the main process are two separate Vite builds:
+
+| Command | Configuration | Result |
+|---|---|---|
+| `npm run build:web` | `vite.config.ts` | `_build/web/`: the page, the licence texts from `app/public/` and the changelog of the channel. Target `es2023`. |
+| `npm run build:desktop` | `vite.desktop.config.ts` | `_build/desktop/`: `main.cjs`, `preload.cjs` and `icon.png`. CommonJS, target `node24`. |
+
+The preload script is a build of its own, because a sandboxed preload script may load only `electron` and a few built-in modules and no module next to it. `velopack` stays outside: it is a native package and is loaded at run time from the packaged program. The channel (`dev`, `nightly`, `beta`, `release`) comes from the environment variable `HALFCUBE_CHANNEL`, the version id from `version.txt` line 2 (`config/build-info.ts`); both are built in as `__BUILD_INFO__`.
+
+The package with the installer is built by `scripts/build-installer.ps1` (head of the file, `installer/README.md`): bundles, the engine with the Visual C++ runtime, packing with `@electron/packager`, setting the Electron fuses (64.5), `vpk pack`, the setup window. Official nightly, beta and release packages are built by CI with `-Ci`.
+
+## 57.4 Starting the development environment
+
+```
+powershell -ExecutionPolicy Bypass -File scripts\dev.ps1 [start|stop|restart|status|logs] [-Neubau] [-NurDesktop] [-Ausweichport] [-ImHintergrund] [-Zweitmonitor]
+```
+
+`dev.ps1` starts the Vite dev server (the page with hot reload) and the Electron window that loads it, and builds what is missing or out of date first:
+
+- The server listens on `127.0.0.1` only, on the fixed port from `config/dev-ports.json` (`web-dev`; `e2e-cdp` is for the tests), and runs with `--force` so that Vite looks for its dependencies anew.
+- The window starts with `HALFCUBE_DEV_URL` (only unpackaged and only `http://127.0.0.1:<port>/` is allowed) and with a data folder of its own, `_build/dev-data` (`HALFCUBE_USER_DATA`).
+- The main process is not reloaded live: after a change in `desktop/src`, `dev.ps1 restart` builds it again and restarts it.
+- The engine is **not** part of `dev.ps1`. It has to be built as in 57.2; the main process finds it in this order: `HALFCUBE_ENGINE_EXE`, `engine/_build/windows-release/bin/`, then `windows-release-testing`. If it is missing, the loading screen shows the reason.
+- `-NurDesktop` loads the built bundle instead of the server, `-ImHintergrund` starts the window minimized and without focus, `-Zweitmonitor` on the second monitor, `-Ausweichport` takes the next free port if a foreign program holds its own.
+- The script also wires up the Git hooks (`core.hooksPath = scripts/git-hooks`). They are in `scripts/git-hooks/`.
+- `dev.ps1 status` shows what runs; `logs` the ends of the logs in `_build/run/`.
+
+A plain browser tab is not enough: without the preload script there is no engine, and the loading screen reports that the bridge is missing (`MissingBridgeTransport` in `app/src/engine/create.ts`). In the `dev` channel, address parameters let you look at states: `?theme=graphit&mode=dark&lang=en&demo=<name>` (`app/src/dev/params.ts`, scenes in `app/src/dev/demos.tsx`).
+
+# 58 Test levels as a whole
+
+| Level | Tool and place | What it checks | Call |
+|---|---|---|---|
+| 1 Types and style | `tsc`, `oxlint` | Types of the app, of the desktop part and of the tools; every lint warning is an error | `npm run typecheck`, `npm run lint` |
+| 2 C++ unit tests | doctest, `engine/tests/unit/` (`main.cpp` with `DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN`) | The engine without the page: model, naming, solver, files, export, meshes | runs at the end of `build-windows.ps1`; single tests see 58.1 |
+| 3 Vitest | `tests/unit/` | The page, the main process (without Electron), the scripts, the documentation; plus contracts against the real engine | `npm test` |
+| 4 Engine through its interface | `engine/tests/drive-engine.mjs` | The finished program answers every message according to the schema | `node engine/tests/drive-engine.mjs --native <engine> --out a.json` |
+| 5 Playwright on Electron | `tests/e2e/specs/` | The real program: window, engine process, operation, colours and contrast, layout | `npm run test:e2e` |
+| 6 Checks of generated files | scripts in `package.json` | Generated files and documents are up to date | `npm run check:…`, 58.5 |
+
+## 58.1 C++: doctest and the additions
+
+CMake builds into `engine/_build/<name>/bin/`:
+
+| Program | Source | Purpose |
+|---|---|---|
+| `halfcube-engine-tests` | `engine/tests/unit/` | The unit tests; CTest entry `engine-unit-tests`. |
+| `halfcube-engine-fuzz-tests` | `engine/tests/fuzz/fuzz_main.cpp` | Random and damaged inputs for the readers; CTest entry `engine-reader-fuzz` (repeat count 150). |
+| `halfcube-solver-regression-tests` | `engine/tests/regression/` | Solver catalogue and timing tests (chapter 45); CTest entries `solver-catalogue` and `solver-performance`. |
+| `halfcube-sandbox-probe-tests`, `halfcube-sandbox-fake-engine-tests` | `engine/tests/sandbox_probe_main.cpp`, `engine/tests/sandbox_fake_engine_main.cpp` | The sandbox on Windows (chapter 43). |
+
+A single test: `halfcube-engine-tests.exe -tc="name*"` selects test cases by name (doctest option `-tc`). In the build folder, `ctest -R <pattern>` selects the CTest entries. The mesh comparison files in `tests/fixtures/meshes/` are written again by `HC_WRITE_MESH_FIXTURES=<folder> halfcube-engine-tests -tc="mesh fixtures*"` (`engine/README.md`).
+
+## 58.2 Vitest
+
+Configuration in `vitest.config.ts`: files `tests/unit/**/*.test.ts`, environment `node`, a fixed build value (`__BUILD_INFO__`, channel `dev`), set-up `tests/unit/setup/language.ts` (sets the start language to German, whatever the machine). The folders follow the code: `tests/unit/theme`, `i18n`, `engine`, `steps`, `files`, `docs` and more.
+
+- **Single file:** `npx vitest run tests/unit/theme/themes.test.ts`, a single case with `-t "part of the name"`.
+- **Tests against the real engine** (`tests/unit/engine/`, for example `native.test.ts`) need the builds `windows-release` and `windows-release-testing` (57.2). If a build is missing, the test is **skipped** with the reason in its name (`tests/unit/engine/helpers/builds.ts`: `describeUnless`), so a fresh checkout is green. Other paths: `HC_ENGINE_TESTING_EXE`, `HC_ENGINE_RELEASE_EXE`; `HC_ENGINE_NO_SANDBOX` starts without the sandbox launcher.
+- **Contracts:** `tests/unit/engine/helpers/contract.ts` states what every engine build must keep (handshake, crashes, cancel) and checks it on the real engine process; `model-contract.ts` does the same for the model. Recorded answers are in `tests/fixtures/engine/`.
+- Documents and generated files have tests too: `tests/unit/docs/` (manual delivery and anchors), `tests/unit/notices/`, `tests/unit/features/`, `tests/unit/ci/`.
+
+## 58.3 Playwright on Electron
+
+`npm run test:e2e` calls `tests/e2e/run.mjs`, which starts `playwright test` with all further arguments (for example `npm run test:e2e -- welcome`). One specification = one file in `tests/e2e/specs/`.
+
+- There is one project, `electron`. Every specification runs against the **real program** with the real engine process, not against a page in a browser (`playwright.config.ts`). Two workers, 60 seconds per test, output under `_build/e2e/`.
+- The preparation (`tests/e2e/support/global-setup.ts`, `prepare.ts`) builds the page, the main process and a test page for the engine into `_build/e2e/` once, in the `dev` channel (only there the demo scenes exist). `HALFCUBE_E2E_SKIP_BUILD=1` takes the bundles of the previous run.
+- `tests/e2e/support/electron-app.ts` starts Electron with `HALFCUBE_WINDOW=inactive` and `HALFCUBE_WINDOW_DISPLAY=secondary` (windows never take the focus), with its own empty data folder, a first-start file and the setting `help.seen`, so the introduction does not get in the way. After the run it checks that no engine process is left behind. Input goes through the DevTools protocol, never through the system's focus.
+- The run takes the engine from `HALFCUBE_E2E_ENGINE_EXE`, else `windows-release`, else `windows-release-testing`.
+- `HALFCUBE_E2E_FORCE_DPR` fixes the scale of the windows (default 1, so pixel checks come out the same on every monitor). `HALFCUBE_SOAK=1` switches on the long endurance test.
+- Helpers in `tests/e2e/support/` read and write the settings of the running instance (`settings.ts`), measure colours and lines in the real window (`contrast.ts`, `line-ink.ts`, `png.ts`) and build documents (`hand-build.ts`, `project-file.ts`).
+
+## 58.4 What belongs together
+
+The same property is often checked on two levels: the numbers in Vitest (for example the contrast pairs, 59.3), the real picture in the window in Playwright (`contrast.spec.ts`, `cvd-shots.spec.ts`). A Vitest test is faster; use a Playwright test only where the real window, the real engine or real pixels are needed.
+
+## 58.5 Checks of generated files
+
+| Script | Checks |
+|---|---|
+| `check:protocol` | Generated protocol files match `protocol/` (6.1) |
+| `check:notices` | List of third-party components and licence texts up to date (61.2); needs the fetched engine sources |
+| `check:notices-bundle` | Every package in the bundle belongs to an entry of the list (61.2) |
+| `check:features` | Feature overview up to date (61.3) |
+| `check:manual` | User manual in both languages: images, same structure, figure references, nothing internal (53.2) |
+| `check:manual-anchors` | The anchors the program points to (53.3) |
+| `ci:checks` | `typecheck`, `lint`, `test`, `check:protocol` one after the other |
+
+CI (`.github/workflows/ci.yml`) runs on every push to `main`, every pull request and every `v*` tag the job `windows` (types, lint, Vitest, protocol, build the engine, C++ tests, driving the engine) and the job `web` (build the page, `check:notices-bundle`). The jobs `linux` and `engine-wasm` run only on a manual start. The end-to-end runs are not part of CI; they run on the development machine.
+
+# 59 Colours and themes
+
+All colours of the interface and of the 3D view come from one table. A building block never carries a colour of its own; it uses a name from this table.
+
+## 59.1 The data
+
+`app/src/theme/themes.ts` holds the table:
+
+- **Seven themes** (`themeKeys`): `praezision` (default, "Präzision"), `skizze` ("Skizze → Körper"), `graphit`, `blaupause`, `kontrast` ("Hoher Kontrast"), `farbsicher`, `daemmerung` ("Dämmerung"); each in **light and dark** (`Mode`). That makes 14 colour worlds.
+- **Colour names** (`colourTokenNames`): 56 named values as `#rrggbb`, for example `bg`, `surface`, `text`, `primary`, `viewport`, `sketchFull`, `selection`, `error`. Every theme carries every name in both modes.
+- **Line kinds** (`lineTypeNames`) with weight and dash pattern per theme, **opacity values** (`opacityNames`) and the dimensions of the 3D view (`viewportDesign`: points, halos, axes, handles) and its lighting per mode.
+- Two flags of a theme: `highContrast` (stricter targets, 59.3) and `colourSafe` (blue and orange instead of red and green for paired states).
+- Fixed colours outside the themes: the wordmark (`wordmarkColours`, per mode) and the colours of the palette symbols (`symbolColours`).
+
+The line styles the user sets sit on top (chapter 40); further colour sources are `component-colours.ts`, `group-colours.ts`, `analysis-colours.ts` and `analysis-scales.ts` in the same folder.
+
+## 59.2 From value to pixel
+
+```mermaid
+flowchart LR
+  T["themes.ts<br/>table"] --> G["css.ts<br/>buildThemeCss"]
+  G --> C["themes.generated.css<br/>--c-…, --w-…, --d-…, --o-…"]
+  C --> TW["index.css<br/>Tailwind names: bg-surface, text-fg …"]
+  S["store.ts<br/>theme and mode"] -->|"data-theme, data-mode<br/>on html"| C
+```
+
+*Figure 59.1: The themes from value to interface.*
+
+1. `app/src/theme/css.ts` turns the table into stylesheet blocks: `:root[data-theme="…"][data-mode="…"] { --c-surface-2: …; }`. The name is converted to hyphenated form (`surface2` becomes `--c-surface-2`, `kebab` in `css.ts`); lines get `--w-` (weight) and `--d-` (dash), opacities `--o-`.
+2. The result is **checked in** as `app/src/theme/themes.generated.css`, because the content policy allows no inline styles (chapter 64). `npm run make:theme-css` writes it again; a test (`tests/unit/theme/themes.test.ts`, "is up to date") fails if it does not match the table.
+3. `app/src/index.css` ties the variables to Tailwind (`@theme inline`): `--color-surface: var(--c-surface)` and so on. Tailwind's default colours and default radii are removed; a building block can only use names from the table (`bg-surface`, `text-fg`, `text-muted`, `border-line`, `bg-primary`, …).
+4. `app/src/theme/store.ts` holds theme and mode and writes them as `data-theme` and `data-mode` on the root element; `runtime.ts` is the store of the running program (`useTheme`). The choice lives in the settings under `theme.key` and `theme.mode`.
+5. Light or dark follows the installer's choice **once, at the very first start**, otherwise the system (`prefers-color-scheme`), and is then stored. There is no "System" option afterwards. Before the first script runs, the fallback in the stylesheet applies: default theme, light or dark as the system says.
+6. The 3D view reads its colours, weights and dimensions from the same theme (`styleFromTheme` in `app/src/viewport/style.ts`); it has none of its own.
+
+**Adding a new colour:**
+
+1. Add the name to `colourTokenNames` and enter a value in `themes.ts` for all seven themes in both modes (the type `ColourTokens` and the test "has every token" enforce it).
+2. Add the Tailwind line in `index.css` (the test "maps every colour token to a Tailwind colour" checks it).
+3. `npm run make:theme-css`.
+4. Where the colour stands in front of a background, add the pair to `contrastPairs` (59.3).
+
+## 59.3 The contrast check
+
+`app/src/theme/contrast.ts` computes according to WCAG 2.x (`luminance`, `contrastRatio`) and holds the list `contrastPairs`: each pair is a foreground colour on one or more background colours, with a kind and a number (`t…` text, `u…` controls, `l…` lines of the 3D view).
+
+| Kind | Minimum ratio, normal | High contrast |
+|---|---|---|
+| Text (`text`) and brand colour (`brand`) | 4.5 : 1 | 7 : 1 |
+| Control (`ui`) and line (`line`) | 3 : 1 | 4.5 : 1 |
+
+The values are in `contrastTargets`. The background of a pair may also be a **derived colour** that the stylesheet mixes and that stands in no theme (`fieldTint`, `fieldTintError`, `progressTrack`, `dockTint`, `usageMark`; their shares as constants such as `FIELD_TINT_SHARE` must match `index.css`). `evaluatePairs(theme, mode)` returns the worst ratio over a pair's backgrounds. One test per theme and mode (`themes.test.ts`, "contrast of every theme in both modes") demands that no pair is below its target; the theme `kontrast` has the stricter target (`highContrast`).
+
+Further checks, each in `tests/unit/theme/`: the theme "Farbsicher" for colour vision deficiency (`cvd-pairs.test.ts`, simulation and colour difference CIEDE2000 in `tests/e2e/support/cvd.ts`), the three sketch states (`sketch-states.test.ts`), the colours of the components (`component-colours.test.ts`) and those of the symbols. In Playwright, `contrast.spec.ts` and further specifications with `contrast` in their name measure the same ratios in the real window.
+
+If a pair holds only with a justified exception, it stands in the test with its reason, and a further test makes sure the exception disappears as soon as it is no longer needed (`themes.test.ts`, corner tab).
+
+# 60 Texts and translations
+
+German is the source of every text, English stands in for whatever a language lacks. Both are typed code in the project. Every other language is a folder of data files (60.4) that somebody without programming knowledge can maintain. Italian, Spanish, French and Russian are set up; a language can be chosen only once it is complete and passes the check (60.6).
+
+## 60.1 Structure
+
+- **Core:** `app/src/i18n/de.ts` and `en.ts`. German defines the shape (`typeof de`), English is typed against it (`CoreMessages` in `types.ts`): a key that stands in only one language cannot be built.
+- **Pieces per package:** whoever adds a step kind or a tool brings files of their own instead of changing `de.ts`. `core.ts` finds them with `import.meta.glob`:
+
+| Folder (each under `de/` and `en/`) | Goes to | Content |
+|---|---|---|
+| `de/<kind>.ts` | `steps.<kind>.*` | Texts of a step kind; the file name is the kind |
+| `de/sketch/<name>.ts` | `sketch.*` | Sketch tools and shapes |
+| `de/main/<name>.ts` | `main.*` | Main window |
+| `de/commands/<name>.ts` | `commands.*` | Titles of the commands (command search, chapter 39) |
+| `de/problem/<kind>.ts` | `model.problem.*` | Words for the engine's problem codes |
+
+- **Merging:** `mergeTexts` joins groups. A key that two files (or a file and the core) both set is a mistake in the code and throws at load, naming file and key. The order of the files does not change the result.
+- **Types:** every German file enters its shape into an interface (`declare module "../types.ts" { interface StepMessages { … } }`, likewise `SketchMessages`, `MainMessages`, `CommandMessages`, `ProblemMessages`); the English file is typed against it (`MainTexts<K>` and its relatives). `MessageKey` is the union of all paths and is checked when you translate.
+- **Product name:** texts contain `{product}`; `bindProduct` replaces it once at load with the name from `branding/branding.json`. The test `tests/unit/branding-literals.test.ts` forbids the name as a literal in code.
+
+## 60.2 Run time
+
+`app/src/i18n/runtime.ts` is the store of the program: `i18n` (`createI18nStore`) and the hooks `useI18n()` (language, `decimalComma` and `t`) and `useT()`.
+
+- `t(key, params)` looks the key up and fills `{name}` placeholders (`formatMessage`). A placeholder without a value stays visible, an unknown key throws (`lookup`).
+- **Start language:** the stored choice (setting `language`); if there is none, the installer's choice (chapter 62), otherwise the first system language if the program offers it, else English (`resolveInitialLanguage`). The choice is stored once; later only the user's choice counts. A stored language this version does not offer shows English and stays stored. `document.documentElement.lang` follows.
+- **Loading:** German and English are always there. Every other language is a chunk of the bundle of its own (`app/src/i18n/files/<id>.ts`) and is read from the program's files when first used, never from the network. `main.tsx` draws only after `i18n.ready`, so no other language flashes up at the start. When switching, the window stays in the old language until the new one is there; the last choice counts. If a language cannot be read, the window stays as it is (at the start: English) and the error goes to the log.
+- **Windows:** undocked panel windows belong to the same tree and switch along. The main process has no texts; the page sends the labels of its dialogs.
+- In the `dev` channel, `?lang=<id>` forces a language for one page load without storing it, an unfinished one too. `?lang=pseudo` lengthens every German text (60.7).
+- **Numbers and dates:** `localeOf(language)` gives the tag for `Intl`, `usesDecimalComma(language)` or `decimalComma` from `useI18n()` the decimal sign, `formatTimestamp` the time stamp. Never ask `language === "de"` to learn something about numbers. Input fields read comma and point in every language; formulas and documents do not change with the language.
+- **Only in German and English** there are the manual, the clips, the changelog, the feature overview, the notes on third-party components and the head line of the parameter table (CSV). `contentLanguage(language)` says which of the two a language gets there: German only for German, otherwise English. Sections and anchors of the manual therefore stay the same.
+
+## 60.3 Adding a text
+
+1. Choose the place: a text that belongs to a step kind goes into its file `de/<kind>.ts`; to a sketch tool into `de/sketch/<name>.ts`; to the main window into `de/main/<name>.ts`; otherwise into the core `de.ts`.
+2. Enter the German key with its text. Placeholders as `{name}`. The product name as `{product}`, never as a word.
+3. Enter the same place in `en/…` with the same key and the same placeholders. The translator is the compiler: otherwise it will not build.
+4. Use `t("…")` with the full path in code.
+5. Let `npx vitest run tests/unit/i18n` check it.
+
+The tests in `tests/unit/i18n/i18n.test.ts` make sure at run time: same keys and same placeholders in both languages, no empty text (except one named exception), the German addresses the reader with "du", no German text stands untranslated in English. Further files pin wordings and namespaces (`ui-texts.test.ts`, `text-namespaces.test.ts`, `step-texts.test.ts`, `sketch-texts.test.ts`, `problem-texts.test.ts`).
+
+The texts of engine problems do not come as text from the engine: it sends a code with values, and the page makes the sentence (`model.problem.*`). The user manual and the help are not part of this system (chapter 53).
+
+A new text makes a finished translation incomplete: `npm run check:translations` names the missing key, and the test `translation-check.test.ts` fails. When only the German wording changes, the check does not notice; update the translations by hand then.
+
+## 60.4 More languages: the files
+
+| File | Content |
+|---|---|
+| `translations/languages.json` | All known languages: id, own name, tag for numbers and dates. The program and the setup program read the same list. |
+| `translations/offered.generated.json` | The languages to choose from; written only by `npm run check:translations -- --write`. |
+| `translations/<id>/language.json` | `{ "complete": false }` until the translation is finished. |
+| `translations/<id>/<area>.json` | The texts of an area: `common.json`, `sketch.json`, `steps/<kind>.json`, `main/<group>.json` … (`fileOfKey` in `scripts/i18n/source.ts`). |
+| `translations/<id>/setup.json` | The texts of the setup program (keys `setup.*`). |
+| `translations/<id>/library.json` | Names of the supplied materials and appearances (`library.*`). |
+| `docs/uebersetzung/` | Instructions for translators and one glossary per language. |
+
+There is one file per area instead of one per language on purpose: several people or agents can work at the same time without touching the same file. Each file holds its texts under their full key, so it can be understood on its own, and `putFiles` simply lays them over each other. `overlay` (`merge.ts`) lays the result over English: a missing, empty or wrongly shaped entry stays English, an unknown one is passed over.
+
+**Plural** (`plural.ts`): German and English have a key of its own for "one" (`…One`). A language with more forms writes `{ "$plural": "count", "one": …, "few": …, "many": …, "other": … }` instead of the text; `Intl.PluralRules` chooses the form. Nothing changes in code as long as the number is passed as a parameter. The setup program has no forms.
+
+**Adding a language:** a line in `languages.json`, a folder with `language.json`, `app/src/i18n/files/<id>.ts` like the others, an entry in `loaders` (`core.ts`; the compiler demands it), then `npm run translations:glossary`.
+
+## 60.5 Translating
+
+| Command | Does |
+|---|---|
+| `npm run translations:glossary` | Writes `docs/uebersetzung/glossar.<id>.md` again: German and English from the interface, filled-in columns stay. The terms are in `scripts/i18n/glossary-terms.ts`. |
+| `npm run translations:work -- --lang it --area steps/hole` | Writes the open texts of an area as a flat list to `_build/i18n/work/`. |
+| `npm run translations:apply -- --lang it <file>` | Sorts a flat list `{ "<key>": "<text>" }` into the files, in the order of the source. |
+| `npm run check:translations` | Table of all languages; with `--lang`, `--area` and `--hints` the details. |
+
+## 60.6 The check
+
+`scripts/i18n/rules.ts` knows errors and hints. **Errors** keep a language out of the program: a missing or superfluous text, wrong placeholders, a written-out product name, missing or unknown plural forms, an untouched English or German text (unless named under `"$same"`), changed error codes and formula words, characters the font lacks, wrong spaces, keys that stand twice, a text in the wrong file. **Hints** are outliers in length against German, another end of the sentence, a number without plural forms and a departure from the glossary.
+
+A language can be chosen when `language.json` calls it finished **and** no error is left. The test `tests/unit/i18n/translation-check.test.ts` compares the list of offered languages with this result and demands an up-to-date glossary.
+
+The font Geist contains all letters of the languages set up, the Cyrillic alphabet too. What it lacks is the narrow no-break space U+202F, which `Intl` puts between thousands in French; it comes from the system font and is invisible.
+
+## 60.7 Room for longer texts
+
+`npm run check:text-room` opens the loading screen, the welcome screen, the main window, the settings and all function dialogs of the gallery in an Edge without a window at widths of 960 and 1280 pixels, once in German and once with lengthened texts, and names every text that is cut off only when lengthened. With `--lang it` it checks a translation, with `--shots` it puts pictures into `_build/i18n/text-room/`. It runs without the engine: what only appears with a model it does not see. `npm run check:setup-layout` builds the setup program and checks each of its pages in every language that has texts for it.
+
+**Choice bars with long words.** `Segmented` (`app/src/ui/Segmented.tsx`) is the connected bar for a choice. With `orientation="auto"` (the default) it stays a row while the words fit in the room, and otherwise becomes the same bar as a vertical list, with nothing cut off, hidden or scrolled sideways. It is measured before the first paint: the width of the row is kept while it is a row, and measured again when the words change, the font is loaded or the room changes (`ResizeObserver`). Only the words and the room decide, never the chosen value, so the shape does not change while the user works. The room is the parent less the siblings on the same line; `BarRoom` names another element when the bar may use its width. `onOrientation` reports the change. `"horizontal"` and `"vertical"` force a shape. `LanguageChoice.tsx` forces the list for more than three languages.
+
+# 61 Info window, third-party components and feature overview
+
+## 61.1 The info window
+
+"About HalfCube" (`app/src/about/`) is a dialog with a dark brand strip on the left (logo, wordmark, version with channel symbol, the labels "Frühphase" and the channel, credit line) and two tabs on the right, "Info" and "Lizenzen" (licences).
+
+| File | Job |
+|---|---|
+| `AboutDialog.tsx`, `AboutInfo.tsx`, `AboutLicences.tsx`, `about.css` | Dialog, the two tabs. |
+| `state.ts` | The state lives in the address: `?about=info` or `?about=licenses&item=<id>`, `aboutStore.open(...)`. A reload (F5) keeps the view. One source for the whole window: title bar, status bar and welcome screen only call `open`, the one dialog in `App.tsx` reads it. |
+| `catalogue.ts` | The list of licences: own texts (`selfItems`: the program's licence, PolyForm Shield 1.0.0, and the file `NOTICE`) and the generated third-party components, grouped and searched. `EARLY_ACCESS` switches the label "Frühphase". |
+| `licences-data.ts` | The only place that imports `third-party.generated.ts` and checks it against the type `ThirdPartyEntry`. |
+| `licence-text.ts` | Loads a licence as a text file of the page (`licenses/<id>.txt`), only paths of the form `licenses/<name>.txt`. |
+| `external-url.ts` | Which addresses the program hands to the browser (only plain https addresses, 64.3). |
+| `sandbox-view.ts`, `version-report.ts` | The engine's sandbox level in the technical details; the text of "Copy version" (product, version, Electron, OCCT, level). |
+
+## 61.2 The list of third-party components
+
+The list in the tab "Lizenzen" is generated, never written by hand: `npm run notices` (`scripts/notices/generate.ts`, building blocks in `notices.ts`). Inputs, all read and nothing invented:
+
+| Input | Gives |
+|---|---|
+| `third_party/manifest.json` | Components of the engine: version, SPDX licence, source, licence files, where it is fetched pinned |
+| `package.json`, `package-lock.json`, `node_modules/` | Tree of the page's packages, their versions, licences and texts |
+| `engine/_deps/` | Licence files and headers of the engine's sources (after `fetch-deps`) |
+| `third_party/licenses/` | Inserted texts where a component brings none (pinned by SHA-256) |
+| `third_party/notices.sources.json` | By hand: groups (`engine`, `ui`, `shell`), purposes and display names, the few facts no file holds (with cross-checks); Electron, Velopack and the Visual C++ runtime must be confirmed when their version changes |
+| `LICENSE`, `NOTICE`, fonts | Own texts |
+
+Output: `app/src/about/third-party.generated.ts` (the entries) and `app/public/licenses/<id>.txt` (the texts, in the bundle under `licenses/`). A missing or inconsistent input never produces a partial result: all problems are collected and reported together (exit 2). `--check` reports a difference with exit 1. Writing deletes outdated texts of components that no longer exist.
+
+`npm run check:notices-bundle` (`verify-bundle.ts`) builds the page into a temporary folder and checks that every package in the bundle belongs to an entry, none of those listed as "not bundled" is in it and every named text file is in the build; the main process and the preload script also import nothing but `electron`.
+
+Whoever adds a package to `package.json` or a library to the engine must enter it in `notices.sources.json` or `manifest.json` and run `npm run notices`, or the checks fail.
+
+## 61.3 The feature overview
+
+"Was kann HalfCube?" (what can HalfCube do) shows what the current version can really do (nothing planned). The **one source** is `docs/funktionen/funktionen.json`.
+
+- Shape: areas (`featureAreaIds`: `sketch`, `body`, `view`, `ui`, `install`, `general`, in this order as in the changelog), each with a title and a short line for the card on the welcome screen, and entries with title, note and key, sub-entries one level deep. All texts stand in both languages. Keys stand language-neutral (`Ctrl+Z`); the program writes them in the language of the interface.
+- `app/src/features/data.ts` reads the file and checks the shape on load; a test (`tests/unit/features/data.test.ts`) checks the real file. A malformed entry shows up in CI, not at the user.
+- The dialog (`FeaturesDialog.tsx`, `FeatureEntries.tsx`, `search.ts`, `state.ts`) lives in the address like the info window (`?features=<area>`), has the areas with hit counts on the left, the entries on the right, and a search.
+- `npm run features` (`scripts/features/generate.ts`, `render.ts`) writes the public files `docs/funktionen/FUNKTIONEN.md` and `FEATURES.md` from it; `check:features` checks them.
+
+A visible function therefore needs two changes: an entry in `funktionen.json` and then `npm run features`.
+
+# 62 Welcome screen and setup
+
+Two things hang on the first start: the choice the installer makes, and the welcome screen of the program.
+
+## 62.1 The installer's choice
+
+The setup window (`installer/setup/`, pages Welcome, Licence, Location, Installing, Done) writes `setup-choices.json` to the user's data folder (`%APPDATA%\HalfCube`) at the end: exactly the fields `version` (1), `language` (the id of an offered language, 60.4) and `colorMode` (`light` or `dark`).
+
+1. The main process reads the file at start (`readSetupChoices` in `desktop/src/setup-choices-file.ts`). It may be at most 4096 bytes, is read as JSON (a byte order mark at the start, as PowerShell writes it, is cut off) and checked strictly (`parseSetupChoices` in `app/src/setup-choices.ts`: exactly these three keys, version 1, only the allowed words). Anything else counts as "no file" and is noted with one line in the log. A missing file is the normal case.
+2. The preload script asks the main process **synchronously** (`ipcRenderer.sendSync(IPC_SETUP_CHOICES)`), because the page needs the choice before its first frame. The main process answers only its own top frame. The page reads `window.desktopBridge.setupChoices`.
+3. The choice acts **only at the first start**: `language` decides the start language (60.2), `colorMode` light or dark (59.2). After that the stored settings apply.
+4. Development and tests (unpackaged) can name another file: `HALFCUBE_SETUP_CHOICES_FILE`. In the packaged program the variable has no effect.
+
+The program itself has no language page; the installer chooses the language (comment in `Welcome.tsx`). The setup window and the removal are described in `installer/README.md`.
+
+## 62.2 The welcome screen
+
+`app/src/screens/welcome/Welcome.tsx` is a dialog with three pages and a step bar on the left:
+
+| Page | Content |
+|---|---|
+| 1 | The slogan (`branding.slogan`, English in the German version too, with `lang="en"` for screen readers) and four key points. |
+| 2 | "Was diese Vorabversion kann" (what this pre-release can do): one card per area of the feature overview (`FeaturesPage.tsx`); a card opens "Was kann HalfCube?" at that area (61.3). |
+| 3 | "Womit möchtest du anfangen?" (what do you want to start with): New project, Open project, Short tour. |
+
+The page order is in `steps.ts` as pure functions (`nextPage`, `previousPage`, `stepState`) and can therefore be tested on its own.
+
+**When it appears:** `App.tsx` opens it when the setting `welcome.hidden` is not `1` **and** the address does not carry `screen=main`, and shows it only when the loading screen has handed over to the main window (`welcomeOpen && startupDone`). So it comes at every start until the user ticks "Beim nächsten Start nicht mehr anzeigen" (do not show at the next start) (`preference.ts`, `welcomeHiddenKey`).
+
+**What it triggers:**
+
+- **New project:** `files.flow.newDocument()`; if there are unsaved changes, the file flow asks first. If the user cancels, the welcome screen stays open. Without a file service (demo scenes) an empty document is created.
+- **Open project:** `files.flow.open()` with the system's dialog.
+- **Short tour:** closes the welcome screen and requests the introduction of the live helper (`helperStore.requestIntro()`, chapter 53.6).
+- Every closing (Esc, button, "Later") sets the address to `screen=main`, so a reload lands straight in the main window.
+
+While the welcome screen is open, three things wait: the recovery after a crash (`checkRecovery`), the notice about damaged settings (`useSettingsProblems`) and the hints of the helper (`helperReady`). The info window and the feature overview lie above the welcome screen; their state is in the address.
+
+# 63 Display, renderer and scale
+
+## 63.1 The renderer of the 3D view
+
+`app/src/viewport/three-viewport.ts` uses `THREE.WebGPURenderer` from `three/webgpu`. This renderer takes **WebGPU** if it is there, otherwise a **WebGL 2 branch** of the same library. Both draw with fourfold anti-aliasing (MSAA 4x) and with a reversed float depth buffer (`reversedDepthBuffer`, chapter 42); without the extension `EXT_clip_control` the WebGL branch falls back to the normal depth buffer, and `BackendInfo.reversedDepth` reports it.
+
+- `createRenderer` creates the renderer, calls `renderer.init()` and reads back what it really runs on (`BackendInfo`: `backend` `"WebGPU"` or `"WebGL2"`, `forcedWebGL2`, adapter or `webglRenderer`, `msaaSamples`, `reversedDepth`, `initMs`). That goes into the messages and into "About HalfCube".
+- `createViewport` (`app/src/viewport/index.ts`) loads three.js only on demand and reports an error if neither WebGPU nor WebGL 2 starts.
+- **Forced WebGL 2:** the environment variable `HALFCUBE_RENDERER=webgl2` (also in the installed program) is for tests and for diagnosis on a given graphics card. It is **not a user setting**. `desktop/src/renderer-choice.ts` adds `renderer=webgl2` to the window's address (`addressWithRenderer`); `MainWindow.tsx` reads it once when it opens, `ViewportView.tsx` passes it on as `renderer`. A value other than `webgl2` or `auto` is noted in the log and ignored.
+- **When the view does not start:** `app/src/viewport/unavailable.ts` turns the measurement (`GraphicsProbe`: is WebGPU there, is WebGL 2 there) into a text with a code. `HC-VIEW-001`: no graphics interface. `HC-VIEW-002`: one is there, the start failed. `HC-VIEW-003`: graphics device lost and not recoverable. `HC-VIEW-004`: a program part of the view could not be loaded. The library's raw error message is never the text; it stands only in the details.
+
+**Graphics options:** `app/src/viewport/graphics.ts` knows three levels (`standard`, `high`, `maximum`, default `high`) and single options (tone curve, ambient light, ground shadow, size of the shadow map, resolution, rest image with 0, 16, 32 or 64 frames, ambient occlusion, reflections). `app/src/prefs/graphics-settings.ts` stores the choice: the level or `custom`; the own values are kept when the level changes. A new option needs its entry in `graphicsOptionSpecs`, a description in `app/src/screens/main/graphics-options.ts` and texts; a test fails while an option of the view is missing.
+
+## 63.2 Choice of the monitor
+
+Only when `HALFCUBE_WINDOW_DISPLAY` is set (`primary` or `secondary`) does the program choose the monitor; otherwise the system decides. The main process (`planPlacement`, `placeOnDisplay` in `main.ts`) uses the pure functions in `desktop/src/display-choice.ts`:
+
+- `chooseDisplay`: "primary" is the primary monitor. "secondary": among the others, landscape first, then the largest area in real pixels, then the one nearest to the primary monitor, then the lowest id. With only one monitor it stays the primary.
+- `windowRectOn`: the window centred in the work area, at the default size 1440 × 900 or, if that does not fit, the work area minus a 6 % margin per side.
+- Because Windows converts size and position wrongly with mixed scale factors, `placeOnDisplay` sets the rectangle again up to three times and writes the result to the log.
+
+`HALFCUBE_WINDOW` (`inactive` or `minimized`) starts the window without taking the focus; the window then cannot be activated (`focusable: false`) and the panel windows stay on the main window's monitor (`panel-windows.ts`, chapter 37). Showing it minimized goes through `native-window.ts` (Windows: `SW_SHOWMINNOACTIVE`), because `minimize()` would activate the next window. Both variables are there for tests and for the background start by `dev.ps1` (57.4).
+
+## 63.3 Interface scale
+
+The setting "Größe der Oberfläche" (interface size; tab "Darstellung"), stored as `settings.interfaceScale`. The levels are in `app/src/prefs/interface-scale.ts`: `90`, `100` (default), `110`, `125`, `150` percent.
+
+- The size is the **zoom factor of the windows** (`webContents.setZoomFactor`, `desktop/src/interface-scale.ts`). The page keeps drawing in CSS pixels, text, icons, buttons, spacing and dialogs grow together, the canvas of the 3D view stays sharp (its device pixels follow the page's pixel ratio) and shows the same part of the model on the same physical area.
+- The main process reads the value when the settings load and on every write (`onLoaded` and `onWritten` in `main.ts`) and applies it again after every load of a window, because a freshly loaded page starts at 100 %.
+- **When the window is too small:** a level applies only while the content area is at least `MIN_PAGE` (940 × 550) times the level (`effectiveInterfaceScale`); otherwise the next smaller one that fits applies. So nothing becomes unreachable, and a bigger window brings the chosen level back. The levels below 100 % fit wherever 100 % fits.
+- Panel windows always follow the main window's factor (`attachPanel`), so a panel looks the same everywhere.
+- Nothing else changes the zoom: the program has no menu, so Ctrl + plus, Ctrl + minus and Ctrl + 0 do nothing.
+
+# 64 Security at a glance
+
+This chapter sums up what protects the program against misuse and names the place for each measure. It does not replace the chapters on single areas (sandbox, chapter 43; readers, chapter 50; updates, chapter 2).
+
+## 64.1 The window (Electron)
+
+In `desktop/src/main.ts` (`createWindow` and the registrations around it):
+
+| Measure | Place |
+|---|---|
+| Context isolation on, no Node integration (not in workers either), sandbox, web security on, no insecure content, no `webview` tag | `webPreferences` in `createWindow`, `app.enableSandbox()` |
+| Developer tools only in the unpackaged program | `devTools: !app.isPackaged` |
+| Exactly one instance per data folder | `requestSingleInstanceLock` |
+| No navigation away from the own page, no redirect either | `will-navigate`, `will-redirect` with `isOwnUrl` |
+| No new windows, except the panel windows (`about:blank`, checked features) | `setWindowOpenHandler` with `deny`; `panel-windows.ts` allows exactly these |
+| No `webview` | `will-attach-webview` is prevented |
+| Only one permission: writing to the clipboard | `setPermissionRequestHandler`, `setPermissionCheckHandler` |
+| No network access of the page except its own origin (and the dev server) | `webRequest.onBeforeRequest`: allowed are `app://<name>/`, `blob:`, `data:`, in the unpackaged program `devtools://` and the dev server |
+| The dev server only on `127.0.0.1`, only unpackaged | `readDevUrl` |
+| Another engine and another file for the first start only unpackaged | `engine-path.ts` |
+
+The scheme `app://<name>/` is served by `serveApp` from the folder `_build/web` (in the installed program inside the package): only `GET` and `HEAD`, the path is normalized and must lie inside the bundle folder, file types from a fixed table. The manual comes from a folder of its own with the same checks plus a check of the real paths (chapter 53.5).
+
+## 64.2 Headers and content policy
+
+`config/security.ts` is the one source for the `app://` handler and the dev server (`vite.config.ts`, `isolationHeaders`):
+
+- **Isolation:** `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Embedder-Policy: require-corp`, `Cross-Origin-Resource-Policy: same-origin`. Other origins can neither embed resources nor share the browsing context group; the program does not depend on the isolation.
+- **Content policy (CSP):** `default-src 'self'`, `script-src 'self'`, `style-src 'self'` (no inline scripts and styles, hence the checked-in stylesheet of the themes, 59.2), `img-src 'self' data: blob:`, `font-src 'self'`, `worker-src 'self'` (workers only from the bundle, never from `blob:` or `data:`), `connect-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `frame-ancestors 'none'`, `form-action 'none'`. There is **no** `wasm-unsafe-eval`: the page loads no WebAssembly.
+- Plus `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and a `Permissions-Policy` that blocks camera, microphone, geolocation, USB, serial, HID and Bluetooth.
+- **Manual:** `manualResponseHeaders` are the same but with `frame-ancestors 'self'`, so the window may show the manual in a frame. The manual's own pages carry a policy of their own that is stricter still (`scripts/docs-html/page.mjs`).
+
+The E2E specification `csp-workers.spec.ts` checks that the silhouette worker runs under the policy; `main-window-navigation.spec.ts` checks the navigation block.
+
+## 64.3 The way out and the bridge
+
+- **No general IPC access.** The preload script puts only named, narrow calls into the page (`bridge` in `preload.ts`). Engine messages bypass the preload script through the port (55.2).
+- **Every handler checks the sender** with `isTrustedFrame` (top frame, own address) and the arguments once more. The page is never treated as trustworthy.
+- **Outward** go only: a plain https address (`parseExternalUrl`: no user name, no password, at most 2048 characters), the Chromium licence file that lies next to the executable, and the manual at a checked section (`desktop/src/external-ipc.ts`). The page never names a file path.
+- **Into the network** go only two things, both from the main process: the check for updates (chapter 2) and a bug report after the user has clicked "Send" (chapter 66).
+- **Files and programs** are chosen by the user in the system's dialog; a path supplied by the page is not used. "3D drucken" never starts a program the page names (`desktop/src/print/`, chapter 51). The same holds for tables and export.
+- **Panel windows** get the main window's settings without the preload script: no bridge, with sandbox, and nothing is ever loaded into them (`panel-windows.ts`).
+
+## 64.4 The engine
+
+- **A process of its own**, connected only through anonymous pipes (`native-transport.ts`): no port, no name another process could open.
+- **Sandbox on Windows:** AppContainer profile with a job object, with levels from LPAC to "job only"; in the installed program the launcher cannot be switched off, a missing launcher is a damaged installation (chapter 43). The level goes to the page and, for a weaker level, appears in the status bar and in "About HalfCube".
+- **The engine's inputs are inputs from outside:** the readers of foreign formats are hardened and tested with random and damaged files (chapter 50, `halfcube-engine-fuzz-tests` in 58.1); frames have fixed limits (55.2).
+- **Crash and hang** do not endanger the page: the host supervises and reports, the page decides on the restart and sets a limit (55.4).
+
+## 64.5 The packaged program
+
+When packing, `scripts/ci/electron-fuses-lib.ts` sets five fuses of the Electron file and reads them back (`scripts/ci/electron-fuses.ts`, called by `build-installer.ps1`):
+
+| Fuse | State | Effect |
+|---|---|---|
+| `RunAsNode` | off | `ELECTRON_RUN_AS_NODE=1` does not turn the program into a Node interpreter |
+| `EnableNodeOptionsEnvironmentVariable` | off | `NODE_OPTIONS` is not read |
+| `EnableNodeCliInspectArguments` | off | `--inspect` opens no debugger port |
+| `OnlyLoadAppFromAsar` | on | only `resources\app.asar` is loaded, never a loose folder next to it |
+| `EnableEmbeddedAsarIntegrityValidation` | on | `app.asar` must match the embedded hash |
+
+The fuses apply only to the packaged copy; the Electron from `node_modules` that `dev.ps1` and the E2E runs start keeps its defaults. The protection against changed files works only once the installation folder cannot be written by other programs or the file is signed; **whether the program is signed is not fixed in the sources** and was not checked here. The test of the fuses is in `tests/unit/ci/electron-fuses.test.ts`.
+
+## 64.6 Rules for your own changes
+
+- A new IPC call: channel name in the app's contract, handler with `isTrustedFrame` and checking of the arguments, narrow call in the preload script, including a test.
+- A new page or a new source of content: it must run under the content policy of 64.2; whoever wants to loosen it changes `config/security.ts` in that one place and gives the reason there.
+- A new file the program opens or writes: through a system dialog, never through a path from the page.
+
+# 65 The browser demo
+
+The demo is a folder of static files: the program's interface and the engine as a WebAssembly module. Everything is computed in the visitor's browser; the server only hands out files. It is a build of its own. The Windows program contains only the small switch in `app/src/platform-limits.ts`.
+
+## 65.1 Building and looking at it
+
+| Step | Command | Result |
+|---|---|---|
+| Engine | `powershell -File engine/scripts/build-wasm.ps1 -Demo` | `engine/_build/wasm-demo/`: `halfcube-engine.mjs`, `halfcube-engine.wasm` and `licenses/` with the texts of the runtime (Emscripten, musl, LLVM). Needs Docker. |
+| Engine for the tests | the same with `-TestCommands` | `engine/_build/wasm-demo-testing/` with the commands that crash or hang the engine. |
+| Page | `npm run build:demo` | `_build/demo/` |
+| Look at it | `npm run serve:demo` | A small server on `127.0.0.1` with the right headers; it prints the address. `HALFCUBE_DEMO_PORT` sets the port. |
+
+`-Demo` sets `HALFCUBE_FILE_EXCHANGE=OFF`: the readers and writers of other formats (STEP, IGES, STL, OBJ, 3MF, DXF) are not compiled, and the OCCT parts only they need are not linked. `engine/src/platform/without_exchange.cpp` answers their commands with `unknown_command`. This makes the module a quarter smaller (23.4 instead of 31.5 MB). It also takes at most 2 GB of memory (`HALFCUBE_WASM_MAX_MEMORY`) and is linked with `-sDYNAMIC_EXECUTION=0`: no code from strings.
+
+`vite.demo.config.ts` builds `app/demo.html`, puts the two files of the engine into `engine/` with a checksum in their names, writes the licence pages and puts a packed copy beside every large file (`.br`, `.gz`). Environment variables: `HALFCUBE_DEMO_ENGINE` (another engine folder), `HALFCUBE_DEMO_OUT` (another output folder), `HALFCUBE_DEMO_QUICK=1` (pack fast instead of small).
+
+## 65.2 What is open and what is locked
+
+**The list is in one file:** `app/src/demo/open-tools.ts`. It names the open tools of the body tab and the sketch tab and the open entries of the "File" menu. Everything else stays visible, greyed out, with the reason "Only in the program". To open or lock a tool, add or remove its id there. `tests/unit/demo/page.test.ts` checks that every id exists and that the examples need open tools only.
+
+**The switch.** `app/src/platform-limits.ts` knows only `lockedReason(area, id)`. The toolbar, the command search, the ring menu, the "File" menu, the shortcuts and the settings ask there. The program sets nothing, so nothing is locked in it; the demo sets its rules (`app/src/demo/limits.ts`) before the window is drawn. A new place that starts a tool without asking the toolbar has to ask `lockedReason` itself.
+
+## 65.3 Structure of the page
+
+| File in `app/src/demo/` | Task |
+|---|---|
+| `main.tsx`, `setup.ts` | Entry. `setup.ts` is the first import: it sets `window.desktopBridge` with `kind: "browser"`, because the settings, the language and the theme read the bridge while they load. What the bridge lacks (updates, export, printing, tables) the program treats as not available. |
+| `engine-download.ts` | Downloads and compiles the module and shows the real share as the first step of the loading screen. A restart of the engine downloads nothing again. |
+| `engine-host.ts` | Counterpart of `desktop/src/engine-host.ts`: starts the worker, gives the page a `MessagePort` and watches. |
+| `engine-worker.ts`, `engine-worker-core.ts` | The worker: allocate memory, call `_hc_handle`, pass the answers on, report a crash. |
+| `files.ts`, `ExamplePicker.tsx`, `examples.ts`, `examples/` | "Open" offers the examples, "Save as" downloads the project file. The examples are readable documents with German names; `examples.ts` translates the names, in formulas too. |
+| `settings.ts` | Settings in the tab's `sessionStorage`. The demo sets no cookies. |
+| `DemoBar.tsx`, `ScreenGate.tsx`, `texts.ts` | The line above the program; the note for phones and windows narrower than 960 pixels (nothing of the engine is downloaded before); the texts of the demo. |
+
+**One thread.** The engine reads nothing while it computes. So the queue of commands waits in the host: it gives the engine one command after the other, answers `ping` itself and takes a cancelled command out of the queue. The running one cannot be interrupted. When the user cancels it, it has `CANCEL_GRACE_MS`; an engine with work that neither answers nor reports progress for 180 seconds (`SILENCE_MS`) counts as hung. In both cases the worker is ended and the page starts a new one, as after a crash (55.4). `SharedArrayBuffer` is not needed.
+
+## 65.4 Serving it
+
+- **Folder:** all of `_build/demo/` under a path of its own. All addresses are relative, so any path works.
+- **Link it as a page of its own,** not in a frame: the policy forbids frames (`frame-ancestors 'none'`).
+- **On a website:** the pages under `website/` take the finished folder in at build time under `/demo/` (switch `demo` in `website/config/site.json`, description in `website/demo/README.md`). The build writes the headers for the path from `config/demo/headers.ts` into the website's `_headers`, and `node website/tools/hosting.mjs` writes them into the Caddy example; the pages of the website keep their strict policy. The links hand over the language and the view (`?lang=en&mode=dark`). The Dev build is never published: `HALFCUBE_CHANNEL=release npm run build:demo`; `npm run check:website` reports a Dev build as an error.
+- **Headers** for every file of the path, the worker's script included: `demoHeaders` in `config/demo/headers.ts`. They are the program's (64.2) with one addition, `script-src 'self' 'wasm-unsafe-eval'`. If the server sends a second `Content-Security-Policy` for the same path, both apply together and the stricter one blocks WebAssembly: the policy of the rest of the website has to be replaced for this path.
+- **Types:** `.wasm` as `application/wasm`, `.mjs` as `text/javascript` (`CONTENT_TYPES`).
+- **Packing:** serve the `.br` or `.gz` files with `Content-Encoding`, or let the server pack. Files in `assets/` and `engine/` never change their content and may be cached for a year, the HTML pages may not.
+
+## 65.5 Licences and exchanging the libraries
+
+OCCT and planegcs are under the LGPL and are linked statically into the module here, unlike in the Windows program, where OCCT comes from DLLs of its own. So the demo brings along:
+
+- the pages `notices-de.html` and `notices-en.html` (`config/demo/notices.ts`), reachable from every view through "Licences and source code": all parts with version, licence text and source, and the notice about OCCT;
+- the link to the source code of the interface and the engine;
+- the instructions for building the engine with changed libraries: fetch the sources with `fetch-deps.ps1`, change them in `engine/_deps/`, `build-wasm.ps1 -Demo -FreshOcct`, `npm run build:demo`. `-FreshOcct` is needed because otherwise the OCCT that is already built is used.
+
+The two files in `engine/` can also be exchanged alone, as long as their names and the protocol stay the same. When a build is published, the source code of exactly that version has to be public.
+
+## 65.6 Tests
+
+- `tests/unit/demo/`: host, worker logic, download, files, settings, list, licences and headers; `wasm-engine.test.ts` loads the real module in a Node worker, computes every example in both languages and compares it with the native engine. When a build is missing, the group is skipped with the reason in its name.
+- `npm run test:demo`: Playwright with the installed Microsoft Edge, without a window (`playwright.demo.config.ts`, `tests/demo/`, output in `_build/demo-e2e/`). Every test fails when the page asks a foreign address, sets a cookie or writes an error to the console. `HALFCUBE_DEMO_SKIP_BUILD=1` uses the previous build.
+
+# 66 Reporting a bug
+
+A bug report is a text that the program puts together, that the user sees in full beforehand, and that a small relay puts into a Discord forum. The window exists twice: in the interface and, without the interface's parts, on the crash page.
+
+## 66.1 The parts
+
+| File | Task |
+|---|---|
+| `app/src/report/wire.ts` | The contract between program and relay: kinds, lengths, checks, answers, report number. Both sides use the same file. |
+| `app/src/report/report-text.ts`, `texts.ts` | The text of the report and its checks |
+| `app/src/report/scrub.ts`, `known-names.ts` | Take paths, file names, addresses and names out of technical texts |
+| `app/src/report/recent-codes.ts` | Remembers the most recent error codes since the start; `ErrorNotice` enters them |
+| `app/src/report/session.ts`, `ReportDialog.tsx`, `ReportButton.tsx` | State, window and button |
+| `app/src/screens/crash/CrashReport.tsx` | The same window for the crash page: its own markup, its own CSS, English texts straight from `i18n/en/main/report.ts` |
+| `desktop/src/report/` | System details, names of the account and the computer, sending, saving |
+| `services/report-relay/` | The relay (Cloudflare Worker) with setup instructions |
+
+## 66.2 What is in the report
+
+- **What the user writes stays unchanged.** Only invisible characters are dropped (`cleanText`).
+- **All technical texts are cleaned** before the user sees them: first on the page (paths, file names, addresses, names from the open document), then in the main process (account, computer, domain). If the main process does not answer, only the error code is in the report.
+- **Every system detail** has a checkbox of its own. The preview is character by character the text in `ReportPayload.text`; no field is sent on the side.
+- The cleaning matches patterns. It does not recognise a name that appears neither in the document nor in the system and looks like an ordinary word. Hence the preview.
+
+## 66.3 Sending
+
+`RelayClient` (`desktop/src/report/relay-client.ts`) sends a `POST` with JSON to **one** address. The page can neither name nor learn it. Only https, no redirect, a time limit, at most 64 KiB, only one report at a time. The request runs in a session of its own that exists only in memory, without cookies, with a neutral user agent and a block on every other address. The answer is checked with `parseAnswer`; anything unexpected is an error.
+
+| Code | Meaning |
+|---|---|
+| `HC-REPORT-001` | no connection |
+| `HC-REPORT-002` | no answer in time; the report may have arrived |
+| `HC-REPORT-003` | too many reports |
+| `HC-REPORT-004` | refused or an unexpected answer |
+| `HC-REPORT-005` | too large |
+| `HC-REPORT-006` | the service takes no reports |
+| `HC-REPORT-007` | not saved as a file |
+| `HC-REPORT-008` | an error in the program itself |
+
+## 66.4 Entering the address
+
+`config/report-relay.json` holds the address (`endpoint`); the build bakes it in. Empty means: nothing is sent, the window offers copying and saving instead of "Send", and the website says nothing about sending. With an address "Send" appears, and the website's privacy page describes it by itself at the next build. An invalid address counts as empty in the program (one line in the log); the build of the website stops on it.
+
+The address is no secret. Only the webhook's address is secret, and it is only stored at the relay.
+
+In the unpackaged program, `HALFCUBE_REPORT_URL=http://127.0.0.1:<port>/<path>` sends the reports to a test service on the same computer. Other addresses are refused, and the installed program does not read the variable.
+
+## 66.5 The relay
+
+It checks every request again in full and does not trust the program: method, type, size while reading, exact fields. It refuses requests with `Origin` (web pages). The limits are 3 reports a minute per sender and 100 a day in total; if a limit cannot be checked, nothing is passed on. The text stands in a code block, mentions and previews are off, a long report is attached as a text file. The log contains only fixed words and status numbers.
+
+Setting it up, switching it off, the possible abuse and what is not verified: `services/report-relay/README.md`.
+
+## 66.6 Connecting a new place
+
+- An error notice with `ErrorNotice` has the button by itself. In narrow areas use `reportable="small"`, without a button `reportable={false}`.
+- Otherwise call `openReport()` from `app/src/report/open.ts`, with the error if there is one. What goes in there is cleaned.
+- In the browser demo all ways are locked (`lockedReason("report", …)`), because it cannot send.
+
+## 66.7 Tests
+
+- `tests/unit/report/`: cleaning, text, state, entries, crash page, sending, IPC and the relay against a fake Discord (`relay.test.ts`).
+- `tests/e2e/specs/report.spec.ts`: the real program against a test service on `127.0.0.1`.
+- No test covers uploading to Cloudflare or a real Discord forum.

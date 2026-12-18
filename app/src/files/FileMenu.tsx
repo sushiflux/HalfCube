@@ -4,6 +4,7 @@
 // Tab closes. Disabled entries are skipped. Nothing moves when it opens: the button keeps its width and weight.
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useT } from "../i18n/runtime.ts";
+import { lockedReason } from "../platform-limits.ts";
 import { cx } from "../ui/cx.ts";
 import { Glyph } from "../ui/Glyph.tsx";
 import { entryEnabled, FILE_MENU, moveActive, type FileCommandKey, type MenuAvailability } from "./menu-model.ts";
@@ -114,7 +115,10 @@ export function FileMenu({ availability, onRun }: FileMenuProps) {
           onKeyDown={onMenuKeyDown}
           className="absolute top-full left-0 z-30 min-w-[330px] rounded-b-card border border-line-strong bg-surface py-1 text-fg shadow-dialog"
         >
-          {FILE_MENU.map((entry, index) => (
+          {FILE_MENU.map((entry, index) => {
+            // An entry this build does not have says so in the place of its shortcut, which does nothing then.
+            const locked = lockedReason("file", entry.key);
+            return (
             <div key={entry.key} role="none">
               {entry.separatorAbove ? <div role="separator" className="my-1 h-px bg-line" /> : null}
               <button
@@ -137,10 +141,15 @@ export function FileMenu({ availability, onRun }: FileMenuProps) {
                 )}
               >
                 {t(entry.label)}
-                {entry.shortcut === null ? null : <span className="mono ml-auto pl-7 text-xs font-medium text-muted">{t(entry.shortcut)}</span>}
+                {locked !== undefined ? (
+                  <span className="ml-auto pl-7 text-xs font-medium text-muted">{locked}</span>
+                ) : entry.shortcut === null ? null : (
+                  <span className="mono ml-auto pl-7 text-xs font-medium text-muted">{t(entry.shortcut)}</span>
+                )}
               </button>
             </div>
-          ))}
+            );
+          })}
         </div>
       ) : null}
     </span>

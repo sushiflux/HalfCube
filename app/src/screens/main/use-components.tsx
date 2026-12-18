@@ -9,6 +9,7 @@ import type { HalfCubeDocument } from "../../document/types.ts";
 import { useI18n } from "../../i18n/runtime.ts";
 import { componentNameError, freeComponentName, parentRefusal, planDeleteComponent, type DissolveImpact, type MoveBodiesImpact } from "../../model/component-edit.ts";
 import type { HalfCubeModelImpl } from "../../model/halfcube-model.ts";
+import { lockedReason } from "../../platform-limits.ts";
 import { useTheme } from "../../theme/runtime.ts";
 import { useConfirm } from "../../ui/Confirm.tsx";
 import { FloatingMenu } from "../../ui/FloatingMenu.tsx";
@@ -161,6 +162,11 @@ export function useComponents({ model, doc, band, sketchOpen, commandRunning, se
   );
   const fromGroup = useCallback(
     (groupId: string) => {
+      const left = lockedReason("bodyTool", "newComponent");
+      if (left !== undefined) {
+        show({ text: left, tone: "warning" });
+        return;
+      }
       void run("component.fromGroup", { group: groupId }).then((result) => {
         if (result) show({ text: t("steps.component.fromGroupDone", { name: String(result["name"]) }), tone: "info" });
       });
@@ -273,11 +279,13 @@ export function useComponents({ model, doc, band, sketchOpen, commandRunning, se
   // ---- the menus --------------------------------------------------------------------------------------------------------------------
 
   const single = doc.components.length <= 1;
+  // Without the tool "New component" the entries that make or change the structure are locked with it.
+  const locked = lockedReason("bodyTool", "newComponent");
   const entriesOf = (target: ComponentMenuTarget): ComponentEntry[] => {
     if ("bodies" in target) {
       const count = target.bodies.length;
       return [
-        { action: "fromBodies", glyph: "newComponent", label: count > 1 ? t("steps.component.menuFromBodies", { count }) : t("steps.component.menuFromBody"), line: true, blocked: commandRunning ? t("steps.component.reasonCommand") : undefined },
+        { action: "fromBodies", glyph: "newComponent", label: count > 1 ? t("steps.component.menuFromBodies", { count }) : t("steps.component.menuFromBody"), line: true, blocked: locked ?? (commandRunning ? t("steps.component.reasonCommand") : undefined) },
         // With one component there is nowhere to move it to.
         ...(single ? [] : [{ action: "moveTo" as const, glyph: "component" as const, label: t("steps.component.menuMoveTo"), more: true }]),
       ];
@@ -289,7 +297,7 @@ export function useComponents({ model, doc, band, sketchOpen, commandRunning, se
       ...(!single && component.id !== active ? [{ action: "activate" as const, label: t("steps.component.menuActivate"), line: true }] : []),
       { action: "isolate", glyph: "isolate", label: t(isolated === component.id ? "steps.component.menuEndIsolate" : "steps.component.menuIsolate"), line: single || component.id === active },
       ...(root ? [] : [component.hidden === true ? { action: "show" as const, glyph: "eye" as const, label: t("steps.component.menuShow") } : { action: "hide" as const, glyph: "eyeOff" as const, label: t("steps.component.menuHide") }]),
-      { action: "new", glyph: "newComponent", label: t("steps.component.menuNew"), line: true, blocked: commandRunning ? t("steps.component.reasonCommand") : undefined },
+      { action: "new", glyph: "newComponent", label: t("steps.component.menuNew"), line: true, blocked: locked ?? (commandRunning ? t("steps.component.reasonCommand") : undefined) },
       ...(root || single ? [] : [{ action: "moveTo" as const, glyph: "component" as const, label: t("steps.component.menuMoveTo"), more: true }]),
       { action: "rename", glyph: "pencil", label: t("steps.component.menuRename"), keys: "F2" },
       { action: "properties", glyph: "info", label: t("steps.component.menuProperties") },

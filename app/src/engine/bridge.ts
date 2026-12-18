@@ -14,6 +14,8 @@ export const IPC_SETUP_CHOICES = `${branding.slug}:setup-choices`;
 export const IPC_OPEN_EXTERNAL = `${branding.slug}:open-external`;
 /** IPC channel: the page asks the main process to open the Chromium licence file that ships with Electron. */
 export const IPC_OPEN_CHROMIUM_LICENCES = `${branding.slug}:open-chromium-licences`;
+/** IPC channel: the page asks the main process to open the HTML manual (a section of it) in the system browser. */
+export const IPC_OPEN_MANUAL = `${branding.slug}:open-manual`;
 
 export type StartEngineResult =
   | { ok: true; generation: number }

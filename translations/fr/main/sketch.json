@@ -1,0 +1,8 @@
+{
+  "main": {
+    "sketch": {
+      "autoFinishedOne": "Esquisse terminée. Une contrainte a été ajoutée automatiquement.",
+      "autoFinishedMany": "Esquisse terminée. {count} contraintes ont été ajoutées automatiquement."
+    }
+  }
+}

@@ -125,6 +125,9 @@ export function engineStatusToProgress(status: EngineStatus, t: Translate, mode:
   return progress;
 }
 
+/** The start screen with the step that comes before the engine (platform-limits.ts) in front; the program itself has none. */
+export const withStartStep = (progress: LoadingProgress, before: LoadingStep | null): LoadingProgress => (before === null ? progress : { ...progress, steps: [before, ...progress.steps] });
+
 export type EngineView = "none" | "screen" | "panel";
 
 /**

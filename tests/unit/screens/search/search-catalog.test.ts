@@ -69,6 +69,8 @@ function input(t: Translate, over: Partial<CatalogInput> = {}, wiring: Partial<T
       redo: vi.fn<() => void>(),
     },
     views: { previous: vi.fn<() => void>(), next: vi.fn<() => void>() },
+    help: { open: vi.fn<() => void>() },
+    hints: { show: vi.fn<() => void>(), waiting: null },
     openSettings: vi.fn<(target: SettingsTarget) => void>(),
     ...over,
   };
@@ -142,6 +144,9 @@ describe("what is in the search besides the tools", () => {
     }
     expect(entries.find((e) => e.id === "menu:undo")).toMatchObject({ name: "Rückgängig", keys: "Strg+Z" });
     expect(entries.find((e) => e.id === "menu:redo")).toMatchObject({ name: "Wiederholen" });
+    // The manual opens like the book of the title bar.
+    const help = entries.find((e) => e.id === "menu:help");
+    expect(help).toMatchObject({ name: "Handbuch öffnen", keys: "F1", unavailable: null });
   });
 
   it("one entry per row of the settings dialog, at its page", () => {

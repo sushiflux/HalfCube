@@ -1,0 +1,54 @@
+{
+  "$same": [
+    "library.materials.pla",
+    "library.materials.petg",
+    "library.materials.abs",
+    "library.materials.asa",
+    "library.materials.tpu95a",
+    "library.materials.pa11",
+    "library.materials.pc"
+  ],
+  "library": {
+    "materials": {
+      "pla": "PLA",
+      "petg": "PETG",
+      "abs": "ABS",
+      "asa": "ASA",
+      "tpu95a": "TPU 95A",
+      "pa11": "PA11 (nylon)",
+      "pc": "PC (blend)",
+      "pmma": "PMMA (acrilico)",
+      "pp": "PP (omopolimero)",
+      "al6061": "Alluminio 6061-T6",
+      "al6082": "Alluminio 6082-T6",
+      "ss14301": "Acciaio inox 1.4301 (304)",
+      "ss14404": "Acciaio inox 1.4404 (316L)",
+      "steel": "Acciaio da costruzione S235JR",
+      "cu": "Rame CW004A",
+      "brass": "Ottone CW614N",
+      "ti": "Titanio grado 2",
+      "zinc": "Zinco-titanio",
+      "glass": "Vetro (sodo-calcico)",
+      "beech": "Faggio rosso, 12-15 % di umidità"
+    },
+    "appearances": {
+      "aluminium": "Alluminio",
+      "stainless": "Acciaio inox",
+      "steel": "Acciaio",
+      "copper": "Rame",
+      "brass": "Ottone",
+      "titanium": "Titanio",
+      "zinc": "Zinco",
+      "plasticlightgrey": "Plastica grigio chiaro",
+      "plasticgrey": "Plastica grigia",
+      "plasticdarkgrey": "Plastica grigio scuro",
+      "plasticwhite": "Plastica bianca",
+      "plasticivory": "Plastica avorio",
+      "plasticblue": "Plastica blu",
+      "rubberblack": "Gomma nera",
+      "glass": "Vetro",
+      "acrylic": "Vetro acrilico trasparente",
+      "beech": "Legno di faggio"
+    }
+  }
+}

@@ -10,7 +10,7 @@ import { installMouseInput } from "./keys/mouse-input.ts";
 // The mouse buttons the user chose for the view, before the first view exists.
 import "./keys/mouse-runtime.ts";
 // Choosing the theme and the language has to happen before the first render (it sets the attributes on <html>).
-import "./i18n/runtime.ts";
+import { i18n } from "./i18n/runtime.ts";
 import "./theme/runtime.ts";
 // The user's line styles: written onto the page before the first frame of the window (theme/line-styles-runtime.ts).
 import "./theme/line-styles-runtime.ts";
@@ -27,16 +27,20 @@ installKeyRecording(window);
 const container = document.getElementById("root");
 if (!container) throw new Error("The page has no #root element.");
 
-createRoot(container).render(
-  <StrictMode>
-    <ErrorBoundary onCrash={() => getDesktopBridge()?.files.markCrashed()}>
-      {devParams().demo === "viewport" ? (
-        <Suspense fallback={null}>
-          <DemoViewport />
-        </Suspense>
-      ) : (
-        <App />
-      )}
-    </ErrorBoundary>
-  </StrictMode>,
+const root = createRoot(container);
+// Drawn once the texts of the user's language are there (at once for German and English), so the window never starts in another one.
+void i18n.ready.then(() =>
+  root.render(
+    <StrictMode>
+      <ErrorBoundary onCrash={() => getDesktopBridge()?.files.markCrashed()}>
+        {devParams().demo === "viewport" ? (
+          <Suspense fallback={null}>
+            <DemoViewport />
+          </Suspense>
+        ) : (
+          <App />
+        )}
+      </ErrorBoundary>
+    </StrictMode>,
+  ),
 );

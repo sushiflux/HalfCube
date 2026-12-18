@@ -9,7 +9,9 @@
 // Beside "Alles zeigen" is "Zoom auf Auswahl" (switched off, with its reason in the tip, while nothing is selected). At the right end,
 // after a separator, the layout of the views (multi-view): a button with the current layout (its active view filled) that opens the
 // list "Aufteilung" (LayoutMenu.tsx). While the active view is a coupled one, orbiting is switched off.
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+// The bar stays inside the view area: where it is wider than that, it wraps into two (rarely more) rows, centred, and a separator that would
+// start or end a row hides (it keeps its room, so hiding never changes the wrapping). At normal widths it is one row, as it always was.
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useT } from "../../i18n/runtime.ts";
 import { tipWithKey } from "../../keys/chord-label.ts";
 import { SELECT_COMMANDS } from "../../keys/key-commands.ts";
@@ -143,6 +145,31 @@ export function NavBar({ mode, onMode, orbitMode, onOrbitMode, onFit, onFitSelec
   useKeymap();
   const [open, setOpen] = useState<MenuId | null>(null);
   const menuId = useId();
+  const frameRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const hasViews = views !== undefined;
+  // Marks the separators that would stand at the start or the end of a row (data-edge) so they hide; a hidden separator keeps its room, so marking never changes the wrapping.
+  useLayoutEffect(() => {
+    const bar = barRef.current;
+    const frame = frameRef.current;
+    if (!bar || !frame) return;
+    const mark = () => {
+      const items = Array.from(bar.children) as HTMLElement[];
+      // The row of an item is told by its vertical centre (the separators are shorter than the buttons).
+      const centre = (el: HTMLElement) => el.offsetTop + el.offsetHeight / 2;
+      items.forEach((item, i) => {
+        if (item.getAttribute("role") !== "separator") return;
+        const before = items[i - 1];
+        const after = items[i + 1];
+        item.toggleAttribute("data-edge", (before !== undefined && centre(before) < centre(item) - 4) || (after !== undefined && centre(after) > centre(item) + 4));
+      });
+    };
+    mark();
+    const observer = new ResizeObserver(mark);
+    observer.observe(bar);
+    observer.observe(frame);
+    return () => observer.disconnect();
+  }, [hasViews]);
   const orbitWrap = useRef<HTMLSpanElement>(null);
   const displayWrap = useRef<HTMLSpanElement>(null);
   const toolWrap = useRef<HTMLSpanElement>(null);
@@ -381,13 +408,15 @@ export function NavBar({ mode, onMode, orbitMode, onOrbitMode, onFit, onFitSelec
   return (
     // Centred by a full-width frame, not by a transform: a transformed ancestor becomes the containing block of the fixed tooltips
     // inside it (position: fixed is then relative to it, not to the window) and pushes them out of the window.
-    <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">
+    <div ref={frameRef} className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center px-3">
     <div
+      ref={barRef}
       role="toolbar"
       aria-label={t("main.nav.label")}
       data-testid="navbar"
       data-overlay=""
-      className="pointer-events-auto flex items-center gap-0.5 rounded-ctl border border-line bg-surface p-[3px]"
+      // In a narrow view the bar wraps into rows (the view never gets less than the bar's widest button); a separator that would lead or end a row hides.
+      className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-0.5 rounded-ctl border border-line bg-surface p-[3px]"
     >
       <span ref={orbitWrap} className="relative inline-flex">
         {open === "orbit" ? (
@@ -442,7 +471,7 @@ export function NavBar({ mode, onMode, orbitMode, onOrbitMode, onFit, onFitSelec
           <Glyph name="zoomScan" />
         </button>
       </Tip>
-      <span role="separator" aria-orientation="vertical" className="mx-1 h-5 w-px flex-none bg-line-strong" />
+      <span role="separator" aria-orientation="vertical" className="mx-1 h-5 w-px flex-none bg-line-strong data-[edge]:invisible" />
       <span ref={displayWrap} className="relative inline-flex">
         <Tip label={open === "display" ? "" : displayTip} side="top">
           <button
@@ -528,11 +557,11 @@ export function NavBar({ mode, onMode, orbitMode, onOrbitMode, onFit, onFitSelec
           {grid ? <PressedLine /> : null}
         </button>
       </Tip>
-      <span role="separator" aria-orientation="vertical" className="mx-1 h-5 w-px flex-none bg-line-strong" />
+      <span role="separator" aria-orientation="vertical" className="mx-1 h-5 w-px flex-none bg-line-strong data-[edge]:invisible" />
       {renderSelect()}
       {views ? (
         <>
-          <span role="separator" aria-orientation="vertical" className="mx-1 h-5 w-px flex-none bg-line-strong" />
+          <span role="separator" aria-orientation="vertical" className="mx-1 h-5 w-px flex-none bg-line-strong data-[edge]:invisible" />
           <span ref={viewsWrap} className="relative inline-flex">
             <Tip label={open === "views" ? "" : (views.disabledReason ?? t("viewport.multi.layoutTip"))} side="top" align="end">
               <button

@@ -1,0 +1,38 @@
+{
+  "main": {
+    "toolbar": {
+      "label": "Barra degli strumenti",
+      "tabs": "Schede degli strumenti",
+      "tabBody": "Corpo",
+      "tabSketch": "Schizzo",
+      "groupCreate": "Crea",
+      "groupModify": "Modifica",
+      "groupConstruct": "Costruzione",
+      "groupInspect": "Ispeziona",
+      "groupInsert": "Inserisci",
+      "moreTools": "{group}: altri strumenti",
+      "groupSketch": "Strumenti di schizzo",
+      "sketch": "Schizzo",
+      "revolve": "Rivoluzione",
+      "hole": "Foro",
+      "notYet": "Arriverà in una versione futura.",
+      "engineNotReady": "Il motore non è pronto al momento.",
+      "pickPlane": "Crea schizzo: scegli un piano o una faccia piana",
+      "finishSketch": "Termina schizzo",
+      "finishFirst": "Termina prima lo schizzo.",
+      "noProfile": "Per estrudere serve uno schizzo finito con almeno un'area chiusa, oppure un corpo con una faccia piana.",
+      "commandRunning": "Conferma o annulla prima il comando aperto.",
+      "dialogOpen": "C'è una finestra aperta. Confermala o chiudila prima.",
+      "changeRunning": "Una modifica è in corso. Riprova tra un attimo.",
+      "dialogNotOpened": "Impossibile aprire la finestra.",
+      "pressPull": "Premi/Tira",
+      "pressPullTip": "Premi/Tira: sposta una faccia lungo la sua normale, le facce adiacenti la seguono",
+      "delete": "Elimina",
+      "deleteTip": "Elimina: rimuove dal documento l'oggetto scelto con i passaggi che l'hanno creato",
+      "recompute": "Ricalcola tutto",
+      "recomputeTip": "Ricalcola tutto: ricostruisce da zero l'intera parte",
+      "parameters": "Modifica parametri",
+      "parametersTip": "Visualizza e modifica parametri, formule e commenti"
+    }
+  }
+}

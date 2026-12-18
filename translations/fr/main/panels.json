@@ -1,0 +1,31 @@
+{
+  "main": {
+    "panels": {
+      "palette": "Palette d’esquisse",
+      "handle": "{name} : déplacer ou ancrer",
+      "handleHint": "Faites glisser pour déplacer le panneau, y compris hors de la fenêtre du programme vers une fenêtre à part ; un double-clic l’ancre ou le détache. Entrée ou la touche Menu ouvre « Ancrer à… ».",
+      "pin": "Ancrer {name}",
+      "pinHint": "Ancrer à son dernier emplacement (un double-clic sur l’en-tête fait de même)",
+      "menuLabel": "Ancrer {name} à…",
+      "menuHeading": "Ancrer à…",
+      "left": "À gauche",
+      "right": "À droite",
+      "above": "Au-dessus de « {name} »",
+      "below": "Sous « {name} »",
+      "tab": "En onglet avec « {name} »",
+      "float": "Flottant",
+      "window": "Fenêtre à part",
+      "home": "Emplacement par défaut sous le navigateur d’axes",
+      "size": "{w} × {h} px",
+      "dropLeft": "Ancrer à gauche · {size}",
+      "dropRight": "Ancrer à droite · {size}",
+      "dropAbove": "Ancrer au-dessus de « {name} » · {size}",
+      "dropBelow": "Ancrer sous « {name} » · {size}",
+      "dropTab": "Ancrer en onglet avec « {name} » · {size}",
+      "dropWindow": "Fenêtre à part · {size}",
+      "dividerLeft": "Largeur de la colonne de gauche",
+      "dividerRight": "Largeur de la colonne de droite",
+      "resize": "Redimensionner {name}"
+    }
+  }
+}

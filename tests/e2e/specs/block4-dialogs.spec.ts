@@ -8,6 +8,7 @@ import { clickAt, clientNow } from "../support/faces.ts";
 import { box, boxes, clickWorld, mm, must, openFromMenu, openMain, shown } from "../support/block4.ts";
 import { settleMotion } from "../support/layout.ts";
 import { buildPartA, openSketchOnTop } from "../support/manual-parts.ts";
+import { sessionState, settled } from "../support/sketch-drive.ts";
 
 /** A standing cylinder and its body, with the shown model settled (the faces are known to the command interface). */
 async function cylinder(page: Page): Promise<{ body: string; feature: string }> {
@@ -77,6 +78,9 @@ test.describe("the sketch projection", () => {
     await expect.poll(projected).toBeGreaterThan(0);
     // Esc leaves the projection tool; the select tool takes a projected edge, and the card comes.
     await page.keyboard.press("Escape");
+    await expect.poll(async () => (await sessionState(page)).tool).toBe("select");
+    // The edge is thin: its place on the screen is only right once the camera has stopped turning to the sketch.
+    await settled(page);
     await clickAt(page, await clientNow(page, [30, 40, 10]));
     const card = page.getByTestId("sketch-unlink");
     await expect(card).toBeVisible();

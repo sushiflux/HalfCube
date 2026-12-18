@@ -1,0 +1,70 @@
+# Example for the Caddy web server: put the content of _build/website into /srv/website and replace example.org with your address.
+# Caddy fetches the certificate for https itself. It writes no access log unless the directive "log" is added; if you add one, fill in
+# hosting.accessLog and hosting.logDays in website/config/owner.json, because the privacy page says what the server keeps.
+# The headers are the same as in the file _headers, which other hosts read (a test compares the two). The block for /demo/ is written from
+# config/demo/headers.ts by node website/tools/hosting.mjs; without the demo ("demo": false in website/config/site.json) delete it.
+example.org {
+	root * /srv/website
+	encode zstd gzip
+
+	header {
+		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+		Cross-Origin-Opener-Policy "same-origin"
+		Cross-Origin-Embedder-Policy "require-corp"
+		Cross-Origin-Resource-Policy "same-origin"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "camera=(), geolocation=(), microphone=(), payment=(), usb=()"
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	# the names of these files change with their content
+	header /assets/* Cache-Control "public, max-age=31536000, immutable"
+
+	# not meant for visitors
+	@internal path /_headers
+	error @internal 404
+
+	# >>> demo: written by node website/tools/hosting.mjs, do not edit by hand
+	# The demo compiles WebAssembly, so its path replaces the policy of the pages. The files lie next to packed copies (.br, .gz).
+	handle /demo/* {
+		header {
+			Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+			Cross-Origin-Opener-Policy "same-origin"
+			Cross-Origin-Embedder-Policy "require-corp"
+			Cross-Origin-Resource-Policy "same-origin"
+			X-Content-Type-Options "nosniff"
+			Referrer-Policy "no-referrer"
+			Permissions-Policy "camera=(), microphone=(), geolocation=(), usb=(), serial=(), hid=(), bluetooth=()"
+			Strict-Transport-Security "max-age=31536000"
+		}
+		@type0 path *.html
+		header @type0 Content-Type "text/html; charset=utf-8"
+		@type1 path *.css
+		header @type1 Content-Type "text/css; charset=utf-8"
+		@type2 path *.js
+		header @type2 Content-Type "text/javascript; charset=utf-8"
+		@type3 path *.mjs
+		header @type3 Content-Type "text/javascript; charset=utf-8"
+		@type4 path *.wasm
+		header @type4 Content-Type "application/wasm"
+		@type5 path *.txt
+		header @type5 Content-Type "text/plain; charset=utf-8"
+		@type6 path *.png
+		header @type6 Content-Type "image/png"
+		@type7 path *.woff2
+		header @type7 Content-Type "font/woff2"
+		header /demo/assets/* Cache-Control "public, max-age=31536000, immutable"
+		header /demo/engine/* Cache-Control "public, max-age=31536000, immutable"
+		file_server {
+			precompressed br gzip
+		}
+	}
+	# <<< demo
+
+	file_server
+	handle_errors {
+		rewrite * /404.html
+		file_server
+	}
+}

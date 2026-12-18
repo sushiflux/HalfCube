@@ -96,7 +96,7 @@ const component: StepTexts<"component"> = {
   hiddenNow: "“{name}” hidden",
   fromGroupDone: "The group is now the component “{name}”, and it is active",
   failedTitle: "The component could not be changed",
-  failedText: "The document was not changed. Try again; the reason is in the technical details. If the error stays, report it with “Copy”.",
+  failedText: "The document was not changed. Try again; the reason is in the technical details. If the error stays, click “Report a bug”.",
   toAssembly: "To the assembly",
   toAssemblyTip: "Activate the top component",
   assemblyOne: "Assembly with 1 component",

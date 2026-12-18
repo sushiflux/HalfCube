@@ -1,0 +1,20 @@
+{
+  "main": {
+    "sketchPlane": {
+      "pickHint": "Elige un plano o una cara plana para el boceto",
+      "repickHint": "Elegir una cara nueva para {name}",
+      "repickMenu": "Elegir de nuevo el plano del boceto",
+      "faceNotPlanar": "Esta cara no es plana. Los bocetos solo van sobre caras planas.",
+      "faceNotFound": "Esta cara no existe en el modelo mostrado. Elige otra.",
+      "faceAmbiguous": "Un paso anterior ha dividido esta cara en varias piezas. Elige una de las piezas u otra cara.",
+      "faceNotBefore": "Esta cara no surge hasta este paso o uno posterior. Elige una cara que ya exista antes del boceto.",
+      "faceLabel": "Cara de {body}",
+      "constructionLabel": "Plano de construcción {name}",
+      "systemLabel": "{plane} de {name}",
+      "projected": "Proyectado",
+      "menuLabel": "Menú del boceto {name}",
+      "menuSketchOpen": "Termina primero el boceto abierto y después podrás volver a elegir el plano del boceto.",
+      "menuStepRunning": "Confirma o termina primero el paso en curso y después podrás volver a elegir el plano del boceto."
+    }
+  }
+}

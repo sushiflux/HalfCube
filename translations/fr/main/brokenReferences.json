@@ -1,0 +1,53 @@
+{
+  "$same": [
+    "main.brokenReferences.colActions",
+    "main.brokenReferences.kind.profile",
+    "main.brokenReferences.kind.face"
+  ],
+  "main": {
+    "brokenReferences": {
+      "statusOne": "1 référence défectueuse",
+      "status": "{count} références défectueuses",
+      "statusTip": "Afficher toutes les références défectueuses et les choisir à nouveau",
+      "title": "Références défectueuses",
+      "titleCount": "Références défectueuses ({count})",
+      "close": "Fermer",
+      "never": "{product} ne choisit jamais de remplacement automatiquement : vous indiquez dans la vue ce qui est visé. Il n’y a ni présélection selon la position ni image de l’ancien emplacement.",
+      "tableLabel": "Étapes avec une référence perdue ou ambiguë",
+      "colStep": "Étape",
+      "colReference": "Référence",
+      "colState": "État",
+      "colActions": "Actions",
+      "rowLabel": "{name}, {reference}, {state}",
+      "kind": {
+        "plane": "Plan d’esquisse",
+        "profile": "Profil",
+        "face": "Face",
+        "edge": "Arête",
+        "vertex": "Sommet",
+        "body": "Corps",
+        "reference": "Face, arête ou sommet"
+      },
+      "state": {
+        "lost": "Référence perdue",
+        "ambiguous": "Ambiguë",
+        "ended": "Corps terminé"
+      },
+      "show": "Afficher",
+      "showTip": "Sélectionner l’étape dans la chronologie",
+      "open": "Ouvrir l’étape",
+      "openTip": "Ouvrir l’étape et choisir à nouveau la référence dans sa boîte de dialogue",
+      "sentenceHead": "{name} · {state}",
+      "sentenceNone": "Choisissez une ligne pour lire la phrase complète.",
+      "followersOne": "Une autre étape, « {step} », repose uniquement sur « {cause} » et n’a pas de référence propre à choisir ; elle revient d’elle-même dès que « {cause} » est recalculée.",
+      "followers": "{count} autres étapes ({steps}) reposent uniquement sur des étapes de cette liste et n’ont pas de référence propre à choisir ; elles reviennent d’elles-mêmes dès que ces étapes sont recalculées.",
+      "firstFinding": "Le moteur signale le premier constat de chaque étape. Après une réparation, la même étape peut indiquer une autre référence ; elle réapparaît alors dans la liste.",
+      "allGood": "Toutes les références sont en ordre.",
+      "allGoodSub": "Aucune étape n’a de référence perdue ou ambiguë.",
+      "gone": "Cette étape n’existe plus, par exemple parce que vous avez annulé une modification.",
+      "backLabel": "Retour aux références défectueuses",
+      "backContext": "{name}",
+      "backDismiss": "Masquer le bouton de retour"
+    }
+  }
+}

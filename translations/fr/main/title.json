@@ -1,0 +1,13 @@
+{
+  "main": {
+    "title": {
+      "untitled": "Sans titre",
+      "undo": "Défaire",
+      "redo": "Rétablir",
+      "undoAtSketchStart": "Terminez l’esquisse pour continuer à défaire.",
+      "undoInCommand": "Validez d’abord la fonction en cours avec OK ou annulez-la avec Échap.",
+      "settings": "Paramètres",
+      "about": "À propos de {product}"
+    }
+  }
+}

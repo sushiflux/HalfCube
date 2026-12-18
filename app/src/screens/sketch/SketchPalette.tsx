@@ -118,6 +118,7 @@ export function SketchPalette({ view, drawing, colour, shown, onShow, selection,
       aria-label={t("sketch.palette.label")}
       data-overlay=""
       data-testid="sketch-palette"
+      data-hint="palette"
       data-frame={frame}
       className={cx("pointer-events-auto relative w-full shrink-0 bg-surface text-[13px]", frame === "card" && "overflow-hidden rounded-card border border-line-strong")}
     >
@@ -165,7 +166,7 @@ export function SketchPalette({ view, drawing, colour, shown, onShow, selection,
             tone="text"
             icon={<Glyph name={row.glyph} />}
             label={t(row.label)}
-            className="h-6 w-full"
+            className="min-h-6 w-full"
             data-testid={row.testId}
           />
         ))}

@@ -10,6 +10,7 @@ import { answerReading } from "../../commands/dialog-request.ts";
 import type { HalfCubeDocument } from "../../document/types.ts";
 import type { Translate } from "../../i18n/core.ts";
 import { useI18n } from "../../i18n/runtime.ts";
+import { usesDecimalComma } from "../../i18n/registry.ts";
 import type { HalfCubeModelImpl } from "../../model/halfcube-model.ts";
 import { AppearanceSphere, PREVIEW_PATCH } from "../../ui/appearance-preview/index.ts";
 import { Button } from "../../ui/Button.tsx";
@@ -626,7 +627,7 @@ interface Notice {
 export function MaterialsDialog({ open, onClose, model, doc }: MaterialsDialogProps) {
   const { t, language } = useI18n();
   const confirm = useConfirm();
-  const decimalComma = language === "de";
+  const decimalComma = usesDecimalComma(language);
   const store = model.document;
   const { library, problems: libraryProblems } = useMemo(() => bundledLibrary(), []);
 

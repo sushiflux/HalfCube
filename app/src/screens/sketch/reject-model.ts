@@ -45,7 +45,7 @@ export function rejectText(t: Translate, rejection: Rejection, decimalComma: boo
   // failure of the engine, it answers the same again. Nothing was committed; the advice is the one of the file message.
   if (outcome.reason === "engine" && outcome.error instanceof EngineCommandError && outcome.error.code === "limit_exceeded" && outcome.error.limit?.what === "solverGroup") {
     const { limit } = outcome.error;
-    const language = decimalComma ? "de" : "en";
+    const language = t.language ?? (decimalComma ? "de" : "en");
     return {
       title: t("sketch.reject.solverGroupTitle"),
       code: "HC-SKETCH-SOLVER-GROUP",

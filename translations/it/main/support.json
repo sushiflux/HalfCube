@@ -1,0 +1,11 @@
+{
+  "main": {
+    "support": {
+      "title": "Sostieni {product}",
+      "tip": "Sostieni {product} volontariamente",
+      "text": "Volontario, senza nulla in cambio. {product} resta gratuito e pienamente utilizzabile, anche senza sostegno.",
+      "open": "Apri la pagina delle donazioni",
+      "browser": "La pagina delle donazioni si apre nel tuo browser. Nel programma non si paga nulla."
+    }
+  }
+}

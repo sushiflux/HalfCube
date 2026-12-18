@@ -57,13 +57,12 @@ function setOfReference(field: string | undefined): number | null {
 }
 
 export function FilletPanel({ command, state, doc, limits }: FilletPanelProps) {
-  const { t, language } = useI18n();
+  const { t, decimalComma: comma } = useI18n();
   /** The name of a radius of a set with support points: the radius at the ends, or that of one point. */
   function limitName(key: FieldKey): string {
     const point = pointOfKey(key);
     return point ? t("steps.fillet.pointRadiusName", { n: point.k + 1 }) : t("steps.fillet.radiusEnds");
   }
-  const comma = language === "de";
   const format = { kind: "length" as const, settings: doc.settings, decimalComma: comma };
   // The first set whose radius is too large for its edges: said while typing, OK waits. The kernel's failure of that preview stays under the dialog (no preview).
   const tooLarge = (() => {

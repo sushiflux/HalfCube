@@ -1,0 +1,654 @@
+{
+ "format": 4,
+ "documentId": "example-shelf",
+ "settings": {
+  "lengthUnit": "mm",
+  "lengthDecimals": 3,
+  "angleDecimals": 3
+ },
+ "nextId": 68,
+ "parameters": [
+  {
+   "id": "q1",
+   "name": "Breite",
+   "value": {
+    "value": 300,
+    "unit": "mm"
+   },
+   "expression": "300 mm",
+   "comment": "Breite des ganzen Regals: probiere 100, 200 und 300 mm",
+   "favorite": true
+  },
+  {
+   "id": "q2",
+   "name": "Höhe",
+   "value": {
+    "value": 100,
+    "unit": "mm"
+   },
+   "expression": "100 mm",
+   "comment": "Höhe des ganzen Regals",
+   "favorite": true
+  },
+  {
+   "id": "q3",
+   "name": "Rand",
+   "value": {
+    "value": 10,
+    "unit": "mm"
+   },
+   "expression": "10 mm",
+   "comment": "Stärke des Rahmens um die Fächer"
+  },
+  {
+   "id": "q4",
+   "name": "Steg",
+   "value": {
+    "value": 5,
+    "unit": "mm"
+   },
+   "expression": "5 mm",
+   "comment": "Dicke der Wand zwischen zwei Fächern"
+  },
+  {
+   "id": "q5",
+   "name": "Fächer",
+   "value": {
+    "value": 3,
+    "unit": "number"
+   },
+   "expression": "if(Breite >= 300 mm; 3; if(Breite >= 200 mm; 2; 1))",
+   "comment": "Anzahl der Fächer, folgt der Breite"
+  },
+  {
+   "id": "q6",
+   "name": "Fachbreite",
+   "value": {
+    "value": 90,
+    "unit": "mm"
+   },
+   "expression": "(Breite - 2 * Rand - (Fächer - 1) * Steg) / Fächer",
+   "comment": "Breite eines Fachs"
+  }
+ ],
+ "components": [
+  {
+   "id": "root",
+   "name": "Regal",
+   "bodies": [
+    {
+     "id": "b67",
+     "name": "Regal",
+     "createdBy": "f66",
+     "visible": true
+    }
+   ]
+  }
+ ],
+ "timeline": [
+  {
+   "id": "f7",
+   "type": "sketch",
+   "name": "Ansicht",
+   "component": "root",
+   "visible": false,
+   "plane": {
+    "kind": "originPlane",
+    "plane": "xz"
+   },
+   "sketch": {
+    "points": [
+     {
+      "id": "p8",
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "p9",
+      "x": 300,
+      "y": 100
+     },
+     {
+      "id": "p10",
+      "x": 300,
+      "y": 0
+     },
+     {
+      "id": "p11",
+      "x": 0,
+      "y": 100
+     },
+     {
+      "id": "p27",
+      "x": 10,
+      "y": 10
+     },
+     {
+      "id": "p28",
+      "x": 100,
+      "y": 90
+     },
+     {
+      "id": "p29",
+      "x": 100,
+      "y": 10
+     },
+     {
+      "id": "p30",
+      "x": 10,
+      "y": 90
+     },
+     {
+      "id": "p48",
+      "x": 105,
+      "y": 10
+     },
+     {
+      "id": "p49",
+      "x": 195,
+      "y": 10
+     },
+     {
+      "id": "p51",
+      "x": 195,
+      "y": 90
+     },
+     {
+      "id": "p53",
+      "x": 105,
+      "y": 90
+     },
+     {
+      "id": "p56",
+      "x": 200,
+      "y": 10
+     },
+     {
+      "id": "p57",
+      "x": 290,
+      "y": 10
+     },
+     {
+      "id": "p59",
+      "x": 290,
+      "y": 90
+     },
+     {
+      "id": "p61",
+      "x": 200,
+      "y": 90
+     }
+    ],
+    "lines": [
+     {
+      "id": "l12",
+      "p1": "p8",
+      "p2": "p10",
+      "construction": false
+     },
+     {
+      "id": "l13",
+      "p1": "p10",
+      "p2": "p9",
+      "construction": false
+     },
+     {
+      "id": "l14",
+      "p1": "p9",
+      "p2": "p11",
+      "construction": false
+     },
+     {
+      "id": "l15",
+      "p1": "p11",
+      "p2": "p8",
+      "construction": false
+     },
+     {
+      "id": "l31",
+      "p1": "p27",
+      "p2": "p29",
+      "construction": false
+     },
+     {
+      "id": "l32",
+      "p1": "p29",
+      "p2": "p28",
+      "construction": false
+     },
+     {
+      "id": "l33",
+      "p1": "p28",
+      "p2": "p30",
+      "construction": false
+     },
+     {
+      "id": "l34",
+      "p1": "p30",
+      "p2": "p27",
+      "construction": false
+     },
+     {
+      "id": "l50",
+      "p1": "p48",
+      "p2": "p49",
+      "construction": false
+     },
+     {
+      "id": "l52",
+      "p1": "p49",
+      "p2": "p51",
+      "construction": false
+     },
+     {
+      "id": "l54",
+      "p1": "p51",
+      "p2": "p53",
+      "construction": false
+     },
+     {
+      "id": "l55",
+      "p1": "p53",
+      "p2": "p48",
+      "construction": false
+     },
+     {
+      "id": "l58",
+      "p1": "p56",
+      "p2": "p57",
+      "construction": false
+     },
+     {
+      "id": "l60",
+      "p1": "p57",
+      "p2": "p59",
+      "construction": false
+     },
+     {
+      "id": "l62",
+      "p1": "p59",
+      "p2": "p61",
+      "construction": false
+     },
+     {
+      "id": "l63",
+      "p1": "p61",
+      "p2": "p56",
+      "construction": false
+     }
+    ],
+    "circles": [],
+    "constraints": [
+     {
+      "id": "k16",
+      "kind": "horizontal",
+      "refs": [
+       "l12"
+      ]
+     },
+     {
+      "id": "k17",
+      "kind": "horizontal",
+      "refs": [
+       "l14"
+      ]
+     },
+     {
+      "id": "k18",
+      "kind": "vertical",
+      "refs": [
+       "l13"
+      ]
+     },
+     {
+      "id": "k19",
+      "kind": "vertical",
+      "refs": [
+       "l15"
+      ]
+     },
+     {
+      "id": "k21",
+      "kind": "coincident",
+      "refs": [
+       "p8",
+       "@origin"
+      ]
+     },
+     {
+      "id": "d23",
+      "kind": "distance",
+      "refs": [
+       "l12"
+      ],
+      "value": {
+       "value": 300,
+       "unit": "mm",
+       "expression": "Breite"
+      },
+      "driving": true,
+      "number": 0,
+      "label": {
+       "x": -0.5,
+       "y": 6
+      }
+     },
+     {
+      "id": "d25",
+      "kind": "distance",
+      "refs": [
+       "l15"
+      ],
+      "value": {
+       "value": 100,
+       "unit": "mm",
+       "expression": "Höhe"
+      },
+      "driving": true,
+      "number": 1,
+      "label": {
+       "x": 0.4368421052631579,
+       "y": 0
+      }
+     },
+     {
+      "id": "k35",
+      "kind": "horizontal",
+      "refs": [
+       "l31"
+      ]
+     },
+     {
+      "id": "k36",
+      "kind": "horizontal",
+      "refs": [
+       "l33"
+      ]
+     },
+     {
+      "id": "k37",
+      "kind": "vertical",
+      "refs": [
+       "l32"
+      ]
+     },
+     {
+      "id": "k38",
+      "kind": "vertical",
+      "refs": [
+       "l34"
+      ]
+     },
+     {
+      "id": "d40",
+      "kind": "distanceX",
+      "refs": [
+       "@origin",
+       "p27"
+      ],
+      "value": {
+       "value": 10,
+       "unit": "mm",
+       "expression": "Rand"
+      },
+      "driving": true,
+      "number": 2,
+      "label": {
+       "x": -0.5,
+       "y": -0.5
+      }
+     },
+     {
+      "id": "d42",
+      "kind": "distanceY",
+      "refs": [
+       "@origin",
+       "p27"
+      ],
+      "value": {
+       "value": 10,
+       "unit": "mm",
+       "expression": "Rand"
+      },
+      "driving": true,
+      "number": 3,
+      "label": {
+       "x": -0.038461538461538464,
+       "y": -5
+      }
+     },
+     {
+      "id": "d44",
+      "kind": "distance",
+      "refs": [
+       "l31"
+      ],
+      "value": {
+       "value": 90,
+       "unit": "mm",
+       "expression": "Fachbreite"
+      },
+      "driving": true,
+      "number": 4,
+      "label": {
+       "x": -0.625,
+       "y": -4
+      }
+     },
+     {
+      "id": "d46",
+      "kind": "distance",
+      "refs": [
+       "l34"
+      ],
+      "value": {
+       "value": 80,
+       "unit": "mm",
+       "expression": "Höhe - 2 * Rand"
+      },
+      "driving": true,
+      "number": 5,
+      "label": {
+       "x": 0.5512820512820513,
+       "y": -10
+      }
+     }
+    ],
+    "steps": [
+     {
+      "id": "s20",
+      "kind": "rectangle",
+      "members": [
+       "p8",
+       "p9",
+       "p10",
+       "p11",
+       "l12",
+       "l13",
+       "l14",
+       "l15",
+       "k16",
+       "k17",
+       "k18",
+       "k19"
+      ],
+      "number": 1
+     },
+     {
+      "id": "s22",
+      "kind": "constraint",
+      "members": [
+       "k21"
+      ]
+     },
+     {
+      "id": "s24",
+      "kind": "dimension",
+      "members": [
+       "d23"
+      ]
+     },
+     {
+      "id": "s26",
+      "kind": "dimension",
+      "members": [
+       "d25"
+      ]
+     },
+     {
+      "id": "s39",
+      "kind": "rectangle",
+      "members": [
+       "p27",
+       "p28",
+       "p29",
+       "p30",
+       "l31",
+       "l32",
+       "l33",
+       "l34",
+       "k35",
+       "k36",
+       "k37",
+       "k38"
+      ],
+      "number": 2
+     },
+     {
+      "id": "s41",
+      "kind": "dimension",
+      "members": [
+       "d40"
+      ]
+     },
+     {
+      "id": "s43",
+      "kind": "dimension",
+      "members": [
+       "d42"
+      ]
+     },
+     {
+      "id": "s45",
+      "kind": "dimension",
+      "members": [
+       "d44"
+      ]
+     },
+     {
+      "id": "s47",
+      "kind": "dimension",
+      "members": [
+       "d46"
+      ]
+     },
+     {
+      "id": "s65",
+      "kind": "pattern",
+      "members": [
+       "p48",
+       "p49",
+       "l50",
+       "p51",
+       "l52",
+       "p53",
+       "l54",
+       "l55",
+       "p56",
+       "p57",
+       "l58",
+       "p59",
+       "l60",
+       "p61",
+       "l62",
+       "l63",
+       "m64"
+      ],
+      "number": 1
+     }
+    ],
+    "shapeCounts": {
+     "rectangle": 2,
+     "pattern": 1,
+     "form": 1
+    },
+    "patterns": [
+     {
+      "id": "m64",
+      "kind": "rectangular",
+      "sources": [
+       "l31",
+       "l32",
+       "l33",
+       "l34"
+      ],
+      "count1": 3,
+      "count1Expression": "Fächer",
+      "direction1": {
+       "value": 0,
+       "unit": "deg"
+      },
+      "spacing1": {
+       "value": 95,
+       "unit": "mm",
+       "expression": "Fachbreite + Steg"
+      },
+      "instances": [
+       {
+        "index": [
+         1,
+         0
+        ],
+        "copies": [
+         "l50",
+         "l52",
+         "l54",
+         "l55"
+        ]
+       },
+       {
+        "index": [
+         2,
+         0
+        ],
+        "copies": [
+         "l58",
+         "l60",
+         "l62",
+         "l63"
+        ]
+       }
+      ]
+     }
+    ],
+    "forms": [
+     {
+      "number": 1,
+      "shapes": [
+       "s39",
+       "s65"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "f66",
+   "type": "extrude",
+   "name": "Rahmen",
+   "component": "root",
+   "extent": "oneSide",
+   "distance": {
+    "value": 80,
+    "unit": "mm"
+   },
+   "operation": "newBody",
+   "body": "b67",
+   "profile": {
+    "sketch": "f7",
+    "region": "l12,l13,l14,l15|l31,l32,l33,l34|l50,l52,l54,l55|l58,l60,l62,l63"
+   }
+  }
+ ],
+ "nextParameter": 6
+}

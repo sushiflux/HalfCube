@@ -201,9 +201,17 @@ export class DimensionTool extends BaseTool {
     await this.place(pointer.at);
   }
 
+  /**
+   * A horizontal or vertical distance of 0 between two points that are apart: one lies exactly above or beside the other. That is a dimension like
+   * any other (it keeps them aligned), not a missing distance.
+   */
+  private aligned(plan: Plan): boolean {
+    return (plan.kind === "distanceX" || plan.kind === "distanceY") && (measureDimension(this.ctx.view(), "distance", plan.refs) ?? 0) > 0;
+  }
+
   private async place(at: P): Promise<void> {
     const plan = this.plan(at);
-    if (!plan || !(plan.value > 0)) {
+    if (!plan || !(plan.value > 0 || this.aligned(plan))) {
       // Nothing to measure: the two things have no distance (they touch, the circles cross, the point lies on the line).
       this.picks = [];
       this.ctx.notify("noDistance");

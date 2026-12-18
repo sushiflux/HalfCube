@@ -7,6 +7,7 @@
 import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
 import { useI18n } from "../../i18n/runtime.ts";
 import type { MessageKey } from "../../i18n/types.ts";
+import { usesDecimalComma } from "../../i18n/registry.ts";
 import { LINE_CAPABILITIES, LINE_STYLE_IDS, isLineStyleId, type DashId, type LineMode, type LineOverride, type LineOverrides, type LineStyleId } from "../../prefs/line-styles-schema.ts";
 import { DASH_PATTERNS, lineContrast, lineDefaults, lineValues, MIN_LINE_CONTRAST, normaliseOverride, type LineValues } from "../../theme/line-styles.ts";
 import { lineStylesStore, useLineOverrides } from "../../theme/line-styles-runtime.ts";
@@ -168,7 +169,7 @@ export function LinesSettings({ focusRow }: LinesSettingsProps) {
   const { t, language } = useI18n();
   const theme = useActiveTheme();
   const confirm = useConfirm();
-  const decimalComma = language === "de";
+  const decimalComma = usesDecimalComma(language);
   // Which mode is edited: the one the window shows when the page opens; the band and the mode cards switch it (the window's mode stays).
   const [edited, setEdited] = useState<LineMode>(theme.mode);
   const [chosen, setChosen] = useState<LineStyleId>(() => {
@@ -320,13 +321,14 @@ export function LinesSettings({ focusRow }: LinesSettingsProps) {
                       data-low={lowRow ? "" : undefined}
                       onClick={() => setChosen(id)}
                       className={cx(
-                        "relative flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-sm px-3 text-left text-[13px] outline-offset-[-3px]",
+                        "relative flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-sm px-3 py-1.5 text-left text-[13px] outline-offset-[-3px]",
                         "data-[found]:bg-primary-soft data-[found]:shadow-[inset_3px_0_0_var(--c-primary)]",
                         on ? "bg-primary-soft font-semibold text-fg" : "font-medium text-fg hover:bg-surface-2",
                       )}
                     >
                       <span aria-hidden="true" className="size-3 flex-none rounded-[3px] border border-line-strong" style={{ background: own.colour }} />
-                      <span className="min-w-0 flex-1 truncate">{t(typeName(id))}</span>
+                      {/* A name that is longer than the list wraps (a row grows by a line), never cut. */}
+                      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{t(typeName(id))}</span>
                       {overrides[id] !== undefined ? <span className="flex-none text-[11px] font-medium text-muted">{t("main.lines.modified")}</span> : null}
                       {lowRow ? (
                         <span className="flex-none text-[14px] text-warning" role="img" aria-label={t("main.lines.lowMark")}>
@@ -395,7 +397,7 @@ export function LinesSettings({ focusRow }: LinesSettingsProps) {
                       <span className="text-[14px]">
                         <Glyph name={m === "light" ? "sun" : "moon"} />
                       </span>
-                      <span className="truncate">
+                      <span className="min-w-0 [overflow-wrap:anywhere]">
                         {modeName(m)}
                         {/* Reserved: the mark is there invisible on the card that is not edited, so both cards keep one height. */}
                         <span className={cx("font-medium text-muted", !on && "invisible")}> · {t("main.lines.editingMark")}</span>
@@ -407,9 +409,9 @@ export function LinesSettings({ focusRow }: LinesSettingsProps) {
                       </span>
                       {formatRatio(r, decimalComma)} : 1
                     </span>
-                    <span className="col-span-2 flex items-center gap-2">
+                    <span className="col-span-2 flex flex-wrap items-center gap-x-2 gap-y-1">
                       <Sample values={v} background={getTheme(theme.key).tokens[m].viewport} width={150} />
-                      <span className="font-mono text-[12px] text-muted" data-testid={`lines-card-${m}-value`}>
+                      <span className="min-w-0 font-mono text-[12px] [overflow-wrap:anywhere] text-muted" data-testid={`lines-card-${m}-value`}>
                         {v.colour}
                         {v.weight !== null ? ` · ${formatWeight(v.weight, decimalComma)} px` : ""}
                         {v.opacity !== null ? ` · ${v.opacity} %` : ""}
@@ -511,7 +513,7 @@ export function LinesSettings({ focusRow }: LinesSettingsProps) {
                       className="justify-self-start"
                     />
                   ) : (
-                    <span className="inline-flex items-center gap-1.5 text-[12.5px] text-muted" data-testid="lines-dash-locked">
+                    <span className="inline-flex min-w-0 items-center gap-1.5 text-[12.5px] [overflow-wrap:anywhere] text-muted" data-testid="lines-dash-locked">
                       <span className="text-[14px]">
                         <Glyph name="lock" />
                       </span>

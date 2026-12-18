@@ -1,0 +1,13 @@
+{
+  "steps": {
+    "web": {
+      "title": "Anima",
+      "toolLabel": "Anima",
+      "toolTip": "Anima: una parete lungo ogni curva o spigolo scelto, che cresce fino al corpo e viene unita ad esso",
+      "dialogLabel": "Anima",
+      "close": "Chiudi la finestra «Anima»",
+      "stepName": "Anima{n}",
+      "curvesHint": "Ogni curva diventa una parete a sé; le curve non devono formare una catena."
+    }
+  }
+}

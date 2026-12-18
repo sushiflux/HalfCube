@@ -1,0 +1,21 @@
+{
+  "loading": {
+    "earlyAccess": "Acceso anticipado",
+    "ready": "Listo",
+    "progress": "Progreso",
+    "start": {
+      "engineActive": "Iniciando el motor",
+      "engineDone": "Motor iniciado",
+      "kernelActive": "Comprobando el núcleo geométrico",
+      "kernelDone": "Núcleo geométrico listo",
+      "solverActive": "Comprobando el solucionador de bocetos",
+      "solverDone": "Solucionador de bocetos listo"
+    },
+    "panel": {
+      "startingTitle": "Iniciando el motor",
+      "restartingTitle": "Reiniciando el motor",
+      "restartingNote": "Esto ocurre automáticamente; no tienes que hacer nada.",
+      "failedTitle": "Motor no disponible"
+    }
+  }
+}

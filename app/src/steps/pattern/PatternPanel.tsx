@@ -14,7 +14,9 @@ import { documentScope, fieldSlotId } from "../../document/expression-bindings.t
 import { bodiesBefore } from "../../document/extrude-input.ts";
 import type { GeomRef, HalfCubeDocument } from "../../document/types.ts";
 import { useI18n } from "../../i18n/runtime.ts";
+import { usesDecimalComma } from "../../i18n/registry.ts";
 import { countErrorText, fieldErrorText, quantityErrorText } from "../../model/index.ts";
+import { cx } from "../../ui/cx.ts";
 import { chosenTexts, FeatureDialog, FeatureDialogPanel, geomPickField, type DialogMessage, type FeatureOperation, type FieldSpec, type PairCell } from "../../ui/feature-dialog/index.ts";
 import { endedBodyWords } from "../common/ended-body.ts";
 import { stepGeomWords } from "../common/geom-words.ts";
@@ -49,7 +51,7 @@ const ORIENTATION_KEY = { identical: "orientationIdentical", path: "orientationP
 export function PatternPanel({ command, state, doc, objectTexts }: PatternPanelProps) {
   const { t, language } = useI18n();
   const newComponent = useNewComponent({ featureId: state.featureId, mode: state.mode, makesBody: state.operation === "newBody" });
-  const comma = language === "de";
+  const comma = usesDecimalComma(language);
   const decimal = comma ? ("comma" as const) : ("point" as const);
   const failure = state.failure;
   // A failure of the preview or of OK; without one, a refusal of the document check that has no words of the dialog's own keeps its English
@@ -343,20 +345,21 @@ export function PatternPanel({ command, state, doc, objectTexts }: PatternPanelP
       emptyText: t("steps.pattern.skippedNone"),
       tip: t("steps.pattern.skippedTip"),
       testId: "pattern-skipped",
-      ...(state.skipped.length > 0
-        ? {
-            trailing: (
-              <button
-                type="button"
-                onClick={() => command.clearSkipped()}
-                data-testid="pattern-skipped-clear"
-                className="-ml-1.5 inline-flex h-7 cursor-pointer items-center rounded-ctl px-0.5 text-[12px] font-medium whitespace-nowrap text-muted hover:bg-surface-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
-              >
-                {t("steps.pattern.skippedClear")}
-              </button>
-            ),
-          }
-        : {}),
+      // Without a place left out the button is still there, invisible, so its room is kept (a language whose words need a second line has it from the start).
+      trailing: (
+        <button
+          type="button"
+          onClick={() => command.clearSkipped()}
+          tabIndex={state.skipped.length > 0 ? undefined : -1}
+          {...(state.skipped.length > 0 ? { "data-testid": "pattern-skipped-clear" } : {})}
+          className={cx(
+            "-ml-1.5 inline-flex h-7 cursor-pointer items-center rounded-ctl px-0.5 text-[12px] font-medium whitespace-nowrap text-muted hover:bg-surface-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary",
+            state.skipped.length === 0 && "invisible",
+          )}
+        >
+          {t("steps.pattern.skippedClear")}
+        </button>
+      ),
     },
     {
       type: "operation",

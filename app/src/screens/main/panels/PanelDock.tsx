@@ -761,7 +761,7 @@ export function PanelDock({ store, panels, children, overlay }: PanelDockProps) 
 
   return (
     <PanelDockContext.Provider value={context}>
-      <div ref={root} className={cx("relative flex min-h-0 flex-1", drag && "cursor-grabbing select-none")} data-testid="work-area" data-dragging={drag?.id}>
+      <div ref={root} className={cx("relative flex min-h-0 min-w-0 flex-1", drag && "cursor-grabbing select-none")} data-testid="work-area" data-dragging={drag?.id}>
         {column("left")}
         {children}
         {column("right")}

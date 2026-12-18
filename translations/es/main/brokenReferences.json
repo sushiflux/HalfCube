@@ -1,0 +1,48 @@
+{
+  "main": {
+    "brokenReferences": {
+      "statusOne": "1 referencia rota",
+      "status": "{count} referencias rotas",
+      "statusTip": "Mostrar todas las referencias rotas y volver a elegirlas",
+      "title": "Referencias rotas",
+      "titleCount": "Referencias rotas ({count})",
+      "close": "Cerrar",
+      "never": "{product} nunca elige un sustituto por su cuenta: tú indicas en la vista a qué te refieres. No hay asignación previa por posición ni imagen del lugar antiguo.",
+      "tableLabel": "Pasos con una referencia perdida o ambigua",
+      "colStep": "Paso",
+      "colReference": "Referencia",
+      "colState": "Estado",
+      "colActions": "Acciones",
+      "rowLabel": "{name}, {reference}, {state}",
+      "kind": {
+        "plane": "Plano de boceto",
+        "profile": "Perfil",
+        "face": "Cara",
+        "edge": "Arista",
+        "vertex": "Vértice",
+        "body": "Cuerpo",
+        "reference": "Cara, arista o vértice"
+      },
+      "state": {
+        "lost": "Referencia perdida",
+        "ambiguous": "Ambigua",
+        "ended": "Cuerpo terminado"
+      },
+      "show": "Mostrar",
+      "showTip": "Elegir el paso en la línea de tiempo",
+      "open": "Abrir paso",
+      "openTip": "Abrir el paso y volver a elegir la referencia en su cuadro de diálogo",
+      "sentenceHead": "{name} · {state}",
+      "sentenceNone": "Elige una fila para leer la frase completa.",
+      "followersOne": "Otro paso, «{step}», se apoya solo en «{cause}» y no tiene una referencia propia que elegir; volverá por sí solo en cuanto «{cause}» se vuelva a calcular.",
+      "followers": "{count} pasos más ({steps}) se apoyan solo en pasos de esta lista y no tienen una referencia propia que elegir; volverán por sí solos en cuanto esos pasos se vuelvan a calcular.",
+      "firstFinding": "El motor informa del primer hallazgo de cada paso. Tras una reparación, el mismo paso puede nombrar otra referencia más; entonces aparece de nuevo en la lista.",
+      "allGood": "Todas las referencias están bien.",
+      "allGoodSub": "Ningún paso tiene una referencia perdida o ambigua.",
+      "gone": "Este paso ya no existe, por ejemplo porque has deshecho un cambio.",
+      "backLabel": "Volver a Referencias rotas",
+      "backContext": "{name}",
+      "backDismiss": "Ocultar el botón Volver"
+    }
+  }
+}

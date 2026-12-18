@@ -22,6 +22,18 @@ export const IPC_UPDATES_CHECK = `${branding.slug}:updates-check`;
 export const IPC_UPDATES_DOWNLOAD = `${branding.slug}:updates-download`;
 export const IPC_UPDATES_RESTART = `${branding.slug}:updates-restart`;
 export const IPC_UPDATES_ON_EXIT = `${branding.slug}:updates-on-exit`;
+export const IPC_UPDATES_CHANNEL = `${branding.slug}:updates-channel`;
+
+/**
+ * The channels a user can follow, the calmest first. Each receives its own versions and every full release: "release" is the choice
+ * without pre-releases.
+ */
+export const updateChannels = ["release", "beta", "nightly"] as const;
+export type UpdateChannel = (typeof updateChannels)[number];
+
+export function isUpdateChannel(value: unknown): value is UpdateChannel {
+  return (updateChannels as readonly unknown[]).includes(value);
+}
 
 export type UpdateErrorCode =
   /** The check failed: no answer, network, HTTP status, unreadable feed. */
@@ -31,7 +43,9 @@ export type UpdateErrorCode =
   /** The download failed for another reason (network, disk). */
   | "HC-UPDATE-003"
   /** The update could not be started (applying it, restarting). */
-  | "HC-UPDATE-004";
+  | "HC-UPDATE-004"
+  /** The channel could not be changed (it could not be stored, a download runs); the channel followed so far stays. */
+  | "HC-UPDATE-005";
 
 export interface UpdateError {
   code: UpdateErrorCode;
@@ -48,13 +62,12 @@ export interface UpdateOffer {
    * has the three-segment form "v2026.11.12" (the installer packs no more for a release).
    */
   id: string;
+  /** The channel of the offered version itself; a full release says "release" on every followed channel. */
   channel: Channel;
   /** Readable form, always from formatVersion (app/src/version.ts). */
   display: string;
-  /** Bytes the download will fetch (the sum of the deltas, or the full package). */
+  /** Bytes the download will fetch: the full package. */
   downloadBytes: number;
-  /** True when Velopack applies deltas, false when it fetches the full package. */
-  delta: boolean;
   /**
    * The release notes the new version carries, as Markdown: a channel changelog excerpt in the same frame as the
    * shipped channel file (parse it with parseChangelog). "" when the release has none.
@@ -111,8 +124,8 @@ export type UpdateState =
   | { supported: false; reason: UpdatesUnavailableReason }
   | {
       supported: true;
-      /** The channel the installer set (nightly, beta, release). */
-      channel: Exclude<Channel, "dev">;
+      /** The channel this installation follows: the installer's, until the user chooses another one. */
+      channel: UpdateChannel;
       phase: UpdatePhase;
       /** A check is running right now; the phase stays what was known before it (spinner in the check button). */
       checking: boolean;
@@ -127,6 +140,9 @@ export type UpdateCheckResult =
    * (no new "last checked" time), so the schedule tries again at the next opportunity.
    */
   | { ok: false; error: UpdateError; state: UpdateState };
+
+/** `state` is the state after the call; after a failure it still has the channel followed so far. */
+export type ChannelChangeResult = { ok: true; state: UpdateState } | { ok: false; error: UpdateError; state: UpdateState };
 
 /** What the preload script exposes to the page (DesktopBridge.updates). */
 export interface UpdatesBridge {
@@ -154,4 +170,9 @@ export interface UpdatesBridge {
   restartNow(): Promise<{ ok: false; error: UpdateError }>;
   /** Schedules (true) or cancels (false) installing the downloaded update when HalfCube closes. */
   setInstallOnExit(on: boolean): Promise<UpdateState>;
+  /**
+   * Follows another channel from now on (kept across updates). It starts no check, never installs an older version, and drops a
+   * downloaded update the new channel does not receive. Refused while an update downloads.
+   */
+  setChannel(channel: UpdateChannel): Promise<ChannelChangeResult>;
 }

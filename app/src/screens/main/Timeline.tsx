@@ -519,6 +519,7 @@ export function Timeline({ steps, labels, componentName, expanded, selectedStepI
       aria-label={t("main.timeline.label")}
       className="flex h-[40px] flex-none items-center gap-3 border-t border-line bg-surface px-2.5"
       data-testid="timeline"
+      data-hint="timeline"
       onKeyDown={(event) => {
         // Ctrl + G groups the chosen steps (or the selected one, which then says that a group needs two); not while typing (the rename field of a step).
         if (!edit || !grouping || !isGroupKey(event, keysBelongToTarget(event.target))) return;

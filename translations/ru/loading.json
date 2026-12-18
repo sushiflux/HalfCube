@@ -1,0 +1,21 @@
+{
+  "loading": {
+    "earlyAccess": "Ранний доступ",
+    "ready": "Готово",
+    "progress": "Ход выполнения",
+    "start": {
+      "engineActive": "Запуск ядра",
+      "engineDone": "Ядро запущено",
+      "kernelActive": "Проверка ядра геометрии",
+      "kernelDone": "Ядро геометрии готово",
+      "solverActive": "Проверка решателя эскизов",
+      "solverDone": "Решатель эскизов готов"
+    },
+    "panel": {
+      "startingTitle": "Запуск ядра",
+      "restartingTitle": "Перезапуск ядра",
+      "restartingNote": "Это происходит автоматически, вам ничего делать не нужно.",
+      "failedTitle": "Ядро недоступно"
+    }
+  }
+}

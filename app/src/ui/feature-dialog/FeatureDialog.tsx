@@ -398,6 +398,7 @@ export function FeatureDialogPanel({ id, children, failure = null, warning = nul
               code={shown.code}
               details={blocks}
               tone={failure ? "error" : "warning"}
+              reportable="small"
               detailsMaxHeight={pinned ? (lift ? `${Math.min(220, Math.max(72, lift.free - FOLDED_CARD))}px` : "min(32vh, 220px)") : `${Math.min(220, Math.max(72, room - 16))}px`}
             />
           </div>

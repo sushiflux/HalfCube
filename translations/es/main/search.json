@@ -1,0 +1,41 @@
+{
+  "$same": [
+    "main.search.undoKeys",
+    "main.search.redoKeys"
+  ],
+  "main": {
+    "search": {
+      "label": "Búsqueda de comandos",
+      "field": "Buscar comando",
+      "placeholder": "Buscar comando, menú o ajuste",
+      "list": "Resultados de la búsqueda de comandos",
+      "groupRecent": "Usados recientemente",
+      "groupTool": "Comandos",
+      "groupMenu": "Menú",
+      "groupSetting": "Ajustes",
+      "recentMark": "Usado recientemente",
+      "emptyTitle": "Todavía no has usado nada",
+      "emptyHint": "Escribe el comienzo de un comando, de una función de menú o de un ajuste.",
+      "noneTitle": "No se ha encontrado nada",
+      "noneHint": "Prueba con el comienzo de una palabra, por ejemplo «red» para Redondeo.",
+      "resultsOne": "1 resultado",
+      "resultsMany": "{count} resultados",
+      "hintMove": "elegir",
+      "hintRun": "ejecutar",
+      "hintClose": "cerrar",
+      "keyEnter": "Intro",
+      "keyEsc": "Esc",
+      "needsSketch": "Necesita un boceto abierto.",
+      "noFiles": "Las funciones de archivo solo existen en el programa de escritorio.",
+      "nothingToSave": "No hay nada que guardar.",
+      "nothingToUndo": "No hay nada que deshacer.",
+      "nothingToRedo": "No hay nada que rehacer.",
+      "locSettings": "Ajustes",
+      "locTitleBar": "Barra de título",
+      "undoKeys": "Ctrl+Z",
+      "redoKeys": "Ctrl+Y",
+      "unavailableName": "{name}, no disponible: {reason}",
+      "ringEntry": "Buscar todos los comandos"
+    }
+  }
+}

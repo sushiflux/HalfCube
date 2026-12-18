@@ -1,0 +1,22 @@
+{
+  "main": {
+    "status": {
+      "ready": "Listo",
+      "selection": "Selección: {name}",
+      "noSelection": "Nada seleccionado",
+      "view": "Vista: {name}",
+      "viewOf": "Vista: {name} ({n} de {m})",
+      "viewCoupled": "{text} · acoplada",
+      "unit": "Unidad {unit}",
+      "problemsOne": "1 problema en la línea de tiempo",
+      "problems": "{count} problemas en la línea de tiempo",
+      "problemsTitle": "Problemas en la línea de tiempo",
+      "earlyAccess": "Acceso anticipado",
+      "earlyAccessOpen": "Acceso anticipado: abrir Acerca de {product}",
+      "sandboxWeak": "Menos protección",
+      "sandboxWeakOpen": "El núcleo geométrico se ejecuta con menos protección de la prevista: abrir Acerca de {product}",
+      "sketchOpen": "Se está editando {name}",
+      "stepOpen": "Se está editando {name}"
+    }
+  }
+}

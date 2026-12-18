@@ -42,8 +42,7 @@ const selectAll = (event: { currentTarget: { select: () => void } }) => event.cu
 
 /** The dialog itself, for a tool that has set the start of its baseline (exported for the tests of what it shows). */
 export function TextDialog({ session, tool, settings }: { session: Pick<SketchSession, "refresh">; tool: TextTool; settings: DocumentSettings }) {
-  const { t, language } = useI18n();
-  const decimalComma = language === "de";
+  const { t, decimalComma } = useI18n();
   const locale = { settings, decimalComma };
   // What the height is read with: set before the verdict is asked for, so the first one already knows the unit and the separator.
   tool.setLocale(locale);

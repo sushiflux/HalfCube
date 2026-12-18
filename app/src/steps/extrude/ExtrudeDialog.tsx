@@ -14,6 +14,7 @@ import type { DocumentSettings, HalfCubeDocument } from "../../document/types.ts
 import type { Translate } from "../../i18n/core.ts";
 import type { ExtrudeExtent } from "../../model/index.ts";
 import { useI18n } from "../../i18n/runtime.ts";
+import { usesDecimalComma } from "../../i18n/registry.ts";
 import { quantityErrorText } from "../../model/index.ts";
 import { unitName } from "../../screens/main/unit-labels.ts";
 import { cx } from "../../ui/cx.ts";
@@ -63,7 +64,7 @@ const EXTENT_TEST_ID: Readonly<Record<ExtrudeExtent, string>> = { oneSide: "extr
 export function ExtrudeDialog({ command, state, profileLabel, regionLabels = [], faceLabel = null, settings, scope, scopeFor, doc, limit, limit2 }: ExtrudeDialogProps) {
   const { t, language } = useI18n();
   const newComponent = useNewComponent({ featureId: state.featureId, mode: state.mode, makesBody: state.operation === "newBody" });
-  const comma = language === "de";
+  const comma = usesDecimalComma(language);
   const { form, distance } = state;
   const symmetric = form.extent === "symmetric";
   const toObjectExtent = form.extent === "toObject";
@@ -112,7 +113,7 @@ export function ExtrudeDialog({ command, state, profileLabel, regionLabels = [],
         ? t("steps.extrude.distanceZero")
         : distance.error === "notPositive"
           ? t("steps.extrude.distanceRule")
-          : quantityErrorText(t, distance, "length", language === "de")
+          : quantityErrorText(t, distance, "length", usesDecimalComma(language))
       : (extraText ?? tooLarge ?? quietWhy ?? refHint?.text ?? extentHint(t, form.extent));
   const message: DialogMessage = { text, problem };
   const hasInput = state.profile !== null || state.face !== null;

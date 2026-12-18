@@ -6,6 +6,7 @@ import { useI18n } from "../../i18n/runtime.ts";
 import { effectiveInterfaceScale, interfaceScaleFactor, INTERFACE_SCALES, type InterfaceScale } from "../../prefs/interface-scale.ts";
 import { settingsStore, useSettings } from "../../prefs/settings-runtime.ts";
 import { getDesktopBridge } from "../../platform.ts";
+import { lockedReason } from "../../platform-limits.ts";
 import { Segmented } from "../../ui/Segmented.tsx";
 import { Row } from "./SettingsRow.tsx";
 
@@ -36,6 +37,7 @@ export function InterfaceScaleRow() {
   const settings = useSettings();
   const chosen = settings.interfaceScale;
   const applied = useAppliedPercent(chosen);
+  const locked = lockedReason("settings", "interfaceScale");
   const smaller = applied !== null && applied < Number(chosen);
   return (
     <Row label={t("main.settings.interfaceScale")} testId="setting-interface-scale">
@@ -43,7 +45,7 @@ export function InterfaceScaleRow() {
         label={t("main.settings.interfaceScale")}
         value={chosen}
         onChange={(v) => settingsStore.set("interfaceScale", v)}
-        options={INTERFACE_SCALES.map((value) => ({ value, label: `${value} %`, testId: `interface-scale-${value}` }))}
+        options={INTERFACE_SCALES.map((value) => ({ value, label: `${value} %`, testId: `interface-scale-${value}`, ...(locked !== undefined && value !== chosen ? { disabled: true, hint: locked } : {}) }))}
       />
       <p className="mt-1.5 text-[12.5px] leading-[1.4] text-muted">{t("main.settings.interfaceScaleHelp")}</p>
       {/* The room of the notice is always there (two lines), so it appearing moves nothing below it. */}

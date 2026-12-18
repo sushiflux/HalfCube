@@ -1,0 +1,48 @@
+{
+  "$same": [
+    "library.appearances.zinc"
+  ],
+  "library": {
+    "materials": {
+      "pla": "PLA",
+      "petg": "PETG",
+      "abs": "ABS",
+      "asa": "ASA",
+      "tpu95a": "TPU 95A",
+      "pa11": "PA11 (nailon)",
+      "pc": "PC (mezcla)",
+      "pmma": "PMMA (acrílico)",
+      "pp": "PP (homopolímero)",
+      "al6061": "Aluminio 6061-T6",
+      "al6082": "Aluminio 6082-T6",
+      "ss14301": "Acero inoxidable 1.4301 (304)",
+      "ss14404": "Acero inoxidable 1.4404 (316L)",
+      "steel": "Acero estructural S235JR",
+      "cu": "Cobre CW004A",
+      "brass": "Latón CW614N",
+      "ti": "Titanio grado 2",
+      "zinc": "Zinc-titanio",
+      "glass": "Vidrio (sodocálcico)",
+      "beech": "Haya europea, 12-15 % de humedad"
+    },
+    "appearances": {
+      "aluminium": "Aluminio",
+      "stainless": "Acero inoxidable",
+      "steel": "Acero",
+      "copper": "Cobre",
+      "brass": "Latón",
+      "titanium": "Titanio",
+      "zinc": "Zinc",
+      "plasticlightgrey": "Plástico gris claro",
+      "plasticgrey": "Plástico gris",
+      "plasticdarkgrey": "Plástico gris oscuro",
+      "plasticwhite": "Plástico blanco",
+      "plasticivory": "Plástico marfil",
+      "plasticblue": "Plástico azul",
+      "rubberblack": "Goma negra",
+      "glass": "Vidrio",
+      "acrylic": "Acrílico transparente",
+      "beech": "Madera de haya"
+    }
+  }
+}

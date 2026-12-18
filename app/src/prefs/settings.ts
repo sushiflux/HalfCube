@@ -96,6 +96,10 @@ export interface UiSettings extends GraphicsSettings {
    * that can be undone). Default "off". A stored value that is neither is read as the default, so settings written before this one existed need no migration.
    */
   sketchAutoOnFinish: OnOff;
+  /** "on" (default): pointing at a tool of the toolbar for a moment shows a help card with its name, key and a short text (help/ToolHelpHost.tsx). "off": only the small tooltip with the tool's name. */
+  helpCards: OnOff;
+  /** "on" (default): a card that stays open a little longer unfolds a short clip of the tool; "off": the card shows text only. Only matters while helpCards is "on". */
+  helpClips: OnOff;
   updateCheck: UpdateCheckSetting;
   /** The input device of the navigation (applies at once). */
   inputDevice: InputDevice;
@@ -131,6 +135,8 @@ export const defaultSettings: UiSettings = {
   fieldLook: "dimension",
   measureLook: "ruler",
   sketchAutoOnFinish: "off",
+  helpCards: "on",
+  helpClips: "on",
   updateCheck: "start",
   inputDevice: "mouse",
   mouseOrbit: formatMouseBinding(DEFAULT_MOUSE_BINDINGS.orbit),
@@ -159,6 +165,8 @@ const allowed: { [K in keyof UiSettings]: readonly UiSettings[K][] } = {
   fieldLook: fieldLooks,
   measureLook: measureLooks,
   sketchAutoOnFinish: onOffValues,
+  helpCards: onOffValues,
+  helpClips: onOffValues,
   updateCheck: updateCheckModes,
   inputDevice: inputDevices,
   mouseOrbit: MOUSE_BINDING_TEXTS,

@@ -18,6 +18,7 @@ export function CommandSearchField({ store, className }: { store: SearchStore; c
   return (
     <div
       data-search-field=""
+      data-hint="search"
       className={cx(
         "flex h-7 w-[260px] min-w-[140px] shrink items-center gap-2 rounded-ctl border border-line-strong bg-surface pr-1.5 pl-2 hover:border-muted focus-within:border-primary focus-within:shadow-[inset_0_0_0_1px_var(--c-primary)]",
         open && "border-primary shadow-[inset_0_0_0_1px_var(--c-primary)]",

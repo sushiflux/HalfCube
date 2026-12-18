@@ -64,7 +64,7 @@ test.describe("welcome screen", () => {
     await expect.poll(() => app.settings.read(WELCOME_STORAGE_KEY)).toBeNull();
   });
 
-  test("'Open a project' shows our own 'not available' dialog; Esc closes it first, then the welcome screen", async ({ app }) => {
+  test("'Open a project' shows our own 'not available' dialog, Esc closes only that; the short tour opens the introduction", async ({ app }) => {
     const { page } = app;
     let nativeDialogs = 0;
     page.on("dialog", (dialog) => {
@@ -94,11 +94,9 @@ test.describe("welcome screen", () => {
     await expect(page.getByRole("dialog", { name: "How do you want to start?" })).toBeVisible();
 
     await page.getByRole("dialog", { name: "How do you want to start?" }).getByRole("button", { name: /Short tour/ }).click();
-    await expect(page.getByRole("dialog", { name: "Not available yet" })).toContainText("The tour does not exist in this version yet.");
-    await page.getByRole("dialog", { name: "Not available yet" }).getByRole("button", { name: "OK" }).click();
-    await expect(page.getByRole("dialog", { name: "Not available yet" })).toHaveCount(0);
-
-    // Esc on the welcome screen closes it.
+    // The tour is the introduction of the live helper: the welcome screen goes and the introduction opens.
+    await expect(page.getByRole("dialog", { name: "How do you want to start?" })).toHaveCount(0);
+    await expect(page.getByTestId("intro-dialog")).toBeVisible({ timeout: 15_000 });
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
     expect(nativeDialogs, "window.alert/confirm/prompt must never be used").toBe(0);

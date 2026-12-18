@@ -1,0 +1,38 @@
+{
+  "main": {
+    "tree": {
+      "label": "Navegador",
+      "origin": "Origen",
+      "planeXy": "Superior (XY)",
+      "planeXz": "Frontal (XZ)",
+      "planeYz": "Derecha (YZ)",
+      "axisX": "Eje X",
+      "axisY": "Eje Y",
+      "axisZ": "Eje Z",
+      "sketches": "Bocetos",
+      "bodies": "Cuerpos",
+      "analyses": "Análisis",
+      "activeComponent": "Componente activo",
+      "stepFailed": "Este paso ha fallado",
+      "stepWarning": "Este paso tiene un aviso",
+      "expand": "Expandir",
+      "collapse": "Contraer",
+      "documentSettings": "Ajustes del documento",
+      "units": "Unidades",
+      "unitsSelect": "Unidad del documento: {unit}",
+      "unitsList": "Unidad del documento",
+      "unitChip": "Unidad {unit}",
+      "views": "Vistas",
+      "hide": "Ocultar {name}",
+      "show": "Mostrar {name}",
+      "eyeCovered": "{name}: oculto porque el origen está oculto",
+      "eyeBusy": "No ejecutado: hay otro cambio o un cuadro de diálogo en curso · inténtalo de nuevo enseguida",
+      "transparency": "Transparencia {percent}",
+      "transparentBelow": "Contiene cuerpos transparentes",
+      "endedBy": "consumido por {step}",
+      "endedByRemoved": "quitado por {step}",
+      "construction": "Construcción",
+      "curves3d": "Curvas 3D"
+    }
+  }
+}

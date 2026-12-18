@@ -32,8 +32,7 @@ const PROJECT_KEY: Readonly<Record<SplitProjection, "projectNormal" | "projectAl
 const PROJECT_TIP_KEY: Readonly<Record<SplitProjection, "projectNormalTip" | "projectAlongTip">> = { normal: "projectNormalTip", along: "projectAlongTip" };
 
 export function SplitFacePanel({ command, state, doc }: SplitFacePanelProps) {
-  const { t, language } = useI18n();
-  const comma = language === "de";
+  const { t, decimalComma: comma } = useI18n();
   const failure = state.failure;
   const notice = useMemo(() => (failure ? failureText(t, "splitFace", failure, doc, comma) : null), [t, failure, doc, comma]);
   const draft = state.draft;

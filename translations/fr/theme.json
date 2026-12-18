@@ -1,0 +1,14 @@
+{
+  "$same": [
+    "theme.graphit"
+  ],
+  "theme": {
+    "praezision": "Précision",
+    "skizze": "Esquisse → corps",
+    "graphit": "Graphite",
+    "blaupause": "Plan bleu",
+    "kontrast": "Contraste élevé",
+    "farbsicher": "Adapté au daltonisme",
+    "daemmerung": "Crépuscule"
+  }
+}

@@ -4,8 +4,7 @@
 //
 // Placement: the solid's own centre or base centre lies at (centerU, centerV) in the frame (frame.at), the sizes run along
 // the frame's axes: width along u, depth along v, height along the normal (a negative height goes against it). Nothing is
-// derived from a sketch and no sketch plane is worked out here: the plane is only where the solid stands (patent rule;
-// Einschätzung, keine Rechtsberatung).
+// derived from a sketch and no sketch plane is worked out here: the plane is only where the solid stands.
 //
 // Names (the step id in front of every one: f5:top):
 //   box       faces   top (+normal), bottom (-normal), back (+v), front (-v), right (+u), left (-u)

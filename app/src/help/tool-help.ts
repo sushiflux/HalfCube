@@ -8,13 +8,14 @@ import { furtherToolTopic } from "./tool-topics.ts";
 
 export type HelpTab = "body" | "sketch";
 
-/** The tools that have a card, by tab: every tool of the toolbar catalogue, in the buttons and in the group menus, and the button "3D drucken" (body tab, id "print"). Every id has a text in both languages (the catalogue's types and tests/unit/help/tool-help.test.ts check it). */
+/** The tools that have a card, by tab: every tool of the toolbar catalogue, in the buttons and in the group menus, the button "3D drucken" (body tab, id "print"), the workspace button (id "workspace") and the tools of the animation workspace (ids "anim...") the button "Video ausgeben" (id "video") and the tools of the render workspace (ids "render..."). Every id has a text in both languages (the catalogue's types and tests/unit/help/tool-help.test.ts check it). */
 export const TOOL_HELP_IDS = {
-  body: ["sketch", "extrude", "revolve", "hole", "pressPull", "fillet", "chamfer", "shell", "measure", "analysis", "newComponent", "pattern", "mirror", "sweep", "loft", "box", "cylinder", "sphere", "torus", "coil", "pipe", "rib", "web", "emboss", "thread", "thicken", "draft", "scale", "combine", "offsetFace", "replaceFace", "splitFace", "splitBody", "splitSilhouette", "move", "align", "remove", "delete", "recompute", "parameters", "material", "appearance", "materials", "bom",
+  body: ["sketch", "extrude", "revolve", "hole", "pressPull", "fillet", "chamfer", "shell", "measure", "analysis", "newComponent", "joint", "pattern", "mirror", "sweep", "loft", "box", "cylinder", "sphere", "torus", "coil", "pipe", "rib", "web", "emboss", "thread", "thicken", "draft", "scale", "combine", "offsetFace", "replaceFace", "splitFace", "splitBody", "splitSilhouette", "move", "align", "remove", "delete", "recompute", "parameters", "material", "appearance", "materials", "bom",
     "constructionPlane-offset", "constructionPlane-angle", "constructionPlane-midplane", "constructionPlane-tangent", "constructionPlane-tangentAngle", "constructionPlane-normalToCurve", "constructionPlane-twoLines", "constructionPlane-threePoints", "constructionPlane-alongPath",
     "constructionAxis-faceAxis", "constructionAxis-edge", "constructionAxis-twoPoints", "constructionAxis-normalToFace", "constructionAxis-twoPlanes",
     "constructionPoint-vertex", "constructionPoint-at", "constructionPoint-twoCurves", "constructionPoint-threePlanes", "constructionPoint-curvePlane", "constructionPoint-alongPath",
-    "curve3d", "coordinateSystem", "print"],
+    "curve3d", "coordinateSystem", "print",
+    "workspace", "animOpenClose", "animExplode", "animAssemble", "animTurntable", "animView", "animText", "animFade", "video", "renderView", "renderFormat", "renderLens", "renderAppearance"],
   sketch: ["line", "rectangle", "circle", "arc3p", "arcCenter", "arcTangent", "trim", "fillet", "offset", "mirror", "patternRect", "dimension",
     "centerline", "lineMidpoint", "rectangle3p", "rectangleCenter", "circle2p", "circle3p", "circleTan2", "circleTan3", "polygonOuter", "polygonInner", "polygonEdge", "slotCenters", "slotOverall", "slotCenterPoint", "slotArc3p", "slotArcCenter", "ellipse", "splineFit", "splineCtrl", "conic", "point", "text", "patternCirc", "project", "intersect",
     "chamferEqual", "chamferDistAngle", "chamferTwoDist", "extend", "break", "blend", "move", "scale", "patternEdit", "sketch-parameters",

@@ -5,10 +5,17 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { CadReadResult } from "../../../app/src/engine/generated/protocol.ts";
 import type { ImportRead } from "../../../app/src/files/import-model.ts";
+import { createEmptyDocument, withCurrentFormat } from "../../../app/src/document/create.ts";
+import { planInsertProject, projectToInsert, type InsertFacts } from "../../../app/src/files/insert-project.ts";
+import { makeState, type Translate } from "../../../app/src/i18n/core.ts";
 import { i18n } from "../../../app/src/i18n/runtime.ts";
+import { componentChoices } from "../../../app/src/screens/main/component-model.ts";
+import { KIND_SAMPLES } from "../../fixtures/kinds/samples.ts";
 
 const load = async <T>(path: string): Promise<T> => (await import(/* @vite-ignore */ path)) as T;
 const { ImportView } = await load<{ ImportView: ComponentType<Record<string, unknown>> }>("../../../app/src/screens/main/ImportDialog.tsx");
+
+const { projectRemarks } = await load<{ projectRemarks: (t: Translate, facts: InsertFacts) => string[] }>("../../../app/src/screens/main/ImportProject.tsx");
 
 beforeAll(() => i18n.setLanguage("de"));
 
@@ -94,9 +101,9 @@ describe("a STEP file with components", () => {
   it("shows them nested with their bodies, says where they go and that a repeated part becomes several components", () => {
     const html = view({});
     expect([...html.matchAll(/data-testid="import-(component|body)" data-level="(\d)"/g)].map((m) => `${m[1]}${m[2]}`)).toEqual(["component0", "component1", "body2", "component1", "body2"]);
-    expect(html).toContain("weiteres Vorkommen");
+    expect(html).toContain("weitere Stelle");
     expect(html).toContain("Neue Komponenten: 3, mit den Namen und der Gliederung der Datei, in „Halterung“.");
-    expect(html).toContain("1 weitere Vorkommen");
+    expect(html).toContain("weitere Stellen: 1");
     expect(html).not.toContain('disabled=""');
   });
 
@@ -160,5 +167,58 @@ describe("a file that cannot be read", () => {
     const html = render({ source: { displayName: "A.step", bytes: text("x") }, phase: { kind: "reading" }, draft: { target: "insert", meshUnit: null, layout: "keep" } });
     expect(html).toContain("Die Datei wird gelesen");
     expect(html).toContain('data-testid="import-right"');
+  });
+});
+
+describe("a project", () => {
+  const doc = createEmptyDocument({ rootName: "Haus", documentId: "doc" });
+  const sample = KIND_SAMPLES.box();
+  const file = projectToInsert({
+    ...withCurrentFormat(sample),
+    components: [{ ...sample.components[0]!, name: "Regal" }, { id: "h7", name: "Fach", bodies: [] }],
+  });
+  const view = (place = { name: "Regal", parent: "root" }, facts?: InsertFacts | null) => {
+    const plan = planInsertProject(doc, file, { name: "Regal", parent: "root" });
+    if (!plan.ok) throw new Error(plan.refusal.reason);
+    return render({
+      source: { displayName: "Regal.hcube", bytes: text("x") },
+      phase: { kind: "project", project: { doc: file, files: [] } },
+      draft: { target: "insert", meshUnit: null, layout: "keep" },
+      insert: { doc, choices: componentChoices(doc, "graphit", "light"), place, onPlace: () => undefined, facts: facts === undefined ? plan.facts : facts },
+    });
+  };
+
+  it("is inserted into the open document only: no new document, no unit and no structure to choose, but a name and a component", () => {
+    const html = view();
+    expect(html).toContain('data-testid="import-target-insert"');
+    for (const id of ["import-target-new", "import-unit-mm", "import-layout-keep"]) expect(html).not.toContain(`data-testid="${id}"`);
+    expect(html).toContain("nimm „Öffnen“ im Menü Datei");
+    expect(html).toMatch(/<input[^>]*value="Regal"[^>]*data-testid="import-component-name"|<input[^>]*data-testid="import-component-name"[^>]*value="Regal"/);
+    expect(html).toContain('data-testid="import-component-parent"');
+  });
+
+  it("lists the components and bodies of the file and says that the copy stands alone", () => {
+    const html = view();
+    expect(html.match(/data-testid="import-body"/g)).toHaveLength(file.components[0]!.bodies.length);
+    expect(html).toContain("Fach");
+    expect(html).toContain("eigenständige Kopie");
+    expect(html).toContain("Alles aus der Datei kommt unverändert mit.");
+  });
+
+  it("says at the field why a name cannot be used, and draws no remarks while nothing can be inserted", () => {
+    const html = view({ name: "  ", parent: "root" }, null);
+    expect(html).toContain('aria-invalid="true"');
+    expect(html).not.toContain('data-testid="import-report-line"');
+  });
+
+  it("names what is different here, the first parameters by name", () => {
+    const renamed = Array.from({ length: 8 }, (_, i) => ({ from: `p${i}`, to: `p${i}_2` }));
+    const lines = projectRemarks(makeState("de").t, { components: 1, bodies: 1, steps: 9, renamed, rolledBack: 2, analyses: 3, animations: 2, setsLeftOut: true });
+    expect(lines).toHaveLength(5);
+    expect(lines[0]).toContain("p5 wird p5_2 und 2 weitere");
+    expect(lines[0]).not.toContain("p6");
+    expect(lines[1]).toContain("unterdrückt mit: 2");
+    expect(lines[2]).toContain("3");
+    expect(lines[3]).toBe("Animationen gehören zu ihrem Dokument und kommen nicht mit: 2.");
   });
 });

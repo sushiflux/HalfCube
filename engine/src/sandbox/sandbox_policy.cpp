@@ -29,6 +29,10 @@ ParseResult parseArguments(const std::vector<std::string>& args) {
             options.appContainer = false;
             continue;
         }
+        if (arg == "--program=engine" || arg == "--program=render") {
+            options.program = arg == "--program=render" ? Program::Render : Program::Engine;
+            continue;
+        }
         if (arg == "--installed") {
             options.installed = true;
             continue;
@@ -47,10 +51,10 @@ ParseResult parseArguments(const std::vector<std::string>& args) {
             options.memoryLimitBytes = mb * 1024u * 1024u;
             continue;
         }
-        return {std::nullopt, "unknown argument \"" + arg + "\" (known: --memory-mb=<MiB>, --no-appcontainer, --installed, --delete-profile)"};
+        return {std::nullopt, "unknown argument \"" + arg + "\" (known: --memory-mb=<MiB>, --no-appcontainer, --program=engine|render, --installed, --delete-profile)"};
     }
     // The uninstall deletes a profile and starts nothing: anything that would start the engine does not belong with it.
-    if (options.deleteProfile && (options.memoryLimitBytes != 0 || !options.appContainer))
+    if (options.deleteProfile && (options.memoryLimitBytes != 0 || !options.appContainer || options.program != Program::Engine))
         return {std::nullopt, "--delete-profile goes alone or with --installed only"};
     return {options, {}};
 }
@@ -71,6 +75,8 @@ bool validContainerName(std::string_view name) {
     });
 }
 
-std::string containerName(bool installed) { return std::string(hc::branding::kName) + (installed ? ".Engine" : ".Engine.Dev"); }
+std::string containerName(bool installed, Program program) {
+    return std::string(hc::branding::kName) + (program == Program::Render ? ".Render" : ".Engine") + (installed ? "" : ".Dev");
+}
 
 } // namespace hc::sandbox

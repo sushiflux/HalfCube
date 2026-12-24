@@ -63,7 +63,7 @@ function usePrimitiveStep(type: PrimitiveType, ctx: StepUiContext): StepCommandU
     const face = faceLookup(only.bodyId, only.faceId);
     if (!face?.plane) return null;
     const ref = { body: only.bodyId, face: face.name };
-    if (facePlaneRefusal(model.document.getSnapshot(), null, ref) !== null) return null;
+    if (facePlaneRefusal(model.document.getSnapshot(), null, ref, model.document.activeComponent) !== null) return null;
     return bodyFacePlane(ref, normalOf(face.plane));
   }, [viewSelectionRef, faceLookup, model]);
 
@@ -113,7 +113,7 @@ function usePrimitiveStep(type: PrimitiveType, ctx: StepUiContext): StepCommandU
       }
       const chosen = { body: ref.bodyId, face: face.name };
       const now = command.getState();
-      if (facePlaneRefusal(model.document.getSnapshot(), now.mode === "edit" ? now.featureId : null, chosen) !== null) {
+      if (facePlaneRefusal(model.document.getSnapshot(), now.mode === "edit" ? now.featureId : null, chosen, model.document.activeComponent) !== null) {
         showStatus({ text: t("steps.primitive.faceNotBefore"), tone: "warning" });
         return;
       }

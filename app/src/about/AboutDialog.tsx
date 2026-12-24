@@ -94,7 +94,7 @@ export function AboutDialog({ ready }: { ready: boolean }) {
         <div className="grid grid-cols-[226px_minmax(0,1fr)] text-fg">
           <BrandStrip />
           <div className="flex min-w-0 flex-col">
-            <CornerTabHeader line action={{ kind: "close", label: t("about.close"), onClick: () => aboutStore.close(), testId: "about-close" }} contentClassName="pl-6">
+            <CornerTabHeader action={{ kind: "close", label: t("about.close"), onClick: () => aboutStore.close(), testId: "about-close" }} contentClassName="pl-6">
               <h2 id={titleId} className="text-[15px] font-semibold">
                 {t("about.title")}
               </h2>

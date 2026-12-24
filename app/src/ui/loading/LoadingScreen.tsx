@@ -77,7 +77,7 @@ export function LoadingScreen({ progress, onAction, onHandoverDone }: LoadingScr
         if (reduced || !target) {
           const fade = animate(rootEl, { opacity: 0 }, { duration: reduced ? 0.25 : 0.4 });
           controls.push(fade);
-          await fade;
+          await Promise.race([fade, new Promise((resolve) => window.setTimeout(resolve, 1800))]);
         } else {
           const from = logoEl.getBoundingClientRect();
           const to = target.getBoundingClientRect();
@@ -92,7 +92,9 @@ export function LoadingScreen({ progress, onAction, onHandoverDone }: LoadingScr
           const backdrop = bg.current ? animate(bg.current, { opacity: 0 }, { duration: 0.7, delay: 0.2 }) : undefined;
           controls.push(flight, fade);
           if (backdrop) controls.push(backdrop);
-          await flight;
+          // Animations run on the frames of the window, and a window that is drawn no more (a graphics driver that hangs) gets none. The
+          // program is ready then all the same, so the screen goes at the latest after twice the time of the flight.
+          await Promise.race([flight, new Promise((resolve) => window.setTimeout(resolve, 1800))]);
         }
         if (!cancelled) doneRef.current?.();
       })();

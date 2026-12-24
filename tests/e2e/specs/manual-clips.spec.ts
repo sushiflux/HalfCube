@@ -27,6 +27,7 @@ import { figureRunner, zoomSketchAt } from "../support/manual-shots.ts";
 import { expectBodies, sketchWith } from "../support/mouse-ways.ts";
 import { at, chooseTool, command, pxPerMm, readView, selectIds } from "../support/sketch-drive.ts";
 import { chooseModify, lineBetween, readSketch } from "../support/sketch-modify.ts";
+import { openTool } from "../support/tools.ts";
 
 const only = (process.env.HALFCUBE_CLIPS ?? "").split(",").map((s) => s.trim()).filter((s) => s !== "");
 
@@ -390,7 +391,7 @@ test.describe("manual clips", () => {
           await bodyScene(async () => {
             await plateWithBoss(page);
           }, PLATE_BOX);
-          await page.getByTestId("tool-fillet").click();
+          await openTool(page, "modify", "fillet");
           await bodyClip("fillet", async () => {
             await tapWorld([42, 20, 25], "edge", 1000);
             const radius = page.locator("[data-testid^='fillet-radius-']").first();
@@ -412,7 +413,7 @@ test.describe("manual clips", () => {
             const made = await box(page, { w: 60, d: 40, h: 24, x: 30, y: 20 });
             await bodyShown(page, made.body);
           }, [[0, 0, 0], [60, 0, 0], [0, 40, 0], [60, 40, 0], [0, 0, 24], [60, 40, 24]]);
-          await page.getByTestId("tool-chamfer").click();
+          await openTool(page, "modify", "chamfer");
           await bodyClip("chamfer", async () => {
             await tapWorld([30, 0, 24], "edge", 1000);
             await expect(page.locator("[data-testid^='chamfer-distance']").first()).toBeVisible();
@@ -434,7 +435,7 @@ test.describe("manual clips", () => {
             id = made.body;
             await bodyShown(page, made.body);
           }, [[0, 0, 0], [50, 0, 0], [0, 40, 0], [50, 40, 0], [0, 0, 30], [50, 40, 30]]);
-          await page.getByTestId("tool-shell").click();
+          await openTool(page, "modify", "shell");
           await bodyClip("shell", async () => {
             await tapWorld([25, 20, 30], "face", 1000);
             await expect(page.getByTestId("shell-thickness")).toBeVisible();

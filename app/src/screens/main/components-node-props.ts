@@ -6,7 +6,8 @@ import type { TreeRow } from "./tree-model.ts";
 export interface ComponentsNodeProps {
   /** Null for a document with one component: the tree then looks like the tree of a single part. */
   assembly: TreeAssembly | null;
-  onActivate: (componentId: string) => void;
+  /** `place`: where it is worked on from then on, the ids of the occurrences on the way. */
+  onActivate: (componentId: string, place?: string) => void;
   /** The component row whose name is typed in the row. */
   renamingRowId: string | null;
   nameIssue: (row: TreeRow, draft: string) => string | null;
@@ -14,6 +15,8 @@ export interface ComponentsNodeProps {
   onStartRename: (row: TreeRow) => void;
   onCancelRename: (focusBack: boolean) => void;
   onAskDelete: (row: TreeRow) => void;
+  /** A click on the sign of a part that comes from a file. */
+  onOpenLinked: (row: TreeRow) => void;
   /** What a drag that begins on the row takes along, or null: it cannot be dragged. */
   dragOf: (row: TreeRow) => Dragged | null;
   /** What dropping on a component would do, in words. */

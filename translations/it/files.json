@@ -42,7 +42,9 @@
       "openTitle": "Apri progetto",
       "saveTitle": "Salva progetto",
       "filterName": "Progetto {product}",
-      "importFilterName": "STEP, IGES, 3MF, STL, OBJ"
+      "importFilterName": "STEP, IGES, 3MF, STL, OBJ",
+      "importProjectFilterName": "Progetto {product}, STEP, IGES, 3MF, STL, OBJ",
+      "partTitle": "Parte da un file: scegli il file"
     },
     "import": {
       "bodyName": "Corpo {n}",
@@ -50,7 +52,8 @@
       "report": {
         "title": "{name} importato",
         "components": "Componenti dal file: {count}, con i loro nomi e la loro struttura.",
-        "repeated": "Parti e assiemi che compaiono più volte: {count} altre occorrenze. Ognuna è un componente a sé con corpi propri; ciò che modifichi in una non cambia le altre.",
+        "repeated": "Parti e assiemi che compaiono più volte, posizioni aggiuntive: {count}. Ognuna è un componente a sé con corpi propri; ciò che modifichi in una non cambia le altre.",
+        "repeatedEqual": "Parti e assiemi che compaiono più volte, posizioni aggiuntive: {count}. Sono parti uguali; ciò che modifichi in una vale per tutte le parti uguali.",
         "folded": "Annidamento troppo profondo (al massimo {max} livelli): {count} componenti sono stati uniti con quello sovrastante. I loro corpi ci sono tutti.",
         "flattened": "Componenti nel file: {count}. I loro corpi stanno al loro posto; la struttura non viene acquisita, perché hai scelto così.",
         "skipped": "Omesse: {count} forme che non sono corpi (facce aperte, curve o punti).",
@@ -146,7 +149,8 @@
       },
       "e003": {
         "headline": "{name} non è un file di progetto {product}",
-        "text": "{product} riconosce i suoi file dal contenuto, non dall'estensione. Questo file non ha la struttura attesa. Non è stato modificato nulla."
+        "text": "{product} riconosce i suoi file dal contenuto, non dall'estensione. Questo file non ha la struttura attesa. Non è stato modificato nulla.",
+        "textPart": "Un pezzo da un file richiede un file di progetto {product} (.hcube). Questo file non lo è. Non è stato modificato nulla."
       },
       "e004": {
         "headline": "{name} è danneggiato",
@@ -188,7 +192,7 @@
       },
       "e009": {
         "headline": "Impossibile importare {name}",
-        "text": "Dal suo contenuto il file non è né STEP né IGES né 3MF, qualunque cosa dica la sua estensione. Non è stato modificato nulla. Un progetto {product} si apre con l'estensione .hcube."
+        "text": "Dal suo contenuto il file non è né STEP, IGES, 3MF, STL o OBJ né un progetto {product}, qualunque cosa dica la sua estensione. Non è stato modificato nulla."
       },
       "e017": {
         "headline": "Impossibile importare {name}",
@@ -199,6 +203,14 @@
       "e018": {
         "headline": "Il file non è stato importato",
         "text": "Insieme ai file mesh del documento il file di progetto sarebbe troppo grande. Non è stato modificato nulla."
+      },
+      "e019": {
+        "headline": "{name} non è stato inserito",
+        "text": "Con il contenuto del file il documento non si potrebbe calcolare. Non è stato modificato nulla. Sotto «Dettagli tecnici» c'è il motivo esatto.",
+        "textLimit": "Con il contenuto del file il documento supererebbe un limite: {what}, poi {actual}, consentito {allowed}. Non è stato modificato nulla.",
+        "textDepth": "I componenti si troverebbero a {actual} livelli di profondità, consentiti {allowed}. Scegli un componente più in alto. Non è stato modificato nulla.",
+        "textMaterials": "Il documento avrebbe {actual} materiali, consentiti {allowed}. Non è stato modificato nulla.",
+        "textAppearances": "Il documento avrebbe {actual} aspetti, consentiti {allowed}. Non è stato modificato nulla."
       },
       "e015": {
         "headlineMesh": "Impossibile salvare {name}: manca un file mesh",
@@ -253,11 +265,15 @@
       "shapeBytes": "dimensione del file della forma di un passaggio di base",
       "importBodies": "numero di corpi di un file importato",
       "importFaces": "numero di facce di tutti i corpi di un file importato",
-      "importComponents": "numero di assiemi e parti con tutte le occorrenze",
+      "importComponents": "numero di assiemi e parti, ogni posizione conta",
       "assemblyDepth": "profondità di annidamento degli assiemi di un file importato",
       "solverGroupHint": "Un gruppo connesso così grande verrebbe risolto dal risolutore molto lentamente. Dividi lo schizzo oppure rimuovi i vincoli che collegano tra loro le sue parti (ad esempio vincoli sulle copie di una matrice).",
       "patternValuesNone": "Con questa sorgente nello schizzo non c'è più posto per una copia (ogni posizione copia {perPlace} valori, al massimo {max} per schizzo).",
-      "patternValuesPlaces": "Le matrici di questo schizzo copiano troppi valori: con questa sorgente sono possibili al massimo {places} posizioni (ogni posizione copia {perPlace} valori, al massimo {max} per schizzo). Riduci la matrice oppure distribuiscila su più schizzi."
+      "patternValuesPlaces": "Le matrici di questo schizzo copiano troppi valori: con questa sorgente sono possibili al massimo {places} posizioni (ogni posizione copia {perPlace} valori, al massimo {max} per schizzo). Riduci la matrice oppure distribuiscila su più schizzi.",
+      "pictureCount": "numero di immagini renderizzate",
+      "pictureBytes": "dimensione di un'immagine renderizzata",
+      "picturesBytes": "dimensione totale delle immagini renderizzate",
+      "picturePixels": "larghezza o altezza di un'immagine renderizzata"
     },
     "units": {
       "mm": "Millimetri",

@@ -4,13 +4,23 @@ import { helpAnchorFor, helpTopicFor, topicOfTool, type HelpContext } from "../.
 import { manualAnchor } from "../../../app/src/help/manual-anchors.ts";
 import { TOOL_HELP_IDS, toolHelpTopic } from "../../../app/src/help/tool-help.ts";
 
-const idle: HelpContext = { settings: false, parameters: false, importing: false, exporting: false, command: null, sketch: false, sketchTool: null };
+const idle: HelpContext = { settings: false, parameters: false, importing: false, exporting: false, command: null, sketch: false, sketchTool: null, exploded: false };
 const at = (over: Partial<HelpContext>): HelpContext => ({ ...idle, ...over });
 
 describe("the section for the moment", () => {
   it("the main window without anything going on", () => {
     expect(helpTopicFor(idle)).toBe("mainWindow");
+    expect(helpTopicFor(at({ exploded: true }))).toBe("explode");
+    expect(helpTopicFor(at({ animating: true }))).toBe("animation");
+    expect(helpAnchorFor(at({ animating: true, video: true }))).toBe(manualAnchor("animationVideo"));
     expect(helpAnchorFor(idle)).toBe(manualAnchor("mainWindow"));
+  });
+
+  it("a part from a file that is chosen or has its window open, after the workspaces and their own views", () => {
+    expect(helpTopicFor(at({ linkedPart: true }))).toBe("linkedParts");
+    expect(helpTopicFor(at({ linkedPart: true, command: "extrude" }))).toBe("extrude");
+    expect(helpTopicFor(at({ linkedPart: true, animating: true }))).toBe("animation");
+    expect(helpTopicFor(at({ linkedPart: true, exploded: true }))).toBe("explode");
   });
 
   it("a sketch: its tool's section, the general drawing section for a tool without one, the tool overview without a tool", () => {

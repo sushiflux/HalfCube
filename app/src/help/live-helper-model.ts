@@ -2,8 +2,8 @@
 // right now, how the run moves from one hint to the next, and when the helper may open by itself. Pure, so the rules are tested without a page; the stores and the
 // components (live-helper-store.ts, LiveHelperHost.tsx) only carry them out.
 
-/** The views that have hints: the main window without a sketch, and the sketch mode. */
-export const HINT_VIEWS = ["main", "sketch"] as const;
+/** The views that have hints: the main window without a sketch, the sketch mode, and the render workspace. */
+export const HINT_VIEWS = ["main", "sketch", "render"] as const;
 export type HintView = (typeof HINT_VIEWS)[number];
 
 /** Everything that is shown once and then remembered: the intro, and the hints of each view. */
@@ -14,12 +14,13 @@ export type SeenId = (typeof SEEN_IDS)[number];
 export const INTRO_STEPS = 6;
 
 /** The controls that have a hint. The control carries the id as `data-hint="<id>"`; the words are in the catalogue under main.liveHelper.hints.<view>.<id>. */
-export type HintId = "start" | "tools" | "browser" | "timeline" | "search" | "help" | "draw" | "finish" | "palette" | "navigator";
+export type HintId = "start" | "tools" | "browser" | "timeline" | "search" | "help" | "draw" | "finish" | "palette" | "navigator" | "renderCamera" | "renderLight" | "renderStart" | "renderStrip";
 
 /** The hints of each view in the order they are shown; the last one carries the button that opens the manual. A control that is not on the page is skipped. */
 export const HINT_ORDER: Readonly<Record<HintView, readonly HintId[]>> = {
   main: ["start", "tools", "browser", "timeline", "search", "help"],
   sketch: ["draw", "palette", "browser", "navigator", "finish", "timeline", "help"],
+  render: ["renderCamera", "renderLight", "renderStart", "renderStrip", "help"],
 };
 
 // ---- what has been seen ----------------------------------------------------------------------------------------------------------------

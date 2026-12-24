@@ -148,10 +148,10 @@ describe("the step as a document value", () => {
   it("takes the tools out of the bodies a later step may use, unless they are kept", () => {
     const doc = threeBodies();
     const used = { ...doc, timeline: [...doc.timeline, step("f5", "b1", ["b2"])] };
-    expect(bodiesBefore(used, null)).toEqual(["b1", "b3"]);
-    expect(bodiesBefore(used, "f5")).toEqual(["b1", "b2", "b3"]);
+    expect(bodiesBefore(used, null, null)).toEqual(["b1", "b3"]);
+    expect(bodiesBefore(used, "f5", null)).toEqual(["b1", "b2", "b3"]);
     const kept = { ...doc, timeline: [...doc.timeline, step("f5", "b1", ["b2"], "join", true)] };
-    expect(bodiesBefore(kept, null)).toEqual(["b1", "b2", "b3"]);
+    expect(bodiesBefore(kept, null, null)).toEqual(["b1", "b2", "b3"]);
   });
 });
 

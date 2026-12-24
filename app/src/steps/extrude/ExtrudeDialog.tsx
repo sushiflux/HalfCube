@@ -7,6 +7,7 @@
 // a face input never has (taper, offset) is not drawn at all, because that is known when the dialog opens. The message under the fields has
 // two lines reserved, problems of the engine come as a notice laid over the view under the window (never inside it). Enter confirms, Esc
 // cancels (wired for the whole command in ui.tsx); the distance has the keyboard from the first moment.
+import { useNewStepComponent } from "../common/new-step-component.ts";
 import { unitLabelOf } from "../../document/display.ts";
 import { lengthUnitOf } from "../../document/units.ts";
 import type { NameScope } from "../../document/expression-input.ts";
@@ -63,6 +64,7 @@ const EXTENT_TEST_ID: Readonly<Record<ExtrudeExtent, string>> = { oneSide: "extr
 
 export function ExtrudeDialog({ command, state, profileLabel, regionLabels = [], faceLabel = null, settings, scope, scopeFor, doc, limit, limit2 }: ExtrudeDialogProps) {
   const { t, language } = useI18n();
+  const newIn = useNewStepComponent();
   const newComponent = useNewComponent({ featureId: state.featureId, mode: state.mode, makesBody: state.operation === "newBody" });
   const comma = usesDecimalComma(language);
   const { form, distance } = state;
@@ -72,7 +74,7 @@ export function ExtrudeDialog({ command, state, profileLabel, regionLabels = [],
   const extras = form.extras ?? { texts: {}, written: {} };
   // A length that is not valid shows red and says why, once the field was touched or OK was tried (a typed 0 included).
   const invalid = !distance.ok && state.distanceTouched;
-  const targets = joinTargets(doc, state.mode === "edit" ? state.featureId : null);
+  const targets = joinTargets(doc, state.mode === "edit" ? state.featureId : null, newIn);
   const why = invalidText(
     t,
     { operation: state.operation, target: state.target, extent: form.extent, toObject: state.toObject, invalid: state.invalid, featureId: state.featureId, mode: state.mode },

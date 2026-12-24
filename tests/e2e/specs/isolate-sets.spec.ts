@@ -303,7 +303,7 @@ test.describe("the selection sets", () => {
     await expect(page.getByTestId("iso-strip")).toContainText("Isoliert:");
     await expect(page.getByTestId("iso-end")).toHaveText("Beenden");
     await page.locator('[data-row-id="set:w1"]').click({ button: "right" });
-    await expect(page.getByTestId("set-menu-all")).toContainText("Alle Vorkommen auswählen");
+    await expect(page.getByTestId("set-menu-all")).toContainText("Alle gleichen Teile auswählen");
     expect(app.errors).toEqual([]);
   });
 });

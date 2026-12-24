@@ -7,24 +7,25 @@
 import { pruneAnalyses } from "../document/analysis-targets.ts";
 import { bodiesWorkedOn, servedBodies } from "../document/component-steps.ts";
 import {
-  bodiesInSubtree,
   childrenOf,
   COMPONENT_COLOR_COUNT,
   componentDepth,
   componentOf,
   componentOfBody,
+  goneWith,
   hasComponent,
+  isWithin,
   MAX_COMPONENT_DEPTH,
   nextComponentColor,
   parentOf,
   ROOT_COMPONENT,
   settleBodyPlaces,
-  stepsInSubtree,
   subtreeHeight,
-  subtreeIds,
   withParent,
 } from "../document/components.ts";
 import { bodiesEndedBy, bodiesMadeBy } from "../document/kinds/derive.ts";
+import { hasOwnSpace, occurrencesOfComponent, takeOwnSpace, withOccurrencesMoved, withoutOccurrencesOf } from "../document/occurrences.ts";
+import { crossingSteps } from "../document/occurrence-rules.ts";
 import { groupNameKey, groupsOf } from "../document/step-groups.ts";
 import type { DocumentStore } from "../document/store.ts";
 import type { Component, HalfCubeDocument } from "../document/types.ts";
@@ -37,6 +38,9 @@ import { MAX_NAME_LENGTH, nameProblem, normalizeName, planDelete, type DeleteImp
  * - name: the name is not usable (duplicate: another component with the same parent has it);
  * - cycle: the component would lie in itself or in one below it;
  * - too_deep: it would lie deeper than MAX_COMPONENT_DEPTH levels below root;
+ * - placed: it has occurrences, which say what it lies in: it is not moved as a whole, and its content cannot go into the space around it while it is there more
+ *   than once, or moved or turned;
+ * - other_space: it would go into (or out of) a part that has places of its own, and steps would then work across its border, which no step does;
  * - color: no number of a colour;
  * - formula_in_use: a formula that stays uses a value of a step that would go with the component.
  */
@@ -46,6 +50,8 @@ export type ComponentRefusal =
   | { reason: "name"; error: NameError; name: string }
   | { reason: "cycle"; id: string; parent: string }
   | { reason: "too_deep"; depth: number }
+  | { reason: "placed"; id: string; occurrences: number }
+  | { reason: "other_space"; steps: string[] }
   | { reason: "color"; color: number }
   | Extract<DeleteRefusal, { reason: "formula_in_use" }>;
 
@@ -53,6 +59,12 @@ export type Refused = { ok: false; refusal: ComponentRefusal };
 
 const refused = (refusal: ComponentRefusal): Refused => ({ ok: false, refusal });
 const unknown = (id: string): Refused => refused({ reason: "not_found", kind: "component", id });
+
+/** The refusal of a document in which steps would work across the border of a part with places of its own, or null. Asked before a commit, which would throw. */
+function crossingRefusal(doc: HalfCubeDocument): ComponentRefusal | null {
+  const steps = crossingSteps(doc);
+  return steps.length > 0 ? { reason: "other_space", steps } : null;
+}
 
 const withComponent = (doc: HalfCubeDocument, id: string, change: (c: Component) => Component): HalfCubeDocument => ({ ...doc, components: doc.components.map((c) => (c.id === id ? change(c) : c)) });
 
@@ -80,6 +92,9 @@ function numberedName(taken: readonly { id: string; name: string }[], wanted: st
   }
   return name;
 }
+
+/** A name like this one that no component below `parent` has: the name itself, or with the next free number behind it. */
+export const freeComponentNameLike = (doc: HalfCubeDocument, parent: string, wanted: string): string => numberedName(childrenOf(doc, parent), normalizeName(wanted));
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Moving what belongs to a component
@@ -142,7 +157,10 @@ export function planMoveBodies(doc: HalfCubeDocument, bodyIds: readonly string[]
     if (f.component === target || !sources.has(f.component) || !bodies.some((b) => going.has(b))) continue;
     (bodies.every((b) => going.has(b)) ? steps : sharedSteps).push(f.id);
   }
-  return { ok: true, changed: true, doc: moved(doc, going, new Set(steps), target), impact: { bodies: doc.components.flatMap((c) => c.bodies).filter((b) => going.has(b.id)).map((b) => b.id), steps, sharedSteps } };
+  const next = moved(doc, going, new Set(steps), target);
+  const crossing = crossingRefusal(next);
+  if (crossing) return refused(crossing);
+  return { ok: true, changed: true, doc: next, impact: { bodies: doc.components.flatMap((c) => c.bodies).filter((b) => going.has(b.id)).map((b) => b.id), steps, sharedSteps } };
 }
 
 export type MoveBodiesResult = { ok: true; changed: boolean; impact: MoveBodiesImpact } | Refused;
@@ -236,6 +254,8 @@ export function componentFromGroup(store: DocumentStore, groupId: string, parent
   const groups = groupsOf(doc).filter((g) => g.id !== groupId);
   if (groups.length > 0) next.stepGroups = groups;
   else delete next.stepGroups;
+  const crossing = crossingRefusal(next);
+  if (crossing) return refused(crossing);
   const committed = store.commit(next);
   store.activateComponent(id);
   return { ok: true, component: componentOf(committed, id)!, steps: steps.map((f) => f.id), bodies: [...bodies] };
@@ -263,7 +283,7 @@ export function renameComponent(store: DocumentStore, id: string, text: string):
   if (!component) return unknown(id);
   const name = normalizeName(text);
   if (name === component.name) return { ok: true, changed: false, name };
-  const error = componentNameError(doc, parentOf(component), text, id);
+  const error = componentNameError(doc, parentOf(doc, component), text, id);
   if (error) return refused({ reason: "name", error, name });
   const result = change(store, id, () => false, (c) => ({ ...c, name }));
   return result.ok ? { ...result, name } : result;
@@ -275,19 +295,21 @@ export function parentRefusal(doc: HalfCubeDocument, id: string, parent: string)
   if (!component) return { reason: "not_found", kind: "component", id };
   if (!hasComponent(doc, parent)) return { reason: "not_found", kind: "component", id: parent };
   if (id === ROOT_COMPONENT) return { reason: "root" };
-  if (parentOf(component) === parent) return null;
-  if (subtreeIds(doc, id).includes(parent)) return { reason: "cycle", id, parent };
+  if (hasOwnSpace(doc, id)) return { reason: "placed", id, occurrences: occurrencesOfComponent(doc, id).length };
+  if (parentOf(doc, component) === parent) return null;
+  if (isWithin(doc, id, parent)) return { reason: "cycle", id, parent };
   const depth = componentDepth(doc, parent) + 1 + subtreeHeight(doc, id);
   if (depth > MAX_COMPONENT_DEPTH) return { reason: "too_deep", depth };
   const error = componentNameError(doc, parent, component.name, id);
-  return error === "duplicate" ? { reason: "name", error, name: component.name } : null;
+  if (error === "duplicate") return { reason: "name", error, name: component.name };
+  return crossingRefusal(withComponent(doc, id, (c) => withParent(c, parent)));
 }
 
 /** Puts a component with everything below it into another one, as one undo step. */
 export function setComponentParent(store: DocumentStore, id: string, parent: string): ChangeResult {
   const refusal = parentRefusal(store.getSnapshot(), id, parent);
   if (refusal) return refused(refusal);
-  return change(store, id, (c) => parentOf(c) === parent, (c) => withParent(c, parent));
+  return change(store, id, (c) => (c.parent ?? ROOT_COMPONENT) === parent, (c) => withParent(c, parent));
 }
 
 /** Gives a component a colour of the row (its number), or with null the automatic one, as one undo step. Root has none. */
@@ -330,19 +352,30 @@ export interface DissolveImpact {
 
 export type DissolvePlan = { ok: true; doc: HalfCubeDocument; impact: DissolveImpact } | Refused;
 
-/** The document without the component, with everything that was in it one level up. */
-export function planDissolve(doc: HalfCubeDocument, id: string): DissolvePlan {
-  const component = componentOf(doc, id);
+/**
+ * The document without the component, with everything that was in it one level up. One with a space of its own gives it up first, which only goes when it is
+ * there once and neither moved nor turned: everything else would put its content somewhere else.
+ */
+export function planDissolve(before: HalfCubeDocument, id: string): DissolvePlan {
+  const component = componentOf(before, id);
   if (!component) return unknown(id);
-  const parent = parentOf(component);
+  const parent = parentOf(before, component);
   if (parent === null) return refused({ reason: "root" });
+  let doc = before;
+  if (hasOwnSpace(before, id)) {
+    const back = takeOwnSpace(before, id);
+    if (!back.ok) return refused({ reason: "placed", id, occurrences: occurrencesOfComponent(before, id).length });
+    doc = back.doc;
+  }
   const steps = doc.timeline.filter((f) => f.component === id).map((f) => f.id);
   const bodies = component.bodies.map((b) => b.id);
   let next = moved(doc, new Set(bodies), new Set(steps), parent);
-  next = { ...next, components: next.components.filter((c) => c.id !== id) };
+  next = withOccurrencesMoved({ ...next, components: next.components.filter((c) => c.id !== id) }, id, parent);
   const renamed: DissolveImpact["renamed"] = [];
   const children = childrenOf(doc, id);
   for (const child of children) {
+    // Its occurrences went up with withOccurrencesMoved.
+    if (hasOwnSpace(doc, child.id)) continue;
     const name = numberedName(childrenOf(next, parent), child.name);
     if (name !== child.name) renamed.push({ id: child.id, from: child.name, to: name });
     next = withComponent(next, child.id, (c) => withParent({ ...c, name }, parent));
@@ -379,14 +412,14 @@ export type DeleteComponentPlan = { ok: true; doc: HalfCubeDocument; impact: Del
 /**
  * The document without the component, everything below it, their steps and bodies and whatever depends on those (planDelete), and what that takes, for
  * the question before it and the answer after it. A step outside that works for nothing but bodies in it goes as well. Refused for root, and when a formula
- * that stays uses a value of a step that would go.
+ * that stays uses a value of a step that would go. A component that has an occurrence somewhere else as well stays there; the occurrences in what goes go.
  */
 export function planDeleteComponent(doc: HalfCubeDocument, id: string): DeleteComponentPlan {
   if (!hasComponent(doc, id)) return unknown(id);
   if (id === ROOT_COMPONENT) return refused({ reason: "root" });
-  const gone = new Set(subtreeIds(doc, id));
-  const inside = new Set(bodiesInSubtree(doc, id).map((b) => b.id));
-  const own = new Set(stepsInSubtree(doc, id).map((f) => f.id));
+  const gone = new Set(goneWith(doc, id));
+  const inside = new Set(doc.components.filter((c) => gone.has(c.id)).flatMap((c) => c.bodies.map((b) => b.id)));
+  const own = new Set(doc.timeline.filter((f) => gone.has(f.component)).map((f) => f.id));
   const workers = doc.timeline.filter((f) => {
     if (own.has(f.id) || bodiesMadeBy(f, doc).length === 0) return false;
     return [...bodiesWorkedOn(doc, f)].every((b) => inside.has(b));
@@ -401,7 +434,7 @@ export function planDeleteComponent(doc: HalfCubeDocument, id: string): DeleteCo
   let next = plan.doc;
   const returnedBodies = next.components.filter((c) => gone.has(c.id)).flatMap((c) => c.bodies);
   for (const b of returnedBodies) next = moved(next, new Set([b.id]), new Set(), next.timeline.find((f) => f.id === b.createdBy)?.component ?? ROOT_COMPONENT);
-  next = settleBodyPlaces({ ...next, components: next.components.filter((c) => !gone.has(c.id)) }, doc);
+  next = withoutOccurrencesOf(settleBodyPlaces({ ...next, components: next.components.filter((c) => !gone.has(c.id)) }, doc), gone);
   const pruned = pruneAnalyses(next);
   const steps = new Set([...impact.requested, ...impact.dependents]);
   return {
@@ -427,7 +460,7 @@ export function deleteComponent(store: DocumentStore, id: string): DeleteCompone
   const plan = planDeleteComponent(doc, id);
   if (!plan.ok) return plan;
   const wasActive = plan.impact.components.includes(store.activeComponent);
-  const parent = parentOf(componentOf(doc, id)!) ?? ROOT_COMPONENT;
+  const parent = parentOf(doc, componentOf(doc, id)!) ?? ROOT_COMPONENT;
   store.commit(plan.doc);
   if (wasActive) store.activateComponent(parent);
   return { ok: true, impact: plan.impact };

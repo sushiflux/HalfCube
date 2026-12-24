@@ -68,14 +68,14 @@ function useSplitFaceStep(ctx: StepUiContext): StepCommandUi {
     }
     endModes();
     // The faces that are selected in the view (of the first one's body) are what the dialog opens with.
-    const offered = bodiesBefore(doc, null);
+    const offered = bodiesBefore(doc, null, model.document.activeComponent);
     const faces = viewSelectionRef.current.flatMap((e: EntityRef) => {
       if (e.kind !== "face" || !offered.includes(e.bodyId)) return [];
       const name = shownFaceName(modelView.bodies, e.bodyId, e.faceId, doc.timeline);
       return name === null ? [] : [{ body: e.bodyId, face: name }];
     });
     command.begin(defaultDraft(faces.filter((f) => f.body === faces[0]?.body)));
-  }, [editor, command, endModes, viewSelectionRef, doc, modelView.bodies]);
+  }, [editor, command, endModes, viewSelectionRef, doc, modelView.bodies, model]);
 
   const edit = useCallback(
     (featureId: string) => {
@@ -107,7 +107,7 @@ function useSplitFaceStep(ctx: StepUiContext): StepCommandUi {
       const { bodies, doc: current } = world.current;
       if (now.active === "faces") {
         if (ref.kind !== "face") return;
-        if (!bodiesBefore(current, now.mode === "edit" ? now.featureId : null).includes(ref.bodyId)) {
+        if (!bodiesBefore(current, now.mode === "edit" ? now.featureId : null, model.document.activeComponent).includes(ref.bodyId)) {
           warn("steps.splitFace.faceNotBefore");
           return;
         }
@@ -171,7 +171,7 @@ function useSplitFaceStep(ctx: StepUiContext): StepCommandUi {
       viewport.setSelection([]);
       viewport.setHover(null);
     };
-  }, [viewport, running, target, toolKind, command, shown, refuses, showStatus, t]);
+  }, [viewport, running, target, toolKind, command, shown, refuses, showStatus, t, model]);
 
   // What is chosen is marked in the view (the selection look), as far as the shown model has it.
   const draft = state.draft;

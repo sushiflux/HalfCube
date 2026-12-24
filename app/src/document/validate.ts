@@ -2,14 +2,19 @@
 // order (the order of the type description), so the same document always gives the same text: stable files
 // and an engine cache key that does not depend on how an object was built.
 import { analysisProblems } from "./analysis-rules.ts";
+import { animationProblems } from "./animations.ts";
 import { bundleProblems } from "./constraint-rules.ts";
 import { MAX_PARAMETER_COMMENT_CHARS } from "../engine/generated/protocol.ts";
 import { DOCUMENT_SCHEMA } from "./generated/document-schema.ts";
 import type { HalfCubeDocument } from "./types.ts";
 import { componentsTransparencyProblems } from "./body-transparency.ts";
 import { componentProblems } from "./components.ts";
+import { explodeOffsetProblems } from "./explode-offsets.ts";
 import { expressionProblems } from "./expression-bindings.ts";
 import { idProblems } from "./id-rules.ts";
+import { jointProblems } from "./joint-rules.ts";
+import { linkProblems } from "./links.ts";
+import { occurrenceProblems } from "./occurrence-rules.ts";
 import { materialsProblems } from "./materials.ts";
 import { stepProblems } from "./step-problems.ts";
 import { modelLimitProblems } from "./model-limits.ts";
@@ -20,7 +25,7 @@ import { rollbackProblems } from "./timeline-rules.ts";
 import { selectionSetProblems } from "./selection-sets.ts";
 import { viewProblems } from "./views.ts";
 
-interface Schema {
+export interface Schema {
   $ref?: string;
   oneOf?: readonly Schema[];
   const?: unknown;
@@ -91,7 +96,8 @@ function check(value: unknown, schema: Schema, path: string, out: string[]): voi
     if (matching.length === 1) return;
     if (matching.length === 0) {
       // Report the errors of the variant the value means: the one whose tag (a const field) it carries.
-      const tagged = s.oneOf.filter((alt) => {
+      // Out of the possible ones only: a flag that is always true (even: true) is a const field too, and every variant may have it.
+      const tagged = possible(value, s.oneOf).filter((alt) => {
         const r = resolve(alt);
         const obj = value !== null && typeof value === "object" ? (value as Record<string, unknown>) : {};
         return Object.entries(r.properties ?? {}).some(([k, p]) => p.const !== undefined && obj[k] === p.const);
@@ -108,7 +114,8 @@ function check(value: unknown, schema: Schema, path: string, out: string[]): voi
   if (s.type) {
     const actual = typeOf(value);
     const ok =
-      s.type === actual ||
+      // NaN and the infinities are no numbers of a document: JSON has none, a file would hold null instead.
+      (s.type === actual && actual !== "number") ||
       (s.type === "integer" && Number.isInteger(value)) ||
       (s.type === "number" && actual === "number" && Number.isFinite(value));
     if (!ok) {
@@ -161,31 +168,43 @@ function parameterCommentProblems(doc: unknown): string[] {
 
 /**
  * The violations of the document with their paths ("document.timeline[1].distance.value ..."), at most MAX_DOCUMENT_PROBLEMS; empty = valid. The schema first;
- * the rules it cannot say (one view per key, a camera that can be set, components that make a tree, a sketch face on a body made before it, one input per extrusion, a polygon that is a closed chain, analysis entries that point at things that exist) only for a
+ * the rules it cannot say (one view per key, a camera that can be set, components that make a tree, occurrences and the spaces they make, joints and the parts they join, linked parts that are not mixed with the rest, the times and texts of animations, a sketch face on a body made before it, one input per extrusion, a polygon that is a closed chain, analysis entries that point at things that exist) only for a
  * document that matches it.
  */
 export function documentProblems(doc: unknown): string[] {
   const out: string[] = [];
+  // One by one, and only as many as are reported: a list of a hundred thousand entries (a crafted file) is too long to be spread into one call.
+  const add = (problems: readonly string[]): void => {
+    for (let i = 0; i < problems.length && out.length < MAX_DOCUMENT_PROBLEMS; i++) out.push(problems[i]!);
+  };
   check(doc, ROOT, "document", out);
   // The model limits the schema cannot say (length quantities, list counts); the walk is tolerant, so it runs on any input.
-  out.push(...modelLimitProblems(doc));
-  out.push(...parameterCommentProblems(doc));
+  add(modelLimitProblems(doc));
+  add(parameterCommentProblems(doc));
   if (out.length === 0) {
-    out.push(...viewProblems((doc as HalfCubeDocument).views ?? []));
-    out.push(...selectionSetProblems((doc as HalfCubeDocument).selectionSets ?? []));
-    out.push(...originHiddenProblems((doc as HalfCubeDocument).originHidden));
-    out.push(...startViewProblems((doc as HalfCubeDocument).startView));
-    out.push(...componentsTransparencyProblems((doc as HalfCubeDocument).components));
-    out.push(...idProblems(doc as HalfCubeDocument));
-    out.push(...componentProblems(doc as HalfCubeDocument));
-    out.push(...materialsProblems(doc as HalfCubeDocument));
-    out.push(...stepProblems(doc as HalfCubeDocument));
-    out.push(...bundleProblems(doc as HalfCubeDocument));
-    out.push(...rollbackProblems(doc as HalfCubeDocument));
-    out.push(...stepGroupProblems(doc as HalfCubeDocument));
-    out.push(...analysisProblems(doc as HalfCubeDocument));
-    out.push(...expressionProblems(doc as HalfCubeDocument));
+    add(viewProblems((doc as HalfCubeDocument).views ?? []));
+    add(selectionSetProblems((doc as HalfCubeDocument).selectionSets ?? []));
+    add(originHiddenProblems((doc as HalfCubeDocument).originHidden));
+    add(startViewProblems((doc as HalfCubeDocument).startView));
+    add(componentsTransparencyProblems((doc as HalfCubeDocument).components));
+    add(idProblems(doc as HalfCubeDocument));
+    add(componentProblems(doc as HalfCubeDocument));
+    add(materialsProblems(doc as HalfCubeDocument));
+    add(explodeOffsetProblems(doc as HalfCubeDocument));
+    add(animationProblems(doc as HalfCubeDocument));
+    add(stepProblems(doc as HalfCubeDocument));
+    add(bundleProblems(doc as HalfCubeDocument));
+    add(rollbackProblems(doc as HalfCubeDocument));
+    add(stepGroupProblems(doc as HalfCubeDocument));
+    add(analysisProblems(doc as HalfCubeDocument));
+    add(expressionProblems(doc as HalfCubeDocument));
   }
+  // Last, for a document that is right otherwise: they ask what the steps need of each other.
+  if (out.length === 0) add(occurrenceProblems(doc as HalfCubeDocument));
+  // The joints after the occurrences: their paths walk through the spaces those make.
+  if (out.length === 0) add(jointProblems(doc as HalfCubeDocument));
+  // The links after both: what belongs to a linked part lies in it.
+  if (out.length === 0) add(linkProblems(doc as HalfCubeDocument));
   return out.slice(0, MAX_DOCUMENT_PROBLEMS);
 }
 
@@ -200,6 +219,13 @@ export function analysisSchemaProblems(analysis: unknown, path: string): string[
   return out;
 }
 
+/** The same for one animation: types, enums and the ranges of its numbers. */
+export function animationSchemaProblems(animation: unknown, path: string): string[] {
+  const out: string[] = [];
+  check(animation, { $ref: "#/$defs/Animation" }, path, out);
+  return out;
+}
+
 /** Throws with all violations when the document does not match the schema. */
 export function assertValidDocument(doc: unknown): asserts doc is HalfCubeDocument {
   const problems = documentProblems(doc);
@@ -208,19 +234,21 @@ export function assertValidDocument(doc: unknown): asserts doc is HalfCubeDocume
   }
 }
 
+/** The alternative of a oneOf a value is, or undefined when it is none. One left by its tag needs no check: every field stays whatever it holds. */
+export function alternativeOf(value: unknown, oneOf: readonly Schema[]): Schema | undefined {
+  const left = possible(value, oneOf);
+  if (left.length === 1) return left[0];
+  return left.find((a) => {
+    const e: string[] = [];
+    check(value, a, "", e);
+    return e.length === 0;
+  });
+}
+
 function canonical(value: unknown, schema: Schema): unknown {
   const s = resolve(schema);
   if (s.oneOf) {
-    // One alternative left by its tag needs no check: for the order of the keys it is the one, and every field stays whatever it holds.
-    const left = possible(value, s.oneOf);
-    const alt =
-      left.length === 1
-        ? left[0]
-        : left.find((a) => {
-            const e: string[] = [];
-            check(value, a, "", e);
-            return e.length === 0;
-          });
+    const alt = alternativeOf(value, s.oneOf);
     return alt ? canonical(value, alt) : value;
   }
   if (Array.isArray(value)) return s.items ? value.map((v) => canonical(v, s.items!)) : value;

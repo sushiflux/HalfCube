@@ -35,6 +35,8 @@ export interface ValueFieldProps extends Omit<InputHTMLAttributes<HTMLInputEleme
    */
   names?: ValueNames;
   inputRef?: Ref<HTMLInputElement>;
+  /** A short field for a number of few digits (a time in seconds in a bar with little room). Its width is as fixed as the usual one. */
+  narrow?: boolean;
   /** Placement (margins); the size and the look are fixed. */
   className?: string;
 }
@@ -44,6 +46,8 @@ export const FIELD_SIZE: Record<FieldLook, { w: number; h: number }> = {
   dimension: { w: 112, h: 26 },
   tag: { w: 100, h: 28 },
 };
+/** The width of a `narrow` field, either look. */
+const NARROW_WIDTH = 72;
 
 
 const FRAME_BASE = "after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border-solid";
@@ -79,7 +83,7 @@ const TONE_TAG = {
  * active (it has or takes the keyboard), editable (it can be typed into but does not have the keyboard now), invalid, or
  * quiet (read-only text, no onChange: no frame, no tint). The text selection has its own colour, never the browser's.
  */
-export function ValueField({ value, onChange, unit, prefix, label, look = "dimension", active = false, invalid: invalidProp = false, prefilled = false, changed = false, names, inputRef, className, ...rest }: ValueFieldProps) {
+export function ValueField({ value, onChange, unit, prefix, label, look = "dimension", active = false, invalid: invalidProp = false, prefilled = false, changed = false, names, inputRef, narrow = false, className, ...rest }: ValueFieldProps) {
   // With names the text is read here, on every keystroke; the frame may add its own verdict (invalid) on top.
   const read = names ? readFieldText(value, names) : null;
   const invalid = invalidProp || read?.state === "error";
@@ -92,7 +96,7 @@ export function ValueField({ value, onChange, unit, prefix, label, look = "dimen
       data-tone={tone}
       data-active={active || undefined}
       data-changed={changed || undefined}
-      style={{ width: size.w, height: size.h }}
+      style={{ width: narrow ? NARROW_WIDTH : size.w, height: size.h }}
       className={cx(
         "relative flex min-w-0 items-center overflow-hidden whitespace-nowrap tabular-nums",
         look === "dimension" ? cx("rounded-sm px-2 text-[14px] font-medium", TONE_LINE[tone]) : cx("rounded-ctl px-2.5 text-[13.5px] font-semibold shadow-card", TONE_TAG[tone === "editable" ? "quiet" : tone]),

@@ -74,6 +74,9 @@ const DIALOG_KEYS = [
   "graphicsAmbientOcclusion",
   "graphicsReflections",
   "printQuality",
+  "renderQuality",
+  "renderSize",
+  "renderDevice",
 ] as const;
 
 /** Every key a stored setting may have. */

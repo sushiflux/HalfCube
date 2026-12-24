@@ -78,6 +78,13 @@ for (const [lang, reason] of [["de", "Nur im Programm möglich"], ["en", "Only i
     await expect(loft).toBeDisabled();
     await expect(loft).toContainText(reason);
     await demo.keyboard.press("Escape");
+    // The workspaces that need the program.
+    await demo.getByTestId("workspace-button").click();
+    for (const id of ["animation", "render"]) {
+      await expect(demo.getByTestId(`workspace-${id}`)).toBeDisabled();
+      await expect(demo.getByTestId(`workspace-${id}`)).toContainText(reason);
+    }
+    await demo.keyboard.press("Escape");
     // The shortcut of a locked entry says why nothing happens.
     await demo.keyboard.press("Control+s");
     await expect(demo.getByText(reason).first()).toBeVisible();
@@ -118,7 +125,7 @@ test("a failed download says what was asked and answered, and the retry works", 
 
 test("a computer without WebGPU draws with WebGL 2, and one without both gets the full error", async ({ page }) => {
   await page.addInitScript(() => {
-    sessionStorage.setItem("halfcube.demo.help.seen", "intro,main,sketch");
+    sessionStorage.setItem("halfcube.demo.help.seen", "intro,main,sketch,render");
     Object.defineProperty(Navigator.prototype, "gpu", { get: () => undefined });
   });
   await page.goto(`${process.env.HALFCUBE_DEMO_URL}?screen=main&lang=en`);

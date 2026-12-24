@@ -1,5 +1,6 @@
 #include "core/engine.hpp"
 
+#include "assembly/solve.hpp"
 #include "core/errors.hpp"
 #include "core/thread_priority.hpp"
 #include "diagnostics/test_commands.hpp"
@@ -513,6 +514,12 @@ void Engine::execute(const Pending& p) {
         replyWithPayload(id, answer.message, answer.payload);
         return;
     }
+    if (p.type == cmd::kAssemblySolve) {
+        protocol::AssemblySolveCommand c;
+        protocol::parse(p.msg, c);
+        reply(id, assembly::solve(c, cancelled));
+        return;
+    }
     if (p.type == cmd::kInspectMeasure) {
         protocol::InspectMeasureCommand c;
         protocol::parse(p.msg, c);
@@ -552,6 +559,13 @@ void Engine::execute(const Pending& p) {
         protocol::AnalysisAccessibilityCommand c;
         protocol::parse(p.msg, c);
         const auto answer = inspect::accessibility(c, model_.inspectContext(p.type, cancelled));
+        replyWithPayload(id, answer.message, answer.payload);
+        return;
+    }
+    if (p.type == cmd::kRenderMesh) {
+        protocol::RenderMeshCommand c;
+        protocol::parse(p.msg, c);
+        const auto answer = inspect::renderMesh(c, model_.inspectContext(p.type, cancelled));
         replyWithPayload(id, answer.message, answer.payload);
         return;
     }
@@ -595,7 +609,7 @@ void Engine::execute(const Pending& p) {
             throw EngineError(err::kLimitExceeded, "The file is " + std::to_string(c.file.byteLength) + " bytes long; STEP and IGES files may have at most " +
                                                        std::to_string(protocol::kMaxCadFileBytes) + " bytes.")
                 .withLimit(LimitInfo{"cadBytes", static_cast<double>(c.file.byteLength), static_cast<double>(protocol::kMaxCadFileBytes)});
-        const auto answer = exchange::readCadCommand(payloadPart(p.payload, c.file, p.type, "file"), model_.shapes(), cancelled);
+        const auto answer = exchange::readCadCommand(payloadPart(p.payload, c.file, p.type, "file"), model_.shapes(), cancelled, c.places);
         replyWithPayload(id, answer.message, answer.payload);
         return;
     }
@@ -655,11 +669,18 @@ void Engine::execute(const Pending& p) {
                 const std::string field = "meshes[" + std::to_string(i) + "].data";
                 meshes.push_back(file::MeshFile{m.checksum, payloadPart(p.payload, m.data, p.type, field.c_str())});
             }
-        const file::PackedProject packed = file::packProject(history, thumbnail, meshes);
+        std::vector<file::PictureFile> pictures;
+        if (c.pictures)
+            for (std::size_t i = 0; i < c.pictures->size(); ++i) {
+                const protocol::ProjectPicture& picture = (*c.pictures)[i];
+                const std::string field = "pictures[" + std::to_string(i) + "].data";
+                pictures.push_back({picture, payloadPart(p.payload, picture.data, p.type, field.c_str())});
+            }
+        const file::PackedProject packed = file::packProject(history, thumbnail, meshes, pictures);
         model::PayloadWriter payload;
         protocol::DocumentPackResult r;
         r.file = payload.add(packed.file);
-        r.formatVersion = protocol::kDocumentFormat;
+        r.formatVersion = packed.formatVersion;
         r.historyDigest = packed.historyDigest;
         replyWithPayload(id, r, payload.bytes());
         return;
@@ -690,6 +711,13 @@ void Engine::execute(const Pending& p) {
                 meshes.push_back(std::move(m));
             }
             r.meshes = std::move(meshes);
+        }
+        if (!project.pictures.empty()) {
+            r.pictures.emplace();
+            for (const auto& [facts, data] : project.pictures) {
+                r.pictures->push_back(facts);
+                r.pictures->back().data = payload.add(data);
+            }
         }
         replyWithPayload(id, r, payload.bytes());
         return;

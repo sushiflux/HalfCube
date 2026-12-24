@@ -285,17 +285,19 @@ const sameNumbers = (a: ArrayLike<number>, b: ArrayLike<number>): boolean => {
   return true;
 };
 
-/**
- * Whether two records of a body are drawn with the same buffers: the very same arrays for the triangles (a body that did not change comes with the arrays it had),
- * the same edges, and the same colour. What else a record says (its opacity, its component, its corners) can change without anything being made again.
- */
-export function sameBodyShape(a: BodyData, b: BodyData): boolean {
-  if (a.id !== b.id || a.positions !== b.positions || a.normals !== b.normals || a.indices !== b.indices || a.faceIds !== b.faceIds) return false;
-  if (a.mesh !== b.mesh || a.color !== b.color) return false;
+/** Whether two bodies are drawn from the same buffers: the very same arrays for the triangles (the bodies of a part at two places have them), and the same edges. */
+export function sameBodyMesh(a: BodyData, b: BodyData): boolean {
+  if (a.positions !== b.positions || a.normals !== b.normals || a.indices !== b.indices || a.faceIds !== b.faceIds || a.mesh !== b.mesh) return false;
   if (!a.edges || !b.edges) return a.edges === b.edges;
   // The points come with the mesh; which of them belong to which edge is put together anew for every record.
   return a.edges.positions === b.edges.positions && sameNumbers(a.edges.offsets, b.edges.offsets) && sameNumbers(a.edges.ids, b.edges.ids);
 }
+
+/**
+ * Whether two records of a body are drawn with the same buffers (sameBodyMesh; a body that did not change comes with the arrays it had) and the same colour. What
+ * else a record says (its opacity, its component, its corners, where it is placed) can change without anything being made again.
+ */
+export const sameBodyShape = (a: BodyData, b: BodyData): boolean => a.id === b.id && a.color === b.color && sameBodyMesh(a, b);
 
 /** For every body of a new list the one of the old list that can stay as it is drawn, or null. No old one is named twice. */
 export function keptBodies<T extends { readonly data: BodyData }>(old: readonly T[], next: readonly BodyData[]): (T | null)[] {

@@ -47,7 +47,7 @@ function useRemoveStep(ctx: StepUiContext): RemoveStepUi {
       return;
     }
     endModes();
-    command.begin(bodiesOfSelection(viewSelectionRef.current, model.document.getSnapshot()).filter((b) => bodiesBefore(model.document.getSnapshot(), null).includes(b)));
+    command.begin(bodiesOfSelection(viewSelectionRef.current, model.document.getSnapshot()).filter((b) => bodiesBefore(model.document.getSnapshot(), null, model.document.activeComponent).includes(b)));
   }, [editor, command, endModes, viewSelectionRef, model]);
 
   const edit = useCallback(

@@ -14,11 +14,11 @@ import { cameraBasis, isOrthographic, type CameraBasis, type ViewState } from ".
 import { add, cross, dot, length, normalize, scale, sub, type Vec3 } from "./math.ts";
 
 /** One cosmetic thread: ThreadGeometry (mm, model coordinates) with the id of the step that made it. */
-export interface CosmeticThread {
+export interface CosmeticThread<Id = string> {
   /** The id of the timeline step the thread belongs to (a thread step, later a hole). */
-  stepId: string;
+  stepId: Id;
   /** The body whose face has the thread: a section cuts the thread with it. */
-  bodyId?: string;
+  bodyId?: Id;
   /** The point on the axis of the face where the thread starts. */
   origin: Vec3;
   /** Unit vector along the axis from `origin` into the thread. */

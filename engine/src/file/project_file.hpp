@@ -1,4 +1,4 @@
-// The .hcube project file (format version protocol::kDocumentFormat): a ZIP container with
+// The .hcube project file (format versions up to protocol::kDocumentFormat): a ZIP container with
 //
 //   manifest.json            stored, always the first entry; recognises the file (format = documentFormatId) and
 //                            names its format version, the program that wrote it, the document id, the history digest
@@ -8,6 +8,8 @@
 //   meshes/<checksum>.bin    the mesh files the meshImport steps of the history name, unchanged, each once, named by the SHA-256 of
 //                            its bytes; deflated
 //   shapes/<checksum>.brep   the shape files the cadImport steps name (exchange/cad_import.hpp), the same way
+//   pictures/<checksum>.png  the rendered pictures, stored; manifest.json lists them in their order with what is known about each. They are no part
+//                            of the history: its digest does not change with them
 //
 // cache/ (computed geometry) stays empty in this version: its format is not decided yet, and the history alone
 // always suffices (with the mesh files it names). Packing is deterministic: the same input always gives the same bytes.
@@ -31,6 +33,7 @@ inline constexpr const char* kThumbnailEntry = "thumbnails/preview.png";
 // The entry of a mesh file, and of a shape file.
 std::string meshEntry(const std::string& checksum);
 std::string shapeEntry(const std::string& checksum);
+std::string pictureEntry(const std::string& checksum);
 
 // A mesh file or a shape file to be packed (the history says which it is). The bytes must stay alive as long as packProject runs.
 struct MeshFile {
@@ -39,9 +42,16 @@ struct MeshFile {
     std::string entry{};   // set by packProject
 };
 
+// A rendered picture to be packed. The bytes must stay alive as long as packProject runs; facts.data is not looked at.
+struct PictureFile {
+    protocol::ProjectPicture facts;
+    std::span<const std::uint8_t> data;
+};
+
 struct PackedProject {
     std::vector<std::uint8_t> file;
     std::string historyDigest;
+    std::int64_t formatVersion = 0;  // the one written: the smallest that covers the document and the pictures
 };
 
 struct UnpackedProject {
@@ -53,6 +63,8 @@ struct UnpackedProject {
     std::optional<std::vector<std::uint8_t>> thumbnail;
     // checksum and bytes of every mesh file and shape file the history names, in the order the timeline first names them
     std::vector<std::pair<std::string, std::vector<std::uint8_t>>> meshes;
+    // the pictures the manifest lists, in its order; facts.data is empty
+    std::vector<std::pair<protocol::ProjectPicture, std::vector<std::uint8_t>>> pictures;
 };
 
 // SHA-256 over historyDigestContext, one zero byte and the exact history.json bytes, as 64 lowercase hex characters.
@@ -62,7 +74,8 @@ std::string historyDigest(std::span<const std::uint8_t> history);
 // thumbnail must be a PNG within the limits. Of the meshes those go into the container that a meshImport step of the history names; one
 // that is missing is bad_document, so no file is ever written that has lost its mesh. Errors: limit_exceeded, bad_document,
 // unsupported_document, bad_message.
-PackedProject packProject(std::span<const std::uint8_t> history, std::optional<std::span<const std::uint8_t>> thumbnail, const std::vector<MeshFile>& meshes = {});
+PackedProject packProject(std::span<const std::uint8_t> history, std::optional<std::span<const std::uint8_t>> thumbnail, const std::vector<MeshFile>& meshes = {},
+                           const std::vector<PictureFile>& pictures = {});
 
 // Reads and checks a container (structure and limits first, then manifest, history digest, thumbnail and mesh files).
 // Errors: limit_exceeded, not_a_project_file, damaged_project_file, refused_structure, newer_format.

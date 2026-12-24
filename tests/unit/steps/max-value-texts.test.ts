@@ -195,13 +195,25 @@ describe("the limit row in the dialog frame", () => {
     expect(waiting).toContain("Maximum wird berechnet …");
   });
 
+  it("keeps the room of the longest line, with \"min.\" where the value can go below zero, and never as page text", () => {
+    const lines = row(null).reserve ?? [];
+    expect(lines).toContainEqual({ max: "max. 8888,89 mm", detail: "Fläche 88 begrenzt" });
+    expect(lines.some((l) => l.min !== undefined)).toBe(false);
+    expect(lines).toContainEqual({ note: "max. nicht ermittelt", detail: "kein Wert baut den Schritt" });
+    const draft = limitRow(t, { id: "r", testId: "t-limit", name: "Winkel", format: deg, setText: () => undefined, slider: true, below: true, answers: { up: null }, value: 3 });
+    expect(draft.reserve?.filter((l) => l.min !== undefined)).toHaveLength(4);
+    // The same room in every state.
+    expect(row(found(17.0711)).reserve).toEqual(lines);
+    expect(dialog([row(null)])).not.toContain(">Fläche 88 begrenzt<");
+  });
+
   it("draws the slider and the line in every state, the knob and the stop only once the end is known", () => {
     const known = dialog([row(found(17.0711))]);
     expect(known).toContain('data-testid="t-limit-slider"');
     expect(known).toContain('aria-valuemax="17.07"');
     expect(known).toContain('data-limit-part="stop"');
     expect(known).toContain("max. 17,07 mm");
-    expect(known).toContain("· Kante 3 begrenzt");
+    expect(known).toContain("Kante 3 begrenzt");
     const waiting = dialog([row({ state: "calc" })]);
     expect(waiting).toContain('data-testid="t-limit-slider"');
     expect(waiting).toContain('aria-disabled="true"');

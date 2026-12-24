@@ -188,6 +188,18 @@
       "create": "Aligner des corps",
       "edit": "Modifier l’alignement"
     },
+    "animation": {
+      "create": "Créer une animation",
+      "rename": "Renommer une animation",
+      "duplicate": "Dupliquer une animation",
+      "delete": "Supprimer une animation",
+      "setStartView": "Redéfinir la vue de départ",
+      "addMoves": "Ajouter un mouvement",
+      "editMoves": "Modifier plusieurs mouvements à la fois",
+      "changeMove": "Modifier un mouvement",
+      "deleteMove": "Supprimer un mouvement",
+      "retargetMove": "Choisir une autre cible pour un mouvement"
+    },
     "appearance": {
       "open": "Ouvrir la boîte de dialogue Aspect"
     },
@@ -253,6 +265,10 @@
       "create": "Gaufrage",
       "edit": "Modifier le gaufrage"
     },
+    "explode": {
+      "setOffsets": "Écarter davantage des pièces dans la vue éclatée",
+      "reset": "Réinitialiser les déplacements dans la vue éclatée"
+    },
     "export": {
       "open": "Ouvrir la boîte de dialogue Exporter",
       "run": "Exporter (sans boîte de dialogue)"
@@ -267,6 +283,17 @@
     },
     "import": {
       "open": "Ouvrir la boîte de dialogue Importer"
+    },
+    "joint": {
+      "create": "Relier deux pièces",
+      "rename": "Renommer une liaison",
+      "delete": "Supprimer une liaison",
+      "move": "Déplacer une liaison",
+      "toRest": "Mettre une liaison en position de repos",
+      "setLimits": "Définir les limites d’une liaison",
+      "setSuppressed": "Supprimer ou réactiver une liaison",
+      "setVisible": "Afficher ou masquer le signe d’une liaison",
+      "link": "Lier des liaisons"
     },
     "loft": {
       "create": "Lissage",
@@ -286,6 +313,19 @@
     "move": {
       "create": "Déplacer ou copier des corps",
       "edit": "Modifier le déplacement"
+    },
+    "occurrence": {
+      "insert": "Insérer encore une fois la même pièce",
+      "copy": "Copie indépendante d’une pièce",
+      "makeIndependent": "Rendre une pièce indépendante",
+      "move": "Déplacer une pièce",
+      "place": "Déplacer et tourner des pièces",
+      "setFixed": "Bloquer ou libérer une pièce",
+      "setVisible": "Afficher ou masquer une pièce insérée",
+      "rename": "Renommer une pièce insérée",
+      "delete": "Supprimer une pièce insérée",
+      "putBack": "Relier une pièce à son environnement",
+      "together": "Rendre mobiles ensemble des pièces construites ensemble"
     },
     "offsetFace": {
       "create": "Décaler la face",
@@ -386,6 +426,24 @@
     "web": {
       "create": "Créer un voile",
       "edit": "Modifier le voile"
+    },
+    "linkedPart": {
+      "insert": "Insérer une pièce d'un fichier",
+      "takeOver": "Récupérer le nouvel état",
+      "look": "Rechercher de nouveaux états",
+      "openFile": "Ouvrir le fichier de la pièce",
+      "detach": "Détacher une pièce du fichier"
+    },
+    "render": {
+      "start": "Calculer le rendu d’une image",
+      "cancel": "Arrêter le rendu",
+      "setLight": "Modifier l’éclairage des images",
+      "setGround": "Modifier le sol des images",
+      "setCamera": "Modifier le format et l’objectif",
+      "image": {
+        "list": "Lister les images rendues",
+        "delete": "Supprimer une image rendue"
+      }
     }
   }
 }

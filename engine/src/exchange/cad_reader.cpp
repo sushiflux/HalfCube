@@ -58,6 +58,7 @@
 #include <TCollection_ExtendedString.hxx>
 #include <TCollection_HAsciiString.hxx>
 #include <TDF_Label.hxx>
+#include <TDF_Tool.hxx>
 #include <TDataStd_Name.hxx>
 #include <TDocStd_Document.hxx>
 #include <TopAbs_ShapeEnum.hxx>
@@ -76,6 +77,8 @@
 #include <XCAFDoc_DocumentTool.hxx>
 #include <XCAFDoc_ShapeTool.hxx>
 #include <XSControl_WorkSession.hxx>
+#include <gp_Quaternion.hxx>
+#include <gp_Trsf.hxx>
 
 #include <algorithm>
 #include <cmath>
@@ -178,21 +181,61 @@ struct Found {
     bool fromShell = false;
     bool sewn = false;
     std::optional<std::size_t> component;  // its number in the walker's tree; its place in the answer's list once the walk is over
+    std::size_t space = 0;                 // with places: 0 the space of the file, otherwise that of a component with places (Walker::spaces_)
 };
+
+// A place of a component without a mirror and a scale: only these are places, everything else is in the shapes.
+bool isRigid(const TopLoc_Location& location) {
+    const gp_Trsf t = location.Transformation();
+    return !t.IsNegative() && std::abs(t.ScaleFactor() - 1.0) <= 1e-9;
+}
+
+std::optional<protocol::OccurrencePlace> placeOf(const TopLoc_Location& location) {
+    if (location.IsIdentity()) return std::nullopt;
+    const gp_Trsf t = location.Transformation();
+    const gp_Quaternion q = t.GetRotation().Normalized();
+    const gp_XYZ& m = t.TranslationPart();
+    // A file says "not moved" with axes as well: a place that moves nothing further than the rounding of its numbers is none.
+    if (m.Modulus() <= 1e-9 && gp_XYZ(q.X(), q.Y(), q.Z()).Modulus() <= 1e-12) return std::nullopt;
+    protocol::OccurrencePlace out;
+    out.move = {m.X(), m.Y(), m.Z()};
+    out.turn = {q.X(), q.Y(), q.Z(), q.W()};
+    return out;
+}
 
 class Walker {
 public:
     // ownFile: this program wrote the file, so a part with one solid inside an assembly is a body of it and no component.
-    Walker(const occ::handle<TDocStd_Document>& doc, double sewingTolerance, bool ownFile, const CancelCheck& cancelled)
-        : shapes_(XCAFDoc_DocumentTool::ShapeTool(doc->Main())), sewingTolerance_(sewingTolerance), ownFile_(ownFile), cancelled_(cancelled) {}
+    // places: a part or assembly the file places more than once is walked once, in its own coordinates, and its places are told beside it.
+    Walker(const occ::handle<TDocStd_Document>& doc, double sewingTolerance, bool ownFile, bool places, const CancelCheck& cancelled)
+        : shapes_(XCAFDoc_DocumentTool::ShapeTool(doc->Main())), sewingTolerance_(sewingTolerance), ownFile_(ownFile), places_(places), cancelled_(cancelled) {}
 
     void run(protocol::CadReadResult& facts) {
         NCollection_Sequence<TDF_Label> free;
         shapes_->GetFreeShapes(free);
+        if (places_)
+            for (int i = 1; i <= free.Length(); ++i) countPlaces(free.Value(i), std::nullopt, 0);
         for (int i = 1; i <= free.Length(); ++i) visit(free.Value(i), TopLoc_Location(), std::nullopt, std::nullopt, std::nullopt, 0);
+        // The spaces of the components with places, each walked where it lies in itself. A walk can find more of them.
+        for (std::size_t i = 0; i < spaces_.size(); ++i) {
+            const Space space = spaces_[i];
+            space_ = i + 1;
+            visitOwn(space);
+        }
         for (const Found& f : found_)
             if (f.component) tree_.use(*f.component);
+        // A component nothing lies in but places of others is used through them, and so is what it lies in itself.
+        for (bool more = !occurrences_.empty(); more;) {
+            more = false;
+            tree_.useParents();
+            for (const Occurrence& o : occurrences_)
+                if (tree_.used(spaces_[o.space].component) && !tree_.used(o.in)) {
+                    tree_.use(o.in);
+                    more = true;
+                }
+        }
         ComponentTree::Result tree = tree_.finish();
+        tellPlaces(tree, facts);
         for (Found& f : found_)
             if (f.component) f.component = static_cast<std::size_t>(*tree.places[*f.component]);
         if (!tree.components.empty()) facts.components = std::move(tree.components);
@@ -201,8 +244,98 @@ public:
     }
 
     std::vector<Found>& found() { return found_; }
+    // The component of each space with places, as its place in the answer's list: Found::space - 1.
+    const std::vector<std::int64_t>& spaceComponents() const { return spaceComponents_; }
 
 private:
+    // A part or assembly with the colour it takes from what it lies in: placed with two colours it is two parts.
+    using Key = std::pair<std::string, std::string>;
+    static Key keyOf(const TDF_Label& part, const std::optional<Rgb>& inherited) {
+        TCollection_AsciiString entry;
+        TDF_Tool::Entry(part, entry);
+        return {entry.ToCString(), inherited && !colorOf(part) ? colorText(*inherited) : std::string()};
+    }
+    struct Space {
+        TDF_Label part;
+        std::optional<std::string> instanceName;
+        std::optional<Rgb> inherited;
+        std::size_t depth = 0;
+        std::size_t component = 0;  // its number in tree_
+    };
+    struct Occurrence {
+        std::size_t space;  // in spaces_
+        std::size_t in;     // the component it lies in, its number in tree_
+        TopLoc_Location at;
+        std::optional<std::string> name;
+    };
+
+    // How often each part and assembly is placed, every assembly looked into once. What mirrors or scales is no place.
+    void countPlaces(const TDF_Label& label, const std::optional<Rgb>& inherited, std::size_t depth) {
+        throwIfCancelled(cancelled_, "Reading the file");
+        TDF_Label part = label;
+        if (XCAFDoc_ShapeTool::IsReference(label)) XCAFDoc_ShapeTool::GetReferredShape(label, part);
+        if (!XCAFDoc_ShapeTool::IsAssembly(part)) return;
+        if (depth > protocol::kMaxImportAssemblyDepth) return;  // visit() refuses it
+        const std::optional<Rgb> own = colorOf(part);
+        const std::optional<Rgb> color = own ? own : inherited;
+        NCollection_Sequence<TDF_Label> components;
+        XCAFDoc_ShapeTool::GetComponents(part, components);
+        for (int i = 1; i <= components.Length(); ++i) {
+            const TDF_Label& instance = components.Value(i);
+            TDF_Label referred;
+            if (!XCAFDoc_ShapeTool::GetReferredShape(instance, referred)) continue;
+            const std::optional<Rgb> instanceColor = colorOf(instance);
+            const std::optional<Rgb> given = instanceColor ? instanceColor : color;
+            const auto [count, first] = timesPlaced_.try_emplace(keyOf(referred, given), 0);
+            if (isRigid(XCAFDoc_ShapeTool::GetLocation(instance))) ++count->second;
+            if (first) countPlaces(referred, given, depth + 1);
+        }
+    }
+
+    // Notes a place of a part that has several, instead of walking it there. False: it has none, or this is no place.
+    bool notePlace(const TDF_Label& part, const TopLoc_Location& at, const std::optional<std::string>& instanceName, const std::optional<Rgb>& inherited, std::size_t in,
+                   std::size_t depth) {
+        if (!places_ || !isRigid(at)) return false;
+        const Key key = keyOf(part, inherited);
+        const auto times = timesPlaced_.find(key);
+        if (times == timesPlaced_.end() || times->second < 2) return false;
+        const auto [space, first] = spaceOf_.try_emplace(key, spaces_.size());
+        // Its component, named as visit() names it; visitOwn() fills it.
+        if (first) spaces_.push_back({part, instanceName, inherited, depth, tree_.add(nameOf(part).value_or(instanceName.value_or("")), std::nullopt, false)});
+        Occurrence o{space->second, in, at, instanceName};
+        if (o.name == nameOf(part)) o.name.reset();
+        occurrences_.push_back(std::move(o));
+        return true;
+    }
+
+    void visitOwn(const Space& space) {
+        own_ = space.component;
+        visit(space.part, TopLoc_Location(), space.instanceName, space.inherited, std::nullopt, space.depth);
+        own_.reset();
+    }
+    // The component of a part that is walked: the one made for its space, or a new one.
+    std::size_t componentFor(const TDF_Label& part, const std::string& name, const std::optional<std::size_t>& inside) {
+        if (!own_) return tree_.add(name, inside, !placedBefore_.Add(part));
+        const std::size_t component = *own_;
+        own_.reset();
+        return component;
+    }
+
+    void tellPlaces(const ComponentTree::Result& tree, protocol::CadReadResult& facts) {
+        for (const Space& s : spaces_) spaceComponents_.push_back(tree.places[s.component].value_or(-1));
+        std::vector<protocol::ImportedOccurrence> out;
+        for (const Occurrence& o : occurrences_) {
+            if (!tree.places[spaces_[o.space].component] || !tree.places[o.in]) continue;  // no body in it
+            protocol::ImportedOccurrence told;
+            told.component = *tree.places[spaces_[o.space].component];
+            told.in = tree.places[o.in];
+            told.at = placeOf(o.at);
+            told.name = o.name;
+            out.push_back(std::move(told));
+        }
+        if (!out.empty()) facts.occurrences = std::move(out);
+    }
+
     void tooMany() const {
         throw EngineError(protocol::err::kLimitExceeded, "The file has more than " + std::to_string(protocol::kMaxImportBodies) + " bodies; at most " +
                                                              std::to_string(protocol::kMaxImportBodies) + " are read.")
@@ -230,7 +363,7 @@ private:
                                                                      " levels (or one contains itself).")
                     .withLimit(LimitInfo("assemblyDepth", protocol::kMaxImportAssemblyDepth + 1.0, protocol::kMaxImportAssemblyDepth));
             ++assemblies_;
-            const std::size_t component = tree_.add(name, inside, !placedBefore_.Add(part));
+            const std::size_t component = componentFor(part, name, inside);
             NCollection_Sequence<TDF_Label> components;
             XCAFDoc_ShapeTool::GetComponents(part, components);
             for (int i = 1; i <= components.Length(); ++i) {
@@ -240,7 +373,9 @@ private:
                 const TopLoc_Location location = placed * XCAFDoc_ShapeTool::GetLocation(instance);
                 // An instance's own colour wins over its part's; a colour of the assembly is the default of everything in it.
                 const std::optional<Rgb> instanceColor = colorOf(instance);
-                visit(referred, location, nameOf(instance), instanceColor ? instanceColor : color, component, depth + 1);
+                const std::optional<Rgb> given = instanceColor ? instanceColor : color;
+                if (notePlace(referred, location, nameOf(instance), given, component, depth + 1)) continue;
+                visit(referred, location, nameOf(instance), given, component, depth + 1);
             }
             return;
         }
@@ -257,14 +392,15 @@ private:
         const std::size_t before = found_.size();
         collect(shape.Moved(placed), name, color, faceColors);
         const std::size_t made = found_.size() - before;
-        if (!inside || made == 0) return;
-        const bool bodyOfAssembly = ownFile_ && made == 1;
-        const std::size_t component = bodyOfAssembly ? *inside : tree_.add(name, inside, !placedBefore_.Add(part));
+        if ((!inside && !own_) || made == 0) return;
+        const bool bodyOfAssembly = ownFile_ && made == 1 && !own_;
+        const std::size_t component = bodyOfAssembly ? *inside : componentFor(part, name, inside);
         for (std::size_t i = before; i < found_.size(); ++i) found_[i].component = component;
     }
 
     void add(Found body) {
         if (found_.size() >= protocol::kMaxImportBodies) tooMany();
+        body.space = space_;
         found_.push_back(std::move(body));
     }
 
@@ -349,7 +485,15 @@ private:
     occ::handle<XCAFDoc_ShapeTool> shapes_;
     double sewingTolerance_;
     bool ownFile_;
+    bool places_;
     const CancelCheck& cancelled_;
+    std::map<Key, std::size_t> timesPlaced_;
+    std::map<Key, std::size_t> spaceOf_;  // its place in spaces_
+    std::vector<Space> spaces_;
+    std::vector<Occurrence> occurrences_;
+    std::vector<std::int64_t> spaceComponents_;
+    std::size_t space_ = 0;           // the space that is walked, as in Found::space
+    std::optional<std::size_t> own_;  // the component of the space whose part is walked next
     std::vector<Found> found_;
     ComponentTree tree_;
     NCollection_Map<TDF_Label> placedBefore_;  // the products that are a component somewhere already
@@ -575,7 +719,7 @@ static void describe(std::vector<Found>& found, ImportedCad& out, std::int64_t& 
     }
 }
 
-ImportedCad readCad(std::span<const std::uint8_t> bytes, const CancelCheck& cancelled) {
+ImportedCad readCad(std::span<const std::uint8_t> bytes, const CancelCheck& cancelled, bool places) {
     if (bytes.size() > protocol::kMaxCadFileBytes)
         throw EngineError(protocol::err::kLimitExceeded, "The file is " + std::to_string(bytes.size()) + " bytes long; STEP and IGES files may have at most " +
                                                              std::to_string(protocol::kMaxCadFileBytes) + " bytes.")
@@ -586,10 +730,12 @@ ImportedCad readCad(std::span<const std::uint8_t> bytes, const CancelCheck& canc
                                     (kind == FileKind::Unknown ? "." : std::string(" (it reads as ") + nameOf(kind) + ")."));
     const std::string format = kind == FileKind::Step ? "STEP" : "IGES";
     if (kind == FileKind::Iges) checkIgesStructure(bytes);
+    else checkStepNumbers(bytes);
 
     ImportedCad out;
     out.facts.format = kind == FileKind::Step ? "step" : "iges";
     std::vector<Found> found;
+    std::vector<std::int64_t> spaceComponents;
     try {
         const bool read = runGuarded([&] {
             CadDocument cad;
@@ -597,9 +743,10 @@ ImportedCad readCad(std::span<const std::uint8_t> bytes, const CancelCheck& canc
             bool ownFile = false;
             if (kind == FileKind::Step) readStep(bytes, cad, out.facts, resolution, ownFile, cancelled);
             else readIges(bytes, cad, out.facts, resolution, cancelled);
-            Walker walker(cad.doc(), resolution, ownFile, cancelled);
+            Walker walker(cad.doc(), resolution, ownFile, places, cancelled);
             walker.run(out.facts);
             found = std::move(walker.found());
+            spaceComponents = walker.spaceComponents();
         });
         if (!read) memoryFault(format);
     } catch (const EngineError&) {
@@ -619,6 +766,11 @@ ImportedCad readCad(std::span<const std::uint8_t> bytes, const CancelCheck& canc
     Bnd_Box all;
     const bool checked = runGuarded([&] { describe(found, out, faces, all, cancelled); });
     if (!checked) memoryFault(format);
+    if (out.facts.occurrences)
+        for (std::size_t i = 0; i < found.size(); ++i) {
+            if (i == 0 || found[i].space != found[i - 1].space) out.spaces.push_back({found[i].space == 0 ? std::nullopt : std::optional(spaceComponents[found[i].space - 1]), 0});
+            ++out.spaces.back().bodies;
+        }
     if (!all.IsVoid()) {
         double x0, y0, z0, x1, y1, z1;
         all.Get(x0, y0, z0, x1, y1, z1);

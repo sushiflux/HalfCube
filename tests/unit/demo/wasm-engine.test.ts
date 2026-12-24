@@ -10,6 +10,7 @@ import { EngineCrashedError } from "../../../app/src/engine/errors.ts";
 import { PROTOCOL_VERSION } from "../../../app/src/engine/generated/protocol.ts";
 import { createFileEngine } from "../../../app/src/files/file-engine.ts";
 import { HalfCubeModelImpl } from "../../../app/src/model/halfcube-model.ts";
+import { occurrenceBase } from "../../fixtures/engine/occurrence-cases.ts";
 import { okResult } from "../commands/helpers.ts";
 import { describeUnless, nativeReleaseExe, skipUnlessNativeRelease } from "../engine/helpers/builds.ts";
 import { startEngine, type TestEngine } from "../engine/helpers/harness.ts";
@@ -72,6 +73,16 @@ describeUnless(skipUnless(demoEngine), "the engine of the demo", () => {
       const [volume] = await volumes(model);
       expect(volume).toBeCloseTo(solid(w, n), 3);
     }
+  }, SLOW);
+
+  it("computes parts at several places, and keeps them in the file it saves and opens again", async () => {
+    const engine = keep(await startDemoEngine(demoEngine));
+    const doc = occurrenceBase();
+    const placed = await volumes(modelOf(engine, doc));
+    // Each body is computed once, whatever number of places its part has; no step fails.
+    expect(placed).toHaveLength(doc.components.reduce((n, c) => n + c.bodies.length, 0));
+    const files = createFileEngine(() => engine.client);
+    expect((await files.unpack(await files.pack(doc))).doc).toEqual(doc);
   }, SLOW);
 
   it("does not contain the import and export of other file formats", async () => {

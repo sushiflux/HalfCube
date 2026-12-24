@@ -1,6 +1,6 @@
 // "Grafikqualität" in the real program (demo page ?demo=viewport): the rest image (sub-pixel shifted frames averaged
 // with equal weights), ambient occlusion and screen-space reflections. The rest frames converge and then the view stops drawing,
-// a camera change starts them again, the change from moving to resting frames does not pop, edges are smoother than with MSAA 4x
+// a camera change starts them again, the first rest frame after moving shows the rest image alone, edges are smoother than with MSAA 4x
 // alone, ambient occlusion darkens an inner corner and leaves flat faces alone, reflections show a body on the ground, and with all
 // three off the picture is exactly the direct one. Runs with WebGPU when available and with the WebGL2 fallback.
 import type { Page } from "@playwright/test";
@@ -23,7 +23,7 @@ const noErrors = (app: AppUnderTest) => expect(app.errors, "no console errors").
  */
 const CALM = { aoCornerMin: 4, aoCornerMax: 14, mirrorMin: 1, lineShift: 4 } as const;
 
-/** Fewer pixels than this changing by more than 6 levels from the moving frame to the rest image is no visible transition. */
+/** Below this many pixels changing by more than 6 levels from the moving frame to the rest image the mean change says nothing. */
 const SMALL_CHANGE_PIXELS = 200;
 
 /** Every option of the rest pipeline off, and the other graphics options as the base look has them. */
@@ -215,7 +215,7 @@ const MIRROR: V3[] = [[-8, -21.5, 0], [0, -21.5, 0], [8, -21.5, 0]];
 const BESIDE: V3[] = [[-75, -21.5, 0], [75, -21.5, 0]];
 
 for (const renderer of renderers) {
-  test(`the rest image converges, then the view stops drawing; a camera change starts it again without a pop (${label(renderer)})`, async ({ app }) => {
+  test(`the rest image converges, then the view stops drawing; a camera change starts it again at its first sample (${label(renderer)})`, async ({ app }) => {
     test.setTimeout(150_000);
     const { page } = app;
     await openPlain(app, renderer, { display: "shaded" });
@@ -246,13 +246,14 @@ for (const renderer of renderers) {
       expect(firstRest, `${name}: rest frames follow`).toBeGreaterThan(0);
       expect(t.kinds.slice(firstRest).every((k) => k === "rest"), `${name}: no moving frame between the rest frames`).toBe(true);
       expect(t.samples.slice(firstRest), `${name}: the rest samples in order`).toEqual(Array.from({ length: done.frames }, (_, i) => i));
-      const maxStep = Math.max(...t.steps);
-      notes.push(`${name}: ${firstRest} moving frames, ${t.kinds.length - firstRest} rest frames; ${t.changed} pixels change by ${t.total.toFixed(1)} levels on average from the moving frame to the rest image, largest step between two frames ${maxStep.toFixed(2)} (steps ${t.steps.slice(firstRest - 1, firstRest + 8).map((s) => s.toFixed(1)).join(", ")})`);
-      // No pop: no single frame carries most of the change from the moving picture to the rest image. With smoothing alone only a
-      // few dozen edge pixels change by more than 6 levels (MSAA 4x is close already); single edge pixels swing from sample to
-      // sample, so there the mean says nothing and the check is that the change stays that small.
-      if (t.changed >= SMALL_CHANGE_PIXELS) expect(maxStep, `${name}: the change comes in over several frames`).toBeLessThanOrEqual(Math.max(2, 0.55 * t.total));
-      else expect(t.total, `${name}: only a few edge pixels change, by a few levels`).toBeLessThanOrEqual(16);
+      notes.push(`${name}: ${firstRest} moving frames, ${t.kinds.length - firstRest} rest frames; ${t.changed} pixels change by ${t.total.toFixed(1)} levels on average from the moving frame to the rest image, largest step between two frames ${Math.max(...t.steps).toFixed(2)} (steps ${t.steps.slice(firstRest - 1, firstRest + 8).map((s) => s.toFixed(1)).join(", ")})`);
+      // The first rest frame is the rest image with its full effects: from there on the picture only gets calmer as samples are
+      // added. So the change from the moving frame arrives with that one frame, and every later step is small beside it. (With
+      // smoothing alone only a few dozen edge pixels change by more than 6 levels and single ones swing from sample to sample.)
+      if (t.changed >= SMALL_CHANGE_PIXELS) {
+        expect(t.steps[firstRest - 1]!, `${name}: the first rest frame carries the change`).toBeGreaterThanOrEqual(0.75 * t.total);
+        expect(Math.max(...t.steps.slice(firstRest)), `${name}: later frames only refine`).toBeLessThan(0.5 * t.total);
+      } else expect(t.total, `${name}: only a few edge pixels change, by a few levels`).toBeLessThanOrEqual(16);
       expect(await drawsWhileStill(page), `${name}: settled again`).toBe(0);
     }
     for (const n of notes) test.info().annotations.push({ type: `rest frames (${renderer})`, description: n });

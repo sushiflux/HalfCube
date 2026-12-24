@@ -1,17 +1,20 @@
 // The section entry (analyses/section): where the view is cut (the stored plane, its offset, the side that is hidden), which bodies, the request for the exact
 // area and that a drag asks for nothing, the areas in the properties, the frame of the plane, the start from what is selected, and the dragged value.
 import { describe, expect, it } from "vitest";
-import { areaWant, cutBodies, cutOf, draggedOffset, handleOf, type SectionFacts } from "../../../app/src/analyses/section/content.ts";
+import { applyDirection, applyPlacement } from "../../../app/src/assembly/placement.ts";
+import { areaWant, chosenPlane, cutBodies, cutOf, draggedOffset, handleOf, type SectionFacts } from "../../../app/src/analyses/section/content.ts";
 import section from "../../../app/src/analyses/section/index.ts";
 import { rulesOf } from "../../../app/src/analyses/rules.ts";
 import type { AnalysisOf } from "../../../app/src/analyses/types.ts";
 import { createEmptyDocument } from "../../../app/src/document/index.ts";
+import { expandPlaces } from "../../../app/src/document/occurrences.ts";
 import { MAX_MODEL_EXTENT_MM } from "../../../app/src/document/model-limits.ts";
 import type { Analysis, HalfCubeDocument } from "../../../app/src/document/types.ts";
 import type { SectionPropertiesResult } from "../../../app/src/engine/generated/protocol.ts";
 import type { AnalysisService } from "../../../app/src/model/analysis-service.ts";
 import type { ModelView } from "../../../app/src/model/index.ts";
 import { AnalysisStore, buildAnalysisContent, planRequests, sameContent, BuildMemo } from "../../../app/src/screens/main/analysis-content.ts";
+import { occurrenceBase } from "../../fixtures/engine/occurrence-cases.ts";
 
 type Entry = AnalysisOf<"section">;
 const entryOf = (over: Partial<Entry> = {}): Entry => ({ id: "a1", kind: "section", name: "Section 1", visible: true, target: { kind: "allBodies" }, plane: { kind: "originPlane", plane: "xz" }, offset: 0, flip: false, showCap: true, ...over });
@@ -50,9 +53,35 @@ describe("where the view is cut", () => {
   });
 
   it("goes through every body of the target that is shown, mesh bodies included", () => {
-    expect(cutBodies(ctx, entryOf()).map((b) => b.id)).toEqual(["b1", "b2"]);
-    expect(cutBodies({ ...ctx, doc: docOf([], ["b1"]) }, entryOf()).map((b) => b.id)).toEqual(["b2"]);
-    expect(cutBodies({ ...ctx, view: viewOf([body("b1", 0, { kind: "mesh" })] as never) }, entryOf({ target: { kind: "component", component: "root" } })).map((b) => b.id)).toEqual(["b1"]);
+    expect(cutBodies(ctx, entryOf()).map((b) => b.body.id)).toEqual(["b1", "b2"]);
+    expect(cutBodies({ ...ctx, doc: docOf([], ["b1"]) }, entryOf()).map((b) => b.body.id)).toEqual(["b2"]);
+    expect(cutBodies({ ...ctx, view: viewOf([body("b1", 0, { kind: "mesh" })] as never) }, entryOf({ target: { kind: "component", component: "root" } })).map((b) => b.body.id)).toEqual(["b1"]);
+  });
+});
+
+describe("a section in a document with placed parts", () => {
+  const doc = occurrenceBase();
+  const there = expandPlaces(doc).find((p) => p.path === "i4/i2")!.at;
+  const at = (over: Partial<Entry>, activePlace = "i4/i2") => cutOf({ doc, view: { ...viewOf([]), bodies: [] }, activeComponent: "h1", activePlace }, entryOf(over))!;
+  const h1 = { kind: "component", component: "h1" } as const;
+  const list = ({ x, y, z }: { x: number; y: number; z: number }): number[] => [x, y, z];
+
+  it("the origin plane of the part it cuts lies at the place that is worked at, that of everything in the document", () => {
+    expect(at({})).toEqual({ point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: -1, z: 0 } });
+    const cut = at({ target: h1, offset: 5 });
+    list(cut.point).forEach((v, i) => expect(v).toBeCloseTo(applyPlacement(there, [0, -5, 0])[i]!, 9));
+    list(cut.normal).forEach((v, i) => expect(v).toBeCloseTo(applyDirection(there, [0, -1, 0])[i]!, 9));
+    expect(list(at({ target: h1 }, "i1").point)).not.toEqual(list(at({ target: h1 }).point));
+  });
+
+  it("an origin plane that is clicked in a part is the one that is meant, also when everything is cut", () => {
+    const ctx = { doc, view: viewOf([]), activeComponent: "h1", activePlace: "i4/i2" };
+    const plane = { kind: "originPlane", plane: "xz" } as const;
+    expect(chosenPlane(ctx, h1, plane)).toBe(plane);
+    const free = chosenPlane(ctx, { kind: "allBodies" }, plane);
+    expect(free.kind).toBe("free");
+    list(at({ plane: free }).normal).forEach((v, i) => expect(v).toBeCloseTo(list(at({ target: h1 }).normal)[i]!, 9));
+    expect(chosenPlane({ ...ctx, activeComponent: "root", activePlace: "" }, { kind: "allBodies" }, plane)).toBe(plane);
   });
 });
 

@@ -1,15 +1,19 @@
 // The shapes of the toolbar register: the tabs and their groups, where a tool sits (tab, group, rank), what a tool looks like once the
 // window has told it its state, and the one helper that defines a tool. No module collection and no logic besides that, so the step
 // descriptors (steps/registry.ts), the tool modules and the sketch tools can name a place without loading the register.
+import type { AnimationToolWiring } from "./animation/tool-wiring.ts";
+import type { RenderToolWiring } from "./render/tool-wiring.ts";
 import type { Translate } from "../../i18n/core.ts";
 import type { MessageKey } from "../../i18n/types.ts";
 import type { StepCommands } from "../../steps/use-step-commands.ts";
 import type { GlyphName } from "../../ui/glyph-data.ts";
+import type { Workspace } from "./workspace-lock.ts";
 
-export type ToolbarTab = "body" | "sketch";
+/** "body" and "sketch" are the tabs of the design workspace, "animation" and "render" the ones of the workspaces of that name. */
+export type ToolbarTab = "body" | "sketch" | "animation" | "render";
 
 /** The groups of the toolbar rows; a group belongs to one tab (see TAB_GROUPS) and is not shown while it holds no tool. */
-export type ToolbarGroupId = "assembly" | "create" | "modify" | "construct" | "inspect" | "insert" | "dimension" | "constraints";
+export type ToolbarGroupId = "assembly" | "create" | "modify" | "construct" | "inspect" | "insert" | "dimension" | "constraints" | "templates" | "add" | "camera" | "look";
 
 export interface ToolbarGroupDef {
   id: ToolbarGroupId;
@@ -32,6 +36,15 @@ export const TAB_GROUPS: Record<ToolbarTab, readonly ToolbarGroupDef[]> = {
     { id: "modify", labelKey: "main.toolbar.groupModify" },
     { id: "dimension", labelKey: "sketch.toolbar.groupDimension" },
     { id: "constraints", labelKey: "sketch.toolbar.groupConstraints" },
+  ],
+  // A tool of the animation workspace names one of these (tab: "animation"); a group without a tool is not shown.
+  animation: [
+    { id: "templates", labelKey: "main.workspace.groupTemplates" },
+    { id: "add", labelKey: "main.workspace.groupAdd" },
+  ],
+  render: [
+    { id: "camera", labelKey: "main.render.groupCamera" },
+    { id: "look", labelKey: "main.render.groupLook" },
   ],
 };
 
@@ -134,6 +147,8 @@ export interface ToolbarWiring {
   /** The user is choosing the plane for a new sketch. */
   pickingPlane: boolean;
   onNewSketch: () => void;
+  /** While parts are chosen in an assembly the Move tool moves them with their own handles instead of opening its dialog: this gives what starts that, or null while none are chosen. */
+  moveChosenParts?: (() => (() => void) | null) | undefined;
   /** The "Analyse" menu: whether it is open, and the call that opens it under the button. */
   analysisMenuOpen: boolean;
   onAnalysisMenu: (anchor: DOMRect) => void;
@@ -147,8 +162,14 @@ export interface ToolbarWiring {
    * its own are locked (toolViews): they would start and find the window taken. Absent: none.
    */
   dialog?: string | null | undefined;
+  /** The workspace of the window; absent: the design workspace. The tools it does not allow are locked (toolViews). */
+  workspace?: Workspace | undefined;
   /** A tool asked for something and was refused: the window says so in the status line (a warning). Absent: nothing is said. */
   onToolRefused?: ((text: string) => void) | undefined;
+  /** What the tools of the animation tab do; absent outside the animation workspace. */
+  animationTools?: AnimationToolWiring | undefined;
+  /** What the tools of the render tab do; absent outside the render workspace. */
+  renderTools?: RenderToolWiring | undefined;
 }
 
 export interface ToolbarContext extends ToolbarWiring {

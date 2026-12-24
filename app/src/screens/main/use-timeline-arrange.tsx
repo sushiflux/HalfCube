@@ -20,6 +20,9 @@ import { editBlockReason } from "./timeline-edit-model.ts";
 import { stepNameIn, type StepFilter } from "./timeline-filter.ts";
 import type { Failure } from "./report.tsx";
 import type { StatusMessage } from "./use-status-line.ts";
+import { linkedOfError } from "./linked-part-model.ts";
+import { linkedText } from "../../model/linked-text.ts";
+import { linkedPartOf } from "../../document/links.ts";
 
 export interface TimelineArrangeOptions {
   model: HalfCubeModelImpl;
@@ -66,7 +69,9 @@ export function useTimelineArrange({ model, doc, filter, sketchOpen, commandRunn
     async (id: string, params: Record<string, unknown>, failure: { title: string; code: string; text: string }): Promise<Record<string, unknown> | null> => {
       const answer = await model.commands.run(id, params, { source: "ui" });
       if (answer.ok) return answer.result as Record<string, unknown>;
-      if (answer.error.code === "busy") show({ text: t("steps.timeline.busy"), tone: "warning" });
+      const linked = linkedOfError(answer.error);
+      if (linked !== null) show({ text: linkedText(t, linked), tone: "warning" });
+      else if (answer.error.code === "busy") show({ text: t("steps.timeline.busy"), tone: "warning" });
       else void report({ ...failure, error: new Error(answer.error.message) });
       return null;
     },
@@ -233,7 +238,8 @@ export function useTimelineArrange({ model, doc, filter, sketchOpen, commandRunn
   );
 
   const grouping: GroupProps = {
-    groups: groupsShown ? groupsOf(doc) : NO_GROUPS,
+    // The groups a part from a file brought along stay folded into its sign.
+    groups: groupsShown ? (doc.links === undefined ? groupsOf(doc) : groupsOf(doc).filter((g) => linkedPartOf(doc, g.id) === null)) : NO_GROUPS,
     picked: picked.filter((id) => filter.visible.has(id)),
     onPick: setPicked,
     open,

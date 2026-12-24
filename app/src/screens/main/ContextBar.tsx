@@ -3,6 +3,8 @@
 // path and the plane. In an assembly the line on the left has the colour of the active component, the path leads down to it and "Zur Baugruppe" makes the top
 // component the active one; while that one is active the badge says how many components there are.
 //
+// A part that is there several times says so behind its name: what is changed here changes at every place.
+//
 // Where it sits: 8 px below the top and 12 px from the left edge of the body of view 0 (the top-left view). With several views (or one shown
 // alone) that is under the 30 px header of the view, and the badge is as wide as the view leaves room for beside its axis navigator; a longer
 // text wraps to a second row instead of being cut. Everything else that opens at the top left or the top centre (sketch prompt, extrude panel,
@@ -41,8 +43,11 @@ const ONE_ROW_MAX_HEIGHT = 32;
 
 export interface ContextBarProps {
   componentName: string;
-  /** An assembly: the line colour of the active component, the names on the way down to it (itself last), how many components there are besides the top one. */
-  assembly?: { line: string; path: readonly string[]; count: number; onToAssembly: () => void } | undefined;
+  /**
+   * An assembly: the line colour of the active component, the names on the way down to it (itself last), how many components there are besides the top one;
+   * `also`: that the part is there several times and whom its changes reach ("Änderungen gelten auch für 3 weitere"); `alsoWhere` names those places (its tooltip).
+   */
+  assembly?: { line: string; path: readonly string[]; count: number; onToAssembly: () => void; also?: string | undefined; alsoWhere?: string | undefined } | undefined;
   /** Name of the sketch being edited and where it lies, as the whole phrase ("Ebene Oben (XY)", "auf Fläche von Körper1"). */
   sketch: { name: string; contextPlane: string } | null;
   /**
@@ -104,13 +109,15 @@ export function ContextBar({ componentName, assembly, sketch, onClearance }: Con
   const line = <span aria-hidden="true" data-testid="context-line" className="absolute top-0 bottom-0 left-0 w-[3px] bg-primary" style={assembly ? { background: assembly.line } : undefined} />;
   const label = sketch ? t("main.context.sketchEditing") : t("main.context.activeComponent");
   // What the plane line says (or, in an assembly under a sub-component, the button that replaces it).
+  // The badge with the names of the other places, as the compact forms say it in one line.
+  const also = assembly?.also === undefined ? undefined : assembly.alsoWhere === undefined ? assembly.also : `${assembly.also} (${assembly.alsoWhere})`;
   const info = sketch ? sketch.contextPlane : !assembly ? t("main.context.single") : assembly.count === 1 ? t("steps.component.assemblyOne") : t("steps.component.assembly", { count: assembly.count });
 
   if (form !== "full") {
     // The compact row: the icon and the name of what is edited (the sketch while one is open, else the active component).
     const shown = sketch ? sketch.name : (path[path.length - 1] ?? componentName);
     const wholePath = [...path, ...(sketch ? [sketch.name] : [])].join(" › ");
-    const whole = `${label}: ${wholePath}${toAssembly ? "" : ` · ${info}`}`;
+    const whole = `${label}: ${wholePath}${also ? ` · ${also}` : ""}${toAssembly ? "" : ` · ${info}`}`;
     return (
       <div
         ref={ref}
@@ -133,7 +140,7 @@ export function ContextBar({ componentName, assembly, sketch, onClearance }: Con
           </span>
         </Tip>
         {/* The words that left the row: still read by a screen reader (and found by the tooltip above for everyone else). */}
-        <span className="sr-only">{`${label}: ${wholePath}`}</span>
+        <span className="sr-only">{`${label}: ${wholePath}${also ? ` · ${also}` : ""}`}</span>
         {assembly && toAssembly ? (
           <Tip label={t("steps.component.toAssemblyTip")} fixed align="end" side="bottom">
             <button
@@ -193,6 +200,22 @@ export function ContextBar({ componentName, assembly, sketch, onClearance }: Con
             </span>
         ) : null}
       </span>
+      {assembly?.also ? (
+        <Tip label={assembly.alsoWhere ?? assembly.also} fixed align="start" side="bottom" className="max-w-full">
+          {/* Focusable, so the names of the other places reach the keyboard too; a screen reader gets them as the description. */}
+          <span
+            data-testid="context-also"
+            tabIndex={0}
+            aria-label={assembly.alsoWhere ? `${assembly.also}. ${assembly.alsoWhere}` : assembly.also}
+            className="inline-flex max-w-full items-center gap-1.5 rounded-ctl leading-[1.2] font-medium text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            <span aria-hidden="true" className="flex shrink-0 text-[14px]">
+              <Glyph name="partsEqual" />
+            </span>
+            <span aria-hidden="true">{assembly.also}</span>
+          </span>
+        </Tip>
+      ) : null}
       {assembly && toAssembly ? (
         <Tip label={t("steps.component.toAssemblyTip")} side="bottom">
           <button

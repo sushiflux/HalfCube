@@ -9,6 +9,7 @@
 // may keep it (for example in its URL) to find its file again. Tokens are released with `release`, or all at once when
 // the window closes.
 import { branding } from "../branding.ts";
+import type { SourcesBridge } from "./source-types.ts";
 
 export const IPC_FILES_OPEN = `${branding.slug}:files-open`;
 /** Choosing a mesh file to insert (STL, OBJ): reads it and nothing more; no token, no lock. */
@@ -50,7 +51,7 @@ export type FileErrorCode =
   | "HC-FILE-007"
   /** The chosen mesh file is neither an STL nor an OBJ file by its extension; nothing was read. */
   | "HC-FILE-008"
-  /** The file chosen to import is no STEP, IGES or 3MF file by its content (whatever its extension says); nothing was imported. */
+  /** The file chosen to import is none the program imports by its content (whatever its extension says); nothing was imported. */
   | "HC-FILE-009"
   /**
    * The engine could not read the file chosen to import (engine: cad_unreadable or mesh_unreadable with the reason, limit_exceeded, the engine not
@@ -59,6 +60,8 @@ export type FileErrorCode =
   | "HC-FILE-017"
   /** The import window refuses a file: together with the document's mesh files the project file would become too large. Nothing was imported. */
   | "HC-FILE-018"
+  /** A project could not be inserted into the open document (a limit of the document, or the engine does not accept the result). Nothing was changed. */
+  | "HC-FILE-019"
   /** Saving failed: no space left on the target drive (or the quota is used up). */
   | "HC-FILE-010"
   /** Saving failed: no permission to write (also a read-only file, folder or drive). */
@@ -144,6 +147,11 @@ export interface FileOpenRequest {
    * file to import (answer "imported"), never opened as a project. Not together with a token.
    */
   importOnly?: boolean;
+  /**
+   * Choosing the file of a linked part: the native dialog offers project files only, and what it chooses is read and answered as "imported", never opened as the
+   * document. Another file typed in there is refused with HC-FILE-003. Not together with a token or importOnly.
+   */
+  projectOnly?: boolean;
 }
 
 export type FileOpenResult =
@@ -152,7 +160,7 @@ export type FileOpenResult =
       token: string;
       /** File name with extension, for the title bar and the recent list. */
       displayName: string;
-      /** Full path, for display only (the page never sends it back). */
+      /** Full path, for display only (the page never sends it back). Only the name for a file opened from a linked part (source-types.ts `open`) or bound by a restore, also in later answers about it. */
       displayPath: string;
       bytes: Uint8Array;
       lock: LockState;
@@ -161,7 +169,13 @@ export type FileOpenResult =
    * A file to import (one of IMPORT_FILE_EXTENSIONS): its bytes and its name, no token and no lock, because the program never writes it and does not
    * come back to it. The page finds out from the content what it is.
    */
-  | { kind: "imported"; displayName: string; bytes: Uint8Array }
+  | {
+      kind: "imported";
+      displayName: string;
+      bytes: Uint8Array;
+      /** For a project file: the key of its place (source-types.ts), so it can be remembered as the file of a linked part. Absent where places are not kept. */
+      source?: string;
+    }
   /** The user closed the dialog without choosing a file. */
   | { kind: "cancelled" }
   /**
@@ -344,4 +358,6 @@ export interface FilesBridge {
   markCrashed(): void;
   /** Autosave and crash recovery. */
   recovery: RecoveryBridge;
+  /** The files of linked parts: where they are and whether they changed. Absent where there is no drive to look at (the demo). */
+  sources?: SourcesBridge;
 }

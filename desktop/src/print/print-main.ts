@@ -11,6 +11,7 @@ import { isAbsolute, join, resolve } from "node:path";
 import { MAX_PRINT_BYTES } from "../../../app/src/print/print-types.ts";
 import type { Frame } from "../files/files-ipc.ts";
 import { nodeFs, nodeSystem } from "../files/node-ports.ts";
+import { systemProgram } from "../system-program.ts";
 import { loggingLauncher, nodeLauncher } from "./launcher.ts";
 import type { CacheFsPort } from "./print-cache.ts";
 import { installPrintIpc } from "./print-ipc.ts";
@@ -49,10 +50,8 @@ async function isFile(path: string): Promise<boolean> {
  * below still apply.
  */
 function readRegistry(root: string): Promise<string> {
-  const systemRoot = process.env["SystemRoot"] ?? "C:\\Windows";
-  const reg = join(systemRoot, "System32", "reg.exe");
   return new Promise((resolveText) => {
-    execFile(reg, ["query", root, "/s"], { windowsHide: true, timeout: 15_000, maxBuffer: REG_MAX_BYTES, encoding: "utf8" }, (error, stdout) => resolveText(error ? "" : stdout));
+    execFile(systemProgram("reg.exe"), ["query", root, "/s"], { windowsHide: true, timeout: 15_000, maxBuffer: REG_MAX_BYTES, encoding: "utf8" }, (error, stdout) => resolveText(error ? "" : stdout));
   });
 }
 

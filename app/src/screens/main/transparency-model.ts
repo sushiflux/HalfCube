@@ -15,7 +15,7 @@ import type { HalfCubeDocument } from "../../document/types.ts";
 import type { EntityRef } from "../../viewport/types.ts";
 
 /** Where the menu was asked for: a row of the browser tree or the 3D view (the menu returns the focus to a row). */
-export type TransparencySource = { kind: "tree"; rowId: string } | { kind: "view" };
+export type TransparencySource = { kind: "tree"; rowId: string } | { kind: "view"; rowId?: string | undefined };
 
 /** One request to open the menu. */
 export interface TransparencyRequest {

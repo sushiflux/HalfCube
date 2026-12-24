@@ -30,6 +30,9 @@ import type { EngineLink } from "./engine-link.ts";
 import type { ModelEditorHost } from "./preview-host.ts";
 import { EXTRUDE_DEFAULT_LENGTH } from "../steps/extrude/defaults.ts";
 import { editExtrudeEditor, startExtrudeEditor, startFaceExtrudeEditor, type ExtrudeStartContext } from "../steps/extrude/start.ts";
+import { desktopRenderConnect } from "../render/connection.ts";
+import { RenderSession } from "../render/session.ts";
+import { ProjectPictures } from "../render/pictures.ts";
 import { ModelMeshes } from "./meshes.ts";
 import { ModelSync } from "./model-sync.ts";
 import { isNamedBy } from "./reference-names.ts";
@@ -60,6 +63,10 @@ export class HalfCubeModelImpl implements HalfCubeModel {
   readonly sync: ModelSync;
   /** The mesh files of the document. */
   readonly meshes: ModelMeshes;
+  /** The rendered pictures of the project. */
+  readonly pictures = new ProjectPictures();
+  /** Makes rendered pictures of the document. */
+  readonly render: RenderSession;
   /** Asks the engine for the meshes and comb samples of the analysis displays. */
   readonly analysis: AnalysisService;
   /** Asks the engine for the largest value of a step's number while its dialog is open (model.maxValue). */
@@ -81,6 +88,14 @@ export class HalfCubeModelImpl implements HalfCubeModel {
       meshes: this.meshes,
       ...(options.clock ? { clock: options.clock } : {}),
       ...(options.displayAccuracy ? { displayAccuracy: options.displayAccuracy } : {}),
+    });
+    this.render = new RenderSession({
+      store: this.document,
+      view: () => this.sync.getView(),
+      analysis: this.analysis,
+      pictures: this.pictures,
+      connect: desktopRenderConnect(),
+      log: (line) => console.warn(line),
     });
     this.maxValues = new MaxValueService(link, { document: () => this.sync.shownDocument(), accuracy: () => this.sync.displayAccuracy }, options.clock);
   }
@@ -266,7 +281,7 @@ export class HalfCubeModelImpl implements HalfCubeModel {
     const doc = this.document.getSnapshot();
     if (!bodyOf(doc, face.body)) throw new Error(`The document has no body "${face.body}".`);
     const refs = [face.body, face.face];
-    const refusal = facePlaneRefusal(doc, featureId, face);
+    const refusal = facePlaneRefusal(doc, featureId, face, this.document.activeComponent);
     if (refusal) {
       const what = refusal === "bodyNotBefore" ? `the body "${face.body}" is not made by a step before the sketch` : `the face "${face.face}" is made at or after the sketch step`;
       throw new SketchPlaneError(featureId ?? "", null, `The face cannot carry the sketch: ${what}.`);

@@ -2,14 +2,14 @@
 // from the smallest to the largest value, and a line with "max. 17,07 mm · Kante 3 begrenzt". Both stand in the column of the fields; the
 // column of the names stays empty. The slider is always there and needs no key; while the end is not known its track is dashed and it has no
 // knob, and the line says why ("Maximum wird berechnet …", "max. nicht ermittelt · Zeitgrenze erreicht"). Every state takes the same room, so
-// the dialog never changes its size when the answer comes.
+// the dialog never changes its size when the answer comes: a line too long for the column wraps, and the room of the longest one is kept (`reserve`).
 //
 // The slider moves the value in steps of the shown precision and never beyond its end (a too large value only comes by typing); every move goes
 // to the field above at once, so the preview follows the knob. What a release does is the command's business: the step is stored once, at OK.
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { cx } from "../cx.ts";
 import { Tip } from "../Tip.tsx";
-import type { LimitFieldSpec, LimitSlider, LimitValue } from "./types.ts";
+import type { LimitFieldSpec, LimitLineTexts, LimitSlider, LimitValue } from "./types.ts";
 
 /** The value a key gives: arrows one step, Page ten steps, Home and End the ends; null for any other key. */
 export function limitKeyValue(key: string, s: Pick<LimitSlider, "value" | "min" | "max" | "step">): number | null {
@@ -130,11 +130,36 @@ function TakeButton({ value, kind }: { value: LimitValue; kind: "max" | "min" })
         onClick={value.onTake}
         data-testid={value.testId}
         data-limit={kind}
-        className="-ml-1 inline-flex h-[18px] flex-none cursor-pointer items-center rounded-ctl border-0 bg-transparent px-1 text-[12.5px] font-semibold whitespace-nowrap text-usage-mark hover:bg-surface-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+        className={cx(VALUE_TEXT, "cursor-pointer rounded-ctl border-0 bg-transparent text-usage-mark hover:bg-surface-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary")}
       >
         {value.text}
       </button>
     </Tip>
+  );
+}
+
+/** The dot that parts two pieces of the line stands in the padding left of the second one; at the start of a wrapped line it lies outside the clip of LINE. */
+const PIECE = "relative flex max-w-full pl-2.5";
+const DOT = "before:absolute before:top-0 before:left-px before:text-[11.5px] before:leading-[18px] before:text-muted before:content-['·']";
+/** The pieces wrap onto the next line when the column is too narrow, never cut. The clip leaves 4 px for a focus ring. */
+const LINE = "col-start-1 row-start-1 -ml-2.5 flex min-w-0 flex-wrap items-center self-start [clip-path:inset(-4px_-4px_-4px_6px)]";
+const VALUE_TEXT = "-ml-1 inline-flex h-[18px] items-center px-1 text-[12.5px] font-semibold whitespace-nowrap";
+const LEAD_TEXT = "-mr-1.5 text-[11.5px] leading-[18px] font-medium";
+const NOTE_TEXT = "block text-[12px] leading-[18px]";
+const DETAIL_TEXT = "block text-[11.5px] leading-[18px]";
+
+/** An invisible copy of a line the row can show: it takes the room of that line, and its words are never page text. */
+function ReservedLine({ texts }: { texts: LimitLineTexts }) {
+  const copy = "after:content-[attr(data-reserve)]";
+  const parts = ([["lead", LEAD_TEXT], ["min", VALUE_TEXT], ["max", VALUE_TEXT], ["note", NOTE_TEXT], ["detail", `${DETAIL_TEXT} font-semibold`]] as const).filter(([key]) => texts[key] !== undefined);
+  return (
+    <div aria-hidden="true" className={cx(LINE, "invisible")} data-limit-reserve="">
+      {parts.map(([key, look]) => (
+        <span key={key} className={PIECE}>
+          <span className={cx(look, copy)} data-reserve={key === "lead" ? `${texts.lead}:` : texts[key]} />
+        </span>
+      ))}
+    </div>
   );
 }
 
@@ -147,23 +172,43 @@ export function LimitField({ spec }: { spec: LimitFieldSpec }) {
     <div className="flex flex-col gap-0.5 pt-0.5 pr-1" data-testid={spec.testId} data-limit-state={state} data-kind="limit">
       {spec.slider ? <Slider spec={spec.slider} testId={spec.testId} /> : null}
       {line ? (
-        <div className="flex min-h-[18px] min-w-0 flex-nowrap items-center gap-1 overflow-hidden whitespace-nowrap" data-testid={spec.testId ? `${spec.testId}-line` : undefined} aria-live="polite">
-          {spec.lead !== undefined ? <span className="flex-none text-[11.5px] leading-[14px] font-medium text-muted" data-limit-part="lead">{spec.lead}:</span> : null}
-          {spec.min ? <TakeButton value={spec.min} kind="min" /> : null}
-          {spec.min && spec.max ? <span className="text-[11.5px] text-muted">·</span> : null}
-          {spec.max ? <TakeButton value={spec.max} kind="max" /> : null}
-          {spec.note !== undefined ? <span className="text-[12px] leading-[15px] text-muted" data-limit-part="note">{spec.note}</span> : null}
-          {spec.detail !== undefined ? (
-            <span
-              className={cx("min-w-0 truncate text-[11.5px] leading-[14px]", spec.detailHot ? "font-semibold text-fg" : "text-muted")}
-              data-limit-part="detail"
-              data-hot={spec.detailHot ? "" : undefined}
-              onPointerEnter={spec.onDetailHover ? () => spec.onDetailHover?.(true) : undefined}
-              onPointerLeave={spec.onDetailHover ? () => spec.onDetailHover?.(false) : undefined}
-            >
-              · {spec.detail}
-            </span>
-          ) : null}
+        <div className="grid min-h-[18px] min-w-0">
+          <div className={LINE} data-testid={spec.testId ? `${spec.testId}-line` : undefined} aria-live="polite">
+            {spec.lead !== undefined ? (
+              <span className={PIECE}>
+                <span className={cx(LEAD_TEXT, "text-muted")} data-limit-part="lead">{spec.lead}:</span>
+              </span>
+            ) : null}
+            {spec.min ? (
+              <span className={PIECE}>
+                <TakeButton value={spec.min} kind="min" />
+              </span>
+            ) : null}
+            {spec.max ? (
+              <span className={cx(PIECE, spec.min && DOT)}>
+                <TakeButton value={spec.max} kind="max" />
+              </span>
+            ) : null}
+            {spec.note !== undefined ? (
+              <span className={PIECE}>
+                <span className={cx(NOTE_TEXT, "text-muted")} data-limit-part="note">{spec.note}</span>
+              </span>
+            ) : null}
+            {spec.detail !== undefined ? (
+              <span className={cx(PIECE, DOT)}>
+                <span
+                  className={cx(DETAIL_TEXT, spec.detailHot ? "font-semibold text-fg" : "text-muted")}
+                  data-limit-part="detail"
+                  data-hot={spec.detailHot ? "" : undefined}
+                  onPointerEnter={spec.onDetailHover ? () => spec.onDetailHover?.(true) : undefined}
+                  onPointerLeave={spec.onDetailHover ? () => spec.onDetailHover?.(false) : undefined}
+                >
+                  {spec.detail}
+                </span>
+              </span>
+            ) : null}
+          </div>
+          {spec.reserve?.map((texts) => <ReservedLine key={JSON.stringify(texts)} texts={texts} />)}
         </div>
       ) : null}
     </div>

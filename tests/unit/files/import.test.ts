@@ -166,6 +166,13 @@ describe("the document of a STEP or IGES file", () => {
 });
 
 describe("the document of a 3MF file", () => {
+  it("can be taken in twice: the second group of steps gets a number behind its name", () => {
+    const first = threeMfDocument(empty(), "Druck", threeMfRead(), new Uint8Array([1]), labels).doc;
+    const { doc } = threeMfDocument(first, "Druck", threeMfRead(), new Uint8Array([1]), labels);
+    expect(doc.stepGroups!.map((g) => g.name)).toEqual(["Druck", "Druck 2"]);
+    expect(documentProblems(doc)).toEqual([]);
+  });
+
   it("has one mesh step per object in a timeline group, each with its part, in mm", () => {
     const file = new Uint8Array([9, 9]);
     const { doc, files, report } = threeMfDocument(empty(), "Druck", threeMfRead(), file, labels);

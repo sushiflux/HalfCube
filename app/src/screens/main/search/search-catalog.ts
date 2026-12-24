@@ -14,10 +14,12 @@ import type { ToolId } from "../../sketch/tool.ts";
 import { sketchToolKeyLabel } from "../../sketch/tools.ts";
 import type { MessageKey } from "../../../i18n/types.ts";
 import { lockedReason } from "../../../platform-limits.ts";
+import { workspaceAllows } from "../workspace-lock.ts";
 import type { GlyphName } from "../../../ui/glyph-data.ts";
 import { TAB_GROUPS, type ToolbarGroupId, type ToolbarTab, type ToolView } from "../toolbar-types.ts";
 import { SETTINGS_GLYPH, SETTINGS_INDEX, SETTINGS_TAB_LABEL, targetOf, type SettingsTarget } from "./settings-index.ts";
 import type { Point, SearchEntry } from "./search-model.ts";
+import type { ComponentAction, ComponentEntry } from "../ComponentMenus.tsx";
 
 /** The icon of each entry of the Datei menu (the menu itself shows none). */
 const MENU_GLYPH: Record<FileCommandKey, GlyphName> = { new: "document", open: "folder", save: "deviceFloppy", saveAs: "deviceFloppy", import: "fileImport", export: "fileExport", print: "printer" };
@@ -29,10 +31,16 @@ export interface CatalogInput {
   t: Translate;
   /** A sketch is open. */
   inSketch: boolean;
+  /** Why what changes the model is locked (the animation workspace), or null or absent: nothing is. */
+  outsideDesign?: string | null | undefined;
   /** The tools of the body tab (toolViews("body", ...)). */
   bodyViews: readonly ToolView[];
   /** The tools of the register that belong to the sketch tab (toolViews("sketch", ...)): the entries of its groups that are no sketch tools. */
   sketchViews: readonly ToolView[];
+  /** The tools of the animation tab (toolViews("animation", ...)) in that workspace; empty or absent outside it. */
+  animationViews?: readonly ToolView[];
+  /** The same for the render workspace. */
+  renderViews?: readonly ToolView[];
   /** The open sketch's tools; null when no sketch is open or it is not ready. */
   session: { setTool: (id: ToolId) => void } | null;
   /** Where a tool that opens a menu under its button opens it: a rectangle at the point the search stood. */
@@ -53,6 +61,9 @@ export interface CatalogInput {
   };
   /** The manual beside the view: the entry opens it at the section of what the reader is doing (or closes it, like the book of the title bar). */
   help: { open: () => void };
+  /** What can be done with the part chosen in the browser tree (part-rows.ts), and the call that does it. */
+  parts: readonly ComponentEntry[];
+  runPart: (action: ComponentAction) => void;
   /** The hints of the live helper: the entry shows them again; `waiting` is the reason they cannot show now (a dialog or a running command), or null. */
   hints: { show: () => void; waiting: string | null };
   /** Going back and forward through the views of the 3D view. */
@@ -65,7 +76,7 @@ const groupLabel = (tab: ToolbarTab, group: ToolbarGroupId): MessageKey | undefi
 
 const place = (t: Translate, tab: ToolbarTab, group: ToolbarGroupId): string => {
   const label = groupLabel(tab, group);
-  const tabName = t(tab === "body" ? "main.toolbar.tabBody" : "main.toolbar.tabSketch");
+  const tabName = t(({ body: "main.toolbar.tabBody", sketch: "main.toolbar.tabSketch", animation: "main.workspace.tabMove", render: "main.render.tab" } as const)[tab]);
   return label ? `${tabName}${WHERE_SEPARATOR}${t(label)}` : tabName;
 };
 
@@ -92,6 +103,10 @@ export function buildCatalog(input: CatalogInput): SearchEntry[] {
     };
   };
 
+  // The tools of the animation or the render workspace stand first while it is open.
+  for (const view of input.animationViews ?? []) entries.push(toolEntry(view, view.id, "animation", null));
+  for (const view of input.renderViews ?? []) entries.push(toolEntry(view, view.id, "render", null));
+
   // The tools of the body tab. A tool the sketch tab has too under the same name (the parameter dialog) is one entry; inside a sketch it takes the sketch
   // tab's state, otherwise a body tool is not usable while a sketch is open (the body tab is not shown then).
   const sketchTwin = (view: ToolView): ToolView | undefined => input.sketchViews.find((other) => other.label === view.label);
@@ -115,7 +130,7 @@ export function buildCatalog(input: CatalogInput): SearchEntry[] {
       name: label,
       where: place(t, "sketch", module.toolbar.group),
       keys: sketchToolKeyLabel(module.id) || undefined,
-      unavailable: lockedReason("sketchTool", module.id) ?? (!inSketch ? t("main.search.needsSketch") : session === null ? t("main.toolbar.engineNotReady") : null),
+      unavailable: lockedReason("sketchTool", module.id) ?? input.outsideDesign ?? (!inSketch ? t("main.search.needsSketch") : session === null ? t("main.toolbar.engineNotReady") : null),
       run: () => session?.setTool(module.id),
     });
   }
@@ -129,7 +144,7 @@ export function buildCatalog(input: CatalogInput): SearchEntry[] {
       name: t(entry.label),
       where: t("files.menu.label"),
       keys: entry.shortcut === null ? undefined : t(entry.shortcut),
-      unavailable: lockedReason("file", entry.key) ?? (!menu.files ? t("main.search.noFiles") : entry.key === "save" && !menu.canSave ? t("main.search.nothingToSave") : null),
+      unavailable: lockedReason("file", entry.key) ?? (input.outsideDesign && !workspaceAllows("animation", "file", entry.key) ? input.outsideDesign : null) ?? (!menu.files ? t("main.search.noFiles") : entry.key === "save" && !menu.canSave ? t("main.search.nothingToSave") : null),
       run: () => menu.run(entry.key),
     });
   }
@@ -180,6 +195,11 @@ export function buildCatalog(input: CatalogInput): SearchEntry[] {
     run: () => input.hints.show(),
   });
 
+  // The part chosen in the browser tree: the entries of its menu, each with its reason when it cannot be used.
+  for (const entry of input.parts) {
+    entries.push({ id: `part:${entry.action}`, kind: "menu", glyph: entry.glyph ?? "component", name: entry.label, where: t("steps.occurrence.searchWhere"), keys: entry.keys, unavailable: entry.blocked ?? null, run: () => input.runPart(entry.action) });
+  }
+
   // The earlier views of the 3D view (its fixed keys are no commands of the key map).
   for (const way of ["previous", "next"] as const) {
     entries.push({
@@ -197,6 +217,7 @@ export function buildCatalog(input: CatalogInput): SearchEntry[] {
 
   // The settings: opening the dialog on the row; the setting itself is changed there and nowhere else.
   for (const setting of SETTINGS_INDEX) {
+    if (setting.shown?.() === false) continue;
     entries.push({
       id: `setting:${setting.id}`,
       kind: "setting",

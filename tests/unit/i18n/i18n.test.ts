@@ -61,6 +61,15 @@ describe("catalogue parity (the type system already rejects a missing key; this 
     const same = [...de].filter(([key, text]) => en.get(key) === text && /[a-zäöüß]{4,}/i.test(text));
     // Texts that are the same in both languages on purpose (names, code-like or template-only texts).
     const allowed = new Set([
+      // Only the sign and the number ("×4").
+      "steps.occurrence.times",
+      // A place and the assemblies around it ("{place} in {around}"): the word "in" is the same in both.
+      "steps.occurrence.placeIn",
+      // The word "Animation" is the same in both.
+      "steps.animation.defaultName",
+      // The name of the saved video and its size, and how far a video is: no words.
+      "steps.video.percent",
+      "steps.video.savedAs",
       "theme.graphit",
       // The key "Enter" is called the same on both keyboards.
       "main.keyNames.Enter",
@@ -215,6 +224,33 @@ describe("catalogue parity (the type system already rejects a missing key; this 
       // Components: the field "Name" is the same word in both languages; the tooltip of a step only joins its name and its component.
       "steps.component.nameLabel",
       "steps.component.stepOf",
+      // Connections: the name of a new one only joins the names of its two parts ("{moving} – {target}").
+      "steps.joint.name",
+      // Moving a connection: the name of a value with its number ("Winkel 2", "Angle 2") only joins the two.
+      "steps.joint.motion.valueNumbered",
+      // The animation workspace: "Animation" is the same word in both languages.
+      "main.workspace.animation",
+      "main.workspace.keyScope",
+      "main.workspace.keyGroup",
+      // The animation's timeline: a number with the sign of the second, the row of the texts ("Text"), and a part with the name of its joint in brackets.
+      "main.animationTimeline.seconds",
+      "main.animationTimeline.rowText",
+      "main.animationTimeline.jointChoice",
+      // The tools of the animation: "Text" and the name of the menu of an animation in the tree are the same words in both languages.
+      "main.animationTools.text.label",
+      "main.animationTools.tree.menu",
+      // The render workspace: "Format", "Normal", "Standard", "Studio", "neutral" and "warm" are the same words, "Full HD" is a name, and the time has only units.
+      "main.render.format.label",
+      "main.render.angle.normal",
+      "main.render.quality.standard",
+      "main.render.size.small",
+      "main.render.size.fullHd",
+      "main.render.size.wqhd",
+      "main.render.minutes",
+      "main.render.hours",
+      "main.render.mood.studio",
+      "main.render.warmthWords.middle",
+      "main.render.warmthWords.high",
     ]);
     const unexpected = same.map(([key]) => key).filter((key) => !allowed.has(key));
     expect(unexpected).toEqual([]);

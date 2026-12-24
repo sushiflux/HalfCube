@@ -2,6 +2,7 @@
 // are chosen with clicks in the view, then the thickness, the side (outside, inside, both), and the result ("new body", "join", "cut", "intersect")
 // with the bodies it works on. Every row has its room from the start, so nothing moves when a hint, a problem or a preview appears.
 import { useMemo } from "react";
+import { useNewStepComponent } from "../common/new-step-component.ts";
 import { unitLabelOf } from "../../document/display.ts";
 import { bodiesBefore } from "../../document/extrude-input.ts";
 import { documentScope, fieldSlotId } from "../../document/expression-bindings.ts";
@@ -32,6 +33,7 @@ const SIDE_TIP_KEY: Readonly<Record<ThickenSide, "sideOutsideTip" | "sideInsideT
 
 export function ThickenPanel({ command, state, doc }: ThickenPanelProps) {
   const { t, language } = useI18n();
+  const newIn = useNewStepComponent();
   const newComponent = useNewComponent({ featureId: state.featureId, mode: state.mode, makesBody: state.operation === "newBody" });
   const comma = usesDecimalComma(language);
   const failure = state.failure;
@@ -67,7 +69,7 @@ export function ThickenPanel({ command, state, doc }: ThickenPanelProps) {
     problem: errorText !== null || quietWhy !== null || facesMisfit !== null,
   };
 
-  const offered = bodiesBefore(doc, state.mode === "edit" ? state.featureId : null);
+  const offered = bodiesBefore(doc, state.mode === "edit" ? state.featureId : null, newIn);
   const targetOperation = state.operation === "newBody" ? "join" : state.operation;
   const scope = documentScope(doc, featureId === null ? undefined : fieldSlotId(featureId, ["thickness"]));
 

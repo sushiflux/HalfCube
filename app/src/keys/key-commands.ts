@@ -1,7 +1,8 @@
 // The commands of the key map, built from what the program already has (nothing here is a list of its own that could drift from the program):
 //   - every built tool of the body tab, read from the toolbar register (a planned tool, shown disabled in the toolbar, has no key);
 //   - every sketch tool, read from the sketch tool register;
-//   - the selection keys of the navigation bar and the command search.
+//   - the selection keys of the navigation bar and the command search;
+//   - the keys of the animation workspace.
 // The fixed keys (Space, digits, Ctrl shortcuts, Esc …) are no commands of the list; they are shown with a lock (FIXED_KEYS).
 //
 // Built on first use, not when this file loads: the toolbar register loads the step kinds, whose modules import code that imports this file again.
@@ -14,7 +15,7 @@ import type { KeyCommandScope, KeyScope } from "./keymap.ts";
 import type { ReservedKey } from "./keymap-schema.ts";
 
 /** The groups of the list on the settings page, in their order. */
-export const KEY_GROUPS = ["bodyCreate", "bodyModify", "bodyConstruct", "bodyInspect", "bodyInsert", "sketchCreate", "sketchModify", "sketchDimension", "sketchConstraints", "select", "search"] as const;
+export const KEY_GROUPS = ["bodyCreate", "bodyModify", "bodyConstruct", "bodyInspect", "bodyInsert", "sketchCreate", "sketchModify", "sketchDimension", "sketchConstraints", "animation", "select", "search"] as const;
 export type KeyGroupId = (typeof KEY_GROUPS)[number];
 
 export interface KeyCommand extends KeyCommandScope {
@@ -33,6 +34,8 @@ export const sketchCommandId = (toolId: string): string => `sketch:${toolId}`;
 /** The id of the Extrude command; its key works in an open sketch too (it ends the sketch and extrudes it), so its scope is "global". */
 export const EXTRUDE_COMMAND = "body:extrude";
 export const SEARCH_COMMAND = "search:open";
+/** Plays or pauses the animation; only in the animation workspace. */
+export const PLAY_COMMAND = "animation:play";
 
 /** The selection keys (navigation bar): W switches the selection kind, Shift + F opens the filters, Shift + X "Durch auswählen", [ and ] the brush. */
 export const SELECT_COMMANDS = {
@@ -46,6 +49,7 @@ export const SELECT_COMMANDS = {
 const fixedLabel = (key: MessageKey) => (t: Translate) => t(key);
 
 const OTHER: readonly KeyCommand[] = [
+  { id: PLAY_COMMAND, scope: "animation", group: "animation", glyph: "playerPlay", label: fixedLabel("main.workspace.keyPlay") },
   { id: SELECT_COMMANDS.nextTool, scope: "body", group: "select", glyph: "selWindow", label: fixedLabel("main.keys.commands.nextTool") },
   { id: SELECT_COMMANDS.openFilters, scope: "body", group: "select", glyph: "selFilter", label: fixedLabel("main.keys.commands.filters") },
   { id: SELECT_COMMANDS.toggleThrough, scope: "body", group: "select", glyph: "selThrough", label: fixedLabel("main.keys.commands.through") },

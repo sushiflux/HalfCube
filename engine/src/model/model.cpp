@@ -433,13 +433,25 @@ std::map<std::string, std::int64_t> heldMeshes(const protocol::ModelSyncCommand&
     return out;
 }
 
-// Whether the application holds the very mesh this sync would send for the body. The key stands for the geometry and the accuracy, not for
-// the triangles: meshing the same shape again can cut it differently, because faces it shares with other states of the body keep the
-// triangles they have. So the mesh must also be no younger than the answer the application names. Revisions only grow, also across a
-// restart of the engine, so a mesh that was made after a restart is younger than everything the application holds.
-bool holds(const protocol::ModelSyncCommand& command, const std::map<std::string, std::int64_t>& held, const CachedBody& body) {
-    const auto it = held.find(body.mesh->info.meshKey);
-    return it != held.end() && it->second >= body.meshedAt && it->second < command.revision;
+// Whether the application holds the very mesh and description this sync would send under the key. The key stands for the geometry, the names
+// and the accuracy, not for the triangles: meshing the same shape again can cut it differently, because faces it shares with other states of
+// the body keep the triangles they have. So every answer from the one the application names up to now must have given this very mesh (`since`).
+// Revisions only grow, also across a restart of the engine, so what a new engine gives is younger than everything the application holds.
+bool holds(const protocol::ModelSyncCommand& command, const std::map<std::string, std::int64_t>& held, const std::string& meshKey, std::int64_t since) {
+    const auto it = held.find(meshKey);
+    return it != held.end() && it->second >= since && it->second < command.revision;
+}
+
+// A body the application holds with everything the answers said about it (model.sync.omitHeldBodies): what tells which one it is, and the
+// counts of its mesh.
+protocol::BodyResult heldBody(const protocol::BodyResult& whole) {
+    protocol::BodyResult out;
+    out.bodyId = whole.bodyId;
+    out.featureId = whole.featureId;
+    out.meshKey = whole.meshKey;
+    out.mesh = whole.mesh;
+    out.held = true;
+    return out;
 }
 
 } // namespace
@@ -638,6 +650,9 @@ Answer<protocol::ModelResult> Model::sync(const protocol::ModelSyncCommand& comm
     PayloadWriter w;
     double placeMs = 0.0;
     const std::map<std::string, std::int64_t> held = heldMeshes(command);
+    const bool omitHeld = command.omitHeldBodies.value_or(false);
+    std::set<std::string> named;  // the mesh keys of this answer and those the application holds: only they can be asked about again
+    for (const auto& [meshKey, revision] : held) named.insert(meshKey);
     std::size_t bodyCount = 0;
     std::vector<BodyToMesh> toMesh;
     std::vector<CachedBody*> meshedFor;
@@ -655,7 +670,7 @@ Answer<protocol::ModelResult> Model::sync(const protocol::ModelSyncCommand& comm
         toMesh, accuracy, cancelled,
         [&](std::size_t i, MeshedBody mesh) {
             meshedFor[i]->mesh = std::move(mesh);
-            meshedFor[i]->meshedAt = command.revision;
+            meshedFor[i]->made = ++made_;
         },
         [&](std::size_t done) { reportProgress(progress, "bodies", bodyCount - toMesh.size() + done, bodyCount); });
     meshMs += meshed.meshMs;
@@ -666,10 +681,15 @@ Answer<protocol::ModelResult> Model::sync(const protocol::ModelSyncCommand& comm
         CachedBody& b = *live->entry;
         const auto tp = Clock::now();
         bodyStep_[bodyId] = live->step;
-        protocol::BodyResult body = b.mesh->info;
+        const std::string& meshKey = b.mesh->info.meshKey;
+        Answered& given = answered_[meshKey];
+        if (given.made != b.made) given = Answered{b.made, command.revision};
+        named.insert(meshKey);
+        const bool isHeld = holds(command, held, meshKey, given.since);
+        protocol::BodyResult body = isHeld && omitHeld ? heldBody(b.mesh->info) : b.mesh->info;
         body.preview = std::any_of(live->chain.begin(), live->chain.end(), [&](const std::string& id) { return previewed.count(id) > 0; });
         const auto buffers = {&body.mesh.positions, &body.mesh.normals, &body.mesh.indices, &body.mesh.triangleFace, &body.mesh.edgePoints};
-        if (holds(command, held, b)) {
+        if (isHeld) {
             body.mesh.held = true;
             for (protocol::BufferRef* ref : buffers) *ref = protocol::BufferRef{};
         } else {
@@ -679,6 +699,7 @@ Answer<protocol::ModelResult> Model::sync(const protocol::ModelSyncCommand& comm
         m.bodies.push_back(std::move(body));
         placeMs += msSince(tp);
     }
+    std::erase_if(answered_, [&](const auto& entry) { return named.count(entry.first) == 0; });
     if (!rebuild.ended().empty()) m.endedBodies = rebuild.ended();
     out.payload = std::move(w.bytes());
     encodeMs += placeMs;
@@ -869,7 +890,7 @@ CachedStep* Model::takeSaved(const std::string& id, const std::string& key, cons
         // The application holds meshes by their key; one under another key would stand for another body.
         if (body.mesh->info.meshKey != meshKeyOf(step, body.id) || body.mesh->info.featureId != id) body.mesh.reset();
         // It comes to the application for the first time, like a mesh made now.
-        body.meshedAt = revision_;
+        body.made = ++made_;
     }
     CachedStep& stored = store(id, std::move(step));
     saved->serial = stored.serial;

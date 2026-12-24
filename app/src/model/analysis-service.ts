@@ -92,6 +92,11 @@ export class AnalysisService {
     return reply.finally(() => signal.removeEventListener("abort", cancel));
   }
 
+  /** The same requests as a link of their own, for what takes an engine link (the joints, model/joint-edit.ts): with the time limit of the analysis requests. */
+  get requests(): Pick<EngineLink, "request"> {
+    return { request: (command, options) => this.link.request(command, { ...options, timeoutMs: ANALYSIS_TIMEOUT_MS }) };
+  }
+
   /** Mesh and curvatures of the faces of one body. Rejects with the engine's error (unknown_body when the body is not in its last model). */
   async surface(request: SurfaceRequest): Promise<SurfaceAnalysis> {
     const { message, payload } = await this.request({ type: "analysis.surfaceCurvature", body: request.body, ...(request.faces ? { faces: [...request.faces] } : {}), accuracy: request.accuracy });

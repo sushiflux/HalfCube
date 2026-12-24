@@ -48,7 +48,7 @@ struct CachedBody {
     std::string id;
     BodyShape shape;
     std::optional<MeshedBody> mesh;
-    std::int64_t meshedAt = 0;  // the revision of the sync that made the mesh
+    std::uint64_t made = 0;  // which mesh this is (a counter of the model): a mesh key can come with another one when the body is meshed again
 };
 
 // The cache entry of one step: what its kind built for this key.
@@ -194,11 +194,20 @@ private:
     // body id -> the entry whose result it is, for the bodies the last sync built (entries of the last walk, never evicted before
     // the next sync clears this)
     std::map<std::string, const CachedStep*> bodyStep_;
+    // What the last answers gave under a mesh key: which mesh with its description (CachedBody::made), and the first revision since which it was
+    // always this one. Two results of a step can have the same mesh key (features::StepKey::reportOnly), so the key and the time a mesh was
+    // made do not tell which of them the application was given last.
+    struct Answered {
+        std::uint64_t made = 0;
+        std::int64_t since = 0;
+    };
+    std::map<std::string, Answered> answered_;  // for the bodies of the last answer and what the application named for it
     struct SavedSteps;
     std::shared_ptr<SavedSteps> saved_;  // what loadSteps brought, until a sync is done with it
     CacheLimits limits_;
     std::uint64_t serials_ = 0;  // counter for CachedStep::serial
     std::uint64_t uses_ = 0;   // counter for CachedStep::lastUse
+    std::uint64_t made_ = 0;   // counter for CachedBody::made
     std::uint64_t walks_ = 0;  // counter for CachedStep::walk; 0 is no walk
     std::int64_t revision_ = 0;
     DisplayAccuracy accuracy_ = DisplayAccuracy::Normal;  // of the last sync

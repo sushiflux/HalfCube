@@ -324,6 +324,26 @@ describe("the states of the handles (the session)", () => {
     expect(s.ringsOpen).toBe(false);
   });
 
+  it("keeps the rings closed under the pointer of the click that brought the handles up, until it was beside the pivot", () => {
+    const s = new MoveHandleSession();
+    s.setData({ ...rest, calm: true });
+    const c = px(iso, centre);
+    s.hoverAt(iso, lens, c.x, c.y);
+    s.hoverAt(iso, lens, c.x + 2, c.y);
+    expect(s.ringsOpen).toBe(false);
+    s.hoverAt(iso, lens, c.x + 400, c.y + 250);
+    s.hoverAt(iso, lens, c.x, c.y);
+    expect(s.ringsOpen).toBe(true);
+  });
+
+  it("counts a drag from the offset the host gives between the press and the first motion", () => {
+    const s = fresh();
+    const press = onShaft(iso, rest, 0, 0.5);
+    s.press(iso, lens, press.x, press.y);
+    s.setData({ ...rest, offset: [0, 0, 0] });
+    expect(s.release()).toMatchObject({ kind: "translate", offset: [0, 0, 0] });
+  });
+
   it("closes the rings when the pointer leaves the view", () => {
     const s = fresh();
     const c = px(iso, centre);

@@ -100,6 +100,9 @@ function checkContent(format: ExportFormatId, bytes: Uint8Array): void {
       if (count < 0 || startsWith(bytes, "solid") || bytes.byteLength !== 84 + 50 * count) throw new TypeError("bytes: a binary STL file has an 80-byte header, the triangle count and 50 bytes per triangle.");
       return;
     }
+    case "png":
+      if (!startsWith(bytes, "\u0089PNG\r\n\u001a\n")) throw new TypeError("bytes: a PNG file starts with its signature.");
+      return;
     case "3mf":
       if (!startsWith(bytes, "PK\u0003\u0004")) throw new TypeError("bytes: a 3MF file is a ZIP package.");
       return;
@@ -162,6 +165,55 @@ export function isUnsafeTarget(path: string, windows: boolean = process.platform
   return WINDOWS_DEVICE.test(stem);
 }
 
+/** What came out of a save dialog: a full path with the extension, a cancel, or a target that cannot be a plain file (reason: English, for the details). */
+export type SaveTarget = { kind: "picked"; path: string } | { kind: "cancelled" } | { kind: "refused"; path: string; reason: string };
+
+/**
+ * Asks for the target of a file in the system's save dialog and checks the answer. Every function that writes a file the page made goes through here
+ * (export, tables, video). `ask` shows the dialog, `what` names the function in the log.
+ */
+export async function pickSaveTarget(options: {
+  ask: (defaultPath: string | undefined) => Promise<string | null>;
+  fs: Pick<FsPort, "stat">;
+  extension: string;
+  /** The folder of the last file, where the dialog starts. */
+  lastDir: string | undefined;
+  suggestedName: string | undefined;
+  what: string;
+  log: (line: string) => void;
+}): Promise<SaveTarget> {
+  const { ask, fs, extension, lastDir, suggestedName, what, log } = options;
+  const name = suggestedName === undefined ? "" : withExportExtension(suggestedName, extension);
+  let defaultPath = lastDir !== undefined ? join(lastDir, name) : name === "" ? undefined : name;
+  for (;;) {
+    const picked = await ask(defaultPath);
+    if (picked === null) return { kind: "cancelled" };
+    if (!isAbsolute(picked)) {
+      log(`${what} abgelehnt: das Speichern-Fenster nannte keinen vollständigen Pfad (${picked})`);
+      return { kind: "refused", path: picked, reason: "The chosen target is not a full path." };
+    }
+    const path = withExportExtension(picked, extension);
+    if (isUnsafeTarget(path)) {
+      log(`${what} abgelehnt: das Ziel ist kein gewöhnlicher Dateiname (${path})`);
+      return { kind: "refused", path, reason: "The chosen name is a device name or a stream name." };
+    }
+    // The dialog's overwrite question covered the name the user typed. When the extension is appended the file we would write is
+    // another one and may exist: the dialog is asked again with that name, so the system asks about the real target.
+    if (path === picked || !(await exists(fs, path))) return { kind: "picked", path };
+    defaultPath = path;
+  }
+}
+
+async function exists(fs: Pick<FsPort, "stat">, path: string): Promise<boolean> {
+  try {
+    await fs.stat(path);
+    return true;
+  } catch {
+    // Not there, or not readable: either way the write that follows reports a real problem with its own code.
+    return false;
+  }
+}
+
 export class ExportService {
   private readonly options: ExportServiceOptions;
   private lastDir: string | undefined;
@@ -184,27 +236,18 @@ export class ExportService {
 
   private async write(ownerId: number, request: ExportRequest): Promise<ExportSaveResult> {
     const { dialogs, fs, system, log } = this.options;
-    const extension = EXPORT_FORMATS[request.format].extension;
-    const name = request.suggestedName === undefined ? "" : withExportExtension(request.suggestedName, extension);
-    let defaultPath = this.lastDir !== undefined ? join(this.lastDir, name) : name === "" ? undefined : name;
-    let path: string;
-    for (;;) {
-      const picked = await dialogs.save(ownerId, { format: request.format, labels: request.labels, defaultPath });
-      if (picked === null) return { kind: "cancelled" };
-      if (!isAbsolute(picked)) {
-        log(`Export abgelehnt: das Speichern-Fenster nannte keinen vollständigen Pfad (${picked})`);
-        return { kind: "error", error: { code: "HC-EXPORT-003", systemCode: "", systemText: "The chosen target is not a full path.", path: picked } };
-      }
-      path = withExportExtension(picked, extension);
-      if (isUnsafeTarget(path)) {
-        log(`Export abgelehnt: das Ziel ist kein gewöhnlicher Dateiname (${path})`);
-        return { kind: "error", error: { code: "HC-EXPORT-003", systemCode: "", systemText: "The chosen name is a device name or a stream name.", path } };
-      }
-      // The dialog's overwrite question covered the name the user typed. When the extension is appended the file we would write is
-      // another one and may exist: the dialog is asked again with that name, so the system asks about the real target.
-      if (path === picked || !(await this.exists(path))) break;
-      defaultPath = path;
-    }
+    const target = await pickSaveTarget({
+      ask: (defaultPath) => dialogs.save(ownerId, { format: request.format, labels: request.labels, defaultPath }),
+      fs,
+      extension: EXPORT_FORMATS[request.format].extension,
+      lastDir: this.lastDir,
+      suggestedName: request.suggestedName,
+      what: "Export",
+      log,
+    });
+    if (target.kind === "cancelled") return target;
+    const { path } = target;
+    if (target.kind === "refused") return { kind: "error", error: { code: "HC-EXPORT-003", systemCode: "", systemText: target.reason, path } };
     try {
       await writeFileAtomically({ fs, system }, path, request.bytes);
     } catch (error) {
@@ -216,16 +259,6 @@ export class ExportService {
     }
     this.lastDir = dirname(path);
     return { kind: "saved", displayName: basename(path), displayPath: path };
-  }
-
-  private async exists(path: string): Promise<boolean> {
-    try {
-      await this.options.fs.stat(path);
-      return true;
-    } catch {
-      // Not there, or not readable: either way the write that follows reports a real problem with its own code.
-      return false;
-    }
   }
 }
 

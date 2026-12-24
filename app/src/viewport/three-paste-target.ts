@@ -71,13 +71,27 @@ class Fill {
   }
 }
 
+/** A dashed outline is drawn a little heavier, so its dashes read as a line on a face. */
+const DASHED_WIDTH = 1.35;
+
+/** Segments with the length each one starts and ends at, which the dashes need. */
+function outlineGeometry(p: readonly number[]): { positions: Float32Array; distanceStart: Float32Array; distanceEnd: Float32Array } {
+  const n = Math.floor(p.length / 6);
+  const distanceEnd = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const o = i * 6;
+    distanceEnd[i] = Math.hypot(p[o + 3]! - p[o]!, p[o + 4]! - p[o + 1]!, p[o + 5]! - p[o + 2]!);
+  }
+  return { positions: Float32Array.from(p), distanceStart: new Float32Array(n), distanceEnd };
+}
+
 const numbers = (v: readonly number[]): string => v.map((n) => n.toPrecision(9)).join(",");
 
 export class PasteTargetView {
   readonly group = new THREE.Group();
   private readonly footprint = new Fill();
   private readonly plane = new Fill();
-  private readonly footprintOutline = LineLayer.empty({ renderOrder: OUTLINE_ORDER, polygonOffset: true });
+  private readonly footprintOutline = LineLayer.empty({ renderOrder: OUTLINE_ORDER, polygonOffset: true }, true);
   private readonly planeOutline = LineLayer.empty({ renderOrder: OUTLINE_ORDER, polygonOffset: true }, true);
   private readonly anchor = LineLayer.empty({ renderOrder: ANCHOR_ORDER, onTop: true });
   private style: ViewportStyle | null = null;
@@ -102,7 +116,7 @@ export class PasteTargetView {
       this.key = "";
       return false;
     }
-    const key = [view.target.join(","), view.azimuth, view.elevation, view.roll ?? 0, view.distance, view.projection ?? "", lens.width, lens.height, lens.fovY, data.kind, numbers([...data.at, ...data.normal, ...data.axisU, ...data.axisV, data.halfU, data.halfV])].join("|");
+    const key = [view.target.join(","), view.azimuth, view.elevation, view.roll ?? 0, view.distance, view.projection ?? "", lens.width, lens.height, lens.fovY, data.kind, numbers([...data.at, ...data.normal, ...data.axisU, ...data.axisV, data.halfU, data.halfV]), data.dashed === true].join("|");
     if (key === this.key) {
       this.updateDashScale(view, lens);
       return false;
@@ -114,18 +128,10 @@ export class PasteTargetView {
     if (drawing.plane.length > 0) this.plane.set(drawing.plane, fill, linearAlpha(fill, style.background, style.opacity.plane));
     else this.plane.hide();
     const edge = style.preview.edge;
-    this.footprintOutline.replaceGeometry({ positions: Float32Array.from(drawing.footprintOutline) });
-    this.footprintOutline.applyStyle({ color: edge.color, width: edge.width, dash: [] });
+    this.footprintOutline.replaceGeometry(outlineGeometry(drawing.footprintOutline));
+    this.footprintOutline.applyStyle(data.dashed ? { ...edge, width: edge.width * DASHED_WIDTH } : { color: edge.color, width: edge.width, dash: [] });
     if (drawing.planeOutline.length >= 6) {
-      const n = Math.floor(drawing.planeOutline.length / 6);
-      const distanceStart = new Float32Array(n);
-      const distanceEnd = new Float32Array(n);
-      for (let i = 0; i < n; i++) {
-        const o = i * 6;
-        const p = drawing.planeOutline;
-        distanceEnd[i] = Math.hypot(p[o + 3]! - p[o]!, p[o + 4]! - p[o + 1]!, p[o + 5]! - p[o + 2]!);
-      }
-      this.planeOutline.replaceGeometry({ positions: Float32Array.from(drawing.planeOutline), distanceStart, distanceEnd });
+      this.planeOutline.replaceGeometry(outlineGeometry(drawing.planeOutline));
       this.planeOutline.applyStyle(edge);
     } else {
       this.planeOutline.replaceGeometry({ positions: new Float32Array(0) });
@@ -137,12 +143,14 @@ export class PasteTargetView {
     return true;
   }
 
-  /** The dashes of the plane keep their length on the screen at every zoom. */
+  /** The dashes keep their length on the screen at every zoom. */
   private updateDashScale(view: ViewState, lens: Lens): void {
-    if (!this.planeOutline.dashed) return;
-    const c = this.planeOutline.center;
-    const depth = distance(cameraBasis(view).eye, [c.x, c.y, c.z]);
-    this.planeOutline.updateDashScale(pixelsPerWorldAt(view, lens, Math.max(1e-6, depth)));
+    for (const layer of [this.planeOutline, this.footprintOutline]) {
+      if (!layer.dashed) continue;
+      const c = layer.center;
+      const depth = distance(cameraBasis(view).eye, [c.x, c.y, c.z]);
+      layer.updateDashScale(pixelsPerWorldAt(view, lens, Math.max(1e-6, depth)));
+    }
   }
 
   dispose(): void {

@@ -7,6 +7,9 @@
 // from MAX_REQUEST_ID, the page's count up from 1 (ids.ts), and pongs for the host's ids are consumed here and never
 // reach the page.
 //
+// Start: from the spawn to the answered handshake the engine has ENGINE_START_LIMIT_MS (bridge.ts says why it is that long). The pings begin only after
+// it, so this limit is what ends an engine that never gets that far; its report says how far it came.
+//
 // Cancel watch: pings cannot see an engine that is stuck in work it cannot interrupt (one phase of the sketch solver, one
 // kernel operation): its reader thread still answers. When the user cancels a request, the page first says so
 // ({ kind: "watchCancel", target }) and then sends the cancel. As soon as the engine answers that cancel with state
@@ -29,9 +32,13 @@
 // ({ kind: "saveSteps" }), the host asks the engine for its steps and keeps them. The page never sees these bytes. A file counts as good only
 // when the engine has answered the request after it: one the engine refuses or ends on is deleted, so it cannot stop the engine twice.
 //
+// Large answers: the answer to a rebuild names every face and edge of the model and may have a header of MAX_HEADER_BYTES. The host does not parse such a
+// header, it reads the type and the request from its first characters: parsing would hold up this process, and with it every window, for as long as the text
+// likes. What the host has to read in full is small, so anything else that is large ends the engine.
+//
 // This file has no Electron imports: the channel to the page is injected (engine-ipc.ts supplies the Electron one,
 // the tests a Node one).
-import { CONTAINED_SANDBOX_LEVELS, type FromMain, type StartEngineResult, type ToMain } from "../../app/src/engine/bridge.ts";
+import { CONTAINED_SANDBOX_LEVELS, ENGINE_START_LIMIT_MS, type FromMain, type StartEngineResult, type ToMain } from "../../app/src/engine/bridge.ts";
 import { FrameTooLargeError } from "../../app/src/engine/frame.ts";
 import { CANCEL_GRACE_MS, MAX_REQUEST_ID, PING_INTERVAL_MS, PING_TIMEOUT_MS, type ErrorMessage } from "../../app/src/engine/generated/protocol.ts";
 import { HOST_ID_FLOOR } from "../../app/src/engine/ids.ts";
@@ -39,6 +46,11 @@ import type { ExitInfo } from "../../app/src/engine/transport.ts";
 import type { EngineSandbox } from "./engine-path.ts";
 import { NativeTransport } from "./native-transport.ts";
 import type { LoadedSteps, StepsStore } from "./steps/steps-store.ts";
+
+/** A longer header is not parsed here. The answers the host reads itself have a few hundred characters. */
+const MAX_READ_CHARS = 1_048_576;
+/** How the engine begins every answer (messageJson in engine/src/generated/protocol.hpp). */
+const ANSWER_START = /^\{"type":"([A-Za-z.]{1,64})","replyTo":(\d{1,16})[,}]/;
 
 /** Main-process end of the channel to the page. */
 export interface HostPort {
@@ -75,6 +87,10 @@ export interface EngineHostOptions {
   pingTimeoutMs?: number;
   /** Time a request cancelled by the user has to answer after the engine reported it running (ms). Default CANCEL_GRACE_MS. */
   cancelGraceMs?: number;
+  /** Time from the spawn to the answered handshake (ms). Default ENGINE_START_LIMIT_MS. */
+  startLimitMs?: number;
+  /** Tests: the first messages of the page reach the engine only after this time, as with an engine that Windows still checks (ms). */
+  slowStartMs?: number;
   /** Delay before the port closes after an exit report, so the report can leave first (ms). */
   closeDelayMs?: number;
 }
@@ -100,7 +116,11 @@ interface Running {
   transport: NativeTransport;
   port: HostPort;
   timer: NodeJS.Timeout | null;
+  /** Ends an engine that does not answer the handshake. */
+  startTimer: NodeJS.Timeout | null;
   helloDone: boolean;
+  /** Writes to the log how long the start took. */
+  answeredHello?: () => void;
   /** Outstanding liveness ping: id and send time (performance.now). */
   ping: { id: number; sentAt: number } | null;
   ended: boolean;
@@ -136,12 +156,14 @@ export class EngineHost {
   private readonly pingIntervalMs: number;
   private readonly pingTimeoutMs: number;
   private readonly cancelGraceMs: number;
+  private readonly startLimitMs: number;
 
   constructor(opts: EngineHostOptions) {
     this.opts = opts;
     this.pingIntervalMs = opts.pingIntervalMs ?? PING_INTERVAL_MS;
     this.pingTimeoutMs = opts.pingTimeoutMs ?? PING_TIMEOUT_MS;
     this.cancelGraceMs = opts.cancelGraceMs ?? CANCEL_GRACE_MS;
+    this.startLimitMs = opts.startLimitMs ?? ENGINE_START_LIMIT_MS;
   }
 
   /** Process id of the running engine, for tests and diagnostics. */
@@ -163,6 +185,9 @@ export class EngineHost {
       return where.details ? { ok: false, message: where.message, details: where.details } : { ok: false, message: where.message };
     }
     const sandbox = where.sandbox;
+    const begin = performance.now();
+    const since = () => Math.round(performance.now() - begin);
+    let levelAfter: number | null = null;
     const transport = new NativeTransport({
       exe: where.exe,
       ...(sandbox?.kind === "on" ? { launcher: { exe: sandbox.launcher, args: sandbox.args } } : {}),
@@ -178,7 +203,8 @@ export class EngineHost {
       }
     };
     transport.onSandbox = (report) => {
-      const line = `engine ${generation} runs in the sandbox at level ${report.level} (engine pid ${report.enginePid})`;
+      levelAfter ??= since();
+      const line = `engine ${generation} runs in the sandbox at level ${report.level} (engine pid ${report.enginePid}) after ${since()} ms`;
       this.opts.log?.(CONTAINED_LEVELS.has(report.level) ? line : `${line}; WARNING: weaker than an AppContainer, see its stderr for why`);
       tellPage(report.level);
     };
@@ -188,6 +214,7 @@ export class EngineHost {
       this.opts.log?.(`engine ${generation} could not be started: ${(e as Error).message}`);
       return { ok: false, message: (e as Error).message, details: `Engine program: ${where.exe}` };
     }
+    const spawnedAfter = since();
     // A newer start() may have run while this one waited for the process to spawn.
     if (generation !== this.generation) {
       transport.kill();
@@ -205,6 +232,7 @@ export class EngineHost {
       transport,
       port: channel.host,
       timer: null,
+      startTimer: null,
       helloDone: false,
       ping: null,
       ended: false,
@@ -220,13 +248,38 @@ export class EngineHost {
     channel.host.onMessage((m) => this.fromUi(r, m));
     // The page went away (reload, window closed): the engine has nobody to serve.
     channel.host.onClose(() => this.end(r, null, "the page closed its end of the channel (reload or window closed)"));
+    r.startTimer = setTimeout(() => {
+      const reached =
+        sandbox?.kind !== "on"
+          ? "The engine process runs, but it said nothing"
+          : levelAfter === null
+            ? "Its sandbox program was still waiting for Windows to load the engine"
+            : `Its sandbox program had started it after ${(levelAfter / 1000).toFixed(1)} s, but the engine itself said nothing`;
+      this.end(r, {
+        kind: "hang",
+        message: `The engine did not answer the handshake within ${this.startLimitMs / 1000} s of its start and was stopped. ${reached}. Its process id was ${transport.enginePid ?? "unknown"}.`,
+        diagnostics: transport.diagnostics,
+      });
+    }, this.startLimitMs);
+    r.answeredHello = () => this.opts.log?.(`engine ${generation} answered the handshake after ${since()} ms`);
+    if (this.opts.slowStartMs) this.holdFor(r, this.opts.slowStartMs);
     channel.host.start();
     channel.deliver(generation);
     page = { port: channel.host, running: r };
     if (transport.sandbox) tellPage(transport.sandbox.level);
     const how = sandbox === undefined ? "" : sandbox.kind === "on" ? ", through the sandbox launcher" : `, without sandbox: ${sandbox.reason}`;
-    this.opts.log?.(`engine ${generation} started (pid ${transport.pid}, ${where.exe}${how})`);
+    this.opts.log?.(`engine ${generation} started in ${spawnedAfter} ms (pid ${transport.pid}, ${where.exe}${how})`);
     return { ok: true, generation };
+  }
+
+  /** Keeps what the page sends back for a while (slowStartMs). */
+  private holdFor(r: Running, ms: number): void {
+    r.held = [];
+    setTimeout(() => {
+      const held = r.held ?? [];
+      r.held = null;
+      for (const message of held) this.fromUi(r, message);
+    }, ms).unref();
   }
 
   /** Graceful stop for program exit: shutdown command, then a kill after timeoutMs. */
@@ -403,15 +456,29 @@ export class EngineHost {
 
   private fromEngine(r: Running, header: string, payload: ArrayBuffer | null): void {
     if (r.ended) return;
-    // Headers are small JSON; only replyTo and type are needed here.
+    // Only replyTo and type are needed here.
     let replyTo: number | null = null;
     let type = "";
-    try {
-      const h = JSON.parse(header) as { replyTo?: number | null; type?: string };
-      replyTo = h.replyTo ?? null;
-      type = h.type ?? "";
-    } catch {
-      // Forwarded as is; the page's client reports a header that is not JSON.
+    if (header.length > MAX_READ_CHARS) {
+      const start = ANSWER_START.exec(header.slice(0, 128));
+      type = start?.[1] ?? "";
+      replyTo = start ? Number(start[2]) : null;
+      if (replyTo === null || replyTo >= HOST_ID_FLOOR || type === "cancelResult") {
+        this.end(r, {
+          kind: "error",
+          message: `The engine sent a message with ${header.length} characters of text ${start ? `("${type}")` : "that does not begin like an answer"}; only the answer to a request of the page may be that long.`,
+          diagnostics: r.transport.diagnostics,
+        });
+        return;
+      }
+    } else {
+      try {
+        const h = JSON.parse(header) as { replyTo?: number | null; type?: string };
+        replyTo = h.replyTo ?? null;
+        type = h.type ?? "";
+      } catch {
+        // Forwarded as is; the page's client reports a header that is not JSON.
+      }
     }
     if (replyTo !== null && replyTo >= HOST_ID_FLOOR) {
       if (r.ping && replyTo === r.ping.id) r.ping = null;
@@ -430,6 +497,9 @@ export class EngineHost {
     }
     if (type === "helloResult" && !r.helloDone) {
       r.helloDone = true;
+      if (r.startTimer) clearTimeout(r.startTimer);
+      r.startTimer = null;
+      r.answeredHello?.();
       r.timer = setInterval(() => this.watchdog(r), this.pingIntervalMs);
     }
     // MessagePortMain can only transfer ports, so the payload is copied once into the page.
@@ -508,6 +578,7 @@ export class EngineHost {
     if (r.ended) return;
     r.ended = true;
     if (r.timer) clearInterval(r.timer);
+    if (r.startTimer) clearTimeout(r.startTimer);
     for (const timer of r.graceTimers.values()) clearTimeout(timer);
     r.graceTimers.clear();
     this.stopSaving(r);

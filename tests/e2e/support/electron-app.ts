@@ -7,10 +7,11 @@ import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { _electron, expect, type ElectronApplication, type Page } from "@playwright/test";
 import { DatabaseSync } from "node:sqlite";
 import { SettingsDb, settingsFileIn } from "../../../desktop/src/settings/settings-db.ts";
+import { letOwnerMoveWindows, mainProcessHalf } from "./owner-window.ts";
 import { desktopDir, repoRoot } from "./paths.ts";
 
 export interface ElectronOptions {
@@ -31,7 +32,7 @@ export interface ElectronOptions {
 }
 
 /** The value of the "help.seen" setting that marks the introduction and the hints of every view as seen (app/src/help/live-helper-model.ts). */
-export const HELP_ALL_SEEN = "intro,main,sketch";
+export const HELP_ALL_SEEN = "intro,main,sketch,render";
 
 /**
  * Stores "help.seen" in the settings file before the program starts, unless the file has a value for it already: the introduction and the
@@ -70,6 +71,8 @@ export interface LaunchedElectron {
   userData: string;
   /** Console errors and uncaught page errors since the launch. */
   errors: string[];
+  /** The end of what the program wrote to its log (the times of its start among them). */
+  output(): string;
   /** Ends the program from outside the way a crash does (the whole process tree, no chance to clean up). */
   kill(): Promise<void>;
   /** Closes the program, removes its folder (unless it was handed in), and throws when an engine process of it survived. */
@@ -236,6 +239,12 @@ export const printProgramsFolder = (userData: string): string => join(userData, 
 /** The file a test's "3D drucken" writes its program starts to, one JSON line each, instead of starting anything. */
 export const printSpawnLog = (userData: string): string => join(userData, "print-spawn.log");
 
+/**
+ * Keeps where the owner left the last window he moved or resized by hand (place.json), across runs; without it the windows open centred on the secondary
+ * monitor. Beside _build/e2e, which may be deleted.
+ */
+export const windowPlaceFolder = join(repoRoot, "_build", "e2e-window");
+
 /** How long the start of the program may take until its page is there. */
 const START_MS = 55_000;
 
@@ -262,11 +271,15 @@ export async function launchElectron(options: ElectronOptions = {}): Promise<Lau
     HALFCUBE_WINDOW_DISPLAY: "secondary",
     HALFCUBE_USER_DATA: join(userData, "data"),
     HALFCUBE_ENGINE_EXE: engineExecutable(),
+    // Always the stand-in for tests, also where a build has the real picture program: it is quick and the same on every computer.
+    HALFCUBE_RENDER_EXE: join(dirname(dirname(engineExecutable())), "render-standin-tests", "halfcube-render.exe"),
     HALFCUBE_SETUP_CHOICES_FILE: choices,
     // "3D drucken" never finds or starts a real slicer in a test: it looks only in this folder (absent unless a test puts stand-in programs there),
     // and a start is only written to the log.
     HALFCUBE_PRINT_PROGRAMS_DIR: printProgramsFolder(userData),
     HALFCUBE_PRINT_SPAWN_LOG: printSpawnLog(userData),
+    // The owner may move and resize the windows by hand; the next one opens where he left the last (owner-window-main.cjs).
+    HALFCUBE_E2E_WINDOW_FOLDER: process.env.HALFCUBE_E2E_WINDOW_FOLDER ?? windowPlaceFolder,
     ...options.env,
   });
 
@@ -275,7 +288,7 @@ export async function launchElectron(options: ElectronOptions = {}): Promise<Lau
   // Every step of the start has the same deadline, a little before the one of the tests (60 s): a start that hangs names the step and shows what the program wrote.
   const deadline = Date.now() + START_MS;
   const left = (): number => Math.max(1, deadline - Date.now());
-  const app = await _electron.launch({ executablePath: electronExe, args: [...switches, ...(options.args ?? []), mainFile], env, timeout: START_MS });
+  const app = await _electron.launch({ executablePath: electronExe, args: [...switches, ...(options.args ?? []), "-r", mainProcessHalf, mainFile], env, timeout: START_MS });
   let written = "";
   for (const stream of [app.process().stdout, app.process().stderr]) stream?.on("data", (chunk: Buffer) => (written = (written + chunk.toString("utf8")).slice(-8000)));
   const step = async <T>(name: string, work: Promise<T>): Promise<T> => {
@@ -296,6 +309,7 @@ export async function launchElectron(options: ElectronOptions = {}): Promise<Lau
   const launcherPid = app.process().pid;
   const pid = await step("the main process answers", app.evaluate(() => process.pid));
   const page = await step("the first window", app.firstWindow({ timeout: START_MS + 5000 }));
+  await step("the windows can be moved by hand", letOwnerMoveWindows(app));
   // A test window that could be activated could take the foreground from whatever the owner is doing (a fullscreen
   // game loses its frame): refuse to run with it.
   const focusable = await step("the state of the window", app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map((w) => w.isFocusable())));
@@ -317,6 +331,7 @@ export async function launchElectron(options: ElectronOptions = {}): Promise<Lau
     pid,
     userData,
     errors,
+    output: () => written,
     async kill() {
       // /T takes the engine process with it; the program gets no chance to remove its locks or its markers.
       spawnSync("taskkill", ["/PID", String(pid), "/T", "/F"]);

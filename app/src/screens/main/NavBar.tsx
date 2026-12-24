@@ -9,6 +9,7 @@
 // Beside "Alles zeigen" is "Zoom auf Auswahl" (switched off, with its reason in the tip, while nothing is selected). At the right end,
 // after a separator, the layout of the views (multi-view): a button with the current layout (its active view filled) that opens the
 // list "Aufteilung" (LayoutMenu.tsx). While the active view is a coupled one, orbiting is switched off.
+// After the grid comes the exploded view: a switch whose panel stands right above the bar while it is on (ExplodePanel.tsx).
 // The bar stays inside the view area: where it is wider than that, it wraps into two (rarely more) rows, centred, and a separator that would
 // start or end a row hides (it keeps its room, so hiding never changes the wrapping). At normal widths it is one row, as it always was.
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
@@ -23,6 +24,7 @@ import { countFilters, filtersRestrict, type SelectFilter, type SelectFilterKey 
 import type { DisplayStyle, OrbitMode, Projection } from "../../viewport/types.ts";
 import { displayEntries, entryOf, nextMenuIndex, openMenuKeys, orbitEntries, projectionEntries, type MenuEntry } from "./nav-menu-model.ts";
 import { filterEntries, selectToolEntries, type SelectTool } from "./select-bar-model.ts";
+import { ExplodePanel, type ExplodeBarProps } from "./ExplodePanel.tsx";
 import { LayoutIcon } from "./LayoutIcon.tsx";
 import { LayoutMenu, type ViewsBarProps } from "./LayoutMenu.tsx";
 
@@ -63,11 +65,15 @@ export interface NavBarProps {
   onProjection: (projection: Projection) => void;
   grid: boolean;
   onGrid: (grid: boolean) => void;
+  /** The exploded view: its button beside the grid and its panel over it. */
+  explode?: ExplodeBarProps;
   select: SelectBarProps;
   /** The layout of the views; without it the bar has no layout button. */
   views?: ViewsBarProps;
   /** The quick option "Alle undurchsichtig" in the display menu: switched off (with its reason in the tip) while no body is see-through. */
-  opaque?: { available: boolean; onAll: () => void };
+  opaque?: { available: boolean; onAll: () => void; locked?: string | null | undefined };
+  /** Only what moves the camera: orbit, pan, zoom and "show all" (the render workspace, where the look of the view is that of the picture). */
+  plain?: boolean;
 }
 
 type MenuId = "orbit" | "display" | "tool" | "filter" | "views";
@@ -139,7 +145,7 @@ function MenuRadioGroup<T extends string>({ group, first, onPicked }: { group: M
   );
 }
 
-export function NavBar({ mode, onMode, orbitMode, onOrbitMode, onFit, onFitSelection, hasSelection, fitSelectionReason, display, onDisplay, projection, onProjection, grid, onGrid, select, views, opaque }: NavBarProps) {
+export function NavBar({ mode, onMode, orbitMode, onOrbitMode, onFit, onFitSelection, hasSelection, fitSelectionReason, display, onDisplay, projection, onProjection, grid, onGrid, explode, select, views, opaque, plain = false }: NavBarProps) {
   const t = useT();
   // The selection tooltips show the keys of the key map; a change on the settings page shows at once.
   useKeymap();
@@ -147,6 +153,7 @@ export function NavBar({ mode, onMode, orbitMode, onOrbitMode, onFit, onFitSelec
   const menuId = useId();
   const frameRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
+  const explodeButton = useRef<HTMLButtonElement>(null);
   const hasViews = views !== undefined;
   // Marks the separators that would stand at the start or the end of a row (data-edge) so they hide; a hidden separator keeps its room, so marking never changes the wrapping.
   useLayoutEffect(() => {
@@ -409,6 +416,20 @@ export function NavBar({ mode, onMode, orbitMode, onOrbitMode, onFit, onFitSelec
     // Centred by a full-width frame, not by a transform: a transformed ancestor becomes the containing block of the fixed tooltips
     // inside it (position: fixed is then relative to it, not to the window) and pushes them out of the window.
     <div ref={frameRef} className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center px-3">
+    {explode?.on ? (
+      <ExplodePanel
+        view={explode.view}
+        canReset={explode.canReset}
+        onReset={explode.onReset}
+        onEscape={() => {
+          explode.onEscape();
+          // The focus was in the panel, which goes: it comes to the button that opened it.
+          explodeButton.current?.focus();
+        }}
+        button={explodeButton}
+        frame={frameRef}
+      />
+    ) : null}
     <div
       ref={barRef}
       role="toolbar"
@@ -459,6 +480,8 @@ export function NavBar({ mode, onMode, orbitMode, onOrbitMode, onFit, onFitSelec
           <Glyph name="fit" />
         </button>
       </Tip>
+      {plain ? null : (
+      <>
       <Tip label={hasSelection ? t("main.nav.fitSelection") : (fitSelectionReason ?? t("main.nav.fitSelectionNone"))} side="top">
         <button
           type="button"
@@ -516,7 +539,7 @@ export function NavBar({ mode, onMode, orbitMode, onOrbitMode, onFit, onFitSelec
               <>
                 <div role="separator" className="my-1 h-px bg-line" />
                 {/* Kept focusable while it is off (aria-disabled, not disabled), so the keyboard reaches its reason too. */}
-                <Tip label={opaque.available ? t("main.nav.allOpaqueHint") : t("main.nav.allOpaqueNone")} side="top" align="start" fixed className="w-full">
+                <Tip label={opaque.locked ?? (opaque.available ? t("main.nav.allOpaqueHint") : t("main.nav.allOpaqueNone"))} side="top" align="start" fixed className="w-full">
                   <button
                     type="button"
                     role="menuitem"
@@ -557,6 +580,23 @@ export function NavBar({ mode, onMode, orbitMode, onOrbitMode, onFit, onFitSelec
           {grid ? <PressedLine /> : null}
         </button>
       </Tip>
+      {explode && !explode.concealed ? (
+        <Tip label={explode.busy ? t("steps.explode.buttonBusy") : explode.on ? t("steps.explode.buttonOnTip") : t("steps.explode.buttonTip")} side="top">
+          <button
+            ref={explodeButton}
+            type="button"
+            aria-label={t("steps.explode.title")}
+            aria-pressed={explode.on}
+            aria-disabled={explode.busy || undefined}
+            data-testid="nav-explode"
+            onClick={() => !explode.busy && explode.onToggle()}
+            className={cx(button, explode.on && pressedClass, explode.busy && "opacity-40")}
+          >
+            <Glyph name="fnExplode" />
+            {explode.on ? <PressedLine /> : null}
+          </button>
+        </Tip>
+      ) : null}
       <span role="separator" aria-orientation="vertical" className="mx-1 h-5 w-px flex-none bg-line-strong data-[edge]:invisible" />
       {renderSelect()}
       {views ? (
@@ -605,6 +645,8 @@ export function NavBar({ mode, onMode, orbitMode, onOrbitMode, onFit, onFitSelec
           </span>
         </>
       ) : null}
+      </>
+      )}
     </div>
     </div>
   );

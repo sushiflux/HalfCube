@@ -11,6 +11,7 @@
 //
 // Sign of the tensor, as the engine sends it: xx = integral of (y^2 + z^2), and the products are the tensor entries, so xy = -integral of x*y.
 // The parallel axis term has the same signs: xy gets -w * dx * dy.
+import { applyDirection, applyPlacement, type Placement } from "../assembly/placement.ts";
 import type { InertiaTensor, Vec3 } from "../engine/generated/protocol.ts";
 
 /** One body to put together. */
@@ -23,6 +24,24 @@ export interface MassPart {
   readonly inertia: InertiaTensor;
   /** The density of this part in whatever unit the caller weighs with; absent: 1 (equal density, the centre of volume). */
   readonly density?: number;
+}
+
+/**
+ * The same part somewhere else: its centre is moved with it, its tensor is turned (R I R^T, the axes stay those of the document). The volume and the density
+ * stay. With the signs of the file header the tensor is a plain symmetric matrix, so the products need no care of their own.
+ */
+export function placedPart(part: MassPart, at: Placement | undefined): MassPart {
+  if (!at) return part;
+  const [x, y, z] = applyPlacement(at, [part.centre.x, part.centre.y, part.centre.z]);
+  // The columns of R: where the axes of the part point now.
+  const axes = ([[1, 0, 0], [0, 1, 0], [0, 0, 1]] as const).map((axis) => applyDirection(at, axis));
+  const i = matrixOf(part.inertia);
+  const entry = (r: 0 | 1 | 2, c: 0 | 1 | 2): number => {
+    let sum = 0;
+    for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) sum += axes[j]![r] * i[j]![k]! * axes[k]![c];
+    return sum;
+  };
+  return { ...part, centre: { x, y, z }, inertia: { xx: entry(0, 0), yy: entry(1, 1), zz: entry(2, 2), xy: entry(0, 1), xz: entry(0, 2), yz: entry(1, 2) } };
 }
 
 /** The parts put together. */

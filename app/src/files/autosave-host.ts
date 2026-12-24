@@ -64,7 +64,7 @@ export class DocumentAutosave implements AutosaveControl {
     const writer = createRecoveryWriter({
       recovery,
       id,
-      getDocument: () => store.getSnapshot(),
+      getDocument: () => store.snapshotToWrite(),
       getDisplayName: () => this.options.getFile().displayName,
       getToken: () => this.options.getFile().token,
       pack: (doc) => engine.pack(doc),

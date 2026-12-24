@@ -6,11 +6,23 @@
 //                               packed by an engine that writes format 2 (document.pack), so it is a file as that engine wrote it.
 //   format-3-pattern.hcube      format 3: the box with a pattern of it that makes three bodies, a formula and a group of steps, packed by an
 //                               engine that writes format 3.
-//   format-5-newer.hcube        format 5, a version no program reads yet, with a field nobody knows: must be refused as newer.
+//   format-5-newer.hcube        names format 5 and holds a field that version does not have, written when no program read 5 yet: refused as damaged.
+//                               Kept as it is, nothing here writes it.
+//   format-6-newer.hcube        names format 6 and holds a field that version does not have, written when no program read 6 yet: refused as damaged.
+//                               Kept as it is, nothing here writes it.
+//   format-7-newer.hcube        names format 7 and holds a field that version does not have, written when no program read 7 yet: refused as damaged.
+//                               Kept as it is, nothing here writes it.
+//   format-8-newer.hcube        names format 8 and holds a field that version does not have, written when no program read 8 yet: refused as damaged.
+//                               Kept as it is, nothing here writes it.
+//   format-9-newer.hcube        names format 9 and holds a field that version does not have, written when no program read 9 yet: refused as damaged.
+//                               Kept as it is, nothing here writes it.
+//   format-10-newer.hcube       names format 10 and holds a field that version does not have, written when no program read 10 yet: refused as damaged.
+//                               Kept as it is, nothing here writes it.
+//   format-11-newer.hcube       format 11, a version no program reads yet, with a field nobody knows: must be refused as newer.
 //
 //   node tests/fixtures/files/make-files.ts [path to a halfcube-engine.exe that writes format 2 or 3]
 //
-// Formats 1 and 5 are laid out here (stored manifest.json, deflated history.json, as the engine writes them). Formats 2 and 3
+// Formats 1 and 11 are laid out here (stored manifest.json, deflated history.json, as the engine writes them). Formats 2 and 3
 // need an engine whose helloResult.documentFormat is that one; with any other engine their file is left as it is. The files are kept in
 // the repository: they stand for what older versions wrote and must open in every later one.
 import { createHash } from "node:crypto";
@@ -91,9 +103,9 @@ const write = (name: string, bytes: Uint8Array): void => {
 const box: HalfCubeDocument = { ...document(rectangle(3)), documentId: "fixture-format-1" };
 write("format-1-box.hcube", projectFile(JSON.stringify(box), 1, box.documentId, "v2026.11.13.1.8"));
 
-// Format 5: newer than every program so far, with a field of that future version.
-const newer = { ...document(rectangle(3)), format: 5, documentId: "fixture-format-5", somethingOfFormat5: { kind: "unknown" } };
-write("format-5-newer.hcube", projectFile(JSON.stringify(newer), 5, newer.documentId, "v2099.1.1"));
+// Format 11: newer than every program so far, with a field of that future version.
+const newer = { ...document(rectangle(3)), format: 11, documentId: "fixture-format-11", somethingOfFormat11: { kind: "unknown" } };
+write("format-11-newer.hcube", projectFile(JSON.stringify(newer), 11, newer.documentId, "v2099.1.1"));
 
 /** Format 2: the box with a sketch on its top face. */
 const faceSketch: HalfCubeDocument = { ...faceSketchDocument(faceDisc(), { region: "c5" }), format: 2, documentId: "fixture-format-2" };

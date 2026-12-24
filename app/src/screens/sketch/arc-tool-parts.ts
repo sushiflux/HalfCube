@@ -7,6 +7,7 @@ import type { LiveDimension, SketchPreview } from "../../viewport/sketch/types.t
 import { distance, type P } from "./geometry.ts";
 import type { Anchor } from "./snap.ts";
 import { TypedFields, type FieldDef } from "./typed-fields.ts";
+import { idNumber } from "../../document/id-number.ts";
 import type { CountRule, NameScope } from "../../document/index.ts";
 import type { DocumentSettings } from "../../document/types.ts";
 
@@ -120,13 +121,13 @@ export function curveEndingAt(view: SketchView, pointId: string): TangentSource 
     if (!radial) continue;
     // The counter-clockwise direction at an arc's end continues past it; at its start the arc is left in the clockwise direction.
     const ccw: P = [-radial[1], radial[0]];
-    found.push({ id: a.id, kind: "arc", direction: a.end === pointId ? ccw : [-ccw[0], -ccw[1]], number: Number(a.id.slice(1)) });
+    found.push({ id: a.id, kind: "arc", direction: a.end === pointId ? ccw : [-ccw[0], -ccw[1]], number: idNumber(a.id) ?? -1 });
   }
   for (const l of view.lines) {
     if (l.p1 !== pointId && l.p2 !== pointId) continue;
     const other = at(l.p1 === pointId ? l.p2 : l.p1);
     const d = other ? unit([here[0] - other[0], here[1] - other[1]]) : null;
-    if (d) found.push({ id: l.id, kind: "line", direction: d, number: Number(l.id.slice(1)) });
+    if (d) found.push({ id: l.id, kind: "line", direction: d, number: idNumber(l.id) ?? -1 });
   }
   found.sort((x, y) => y.number - x.number);
   const best = found[0];

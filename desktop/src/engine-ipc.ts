@@ -14,6 +14,8 @@ export interface EngineIpcOptions {
   setupChoices: SetupChoices | null;
   /** Where computed steps of documents are kept (steps/steps-main.ts). */
   steps: StepsStore;
+  /** Tests: the engine seems to start this slowly (EngineHostOptions.slowStartMs). */
+  slowStartMs?: number;
   log: (line: string) => void;
 }
 
@@ -50,7 +52,7 @@ export function installEngineIpc(opts: EngineIpcOptions): EngineIpc {
     const target = event.sender;
     let host = hosts.get(target.id);
     if (!host) {
-      host = new EngineHost({ locate: opts.locate, createChannel: () => channelTo(target), steps: opts.steps, log: opts.log });
+      host = new EngineHost({ locate: opts.locate, createChannel: () => channelTo(target), steps: opts.steps, log: opts.log, ...(opts.slowStartMs ? { slowStartMs: opts.slowStartMs } : {}) });
       hosts.set(target.id, host);
       const owned = host;
       target.once("destroyed", () => {

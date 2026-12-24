@@ -16,6 +16,9 @@ import type { CrossingMarks } from "./crossing-marks.ts";
 import type { CosmeticThread } from "./thread-cosmetic.ts";
 import type { SketchLayer } from "./sketch/types.ts";
 import type { BodyViewLook } from "../materials/appearance.ts";
+import { applyPlacement, type Placement, type Quat } from "../assembly/placement.ts";
+import { startDirectionIn } from "./view-frame.ts";
+import type { SceneId } from "./scene-id.ts";
 import type {
   AnalysisContent,
   BackendInfo,
@@ -38,9 +41,11 @@ import type {
   PlaneId,
   PlanePoint,
   PasteTargetData,
+  PictureLook,
   PreviewData,
   ProfileData,
   ProfileOptions,
+  RendererRequest,
   SectionHandle,
   SketchData,
   SurfaceHit,
@@ -88,7 +93,7 @@ export interface PaneInfo {
   /** CSS grid area of the cell. */
   area: string;
   /** The running view; null while it is still starting. */
-  viewport: PaneViewport | null;
+  viewport: PaneViewport<SceneId> | null;
   /** The view of this cell could not start (the other panes keep working). */
   failed: boolean;
   /** Whether this view is cut by the section; null while there is no section to show. */
@@ -117,7 +122,7 @@ export interface GroupSnapshot {
 export interface ViewGroupOptions {
   layout?: ViewLayout;
   /** Starts the view of a further pane in its host element (the same options as the first one). */
-  createPane: (host: HTMLElement) => Promise<PaneViewport>;
+  createPane: (host: HTMLElement) => Promise<PaneViewport<SceneId>>;
   /** A further pane could not start (the group keeps working with the others). */
   onPaneError?: (error: Error) => void;
   /** The layout changed (the host keeps it, e.g. in the address bar). While one view is shown alone this is the full layout behind it. */
@@ -143,7 +148,7 @@ interface Solo {
 interface Instance {
   id: number;
   host: HTMLElement | null;
-  viewport: PaneViewport | null;
+  viewport: PaneViewport<SceneId> | null;
   /** What the pane shows; a change turns its camera. */
   content: ViewContent | null;
   title: PaneTitle;
@@ -155,11 +160,12 @@ interface Instance {
   sectionOff: boolean;
 }
 
-type Listeners = { [E in keyof ViewportEvents]: Set<ViewportEvents[E]> };
+type Listeners = { [E in keyof ViewportEvents<SceneId>]: Set<ViewportEvents<SceneId>[E]> };
 
 /** The state that every pane gets, in the order it is replayed into a new pane. */
 type ReplayKey =
   | "setStyle"
+  | "setSky"
   | "setStartDirection"
   | "setNavigationPreset"
   | "setWheelZoomDirection"
@@ -170,9 +176,12 @@ type ReplayKey =
   | "setOrbitPivotMode"
   | "setOrbitPivot"
   | "setGridVisible"
+  | "setPictureLook"
   | "setOriginVisible"
   | "setOriginParts"
   | "setBodies"
+  | "setLivePlacements"
+  | "setLiveFades"
   | "setBodyLooks"
   | "setPale"
   | "setSketches"
@@ -186,17 +195,20 @@ type ReplayKey =
   | "setSectionHandle"
   | "setMoveHandles"
   | "setPasteTarget"
+  | "setGuideLines"
   | "setPlaneChoice"
   | "setConstructionPickables"
   | "setCrossingMarks"
   | "setCosmeticThreads"
   | "setPickKinds"
+  | "setPickScope"
   | "setSelectFilter"
   | "setSelectThrough"
   | "setRegionInput"
   | "setSelection";
 const replayOrder: readonly ReplayKey[] = [
   "setStyle",
+  "setSky",
   "setStartDirection",
   "setNavigationPreset",
   "setWheelZoomDirection",
@@ -207,9 +219,12 @@ const replayOrder: readonly ReplayKey[] = [
   "setOrbitPivotMode",
   "setOrbitPivot",
   "setGridVisible",
+  "setPictureLook",
   "setOriginVisible",
   "setOriginParts",
   "setBodies",
+  "setLivePlacements",
+  "setLiveFades",
   "setBodyLooks",
   "setPale",
   "setSketches",
@@ -223,26 +238,48 @@ const replayOrder: readonly ReplayKey[] = [
   "setSectionHandle",
   "setMoveHandles",
   "setPasteTarget",
+  "setGuideLines",
   "setPlaneChoice",
   "setConstructionPickables",
   "setCrossingMarks",
   "setCosmeticThreads",
   "setPickKinds",
+  "setPickScope",
   "setSelectFilter",
   "setSelectThrough",
   "setRegionInput",
   "setSelection",
 ];
 
+/** What a picture of the view shows: the model as it is drawn, without what only serves working with it (marks, handles, previews, the grid, the origin). */
+const pictureKeys: readonly ReplayKey[] = ["setStyle", "setSky", "setDisplayStyle", "setBodies", "setBodyLooks", "setPale", "setSketches", "setCosmeticThreads"];
+
+/** What the views show at one moment, for a view of its own that draws pictures of it (picture-view.ts). Nothing that changes later changes it. */
+export interface ShownContent {
+  readonly calls: readonly { readonly key: ReplayKey; readonly args: readonly unknown[] }[];
+  readonly opacities: ReadonlyMap<SceneId, number>;
+  readonly graphics: GraphicsOptions;
+  readonly displayStyle: DisplayStyle;
+  readonly renderer: RendererRequest;
+}
+
+/** Gives a view what the views showed. */
+export function showContent(viewport: PaneViewport<SceneId>, shown: ShownContent): void {
+  for (const { key, args } of shown.calls) {
+    (viewport[key] as unknown as (...a: unknown[]) => void).apply(viewport, [...args]);
+    if (key === "setBodies") for (const [id, opacity] of shown.opacities) viewport.setBodyOpacity(id, opacity);
+  }
+}
+
 /** The test hooks of a pane (dev channel), forwarded to the active pane. */
 type HookPane = Record<string, ((...args: unknown[]) => unknown) | undefined>;
 
-export class ViewGroup implements Viewport {
+export class ViewGroup implements Viewport<SceneId> {
   private readonly root: HTMLElement;
   private readonly options: ViewGroupOptions;
   private readonly instances = new Map<number, Instance>();
   /** The view the window started with, kept for good: it answers the group's questions even after the group is disposed. */
-  private readonly first: PaneViewport;
+  private readonly first: PaneViewport<SceneId>;
   private layout: ViewLayout;
   /** Set while one view of a larger layout is shown alone (layout is then the layout of that one view). */
   private solo: Solo | null = null;
@@ -254,7 +291,7 @@ export class ViewGroup implements Viewport {
   private activeSlot: number;
   private sketchSlotIndex: number | null = null;
   /** The pane that holds the ids lit by sketchLayer().setRelated, or null when none are lit. */
-  private relatedPane: PaneViewport | null = null;
+  private relatedPane: PaneViewport<SceneId> | null = null;
   /** True while the sketch pane is a coupled view whose direction is released for the sketch. */
   private sketchUnlocked = false;
   private readonly listeners: Listeners = {
@@ -272,7 +309,7 @@ export class ViewGroup implements Viewport {
     hits: new Set(),
   };
   private readonly replay = new Map<ReplayKey, unknown[]>();
-  private readonly opacities = new Map<string, number>();
+  private readonly opacities = new Map<SceneId, number>();
   /** The section that is shown now (null: none), and the last one there was: another one is shown in every view again. */
   private sectionKey: string | null = null;
   private lastSectionKey: string | null = null;
@@ -282,18 +319,18 @@ export class ViewGroup implements Viewport {
   private broadcasting = false;
   private hoverSlot: number | null = null;
   private regionSlot: number | null = null;
-  private pickGuard: ((pick: PickResult) => boolean) | null = null;
+  private pickGuard: ((pick: PickResult<SceneId>) => boolean) | null = null;
   private hitsSlot: number | null = null;
   private readonly storeListeners = new Set<() => void>();
   private snapshot: GroupSnapshot;
   private readonly sketchListeners = new Set<() => void>();
   private sketchOff: (() => void) | null = null;
-  private sketchTarget: PaneViewport | null = null;
+  private sketchTarget: PaneViewport<SceneId> | null = null;
   private readonly resizeObserver: ResizeObserver;
   private resyncRaf = 0;
   private disposed = false;
 
-  constructor(main: PaneViewport, mainHost: HTMLElement, root: HTMLElement, options: ViewGroupOptions) {
+  constructor(main: PaneViewport<SceneId>, mainHost: HTMLElement, root: HTMLElement, options: ViewGroupOptions) {
     this.root = root;
     this.first = main;
     this.options = options;
@@ -338,7 +375,7 @@ export class ViewGroup implements Viewport {
   }
 
   /** The running view of a cell (null while it starts or for a cell outside the layout). For the host's overlays and the tests. */
-  paneViewport(slot: number): PaneViewport | null {
+  paneViewport(slot: number): PaneViewport<SceneId> | null {
     const id = this.ids[slot];
     return id === undefined ? null : (this.instances.get(id)?.viewport ?? null);
   }
@@ -571,23 +608,35 @@ export class ViewGroup implements Viewport {
   setWheelZoomDirection(direction: WheelZoomDirection): void { this.broadcast("setWheelZoomDirection", [direction]); }
   setReducedMotion(mode: boolean | "auto"): void { this.broadcast("setReducedMotion", [mode]); }
 
-  setBodies(bodies: readonly BodyData[]): void {
+  setBodies(bodies: readonly BodyData<SceneId>[]): void {
     this.opacities.clear();
+    this.replay.delete("setLivePlacements");
+    this.replay.delete("setLiveFades");
     this.broadcast("setBodies", [bodies]);
     this.refitCoupled();
   }
 
-  setSketches(sketches: readonly SketchData[]): void {
+  /** The ids of the bodies that were given last, shown or not. */
+  bodyIds(): SceneId[] {
+    const given = this.replay.get("setBodies")?.[0] as readonly BodyData<SceneId>[] | undefined;
+    return (given ?? []).map((b) => b.id);
+  }
+
+  /** Where bodies are while they are dragged: every pane draws them there, without a new fit of the coupled views (the content is the same). */
+  setLivePlacements(placements: ReadonlyMap<SceneId, Placement> | null): void { this.broadcast("setLivePlacements", [placements]); }
+  setLiveFades(fades: ReadonlyMap<SceneId, number> | null): void { this.broadcast("setLiveFades", [fades]); }
+
+  setSketches(sketches: readonly SketchData<SceneId>[]): void {
     this.broadcast("setSketches", [sketches]);
     this.refitCoupled();
   }
 
-  setPreview(preview: PreviewData | null): void { this.broadcast("setPreview", [preview]); }
+  setPreview(preview: PreviewData<SceneId> | null): void { this.broadcast("setPreview", [preview]); }
   setPreviewPickable(on: boolean): void { this.broadcast("setPreviewPickable", [on]); }
-  setPreviewOutline(ids: readonly string[]): void { this.broadcast("setPreviewOutline", [ids]); }
-  setHoverExpander(expand: ((ref: EntityRef) => readonly EntityRef[]) | null): void { this.broadcast("setHoverExpander", [expand]); }
-  setProfiles(profiles: readonly ProfileData[] | null, options?: ProfileOptions): void { this.broadcast("setProfiles", [profiles, options]); }
-  setAnalysis(content: AnalysisContent | null): void {
+  setPreviewOutline(ids: readonly SceneId[]): void { this.broadcast("setPreviewOutline", [ids]); }
+  setHoverExpander(expand: ((ref: EntityRef<SceneId>) => readonly EntityRef<SceneId>[]) | null): void { this.broadcast("setHoverExpander", [expand]); }
+  setProfiles(profiles: readonly ProfileData<SceneId>[] | null, options?: ProfileOptions): void { this.broadcast("setProfiles", [profiles, options]); }
+  setAnalysis(content: AnalysisContent<SceneId> | null): void {
     this.broadcast("setAnalysis", [content]);
     const key = content?.sections?.[0]?.key ?? null;
     if (key === this.sectionKey) return;
@@ -612,7 +661,7 @@ export class ViewGroup implements Viewport {
   }
 
   /** Asked for every click on something before it is passed on: a click it answers with false reaches nobody. Null: every click is passed on. */
-  setPickGuard(guard: ((pick: PickResult) => boolean) | null): void {
+  setPickGuard(guard: ((pick: PickResult<SceneId>) => boolean) | null): void {
     this.pickGuard = guard;
   }
 
@@ -629,21 +678,24 @@ export class ViewGroup implements Viewport {
   sectionBox(): DOMRect | null { return this.active().sectionBox(); }
   setMoveHandles(data: MoveHandlesData | null): void { this.broadcast("setMoveHandles", [data]); }
   setPasteTarget(data: PasteTargetData | null): void { this.broadcast("setPasteTarget", [data]); }
+  setGuideLines(segments: Float64Array | null): void { this.broadcast("setGuideLines", [segments]); }
   setGridVisible(visible: boolean): void { this.broadcast("setGridVisible", [visible]); }
+  setPictureLook(look: PictureLook | null): void { this.broadcast("setPictureLook", [look]); }
   setOriginVisible(visible: boolean): void { this.broadcast("setOriginVisible", [visible]); }
   setOriginParts(parts: OriginParts): void { this.broadcast("setOriginParts", [parts]); }
   setPlaneChoice(on: boolean): void { this.broadcast("setPlaneChoice", [on]); }
   setDisplayStyle(style: DisplayStyle): void { this.broadcast("setDisplayStyle", [style]); }
   /** The see-through look while the right Alt key is held: every pane, in sketch mode too. */
   setSeeThrough(on: boolean): void { this.broadcast("setSeeThrough", [on]); }
-  setConstructionPickables(items: readonly ConstructionPickable[] | null): void { this.broadcast("setConstructionPickables", [items]); }
+  setConstructionPickables(items: readonly ConstructionPickable<SceneId>[] | null): void { this.broadcast("setConstructionPickables", [items]); }
   setCrossingMarks(marks: CrossingMarks | null): void { this.broadcast("setCrossingMarks", [marks]); }
-  setCosmeticThreads(items: readonly CosmeticThread[] | null): void { this.broadcast("setCosmeticThreads", [items]); }
+  setCosmeticThreads(items: readonly CosmeticThread<SceneId>[] | null): void { this.broadcast("setCosmeticThreads", [items]); }
   setPickKinds(kinds: readonly PickKind[] | null): void { this.broadcast("setPickKinds", [kinds]); }
+  setPickScope(takes: ((ref: EntityRef<SceneId>) => boolean) | null): void { this.broadcast("setPickScope", [takes]); }
   setSelectFilter(filter: SelectFilter): void { this.broadcast("setSelectFilter", [filter]); }
   setSelectThrough(on: boolean): void { this.broadcast("setSelectThrough", [on]); }
   setRegionInput(on: boolean): void { this.broadcast("setRegionInput", [on]); }
-  setSelection(refs: readonly EntityRef[]): void { this.broadcast("setSelection", [refs]); }
+  setSelection(refs: readonly EntityRef<SceneId>[]): void { this.broadcast("setSelection", [refs]); }
   setOrbitPivot(point: Vec3 | null): void { this.broadcast("setOrbitPivot", [point]); }
   setOrbitPivotMode(mode: OrbitPivotMode): void { this.broadcast("setOrbitPivotMode", [mode]); }
   /** The orbit mode is one switch for every pane (like the display style and the grid). */
@@ -657,16 +709,16 @@ export class ViewGroup implements Viewport {
     this.forEachPane((vp) => vp.setGraphics(options));
   }
 
-  setBodyLooks(looks: ReadonlyMap<string, BodyViewLook>): void { this.broadcast("setBodyLooks", [looks]); }
+  setBodyLooks(looks: ReadonlyMap<SceneId, BodyViewLook>): void { this.broadcast("setBodyLooks", [looks]); }
 
-  setPale(pale: PaleContent): void { this.broadcast("setPale", [pale]); }
+  setPale(pale: PaleContent<SceneId>): void { this.broadcast("setPale", [pale]); }
 
-  setBodyOpacity(bodyId: string, opacity: number): void {
+  setBodyOpacity(bodyId: SceneId, opacity: number): void {
     this.opacities.set(bodyId, opacity);
     this.forEachPane((vp) => vp.setBodyOpacity(bodyId, opacity));
   }
 
-  setHover(ref: EntityRef | null): void {
+  setHover(ref: EntityRef<SceneId> | null): void {
     this.forEachPane((vp) => vp.setHover(ref));
   }
 
@@ -685,15 +737,15 @@ export class ViewGroup implements Viewport {
   getGraphics(): GraphicsOptions { return this.main().getGraphics(); }
   getDisplayStyle(): DisplayStyle { return this.main().getDisplayStyle(); }
   getSeeThrough(): boolean { return this.main().getSeeThrough(); }
-  offerPick(ref: EntityRef): boolean { return this.main().offerPick(ref); }
+  offerPick(ref: EntityRef<SceneId>): boolean { return this.main().offerPick(ref); }
   getSelectFilter(): SelectFilter { return this.main().getSelectFilter(); }
   getSelectThrough(): boolean { return this.main().getSelectThrough(); }
   getOrbitPivotMode(): OrbitPivotMode { return this.main().getOrbitPivotMode(); }
   getOrbitMode(): OrbitMode { return this.main().getOrbitMode(); }
-  getBodyOpacity(bodyId: string): number | null { return this.main().getBodyOpacity(bodyId); }
-  getBodyLook(bodyId: string): BodyViewLook | null { return this.main().getBodyLook(bodyId); }
-  getSelection(): readonly EntityRef[] { return this.main().getSelection(); }
-  getHover(): EntityRef | null { return (this.hoverSlot !== null ? this.paneViewport(this.hoverSlot) : null)?.getHover() ?? this.main().getHover(); }
+  getBodyOpacity(bodyId: SceneId): number | null { return this.main().getBodyOpacity(bodyId); }
+  getBodyLook(bodyId: SceneId): BodyViewLook | null { return this.main().getBodyLook(bodyId); }
+  getSelection(): readonly EntityRef<SceneId>[] { return this.main().getSelection(); }
+  getHover(): EntityRef<SceneId> | null { return (this.hoverSlot !== null ? this.paneViewport(this.hoverSlot) : null)?.getHover() ?? this.main().getHover(); }
   contentBounds(): Bounds { return this.main().contentBounds(); }
   originInfo(): OriginInfo { return this.active().originInfo(); }
 
@@ -709,7 +761,7 @@ export class ViewGroup implements Viewport {
   tipView(direction: TipDirection, animate?: boolean): void { this.active().tipView(direction, animate); }
   showStandardView(name: StandardViewName, animate?: boolean): void { this.active().showStandardView(name, animate); }
   zoomToSelection(animate?: boolean): boolean { return this.active().zoomToSelection(animate); }
-  zoomToTarget(target: FitTarget, animate?: boolean): boolean { return this.active().zoomToTarget(target, animate); }
+  zoomToTarget(target: FitTarget<SceneId> | readonly FitTarget<SceneId>[], animate?: boolean): boolean { return this.active().zoomToTarget(target, animate); }
   orbitBy(dxPx: number, dyPx: number): void { this.active().orbitBy(dxPx, dyPx); }
   panBy(dxPx: number, dyPx: number): void { this.active().panBy(dxPx, dyPx); }
   zoomBy(factor: number, clientX?: number, clientY?: number): void { this.active().zoomBy(factor, clientX, clientY); }
@@ -746,6 +798,24 @@ export class ViewGroup implements Viewport {
   }
 
   /** The start view of the document: every pane returns to it with Home (and a pane that starts later learns it). Moves nothing. */
+  /**
+   * Every pane works in other coordinates from now on (PaneViewport.changeFrame); what the group was told in the old ones and would tell a pane that starts
+   * later is converted with them. The content is the host's to give again.
+   */
+  changeFrame(at: Placement, sky: Quat): void {
+    this.replay.set("setSky", [sky]);
+    const start = this.replay.get("setStartDirection")?.[0] as StartDirection | null | undefined;
+    if (start) this.replay.set("setStartDirection", [startDirectionIn(at, start)]);
+    const pivot = this.replay.get("setOrbitPivot")?.[0] as Vec3 | null | undefined;
+    if (pivot) this.replay.set("setOrbitPivot", [applyPlacement(at, pivot)]);
+    this.broadcasting = true;
+    try {
+      this.forEachPane((vp) => vp.changeFrame(at, sky));
+    } finally {
+      this.broadcasting = false;
+    }
+  }
+
   setStartDirection(start: StartDirection | null): void { this.broadcast("setStartDirection", [start]); }
 
   /** A document was opened: every free pane turns to the start view; the coupled panes keep their directions and are fitted together again. */
@@ -774,15 +844,19 @@ export class ViewGroup implements Viewport {
 
   // --- picking: the pane under the point --------------------------------------------------------------------------------
 
-  pick(clientX: number, clientY: number, withProfiles = true): PickResult | null {
+  pick(clientX: number, clientY: number, withProfiles = true): PickResult<SceneId> | null {
     return this.paneAtOrActive(clientX, clientY).pick(clientX, clientY, withProfiles);
+  }
+
+  pickAny(clientX: number, clientY: number): PickResult<SceneId> | null {
+    return this.paneAtOrActive(clientX, clientY).pickAny(clientX, clientY);
   }
 
   pointOnPlane(clientX: number, clientY: number, plane: PlaneId | PlaneFrame): PlanePoint | null {
     return this.paneAtOrActive(clientX, clientY).pointOnPlane(clientX, clientY, plane);
   }
 
-  surfaceAt(clientX: number, clientY: number): SurfaceHit | null {
+  surfaceAt(clientX: number, clientY: number): SurfaceHit<SceneId> | null {
     return this.paneAtOrActive(clientX, clientY).surfaceAt(clientX, clientY);
   }
 
@@ -790,7 +864,7 @@ export class ViewGroup implements Viewport {
     return this.active().worldToClient(p);
   }
 
-  hitStack(clientX: number, clientY: number): HitEntry[] {
+  hitStack(clientX: number, clientY: number): HitEntry<SceneId>[] {
     return this.paneAtOrActive(clientX, clientY).hitStack(clientX, clientY);
   }
 
@@ -799,15 +873,15 @@ export class ViewGroup implements Viewport {
   }
 
   /** A region in the coordinates of the whole view area (as the regionDrag events give them): evaluated in the pane it was drawn in. */
-  selectRegion(region: Region, options?: { through?: boolean; filter?: SelectFilter }): EntityRef[] {
+  selectRegion(region: Region, options?: { through?: boolean; filter?: SelectFilter }): EntityRef<SceneId>[] {
     const slot = this.regionSlot ?? this.activeSlot;
     const pane = this.paneViewport(slot) ?? this.active();
     const [dx, dy] = this.offsetOf(pane);
     return pane.selectRegion(shiftRegion(region, -dx, -dy), options);
   }
 
-  on<E extends keyof ViewportEvents>(event: E, listener: ViewportEvents[E]): () => void {
-    const set = this.listeners[event] as Set<ViewportEvents[E]>;
+  on<E extends keyof ViewportEvents<SceneId>>(event: E, listener: ViewportEvents<SceneId>[E]): () => void {
+    const set = this.listeners[event] as Set<ViewportEvents<SceneId>[E]>;
     set.add(listener);
     return () => { set.delete(listener); };
   }
@@ -916,13 +990,13 @@ export class ViewGroup implements Viewport {
     return { id, host: null, viewport: null, content: null, title: "perspective", offs: [], disposed: false, starting: false, failed: false, sectionOff: false };
   }
 
-  private adopt(instance: Instance, viewport: PaneViewport): void {
+  private adopt(instance: Instance, viewport: PaneViewport<SceneId>): void {
     instance.viewport = viewport;
     const slot = () => this.ids.indexOf(instance.id);
     instance.content = this.layout.contents[slot()] ?? "perspective";
     instance.title = paneTitle(viewport.getView());
-    const emit = <E extends keyof ViewportEvents>(event: E, ...args: Parameters<ViewportEvents[E]>) => {
-      for (const l of this.listeners[event]) (l as (...a: Parameters<ViewportEvents[E]>) => void)(...args);
+    const emit = <E extends keyof ViewportEvents<SceneId>>(event: E, ...args: Parameters<ViewportEvents<SceneId>[E]>) => {
+      for (const l of this.listeners[event]) (l as (...a: Parameters<ViewportEvents<SceneId>[E]>) => void)(...args);
     };
     instance.offs.push(
       viewport.on("view", (view) => {
@@ -1004,7 +1078,7 @@ export class ViewGroup implements Viewport {
   }
 
   /** Everything the panes were told so far, into a pane that has just started. */
-  private replayInto(viewport: PaneViewport): void {
+  private replayInto(viewport: PaneViewport<SceneId>): void {
     this.broadcasting = true;
     try {
       for (const key of replayOrder) {
@@ -1018,13 +1092,27 @@ export class ViewGroup implements Viewport {
     }
   }
 
-  private forEachPane(action: (viewport: PaneViewport) => void): void {
+  /** What the views show now, apart from the camera and from where bodies are drawn for the moment only. */
+  shownContent(): ShownContent {
+    return {
+      calls: pictureKeys.flatMap((key) => {
+        const args = this.replay.get(key);
+        return args ? [{ key, args: [...args] }] : [];
+      }),
+      opacities: new Map(this.opacities),
+      graphics: this.getGraphics(),
+      displayStyle: this.getDisplayStyle(),
+      renderer: this.backend.requested,
+    };
+  }
+
+  private forEachPane(action: (viewport: PaneViewport<SceneId>) => void): void {
     for (const vp of this.readyPanes()) action(vp);
   }
 
   /** The running panes, in slot order. */
-  private readyPanes(): PaneViewport[] {
-    const out: PaneViewport[] = [];
+  private readyPanes(): PaneViewport<SceneId>[] {
+    const out: PaneViewport<SceneId>[] = [];
     for (const id of this.ids) {
       const vp = this.instances.get(id)?.viewport;
       if (vp) out.push(vp);
@@ -1033,15 +1121,15 @@ export class ViewGroup implements Viewport {
   }
 
   /** The view the window started with: it always runs, and after the group is disposed it still answers (a host may ask once more). */
-  private main(): PaneViewport {
+  private main(): PaneViewport<SceneId> {
     return this.first;
   }
 
-  private active(): PaneViewport {
+  private active(): PaneViewport<SceneId> {
     return this.paneViewport(this.activeSlot) ?? this.main();
   }
 
-  private sketchPane(): PaneViewport {
+  private sketchPane(): PaneViewport<SceneId> {
     return (this.sketchSlotIndex !== null ? this.paneViewport(this.sketchSlotIndex) : null) ?? this.active();
   }
 
@@ -1060,13 +1148,13 @@ export class ViewGroup implements Viewport {
     return null;
   }
 
-  private paneAtOrActive(clientX: number, clientY: number): PaneViewport {
+  private paneAtOrActive(clientX: number, clientY: number): PaneViewport<SceneId> {
     const slot = this.slotAt(clientX, clientY);
     return (slot !== null ? this.paneViewport(slot) : null) ?? this.active();
   }
 
   /** Where a pane's canvas sits in the whole view area, CSS px. */
-  private offsetOf(viewport: PaneViewport): [number, number] {
+  private offsetOf(viewport: PaneViewport<SceneId>): [number, number] {
     const a = viewport.canvas.getBoundingClientRect();
     const b = this.root.getBoundingClientRect();
     return [a.left - b.left, a.top - b.top];

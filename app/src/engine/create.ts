@@ -32,6 +32,8 @@ class MissingBridgeTransport implements EngineTransport {
 export function createEngineSession(options: CreateEngineSessionOptions = {}): EngineSession {
   const version = `${branding.name} ${currentVersion().display}`;
   const bridge = getDesktopBridge();
+  // The words for a slow start speak of the program's files on this PC; the browser demo downloads its engine and shows that itself.
+  const slow = bridge?.kind === "browser" ? { slowStepMs: 0 } : {};
   const createTransport = bridge ? () => new DesktopTransport(bridge) : () => new MissingBridgeTransport();
-  return new EngineSession({ createTransport, clientName: version, appVersion: version, ...options });
+  return new EngineSession({ createTransport, clientName: version, appVersion: version, ...slow, ...options });
 }

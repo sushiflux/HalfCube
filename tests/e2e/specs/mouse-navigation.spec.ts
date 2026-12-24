@@ -372,6 +372,8 @@ test("a restart keeps the combinations and the orbit point", async () => {
     await expect(page.getByTestId("orbit-pivot-target")).toHaveAttribute("aria-checked", "true");
     await closeSettings(page);
     await expect(page.getByTestId("tool-sketch")).toBeEnabled({ timeout: 60_000 });
+    // The loading screen lies over the view until the window is ready; a press on it turns nothing.
+    await expect(page.getByTestId("loading-screen")).toHaveCount(0, { timeout: 60_000 });
     await setView(page, 20 * DEG, 20 * DEG);
     await drag(page, "middle", ["Alt"], [-px(40), 0]);
     expect((await viewOf(page)).azimuth / DEG).toBeCloseTo(60, 0);

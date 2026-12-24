@@ -13,6 +13,7 @@ import { keyLabelOf } from "../../keys/keymap-runtime.ts";
 import { lockedReason } from "../../platform-limits.ts";
 import { allSteps, type StepDescriptor } from "../../steps/registry.ts";
 import { dialogLockReason } from "./toolbar-dialog.ts";
+import { workspaceAllows } from "./workspace-lock.ts";
 import {
   MAX_COMPACT_BUTTONS,
   MAX_GROUP_BUTTONS,
@@ -104,24 +105,30 @@ export function toolViews(tab: ToolbarTab, context: ToolbarContext, tools: reado
     .filter((tool) => tabOf(tool) === tab)
     .map((tool): ToolView => {
       const planned = tool.state === undefined;
-      const left = lockedReason("bodyTool", tool.id);
+      // What this build does not have, else what the workspace does not allow.
+      const outside = workspaceAllows(context.workspace ?? "design", "tool", `${tabOf(tool)}:${tool.id}`) ? undefined : context.t("main.workspace.locked");
+      const left = lockedReason("bodyTool", tool.id) ?? outside;
       const base: ToolState = left !== undefined ? { unavailable: left } : planned ? { unavailable: context.t("main.toolbar.notYet") } : tool.state!(context);
       // A dialog holds the window: a tool that is not on already would start and find the window taken, so it is locked with the reason, not left to do nothing.
       const locked = dialogLockReason(context);
       const own: ToolState = locked !== undefined && base.unavailable === undefined && base.active !== true ? { ...base, unavailable: locked, run: undefined } : base;
+      // With parts chosen in an assembly the Move tool moves them with their own handles instead of opening its dialog.
+      const parts = tool.id === "move" && locked === undefined && left === undefined && !planned ? context.moveChosenParts : undefined;
+      // Asked again when it runs: the parts chosen then are the ones that move.
+      const mine: ToolState = parts?.() ? { run: () => parts()?.() } : own;
+      const run = mine.run;
       // A click on a repeatable tool is the user starting it: the window remembers it for the repeat key.
-      const run = own.run;
       const started = context.onToolStarted;
       const state: ToolState =
         tool.repeatable && run && started
           ? {
-              ...own,
+              ...mine,
               run: (anchor) => {
                 started(tool.id);
                 return run(anchor);
               },
             }
-          : own;
+          : mine;
       const label = tool.label(context.t);
       // Only tools of the body tab are commands of the key map (the sketch tab's tools have their keys from the sketch tool register).
       const key = tabOf(tool) === "body" ? keyLabelOf(bodyCommandId(tool.id)) : "";

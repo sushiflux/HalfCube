@@ -15,7 +15,7 @@
     "lint": "oxlint --type-aware --deny-warnings app desktop config scripts services tests website playwright.config.ts playwright.demo.config.ts vite.config.ts vite.demo.config.ts vite.desktop.config.ts vitest.config.ts",
     "test": "vitest run",
     "test:e2e": "node tests/e2e/run.mjs",
-    "check:protocol": "node protocol/generate.mjs --check",
+    "check:protocol": "node protocol/generate.mjs --check && node protocol/generate-render.mjs --check",
     "notices": "node scripts/notices/generate.ts",
     "check:notices": "node scripts/notices/generate.ts --check",
     "features": "node scripts/features/generate.ts",

@@ -194,8 +194,8 @@ export function nearOwners(view: ViewState, lens: Lens, buffers: SegmentBuffers,
 // --- points on the screen ---------------------------------------------------------------------------------------
 
 /**
- * How far from a corner (CSS px) the pointer still picks it. Fixed in pixels, never derived from the zoom (the rule of the snap distances,
- * US8411107B2). A little more than an edge's, so a corner wins where edges meet.
+ * How far from a corner (CSS px) the pointer still picks it. Fixed in pixels, never derived from the zoom (as the snap distances).
+ * A little more than an edge's, so a corner wins where edges meet.
  */
 export const VERTEX_PICK_PX = 8;
 

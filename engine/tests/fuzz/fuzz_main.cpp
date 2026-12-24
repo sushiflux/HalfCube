@@ -1,5 +1,5 @@
 // Deterministic fuzzing of every reader of outside files: STEP, IGES, 3MF, STL (binary and text), OBJ, the project file, the shape
-// file and the saved steps. Valid files of each kind are made here (the engine's own writers), then changed on their raw bytes with a fixed seed: bit flips,
+// file and the saved steps; and of the commands that name a body at several places (measuring, overlaps, sections, export). Valid files of each kind are made here (the engine's own writers), then changed on their raw bytes with a fixed seed: bit flips,
 // bytes set to edge values, cuts, deleted and repeated ranges, and runs of digits replaced by huge numbers (counts, indices, lengths).
 // Every changed file must give a result or a clean EngineError; anything else (another exception, a crash, a hang) fails the run. Memory
 // faults inside the kernel's readers that the fault guard turns into a clean error are counted and reported apart (the engine itself
@@ -7,7 +7,8 @@
 //
 // Time: each input has a cap. The readers are asked to stop through their cancel check when it is reached (that is a clean "cancelled"
 // error); an input that is still running at three times the cap is a hang, and the program ends at once with the seed and the input number,
-// so the case can be repeated.
+// so the case can be repeated. On Windows it prints where the reading thread stands first: module and nearest exported function of every frame, so for a hang inside
+// the kernel (whose libraries carry no debug information) a name can be the one before the real function.
 //
 // Each kind runs in a child process of this program. A memory fault that the fault guard caught ends the child (like the engine, which starts
 // anew after such an answer), and the parent goes on with the next input in a new child; a child that ends without its report crashed or hung
@@ -15,6 +16,7 @@
 //
 // Usage: halfcube-engine-fuzz-tests [iterations per kind = 200] [seed = 20261214] [kind]
 #include "cache/step_memory.hpp"
+#include "core/engine.hpp"
 #include "exchange/cad_import.hpp"
 #include "export/export.hpp"
 #include "file/checksum.hpp"
@@ -29,6 +31,18 @@
 #include <Message_Messenger.hxx>
 #include <gp_Ax2.hxx>
 
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+// After windows.h.
+#include <dbghelp.h>
+#endif
+
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -38,7 +52,9 @@
 #include <filesystem>
 #include <functional>
 #include <map>
+#include <optional>
 #include <random>
+#include <stdexcept>
 #include <string>
 #include <thread>
 #include <typeinfo>
@@ -99,8 +115,26 @@ std::string objText() {
     return "# tetra\no Spitze\nv 0 0 0\nv 10 0 0\nv 0 10 0\nv 0 0 10\nvn 0 0 1\nvt 0 0\nf 1 3 2\nf 1/1 2/1 4/1\nf 2//1 3//1 4//1\nf -4 -1 -2\n";
 }
 
+// A file of the STEP or IGES writer without the time it was written: the same seed then gives the same inputs on every run.
+Bytes withoutTime(Bytes b) {
+    const auto fits = [&b](std::size_t at, const char* pattern) {
+        for (std::size_t i = 0; pattern[i]; ++i) {
+            if (at + i >= b.size()) return false;
+            const bool digit = b[at + i] >= '0' && b[at + i] <= '9';
+            if (pattern[i] == '0' ? !digit : b[at + i] != static_cast<std::uint8_t>(pattern[i])) return false;
+        }
+        return true;
+    };
+    for (const char* pattern : {"'0000-00-00T00:00:00'", "H00000000.000000", "H000000.000000"})
+        for (std::size_t at = 0; at < b.size(); ++at)
+            if (fits(at, pattern))
+                for (std::size_t i = 0; pattern[i]; ++i)
+                    if (pattern[i] == '0') b[at + i] = '1';
+    return b;
+}
+
 std::string projectHistory(const std::string& meshChecksum, const std::string& shapeChecksum) {
-    return std::string("{\"format\":") + std::to_string(protocol::kDocumentFormat) +
+    return std::string("{\"format\":") + std::to_string(protocol::kDocumentFormatPlain) +
            ",\"documentId\":\"fuzz\",\"settings\":{\"lengthUnit\":\"mm\"},\"nextId\":10,\"parameters\":[],"
            "\"components\":[{\"id\":\"root\",\"name\":\"Teil\",\"bodies\":[{\"id\":\"b1\",\"name\":\"b1\",\"createdBy\":\"f1\",\"visible\":true},"
            "{\"id\":\"b2\",\"name\":\"b2\",\"createdBy\":\"f2\",\"visible\":true},{\"id\":\"b3\",\"name\":\"b3\",\"createdBy\":\"f2\",\"visible\":true}]}],"
@@ -128,6 +162,62 @@ Bytes savedSteps() {
     Bytes bytes = m.saveSteps(kNever, steps);
     if (steps < 2) std::fprintf(stderr, "FUZZ SEED BROKEN: %zu steps saved\n", steps);
     return bytes;
+}
+
+// Commands about bodies at places (the fields at, aAt and bAt), one per line, for the model of two boxes that readCommands makes.
+std::string placeCommands() {
+    const std::string here = R"({"move":{"x":0,"y":0,"z":0},"turn":{"x":0,"y":0,"z":0,"w":1}})";
+    const std::string there = R"({"move":{"x":6.5,"y":-3,"z":2},"turn":{"x":0,"y":0,"z":0.6,"w":0.8}})";
+    const std::string a = R"({"body":"b1","name":"Platte","componentId":"h@1"})", b = R"({"body":"b1","name":"Platte","componentId":"h@2"})";
+    const std::string tree = R"("components":[{"id":"root","name":"Teil"},{"id":"h@1","name":"Halter","parent":"root","of":"h","at":)" + here +
+                             R"(},{"id":"h@2","name":"Halter","parent":"root","of":"h","placeName":"Halter:2","at":)" + there + "}]";
+    std::string out;
+    out += R"({"type":"inspect.measure","id":10,"a":{"kind":"body","body":"b1"},"b":{"kind":"bodyFace","face":{"body":"b2","face":"f2:end"}},"aAt":)" + there + ",\"bAt\":" + here + "}\n";
+    out += R"({"type":"inspect.interference","id":11,"bodies":["b1","b1","b2"],"touching":true,"at":[)" + here + "," + there + "," + there + "]}\n";
+    out += R"({"type":"inspect.sectionProperties","id":12,"bodies":["b1","b1"],"plane":{"point":{"x":0,"y":0,"z":4},"normal":{"x":0,"y":0.6,"z":0.8}},"at":[)" + here + "," + there + "]}\n";
+    for (const char* format : {"step", "3mf"})
+        out += R"({"type":"export.bodies","id":13,"format":")" + std::string(format) + R"(","bodies":[)" + a + "," + b + "]," + tree + "}\n";
+    out += R"({"type":"export.bodies","id":14,"format":"stl","bodies":[{"body":"b1","name":"P","at":)" + here + R"(},{"body":"b1","name":"P","at":)" + there + "}]}\n";
+    return out;
+}
+
+// Sends every line to an engine of its own; the first one it refuses is the outcome. An answer "internal" is a hole in the checks, so it fails the run.
+void readCommands(const Bytes& lines) {
+    struct Last : Output {
+        std::string header;
+        void send(const std::string& h, const std::vector<std::uint8_t>*) override { header = h; }
+    } last;
+    Engine engine(last, EngineOptions{});
+    const auto call = [&](const std::string& message) {
+        last.header.clear();
+        engine.receive(message, {});
+        while (engine.runNext(false)) {
+        }
+        if (last.header.empty()) throw std::runtime_error("a command got no answer");
+        return Json::parse(last.header);
+    };
+    call(Json{{"type", "hello"}, {"id", 1}, {"protocol", protocol::kVersion}, {"protocolId", protocol::kProtocolId}, {"client", "fuzz"}}.dump());
+    static const char* box = R"("component":"root","plane":{"kind":"originPlane","plane":"xy"},"depth":{"value":20,"unit":"mm"},"height":{"value":5,"unit":"mm"},"operation":"newBody")";
+    const std::string document = std::string(R"({"format":3,"documentId":"fuzz","settings":{"lengthUnit":"mm"},"nextId":10,"parameters":[],"components":[{"id":"root","name":"Teil","bodies":[)") +
+                                 R"({"id":"b1","name":"b1","createdBy":"f1","visible":true},{"id":"b2","name":"b2","createdBy":"f2","visible":true}]}],"timeline":[)" +
+                                 R"({"id":"f1","type":"box","name":"f1","center":{"x":0,"y":0},"width":{"value":10,"unit":"mm"},"body":"b1",)" + box + "}," +
+                                 R"({"id":"f2","type":"box","name":"f2","center":{"x":30,"y":0},"width":{"value":12,"unit":"mm"},"body":"b2",)" + box + "}]}";
+    if (call(R"({"type":"model.sync","id":2,"revision":1,"purpose":"commit","document":)" + document + "}").value("outcome", "") != "ok")
+        throw std::runtime_error("the model of the commands is not built: " + last.header);
+    std::optional<EngineError> refused;
+    for (auto at = lines.begin(); at != lines.end();) {
+        const auto end = std::find(at, lines.end(), static_cast<std::uint8_t>('\n'));
+        if (at != end) {
+            const Json answer = call(std::string(at, end));
+            if (answer.value("type", "") == "error") {
+                const std::string code = answer.value("code", "");
+                if (code == protocol::err::kInternal) throw std::runtime_error("internal error: " + answer.value("message", ""));
+                if (!refused) refused.emplace(code, answer.value("message", ""));
+            }
+        }
+        at = end == lines.end() ? end : end + 1;
+    }
+    if (refused) throw *refused;
 }
 
 // One kind of input: its valid file and how it is read.
@@ -246,20 +336,51 @@ std::atomic<long> currentInput{0};
 
 long long nowMs(Clock::time_point start) { return std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start).count(); }
 
+#ifdef _WIN32
+// Where another thread of this process stands, one line per frame, to stderr. The process ends right after, so the thread stays stopped.
+void printStackOf(HANDLE thread) {
+    const HANDLE process = GetCurrentProcess();
+    SymSetOptions(SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS);
+    if (!SymInitialize(process, nullptr, TRUE) || SuspendThread(thread) == static_cast<DWORD>(-1)) return;
+    CONTEXT context{};
+    context.ContextFlags = CONTEXT_FULL;
+    if (!GetThreadContext(thread, &context)) return;
+    STACKFRAME64 frame{};
+    frame.AddrPC.Offset = context.Rip;
+    frame.AddrFrame.Offset = context.Rbp;
+    frame.AddrStack.Offset = context.Rsp;
+    frame.AddrPC.Mode = frame.AddrFrame.Mode = frame.AddrStack.Mode = AddrModeFlat;
+    for (int i = 0; i < 40; ++i) {
+        if (!StackWalk64(IMAGE_FILE_MACHINE_AMD64, process, thread, &frame, &context, nullptr, SymFunctionTableAccess64, SymGetModuleBase64, nullptr)) break;
+        alignas(SYMBOL_INFO) char buffer[sizeof(SYMBOL_INFO) + 512] = {};
+        auto* symbol = reinterpret_cast<SYMBOL_INFO*>(buffer);
+        symbol->SizeOfStruct = sizeof(SYMBOL_INFO);
+        symbol->MaxNameLen = 511;
+        DWORD64 past = 0;
+        const bool named = SymFromAddr(process, frame.AddrPC.Offset, &past, symbol) != FALSE;
+        IMAGEHLP_MODULE64 module{};
+        module.SizeOfStruct = sizeof module;
+        const bool known = SymGetModuleInfo64(process, frame.AddrPC.Offset, &module) != FALSE;
+        std::fprintf(stderr, "  %s!%s+0x%llx\n", known ? module.ModuleName : "?", named ? symbol->Name : "?", static_cast<unsigned long long>(past));
+    }
+}
+#endif
+
 std::vector<Target> makeTargets() {
     static const Seeds s;
     const Bytes stl = exporting::writeStl(s.meshes(), kNever);
     const Bytes shapeFile = exchange::writeShapeFile({s.box, BRepPrimAPI_MakeBox(1, 2, 3).Solid()});
     const Bytes history = bytesOf(projectHistory(file::sha256Hex(stl), file::sha256Hex(shapeFile)));
     const Bytes project = file::packProject(history, std::nullopt, {file::MeshFile{file::sha256Hex(stl), stl}, file::MeshFile{file::sha256Hex(shapeFile), shapeFile}}).file;
-    const Bytes step = exporting::writeStep(s.cad(), std::string("Fuzz"), kNever);
+    const Bytes step = withoutTime(exporting::writeStep(s.cad(), std::string("Fuzz"), kNever));
+    const Bytes iges = withoutTime(exporting::writeIges(s.cad(), kNever));
     const auto meshReader = [](const char* format) {
         return [format](const Bytes& b, const CancelCheck& c) { (void)mesh::readMesh(format, b, mesh::ReadLimits::standard(), c); };
     };
     return {
         {"step", step, [](const Bytes& b, const CancelCheck& c) { (void)exchange::readCad(b, c); }},
-        {"iges", exporting::writeIges(s.cad(), kNever), [](const Bytes& b, const CancelCheck& c) { (void)exchange::readCad(b, c); }},
-        {"iges-inplace", exporting::writeIges(s.cad(), kNever), [](const Bytes& b, const CancelCheck& c) { (void)exchange::readCad(b, c); }},
+        {"iges", iges, [](const Bytes& b, const CancelCheck& c) { (void)exchange::readCad(b, c); }},
+        {"iges-inplace", iges, [](const Bytes& b, const CancelCheck& c) { (void)exchange::readCad(b, c); }},
         {"3mf", exporting::write3mf(s.meshes(), std::string("Fuzz"), kNever), meshReader("3mf")},
         {"stl-binary", stl, meshReader("stl")},
         {"stl-text", bytesOf(textStl()), meshReader("stl")},
@@ -268,6 +389,8 @@ std::vector<Target> makeTargets() {
         {"shape", shapeFile, [](const Bytes& b, const CancelCheck&) { (void)exchange::readShapeFile(b); }},
         {"steps", savedSteps(), [](const Bytes& b, const CancelCheck& c) { (void)cache::loadSteps(b, c); }},
         {"detect", step, [](const Bytes& b, const CancelCheck&) { (void)exchange::detectKind(b); }},
+        {"places", bytesOf(placeCommands()), [](const Bytes& b, const CancelCheck&) { readCommands(b); }},
+        {"places-inplace", bytesOf(placeCommands()), [](const Bytes& b, const CancelCheck&) { readCommands(b); }},
     };
 }
 
@@ -331,6 +454,10 @@ ChildReport readReport(const std::string& path) {
     std::FILE* state = std::fopen(statePath.c_str(), "w");
     if (!state) std::_Exit(2);
     const Clock::time_point start = Clock::now();
+#ifdef _WIN32
+    HANDLE reading = nullptr;
+    DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &reading, 0, FALSE, DUPLICATE_SAME_ACCESS);
+#endif
     std::thread watchdog([&] {
         while (running) {
             std::this_thread::sleep_for(std::chrono::milliseconds(200));
@@ -338,6 +465,9 @@ ChildReport readReport(const std::string& path) {
             if (at != 0 && nowMs(start) - at > 3 * std::chrono::duration_cast<std::chrono::milliseconds>(kCap).count()) {
                 std::fprintf(stderr, "FUZZ HANG: %s #%ld (seed %llu) ran for more than %lld s\n", kind.c_str(), currentInput.load(), static_cast<unsigned long long>(seed),
                              static_cast<long long>(3 * kCap.count()));
+#ifdef _WIN32
+                printStackOf(reading);
+#endif
                 std::fflush(stderr);
                 std::_Exit(3);
             }
@@ -421,7 +551,7 @@ int main(int argc, char** argv) {
     const std::string self = argv[0];
     const std::string statePath = (std::filesystem::temp_directory_path() / ("hc-fuzz-state-" + std::to_string(seed) + ".txt")).string();
     const Clock::time_point start = Clock::now();
-    const char* kinds[] = {"step", "iges", "iges-inplace", "3mf", "stl-binary", "stl-text", "obj", "project", "shape", "steps", "detect"};
+    const char* kinds[] = {"step", "iges", "iges-inplace", "3mf", "stl-binary", "stl-text", "obj", "project", "shape", "steps", "detect", "places", "places-inplace"};
 
     long failures = 0;
     long memoryFaults = 0;
@@ -451,6 +581,13 @@ int main(int argc, char** argv) {
             if (!r.done) {
                 // Ended without its report: a crash (or a hang the watchdog ended) at the input it was reading.
                 std::fprintf(stderr, "FUZZ FAIL: %s #%ld ended the process (exit code %d)\n", kind, r.at, code);
+                // The next child writes its inputs over the one that did it.
+                if (const char* dump = std::getenv("HC_FUZZ_DUMP")) {
+                    std::error_code ignored;
+                    std::filesystem::copy_file(std::string(dump) + "/" + kind + "-current.bin",
+                                               std::string(dump) + "/" + kind + "-" + std::to_string(seed) + "-" + std::to_string(r.at) + ".bin",
+                                               std::filesystem::copy_options::overwrite_existing, ignored);
+                }
                 ++total.failures;
                 if (r.at < 0) break;
                 from = r.at + 1;

@@ -57,10 +57,10 @@ function useSplitBodyStep(ctx: StepUiContext): StepCommandUi {
     }
     endModes();
     // The body that is selected in the view (a body itself, or the body of a face) is what the dialog opens with.
-    const offered = bodiesBefore(doc, null);
+    const offered = bodiesBefore(doc, null, model.document.activeComponent);
     const body = viewSelectionRef.current.flatMap((e: EntityRef) => (e.kind === "body" || e.kind === "face" ? [e.bodyId] : [])).find((id) => offered.includes(id)) ?? null;
     command.begin(defaultDraft(body));
-  }, [editor, command, endModes, viewSelectionRef, doc]);
+  }, [editor, command, endModes, viewSelectionRef, doc, model]);
 
   const open = useCallback(
     (featureId: string, repick: boolean) => {
@@ -91,7 +91,7 @@ function useSplitBodyStep(ctx: StepUiContext): StepCommandUi {
       const now = command.getState();
       const draft = now.draft;
       if (!draft) return;
-      const offered = bodiesBefore(world.current.doc, now.mode === "edit" ? now.featureId : null);
+      const offered = bodiesBefore(world.current.doc, now.mode === "edit" ? now.featureId : null, model.document.activeComponent);
       if (now.active === "body") {
         if (ref.kind !== "face" && ref.kind !== "body") {
           warn("steps.splitBody.bodyWrongKind");
@@ -134,7 +134,7 @@ function useSplitBodyStep(ctx: StepUiContext): StepCommandUi {
       viewport.setSelection([]);
       viewport.setHover(null);
     };
-  }, [viewport, running, target, toolKind, command, showStatus, t]);
+  }, [viewport, running, target, toolKind, command, showStatus, t, model]);
 
   // What is chosen is marked in the view (the selection look), as far as the shown model has it.
   const draft = state.draft;

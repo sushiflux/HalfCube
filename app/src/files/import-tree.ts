@@ -8,9 +8,11 @@
 //
 // Names come from a foreign file: control characters go, long names are cut, and a name a sibling has already gets a number.
 import { COMPONENT_COLOR_COUNT, MAX_COMPONENT_DEPTH, childrenOf, componentColors, settleBodyPlaces, withParent } from "../document/components.ts";
+import { withCurrentFormat } from "../document/create.ts";
+import { occurrenceNames, placementOf, storedPlace } from "../document/occurrences.ts";
 import { groupNameKey } from "../document/step-groups.ts";
-import type { Body, Component, HalfCubeDocument } from "../document/types.ts";
-import type { ImportedComponent } from "../engine/generated/protocol.ts";
+import type { Body, Component, HalfCubeDocument, Occurrence } from "../document/types.ts";
+import type { ImportedComponent, ImportedOccurrence } from "../engine/generated/protocol.ts";
 import { MAX_NAME_LENGTH } from "../model/timeline-edit.ts";
 
 export const IMPORT_LAYOUTS = ["keep", "one", "flat"] as const;
@@ -20,6 +22,8 @@ export type ImportLayout = (typeof IMPORT_LAYOUTS)[number];
 export interface FileTree {
   components: readonly ImportedComponent[];
   bodies: readonly (number | undefined)[];
+  /** The places of the components that have some of their own (a file read with places); such a component names no parent. */
+  occurrences?: readonly ImportedOccurrence[] | undefined;
 }
 
 export interface TreeOptions {
@@ -43,6 +47,8 @@ export interface TreePlan {
   repeated: number;
   /** How many components of the file were joined with the one above them because they lie too deep. */
   folded: number;
+  /** Only with occurrences: by component of the file, the one it became in nodes (null: the target). */
+  nodeOf?: (number | null)[];
 }
 
 export function planComponents(tree: FileTree, options: TreeOptions): TreePlan {
@@ -54,8 +60,9 @@ export function planComponents(tree: FileTree, options: TreeOptions): TreePlan {
     if (options.depth >= MAX_COMPONENT_DEPTH) return { nodes: [], bodies: tree.bodies.map(() => null), targetName: null, repeated: 0, folded: 1 };
     return { nodes: [{ name: options.fileName, parent: null }], bodies: tree.bodies.map(() => 0), targetName: null, repeated: 0, folded: 0 };
   }
-  const tops = components.filter((c) => c.parent === undefined).length;
-  const whole = options.fresh && tops === 1 && tree.bodies.every((b) => b !== undefined);
+  const placed = new Set(tree.occurrences?.map((o) => o.component));
+  const isTop = (c: ImportedComponent, i: number): boolean => c.parent === undefined && !placed.has(i);
+  const whole = options.fresh && components.filter(isTop).length === 1 && tree.bodies.every((b) => b !== undefined) && (tree.occurrences ?? []).every((o) => o.in !== undefined);
   const nodes: TreePlan["nodes"] = [];
   const at: (number | null)[] = [];
   const depths: number[] = [];
@@ -64,7 +71,7 @@ export function planComponents(tree: FileTree, options: TreeOptions): TreePlan {
   let targetName: string | null = null;
   components.forEach((c, i) => {
     const parent = c.parent === undefined ? null : (at[c.parent] ?? null);
-    if (whole && c.parent === undefined) {
+    if (whole && isTop(c, i)) {
       targetName = c.name;
       at[i] = null;
       return;
@@ -79,7 +86,7 @@ export function planComponents(tree: FileTree, options: TreeOptions): TreePlan {
     depths.push(depth);
     at[i] = nodes.push({ name: c.name, parent }) - 1;
   });
-  return { nodes, bodies: tree.bodies.map((b) => (b === undefined ? null : (at[b] ?? null))), targetName, repeated, folded };
+  return { nodes, bodies: tree.bodies.map((b) => (b === undefined ? null : (at[b] ?? null))), targetName, repeated, folded, ...(tree.occurrences ? { nodeOf: at } : {}) };
 }
 
 /** A name of the file as a component can have it: one line, no control characters, at most MAX_NAME_LENGTH; empty when nothing is left. */
@@ -123,6 +130,8 @@ class SiblingNames {
 
 export interface PlacedImport {
   components: Component[];
+  /** By component of the plan: its id. */
+  ids: string[];
   /** By body: the id of the component it lies in. */
   componentOf: string[];
 }
@@ -161,5 +170,31 @@ export function placeBodies(base: HalfCubeDocument, target: string, plan: TreePl
   const targetName = fittingName(plan.targetName ?? "");
   const components = base.components.map((c) => (c.id === target ? { ...c, ...(targetName === "" ? {} : { name: targetName }), bodies: [...c.bodies, ...(held.get(target) ?? [])] } : c));
   const settled = settleBodyPlaces({ ...base, components: [...components, ...added] });
-  return { components: settled.components, componentOf: bodies.map((_, i) => idOf(plan.bodies[i] ?? null)) };
+  return { components: settled.components, ids, componentOf: bodies.map((_, i) => idOf(plan.bodies[i] ?? null)) };
+}
+
+/**
+ * The document with the occurrences of a file that was read with its places: the components that have some get a space of their own instead of a parent. A place
+ * keeps the name the file gives it, unless it is the one it would have without (document/occurrences.ts numbers them).
+ */
+export function withPlacesOfFile(doc: HalfCubeDocument, target: string, tree: FileTree, plan: TreePlan, ids: readonly string[], newId: () => string): HalfCubeDocument {
+  const idOf = (component: number | undefined): string => {
+    const node = component === undefined ? null : (plan.nodeOf?.[component] ?? null);
+    return node === null ? target : ids[node]!;
+  };
+  const added = (tree.occurrences ?? []).map((o): Occurrence => {
+    const place = o.at === undefined ? undefined : storedPlace(placementOf({ place: o.at }));
+    const name = fittingName(o.name ?? "");
+    return { id: newId(), component: idOf(o.component), in: idOf(o.in), ...(place === undefined ? {} : { place }), ...(name === "" ? {} : { name }) };
+  });
+  const own = new Set(added.map((o) => o.component));
+  const components = doc.components.map((c) => {
+    if (!own.has(c.id)) return c;
+    const { parent: _parent, ...rest } = c;
+    return rest;
+  });
+  const before = doc.occurrences ?? [];
+  const unnamed = occurrenceNames({ ...doc, components, occurrences: [...before, ...added.map(({ name: _name, ...o }) => o)] });
+  const named = added.map(({ name, ...o }): Occurrence => (name === undefined || name === unnamed.get(o.id) ? o : { ...o, name }));
+  return withCurrentFormat({ ...doc, components, occurrences: [...before, ...named] });
 }

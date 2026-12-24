@@ -6,6 +6,7 @@ import { resolveTransparencyTargets } from "../document/body-transparency.ts";
 import type { DocumentStore } from "../document/store.ts";
 import { documentCopyOfAppearance } from "./assign.ts";
 import { appearanceFromLibrary, libraryAppearance } from "./library.ts";
+import { ownAppearance } from "./own-look.ts";
 import type { MaterialLibrary } from "./types.ts";
 import type { Language } from "../i18n/registry.ts";
 
@@ -38,7 +39,12 @@ export function applyAppearance(store: DocumentStore, target: AppearanceTarget, 
   const work = (): ApplyAppearanceResult => {
     let appearanceId: string | null = null;
     let copied = false;
-    if (choice.from === "document") appearanceId = choice.id;
+    if (choice.from === "document") {
+      // One of a linked part is copied first, like an entry of the library.
+      appearanceId = ownAppearance(store, choice.id);
+      if (appearanceId === null) return { ok: false, reason: "unknown_appearance", id: choice.id };
+      copied = appearanceId !== choice.id;
+    }
     else if (entry) {
       const existing = documentCopyOfAppearance(store.getSnapshot(), entry);
       if (existing !== undefined) appearanceId = existing;

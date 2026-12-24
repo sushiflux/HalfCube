@@ -1,6 +1,9 @@
 // The context menu of bodies and components, in the browser tree and in the 3D view alike: one entry "Durchsichtigkeit" whose block holds a
 // slider (0 to 90 %, steps of 5) and the quick steps 0, 25, 50 and 75 %. No number field.
 //
+// The block opens with the menu and behaves like a submenu: it goes when the pointer rests on another entry or the keyboard moves to one, and comes back at
+// its own entry. The value chosen stays with the menu either way.
+//
 // The view follows the slider live (onPreview) and nothing is stored. The value is taken when the menu closes: a quick step, Enter, a press
 // outside (also a scroll or a resize) take it; Esc drops it and the old value comes back. The caller makes exactly one undo step of it and
 // none for a value that equals the old one. Rigid: the block's size never changes while the value does (the note under the slider has the
@@ -40,6 +43,9 @@ export interface TransparencyMenuProps {
   extra?: ((done: () => void) => ReactNode) | undefined;
 }
 
+/** How long the pointer may be on another entry before the block goes, in ms. */
+const SUBMENU_GRACE_MS = 250;
+
 /** The editing entries below the entry: a component of their own, so what draws them is called with the way to end the menu as a plain value. */
 function ExtraEntries({ render, done }: { render: (done: () => void) => ReactNode; done: () => void }) {
   return <>{render(done)}</>;
@@ -59,6 +65,24 @@ export function TransparencyMenu({ at, summary, values, name, target, componentN
   const pendingRef = useRef<number | null>(null);
   const summaryRef = useRef(summary);
   const closed = useRef(false);
+  // Whether the block beside the menu shows. A moment's grace, so the pointer can cross other entries on its way into it.
+  const [subOpen, setSubOpen] = useState(true);
+  const leaving = useRef<number | null>(null);
+  const stay = useCallback(() => {
+    if (leaving.current !== null) host.clearTimeout(leaving.current);
+    leaving.current = null;
+  }, [host]);
+  useEffect(() => stay, [stay]);
+  const showSub = useCallback(() => {
+    stay();
+    setSubOpen(true);
+  }, [stay]);
+  const hideSub = useCallback(() => {
+    stay();
+    // What had the focus in the block would lose it with it.
+    if (subEl.current?.contains(host.document.activeElement)) rootEl.current?.focus({ preventScroll: true });
+    setSubOpen(false);
+  }, [stay, host]);
   const onCloseRef = useRef(onClose);
   useEffect(() => {
     summaryRef.current = summary;
@@ -148,13 +172,15 @@ export function TransparencyMenu({ at, summary, values, name, target, componentN
     } else if (event.key === "Tab") {
       // The focus stays in the menu: the entry, the slider and the quick steps in a ring.
       event.preventDefault();
-      const order = [entry.current, slider.current, ...quick.current, ...extraItems()];
+      const order = [entry.current, ...(subOpen ? [slider.current, ...quick.current] : []), ...extraItems()];
       const at = order.findIndex((el) => el === host.document.activeElement);
       const next = order[(at + (event.shiftKey ? order.length - 1 : 1)) % order.length];
       next?.focus();
     } else if (event.target === entry.current && (event.key === "ArrowRight" || event.key === "ArrowDown")) {
       event.preventDefault();
-      slider.current?.focus();
+      showSub();
+      // The block is drawn again before it can take the focus.
+      host.requestAnimationFrame(() => slider.current?.focus());
     }
   };
 
@@ -178,19 +204,37 @@ export function TransparencyMenu({ at, summary, values, name, target, componentN
         role="menu"
         aria-label={t("main.transparency.menuLabel", { name })}
         data-testid="transparency-menu"
+        tabIndex={-1}
         onKeyDown={onKeyDown}
+        onFocus={(event) => {
+          if ((event.target as Node) === entry.current) showSub();
+          else if ((event.target as Node) !== rootEl.current) hideSub();
+        }}
+        onPointerMove={(event) => {
+          // A slider that is being dragged keeps its block.
+          if (event.buttons !== 0) return;
+          const at = event.target as Node;
+          if (entry.current?.contains(at)) showSub();
+          else if (at !== rootEl.current && subOpen && leaving.current === null) leaving.current = host.setTimeout(hideSub, SUBMENU_GRACE_MS);
+        }}
         style={{ left: place?.root.left ?? 0, top: place?.root.top ?? 0, visibility: place ? "visible" : "hidden" }}
-        className="fixed z-50 w-[252px] rounded-ctl border border-muted bg-surface py-1 text-[13px] font-medium text-fg shadow-dialog"
+        className="fixed z-50 w-[252px] rounded-ctl border border-muted bg-surface py-1 text-[13px] font-medium text-fg shadow-dialog focus:outline-none"
       >
         <button
           ref={entry}
           type="button"
           role="menuitem"
           aria-haspopup="menu"
-          aria-expanded="true"
+          aria-expanded={subOpen}
           data-testid="transparency-entry"
-          onClick={() => slider.current?.focus()}
-          className="relative flex h-8 w-full cursor-pointer items-center gap-2.5 bg-surface-2 px-3 text-left before:absolute before:top-0 before:bottom-0 before:left-0 before:w-[3px] before:bg-primary before:content-[''] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+          onClick={() => {
+            showSub();
+            host.requestAnimationFrame(() => slider.current?.focus());
+          }}
+          className={cx(
+            "relative flex h-8 w-full cursor-pointer items-center gap-2.5 px-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
+            subOpen ? "bg-surface-2 before:absolute before:top-0 before:bottom-0 before:left-0 before:w-[3px] before:bg-primary before:content-['']" : "hover:bg-surface-2",
+          )}
         >
           <span className="text-[18px] text-primary">
             <Glyph name="dropletHalf" />
@@ -211,7 +255,8 @@ export function TransparencyMenu({ at, summary, values, name, target, componentN
         aria-label={t("main.transparency.submenuLabel", { name })}
         data-testid="transparency-submenu"
         onKeyDown={onKeyDown}
-        style={{ left: place?.sub.left ?? 0, top: place?.sub.top ?? 0, visibility: place ? "visible" : "hidden" }}
+        onPointerEnter={stay}
+        style={{ left: place?.sub.left ?? 0, top: place?.sub.top ?? 0, visibility: place && subOpen ? "visible" : "hidden" }}
         className="fixed z-50 w-[292px] rounded-ctl border border-muted bg-surface pb-0.5 text-[13px] font-medium text-fg shadow-dialog"
       >
         <div className="flex items-center justify-between gap-2 px-3 pt-1.5 pb-1 text-[11.5px] font-semibold text-muted">

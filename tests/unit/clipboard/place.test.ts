@@ -171,6 +171,18 @@ describe("what the marking draws", () => {
     expect(Math.max(...px) - Math.min(...px)).toBeGreaterThan(40);
   });
 
+  it("draws the dashed outline of a part that was put in a few pixels off its base, so the part's own edges do not cover it", () => {
+    const target = placeCopy(BOX, { kind: "surface", point: [0, 0, 0], normal: [0, 0, 1] }).target;
+    const width = (o: number[]) => Math.max(...o.filter((_, i) => i % 3 === 0)) - Math.min(...o.filter((_, i) => i % 3 === 0));
+    expect(width(drawPasteTarget(view, lens, target).footprintOutline)).toBeCloseTo(40, 6);
+    const dashed = drawPasteTarget(view, lens, { ...target, dashed: true });
+    expect(width(dashed.footprint)).toBeCloseTo(40, 6);
+    expect(width(dashed.footprintOutline)).toBeGreaterThan(40);
+    // The gap is the same on the screen near and far: in mm it grows with the distance.
+    const far = drawPasteTarget({ ...view, distance: view.distance * 2 }, lens, { ...target, dashed: true });
+    expect(width(far.footprintOutline) - 40).toBeCloseTo((width(dashed.footprintOutline) - 40) * 2, 0);
+  });
+
   it("keeps the cross the same size on the screen at every distance", () => {
     const target = placeCopy(BOX, { kind: "space", point: [0, 0, 5] }).target;
     const arm = (distance: number): number => {

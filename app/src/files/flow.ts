@@ -13,6 +13,7 @@
 //   backup), which stays open without bodies.
 import { EngineCommandError, EngineCrashedError, EngineNotRunningError, isCommandError } from "../engine/errors.ts";
 import { recalculateOpened } from "../document/expression-bindings.ts";
+import { withLinkFolders } from "../document/links.ts";
 import type { DocumentStore } from "../document/store.ts";
 import type { HalfCubeDocument } from "../document/types.ts";
 import type { Translate } from "../i18n/core.ts";
@@ -21,10 +22,15 @@ import { fileNotices, type NoticeStore } from "./notices.ts";
 import { DocumentCheckFailure, type FileEngine, type UnpackedDocument } from "./file-engine.ts";
 import type { ModelEngineEvent } from "../model/model-sync.ts";
 import type { ImportedDocument } from "./import.ts";
+import { projectToInsert } from "./insert-project.ts";
+import { foldersElsewhere } from "./link-place.ts";
+import type { SourceFile } from "./link-types.ts";
+import type { SourceLink } from "./source-types.ts";
 import { problemFromBridge, problemFromDocumentCheck, problemFromPack, problemFromRefusal, problemFromUnpack, type FileProblem } from "./problem.ts";
 import type { Asker, SaveContext } from "./prompts.ts";
 import { RecoveryDialogModel } from "./recovery-model.ts";
-import type { DialogLabels, FileErrorCode, FileSaveResult, FilesBridge, RecoveryBridge, RecoveryEntryInfo } from "./types.ts";
+import type { ProjectPictures } from "../render/pictures.ts";
+import type { DialogLabels, FileErrorCode, FileOpenRequest, FileOpenResult, FileSaveResult, FilesBridge, RecoveryBridge, RecoveryEntryInfo } from "./types.ts";
 import { PROJECT_FILE_EXTENSION } from "./types.ts";
 
 /** What an operation ended with. "failed" means a problem was shown. */
@@ -43,6 +49,13 @@ export interface FileState {
 }
 
 export const noFile: FileState = { token: null, displayName: null, displayPath: null, lastSavedAt: null };
+
+/** The file of a linked part that is to be opened: its key (source-types.ts), and what the link says about it. */
+export interface SourceToOpen extends Pick<SourceLink, "document" | "file"> {
+  source: string;
+  /** Looks at the file once more after it could not be opened. True: what is there now says why (it is gone, for example), so no problem is shown. */
+  lookAgain: () => Promise<boolean>;
+}
 
 /** The part of the page that knows about the open sketch and the 3D view; attached by the main window. */
 export interface FileHost {
@@ -73,6 +86,8 @@ export interface MeshFiles {
 export interface ImportSource {
   displayName: string;
   bytes: Uint8Array;
+  /** For a project file chosen in the desktop program: the key of its place (source-types.ts). */
+  source?: string;
 }
 
 /** Hands a file to import to the import dialog; false when it did not open (what kept it was told to the user). */
@@ -92,7 +107,7 @@ export interface StoredIdentity {
 
 export interface FileFlowDeps {
   store: DocumentStore;
-  bridge: Pick<FilesBridge, "open" | "save" | "release"> & { recovery: RecoveryBridge };
+  bridge: Pick<FilesBridge, "open" | "save" | "release" | "sources"> & { recovery: RecoveryBridge };
   engine: FileEngine;
   asker: Asker;
   notices?: NoticeStore;
@@ -105,6 +120,10 @@ export interface FileFlowDeps {
   modelGuard?: { refusalFor(document: HalfCubeDocument): Error | null };
   identity?: IdentityStore;
   meshes?: MeshFiles;
+  /** The rendered pictures of the open project; without it the pictures of a file are dropped at the next save. */
+  pictures?: ProjectPictures;
+  /** Another document took the place of the open one. */
+  replaced?: () => void;
   /** Shows the import dialog for a file the open dialog returned (STEP, IGES, 3MF, STL, OBJ); without it such a file cannot be imported (HC-FILE-016). */
   importDialog?: ImportDialogOpener;
   newRecoveryId?: () => string;
@@ -129,6 +148,8 @@ export class FileFlow {
   private savingSince: number | null = null;
   private readonly listeners = new Set<() => void>();
   private readonly offDirty: () => void;
+  private readonly readListeners = new Set<(project: SourceFile) => void>();
+  private readonly partListeners = new Set<(component: string, project: SourceFile) => void>();
 
   constructor(deps: FileFlowDeps) {
     this.deps = deps;
@@ -139,6 +160,7 @@ export class FileFlow {
       // After a reload of the page the document comes back from the session; so does its file and whether it was unsaved.
       this.state = { ...stored.file, lastSavedAt: null };
       if (stored.dirty) deps.store.markUnsaved();
+      this.picturesToRead = stored.file.token !== null;
     }
     this.offDirty = deps.store.subscribeDirty(() => this.persist());
     this.persist();
@@ -189,6 +211,8 @@ export class FileFlow {
   dispose(): void {
     this.offDirty();
     this.listeners.clear();
+    this.readListeners.clear();
+    this.partListeners.clear();
   }
 
   // ---- the operations (each waits for the one before) ------------------------------------------------------------------
@@ -208,6 +232,17 @@ export class FileFlow {
     return this.run("HC-FILE-001", async () => {
       if (!(await this.confirmReplace("open"))) return "cancelled";
       return this.openFile(options.token);
+    });
+  }
+
+  /** Opens the file of a linked part in the place of the open document, after the question about unsaved changes. "noFile": `lookAgain` found out why it cannot be had. Only after a click. */
+  openSource(file: SourceToOpen): Promise<FileOutcome | "noFile"> {
+    const { recoveryId } = this;
+    return this.run("HC-FILE-001", async () => {
+      // Another document was opened while this waited: the part that was clicked is not there any more.
+      if (this.recoveryId !== recoveryId) return "cancelled";
+      if (!(await this.confirmReplace("open"))) return "cancelled";
+      return this.openFile(file);
     });
   }
 
@@ -293,6 +328,7 @@ export class FileFlow {
         dirty: true,
         recoveryId: id,
         meshes: unpacked.meshes,
+        picturesInFile: original !== undefined && original !== null,
       });
       if (original?.lock === "unavailable") this.lockNotice(original.displayName);
       if (reply.originalError) this.deps.notices?.show(this.restoreOriginalNotice(reply.originalError.systemText));
@@ -398,6 +434,54 @@ export class FileFlow {
     return left.length < before.length;
   }
 
+  /** The pictures of this project are in its file and not here yet: neither a backup nor a page that was loaded again has them. */
+  private picturesToRead = false;
+  private pictureTries = 0;
+  private pictureSearch: Promise<FileProblem | null> | null = null;
+
+  /**
+   * Fetches the pictures of the project from its file when they are not here (after a reload of the page, or a restored backup). Null when they are here or
+   * there are none; otherwise why the file could not be read. A save waits for this, because it would write the file without them.
+   */
+  bringBackPictures(): Promise<FileProblem | null> {
+    if (!this.picturesToRead) return Promise.resolve(null);
+    this.pictureSearch ??= this.readPictures().finally(() => {
+      this.pictureSearch = null;
+    });
+    return this.pictureSearch;
+  }
+
+  private async readPictures(): Promise<FileProblem | null> {
+    const { pictures, bridge, engine } = this.deps;
+    const { token } = this.state;
+    const id = this.recoveryId;
+    if (!pictures || token === null) {
+      this.picturesToRead = false;
+      return null;
+    }
+    let problem: FileProblem;
+    try {
+      const reply = await bridge.open({ token });
+      if (reply.kind === "opened") {
+        const read = await engine.unpack(reply.bytes);
+        // Another document was opened meanwhile: the answer is about the one before.
+        if (id !== this.recoveryId) return null;
+        pictures.restore(read.pictures ?? []);
+        this.picturesToRead = false;
+        return null;
+      }
+      problem = reply.kind === "error" ? problemFromBridge(reply.error, this.name) : { code: "HC-FILE-001", name: this.name };
+    } catch (error) {
+      if (error instanceof EngineNotRunningError || error instanceof EngineCrashedError) return this.unpackProblem(error, this.name);
+      problem = this.unpackProblem(error, this.name);
+    }
+    if (id !== this.recoveryId) return null;
+    this.log(`Bilder nicht aus der Projektdatei gelesen (${problem.code}).`);
+    // A file that is gone or broken for good must not keep the work from being saved forever.
+    if (++this.pictureTries >= MESH_SEARCH_TRIES) this.picturesToRead = false;
+    return problem;
+  }
+
   /** Deletes one recovery entry (the user chose "Verwerfen"). Shows a problem when the main process cannot. */
   async discardEntry(id: string): Promise<FileOutcome> {
     try {
@@ -419,7 +503,7 @@ export class FileFlow {
    * Runs an operation after the one before. An error nobody expected (the bridge itself failing) is shown as a problem with this
    * code and the system text, and the operation ends as "failed" (a close question: "no", so the window stays open and nothing is lost).
    */
-  private run<T extends FileOutcome>(code: FileErrorCode, job: () => Promise<T>): Promise<T | "failed"> {
+  private run<T extends FileOutcome | "noFile">(code: FileErrorCode, job: () => Promise<T>): Promise<T | "failed"> {
     const guarded = async (): Promise<T | "failed"> => {
       try {
         return await job();
@@ -455,10 +539,21 @@ export class FileFlow {
     return (await this.doSave(false, undefined)) === "saved";
   }
 
-  private async openFile(token: string | undefined): Promise<FileOutcome> {
+  private openFile(token: string | undefined): Promise<FileOutcome>;
+  private openFile(file: SourceToOpen): Promise<FileOutcome | "noFile">;
+  private async openFile(from: string | undefined | SourceToOpen): Promise<FileOutcome | "noFile"> {
     const { bridge, engine } = this.deps;
     const labels = this.dialogLabels();
-    let result = await bridge.open({ ...(token !== undefined ? { token } : {}), labels: labels.open });
+    const part = typeof from === "object" ? from : null;
+    const failed = async (problem: FileProblem): Promise<"failed" | "noFile"> => {
+      if (part !== null && (await part.lookAgain())) return "noFile";
+      await this.showProblem(problem);
+      return "failed";
+    };
+    let result: FileOpenResult;
+    if (typeof from !== "object") result = await bridge.open({ ...(from !== undefined ? { token: from } : {}), labels: labels.open });
+    else if (bridge.sources) result = await bridge.sources.open(from.source);
+    else return failed({ code: "HC-FILE-001", name: from.file });
     while (result.kind === "locked") {
       const choice = await this.deps.asker.ask<"lock">({ kind: "lock", action: "open", name: result.displayName, path: result.displayPath, holder: result.holder });
       if (choice === "cancel") {
@@ -468,18 +563,19 @@ export class FileFlow {
       result = await bridge.open({ token: result.token, force: true, labels: labels.open });
     }
     if (result.kind === "cancelled") return "cancelled";
-    if (result.kind === "error") {
-      await this.showProblem(problemFromBridge(result.error, baseNameOf(result.error.path) ?? this.name));
-      return "failed";
-    }
+    if (result.kind === "error") return failed(problemFromBridge(result.error, part?.file ?? baseNameOf(result.error.path) ?? this.name));
     if (result.kind === "imported") return this.importFile(result.displayName, result.bytes);
     let unpacked: UnpackedDocument;
     try {
       unpacked = await engine.unpack(result.bytes);
     } catch (error) {
       await bridge.release(result.token);
-      await this.showProblem(this.unpackProblem(error, result.displayName, result.displayPath));
-      return "failed";
+      return failed(this.unpackProblem(error, result.displayName, result.displayPath));
+    }
+    if (part !== null && unpacked.doc.documentId !== part.document) {
+      // Another project took its place since it was looked at.
+      await bridge.release(result.token);
+      return failed({ code: "HC-FILE-001", name: result.displayName });
     }
     const refused = this.deps.modelGuard?.refusalFor(unpacked.doc);
     if (refused) {
@@ -492,6 +588,7 @@ export class FileFlow {
       file: { token: result.token, displayName: result.displayName, displayPath: result.displayPath, lastSavedAt: validDate(unpacked.savedAt) ?? this.now() },
       dirty: false,
       meshes: unpacked.meshes,
+      pictures: unpacked.pictures,
     });
     if (result.lock === "unavailable") this.lockNotice(result.displayName);
     return "done";
@@ -511,16 +608,24 @@ export class FileFlow {
   }
 
   /**
-   * "Importieren…": asks for a file to import with the native dialog, no project. Null when the user cancelled or the file could not be read (a problem is
+   * "Importieren…": asks for a file to import with the native dialog; a project is one too, it is inserted and not opened. Null when the user cancelled or the file could not be read (a problem is
    * shown). The page never gets a path; nothing keeps hold of the file.
    */
-  async pickImport(): Promise<ImportSource | null> {
+  pickImport(): Promise<ImportSource | null> {
+    const { t } = this.deps.text();
+    return this.pick({ importOnly: true, labels: { title: t("steps.import.openTitle"), importFilterName: t("files.nativeDialog.importProjectFilterName") } });
+  }
+
+  private async pick(request: FileOpenRequest): Promise<ImportSource | null> {
     const { bridge } = this.deps;
     try {
-      const result = await bridge.open({ importOnly: true, labels: this.dialogLabels().open });
-      if (result.kind === "imported") return { displayName: result.displayName, bytes: result.bytes };
-      if (result.kind === "error") await this.showProblem(problemFromBridge(result.error, baseNameOf(result.error.path) ?? this.name));
-      else if (result.kind !== "cancelled") {
+      const result = await bridge.open(request);
+      if (result.kind === "imported") return { displayName: result.displayName, bytes: result.bytes, ...(result.source !== undefined ? { source: result.source } : {}) };
+      if (result.kind === "error") {
+        // Where only a project can be chosen, a file of another kind is refused: the words say what is needed.
+        const forPart = request.projectOnly === true && result.error.code === "HC-FILE-003";
+        await this.showProblem({ ...problemFromBridge(result.error, baseNameOf(result.error.path) ?? this.name), ...(forPart ? { forPart } : {}) });
+      } else if (result.kind !== "cancelled") {
         // The main process answers an import request only with these; anything else holds a token that is let go.
         if (result.kind === "opened" || result.kind === "locked") await bridge.release(result.token);
         await this.showProblem({ code: "HC-FILE-009", name: this.name });
@@ -554,6 +659,90 @@ export class FileFlow {
     });
   }
 
+  /** Asks for a project file with the native dialog, which offers nothing else, and reads it, for a part that is to be the part of it. Null when the user cancelled or the file cannot be read (a problem is shown). */
+  async pickProject(): Promise<SourceFile | null> {
+    const { t } = this.deps.text();
+    const source = await this.pick({ projectOnly: true, labels: { title: t("files.nativeDialog.partTitle"), filterName: t("files.nativeDialog.filterName") } });
+    if (source === null) return null;
+    const read = await this.readProject(source);
+    if (read.ok) return read.project;
+    await this.showProblem(read.problem);
+    return null;
+  }
+
+  /**
+   * Reads a project file that is to be inserted into the open document or to become a part of it, in the state it has when it is opened. Touches nothing: the document, its file and its
+   * meshes stay as they are. What is wrong with the file is the same as when it is opened. What the project would say about its place comes with it (SourceFile.place),
+   * so it can be shown before the file is linked. This computer remembers the place only when the file becomes the one of a part (SourceFile.isFileOf): the project does
+   * not say on which drive a file is, so a copy that was only looked at would be taken for the file of a part that has the same name.
+   */
+  async readProject(source: ImportSource): Promise<{ ok: true; project: SourceFile } | { ok: false; problem: FileProblem }> {
+    try {
+      const { doc, digest, meshes } = await this.deps.engine.unpack(source.bytes);
+      const key = source.source;
+      const place = key === undefined ? undefined : await this.placeOf(key);
+      const project: SourceFile = {
+        doc: projectToInsert(doc),
+        files: meshes ?? [],
+        file: source.displayName,
+        digest,
+        ...(key !== undefined ? { source: key } : {}),
+        ...(place ? { place } : {}),
+        isFileOf: (component) => {
+          // Not waited for: the part does not need it. The page only learns that it failed, never where the file is.
+          if (key !== undefined) void this.deps.bridge.sources?.remember({ source: key, document: doc.documentId, digest }).catch((error: unknown) => this.log(`Ort der Datei nicht gemerkt: ${error instanceof Error ? error.message : String(error)}`));
+          for (const l of [...this.partListeners]) l(component, project);
+        },
+      };
+      for (const l of [...this.readListeners]) l(project);
+      return { ok: true, project };
+    } catch (error) {
+      return { ok: false, problem: this.unpackProblem(error, source.displayName) };
+    }
+  }
+
+  private async placeOf(source: string): Promise<SourceFile["place"]> {
+    try {
+      return (await this.deps.bridge.sources?.folders({ token: this.state.token, files: [{ source }] }))?.[0];
+    } catch (error) {
+      this.log(`Ordner der Datei nicht erfragt: ${error instanceof Error ? error.message : String(error)}`);
+      return undefined;
+    }
+  }
+
+  /** Calls back when a file that was read is the one of a part from now on (SourceFile.isFileOf). Returns the remover. */
+  onFileOfPart(listener: (component: string, project: SourceFile) => void): () => void {
+    this.partListeners.add(listener);
+    return () => {
+      this.partListeners.delete(listener);
+    };
+  }
+
+  /** Calls back with every project file that was read for a part: what is known about its state is newer than any look at it. Returns the remover. */
+  onProjectRead(listener: (project: SourceFile) => void): () => void {
+    this.readListeners.add(listener);
+    return () => {
+      this.readListeners.delete(listener);
+    };
+  }
+
+  /** Reads the file of a linked part by its key (source-types.ts), without a dialog; `file` is its name for the messages. Null when it cannot be read (a problem is shown). Only after a click. */
+  async readSource(source: string, file: string): Promise<SourceFile | null> {
+    let problem: FileProblem;
+    try {
+      const result = await this.deps.bridge.sources?.read(source);
+      if (result?.kind === "read") {
+        const read = await this.readProject(result);
+        if (read.ok) return read.project;
+        problem = read.problem;
+      } else problem = result ? problemFromBridge(result.error, file) : { code: "HC-FILE-001", name: file };
+    } catch (error) {
+      problem = { code: "HC-FILE-001", name: file, systemCode: errorCodeOf(error), systemText: error instanceof Error ? error.message : String(error) };
+    }
+    await this.showProblem(problem);
+    return null;
+  }
+
   private unpackProblem(error: unknown, name: string, path?: string): FileProblem {
     if (error instanceof DocumentCheckFailure) return problemFromDocumentCheck(error.problems, name, path, error.limit);
     return problemFromUnpack(error, name, this.deps.engine.supportedFormat(), path);
@@ -562,8 +751,15 @@ export class FileFlow {
   /** Saves the document as it is now. Returns what happened; problems are shown here. */
   private async doSave(saveAs: boolean, token: string | undefined): Promise<"saved" | "cancelled" | "failed"> {
     const { bridge, engine, store } = this.deps;
+    const unread = await this.bringBackPictures();
+    if (unread && this.picturesToRead) {
+      await this.showProblem(unread);
+      return "failed";
+    }
     // Everything below belongs to this snapshot: edits made while the file is written keep the document unsaved.
     const snapshot = store.getSnapshot();
+    const written = store.snapshotToWrite();
+    const pictures = this.deps.pictures?.list() ?? [];
     const before = this.state;
     const name = this.name;
     const labels = this.dialogLabels();
@@ -576,16 +772,19 @@ export class FileFlow {
       this.log(`Vorschaubild nicht lesbar, es wird ohne gespeichert: ${error instanceof Error ? error.message : String(error)}`);
     }
 
-    let bytes: Uint8Array;
-    try {
+    const pack = async (doc: HalfCubeDocument): Promise<Uint8Array> => {
       try {
-        bytes = await engine.pack(snapshot, thumbnail);
+        return await engine.pack(doc, thumbnail, pictures);
       } catch (error) {
         // A picture must never keep the work from being saved: one more try without it, unless the engine is gone.
         if (thumbnail === undefined || !isCommandError(error)) throw error;
         this.log(`Packen mit Vorschaubild abgelehnt (${error.code}), es wird ohne gespeichert: ${error.message}`);
-        bytes = await engine.pack(snapshot);
+        return engine.pack(doc, undefined, pictures);
       }
+    };
+    let bytes: Uint8Array;
+    try {
+      bytes = await pack(written);
     } catch (error) {
       done();
       await this.showProblem(problemFromPack(error, name));
@@ -618,12 +817,41 @@ export class FileFlow {
       return "failed";
     }
 
-    // Saved. A save under a new file hands back a new token; the old one is let go.
-    if (before.token !== null && before.token !== result.token) await bridge.release(before.token);
-    this.setState({ token: result.token, displayName: result.displayName, displayPath: result.displayPath, lastSavedAt: this.now() });
+    // Saved. A save under a new file hands back a new token; the old one is let go. The folders of linked parts are asked for before that: they are told from the old place.
+    const { token: now } = result;
+    const folderOf = before.token === now ? null : await foldersElsewhere(bridge.sources, () => [written, store.getSnapshot(), ...store.history()], now, before.token);
+    if (before.token !== null && before.token !== now) await bridge.release(before.token);
+    this.setState({ token: now, displayName: result.displayName, displayPath: result.displayPath, lastSavedAt: this.now() });
     store.markSaved(snapshot);
+    // A picture that was finished or deleted while the file was written is not in it.
+    if (this.deps.pictures && this.deps.pictures.list() !== pictures && !samePictures(this.deps.pictures.list(), pictures)) store.markUnsaved();
+    if (folderOf !== null) {
+      store.settleLinkFolders(folderOf);
+      const settled = withLinkFolders(written, folderOf);
+      if (settled !== written) await this.saveAgain(async () => bridge.save({ token: now, saveAs: false, bytes: await pack(settled), suggestedName, labels: labels.save }));
+    }
     if (result.lock === "unavailable") this.lockNotice(result.displayName);
     return "saved";
+  }
+
+  /**
+   * Writes the file that was just saved once more, with the folders of its linked parts as they are told from its place: that place is only known since the user chose
+   * it. When it fails the file is a whole project all the same, only without the folders; the document then counts as changed, so the next save writes them.
+   */
+  private async saveAgain(save: () => Promise<FileSaveResult>): Promise<void> {
+    const done = this.savingStarted();
+    let failure: string;
+    try {
+      const result = await save();
+      if (result.kind === "saved") return;
+      failure = result.kind === "error" ? result.error.code : result.kind;
+    } catch (error) {
+      failure = isCommandError(error) ? error.code : (errorCodeOf(error) ?? "Fehler");
+    } finally {
+      done();
+    }
+    this.log(`Ordner der Teile aus Dateien nicht in die Projektdatei geschrieben (${failure}).`);
+    this.deps.store.markUnsaved();
   }
 
   /** Marks a save as being at work; the returned function ends it (more than once does no harm). */
@@ -639,7 +867,7 @@ export class FileFlow {
   }
 
   /** Puts a document into the window: the old file is let go, the autosave entry of the old document goes, the new one starts. */
-  private async replaceWith(doc: HalfCubeDocument, next: { file: FileState; dirty: boolean; recoveryId?: string; meshes?: UnpackedDocument["meshes"] }): Promise<void> {
+  private async replaceWith(doc: HalfCubeDocument, next: { file: FileState; dirty: boolean; recoveryId?: string; meshes?: UnpackedDocument["meshes"]; pictures?: UnpackedDocument["pictures"]; picturesInFile?: boolean }): Promise<void> {
     const { store, bridge } = this.deps;
     const oldToken = this.state.token;
     if (oldToken !== null && oldToken !== next.file.token) {
@@ -656,6 +884,10 @@ export class FileFlow {
     // Before the document: the model is sent to the engine as soon as it is loaded, and its meshes go first.
     for (const mesh of next.meshes ?? []) this.deps.meshes?.add(mesh.checksum, mesh.bytes);
     store.load(opened.doc);
+    this.deps.pictures?.replace(next.pictures ?? []);
+    this.deps.replaced?.();
+    this.picturesToRead = next.picturesInFile === true;
+    this.pictureTries = 0;
     if (opened.count > 0) this.host.recalculated?.(opened.count);
     if (next.dirty) store.markUnsaved();
     this.recoveryId = recoveryId;
@@ -722,6 +954,9 @@ export class FileFlow {
     };
   }
 }
+
+/** Whether two lists hold the same pictures in the same order. */
+const samePictures = (a: readonly { checksum: string }[], b: readonly { checksum: string }[]): boolean => a.length === b.length && a.every((p, i) => p.checksum === b[i]!.checksum);
 
 /** The operating system code of an error that carries one ("ENOENT"), or undefined. */
 function errorCodeOf(error: unknown): string | undefined {

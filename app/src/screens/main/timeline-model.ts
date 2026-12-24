@@ -65,6 +65,23 @@ export interface DraftStep {
   glyph?: GlyphName;
 }
 
+/**
+ * Whether two states of a step give the same timeline entry. Only what buildTimeline reads counts (of the problem: what stepLook
+ * reads); what else a rebuild reports (times, cache) does not change the list. Extend this when buildTimeline reads more.
+ */
+const sameForTimeline = (a: StepStatus, b: StepStatus): boolean =>
+  a.featureId === b.featureId && a.state === b.state && a.problem?.code === b.problem?.code && a.problem?.refs?.[0] === b.problem?.refs?.[0];
+
+/** Gives back the list it gave last while the new one says the same for the timeline, so the steps are not built again for it. */
+export function keepTimelineStatuses(): (steps: readonly StepStatus[]) => readonly StepStatus[] {
+  let kept: readonly StepStatus[] | undefined;
+  return (steps) => {
+    if (kept && kept.length === steps.length && kept.every((k, i) => sameForTimeline(k, steps[i]!))) return kept;
+    kept = steps;
+    return steps;
+  };
+}
+
 export function buildTimeline(doc: HalfCubeDocument, steps: readonly StepStatus[], text: TimelineText, draft?: DraftStep | null): TimelineStep[] {
   const stateOf = new Map(steps.map((s) => [s.featureId, s.state]));
   const statusOf = new Map(steps.map((s) => [s.featureId, s]));

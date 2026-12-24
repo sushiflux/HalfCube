@@ -9,6 +9,7 @@ import { expect, test } from "../support/fixtures.ts";
 import { addAnalysis, idle, look, measureScene, openScene, overlapScene, setSettings, type Kind, type V3 } from "../support/inspect.ts";
 import { capture } from "../support/manual-shots.ts";
 import { clientOf } from "../support/section.ts";
+import { toolControl } from "../support/tools.ts";
 
 const outDir = process.env.HALFCUBE_REVIEW_SHOTS ?? "";
 const NORMAL = { width: 1280, height: 800 };
@@ -67,10 +68,12 @@ test.describe("pictures of the layout of the inspect tools", () => {
       const cdp = await page.context().newCDPSession(page);
       const shot = saver(page, cdp, "tooltips", size);
       await openScene(app, cdp, overlapScene(), 4, { lang: "de", scale: 1, size });
-      for (const id of ["tool-analysis", "tool-measure", "tool-extrude"]) {
-        await page.getByTestId(id).hover();
+      for (const [group, id] of [["inspect", "analysis"], ["inspect", "measure"], ["create", "extrude"]] as const) {
+        // In the smallest window a tool may stand in the menu of its group; the picture then shows its entry there.
+        await (await toolControl(page, group, id)).hover();
         await page.waitForTimeout(900);
-        await shot(`${size.width}-${id}`, { keepPointer: true });
+        await shot(`${size.width}-tool-${id}`, { keepPointer: true });
+        if ((await page.getByTestId(`toolgroup-${group}-list`).count()) > 0) await page.keyboard.press("Escape");
       }
       expect(app.errors).toEqual([]);
     });

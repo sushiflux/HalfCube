@@ -1,0 +1,27 @@
+{
+  "steps": {
+    "animation": {
+      "defaultName": "Animación",
+      "created": "«{name}» creada. Ctrl+Z lo deshace.",
+      "renamed": "Ahora se llama «{name}». Ctrl+Z lo deshace.",
+      "duplicated": "«{name}» es la copia. Ctrl+Z lo deshace.",
+      "deleted": "«{name}» eliminada. Ctrl+Z la recupera.",
+      "startViewSet": "«{name}» empieza ahora con esta vista. Ctrl+Z lo deshace.",
+      "moveAdded": "Movimiento añadido. Ctrl+Z lo deshace.",
+      "moveChanged": "Movimiento cambiado. Ctrl+Z lo deshace.",
+      "moveDeleted": "Movimiento eliminado. Ctrl+Z lo recupera.",
+      "moveRetargeted": "El movimiento tiene un nuevo destino. Ctrl+Z lo deshace.",
+      "gone": "Esto ya no existe, por ejemplo porque deshiciste un cambio.",
+      "nameEmpty": "Escribe un nombre.",
+      "nameTooLong": "El nombre es demasiado largo: {limit} caracteres como máximo.",
+      "tooManyAnimations": "No se pueden tener más de {limit} animaciones. Elimina una primero.",
+      "tooManyMoves": "Una animación no puede tener más de {limit} movimientos.",
+      "needsAngle": "Este movimiento gira. Elige una conexión que pueda girar.",
+      "needsDistance": "Este movimiento desliza. Elige una conexión que se pueda deslizar.",
+      "noTarget": "Este movimiento no tiene un destino que elegir.",
+      "noCameraMove": "Aquí la vista no se mueve. Añade primero una vista o una plataforma giratoria.",
+      "notPossible": "Así no es posible. Revisa el inicio, la duración y el valor del movimiento.",
+      "stayBehind": "Las animaciones pertenecen a su documento y no se incluyen: {count}."
+    }
+  }
+}

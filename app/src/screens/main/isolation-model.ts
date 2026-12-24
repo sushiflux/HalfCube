@@ -3,7 +3,7 @@
 // and a new document starts without it. Pure functions on the document, tested in Node; use-isolation.ts holds the state in the window.
 //
 // Isolation is never decided by a distance or a threshold (neither to the middle of the selection nor to anything else): the things that stay are named by the
-// target and nothing else (the patent of Dassault, US11176759B2, claims isolating by distance, which this does not do).
+// target and nothing else.
 //
 // What the target leaves visible:
 //   - a body: that body, shown even when its eye is off (the user asked for exactly this body); no sketch, no construction geometry.
@@ -14,13 +14,17 @@
 // The origin (planes, axes, point) and the grid are the frame of reference and stay as the eyes of the origin say. What did not exist when the isolation began (a body
 // that a command makes while it holds) is shown: it is the user's new work.
 import { allBodies } from "../../document/body-transparency.ts";
+import { pathsOf } from "../../document/active-place.ts";
 import { hiddenBodyIds, withBodyVisible } from "../../document/body-visible.ts";
-import { bodiesInSubtree, componentOf, componentPath, ROOT_COMPONENT, stepsInSubtree } from "../../document/components.ts";
+import { bodiesInSubtree, componentOf, componentOfBody, componentPath, containersOf, ROOT_COMPONENT, stepsInSubtree } from "../../document/components.ts";
 import { constructionStepIds } from "../../document/construction-visible.ts";
+import { occurrencesOf, spaceOf } from "../../document/occurrences.ts";
+import { placeNames } from "../../model/occurrence-edit.ts";
 import { selectionSetsOf } from "../../document/selection-sets.ts";
 import type { HalfCubeDocument, SelectionSetMember } from "../../document/types.ts";
 import type { IsolationTarget } from "../../commands/workspace.ts";
-import { CONSTRUCTION_FOLDER_ID, CURVES_FOLDER_ID, inComponent, type TreeRow } from "./tree-model.ts";
+import type { IsolatedPlaces } from "./scene-places.ts";
+import { baseOfRowId, CONSTRUCTION_FOLDER_ID, CURVES_FOLDER_ID, inComponent, isAtOrAround, type TreeRow } from "./tree-model.ts";
 
 export type { IsolationTarget };
 
@@ -49,14 +53,25 @@ interface Scope {
   forcedSketches: Set<string>;
 }
 
+/** A component and everything that lies in it, also a part that has its first place somewhere else. */
+function componentsIn(doc: HalfCubeDocument, id: string): Set<string> {
+  const out = new Set([id]);
+  for (let before = 0; before !== out.size; ) {
+    before = out.size;
+    for (const c of doc.components) if (containersOf(doc, c).some((around) => out.has(around))) out.add(c.id);
+  }
+  return out;
+}
+
 /**
  * A component stays with its bodies and those below it as the eyes in it say. Its own eye and those around it do not count: the user asked for exactly
  * this component, so the bodies only these eyes hide are shown.
  */
 function scopeOfComponent(doc: HalfCubeDocument, id: string, scope: Scope): void {
   const around = new Set(componentPath(doc, id).map((c) => c.id));
-  const byEyesInside = new Set(hiddenBodyIds({ components: doc.components.map((c) => (around.has(c.id) ? { ...c, hidden: undefined } : c)) }));
-  for (const b of bodiesInSubtree(doc, id)) {
+  const byEyesInside = new Set(hiddenBodyIds({ ...doc, components: doc.components.map((c) => (around.has(c.id) ? { ...c, hidden: undefined } : c)) }));
+  const inside = componentsIn(doc, id);
+  for (const b of doc.components.flatMap((c) => (inside.has(c.id) ? c.bodies : []))) {
     scope.bodies.add(b.id);
     if (!byEyesInside.has(b.id)) scope.forcedBodies.add(b.id);
   }
@@ -82,6 +97,9 @@ function scopeOfMembers(doc: HalfCubeDocument, members: readonly SelectionSetMem
 
 /** The isolation of a target in the document as it is now, or null when the document has no such thing (the target is gone) or the set names nothing that still exists. */
 export function isolationOf(doc: HalfCubeDocument, target: IsolationTarget): Isolation | null {
+  const at = placeOf(target);
+  // The one place that was asked for is gone: a part with others left is not shown somewhere else instead.
+  if (at !== undefined && !places(doc, target).includes(at)) return null;
   const scope: Scope = { label: "", bodies: new Set(), forcedBodies: new Set(), sketches: new Set(), forcedSketches: new Set() };
   switch (target.kind) {
     case "body": {
@@ -118,7 +136,8 @@ export function isolationOf(doc: HalfCubeDocument, target: IsolationTarget): Iso
   }
   return {
     target,
-    label: scope.label,
+    // One of equal parts is named by its place ("Halter:2").
+    label: (target.kind === "component" && at !== undefined ? placeNames(doc).get(at.split("/").at(-1)!) : undefined) ?? scope.label,
     hiddenBodies: new Set(allBodies(doc).filter((b) => !scope.bodies.has(b.id)).map((b) => b.id)),
     hiddenSketches: new Set(sketchIds(doc).filter((id) => !scope.sketches.has(id))),
     hiddenConstruction: new Set(constructionStepIds(doc)),
@@ -128,7 +147,36 @@ export function isolationOf(doc: HalfCubeDocument, target: IsolationTarget): Iso
 }
 
 /** The same target in the same state? (The window keeps one object per isolation; this tells "start the one that runs already".) */
-export const sameTarget = (a: IsolationTarget | null, b: IsolationTarget | null): boolean => (a === null || b === null ? a === b : a.kind === b.kind && a.id === b.id);
+export const sameTarget = (a: IsolationTarget | null, b: IsolationTarget | null): boolean => (a === null || b === null ? a === b : a.kind === b.kind && a.id === b.id && placeOf(a) === placeOf(b));
+const placeOf = (t: IsolationTarget): string | undefined => ("at" in t ? t.at : undefined);
+const places = (doc: HalfCubeDocument, t: IsolationTarget): readonly string[] => pathsOf(doc, t.kind === "body" ? (componentOfBody(doc, t.id)?.id ?? "") : t.id);
+
+/**
+ * At which places the isolated thing is shown, for a document with components at several places: at the one that was asked for, otherwise wherever it is, but
+ * a part that also lies somewhere else is not shown there. Undefined when the isolation says nothing about places.
+ */
+export function isolatedPlaces(isolation: Isolation | null, doc: HalfCubeDocument): IsolatedPlaces | undefined {
+  const target = isolation?.target;
+  if (!target || (target.kind !== "body" && target.kind !== "component") || occurrencesOf(doc).length === 0) return undefined;
+  const component = target.kind === "component" ? target.id : componentOfBody(doc, target.id)?.id;
+  if (component === undefined) return undefined;
+  const eyesOff = new Set(componentPath(doc, component).map((c) => c.id));
+  const { at } = target;
+  if (at !== undefined) return { eyesOff, askedFor: (p) => (p.path === at || p.path.startsWith(`${at}/`) ? at.split("/").length : null) };
+  const space = spaceOf(doc, component);
+  // What lies in the component without a space of its own: an occurrence in one of these is a place inside the component.
+  const inside = new Set(target.kind === "component" ? [...componentsIn(doc, component)].filter((c) => spaceOf(doc, c) === space) : []);
+  const inComponent = new Map(occurrencesOf(doc).map((o) => [o.id, o.in]));
+  return {
+    eyesOff,
+    askedFor: (p) => {
+      if (p.component === space) return p.occurrences.length;
+      const first = p.occurrences.findIndex((id) => inside.has(inComponent.get(id)!));
+      return first < 0 ? null : first;
+    },
+  };
+}
+
 
 /** The bodies the 3D view leaves out: the ones whose eye is off (but not the ones the target names itself) and the ones the isolation hides. */
 export function hiddenBodiesUnder(isolation: Isolation | null, eyeHidden: readonly string[]): string[] {
@@ -175,6 +223,9 @@ export function hiddenCount(isolation: Isolation | null, doc: Pick<HalfCubeDocum
 export function rowPale(isolation: Isolation | null, row: TreeRow, doc: Pick<HalfCubeDocument, "components" | "timeline">): boolean {
   if (!isolation) return false;
   const { target } = isolation;
+  // One place is isolated: the rows of the others are pale, whatever they show.
+  const at = placeOf(target);
+  if (at !== undefined && row.place !== undefined && row.places === undefined && !isAtOrAround(row.place, at) && !isAtOrAround(at, row.place)) return true;
   switch (row.kind) {
     case "body":
       return row.bodyId !== undefined && isolation.hiddenBodies.has(row.bodyId);
@@ -195,15 +246,16 @@ export function rowPale(isolation: Isolation | null, row: TreeRow, doc: Pick<Hal
       // A folder is about the component it lies in.
       const component = row.component ?? ROOT_COMPONENT;
       const steps = doc.timeline.filter((f) => f.component === component);
-      if (row.id === inComponent("folder:sketches", component)) {
+      const id = baseOfRowId(row.id);
+      if (id === inComponent("folder:sketches", component)) {
         const all = steps.filter((f) => f.type === "sketch");
         return all.length > 0 && all.every((f) => isolation.hiddenSketches.has(f.id));
       }
-      if (row.id === inComponent("folder:bodies", component)) {
+      if (id === inComponent("folder:bodies", component)) {
         const all = componentOf(doc, component)?.bodies ?? [];
         return all.length > 0 && all.every((b) => isolation.hiddenBodies.has(b.id));
       }
-      if (row.id === inComponent(CONSTRUCTION_FOLDER_ID, component) || row.id === inComponent(CURVES_FOLDER_ID, component)) {
+      if (id === inComponent(CONSTRUCTION_FOLDER_ID, component) || id === inComponent(CURVES_FOLDER_ID, component)) {
         const all = constructionStepIds({ timeline: steps });
         return all.length > 0 && all.every((id) => isolation.hiddenConstruction.has(id));
       }
@@ -211,7 +263,10 @@ export function rowPale(isolation: Isolation | null, row: TreeRow, doc: Pick<Hal
     }
     case "analyses":
     case "analysis":
+    case "animation":
+    case "animations":
     case "axis":
+    case "joint":
     case "massUnits":
     case "origin":
     case "plane":
@@ -227,9 +282,11 @@ export function rowPale(isolation: Isolation | null, row: TreeRow, doc: Pick<Hal
 
 /** What a tree row can be isolated as: a body, a sketch or a component (not a body a step used up), else null. */
 export function isolationTargetOfRow(row: TreeRow): IsolationTarget | null {
-  if (row.kind === "body" && row.bodyId !== undefined && row.endedBy === undefined) return { kind: "body", id: row.bodyId };
+  // A row of something that is there several times is about the place it stands for; the row of equal parts is about all of them.
+  const at = row.place === undefined || row.place === "" || row.places !== undefined || !row.id.includes("@") ? {} : { at: row.place };
+  if (row.kind === "body" && row.bodyId !== undefined && row.endedBy === undefined) return { kind: "body", id: row.bodyId, ...at };
   if (row.kind === "sketch" && row.featureId !== undefined) return { kind: "sketch", id: row.featureId };
-  if (row.kind === "component" && row.componentId !== undefined) return { kind: "component", id: row.componentId };
+  if (row.kind === "component" && row.componentId !== undefined) return { kind: "component", id: row.componentId, ...at };
   return null;
 }
 

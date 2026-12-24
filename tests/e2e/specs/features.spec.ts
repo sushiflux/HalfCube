@@ -31,7 +31,7 @@ const words: Record<Lang, { dialog: string; welcome1: string; page2: string; pag
   en: {
     dialog: "What can HalfCube do?",
     welcome1: "Sketch first, then build.",
-    page2: "What this pre-release can do",
+    page2: "Already in here",
     page3: "How do you want to start?",
     next: "Next",
     back: "Back",
@@ -46,7 +46,7 @@ const words: Record<Lang, { dialog: string; welcome1: string; page2: string; pag
   de: {
     dialog: "Was kann HalfCube?",
     welcome1: "Sketch first, then build.",
-    page2: "Was diese Vorabversion kann",
+    page2: "Das ist schon drin",
     page3: "Womit möchtest du anfangen?",
     next: "Weiter",
     back: "Zurück",

@@ -43,6 +43,7 @@ export {
   type HeadingSpec,
   type LimitFieldSpec,
   type LimitSlider,
+  type LimitLineTexts,
   type LimitValue,
   type NewComponentSpec,
   type NumberFieldExtras,

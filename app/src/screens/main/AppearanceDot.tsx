@@ -44,7 +44,8 @@ export function AppearanceDot({ row }: { row: TreeRow }) {
   const appearance = row.appearance;
   const dim = row.endedBy !== undefined || row.eye?.covered === true;
   const empty = <span data-testid={`tree-dot-${row.id}`} data-empty="" style={{ width: DOT_SIZE }} className="inline-block flex-none" aria-hidden="true" />;
-  if (!appearance) return empty;
+  // Beside folders and the origin the name of a lone body lines up with theirs; among other bodies the room stays, so their names line up.
+  if (!appearance) return row.alone ? null : empty;
   const label = dotTipParts(t, row, appearance, usesDecimalComma(language)).join(" · ");
   // A material without an appearance and no face of its own: nothing to draw, but the row's tip still names the material.
   if (appearance.look === null && appearance.faces === 0) {

@@ -1,6 +1,17 @@
 // A new, empty document: the root component without bodies and an empty timeline.
 import { ROOT_COMPONENT } from "./components.ts";
-import { DOCUMENT_FORMAT, type HalfCubeDocument } from "./types.ts";
+import { hasExplodeOffsets } from "./explode-offsets.ts";
+import {
+  DOCUMENT_FORMAT,
+  DOCUMENT_FORMAT_ANIMATIONS,
+  DOCUMENT_FORMAT_EXPLODE,
+  DOCUMENT_FORMAT_JOINTS,
+  DOCUMENT_FORMAT_LINKS,
+  DOCUMENT_FORMAT_OCCURRENCES,
+  DOCUMENT_FORMAT_PLAIN,
+  DOCUMENT_FORMAT_RENDER,
+  type HalfCubeDocument,
+} from "./types.ts";
 import { DEFAULT_ANGLE_DECIMALS, DEFAULT_LENGTH_DECIMALS, DEFAULT_LENGTH_UNIT } from "./units.ts";
 
 export { DEFAULT_ANGLE_DECIMALS, DEFAULT_LENGTH_DECIMALS };
@@ -13,18 +24,49 @@ export interface NewDocumentOptions {
 }
 
 /**
- * The document with the current format version. Everything an older version wrote is still valid (the engine reads every version
- * up to its own), and files are written with the current version only: a document opened from an older file, or one of an older
- * version held anywhere else, is saved with the current version, so it never becomes unsaveable and an older program refuses
- * the saved file as written by a newer version instead of calling it damaged.
+ * The smallest format version that covers what the document holds: the setup of its pictures needs the newest one, links the one before, animations the one before, offsets of the exploded view the one before that, joints the one
+ * before that, then occurrences, everything else the plain one. A program that does not know one of them still opens every file without it.
+ */
+export const sufficientFormat = (doc: Pick<HalfCubeDocument, "components" | "occurrences" | "joints" | "animations" | "links" | "render">): number => {
+  if (doc.render !== undefined) return DOCUMENT_FORMAT_RENDER;
+  if (doc.links !== undefined) return DOCUMENT_FORMAT_LINKS;
+  if (doc.animations !== undefined) return DOCUMENT_FORMAT_ANIMATIONS;
+  if (hasExplodeOffsets(doc)) return DOCUMENT_FORMAT_EXPLODE;
+  if (doc.joints !== undefined) return DOCUMENT_FORMAT_JOINTS;
+  return doc.occurrences !== undefined ? DOCUMENT_FORMAT_OCCURRENCES : DOCUMENT_FORMAT_PLAIN;
+};
+
+/**
+ * The document with the format version it is written with (sufficientFormat) and without an empty list of occurrences, joints, animations or links. Everything an older version wrote is
+ * still valid (the engine reads every version up to its own), and a file is never written with an older version than it needs: a document opened from an
+ * older file, or one of an older version held anywhere else, never becomes unsaveable, and an older program refuses a file that holds more than it knows as
+ * written by a newer version instead of calling it damaged. A document of a version this program does not know stays as it is.
  */
 export function withCurrentFormat(doc: HalfCubeDocument): HalfCubeDocument {
-  return doc.format < DOCUMENT_FORMAT ? { ...doc, format: DOCUMENT_FORMAT } : doc;
+  if (doc.format > DOCUMENT_FORMAT) return doc;
+  if (doc.occurrences?.length === 0) {
+    const { occurrences: _none, ...rest } = doc;
+    return withCurrentFormat(rest);
+  }
+  if (doc.joints?.length === 0) {
+    const { joints: _none, ...rest } = doc;
+    return withCurrentFormat(rest);
+  }
+  if (doc.animations?.length === 0) {
+    const { animations: _none, ...rest } = doc;
+    return withCurrentFormat(rest);
+  }
+  if (doc.links?.length === 0) {
+    const { links: _none, ...rest } = doc;
+    return withCurrentFormat(rest);
+  }
+  const format = sufficientFormat(doc);
+  return doc.format === format ? doc : { ...doc, format };
 }
 
 export function createEmptyDocument(options: NewDocumentOptions): HalfCubeDocument {
   return {
-    format: DOCUMENT_FORMAT,
+    format: DOCUMENT_FORMAT_PLAIN,
     documentId: options.documentId ?? crypto.randomUUID(),
     settings: { lengthUnit: DEFAULT_LENGTH_UNIT, lengthDecimals: DEFAULT_LENGTH_DECIMALS, angleDecimals: DEFAULT_ANGLE_DECIMALS },
     nextId: 1,

@@ -7,6 +7,7 @@
 // bar (it has its own dialog). The message of the bar is laid over the whole left side, so it never takes room from the names and is never cut.
 // While the engine runs with less protection than an AppContainer gives (about/sandbox-view.ts), a chip "Weniger Schutz" next to the version
 // opens "About", where the note says what it means and what to do. It is a rare technical state, so its room is not reserved.
+import type { ReactNode } from "react";
 import { EARLY_ACCESS } from "../../about/catalogue.ts";
 import { useSandboxLevel } from "../../about/sandbox-view.ts";
 import { aboutStore } from "../../about/state.ts";
@@ -26,6 +27,10 @@ export interface StatusBarProps {
   selection: string | null;
   /** The selection filters, "Durch auswählen" and the brush size when they are not at their start values (null = nothing to say). */
   selectNote: string | null;
+  /** What the view shows other than the document has it (ExplodeStatus), or null. */
+  viewNote?: ReactNode;
+  /** What goes on in the background (a picture that is being made), in front of the unit; nothing: null. */
+  running?: ReactNode;
   /** Text while a sketch is open. */
   editing: string | null;
   /** A confirmation or hint that is shown for a few seconds (a saved view, an empty key), or null. */
@@ -72,7 +77,7 @@ function CopyLine({ text }: { text: string }) {
   );
 }
 
-export function StatusBar({ view, selection, selectNote, editing, message, onHoldMessage, problemCount, onProblems, brokenCount, onBroken, unit }: StatusBarProps) {
+export function StatusBar({ view, selection, selectNote, viewNote, running, editing, message, onHoldMessage, problemCount, onProblems, brokenCount, onBroken, unit }: StatusBarProps) {
   const t = useT();
   const open = Boolean(message?.text);
   const warning = message?.tone === "warning";
@@ -104,6 +109,7 @@ export function StatusBar({ view, selection, selectNote, editing, message, onHol
             {selectNote}
           </span>
         ) : null}
+        {viewNote}
         {problemCount > 0 ? (
           <button type="button" onClick={onProblems} data-testid="status-problems" className="inline-flex cursor-pointer items-center gap-[5px] font-semibold text-error">
             <span className="text-[14px]">
@@ -149,7 +155,8 @@ export function StatusBar({ view, selection, selectNote, editing, message, onHol
           {open && warning && message ? <CopyLine text={message.text} /> : null}
         </div>
       </div>
-      <span className="flex flex-none gap-[18px]">
+      <span className="flex flex-none items-center gap-[18px]">
+        {running}
         <span data-testid="status-unit">{t("main.status.unit", { unit })}</span>
         <span className="inline-flex items-center gap-2">
           {sandbox && !sandbox.contained ? (

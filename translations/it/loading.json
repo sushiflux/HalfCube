@@ -9,7 +9,9 @@
       "kernelActive": "Verifica del kernel geometrico in corso",
       "kernelDone": "Kernel geometrico pronto",
       "solverActive": "Verifica del risolutore di schizzi in corso",
-      "solverDone": "Risolutore di schizzi pronto"
+      "solverDone": "Risolutore di schizzi pronto",
+      "engineSlow": "Ci vuole più del solito. Dopo un riavvio del PC o un aggiornamento, Windows spesso controlla prima i file del programma; poi si prosegue da soli.",
+      "slow": "Ci vuole più del solito."
     },
     "panel": {
       "startingTitle": "Avvio del motore in corso",

@@ -107,8 +107,8 @@ const ALL_KINDS = [
 // The kinds that are still stubs: a descriptor and rules, but no dialog and no UI module yet. A kind adds its steps/<kind>/ui.tsx and takes itself
 // out of this list in the same change. The base step is made by opening a file and has no dialog of its own (yet).
 const STUBS_WITHOUT_UI: string[] = ["cadImport"];
-// The commands with a UI module of their own that are no step kind: "Drücken/Ziehen" writes offsetFace steps, "Messen" writes none.
-const COMMANDS_WITHOUT_KIND = ["measure", "pressPull"];
+// The commands with a UI module of their own that are no step kind: "Drücken/Ziehen" writes offsetFace steps, "Messen" writes none, "Verbinden" writes a connection.
+const COMMANDS_WITHOUT_KIND = ["joint", "measure", "pressPull"];
 
 describe("the register collected from steps/", () => {
   it("finds the module of every folder, sorted by type", () => {

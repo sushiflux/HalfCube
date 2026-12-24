@@ -22,7 +22,9 @@ export function existingBodyIds(doc: Pick<HalfCubeDocument, "components">, view:
 export function onlyBodies(doc: HalfCubeDocument, ids: ReadonlySet<string>): HalfCubeDocument {
   const holding = componentsHolding(doc, (b) => ids.has(b.id));
   const components = doc.components.filter((c) => holding.has(c.id)).map((c) => ({ ...c, bodies: c.bodies.filter((b) => ids.has(b.id)) }));
-  return { ...doc, components };
+  const { occurrences, ...rest } = doc;
+  const placed = occurrences?.filter((o) => holding.has(o.component) && holding.has(o.in));
+  return { ...rest, components, ...(placed && placed.length > 0 ? { occurrences: placed } : {}) };
 }
 
 const FILE_NAME_FORBIDDEN = /[\\/:*?"<>|]/g;

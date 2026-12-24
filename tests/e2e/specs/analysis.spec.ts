@@ -6,6 +6,7 @@ import type { Page } from "@playwright/test";
 import type { AppUnderTest } from "../support/fixtures.ts";
 import { expect, extrudeWithDialog, makeSketchWithRectangle, openMain, readDocument, saveAs, test } from "../support/files.ts";
 import { colourDistance, decodePng, meanColour, pixelAt, type Rgb } from "../support/png.ts";
+import { openTool } from "../support/tools.ts";
 
 type Renderer = "auto" | "webgl2";
 const renderers: readonly Renderer[] = ["auto", "webgl2"];
@@ -94,7 +95,7 @@ async function makeCylinder(page: Page): Promise<void> {
 
 async function addFromMenu(page: Page, kind: "zebra" | "curvatureMap" | "curvatureComb"): Promise<void> {
   const before = (await entries(page)).length;
-  await page.getByTestId("tool-analysis").click();
+  await openTool(page, "inspect", "analysis");
   await expect(page.getByTestId("analysis-kind-menu")).toBeVisible();
   await page.getByTestId(`analysis-new-${kind}`).click();
   await expect(page.getByTestId("analysis-kind-menu")).toHaveCount(0);
@@ -116,7 +117,7 @@ for (const renderer of renderers) {
 
       // The toolbar group "Inspect" has the menu button; the menu lists the three kinds with their hints.
       await expect(page.getByRole("group", { name: "Inspect" })).toBeVisible();
-      await page.getByTestId("tool-analysis").click();
+      await openTool(page, "inspect", "analysis");
       await expect(page.getByTestId("analysis-new-zebra")).toContainText("Zebra");
       await expect(page.getByTestId("analysis-new-curvatureMap")).toContainText("Curvature map");
       await expect(page.getByTestId("analysis-new-curvatureComb")).toContainText("Curvature comb");
@@ -502,7 +503,7 @@ for (const renderer of renderers) {
     test("a comb needs a sketch with curves or a body with edges: the menu says so while there is none", async ({ app }) => {
       const { page } = app;
       await openAnalysis(app, renderer);
-      await page.getByTestId("tool-analysis").click();
+      await openTool(page, "inspect", "analysis");
       await expect(page.getByTestId("analysis-new-curvatureComb")).toHaveAttribute("aria-disabled", "true");
       await expect(page.getByTestId("analysis-new-curvatureComb")).toHaveAttribute("data-tip", /sketch with drawn lines or curves/);
       await expect(page.getByTestId("analysis-new-zebra")).toHaveAttribute("aria-disabled", "false");

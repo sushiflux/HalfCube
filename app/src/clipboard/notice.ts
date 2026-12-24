@@ -13,6 +13,11 @@ export interface NoticeFacts {
   sketchName: (sketchId: string) => string;
 }
 
+const textOf = (details: Readonly<Record<string, unknown>> | undefined, key: string): string => {
+  const value = details?.[key];
+  return typeof value === "string" ? value : "";
+};
+
 /** The sentence for a reason, or null when the reason is none of ours. */
 export function noticeOfReason(t: Translate, reason: string, details: Readonly<Record<string, unknown>> | undefined, facts: NoticeFacts): string | null {
   switch (reason) {
@@ -23,7 +28,11 @@ export function noticeOfReason(t: Translate, reason: string, details: Readonly<R
     case "no_open_sketch":
       return t("steps.clipboard.noticeNoOpenSketch");
     case "sketch_open":
-      return t("steps.clipboard.noticeSketchOpen");
+      return t(facts.content?.kind === "part" ? "steps.occurrence.sketchOpen" : "steps.clipboard.noticeSketchOpen");
+    case "part_gone":
+      return t("steps.occurrence.partGone", { name: textOf(details, "name") });
+    case "other_part":
+      return t("steps.occurrence.pasteOtherPart", { name: textOf(details, "name"), component: textOf(details, "component") });
     case "other_sketch": {
       const id = typeof details?.["sketch"] === "string" ? details["sketch"] : facts.content?.kind === "sketch" ? facts.content.sketchId : "";
       return t("steps.clipboard.noticeOtherSketch", { name: facts.sketchName(id) });

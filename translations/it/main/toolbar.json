@@ -11,6 +11,7 @@
       "groupInspect": "Ispeziona",
       "groupInsert": "Inserisci",
       "moreTools": "{group}: altri strumenti",
+      "moreToolsRunning": "{group}: altri strumenti, “{tool}” in corso",
       "groupSketch": "Strumenti di schizzo",
       "sketch": "Schizzo",
       "revolve": "Rivoluzione",

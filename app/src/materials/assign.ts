@@ -3,13 +3,12 @@
 // appearance, the copied material and the assignment.
 //
 // An entry of the library that the document has copied before is used again, not copied a second time: the copy counts as the same while it still has
-// the library entry's values. A copy the user has edited is another material, so choosing the library entry again adds a fresh copy.
+// the library entry's values. A copy the user has edited is another material, so choosing the library entry again adds a fresh copy. The materials of linked parts
+// are never used again: a body of the document gets one of its own with the same values (own-look.ts).
 import {
   addAppearance,
   addMaterial,
-  appearancesOf,
   findMaterial,
-  materialsOf,
   setBodyMaterial,
   type MaterialTargets,
 } from "../document/materials.ts";
@@ -17,6 +16,7 @@ import { resolveTransparencyTargets } from "../document/body-transparency.ts";
 import type { DocumentStore } from "../document/store.ts";
 import type { HalfCubeDocument } from "../document/types.ts";
 import { appearanceFromLibrary, libraryAppearance, libraryMaterial, materialFromLibrary } from "./library.ts";
+import { ownAppearancesOf, ownMaterial, ownMaterialsOf } from "./own-look.ts";
 import type { LibraryAppearance, LibraryMaterial, MaterialLibrary } from "./types.ts";
 import type { Language } from "../i18n/registry.ts";
 
@@ -32,15 +32,15 @@ const sameAppearance = (a: { baseColor: string; metalness: number; roughness: nu
   a.baseColor.toLowerCase() === e.baseColor.toLowerCase() && a.metalness === e.metalness && a.roughness === e.roughness;
 
 /** The appearance of the document that is the copy of this library appearance, when there is one. */
-export function documentCopyOfAppearance(doc: Pick<HalfCubeDocument, "appearances">, entry: LibraryAppearance): string | undefined {
-  return appearancesOf(doc).find((a) => a.libraryId === entry.key && sameAppearance(a, entry))?.id;
+export function documentCopyOfAppearance(doc: Pick<HalfCubeDocument, "appearances" | "links">, entry: LibraryAppearance): string | undefined {
+  return ownAppearancesOf(doc).find((a) => a.libraryId === entry.key && sameAppearance(a, entry))?.id;
 }
 
 /** The material of the document that is the copy of this library material, when there is one. */
-export function documentCopyOfMaterial(doc: Pick<HalfCubeDocument, "materials" | "appearances">, entry: LibraryMaterial, library: MaterialLibrary): string | undefined {
+export function documentCopyOfMaterial(doc: Pick<HalfCubeDocument, "materials" | "appearances" | "links">, entry: LibraryMaterial, library: MaterialLibrary): string | undefined {
   const appearance = entry.appearance === undefined ? undefined : libraryAppearance(library, entry.appearance);
   const wantedAppearance = appearance === undefined ? undefined : documentCopyOfAppearance(doc, appearance);
-  return materialsOf(doc).find((m) => m.libraryId === entry.key && m.density === entry.density && (appearance === undefined || m.appearance === wantedAppearance))?.id;
+  return ownMaterialsOf(doc).find((m) => m.libraryId === entry.key && m.density === entry.density && (appearance === undefined || m.appearance === wantedAppearance))?.id;
 }
 
 /**
@@ -57,8 +57,12 @@ export function applyMaterial(store: DocumentStore, targets: MaterialTargets, ch
   }
   if (choice.from === "document") {
     if (!findMaterial(doc, choice.id)) return { ok: false, reason: "unknown_material", id: choice.id };
-    const done = setBodyMaterial(store, targets, choice.id);
-    return done.ok ? { ok: true, changed: done.changed, materialId: choice.id, bodies: done.bodies } : { ok: false, reason: "unknown_material", id: choice.id };
+    const assign = (): ApplyResult => {
+      const id = ownMaterial(store, choice.id);
+      const done = id === null ? null : setBodyMaterial(store, targets, id);
+      return id !== null && done?.ok ? { ok: true, changed: done.changed || id !== choice.id, materialId: id, bodies: done.bodies } : { ok: false, reason: "unknown_material", id: choice.id };
+    };
+    return store.grouping ? assign() : store.group(assign);
   }
   const entry = libraryMaterial(library, choice.key);
   if (!entry) return { ok: false, reason: "unknown_library_entry", id: choice.key };

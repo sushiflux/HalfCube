@@ -1,0 +1,37 @@
+{
+  "steps": {
+    "explode": {
+      "title": "Vue éclatée",
+      "buttonTip": "Vue éclatée · écarte tout pour le regarder",
+      "buttonOnTip": "Vue éclatée · active, un clic rassemble tout",
+      "buttonBusy": "Vue éclatée · impossible tant qu’une esquisse ou une fonction est ouverte",
+      "viewOnly": "Seulement pour regarder : tout reste construit tel quel.",
+      "slider": "Écartement",
+      "sliderValue": "{value} pour cent",
+      "percent": "Vue éclatée en pour cent",
+      "percentEmpty": "Saisissez un nombre de 0 à 100.",
+      "percentNotNumber": "Seulement un nombre, par exemple 60.",
+      "percentRange": "Seulement de 0 à 100 %.",
+      "lines": "Lignes de guidage",
+      "linesTip": "Les lignes en tirets montrent la place de chaque pièce",
+      "depth": "Ce qui s’écarte",
+      "depthOne": "Un niveau",
+      "depthOneTip": "Seules les pièces du premier niveau s’écartent, chacune reste entière",
+      "depthAll": "Tout",
+      "depthAllTip": "Chaque pièce et chaque corps s’écarte séparément",
+      "reset": "Réinitialiser",
+      "resetTip": "Retire tout ce que vous avez déplacé à la main",
+      "resetNone": "Rien n’a été déplacé à la main",
+      "handles": "Flèches pour écarter davantage la pièce choisie",
+      "offset": "Déplacé à la main le long de {axis}",
+      "status": "Vue éclatée {value} % · affichage seulement",
+      "nothing": "Il n’y a rien à écarter ici : il faut au moins deux corps.",
+      "fixed": "« {name} » est fixe et reste en place. Vous pouvez déplacer ses corps un par un : cliquez encore une fois sur la pièce.",
+      "dragged": "« {name} » a été déplacé à la main. Ctrl+Z annule.",
+      "draggedWith": "« {name} » a été déplacé à la main. Ce qui y est lié suit. Ctrl+Z annule.",
+      "tooFar": "Impossible d’aller aussi loin. Tirez moins loin.",
+      "resetDone": "Tout est revenu là où la vue éclatée le place. Ctrl+Z rétablit vos déplacements.",
+      "pasteClosed": "Impossible de coller dans la vue éclatée. Refermez-la d’abord avec Échap."
+    }
+  }
+}

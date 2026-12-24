@@ -2,16 +2,17 @@
 // of commands with their scope. Everything the settings page does (record a key, a conflict, take away, swap, reset one, reset all, switch the
 // preset) is a function here, tested in Node; the stores and the page only call them.
 //
-// Scopes: "body" commands work in the 3D view while no sketch is open, "sketch" commands while a sketch is open, "global" ones in both. Two commands
-// may share a chord when their scopes do not overlap (a 3D command and a sketch command); "global" overlaps with everything. Conflicts are only
+// Scopes: "body" commands work in the 3D view while no sketch is open, "sketch" commands while a sketch is open, "animation" commands in the
+// animation workspace (where the tool keys of "body" rest), "global" ones everywhere. Two commands may share a chord when their scopes do not
+// overlap (a 3D command and a sketch command); "global" overlaps with everything. Conflicts are only
 // ever checked between HalfCube's own commands, never against other programs or the system (a fixed rule of the key map).
 import type { KeyOverrides, KeyPresetId, ReservedKey } from "./keymap-schema.ts";
 import { reservedOf } from "./keymap-schema.ts";
 import { PRESETS } from "./presets.ts";
 
-export type KeyScope = "body" | "sketch" | "global";
-/** Where the keys are pressed: the 3D view without a sketch, or an open sketch. */
-export type ActiveScope = "body" | "sketch";
+export type KeyScope = "body" | "sketch" | "animation" | "global";
+/** Where the keys are pressed: the 3D view without a sketch, an open sketch, or the animation workspace. */
+export type ActiveScope = "body" | "sketch" | "animation";
 
 /** What the model needs to know of a command. */
 export interface KeyCommandScope {

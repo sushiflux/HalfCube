@@ -64,6 +64,9 @@ export const en: CoreMessages = {
       kernelDone: "Geometry kernel ready",
       solverActive: "Checking the sketch solver",
       solverDone: "Sketch solver ready",
+      engineSlow:
+        "This takes longer than usual. After a restart of the PC or an update, Windows often checks the program files first; then it goes on by itself.",
+      slow: "This takes longer than usual.",
     },
     panel: {
       startingTitle: "Starting the engine",
@@ -88,15 +91,10 @@ export const en: CoreMessages = {
     firstStart: "First start",
     stepIntro: "This is {product}",
     stepStart: "Let’s go",
-    introKicker: "This is {product}",
-    pointSketch: "Sketches with constraints and dimensions – exact, not roughly",
-    pointBodies: "Bodies from them: extrude, revolve, fillet, hole",
-    pointTimeline: "The timeline remembers every step – everything stays editable",
-    pointFree: "Free to use, source-available, no account, your files are yours",
+    pointFree: "Free, source-available, no account",
     earlyTitle: "Early access.",
     earlyText:
       "{product} grows with every version. If something is missing or breaks, click the “i” at the top and then “Report a bug”.",
-    startKicker: "Let’s go",
     startTitle: "How do you want to start?",
     newProject: "New project",
     newProjectHint: "Start with a sketch on a plane",
@@ -106,9 +104,8 @@ export const en: CoreMessages = {
     tourHint: "Six steps through the interface",
     dontShowAgain: "Don’t show this at the next start",
     stepFeatures: "What this version can do",
-    featuresKicker: "Pre-release",
-    featuresTitle: "What this pre-release can do",
-    featuresLead: "This is already in and can be tried.",
+    featuresTitle: "Already in here",
+    featuresLead: "Click an area to see more.",
     featuresTotal: "{entries} in {count} areas",
     allFeatures: "Show all features",
   },
@@ -278,6 +275,7 @@ export const en: CoreMessages = {
       groupInspect: "Inspect",
       groupInsert: "Insert",
       moreTools: "{group}: more tools",
+      moreToolsRunning: "{group}: more tools, “{tool}” is running",
       groupSketch: "Sketch tools",
       sketch: "Sketch",
       revolve: "Revolve",
@@ -362,11 +360,11 @@ export const en: CoreMessages = {
       quickLabel: "Quick steps",
       quickStep: "Transparency {value} percent",
       targetBodies: "{count} bodies",
-      targetComponent: "{name} · all occurrences",
+      targetComponent: "{name} · at every place",
       noteRest: "Esc brings the old value back. The value is taken when the menu closes.",
       notePending: "Preview: nothing taken yet. When the menu closes the value applies, Esc drops it.",
       noteMixed: "One value for all {count} bodies. Now: {list}.",
-      noteComponent: "Applies to every body in {name}, in all occurrences too.",
+      noteComponent: "Applies to every body in {name}, at every place it is inserted.",
     },
     context: {
       activeComponent: "Active component",
@@ -973,7 +971,9 @@ export const en: CoreMessages = {
       openTitle: "Open project",
       saveTitle: "Save project",
       filterName: "{product} project",
+      partTitle: "Part from a file: choose the file",
       importFilterName: "STEP, IGES, 3MF, STL, OBJ",
+      importProjectFilterName: "{product} project, STEP, IGES, 3MF, STL, OBJ",
     },
     import: {
       bodyName: "Body {n}",
@@ -981,7 +981,8 @@ export const en: CoreMessages = {
       report: {
         title: "{name} imported",
         components: "Components from the file: {count}, with their names and their structure.",
-        repeated: "Parts and assemblies that occur several times: {count} further places. Each is a component of its own with its own bodies; changing one does not change the others.",
+        repeated: "Parts and assemblies that occur several times, further places: {count}. Each is a component of its own with its own bodies; changing one does not change the others.",
+        repeatedEqual: "Parts and assemblies that occur several times, further places: {count}. They are equal parts; what you change on one applies to all equal ones.",
         folded: "Nested too deeply (at most {max} levels): {count} components were joined with the one above them. All their bodies are there.",
         flattened: "Components in the file: {count}. Their bodies are in their places; the structure is not taken over, because you chose so.",
         skipped: "Left out: {count} shapes that are no bodies (open faces, curves or points).",
@@ -1087,6 +1088,7 @@ export const en: CoreMessages = {
       e003: {
         headline: "{name} is not a {product} project file",
         text: "{product} recognises its files by their content, not by their extension. This file does not have the expected structure. Nothing was changed.",
+        textPart: "A part from a file needs a {product} project file (.hcube). This file is not one. Nothing was changed.",
       },
       e004: {
         headline: "{name} is damaged",
@@ -1130,7 +1132,7 @@ export const en: CoreMessages = {
       },
       e009: {
         headline: "{name} cannot be imported",
-        text: "By its content the file is neither STEP nor IGES nor 3MF, whatever its extension says. Nothing was changed. A {product} project is opened with the extension .hcube.",
+        text: "By its content the file is neither STEP, IGES, 3MF, STL or OBJ nor a {product} project, whatever its extension says. Nothing was changed.",
       },
       e017: {
         headline: "{name} could not be imported",
@@ -1141,6 +1143,14 @@ export const en: CoreMessages = {
       e018: {
         headline: "The file was not imported",
         text: "Together with the document's mesh files the project file would be too large. Nothing was changed.",
+      },
+      e019: {
+        headline: "{name} was not inserted",
+        text: "With the content of the file the document could not be computed. Nothing was changed. The exact reason is under “Technical details”.",
+        textLimit: "Together with the content of the file the document would go beyond a limit: {what}, then {actual}, allowed {allowed}. Nothing was changed.",
+        textDepth: "The components would then lie {actual} levels deep, allowed are {allowed}. Choose a component that lies higher. Nothing was changed.",
+        textMaterials: "The document would then have {actual} materials, allowed are {allowed}. Nothing was changed.",
+        textAppearances: "The document would then have {actual} appearances, allowed are {allowed}. Nothing was changed.",
       },
       e015: {
         headlineMesh: "{name} could not be saved: a mesh file is missing",
@@ -1178,6 +1188,10 @@ export const en: CoreMessages = {
       historyBytes: "size of the history file",
       thumbnailBytes: "size of the thumbnail",
       thumbnailPixels: "width or height of the thumbnail",
+      pictureCount: "number of rendered pictures",
+      pictureBytes: "size of a rendered picture",
+      picturesBytes: "size of all rendered pictures together",
+      picturePixels: "width or height of a rendered picture",
       unpackedBytes: "total size after unpacking",
       compressionRatio: "compression ratio of an entry",
       jsonDepth: "nesting depth of the JSON texts",
@@ -1198,7 +1212,7 @@ export const en: CoreMessages = {
       shapeBytes: "size of the shape file of a base step",
       importBodies: "number of bodies of an imported file",
       importFaces: "number of faces of all bodies of an imported file",
-      importComponents: "number of assemblies and parts with all their places",
+      importComponents: "number of assemblies and parts, every place counts",
       assemblyDepth: "nesting depth of the assemblies of an imported file",
       solverGroupHint:
         "The solver would take very long for a connected group this large. Split the sketch, or remove constraints that tie its parts together (such as constraints on copies of a pattern).",

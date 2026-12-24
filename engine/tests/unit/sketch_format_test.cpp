@@ -70,7 +70,7 @@ private:
 
 // A document with one sketch step on the xy plane and nothing else.
 Json sketchDocument(const Json& sketch) {
-    return Json{{"format", protocol::kDocumentFormat},
+    return Json{{"format", protocol::kDocumentFormatPlain},
                 {"documentId", "doc-format"},
                 {"settings", {{"lengthUnit", "mm"}}},
                 {"nextId", 500},

@@ -25,6 +25,7 @@ model::Answer<protocol::InterferenceResult> interference(const protocol::Inspect
 model::Answer<protocol::MinRadiusResult> minRadius(const protocol::InspectMinRadiusCommand& command, const InspectContext& context);                        // min_radius.cpp
 model::Answer<protocol::IsocurvesResult> isocurves(const protocol::AnalysisIsocurvesCommand& command, const InspectContext& context);                       // isocurves.cpp
 model::Answer<protocol::AccessibilityResult> accessibility(const protocol::AnalysisAccessibilityCommand& command, const InspectContext& context);           // accessibility.cpp
+model::Answer<protocol::RenderMeshResult> renderMesh(const protocol::RenderMeshCommand& command, const InspectContext& context);                                  // render_mesh.cpp
 model::Answer<protocol::MeshFaceGroupsResult> meshFaceGroups(const protocol::AnalysisMeshFaceGroupsCommand& command, const InspectContext& context);         // mesh_groups.cpp
 
 // file: the bytes of the mesh file, at most maxMeshBytes (checked before). The mesh that was read goes into the store. mesh_store.cpp

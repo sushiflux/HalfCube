@@ -83,11 +83,11 @@ export interface Plan {
 const isActive = (entry: Analysis): boolean => entry.visible && rulesOf(entry.kind).ready;
 
 /** The requests the entries with an eye on need, without duplicates. */
-export function planRequests(doc: HalfCubeDocument, view: ModelView): Plan {
+export function planRequests(doc: HalfCubeDocument, view: ModelView, activePlace?: string): Plan {
   const wants = new Map<string, AnalysisWant>();
   for (const entry of analysesOf(doc)) {
     if (!isActive(entry)) continue;
-    for (const want of analysisOf(entry.kind).plan({ doc, view }, entry)) wants.set(`${want.channel} ${want.key}`, want);
+    for (const want of analysisOf(entry.kind).plan({ doc, view, ...(activePlace === undefined ? {} : { activePlace }) }, entry)) wants.set(`${want.channel} ${want.key}`, want);
   }
   const all = [...wants.values()];
   return {
@@ -121,6 +121,8 @@ export interface BuildOptions {
   locale?: Locale;
   /** The id of the active component; absent: the top one. */
   activeComponent?: string;
+  /** The place of it that is worked at; absent: the space of the document. */
+  activePlace?: string;
 }
 
 /** The locale a build has when its caller names none. */
@@ -149,6 +151,7 @@ export function buildAnalysisContent(doc: HalfCubeDocument, view: ModelView, cac
       shaded: options.shaded,
       locale: options.locale ?? ENGLISH,
       ...(options.activeComponent !== undefined ? { activeComponent: options.activeComponent } : {}),
+      ...(options.activePlace !== undefined ? { activePlace: options.activePlace } : {}),
       // One channel has one type of answer (AnalysisWant), so the stored answer is of the type the request names.
       answer: <T>(want: AnalysisWant<T>) => cache.get(want.channel, want.key) as Cached<T> | undefined,
       memo: (name, deps, make) => memo.get(own(name), deps, make),

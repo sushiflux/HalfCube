@@ -11,6 +11,7 @@
 //     the same pointer distance decides the same way at every zoom; the scale is only used to turn pixels into mm, never to choose a limit.
 //
 // Pure functions on the sketch view; nothing here talks to the editor. The constraint itself is made by the tool after the line (draw/line.ts).
+import { idNumber } from "../../document/id-number.ts";
 import { SKETCH_ORIGIN } from "../../document/types.ts";
 import type { SketchView } from "../../model/index.ts";
 import { dot, length, sub, type P } from "./geometry.ts";
@@ -50,10 +51,7 @@ const unit = (v: P): P | null => {
 const turn = (v: P): P => [-v[1], v[0]];
 const negate = (v: P): P => [-v[0], -v[1]];
 /** The number in an id like "r12" (ids come from one counter, so a higher number is newer); ids without one (projected edges) are the oldest. */
-const numberOf = (id: string): number => {
-  const n = Number(id.slice(1));
-  return Number.isFinite(n) ? n : -1;
-};
+const numberOf = (id: string): number => idNumber(id) ?? -1;
 
 function positionOf(view: SketchView, id: string): P | null {
   if (id === SKETCH_ORIGIN) return [0, 0];

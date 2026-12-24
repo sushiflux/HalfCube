@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { catalogues, formatMessage, lookup, makeState } from "../../../app/src/i18n/core.ts";
 import type { Language } from "../../../app/src/i18n/types.ts";
 import { buildErrorText } from "../../../app/src/ui/errorText.ts";
-import { limitValue, problemFromBridge, problemFromImport, problemFromPack, problemFromUnpack, problemText, type FileProblem } from "../../../app/src/files/problem.ts";
+import { limitValue, problemFromBridge, problemFromImport, problemFromInsert, problemFromPack, problemFromUnpack, problemText, type FileProblem } from "../../../app/src/files/problem.ts";
 import { formatAgo, formatBytes, formatSince, formatWhen } from "../../../app/src/files/when.ts";
 import { HistoryTooLong, MeshFileMissing } from "../../../app/src/files/pack.ts";
 import type { FileErrorCode } from "../../../app/src/files/types.ts";
@@ -28,6 +28,7 @@ const ALL: FileErrorCode[] = [
   "HC-FILE-012",
   "HC-FILE-013",
   "HC-FILE-014",
+  "HC-FILE-019",
   "HC-FILE-015",
   "HC-FILE-016",
   "HC-FILE-020",
@@ -244,5 +245,24 @@ describe("times and sizes in the dialogs", () => {
     expect(formatBytes(512, "en")).toBe("512 B");
     expect(formatBytes(1536, "en")).toBe("1.5 KiB");
     expect(formatBytes(268_435_456, "de")).toBe("256 MiB");
+  });
+});
+
+describe("a project that is not inserted", () => {
+  it("says which limit of the document is in the way, with both numbers", () => {
+    const depth = text("de", problemFromInsert({ reason: "depth", actual: 33, allowed: 32 }, "Regal.hcube"));
+    expect(depth).toMatchObject({ headline: "Regal.hcube wurde nicht eingefügt", code: "HC-FILE-019" });
+    expect(depth.text).toContain("33 Ebenen tief, erlaubt sind 32");
+    expect(text("de", problemFromInsert({ reason: "materials", actual: 4100, allowed: 4096 }, "a")).text).toContain("Materialien");
+    expect(text("en", problemFromInsert({ reason: "appearances", actual: 4100, allowed: 4096 }, "a")).text).toContain("appearances");
+    const size = text("de", problemFromInsert({ reason: "limit", limit: { what: "historyBytes", actual: 14_000_000, allowed: 12_582_912 } }, "a")).text;
+    expect(size).toContain("eine Grenze überschreiten");
+    expect(size).not.toContain("{");
+  });
+
+  it("puts what the check or the engine found under the details, eight lines at most", () => {
+    const problem = problemFromInsert({ reason: "invalid", problems: Array.from({ length: 20 }, (_, i) => `problem ${i}`) }, "a");
+    expect(problem.extra).toHaveLength(8);
+    expect(JSON.stringify(text("de", problem).details)).toContain("problem 7");
   });
 });

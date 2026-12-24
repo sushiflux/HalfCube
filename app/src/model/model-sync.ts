@@ -112,7 +112,7 @@ export const SAVE_STEPS_AFTER_MS = 1_500;
 export const SAVE_STEPS_IDLE_MS = 3_000;
 
 /** Top-level document fields the engine's model never reads: a commit that changes only these needs no model.sync. */
-const MODEL_FREE_FIELDS: ReadonlySet<string> = new Set(["views", "selectionSets", "analyses", "originHidden", "startView", "nextId", "materials", "appearances"]);
+const MODEL_FREE_FIELDS: ReadonlySet<string> = new Set(["views", "selectionSets", "analyses", "originHidden", "startView", "nextId", "materials", "appearances", "occurrences", "joints", "animations", "links", "render"]);
 
 /** The document settings without the display-only mass unit (the engine reads no setting, but a change of the other ones still goes to it). */
 function modelSettings(settings: HalfCubeDocument["settings"]): HalfCubeDocument["settings"] {
@@ -264,7 +264,7 @@ export class ModelSync {
   private readonly refusalsTold = new Set<string>();
   /** Steps that ended the engine in this program run: listed in model.sync crashedSteps as long as they are unchanged. */
   private readonly crashed = new CrashedSteps();
-  /** The meshes of the shown bodies, which the engine need not send again. */
+  /** The shown bodies, mesh and names, which the engine need not send again. */
   private readonly held = new HeldMeshes();
   /** The running engine takes the list of held meshes. */
   private namesHeld = true;
@@ -300,19 +300,25 @@ export class ModelSync {
           askedIds.push(asked.id);
           return asked;
         };
-        const held = this.namesHeld ? this.held.list() : [];
-        const first = ask(held);
-        // An engine of another build may not know the list yet and refuses the command for it: it is asked again without one, and not given one any more.
+        const named = this.held.name();
+        const first = ask(this.namesHeld ? named.list : []);
         const handle =
-          held.length === 0
+          !this.namesHeld || named.list.length === 0
             ? first
             : {
                 ...first,
-                reply: first.reply.catch((error: unknown) => {
-                  if (!isCommandError(error) || error.code !== "bad_message" || !this.namesHeld) throw error;
-                  this.namesHeld = false;
-                  return ask([]).reply;
-                }),
+                // Whole again before anyone reads it: the editors of the steps look at the names in the answer itself, not only at the shown view.
+                reply: first.reply
+                  .then((r) => ({ ...r, message: named.complete(r.message) }))
+                  .catch((error: unknown) => {
+                    // Something was left out that was not named: with nothing named the engine leaves nothing out.
+                    if (error instanceof MeshNotHeldError) return ask([]).reply;
+                    // An engine of another build may not know the list yet and refuses the command for it: it is asked again without one, and
+                    // not given one any more.
+                    if (!isCommandError(error) || error.code !== "bad_message" || !this.namesHeld) throw error;
+                    this.namesHeld = false;
+                    return ask([]).reply;
+                  }),
               };
         // The engine ended on a step: it goes on the list before the lane settles this request, so the state that is sent next (the one the
         // lane holds back, or the same one after the restart) already leaves it out. Looked at for every request, also one whose answer the
@@ -329,6 +335,8 @@ export class ModelSync {
         const snapshot = store.getSnapshot();
         if (store.lastChange === "load") {
           this.loaded = snapshot;
+          // Whatever was previewed was made for the document that is gone. Who made it can still end it, which then changes nothing.
+          this.preview = null;
           this.forgetCancelled();
           // A load is a deliberate new attempt, and another document may have other steps under the same ids.
           this.crashed.clear();
@@ -802,6 +810,6 @@ function syncCommand(r: SyncRequest, revision: number, crashedSteps: readonly st
     // Only "Alle berechnen" asks for it; left out otherwise, so every other request is byte-identical to one of an older client.
     ...(r.noCache === true ? { noCache: true } : {}),
     // Only saves sending meshes again: it is no part of the work, so it does not count for the fingerprint (hang-guard.ts).
-    ...(heldMeshes.length > 0 ? { heldMeshes: [...heldMeshes] } : {}),
+    ...(heldMeshes.length > 0 ? { heldMeshes: [...heldMeshes], omitHeldBodies: true } : {}),
   } satisfies CommandInput;
 }

@@ -34,6 +34,8 @@ export interface PlanePickContext {
   lookup: FaceLookup;
   doc: Pick<HalfCubeDocument, "timeline" | "components">;
   sketchId: string | null;
+  /** The component a new sketch goes to; absent: the top one. */
+  newIn?: string;
 }
 
 /**
@@ -63,7 +65,7 @@ export function decidePlanePick(ref: EntityRef, ctx: PlanePickContext): PlanePic
   if (!face.plane) return { kind: "refuse", refusal: "notPlanar" };
   const faceRef = { body: ref.bodyId, face: face.name };
   // Only what the document rules out already; whether the engine finds the face is its own answer (reference_lost, reference_ambiguous).
-  if (facePlaneRefusal(ctx.doc, ctx.sketchId, faceRef) !== null) return { kind: "refuse", refusal: "notBefore" };
+  if (facePlaneRefusal(ctx.doc, ctx.sketchId, faceRef, ctx.newIn ?? null) !== null) return { kind: "refuse", refusal: "notBefore" };
   return { kind: "choose", choice: { kind: "bodyFace", face: faceRef } };
 }
 

@@ -2,7 +2,9 @@
 // the names, colours and components the document holds, and the bytes of its answer. The engine builds the file and answers the bytes; the page
 // hands them to the desktop program, which writes them where the user chose (the engine opens no path). Pure apart from the request itself, so it
 // runs in the unit tests.
-import { componentsHolding, hiddenBodyIds, inTreeOrder, parentOf } from "../document/components.ts";
+import { bodiesNotShown, enginePlace, placesOfBodies, type PlacedBody, type PlacesDoc } from "../assembly/placed-bodies.ts";
+import { componentsHolding, inTreeOrder, parentOf } from "../document/components.ts";
+import { expandPlaces, occurrenceNames, occurrencesOf, spacesOf } from "../document/occurrences.ts";
 import type { Body, Component, HalfCubeDocument } from "../document/types.ts";
 import type { CommandInput } from "../engine/client.ts";
 import type { ExportBody, ExportComponent, ExportResult } from "../engine/generated/protocol.ts";
@@ -14,9 +16,9 @@ import { existingBodyIds } from "./export-file.ts";
 /** The longest name the engine takes (ExportBody.name, component and title). */
 const MAX_NAME_CHARS = 200;
 
-/** The ids of the bodies that exist in the model now and are shown (their eye and those of the components around them open), in document order. */
-export function visibleBodyIds(doc: Pick<HalfCubeDocument, "components">, view: Pick<ModelView, "bodies">): string[] {
-  const hidden = new Set(hiddenBodyIds(doc));
+/** The ids of the bodies that exist in the model now and are shown (their eye and those of the components around them open, at one place at least), in document order. */
+export function visibleBodyIds(doc: PlacesDoc, view: Pick<ModelView, "bodies">): string[] {
+  const hidden = new Set(bodiesNotShown(doc));
   return existingBodyIds(doc, view).filter((id) => !hidden.has(id));
 }
 
@@ -24,7 +26,7 @@ export function visibleBodyIds(doc: Pick<HalfCubeDocument, "components">, view: 
  * The bodies a geometry export takes when none are named: the shown ones (what the user sees is what goes to the printer), or every body of the
  * model when all are hidden, so the command never has nothing to do while there are bodies.
  */
-export function defaultExportBodies(doc: Pick<HalfCubeDocument, "components">, view: Pick<ModelView, "bodies">): string[] {
+export function defaultExportBodies(doc: PlacesDoc, view: Pick<ModelView, "bodies">): string[] {
   const shown = visibleBodyIds(doc, view);
   return shown.length > 0 ? shown : existingBodyIds(doc, view);
 }
@@ -61,28 +63,100 @@ export function exportBodyOf(doc: Pick<HalfCubeDocument, "materials" | "appearan
 function exportTree(doc: HalfCubeDocument, wanted: ReadonlySet<string>, format: BodyExportFormat): ExportComponent[] {
   if (format !== "step" && format !== "3mf" && format !== "obj") return [];
   const holding = componentsHolding(doc, (b) => wanted.has(b.id));
-  const tree = inTreeOrder(doc.components).filter((e) => holding.has(e.component.id));
-  if (!tree.some((e) => parentOf(e.component) !== null && e.component.bodies.some((b) => wanted.has(b.id)))) return [];
-  const listed = format === "step" ? tree : tree.filter((e) => parentOf(e.component) !== null);
+  const tree = inTreeOrder(doc).filter((e) => holding.has(e.component.id));
+  if (!tree.some((e) => parentOf(doc, e.component) !== null && e.component.bodies.some((b) => wanted.has(b.id)))) return [];
+  const listed = format === "step" ? tree : tree.filter((e) => parentOf(doc, e.component) !== null);
   const ids = new Set(listed.map((e) => e.component.id));
   return listed.map(({ component }) => {
-    const parent = parentOf(component);
+    const parent = parentOf(doc, component);
     return { id: component.id, name: fileName200(component.name), ...(parent !== null && ids.has(parent) ? { parent } : {}) };
   });
 }
 
+/** The places of the chosen bodies that go into a file: those that are shown, and every one of a body that is shown nowhere (it was chosen all the same). */
+function exportPlaces(doc: HalfCubeDocument, wanted: ReadonlySet<string>): PlacedBody[] {
+  const ids = doc.components.flatMap((c) => c.bodies.filter((b) => wanted.has(b.id)).map((b) => b.id));
+  const shown = placesOfBodies(doc, ids);
+  const seen = new Set(shown.map((p) => p.body));
+  const places = [...shown, ...placesOfBodies(doc, ids.filter((id) => !seen.has(id)), { hidden: true })];
+  const byBody = new Map<string, PlacedBody[]>();
+  for (const p of places) (byBody.get(p.body) ?? byBody.set(p.body, []).get(p.body)!).push(p);
+  return ids.flatMap((id) => byBody.get(id) ?? []);
+}
+
+/**
+ * The same for a document with occurrences. A format that can hold a tree gets every component once per place it is at, with the place of its own occurrence (the
+ * places within an assembly add up in the file, as they do here), and `of` says which entries are the same part: STEP and 3MF then hold it once. The others
+ * get each body at each of its places.
+ */
+function placedContent(doc: HalfCubeDocument, wanted: ReadonlySet<string>, format: BodyExportFormat, nested: boolean): { bodies: ExportBody[]; components: ExportComponent[] } {
+  const places = exportPlaces(doc, wanted);
+  const owner = new Map(doc.components.flatMap((component) => component.bodies.map((body) => [body.id, { component, body }] as const)));
+  const flat = (): ExportBody[] =>
+    places.map(({ body, path, at }) => {
+      const own = owner.get(body)!;
+      return { ...exportBodyOf(doc, own.component, own.body), ...(path === "" ? {} : { at: enginePlace(at) }) };
+    });
+  if (!nested || (format !== "step" && format !== "3mf" && format !== "obj")) return { bodies: flat(), components: [] };
+
+  const names = occurrenceNames(doc);
+  const occurrences = new Map(occurrencesOf(doc).map((o) => [o.id, o]));
+  const spaces = spacesOf(doc);
+  const order = inTreeOrder(doc).map((e) => e.component);
+  const taken = new Map<string, Set<string>>();
+  for (const p of places) (taken.get(p.path) ?? taken.set(p.path, new Set()).get(p.path)!).add(p.body);
+  // Every component at every place, each after the one it lies in: the places come after the one around them, and so do the components of a space.
+  interface Node { id: string; component: (typeof order)[number]; path: string; parent: string | null; entry: ExportComponent; bodies: ExportBody[] }
+  const nodes: Node[] = [];
+  const idAt = new Map<string, string>();
+  expandPlaces(doc).forEach((place, index) => {
+    const last = place.occurrences[place.occurrences.length - 1];
+    const occurrence = last === undefined ? undefined : occurrences.get(last);
+    const around = place.occurrences.slice(0, -1).join("/");
+    for (const component of order) {
+      if (spaces.get(component.id) !== place.component) continue;
+      // The engine takes ids of 200 characters at most, so a place is named by its number and not by the way to it.
+      const id = index === 0 ? component.id : `${component.id}@${index}`;
+      idAt.set(`${place.path}|${component.id}`, id);
+      const placedHere = occurrence !== undefined && component.id === place.component;
+      const up = placedHere ? idAt.get(`${around}|${occurrence.in}`) : parentOf(doc, component) === null ? undefined : idAt.get(`${place.path}|${parentOf(doc, component)}`);
+      const bodies = component.bodies.filter((b) => taken.get(place.path)?.has(b.id)).map((b): ExportBody => ({ ...exportBodyOf(doc, component, b), componentId: id }));
+      const entry: ExportComponent = {
+        id,
+        name: fileName200(component.name),
+        ...(placedHere && occurrence.place ? { at: occurrence.place } : {}),
+        ...(index === 0 ? {} : { of: fileName200(component.id) }),
+        ...(placedHere ? { placeName: fileName200(names.get(occurrence.id) ?? "") } : {}),
+      };
+      nodes.push({ id, component, path: place.path, parent: up ?? null, entry, bodies });
+    }
+  });
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const holding = new Set<string>();
+  for (const n of nodes) if (n.bodies.length > 0) for (let at: Node | undefined = n; at && !holding.has(at.id); at = at.parent === null ? undefined : byId.get(at.parent)) holding.add(at.id);
+  const listed = nodes.filter((n) => holding.has(n.id) && (format === "step" || n.parent !== null));
+  if (!listed.some((n) => n.parent !== null)) return { bodies: flat(), components: [] };
+  const ids = new Set(listed.map((n) => n.id));
+  return {
+    bodies: nodes.flatMap((n) => n.bodies.map(({ component, componentId, ...b }): ExportBody => (ids.has(n.id) ? { ...b, component: component!, componentId: componentId! } : b))),
+    components: listed.map(({ entry, parent }) => ({ ...entry, ...(parent !== null && ids.has(parent) ? { parent } : {}) })),
+  };
+}
+
 /**
  * The request export.bodies for the chosen bodies, in document order. `title` names the whole file (the name of the top component). `nested`: the file says how
- * the components lie in each other where its format can (false for what goes to a slicer, which takes every body as an object of its own).
+ * the components lie in each other where its format can (false for what goes to a slicer, which takes every body as an object of its own). In a document with
+ * occurrences a body goes into the file at every place it is shown at.
  */
 export function bodiesCommand(doc: HalfCubeDocument, ids: readonly string[], format: BodyExportFormat, quality: MeshQuality, nested = true): CommandInput & { type: "export.bodies" } {
   const wanted = new Set(ids);
-  const components = nested ? exportTree(doc, wanted, format) : [];
+  const placed = occurrencesOf(doc).length > 0 ? placedContent(doc, wanted, format, nested) : null;
+  const components = placed?.components ?? (nested ? exportTree(doc, wanted, format) : []);
   const listed = new Set(components.map((c) => c.id));
-  const bodies: ExportBody[] = [];
-  for (const component of doc.components) for (const body of component.bodies) if (wanted.has(body.id)) bodies.push(exportBodyOf(doc, component, body));
+  const bodies: ExportBody[] = placed?.bodies ?? [];
+  if (!placed) for (const component of doc.components) for (const body of component.bodies) if (wanted.has(body.id)) bodies.push(exportBodyOf(doc, component, body));
   // A body at the top of the file names no component.
-  if (components.length > 0)
+  if (!placed && components.length > 0)
     for (const body of bodies)
       if (body.componentId === undefined || !listed.has(body.componentId)) {
         delete body.component;

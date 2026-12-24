@@ -4,7 +4,7 @@
 // body, the seam carries the names and checks the result.
 //
 // How it is made, and why (replace face is built from ordinary booleans only, without a cell graph
-// of the body, to stay clear of the patent on that method, Einschätzung, keine Rechtsberatung):
+// of the body):
 //   - per chosen face S (planar, outward normal n) a column: S moved back by `far` against n and swept 2 * far along n, a prism through
 //     the body and beyond it. The target surface, made large enough to cross the column, and the plane of S split it
 //     (BRepAlgoAPI_Splitter);

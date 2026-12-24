@@ -1,6 +1,6 @@
 // The timing of the help card at a tool, with a fake clock: when it comes, when the clip unfolds, how it goes away.
 import { beforeEach, describe, expect, it } from "vitest";
-import { CARD_DELAY_MS, CardController, CLIP_DELAY_MS, FAST_DELAY_MS, HOLD_SWITCH_MS, LEAVE_GRACE_MS, type CardClock, type CardView } from "../../../app/src/help/card-timing.ts";
+import { CARD_DELAY_MS, CardController, CLIP_DELAY_MS, FAST_DELAY_MS, HOLD_SWITCH_MS, LEAVE_GRACE_MS, NAME_DELAY_MS, type CardClock, type CardView } from "../../../app/src/help/card-timing.ts";
 
 /** A clock that only moves when the test says so. */
 class FakeClock implements CardClock {
@@ -54,6 +54,15 @@ describe("the card comes", () => {
     expect(last()).toBeNull();
     clock.advance(1);
     expect(last()).toMatchObject({ key: "body:extrude", phase: "text" });
+  });
+
+  it("as soon as a tooltip for a control whose card carries its name", () => {
+    const card = make();
+    card.enter("body:workspace", "workspace", NAME_DELAY_MS);
+    clock.advance(NAME_DELAY_MS - 1);
+    expect(last()).toBeNull();
+    clock.advance(1);
+    expect(last()).toMatchObject({ key: "body:workspace", phase: "text" });
   });
 
   it("not at all when the pointer leaves first", () => {

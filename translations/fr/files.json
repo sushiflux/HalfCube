@@ -32,7 +32,9 @@
       "openTitle": "Ouvrir un projet",
       "saveTitle": "Enregistrer le projet",
       "filterName": "Projet {product}",
-      "importFilterName": "STEP, IGES, 3MF, STL, OBJ"
+      "importFilterName": "STEP, IGES, 3MF, STL, OBJ",
+      "importProjectFilterName": "Projet {product}, STEP, IGES, 3MF, STL, OBJ",
+      "partTitle": "Pièce d’un fichier : choisir le fichier"
     },
     "import": {
       "bodyName": "Corps {n}",
@@ -40,7 +42,8 @@
       "report": {
         "title": "{name} importé",
         "components": "Composants du fichier : {count}, avec leurs noms et leur hiérarchie.",
-        "repeated": "Pièces et assemblages présents plusieurs fois : {count} occurrences supplémentaires. Chacune est un composant distinct avec ses propres corps ; ce que vous modifiez sur l’une ne modifie pas les autres.",
+        "repeated": "Pièces et assemblages présents plusieurs fois, emplacements supplémentaires : {count}. Chacun est un composant distinct avec ses propres corps ; ce que vous modifiez sur l’un ne modifie pas les autres.",
+        "repeatedEqual": "Pièces et assemblages présents plusieurs fois, emplacements supplémentaires : {count}. Ce sont des pièces identiques ; ce que vous modifiez sur l’une s’applique à toutes les pièces identiques.",
         "folded": "Imbrication trop profonde ({max} niveaux au maximum) : {count} composants ont été fusionnés avec celui du dessus. Tous leurs corps sont présents.",
         "flattened": "Composants dans le fichier : {count}. Leurs corps sont à leur place ; la hiérarchie n’est pas reprise, car vous l’avez choisi ainsi.",
         "skipped": "Omis : {count} formes qui ne sont pas des corps (faces ouvertes, courbes ou points).",
@@ -136,7 +139,8 @@
       },
       "e003": {
         "headline": "{name} n’est pas un fichier de projet {product}",
-        "text": "{product} reconnaît ses fichiers à leur contenu, pas à l’extension. Ce fichier n’a pas la structure attendue. Rien n’a été modifié."
+        "text": "{product} reconnaît ses fichiers à leur contenu, pas à l’extension. Ce fichier n’a pas la structure attendue. Rien n’a été modifié.",
+        "textPart": "Une pièce d’un fichier a besoin d’un fichier de projet {product} (.hcube). Ce fichier n’en est pas un. Rien n’a été modifié."
       },
       "e004": {
         "headline": "{name} est endommagé",
@@ -178,7 +182,7 @@
       },
       "e009": {
         "headline": "{name} ne peut pas être importé",
-        "text": "D’après son contenu, le fichier n’est ni STEP, ni IGES, ni 3MF, quelle que soit son extension. Rien n’a été modifié. Un projet {product} s’ouvre avec l’extension .hcube."
+        "text": "D’après son contenu, le fichier n’est ni STEP, IGES, 3MF, STL ou OBJ, ni un projet {product}, quelle que soit son extension. Rien n’a été modifié."
       },
       "e017": {
         "headline": "{name} n’a pas pu être importé",
@@ -189,6 +193,14 @@
       "e018": {
         "headline": "Le fichier n’a pas été importé",
         "text": "Avec les fichiers de maillage du document, le fichier de projet serait trop grand. Rien n’a été modifié."
+      },
+      "e019": {
+        "headline": "{name} n’a pas été inséré",
+        "text": "Avec le contenu du fichier, le document ne pourrait pas être calculé. Rien n’a été modifié. La raison exacte figure sous « Détails techniques ».",
+        "textLimit": "Avec le contenu du fichier, le document dépasserait une limite : {what}, alors {actual}, autorisé {allowed}. Rien n’a été modifié.",
+        "textDepth": "Les composants seraient alors imbriqués sur {actual} niveaux ; {allowed} sont autorisés. Choisis un composant placé plus haut. Rien n’a été modifié.",
+        "textMaterials": "Le document aurait alors {actual} matériaux ; {allowed} sont autorisés. Rien n’a été modifié.",
+        "textAppearances": "Le document aurait alors {actual} aspects ; {allowed} sont autorisés. Rien n’a été modifié."
       },
       "e015": {
         "headlineMesh": "{name} n’a pas pu être enregistré : un fichier de maillage manque",
@@ -243,11 +255,15 @@
       "shapeBytes": "Taille du fichier de forme d’une étape de base",
       "importBodies": "Nombre de corps d’un fichier importé",
       "importFaces": "Nombre de faces de tous les corps d’un fichier importé",
-      "importComponents": "Nombre d’assemblages et de pièces avec toutes les occurrences",
+      "importComponents": "Nombre d’assemblages et de pièces, chaque emplacement compte",
       "assemblyDepth": "Profondeur d’imbrication des assemblages d’un fichier importé",
       "solverGroupHint": "Le solveur ne résoudrait un groupe connexe aussi grand que très lentement. Divisez l’esquisse ou supprimez les contraintes qui relient ses parties entre elles (par exemple des contraintes sur des copies d’une répétition).",
       "patternValuesNone": "Avec cette source, il n’y a plus de place dans l’esquisse pour une copie (chaque emplacement copie {perPlace} valeurs, {max} au maximum par esquisse).",
-      "patternValuesPlaces": "Les répétitions de cette esquisse copient trop de valeurs : avec cette source, {places} emplacements au maximum sont possibles (chaque emplacement copie {perPlace} valeurs, {max} au maximum par esquisse). Réduisez la répétition ou répartissez-la sur plusieurs esquisses."
+      "patternValuesPlaces": "Les répétitions de cette esquisse copient trop de valeurs : avec cette source, {places} emplacements au maximum sont possibles (chaque emplacement copie {perPlace} valeurs, {max} au maximum par esquisse). Réduisez la répétition ou répartissez-la sur plusieurs esquisses.",
+      "pictureCount": "Nombre d’images rendues",
+      "pictureBytes": "Taille d’une image rendue",
+      "picturesBytes": "Taille totale des images rendues",
+      "picturePixels": "Largeur ou hauteur d’une image rendue"
     },
     "units": {
       "mm": "Millimètre",

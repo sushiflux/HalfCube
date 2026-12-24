@@ -8,11 +8,17 @@
 // target. The pointer is the last position seen over the view; a key pressed while it is elsewhere (over a bar or a dialog) pastes nothing and says so.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CommandError } from "../commands/registry.ts";
+import { partBox } from "../assembly/part-box.ts";
+import { applyDirection, applyPlacement, invertPlacement, type Placement } from "../assembly/placement.ts";
+import { pathsOf } from "../document/active-place.ts";
 import { bodyIdsOfComponent } from "../document/body-transparency.ts";
 import { isProjectedId, type HalfCubeDocument } from "../document/types.ts";
 import { useI18n } from "../i18n/runtime.ts";
 import type { HalfCubeModelImpl } from "../model/halfcube-model.ts";
 import type { ModelView } from "../model/index.ts";
+import { placeNames, type PlaceRefusal } from "../model/occurrence-edit.ts";
+import { occurrenceRefusalText } from "../screens/main/occurrence-text.ts";
+import { copiedBox } from "./part-place.ts";
 import { meshBodyOf } from "../steps/meshImport/pick-guard.ts";
 import { focusZoneOf } from "../screens/main/repeat-last-model.ts";
 import type { StatusMessage } from "../screens/main/use-status-line.ts";
@@ -20,7 +26,9 @@ import type { Failure } from "../screens/main/failure.ts";
 import type { SketchSession } from "../screens/sketch/session.ts";
 import { keysBelongToTarget, menuIsOpen } from "../ui/typing-target.ts";
 import { frameOfView } from "../viewport/sketch/frame.ts";
-import type { EntityRef, PasteTargetData, Viewport } from "../viewport/types.ts";
+import type { Vec3 } from "../viewport/math.ts";
+import { placedFrame } from "../viewport/placed-content.ts";
+import type { EntityRef, PasteTargetData, PlaneFrame, Viewport } from "../viewport/types.ts";
 import type { SketchView } from "../model/index.ts";
 import { clipboardKeyAction } from "./keys.ts";
 import { noticeOfError, noticeOfReason, type NoticeFacts } from "./notice.ts";
@@ -37,6 +45,23 @@ const OVERLAY_SELECTOR = "[data-testid='axis-navigator'],[data-overlay]";
 export interface ClipboardNotice {
   id: number;
   text: string;
+  /** The part it is about, set in front of the text. */
+  name?: string;
+}
+
+/** A part at one of its places: its component and the ids of the occurrences on the way. */
+export interface PartAt {
+  component: string;
+  path: string;
+}
+
+/** What a paste of a part answers. */
+export interface PastedPart {
+  occurrence: string;
+  component: string;
+  count: number;
+  in: string;
+  path: string;
 }
 
 export interface ClipboardOptions {
@@ -55,6 +80,18 @@ export interface ClipboardOptions {
   sketchView: SketchView | null;
   /** A function dialog, the choice of a plane or a target is under way: the keys are theirs. */
   busy: boolean;
+  /** Why nothing can be pasted at the pointer now (the bodies are not where they belong), or null. */
+  pasteBlocked?: string | null;
+  /** Why nothing can be copied or pasted at all (the animation workspace), or null. */
+  locked?: string | null;
+  /** The part whose row is chosen in the browser tree, or null. */
+  partOfTree: () => PartAt | null;
+  /** The one part that is chosen in the view, or null. */
+  partOfView: () => PartAt | null;
+  /** Where the coordinates of the view lie in those of the document; undefined where they are the same. */
+  viewAt: () => Placement | undefined;
+  /** A part was put in: its place becomes the chosen one. `focus`: the paste came from the tree or a menu, so the focus goes to its row. */
+  onPartPlaced: (part: PastedPart, focus: boolean) => void;
   show: (message: StatusMessage) => void;
   report: (failure: Failure) => Promise<void>;
 }
@@ -62,6 +99,14 @@ export interface ClipboardOptions {
 export interface ClipboardApi {
   /** The notice to show over the view, or null. */
   notice: ClipboardNotice | null;
+  /** Says something about a part over the view, its name in front. */
+  note: (name: string, text: string) => void;
+  /** Says why something is not possible, the same way. */
+  say: (text: string) => void;
+  /** Puts a part on the clipboard, like Ctrl+C on its row. */
+  copyPart: (part: PartAt) => void;
+  /** Puts the copied part in beside the one it was copied from: the paste of a menu or of the tree, where no pointer says where. */
+  pasteBeside: () => void;
 }
 
 /** The bodies a selection of the view stands for: a body or a face of it is the body, a component is all its bodies. Each once, in the order chosen. */
@@ -73,6 +118,33 @@ export function bodiesOfSelection(refs: readonly EntityRef[], doc: Pick<HalfCube
   }
   return [...new Set(ids)];
 }
+
+/** The part Ctrl+C means: the one chosen in the view, or with nothing chosen there the one whose row is chosen in the tree. Null: copy as before. */
+export const partToCopy = (refs: readonly EntityRef[], ofTree: PartAt | null, ofView: PartAt | null): PartAt | null => (refs.length === 0 ? ofTree : ofView);
+
+type Triple = { x: number; y: number; z: number };
+/** The target of a paste, read in the view, in the coordinates of the document. */
+function inDocument(params: Record<string, unknown>, at: Placement | undefined): Record<string, unknown> {
+  if (!at) return params;
+  const by = (value: unknown, to: (p: Placement, v: Vec3) => Vec3): Triple | undefined => {
+    if (value === undefined) return undefined;
+    const { x, y, z } = value as Triple;
+    const [a, b, c] = to(at, [x, y, z]);
+    return { x: a, y: b, z: c };
+  };
+  const normal = by(params["normal"], applyDirection);
+  return { ...params, point: by(params["point"], applyPlacement), ...(normal ? { normal } : {}) };
+}
+
+/** The marking of a part: the dashed outline of where it sits, in the coordinates of the view. */
+function outline(target: PasteTargetData, at: Placement | undefined): PasteTargetData {
+  const back = at && invertPlacement(at);
+  const d = (v: Vec3): Vec3 => (back ? applyDirection(back, v) : v);
+  return { ...target, dashed: true, at: back ? applyPlacement(back, target.at) : target.at, normal: d(target.normal), axisU: d(target.axisU), axisV: d(target.axisV) };
+}
+
+/** The focus is on a row of the browser tree and not in a field there. */
+const rowOfTree = (target: EventTarget | null): boolean => target instanceof Element && target.closest("[role=tree]") !== null && !keysBelongToTarget(target);
 
 interface Pointer {
   x: number;
@@ -91,10 +163,10 @@ export function useClipboard(options: ClipboardOptions): ClipboardApi {
   const [notice, setNotice] = useState<ClipboardNotice | null>(null);
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const counter = useRef(0);
-  const say = useCallback((text: string) => {
+  const say = useCallback((text: string, name?: string) => {
     if (noticeTimer.current) clearTimeout(noticeTimer.current);
     counter.current += 1;
-    setNotice({ id: counter.current, text });
+    setNotice({ id: counter.current, text, ...(name === undefined ? {} : { name }) });
     noticeTimer.current = setTimeout(() => setNotice(null), NOTICE_MS);
   }, []);
   useEffect(
@@ -185,15 +257,31 @@ export function useClipboard(options: ClipboardOptions): ClipboardApi {
   const fail = useCallback(
     async (error: CommandError, title: string, code: string) => {
       const { options: o, t: tr } = latest.current;
-      const text = noticeOfError(tr, error, factsOf());
+      const facts = factsOf();
+      const refusal = error.details?.["refusal"] as PlaceRefusal | undefined;
+      if (facts.content?.kind === "part" && refusal !== undefined) return say(occurrenceRefusalText(tr, o.doc, refusal, facts.content.component));
+      const text = noticeOfError(tr, error, facts);
       if (text !== null) return say(text);
       await o.report({ title, code, error: new Error(error.message) });
     },
     [factsOf, say],
   );
 
+  const copyPart = useCallback(
+    async (part: PartAt) => {
+      const { options: o, t: tr } = latest.current;
+      const answer = await o.model.commands.run("clipboard.copy", { component: part.component, place: part.path }, { source: "shortcut" });
+      if (!answer.ok) return fail(answer.error, tr("steps.clipboard.failCopyTitle"), "HC-CLIP-002");
+      const content = clipboardOf(o.model.document).get();
+      if (content?.kind === "part") o.show({ text: tr("steps.occurrence.copied", { name: content.name }), tone: "info" });
+    },
+    [fail],
+  );
+
   const copy = useCallback(async () => {
     const { options: o, t: tr } = latest.current;
+    const part = o.sketchView === null ? partToCopy(o.viewSelectionRef.current, o.partOfTree(), o.partOfView()) : null;
+    if (part) return copyPart(part);
     const sketching = o.sketchView !== null && o.sketchSession !== null;
     const list: string[] = sketching ? [...o.sketchSession!.getState().selection] : bodiesOfSelection(o.viewSelectionRef.current, o.doc);
     const params = sketching ? { elements: list } : { bodies: list };
@@ -212,7 +300,26 @@ export function useClipboard(options: ClipboardOptions): ClipboardApi {
     // Projected edges of a sketch are left out of the copy; the user is told.
     const dropped = sketching && content?.kind === "sketch" && list.some((id) => isProjectedId(id));
     o.show({ text: dropped ? `${text} ${tr("steps.clipboard.projectedLeftOut")}` : text, tone: "info" });
-  }, [fail, say]);
+  }, [copyPart, fail, say]);
+
+  /** Runs the paste of a part and says what came of it; without a point it goes beside the one that was copied. */
+  const pastePart = useCallback(
+    async (params: Record<string, unknown>) => {
+      const { options: o, t: tr } = latest.current;
+      const answer = await o.model.commands.run("clipboard.paste", params, { source: "shortcut" });
+      if (!answer.ok) return fail(answer.error, tr("steps.clipboard.failPasteTitle"), "HC-CLIP-001");
+      const result = answer.result as PastedPart & { target?: PasteTargetData };
+      o.onPartPlaced(result, params["point"] === undefined);
+      if (params["point"] !== undefined && result.target && o.viewport) mark(o.viewport, outline(result.target, o.viewAt()));
+      const doc = o.model.document.getSnapshot();
+      say(tr("steps.occurrence.noteSame", { count: pathsOf(doc, result.component).length }), placeNames(doc).get(result.occurrence) ?? "");
+    },
+    [fail, mark, say],
+  );
+  const pasteBeside = useCallback(async () => {
+    const content = clipboardOf(latest.current.options.model.document).get();
+    if (content?.kind === "part") await pastePart({});
+  }, [pastePart]);
 
   const paste = useCallback(async () => {
     const { options: o, t: tr } = latest.current;
@@ -228,7 +335,7 @@ export function useClipboard(options: ClipboardOptions): ClipboardApi {
     if (!at?.over || !viewport) return noticeFor("not_over_view");
     const sketching = o.sketchView !== null;
     if (content.kind === "sketch" && !sketching) return noticeFor("no_open_sketch");
-    if (content.kind === "bodies" && sketching) return noticeFor("sketch_open");
+    if (content.kind !== "sketch" && sketching) return noticeFor("sketch_open");
 
     let params: Record<string, unknown>;
     if (content.kind === "sketch") {
@@ -244,18 +351,24 @@ export function useClipboard(options: ClipboardOptions): ClipboardApi {
         // Free space: the plane parallel to the ground through the anchor of the original. A body that is gone makes the command refuse with its reason
         // before the point is read, so any point does for it.
         const shown = o.modelView.bodies;
-        const found = content.ids.flatMap((id) => shown.find((b) => b.id === id) ?? []);
-        if (found.length !== content.ids.length) {
+        const part = content.kind === "part" ? boundsOfBox(copiedBox(o.doc, content.component, content.path, partBox(o.doc, content.component, (id) => shown.find((b) => b.id === id)?.bbox))) : null;
+        const ids = content.kind === "bodies" ? content.ids : [];
+        const found = ids.flatMap((id) => shown.find((b) => b.id === id) ?? []);
+        if (found.length !== ids.length) {
           params = { point: { x: 0, y: 0, z: 0 } };
         } else {
-          const anchor = anchorOfBox(unionBox(found.map((b) => boundsOfBox(b.bbox))));
-          const hit = viewport.pointOnPlane(at.x, at.y, { origin: [0, 0, anchor[2]], xAxis: [1, 0, 0], yAxis: [0, 1, 0] });
+          const anchor = anchorOfBox(part ?? unionBox(found.map((b) => boundsOfBox(b.bbox))));
+          const world = part ? o.viewAt() : undefined;
+          const ground: PlaneFrame = { origin: [0, 0, anchor[2]], xAxis: [1, 0, 0], yAxis: [0, 1, 0] };
+          const hit = viewport.pointOnPlane(at.x, at.y, world ? placedFrame(invertPlacement(world), ground) : ground);
           if (!hit) return noticeFor("no_target");
-          params = { point: { x: hit.point[0], y: hit.point[1], z: anchor[2] } };
+          params = { point: { x: hit.point[0], y: hit.point[1], z: world ? hit.point[2] : anchor[2] } };
         }
       }
     }
 
+    // A part goes by the coordinates of the document; the view works in those of the part that is active.
+    if (content.kind === "part") return pastePart(inDocument(params, o.viewAt()));
     const answer = await o.model.commands.run("clipboard.paste", params, { source: "shortcut" });
     if (!answer.ok) return fail(answer.error, tr("steps.clipboard.failPasteTitle"), "HC-CLIP-001");
     const result = answer.result as { feature?: string; bodies?: string[]; target?: PasteTargetData; chosen?: string[] };
@@ -268,7 +381,7 @@ export function useClipboard(options: ClipboardOptions): ClipboardApi {
       o.sketchSession?.select(result.chosen);
     }
     o.show({ text: tr("steps.clipboard.pasted"), tone: "info" });
-  }, [factsOf, fail, mark, say]);
+  }, [factsOf, fail, mark, pastePart, say]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -278,16 +391,39 @@ export function useClipboard(options: ClipboardOptions): ClipboardApi {
         keysBelongToTarget: keysBelongToTarget(event.target),
         inert: document.getElementById("root")?.hasAttribute("inert") ?? false,
         menuOpen: menuIsOpen(document),
+        inTree: rowOfTree(event.target),
       });
       if (action === null) return;
+      if (o.locked) {
+        event.preventDefault();
+        return o.show({ text: o.locked, tone: "warning" });
+      }
+      if (rowOfTree(event.target)) {
+        const part = o.partOfTree();
+        const ready = action === "copy" ? part !== null : clipboardOf(o.model.document).get()?.kind === "part";
+        if (!ready || o.busy || o.sketchView !== null) return;
+        event.preventDefault();
+        void (action === "copy" ? copyPart(part!) : pasteBeside());
+        return;
+      }
       // A function dialog, the choice of a plane or a target is under way: the key does nothing (and keeps its usual meaning).
       if (o.busy) return;
       event.preventDefault();
+      if (action !== "copy" && o.pasteBlocked) return o.show({ text: o.pasteBlocked, tone: "warning" });
       void (action === "copy" ? copy() : paste());
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [copy, paste]);
+  }, [copy, copyPart, paste, pasteBeside]);
 
-  return useMemo(() => ({ notice }), [notice]);
+  return useMemo(
+    () => ({
+      notice,
+      note: (name, text) => say(text, name),
+      say: (text) => say(text),
+      copyPart: (part) => void copyPart(part),
+      pasteBeside: () => void pasteBeside(),
+    }),
+    [notice, say, copyPart, pasteBeside],
+  );
 }

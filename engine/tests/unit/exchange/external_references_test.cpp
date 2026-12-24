@@ -27,6 +27,7 @@
 #include <doctest/doctest.h>
 
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
@@ -275,7 +276,17 @@ public:
     PipeBait(const PipeBait&) = delete;
     PipeBait& operator=(const PipeBait&) = delete;
     const std::string& name() const { return name_; }
-    int connections() const { return connections_; }
+    // The server thread counts a connection only after the reader has got its handle, so the number is taken once it has stood still for a while.
+    int connections() const {
+        int seen = connections_;
+        for (int quiet = 0; quiet < 10; ++quiet) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            const int now = connections_;
+            if (now != seen) quiet = -1;
+            seen = now;
+        }
+        return seen;
+    }
 
 private:
     std::string name_;

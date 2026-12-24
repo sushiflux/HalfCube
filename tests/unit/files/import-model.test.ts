@@ -189,6 +189,10 @@ describe("what the reading found", () => {
     ]);
     expect(lines.find((l) => l.key === "files.import.report.components")?.values).toEqual({ count: 3 });
     expect(lines.find((l) => l.key === "files.import.report.repeated")?.values).toEqual({ count: 1 });
+    // With the places read, the repeated ones are equal parts, and the note says so.
+    const placed = reportOf({ ...read, placed: { facts: read.facts, shapeFiles: [] } }, ctx({ fileName: "Teil.step" }));
+    expect(placed.find((l) => l.key === "files.import.report.repeatedEqual")?.values).toEqual({ count: 1 });
+    expect(placed.some((l) => l.key === "files.import.report.repeated")).toBe(false);
     const flat = reportOf(read, ctx({ place: { layout: "flat", depth: 0, fresh: false } }));
     expect(flat[0]).toEqual({ tone: "warn", key: "files.import.report.flattened", values: { count: 3 } });
     expect(flat.some((l) => l.key === "files.import.report.repeated")).toBe(false);

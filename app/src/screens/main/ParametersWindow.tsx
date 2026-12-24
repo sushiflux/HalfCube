@@ -143,7 +143,6 @@ export function ParametersWindow({ title, aside, viewport, fit, onClose, onUndo,
       className="pointer-events-auto z-[4] flex flex-col outline-none"
     >
       <CornerTabHeader
-        line
         action={{ kind: "close", label: t("main.parameters.close"), onClick: onClose, testId: "param-close" }}
         className="cursor-move touch-none select-none"
         contentClassName="gap-1 pl-1.5"

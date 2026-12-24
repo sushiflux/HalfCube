@@ -21,7 +21,7 @@ namespace {
 
 namespace exchange {
 
-model::Answer<protocol::CadReadResult> readCadCommand(std::span<const std::uint8_t>, ShapeStore&, const CancelCheck&) { leftOut("Reading STEP and IGES files"); }
+model::Answer<protocol::CadReadResult> readCadCommand(std::span<const std::uint8_t>, ShapeStore&, const CancelCheck&, bool) { leftOut("Reading STEP and IGES files"); }
 
 protocol::ShapeLoadResult loadShapeCommand(const protocol::ShapeLoadCommand&, std::span<const std::uint8_t>, ShapeStore&, const CancelCheck&) {
     leftOut("Reading the shapes of an imported file");

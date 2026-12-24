@@ -1,0 +1,69 @@
+{
+  "steps": {
+    "video": {
+      "button": "Exportar vídeo",
+      "buttonTip": "Guardar la animación como vídeo",
+      "unavailableDesktop": "Los vídeos solo existen en el programa de escritorio.",
+      "unavailableView": "La vista 3D todavía se está iniciando.",
+      "unavailableEmpty": "En la animación todavía no se mueve nada.",
+      "title": "Exportar vídeo",
+      "size": "Tamaño",
+      "rate": "Imágenes por segundo",
+      "rateHint": "Con {size} solo son posibles 30 imágenes por segundo. Windows quizá no reproduzca más.",
+      "content": "Contenido",
+      "contentThis": "Esta animación",
+      "contentAll": "Todas seguidas",
+      "thisEmpty": "En esta animación todavía no se mueve nada.",
+      "onlyOne": "No hay otra animación en la que se mueva algo.",
+      "fileSize": "Tamaño del archivo",
+      "fileSizeAbout": "unos {size}",
+      "start": "Exportar vídeo",
+      "saveTitle": "Guardar vídeo",
+      "filterName": "Vídeo MP4",
+      "preparing": "Preparando",
+      "percent": "{percent} %",
+      "remainingSeconds": "quedan unos {count} s",
+      "remainingMinutes": "quedan unos {count} min",
+      "again": "La tarjeta gráfica no pudo escribir el vídeo. Empieza de nuevo sin ella y tarda un poco más.",
+      "stopped": "Cancelado. No se guardó ningún vídeo.",
+      "stopTitle": "¿Cancelar el vídeo?",
+      "stopText": "El vídeo sin terminar se elimina. Un archivo anterior con este nombre sigue igual.",
+      "stopConfirm": "Cancelar el vídeo",
+      "stopKeep": "Continuar",
+      "saved": "Vídeo guardado",
+      "savedAs": "{name}, {size}",
+      "reveal": "Mostrar en la carpeta",
+      "revealFailed": "No se pudo abrir la carpeta: {message}",
+      "close": "Cerrar",
+      "retry": "Otra vez",
+      "error": {
+        "fileLabel": "Archivo",
+        "systemLabel": "Mensaje",
+        "e009": {
+          "headline": "{name} no se exportó: este ajuste no es posible",
+          "text": "El tamaño, las imágenes por segundo o la duración no van juntos. No se guardó nada. Elige otro tamaño o exporta las animaciones una por una."
+        },
+        "e010": {
+          "headline": "{name} no se exportó: no hay codificador H.264",
+          "text": "Este ordenador no puede escribir un vídeo H.264 de este tamaño, ni con la tarjeta gráfica ni sin ella. No se guardó nada. Elige un tamaño menor o 30 imágenes por segundo."
+        },
+        "e011": {
+          "headline": "{name} no se terminó: falló el codificador",
+          "text": "No se pudo escribir el vídeo, ni con la tarjeta gráfica ni sin ella. El vídeo sin terminar se eliminó; un archivo anterior con este nombre sigue igual. Elige un tamaño menor o inténtalo de nuevo; si no ayuda, informa del error."
+        },
+        "e012": {
+          "headline": "{name} no se terminó: no se pudo dibujar una imagen",
+          "text": "La vista 3D del vídeo comunicó un error; a menudo a la tarjeta gráfica le falta memoria. El vídeo sin terminar se eliminó; un archivo anterior con este nombre sigue igual. Cierra otros programas que muestren 3D o elige un tamaño menor."
+        },
+        "e013": {
+          "headline": "{name} no se terminó: la tarjeta gráfica dejó de responder un momento",
+          "text": "El sistema reinició la tarjeta gráfica, por ejemplo por un controlador nuevo o por sobrecarga. El vídeo sin terminar se eliminó; un archivo anterior con este nombre sigue igual. Tu documento no está afectado. Exporta el vídeo otra vez."
+        },
+        "e014": {
+          "headline": "{name} no se exportó: no se pudo calcular un movimiento",
+          "text": "El motor de cálculo de {product} no respondió al mover piezas unidas. No se guardó nada. Reproduce la animación una vez y vuelve a exportar el vídeo."
+        }
+      }
+    }
+  }
+}

@@ -4,8 +4,8 @@
 // here ends where a region ends.
 //
 // Everything here is lookup and arithmetic; what the pieces do to the sketch is curve-rewrite.ts. The pieces are worked out only for the
-// curve the pointer is on and only to show and to hand over on a click: nothing is ever trimmed without that click (patent rule of trim,
-// extend and break), and nothing is computed on a server or drawn into an offscreen buffer for picking.
+// curve the pointer is on and only to show and to hand over on a click: nothing is ever trimmed without that click (trim, extend
+// and break), and nothing is computed on a server or drawn into an offscreen buffer for picking.
 import type { CurveCut, CurveCuts, CurveExtensionHit } from "../engine/generated/protocol.ts";
 import { curveGeometry, nearestParameter, parameterRange, wrapParameter, type CurveGeom, type GeometrySource, type Pt } from "./curve-pieces.ts";
 import type { CurvePieceSpec, PieceEnd } from "./curve-rewrite.ts";

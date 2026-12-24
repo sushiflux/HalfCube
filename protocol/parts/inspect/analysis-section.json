@@ -36,7 +36,8 @@
     "inspect.sectionProperties": {
       "doc": "The exact area and centre of the section of bodies of the last model.sync with a plane, per body. Numbers only: the view draws the caps from its own mesh. A mesh body is measured on its triangles.",
       "fields": {
-        "bodies": { "type": "array", "items": { "type": "string" }, "doc": "Ids of bodies the last model.sync built (otherwise unknown_body), each once and at least one (otherwise bad_message)." },
+        "bodies": { "type": "array", "items": { "type": "string" }, "doc": "Ids of bodies the last model.sync built (otherwise unknown_body), each once unless at is given and at least one (otherwise bad_message)." },
+        "at": { "type": "array", "items": { "ref": "OccurrencePlace" }, "optional": true, "doc": "Where each entry of bodies lies, one place per entry (another number of them is bad_message); a body can then be named once per place. A point p of the body is at move + turn * p; the limits are those of inspect.measure. Absent: every body lies where it was built." },
         "plane": { "ref": "InspectPlane" }
       },
       "reply": "sectionPropertiesResult"

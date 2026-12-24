@@ -1,0 +1,20 @@
+{
+  "$comment": "How pictures of the document are made (HalfCubeDocument.render in protocol/engine-protocol.json). A part of protocol/engine-protocol.json: the generator merges it (see the header of protocol/generate.mjs).",
+  "documentTypes": {
+    "RenderSetup": {
+      "doc": "Light, ground, shape and lens of the pictures of a document. How good and how large a picture gets, and what calculates it, belong to the user and are not stored here.",
+      "fields": {
+        "mood": { "type": "string", "enum": ["studio", "window", "evening", "dark"], "doc": "The light everything else starts from: bright and even, soft from the side, warm with long shadows, bright edges before black." },
+        "direction": { "type": "integer", "minimum": -180, "maximum": 180, "doc": "Degrees the whole light is turned about the vertical, on top of the mood." },
+        "brightness": { "type": "integer", "minimum": -100, "maximum": 100, "doc": "0: as the mood has it." },
+        "shadow": { "type": "integer", "minimum": 0, "maximum": 100, "doc": "0: hard shadows, 100: very soft ones, 50: as the mood has them." },
+        "warmth": { "type": "integer", "minimum": -100, "maximum": 100, "doc": "Colour of the light: below 0 cooler, above 0 warmer than the mood." },
+        "mirror": { "type": "boolean", "doc": "The ground mirrors the bodies." },
+        "transparent": { "type": "boolean", "doc": "No background and no ground, only the shadow." },
+        "aspect": { "type": "string", "enum": ["wide", "classic", "square", "portrait"], "doc": "Shape of the picture: 16:9, 4:3, 1:1, 4:5." },
+        "focalLength": { "type": "number", "minimum": 10, "maximum": 400, "optional": true, "doc": "Lens in mm for a picture 24 mm high. The camera moves nearer or farther, so what it looks at keeps its size. Absent: the lens of the 3D view. No effect in an orthographic view." },
+        "blur": { "type": "integer", "minimum": 0, "maximum": 100, "doc": "How blurred everything gets that is nearer or farther than what the camera looks at; 0: all is sharp. No effect in an orthographic view." }
+      }
+    }
+  }
+}

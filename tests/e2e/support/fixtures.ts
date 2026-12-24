@@ -93,6 +93,7 @@ export const test = base.extend<{ app: AppUnderTest }, { electronHandle: Launche
       if (testInfo.status === testInfo.expectedStatus) return;
       const body = await page.screenshot().catch(() => undefined);
       if (body) await testInfo.attach("failure-screenshot", { body, contentType: "image/png" });
+      await testInfo.attach("program-log", { body: electronHandle.output(), contentType: "text/plain" });
     };
 
     const { app: electron, page } = electronHandle;

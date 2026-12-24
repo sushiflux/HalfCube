@@ -1,5 +1,7 @@
 // What the UI works with: views to draw and editors to change the document. The UI never talks to the engine
 // client directly; Playwright, the manual clips and later the AI call the same functions.
+import type { ProjectPictures } from "../render/pictures.ts";
+import type { RenderSession } from "../render/session.ts";
 import type {
   BodyEdge,
   CurveCuts,
@@ -27,10 +29,12 @@ import type { DocumentStore, UndoGroup } from "../document/store.ts";
 import type { Form, Shape } from "../document/shape-names.ts";
 import type { BodyFaceRef, GeomRef, ConstraintKind, DimensionKind, OriginPlane, PlaneRef, ProjectionSource, Quantity, SketchArc, SketchConic, SketchEllipse, SketchEllipseArc, SketchFeature, SketchPattern, SketchSpline, SketchText, Vec2 } from "../document/types.ts";
 import type { ModelMeshes } from "./meshes.ts";
+import type { ModelSync } from "./model-sync.ts";
 import type { ModelEditorHost } from "./preview-host.ts";
 import type { AnalysisService } from "./analysis-service.ts";
 import type { MaxValueService } from "./max-value.ts";
 import type { SketchPlaneState } from "./sketch-frames.ts";
+import type { ForeignSource } from "./sketch-foreign.ts";
 import type { ProjectionTool } from "./sketch-projections.ts";
 import type { LineType } from "./sketch-linetype.ts";
 import type { ModifyId, ModifyInputs, ModifyNote } from "./sketch-modify.ts";
@@ -342,6 +346,12 @@ export interface SketchEditor {
    */
   project?(tool: ProjectionTool, sources: readonly ProjectionSource[]): Promise<EditOutcome>;
   /**
+   * An edge or the outline of a face of another part, or of this part at another place, as own fixed geometry, where it lies now (ONE undo step). Nothing about the
+   * source is stored, so the copy does not follow it (model/sketch-foreign.ts). Refused: a mesh body (projectMesh), a curve without an own form (copyRational),
+   * what gives nothing new (projectNothing).
+   */
+  copyForeign?(source: ForeignSource): Promise<EditOutcome>;
+  /**
    * "Verknüpfung lösen": what the projection source of the projected element id brought in becomes own geometry of the sketch, held by fix
    * constraints, and the source leaves the projections (ONE undo step). The face's own edges cannot be unlinked (unlinkNotLinked).
    */
@@ -560,10 +570,16 @@ export interface HalfCubeModel {
   editorHost?(): ModelEditorHost;
   /** The mesh files of the document (model/meshes.ts). Absent on a model without an engine side. */
   readonly meshes?: ModelMeshes;
+  /** What a whole planned document is built and shown with before it counts (a file that comes in, a newer state of one). Absent on a model without an engine side. */
+  readonly sync?: Pick<ModelSync, "setPreview" | "clearPreview" | "refresh" | "getView" | "shownDocument" | "refusalFor">;
   /** The engine's read-only questions about the last model.sync (the measure tool, the analysis displays). Absent on a model without an engine side. */
   readonly analysis?: AnalysisService;
   /** The largest value of a step's number while its dialog is open (model.maxValue). Absent on a model without an engine side. */
   readonly maxValues?: MaxValueService;
+  /** The rendered pictures of the project. Absent on a model without an engine side. */
+  readonly pictures?: ProjectPictures;
+  /** Makes rendered pictures. Absent on a model without an engine side. */
+  readonly render?: RenderSession;
   getModelView: () => ModelView;
   subscribeModel: (listener: () => void) => () => void;
   /**

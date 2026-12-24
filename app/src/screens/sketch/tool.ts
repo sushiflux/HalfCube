@@ -196,6 +196,9 @@ export type NoticeId =
   | "tangentCurveTaken"
   /** A modification made a fixed approximation that is not linked to its source (the offset of an ellipse, a spline or a conic). */
   | "approxNotLinked"
+  /** The shape of another part was taken over as a copy, or a whole body of it was asked for, which is not possible (project/projection-tool.ts). */
+  | "foreignCopied"
+  | "foreignNoBody"
   /** A letter was typed over a value field that waits: a formula begins with "=". */
   | "formulaKey"
   | keyof ConstraintNoticeIds;

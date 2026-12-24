@@ -1,6 +1,8 @@
 // The working document survives a reload: it is kept in the tab's session storage (gone when the tab or window is closed)
 // and read back at the next start of the page. It is a stop-gap until real files exist; nothing here is a save.
+// Writing a large document takes long, so changes are written together a moment later (keepSessionDocument), not inside the change.
 import { absoluteLabelsToRelative, documentProblems, numberNamesInDocument, serializeDocument } from "../../document/index.ts";
+import type { ChangeKind } from "../../document/store.ts";
 import type { HalfCubeDocument } from "../../document/types.ts";
 import { branding } from "../../branding.ts";
 
@@ -73,4 +75,101 @@ export function saveSessionDocument(doc: HalfCubeDocument, store: SessionStorage
   } catch {
     // Storage refused (full, locked down): the document just does not survive a reload.
   }
+}
+
+/**
+ * The longest a change waits before it is written. Counted from the first change that is not written yet: later changes do not
+ * push it back, so a user who never pauses is written just as often.
+ */
+export const SESSION_WRITE_DELAY_MS = 500;
+
+/** What the keeper needs of the document store (DocumentStore satisfies it as it is). */
+export interface SessionDocumentSource {
+  snapshotToWrite(): HalfCubeDocument;
+  subscribe(listener: () => void): () => void;
+  subscribeDirty(listener: () => void): () => void;
+  readonly lastChange: ChangeKind;
+  readonly isDirty: boolean;
+}
+
+/** The page the keeper watches: what is waiting is written when the page is hidden or goes away (reload, close). */
+export interface SessionPage {
+  addEventListener(type: "pagehide", listener: () => void): void;
+  removeEventListener(type: "pagehide", listener: () => void): void;
+  readonly document: {
+    readonly visibilityState: string;
+    addEventListener(type: "visibilitychange", listener: () => void): void;
+    removeEventListener(type: "visibilitychange", listener: () => void): void;
+  };
+}
+
+export interface SessionKeeperOptions {
+  store?: SessionStorageLike;
+  page?: SessionPage;
+  timers?: { setTimeout(callback: () => void, ms: number): unknown; clearTimeout(handle: unknown): void };
+}
+
+export interface SessionKeeper {
+  /** Writes what is waiting, now. Does nothing when the stored document is up to date. */
+  flush(): void;
+  /** Writes what is waiting and lets go of the document and the page. */
+  stop(): void;
+}
+
+const keepers = new Set<SessionKeeper>();
+
+/** Writes every waiting change now: before a save or a close, and when the window has crashed. */
+export function flushSessionDocument(): void {
+  for (const keeper of keepers) keeper.flush();
+}
+
+/**
+ * Keeps the session storage up to date with the document. A change is written within SESSION_WRITE_DELAY_MS together with the
+ * changes made until then. Written at once: a document that replaces another one (new, opened, restored), a document that
+ * became clean (saved), and whatever waits when the page is hidden or goes away or flush() is called.
+ */
+export function keepSessionDocument(source: SessionDocumentSource, options: SessionKeeperOptions = {}): SessionKeeper {
+  const store = options.store ?? storage();
+  const page = options.page ?? (typeof window === "undefined" ? undefined : window);
+  const timers = options.timers ?? {
+    setTimeout: (callback: () => void, ms: number) => setTimeout(callback, ms),
+    clearTimeout: (handle: unknown) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+  };
+  let waiting = false;
+  let timer: unknown;
+
+  const flush = () => {
+    if (!waiting) return;
+    waiting = false;
+    if (timer !== undefined) timers.clearTimeout(timer);
+    timer = undefined;
+    saveSessionDocument(source.snapshotToWrite(), store);
+  };
+  const offChange = source.subscribe(() => {
+    waiting = true;
+    if (source.lastChange === "load") flush();
+    else timer ??= timers.setTimeout(flush, SESSION_WRITE_DELAY_MS);
+  });
+  const offDirty = source.subscribeDirty(() => {
+    if (!source.isDirty) flush();
+  });
+  const onHidden = () => {
+    if (page?.document.visibilityState === "hidden") flush();
+  };
+  page?.addEventListener("pagehide", flush);
+  page?.document.addEventListener("visibilitychange", onHidden);
+
+  const keeper: SessionKeeper = {
+    flush,
+    stop() {
+      flush();
+      offChange();
+      offDirty();
+      page?.removeEventListener("pagehide", flush);
+      page?.document.removeEventListener("visibilitychange", onHidden);
+      keepers.delete(keeper);
+    },
+  };
+  keepers.add(keeper);
+  return keeper;
 }

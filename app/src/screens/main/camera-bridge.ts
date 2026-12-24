@@ -2,6 +2,7 @@
 // CameraService the view commands use. Both are plain data in mm; nothing here knows how the viewport draws.
 import type { CameraService } from "../../commands/index.ts";
 import type { StartView, ViewPose } from "../../document/types.ts";
+import { inDocument } from "../../viewport/document-view.ts";
 import type { CameraPose, Viewport } from "../../viewport/index.ts";
 import type { StartDirection } from "../../viewport/camera.ts";
 
@@ -24,8 +25,9 @@ export const cameraPoseOf = (pose: ViewPose): CameraPose => ({
   orthoHeight: pose.orthoHeight,
 });
 
-/** The camera of a viewport as the commands see it. */
-export function cameraServiceOf(viewport: Viewport): CameraService {
+/** The camera of a viewport as the commands see it: a saved view is a view of the document, whatever part is worked on. */
+export function cameraServiceOf(view: Viewport): CameraService {
+  const viewport = inDocument(view);
   return {
     getPose: () => viewPoseOf(viewport.getCameraPose()),
     setPose: (pose, animate) => viewport.setCameraPose(cameraPoseOf(pose), animate),

@@ -15,6 +15,8 @@ import { windowOf } from "../../ui/host-window.tsx";
 import { AppearanceDot } from "./AppearanceDot.tsx";
 import { IsolateButton } from "./IsolationBar.tsx";
 import { RowEyeButton } from "./RowEye.tsx";
+import { LinkedSign } from "./LinkedSign.tsx";
+import { signText } from "./linked-part-model.ts";
 import { NameField, StateMark } from "./StepEdit.tsx";
 import { TransparencyMark } from "./TransparencyMark.tsx";
 import { ActivateCircle, ActiveMark } from "./TreeComponentParts.tsx";
@@ -39,7 +41,11 @@ export interface RowActions {
   hoverPlane: (plane: OriginPlane | null) => void;
   keyDown: (event: KeyboardEvent<HTMLDivElement>, row: TreeRow) => void;
   pointerDown: (event: PointerEvent<HTMLElement>, row: TreeRow) => void;
-  makeActive: (componentId: string) => void;
+  makeActive: (row: TreeRow) => void;
+  /** A connection row: put the connection back into its rest position. */
+  restJoint: (row: TreeRow) => void;
+  /** A click on the sign of a part that comes from a file: its file and what can be done with it. */
+  openLinked: (row: TreeRow) => void;
 }
 
 /** The name typed in the row. */
@@ -79,6 +85,8 @@ export interface DocumentRowProps {
   /** The short line of a component row that is not the active one. */
   line: string | null;
   activeComponent: boolean;
+  /** On the folded row of equal parts: the number of the chosen one. */
+  chosenNumber: number | null;
   /** The tip of a component row. */
   tip: string | null;
   /** Something dragged is over this component: it can be put there. */
@@ -86,7 +94,7 @@ export interface DocumentRowProps {
   actions: RowActions;
 }
 
-const NESTED = new Set(["eye", "look", "endedBy", "appearance"]);
+const NESTED = new Set(["places", "eye", "look", "endedBy", "appearance", "linked"]);
 
 /** Whether two rows look the same; their nested parts are small plain objects, made anew with every document. */
 export function sameRow(a: TreeRow, b: TreeRow): boolean {
@@ -106,6 +114,11 @@ function markText(t: ReturnType<typeof useT>, row: TreeRow): string {
   return row.reason ? t("main.stepFailure.treeWarning", { reason: row.reason }) : t("main.tree.stepWarning");
 }
 
+/** What the mark of a connection that does not hold says. */
+function jointTroubleTip(t: ReturnType<typeof useT>, row: TreeRow): string {
+  return t(row.jointTrouble === "lost" ? "steps.joint.lostTip" : row.jointTrouble === "conflicting" ? "steps.joint.conflictingTip" : "steps.joint.skippedTip");
+}
+
 /**
  * The name of a row that has no tip of its own. The row cuts a name that is longer than the tree is wide, so the whole name stands in our own tooltip then. Whether it is cut is
  * measured when the pointer arrives (as ClippedText of the parameters does); a tip of "" shows nothing.
@@ -115,9 +128,10 @@ function ClippedName({ label, className, children }: { label: string; className:
   return (
     <Tip label={clipped ? label : ""} align="start" className={className} fixed>
       <span
-        className="block"
+        className="block min-w-0"
         onPointerEnter={(event) => {
-          const box = event.currentTarget.parentElement;
+          // The name cuts itself short (its data-clip part), so that part is measured.
+          const box = event.currentTarget.querySelector<HTMLElement>("[data-clip]");
           setClipped(box !== null && box.scrollWidth > box.clientWidth);
         }}
       >
@@ -128,7 +142,7 @@ function ClippedName({ label, className, children }: { label: string; className:
 }
 
 export const DocumentRow = memo(function DocumentRow(props: DocumentRowProps) {
-  const { row, glyph, selected, tabbable, editing, pickable, marked, pale, isolatable, isolated, editable, renaming, lookWords, assembly, inBand, quiet, bandLine, bandFill, bandHover, line, activeComponent, tip, drop, actions } = props;
+  const { row, glyph, selected, tabbable, editing, pickable, marked, pale, isolatable, isolated, editable, renaming, lookWords, assembly, inBand, quiet, bandLine, bandFill, bandHover, line, activeComponent, chosenNumber, tip, drop, actions } = props;
   const t = useT();
   const band = inBand
     ? cx(
@@ -146,7 +160,9 @@ export const DocumentRow = memo(function DocumentRow(props: DocumentRowProps) {
           ? inBand && bandFill !== null
             ? // The band runs on under the chosen row; its outline is the quiet text colour, which keeps its contrast on every band.
               "bg-(--hc-band) shadow-[inset_0_0_0_1px_var(--c-muted)]"
-            : "bg-surface shadow-[inset_0_0_0_1px_var(--c-line-strong)]"
+            : chosenNumber !== null
+              ? "bg-surface shadow-[inset_0_0_0_1px_var(--c-primary)]"
+              : "bg-surface shadow-[inset_0_0_0_1px_var(--c-line-strong)]"
           : !inBand
             ? "bg-surface hover:bg-surface-2"
             : bandFill === null
@@ -158,34 +174,57 @@ export const DocumentRow = memo(function DocumentRow(props: DocumentRowProps) {
     style["--hc-band"] = bandFill;
     style["--hc-band-hover"] = bandHover;
   }
-  const name = (
-    <>
+  // The value or trouble of a connection stays whole behind its name; a long name is cut short instead.
+  const jointDetail =
+    row.kind === "joint" && row.detail ? (
+      <small data-testid={`tree-joint-detail-${row.id}`} className={cx("ml-1.5 shrink-0 text-[12px] font-medium", row.jointTrouble ? "text-warning" : "text-muted")}>
+        {row.detail}
+      </small>
+    ) : null;
+  // The name ends in dots where the tree is too narrow for it; what stands behind it (a value, a count) stays whole.
+  const cut = (className: string) => (
+    <span data-clip="" className={cx("truncate", className)}>
       {row.label}
+    </span>
+  );
+  const name = row.endedBy ? (
+    <>
+      {cut("block")}
+      {/* What ended the body stands under its name, whole: beside the name it did not fit the width of the tree and cut the name. */}
+      <span data-testid="body-ended-by" data-step-id={row.endedBy.stepId} className="block text-[11px] leading-[14px] font-medium whitespace-normal text-muted">
+        {t(row.endedBy.how === "removed" ? "main.tree.endedByRemoved" : "main.tree.endedBy", { step: row.endedBy.stepName })}
+      </span>
+    </>
+  ) : (
+    <span className="flex min-w-0 items-baseline">
+      {cut("min-w-0")}
+      {jointDetail}
+      {row.places ? (
+        <small data-testid={`tree-times-${row.id}`} className="ml-1.5 shrink-0 text-[12px] font-semibold text-muted">
+          {t("steps.occurrence.times", { count: row.places.length })}
+        </small>
+      ) : null}
       {row.kind === "folder" && row.count !== undefined ? (
-        <small aria-label={t("steps.component.moreBodies", { count: row.count })} data-testid={`tree-count-${row.id}`} className="ml-1.5 text-[11px] font-semibold text-muted">
+        <small aria-label={t("steps.component.moreBodies", { count: row.count })} data-testid={`tree-count-${row.id}`} className="ml-1.5 shrink-0 text-[11px] font-semibold text-muted">
           {row.count}
         </small>
       ) : null}
-      {/* What ended the body stands under its name, whole: beside the name it did not fit the width of the tree and cut the name. */}
-      {row.endedBy ? (
-        <span data-testid="body-ended-by" data-step-id={row.endedBy.stepId} className="block text-[11px] leading-[14px] font-medium whitespace-normal text-muted">
-          {t(row.endedBy.how === "removed" ? "main.tree.endedByRemoved" : "main.tree.endedBy", { step: row.endedBy.stepName })}
-        </span>
-      ) : null}
-    </>
+    </span>
   );
-  const nameClass = cx("min-w-0 flex-1", !row.endedBy && "overflow-hidden", (row.eye?.covered || pale) && "opacity-55", (row.look || row.endedBy || quiet) && "text-muted");
+  const nameClass = cx("min-w-0 flex-1", !row.endedBy && "overflow-hidden", (row.eye?.covered || pale || row.jointSuppressed) && "opacity-55", (row.look || row.endedBy || quiet) && "text-muted");
   return (
     <div
       role="treeitem"
       aria-level={row.depth + 1}
       aria-selected={selected}
       aria-expanded={row.hasChildren ? row.expanded : undefined}
+      aria-label={row.places ? t("steps.occurrence.groupLabel", { name: row.label, count: row.places.length }) : undefined}
       aria-current={assembly && activeComponent && row.kind === "component" ? "true" : undefined}
       tabIndex={tabbable ? 0 : -1}
       data-row-id={row.id}
       data-testid={`tree-row-${row.id}`}
       data-state={row.state}
+      data-joint-trouble={row.jointTrouble}
       data-look={row.look?.kind}
       data-transparency={row.transparency}
       data-pale={pale ? "true" : undefined}
@@ -238,8 +277,11 @@ export const DocumentRow = memo(function DocumentRow(props: DocumentRowProps) {
       ) : (
         <span aria-hidden="true" className="inline-block size-[18px] flex-none" />
       )}
-      {row.kind !== "component" ? null : assembly && row.componentId ? (
-        <ActivateCircle id={row.componentId} name={row.label} active={activeComponent} tabbable={selected} onActivate={actions.makeActive} />
+      {row.kind !== "component" ? null : row.places ? (
+        // Equal parts are activated one by one, on their own rows: the room of the circle stays free, so the names stand in one line.
+        <span aria-hidden="true" className="size-3 flex-none" />
+      ) : assembly && row.componentId ? (
+        <ActivateCircle id={row.id.slice("component:".length)} name={row.label} active={activeComponent} tabbable={selected} onActivate={() => actions.makeActive(row)} />
       ) : (
         <ActiveMark />
       )}
@@ -285,7 +327,47 @@ export const DocumentRow = memo(function DocumentRow(props: DocumentRowProps) {
           </span>
         </Tip>
       ) : null}
+      {row.jointTrouble ? (
+        <Tip label={jointTroubleTip(t, row)} align="end" fixed>
+          <span role="img" aria-label={jointTroubleTip(t, row)} data-testid="joint-trouble-mark" data-trouble={row.jointTrouble} className="flex flex-none text-[15px] text-warning">
+            <Glyph name="warning" />
+          </span>
+        </Tip>
+      ) : null}
       <TransparencyMark row={row} />
+      {chosenNumber !== null ? (
+        <Tip label={t("steps.occurrence.chosenTip")} align="end" fixed>
+          <span data-testid="tree-chosen-number" className="flex-none text-[12px] font-semibold text-primary">
+            {t("steps.occurrence.number", { number: chosenNumber })}
+          </span>
+        </Tip>
+      ) : null}
+      {row.held ? (
+        <Tip label={t("steps.occurrence.heldTip", { name: row.label })} align="end" fixed>
+          <span role="img" aria-label={t("steps.occurrence.heldTip", { name: row.label })} data-testid="tree-held-mark" className="flex flex-none text-[15px] text-muted">
+            <Glyph name="pin" />
+          </span>
+        </Tip>
+      ) : null}
+      {row.linked ? <LinkedSign label={signText(t, row.linked)} state={row.linked.state} testId={`tree-linked-${row.id}`} tabbable={selected} onOpen={() => actions.openLinked(row)} /> : null}
+      {row.jointRest !== undefined ? (
+        <Tip label={t("steps.joint.motion.restRow", { name: row.label, value: row.jointRest })} align="end" fixed>
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label={t("steps.joint.motion.restRow", { name: row.label, value: row.jointRest })}
+            data-testid={`tree-joint-rest-${row.id}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              actions.restJoint(row);
+            }}
+            onDoubleClick={(e) => e.stopPropagation()}
+            className="inline-grid size-[22px] flex-none cursor-pointer place-items-center rounded-sm text-[15px] text-muted hover:bg-surface-2 hover:text-fg"
+          >
+            <Glyph name="home" />
+          </button>
+        </Tip>
+      ) : null}
       {isolatable ? <IsolateButton row={row} isolated={isolated} tabbable={selected} onToggle={() => actions.isolate(row)} /> : null}
       {row.eye ? <RowEyeButton row={row} onToggle={() => actions.toggleEye(row)} /> : null}
     </div>

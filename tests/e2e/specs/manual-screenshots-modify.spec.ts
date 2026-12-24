@@ -65,6 +65,8 @@ async function steady(page: Page, preview = true): Promise<void> {
   if (preview) await expect.poll(() => page.evaluate(() => (window as unknown as { __halfcube: { model: { getModelView(): { bodies: { preview: boolean }[] } } } }).__halfcube.model.getModelView().bodies.some((b) => b.preview)), { timeout: 30_000 }).toBe(true);
   // No field keeps the focus: its tip would cover the dialog.
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  // A dialog that searches the largest value is photographed with its answer ("max. …"), not with "Computing the maximum …".
+  await expect(page.locator("[data-limit-part='note']").filter({ hasText: /Maximum wird berechnet|Computing the maximum/, visible: true })).toHaveCount(0, { timeout: 120_000 });
   await restImageDone(page);
   await pointerAway(page);
 }

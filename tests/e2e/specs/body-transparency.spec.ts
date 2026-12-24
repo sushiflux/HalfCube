@@ -403,7 +403,7 @@ test.describe("several bodies and components", () => {
     const b = await makeBody(page, 60, 100);
     const base = await facts(page);
     await openTreeMenu(page, "component:root");
-    await expect(page.getByTestId("transparency-target")).toContainText("all occurrences");
+    await expect(page.getByTestId("transparency-target")).toContainText("at every place");
     await expect(page.getByTestId("transparency-note")).toHaveAttribute("data-note", "component");
     await expect(page.getByTestId("transparency-note")).toContainText("every body");
     await page.getByTestId("transparency-quick-50").click();
@@ -444,7 +444,7 @@ test.describe("several bodies and components", () => {
     const p = await topOf(page, 80);
     await page.mouse.click(p.x, p.y, { button: "right" });
     await expect(menu(page)).toBeVisible();
-    await expect(page.getByTestId("transparency-target")).toContainText("all occurrences");
+    await expect(page.getByTestId("transparency-target")).toContainText("at every place");
     await page.keyboard.press("End");
     await page.keyboard.press("Enter");
     await expect(menu(page)).toHaveCount(0);

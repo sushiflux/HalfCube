@@ -246,10 +246,10 @@ export function FeatureDialog({
       </CornerTabHeader>
       <div ref={body} className="flex min-h-0 flex-1 flex-col px-3.5 pb-3.5">
         {/* The overlay scroll area spans the window's width (negative margin, equal padding), so its thumb sits at the window's edge, not on the fields. */}
-        {/* 3 px of room above the first row: the ring of an active pick field is an outline outside the field and would be cut by the scroll area. The area starts under the header, never under the corner tab. */}
+        {/* 8 px of air under the header line, which also hold the ring of an active pick field (an outline outside the field, cut by the scroll area otherwise). */}
         {/* The area is a flex column and its viewport takes the height the window leaves (a percentage height does not resolve here, the window's own height is not fixed), so a window that is too short scrolls instead of clipping. */}
         {/* The room at the foot is the edge cue's or the covering notice's, whichever is larger (the notice lies over the cue): a field that is not covered is never scrolled. */}
-        <ScrollArea className="-mx-3.5 flex min-h-0 flex-col" viewportClassName="min-h-0 flex-1 px-3.5 pt-[3px]" style={{ scrollPaddingBottom: "max(36px, var(--notice-cover, 0px))" }} edgeCues>
+        <ScrollArea className="-mx-3.5 flex min-h-0 flex-col" viewportClassName="min-h-0 flex-1 px-3.5 pt-2" style={{ scrollPaddingBottom: "max(36px, var(--notice-cover, 0px))" }} edgeCues>
         {fields.map((field) => (
           <Fragment key={field.id}>
             <Row field={field} input={input} api={api} hint={hint} />
@@ -352,7 +352,7 @@ export function FeatureDialogPanel({ id, children, failure = null, warning = nul
     const measure = () => {
       const next = { bottom: Math.round(row.getBoundingClientRect().bottom - footer.getBoundingClientRect().top + COVER_GAP), height: Math.round(card.current?.getBoundingClientRect().height ?? 0), free: 0 };
       // The room above the footer that lies under the window's head: an unfolded card stays inside it, so it never reaches the title and the close button.
-      const head = el.querySelector("h2")?.closest("[data-corner-tab-header], div")?.getBoundingClientRect().bottom ?? el.getBoundingClientRect().top;
+      const head = el.querySelector("h2")?.closest("[data-corner-header]")?.getBoundingClientRect().bottom ?? el.getBoundingClientRect().top;
       next.free = Math.round(footer.getBoundingClientRect().top - COVER_GAP - head - COVER_GAP);
       setLift((last) => (last && last.bottom === next.bottom && last.height === next.height && last.free === next.free ? last : next));
     };

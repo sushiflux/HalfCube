@@ -330,6 +330,15 @@ export interface LimitValue {
   testId?: string;
 }
 
+/** The words of one text row of a `limit` row, in the order they stand. */
+export interface LimitLineTexts {
+  lead?: string;
+  min?: string;
+  max?: string;
+  note?: string;
+  detail?: string;
+}
+
 /**
  * The two rows under a value field that tell how far the value can go: the slider row and the text row with "max. 17,07 mm ·
  * Kante 3 begrenzt", both in the column of the fields (the column of the names stays empty). The rows keep the same room in every state (the
@@ -352,6 +361,8 @@ export interface LimitFieldSpec extends FieldBase {
   onDetailHover?: (hover: boolean) => void;
   /** The detail stands out (the place is marked in the view right now). */
   detailHot?: boolean;
+  /** The longest lines the row can show, in the active language: the text row is as tall as the tallest of them from the start (invisible copies). */
+  reserve?: readonly LimitLineTexts[];
   testId?: string;
 }
 

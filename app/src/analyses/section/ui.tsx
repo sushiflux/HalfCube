@@ -116,8 +116,8 @@ function fieldPlace(viewport: Viewport, h: SectionHandle, side: SectionSide): { 
  * The frame and the arrow at an offset. Its size and place do not depend on the offset, so a drag does not go through the bodies again. There is no plane to
  * move while a dialog previews a step: the bodies that are shown are not the document's then.
  */
-function useHandle(doc: Props["doc"], view: Props["view"], entry: Props["entry"], offset: number): SectionHandle | null {
-  const still = useMemo(() => (view.purpose === "preview" ? null : handleOf({ doc, view }, entry)), [doc, view, entry]);
+function useHandle(doc: Props["doc"], view: Props["view"], entry: Props["entry"], activePlace: string | undefined, offset: number): SectionHandle | null {
+  const still = useMemo(() => (view.purpose === "preview" ? null : handleOf({ doc, view, ...(activePlace === undefined ? {} : { activePlace }) }, entry)), [doc, view, entry, activePlace]);
   return useMemo(() => still && { ...still, offset }, [still, offset]);
 }
 
@@ -147,7 +147,7 @@ function SectionActive(props: AnalysisActiveProps<"section">) {
   const read = typed === null ? null : readNumber(t, OFFSET, typed, world);
   const offset = dragged ?? (read?.ok ? read.value : entry.offset);
 
-  const handle = useHandle(doc, view, entry, offset);
+  const handle = useHandle(doc, view, entry, props.activePlace, offset);
   const latest = useRef({ handle, entry, settings: doc.settings, side });
   useEffect(() => {
     latest.current = { handle, entry, settings: doc.settings, side };

@@ -16,6 +16,7 @@ import {
 } from "../support/manual-shots.ts";
 import { addSection, clientOf, sectionScene } from "../support/section.ts";
 import { editLastStep, importFile, openImport } from "../support/import.ts";
+import { openTool } from "../support/tools.ts";
 
 const FRONT: V3 = [0.45, -0.75, 0.55];
 
@@ -109,7 +110,7 @@ test.describe("manual figures: inspect", () => {
         await run("analyse-menue", async () => {
           await openDocument(overhangScene(), 1);
           await look(page, [0, 0, 20], FRONT, 190);
-          await page.getByTestId("tool-analysis").click();
+          await openTool(page, "inspect", "analysis");
           const menu = page.getByTestId("analysis-kind-menu");
           await expect(menu).toBeVisible();
           await settle(page);
@@ -258,6 +259,8 @@ test.describe("manual figures: inspect", () => {
           // The tab is taller than the dialog: the dialog is scrolled to the row.
           await page.getByTestId("setting-measure-look").scrollIntoViewIfNeeded();
           await settle(page);
+          // A window opens with the focus on its close tab; its focus ring would look like a mark in the figure.
+          await page.evaluate(() => (document.activeElement?.closest("[data-corner-tab]") as HTMLElement | null)?.blur());
           await frame(page, page.getByTestId("setting-measure-look"), 2);
           save("einstellungen-3d-ansicht", await around(cdp, dialog, 14));
           await clearMarks(page);

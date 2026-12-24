@@ -2,9 +2,15 @@
 // testable. The components are nested: each has its own row and, when it is open, what belongs to it and the components in it. Origin planes and axes are fixed (they are always there); only whether they are shown is stored in the document
 // (OriginHidden), and a row says so with its eye.
 import type { EndedBody, StepStatus } from "../../engine/generated/protocol.ts";
-import type { Analysis, Body, Component, Feature, HalfCubeDocument, NamedView, OriginPlane, SelectionSet } from "../../document/types.ts";
+import type { Analysis, Body, Component, Feature, HalfCubeDocument, Joint, NamedView, Animation, Occurrence, OriginPlane, SelectionSet } from "../../document/types.ts";
+import type { JointState } from "../../assembly/apply-joints.ts";
+import { jointsOfComponent } from "../../document/joints.ts";
+import type { PartFile } from "../../files/link-watch.ts";
+import { linkedPartInfo, type LinkedFileState } from "./linked-part-model.ts";
 import { meshBodyIds } from "../../document/analysis-resolve.ts";
-import { bodiesInSubtree, componentPath, parentOf, ROOT_COMPONENT } from "../../document/components.ts";
+import { bodiesInSubtree, containersOf, ROOT_COMPONENT } from "../../document/components.ts";
+import { hasOwnSpace, occurrencesOf } from "../../document/occurrences.ts";
+import { placeNames, placeNumbers } from "../../model/occurrence-edit.ts";
 import { isConstructionFeature } from "../../document/construction-visible.ts";
 import { originVisibilityOf } from "../../document/origin-hidden.ts";
 import { transparencyOf } from "../../document/body-transparency.ts";
@@ -17,7 +23,7 @@ import { CURVE3D_GLYPH } from "../../steps/curve3d/glyph.ts";
 import { COORDINATE_SYSTEM_PARTS, coordinateSystemPartId, type CoordinateSystemPart } from "../../viewport/construction-pick.ts";
 import type { EntityRef, FitTarget } from "../../viewport/types.ts";
 
-export type TreeRowKind = "component" | "origin" | "plane" | "axis" | "folder" | "datum" | "sketch" | "body" | "settings" | "units" | "massUnits" | "views" | "view" | "analyses" | "analysis" | "selectionSets" | "selectionSet";
+export type TreeRowKind = "component" | "origin" | "plane" | "axis" | "folder" | "datum" | "sketch" | "body" | "joint" | "settings" | "units" | "massUnits" | "views" | "view" | "animations" | "animation" | "analyses" | "analysis" | "selectionSets" | "selectionSet";
 export type StepState = StepStatus["state"];
 
 /**
@@ -31,6 +37,19 @@ export interface RowEye {
   covered: boolean;
   /** What hides it is the component it lies in (the tip says so). */
   byComponent?: true;
+  /** Why the eye cannot be switched in this workspace; it still shows its state. Set by the tree, not by buildTree. */
+  locked?: string;
+  /** On the row of several equal parts of which only some are shown: how many of how many. The eye is on and drawn dotted; a click shows all. */
+  mixed?: { shown: number; total: number };
+}
+
+/** One of the equal parts a row stands for. */
+export interface TreePlace {
+  occurrence: string;
+  /** The ids of the occurrences on the way to it ("i7/i3"). */
+  path: string;
+  /** Its number among the places of the part ("Nr. 4"). */
+  number: number;
 }
 
 export interface TreeRow {
@@ -62,6 +81,9 @@ export interface TreeRow {
   look?: StepLook;
   /** The saved view behind a "view" row. */
   viewId?: string;
+  /** The animation behind an "animation" row; `lost` when one of its movements has lost what it moves. */
+  animationId?: string;
+  lost?: true;
   /** The number of views, on the "views" node, of analysis entries, on the "analyses" node, or of bodies, on a folded folder "Körper" of an assembly. */
   count?: number;
   /** The selection set behind a "selectionSet" row (absent on the row that is the name field of a set that is about to be made). */
@@ -76,6 +98,20 @@ export interface TreeRow {
   componentId?: string;
   /** The component the row belongs to: a component row to itself, everything in a component to that one. Absent on the rows outside the components. */
   component?: string;
+  /** Where the row stands when its component is placed: the ids of the occurrences on the way ("i7/i3"). Absent in the space of the document. */
+  place?: string;
+  /** On the row of a part at a place: the occurrence. */
+  occurrence?: string;
+  /** On such a row: the name in it is that of the place and not of the part (there are several, or it has a name of its own). */
+  byPlace?: true;
+  /** On such a row: it is held and cannot be moved. */
+  held?: true;
+  /** On the row of a part that comes from a file: the file, and what is known about it (linked-part-model.ts). */
+  linked?: { file: string; state: LinkedFileState; watch: PartFile | null };
+  /** On such a row: it stands below the row of the equal parts, which carries their colour line. */
+  inGroup?: true;
+  /** On the one row of equal parts in a component ("Halter ×4"): the places it stands for. Its children are the rows of the places. */
+  places?: readonly TreePlace[];
   /** On the origin rows of a component below the top one: the part they stand for, as the command origin.setHidden names it (the row's own id has the component in it). */
   originPart?: string;
   /**
@@ -89,7 +125,26 @@ export interface TreeRow {
   transparentBelow?: boolean;
   /** On a body row: what the dot before the name and the tip of the row say (the appearance, the physical material). Absent: the body has neither, it follows the theme. */
   appearance?: RowAppearance;
+  /** On a body row: the only body of its component, standing beside the folders and not among other bodies, so its name keeps no room for a dot it does not have. */
+  alone?: true;
+  /** On a connection row: the connection, its kind, and what is wrong with it after the last rebuild (absent: it holds, or that is not known yet). */
+  jointId?: string;
+  jointKind?: Joint["kind"];
+  jointTrouble?: JointTrouble;
+  /** On a connection row: it is switched off and holds nothing. */
+  jointSuppressed?: true;
+  /** On a connection row: it follows another connection. */
+  jointLinked?: true;
+  /** On a connection row that stands away from its rest position: the rest values as text, for the button that puts it back. */
+  jointRest?: string;
 }
+
+/** What is wrong with a connection: a point is no longer found ("Bezug fehlt"), it does not fit with the others of its loop, or it cannot be applied. Its parts stay where they are. */
+export type JointTrouble = "lost" | "conflicting" | "skipped";
+
+/** The trouble of a connection from its state after the last rebuild. */
+export const jointTroubleOf = (state: JointState | undefined): JointTrouble | undefined =>
+  state === undefined || state.state === "applied" || state.state === "suppressed" ? undefined : state.state === "lostReference" ? "lost" : state.state;
 
 /** The appearance and material of a body row: the dot shows `look`, the tip names the rest. */
 export interface RowAppearance {
@@ -133,6 +188,16 @@ export interface TreeText {
   curves3d?: string;
   /** The words of the parts of a coordinate system ("XY-Ebene", "X-Achse", "Ursprung"); without them the rows show the letters and the origin's word. */
   systemParts?: Readonly<Record<CoordinateSystemPart, string>>;
+  /** The name of the folder of the connections and the names of their kinds; without them the tree has no such folder. */
+  joints?: {
+    folder: string;
+    kinds: Readonly<Record<Joint["kind"], string>>;
+    trouble: Readonly<Record<JointTrouble, string>>;
+    /** The small text of a switched off connection. */
+    suppressed?: string;
+    /** Where a connection stands, as text, when that is away from its rest position (null at rest), and its rest position as text. */
+    position?: (joint: Joint) => { now: string; rest: string } | null;
+  };
 }
 
 export interface TreeInput {
@@ -143,12 +208,21 @@ export interface TreeInput {
   /** Ids of folders and rows that are open. Rows that are not listed are closed. */
   expanded: ReadonlySet<string>;
   text: TreeText;
+  /** The state of each connection after the last rebuild, by id; absent or without an entry: not known (the row says nothing). */
+  jointStates?: ReadonlyMap<string, JointState>;
+  /** What is known about the files of the linked parts, by component (files/link-watch.ts); absent: the signs only say that the part comes from a file. */
+  linkedFiles?: ReadonlyMap<string, PartFile>;
 }
 
 /** The row ids of the origin node and of the plane and axis rows below it, as the command origin.setHidden names them ("origin", "plane:xz", "axis:y"). */
 export const ORIGIN_ROW_ID = "origin";
 
 export const planeOrder: readonly OriginPlane[] = ["xy", "xz", "yz"];
+
+/** The folder of the connections of a component, after its parts. */
+export const JOINTS_FOLDER_ID = "folder:joints";
+/** The row of a connection. */
+export const jointRowId = (joint: string): string => `joint:${joint}`;
 
 /** The folder of the construction steps (planes, axes, points, coordinate systems): its eye shows and hides all of them, each row has its own. */
 export const CONSTRUCTION_FOLDER_ID = "folder:construction";
@@ -164,8 +238,9 @@ export function eyeStepsOfRow(row: Pick<TreeRow, "id" | "kind" | "featureId" | "
   // The folder of a component is about the steps of that component only.
   const component = row.component ?? ROOT_COMPONENT;
   const mine = doc.timeline.filter((f) => f.component === component);
-  if (row.id === inComponent(CONSTRUCTION_FOLDER_ID, component)) return mine.filter((f) => isConstructionFeature(f) && f.type !== "curve3d").map((f) => f.id);
-  if (row.id === inComponent(CURVES_FOLDER_ID, component)) return mine.filter((f) => f.type === "curve3d").map((f) => f.id);
+  const id = baseOfRowId(row.id);
+  if (id === inComponent(CONSTRUCTION_FOLDER_ID, component)) return mine.filter((f) => isConstructionFeature(f) && f.type !== "curve3d").map((f) => f.id);
+  if (id === inComponent(CURVES_FOLDER_ID, component)) return mine.filter((f) => f.type === "curve3d").map((f) => f.id);
   return null;
 }
 const DATUM_OF_TYPE = { constructionPlane: "plane", constructionAxis: "axis", constructionPoint: "point", coordinateSystem: COORDINATE_SYSTEM_GLYPH, curve3d: CURVE3D_GLYPH } as const;
@@ -223,6 +298,22 @@ export function viewRows(views: readonly NamedView[], expanded: boolean, text: {
   return rows;
 }
 
+/** The row ids of the node "Animationen" (the animations of the document) and of one animation in it. */
+export const ANIMATIONS_ROW_ID = "animations";
+export const animationRowId = (id: string): string => `animation:${id}`;
+
+/**
+ * The node "Animationen" and, when it is open, one row per animation in the order they were made. Like the views it belongs to the document; it stands behind
+ * them. `lost`: the animations with a movement whose part, joint or view is gone.
+ */
+export function animationRows(animations: readonly Animation[], lost: ReadonlySet<string>, expanded: boolean, text: { animations: string }): TreeRow[] {
+  const rows: TreeRow[] = [{ id: ANIMATIONS_ROW_ID, kind: "animations", label: text.animations, depth: 0, hasChildren: true, expanded, count: animations.length }];
+  if (expanded) {
+    for (const a of animations) rows.push({ id: animationRowId(a.id), kind: "animation", label: a.name, depth: 1, hasChildren: false, expanded: false, animationId: a.id, ...(lost.has(a.id) ? { lost: true as const } : {}) });
+  }
+  return rows;
+}
+
 /** The row ids of the node "Analysen" (the analysis entries of the document) and of one entry in it. */
 export const ANALYSES_ROW_ID = "analyses";
 export const analysisRowId = (id: string): string => `analysis:${id}`;
@@ -263,11 +354,12 @@ export function selectionSetRows(sets: readonly SelectionSet[], expanded: boolea
  * The context menu a row has: the see-through value for a body and a component, "Skizzenebene neu wählen" for a sketch; none for every other
  * row (origin, planes, axes, folders, views, analyses, settings). A row has at most one.
  */
-export type RowMenu = "transparency" | "sketchPlane" | "step";
+export type RowMenu = "transparency" | "sketchPlane" | "step" | "joint";
 export function rowMenuOf(row: TreeRow): RowMenu | null {
   if (row.kind === "body" && row.bodyId !== undefined) return row.endedBy ? null : "transparency";
   if (row.kind === "component" && row.componentId !== undefined) return "transparency";
   if (row.kind === "sketch" && row.featureId !== undefined) return "sketchPlane";
+  if (row.kind === "joint" && row.jointId !== undefined) return "joint";
   // A construction step or a 3D curve has the menu of its step; a part of a coordinate system is no step.
   if (isStepRow(row)) return "step";
   return null;
@@ -277,10 +369,15 @@ export function rowMenuOf(row: TreeRow): RowMenu | null {
  * Whether the row a selection id names has gone from the document (its sketch, body or construction step was deleted or undone away). A part of a
  * coordinate system ("datum:f1:xy") is no step of its own: it goes with its system, whose id is the middle part.
  */
-export function selectedRowGone(rowId: string, doc: Pick<HalfCubeDocument, "timeline" | "components">): boolean {
+export function selectedRowGone(id: string, doc: Pick<HalfCubeDocument, "timeline" | "components" | "occurrences" | "joints">): boolean {
+  const rowId = baseOfRowId(id);
+  const place = placeOfRowId(id);
+  if (place !== null && place.split("/").some((o) => !occurrencesOf(doc).some((x) => x.id === o))) return true;
+  if (rowId.startsWith("places:")) return occurrencesOf(doc).filter((o) => o.component === componentOfRowId(id)).length < 2;
   if (rowId.startsWith("sketch:")) return !doc.timeline.some((f) => `sketch:${f.id}` === rowId);
   if (rowId.startsWith("component:")) return !doc.components.some((c) => componentRowId(c.id) === rowId);
   if (rowId.startsWith("body:")) return !doc.components.some((c) => c.bodies.some((b) => `body:${b.id}` === rowId));
+  if (rowId.startsWith("joint:")) return !(doc.joints ?? []).some((j) => jointRowId(j.id) === rowId);
   if (rowId.startsWith("datum:")) {
     const stepId = rowId.slice("datum:".length).split(":")[0];
     return !doc.timeline.some((f) => f.id === stepId && isConstructionFeature(f));
@@ -327,14 +424,121 @@ export function pickRefOfRow(row: TreeRow): EntityRef | null {
 export const componentRowId = (id: string): string => `component:${id}`;
 export const inComponent = (rowId: string, component: string): string => (component === ROOT_COMPONENT ? rowId : `${rowId}:${component}`);
 
+// A row of something that stands at several places is there once for each: the way to the place is added to its id ("body:b1@i7/i3"). A part that is there once
+// keeps the plain ids, so what names a row by a body or a step finds it either way (shownRow).
+
+/** A row id without the place: what the row shows, wherever it stands. */
+export const baseOfRowId = (id: string): string => id.split("@", 1)[0]!;
+/** The way to the place a row id names, or null for a plain one. */
+export const placeOfRowId = (id: string): string | null => (id.includes("@") ? id.slice(id.indexOf("@") + 1) : null);
+/** The component whose row or whose row of equal parts this is, or null for any other row. */
+export function componentOfRowId(id: string): string | null {
+  const base = baseOfRowId(id);
+  if (base.startsWith("component:")) return base.slice("component:".length);
+  return base.startsWith("places:") ? base.split(":")[1]! : null;
+}
+
+const timesOf = (doc: Pick<HalfCubeDocument, "occurrences">): Map<string, number> => {
+  const times = new Map<string, number>();
+  for (const o of occurrencesOf(doc)) times.set(o.component, (times.get(o.component) ?? 0) + 1);
+  return times;
+};
+
+/** What is added to the ids of the rows at a place: nothing while every part on the way is there once. */
+function placeSuffix(doc: Pick<HalfCubeDocument, "occurrences">, path: string): string {
+  if (path === "") return "";
+  const times = timesOf(doc);
+  const way = new Set(path.split("/"));
+  return occurrencesOf(doc).some((o) => way.has(o.id) && times.get(o.component)! > 1) ? `@${path}` : "";
+}
+
+/** A plain row id at a place. */
+export const atPlace = (doc: Pick<HalfCubeDocument, "occurrences">, id: string, path: string): string => id + placeSuffix(doc, path);
+/** The row of a part at a place, or of a component without one. */
+export const partRowId = (doc: Pick<HalfCubeDocument, "occurrences">, component: string, path: string): string => componentRowId(component) + placeSuffix(doc, path);
+/** The row of the equal parts of a component that lie in another one. */
+const groupRowId = (component: string, container: string, suffix: string): string => inComponent(`places:${component}`, container) + suffix;
+
+/** The row that stands for a part at a place while the equal parts are folded: their one row, or its own when it has none beside it. */
+export function equalRowId(doc: Pick<HalfCubeDocument, "occurrences">, component: string, path: string): string {
+  const here = occurrencesOf(doc).find((o) => o.id === path.split("/").at(-1) && o.component === component);
+  const equal = here ? occurrencesOf(doc).filter((o) => o.component === component && o.in === here.in).length : 0;
+  return equal > 1 ? groupRowId(component, here!.in, placeSuffix(doc, path.split("/").slice(0, -1).join("/"))) : partRowId(doc, component, path);
+}
+
+/** The element of a row on the page: the row itself, or for a plain id the row of the same thing at a place, the chosen one first. */
+export function treeRowElement(id: string): HTMLElement | null {
+  const plain = document.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(id)}"]`);
+  if (plain || id.includes("@")) return plain;
+  const at = [...document.querySelectorAll<HTMLElement>(`[data-row-id^="${CSS.escape(`${id}@`)}"]`)];
+  return at.find((el) => el.getAttribute("aria-selected") === "true") ?? at[0] ?? null;
+}
+/** Gives a row the focus once the tree is drawn anew; the first of the ids that is there. */
+export function focusTreeRow(...ids: string[]): void {
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      for (const id of ids) {
+        const el = treeRowElement(id);
+        if (el) return el.focus();
+      }
+    }),
+  );
+}
+
+/** The way from a component at a place up to the top one: each component with the place it is at, itself first. */
+export function wayUp(doc: Pick<HalfCubeDocument, "components" | "occurrences">, component: string, place: string): { component: string; place: string }[] {
+  const out: { component: string; place: string }[] = [];
+  let at: string | undefined = component;
+  let path = place;
+  while (at !== undefined && out.length <= doc.components.length) {
+    out.push({ component: at, place: path });
+    if (at === ROOT_COMPONENT) break;
+    const id = path.split("/").at(-1);
+    const here = occurrencesOf(doc).find((o) => o.id === id && o.component === at);
+    if (here) path = path.split("/").slice(0, -1).join("/");
+    const c = doc.components.find((x) => x.id === at);
+    at = here ? here.in : c && containersOf(doc, c)[0];
+  }
+  return out;
+}
+
+/** The row that stands for an id now: the row itself; for a plain id the row of the thing at the place nearest to `near`; null when none is shown. */
+export function shownRow(rows: readonly TreeRow[], id: string | null, near = ""): TreeRow | null {
+  if (id === null) return null;
+  const base = baseOfRowId(id);
+  const place = placeOfRowId(id);
+  let found: TreeRow | null = null;
+  for (const row of rows) {
+    if (row.id === id) return row;
+    if (baseOfRowId(row.id) !== base || (place !== null && row.place !== place)) continue;
+    if (found === null || (isAtOrAround(near, row.place ?? "") && !isAtOrAround(near, found.place ?? ""))) found = row;
+  }
+  return found;
+}
+
+/** Whether the place `at` is `outer` itself or lies in it. */
+export const isAtOrAround = (at: string, outer: string): boolean => outer === "" || at === outer || at.startsWith(`${outer}/`);
+
+/** Which of the equal parts of a folded row the chosen one is, or lies in; null: none. */
+export function chosenIn(row: TreeRow, selectedId: string | null): TreePlace | null {
+  const place = selectedId === null ? null : placeOfRowId(selectedId);
+  return place === null || !row.places || row.expanded ? null : (row.places.find((p) => isAtOrAround(place, p.path)) ?? null);
+}
+
 /** Rows that are open when the window starts. */
 export const initiallyExpanded: readonly string[] = ["component:root", "folder:sketches", CONSTRUCTION_FOLDER_ID, CURVES_FOLDER_ID, "folder:bodies"];
 
-/** The rows that open when a component becomes the active one: the way down to it, and the folders in it. */
-export const expandedFor = (doc: Pick<HalfCubeDocument, "components">, id: string): string[] => [
-  ...componentPath(doc, id).map((c) => componentRowId(c.id)),
-  ...["folder:sketches", CONSTRUCTION_FOLDER_ID, CURVES_FOLDER_ID, "folder:bodies"].map((folder) => inComponent(folder, id)),
-];
+/** The rows that open when a component becomes the active one at a place: the way down to it, and the folders in it. */
+export function expandedFor(doc: Pick<HalfCubeDocument, "components" | "occurrences">, id: string, place = ""): string[] {
+  const way = wayUp(doc, id, place);
+  const rows = way.flatMap(({ component, place: path }, i) => {
+    const around = way[i + 1];
+    const equal = around && path !== around.place ? occurrencesOf(doc).filter((o) => o.component === component && o.in === around.component).length : 0;
+    return [...(equal > 1 ? [groupRowId(component, around!.component, placeSuffix(doc, around!.place))] : []), partRowId(doc, component, path)];
+  });
+  const suffix = placeSuffix(doc, place);
+  return [...rows.reverse(), ...["folder:sketches", CONSTRUCTION_FOLDER_ID, CURVES_FOLDER_ID, "folder:bodies"].map((folder) => inComponent(folder, id) + suffix)];
+}
 
 /**
  * The state a body row shows: the step that made it, and every later step that works on the body (a join into it, an extrusion of one of
@@ -375,12 +579,14 @@ const appearanceOfRow = (doc: Pick<HalfCubeDocument, "materials" | "appearances"
  * The rows of the components. Each component has its row and, when it is open, what belongs to it (the origin, its sketches, construction geometry, curves and
  * bodies), then the components in it. A single body stands directly below its component, several stand in the folder "Körper"; the top component always has the
  * folder while it is the only one.
+ *
+ * Equal parts (a component that is put into the same one several times) are one row with their number, which opens to a row for each of them; each opens to the
+ * content of the part. Only what is open costs anything, so a part that is there a hundred times is one row until it is opened.
  */
-export function buildTree({ doc, steps, endedBodies, expanded, text }: TreeInput): TreeRow[] {
+export function buildTree({ doc, steps, endedBodies, expanded, text, jointStates, linkedFiles }: TreeInput): TreeRow[] {
   const statusOf = new Map(steps.map((s) => [s.featureId, s]));
   const stateOf = new Map(steps.map((s) => [s.featureId, s.state]));
   const rows: TreeRow[] = [];
-  const open = (id: string) => expanded.has(id);
   const meshBodies = meshBodyIds(doc);
   // A body a step used up is still listed (it was made by a step that stays), with the step that ended it; it is not in the model any more.
   const endedStep = new Map((endedBodies ?? []).map((e) => [e.body, e.step]));
@@ -392,44 +598,71 @@ export function buildTree({ doc, steps, endedBodies, expanded, text }: TreeInput
   const own = new Map<string, Feature[]>();
   for (const f of doc.timeline) (own.get(f.component) ?? own.set(f.component, []).get(f.component)!).push(f);
   const children = new Map<string, Component[]>();
-  for (const c of doc.components) {
-    const parent = parentOf(c);
-    if (parent !== null) (children.get(parent) ?? children.set(parent, []).get(parent)!).push(c);
+  for (const c of doc.components) for (const parent of containersOf(doc, c)) (children.get(parent) ?? children.set(parent, []).get(parent)!).push(c);
+  const placedIn = new Map<string, Occurrence[]>();
+  for (const o of occurrencesOf(doc)) {
+    const key = `${o.component} ${o.in}`;
+    (placedIn.get(key) ?? placedIn.set(key, []).get(key)!).push(o);
   }
-  /** Some body of the component or below it is see-through. */
-  const transparentIn = (c: Component): boolean => builtBodies(c).some((b) => !endedStep.has(b.id) && transparencyOf(b) > 0) || (children.get(c.id) ?? []).some(transparentIn);
+  const times = timesOf(doc);
+  const names = placeNames(doc);
+  const numbers = placeNumbers(doc);
+  /** Some body of the component or below it is see-through. Worked out once for each, however often it is there. */
+  const seeThroughIn = new Map<string, boolean>();
+  const transparentIn = (c: Component): boolean => {
+    const known = seeThroughIn.get(c.id);
+    if (known !== undefined) return known;
+    seeThroughIn.set(c.id, false);
+    const any = builtBodies(c).some((b) => !endedStep.has(b.id) && transparencyOf(b) > 0) || (children.get(c.id) ?? []).some(transparentIn);
+    seeThroughIn.set(c.id, any);
+    return any;
+  };
+  /** The sign of a part from a file at the row of its component. */
+  const linkedOf = (c: Component): Pick<TreeRow, "linked"> => {
+    const info = linkedPartInfo(doc, c.id, linkedFiles);
+    return info === null ? {} : { linked: { file: info.file, state: info.state, watch: info.watch } };
+  };
   // A body whose step is switched off or lies behind the rollback marker is not built: the engine has no such body, so it is not listed.
   const builtBodies = (c: Component): Body[] => c.bodies.filter((b) => bodyIsBuilt(stateOf.get(b.createdBy)));
 
   const visibility = originVisibilityOf(doc);
 
-  const addComponent = (c: Component, depth: number, coveredAbove: boolean): void => {
-    const id = componentRowId(c.id);
-    const isOpen = open(id);
+  const addComponent = (c: Component, depth: number, coveredAbove: boolean, path: string, suffix: string, at?: Occurrence, inGroup = false): void => {
+    const id = componentRowId(c.id) + suffix;
+    const placed = path === "" ? {} : { place: path };
+    const isOpen = expanded.has(id);
     const isRoot = c.id === ROOT_COMPONENT;
     /** The component is not shown, so neither is anything in it, whatever the eyes of the rows in it say. */
-    const covered = coveredAbove || c.hidden === true;
+    const ownShown = c.hidden !== true && at?.hidden !== true;
+    const covered = coveredAbove || !ownShown;
     const eyeOf = (shown: boolean): RowEye => (covered ? { shown: false, covered: true, byComponent: true } : { shown, covered: false });
     const mine = own.get(c.id) ?? [];
     const failed = isOpen ? undefined : mine.find((f) => stateOf.get(f.id) === "error");
     rows.push({
       id,
       kind: "component",
-      label: c.name,
+      label: at ? names.get(at.id)! : c.name,
       depth,
       hasChildren: true,
       expanded: isOpen,
       componentId: c.id,
       component: c.id,
-      ...(isRoot ? {} : { eye: coveredAbove ? { shown: false, covered: true, byComponent: true } : { shown: c.hidden !== true, covered: false } }),
+      ...placed,
+      ...(at ? { occurrence: at.id } : {}),
+      ...(at && (times.get(c.id)! > 1 || at.name !== undefined) ? { byPlace: true as const } : {}),
+      ...(at?.fixed ? { held: true as const } : {}),
+      // Below the row of equal parts the sign stands on that row alone.
+      ...(inGroup ? { inGroup: true as const } : linkedOf(c)),
+      ...(isRoot ? {} : { eye: coveredAbove ? { shown: false, covered: true, byComponent: true } : { shown: ownShown, covered: false } }),
       // A folded component says that a step in it failed; in an open one the row of the thing itself does.
       ...(failed && !single ? { state: "error" as const, failedStepId: failed.id } : {}),
       ...(!isOpen && transparentIn(c) ? { transparentBelow: true } : {}),
     });
     if (!isOpen) return;
     const push = (row: Omit<TreeRow, "component">): void => {
-      rows.push({ ...row, component: c.id });
+      rows.push({ ...row, id: row.id + suffix, component: c.id, ...placed });
     };
+    const open = (rowId: string): boolean => expanded.has(rowId + suffix);
 
     // There is one origin: it is the same point, planes and axes in every component, so the rows in each of them have the same eye.
     const originId = inComponent(ORIGIN_ROW_ID, c.id);
@@ -481,7 +714,7 @@ export function buildTree({ doc, steps, endedBodies, expanded, text }: TreeInput
     }
 
     const bodies = builtBodies(c);
-    const addBody = (b: Body, bodyDepth: number): void => {
+    const addBody = (b: Body, bodyDepth: number, alone = false): void => {
       const endedId = endedStep.get(b.id);
       const ender = endedId === undefined ? undefined : stepOf.get(endedId);
       const percent = ender ? 0 : transparencyOf(b);
@@ -494,6 +727,7 @@ export function buildTree({ doc, steps, endedBodies, expanded, text }: TreeInput
         hasChildren: false,
         expanded: false,
         bodyId: b.id,
+        ...(alone ? { alone: true as const } : {}),
         ...(meshBodies.has(b.id) ? { mesh: true as const } : {}),
         featureId: b.createdBy,
         ...(state ? { state } : {}),
@@ -504,7 +738,7 @@ export function buildTree({ doc, steps, endedBodies, expanded, text }: TreeInput
         ...(ender ? {} : { eye: eyeOf(b.visible), ...appearanceOfRow(doc, b) }),
       });
     };
-    if (!single && bodies.length === 1) addBody(bodies[0]!, depth + 1);
+    if (!single && bodies.length === 1) addBody(bodies[0]!, depth + 1, true);
     else if (bodies.length > 0) {
       const folder = inComponent("folder:bodies", c.id);
       const seeThrough = bodies.some((b) => !endedStep.has(b.id) && transparencyOf(b) > 0);
@@ -512,9 +746,71 @@ export function buildTree({ doc, steps, endedBodies, expanded, text }: TreeInput
       if (open(folder)) for (const b of bodies) addBody(b, depth + 2);
     }
 
-    for (const child of children.get(c.id) ?? []) addComponent(child, depth + 1, covered);
+    for (const child of children.get(c.id) ?? []) {
+      const equal = hasOwnSpace(doc, child.id) ? (placedIn.get(`${child.id} ${c.id}`) ?? []) : [];
+      if (equal.length === 0) addComponent(child, depth + 1, covered, path, suffix);
+      else if (equal.length === 1) addComponent(child, depth + 1, covered, pathTo(path, equal[0]!), suffixAt(path, suffix, equal[0]!), equal[0]);
+      else addEqual(child, equal, depth + 1, covered, path, suffix, groupRowId(child.id, c.id, suffix));
+    }
+
+    // The connections of the component, after its parts: one row each, its kind as the symbol; the small text after the name says what is wrong with it, that
+    // it is switched off, or where it stands when that is away from its rest position. Each has its own eye, which hides only its sign in the view.
+    const joints = text.joints === undefined ? [] : jointsOfComponent(doc, c.id);
+    if (text.joints !== undefined && joints.length > 0) {
+      const words = text.joints;
+      const folder = inComponent(JOINTS_FOLDER_ID, c.id);
+      push({ id: folder, kind: "folder", label: words.folder, depth: depth + 1, hasChildren: true, expanded: open(folder), ...(open(folder) ? {} : { count: joints.length }) });
+      if (open(folder))
+        for (const j of joints) {
+          const trouble = jointTroubleOf(jointStates?.get(j.id));
+          const position = j.suppressed ? null : (words.position?.(j) ?? null);
+          const detail = trouble ? words.trouble[trouble] : j.suppressed ? words.suppressed : position?.now;
+          push({
+            id: jointRowId(j.id),
+            kind: "joint",
+            label: j.name,
+            depth: depth + 2,
+            hasChildren: false,
+            expanded: false,
+            jointId: j.id,
+            jointKind: j.kind,
+            ...(detail ? { detail } : {}),
+            ...(trouble ? { jointTrouble: trouble } : {}),
+            ...(j.suppressed ? { jointSuppressed: true as const } : {}),
+            ...(j.link ? { jointLinked: true as const } : {}),
+            ...(position ? { jointRest: position.rest } : {}),
+            eye: { shown: j.hidden !== true, covered: false },
+          });
+        }
+    }
+  };
+  const pathTo = (path: string, o: Occurrence): string => (path === "" ? o.id : `${path}/${o.id}`);
+  const suffixAt = (path: string, suffix: string, o: Occurrence): string => (suffix !== "" || times.get(o.component)! > 1 ? `@${pathTo(path, o)}` : "");
+  /** The one row of the equal parts of a component in another one, and below it, when it is open, a row for each. */
+  const addEqual = (c: Component, equal: readonly Occurrence[], depth: number, covered: boolean, path: string, suffix: string, id: string): void => {
+    const isOpen = expanded.has(id);
+    const shown = c.hidden === true ? 0 : equal.filter((o) => o.hidden !== true).length;
+    const failed = isOpen ? undefined : (own.get(c.id) ?? []).find((f) => stateOf.get(f.id) === "error");
+    rows.push({
+      id,
+      kind: "component",
+      label: c.name,
+      depth,
+      hasChildren: true,
+      expanded: isOpen,
+      componentId: c.id,
+      component: c.id,
+      ...(path === "" ? {} : { place: path }),
+      places: equal.map((o) => ({ occurrence: o.id, path: pathTo(path, o), number: numbers.get(o.id)! })),
+      count: equal.length,
+      ...linkedOf(c),
+      eye: covered ? { shown: false, covered: true, byComponent: true } : { shown: shown > 0, covered: false, ...(shown > 0 && shown < equal.length ? { mixed: { shown, total: equal.length } } : {}) },
+      ...(failed ? { state: "error" as const, failedStepId: failed.id } : {}),
+      ...(!isOpen && transparentIn(c) ? { transparentBelow: true } : {}),
+    });
+    if (isOpen) for (const o of equal) addComponent(c, depth + 1, covered, pathTo(path, o), suffixAt(path, suffix, o), o, true);
   };
   const root = doc.components[0];
-  if (root) addComponent(root, 0, false);
+  if (root) addComponent(root, 0, false, "", "");
   return rows;
 }

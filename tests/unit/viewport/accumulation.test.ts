@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  accumulationWeight, EFFECT_ONLY_FRAMES, FADE_FRAMES, fadeOf, JITTER_RADIUS_PX, jitterNdc, jitterOf, radicalInverse, REST_DELAY_MS,
+  accumulationWeight, EFFECT_ONLY_FRAMES, JITTER_RADIUS_PX, jitterNdc, jitterOf, radicalInverse, REST_DELAY_MS,
   REST_SAMPLE_CHOICES, RestAccumulator, restFrameCount, restJitter, sampleContributions, type FramePlan,
 } from "../../../app/src/viewport/accumulation.ts";
 
@@ -98,20 +98,6 @@ describe("equal weights", () => {
   });
 });
 
-describe("fade from the moving frame", () => {
-  it("rises evenly over FADE_FRAMES and stays at 1", () => {
-    const f = Array.from({ length: 10 }, (_, k) => fadeOf(k, 16));
-    for (let k = 0; k < FADE_FRAMES; k++) expect(f[k]).toBeCloseTo((k + 1) / FADE_FRAMES, 12);
-    for (let k = FADE_FRAMES - 1; k < 10; k++) expect(f[k]).toBe(1);
-    for (let k = 1; k < 10; k++) expect(f[k]!).toBeGreaterThanOrEqual(f[k - 1]!);
-  });
-
-  it("is done by the last frame when there are fewer frames than FADE_FRAMES", () => {
-    expect(fadeOf(2, 3)).toBe(1);
-    expect(fadeOf(0, 1)).toBe(1);
-  });
-});
-
 describe("number of rest frames", () => {
   it("is the sample count, EFFECT_ONLY_FRAMES for effects alone, 0 for nothing", () => {
     for (const n of REST_SAMPLE_CHOICES.filter((c) => c > 0)) {
@@ -143,13 +129,13 @@ describe("RestAccumulator", () => {
     expect(acc.wantsMore).toBe(false);
   });
 
-  it("starts the first rest image at sample 0 without a fade, runs to the sample count, then stops", () => {
+  it("starts the first rest image at sample 0 with its full weight, runs to the sample count, then stops", () => {
     const acc = new RestAccumulator();
     acc.configure(16, false);
     const plans = drive(acc, Array.from({ length: 20 }, (_, i) => ({ now: i * 8 })));
     expect(restSamplesOf(plans)).toEqual(Array.from({ length: 16 }, (_, i) => i));
     const first = plans[0]!;
-    expect(first).toMatchObject({ kind: "rest", sample: 0, weight: 1, fade: 1, fromMotion: false, last: false, jitter: [0, 0] });
+    expect(first).toMatchObject({ kind: "rest", sample: 0, weight: 1, last: false, jitter: [0, 0] });
     expect(plans[15]).toMatchObject({ kind: "rest", sample: 15, last: true, weight: 1 / 16 });
     expect(plans.slice(16).every((p) => p.kind === "present")).toBe(true);
     expect(acc.wantsMore).toBe(false);
@@ -165,7 +151,7 @@ describe("RestAccumulator", () => {
     expect(acc.wantsMore).toBe(false);
   });
 
-  it("draws moving frames while the camera moves or a drag is held, and restarts after REST_DELAY_MS with a fade", () => {
+  it("draws moving frames while the camera moves or a drag is held, and restarts after REST_DELAY_MS at sample 0", () => {
     const acc = new RestAccumulator();
     acc.configure(16, true);
     drive(acc, Array.from({ length: 16 }, (_, i) => ({ now: i })));
@@ -180,9 +166,9 @@ describe("RestAccumulator", () => {
     expect(acc.restAt).toBe(110 + REST_DELAY_MS);
     const rest = drive(acc, Array.from({ length: 18 }, (_, i) => ({ now: 110 + REST_DELAY_MS + i })));
     expect(restSamplesOf(rest)).toEqual(Array.from({ length: 16 }, (_, i) => i));
-    expect(rest[0]).toMatchObject({ kind: "rest", sample: 0, fromMotion: true, fade: fadeOf(0, 16) });
-    expect(rest[FADE_FRAMES - 1]).toMatchObject({ fade: 1, fromMotion: true });
-    expect(rest[15]).toMatchObject({ last: true, fade: 1 });
+    // The first rest frame after moving frames replaces what was there: nothing of the moving picture stays in the average.
+    expect(rest[0]).toEqual({ kind: "rest", sample: 0, jitter: [0, 0], weight: 1, last: false });
+    expect(rest[15]).toMatchObject({ last: true });
     expect(rest.slice(16).every((p) => p.kind === "present")).toBe(true);
   });
 
@@ -196,24 +182,24 @@ describe("RestAccumulator", () => {
     expect(restSamplesOf(after)).toEqual(Array.from({ length: 32 }, (_, i) => i));
   });
 
-  it("any other change restarts at sample 0 straight away, without moving frames and without a fade", () => {
+  it("any other change restarts at sample 0 straight away, without moving frames", () => {
     const acc = new RestAccumulator();
     acc.configure(16, false);
     drive(acc, Array.from({ length: 8 }, (_, i) => ({ now: i })));
     acc.invalidate();
     expect(acc.wantsMore).toBe(false);
     const again = drive(acc, Array.from({ length: 17 }, (_, i) => ({ now: 20 + i })));
-    expect(again[0]).toMatchObject({ kind: "rest", sample: 0, fade: 1, fromMotion: false });
+    expect(again[0]).toMatchObject({ kind: "rest", sample: 0, weight: 1 });
     expect(restSamplesOf(again)).toEqual(Array.from({ length: 16 }, (_, i) => i));
   });
 
-  it("a change at rest right after motion does not show the old picture through a fade", () => {
+  it("a change at rest right after motion starts the rest image again", () => {
     const acc = new RestAccumulator();
     acc.configure(16, false);
     drive(acc, [{ cameraMoved: true, now: 0 }]);
     drive(acc, [{ now: REST_DELAY_MS }, { now: REST_DELAY_MS + 1 }]);
     acc.invalidate();
-    expect(acc.plan({ cameraMoved: false, gesture: false, now: REST_DELAY_MS + 2 })).toMatchObject({ kind: "rest", sample: 0, fade: 1, fromMotion: false });
+    expect(acc.plan({ cameraMoved: false, gesture: false, now: REST_DELAY_MS + 2 })).toMatchObject({ kind: "rest", sample: 0, weight: 1 });
   });
 
   it("a change of the options restarts the rest image; setting the same options again does not", () => {

@@ -3,10 +3,11 @@
 // where they are on the screen (PaneViewport.overlayMarks, from crossing-marks.ts); the layer takes no pointer events.
 import { useViewTokens } from "../theme/line-styles-runtime.ts";
 import { useOverlayMarks } from "./CoordinateSystemLabels.tsx";
+import type { SceneId } from "./scene-id.ts";
 import type { PaneViewport } from "./types.ts";
 
 export interface CrossingLabelsProps {
-  viewport: PaneViewport;
+  viewport: PaneViewport<SceneId>;
 }
 
 export function CrossingLabels({ viewport }: CrossingLabelsProps) {

@@ -1,0 +1,15 @@
+{
+  "$comment": "The command that finds where the parts of an assembly lie when its joints form loops, and that moves a part by a point of it. Nothing of it is stored, so it has no document types; its request and answer types (AssemblyPart ...) live in engine-protocol.json, because a part cannot add types or messages. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "commands": {
+    "assembly.solve": {
+      "doc": "Finds places of the parts at which every joint holds. Every part that is not fixed is moved on its own and every joint, a rigid one too, brings its own equations; positions only, no masses and no forces. It starts at the places of the request and moves the parts as little as that allows, so of two possible positions it stays at the one the parts are in. A joint that is in no loop keeps its values (like a chain that is put together joint by joint); the values of the joints of a loop follow from the loop unless the request drives them. Nothing is kept between requests and the model of the last model.sync is not used. The answer does not depend on the order of the lists. Refused with bad_message: an id that appears twice, a joint of an unknown part or of one part with itself, a number of values or limits the joint type does not have, axes that are not perpendicular unit vectors, limits the wrong way round, more than maxAssemblyParts or maxAssemblyJoints.",
+      "fields": {
+        "parts": { "type": "array", "items": { "ref": "AssemblyPart" } },
+        "joints": { "type": "array", "items": { "ref": "AssemblyJoint" } },
+        "drag": { "ref": "AssemblyDrag", "optional": true, "doc": "A step of dragging: after the joints hold, the point of the part is brought as near to its target as they allow." },
+        "diagnose": { "type": "boolean", "default": true, "doc": "Also count the degrees of freedom and the surplus equations (dof, redundant). Off while dragging: it costs more than the step itself." }
+      },
+      "reply": "assemblyResult"
+    }
+  }
+}

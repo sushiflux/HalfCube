@@ -77,7 +77,7 @@ interface Given {
 
 /** The faces of one body that an earlier step makes. */
 function facesOf(ctx: CommandContext, featureId: string | null, faces: readonly BodyFaceRef[]): BodyFaceRef[] {
-  const offered = bodiesBefore(ctx.store.getSnapshot(), featureId);
+  const offered = bodiesBefore(ctx.store.getSnapshot(), featureId, ctx.store.activeComponent);
   const first = faces[0];
   if (!first) failParams([{ path: "faces", message: "Name at least one face.", code: "required" }]);
   faces.forEach((f, i) => {

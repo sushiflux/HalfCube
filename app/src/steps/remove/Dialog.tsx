@@ -2,6 +2,7 @@
 // each, plus the notice for a failure laid under it. The bodies are chosen with clicks in the view or with the check boxes. Every row has its room
 // from the start, so nothing moves when a hint, a problem or a preview appears.
 import { useMemo } from "react";
+import { useNewStepComponent } from "../common/new-step-component.ts";
 import { bodiesBefore } from "../../document/extrude-input.ts";
 import type { HalfCubeDocument } from "../../document/types.ts";
 import { useI18n } from "../../i18n/runtime.ts";
@@ -18,13 +19,14 @@ export interface RemovePanelProps {
 
 export function RemovePanel({ command, state, doc }: RemovePanelProps) {
   const { t, decimalComma: comma } = useI18n();
+  const newIn = useNewStepComponent();
   const failure = state.failure;
   const notice = useMemo(() => (failure ? failureText(t, failure, doc, comma) : null), [t, failure, doc, comma]);
   const bodyName = (id: string) => doc.components.flatMap((c) => c.bodies).find((b) => b.id === id)?.name ?? id;
 
   // The bodies this step can take out here: those earlier steps make that no step before it ended. A body that is chosen but not offered
   // (an edit that moved the step) stays in the list so the choice is visible, and the message says why OK is off.
-  const offered = bodiesBefore(doc, state.mode === "edit" ? state.featureId : null);
+  const offered = bodiesBefore(doc, state.mode === "edit" ? state.featureId : null, newIn);
   const listed = [...offered, ...state.bodies.filter((b) => !offered.includes(b))];
 
   const why = invalidWords(t, state.invalid, doc);

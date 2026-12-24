@@ -63,7 +63,8 @@ struct StepKey {
     // The cache key: every resolved input of the step, as exact text. Kinds that read earlier steps put in their keys
     // (StepRecord::keyHash, BodyState::stepKeyHash), so a change anywhere before reaches every step after it. Keys of existing
     // kinds must never change for existing documents: the mesh key of a body is a hash of the key, and the app keeps an
-    // unchanged mesh by its key.
+    // unchanged mesh, with the names and values of the body, by its key. So whatever a name of the step's bodies is made from (its id, the
+    // ids of sketch elements, the bodies it creates) belongs in here even when the geometry does not depend on it.
     std::string text;
     // Inputs that change only what the step reports (its StepStatus), never its bodies or what later steps read: compared for the
     // cache like text, but left out of the mesh key, so the app keeps the meshes (a hole's cosmetic thread: StepStatus.threads).

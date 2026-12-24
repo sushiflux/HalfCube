@@ -6,7 +6,7 @@
 import { copyFileSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
-import { DOCUMENT_FORMAT } from "../../../app/src/engine/generated/protocol.ts";
+import { DOCUMENT_FORMAT_PLAIN } from "../../../app/src/engine/generated/protocol.ts";
 import type { HalfCubeDocument } from "../../../app/src/document/types.ts";
 import { builtBodies, computed, troubledSteps } from "../support/components.ts";
 import { expect, fileMenu, openMain, saveAs, test, type FilesHarness } from "../support/files.ts";
@@ -44,7 +44,7 @@ for (const [fixture, format, bodies] of [
     expect(opened.components.map((c) => c.id)).toEqual(["root"]);
 
     await saveAs(page, files, files.path("new.hcube"));
-    expect(formatOf(files.path("new.hcube"))).toBe(DOCUMENT_FORMAT);
+    expect(formatOf(files.path("new.hcube"))).toBe(DOCUMENT_FORMAT_PLAIN);
     expect(formatOf(files.path("old.hcube")), "the old file stays as it was").toBe(format);
 
     await fileMenu(page, "new");

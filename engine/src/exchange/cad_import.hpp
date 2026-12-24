@@ -6,6 +6,7 @@
 //   external_references.cpp  the references to other files: counted, never followed
 //   reference_count.cpp  how often the parts of a file are placed in all, counted before the kernel places them
 //   iges_check.cpp     the record structure of an IGES file, checked before the kernel's reader sees it
+//   step_check.cpp     the numbers of the entities of a STEP file, checked before the kernel's reader sees it
 //   fault_guard.cpp    memory faults inside the kernel's readers become a clean error (and a restart of the engine)
 //   iges_source.cpp    hands the IGES reader the bytes through a pipe (OCCT reads IGES only from a named file; the engine opens no file)
 //   shape_file.cpp     the shape file of a step (the kernel's binary format behind a header of our own), the store of loaded shape files,
@@ -51,17 +52,28 @@ const char* nameOf(FileKind kind);
 struct ImportedCad {
     // One per body, in the order of facts.bodies: a solid, placed where the file puts it, in mm.
     std::vector<TopoDS_Shape> bodies;
-    // Everything of the answer but checksum, file and timeMs.
+    // Everything of the answer but checksum, file, spaces and timeMs.
     protocol::CadReadResult facts;
+    // With places and something at more than one of them: the bodies by space, one after the other (ImportedSpace without its file). Empty otherwise.
+    struct Space {
+        std::optional<std::int64_t> component;
+        std::size_t bodies = 0;
+    };
+    std::vector<Space> spaces;
 };
 
 // Reads a STEP or IGES file (the kind found by detectKind; anything else is cad_unreadable). Throws EngineError: cad_unreadable,
 // limit_exceeded (cadBytes, importBodies, importFaces, importComponents, assemblyDepth), cancelled.
-ImportedCad readCad(std::span<const std::uint8_t> bytes, const CancelCheck& cancelled);
+// places: what the file places more than once is one component with its places (cad.read, places).
+ImportedCad readCad(std::span<const std::uint8_t> bytes, const CancelCheck& cancelled, bool places = false);
 
 // Throws cad_unreadable (syntax) when the bytes do not have the fixed-column record structure of an IGES file (iges_check.cpp); the kernel's
 // reader trusts that structure.
 void checkIgesStructure(std::span<const std::uint8_t> bytes);
+
+// Throws cad_unreadable (syntax) when a STEP file has two entities of one number (step_check.cpp); the kernel's reader can then read outside its memory or
+// never end.
+void checkStepNumbers(std::span<const std::uint8_t> bytes);
 
 // The IGES reader of OCCT reads only from a named file. This runs `read` with a name under which the bytes can be read once from the start
 // to the end (a pipe fed by a thread of its own), and cleans up afterwards also when `read` throws. The name is valid only during `read`.
@@ -105,8 +117,8 @@ private:
 
 // ------------------------------------------------------------------------------------------------ the commands
 
-// cad.read: the answer and the shape file in the payload; the shapes are put into the store.
-model::Answer<protocol::CadReadResult> readCadCommand(std::span<const std::uint8_t> file, ShapeStore& store, const CancelCheck& cancelled);
+// cad.read: the answer and the shape file in the payload, or those of every space; the shapes are put into the store.
+model::Answer<protocol::CadReadResult> readCadCommand(std::span<const std::uint8_t> file, ShapeStore& store, const CancelCheck& cancelled, bool places = false);
 // shape.load.
 protocol::ShapeLoadResult loadShapeCommand(const protocol::ShapeLoadCommand& command, std::span<const std::uint8_t> file, ShapeStore& store,
                                            const CancelCheck& cancelled);

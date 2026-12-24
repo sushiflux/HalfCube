@@ -15,27 +15,27 @@ import { xyzFrom } from "./render-origin.ts";
 import type { EntityRef, PlaneFrame } from "./types.ts";
 
 /** A construction point: where it is. */
-export interface ConstructionPointItem {
+export interface ConstructionPointItem<Id = string> {
   type: "point";
   /** The id of the timeline step that makes it (for a part of a coordinate system: coordinateSystemPartId). */
-  stepId: string;
+  stepId: Id;
   point: Vec3;
   /** The name of a coordinate system, on the item of its origin: the permanent tag of the system in the view (coordinate-system-view.ts). */
   label?: string;
 }
 
 /** A construction axis, as the finite piece of its line that can be picked (the host decides how long it is). */
-export interface ConstructionAxisItem {
+export interface ConstructionAxisItem<Id = string> {
   type: "axis";
-  stepId: string;
+  stepId: Id;
   from: Vec3;
   to: Vec3;
 }
 
 /** A construction plane, as the rectangle of it that can be picked: `frame.origin` is the middle, the half sizes are along `frame.xAxis` and `frame.yAxis` (mm). */
-export interface ConstructionPlaneItem {
+export interface ConstructionPlaneItem<Id = string> {
   type: "plane";
-  stepId: string;
+  stepId: Id;
   frame: PlaneFrame;
   halfWidth: number;
   halfHeight: number;
@@ -45,15 +45,15 @@ export interface ConstructionPlaneItem {
  * A 3D curve (the curve3d step): its pieces as polylines in model coordinates, each from its start to its end, in the curve's order.
  * It is picked like an axis (by its distance on the screen) and drawn by three-curves.ts in the line type "curve3d", not by the datum drawing.
  */
-export interface ConstructionCurveItem {
+export interface ConstructionCurveItem<Id = string> {
   type: "curve";
-  stepId: string;
+  stepId: Id;
   polylines: readonly (readonly Vec3[])[];
   /** One part whose end meets its start: no arrow at an end, the start dot shows where it begins. */
   closed: boolean;
 }
 
-export type ConstructionPickable = ConstructionPointItem | ConstructionAxisItem | ConstructionPlaneItem | ConstructionCurveItem;
+export type ConstructionPickable<Id = string> = ConstructionPointItem<Id> | ConstructionAxisItem<Id> | ConstructionPlaneItem<Id> | ConstructionCurveItem<Id>;
 
 // --- the parts of a coordinate system ------------------------------------------------------------------------------------------
 

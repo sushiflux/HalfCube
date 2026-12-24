@@ -5,12 +5,13 @@ import type { ProjectionSource } from "../../../app/src/document/types.ts";
 import type { BodyView, EditOutcome } from "../../../app/src/model/editors.ts";
 import type { ProjectedGeometry } from "../../../app/src/engine/generated/protocol.ts";
 import { drawToolOf } from "../../../app/src/screens/sketch/draw-registry.ts";
-import { bodyPickOf, type BodyPick, type BodyPicker, type BodyPickWhat } from "../../../app/src/screens/sketch/project/body-pick.ts";
+import { bodyPickOf, foreignPickOf, type BodyPick, type BodyPicker, type BodyPickWhat } from "../../../app/src/screens/sketch/project/body-pick.ts";
 import { ProjectionPickTool } from "../../../app/src/screens/sketch/project/projection-tool.ts";
 import projectModule from "../../../app/src/screens/sketch/project/tools/project.ts";
 import intersectModule from "../../../app/src/screens/sketch/project/tools/intersect.ts";
 import { deleteSelection, removeProjectedSelection } from "../../../app/src/screens/sketch/project/remove.ts";
 import { unlinkableIds, unlinkSelection } from "../../../app/src/screens/sketch/project/unlink.ts";
+import { sceneRefOf } from "../../../app/src/viewport/scene-id.ts";
 import { pointer, setup } from "./draw-curves-fixture.ts";
 
 const body = (id: string, preview = false): BodyView => ({
@@ -135,6 +136,48 @@ describe("the projection tools", () => {
     expect(none.tool.prompt()).toBe("projectNoView");
     await none.tool.down(pointer(2, 0));
     expect(none.projected).toEqual([]);
+  });
+});
+
+describe("edges and faces of another part", () => {
+  const at = { move: [1, 2, 3], turn: [0, 0, 0, 1] } as const;
+  const shown = sceneRefOf({ kind: "face", bodyId: "b1", faceId: 1 }, "i2");
+  const face = foreignPickOf({ kind: "face", bodyId: "b1", faceId: 1 }, [body("b1")], "edgeOrFace", at, shown)!;
+  const whole = foreignPickOf({ kind: "face", bodyId: "b1", faceId: 1 }, [body("b1")], "body", at, shown)!;
+
+  function foreignSetup(id: "project" | "intersect", pick: BodyPick) {
+    const t = toolSetup(id);
+    const others: (boolean | undefined)[] = [];
+    const copied: unknown[] = [];
+    const said: unknown[] = [];
+    t.ctx.bodies = { pick: (_x, _y, _what, o) => { others.push(o); return o ? pick : null; }, hover: (p) => t.hovered.push(p) };
+    t.ctx.notify = (n) => said.push(n);
+    Object.assign(t.editor, { copyForeign: (source: unknown) => { copied.push(source); return Promise.resolve({ ok: true }); } });
+    return { ...t, tool: new ProjectionPickTool(t.ctx, id), others, copied, said };
+  }
+
+  it("are named by their full names, with the place they lie at", () => {
+    expect(face.foreign).toEqual({ body: "b1", kind: "face", name: "f2:lateral:l1#1", at });
+    expect(whole.foreign).toBeNull();
+    expect(foreignPickOf({ kind: "vertex", bodyId: "b1", vertexId: 0 }, [body("b1")], "edgeOrFace", at, shown)).toBeNull();
+  });
+
+  it("come in as a copy that says it does not follow; nothing is projected", async () => {
+    const t = foreignSetup("project", face);
+    t.tool.hover(pointer(2, 0));
+    expect(t.tool.prompt()).toBe("projectForeign");
+    expect(t.hovered.at(-1)?.shown).toBe(shown);
+    await t.tool.down(pointer(2, 0));
+    expect([t.copied, t.said, t.projected]).toEqual([[face.foreign], ["foreignCopied"], []]);
+  });
+
+  it("a whole body is refused with a notice, and the section tool does not ask for other parts", async () => {
+    const t = foreignSetup("project", whole);
+    await t.tool.down(pointer(2, 0));
+    expect([t.copied, t.said]).toEqual([[], ["foreignNoBody"]]);
+    const cut = foreignSetup("intersect", face);
+    await cut.tool.down(pointer(2, 0));
+    expect([cut.others, cut.copied, cut.projected]).toEqual([[false], [], []]);
   });
 });
 

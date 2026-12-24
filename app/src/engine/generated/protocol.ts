@@ -15,8 +15,30 @@ export const MAX_HEADER_BYTES = 268435456;
 export const MAX_PAYLOAD_BYTES = 1073741824;
 /** Every buffer inside a payload starts at a multiple of this many bytes from the payload start. */
 export const PAYLOAD_ALIGNMENT = 16;
-/** Format version of the HalfCube document (history.json, the document of model.sync) this engine writes; it reads this one and every older one. It changes only when the stored format changes incompatibly; the protocol version changes with every change of the messages. 1: up to the first Nightly (sketches on origin planes only; regions left out curves that cross). 2: also sketches on body faces (BodyFacePlaneRef), regions split where curves cross. 3: everything stored that came after 2 (raised once for the Nightly that follows the first one, so that a program reading only 1 or 2 calls such a file newer, not damaged): formulas (Quantity.expression, the type Scalar) and the comment and favorite of a parameter; suppressed steps (suppressed of every step kind) and the rollback marker (rollbackBefore); in sketches the curves arcs, ellipses, ellipse arcs, splines, conics, texts and patterns, centre lines (SketchLine.role), the constraint kinds tangent, midpoint, concentric, collinear, symmetric, curvature and polygon, the dimension kinds arcLength, majorRadius, minorRadius and offset, the new kinds of the recorded sketch steps (SketchStep.kind: centerline, arc, polygon, slot, ellipse, spline, conic, point, text, mirror, pattern, trim, extend, break, fillet, chamfer, blend, offset, copy, ellipseArc) and the projections of a sketch (SketchFeature.projections); the extended extrusion (regions, taper, distance2, taper2, startOffset, toObject, moreTargets, the extents twoSides and toObject, the operations cut and intersect); the body-building and construction step kinds (revolve, sweep, loft, rib, web, emboss, hole, thread, box, cylinder, sphere, torus, coil, pipe, pattern, mirror, thicken, constructionPlane, constructionAxis, constructionPoint) with GeomRef and BodyOperation; the body-modifying step kinds (fillet, chamfer, shell, draft, scale, combine, offsetFace, replaceFace, splitFace, splitBody, splitSilhouette, move, align, remove); sketches on construction planes (ConstructionPlaneRef); the further construction definitions (planes tangent, tangentAngle, normalToCurve, twoLines, alongPath; axes normalToFace, twoPlanes; points at, twoCurves, threePlanes, curvePlane, alongPath, with PathPosition), the step kind coordinateSystem with the references to its parts (CoordinateSystemGeomRef) and sketches on its planes (CoordinateSystemPlaneRef), and a spherical or toroidal body face as a point (its centre); the analysis kinds section, centerOfMass, interference, draft, minRadius, environmentMap, isocurves, accessibility and meshFaceGroups; the step kind meshImport and the mesh files it names inside the container (meshes/<checksum>.bin); physical materials and appearances (the lists materials and appearances, Body.material, Body.appearance, Body.faceAppearances) and the mass unit (DocumentSettings.massUnit); groups of timeline steps (HalfCubeDocument.stepGroups, TimelineGroup); the selection sets of the browser (HalfCubeDocument.selectionSets, SelectionSet); the step kind curve3d (3D curves: intersection, projection onto faces, a chain of edges, through points) and the reference to a whole 3D curve (Curve3dGeomRef). Also in 3: the step kind cadImport (the base step of an imported STEP or IGES file) and the shape files it names inside the container (shapes/<checksum>.brep), and 3MF files in meshImport (format 3mf, the field part). 4: the tree of components (Component.parent, Component.color, Component.hidden) and the place of a body among the bodies of its step (Body.place), which is needed as soon as these bodies lie in several components. Also in 4: the nominal diameter of the thread of a hole (CosmeticThread.diameter); in formulas the conditions (if, and, or, not and the comparisons); counts as formulas (SketchPattern.count1Expression and count2Expression, GeometricConstraint.sidesExpression), a count of 1 of the step kind pattern when a formula gives it, and parameters that are plain numbers (ParameterValue.unit number). Every one of them is optional or a new kind, so a document of 1, 2 or 3 is also one of 4 and needs no conversion. The fields explain and proposals of sketch.solve are messages only and not part of the format. manifest.json (formatVersion) and history.json (format) carry the same number, and a program refuses a file with a higher one as written by a newer version (newer_format), so a program that reads an older version does not call a newer file damaged. A document of an older version is upgraded when it is opened (its format set to this one) and written with this one. */
-export const DOCUMENT_FORMAT = 4;
+/** Newest format version of the HalfCube document (history.json, the document of model.sync) this engine knows; it reads this one and every older one. A document is written with the smallest version that covers what it holds: documentFormatRender with the setup of its pictures (render), documentFormatLinks with links and without it, documentFormatAnimations with animations and without links, documentFormatExplode with an offset of the exploded view and without both, documentFormatJoints with joints and without the three, documentFormatOccurrences with occurrences and without the four, documentFormatPlain with none of them, so a program that does not know one of these still opens every file without it. It changes only when the stored format changes incompatibly; the protocol version changes with every change of the messages. 1: up to the first Nightly (sketches on origin planes only; regions left out curves that cross). 2: also sketches on body faces (BodyFacePlaneRef), regions split where curves cross. 3: everything stored that came after 2 (raised once for the Nightly that follows the first one, so that a program reading only 1 or 2 calls such a file newer, not damaged): formulas (Quantity.expression, the type Scalar) and the comment and favorite of a parameter; suppressed steps (suppressed of every step kind) and the rollback marker (rollbackBefore); in sketches the curves arcs, ellipses, ellipse arcs, splines, conics, texts and patterns, centre lines (SketchLine.role), the constraint kinds tangent, midpoint, concentric, collinear, symmetric, curvature and polygon, the dimension kinds arcLength, majorRadius, minorRadius and offset, the new kinds of the recorded sketch steps (SketchStep.kind: centerline, arc, polygon, slot, ellipse, spline, conic, point, text, mirror, pattern, trim, extend, break, fillet, chamfer, blend, offset, copy, ellipseArc) and the projections of a sketch (SketchFeature.projections); the extended extrusion (regions, taper, distance2, taper2, startOffset, toObject, moreTargets, the extents twoSides and toObject, the operations cut and intersect); the body-building and construction step kinds (revolve, sweep, loft, rib, web, emboss, hole, thread, box, cylinder, sphere, torus, coil, pipe, pattern, mirror, thicken, constructionPlane, constructionAxis, constructionPoint) with GeomRef and BodyOperation; the body-modifying step kinds (fillet, chamfer, shell, draft, scale, combine, offsetFace, replaceFace, splitFace, splitBody, splitSilhouette, move, align, remove); sketches on construction planes (ConstructionPlaneRef); the further construction definitions (planes tangent, tangentAngle, normalToCurve, twoLines, alongPath; axes normalToFace, twoPlanes; points at, twoCurves, threePlanes, curvePlane, alongPath, with PathPosition), the step kind coordinateSystem with the references to its parts (CoordinateSystemGeomRef) and sketches on its planes (CoordinateSystemPlaneRef), and a spherical or toroidal body face as a point (its centre); the analysis kinds section, centerOfMass, interference, draft, minRadius, environmentMap, isocurves, accessibility and meshFaceGroups; the step kind meshImport and the mesh files it names inside the container (meshes/<checksum>.bin); physical materials and appearances (the lists materials and appearances, Body.material, Body.appearance, Body.faceAppearances) and the mass unit (DocumentSettings.massUnit); groups of timeline steps (HalfCubeDocument.stepGroups, TimelineGroup); the selection sets of the browser (HalfCubeDocument.selectionSets, SelectionSet); the step kind curve3d (3D curves: intersection, projection onto faces, a chain of edges, through points) and the reference to a whole 3D curve (Curve3dGeomRef). Also in 3: the step kind cadImport (the base step of an imported STEP or IGES file) and the shape files it names inside the container (shapes/<checksum>.brep), and 3MF files in meshImport (format 3mf, the field part). 4: the tree of components (Component.parent, Component.color, Component.hidden) and the place of a body among the bodies of its step (Body.place), which is needed as soon as these bodies lie in several components. Also in 4: the nominal diameter of the thread of a hole (CosmeticThread.diameter); in formulas the conditions (if, and, or, not and the comparisons); counts as formulas (SketchPattern.count1Expression and count2Expression, GeometricConstraint.sidesExpression), a count of 1 of the step kind pattern when a formula gives it, and parameters that are plain numbers (ParameterValue.unit number). 5: occurrences, one component at several places (HalfCubeDocument.occurrences); a document has this version exactly when it has the field and nothing of a newer one. 6: joints between the parts of an assembly (HalfCubeDocument.joints, Joint); a document has this version exactly when it has the field and nothing of a newer one. 7: offsets of the exploded view set by hand (Occurrence.explode, Body.explode); a document has this version exactly when it has at least one of them and nothing of a newer one. 8: animations (HalfCubeDocument.animations, Animation); a document has this version exactly when it has the field and nothing of a newer one. 9: links, components that stay the part of another project file (HalfCubeDocument.links, FileLink); a document has this version exactly when it has the field. Every one of them is optional or a new kind, so a document of 1, 2 or 3 is also one of 4 and needs no conversion. The fields explain and proposals of sketch.solve are messages only and not part of the format. manifest.json (formatVersion) and history.json (format) carry the same number, and a program refuses a file with a higher one as written by a newer version (newer_format), so a program that reads an older version does not call a newer file damaged. A document of an older version is upgraded when it is opened (its format set to the smallest sufficient one, never below documentFormatPlain) and written so. 10: the setup of the pictures (render), and rendered pictures in the project file. */
+export const DOCUMENT_FORMAT = 10;
+/** Format version a document without occurrences, joints, offsets of the exploded view, animations and links is written with, in manifest.json and history.json alike (see documentFormat). */
+export const DOCUMENT_FORMAT_PLAIN = 4;
+/** Format version a document with occurrences and without joints, offsets of the exploded view, animations and links is written with, in manifest.json and history.json alike (see documentFormat); the oldest one that may hold occurrences. */
+export const DOCUMENT_FORMAT_OCCURRENCES = 5;
+/** Format version a document with joints and without offsets of the exploded view, animations and links is written with, in manifest.json and history.json alike (see documentFormat); the oldest one that may hold joints. */
+export const DOCUMENT_FORMAT_JOINTS = 6;
+/** Format version a document with an offset of the exploded view set by hand and without animations and links is written with, in manifest.json and history.json alike (see documentFormat); the oldest one that may hold such an offset. */
+export const DOCUMENT_FORMAT_EXPLODE = 7;
+/** Format version a document with animations and without links is written with, in manifest.json and history.json alike (see documentFormat); the oldest one that may hold animations. */
+export const DOCUMENT_FORMAT_ANIMATIONS = 8;
+/** Format version a document with links is written with, in manifest.json and history.json alike (see documentFormat); the oldest one that may hold links. */
+export const DOCUMENT_FORMAT_LINKS = 9;
+/** Format version a document with the setup of its pictures (HalfCubeDocument.render) is written with, in manifest.json and history.json alike. A project file with rendered pictures (ProjectPicture) has it in manifest.json as well; its history.json keeps the version it needs by itself, so a picture never changes the history or its digest. */
+export const DOCUMENT_FORMAT_RENDER = 10;
+/** Most rendered pictures of a project file. */
+export const MAX_PROJECT_PICTURES = 100;
+/** Largest PNG of a rendered picture (96 MiB). */
+export const MAX_PICTURE_BYTES = 100663296;
+/** Largest sum of the PNGs of all rendered pictures of a project file (128 MiB), so that at least as much is left for the model. */
+export const MAX_PICTURES_BYTES = 134217728;
+/** Largest width and largest height of a rendered picture in pixels. */
+export const MAX_PICTURE_PIXELS = 8192;
 /** When the engine dies of a hardware fault or an abort while model.sync builds a step or meshes a body, it writes one line to stderr just before it ends: this prefix, the step id, then " (", what it was doing, ")". The application reads the step id from the diagnostics of the exit (the id ends at the first space) and lists it in model.sync crashedSteps. Nothing is written for a crash outside a step. */
 export const CRASH_NOTE_PREFIX = "halfcube-engine: crashed in step ";
 /** Largest model.sync revision (2^53 - 1, exact in JavaScript numbers). */
@@ -125,12 +147,44 @@ export const MAX_IMPORT_FACES = 500000;
 export const MAX_IMPORT_ASSEMBLY_DEPTH = 32;
 /** Most places of assemblies and parts cad.read follows in one file, every repetition counted: a few assemblies that hold each other several times would otherwise multiply without end. More is refused with limit_exceeded (importComponents). Also the most components mesh.load tells of a 3MF file (meshLoadResult.components) and export.bodies takes. */
 export const MAX_IMPORT_COMPONENTS = 10000;
-/** Deepest nesting of the components of a document: a component directly below root has depth 1. Deeper is bad_document. As deep as the assemblies cad.read follows (maxImportAssemblyDepth). */
+/** Deepest nesting of the components of a document: a component directly below root has depth 1. Deeper is bad_document. As deep as the assemblies cad.read follows (maxImportAssemblyDepth). With occurrences the longest way counts. */
 export const MAX_COMPONENT_DEPTH = 32;
+/** Most places a document with occurrences may have: every occurrence counted once for each place of the component it lies in, and the same for every body. A few assemblies that hold each other several times would otherwise multiply without end. Counted without laying the places out; more is bad_document. A document without occurrences has no such limit. */
+export const MAX_OCCURRENCE_PLACES = 10000;
 /** Deepest nesting of elements accepted in the XML parts of a 3MF package; deeper is mesh_unreadable (reason syntax). */
 export const MAX_XML_DEPTH = 64;
 /** Largest number of pairs of bodies whose bounding boxes meet that one inspect.interference compares (each costs a boolean operation, some ms for simple bodies). More is refused with limit_exceeded (interferencePairs) before any pair is computed. */
 export const MAX_INTERFERENCE_PAIRS = 2000;
+/** Most parts one assembly.solve takes. Only the parts a loop or a drag concerns are sent, the others are placed joint by joint. */
+export const MAX_ASSEMBLY_PARTS = 500;
+/** Most joints one assembly.solve takes. */
+export const MAX_ASSEMBLY_JOINTS = 1000;
+/** Most joints a document may have (HalfCubeDocument.joints); more is bad_document. */
+export const MAX_DOCUMENT_JOINTS = 10000;
+/** Most animations a document may have (HalfCubeDocument.animations); more is bad_document. */
+export const MAX_ANIMATIONS = 100;
+/** Most links a document may have (HalfCubeDocument.links); more is bad_document. */
+export const MAX_DOCUMENT_LINKS = 1000;
+/** Most characters (Unicode code points) of the name of a linked file and of one name in FileLink.folder; more is bad_document. */
+export const MAX_LINK_FILE_NAME_CHARS = 255;
+/** Most characters (Unicode code points) of FileLink.folder; more is bad_document. */
+export const MAX_LINK_FOLDER_CHARS = 1024;
+/** Most characters (Unicode code points) of FileLink.document; more is bad_document. */
+export const MAX_LINK_DOCUMENT_ID_CHARS = 200;
+/** Most moves one animation may have (Animation.moves); more is bad_document. */
+export const MAX_ANIMATION_MOVES = 1000;
+/** Shortest move of an animation, in milliseconds. */
+export const MIN_ANIMATION_MOVE_MS = 100;
+/** Longest move of an animation, in milliseconds (one minute). */
+export const MAX_ANIMATION_MOVE_MS = 60000;
+/** Latest end of a move of an animation, in milliseconds from its beginning (ten minutes); a later one is bad_document. */
+export const MAX_ANIMATION_END_MS = 600000;
+/** Largest absolute value a move of an animation may name for a joint value (mm or degrees) or a turn of the camera (degrees). One number for all of them. */
+export const MAX_ANIMATION_AMOUNT = 1000000;
+/** Longest name of an animation (Animation.name), in characters (Unicode code points); a longer one is bad_document. */
+export const MAX_ANIMATION_NAME_CHARS = 80;
+/** Longest text a move of an animation shows (AnimationTextMove.text), in characters (Unicode code points); a longer one is bad_document. */
+export const MAX_ANIMATION_TEXT_CHARS = 200;
 /** Largest file export.bodies and export.sketch return (256 MiB, as maxMeshBytes). A file that would be larger is refused with limit_exceeded (exportBytes); for STL the size is known from the triangle count before anything is written. */
 export const MAX_EXPORT_BYTES = 268435456;
 /** File name of the native engine without extension (.exe on Windows). */
@@ -743,6 +797,220 @@ export interface ConstructionPointFeature {
   suppressed?: true;
 }
 
+/** One value of a joint goes to another value. It starts from the value that holds when it begins: the end of the move before it, or the value the joint has in the model. */
+export interface AnimationJointMove {
+  /** Kind letter z plus a number from the document counter nextId (z12); unique in the whole document, never reused. Not empty (bad_document otherwise). */
+  id: string;
+  kind: "joint";
+  /** Id of the joint. One the document does not have is a lost target: the move stays stored and has no effect; that is no error of the document. */
+  joint: string;
+  /** Which of its values, by the order of Joint.values. One the joint does not have, or one of the other unit (the joint became another kind), is a lost target. */
+  index: number;
+  /** The unit of to: mm for a distance, deg for an angle. Stored with the move, so it still says what it was about when its joint is gone, and only a joint value of the same unit can take the place. */
+  unit: "mm" | "deg";
+  /** The value at the end, in unit. One beyond the limits of the joint is no error: the joint stops at its limit. */
+  to: number;
+  /** When it begins, in milliseconds from the beginning of the animation. start + duration is at most maxAnimationEndMs (bad_document otherwise). */
+  start: number;
+  /** How long it takes, in milliseconds. */
+  duration: number;
+  /** It runs at an even speed. Absent: it starts and stops gently. */
+  even?: true;
+}
+
+/** A part that no joint moves goes to another place. Told by how far that place is from the one the part has in the model, so it follows when the part is moved there. */
+export interface AnimationPlaceMove {
+  /** As in AnimationJointMove. */
+  id: string;
+  kind: "place";
+  /** Id of the part: an occurrence, or a body. A part inside a component that is at several places moves at each of them. An id the document does not have is a lost target (as in AnimationJointMove). */
+  part: string;
+  /** How far the origin of the part is at the end from where it is in the model, in mm and in the coordinates of the space the part lies in. Each coordinate at most maxModelExtentMm in absolute value (limit_exceeded otherwise). */
+  offset: Vec3;
+  /** How the part is turned at the end about its origin, on top of how it is turned in the model, in the axes of the space it lies in. The turn takes the short way, so at most half a turn. */
+  turn: Quaternion;
+  /** When it begins, in milliseconds from the beginning of the animation. start + duration is at most maxAnimationEndMs (bad_document otherwise). */
+  start: number;
+  /** How long it takes, in milliseconds. */
+  duration: number;
+  /** It runs at an even speed. Absent: it starts and stops gently. */
+  even?: true;
+}
+
+/** The exploded view opens or closes. */
+export interface AnimationExplodeMove {
+  /** As in AnimationJointMove. */
+  id: string;
+  kind: "explode";
+  /** How far it is open at the end: 0 closed, 1 fully open. */
+  to: number;
+  /** How far it is open from the beginning of the animation on. Counts only for the move of this kind that begins first in the animation, on others it has no effect. Absent: closed. */
+  from?: number;
+  /** When it begins, in milliseconds from the beginning of the animation. start + duration is at most maxAnimationEndMs (bad_document otherwise). */
+  start: number;
+  /** How long it takes, in milliseconds. */
+  duration: number;
+  /** It runs at an even speed. Absent: it starts and stops gently. */
+  even?: true;
+}
+
+/** A part or a body disappears or appears gently. */
+export interface AnimationFadeMove {
+  /** As in AnimationJointMove. */
+  id: string;
+  kind: "fade";
+  /** Id of an occurrence or a body, as AnimationPlaceMove.part. */
+  target: string;
+  /** true: it is gone at the end; false: it is there at the end. */
+  hidden: boolean;
+  /** When it begins, in milliseconds from the beginning of the animation. start + duration is at most maxAnimationEndMs (bad_document otherwise). */
+  start: number;
+  /** How long it takes, in milliseconds. */
+  duration: number;
+  /** It runs at an even speed. Absent: it starts and stops gently. */
+  even?: true;
+}
+
+/** The camera goes to a saved view. */
+export interface AnimationViewMove {
+  /** As in AnimationJointMove. */
+  id: string;
+  kind: "view";
+  /** Id of the view (NamedView). One the document does not have is a lost target (as in AnimationJointMove). */
+  view: string;
+  /** When it begins, in milliseconds from the beginning of the animation. start + duration is at most maxAnimationEndMs (bad_document otherwise). */
+  start: number;
+  /** How long it takes, in milliseconds. */
+  duration: number;
+  /** It runs at an even speed. Absent: it starts and stops gently. */
+  even?: true;
+}
+
+/** The camera goes around what it looks at, about the vertical axis. */
+export interface AnimationTurntableMove {
+  /** As in AnimationJointMove. */
+  id: string;
+  kind: "turntable";
+  /** How far it goes around, in degrees; 360 is once, a negative value the other way. */
+  by: number;
+  /** When it begins, in milliseconds from the beginning of the animation. start + duration is at most maxAnimationEndMs (bad_document otherwise). */
+  start: number;
+  /** How long it takes, in milliseconds. */
+  duration: number;
+  /** It runs at an even speed. Absent: it starts and stops gently. */
+  even?: true;
+}
+
+/** A text at the bottom of the picture, there from the beginning of the move to its end. */
+export interface AnimationTextMove {
+  /** As in AnimationJointMove. */
+  id: string;
+  kind: "text";
+  /** Not empty and at most maxAnimationTextChars characters (bad_document otherwise). */
+  text: string;
+  /** When it begins, in milliseconds from the beginning of the animation. start + duration is at most maxAnimationEndMs (bad_document otherwise). */
+  start: number;
+  /** How long it takes, in milliseconds. */
+  duration: number;
+  /** It runs at an even speed. Absent: it starts and stops gently. */
+  even?: true;
+}
+
+/** One move of an animation, told apart by kind. Stored is only where it ends; it starts from what holds when it begins. */
+export type AnimationMove = AnimationJointMove | AnimationPlaceMove | AnimationExplodeMove | AnimationFadeMove | AnimationViewMove | AnimationTurntableMove | AnimationTextMove;
+
+/** A named animation of the document: moves in time. It never changes the model. Moves of the same target that overlap are no error (the one that begins later counts), nor is a move whose target is gone. */
+export interface Animation {
+  /** Kind letter z plus a number from the document counter nextId (z11); unique in the whole document, also among the moves, never reused. Not empty (bad_document otherwise). */
+  id: string;
+  /** As the user sees it: not empty and at most maxAnimationNameChars characters (bad_document otherwise). */
+  name: string;
+  /** The camera at the beginning, kept when the first move of the camera (view or turntable) is made, so the animation looks the same from wherever it is played. A pose no camera can be set to is bad_document. Absent: the camera is free until such a move. */
+  startView?: ViewPose;
+  /** The moves in the order they were made. The rows of the time line are in the order of the first move of each target, so the order says nothing about time. At most maxAnimationMoves (bad_document otherwise). */
+  moves: AnimationMove[];
+}
+
+/** One side of a joint: a part and the geometry of it the joint stands on. The geometry gives a frame (a point, the axis Z and the direction X) in the coordinates of that part; the application works it out from the last rebuild, never from the part's first position. */
+export interface JointSide {
+  /** The occurrences on the way from the space of the joint to the part this side lies on, from the outside in: the first one lies in the space of Joint.in and is the part the joint moves or holds; each further one lies in the space of the component of the one before (bad_document otherwise). Empty: the geometry of the space of the joint itself, which stays where it is. An occurrence the document does not have is bad_document. */
+  path: string[];
+  /** The geometry the side stands on, with the persistent names steps use, in the space of the component of the last occurrence of path (the space of the joint when path is empty): its origin planes, axes and point, a construction step, a face, edge or corner of a body, a point or curve of a sketch. Never geometry of another space. A reference that names nothing of that space, or that the last rebuild cannot find, is a lost reference: the joint is not applied and its parts stay where they are; that is no error of the document. */
+  ref: GeomRef;
+  /** The direction X of the frame, in the same coordinates, stored when the joint is made so that the frame never turns about its axis when the geometry changes; made perpendicular to the axis whenever the joint is applied. Finite and not the zero vector (bad_document otherwise). Absent: worked out from the axis alone. */
+  x?: Vec3;
+}
+
+/** How far one value of a joint may go, and where it rests, in the unit of the value (mm for a distance, degrees for an angle). Every field is optional: a missing min or max is no limit on that side. min is not above max (bad_document otherwise); a distance is at most maxModelExtentMm in absolute value (limit_exceeded otherwise). A value outside its limits is no error of the document: the application cuts it to them when the joint is moved. */
+export interface JointLimit {
+  /** The lowest value. Absent: no limit below. */
+  min?: number;
+  /** The highest value. Absent: no limit above. */
+  max?: number;
+  /** The value of the rest position, cut to min and max when it is used. Absent: 0. */
+  rest?: number;
+}
+
+/** A joint that follows another one: its one value is ratio times the one value of the joint it follows, and moving either moves the other. Both joints have exactly one value (revolute or slider), the followed one is another joint of the document that follows none itself (bad_document otherwise). */
+export interface JointLink {
+  /** Id of the joint it follows. */
+  joint: string;
+  /** Value of this joint per unit of the value of the followed one, in the units of the two values (degrees or mm); finite and not 0 (bad_document otherwise). 1: the same value; -1: the opposite way; 2: twice as far. */
+  ratio: number;
+}
+
+/** Two parts of an assembly connected so that one moves on the other: side b sits on side a like this: the frame of a, turned half about its X axis when flip is set (the Z axes then face each other), then asBuilt, or the offset along Z and the angle about Z, then the motion of the kind with its values, then the inverse of the frame of b. A rigid joint is computed like every other one; parts are never merged. A joint lies in a component and works in that component's space: it joins two parts of that space, or one part with the geometry of the space itself. Neither side may be the part of the other (bad_document). */
+export interface Joint {
+  /** Kind letter j plus a number from the document counter nextId (j12); unique in the whole document, never reused. Not empty (bad_document otherwise). */
+  id: string;
+  /** The name the user sees in the folder of joints of the component. */
+  name: string;
+  /** Id of the component the joint belongs to (root: the top one); its space is the joint's space, and the browser shows the joint in the folder of joints of that component. An unknown id is bad_document. */
+  in: string;
+  /** rigid: no motion. revolute: a turn about Z. slider: a move along Z. cylindrical: a move along Z and a turn about it. pinSlot: a move along X and a turn about Z through the moved point. planar: a move along X and Y and a turn about Z. ball: any turn about the point. */
+  kind: "rigid" | "revolute" | "slider" | "cylindrical" | "pinSlot" | "planar" | "ball";
+  /** The side the other one sits on. */
+  a: JointSide;
+  /** The side that sits on a. */
+  b: JointSide;
+  /** The side whose part moved when the joint was made; the part of the other side stayed. When nothing holds the parts of a group of joints in place (no fixed occurrence, no geometry of the space), the part of the other side of the joint with the lowest id stays where it is. */
+  moves: "a" | "b";
+  /** The other of the two positions (chosen with Tab when the joint is made): the frame of a is turned half about its X axis, so the Z axes of the two sides face each other. Absent: not turned. */
+  flip?: true;
+  /** Distance along Z between the two frames, in mm, at most maxModelExtentMm in absolute value (limit_exceeded otherwise). Absent: 0. Not together with asBuilt (bad_document). */
+  offset?: number;
+  /** Turn about Z between the two frames, in degrees. Absent: 0. Not together with asBuilt (bad_document). */
+  angle?: number;
+  /** Made as built: the parts stayed where they were, and this is where frame b lay in the (flipped) frame a at that moment, at values all 0. It takes the place of offset and angle, and also holds a shift or a tilt they could not. The turn is a unit quaternion within 1e-6 (bad_document otherwise); the move is within maxModelExtentMm (limit_exceeded otherwise). Absent: not as built. */
+  asBuilt?: OccurrencePlace;
+  /** Where the joint stands now, one value per degree of freedom in this order: rigid none; revolute the angle; slider the distance; cylindrical the distance and the angle; pinSlot the distance along X and the angle; planar the distances along X and Y and the angle; ball the turn as a rotation vector (axis times angle). Distances in mm, each at most maxModelExtentMm in absolute value (limit_exceeded otherwise), angles in degrees. Another count than the kind has is bad_document. */
+  values: number[];
+  /** The limits and the rest position of each value, in the order of values; as many entries as values (bad_document otherwise), none for a ball (bad_document otherwise). Absent: no limits, the rest position at 0. */
+  limits?: JointLimit[];
+  /** The joint holds nothing: it is not applied, its parts stay where they are stored, and it keeps its values for when it is switched on again. Absent: it holds. */
+  suppressed?: true;
+  /** The eye of the joint is off: its sign is not shown in the view. The joint holds all the same. Absent: shown. */
+  hidden?: true;
+  /** The joint follows another one in a ratio. Absent: it moves on its own. */
+  link?: JointLink;
+}
+
+/** A component that is the part of another project file. Everything of that file is embedded, so the document needs the file for nothing: it opens, computes and exports without it. What belongs to the part carries the mark of the component in its ids (component h1 and its mark bz: fbz3, bbz57; see HalfCubeDocument), and the part as a whole changes only when a newer state of the file is taken over or the link is removed. The component has a space of its own, holds nothing that does not belong to the part, and nothing of the part lies outside it (bad_document otherwise). A link whose component belongs to another linked part came in with that part. */
+export interface FileLink {
+  /** Id of the component that holds the part (h12); never root, and at most one link per component. An unknown id is bad_document. */
+  component: string;
+  /** documentId of the project in the file: how a file that was renamed or moved is recognised, and how a project is kept from holding itself. 1 to maxLinkDocumentIdChars characters without control and direction characters. */
+  document: string;
+  /** historyDigest of the state that is embedded: 64 lowercase hex characters. A file with another one holds another state. */
+  digest: string;
+  /** Name of the file with its extension (Bein.hcube), for display and for looking for it next to this project. A plain name, never a path: 1 to maxLinkFileNameChars characters, none of them / \ : * ? " < > | or a control or direction character, no dot or space at the end, no device name of Windows. */
+  file: string;
+  /** Folder of the file relative to that of this project, its names separated with / (../Teile): at most two leading .. , then only folder names under the same rules as file; at most maxLinkFolderChars characters. Absent: the file is looked for next to this project. Never on a link that came in with another part. */
+  folder?: string;
+  /** nextId of the project in the file when the state was taken over. The counter of a project never goes down, so a file with a lower one holds an older state or went another way. */
+  counter: number;
+}
+
 /** A physical material of the document: what a body is made of (its density, for the mass). The values are a copy, so the document gives the same mass without the library. The engine checks the density and the ids and computes nothing from them. */
 export interface PhysicalMaterial {
   /** Kind letter x plus a number from the document counter nextId. */
@@ -783,6 +1051,65 @@ export interface FaceAppearance {
   face: string;
   /** Id of the appearance (document.appearances). */
   appearance: string;
+}
+
+/** An orientation as a unit quaternion: x, y, z the axis times the sine of half the angle, w the cosine of half the angle. Its length is 1 within 1e-6 (bad_document otherwise). */
+export interface Quaternion {
+  x: number;
+  y: number;
+  z: number;
+  w: number;
+}
+
+/** Where an occurrence lies in the space of the component it is in: a point p of the component lies at move + turn * p. Rigid, so never mirrored and never scaled. */
+export interface OccurrencePlace {
+  /** Where the origin of the component lies, in mm; each coordinate at most maxModelExtentMm in absolute value (limit_exceeded otherwise). */
+  move: Vec3;
+  turn: Quaternion;
+}
+
+/** One place of a component. A component with at least one occurrence has a space of its own: its steps and those of the components below it use only geometry of that space, and what it shows is drawn once per place. A step that uses, changes or makes something of another space is bad_document. The component an occurrence lies in is named, not one of its occurrences: when that component is itself at several places, this one is there at each of them. The components and what they lie in form no circle. */
+export interface Occurrence {
+  /** Kind letter i plus a number from the document counter nextId (i12); unique in the whole document, never reused, and without the characters / and @ (a place is written as the ids on the way to it, i7/i3). */
+  id: string;
+  /** Id of the component that is placed; never root. An unknown id is bad_document. */
+  component: string;
+  /** Id of the component it lies in (root: the top one). An unknown id is bad_document. */
+  in: string;
+  /** Where it lies in that component. Absent: not moved and not turned. */
+  place?: OccurrencePlace;
+  /** A name the user gave this place. Absent: the name of the component with a number (Halter:2), which the application works out. */
+  name?: string;
+  /** The eye of this place is off: what it holds is not shown here, the other places stay. Absent: shown. */
+  hidden?: true;
+  /** The place stays where it is. Absent: it can be moved. */
+  fixed?: true;
+  /** How far the part was dragged by hand in the exploded view, in mm and in the coordinates of the component it lies in, on top of where the view puts it when fully open. Each coordinate at most maxModelExtentMm in absolute value (limit_exceeded otherwise). Absent: not dragged. Display only: it never changes the place. Needs format 7 (bad_document otherwise). */
+  explode?: Vec3;
+}
+
+/** Light, ground, shape and lens of the pictures of a document. How good and how large a picture gets, and what calculates it, belong to the user and are not stored here. */
+export interface RenderSetup {
+  /** The light everything else starts from: bright and even, soft from the side, warm with long shadows, bright edges before black. */
+  mood: "studio" | "window" | "evening" | "dark";
+  /** Degrees the whole light is turned about the vertical, on top of the mood. */
+  direction: number;
+  /** 0: as the mood has it. */
+  brightness: number;
+  /** 0: hard shadows, 100: very soft ones, 50: as the mood has them. */
+  shadow: number;
+  /** Colour of the light: below 0 cooler, above 0 warmer than the mood. */
+  warmth: number;
+  /** The ground mirrors the bodies. */
+  mirror: boolean;
+  /** No background and no ground, only the shadow. */
+  transparent: boolean;
+  /** Shape of the picture: 16:9, 4:3, 1:1, 4:5. */
+  aspect: "wide" | "classic" | "square" | "portrait";
+  /** Lens in mm for a picture 24 mm high. The camera moves nearer or farther, so what it looks at keeps its size. Absent: the lens of the 3D view. No effect in an orthographic view. */
+  focalLength?: number;
+  /** How blurred everything gets that is nearer or farther than what the camera looks at; 0: all is sharp. No effect in an orthographic view. */
+  blur: number;
 }
 
 /** A whole body in a selection set. */
@@ -2305,15 +2632,17 @@ export interface Body {
   faceAppearances?: FaceAppearance[];
   /** Place of the body among the bodies of the step that creates it, counted from 0: a step that makes several bodies (a pattern, a mirror, copies, the pieces of a split) gives its k-th result to the body of place k. Needed only when those bodies lie in several components, where the component lists no longer say the order. Either every body of a step has it, each number from 0 to their count - 1 once, or none has; a step whose bodies lie in several components needs it (bad_document otherwise). Absent: the order of the component lists. The engine takes the order of the component lists, so it refuses a document whose lists do not give the order of the places (bad_document); the application sends the bodies of a document in that order. */
   place?: number;
+  /** How far the body was dragged by hand in the exploded view, in mm and in the coordinates of its component, on top of where the view puts it when fully open; the same at every place of the component. Each coordinate at most maxModelExtentMm in absolute value (limit_exceeded otherwise). Absent: not dragged. Display only: it never changes where the body lies, and the engine reads it only for that check. Needs format 7 (bad_document otherwise). */
+  explode?: Vec3;
 }
 
-/** A component: a named part of the document with its bodies. The steps of the timeline name the component they belong to. The list of components is flat and parent makes the tree; the top component has the id root and stands first. A component has no placement of its own: all components share the coordinate system of the document, and which component a body or a step is in changes nothing about what is computed. */
+/** A component: a named part of the document with its bodies. The steps of the timeline name the component they belong to. The list of components is flat and parent makes the tree; the top component has the id root and stands first. A component without occurrences shares the coordinate system of the component it lies in and is there once. One with occurrences (HalfCubeDocument.occurrences) has a space of its own, shared by the components below it, and lies wherever its occurrences put it. Which component a body or a step is in changes nothing about what is computed. */
 export interface Component {
   /** root for the top component, otherwise the kind letter h plus a number from the document counter nextId (h12). */
   id: string;
   /** As the user sees it. The application keeps the names of components with the same parent different; the engine does not check it. */
   name: string;
-  /** Id of the component this one lies in. Absent: directly below root. root has none. An unknown id, a circle and more than maxComponentDepth levels are bad_document. */
+  /** Id of the component this one lies in. Absent: directly below root, or the component has occurrences, which say where it lies (it has no parent then, bad_document otherwise). root has none. An unknown id, a circle and more than maxComponentDepth levels are bad_document. */
   parent?: string;
   /** Number of the colour the component is marked with in the tree and the timeline, never a colour value: the theme has a row of colours, and a number beyond its end starts again at its beginning. It is not the colour of the bodies. Absent: chosen by the application (automatic). The engine does not read it. */
   color?: number;
@@ -2540,7 +2869,7 @@ export type Analysis = ZebraAnalysis | CurvatureMapAnalysis | CurvatureCombAnaly
 
 /** A HalfCube document: the timeline with its sketches and extrusions plus the components with their bodies. */
 export interface HalfCubeDocument {
-  /** Document format version (constant documentFormat, which says what each version brought). model.sync reads every version up to documentFormat; document.pack writes documentFormat only, so an opened older document is upgraded first. */
+  /** Document format version (constant documentFormat, which says what each version brought). model.sync reads every version up to documentFormat; document.pack takes only the smallest version that covers the document (10 when it has the field render, otherwise 9 when it has the field links, otherwise 8 when it has the field animations, otherwise 7 when an occurrence or a body has the field explode, otherwise 6 when it has the field joints, otherwise 5 when it has the field occurrences, otherwise documentFormatPlain), so an opened older document is upgraded first. */
   format: number;
   documentId: string;
   settings: DocumentSettings;
@@ -2550,6 +2879,16 @@ export interface HalfCubeDocument {
   nextParameter?: number;
   parameters: Parameter[];
   components: Component[];
+  /** The places of the components that have a space of their own (Occurrence), in the order they were made. Absent: none, every component lies once in the space of the one around it. A document with this field has the format version 5, or 6 when it also has joints. The engine checks the list and computes nothing from it; the application leaves it out of model.sync, so placing a component builds nothing again. */
+  occurrences?: Occurrence[];
+  /** The joints between the parts of the assemblies (Joint), in the order they were made; the browser shows those of a component in its folder of joints. Absent: none. A document with this field has the format version 6 and occurrences (a joint moves an occurrence). At most maxDocumentJoints. The engine checks the list and computes nothing from it at a rebuild; the application leaves it out of model.sync, so making or moving a joint builds nothing again, and works out the places of the parts itself (assembly.solve for loops). */
+  joints?: Joint[];
+  /** The animations of the document (Animation), in the order they were made. Absent: none. A document with this field has the format version 8, or 9 when it also has links. At most maxAnimations. The engine checks the list and computes nothing from it; the application leaves it out of model.sync, so a change of an animation builds nothing again. */
+  animations?: Animation[];
+  /** The components that are the part of another project file (FileLink), in the order they were put in. Absent: none. A document with this field has the format version 9 and occurrences (a linked component has a space of its own). At most maxDocumentLinks. The engine checks the list and computes nothing from it; the application leaves it out of model.sync, and it alone keeps the parts from being changed. */
+  links?: FileLink[];
+  /** How pictures of the document are made (RenderSetup). Absent: the setup every document begins with. A document with this field has the format version 10. The engine computes nothing from it; the application leaves it out of model.sync. */
+  render?: RenderSetup;
   timeline: Feature[];
   /** Id of a timeline step: the rollback marker stands just before it, the steps from it on are not built (StepStatus.state rolledBack) and a new step is inserted at the marker. Absent: no rollback, every step is built. An id that is no step of the timeline is bad_document. */
   rollbackBefore?: string;
@@ -2628,8 +2967,8 @@ export interface Limits {
 
 /** Which size limit was exceeded (error code limit_exceeded): one of a project file, or one of the model. The UI builds the translated text from these three values. */
 export interface LimitDetail {
-  /** Which limit: the size of the whole file, the number of entries, the unpacked size of manifest.json, history.json or the thumbnail, the thumbnail's width or height in pixels, the total unpacked size, the compression ratio of an entry, the nesting depth of a JSON text, the length of an entry name; the absolute value of a length or coordinate in mm (maxModelExtentMm), the number of constraints and dimensions of a sketch, the number of points, lines and circles of a sketch (its own), the number of projected points, lines, circles and arcs sent with sketch.solve, the number of places of one pattern of a sketch (maxPatternInstances), the values all patterns of a sketch copy into the solver (maxPatternCopiedValues; pattern, perPlace and maxPlaces then say how many places the named pattern may have), the size of the largest connected group of a sketch the solver would get (maxSolverGroupSize), the places the answer of sketch.curveOps op cuts would list (maxCurveCuts), the size and the triangles of a mesh file (maxMeshBytes, maxMeshTriangles), the pairs inspect.interference would compare (maxInterferencePairs), the size of an exported file (maxExportBytes). */
-  what: "fileBytes" | "entries" | "manifestBytes" | "historyBytes" | "thumbnailBytes" | "thumbnailPixels" | "unpackedBytes" | "compressionRatio" | "jsonDepth" | "entryNameBytes" | "modelExtent" | "sketchConstraints" | "sketchGeometry" | "projectedGeometry" | "patternInstances" | "patternValues" | "solverGroup" | "curveCuts" | "meshBytes" | "meshTriangles" | "interferencePairs" | "exportBytes" | "cadBytes" | "shapeBytes" | "importBodies" | "importFaces" | "importComponents" | "assemblyDepth";
+  /** Which limit: the size of the whole file, the number of entries, the unpacked size of manifest.json, history.json or the thumbnail, the thumbnail's width or height in pixels, the number of rendered pictures, the size of one or of all of them, the width or height of one in pixels, the total unpacked size, the compression ratio of an entry, the nesting depth of a JSON text, the length of an entry name; the absolute value of a length or coordinate in mm (maxModelExtentMm), the number of constraints and dimensions of a sketch, the number of points, lines and circles of a sketch (its own), the number of projected points, lines, circles and arcs sent with sketch.solve, the number of places of one pattern of a sketch (maxPatternInstances), the values all patterns of a sketch copy into the solver (maxPatternCopiedValues; pattern, perPlace and maxPlaces then say how many places the named pattern may have), the size of the largest connected group of a sketch the solver would get (maxSolverGroupSize), the places the answer of sketch.curveOps op cuts would list (maxCurveCuts), the size and the triangles of a mesh file (maxMeshBytes, maxMeshTriangles), the pairs inspect.interference would compare (maxInterferencePairs), the size of an exported file (maxExportBytes). */
+  what: "fileBytes" | "entries" | "manifestBytes" | "historyBytes" | "thumbnailBytes" | "thumbnailPixels" | "pictureCount" | "pictureBytes" | "picturesBytes" | "picturePixels" | "unpackedBytes" | "compressionRatio" | "jsonDepth" | "entryNameBytes" | "modelExtent" | "sketchConstraints" | "sketchGeometry" | "projectedGeometry" | "patternInstances" | "patternValues" | "solverGroup" | "curveCuts" | "meshBytes" | "meshTriangles" | "interferencePairs" | "exportBytes" | "cadBytes" | "shapeBytes" | "importBodies" | "importFaces" | "importComponents" | "assemblyDepth";
   /** What was found (bytes, pixels, a count, a ratio, a depth or mm, as what says; for modelExtent the absolute value). When the engine stopped at the limit without reading further, the first value past it. */
   actual: number;
   /** The limit (the matching constant). */
@@ -3112,7 +3451,7 @@ export interface BodyResult {
   bodyId: string;
   /** Last step that changed this body successfully. */
   featureId: string;
-  /** Changes only when the geometry or the display accuracy changed; the UI can keep an unchanged mesh (and need not be sent it again: model.sync.heldMeshes). */
+  /** Stands for the body as its step left it: the geometry, the names of its faces, edges and corners, and the display accuracy. While it stays the same the UI can keep the mesh and what came with it (and need not be sent them again: model.sync.heldMeshes, omitHeldBodies). */
   meshKey: string;
   /** Built or changed by a step listed in model.sync previewFeatures (any of the steps that make its state). */
   preview: boolean;
@@ -3129,6 +3468,8 @@ export interface BodyResult {
   kind?: "solid" | "mesh";
   /** Centre of mass and moments of inertia at density 1. Absent for a mesh body whose surface is not closed and when the kernel finds no centre; older engines leave it out. */
   mass?: BodyMass;
+  /** true: the application has everything about this body already, from the answer it named for this meshKey (model.sync.omitHeldBodies). Only bodyId, featureId, meshKey, preview and mesh (which is held as well) count then; the rest is left out: volume, area and bbox are 0, faces and edges are empty, vertices, kind and mass are absent. Nothing left out can have changed: the mesh key is made from everything the names and values follow from. Absent: the body comes with everything. */
+  held?: boolean;
 }
 
 /** Centre of mass and inertia of a body at density 1, so nothing of it changes with the material: the mass is BodyResult.volume times the density, the inertia of a material is inertia times the density. Exact within rounding for a body without free-form geometry. */
@@ -3237,6 +3578,27 @@ export interface ProjectMesh {
   data: BufferRef;
 }
 
+/** A rendered picture inside a .hcube container (entry pictures/<checksum>.png). It belongs to the project, not to its history: undo does not touch it. */
+export interface ProjectPicture {
+  /** SHA-256 of the PNG, 64 lowercase hex characters; it names the picture. */
+  checksum: string;
+  width: number;
+  height: number;
+  /** When it was finished, UTC, ISO 8601; at most 40 characters. */
+  createdAt: string;
+  /** RenderSetup.mood it was made with. */
+  mood: "studio" | "window" | "evening" | "dark";
+  quality: "draft" | "standard" | "fine" | "veryFine" | "ultra";
+  /** Calculated per pixel. */
+  samples: number;
+  /** It has no background. */
+  transparent: boolean;
+  /** It was stopped before it was finished and kept as it was. */
+  stopped: boolean;
+  /** The PNG inside the payload. */
+  data: BufferRef;
+}
+
 /** A face of an imported body whose colour in the file differs from the body's own. */
 export interface ImportedFaceColor {
   /** Its number: the step names it <step>:face:<face>. */
@@ -3276,6 +3638,30 @@ export interface ImportedComponent {
   repeated?: true;
 }
 
+/** One place of a component the file places more than once (cad.read with places). */
+export interface ImportedOccurrence {
+  /** The component that is placed, as its place in cadReadResult.components; it names no parent there. */
+  component: number;
+  /** The component it lies in, in the same list. Absent: the top of the file. */
+  in?: number;
+  /** Where it lies in the space of that component. Absent: not moved and not turned. */
+  at?: OccurrencePlace;
+  /** The name the file gives this place, when it has one that differs from the component's. At most 200 characters, control characters removed. */
+  name?: string;
+}
+
+/** The bodies of one space of a file that was read with places, in a shape file of their own: a cadImport step makes bodies of one space only. */
+export interface ImportedSpace {
+  /** The component whose space it is, as its place in cadReadResult.components. Absent: the space of the file itself, which every component without occurrences shares. */
+  component?: number;
+  /** SHA-256 of the shape file, 64 lowercase hex characters. */
+  checksum: string;
+  /** The shape file inside the payload; at most maxShapeBytes. */
+  file: BufferRef;
+  /** How many bodies it holds: the next ones of cadReadResult.bodies, the spaces one after the other. */
+  bodies: number;
+}
+
 /** One object of a 3MF file that a body can be made of, where a build item is put together from several (an object with components). */
 export interface MeshPiece {
   /** What a meshImport step stores to take this piece (MeshImportFeature.part). */
@@ -3298,6 +3684,12 @@ export interface ExportComponent {
   name: string;
   /** The id of the component it lies in, which stands before this one in the list (otherwise bad_message). Absent: it lies at the top. */
   parent?: string;
+  /** Where its coordinates lie in those of its parent, or of the file at the top. The limits are those of inspect.measure (otherwise bad_message, limit_exceeded). Absent: not moved. */
+  at?: OccurrencePlace;
+  /** What this component is a place of: components with the same text here and the same content (bodies and components in it, with their names and places) are one part in step and 3mf files, placed several times. At most 200 characters, no control characters. Absent: it is written for itself. */
+  of?: string;
+  /** The name of this place, beside the name of the part: the name of the instance in step files. At most 200 characters, no control characters. Absent or empty: the name of the part. */
+  placeName?: string;
 }
 
 /** One part of a 3MF file: a build item with the triangles of its object and of the components it is made of, placed by their transforms. */
@@ -3457,6 +3849,10 @@ export interface InterferencePair {
   /** Body id; a comes before b in the request. */
   a: string;
   b: string;
+  /** The entry of the request a is, counted from 0. Present when the request had at: a body can then be there several times. */
+  aEntry?: number;
+  /** The same for b. */
+  bEntry?: number;
   /** The shared volume in mm^3, greater than 0. */
   volume: number;
   /** Of the shared volume. */
@@ -3470,6 +3866,10 @@ export interface TouchingPair {
   /** Body id; a comes before b in the request. */
   a: string;
   b: string;
+  /** As InterferencePair.aEntry. */
+  aEntry?: number;
+  /** As InterferencePair.bEntry. */
+  bEntry?: number;
   /** A place where they touch. */
   point: Vec3;
 }
@@ -3479,8 +3879,129 @@ export interface FailedPair {
   /** Body id; a comes before b in the request. */
   a: string;
   b: string;
+  /** As InterferencePair.aEntry. */
+  aEntry?: number;
+  /** As InterferencePair.bEntry. */
+  bEntry?: number;
   /** kernel_failed. */
   problem: Problem;
+}
+
+/** One side of a joint, in the coordinates of its part: an origin, the axis z and the direction x (unit vectors, perpendicular to each other, both within 1e-6); y is z cross x. */
+export interface AssemblyFrame {
+  origin: Vec3;
+  z: Vec3;
+  x: Vec3;
+}
+
+/** A part of an assembly and where it lies now. */
+export interface AssemblyPart {
+  id: string;
+  /** A point p of the part is at move + turn * p. The start of the calculation; the limits are those of inspect.measure. */
+  place: OccurrencePlace;
+  /** The part stays exactly where it is. Default false. */
+  fixed?: boolean;
+}
+
+/** The range of one value of a joint (mm or radians). An end that is absent is open. */
+export interface AssemblyLimit {
+  min?: number;
+  max?: number;
+}
+
+/** The limits of a ball joint, in radians. */
+export interface AssemblyBallLimits {
+  /** The largest angle between the z axes of the two sides. */
+  cone?: number;
+  /** The smallest turn about z that is left when the tilt of the axis is taken out, -pi to pi. */
+  twistMin?: number;
+  twistMax?: number;
+}
+
+/** A value a joint is to take. */
+export interface AssemblyDrive {
+  /** Which value of the joint, in the order of its type. */
+  index: number;
+  /** mm or radians. */
+  value: number;
+}
+
+/** A joint between two parts. Side B sits on side A like this: frame A, the flip, the offset along z and the angle about z (or asBuilt instead of both), the motion of the type, the inverse of frame B. */
+export interface AssemblyJoint {
+  id: string;
+  /** The values of each type, lengths in mm and angles in radians: rigid none; revolute the angle about z; slider the way along z; cylindrical the way along z and the angle about z; pinSlot the way along x and the angle about z; planar the ways along x and y and the angle about z; ball the rotation vector (axis times angle). The way comes first, the turn is about the z axis through the moved origin. */
+  type: "rigid" | "revolute" | "slider" | "cylindrical" | "pinSlot" | "planar" | "ball";
+  /** Id of the part of side A. */
+  a: string;
+  /** Id of the part of side B. */
+  b: string;
+  frameA: AssemblyFrame;
+  frameB: AssemblyFrame;
+  /** A half turn about the x axis of frame A, so that the z axes of the two sides face each other. Default false. */
+  flip?: boolean;
+  /** Distance along z of the (flipped) frame, mm. Not used with asBuilt. Default 0. */
+  offset?: number;
+  /** Turn about z of the (flipped) frame, radians. Not used with asBuilt. Default 0. */
+  angle?: number;
+  /** What lies between the (flipped) frame A and frame B when all values are zero; replaces offset and angle. */
+  asBuilt?: OccurrencePlace;
+  /** The last values. A joint that is in no loop keeps them, cut to its limits. In a loop they say which whole turn an angle is in. */
+  values: number[];
+  /** The values this joint is to take; cut to its limits. The way there is gone in small steps. Each value at most once, for ball all three (otherwise bad_message). Absent or empty: not driven. */
+  drive?: AssemblyDrive[];
+  /** One entry per value, not for ball. */
+  limits?: AssemblyLimit[];
+  /** Only for ball. */
+  ball?: AssemblyBallLimits;
+}
+
+/** A point of a part that follows a target, purely by position. The joints hold exactly, the target is only a wish. The values of the joints between a fixed part and the dragged one are free, those of every other joint outside a loop are kept, so what hangs on a moved part goes along. */
+export interface AssemblyDrag {
+  /** Id of the dragged part; a fixed one does not move. */
+  part: string;
+  /** The point, in the coordinates of the part. */
+  point: Vec3;
+  /** Where it should go, in the coordinates the places are in. */
+  target: Vec3;
+}
+
+/** Where a part lies after assembly.solve. */
+export interface SolvedPart {
+  id: string;
+  place: OccurrencePlace;
+  /** How many independent motions the part has as a whole: those of the joints on the way to it that are in no loop, added up, and within a loop the ones the loop leaves it. Only with diagnose. */
+  dof?: number;
+}
+
+/** The values of a joint at the places of the answer. */
+export interface SolvedJoint {
+  id: string;
+  /** In the order of the type. An angle continues the last value over whole turns. A value that stands at a limit is exactly the limit. */
+  values: number[];
+  /** How far the two parts are from the nearest position the joint can make, mm. About 0 when the joint holds. */
+  distance: number;
+  /** The same for the turn, radians. */
+  angle: number;
+}
+
+/** A joint that takes part in a contradiction. */
+export interface AssemblyConflict {
+  joint: string;
+  /** How far the joint stays open when the parts are brought together as well as they can be, mm. */
+  distance: number;
+  /** The same for the turn, radians. */
+  angle: number;
+}
+
+/** A driven value that could not be reached. */
+export interface AssemblyUnreached {
+  joint: string;
+  /** Which value of the joint. */
+  index: number;
+  /** The value that was asked for, cut to the limits of the joint. */
+  wanted: number;
+  /** The value the joint has in the answer: the last one at which all joints hold. */
+  reached: number;
 }
 
 /** A radius of curvature and where it is. */
@@ -3558,7 +4079,7 @@ export interface MaxValueLimit {
 
 /** One body of export.bodies and what the file says about it. The engine keeps no names or colours: the application sends what the document holds. */
 export interface ExportBody {
-  /** Id of a body the last model.sync built; otherwise unknown_body. Each body at most once (otherwise bad_message). */
+  /** Id of a body the last model.sync built; otherwise unknown_body. Each body at most once for each component it is named in (otherwise bad_message), or as often as it is placed when every entry of it has at. */
   body: string;
   /** The name written into the file: the product of the part in STEP, the entity name in IGES, the object name in 3MF and OBJ (STL has no names). At most 200 characters (Unicode code points) and no control characters (otherwise bad_message); an empty name is written as the body id. */
   name: string;
@@ -3568,6 +4089,8 @@ export interface ExportBody {
   component?: string;
   /** The id of that component, at most 200 characters, no control characters. With components in the command: the component of the tree the body belongs to (one that is not in the list is bad_message). Without: STEP only, it tells components apart, so two components with the same name stay two assemblies; bodies with the same componentId are one assembly. Absent: the body lies at the top, or without components the bodies with the same component name are one assembly. */
   componentId?: string;
+  /** Where the body lies in the coordinates of its component, or of the file at the top. The limits are those of inspect.measure (otherwise bad_message, limit_exceeded). Absent: where it was built. */
+  at?: OccurrencePlace;
 }
 
 /** A body export.bodies wrote, with the mesh key it had in the last model.sync, so the application can tell a file of an older state of the body. */
@@ -3669,8 +4192,10 @@ export interface ModelSyncCommand {
   noCache?: boolean;
   /** Ids of steps that ended the engine while it built them (or meshed a body they left) in this program run, as the crash note on stderr named them (crashNotePrefix). They are not built: each fails with step_crashed, and the rebuild goes on as after any failed step, so a document with a step that crashes the kernel at every rebuild still opens and the step can be changed or suppressed. Ids that are no step of the timeline are ignored. Absent: every step is built. Never stored. */
   crashedSteps?: string[];
-  /** The body meshes the application holds and wants to keep. A body whose mesh is among them comes without its buffers (BodyMesh.held); everything else of the body, its faces and edges included, comes as always. The engine does so only when the mesh it would send is the very one the application holds: the key is that of the body, and the mesh has not been made again after the named revision. The key alone is no proof, because the same geometry can be cut into other triangles when it is meshed a second time (after a restart of the engine, or with noCache). Solids and mesh bodies alike; the display accuracy is part of the key. An entry that fits no body (an unknown or old key, a revision of before the mesh was made or not below this one), or that comes twice, is no error: its body comes in full. The application may therefore name every mesh it holds and must name none that it has dropped. Absent: every body comes in full. */
+  /** The body meshes the application holds and wants to keep. A body whose mesh is among them comes without its buffers (BodyMesh.held); everything else of the body, its faces and edges included, comes as always unless omitHeldBodies is set. The engine does so only when the mesh it would send is the very one the application holds: the key is that of the body, and the mesh has not been made again after the named revision. The key alone is no proof, because the same geometry can be cut into other triangles when it is meshed a second time (after a restart of the engine, or with noCache). Solids and mesh bodies alike; the display accuracy is part of the key. An entry that fits no body (an unknown or old key, a revision of before the mesh was made or not below this one), or that comes twice, is no error: its body comes in full. The application may therefore name every mesh it holds and must name none that it has dropped. Absent: every body comes in full. */
   heldMeshes?: HeldMesh[];
+  /** true: a body whose mesh is held (heldMeshes) comes without everything else about it too, its faces, edges, corners and values (BodyResult.held). The application then keeps what an answer said about a body together with its mesh. Absent or false: only the buffers are left out. Without heldMeshes it has no effect. */
+  omitHeldBodies?: boolean;
 }
 
 /** Builds a .hcube container (ZIP with manifest.json, history.json, an optional thumbnail, the mesh files of its meshImport steps and the shape files of its cadImport steps) from the canonical history.json text and returns its bytes; the engine writes the manifest (format id, format version, history digest, program version; no time, so the same document always gives the same bytes). It only works on bytes: where the file goes is not the engine's business. Carries a binary payload (send it with the request): The parts named by history, thumbnail and meshes, each starting at a multiple of payloadAlignment: the UTF-8 text of history.json and, optionally, the PNG of the thumbnail and the mesh files. history.json is hashed exactly as given, so the caller must send the canonical text. */
@@ -3684,6 +4209,8 @@ export interface DocumentPackCommand {
   thumbnail?: BufferRef;
   /** The mesh files and the shape files of the document, each checksum once (otherwise bad_message), each at most maxMeshBytes (a shape file maxShapeBytes), all entries of the container together at most maxUnpackedBytes. Every checksum a meshImport or cadImport step of the history names must be among them (otherwise bad_document: the file would lose its mesh), and the bytes must match their checksum (bad_message). Files no step names are left out of the container, so the application can send all it has. Absent: none. */
   meshes?: ProjectMesh[];
+  /** The rendered pictures of the project in their order, each checksum once; at most maxProjectPictures, each at most maxPictureBytes, together at most maxPicturesBytes. The bytes must be a PNG of that size and match the checksum (bad_message). Absent: none. */
+  pictures?: ProjectPicture[];
 }
 
 /** Reads a .hcube container and returns what is in it: the manifest facts, the history.json text, the thumbnail and the mesh files and shape files its meshImport and cadImport steps name. It checks the container structure and every limit (maxProjectFileBytes ... maxEntryNameBytes) before it decompresses, verifies the history digest and the checksum of every mesh file and shape file (a missing or different one is damaged_project_file) and refuses files of a newer format. It only works on bytes: where they came from is not the engine's business. Carries a binary payload (send it with the request): The .hcube file bytes, as named by file. */
@@ -3738,6 +4265,19 @@ export interface DiagnosticsHangCommand {
   ms?: number;
 }
 
+/** Finds places of the parts at which every joint holds. Every part that is not fixed is moved on its own and every joint, a rigid one too, brings its own equations; positions only, no masses and no forces. It starts at the places of the request and moves the parts as little as that allows, so of two possible positions it stays at the one the parts are in. A joint that is in no loop keeps its values (like a chain that is put together joint by joint); the values of the joints of a loop follow from the loop unless the request drives them. Nothing is kept between requests and the model of the last model.sync is not used. The answer does not depend on the order of the lists. Refused with bad_message: an id that appears twice, a joint of an unknown part or of one part with itself, a number of values or limits the joint type does not have, axes that are not perpendicular unit vectors, limits the wrong way round, more than maxAssemblyParts or maxAssemblyJoints. */
+export interface AssemblySolveCommand {
+  type: "assembly.solve";
+  /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */
+  id: number;
+  parts: AssemblyPart[];
+  joints: AssemblyJoint[];
+  /** A step of dragging: after the joints hold, the point of the part is brought as near to its target as they allow. */
+  drag?: AssemblyDrag;
+  /** Also count the degrees of freedom and the surplus equations (dof, redundant). Off while dragging: it costs more than the step itself. Default true. */
+  diagnose?: boolean;
+}
+
 /** For the faces of one body of the last model.sync: from which points the straight way along a direction out of the model is free and from which it is covered. The answer is a mesh of its own, the triangles of the faces cut along the borders between the two, so an obstacle that covers no corner of a face counts like any other. A face turned away from the direction is covered by its own material; a wall along the direction that nothing stands over counts as free. The other bodies cover with their display meshes, the body itself, which always counts, with its own mesh of the asked accuracy. A gap beside a curved wall along the direction that is narrower than these meshes are off can count as closed. */
 export interface AnalysisAccessibilityCommand {
   type: "analysis.accessibility";
@@ -3760,8 +4300,10 @@ export interface InspectInterferenceCommand {
   type: "inspect.interference";
   /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */
   id: number;
-  /** Ids of bodies the last model.sync built (otherwise unknown_body), each once and at least two (otherwise bad_message). A mesh body has no solid to compare and is refused with unsuitable_body. More than maxInterferencePairs pairs whose bounding boxes meet are refused with limit_exceeded (interferencePairs) before any pair is computed. */
+  /** Ids of bodies the last model.sync built (otherwise unknown_body), each once unless at is given and at least two (otherwise bad_message). A mesh body has no solid to compare and is refused with unsuitable_body. More than maxInterferencePairs pairs whose bounding boxes meet are refused with limit_exceeded (interferencePairs) before any pair is computed. */
   bodies: string[];
+  /** Where each entry of bodies lies, one place per entry (another number of them is bad_message); a body can then be named once per place. A point p of the body is at move + turn * p; the limits are those of inspect.measure. Every entry counts as a body of its own, also for maxInterferencePairs, and the pairs of the answer say which entries they are about. Absent: every body lies where it was built. */
+  at?: OccurrencePlace[];
   /** Also find the pairs that touch without sharing a volume (interferenceResult.touching); costs a distance query per pair whose bounding boxes meet. Default false. */
   touching?: boolean;
 }
@@ -3806,8 +4348,10 @@ export interface InspectSectionPropertiesCommand {
   type: "inspect.sectionProperties";
   /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */
   id: number;
-  /** Ids of bodies the last model.sync built (otherwise unknown_body), each once and at least one (otherwise bad_message). */
+  /** Ids of bodies the last model.sync built (otherwise unknown_body), each once unless at is given and at least one (otherwise bad_message). */
   bodies: string[];
+  /** Where each entry of bodies lies, one place per entry (another number of them is bad_message); a body can then be named once per place. A point p of the body is at move + turn * p; the limits are those of inspect.measure. Absent: every body lies where it was built. */
+  at?: OccurrencePlace[];
   plane: InspectPlane;
 }
 
@@ -3819,6 +4363,10 @@ export interface InspectMeasureCommand {
   a: MeasureRef;
   /** Absent: only a is measured. */
   b?: MeasureRef;
+  /** Where the body of a lies, when a is a body or a part of one (otherwise bad_message: geometry in coordinates is handed over where it is). Where it lies: a point p of the body is at move + turn * p. Any finite place up to (maxComponentDepth + 1) * maxModelExtentMm is taken (a place can be put together from one per level; more is limit_exceeded, modelExtent), and a turn whose length is not 1 is bad_message. Every place and direction of the answer is then that of the placed body. Absent: the body lies where it was built. */
+  aAt?: OccurrencePlace;
+  /** The same for b. One body can be measured against itself at another place. */
+  bAt?: OccurrencePlace;
 }
 
 /** Reads a mesh file (STL binary or ASCII, OBJ, 3MF) and keeps it for the meshImport steps that name its checksum, so the bytes are sent once and not with every model.sync. The engine forgets every mesh when it ends, and of the meshes no built step uses it drops the oldest once they take more than 256 MiB; the application sends a mesh again when a step fails with mesh_missing. Sending a mesh the engine already has is answered at once. Points at exactly the same place are joined. A file that cannot be read is mesh_unreadable with the reason, a file with more than maxMeshBytes bytes or maxMeshTriangles triangles limit_exceeded (meshBytes, meshTriangles). Carries a binary payload (send it with the request): The bytes of the mesh file, as named by file. */
@@ -3834,13 +4382,22 @@ export interface MeshLoadCommand {
   checksum?: string;
 }
 
-/** Writes bodies of the last model.sync into one file of an exchange format and returns its bytes. Lengths are millimetres in every format (STEP and IGES name the unit, 3MF has unit millimeter, STL and OBJ have no unit field). step: ISO 10303 AP242, the exact faces of the solid bodies with names and colours, through the OCCT writer. iges: IGES 5.3 trimmed faces with names and colours, through the OCCT writer. stl: binary STL, all bodies in one file. 3mf: one 3MF package (core specification) with one object per body, its name and its colour as a base material. obj: Wavefront OBJ text with one object (o) per body, no material file. The mesh formats cut the faces on a copy of each body (the body and its display mesh stay as they are) with the chord deviation and angle of quality; mesh bodies are written with their own triangles. Nothing is stored. */
+/** Cuts a body of the last model.sync into triangles as finely as the level veryFine, for a rendered picture. It works on a copy of the body without its triangles: the display mesh, its key and what is cached for the next rebuild stay as they are, whatever the display accuracy is. Nothing is kept. */
+export interface RenderMeshCommand {
+  type: "render.mesh";
+  /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */
+  id: number;
+  /** Id of a body the last model.sync built; otherwise unknown_body. A mesh body is unsuitable_body: its display mesh is all there is of it. */
+  body: string;
+}
+
+/** Writes bodies of the last model.sync into one file of an exchange format and returns its bytes. Lengths are millimetres in every format (STEP and IGES name the unit, 3MF has unit millimeter, STL and OBJ have no unit field). step: ISO 10303 AP242, the exact faces of the solid bodies with names and colours, through the OCCT writer. iges: IGES 5.3 trimmed faces with names and colours, through the OCCT writer. stl: binary STL, all bodies in one file. 3mf: one 3MF package (core specification) with one object per body, its name and its colour as a base material. obj: Wavefront OBJ text with one object (o) per body, no material file. What is at several places (ExportBody.at, ExportComponent.at) is in a step and a 3mf file once, with every place naming it; stl, obj and iges get a moved copy per place. The mesh formats cut the faces on a copy of each body (the body and its display mesh stay as they are) with the chord deviation and angle of quality; mesh bodies are written with their own triangles. Nothing is stored. */
 export interface ExportBodiesCommand {
   type: "export.bodies";
   /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */
   id: number;
   format: "step" | "iges" | "stl" | "3mf" | "obj";
-  /** The bodies in the order they go into the file; at least one (otherwise bad_message). */
+  /** The bodies in the order they go into the file; at least one (otherwise bad_message), and at most maxOccurrencePlaces once any of them or of the components names a place (limit_exceeded, occurrencePlaces). */
   bodies: ExportBody[];
   /** The tree of components the bodies lie in (ExportBody.componentId), each after the one it lies in, at most maxComponentDepth deep and maxImportComponents long. step: each is an assembly inside the one it lies in. 3mf: each is an object put together from the objects in it (components of the core specification), and the build places what lies at the top. obj: the names of the components around a body are the groups (g) of its object. iges and stl hold no tree and ignore it. A component without a body in it or below it is left out. Absent: no nesting (see ExportBody.component). */
   components?: ExportComponent[];
@@ -3923,6 +4480,8 @@ export interface CadReadCommand {
   id: number;
   /** The file inside the payload; at most maxCadFileBytes. */
   file: BufferRef;
+  /** Keep what the file places more than once as one component with its places (cadReadResult.occurrences) instead of one component per place. Its bodies are then in its own coordinates, told once, and kept in a shape file of their own (cadReadResult.spaces). A place that mirrors or scales is no place of a component: what it holds is read as without this field. The body limits count what is told. Default false. */
+  places?: boolean;
 }
 
 /** Hands the engine a shape file of a cadImport step (from a project file, or one cad.read made in an earlier run of the engine) and keeps it for the steps that name its checksum, so the bytes are sent once and not with every model.sync. The engine forgets every shape file when it ends, and of those no built step uses it drops the oldest once they take more than 256 MiB; the application sends a file again when a step fails with shape_missing. Sending a file the engine already has is answered at once. A file that is no shape file of this engine is cad_unreadable, one over maxShapeBytes limit_exceeded (shapeBytes). Carries a binary payload (send it with the request): The bytes of the shape file, as named by file. */
@@ -3951,6 +4510,7 @@ export type Command =
   | AnalysisEdgeCombCommand
   | DiagnosticsCrashCommand
   | DiagnosticsHangCommand
+  | AssemblySolveCommand
   | AnalysisAccessibilityCommand
   | InspectInterferenceCommand
   | AnalysisIsocurvesCommand
@@ -3959,6 +4519,7 @@ export type Command =
   | InspectSectionPropertiesCommand
   | InspectMeasureCommand
   | MeshLoadCommand
+  | RenderMeshCommand
   | ExportBodiesCommand
   | ExportSketchCommand
   | ModelMaxValueCommand
@@ -3984,6 +4545,7 @@ export const COMMAND_TYPES = [
   "analysis.edgeComb",
   "diagnostics.crash",
   "diagnostics.hang",
+  "assembly.solve",
   "analysis.accessibility",
   "inspect.interference",
   "analysis.isocurves",
@@ -3992,6 +4554,7 @@ export const COMMAND_TYPES = [
   "inspect.sectionProperties",
   "inspect.measure",
   "mesh.load",
+  "render.mesh",
   "export.bodies",
   "export.sketch",
   "model.maxValue",
@@ -4190,7 +4753,7 @@ export interface SketchCurveOpsResult {
   timeMs: number;
 }
 
-/** Answer to model.sync. Mesh buffers of all bodies are in the payload, except those the application holds already (BodyMesh.held). */
+/** Answer to model.sync. Mesh buffers of all bodies are in the payload, except those the application holds already (BodyMesh.held); with omitHeldBodies such a body has no names and values either (BodyResult.held). */
 export interface ModelResult {
   type: "modelResult";
   /** Id of the command this answers; null only for errors about unreadable messages. */
@@ -4214,7 +4777,7 @@ export interface DocumentPackResult {
   replyTo: number | null;
   /** The container inside the payload. */
   file: BufferRef;
-  /** Format version written to the manifest (constant documentFormat). */
+  /** Format version written to the manifest: that of the document, or documentFormatRender with pictures. */
   formatVersion: number;
   /** The digest written to the manifest: 64 lowercase hex characters (see historyDigestContext). */
   historyDigest: string;
@@ -4239,6 +4802,8 @@ export interface DocumentUnpackResult {
   thumbnail?: BufferRef;
   /** The mesh files the meshImport steps and the shape files the cadImport steps of the history name, each once, in the order the timeline first names them; absent when it names none. They are checked against their checksum but not read: send them with mesh.load and shape.load. */
   meshes?: ProjectMesh[];
+  /** The rendered pictures of the project in their order, checked against their size and checksum; absent when it has none. */
+  pictures?: ProjectPicture[];
 }
 
 /** Answer to analysis.surfaceCurvature. The mesh buffers are in the payload. */
@@ -4325,6 +4890,32 @@ export interface InterferenceResult {
   timeMs: number;
 }
 
+/** Answer to assembly.solve. An assembly that cannot be put together is a normal answer. The joints hold at every place it returns, except among parts whose joints contradict each other: those stay where the request had them. */
+export interface AssemblyResult {
+  type: "assemblyResult";
+  /** Id of the command this answers; null only for errors about unreadable messages. */
+  replyTo: number | null;
+  /** solved: every joint holds and every driven value is reached. redundant: the same, and the loops have more equations than they need without contradicting each other, as every flat linkage of hinges does (only with diagnose; without it the status is solved). unreachable: the joints hold, but a driven value could not be reached (unreached). contradictory: some joints cannot hold together (conflicting). unfinished: the calculation was ended at its limit of steps; the places are the last ones at which the joints hold, or those of the request. With several groups of parts the worst of them counts. */
+  status: "solved" | "redundant" | "unreachable" | "contradictory" | "unfinished";
+  /** Every part of the request, sorted by id. */
+  parts: SolvedPart[];
+  /** Every joint of the request, sorted by id. */
+  joints: SolvedJoint[];
+  /** The degrees of freedom the joints leave all parts together; driven and kept values count as free. A part without a joint that is not fixed has 6. In a position where a linkage could branch, those of the positions next to it. Only with diagnose, and only when no joints contradict each other; also left out, like that of the parts, when more than 200 parts are tied together by loops that share joints, because the count would take longer than everything else. */
+  dof?: number;
+  /** How many equations of the loops repeat others. Present when dof is. */
+  redundant?: number;
+  /** The joints that contradict each other: the others fit together as soon as any one of them is left out. Where joints contradict each other in several places that do not depend on each other, those of all places. Sorted by id; empty unless the status is contradictory. */
+  conflicting: AssemblyConflict[];
+  /** The driven values that were not reached. */
+  unreached: AssemblyUnreached[];
+  /** How far the dragged point is from its target, mm. Only with drag. */
+  dragDistance?: number;
+  /** Steps of the calculation. */
+  iterations: number;
+  timeMs: number;
+}
+
 /** Answer to inspect.minRadius. */
 export interface MinRadiusResult {
   type: "minRadiusResult";
@@ -4406,6 +4997,30 @@ export interface IsocurvesResult {
   timeMs: number;
 }
 
+/** Answer to render.mesh. The buffers are in the payload, laid out as in BodyMesh. */
+export interface RenderMeshResult {
+  type: "renderMeshResult";
+  /** Id of the command this answers; null only for errors about unreadable messages. */
+  replyTo: number | null;
+  body: string;
+  /** meshKey of the body; when it differs from the body the UI shows, the answer is out of date. */
+  meshKey: string;
+  /** The model.sync revision whose body was read. */
+  revision: number;
+  vertexCount: number;
+  triangleCount: number;
+  /** mm: what positions are relative to. */
+  origin: Vec3;
+  /** Float32 x, y, z per vertex. */
+  positions: BufferRef;
+  /** Float32 x, y, z per vertex, of the surface itself. */
+  normals: BufferRef;
+  /** Uint32, three per triangle, counter-clockwise seen from outside. */
+  indices: BufferRef;
+  /** Uint32 per triangle, index into BodyResult.faces of the body. */
+  triangleFace: BufferRef;
+}
+
 /** Answer to analysis.accessibility. The triangles are in the payload. */
 export interface AccessibilityResult {
   type: "accessibilityResult";
@@ -4474,15 +5089,19 @@ export interface CadReadResult {
   unitFromFile?: string;
   /** At least one. */
   bodies: ImportedBody[];
-  /** How many assemblies the file has; every place counts. components says what lies in what. */
+  /** How many assemblies the file has; every place counts, but with occurrences each assembly that has places counts once. components says what lies in what. */
   assemblies: number;
   /** The assemblies of the file, and its parts where a part is a component of its own, each before what lies in it. A part inside an assembly is one; in a file this program wrote, a part with one solid is a body of the assembly instead, because that is what the export writes a body as. Absent: the file has none. */
   components?: ImportedComponent[];
+  /** The places of the components the file places more than once, when the request asked for places. Absent: none, or not asked for. */
+  occurrences?: ImportedOccurrence[];
+  /** Present with occurrences: the shape file of each space that has bodies, in the order of bodies. checksum and file are then those of the first one. */
+  spaces?: ImportedSpace[];
   /** Top-level shapes that are no solid and no closed shell (open shells, faces, curves, points) and were left out. */
   skipped: number;
   /** How many other files the file refers to (documents and parts kept elsewhere), each counted once. None of them is read or looked for, so parts that are only there are missing. The names are not told. Absent: none. */
   otherFiles?: number;
-  /** Of all bodies together, mm. */
+  /** Of all bodies together, mm; with occurrences of the bodies in their own coordinates. */
   bbox: BoundingBox;
   timeMs: number;
 }
@@ -4599,10 +5218,12 @@ export type EngineMessage =
   | MeasureResult
   | SectionPropertiesResult
   | InterferenceResult
+  | AssemblyResult
   | MinRadiusResult
   | ExportResult
   | MaxValueResult
   | IsocurvesResult
+  | RenderMeshResult
   | AccessibilityResult
   | MeshLoadResult
   | CadReadResult
@@ -4630,6 +5251,7 @@ export interface CommandReplies {
   "analysis.edgeComb": EdgeCombResult;
   "diagnostics.crash": never;
   "diagnostics.hang": HangResult;
+  "assembly.solve": AssemblyResult;
   "analysis.accessibility": AccessibilityResult;
   "inspect.interference": InterferenceResult;
   "analysis.isocurves": IsocurvesResult;
@@ -4638,6 +5260,7 @@ export interface CommandReplies {
   "inspect.sectionProperties": SectionPropertiesResult;
   "inspect.measure": MeasureResult;
   "mesh.load": MeshLoadResult;
+  "render.mesh": RenderMeshResult;
   "export.bodies": ExportResult;
   "export.sketch": ExportResult;
   "model.maxValue": MaxValueResult;
@@ -4664,6 +5287,7 @@ export const REPLY_TYPES = {
   "analysis.edgeComb": "edgeCombResult",
   "diagnostics.crash": null,
   "diagnostics.hang": "hangResult",
+  "assembly.solve": "assemblyResult",
   "analysis.accessibility": "accessibilityResult",
   "inspect.interference": "interferenceResult",
   "analysis.isocurves": "isocurvesResult",
@@ -4672,6 +5296,7 @@ export const REPLY_TYPES = {
   "inspect.sectionProperties": "sectionPropertiesResult",
   "inspect.measure": "measureResult",
   "mesh.load": "meshLoadResult",
+  "render.mesh": "renderMeshResult",
   "export.bodies": "exportResult",
   "export.sketch": "exportResult",
   "model.maxValue": "maxValueResult",

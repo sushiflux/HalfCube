@@ -6,15 +6,17 @@
 // picture is always right; joining one waits until the caller has time for it (build), and until then the body is drawn alone.
 import * as THREE from "three/webgpu";
 import { attribute, int, ivec2, modelViewProjection, textureLoad, varying, vec4 } from "three/tsl";
-import { cellOf, joined, joined32, mergeMeshes, planChunks, type BatchItem } from "./batch.ts";
-import type { Bounds } from "./math.ts";
+import { cellOf, joined, joined32, mergeMeshes, planChunks, unionOf, type BatchItem } from "./batch.ts";
+import type { Bounds, Vec3 } from "./math.ts";
+import { placedNormals, placedXyz, writePlaced } from "./placed-content.ts";
+import type { At } from "./placed-frame.ts";
 import type { XyzArray } from "./render-origin.ts";
 import type { SilhouetteCandidates } from "./silhouette.ts";
 import type { LineStyle } from "./style.ts";
 import { DEPTH_SLOT_ADD, DEPTH_SLOT_SCALE } from "./three-depth-bias.ts";
 import { BodyMaterial, type ToneUniforms } from "./three-body-material.ts";
 import type { RoomUniforms } from "./three-glass.ts";
-import { LineLayer, type LayerGeometry } from "./three-lines.ts";
+import { LineLayer, placeBox, type LayerGeometry } from "./three-lines.ts";
 import { PREPASS_LAYER, REFLECT_NODE, REFLECT_PROPERTY } from "./three-quality.ts";
 
 type Vec4Node = THREE.Node<"vec4">;
@@ -114,6 +116,8 @@ class BatchMaterial extends BodyMaterial {
 export interface BatchWish<T> {
   body: T;
   bounds: Bounds;
+  /** Where the coordinates of the arrays below lie in the world; absent: they are those of the world. Another object means another place. */
+  at?: At;
   /** The faces, when they may be drawn in a chunk. */
   mesh: {
     positions: XyzArray;
@@ -173,6 +177,8 @@ interface Member<T> {
   wish: BatchWish<T>;
   /** What the member was merged from: another value means it must leave. */
   shape: readonly unknown[];
+  /** Where it lies in the buffers of the chunk. */
+  at: At;
   size: number;
   rows: number[];
 }
@@ -230,6 +236,11 @@ export interface BatchHost {
   parameters: THREE.MeshStandardNodeMaterialParameters;
   lineOrder: number;
   hiddenLineOrder: number;
+  /**
+   * A body that is moved stays in its chunk, which writes it at its new place (else it leaves the chunk). For a view that draws every picture many times: writing the
+   * vertices once is then far less work than a draw call per body in every pass.
+   */
+  follow?: boolean;
 }
 
 export class BodyBatches<T extends object> {
@@ -321,17 +332,24 @@ export class BodyBatches<T extends object> {
    * build(). The values of the bodies that stay are brought up to date.
    */
   want(wishes: readonly BatchWish<T>[]): void {
-    const stale = new Set<Chunk<T>>();
+    const stale = new Set<Chunk<T>>(), moved = new Map<Chunk<T>, Set<Member<T>>>();
     for (const part of PARTS) {
       const waiting = new Map<T, BatchWish<T>>();
       const left = new Set(this.where[part].keys());
       for (const wish of wishes) {
         const claim = claimOf(wish, part);
         const chunk = this.where[part].get(wish.body);
-        if (claim && chunk && chunk.key === claim.key && sameShape(chunk.members.get(wish.body)!.shape, claim.shape)) {
+        const member = chunk?.members.get(wish.body);
+        const stays = member !== undefined && (member.at === (wish.at ?? null) || this.host.follow === true);
+        if (claim && chunk && member && stays && chunk.key === claim.key && sameShape(member.shape, claim.shape)) {
           left.delete(wish.body);
-          const member = chunk.members.get(wish.body)!;
           member.wish = wish;
+          if (member.at !== (wish.at ?? null)) {
+            member.at = wish.at ?? null;
+            const list = moved.get(chunk);
+            if (list) list.add(member);
+            else moved.set(chunk, new Set([member]));
+          }
           if (part === "mesh") this.writeRows(member);
         } else if (claim) waiting.set(wish.body, wish);
       }
@@ -345,6 +363,36 @@ export class BodyBatches<T extends object> {
       this.waiting[part] = waiting;
     }
     for (const chunk of stale) this.make(chunk);
+    for (const [chunk, members] of moved) if (!stale.has(chunk)) this.moveIn(chunk, members);
+  }
+
+  /** Writes members at the place they have now into the buffers of their chunk. */
+  private moveIn(chunk: Chunk<T>, moved: ReadonlySet<Member<T>>): void {
+    // They are made from where the bodies were.
+    this.dropExtras(chunk);
+    const members = [...chunk.members.values()], bounds = unionOf(members.map((m) => m.wish.bounds)), object = chunk.object;
+    if (object instanceof LineLayer) {
+      for (const m of moved) {
+        const line = chunk.part === "edges" ? m.wish.edges! : m.wish.outlines!.candidates;
+        object.moveSegments(chunk.starts.get(m.wish.body)!, m.at, line, bounds);
+      }
+      return;
+    }
+    if (!object) return;
+    const { geometry, position } = object, anchor: Vec3 = [position.x, position.y, position.z];
+    const positions = geometry.getAttribute("position"), normals = geometry.getAttribute("normal");
+    let first = 0;
+    for (const m of members) {
+      const mesh = m.wish.mesh!;
+      if (moved.has(m)) {
+        const [x, y, z] = m.at?.move ?? [0, 0, 0], slots = { first, stride: 3 };
+        writePlaced(m.at, mesh.positions, [x - anchor[0], y - anchor[1], z - anchor[2]], positions.array as Float32Array, slots);
+        writePlaced(m.at, mesh.normals, [0, 0, 0], normals.array as Float32Array, slots);
+      }
+      first += mesh.positions.length;
+    }
+    positions.needsUpdate = normals.needsUpdate = true;
+    placeBox(geometry, bounds, anchor);
   }
 
   /**
@@ -369,7 +417,7 @@ export class BodyBatches<T extends object> {
         this.chunks.add(chunk);
         for (const wish of plan.items) {
           const claim = claimOf(wish, part)!;
-          const member: Member<T> = { wish, shape: claim.shape, size: claim.size, rows: part === "mesh" ? wish.mesh!.materials.map(() => this.table.take()) : [] };
+          const member: Member<T> = { wish, shape: claim.shape, at: wish.at ?? null, size: claim.size, rows: part === "mesh" ? wish.mesh!.materials.map(() => this.table.take()) : [] };
           if (part === "mesh") this.writeRows(member);
           chunk.members.set(wish.body, member);
           this.where[part].set(wish.body, chunk);
@@ -459,8 +507,12 @@ export class BodyBatches<T extends object> {
   }
 
   private lineGeometry(members: readonly Member<T>[], outline: boolean): LayerGeometry {
-    if (!outline) return { positions: joined(members.map((m) => m.wish.edges!.positions)) };
-    const all = members.map((m) => m.wish.outlines!.candidates);
+    const there = (m: Member<T>, xyz: XyzArray): XyzArray => (m.wish.at ? placedXyz(m.wish.at, xyz) : xyz);
+    if (!outline) return { positions: joined(members.map((m) => there(m, m.wish.edges!.positions))) };
+    const all = members.map(({ wish }) => {
+      const c = wish.outlines!.candidates, { at } = wish;
+      return at ? { ...c, positions: placedXyz(at, c.positions), normalsA: placedNormals(at, c.normalsA), normalsB: placedNormals(at, c.normalsB) } : c;
+    });
     const pick = (f: (c: SilhouetteCandidates) => Float32Array): Float32Array => joined32(all.map(f));
     return { positions: joined(all.map((c) => c.positions)), normalsA: pick((c) => c.normalsA), normalsB: pick((c) => c.normalsB), heights: pick((c) => c.heights), radii: pick((c) => c.radii), reaches: pick((c) => c.reaches) };
   }
@@ -524,7 +576,8 @@ export class BodyBatches<T extends object> {
     const merged = mergeMeshes(
       members.map(({ wish, rows }) => {
         const m = wish.mesh!, slotOf = m.slotOf;
-        return { positions: m.positions, normals: m.normals, indices: m.indices, bounds: wish.bounds, rows: slotOf === null ? rows[0]! : (t: number) => rows[slotOf(t)]! };
+        const { at } = wish;
+        return { positions: at ? placedXyz(at, m.positions) : m.positions, normals: at ? placedNormals(at, m.normals) : m.normals, indices: m.indices, bounds: wish.bounds, rows: slotOf === null ? rows[0]! : (t: number) => rows[slotOf(t)]! };
       }),
     );
     const geometry = new THREE.BufferGeometry();
@@ -533,11 +586,7 @@ export class BodyBatches<T extends object> {
     geometry.setAttribute(ROW_ATTRIBUTE, new THREE.BufferAttribute(merged.rows, 1));
     geometry.setIndex(new THREE.BufferAttribute(merged.indices, 1));
     const { anchor, bounds } = merged;
-    geometry.boundingBox = new THREE.Box3(
-      new THREE.Vector3(bounds.min[0] - anchor[0], bounds.min[1] - anchor[1], bounds.min[2] - anchor[2]),
-      new THREE.Vector3(bounds.max[0] - anchor[0], bounds.max[1] - anchor[1], bounds.max[2] - anchor[2]),
-    );
-    geometry.boundingSphere = geometry.boundingBox.getBoundingSphere(new THREE.Sphere());
+    placeBox(geometry, bounds, anchor);
     const mesh = new THREE.Mesh(geometry, this.materialLike(members[0]!.wish.mesh!.materials[0]!));
     mesh.position.set(...anchor);
     mesh.layers.enable(PREPASS_LAYER);

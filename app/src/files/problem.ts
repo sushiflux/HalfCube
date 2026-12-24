@@ -10,6 +10,7 @@ import { EngineCommandError, EngineCrashedError, EngineNotRunningError, isComman
 import type { LimitDetail } from "../engine/generated/protocol.ts";
 import { formatLengthLimit, formatQuantity } from "../document/quantity.ts";
 import type { LengthUnit } from "../document/types.ts";
+import type { InsertRefusal } from "./insert-project.ts";
 import { HistoryTooLong, MeshFileMissing } from "./pack.ts";
 import type { FileError, FileErrorCode } from "./types.ts";
 import { formatBytes } from "./when.ts";
@@ -45,6 +46,10 @@ export interface FileProblem {
   refusal?: "notOpened" | "closed" | "kept" | undefined;
   /** HC-FILE-017: the file has no body of its own and only refers to other files. */
   onlyOtherFiles?: boolean | undefined;
+  /** HC-FILE-003: the file was chosen as the file of a part, which has to be a project. */
+  forPart?: boolean | undefined;
+  /** HC-FILE-019: a limit of the document that is none of the engine's, with what the document would have and what is allowed. */
+  beyond?: { what: "depth" | "materials" | "appearances"; actual: number; allowed: number } | undefined;
   /** HC-FILE-015: the steps whose mesh file is not there, so that the document cannot be packed. */
   missingMeshes?: readonly string[] | undefined;
 }
@@ -77,7 +82,7 @@ export function problemFromBridge(error: FileError, name: string): FileProblem {
   };
 }
 
-/** The problem that the engine reports for a file it was asked to read. `supportedFormat` is helloResult.documentFormat. */
+/** The problem that the engine reports for a file it was asked to read. `supportedFormat` is FileEngine.supportedFormat. */
 export function problemFromUnpack(error: unknown, name: string, supportedFormat: number | undefined, path?: string): FileProblem {
   const base = { name, path };
   if (isCommandError(error)) {
@@ -105,6 +110,25 @@ export function problemFromImport(error: unknown, name: string): FileProblem {
     return { code: "HC-FILE-017", name, systemCode, engineMessage, limit: error.code === "limit_exceeded" ? error.limit : undefined, onlyOtherFiles: error.reason === "otherFiles" };
   }
   return { code: "HC-FILE-017", name, engineMessage: engineErrorText(error) };
+}
+
+/** The problem when a project was not inserted (HC-FILE-019). The name and the parent component are asked in the dialog, so a refusal of those reads as the general text. */
+export function problemFromInsert(refusal: InsertRefusal, name: string): FileProblem {
+  const base = { code: "HC-FILE-019" as const, name };
+  switch (refusal.reason) {
+    case "limit":
+      return { ...base, limit: refusal.limit };
+    case "depth":
+    case "materials":
+    case "appearances":
+      return { ...base, beyond: { what: refusal.reason, actual: refusal.actual, allowed: refusal.allowed } };
+    case "invalid":
+      return { ...base, extra: refusal.problems.slice(0, 8) };
+    case "not_found":
+      return { ...base, extra: [`The document has no component "${refusal.id}".`] };
+    case "name":
+      return { ...base, extra: [`The name "${refusal.name}" cannot be used (${refusal.error}).`] };
+  }
 }
 
 /** The problem when the engine could not pack the document (nothing was written). */
@@ -145,7 +169,7 @@ function writtenByOf(message: string): string | undefined {
 
 const KEY: Record<
   Exclude<FileErrorCode, "HC-FILE-007">,
-  "e001" | "e002" | "e003" | "e004" | "e005" | "e006" | "e008" | "e009" | "e010" | "e011" | "e012" | "e013" | "e014" | "e015" | "e016" | "e017" | "e018" | "e020" | "e021" | "e030"
+  "e001" | "e002" | "e003" | "e004" | "e005" | "e006" | "e008" | "e009" | "e010" | "e011" | "e012" | "e013" | "e014" | "e015" | "e016" | "e017" | "e018" | "e019" | "e020" | "e021" | "e030"
 > = {
   "HC-FILE-001": "e001",
   "HC-FILE-002": "e002",
@@ -164,6 +188,7 @@ const KEY: Record<
   "HC-FILE-016": "e016",
   "HC-FILE-017": "e017",
   "HC-FILE-018": "e018",
+  "HC-FILE-019": "e019",
   "HC-FILE-020": "e020",
   "HC-FILE-021": "e021",
   "HC-FILE-030": "e030",
@@ -176,6 +201,10 @@ const LIMIT_KEY: Record<LimitDetail["what"], MessageKey> = {
   historyBytes: "files.limit.historyBytes",
   thumbnailBytes: "files.limit.thumbnailBytes",
   thumbnailPixels: "files.limit.thumbnailPixels",
+  pictureCount: "files.limit.pictureCount",
+  pictureBytes: "files.limit.pictureBytes",
+  picturesBytes: "files.limit.picturesBytes",
+  picturePixels: "files.limit.picturePixels",
   unpackedBytes: "files.limit.unpackedBytes",
   compressionRatio: "files.limit.compressionRatio",
   jsonDepth: "files.limit.jsonDepth",
@@ -215,6 +244,8 @@ export function limitValue(what: LimitDetail["what"], value: number, language: L
     case "manifestBytes":
     case "historyBytes":
     case "thumbnailBytes":
+    case "pictureBytes":
+    case "picturesBytes":
     case "unpackedBytes":
     case "meshBytes":
     case "exportBytes":
@@ -222,12 +253,14 @@ export function limitValue(what: LimitDetail["what"], value: number, language: L
     case "shapeBytes":
       return formatBytes(value, language);
     case "thumbnailPixels":
+    case "picturePixels":
       return `${number} px`;
     case "compressionRatio":
       return `${number} : 1`;
     case "entryNameBytes":
       return `${number} B`;
     case "entries":
+    case "pictureCount":
     case "jsonDepth":
     case "sketchConstraints":
     case "sketchGeometry":
@@ -255,7 +288,7 @@ export function limitValues(limit: LimitDetail, language: Language, lengthUnit: 
   return BYTE_LIMITS.has(limit.what) ? { actual: `${exact(limit.actual)} B`, allowed: `${exact(limit.allowed)} B` } : { actual, allowed };
 }
 
-const BYTE_LIMITS: ReadonlySet<LimitDetail["what"]> = new Set(["fileBytes", "manifestBytes", "historyBytes", "thumbnailBytes", "unpackedBytes", "meshBytes", "exportBytes", "cadBytes", "shapeBytes"]);
+const BYTE_LIMITS: ReadonlySet<LimitDetail["what"]> = new Set(["fileBytes", "manifestBytes", "historyBytes", "thumbnailBytes", "pictureBytes", "picturesBytes", "unpackedBytes", "meshBytes", "exportBytes", "cadBytes", "shapeBytes"]);
 
 /** The words of a problem in the language of the page. */
 export function problemText(t: Translate, language: Language, problem: FileProblem): ProblemText {
@@ -282,7 +315,11 @@ export function problemText(t: Translate, language: Language, problem: FileProbl
     textKey = k(problem.limit.what === "historyBytes" ? "textHistory" : "textLimit");
     params.what = t(LIMIT_KEY[problem.limit.what]);
     Object.assign(params, limitValues(problem.limit, language, problem.lengthUnit));
-  } else if (problem.code === "HC-FILE-017" && problem.limit) {
+  } else if (problem.code === "HC-FILE-019" && problem.beyond) {
+    const { what, actual, allowed } = problem.beyond;
+    textKey = k(what === "depth" ? "textDepth" : what === "materials" ? "textMaterials" : "textAppearances");
+    Object.assign(params, { actual, allowed });
+  } else if ((problem.code === "HC-FILE-017" || problem.code === "HC-FILE-019") && problem.limit) {
     textKey = k("textLimit");
     params.what = t(LIMIT_KEY[problem.limit.what]);
     Object.assign(params, limitValues(problem.limit, language, problem.lengthUnit));
@@ -297,6 +334,8 @@ export function problemText(t: Translate, language: Language, problem: FileProbl
       textKey = k("textStructure");
     }
   }
+
+  if (problem.code === "HC-FILE-003" && problem.forPart) textKey = k("textPart");
 
   const blocks: ErrorBlock[] = [];
   if (problem.path) blocks.push({ kind: "code", text: `${t("files.problem.file")}: ${problem.path}` });

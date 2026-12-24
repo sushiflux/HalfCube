@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useT } from "../i18n/runtime.ts";
 import type { MessageKey } from "../i18n/types.ts";
+import type { SceneId } from "./scene-id.ts";
 import type { OriginHover, Viewport } from "./types.ts";
 
 const planeTip: Record<"xy" | "xz" | "yz", MessageKey> = { xy: "viewport.originPlane.xyTip", xz: "viewport.originPlane.xzTip", yz: "viewport.originPlane.yzTip" };
@@ -15,7 +16,7 @@ const OFFSET_X = 14;
 const OFFSET_Y = 20;
 
 export interface OriginHoverTipProps {
-  viewport: Viewport;
+  viewport: Viewport<SceneId>;
 }
 
 export function OriginHoverTip({ viewport }: OriginHoverTipProps) {

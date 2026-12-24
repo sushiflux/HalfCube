@@ -3,6 +3,7 @@
 // turn, symmetric, two sides) with its angle fields, and the result ("new body", "join", "cut", "intersect") with the bodies it works on.
 // Every row has its room from the start, so nothing moves when a hint, a problem or a preview appears.
 import { useMemo } from "react";
+import { useNewStepComponent } from "../common/new-step-component.ts";
 import { bodiesBefore } from "../../document/extrude-input.ts";
 import { documentScope, fieldSlotId } from "../../document/expression-bindings.ts";
 import type { GeomRef, HalfCubeDocument } from "../../document/types.ts";
@@ -39,6 +40,7 @@ const EXTENT_KEY: Readonly<Record<RevolveExtent, "extentAngle" | "extentFull" | 
 
 export function RevolvePanel({ command, state, doc, profileTexts }: RevolvePanelProps) {
   const { t, language } = useI18n();
+  const newIn = useNewStepComponent();
   const newComponent = useNewComponent({ featureId: state.featureId, mode: state.mode, makesBody: state.operation === "newBody" });
   const comma = usesDecimalComma(language);
   const failure = state.failure;
@@ -106,7 +108,7 @@ export function RevolvePanel({ command, state, doc, profileTexts }: RevolvePanel
     };
   };
 
-  const offered = bodiesBefore(doc, state.mode === "edit" ? state.featureId : null);
+  const offered = bodiesBefore(doc, state.mode === "edit" ? state.featureId : null, newIn);
   const bodyName = (id: string) => doc.components.flatMap((c) => c.bodies).find((b) => b.id === id)?.name ?? id;
   const targetOperation = state.operation === "newBody" ? "join" : state.operation;
   const words = stepGeomWords(t, doc);

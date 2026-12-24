@@ -136,7 +136,7 @@ export class RemoveEditor {
   private invalidReason(committed: HalfCubeDocument): InvalidReason | null {
     const bodies = this.view.draft.bodies;
     if (bodies.length === 0) return { kind: "noBodies" };
-    const offered = bodiesBefore(committed, this.start.editing ? this.featureId : null);
+    const offered = bodiesBefore(committed, this.start.editing ? this.featureId : null, this.deps.store.activeComponent);
     const missing = bodies.find((b) => !offered.includes(b));
     if (missing !== undefined) return { kind: "notOffered", body: missing };
     // The steps after this one (an edit keeps its place; a new step goes at the rollback marker, so the steps behind it come after it).

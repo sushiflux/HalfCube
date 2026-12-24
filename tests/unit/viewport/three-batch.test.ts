@@ -29,6 +29,8 @@ function wishOf(body: Body, at: Vec3, colour = "#808080", change: Partial<NonNul
 
 const bodies: Body[] = Array.from({ length: 10 }, (_, id) => ({ id }));
 const make = (): BodyBatches<Body> => new BodyBatches<Body>({ tone, room, lights: lightsNode, parameters: {}, lineOrder: 1, hiddenLineOrder: 0 });
+/** Chunks that follow the bodies, as in a view that draws single pictures. */
+const makeFollowing = (): BodyBatches<Body> => new BodyBatches<Body>({ tone, room, lights: lightsNode, parameters: {}, lineOrder: 1, hiddenLineOrder: 0, follow: true });
 const all = (batches: BodyBatches<Body>): number[] => bodies.filter((b) => batches.inMesh(b)).map((b) => b.id);
 const meshes = (group: THREE.Group): THREE.Mesh[] => group.children.filter((c): c is THREE.Mesh => (c as THREE.Mesh).geometry?.getAttribute("hcRow") !== undefined);
 const rowsOf = (m: THREE.Mesh): Set<number> => new Set(m.geometry.getAttribute("hcRow").array as Float32Array);
@@ -105,6 +107,75 @@ describe("bodies in chunks", () => {
     batches.want(bodies.filter((b) => b.id !== 2).map((b) => wishOf(b, [b.id * 2, 0, 0])));
     expect(batches.facesOf(bodies[2]!)).toBeNull();
     batches.dispose();
+  });
+
+  /** A body that keeps its arrays and is placed: an outline as well, so that all three parts are there. */
+  const kept = bodies.map((b) => {
+    const w = wishOf(b, [b.id * 2, 0, 0]), positions = w.edges!.positions, one = new Float32Array([1]);
+    return { ...w, outlines: { candidates: { positions, normalsA: new Float32Array([0, 0, 1]), normalsB: new Float32Array([1, 0, 0]), heights: one, radii: one, reaches: one }, cut: false } } as BatchWish<Body>;
+  });
+  /** Lines are made with their first style. */
+  const styled = (batches: BodyBatches<Body>): BodyBatches<Body> => {
+    const style = { color: "#333333", width: 1, dash: [] };
+    batches.setLineStyles(style, style, style);
+    return batches;
+  };
+  const HALF = Math.SQRT1_2;
+  /** A quarter turn about z, then to (100 + id, 5, 7). */
+  const placed = (w: BatchWish<Body>): BatchWish<Body> => {
+    const move: Vec3 = [100 + w.body.id, 5, 7], x = w.body.id * 2;
+    return { ...w, at: { move, turn: [0, 0, HALF, HALF] }, bounds: { min: [move[0] - 1, move[1] + x, 7], max: [move[0], move[1] + x + 1, 7] } };
+  };
+  /** Everything a chunk draws, as numbers in the world. */
+  const drawn = (batches: BodyBatches<Body>): Record<string, number[]> => {
+    const out: Record<string, number[]> = {};
+    batches.group.traverse((o) => {
+      const m = o as THREE.Mesh, g = m.geometry;
+      if (!g) return;
+      const at = m.parent === batches.group ? m.position : m.parent!.position;
+      for (const [name, a] of Object.entries(g.attributes)) {
+        const point = name === "instanceStart" || name === "instanceEnd" || (name === "position" && g.getAttribute("hcRow") !== undefined);
+        const key = `${name}${g.getAttribute("instanceNormalA") ? " of outlines" : ""}`;
+        out[key] = Array.from({ length: a.count }, (_, i) => [a.getX(i) + (point ? at.x : 0), a.itemSize > 1 ? a.getY(i) + (point ? at.y : 0) : 0, a.itemSize > 2 ? a.getZ(i) + (point ? at.z : 0) : 0]).flat();
+      }
+    });
+    return out;
+  };
+
+  it("a body that is moved leaves its chunk, unless the chunks follow: then the same buffers have it at its new place, like chunks made there", () => {
+    const leaving = make();
+    leaving.want(kept);
+    leaving.build(Infinity);
+    leaving.want(kept.map((w) => (w.body.id === 4 ? placed(w) : w)));
+    expect(leaving.inMesh(bodies[4]!) || leaving.inEdges(bodies[4]!) || leaving.inOutlines(bodies[4]!)).toBe(false);
+    leaving.dispose();
+
+    for (const moves of [(id: number) => id === 4, () => true]) {
+      const wishes = kept.map((w) => (moves(w.body.id) ? placed(w) : w));
+      const batches = styled(makeFollowing()), there = styled(makeFollowing());
+      batches.want(kept);
+      batches.build(Infinity);
+      const mesh = meshes(batches.group)[0]!, { geometry } = mesh;
+      batches.want(wishes);
+      expect(batches.pending).toBe(false);
+      expect(meshes(batches.group)[0]!.geometry, "nothing is made again").toBe(geometry);
+      there.want(wishes);
+      there.build(Infinity);
+      const a = drawn(batches), b = drawn(there);
+      expect(Object.keys(a).sort()).toEqual(Object.keys(b).sort());
+      expect(Object.keys(a)).toEqual(expect.arrayContaining(["position", "normal", "instanceStart", "instanceEnd", "instanceStart of outlines", "instanceNormalA of outlines"]));
+      for (const [name, values] of Object.entries(a)) values.forEach((v, i) => expect(v, `${name} ${i}`).toBeCloseTo(b[name]![i]!, 4));
+      // The box the renderer leaves a chunk out by goes with the bodies.
+      const box = geometry.boundingBox!.clone().translate(mesh.position), other = meshes(there.group)[0]!;
+      expect(box.equals(other.geometry.boundingBox!.clone().translate(other.position))).toBe(true);
+      // Back at rest it is what it was.
+      batches.want(kept);
+      const back = drawn(batches), rest = styled(makeFollowing());
+      rest.want(kept);
+      rest.build(Infinity);
+      for (const [name, values] of Object.entries(drawn(rest))) values.forEach((v, i) => expect(back[name]![i], `${name} ${i}`).toBeCloseTo(v, 4));
+      for (const x of [batches, there, rest]) x.dispose();
+    }
   });
 
   it("draw the hidden lines and the depth passes of the see-through look while they are asked for, and let go of them", () => {

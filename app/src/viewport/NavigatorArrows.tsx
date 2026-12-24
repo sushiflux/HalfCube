@@ -9,6 +9,7 @@ import { useI18n } from "../i18n/runtime.ts";
 import { keysBelongToTarget } from "../ui/typing-target.ts";
 import { Tip } from "../ui/Tip.tsx";
 import { standardViewOf, viewAfterTip, viewAfterTurn, viewNameOfAxis, type AxisKey, type TipDirection, type TurnDirection, type ViewState } from "./camera.ts";
+import type { SceneId } from "./scene-id.ts";
 import type { Viewport } from "./types.ts";
 
 /** Room reserved around the navigator for the arrows (CSS pixels). */
@@ -81,7 +82,7 @@ function ChevronGlyph({ direction }: { direction: TipDirection }) {
 }
 
 export interface NavigatorArrowsProps {
-  viewport: Viewport;
+  viewport: Viewport<SceneId>;
   /** Where the camera is heading (the end of a running transition), so the arrows do not flicker during a turn. */
   goal: ViewState;
   /** Edge length of the whole group (navigator plus the reserved band on every side). */

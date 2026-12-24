@@ -160,8 +160,12 @@ describe("sending", () => {
     expect(env.launches).toEqual([]);
     // The last print's file exists and the slicer holds it: the rename is refused with EPERM.
     env.fs.put(join(CACHE, "A.3mf"), ZIP);
-    env.fs.fail("rename", join(CACHE, "A.3mf"), sysError("EPERM"), 99);
+    env.fs.held.add(join(CACHE, "A.3mf"));
+    env.fs.fail("rename", join(CACHE, "A.3mf"), sysError("EPERM"), 6);
     expect(await service.send(1, { bytes: ZIP, documentName: "A" })).toMatchObject({ kind: "error", error: { code: "HC-PRINT-004", systemCode: "EPERM" } });
+    // The folder refuses a new file: a missing permission, although the file of the last print is there.
+    env.fs.fail("create", (p) => p.startsWith(CACHE), sysError("EPERM"), 1);
+    expect(await service.send(1, { bytes: ZIP, documentName: "A" })).toMatchObject({ kind: "error", error: { code: "HC-PRINT-002", systemCode: "EPERM" } });
     expect(env.launches).toEqual([]);
   });
 

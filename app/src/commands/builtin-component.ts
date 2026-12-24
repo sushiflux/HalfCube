@@ -37,6 +37,10 @@ function answer(refusal: ComponentRefusal): never {
       return fail("refused", `The component "${refusal.id}" cannot lie in "${refusal.parent}": that is the component itself or one below it.`, { reason: refusal.reason, id: refusal.id, parent: refusal.parent });
     case "too_deep":
       return fail("refused", `The components would be nested ${refusal.depth} levels deep, which is too deep.`, { reason: refusal.reason, depth: refusal.depth });
+    case "placed":
+      return fail("refused", `The component "${refusal.id}" has ${refusal.occurrences} ${refusal.occurrences === 1 ? "occurrence" : "occurrences"}, which say what it lies in.`, { reason: refusal.reason, id: refusal.id, occurrences: refusal.occurrences });
+    case "other_space":
+      return fail("refused", `The steps ${refusal.steps.map((s) => `"${s}"`).join(", ")} would work across the border of a component that has occurrences; a step stays in one space.`, { reason: refusal.reason, steps: refusal.steps });
     case "color":
       return fail("invalid_params", `${refusal.color} is no number of a colour; they go from 0 to ${COMPONENT_COLOR_COUNT - 1}.`);
     case "formula_in_use":
@@ -156,12 +160,15 @@ export function defineComponentCommands(registry: CommandRegistry): void {
   registry.define({
     id: "component.activate",
     title: "commands.component.activate",
-    params: object({ component: id("Id of the component new steps and the bodies they make belong to from now on.") }),
+    params: object({
+      component: id("Id of the component new steps and the bodies they make belong to from now on."),
+      place: optional(string({ description: "Where the window shows the work when the component is there several times: the ids of the occurrences on the way (i7/i3). Absent: the nearest place." })),
+    }),
     undo: "none",
     run: (ctx, p) => {
-      const before = ctx.store.activeComponent;
-      if (!ctx.store.activateComponent(p.component)) return answer({ reason: "not_found", kind: "component", id: p.component });
-      return { component: p.component, changed: p.component !== before };
+      const { activeComponent: before, activePlace } = ctx.store;
+      if (!ctx.store.activateComponent(p.component, p.place)) return answer({ reason: "not_found", kind: "component", id: p.component });
+      return { component: p.component, changed: p.component !== before || ctx.store.activePlace !== activePlace };
     },
   });
 }

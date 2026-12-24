@@ -12,6 +12,7 @@ import { restImageDone, SESSION_KEY, VIEWPORT } from "./manual-shots.ts";
 import { colourDistance, dominantColour, pixelAt, type Image, type Rgb } from "./png.ts";
 import { clientOf, type Hooks as SectionHooks, type Renderer, type V3 } from "./section.ts";
 import { shootHost } from "./viewport.ts";
+import { openTool } from "./tools.ts";
 
 export type { Renderer, V3 };
 export const renderers: readonly Renderer[] = ["auto", "webgl2"];
@@ -183,7 +184,9 @@ export type Kind = "interference" | "centerOfMass" | "draft" | "minRadius" | "en
 export interface OpenInspect {
   renderer?: Renderer;
   mode?: "light" | "dark";
-  lang?: "de" | "en";
+  lang?: "de" | "en" | "es" | "fr" | "it" | "ru";
+  /** More of the address ("&mode=dark"). */
+  query?: string;
   theme?: string;
   /** Settings of the program (key of app/src/prefs/settings.ts -> stored text). */
   set?: Record<string, string>;
@@ -197,7 +200,7 @@ export interface OpenInspect {
 export async function openScene(app: AppUnderTest, cdp: CDPSession, doc: HalfCubeDocument, bodies: number, o: OpenInspect = {}): Promise<void> {
   const { page } = app;
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const search = `?screen=main&lang=${o.lang ?? "en"}&theme=${o.theme ?? "praezision"}&mode=${o.mode ?? "light"}${o.renderer === "webgl2" ? "&renderer=webgl2" : ""}`;
+  const search = `?screen=main&lang=${o.lang ?? "en"}&theme=${o.theme ?? "praezision"}&mode=${o.mode ?? "light"}${o.renderer === "webgl2" ? "&renderer=webgl2" : ""}${o.query ?? ""}`;
   await app.open(search, dialogSettings({ updateCheck: "manual", ...o.set }), { [SESSION_KEY]: serializeDocument(doc) });
   await cdp.send("Emulation.setDeviceMetricsOverride", { ...(o.size ?? VIEWPORT), deviceScaleFactor: o.scale ?? 2, mobile: false });
   await expect(page.getByTestId("loading-screen")).toHaveCount(0, { timeout: 60_000 });
@@ -227,7 +230,7 @@ export const hint = (page: Page) => page.getByTestId("analysis-hint");
 /** A new entry from the "Analyse" menu; waits until it is selected and drawn (or says why not). Answers its id. */
 export async function addAnalysis(page: Page, kind: Kind, state: string = "ready"): Promise<string> {
   const before = (await entries(page)).map((e) => e.id);
-  await page.getByTestId("tool-analysis").click();
+  await openTool(page, "inspect", "analysis");
   await page.getByTestId(`analysis-new-${kind}`).click();
   await expect.poll(async () => (await entries(page)).length).toBe(before.length + 1);
   await expect(hint(page)).toHaveAttribute("data-state", state, { timeout: 30_000 });

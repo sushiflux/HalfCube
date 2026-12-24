@@ -38,7 +38,8 @@ const pin = (f) => f.kind === "git" ? `git ${f.url} ${f.commit}` + (f.sparse ? "
   : "files " + f.files.map((e) => `${e.path}=${e.sha256}`).join(" ");
 for (const c of m.components) {
   const f = c.fetch;
-  if (!f || f.kind === "docker-image") continue;
+  // Components with a group (the photo renderer) are not part of the engine and are built on Windows only for now.
+  if (!f || f.kind === "docker-image" || c.group) continue;
   const head = [c.id, c.version, f.dir, pin(f)];
   if (f.kind === "git") console.log(["git", ...head, f.url, f.ref, f.commit, (f.sparse || []).join(" ")].join("\t"));
   else if (f.kind === "archive") console.log(["archive", ...head, f.url, f.sha256, f.stripComponents, f.members.join(" ")].join("\t"));

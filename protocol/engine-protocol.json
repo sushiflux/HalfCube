@@ -5,14 +5,25 @@
     "version": 10,
     "doc": "A message is a UTF-8 JSON header plus an optional binary payload. Commands go from the client to the engine and carry a client-chosen request id; every engine message that answers a command carries that id as replyTo. Desktop: the engine is a child process, both directions use length-prefixed frames on stdin/stdout."
   },
-  "$commentDocument": "documentTypes describe the stored HalfCube document (history.json in a .hcube file, and the document of model.sync); generate.mjs also writes protocol/document.schema.json from them. Lengths are stored in mm and angles in degrees, as the user means them. Ids are a kind letter plus a number from the document counter nextId (p point, l line, c circle, r arc, e ellipse, u ellipse arc, n spline, o conic, t text, m pattern, k constraint, d dimension, f timeline step, b body, s sketch step, v saved view, a analysis, x physical material, y appearance, g group of timeline steps, w selection set, h component; the top component is always root), unique in the whole document and never reused. The ids of the points, curves, texts and patterns of a sketch never contain one of the characters . [ ] ~ * # + , | (the engine builds the names of region pieces, crossings and text outlines from them: <curve>[<from>~<to>], <a>*<b>#k, <text>.<k>) and never start with @; a sketch with such an id is refused (bad_document naming the path). Ids starting with @ are fixed references of a sketch and never elements of its lists: @origin (the origin point), @axisU and @axisV (the sketch axes as fixed lines) in every sketch, and in a sketch on a body face its projected geometry (ProjectedGeometry: @edge:<edge name>, @vertex:<vertex name>, @center:<edge name>), which the engine works out at every rebuild. Constraints refer to them like to any element; the curves of the sketch (lines, circles, arcs, ellipses, ellipse arcs, splines, conics, texts) use only its own points. Lists are only appended to or shortened, never reordered: the solver creates its parameters in list order.",
+  "$commentDocument": "documentTypes describe the stored HalfCube document (history.json in a .hcube file, and the document of model.sync); generate.mjs also writes protocol/document.schema.json from them. Lengths are stored in mm and angles in degrees, as the user means them. Ids are a kind letter plus a number from the document counter nextId, for what came in with an inserted project with a mark of letters between the two (fbz3: letters a to y ended by z, once for every project it was inserted with), so the number starts behind all the letters (p point, l line, c circle, r arc, e ellipse, u ellipse arc, n spline, o conic, t text, m pattern, k constraint, d dimension, f timeline step, b body, s sketch step, v saved view, a analysis, x physical material, y appearance, g group of timeline steps, w selection set, h component, i occurrence, j joint, q parameter; the top component is always root), unique in the whole document and never reused. The ids of the points, curves, texts and patterns of a sketch never contain one of the characters . [ ] ~ * # + , | (the engine builds the names of region pieces, crossings and text outlines from them: <curve>[<from>~<to>], <a>*<b>#k, <text>.<k>) and never start with @; a sketch with such an id is refused (bad_document naming the path). Ids starting with @ are fixed references of a sketch and never elements of its lists: @origin (the origin point), @axisU and @axisV (the sketch axes as fixed lines) in every sketch, and in a sketch on a body face its projected geometry (ProjectedGeometry: @edge:<edge name>, @vertex:<vertex name>, @center:<edge name>), which the engine works out at every rebuild. Constraints refer to them like to any element; the curves of the sketch (lines, circles, arcs, ellipses, ellipse arcs, splines, conics, texts) use only its own points. Lists are only appended to or shortened, never reordered: the solver creates its parameters in list order.",
   "constants": [
     { "name": "frameMagic", "type": "u32", "value": "0x31454348", "doc": "First four bytes of every stdio frame: 'H' 'C' 'E' '1' (frame format 1), read as a little-endian u32." },
     { "name": "framePrefixBytes", "type": "u32", "value": 16, "doc": "Frame prefix: u32 magic, u32 header bytes, u32 payload bytes, u32 reserved (0); all little-endian. Header and payload follow." },
     { "name": "maxHeaderBytes", "type": "u32", "value": 268435456, "doc": "Largest JSON header of a message, in both directions (256 MiB). The answer of model.sync names every face, edge and corner of every body, about 450 bytes per face of a box, so this covers the faces maxImportFaces allows. An answer that would be larger is refused with answer_too_large, a command that would be larger is not sent." },
     { "name": "maxPayloadBytes", "type": "u32", "value": 1073741824, "doc": "Largest accepted binary payload (1 GiB). An answer that would be larger is refused with answer_too_large." },
     { "name": "payloadAlignment", "type": "u32", "value": 16, "doc": "Every buffer inside a payload starts at a multiple of this many bytes from the payload start." },
-    { "name": "documentFormat", "type": "u32", "value": 4, "doc": "Format version of the HalfCube document (history.json, the document of model.sync) this engine writes; it reads this one and every older one. It changes only when the stored format changes incompatibly; the protocol version changes with every change of the messages. 1: up to the first Nightly (sketches on origin planes only; regions left out curves that cross). 2: also sketches on body faces (BodyFacePlaneRef), regions split where curves cross. 3: everything stored that came after 2 (raised once for the Nightly that follows the first one, so that a program reading only 1 or 2 calls such a file newer, not damaged): formulas (Quantity.expression, the type Scalar) and the comment and favorite of a parameter; suppressed steps (suppressed of every step kind) and the rollback marker (rollbackBefore); in sketches the curves arcs, ellipses, ellipse arcs, splines, conics, texts and patterns, centre lines (SketchLine.role), the constraint kinds tangent, midpoint, concentric, collinear, symmetric, curvature and polygon, the dimension kinds arcLength, majorRadius, minorRadius and offset, the new kinds of the recorded sketch steps (SketchStep.kind: centerline, arc, polygon, slot, ellipse, spline, conic, point, text, mirror, pattern, trim, extend, break, fillet, chamfer, blend, offset, copy, ellipseArc) and the projections of a sketch (SketchFeature.projections); the extended extrusion (regions, taper, distance2, taper2, startOffset, toObject, moreTargets, the extents twoSides and toObject, the operations cut and intersect); the body-building and construction step kinds (revolve, sweep, loft, rib, web, emboss, hole, thread, box, cylinder, sphere, torus, coil, pipe, pattern, mirror, thicken, constructionPlane, constructionAxis, constructionPoint) with GeomRef and BodyOperation; the body-modifying step kinds (fillet, chamfer, shell, draft, scale, combine, offsetFace, replaceFace, splitFace, splitBody, splitSilhouette, move, align, remove); sketches on construction planes (ConstructionPlaneRef); the further construction definitions (planes tangent, tangentAngle, normalToCurve, twoLines, alongPath; axes normalToFace, twoPlanes; points at, twoCurves, threePlanes, curvePlane, alongPath, with PathPosition), the step kind coordinateSystem with the references to its parts (CoordinateSystemGeomRef) and sketches on its planes (CoordinateSystemPlaneRef), and a spherical or toroidal body face as a point (its centre); the analysis kinds section, centerOfMass, interference, draft, minRadius, environmentMap, isocurves, accessibility and meshFaceGroups; the step kind meshImport and the mesh files it names inside the container (meshes/<checksum>.bin); physical materials and appearances (the lists materials and appearances, Body.material, Body.appearance, Body.faceAppearances) and the mass unit (DocumentSettings.massUnit); groups of timeline steps (HalfCubeDocument.stepGroups, TimelineGroup); the selection sets of the browser (HalfCubeDocument.selectionSets, SelectionSet); the step kind curve3d (3D curves: intersection, projection onto faces, a chain of edges, through points) and the reference to a whole 3D curve (Curve3dGeomRef). Also in 3: the step kind cadImport (the base step of an imported STEP or IGES file) and the shape files it names inside the container (shapes/<checksum>.brep), and 3MF files in meshImport (format 3mf, the field part). 4: the tree of components (Component.parent, Component.color, Component.hidden) and the place of a body among the bodies of its step (Body.place), which is needed as soon as these bodies lie in several components. Also in 4: the nominal diameter of the thread of a hole (CosmeticThread.diameter); in formulas the conditions (if, and, or, not and the comparisons); counts as formulas (SketchPattern.count1Expression and count2Expression, GeometricConstraint.sidesExpression), a count of 1 of the step kind pattern when a formula gives it, and parameters that are plain numbers (ParameterValue.unit number). Every one of them is optional or a new kind, so a document of 1, 2 or 3 is also one of 4 and needs no conversion. The fields explain and proposals of sketch.solve are messages only and not part of the format. manifest.json (formatVersion) and history.json (format) carry the same number, and a program refuses a file with a higher one as written by a newer version (newer_format), so a program that reads an older version does not call a newer file damaged. A document of an older version is upgraded when it is opened (its format set to this one) and written with this one." },
+    { "name": "documentFormat", "type": "u32", "value": 10, "doc": "Newest format version of the HalfCube document (history.json, the document of model.sync) this engine knows; it reads this one and every older one. A document is written with the smallest version that covers what it holds: documentFormatRender with the setup of its pictures (render), documentFormatLinks with links and without it, documentFormatAnimations with animations and without links, documentFormatExplode with an offset of the exploded view and without both, documentFormatJoints with joints and without the three, documentFormatOccurrences with occurrences and without the four, documentFormatPlain with none of them, so a program that does not know one of these still opens every file without it. It changes only when the stored format changes incompatibly; the protocol version changes with every change of the messages. 1: up to the first Nightly (sketches on origin planes only; regions left out curves that cross). 2: also sketches on body faces (BodyFacePlaneRef), regions split where curves cross. 3: everything stored that came after 2 (raised once for the Nightly that follows the first one, so that a program reading only 1 or 2 calls such a file newer, not damaged): formulas (Quantity.expression, the type Scalar) and the comment and favorite of a parameter; suppressed steps (suppressed of every step kind) and the rollback marker (rollbackBefore); in sketches the curves arcs, ellipses, ellipse arcs, splines, conics, texts and patterns, centre lines (SketchLine.role), the constraint kinds tangent, midpoint, concentric, collinear, symmetric, curvature and polygon, the dimension kinds arcLength, majorRadius, minorRadius and offset, the new kinds of the recorded sketch steps (SketchStep.kind: centerline, arc, polygon, slot, ellipse, spline, conic, point, text, mirror, pattern, trim, extend, break, fillet, chamfer, blend, offset, copy, ellipseArc) and the projections of a sketch (SketchFeature.projections); the extended extrusion (regions, taper, distance2, taper2, startOffset, toObject, moreTargets, the extents twoSides and toObject, the operations cut and intersect); the body-building and construction step kinds (revolve, sweep, loft, rib, web, emboss, hole, thread, box, cylinder, sphere, torus, coil, pipe, pattern, mirror, thicken, constructionPlane, constructionAxis, constructionPoint) with GeomRef and BodyOperation; the body-modifying step kinds (fillet, chamfer, shell, draft, scale, combine, offsetFace, replaceFace, splitFace, splitBody, splitSilhouette, move, align, remove); sketches on construction planes (ConstructionPlaneRef); the further construction definitions (planes tangent, tangentAngle, normalToCurve, twoLines, alongPath; axes normalToFace, twoPlanes; points at, twoCurves, threePlanes, curvePlane, alongPath, with PathPosition), the step kind coordinateSystem with the references to its parts (CoordinateSystemGeomRef) and sketches on its planes (CoordinateSystemPlaneRef), and a spherical or toroidal body face as a point (its centre); the analysis kinds section, centerOfMass, interference, draft, minRadius, environmentMap, isocurves, accessibility and meshFaceGroups; the step kind meshImport and the mesh files it names inside the container (meshes/<checksum>.bin); physical materials and appearances (the lists materials and appearances, Body.material, Body.appearance, Body.faceAppearances) and the mass unit (DocumentSettings.massUnit); groups of timeline steps (HalfCubeDocument.stepGroups, TimelineGroup); the selection sets of the browser (HalfCubeDocument.selectionSets, SelectionSet); the step kind curve3d (3D curves: intersection, projection onto faces, a chain of edges, through points) and the reference to a whole 3D curve (Curve3dGeomRef). Also in 3: the step kind cadImport (the base step of an imported STEP or IGES file) and the shape files it names inside the container (shapes/<checksum>.brep), and 3MF files in meshImport (format 3mf, the field part). 4: the tree of components (Component.parent, Component.color, Component.hidden) and the place of a body among the bodies of its step (Body.place), which is needed as soon as these bodies lie in several components. Also in 4: the nominal diameter of the thread of a hole (CosmeticThread.diameter); in formulas the conditions (if, and, or, not and the comparisons); counts as formulas (SketchPattern.count1Expression and count2Expression, GeometricConstraint.sidesExpression), a count of 1 of the step kind pattern when a formula gives it, and parameters that are plain numbers (ParameterValue.unit number). 5: occurrences, one component at several places (HalfCubeDocument.occurrences); a document has this version exactly when it has the field and nothing of a newer one. 6: joints between the parts of an assembly (HalfCubeDocument.joints, Joint); a document has this version exactly when it has the field and nothing of a newer one. 7: offsets of the exploded view set by hand (Occurrence.explode, Body.explode); a document has this version exactly when it has at least one of them and nothing of a newer one. 8: animations (HalfCubeDocument.animations, Animation); a document has this version exactly when it has the field and nothing of a newer one. 9: links, components that stay the part of another project file (HalfCubeDocument.links, FileLink); a document has this version exactly when it has the field. Every one of them is optional or a new kind, so a document of 1, 2 or 3 is also one of 4 and needs no conversion. The fields explain and proposals of sketch.solve are messages only and not part of the format. manifest.json (formatVersion) and history.json (format) carry the same number, and a program refuses a file with a higher one as written by a newer version (newer_format), so a program that reads an older version does not call a newer file damaged. A document of an older version is upgraded when it is opened (its format set to the smallest sufficient one, never below documentFormatPlain) and written so. 10: the setup of the pictures (render), and rendered pictures in the project file." },
+    { "name": "documentFormatPlain", "type": "u32", "value": 4, "doc": "Format version a document without occurrences, joints, offsets of the exploded view, animations and links is written with, in manifest.json and history.json alike (see documentFormat)." },
+    { "name": "documentFormatOccurrences", "type": "u32", "value": 5, "doc": "Format version a document with occurrences and without joints, offsets of the exploded view, animations and links is written with, in manifest.json and history.json alike (see documentFormat); the oldest one that may hold occurrences." },
+    { "name": "documentFormatJoints", "type": "u32", "value": 6, "doc": "Format version a document with joints and without offsets of the exploded view, animations and links is written with, in manifest.json and history.json alike (see documentFormat); the oldest one that may hold joints." },
+    { "name": "documentFormatExplode", "type": "u32", "value": 7, "doc": "Format version a document with an offset of the exploded view set by hand and without animations and links is written with, in manifest.json and history.json alike (see documentFormat); the oldest one that may hold such an offset." },
+    { "name": "documentFormatAnimations", "type": "u32", "value": 8, "doc": "Format version a document with animations and without links is written with, in manifest.json and history.json alike (see documentFormat); the oldest one that may hold animations." },
+    { "name": "documentFormatLinks", "type": "u32", "value": 9, "doc": "Format version a document with links is written with, in manifest.json and history.json alike (see documentFormat); the oldest one that may hold links." },
+    { "name": "documentFormatRender", "type": "u32", "value": 10, "doc": "Format version a document with the setup of its pictures (HalfCubeDocument.render) is written with, in manifest.json and history.json alike. A project file with rendered pictures (ProjectPicture) has it in manifest.json as well; its history.json keeps the version it needs by itself, so a picture never changes the history or its digest." },
+    { "name": "maxProjectPictures", "type": "u32", "value": 100, "doc": "Most rendered pictures of a project file." },
+    { "name": "maxPictureBytes", "type": "u32", "value": 100663296, "doc": "Largest PNG of a rendered picture (96 MiB)." },
+    { "name": "maxPicturesBytes", "type": "u32", "value": 134217728, "doc": "Largest sum of the PNGs of all rendered pictures of a project file (128 MiB), so that at least as much is left for the model." },
+    { "name": "maxPicturePixels", "type": "u32", "value": 8192, "doc": "Largest width and largest height of a rendered picture in pixels." },
     { "name": "crashNotePrefix", "type": "string", "value": "halfcube-engine: crashed in step ", "doc": "When the engine dies of a hardware fault or an abort while model.sync builds a step or meshes a body, it writes one line to stderr just before it ends: this prefix, the step id, then \" (\", what it was doing, \")\". The application reads the step id from the diagnostics of the exit (the id ends at the first space) and lists it in model.sync crashedSteps. Nothing is written for a crash outside a step." },
     { "name": "maxRevision", "type": "i64", "value": 9007199254740991, "doc": "Largest model.sync revision (2^53 - 1, exact in JavaScript numbers)." },
     { "name": "maxRequestId", "type": "i64", "value": 2147483647, "doc": "Request ids are integers from 1 to this value (they fit a signed 32-bit integer)." },
@@ -67,9 +78,25 @@
     { "name": "maxImportFaces", "type": "u32", "value": 500000, "doc": "Most faces of all bodies one cad.read makes together; every face is named and sent with every model.sync. More is refused with limit_exceeded (importFaces)." },
     { "name": "maxImportAssemblyDepth", "type": "u32", "value": 32, "doc": "Deepest nesting of assemblies cad.read follows, and of components inside components a 3MF object may have; deeper is limit_exceeded (assemblyDepth)." },
     { "name": "maxImportComponents", "type": "u32", "value": 10000, "doc": "Most places of assemblies and parts cad.read follows in one file, every repetition counted: a few assemblies that hold each other several times would otherwise multiply without end. More is refused with limit_exceeded (importComponents). Also the most components mesh.load tells of a 3MF file (meshLoadResult.components) and export.bodies takes." },
-    { "name": "maxComponentDepth", "type": "u32", "value": 32, "doc": "Deepest nesting of the components of a document: a component directly below root has depth 1. Deeper is bad_document. As deep as the assemblies cad.read follows (maxImportAssemblyDepth)." },
+    { "name": "maxComponentDepth", "type": "u32", "value": 32, "doc": "Deepest nesting of the components of a document: a component directly below root has depth 1. Deeper is bad_document. As deep as the assemblies cad.read follows (maxImportAssemblyDepth). With occurrences the longest way counts." },
+    { "name": "maxOccurrencePlaces", "type": "u32", "value": 10000, "doc": "Most places a document with occurrences may have: every occurrence counted once for each place of the component it lies in, and the same for every body. A few assemblies that hold each other several times would otherwise multiply without end. Counted without laying the places out; more is bad_document. A document without occurrences has no such limit." },
     { "name": "maxXmlDepth", "type": "u32", "value": 64, "doc": "Deepest nesting of elements accepted in the XML parts of a 3MF package; deeper is mesh_unreadable (reason syntax)." },
     { "name": "maxInterferencePairs", "type": "u32", "value": 2000, "doc": "Largest number of pairs of bodies whose bounding boxes meet that one inspect.interference compares (each costs a boolean operation, some ms for simple bodies). More is refused with limit_exceeded (interferencePairs) before any pair is computed." },
+    { "name": "maxAssemblyParts", "type": "u32", "value": 500, "doc": "Most parts one assembly.solve takes. Only the parts a loop or a drag concerns are sent, the others are placed joint by joint." },
+    { "name": "maxAssemblyJoints", "type": "u32", "value": 1000, "doc": "Most joints one assembly.solve takes." },
+    { "name": "maxDocumentJoints", "type": "u32", "value": 10000, "doc": "Most joints a document may have (HalfCubeDocument.joints); more is bad_document." },
+    { "name": "maxAnimations", "type": "u32", "value": 100, "doc": "Most animations a document may have (HalfCubeDocument.animations); more is bad_document." },
+    { "name": "maxDocumentLinks", "type": "u32", "value": 1000, "doc": "Most links a document may have (HalfCubeDocument.links); more is bad_document." },
+    { "name": "maxLinkFileNameChars", "type": "u32", "value": 255, "doc": "Most characters (Unicode code points) of the name of a linked file and of one name in FileLink.folder; more is bad_document." },
+    { "name": "maxLinkFolderChars", "type": "u32", "value": 1024, "doc": "Most characters (Unicode code points) of FileLink.folder; more is bad_document." },
+    { "name": "maxLinkDocumentIdChars", "type": "u32", "value": 200, "doc": "Most characters (Unicode code points) of FileLink.document; more is bad_document." },
+    { "name": "maxAnimationMoves", "type": "u32", "value": 1000, "doc": "Most moves one animation may have (Animation.moves); more is bad_document." },
+    { "name": "minAnimationMoveMs", "type": "u32", "value": 100, "doc": "Shortest move of an animation, in milliseconds." },
+    { "name": "maxAnimationMoveMs", "type": "u32", "value": 60000, "doc": "Longest move of an animation, in milliseconds (one minute)." },
+    { "name": "maxAnimationEndMs", "type": "u32", "value": 600000, "doc": "Latest end of a move of an animation, in milliseconds from its beginning (ten minutes); a later one is bad_document." },
+    { "name": "maxAnimationAmount", "type": "u32", "value": 1000000, "doc": "Largest absolute value a move of an animation may name for a joint value (mm or degrees) or a turn of the camera (degrees). One number for all of them." },
+    { "name": "maxAnimationNameChars", "type": "u32", "value": 80, "doc": "Longest name of an animation (Animation.name), in characters (Unicode code points); a longer one is bad_document." },
+    { "name": "maxAnimationTextChars", "type": "u32", "value": 200, "doc": "Longest text a move of an animation shows (AnimationTextMove.text), in characters (Unicode code points); a longer one is bad_document." },
     { "name": "maxExportBytes", "type": "u32", "value": 268435456, "doc": "Largest file export.bodies and export.sketch return (256 MiB, as maxMeshBytes). A file that would be larger is refused with limit_exceeded (exportBytes); for STL the size is known from the triangle count before anything is written." },
     { "name": "nativeExecutable", "type": "string", "value": "halfcube-engine", "doc": "File name of the native engine without extension (.exe on Windows)." }
   ],
@@ -271,15 +298,16 @@
         "material": { "type": "string", "optional": true, "doc": "Id of a physical material of document.materials the body is made of. Absent: no material (no mass is shown). An id that names no material is bad_document. The engine reads it only for that check; it never changes a mesh or a key." },
         "appearance": { "type": "string", "optional": true, "doc": "Id of an appearance of document.appearances the body is drawn with. Absent: the appearance of its material, else the colour of the theme. An id that names no appearance is bad_document. Display only." },
         "faceAppearances": { "type": "array", "optional": true, "items": { "ref": "FaceAppearance" }, "doc": "Faces of the body drawn with an own appearance, by face name; a face that is not listed takes the appearance of the body. A name the body no longer has is kept and ignored (it is never guessed); the appearance id must exist (bad_document otherwise). Display only." },
-        "place": { "type": "integer", "minimum": 0, "optional": true, "doc": "Place of the body among the bodies of the step that creates it, counted from 0: a step that makes several bodies (a pattern, a mirror, copies, the pieces of a split) gives its k-th result to the body of place k. Needed only when those bodies lie in several components, where the component lists no longer say the order. Either every body of a step has it, each number from 0 to their count - 1 once, or none has; a step whose bodies lie in several components needs it (bad_document otherwise). Absent: the order of the component lists. The engine takes the order of the component lists, so it refuses a document whose lists do not give the order of the places (bad_document); the application sends the bodies of a document in that order." }
+        "place": { "type": "integer", "minimum": 0, "optional": true, "doc": "Place of the body among the bodies of the step that creates it, counted from 0: a step that makes several bodies (a pattern, a mirror, copies, the pieces of a split) gives its k-th result to the body of place k. Needed only when those bodies lie in several components, where the component lists no longer say the order. Either every body of a step has it, each number from 0 to their count - 1 once, or none has; a step whose bodies lie in several components needs it (bad_document otherwise). Absent: the order of the component lists. The engine takes the order of the component lists, so it refuses a document whose lists do not give the order of the places (bad_document); the application sends the bodies of a document in that order." },
+        "explode": { "ref": "Vec3", "optional": true, "doc": "How far the body was dragged by hand in the exploded view, in mm and in the coordinates of its component, on top of where the view puts it when fully open; the same at every place of the component. Each coordinate at most maxModelExtentMm in absolute value (limit_exceeded otherwise). Absent: not dragged. Display only: it never changes where the body lies, and the engine reads it only for that check. Needs format 7 (bad_document otherwise)." }
       }
     },
     "Component": {
-      "doc": "A component: a named part of the document with its bodies. The steps of the timeline name the component they belong to. The list of components is flat and parent makes the tree; the top component has the id root and stands first. A component has no placement of its own: all components share the coordinate system of the document, and which component a body or a step is in changes nothing about what is computed.",
+      "doc": "A component: a named part of the document with its bodies. The steps of the timeline name the component they belong to. The list of components is flat and parent makes the tree; the top component has the id root and stands first. A component without occurrences shares the coordinate system of the component it lies in and is there once. One with occurrences (HalfCubeDocument.occurrences) has a space of its own, shared by the components below it, and lies wherever its occurrences put it. Which component a body or a step is in changes nothing about what is computed.",
       "fields": {
         "id": { "type": "string", "doc": "root for the top component, otherwise the kind letter h plus a number from the document counter nextId (h12)." },
         "name": { "type": "string", "doc": "As the user sees it. The application keeps the names of components with the same parent different; the engine does not check it." },
-        "parent": { "type": "string", "optional": true, "doc": "Id of the component this one lies in. Absent: directly below root. root has none. An unknown id, a circle and more than maxComponentDepth levels are bad_document." },
+        "parent": { "type": "string", "optional": true, "doc": "Id of the component this one lies in. Absent: directly below root, or the component has occurrences, which say where it lies (it has no parent then, bad_document otherwise). root has none. An unknown id, a circle and more than maxComponentDepth levels are bad_document." },
         "color": { "type": "integer", "minimum": 0, "maximum": 63, "optional": true, "doc": "Number of the colour the component is marked with in the tree and the timeline, never a colour value: the theme has a row of colours, and a number beyond its end starts again at its beginning. It is not the colour of the bodies. Absent: chosen by the application (automatic). The engine does not read it." },
         "hidden": { "type": "boolean", "const": true, "optional": true, "doc": "The eye of the component is off: it and everything below it is not shown. The eyes of the bodies and steps in it stay as they are. Absent: shown. The engine does not read it." },
         "bodies": { "type": "array", "items": { "ref": "Body" } }
@@ -477,13 +505,18 @@
     "HalfCubeDocument": {
       "doc": "A HalfCube document: the timeline with its sketches and extrusions plus the components with their bodies.",
       "fields": {
-        "format": { "type": "integer", "minimum": 1, "doc": "Document format version (constant documentFormat, which says what each version brought). model.sync reads every version up to documentFormat; document.pack writes documentFormat only, so an opened older document is upgraded first." },
+        "format": { "type": "integer", "minimum": 1, "doc": "Document format version (constant documentFormat, which says what each version brought). model.sync reads every version up to documentFormat; document.pack takes only the smallest version that covers the document (10 when it has the field render, otherwise 9 when it has the field links, otherwise 8 when it has the field animations, otherwise 7 when an occurrence or a body has the field explode, otherwise 6 when it has the field joints, otherwise 5 when it has the field occurrences, otherwise documentFormatPlain), so an opened older document is upgraded first." },
         "documentId": { "type": "string" },
         "settings": { "ref": "DocumentSettings" },
         "nextId": { "type": "integer", "minimum": 1, "doc": "Next free id number; never goes down, also not after undo." },
         "nextParameter": { "type": "integer", "minimum": 0, "optional": true, "doc": "Next free number of the automatic names d0, d1, d2, ... that dimensions carry (Dimension.number), one counter for the whole document so a name is unique across all sketches and later steps; never goes down, also not after undo. Absent: 0 (documents from before the names; readers number their dimensions in creation order and raise it). Never read by the engine." },
         "parameters": { "type": "array", "items": { "ref": "Parameter" } },
         "components": { "type": "array", "items": { "ref": "Component" } },
+        "occurrences": { "type": "array", "optional": true, "items": { "ref": "Occurrence" }, "doc": "The places of the components that have a space of their own (Occurrence), in the order they were made. Absent: none, every component lies once in the space of the one around it. A document with this field has the format version 5, or 6 when it also has joints. The engine checks the list and computes nothing from it; the application leaves it out of model.sync, so placing a component builds nothing again." },
+        "joints": { "type": "array", "optional": true, "items": { "ref": "Joint" }, "doc": "The joints between the parts of the assemblies (Joint), in the order they were made; the browser shows those of a component in its folder of joints. Absent: none. A document with this field has the format version 6 and occurrences (a joint moves an occurrence). At most maxDocumentJoints. The engine checks the list and computes nothing from it at a rebuild; the application leaves it out of model.sync, so making or moving a joint builds nothing again, and works out the places of the parts itself (assembly.solve for loops)." },
+        "animations": { "type": "array", "optional": true, "items": { "ref": "Animation" }, "doc": "The animations of the document (Animation), in the order they were made. Absent: none. A document with this field has the format version 8, or 9 when it also has links. At most maxAnimations. The engine checks the list and computes nothing from it; the application leaves it out of model.sync, so a change of an animation builds nothing again." },
+        "links": { "type": "array", "optional": true, "items": { "ref": "FileLink" }, "doc": "The components that are the part of another project file (FileLink), in the order they were put in. Absent: none. A document with this field has the format version 9 and occurrences (a linked component has a space of its own). At most maxDocumentLinks. The engine checks the list and computes nothing from it; the application leaves it out of model.sync, and it alone keeps the parts from being changed." },
+        "render": { "ref": "RenderSetup", "optional": true, "doc": "How pictures of the document are made (RenderSetup). Absent: the setup every document begins with. A document with this field has the format version 10. The engine computes nothing from it; the application leaves it out of model.sync." },
         "timeline": { "type": "array", "items": { "ref": "Feature" } },
         "rollbackBefore": { "type": "string", "optional": true, "doc": "Id of a timeline step: the rollback marker stands just before it, the steps from it on are not built (StepStatus.state rolledBack) and a new step is inserted at the marker. Absent: no rollback, every step is built. An id that is no step of the timeline is bad_document." },
         "stepGroups": { "type": "array", "optional": true, "items": { "ref": "TimelineGroup" }, "doc": "Groups of steps of the timeline (TimelineGroup), in timeline order: a named strip in the timeline that holds steps standing next to each other. A group is pure order and a name, it changes nothing about how the steps are built. Absent: no groups. The app checks them (known steps, each step in at most one group, neighbours in the timeline, unique names); the engine does not read them." },
@@ -547,7 +580,7 @@
     "LimitDetail": {
       "doc": "Which size limit was exceeded (error code limit_exceeded): one of a project file, or one of the model. The UI builds the translated text from these three values.",
       "fields": {
-        "what": { "type": "string", "enum": ["fileBytes", "entries", "manifestBytes", "historyBytes", "thumbnailBytes", "thumbnailPixels", "unpackedBytes", "compressionRatio", "jsonDepth", "entryNameBytes", "modelExtent", "sketchConstraints", "sketchGeometry", "projectedGeometry", "patternInstances", "patternValues", "solverGroup", "curveCuts", "meshBytes", "meshTriangles", "interferencePairs", "exportBytes", "cadBytes", "shapeBytes", "importBodies", "importFaces", "importComponents", "assemblyDepth"], "doc": "Which limit: the size of the whole file, the number of entries, the unpacked size of manifest.json, history.json or the thumbnail, the thumbnail's width or height in pixels, the total unpacked size, the compression ratio of an entry, the nesting depth of a JSON text, the length of an entry name; the absolute value of a length or coordinate in mm (maxModelExtentMm), the number of constraints and dimensions of a sketch, the number of points, lines and circles of a sketch (its own), the number of projected points, lines, circles and arcs sent with sketch.solve, the number of places of one pattern of a sketch (maxPatternInstances), the values all patterns of a sketch copy into the solver (maxPatternCopiedValues; pattern, perPlace and maxPlaces then say how many places the named pattern may have), the size of the largest connected group of a sketch the solver would get (maxSolverGroupSize), the places the answer of sketch.curveOps op cuts would list (maxCurveCuts), the size and the triangles of a mesh file (maxMeshBytes, maxMeshTriangles), the pairs inspect.interference would compare (maxInterferencePairs), the size of an exported file (maxExportBytes)." },
+        "what": { "type": "string", "enum": ["fileBytes", "entries", "manifestBytes", "historyBytes", "thumbnailBytes", "thumbnailPixels", "pictureCount", "pictureBytes", "picturesBytes", "picturePixels", "unpackedBytes", "compressionRatio", "jsonDepth", "entryNameBytes", "modelExtent", "sketchConstraints", "sketchGeometry", "projectedGeometry", "patternInstances", "patternValues", "solverGroup", "curveCuts", "meshBytes", "meshTriangles", "interferencePairs", "exportBytes", "cadBytes", "shapeBytes", "importBodies", "importFaces", "importComponents", "assemblyDepth"], "doc": "Which limit: the size of the whole file, the number of entries, the unpacked size of manifest.json, history.json or the thumbnail, the thumbnail's width or height in pixels, the number of rendered pictures, the size of one or of all of them, the width or height of one in pixels, the total unpacked size, the compression ratio of an entry, the nesting depth of a JSON text, the length of an entry name; the absolute value of a length or coordinate in mm (maxModelExtentMm), the number of constraints and dimensions of a sketch, the number of points, lines and circles of a sketch (its own), the number of projected points, lines, circles and arcs sent with sketch.solve, the number of places of one pattern of a sketch (maxPatternInstances), the values all patterns of a sketch copy into the solver (maxPatternCopiedValues; pattern, perPlace and maxPlaces then say how many places the named pattern may have), the size of the largest connected group of a sketch the solver would get (maxSolverGroupSize), the places the answer of sketch.curveOps op cuts would list (maxCurveCuts), the size and the triangles of a mesh file (maxMeshBytes, maxMeshTriangles), the pairs inspect.interference would compare (maxInterferencePairs), the size of an exported file (maxExportBytes)." },
         "actual": { "type": "number", "minimum": 0, "doc": "What was found (bytes, pixels, a count, a ratio, a depth or mm, as what says; for modelExtent the absolute value). When the engine stopped at the limit without reading further, the first value past it." },
         "allowed": { "type": "number", "minimum": 0, "doc": "The limit (the matching constant)." },
         "pattern": { "type": "string", "optional": true, "doc": "Only with patternValues: the pattern at which the running total in list order passes the limit (usually the one just added or enlarged)." },
@@ -954,7 +987,7 @@
       "fields": {
         "bodyId": { "type": "string" },
         "featureId": { "type": "string", "doc": "Last step that changed this body successfully." },
-        "meshKey": { "type": "string", "doc": "Changes only when the geometry or the display accuracy changed; the UI can keep an unchanged mesh (and need not be sent it again: model.sync.heldMeshes)." },
+        "meshKey": { "type": "string", "doc": "Stands for the body as its step left it: the geometry, the names of its faces, edges and corners, and the display accuracy. While it stays the same the UI can keep the mesh and what came with it (and need not be sent them again: model.sync.heldMeshes, omitHeldBodies)." },
         "preview": { "type": "boolean", "doc": "Built or changed by a step listed in model.sync previewFeatures (any of the steps that make its state)." },
         "volume": { "type": "number" },
         "area": { "type": "number", "doc": "The area of all faces together, mm^2." },
@@ -964,7 +997,8 @@
         "mesh": { "ref": "BodyMesh" },
         "vertices": { "type": "array", "items": { "ref": "BodyVertex" }, "optional": true, "doc": "The corners of the body with their persistent names (BodyVertex), for picking a vertex. Older engines leave it out; this engine always sends it." },
         "kind": { "type": "string", "enum": ["solid", "mesh"], "optional": true, "doc": "What the body is made of. solid: exact faces and edges. mesh: the triangles of an inserted mesh file (MeshImportFeature); it has exactly one face, <step>:mesh (surface other, no plane), and no edges and vertices; its volume is that of its closed surface, 0 when the surface is not closed. Absent: solid (the engine names the kind of a mesh body only)." },
-        "mass": { "ref": "BodyMass", "optional": true, "doc": "Centre of mass and moments of inertia at density 1. Absent for a mesh body whose surface is not closed and when the kernel finds no centre; older engines leave it out." }
+        "mass": { "ref": "BodyMass", "optional": true, "doc": "Centre of mass and moments of inertia at density 1. Absent for a mesh body whose surface is not closed and when the kernel finds no centre; older engines leave it out." },
+        "held": { "type": "boolean", "optional": true, "doc": "true: the application has everything about this body already, from the answer it named for this meshKey (model.sync.omitHeldBodies). Only bodyId, featureId, meshKey, preview and mesh (which is held as well) count then; the rest is left out: volume, area and bbox are 0, faces and edges are empty, vertices, kind and mass are absent. Nothing left out can have changed: the mesh key is made from everything the names and values follow from. Absent: the body comes with everything." }
       }
     },
     "BodyMass": {
@@ -1067,6 +1101,21 @@
         "data": { "ref": "BufferRef", "doc": "The bytes inside the payload." }
       }
     },
+    "ProjectPicture": {
+      "doc": "A rendered picture inside a .hcube container (entry pictures/<checksum>.png). It belongs to the project, not to its history: undo does not touch it.",
+      "fields": {
+        "checksum": { "type": "string", "doc": "SHA-256 of the PNG, 64 lowercase hex characters; it names the picture." },
+        "width": { "type": "integer", "minimum": 1, "maximum": 8192 },
+        "height": { "type": "integer", "minimum": 1, "maximum": 8192 },
+        "createdAt": { "type": "string", "doc": "When it was finished, UTC, ISO 8601; at most 40 characters." },
+        "mood": { "type": "string", "enum": ["studio", "window", "evening", "dark"], "doc": "RenderSetup.mood it was made with." },
+        "quality": { "type": "string", "enum": ["draft", "standard", "fine", "veryFine", "ultra"] },
+        "samples": { "type": "integer", "minimum": 0, "maximum": 16384, "doc": "Calculated per pixel." },
+        "transparent": { "type": "boolean", "doc": "It has no background." },
+        "stopped": { "type": "boolean", "doc": "It was stopped before it was finished and kept as it was." },
+        "data": { "ref": "BufferRef", "doc": "The PNG inside the payload." }
+      }
+    },
     "ImportedFaceColor": {
       "doc": "A face of an imported body whose colour in the file differs from the body's own.",
       "fields": {
@@ -1096,6 +1145,24 @@
         "repeated": { "type": "boolean", "const": true, "optional": true, "doc": "The file places the same part or assembly several times; this is one more place after the first, and it is a component of its own." }
       }
     },
+    "ImportedOccurrence": {
+      "doc": "One place of a component the file places more than once (cad.read with places).",
+      "fields": {
+        "component": { "type": "integer", "minimum": 0, "doc": "The component that is placed, as its place in cadReadResult.components; it names no parent there." },
+        "in": { "type": "integer", "minimum": 0, "optional": true, "doc": "The component it lies in, in the same list. Absent: the top of the file." },
+        "at": { "ref": "OccurrencePlace", "optional": true, "doc": "Where it lies in the space of that component. Absent: not moved and not turned." },
+        "name": { "type": "string", "optional": true, "doc": "The name the file gives this place, when it has one that differs from the component's. At most 200 characters, control characters removed." }
+      }
+    },
+    "ImportedSpace": {
+      "doc": "The bodies of one space of a file that was read with places, in a shape file of their own: a cadImport step makes bodies of one space only.",
+      "fields": {
+        "component": { "type": "integer", "minimum": 0, "optional": true, "doc": "The component whose space it is, as its place in cadReadResult.components. Absent: the space of the file itself, which every component without occurrences shares." },
+        "checksum": { "type": "string", "doc": "SHA-256 of the shape file, 64 lowercase hex characters." },
+        "file": { "ref": "BufferRef", "doc": "The shape file inside the payload; at most maxShapeBytes." },
+        "bodies": { "type": "integer", "minimum": 1, "doc": "How many bodies it holds: the next ones of cadReadResult.bodies, the spaces one after the other." }
+      }
+    },
     "MeshPiece": {
       "doc": "One object of a 3MF file that a body can be made of, where a build item is put together from several (an object with components).",
       "fields": {
@@ -1112,7 +1179,10 @@
       "fields": {
         "id": { "type": "string", "doc": "What ExportBody.componentId names; each once, at most 200 characters, no control characters (otherwise bad_message)." },
         "name": { "type": "string", "doc": "The name written into the file, at most 200 characters, no control characters (otherwise bad_message); an empty name is written as the id." },
-        "parent": { "type": "string", "optional": true, "doc": "The id of the component it lies in, which stands before this one in the list (otherwise bad_message). Absent: it lies at the top." }
+        "parent": { "type": "string", "optional": true, "doc": "The id of the component it lies in, which stands before this one in the list (otherwise bad_message). Absent: it lies at the top." },
+        "at": { "ref": "OccurrencePlace", "optional": true, "doc": "Where its coordinates lie in those of its parent, or of the file at the top. The limits are those of inspect.measure (otherwise bad_message, limit_exceeded). Absent: not moved." },
+        "of": { "type": "string", "optional": true, "doc": "What this component is a place of: components with the same text here and the same content (bodies and components in it, with their names and places) are one part in step and 3mf files, placed several times. At most 200 characters, no control characters. Absent: it is written for itself." },
+        "placeName": { "type": "string", "optional": true, "doc": "The name of this place, beside the name of the part: the name of the instance in step files. At most 200 characters, no control characters. Absent or empty: the name of the part." }
       }
     },
     "MeshPart": {
@@ -1245,6 +1315,8 @@
       "fields": {
         "a": { "type": "string", "doc": "Body id; a comes before b in the request." },
         "b": { "type": "string" },
+        "aEntry": { "type": "integer", "minimum": 0, "optional": true, "doc": "The entry of the request a is, counted from 0. Present when the request had at: a body can then be there several times." },
+        "bEntry": { "type": "integer", "minimum": 0, "optional": true, "doc": "The same for b." },
         "volume": { "type": "number", "minimum": 0, "doc": "The shared volume in mm^3, greater than 0." },
         "bbox": { "ref": "BoundingBox", "doc": "Of the shared volume." },
         "mesh": { "ref": "InspectMesh", "doc": "Of the shared volume." }
@@ -1255,6 +1327,8 @@
       "fields": {
         "a": { "type": "string", "doc": "Body id; a comes before b in the request." },
         "b": { "type": "string" },
+        "aEntry": { "type": "integer", "minimum": 0, "optional": true, "doc": "As InterferencePair.aEntry." },
+        "bEntry": { "type": "integer", "minimum": 0, "optional": true, "doc": "As InterferencePair.bEntry." },
         "point": { "ref": "Vec3", "doc": "A place where they touch." }
       }
     },
@@ -1263,7 +1337,108 @@
       "fields": {
         "a": { "type": "string", "doc": "Body id; a comes before b in the request." },
         "b": { "type": "string" },
+        "aEntry": { "type": "integer", "minimum": 0, "optional": true, "doc": "As InterferencePair.aEntry." },
+        "bEntry": { "type": "integer", "minimum": 0, "optional": true, "doc": "As InterferencePair.bEntry." },
         "problem": { "ref": "Problem", "doc": "kernel_failed." }
+      }
+    },
+    "AssemblyFrame": {
+      "doc": "One side of a joint, in the coordinates of its part: an origin, the axis z and the direction x (unit vectors, perpendicular to each other, both within 1e-6); y is z cross x.",
+      "fields": {
+        "origin": { "ref": "Vec3" },
+        "z": { "ref": "Vec3" },
+        "x": { "ref": "Vec3" }
+      }
+    },
+    "AssemblyPart": {
+      "doc": "A part of an assembly and where it lies now.",
+      "fields": {
+        "id": { "type": "string" },
+        "place": { "ref": "OccurrencePlace", "doc": "A point p of the part is at move + turn * p. The start of the calculation; the limits are those of inspect.measure." },
+        "fixed": { "type": "boolean", "default": false, "doc": "The part stays exactly where it is." }
+      }
+    },
+    "AssemblyLimit": {
+      "doc": "The range of one value of a joint (mm or radians). An end that is absent is open.",
+      "fields": {
+        "min": { "type": "number", "optional": true },
+        "max": { "type": "number", "optional": true }
+      }
+    },
+    "AssemblyBallLimits": {
+      "doc": "The limits of a ball joint, in radians.",
+      "fields": {
+        "cone": { "type": "number", "minimum": 0, "optional": true, "doc": "The largest angle between the z axes of the two sides." },
+        "twistMin": { "type": "number", "optional": true, "doc": "The smallest turn about z that is left when the tilt of the axis is taken out, -pi to pi." },
+        "twistMax": { "type": "number", "optional": true }
+      }
+    },
+    "AssemblyDrive": {
+      "doc": "A value a joint is to take.",
+      "fields": {
+        "index": { "type": "integer", "minimum": 0, "doc": "Which value of the joint, in the order of its type." },
+        "value": { "type": "number", "doc": "mm or radians." }
+      }
+    },
+    "AssemblyJoint": {
+      "doc": "A joint between two parts. Side B sits on side A like this: frame A, the flip, the offset along z and the angle about z (or asBuilt instead of both), the motion of the type, the inverse of frame B.",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "enum": ["rigid", "revolute", "slider", "cylindrical", "pinSlot", "planar", "ball"], "doc": "The values of each type, lengths in mm and angles in radians: rigid none; revolute the angle about z; slider the way along z; cylindrical the way along z and the angle about z; pinSlot the way along x and the angle about z; planar the ways along x and y and the angle about z; ball the rotation vector (axis times angle). The way comes first, the turn is about the z axis through the moved origin." },
+        "a": { "type": "string", "doc": "Id of the part of side A." },
+        "b": { "type": "string", "doc": "Id of the part of side B." },
+        "frameA": { "ref": "AssemblyFrame" },
+        "frameB": { "ref": "AssemblyFrame" },
+        "flip": { "type": "boolean", "default": false, "doc": "A half turn about the x axis of frame A, so that the z axes of the two sides face each other." },
+        "offset": { "type": "number", "default": 0, "doc": "Distance along z of the (flipped) frame, mm. Not used with asBuilt." },
+        "angle": { "type": "number", "default": 0, "doc": "Turn about z of the (flipped) frame, radians. Not used with asBuilt." },
+        "asBuilt": { "ref": "OccurrencePlace", "optional": true, "doc": "What lies between the (flipped) frame A and frame B when all values are zero; replaces offset and angle." },
+        "values": { "type": "array", "items": { "type": "number" }, "doc": "The last values. A joint that is in no loop keeps them, cut to its limits. In a loop they say which whole turn an angle is in." },
+        "drive": { "type": "array", "items": { "ref": "AssemblyDrive" }, "optional": true, "doc": "The values this joint is to take; cut to its limits. The way there is gone in small steps. Each value at most once, for ball all three (otherwise bad_message). Absent or empty: not driven." },
+        "limits": { "type": "array", "items": { "ref": "AssemblyLimit" }, "optional": true, "doc": "One entry per value, not for ball." },
+        "ball": { "ref": "AssemblyBallLimits", "optional": true, "doc": "Only for ball." }
+      }
+    },
+    "AssemblyDrag": {
+      "doc": "A point of a part that follows a target, purely by position. The joints hold exactly, the target is only a wish. The values of the joints between a fixed part and the dragged one are free, those of every other joint outside a loop are kept, so what hangs on a moved part goes along.",
+      "fields": {
+        "part": { "type": "string", "doc": "Id of the dragged part; a fixed one does not move." },
+        "point": { "ref": "Vec3", "doc": "The point, in the coordinates of the part." },
+        "target": { "ref": "Vec3", "doc": "Where it should go, in the coordinates the places are in." }
+      }
+    },
+    "SolvedPart": {
+      "doc": "Where a part lies after assembly.solve.",
+      "fields": {
+        "id": { "type": "string" },
+        "place": { "ref": "OccurrencePlace" },
+        "dof": { "type": "integer", "minimum": 0, "optional": true, "doc": "How many independent motions the part has as a whole: those of the joints on the way to it that are in no loop, added up, and within a loop the ones the loop leaves it. Only with diagnose." }
+      }
+    },
+    "SolvedJoint": {
+      "doc": "The values of a joint at the places of the answer.",
+      "fields": {
+        "id": { "type": "string" },
+        "values": { "type": "array", "items": { "type": "number" }, "doc": "In the order of the type. An angle continues the last value over whole turns. A value that stands at a limit is exactly the limit." },
+        "distance": { "type": "number", "minimum": 0, "doc": "How far the two parts are from the nearest position the joint can make, mm. About 0 when the joint holds." },
+        "angle": { "type": "number", "minimum": 0, "doc": "The same for the turn, radians." }
+      }
+    },
+    "AssemblyConflict": {
+      "doc": "A joint that takes part in a contradiction.",
+      "fields": {
+        "joint": { "type": "string" },
+        "distance": { "type": "number", "minimum": 0, "doc": "How far the joint stays open when the parts are brought together as well as they can be, mm." },
+        "angle": { "type": "number", "minimum": 0, "doc": "The same for the turn, radians." }
+      }
+    },
+    "AssemblyUnreached": {
+      "doc": "A driven value that could not be reached.",
+      "fields": {
+        "joint": { "type": "string" },
+        "index": { "type": "integer", "minimum": 0, "doc": "Which value of the joint." },
+        "wanted": { "type": "number", "doc": "The value that was asked for, cut to the limits of the joint." },
+        "reached": { "type": "number", "doc": "The value the joint has in the answer: the last one at which all joints hold." }
       }
     },
     "RadiusAt": {
@@ -1329,11 +1504,12 @@
     "ExportBody": {
       "doc": "One body of export.bodies and what the file says about it. The engine keeps no names or colours: the application sends what the document holds.",
       "fields": {
-        "body": { "type": "string", "doc": "Id of a body the last model.sync built; otherwise unknown_body. Each body at most once (otherwise bad_message)." },
+        "body": { "type": "string", "doc": "Id of a body the last model.sync built; otherwise unknown_body. Each body at most once for each component it is named in (otherwise bad_message), or as often as it is placed when every entry of it has at." },
         "name": { "type": "string", "doc": "The name written into the file: the product of the part in STEP, the entity name in IGES, the object name in 3MF and OBJ (STL has no names). At most 200 characters (Unicode code points) and no control characters (otherwise bad_message); an empty name is written as the body id." },
         "color": { "type": "string", "optional": true, "doc": "The colour of the body as sRGB, \"#rrggbb\" (otherwise bad_message): the surface colour in STEP and IGES, a base material in 3MF; STL and OBJ have none. Absent: no colour is written and the program reading the file uses its own." },
         "component": { "type": "string", "optional": true, "doc": "The name of the component the body belongs to, at most 200 characters, no control characters. Used when the command names no components: in STEP the bodies of each component become the parts of an assembly of that name, in the order the components first appear; bodies without it stay parts at the top. The other formats ignore it." },
-        "componentId": { "type": "string", "optional": true, "doc": "The id of that component, at most 200 characters, no control characters. With components in the command: the component of the tree the body belongs to (one that is not in the list is bad_message). Without: STEP only, it tells components apart, so two components with the same name stay two assemblies; bodies with the same componentId are one assembly. Absent: the body lies at the top, or without components the bodies with the same component name are one assembly." }
+        "componentId": { "type": "string", "optional": true, "doc": "The id of that component, at most 200 characters, no control characters. With components in the command: the component of the tree the body belongs to (one that is not in the list is bad_message). Without: STEP only, it tells components apart, so two components with the same name stay two assemblies; bodies with the same componentId are one assembly. Absent: the body lies at the top, or without components the bodies with the same component name are one assembly." },
+        "at": { "ref": "OccurrencePlace", "optional": true, "doc": "Where the body lies in the coordinates of its component, or of the file at the top. The limits are those of inspect.measure (otherwise bad_message, limit_exceeded). Absent: where it was built." }
       }
     },
     "ExportedBody": {
@@ -1409,7 +1585,8 @@
         "displayAccuracy": { "type": "string", "enum": ["normal", "fine", "veryFine"], "default": "normal", "doc": "How finely curved faces and edges are cut into triangles and line segments for display (the engine maps the level to chord deviation and angle). It never changes the geometry, its checks or its volume. A step is meshed again when the level differs from the one its cached mesh was made with, and its mesh key changes with the level (normal keeps the keys it always had)." },
         "noCache": { "type": "boolean", "optional": true, "doc": "true: rebuild every step from scratch and ignore the cache of the previous rebuild (the rebuilt result is kept as the new cache). Absent or false: unchanged steps come from the cache. For tests and to rule the cache out when a result looks wrong." },
         "crashedSteps": { "type": "array", "items": { "type": "string" }, "optional": true, "doc": "Ids of steps that ended the engine while it built them (or meshed a body they left) in this program run, as the crash note on stderr named them (crashNotePrefix). They are not built: each fails with step_crashed, and the rebuild goes on as after any failed step, so a document with a step that crashes the kernel at every rebuild still opens and the step can be changed or suppressed. Ids that are no step of the timeline are ignored. Absent: every step is built. Never stored." },
-        "heldMeshes": { "type": "array", "items": { "ref": "HeldMesh" }, "optional": true, "doc": "The body meshes the application holds and wants to keep. A body whose mesh is among them comes without its buffers (BodyMesh.held); everything else of the body, its faces and edges included, comes as always. The engine does so only when the mesh it would send is the very one the application holds: the key is that of the body, and the mesh has not been made again after the named revision. The key alone is no proof, because the same geometry can be cut into other triangles when it is meshed a second time (after a restart of the engine, or with noCache). Solids and mesh bodies alike; the display accuracy is part of the key. An entry that fits no body (an unknown or old key, a revision of before the mesh was made or not below this one), or that comes twice, is no error: its body comes in full. The application may therefore name every mesh it holds and must name none that it has dropped. Absent: every body comes in full." }
+        "heldMeshes": { "type": "array", "items": { "ref": "HeldMesh" }, "optional": true, "doc": "The body meshes the application holds and wants to keep. A body whose mesh is among them comes without its buffers (BodyMesh.held); everything else of the body, its faces and edges included, comes as always unless omitHeldBodies is set. The engine does so only when the mesh it would send is the very one the application holds: the key is that of the body, and the mesh has not been made again after the named revision. The key alone is no proof, because the same geometry can be cut into other triangles when it is meshed a second time (after a restart of the engine, or with noCache). Solids and mesh bodies alike; the display accuracy is part of the key. An entry that fits no body (an unknown or old key, a revision of before the mesh was made or not below this one), or that comes twice, is no error: its body comes in full. The application may therefore name every mesh it holds and must name none that it has dropped. Absent: every body comes in full." },
+        "omitHeldBodies": { "type": "boolean", "optional": true, "doc": "true: a body whose mesh is held (heldMeshes) comes without everything else about it too, its faces, edges, corners and values (BodyResult.held). The application then keeps what an answer said about a body together with its mesh. Absent or false: only the buffers are left out. Without heldMeshes it has no effect." }
       },
       "reply": "modelResult"
     },
@@ -1419,7 +1596,8 @@
       "fields": {
         "history": { "ref": "BufferRef", "doc": "The canonical history.json text (UTF-8) inside the payload; at most maxHistoryBytes." },
         "thumbnail": { "ref": "BufferRef", "optional": true, "doc": "A PNG thumbnail inside the payload; at most maxThumbnailBytes and maxThumbnailPixels wide and high. Absent: the container has none." },
-        "meshes": { "type": "array", "items": { "ref": "ProjectMesh" }, "optional": true, "doc": "The mesh files and the shape files of the document, each checksum once (otherwise bad_message), each at most maxMeshBytes (a shape file maxShapeBytes), all entries of the container together at most maxUnpackedBytes. Every checksum a meshImport or cadImport step of the history names must be among them (otherwise bad_document: the file would lose its mesh), and the bytes must match their checksum (bad_message). Files no step names are left out of the container, so the application can send all it has. Absent: none." }
+        "meshes": { "type": "array", "items": { "ref": "ProjectMesh" }, "optional": true, "doc": "The mesh files and the shape files of the document, each checksum once (otherwise bad_message), each at most maxMeshBytes (a shape file maxShapeBytes), all entries of the container together at most maxUnpackedBytes. Every checksum a meshImport or cadImport step of the history names must be among them (otherwise bad_document: the file would lose its mesh), and the bytes must match their checksum (bad_message). Files no step names are left out of the container, so the application can send all it has. Absent: none." },
+        "pictures": { "type": "array", "items": { "ref": "ProjectPicture" }, "optional": true, "doc": "The rendered pictures of the project in their order, each checksum once; at most maxProjectPictures, each at most maxPictureBytes, together at most maxPicturesBytes. The bytes must be a PNG of that size and match the checksum (bad_message). Absent: none." }
       },
       "reply": "documentPackResult"
     },
@@ -1575,7 +1753,7 @@
       }
     },
     "modelResult": {
-      "doc": "Answer to model.sync. Mesh buffers of all bodies are in the payload, except those the application holds already (BodyMesh.held).",
+      "doc": "Answer to model.sync. Mesh buffers of all bodies are in the payload, except those the application holds already (BodyMesh.held); with omitHeldBodies such a body has no names and values either (BodyResult.held).",
       "fields": {
         "revision": { "type": "integer", "minimum": 1 },
         "purpose": { "type": "string", "enum": ["commit", "preview"] },
@@ -1590,7 +1768,7 @@
       "doc": "Answer to document.pack. The .hcube bytes are in the payload.",
       "fields": {
         "file": { "ref": "BufferRef", "doc": "The container inside the payload." },
-        "formatVersion": { "type": "integer", "minimum": 1, "doc": "Format version written to the manifest (constant documentFormat)." },
+        "formatVersion": { "type": "integer", "minimum": 1, "doc": "Format version written to the manifest: that of the document, or documentFormatRender with pictures." },
         "historyDigest": { "type": "string", "doc": "The digest written to the manifest: 64 lowercase hex characters (see historyDigestContext)." }
       }
     },
@@ -1603,7 +1781,8 @@
         "historyDigest": { "type": "string", "doc": "The digest stored in the manifest. The engine has checked it against the history.json text; a mismatch is damaged_project_file." },
         "history": { "ref": "BufferRef", "doc": "The history.json text (UTF-8) inside the payload; at most maxHistoryBytes. The engine does not check it against the document schema." },
         "thumbnail": { "ref": "BufferRef", "optional": true, "doc": "The thumbnail PNG inside the payload; absent when the file has none." },
-        "meshes": { "type": "array", "items": { "ref": "ProjectMesh" }, "optional": true, "doc": "The mesh files the meshImport steps and the shape files the cadImport steps of the history name, each once, in the order the timeline first names them; absent when it names none. They are checked against their checksum but not read: send them with mesh.load and shape.load." }
+        "meshes": { "type": "array", "items": { "ref": "ProjectMesh" }, "optional": true, "doc": "The mesh files the meshImport steps and the shape files the cadImport steps of the history name, each once, in the order the timeline first names them; absent when it names none. They are checked against their checksum but not read: send them with mesh.load and shape.load." },
+        "pictures": { "type": "array", "items": { "ref": "ProjectPicture" }, "optional": true, "doc": "The rendered pictures of the project in their order, checked against their size and checksum; absent when it has none." }
       }
     },
     "surfaceCurvatureResult": {
@@ -1659,6 +1838,21 @@
         "pairs": { "type": "array", "items": { "ref": "InterferencePair" } },
         "touching": { "type": "array", "items": { "ref": "TouchingPair" }, "doc": "Empty when the request did not ask for them." },
         "failed": { "type": "array", "items": { "ref": "FailedPair" } },
+        "timeMs": { "type": "number", "minimum": 0 }
+      }
+    },
+    "assemblyResult": {
+      "doc": "Answer to assembly.solve. An assembly that cannot be put together is a normal answer. The joints hold at every place it returns, except among parts whose joints contradict each other: those stay where the request had them.",
+      "fields": {
+        "status": { "type": "string", "enum": ["solved", "redundant", "unreachable", "contradictory", "unfinished"], "doc": "solved: every joint holds and every driven value is reached. redundant: the same, and the loops have more equations than they need without contradicting each other, as every flat linkage of hinges does (only with diagnose; without it the status is solved). unreachable: the joints hold, but a driven value could not be reached (unreached). contradictory: some joints cannot hold together (conflicting). unfinished: the calculation was ended at its limit of steps; the places are the last ones at which the joints hold, or those of the request. With several groups of parts the worst of them counts." },
+        "parts": { "type": "array", "items": { "ref": "SolvedPart" }, "doc": "Every part of the request, sorted by id." },
+        "joints": { "type": "array", "items": { "ref": "SolvedJoint" }, "doc": "Every joint of the request, sorted by id." },
+        "dof": { "type": "integer", "minimum": 0, "optional": true, "doc": "The degrees of freedom the joints leave all parts together; driven and kept values count as free. A part without a joint that is not fixed has 6. In a position where a linkage could branch, those of the positions next to it. Only with diagnose, and only when no joints contradict each other; also left out, like that of the parts, when more than 200 parts are tied together by loops that share joints, because the count would take longer than everything else." },
+        "redundant": { "type": "integer", "minimum": 0, "optional": true, "doc": "How many equations of the loops repeat others. Present when dof is." },
+        "conflicting": { "type": "array", "items": { "ref": "AssemblyConflict" }, "doc": "The joints that contradict each other: the others fit together as soon as any one of them is left out. Where joints contradict each other in several places that do not depend on each other, those of all places. Sorted by id; empty unless the status is contradictory." },
+        "unreached": { "type": "array", "items": { "ref": "AssemblyUnreached" }, "doc": "The driven values that were not reached." },
+        "dragDistance": { "type": "number", "minimum": 0, "optional": true, "doc": "How far the dragged point is from its target, mm. Only with drag." },
+        "iterations": { "type": "integer", "minimum": 0, "doc": "Steps of the calculation." },
         "timeMs": { "type": "number", "minimum": 0 }
       }
     },
@@ -1718,6 +1912,21 @@
         "timeMs": { "type": "number", "minimum": 0 }
       }
     },
+    "renderMeshResult": {
+      "doc": "Answer to render.mesh. The buffers are in the payload, laid out as in BodyMesh.",
+      "fields": {
+        "body": { "type": "string" },
+        "meshKey": { "type": "string", "doc": "meshKey of the body; when it differs from the body the UI shows, the answer is out of date." },
+        "revision": { "type": "integer", "minimum": 0, "doc": "The model.sync revision whose body was read." },
+        "vertexCount": { "type": "integer", "minimum": 0 },
+        "triangleCount": { "type": "integer", "minimum": 0 },
+        "origin": { "ref": "Vec3", "doc": "mm: what positions are relative to." },
+        "positions": { "ref": "BufferRef", "doc": "Float32 x, y, z per vertex." },
+        "normals": { "ref": "BufferRef", "doc": "Float32 x, y, z per vertex, of the surface itself." },
+        "indices": { "ref": "BufferRef", "doc": "Uint32, three per triangle, counter-clockwise seen from outside." },
+        "triangleFace": { "ref": "BufferRef", "doc": "Uint32 per triangle, index into BodyResult.faces of the body." }
+      }
+    },
     "accessibilityResult": {
       "doc": "Answer to analysis.accessibility. The triangles are in the payload.",
       "fields": {
@@ -1759,11 +1968,13 @@
         "schema": { "type": "string", "optional": true, "doc": "STEP only: the schema the header names (e.g. AP242_MANAGED_MODEL_BASED_3D_ENGINEERING_MIM_LF, AUTOMOTIVE_DESIGN, CONFIG_CONTROL_DESIGN), as the file writes it, at most 200 characters." },
         "unitFromFile": { "type": "string", "optional": true, "doc": "The length unit the file names, as the reader reports it (e.g. MM, INCH, M); the shapes are converted to mm." },
         "bodies": { "type": "array", "items": { "ref": "ImportedBody" }, "doc": "At least one." },
-        "assemblies": { "type": "integer", "minimum": 0, "doc": "How many assemblies the file has; every place counts. components says what lies in what." },
+        "assemblies": { "type": "integer", "minimum": 0, "doc": "How many assemblies the file has; every place counts, but with occurrences each assembly that has places counts once. components says what lies in what." },
         "components": { "type": "array", "items": { "ref": "ImportedComponent" }, "optional": true, "doc": "The assemblies of the file, and its parts where a part is a component of its own, each before what lies in it. A part inside an assembly is one; in a file this program wrote, a part with one solid is a body of the assembly instead, because that is what the export writes a body as. Absent: the file has none." },
+        "occurrences": { "type": "array", "items": { "ref": "ImportedOccurrence" }, "optional": true, "doc": "The places of the components the file places more than once, when the request asked for places. Absent: none, or not asked for." },
+        "spaces": { "type": "array", "items": { "ref": "ImportedSpace" }, "optional": true, "doc": "Present with occurrences: the shape file of each space that has bodies, in the order of bodies. checksum and file are then those of the first one." },
         "skipped": { "type": "integer", "minimum": 0, "doc": "Top-level shapes that are no solid and no closed shell (open shells, faces, curves, points) and were left out." },
         "otherFiles": { "type": "integer", "minimum": 1, "optional": true, "doc": "How many other files the file refers to (documents and parts kept elsewhere), each counted once. None of them is read or looked for, so parts that are only there are missing. The names are not told. Absent: none." },
-        "bbox": { "ref": "BoundingBox", "doc": "Of all bodies together, mm." },
+        "bbox": { "ref": "BoundingBox", "doc": "Of all bodies together, mm; with occurrences of the bodies in their own coordinates." },
         "timeMs": { "type": "number", "minimum": 0 }
       }
     },

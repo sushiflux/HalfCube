@@ -6,6 +6,7 @@
 //   - curves (split face): curves of one finished sketch, projected onto the faces.
 //
 // Nothing here works out geometry: whether a tool reaches across the body is the engine's answer (split_misses). Pure functions, run in Node.
+import { idNumber } from "../../document/id-number.ts";
 import { curveElements } from "../../document/sketch-elements.ts";
 import type { BodyFaceRef, Feature, GeomRef, SplitTool } from "../../document/types.ts";
 import type { BodyView } from "../../model/editors.ts";
@@ -78,7 +79,7 @@ export function bodyToolOf(ref: EntityRef, split: string | null, listed: readonl
 export function sketchCurveOf(ref: Extract<EntityRef, { kind: "sketch" }>, timeline: readonly Feature[]): { sketch: string; curve: string } | null {
   const step = timeline.find((f) => f.id === ref.sketchId);
   if (step?.type !== "sketch") return null;
-  const curve = curveElements(step.sketch).find((c) => c.kind !== "text" && Number(c.id.slice(1)) === ref.entityId);
+  const curve = curveElements(step.sketch).find((c) => c.kind !== "text" && idNumber(c.id) === ref.entityId);
   return curve ? { sketch: step.id, curve: curve.id } : null;
 }
 

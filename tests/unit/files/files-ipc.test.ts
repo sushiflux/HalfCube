@@ -18,6 +18,7 @@ vi.mock("electron", () => ({
 
 const { installFilesIpc, parseMeshOpenRequest, parseOpenRequest, parseSaveRequest } = await import("../../../desktop/src/files/files-ipc.ts");
 const types = await import("../../../app/src/files/types.ts");
+const sourceTypes = await import("../../../app/src/files/source-types.ts");
 
 const own: Frame = { url: "app://halfcube/index.html", parent: null };
 const iframe: Frame = { url: "app://halfcube/index.html", parent: own };
@@ -34,6 +35,11 @@ function setup() {
     openMesh: vi.fn<(owner: number, request: unknown) => Promise<typeof cancelled>>(async () => cancelled),
     save: vi.fn<(owner: number, request: unknown) => Promise<typeof cancelled>>(async () => cancelled),
     release: vi.fn<(owner: number, token: string) => Promise<void>>(async () => undefined),
+    lookAtSources: vi.fn<(owner: number, request: unknown) => Promise<unknown[]>>(async () => []),
+    rememberSource: vi.fn<(owner: number, request: unknown) => Promise<unknown>>(async () => ({ kept: true })),
+    sourceFolders: vi.fn<(owner: number, request: unknown) => Promise<unknown[]>>(async () => []),
+    readSource: vi.fn<(owner: number, source: string) => Promise<unknown>>(async () => ({ kind: "error" })),
+    openSource: vi.fn<(owner: number, source: string) => Promise<unknown>>(async () => ({ kind: "error" })),
     releaseOwner: vi.fn<(owner: number) => Promise<void>>(async () => undefined),
   };
   const guard = {
@@ -45,14 +51,16 @@ function setup() {
     forget: vi.fn<(windowId: number) => void>(),
   };
   const log = vi.fn<(line: string) => void>();
+  const input = { event: vi.fn<(ownerId: number, event: unknown) => void>() };
   const handle = installFilesIpc({
     service: service as never,
     guard: guard as never,
+    input,
     isTrustedFrame: (frame) => frame !== null && frame.parent === null && frame.url.startsWith("app://halfcube/"),
     maxFileBytes: MAX,
     log,
   });
-  return { service, guard, log, handle };
+  return { service, guard, log, input, handle };
 }
 
 const call = (channel: string, frame: Frame, ...args: unknown[]) =>
@@ -71,6 +79,11 @@ describe("files IPC", () => {
     [types.IPC_FILES_OPEN_MESH, [{}]],
     [types.IPC_FILES_SAVE, [{ token: null, saveAs: false, bytes }]],
     [types.IPC_FILES_RELEASE, [token]],
+    [sourceTypes.IPC_SOURCES_LOOK, [{ token, links: [], asked: false }]],
+    [sourceTypes.IPC_SOURCES_REMEMBER, [{ source: token, document: "d", digest: "a".repeat(64) }]],
+    [sourceTypes.IPC_SOURCES_FOLDERS, [{ token, files: [] }]],
+    [sourceTypes.IPC_SOURCES_READ, [token]],
+    [sourceTypes.IPC_SOURCES_OPEN, [token]],
   ] as const;
 
   it.each(channels)("%s refuses an embedded frame, a foreign page and a missing frame", async (channel, args) => {
@@ -81,6 +94,7 @@ describe("files IPC", () => {
     expect(ctx.service.openMesh).not.toHaveBeenCalled();
     expect(ctx.service.save).not.toHaveBeenCalled();
     expect(ctx.service.release).not.toHaveBeenCalled();
+    for (const ask of [ctx.service.lookAtSources, ctx.service.rememberSource, ctx.service.sourceFolders, ctx.service.readSource, ctx.service.openSource]) expect(ask).not.toHaveBeenCalled();
     expect(ctx.log).toHaveBeenCalled();
   });
 
@@ -114,6 +128,56 @@ describe("files IPC", () => {
       await expect(call(types.IPC_FILES_OPEN, own, request)).rejects.toThrow(TypeError);
     }
     expect(ctx.service.open).toHaveBeenCalledTimes(1);
+  });
+
+  it("passes projectOnly on, and refuses it together with a token or importOnly", async () => {
+    await call(types.IPC_FILES_OPEN, own, { projectOnly: true, labels: { filterName: "Projekt" } });
+    expect(ctx.service.open).toHaveBeenCalledWith(7, { projectOnly: true, labels: { filterName: "Projekt" } });
+    for (const request of [{ projectOnly: true, token }, { projectOnly: true, importOnly: true }, { projectOnly: 1 }]) await expect(call(types.IPC_FILES_OPEN, own, request)).rejects.toThrow(TypeError);
+    expect(ctx.service.open).toHaveBeenCalledTimes(1);
+  });
+
+  it("hands on requests about the files of linked parts, and answers of the service", async () => {
+    const link = { document: "d", file: "Bein.hcube", folder: "../Teile" };
+    const digest = "a".repeat(64);
+    await call(sourceTypes.IPC_SOURCES_LOOK, own, { token: null, links: [link], asked: true });
+    expect(ctx.service.lookAtSources).toHaveBeenCalledWith(7, { token: null, links: [link], asked: true });
+    expect(await call(sourceTypes.IPC_SOURCES_REMEMBER, own, { source: token, document: "d", digest })).toEqual({ kept: true });
+    expect(ctx.service.rememberSource).toHaveBeenCalledWith(7, { source: token, document: "d", digest });
+    await call(sourceTypes.IPC_SOURCES_FOLDERS, own, { token, from: null, files: [link, { source: token }] });
+    expect(ctx.service.sourceFolders).toHaveBeenCalledWith(7, { token, from: null, files: [link, { source: token }] });
+    await call(sourceTypes.IPC_SOURCES_FOLDERS, own, { token, files: [] });
+    expect(ctx.service.sourceFolders).toHaveBeenLastCalledWith(7, { token, files: [] });
+    await call(sourceTypes.IPC_SOURCES_READ, own, token);
+    expect(ctx.service.readSource).toHaveBeenCalledWith(7, token);
+    await call(sourceTypes.IPC_SOURCES_OPEN, own, token);
+    expect(ctx.service.openSource).toHaveBeenCalledWith(7, token);
+  });
+
+  it("refuses requests about files with a path, another field, a wrong key or too much, and never writes what stood in them into the log", async () => {
+    const link = { document: "d", file: "Geheim.hcube", folder: "Kunde" };
+    const bad: [string, unknown][] = [
+      [sourceTypes.IPC_SOURCES_LOOK, { token: null, links: [{ ...link, path: "C:\\Geheim.hcube" }], asked: false }],
+      [sourceTypes.IPC_SOURCES_LOOK, { token: null, links: [{ ...link, "C:\\Geheim": 1 }], asked: false }],
+      [sourceTypes.IPC_SOURCES_LOOK, { token: "C:\\Geheim.hcube", links: [link], asked: false }],
+      [sourceTypes.IPC_SOURCES_LOOK, { token: null, links: [link] }],
+      [sourceTypes.IPC_SOURCES_LOOK, { token: null, links: [link], asked: "Geheim" }],
+      [sourceTypes.IPC_SOURCES_LOOK, { token: null, links: Array(1001).fill(link), asked: false }],
+      [sourceTypes.IPC_SOURCES_LOOK, { token: null, links: [{ ...link, folder: "Geheim".repeat(1000) }], asked: false }],
+      [sourceTypes.IPC_SOURCES_LOOK, { token: null, links: [{ ...link, file: 5 }], asked: false }],
+      [sourceTypes.IPC_SOURCES_REMEMBER, { source: "C:\\Geheim.hcube", document: "d", digest: "a".repeat(64) }],
+      [sourceTypes.IPC_SOURCES_REMEMBER, { source: token, document: "d", digest: "Geheim" }],
+      [sourceTypes.IPC_SOURCES_REMEMBER, { source: token, document: "d", digest: "a".repeat(64), path: "C:\\Geheim.hcube" }],
+      [sourceTypes.IPC_SOURCES_FOLDERS, { token, files: [{ source: token, path: "Geheim" }] }],
+      [sourceTypes.IPC_SOURCES_FOLDERS, { token, from: "Geheim", files: [] }],
+      [sourceTypes.IPC_SOURCES_READ, "C:\\Geheim.hcube"],
+      [sourceTypes.IPC_SOURCES_READ, { path: "C:\\Geheim.hcube" }],
+      [sourceTypes.IPC_SOURCES_OPEN, "C:\\Geheim.hcube"],
+      [sourceTypes.IPC_SOURCES_OPEN, { source: token, force: true }],
+    ];
+    for (const [channel, request] of bad) await expect(call(channel, own, request)).rejects.toThrow(TypeError);
+    expect(ctx.log).toHaveBeenCalledTimes(bad.length);
+    expect(ctx.log.mock.calls.join("\n")).not.toMatch(/Geheim|Kunde/);
   });
 
   it.each([
@@ -233,6 +297,17 @@ describe("files IPC", () => {
       };
       return { win, winEvents, contentsEvents, sent };
     }
+
+    it("tells what the user does in the window and in a panel of it, both for the page that makes the requests", () => {
+      const f = fakeWindow();
+      ctx.handle.attachWindow(f.win as never);
+      const press = { type: "mouseDown" };
+      const panel = new Map<string, (event: unknown, input: unknown) => void>();
+      (f.contentsEvents.get("input-event") as unknown as (event: unknown, input: unknown) => void)({}, press);
+      (f.contentsEvents.get("did-create-window") as unknown as (panel: unknown) => void)({ webContents: { on: (name: string, fn: (event: unknown, input: unknown) => void) => panel.set(name, fn) } });
+      panel.get("input-event")!({}, press);
+      expect(ctx.input.event.mock.calls).toEqual([[11, press], [11, press]]);
+    });
 
     it("hands the close event to the guard, which may hold it back", () => {
       const f = fakeWindow();

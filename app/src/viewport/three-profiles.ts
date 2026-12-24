@@ -140,12 +140,12 @@ export class ProfileLayer {
     v.outline.visible = true;
   }
 
-  /** The profile under a ray: the nearest one; of two at the same distance (within `epsilon`) the smaller region. */
-  pick(ray: Ray, epsilon: number): ProfileHitResult | null {
+  /** The profile under a ray: the nearest one; of two at the same distance (within `epsilon`) the smaller region. `takes`: which ones count. */
+  pick(ray: Ray, epsilon: number, takes: (sketchId: string, regionId: string) => boolean = () => true): ProfileHitResult | null {
     let best: { view: ProfileView; t: number; point: Vec3 } | null = null;
     for (const v of this.views) {
       const hit = rayProfile(ray, v.data.plane, v.data.triangles, v.uv);
-      if (!hit) continue;
+      if (!hit || !takes(v.data.sketchId, v.data.regionId)) continue;
       if (!best || hit.t < best.t - epsilon || (Math.abs(hit.t - best.t) <= epsilon && v.area < best.view.area)) best = { view: v, t: hit.t, point: hit.point };
     }
     return best ? { sketchId: best.view.data.sketchId, regionId: best.view.data.regionId, plane: best.view.data.plane, t: best.t, point: best.point } : null;

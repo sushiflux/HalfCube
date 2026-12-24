@@ -13,12 +13,22 @@ export interface HelpContext {
   importing: boolean;
   /** The export dialog is open. */
   exporting: boolean;
+  /** The window "Video ausgeben" is open. */
+  video?: boolean;
   /** The kind of the function command that is running ("extrude", "fillet" ...), or null. */
   command: string | null;
   /** A sketch is open. */
   sketch: boolean;
   /** The id of the sketch tool that is on ("line", "rectangle" ...), or null. */
   sketchTool: string | null;
+  /** The exploded view is open. */
+  exploded: boolean;
+  /** The animation workspace is open. */
+  animating?: boolean;
+  /** The render workspace is open. */
+  rendering?: boolean;
+  /** A window about a part from a file is open, or such a part (or something of it) is chosen. */
+  linkedPart?: boolean;
 }
 
 /** The function commands that have a section of their own. Every other command is explained at the overview of the group. */
@@ -33,6 +43,7 @@ const COMMAND_TOPIC: Readonly<Record<string, HelpTopic>> = {
   measure: "measure",
   meshImport: "meshImport",
   newComponent: "components",
+  joint: "joints",
   pattern: "pattern",
   mirror: "mirror",
 };
@@ -69,12 +80,16 @@ export function helpTopicFor(context: HelpContext): HelpTopic {
   if (context.parameters) return "parameters";
   if (context.importing) return "import";
   if (context.exporting) return "export";
+  if (context.video === true) return "animationVideo";
   if (context.command !== null) return Object.hasOwn(COMMAND_TOPIC, context.command) ? COMMAND_TOPIC[context.command]! : "bodyFunctions";
   if (context.sketch) {
     if (context.sketchTool !== null && Object.hasOwn(SKETCH_TOOL_TOPIC, context.sketchTool)) return SKETCH_TOOL_TOPIC[context.sketchTool]!;
     return context.sketchTool !== null ? "drawing" : "sketchTools";
   }
-  return "mainWindow";
+  if (context.animating === true) return "animation";
+  if (context.rendering === true) return "rendering";
+  if (context.exploded) return "explode";
+  return context.linkedPart === true ? "linkedParts" : "mainWindow";
 }
 
 /** The section id of the manual for the moment. */

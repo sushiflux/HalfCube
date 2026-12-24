@@ -10,11 +10,11 @@
       "quickLabel": "Niveaux rapides",
       "quickStep": "Transparence {value} pour cent",
       "targetBodies": "{count} corps",
-      "targetComponent": "{name} · toutes les occurrences",
+      "targetComponent": "{name} · à tous les emplacements",
       "noteRest": "Échap rétablit l’ancienne valeur. La valeur est prise en compte à la fermeture du menu.",
       "notePending": "Aperçu : rien n’est encore appliqué. À la fermeture du menu, la valeur s’applique ; Échap l’abandonne.",
       "noteMixed": "Une seule valeur pour les {count} corps. Actuellement : {list}.",
-      "noteComponent": "S’applique à tous les corps de {name}, y compris dans toutes les occurrences."
+      "noteComponent": "S’applique à tous les corps de {name}, à tous les emplacements où il est inséré."
     }
   }
 }

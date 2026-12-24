@@ -328,7 +328,7 @@ describe("the numbers at their limits", () => {
   const factsWith = (inertia: typeof noisy): MassFacts => {
     const part = { volume: 24000, centre: { x: 1.2e-15, y: -3e-16, z: 10 }, inertia, density: 1 };
     const total = combineMass([part])!;
-    return { mode: "volume", total: { ...total, inertia }, physical: null, principal: null, bodies: [{ id: "b1", name: "Box", part, grams: null }], mass: { grams: null, withoutMaterial: ["b1"], withoutVolume: [], weighed: 0 }, withoutMaterial: ["Box"], skipped: [] };
+    return { mode: "volume", total: { ...total, inertia }, physical: null, principal: null, bodies: [{ id: "b1", bodyId: "b1", name: "Box", part, grams: null }], mass: { grams: null, withoutMaterial: ["b1"], withoutVolume: [], weighed: 0 }, withoutMaterial: ["Box"], skipped: [] };
   };
   const settings = docOf([{ id: "b1", name: "Box" }], []).settings;
   const entry = entryOf({ showInertia: true });

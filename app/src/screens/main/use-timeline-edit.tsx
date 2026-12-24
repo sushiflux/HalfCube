@@ -5,7 +5,7 @@
 // whose face or area is lost opens the step in its dialog with the choice already started (the step kind's own command does that).
 // Playing the marker (use-timeline-play.ts) and arranging steps, moving and grouping (use-timeline-arrange.tsx), are hooks of their own; this one joins
 // their props to the timeline's and puts the entry "Gruppieren" into the menu of a step.
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { HalfCubeDocument } from "../../document/types.ts";
 import type { StepStatus } from "../../engine/generated/protocol.ts";
 import { useI18n } from "../../i18n/runtime.ts";
@@ -23,11 +23,15 @@ import { GroupEntry } from "./TimelineGroups.tsx";
 import { useTimelineArrange } from "./use-timeline-arrange.tsx";
 import { useTimelinePlay } from "./use-timeline-play.ts";
 import type { TimelineEditProps, TreeEditProps } from "./step-edit-props.ts";
-import { deleteSummary, dependentsText, editBlockReason, editEntries, markerPosition, renameBlockReason, stepLook, type EditAction, type EditReason, type EditTarget, type RepairInfo, type StepLook } from "./timeline-edit-model.ts";
+import { deleteSummary, dependentsText, editBlockReason, editEntries, linkedBlockOf, markerPosition, renameBlockReason, stepLook, type EditAction, type EditReason, type EditTarget, type RepairInfo, type StepLook } from "./timeline-edit-model.ts";
+import { lockedPart } from "../../document/link-lock.ts";
+import { linkedText } from "../../model/linked-text.ts";
 import { hiddenBehindMarker, shownMarker, type StepFilter } from "./timeline-filter.ts";
-import { bodyState, isStepRow, type TreeRow } from "./tree-model.ts";
+import { baseOfRowId, bodyState, focusTreeRow, isStepRow, type TreeRow } from "./tree-model.ts";
 import type { StatusMessage } from "./use-status-line.ts";
 import { HostWindowProvider, isHtmlElement } from "../../ui/host-window.tsx";
+import { linkedOfError } from "./linked-part-model.ts";
+import { markerSteps } from "./timeline-parts.ts";
 
 export interface TimelineEditOptions {
   model: HalfCubeModelImpl;
@@ -68,7 +72,7 @@ export interface TimelineEdit {
   menu: ReactNode;
   /** The editing entries of the menu of a body row; done ends the transparency menu first. What repairs a failed step stands at the top, then `between`. */
   bodyEntries: (rowId: string, done: () => void, between?: ReactNode) => ReactNode;
-  /** Why a step cannot be opened for editing (switched off, behind the marker): the words, or null when it can. */
+  /** Why a step cannot be opened for editing (part of a file, switched off, behind the marker): the words, or null when it can. */
   openBlock: (featureId: string) => string | null;
 }
 
@@ -111,7 +115,9 @@ export function useTimelineEdit({ model, doc, filter, steps, sketchOpen, command
     async (id: string, params: Record<string, unknown>, failure: { title: string; code: string; text: string }): Promise<Record<string, unknown> | null> => {
       const answer = await model.commands.run(id, params, { source: "ui" });
       if (answer.ok) return answer.result as Record<string, unknown>;
-      if (answer.error.code === "busy") show({ text: t("steps.timeline.busy"), tone: "warning" });
+      const linked = linkedOfError(answer.error);
+      if (linked !== null) show({ text: linkedText(t, linked), tone: "warning" });
+      else if (answer.error.code === "busy") show({ text: t("steps.timeline.busy"), tone: "warning" });
       else void report({ ...failure, error: new Error(answer.error.message) });
       return null;
     },
@@ -139,6 +145,16 @@ export function useTimelineEdit({ model, doc, filter, steps, sketchOpen, command
   const refuseRenameWhileBlocked = useCallback(
     (): boolean => refuse(renameBlockReason({ sketchOpen: latest.current.sketchOpen, commandRunning: latest.current.commandRunning })),
     [refuse],
+  );
+
+  /** A key (F2, Delete) on a step or body of a part that comes from a file: the status line says why nothing happens. True when it refuses. */
+  const refuseLinked = useCallback(
+    (target: EditTarget, action: "rename" | "delete"): boolean => {
+      const linked = linkedBlockOf(latest.current.doc, target, action);
+      if (linked !== null) show({ text: linkedText(t, linked), tone: "warning" });
+      return linked !== null;
+    },
+    [show, t],
   );
 
   // ---- names ----------------------------------------------------------------------------------------------------------------------
@@ -171,7 +187,7 @@ export function useTimelineEdit({ model, doc, filter, steps, sketchOpen, command
       const was = renaming;
       setRenaming(null);
       if (!focusBack || !was) return;
-      if (was.where === "tree") focusLater(`[data-row-id="${CSS.escape(was.kind === "body" ? `body:${was.id}` : stepRowId(latest.current.doc, was.id))}"]`);
+      if (was.where === "tree") focusTreeRow(was.kind === "body" ? `body:${was.id}` : stepRowId(latest.current.doc, was.id));
       else focusLater(`[data-testid="timeline-step-${CSS.escape(was.id)}"]`);
     },
     [renaming],
@@ -196,10 +212,16 @@ export function useTimelineEdit({ model, doc, filter, steps, sketchOpen, command
   /** Opens the name field of a step or a body. While a step runs it refuses up front in the status line (F2 included), where the menu entry is off. */
   const startRename = useCallback(
     (next: Renaming) => {
+      const target: EditTarget | null =
+        next.kind === "step" ? { kind: "step", stepId: next.id } : (() => {
+          const body = latest.current.doc.components.flatMap((c) => c.bodies).find((b) => b.id === next.id);
+          return body ? { kind: "body", bodyId: body.id, stepId: body.createdBy } : null;
+        })();
+      if (target !== null && refuseLinked(target, "rename")) return;
       if (refuseRenameWhileBlocked()) return;
       setRenaming(next);
     },
-    [refuseRenameWhileBlocked],
+    [refuseRenameWhileBlocked, refuseLinked],
   );
 
   // ---- switching off, the marker, deleting ----------------------------------------------------------------------------------------
@@ -238,7 +260,7 @@ export function useTimelineEdit({ model, doc, filter, steps, sketchOpen, command
   const askDelete = useCallback(
     async (target: EditTarget) => {
       // Before the question: a delete that cannot run now is not asked about.
-      if (refuseWhileBlocked()) return;
+      if (refuseLinked(target, "delete") || refuseWhileBlocked()) return;
       const now = latest.current.doc;
       const shown = target.kind === "body" ? bodyName(target.bodyId) : stepName(target.stepId);
       // A body row deletes one body. When the step that made it made other bodies too (a split, a pattern), the delete of the step would take them
@@ -299,7 +321,7 @@ export function useTimelineEdit({ model, doc, filter, steps, sketchOpen, command
       if (!result) return;
       show({ text: dependentsText(t, "deleteDone", shown, count), tone: "info" });
     },
-    [confirm, run, report, show, t, stepName, bodyName, refuseWhileBlocked],
+    [confirm, run, report, show, t, stepName, bodyName, refuseWhileBlocked, refuseLinked],
   );
 
   // ---- the menus ------------------------------------------------------------------------------------------------------------------
@@ -347,7 +369,9 @@ export function useTimelineEdit({ model, doc, filter, steps, sketchOpen, command
   const blockReason = editBlockReason(block);
   const blockedText = blockReason === null ? null : reasonText(t, blockReason);
   const arrange = useTimelineArrange({ model, doc, filter, sketchOpen, commandRunning, groupsShown, showGroups, show, report, fromGroup });
-  const play = useTimelinePlay({ model, doc, filter, steps, blocked: blockedText, t, show, moveTo: (before) => void moveMarker(before) });
+  // Playing and the step buttons take a part from a file as one step: the marker cannot stand inside it.
+  const playFilter = useMemo(() => markerSteps(doc, filter), [doc, filter]);
+  const play = useTimelinePlay({ model, doc, filter: playFilter, steps, blocked: blockedText, t, show, moveTo: (before) => void moveMarker(before) });
   /** What the menu needs to offer "Neu wählen" for a step: its answer from the engine, and whether its kind can choose its input again. */
   const repairOf = (stepId: string): RepairInfo => {
     const type = doc.timeline.find((f) => f.id === stepId)?.type;
@@ -377,11 +401,12 @@ export function useTimelineEdit({ model, doc, filter, steps, sketchOpen, command
       ) : null;
     if (feature.type === "sketch") {
       const why = menuBlock({ sketchOpen, extruding: commandRunning });
+      const linkedSketch = lockedPart(doc, feature.id);
       menu = (
         <SketchPlaneMenu
           at={menuState.at}
           sketchName={feature.name}
-          blockedReason={why ? t(why) : null}
+          blockedReason={linkedSketch !== null ? linkedText(t, linkedSketch) : why ? t(why) : null}
           onChoose={() => beginRepick(feature.id)}
           onClose={close}
           extra={
@@ -402,7 +427,7 @@ export function useTimelineEdit({ model, doc, filter, steps, sketchOpen, command
 
   const bodyEntries = useCallback(
     (rowId: string, done: () => void, between?: ReactNode): ReactNode => {
-      const body = latest.current.doc.components.flatMap((c) => c.bodies).find((b) => `body:${b.id}` === rowId);
+      const body = latest.current.doc.components.flatMap((c) => c.bodies).find((b) => `body:${b.id}` === baseOfRowId(rowId));
       if (!body) return between ?? null;
       const target: EditTarget = { kind: "body", bodyId: body.id, stepId: body.createdBy };
       // The step to repair is the one that failed on this body (the one a double-click on a red row opens), not always the one that made it.
@@ -490,6 +515,8 @@ export function useTimelineEdit({ model, doc, filter, steps, sketchOpen, command
       const { doc: now, steps: states } = latest.current;
       const look = stepLook(now, states.find((s) => s.featureId === featureId));
       const name = stepName(featureId);
+      const linked = lockedPart(now, featureId);
+      if (linked) return linkedText(t, linked);
       if (!look) return null;
       if (look.kind === "rolledBack") return t("steps.timeline.suppressOpenBlockedRolled", { name });
       return look.origin ? t("steps.timeline.suppressOpenBlockedUpstream", { name, origin: stepName(look.origin) }) : t("steps.timeline.suppressOpenBlocked", { name });

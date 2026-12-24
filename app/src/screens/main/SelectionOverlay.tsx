@@ -8,6 +8,7 @@ import { useT } from "../../i18n/runtime.ts";
 import { cx } from "../../ui/cx.ts";
 import { Glyph } from "../../ui/Glyph.tsx";
 import { Tip } from "../../ui/Tip.tsx";
+import { documentRefOf, type SceneId } from "../../viewport/scene-id.ts";
 import type { HitStackInfo } from "../../viewport/types.ts";
 import { describeRef, summarizeSelection, type SelectNames } from "./select-labels.ts";
 import { polylineD, tagKey, tagPlacement } from "./select-region-model.ts";
@@ -16,7 +17,7 @@ import type { SelectTool } from "./select-bar-model.ts";
 
 export interface SelectionOverlayProps {
   dragStore: ValueStore<RegionDragView | null>;
-  hitStore: ValueStore<HitStackInfo | null>;
+  hitStore: ValueStore<HitStackInfo<SceneId> | null>;
   names: SelectNames;
   onCycleHit: (delta: number) => void;
 }
@@ -58,7 +59,7 @@ function DragShape({ drag, hatchId, size, names }: { drag: RegionDragView; hatch
   const fillOpacity = touch ? 1 : 0.07;
   const lineStyle = { fill: "none", stroke: SELECTION, strokeWidth: 1.6, strokeDasharray: dash, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
 
-  const result = drag.counts === null || drag.counts.total === 0 ? t("main.select.tagNothing") : (summarizeSelection(drag.refs, names, t) ?? t("main.select.tagNothing"));
+  const result = drag.counts === null || drag.counts.total === 0 ? t("main.select.tagNothing") : (summarizeSelection(drag.refs.map(documentRefOf), names, t) ?? t("main.select.tagNothing"));
   const text = t(tagKey(tool, look));
   // The tag sits right and below of the pointer, and left and above of it when that would leave the view.
   // A long result wraps inside the room of that side, so the tag never leaves the view.
@@ -129,7 +130,7 @@ function DragShape({ drag, hatchId, size, names }: { drag: RegionDragView; hatch
   );
 }
 
-function HitBadge({ hit, size, names, onCycle }: { hit: HitStackInfo; size: { width: number; height: number }; names: SelectNames; onCycle: (delta: number) => void }) {
+function HitBadge({ hit, size, names, onCycle }: { hit: HitStackInfo<SceneId>; size: { width: number; height: number }; names: SelectNames; onCycle: (delta: number) => void }) {
   const t = useT();
   const many = hit.count > 1;
   const nearRight = size.width > 0 && hit.x > size.width - 420;
@@ -138,7 +139,7 @@ function HitBadge({ hit, size, names, onCycle }: { hit: HitStackInfo; size: { wi
     ...(nearRight ? { right: Math.max(8, size.width - hit.x + TAG_MARGIN) } : { left: hit.x + TAG_MARGIN }),
     ...(nearBottom ? { bottom: Math.max(8, size.height - hit.y + 10) } : { top: hit.y + 12 }),
   };
-  const what = describeRef(hit.entry.ref, names, t);
+  const what = describeRef(documentRefOf(hit.entry.ref), names, t);
   const arrow = "pointer-events-auto grid size-6 cursor-pointer place-items-center rounded-ctl text-[16px] text-muted hover:bg-surface-2 hover:text-fg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary aria-disabled:cursor-default aria-disabled:opacity-40";
   return (
     <div

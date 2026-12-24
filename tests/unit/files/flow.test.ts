@@ -1,7 +1,7 @@
 // The file flow with a fake bridge, a fake engine and a scripted asker: New, Open, Save, Save as, the close question, the lock
 // questions, every failure with its code, and the restore of a recovery entry. The user stays where he was; nothing is replaced
 // before he decided; a failure never loses changes.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createEmptyDocument } from "../../../app/src/document/create.ts";
 import { DocumentCheckFailure } from "../../../app/src/files/file-engine.ts";
 import { HistoryTooLong, MeshFileMissing } from "../../../app/src/files/pack.ts";
@@ -67,7 +67,7 @@ describe("save", () => {
     r.bridge.saveResults.push(saved("tok-1", "Halter.hcube"));
     expect(await r.flow.save()).toBe("done");
     expect(r.bridge.save.mock.calls[0]![0]).toMatchObject({ token: null, saveAs: false, suggestedName: "Unbenannt.hcube" });
-    expect(r.engine.pack).toHaveBeenCalledWith(snapshot, new Uint8Array([1, 2, 3]));
+    expect(r.engine.pack).toHaveBeenCalledWith(snapshot, new Uint8Array([1, 2, 3]), []);
     expect(r.store.isDirty).toBe(false);
     expect(r.flow.getState()).toMatchObject({ token: "tok-1", displayName: "Halter.hcube" });
     expect(r.flow.name).toBe("Halter.hcube");
@@ -119,7 +119,7 @@ describe("save", () => {
     r.host.thumbnail = new Error("canvas tainted");
     r.bridge.saveResults.push(saved());
     expect(await r.flow.save()).toBe("done");
-    expect(r.engine.pack).toHaveBeenCalledWith(r.store.getSnapshot(), undefined);
+    expect(r.engine.pack).toHaveBeenCalledWith(r.store.getSnapshot(), undefined, []);
     expect(r.logs.join("\n")).toContain("canvas tainted");
 
     const s = rig();
@@ -621,5 +621,69 @@ describe("mesh files", () => {
     expect(r.asker.problems()).toEqual(["HC-FILE-015"]);
     expect(r.bridge.save).not.toHaveBeenCalled();
     expect(r.store.isDirty).toBe(true);
+  });
+});
+
+describe("reading a project that is to be inserted", () => {
+  const source = { displayName: "Teil.hcube", bytes: new Uint8Array([1]) };
+
+  it("gives its document and its kept files and touches nothing that is open", async () => {
+    const r = rig();
+    edit(r.store);
+    const before = r.store.getSnapshot();
+    const file = { checksum: "a".repeat(64), bytes: new Uint8Array([2]) };
+    r.engine.unpacks.push({ doc: newDoc("00000000-0000-4000-8000-000000000002"), meshes: [file] });
+    expect(await r.flow.readProject(source)).toMatchObject({ ok: true, project: { doc: { documentId: "00000000-0000-4000-8000-000000000002" }, files: [file] } });
+    expect(r.store.getSnapshot()).toBe(before);
+    expect(r.store.isDirty).toBe(true);
+    expect(r.host.prepared).toBe(0);
+    expect(r.asker.asked).toEqual([]);
+  });
+
+  it("asks for the file of a linked part in a dialog for projects only, and has this computer remember its place once it is the file of a part", async () => {
+    const r = rig();
+    const digest = "d".repeat(64);
+    const remember = vi.fn<(request: unknown) => Promise<{ kept: boolean }>>(async () => ({ kept: true }));
+    Object.assign(r.bridge, { sources: { remember } });
+    r.bridge.openResults.push({ kind: "imported", displayName: "Bein.hcube", bytes: new Uint8Array([1]), source: "5".repeat(32) });
+    r.engine.unpacks.push({ doc: newDoc("00000000-0000-4000-8000-000000000003"), digest });
+    const told = vi.fn<(component: string, project: unknown) => void>();
+    r.flow.onFileOfPart(told);
+    const project = await r.flow.pickProject();
+    expect(project).toMatchObject({ file: "Bein.hcube", digest, source: "5".repeat(32) });
+    expect(remember).not.toHaveBeenCalled();
+    project?.isFileOf?.("h7");
+    expect(told.mock.calls).toEqual([["h7", project]]);
+    const request = r.bridge.open.mock.calls[0]?.[0];
+    expect(request).toMatchObject({ projectOnly: true });
+    expect(request).not.toHaveProperty("importOnly");
+    expect(remember.mock.calls).toEqual([[{ source: "5".repeat(32), document: "00000000-0000-4000-8000-000000000003", digest }]]);
+  });
+
+  it("remembers nothing of a file that is no project, and a place that cannot be remembered keeps nobody from the part", async () => {
+    const r = rig();
+    const remember = vi.fn<() => Promise<{ kept: boolean }>>(() => Promise.reject(new Error("gone")));
+    Object.assign(r.bridge, { sources: { remember } });
+    const picked = { kind: "imported" as const, displayName: "Bein.hcube", bytes: new Uint8Array([1]), source: "5".repeat(32) };
+    r.bridge.openResults.push(picked, picked);
+    r.engine.unpacks.push(engineError("not_a_project_file", "no manifest"), { doc: newDoc("00000000-0000-4000-8000-000000000003") });
+    expect(await r.flow.pickProject()).toBeNull();
+    expect(remember).not.toHaveBeenCalled();
+    const project = await r.flow.pickProject();
+    expect(project).toMatchObject({ file: "Bein.hcube" });
+    expect(() => project?.isFileOf?.("h7")).not.toThrow();
+    expect(remember).toHaveBeenCalledTimes(1);
+  });
+
+  it("says what is wrong with the file the way opening it does", async () => {
+    const r = rig();
+    for (const [error, code] of [
+      [engineError("not_a_project_file", "no manifest"), "HC-FILE-003"],
+      [engineError("newer_format", "format 9", { fileFormat: 9 }), "HC-FILE-005"],
+    ] as const) {
+      r.engine.unpacks.push(error);
+      expect(await r.flow.readProject(source)).toMatchObject({ ok: false, problem: { code, name: "Teil.hcube" } });
+    }
+    expect(r.asker.asked).toEqual([]);
   });
 });

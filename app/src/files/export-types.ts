@@ -8,16 +8,19 @@ import type { DialogLabels } from "./types.ts";
 
 export const IPC_EXPORT_SAVE = `${branding.slug}:export-save`;
 
-/** What a format holds: triangles of bodies, exact bodies, the curves of one sketch, or a table built on the page. */
-export type ExportFormatKind = "mesh" | "cad" | "sketch" | "table";
+/** What a format holds: triangles of bodies, exact bodies, the curves of one sketch, a table built on the page, or a finished picture. */
+export type ExportFormatKind = "mesh" | "cad" | "sketch" | "table" | "image";
 
 /** The largest geometry file (256 MiB, the engine's maxExportBytes; a binary STL of that size holds about 5 million triangles). */
 export const MAX_GEOMETRY_EXPORT_BYTES = 256 * 1024 * 1024;
 /** The largest table (16 MiB; a bill of materials is a few kilobytes). */
 export const MAX_TABLE_EXPORT_BYTES = 16 * 1024 * 1024;
 
+/** The largest picture (96 MiB, what a project takes too). */
+export const MAX_PICTURE_EXPORT_BYTES = 96 * 1024 * 1024;
+
 /**
- * The formats the export can write, in the order of the dialog (3MF, STL, OBJ, STEP, IGES, DXF for sketches; the bill of materials last),
+ * The formats the export can write, in the order of the dialog (3MF, STL, OBJ, STEP, IGES, DXF for sketches; the bill of materials; last the rendered picture, which is saved where it is shown and is no choice of the dialog),
  * with the one extension each is written with (with the dot, lower case), what it holds and the largest file of it.
  */
 export const EXPORT_FORMATS = {
@@ -28,12 +31,16 @@ export const EXPORT_FORMATS = {
   iges: { extension: ".igs", kind: "cad", maxBytes: MAX_GEOMETRY_EXPORT_BYTES },
   dxf: { extension: ".dxf", kind: "sketch", maxBytes: MAX_GEOMETRY_EXPORT_BYTES },
   "bom-csv": { extension: ".csv", kind: "table", maxBytes: MAX_TABLE_EXPORT_BYTES },
+  png: { extension: ".png", kind: "image", maxBytes: MAX_PICTURE_EXPORT_BYTES },
 } as const satisfies Record<string, { extension: string; kind: ExportFormatKind; maxBytes: number }>;
 
 export type ExportFormatId = keyof typeof EXPORT_FORMATS;
 
-/** The ids of the formats in the order of the table. */
-export const EXPORT_FORMAT_IDS = Object.keys(EXPORT_FORMATS) as readonly ExportFormatId[];
+/** The formats that can be exported from the document: every one but the picture. */
+export type DocumentExportFormatId = Exclude<ExportFormatId, "png">;
+
+/** Their ids in the order of the table: the choices of the dialog and of the command. */
+export const EXPORT_FORMAT_IDS = (Object.keys(EXPORT_FORMATS) as readonly ExportFormatId[]).filter((id): id is DocumentExportFormatId => EXPORT_FORMATS[id].kind !== "image");
 
 /** True for the id of a known format; an inherited name such as "toString" is not one. */
 export function isExportFormat(value: unknown): value is ExportFormatId {

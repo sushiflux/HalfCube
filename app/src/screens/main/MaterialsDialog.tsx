@@ -64,6 +64,7 @@ import {
   ballOfRow,
   materialRows,
 } from "./materials-model.ts";
+import { linkedText } from "../../model/linked-text.ts";
 
 type TFn = Translate;
 type Surface = "metalness" | "roughness";
@@ -691,7 +692,7 @@ export function MaterialsDialog({ open, onClose, model, doc }: MaterialsDialogPr
   const shownNotice = notice ?? (libraryDismissed ? null : libraryNotice);
 
   const fail = (headline: string, result: Extract<ActionResult, { ok: false }>) =>
-    setNotice({ headline, code: "HC-MATERIAL-001", details: [{ kind: "text", text: result.reason }] });
+    setNotice({ headline, code: "HC-MATERIAL-001", details: [{ kind: "text", text: result.linked ? linkedText(t, result.linked) : result.reason }] });
 
   const latest = useRef({ drafts, selected, rows, baseRows });
   useEffect(() => {

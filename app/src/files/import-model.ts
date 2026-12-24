@@ -6,7 +6,8 @@
 import type { HalfCubeDocument, MeshImportFeature } from "../document/types.ts";
 import type { BoundingBox, CadReadResult, MeshLoadResult } from "../engine/generated/protocol.ts";
 import type { MessageKey } from "../i18n/types.ts";
-import type { MeshFacts } from "../model/meshes.ts";
+import type { CadFileRead, MeshFacts } from "../model/meshes.ts";
+import { documentProblems } from "../document/validate.ts";
 import { guessUnit } from "../steps/meshImport/spec.ts";
 import { MAX_COMPONENT_DEPTH } from "../document/components.ts";
 import { cadImportDocument, extensionMismatch, importName, meshFileDocument, objectsOf3mf, threeMfDocument, treeOf3mf, treeOfCad, type ImportKind, type ImportLabels, type ImportedDocument } from "./import.ts";
@@ -20,15 +21,26 @@ export type MeshUnitChoice = (typeof MESH_UNIT_CHOICES)[number];
 export type ImportTarget = "insert" | "new";
 
 /** What the engine read from a file to import. */
-type CadRead<K extends "step" | "iges"> = { kind: K; facts: CadReadResult; shapeFile: Uint8Array };
+type CadRead<K extends "step" | "iges"> = {
+  kind: K;
+  facts: CadReadResult;
+  shapeFile: Uint8Array;
+  /** The same file with every repeated part once and its places (withPlaces). */
+  placed?: Pick<CadFileRead, "facts" | "shapeFiles">;
+};
 type MeshRead<K extends "stl" | "obj"> = { kind: K; facts: MeshFacts };
 export type ImportRead = CadRead<"step"> | CadRead<"iges"> | { kind: "3mf"; facts: MeshLoadResult } | MeshRead<"stl"> | MeshRead<"obj">;
 
 /** How the page's reader of files is asked (model/meshes.ts). */
 export interface ImportEngine {
-  readCad(bytes: Uint8Array): Promise<{ facts: CadReadResult; shapeFile: Uint8Array }>;
+  readCad(bytes: Uint8Array, options?: { places?: boolean }): Promise<Pick<CadFileRead, "facts" | "shapeFile"> & Partial<CadFileRead>>;
   readParts(bytes: Uint8Array): Promise<MeshLoadResult>;
   read(format: "stl" | "obj", bytes: Uint8Array): Promise<MeshFacts>;
+}
+
+async function cadRead(engine: ImportEngine, bytes: Uint8Array): Promise<{ facts: CadReadResult; shapeFile: Uint8Array }> {
+  const { facts, shapeFile } = await engine.readCad(bytes);
+  return { facts, shapeFile };
 }
 
 /** Reads a file of the given kind with the engine. Rejects with the engine's error. */
@@ -36,7 +48,7 @@ export async function readImport(engine: ImportEngine, kind: ImportKind, bytes: 
   switch (kind) {
     case "step":
     case "iges":
-      return { kind, ...(await engine.readCad(bytes)) };
+      return { kind, ...(await cadRead(engine, bytes)) };
     case "3mf":
       return { kind, facts: await engine.readParts(bytes) };
     case "stl":
@@ -44,6 +56,19 @@ export async function readImport(engine: ImportEngine, kind: ImportKind, bytes: 
       return { kind, facts: await engine.read(kind, bytes) };
   }
 }
+
+/**
+ * Reads a STEP file that repeats parts once more, with their places, for an import that makes one component with several occurrences of each. Only where the
+ * nesting of the file is kept: otherwise the read stays as it is, and every place becomes a component with bodies of its own.
+ */
+export async function withPlaces(engine: Pick<ImportEngine, "readCad">, read: ImportRead, bytes: Uint8Array, layout: ImportLayout): Promise<ImportRead> {
+  if (layout !== "keep" || read.kind !== "step" || !read.facts.components?.some((c) => c.repeated === true)) return read;
+  const { facts, shapeFiles } = await engine.readCad(bytes, { places: true });
+  return facts.occurrences && shapeFiles ? { ...read, placed: { facts, shapeFiles } } : read;
+}
+
+/** The files a read brings, to be held until the document names them. */
+export const filesOfRead = (read: ImportRead): string[] => [read.facts.checksum, ...((read.kind === "step" ? read.placed?.shapeFiles : undefined) ?? []).map((f) => f.checksum)];
 
 export const isMeshRead = (read: ImportRead): boolean => read.kind === "3mf" || read.kind === "stl" || read.kind === "obj";
 
@@ -254,7 +279,9 @@ export function reportOf(read: ImportRead, ctx: ReportContext): ReportEntry[] {
     const plan = planOfRead(read, ctx.fileName, place);
     if (place.layout !== "keep") out.push({ tone: "warn", key: "files.import.report.flattened", values: { count: inFile } });
     else if (plan.nodes.length > 0) out.push({ tone: "info", key: "files.import.report.components", values: { count: plan.nodes.length } });
-    if (plan.repeated > 0) out.push({ tone: "warn", key: "files.import.report.repeated", values: { count: plan.repeated } });
+    // A STEP file whose nesting is kept brings its repeated parts as equal parts when their places were read (withPlaces); otherwise each is a component of its own.
+    const equal = place.layout === "keep" && read.kind === "step" && read.placed !== undefined;
+    if (plan.repeated > 0) out.push({ tone: "warn", key: equal ? "files.import.report.repeatedEqual" : "files.import.report.repeated", values: { count: plan.repeated } });
     if (place.layout === "keep" && plan.folded > 0) out.push({ tone: "warn", key: "files.import.report.folded", values: { count: plan.folded, max: MAX_COMPONENT_DEPTH } });
   }
   if (read.kind === "step" || read.kind === "iges") {
@@ -296,6 +323,11 @@ export interface ImportChoice {
 /** The document the choice makes from `base` (the open document, or a fresh one); `base.nextId` has to be a number no id of the store reaches. */
 export function buildImport(read: ImportRead, fileName: string, bytes: Uint8Array, base: HalfCubeDocument, choice: ImportChoice, labels: ImportLabels): ImportedDocument {
   const name = importName(fileName);
+  if (read.kind === "step" && read.placed && choice.layout !== "one" && choice.layout !== "flat") {
+    const made = cadImportDocument(base, name, read.placed.facts, read.placed.shapeFiles, labels, choice);
+    // More places or levels than a document may have: then the file comes in as it does without places.
+    if (documentProblems(made.doc).length === 0) return made;
+  }
   if (read.kind === "step" || read.kind === "iges") return cadImportDocument(base, name, read.facts, read.shapeFile, labels, choice);
   if (read.kind === "3mf") return threeMfDocument(base, name, read.facts, bytes, labels, choice);
   return meshFileDocument(base, name, read.facts, bytes, choice.meshUnit satisfies MeshImportFeature["unit"], labels, choice);

@@ -30,6 +30,8 @@ export interface IsolationApi {
   end: () => boolean;
   /** The Esc key: ends the isolation and answers true when there was one (the caller then keeps the selection). */
   escape: () => boolean;
+  /** Isolates the target, or ends the isolation when it is the isolated one. */
+  toggle: (target: IsolationTarget, name: string) => void;
   /** What the browser tree draws and calls. */
   tree: IsolationNodeProps;
   /** The line for the status bar while isolated (null when not). */
@@ -88,7 +90,7 @@ export function useIsolation({ model, doc, hasView, show, report }: IsolationOpt
 
   const run = useCallback(
     async (target: IsolationTarget | null, name: string): Promise<void> => {
-      const answer = target ? await model.commands.run("view.isolate", { kind: target.kind, id: target.id }) : await model.commands.run("view.endIsolation", {});
+      const answer = target ? await model.commands.run("view.isolate", { ...target }) : await model.commands.run("view.endIsolation", {});
       if (answer.ok) return;
       if (answer.error.code === "not_found") {
         show({ text: t("main.isolate.notFound", { name }), tone: "warning" });
@@ -99,6 +101,8 @@ export function useIsolation({ model, doc, hasView, show, report }: IsolationOpt
     [model, show, report, t],
   );
 
+  const toggle = useCallback((target: IsolationTarget, name: string) => void run(isolation && sameTarget(isolation.target, target) ? null : target, name), [isolation, run]);
+
   const tree = useMemo<IsolationNodeProps>(
     () => ({
       target: isolation?.target ?? null,
@@ -108,12 +112,11 @@ export function useIsolation({ model, doc, hasView, show, report }: IsolationOpt
       targetOf: isolationTargetOfRow,
       onToggle: (row: TreeRow) => {
         const target = isolationTargetOfRow(row);
-        if (!target) return;
-        void run(isolation && sameTarget(isolation.target, target) ? null : target, row.label);
+        if (target) toggle(target, row.label);
       },
       onEnd: () => void run(null, isolation?.label ?? ""),
     }),
-    [isolation, hasView, doc, run],
+    [isolation, hasView, doc, run, toggle],
   );
 
   const statusText = useMemo(
@@ -128,5 +131,5 @@ export function useIsolation({ model, doc, hasView, show, report }: IsolationOpt
     [isolation, doc, t],
   );
 
-  return { isolation, isolate, end, escape, tree, statusText };
+  return { isolation, isolate, end, escape, toggle, tree, statusText };
 }

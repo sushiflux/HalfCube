@@ -2,6 +2,7 @@
 // interface the rest of the app talks to. The implementation (three.js) stays behind it.
 import type { SectionHandle, SectionSide } from "./section-handle.ts";
 import type { Bounds, Vec3 } from "./math.ts";
+import type { Placement, Quat } from "../assembly/placement.ts";
 import type { XyzArray } from "./render-origin.ts";
 import type { OrbitMark } from "./orbit-state.ts";
 import type { AxisKey, OrbitMode, PageRect, Projection, StandardViewName, StartDirection, TipDirection, TurnDirection, ViewState } from "./camera.ts";
@@ -31,58 +32,61 @@ export type Vec2 = readonly [number, number];
 export type PlaneId = "xy" | "xz" | "yz";
 export const planeIds: readonly PlaneId[] = ["xy", "xz", "yz"];
 
-/** Something the user can hover or pick, named by the ids the engine hands out. */
-export type EntityRef =
+/**
+ * Something the user can hover or pick. `Id` is what names the bodies, sketches, steps and components: the ids of the document, or those of the scene
+ * (scene-id.ts), which also say at which of its places a thing is shown. The compiler keeps the two apart: a step, the engine and the document only take the first.
+ */
+export type EntityRef<Id = string> =
   | { kind: "plane"; plane: PlaneId }
-  | { kind: "face"; bodyId: string; faceId: number }
+  | { kind: "face"; bodyId: Id; faceId: number }
   /** A whole body (the filter "Körper"): selecting it marks every face of it. */
-  | { kind: "body"; bodyId: string }
+  | { kind: "body"; bodyId: Id }
   /** A component (the filter "Komponente"): selecting it marks every body that belongs to it. */
-  | { kind: "component"; componentId: string }
-  | { kind: "edge"; bodyId: string; edgeId: number }
+  | { kind: "component"; componentId: Id }
+  | { kind: "edge"; bodyId: Id; edgeId: number }
   /** A corner of a body (the filter "Ecke"); `vertexId` is the index in the vertex list of the body (BodyData.vertices). */
-  | { kind: "vertex"; bodyId: string; vertexId: number }
+  | { kind: "vertex"; bodyId: Id; vertexId: number }
   /**
    * A construction plane, axis or point that the host registered with setConstructionPickables, named by the id of the timeline step that makes
    * it (the protocol's ConstructionGeomRef). Only what the host registered can be picked.
    */
-  | { kind: "construction"; stepId: string }
-  | { kind: "sketch"; sketchId: string; entityId: number }
+  | { kind: "construction"; stepId: Id }
+  | { kind: "sketch"; sketchId: Id; entityId: number }
   /**
    * A point of a finished sketch (a line end, an arc or circle centre, any point of the sketch): `pointId` is the id of the point in the sketch of
    * the document ("p12"). Only points the host registered (SketchData.points) can be picked, and only while
    * a host restricts the pick kinds and allows "sketchPoint" (a dialog asking for a point); sketchPointOfRef in sketch-point.ts is the reader.
    */
-  | { kind: "sketchPoint"; sketchId: string; pointId: string }
+  | { kind: "sketchPoint"; sketchId: Id; pointId: string }
   /** A closed region of a finished sketch, shown as a flat fill while a command (extrude) asks for a profile (see setProfiles). */
-  | { kind: "profile"; sketchId: string; regionId: string };
+  | { kind: "profile"; sketchId: Id; regionId: string };
 
 /** Something zoomToTarget can frame as a whole: a body, a component (its bodies) or a finished sketch. */
-export type FitTarget =
-  | { kind: "body"; bodyId: string }
-  | { kind: "component"; componentId: string }
-  | { kind: "sketch"; sketchId: string };
+export type FitTarget<Id = string> =
+  | { kind: "body"; bodyId: Id }
+  | { kind: "component"; componentId: Id }
+  | { kind: "sketch"; sketchId: Id };
 
 export type PickKind = EntityRef["kind"];
 /** Every kind, in the order picking prefers them: corners first, then lines, then profiles (flat fills), then faces, then planes (origin planes and construction). */
 export const allPickKinds: readonly PickKind[] = ["vertex", "sketchPoint", "sketch", "edge", "profile", "face", "body", "component", "construction", "plane"];
 
-export function refKey(ref: EntityRef): string {
+export function refKey<Id>(ref: EntityRef<Id>): string {
   switch (ref.kind) {
     case "plane": return `plane:${ref.plane}`;
-    case "face": return `face:${ref.bodyId}:${ref.faceId}`;
-    case "body": return `body:${ref.bodyId}`;
-    case "component": return `component:${ref.componentId}`;
-    case "edge": return `edge:${ref.bodyId}:${ref.edgeId}`;
-    case "vertex": return `vertex:${ref.bodyId}:${ref.vertexId}`;
-    case "construction": return `construction:${ref.stepId}`;
-    case "sketch": return `sketch:${ref.sketchId}:${ref.entityId}`;
-    case "sketchPoint": return `sketchPoint:${ref.sketchId}:${ref.pointId}`;
-    case "profile": return `profile:${ref.sketchId}:${ref.regionId}`;
+    case "face": return `face:${String(ref.bodyId)}:${ref.faceId}`;
+    case "body": return `body:${String(ref.bodyId)}`;
+    case "component": return `component:${String(ref.componentId)}`;
+    case "edge": return `edge:${String(ref.bodyId)}:${ref.edgeId}`;
+    case "vertex": return `vertex:${String(ref.bodyId)}:${ref.vertexId}`;
+    case "construction": return `construction:${String(ref.stepId)}`;
+    case "sketch": return `sketch:${String(ref.sketchId)}:${ref.entityId}`;
+    case "sketchPoint": return `sketchPoint:${String(ref.sketchId)}:${ref.pointId}`;
+    case "profile": return `profile:${String(ref.sketchId)}:${ref.regionId}`;
   }
 }
 
-export const refsEqual = (a: EntityRef | null, b: EntityRef | null): boolean => (a === null || b === null ? a === b : refKey(a) === refKey(b));
+export const refsEqual = <Id>(a: EntityRef<Id> | null, b: EntityRef<Id> | null): boolean => (a === null || b === null ? a === b : refKey(a) === refKey(b));
 
 /** The B-rep edges of a body as polylines. `offsets` has one entry more than `ids`: edge i uses vertices offsets[i] .. offsets[i + 1] - 1. */
 export interface BodyEdges {
@@ -100,8 +104,8 @@ export interface BodyEdges {
 export type BodyVertices = XyzArray;
 
 /** A body as the engine delivers it: typed arrays that are used as they are (no copy on the way to the GPU). */
-export interface BodyData {
-  id: string;
+export interface BodyData<Id = string> {
+  id: Id;
   /** xyz per vertex, mm, model coordinates: float32 near the origin, float64 far from it (render-origin.ts XyzArray). */
   positions: XyzArray;
   /** Unit normal per vertex. */
@@ -118,7 +122,13 @@ export interface BodyData {
   /** 0..1, default 1 (opaque). Below 1 the body is drawn translucent; setBodyOpacity changes it without uploading the body again. */
   opacity?: number;
   /** The component the body belongs to (the filter "Komponente" selects by it); a body without one cannot be picked as a component. */
-  component?: string;
+  component?: Id;
+  /**
+   * Where the body lies: a point p of its arrays is drawn, picked and cut at move + turn * p. Absent: where its arrays say. Bodies with the same `positions`,
+   * `normals` and `indices` share one mesh on the GPU, whatever their placements are, so a part that is there twenty times is uploaded once; a body that
+   * only comes with another placement uploads nothing.
+   */
+  at?: Placement;
   /** The body is made of the triangles of a mesh file: they are drawn with fine lines (analysis-mesh-lines.ts), and a large one has no outline. */
   mesh?: true;
 }
@@ -151,8 +161,8 @@ export interface SketchPoint {
   at: Vec2;
 }
 
-export interface SketchData {
-  id: string;
+export interface SketchData<Id = string> {
+  id: Id;
   plane: PlaneFrame;
   entities: readonly SketchEntity[];
   /** The points of the sketch that can be picked (sketchPoint); none when absent. They are not drawn at rest, only hovered and selected ones are. */
@@ -163,8 +173,8 @@ export interface SketchData {
  * One closed region of a finished sketch that can be picked as the profile of a command. The engine has already cut the holes
  * out of the triangles; the viewport draws them as a flat fill on `plane` and never changes them (no topology work here).
  */
-export interface ProfileData {
-  sketchId: string;
+export interface ProfileData<Id = string> {
+  sketchId: Id;
   /** The engine's key of the region (the same string `EntityRef.regionId` carries). */
   regionId: string;
   /** The sketch plane: sketch coordinates (u, v) map to origin + u * xAxis + v * yAxis. */
@@ -198,9 +208,9 @@ export interface ExtrudeHandle {
 }
 
 /** Temporary content that is not part of the document yet: a rubber-band line, an extrusion preview. */
-export interface PreviewData {
-  sketches?: readonly SketchData[];
-  bodies?: readonly BodyData[];
+export interface PreviewData<Id = string> {
+  sketches?: readonly SketchData<Id>[];
+  bodies?: readonly BodyData<Id>[];
 }
 
 // --- analysis displays -------------------------------------------------------------------------------------------
@@ -240,10 +250,10 @@ export type AnalysisScale = { kind: "smooth"; stops: readonly { at: number; colo
  * the analysis instead of the lit surface. The faces of the body it replaces are not drawn meanwhile (the whole body when replacesFaces is
  * null). Never lit: neither the soft light, nor ambient occlusion, nor reflections, nor the tone curve change what it shows.
  */
-export interface AnalysisSurface {
+export interface AnalysisSurface<Id = string> {
   /** Unique among the surfaces (the entry and the body). */
   key: string;
-  bodyId: string;
+  bodyId: Id;
   /** Engine face ids of the display mesh (BodyData.faceIds) that this surface replaces; null = every face of the body. */
   replacesFaces: readonly number[] | null;
   /** World mm (float64 far from the origin, render-origin.ts XyzArray). */
@@ -256,31 +266,33 @@ export interface AnalysisSurface {
 }
 
 /** The lines of one curvature comb: the teeth and (when asked for) the line through their tips, x0 y0 z0 x1 y1 z1 per segment, world mm. */
-export interface AnalysisComb {
+export interface AnalysisComb<Id = string> {
   key: string;
   /** The body whose edges the comb stands on: a section cuts it with that body. Absent for a comb on a sketch, which no section cuts. */
-  bodyId?: string;
+  bodyId?: Id;
+  /** The sketch whose curves the comb stands on: it lies where the sketch does. */
+  sketchId?: string;
   teeth: XyzArray;
   envelope: XyzArray | null;
 }
 
 /** Lines on the faces of a body in one of the looks of their kind (analysis-lines.ts), x0 y0 z0 x1 y1 z1 per segment, world mm. */
-export interface AnalysisLines {
+export interface AnalysisLines<Id = string> {
   key: string;
-  bodyId: string;
+  bodyId: Id;
   /** The two families of isocurves have a colour each. */
   look: "isocurveU" | "isocurveV";
   segments: XyzArray;
 }
 
 /** A mark at a point that keeps its size on the screen (analysis-marker.ts). */
-export interface AnalysisMarker {
+export interface AnalysisMarker<Id = string> {
   key: string;
   /** centerOfMass: of one body; centerOfMassTotal: of all bodies of the entry together; touching: a place where two bodies touch. */
   look: "centerOfMass" | "centerOfMassTotal" | "touching";
   point: Vec3;
   /** The bodies the mark lies on: it goes with them where a section hides its place. Absent: a section leaves the mark alone (a centre of mass is no place on a body). */
-  bodies?: readonly string[];
+  bodies?: readonly Id[];
   /** The lines of text beside the mark, in the language of the window; empty: none. */
   text: readonly string[];
   /** Drawn larger and over the others: the mark the text belongs to when it is the only one (the centre of one body) or the one that stands out. Absent: no. */
@@ -288,7 +300,7 @@ export interface AnalysisMarker {
 }
 
 /** A number on a face, in a disc of the colour of its group (analysis-groups.ts). It keeps its size on the screen and is hidden while the face looks away. */
-export interface AnalysisNumber {
+export interface AnalysisNumber<Id = string> {
   key: string;
   number: number;
   /** The place in the series of group colours of the theme. */
@@ -297,7 +309,7 @@ export interface AnalysisNumber {
   /** Unit vector out of the face. */
   normal: Vec3;
   /** The body the face belongs to: the number goes with it where a section hides its place. */
-  bodyId?: string;
+  bodyId?: Id;
   /** Other places on the same group of faces, for a camera that does not see the first one (a ball has a side for every camera). */
   others?: readonly NumberPlace[];
   /**
@@ -318,10 +330,10 @@ export interface NumberPlace {
 }
 
 /** The space two bodies share, drawn as a body of its own that shows through them (analysis-interference.ts). */
-export interface AnalysisVolume {
+export interface AnalysisVolume<Id = string> {
   key: string;
   /** The ids of the two bodies. */
-  bodies: readonly [string, string];
+  bodies: readonly [Id, Id];
   /** World mm (float64 far from the origin, render-origin.ts XyzArray). */
   positions: XyzArray;
   normals: Float32Array;
@@ -333,12 +345,12 @@ export interface AnalysisVolume {
 export type { SectionHandle, SectionSide } from "./section-handle.ts";
 
 /** The plane the view is cut at (section-clip.ts) and the closed cut (section-cap.ts). The side the normal points to is hidden. */
-export interface AnalysisSection {
+export interface AnalysisSection<Id = string> {
   key: string;
   /** The ids of the bodies that are cut, the ones a dialog shows a preview of included. */
-  bodies: readonly string[];
+  bodies: readonly Id[];
   /** Given when a body the document does not have yet (a dialog is about to add it) is cut too: the ids of the bodies of the document that are left alone. */
-  leaves?: readonly string[];
+  leaves?: readonly Id[];
   point: Vec3;
   /** Unit vector. */
   normal: Vec3;
@@ -349,29 +361,29 @@ export interface AnalysisSection {
  * A guide that keeps its size on the screen and is drawn over everything (analysis-guides.ts): an arrow along a direction (the pull direction of a draft
  * analysis), or a ring round a point (the place of the smallest radius).
  */
-export type AnalysisGuide = { key: string; look: "arrow"; point: GuideVec; direction: GuideVec } | { key: string; look: "ring"; point: GuideVec; /** The body the ring marks a place on: it goes with it where a section hides that place. */ bodyId?: string };
+export type AnalysisGuide<Id = string> = { key: string; look: "arrow"; point: GuideVec; direction: GuideVec; /** A body in whose coordinates the arrow is given; it is shown at every place of it. */ bodyId?: Id } | { key: string; look: "ring"; point: GuideVec; /** The body the ring marks a place on: it goes with it where a section hides that place. */ bodyId?: Id };
 
 /** A point or direction of a guide, as the viewport's triple or as the x, y, z of the document and model (both are read). */
 export type GuideVec = Vec3 | { readonly x: number; readonly y: number; readonly z: number };
 
 /** What the analysis entries draw. A list that is absent is empty. */
-export interface AnalysisContent {
-  surfaces: readonly AnalysisSurface[];
-  combs: readonly AnalysisComb[];
-  lines?: readonly AnalysisLines[];
-  markers?: readonly AnalysisMarker[];
-  volumes?: readonly AnalysisVolume[];
+export interface AnalysisContent<Id = string> {
+  surfaces: readonly AnalysisSurface<Id>[];
+  combs: readonly AnalysisComb<Id>[];
+  lines?: readonly AnalysisLines<Id>[];
+  markers?: readonly AnalysisMarker<Id>[];
+  volumes?: readonly AnalysisVolume<Id>[];
   /** At most one: the document shows one cut at a time. */
-  sections?: readonly AnalysisSection[];
-  guides?: readonly AnalysisGuide[];
+  sections?: readonly AnalysisSection<Id>[];
+  guides?: readonly AnalysisGuide<Id>[];
   /** The ones named first are kept where several would cover each other. */
-  numbers?: readonly AnalysisNumber[];
+  numbers?: readonly AnalysisNumber<Id>[];
 }
 
 // --- picking ----------------------------------------------------------------------------------------------------
 
-export interface PickResult {
-  ref: EntityRef;
+export interface PickResult<Id = string> {
+  ref: EntityRef<Id>;
   /** The picked point in the world (mm): on the surface, on the edge or line, on the plane. */
   point: Vec3;
   /** Distance of the point in front of the camera, mm. */
@@ -381,11 +393,11 @@ export interface PickResult {
 }
 
 /** The body surface under a pointer, whatever the selection filters are: where it is, which way it faces the viewer, and which body and face it is. */
-export interface SurfaceHit {
+export interface SurfaceHit<Id = string> {
   point: Vec3;
   /** Unit normal at the point, turned to the side the viewer looks at (the smooth normal of a curved face). */
   normal: Vec3;
-  bodyId: string;
+  bodyId: Id;
   faceId: number;
 }
 
@@ -459,6 +471,13 @@ export type GraphicsEvent =
 
 export type RendererRequest = "auto" | "webgl2";
 
+/** The size of a view that draws single pictures: the lens and the widths of lines go by width and height, the picture has pixelRatio times as many pixels. */
+export interface PictureSize {
+  width: number;
+  height: number;
+  pixelRatio: number;
+}
+
 export interface BackendInfo {
   /** The backend that really draws. */
   backend: "WebGPU" | "WebGL2";
@@ -500,6 +519,11 @@ export interface ViewportOptions {
    * loses the WebGL context on purpose). ViewportView sets it from the build channel; never in a public build.
    */
   testHooks?: boolean;
+  /**
+   * The view is never shown: it draws single pictures of this size when it is asked for one (PictureViewport), in CSS pixels times the pixel ratio. Nothing of it
+   * follows the window, the monitor, or the rhythm of the screen (which stops while the window is minimized), and a graphics device that is lost is not brought back.
+   */
+  picture?: PictureSize;
   /**
    * Performance tests only (the long test of the view, `viewport-perf.spec.ts`): the renderer records GPU timestamps of every render pass
    * (three.js `trackTimestamp`; WebGPU feature "timestamp-query", WebGL 2 extension EXT_disjoint_timer_query_webgl2). Costs a little GPU
@@ -543,24 +567,24 @@ export interface RegionDragEvent {
 }
 
 /** The hits under the pointer while "Durch auswählen" is on: which one is shown, how many there are, and where (CSS px inside the canvas). */
-export interface HitStackInfo {
+export interface HitStackInfo<Id = string> {
   index: number;
   count: number;
-  entry: HitEntry;
+  entry: HitEntry<Id>;
   x: number;
   y: number;
 }
 
-export interface ViewportEvents {
+export interface ViewportEvents<Id = string> {
   /** The thing under the pointer changed (null = nothing). */
-  hover: (pick: PickResult | null) => void;
+  hover: (pick: PickResult<Id> | null) => void;
   /** A left click without dragging; the pick is null when it hit nothing. */
-  pick: (pick: PickResult | null, modifiers: Modifiers) => void;
+  pick: (pick: PickResult<Id> | null, modifiers: Modifiers) => void;
   /**
    * The context menu was asked for in the view (right button): the thing a click would pick at that place (null = nothing) and the place in
    * window coordinates (clientX, clientY). The view itself shows no menu; the host decides what it offers.
    */
-  contextMenu: (pick: PickResult | null, at: { x: number; y: number }) => void;
+  contextMenu: (pick: PickResult<Id> | null, at: { x: number; y: number }) => void;
   /** The camera changed (also during a transition). */
   view: (view: ViewState) => void;
   /**
@@ -595,7 +619,7 @@ export interface ViewportEvents {
   /** A drag that selects a region (only while setRegionInput is on); a drag never ends in a pick. */
   regionDrag: (event: RegionDragEvent) => void;
   /** The hit shown under the pointer while "Durch auswählen" is on (null = none: the pointer is on nothing, left the view, or the option is off). */
-  hits: (info: HitStackInfo | null) => void;
+  hits: (info: HitStackInfo<Id> | null) => void;
 }
 
 export interface FrameStats {
@@ -611,7 +635,7 @@ export interface FrameStats {
   maxCpuMs: number;
 }
 
-export interface Viewport {
+export interface Viewport<Id = string> {
   readonly backend: BackendInfo;
   readonly canvas: HTMLCanvasElement;
   /** Number of frames drawn since creation (stays constant while nothing changes: rendering is on demand). */
@@ -624,13 +648,25 @@ export interface Viewport {
   setReducedMotion(mode: boolean | "auto"): void;
 
   // content
-  setBodies(bodies: readonly BodyData[]): void;
-  setSketches(sketches: readonly SketchData[]): void;
+  setBodies(bodies: readonly BodyData<Id>[]): void;
+  /**
+   * Bodies drawn somewhere else for the moment, by body id: where a part is while it is dragged. Nothing is uploaded and nothing of the content changes; picking, the
+   * section, outlines, the selection and the shadow follow. A body that is not in the map lies where its BodyData says. Null puts everything back; setBodies
+   * does so too, so a host that stores the new place and gives the bodies again needs no call of its own. Cheap enough to be called for every frame.
+   */
+  setLivePlacements(placements: ReadonlyMap<Id, Placement> | null): void;
+  /**
+   * Bodies drawn fainter for the moment, by body id: 1 is as it is, 0 is gone. A body that is not in the map is drawn as it is, null brings all of them back, and
+   * setBodies does so too. The share multiplies the opacity the body has itself and holds for its lines as well; a body that is gone draws nothing, throws no
+   * shadow and is not picked. Nothing is uploaded and nothing of the content changes. Cheap enough to be called for every frame, with every body in the map.
+   */
+  setLiveFades(fades: ReadonlyMap<Id, number> | null): void;
+  setSketches(sketches: readonly SketchData<Id>[]): void;
   /**
    * The preview of a command: bodies drawn translucent in the preview style (never pickable, never hiding what is picked
    * behind them), sketches as rubber bands. Replacing it frees the previous preview's GPU memory; it can be called at typing speed.
    */
-  setPreview(preview: PreviewData | null): void;
+  setPreview(preview: PreviewData<Id> | null): void;
   /**
    * Off by default (see setPreview: a preview is never pickable). On: the bodies of the preview can be hovered and picked, and highlighted, like the
    * committed ones (a preview body stands in the place of the committed body with its id), for a dialog whose preview holds what the user clicks (the copies of a
@@ -641,12 +677,12 @@ export interface Viewport {
    * The preview bodies with these ids are drawn as an outline only: no faces, the edges in the finer dash of the preview colour (style.preview.outlineEdge).
    * What the command shows as "not there, but could be" (a copy left out of a pattern). An empty list draws every preview body as usual.
    */
-  setPreviewOutline(ids: readonly string[]): void;
+  setPreviewOutline(ids: readonly Id[]): void;
   /**
    * The host widens what a hover marks: it is asked for the other things that go with the hovered one (the other faces of the copy a face belongs to) and
    * they are marked in the hover look with it. The hover event and the picks are unchanged. Null = no widening.
    */
-  setHoverExpander(expand: ((ref: EntityRef) => readonly EntityRef[]) | null): void;
+  setHoverExpander(expand: ((ref: EntityRef<Id>) => readonly EntityRef<Id>[]) | null): void;
   /**
    * The closed regions that can be picked as a profile (null or empty = none). Drawn as flat fills on their sketch planes
    * and pickable while "profile" is an allowed pick kind (setPickKinds). Hover and selection use the existing hover and selection
@@ -654,12 +690,12 @@ export interface Viewport {
    * Without a restriction of the pick kinds (selecting at rest) they are pickable while the selection filter takes sketches; a
    * right-click never names a profile (its menu is about the body under it).
    */
-  setProfiles(profiles: readonly ProfileData[] | null, options?: ProfileOptions): void;
+  setProfiles(profiles: readonly ProfileData<Id>[] | null, options?: ProfileOptions): void;
   /**
    * The analysis displays: coloured surfaces (zebra, curvature map) and comb lines. Replaces the previous content (null or empty = none).
    * A surface is drawn only while the display style shades the faces (a wireframe has no faces to colour); comb lines are always drawn.
    */
-  setAnalysis(content: AnalysisContent | null): void;
+  setAnalysis(content: AnalysisContent<Id> | null): void;
   /** The drag arrow of the extrude command (null = none). Emits the `extrudeHandle` event while the user drags it. */
   setExtrudeHandle(handle: ExtrudeHandle | null): void;
   /** The frame of the section's plane and the arrow that moves it (null = none). Emits the `sectionHandle` event while the user drags it. */
@@ -676,7 +712,14 @@ export interface Viewport {
    * small cross at the anchor (paste-target.ts). Drawn only; nothing is picked or dragged.
    */
   setPasteTarget(data: PasteTargetData | null): void;
+  /**
+   * Straight dashed guide lines in space (null or empty = none): six numbers for each, its two ends. Bodies in front hide them; nothing is picked. Cheap enough
+   * to be called for every frame.
+   */
+  setGuideLines(segments: Float64Array | null): void;
   setGridVisible(visible: boolean): void;
+  /** Light, background and lens of a picture instead of the theme's (null: the theme's). The camera keeps what it looks at in its size. */
+  setPictureLook(look: PictureLook | null): void;
   /**
    * The eye of the node "Ursprung": its point, its planes and its axes are drawn or not (the grid stays). Planes and axes show only while
    * their own eye (setOriginParts) is on as well. No sketch plane is shown while a sketch is open: the origin is not drawn there.
@@ -696,23 +739,23 @@ export interface Viewport {
    * (graphics.ts, translucentOrder), their own visible edges stay crisp in front of their faces, and what lies behind them is seen
    * through them, tinted. Unknown ids are ignored. setBodies starts every body with its BodyData.opacity.
    */
-  setBodyOpacity(bodyId: string, opacity: number): void;
+  setBodyOpacity(bodyId: Id, opacity: number): void;
   /** The opacity of a body (null for an unknown id). */
-  getBodyOpacity(bodyId: string): number | null;
+  getBodyOpacity(bodyId: Id): number | null;
   /**
    * The bodies and finished sketches that are drawn pale (pale.ts): those of the components that are not being worked in. Drawing only: picking, the
    * section and every stored value stay as they are, nothing is uploaded again. Unknown ids are kept for content that comes later.
    */
-  setPale(pale: PaleContent): void;
+  setPale(pale: PaleContent<Id>): void;
   /**
    * The appearance of the bodies by body id: a body in the map is drawn with its look (colour, metalness, roughness; its own on every face and other
    * looks on single faces), a body that is not in the map follows the theme's colour. The map replaces the one before and is kept, so a body that is
    * made later starts with its look. Display only: nothing is uploaded again, and what lies over a look (a preview, an analysis colour, hovering and
    * selecting, translucency) keeps lying over it.
    */
-  setBodyLooks(looks: ReadonlyMap<string, BodyViewLook>): void;
+  setBodyLooks(looks: ReadonlyMap<Id, BodyViewLook>): void;
   /** The look a body is drawn with now (null: the theme's colour, or an unknown id). */
-  getBodyLook(bodyId: string): BodyViewLook | null;
+  getBodyLook(bodyId: Id): BodyViewLook | null;
   /**
    * Graphics options: tone curve of lit bodies, environment light, ground shadow, shadow map size, render resolution. Missing
    * values keep their current setting. Meant for the "Grafik" tab of the settings dialog only, never for controls in the view.
@@ -735,7 +778,7 @@ export interface Viewport {
    * named by its step id; a hit is `{ kind: "construction", stepId }`. The filter "Skizze, Konstruktion" lets them through. The view makes them
    * pickable and draws them (construction.ts, three-construction.ts): `frame.origin` and the half sizes of a plane are the drawn rectangle, `from` and `to` of an axis its drawn ends. While a host restricts the pick kinds (a dialog) and allows "construction", the origin axes can be picked too, as `{ kind: "construction", stepId: "origin:x" }` (originAxisOfRef turns it into the document's reference). An item that is not registered any more drops out of the selection.
    */
-  setConstructionPickables(items: readonly ConstructionPickable[] | null): void;
+  setConstructionPickables(items: readonly ConstructionPickable<Id>[] | null): void;
   /**
    * The crossings of the construction dialog "Schnittpunkt k von n" (null = none): the chosen one is highlighted in the selection colour with its number, the
    * others lie quietly beside it (crossing-marks.ts). The engine reports only how many crossings there are, so a host can name the chosen one (the point of the
@@ -746,15 +789,20 @@ export interface Viewport {
    * The cosmetic threads to draw (null or empty = none), each where the engine reported it (StepStatus.threads, with the id of the step): in
    * fine lines in the theme's muted colour, by the drawing standard (thread-cosmetic.ts). They are drawn only; they cannot be picked.
    */
-  setCosmeticThreads(items: readonly CosmeticThread[] | null): void;
+  setCosmeticThreads(items: readonly CosmeticThread<Id>[] | null): void;
   /** Which kinds of things picking may return (null = all). */
   setPickKinds(kinds: readonly PickKind[] | null): void;
+  /**
+   * Narrows what can be hovered and picked to the things the host takes (null = everything the kinds and filters allow): while a step is made, only what lies in
+   * the same space as the step. What is left out is drawn as before and still hides what is behind it.
+   */
+  setPickScope(takes: ((ref: EntityRef<Id>) => boolean) | null): void;
   /**
    * The host names a thing itself that a click in the view could have named too (a row of the browser tree for a plane): while a command restricts the
    * picks and takes this kind, the listeners of "pick" get it like a click on it, whether it is drawn or not. False (nothing happens) at rest and for any
    * other kind.
    */
-  offerPick(ref: EntityRef): boolean;
+  offerPick(ref: EntityRef<Id>): boolean;
   /**
    * The selection filters (Körper, Fläche, Kante, Ecke, Komponente, Skizze): what a click, the hover and a region may return while no
    * setPickKinds restriction is set. A surface hit turns into the most specific enabled kind (face, body, component). Origin planes
@@ -771,7 +819,7 @@ export interface Viewport {
   /** Shows the next (delta 1) or the previous (-1) hit of the stack under the pointer; wraps round. Does nothing without a stack. */
   cycleHit(delta: number): void;
   /** The hits under a client point, nearest first, filtered like a click; hidden ones are marked. Independent of setSelectThrough. */
-  hitStack(clientX: number, clientY: number): HitEntry[];
+  hitStack(clientX: number, clientY: number): HitEntry<Id>[];
   /** True: a drag with the left button (not Alt) starts a region and emits "regionDrag" instead of doing nothing; a click still picks. */
   setRegionInput(on: boolean): void;
   /** Ends a running region drag without a result (emits "cancel"). */
@@ -780,7 +828,7 @@ export interface Viewport {
    * What the region selects (region-select.ts rules; coordinates CSS px inside the canvas): the refs of the enabled filter kinds in the
    * order components, bodies, faces, edges, sketch lines. Only what is visible, unless `through` (default: setSelectThrough).
    */
-  selectRegion(region: Region, options?: { through?: boolean; filter?: SelectFilter }): EntityRef[];
+  selectRegion(region: Region, options?: { through?: boolean; filter?: SelectFilter }): EntityRef<Id>[];
   /** Bounds of the content: bodies, sketches and preview. */
   contentBounds(): Bounds;
 
@@ -825,7 +873,7 @@ export interface Viewport {
   /** Frames the selection; with an empty selection it does nothing and returns false. */
   zoomToSelection(animate?: boolean): boolean;
   /** Frames a whole body, component or sketch of the content (the item selected in the browser tree), like zoomToSelection; false when it has no extent. */
-  zoomToTarget(target: FitTarget, animate?: boolean): boolean;
+  zoomToTarget(target: FitTarget<Id> | readonly FitTarget<Id>[], animate?: boolean): boolean;
   /** Same effect as a drag of the mouse by these CSS pixels (between beginOrbit and endOrbit: one drag, in steps of 15 degrees while their key is held). */
   orbitBy(dxPx: number, dyPx: number): void;
   panBy(dxPx: number, dyPx: number): void;
@@ -868,18 +916,20 @@ export interface Viewport {
 
   // picking and selection
   /** What a click at the point would pick. `withProfiles` false leaves the closed areas of sketches out (the question of the right button: which body lies there). */
-  pick(clientX: number, clientY: number, withProfiles?: boolean): PickResult | null;
+  pick(clientX: number, clientY: number, withProfiles?: boolean): PickResult<Id> | null;
+  /** The same without what the host lets be taken (setPickScope): for what only looks at the thing, like a copy of its shape. */
+  pickAny(clientX: number, clientY: number): PickResult<Id> | null;
   /** Where the pointer's ray meets a plane (an origin plane or any frame); null when it points away or is parallel. */
   pointOnPlane(clientX: number, clientY: number, plane: PlaneId | PlaneFrame): PlanePoint | null;
   /** The nearest body surface under the pointer (in the pane under it), or null over nothing; independent of the selection filters and the pick kinds. */
-  surfaceAt(clientX: number, clientY: number): SurfaceHit | null;
+  surfaceAt(clientX: number, clientY: number): SurfaceHit<Id> | null;
   worldToClient(p: Vec3): { x: number; y: number; depth: number } | null;
-  setSelection(refs: readonly EntityRef[]): void;
-  getSelection(): readonly EntityRef[];
-  setHover(ref: EntityRef | null): void;
-  getHover(): EntityRef | null;
+  setSelection(refs: readonly EntityRef<Id>[]): void;
+  getSelection(): readonly EntityRef<Id>[];
+  setHover(ref: EntityRef<Id> | null): void;
+  getHover(): EntityRef<Id> | null;
 
-  on<E extends keyof ViewportEvents>(event: E, listener: ViewportEvents[E]): () => void;
+  on<E extends keyof ViewportEvents<Id>>(event: E, listener: ViewportEvents<Id>[E]): () => void;
 
   /** The sketch rendering layer: the sketch in edit mode with highlights, dimensions, hover and tool previews. */
   sketchLayer(): SketchLayer;
@@ -903,12 +953,41 @@ export interface DirectionLock {
  * One view of the multi-view as view-group.ts drives it: a Viewport on a canvas of its own, plus what the group needs beyond the
  * Viewport interface. The test hooks (restInfo, benchmarkFrames ...) are on the object too, untyped.
  */
-export interface PaneViewport extends Viewport {
+/** How the view shows the model for a rendered picture: plain linear colours, so nothing here depends on how a picture is made. */
+export interface PictureLook {
+  /** Light on a face that looks up, and on one that looks down (irradiance, linear r g b). */
+  readonly sky: Rgb;
+  readonly skyGround: Rgb;
+  /** The strongest lamp: where it stands, seen from the bodies, and its light on a face that looks at it. */
+  readonly lamp: { readonly direction: Vec3; readonly light: Rgb };
+  /** What a polished surface sees around it, 1 = white. */
+  readonly surroundings: number;
+  readonly exposure: number;
+  /** A body without an appearance of its own: in the picture it does not have the colours of the theme. */
+  readonly body: { readonly color: string; readonly roughness: number };
+  /** "#rrggbb"; null: the picture has none, the view shows squares in the colours of the theme. */
+  readonly background: string | null;
+  /** The part of the view the picture takes, in its middle: "show all" brings the bodies into it. */
+  readonly frame: { readonly width: number; readonly height: number };
+  /** The vertical angle of the view in radians; null: the one it always has. */
+  readonly fovY: number | null;
+}
+export type Rgb = readonly [number, number, number];
+
+export interface PaneViewport<Id = string> extends Viewport<Id> {
   /**
    * Holds the viewing direction (null releases it): orbiting does nothing (drag, touchpad, orbitBy), every other camera move keeps
    * the direction and the view stays orthographic; pan and zoom work as before. Setting it turns the view at once.
    */
   setDirectionLock(lock: DirectionLock | null): void;
+  /**
+   * The view works in other coordinates from now on: those it had lie at `at` in the new ones. The camera gets its numbers in them (also the end of a running
+   * transition, the views before and the start view), so the picture stays; a held direction stays that of the axes and turns with them. The host gives the
+   * content in the new coordinates at once. `sky` is how the document lies in them: the light of the sky keeps coming from where it came.
+   */
+  changeFrame(at: Placement, sky: Quat): void;
+  /** Where the light of the sky comes from: the turn of the document in the coordinates of the view. */
+  setSky(turn: Quat): void;
   getDirectionLock(): DirectionLock | null;
   /** Whether this view is cut by the section of the analysis content (at the start it is). Without it the view shows and picks whole bodies. */
   setSectionShown(on: boolean): void;
@@ -926,6 +1005,17 @@ export interface PaneViewport extends Viewport {
   overlayMarks(): OverlayMarks;
   /** Called after a draw in which the marks changed (the camera moved, a hover or selection changed, a system or crossing came or went). Returns the way off. */
   onOverlayMarks(listener: () => void): () => void;
+}
+
+/** A view that is never shown and draws single pictures (ViewportOptions.picture). */
+export interface PictureViewport<Id = string> extends PaneViewport<Id> {
+  /** Resolves when everything the view was given can be drawn (the outlines of large bodies are found aside); rejects when the graphics device is lost before. */
+  whenComplete(): Promise<void>;
+  /**
+   * Draws what the view was given as it looks at rest, with every option of the graphics, and hands over the canvas, which has the picture only during the call of
+   * `read`. Resolves when the graphics card has finished it; rejects with a GraphicsLostError when the device was lost, so a picture that is not right never counts.
+   */
+  drawPicture(read: (canvas: HTMLCanvasElement) => void): Promise<void>;
 }
 
 /** The marks of one view that are text or discs over its canvas (see PaneViewport.overlayMarks). */

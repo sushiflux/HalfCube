@@ -152,6 +152,8 @@ for (const lang of ["en", "de"] as const) {
       for (const el of Array.from(row.querySelectorAll("button span:last-child, [role='group'] > div:last-child"))) {
         if (size(el) < 11) small.push(`${el.textContent} ${size(el)}px`);
         const r = el.getBoundingClientRect();
+        // What is not shown at this width has no box (the names on the workspace button).
+        if (r.width === 0 && r.height === 0) continue;
         if (r.top < rowBox.top || r.bottom > rowBox.bottom) inside.push(`${el.textContent}`);
         const host = el.closest("button");
         if (host && (host.scrollWidth > host.clientWidth + 1 || host.scrollHeight > host.clientHeight + 1)) inside.push(`${el.textContent} (cut)`);
@@ -521,7 +523,7 @@ test("the welcome screen's new project opens the main window with an empty docum
   const welcome = page.getByRole("dialog", { name: "Sketch first, then build." });
   await expect(welcome).toBeVisible({ timeout: 60_000 });
   await welcome.getByRole("button", { name: "Next" }).click();
-  await page.getByRole("dialog", { name: "What this pre-release can do" }).getByRole("button", { name: "Next" }).click();
+  await page.getByRole("dialog", { name: "Already in here" }).getByRole("button", { name: "Next" }).click();
   await page.getByRole("dialog", { name: "How do you want to start?" }).getByRole("button", { name: /New project/ }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByTestId("timeline-track")).toContainText("No steps yet");

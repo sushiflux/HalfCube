@@ -32,7 +32,9 @@
       "openTitle": "Abrir proyecto",
       "saveTitle": "Guardar proyecto",
       "filterName": "Proyecto de {product}",
-      "importFilterName": "STEP, IGES, 3MF, STL, OBJ"
+      "importFilterName": "STEP, IGES, 3MF, STL, OBJ",
+      "importProjectFilterName": "Proyecto de {product}, STEP, IGES, 3MF, STL, OBJ",
+      "partTitle": "Pieza de un archivo: elegir archivo"
     },
     "import": {
       "bodyName": "Cuerpo {n}",
@@ -40,7 +42,8 @@
       "report": {
         "title": "{name} importado",
         "components": "Componentes del archivo: {count}, con sus nombres y su estructura.",
-        "repeated": "Piezas y ensamblajes que aparecen varias veces: {count} apariciones más. Cada una es un componente propio con cuerpos propios; lo que cambies en una no cambia las demás.",
+        "repeated": "Piezas y ensamblajes repetidos, lugares adicionales: {count}. Cada uno es un componente propio con cuerpos propios; lo que cambies en uno no cambia los demás.",
+        "repeatedEqual": "Piezas y ensamblajes repetidos, lugares adicionales: {count}. Son piezas iguales; lo que cambies en una vale para todas las iguales.",
         "folded": "Demasiado anidado (máximo {max} niveles): {count} componentes se fusionaron con el de arriba. Todos sus cuerpos están.",
         "flattened": "Componentes del archivo: {count}. Sus cuerpos están en su sitio; la estructura no se conserva porque así lo elegiste.",
         "skipped": "Omitidas: {count} formas que no son cuerpos (superficies abiertas, curvas o puntos).",
@@ -136,7 +139,8 @@
       },
       "e003": {
         "headline": "{name} no es un archivo de proyecto de {product}",
-        "text": "{product} reconoce sus archivos por el contenido, no por la extensión. Este archivo no tiene la estructura esperada. No se cambió nada."
+        "text": "{product} reconoce sus archivos por el contenido, no por la extensión. Este archivo no tiene la estructura esperada. No se cambió nada.",
+        "textPart": "Una pieza de un archivo necesita un archivo de proyecto de {product} (.hcube). Este archivo no lo es. No se cambió nada."
       },
       "e004": {
         "headline": "{name} está dañado",
@@ -178,7 +182,7 @@
       },
       "e009": {
         "headline": "{name} no se puede importar",
-        "text": "Por su contenido, el archivo no es STEP, ni IGES, ni 3MF, diga lo que diga su extensión. No se cambió nada. Un proyecto de {product} se abre con la extensión .hcube."
+        "text": "Por su contenido, el archivo no es STEP, IGES, 3MF, STL ni OBJ, ni tampoco un proyecto de {product}, diga lo que diga su extensión. No se cambió nada."
       },
       "e017": {
         "headline": "No se pudo importar {name}",
@@ -189,6 +193,14 @@
       "e018": {
         "headline": "El archivo no se importó",
         "text": "Junto con los archivos de malla del documento, el archivo de proyecto sería demasiado grande. No se cambió nada."
+      },
+      "e019": {
+        "headline": "{name} no se insertó",
+        "text": "Con el contenido del archivo, el documento no se podría calcular. No se cambió nada. En «Detalles técnicos» figura el motivo exacto.",
+        "textLimit": "Con el contenido del archivo, el documento superaría un límite: {what}, entonces {actual}, permitido {allowed}. No se cambió nada.",
+        "textDepth": "Los componentes quedarían a {actual} niveles de profundidad; se permiten {allowed}. Elige un componente situado más arriba. No se cambió nada.",
+        "textMaterials": "El documento tendría {actual} materiales; se permiten {allowed}. No se cambió nada.",
+        "textAppearances": "El documento tendría {actual} apariencias; se permiten {allowed}. No se cambió nada."
       },
       "e015": {
         "headlineMesh": "No se pudo guardar {name}: falta un archivo de malla",
@@ -243,11 +255,15 @@
       "shapeBytes": "tamaño del archivo de forma de un paso base",
       "importBodies": "número de cuerpos de un archivo importado",
       "importFaces": "número de caras de todos los cuerpos de un archivo importado",
-      "importComponents": "número de ensamblajes y piezas con todas sus apariciones",
+      "importComponents": "número de ensamblajes y piezas, cada lugar cuenta",
       "assemblyDepth": "profundidad de anidamiento de los ensamblajes de un archivo importado",
       "solverGroupHint": "El solucionador resolvería muy despacio un grupo conectado tan grande. Divide el boceto o quita restricciones que unan sus partes (por ejemplo, restricciones sobre copias de un patrón).",
       "patternValuesNone": "Con este original ya no hay sitio en el boceto para ninguna copia (cada posición copia {perPlace} valores; el máximo es {max} por boceto).",
-      "patternValuesPlaces": "Los patrones de este boceto copian demasiados valores: con este original caben como máximo {places} posiciones (cada posición copia {perPlace} valores; el máximo es {max} por boceto). Reduce el patrón o repártelo en varios bocetos."
+      "patternValuesPlaces": "Los patrones de este boceto copian demasiados valores: con este original caben como máximo {places} posiciones (cada posición copia {perPlace} valores; el máximo es {max} por boceto). Reduce el patrón o repártelo en varios bocetos.",
+      "pictureCount": "número de imágenes renderizadas",
+      "pictureBytes": "tamaño de una imagen renderizada",
+      "picturesBytes": "tamaño total de las imágenes renderizadas",
+      "picturePixels": "ancho o alto de una imagen renderizada"
     },
     "units": {
       "mm": "Milímetro",

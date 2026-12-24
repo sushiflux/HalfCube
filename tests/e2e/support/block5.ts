@@ -6,13 +6,14 @@ import { expect } from "./fixtures.ts";
 import { cameraSettled, clientNow } from "./faces.ts";
 import { idle, openFromMenu, shown, snapshot, type V3 } from "./block4.ts";
 import type { Lang } from "./paths.ts";
+import { openTool } from "./tools.ts";
 
-/** The tools of the group that have a button of their own; every other tool is an entry of the group's menu. */
+/** The tools of the group that have a button of their own where the window is wide enough; every other tool is an entry of the group's menu. */
 const BUTTONS = new Set(["pressPull", "fillet", "chamfer", "shell"]);
 
-/** Starts a tool of the group "Modify" the way the user does: its button, or its entry in the group's menu. */
+/** Starts a tool of the group "Modify" the way the user does: its button while the row shows it, otherwise its entry in the group's menu. */
 export async function openModify(page: Page, id: string): Promise<void> {
-  if (BUTTONS.has(id)) await page.getByTestId(`tool-${id}`).click();
+  if (BUTTONS.has(id)) await openTool(page, "modify", id);
   else await openFromMenu(page, "modify", id);
 }
 

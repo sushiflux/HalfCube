@@ -28,11 +28,17 @@ internal sealed class SetupLayout
     public string SetupChoicesFile => Path.Combine(AppDataDir, "setup-choices.json");
 
     /// <summary>
+    /// The program's local session folder (<c>%LOCALAPPDATA%\HalfCube\session</c>, desktop/src/engine-path.ts sessionDataDir). Chromium's
+    /// caches live there too. Tests redirect it.
+    /// </summary>
+    public string SessionDir => Path.Combine(_localAppData, ProductInfo.Name, "session");
+
+    /// <summary>
     /// The engine's step memory (<c>%LOCALAPPDATA%\HalfCube\session\saved-steps</c>, desktop/src/engine-path.ts sessionDataDir plus
     /// desktop/src/steps/steps-main.ts SAVED_STEPS_FOLDER). Only recomputable data; the uninstall removes it in every case
     /// (<see cref="SessionCleanup"/>), because it lives outside the program folder Velopack deletes. Tests redirect it.
     /// </summary>
-    public string SavedStepsDir => Path.Combine(_localAppData, ProductInfo.Name, "session", "saved-steps");
+    public string SavedStepsDir => Path.Combine(SessionDir, "saved-steps");
 
     /// <summary>Velopack's default program folder: %LOCALAPPDATA%\&lt;packId&gt;.</summary>
     public string DefaultInstallDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), PackId);

@@ -3,7 +3,7 @@
 // itself is the "Neu wählen" of the step (steps/common/reference-problem.ts, the context menu of the step), which this list only starts.
 //
 // Nothing is guessed: a row names what is gone, never a replacement; there is no preselection, no "most similar face" and no picture of the old place (the program never
-// chooses a replacement; a patent of Dassault Systèmes, US20240126938A1 / EP4357958A3, claims automatic replacement).
+// chooses a replacement).
 //
 // What counts: a step that failed for a reason of its own that says its stored input is not there or not unique (hasLostInput: reference_lost, reference_ambiguous,
 // face_not_found, profile_not_found, body_ended). The engine reports the first finding of each step. A step that only builds on a failed one (upstream_failed) has nothing to

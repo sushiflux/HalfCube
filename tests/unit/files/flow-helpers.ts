@@ -115,7 +115,7 @@ export interface FakeEngine extends FileEngine {
   pack: Mock<FileEngine["pack"]>;
   unpack: Mock<FileEngine["unpack"]>;
   /** What unpack answers next (a document), or an error to throw. */
-  unpacks: (UnpackedDocument | Error)[];
+  unpacks: ((Omit<UnpackedDocument, "digest"> & { digest?: string }) | Error)[];
 }
 
 export function fakeEngine(supported = 1): FakeEngine {
@@ -126,7 +126,7 @@ export function fakeEngine(supported = 1): FakeEngine {
       const next = engine.unpacks.shift();
       if (next === undefined) throw new Error("The test did not script an answer for unpack.");
       if (next instanceof Error) throw next;
-      return next;
+      return { digest: "0".repeat(64), ...next };
     }),
     supportedFormat: () => supported,
   };
@@ -150,7 +150,7 @@ export interface Rig {
 }
 
 /** A flow on real stores with fake bridge, engine and asker. The language is German, the clock fixed. */
-export function rig(options: { identity?: unknown; language?: "de" | "en"; modelGuard?: FileFlowDeps["modelGuard"]; importDialog?: FileFlowDeps["importDialog"] } = {}): Rig {
+export function rig(options: { identity?: unknown; language?: "de" | "en"; modelGuard?: FileFlowDeps["modelGuard"]; importDialog?: FileFlowDeps["importDialog"]; pictures?: FileFlowDeps["pictures"]; replaced?: () => void } = {}): Rig {
   const store = new DocumentStore(newDoc());
   const bridge = fakeBridge();
   const engine = fakeEngine();
@@ -194,6 +194,8 @@ export function rig(options: { identity?: unknown; language?: "de" | "en"; model
     newRecoveryId: () => `rec-${++n}`,
     ...(options.modelGuard ? { modelGuard: options.modelGuard } : {}),
     ...(options.importDialog ? { importDialog: options.importDialog } : {}),
+    ...(options.pictures ? { pictures: options.pictures } : {}),
+    ...(options.replaced ? { replaced: options.replaced } : {}),
     now: () => new Date("2026-11-27T12:00:00.000Z"),
     log: (line) => logs.push(line),
   };

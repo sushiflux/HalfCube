@@ -1,0 +1,550 @@
+{
+  "about": "Documents with joints and what the check says of them: expected null is a valid document, a text is part of the sentence it is refused with, by the application (app/src/document/joint-rules.ts) and by the engine (engine/src/model/joints.cpp) alike; code is the engine's error code when it is not bad_document. Each case is the base document with its patch (JSON Patch, RFC 6902: add, replace, remove) and then, for each entry of repeat, the entry appended to the list once for every n from from to to, {n} and {n-1} in its texts replaced by the number. The base is that of occurrence-cases.json with joints of every kind, with limits, a rest position, a link, a suppressed and a hidden one.",
+  "base": {
+    "format": 6,
+    "documentId": "joint-cases",
+    "settings": {
+      "lengthUnit": "mm"
+    },
+    "nextId": 1000,
+    "parameters": [],
+    "components": [
+      {
+        "id": "root",
+        "name": "Dokument",
+        "bodies": [
+          {
+            "id": "b5",
+            "name": "b5",
+            "createdBy": "f5",
+            "visible": true
+          }
+        ]
+      },
+      {
+        "id": "h1",
+        "name": "Halter",
+        "bodies": [
+          {
+            "id": "b1",
+            "name": "b1",
+            "createdBy": "f1",
+            "visible": true
+          }
+        ]
+      },
+      {
+        "id": "h2",
+        "name": "Bohrung",
+        "parent": "h1",
+        "bodies": [
+          {
+            "id": "b2",
+            "name": "b2",
+            "createdBy": "f2",
+            "visible": true
+          }
+        ]
+      },
+      {
+        "id": "h3",
+        "name": "Baugruppe",
+        "bodies": []
+      },
+      {
+        "id": "h4",
+        "name": "Deckel",
+        "bodies": [
+          {
+            "id": "b4",
+            "name": "b4",
+            "createdBy": "f4",
+            "visible": true
+          }
+        ]
+      }
+    ],
+    "occurrences": [
+      {
+        "id": "i1",
+        "component": "h1",
+        "in": "root"
+      },
+      {
+        "id": "i2",
+        "component": "h1",
+        "in": "h3",
+        "place": {
+          "move": {
+            "x": 10,
+            "y": 0,
+            "z": -5
+          },
+          "turn": {
+            "x": 0,
+            "y": 0,
+            "z": 0.7071067811865476,
+            "w": 0.7071067811865476
+          }
+        },
+        "name": "Links",
+        "fixed": true
+      },
+      {
+        "id": "i3",
+        "component": "h3",
+        "in": "root"
+      },
+      {
+        "id": "i4",
+        "component": "h3",
+        "in": "root",
+        "place": {
+          "move": {
+            "x": 100,
+            "y": 0,
+            "z": 0
+          },
+          "turn": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        "hidden": true
+      }
+    ],
+    "timeline": [
+      {
+        "id": "f1",
+        "type": "box",
+        "name": "f1",
+        "component": "h1",
+        "plane": {
+          "kind": "originPlane",
+          "plane": "xy"
+        },
+        "center": {
+          "x": 0,
+          "y": 0
+        },
+        "width": {
+          "value": 10,
+          "unit": "mm"
+        },
+        "depth": {
+          "value": 20,
+          "unit": "mm"
+        },
+        "height": {
+          "value": 5,
+          "unit": "mm"
+        },
+        "operation": "newBody",
+        "body": "b1"
+      },
+      {
+        "id": "f2",
+        "type": "box",
+        "name": "f2",
+        "component": "h2",
+        "plane": {
+          "kind": "originPlane",
+          "plane": "xy"
+        },
+        "center": {
+          "x": 40,
+          "y": 0
+        },
+        "width": {
+          "value": 10,
+          "unit": "mm"
+        },
+        "depth": {
+          "value": 20,
+          "unit": "mm"
+        },
+        "height": {
+          "value": 5,
+          "unit": "mm"
+        },
+        "operation": "newBody",
+        "body": "b2"
+      },
+      {
+        "id": "f4",
+        "type": "box",
+        "name": "f4",
+        "component": "h4",
+        "plane": {
+          "kind": "originPlane",
+          "plane": "xy"
+        },
+        "center": {
+          "x": 0,
+          "y": 0
+        },
+        "width": {
+          "value": 10,
+          "unit": "mm"
+        },
+        "depth": {
+          "value": 20,
+          "unit": "mm"
+        },
+        "height": {
+          "value": 5,
+          "unit": "mm"
+        },
+        "operation": "newBody",
+        "body": "b4"
+      },
+      {
+        "id": "f5",
+        "type": "box",
+        "name": "f5",
+        "component": "root",
+        "plane": {
+          "kind": "originPlane",
+          "plane": "xy"
+        },
+        "center": {
+          "x": 80,
+          "y": 0
+        },
+        "width": {
+          "value": 10,
+          "unit": "mm"
+        },
+        "depth": {
+          "value": 20,
+          "unit": "mm"
+        },
+        "height": {
+          "value": 5,
+          "unit": "mm"
+        },
+        "operation": "newBody",
+        "body": "b5"
+      }
+    ],
+    "joints": [
+      {
+        "id": "j10",
+        "name": "Scharnier",
+        "in": "root",
+        "kind": "revolute",
+        "a": {
+          "path": [],
+          "ref": {
+            "kind": "bodyFace",
+            "face": {
+              "body": "b5",
+              "face": "f5:end"
+            }
+          }
+        },
+        "b": {
+          "path": [
+            "i1"
+          ],
+          "ref": {
+            "kind": "bodyEdge",
+            "edge": {
+              "body": "b1",
+              "edge": "f1:end:l1"
+            }
+          },
+          "x": {
+            "x": 1,
+            "y": 0,
+            "z": 0
+          }
+        },
+        "moves": "b",
+        "flip": true,
+        "values": [
+          30
+        ],
+        "limits": [
+          {
+            "min": 0,
+            "max": 110,
+            "rest": 0
+          }
+        ],
+        "hidden": true
+      },
+      {
+        "id": "j11",
+        "name": "Schiene",
+        "in": "h3",
+        "kind": "slider",
+        "a": {
+          "path": [],
+          "ref": {
+            "kind": "originAxis",
+            "axis": "z"
+          }
+        },
+        "b": {
+          "path": [
+            "i2"
+          ],
+          "ref": {
+            "kind": "bodyFace",
+            "face": {
+              "body": "b1",
+              "face": "f1:start"
+            }
+          }
+        },
+        "moves": "b",
+        "offset": 2,
+        "angle": 90,
+        "values": [
+          5
+        ],
+        "limits": [
+          {
+            "min": -20,
+            "max": 300
+          }
+        ],
+        "link": {
+          "joint": "j10",
+          "ratio": 2
+        }
+      },
+      {
+        "id": "j12",
+        "name": "Fest",
+        "in": "root",
+        "kind": "rigid",
+        "a": {
+          "path": [
+            "i3",
+            "i2"
+          ],
+          "ref": {
+            "kind": "bodyVertex",
+            "vertex": {
+              "body": "b2",
+              "vertex": "f2:end:p1"
+            }
+          }
+        },
+        "b": {
+          "path": [
+            "i1"
+          ],
+          "ref": {
+            "kind": "originPoint"
+          }
+        },
+        "moves": "a",
+        "values": [],
+        "asBuilt": {
+          "move": {
+            "x": 1,
+            "y": 2,
+            "z": 3
+          },
+          "turn": {
+            "x": 0,
+            "y": 0,
+            "z": 0.7071067811865476,
+            "w": 0.7071067811865476
+          }
+        },
+        "suppressed": true
+      },
+      {
+        "id": "j13",
+        "name": "Kugel",
+        "in": "h4",
+        "kind": "ball",
+        "a": {
+          "path": [
+            "i4"
+          ],
+          "ref": {
+            "kind": "originPlane",
+            "plane": "xy"
+          }
+        },
+        "b": {
+          "path": [
+            "i1"
+          ],
+          "ref": {
+            "kind": "construction",
+            "step": "f1"
+          }
+        },
+        "moves": "b",
+        "values": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "j14",
+        "name": "Ebene",
+        "in": "root",
+        "kind": "planar",
+        "a": {
+          "path": [
+            "i4"
+          ],
+          "ref": {
+            "kind": "sketchPoint",
+            "sketch": "s1",
+            "point": "p1"
+          }
+        },
+        "b": {
+          "path": [
+            "i3"
+          ],
+          "ref": {
+            "kind": "coordinateSystem",
+            "step": "f9",
+            "part": "origin"
+          }
+        },
+        "moves": "b",
+        "values": [
+          10,
+          -20,
+          45
+        ]
+      },
+      {
+        "id": "j15",
+        "name": "Zylinder",
+        "in": "root",
+        "kind": "cylindrical",
+        "a": {
+          "path": [
+            "i1"
+          ],
+          "ref": {
+            "kind": "sketchCurve",
+            "sketch": "s1",
+            "curve": "c1"
+          }
+        },
+        "b": {
+          "path": [
+            "i4",
+            "i2"
+          ],
+          "ref": {
+            "kind": "bodyFace",
+            "face": {
+              "body": "b1",
+              "face": "f1:side"
+            }
+          }
+        },
+        "moves": "b",
+        "values": [
+          1,
+          2
+        ],
+        "limits": [
+          {},
+          {
+            "min": -90,
+            "max": 90,
+            "rest": 15
+          }
+        ]
+      },
+      {
+        "id": "j16",
+        "name": "Stift",
+        "in": "root",
+        "kind": "pinSlot",
+        "a": {
+          "path": [
+            "i3"
+          ],
+          "ref": {
+            "kind": "curve3d",
+            "step": "f8"
+          }
+        },
+        "b": {
+          "path": [],
+          "ref": {
+            "kind": "bodyFace",
+            "face": {
+              "body": "b5",
+              "face": "f5:start"
+            }
+          }
+        },
+        "moves": "a",
+        "values": [
+          3,
+          4
+        ]
+      }
+    ]
+  },
+  "cases": [
+    {"name":"every kind, sides on the space, on a part and on a part inside a part, in a component that shares the space of root","expected":null},
+    {"name":"no joints at all, with the format of occurrences","expected":null,"patch":[{"op":"remove","path":"/joints"},{"op":"replace","path":"/format","value":5}]},
+    {"name":"an empty list","expected":null,"patch":[{"op":"replace","path":"/joints","value":[]}]},
+    {"name":"a reference to a body the document does not have is lost, not broken","expected":null,"patch":[{"op":"replace","path":"/joints/0/a/ref","value":{"kind":"bodyFace","face":{"body":"b99","face":"f99:end"}}}]},
+    {"name":"a reference to geometry of another space is lost, not broken","expected":null,"patch":[{"op":"replace","path":"/joints/1/a/ref","value":{"kind":"bodyFace","face":{"body":"b5","face":"f5:end"}}}]},
+    {"name":"an angle far beyond a turn is no length","expected":null,"patch":[{"op":"replace","path":"/joints/4/values/2","value":10000000.0},{"op":"replace","path":"/joints/1/angle","value":-10000000.0}]},
+    {"name":"a length at the model extent","expected":null,"patch":[{"op":"replace","path":"/joints/1/values/0","value":-500000}]},
+    {"name":"joints with the format of occurrences","expected":"document.joints belongs to the format version 6, but the document has the version 5","patch":[{"op":"replace","path":"/format","value":5}]},
+    {"name":"an id used twice","expected":"uses the id \"j10\"","patch":[{"op":"replace","path":"/joints/1/id","value":"j10"}]},
+    {"name":"an id an occurrence has","expected":"uses the id \"i1\"","patch":[{"op":"replace","path":"/joints/1/id","value":"i1"}]},
+    {"name":"an id a body has","expected":"uses the id \"b1\"","patch":[{"op":"replace","path":"/joints/2/id","value":"b1"}]},
+    {"name":"an empty id","expected":"has an empty id","patch":[{"op":"replace","path":"/joints/3/id","value":""}]},
+    {"name":"a component the document does not have","expected":"document.joints[0] (j10) lies in the component \"h9\", which the document does not have","patch":[{"op":"replace","path":"/joints/0/in","value":"h9"}]},
+    {"name":"too many values","expected":"document.joints[0] (j10) has 2 values; a joint of the kind revolute has 1","patch":[{"op":"add","path":"/joints/0/values/-","value":1}]},
+    {"name":"a value of a rigid joint","expected":"has 1 values; a joint of the kind rigid has 0","patch":[{"op":"add","path":"/joints/2/values/-","value":0}]},
+    {"name":"too few values of a ball","expected":"has 2 values; a joint of the kind ball has 3","patch":[{"op":"remove","path":"/joints/3/values/0"}]},
+    {"name":"as built with an offset","expected":"document.joints[2] (j12) is made as built and has an offset or an angle as well","patch":[{"op":"add","path":"/joints/2/offset","value":1}]},
+    {"name":"as built with an angle","expected":"is made as built and has an offset or an angle as well","patch":[{"op":"add","path":"/joints/2/angle","value":0}]},
+    {"name":"as built with a turn that is none","expected":"document.joints[2] (j12).asBuilt.turn has not the length 1","patch":[{"op":"replace","path":"/joints/2/asBuilt/turn","value":{"x":0,"y":0,"z":0,"w":1.00001}}]},
+    {"name":"a direction X that is none","expected":"document.joints[0] (j10).b.x has no direction","patch":[{"op":"replace","path":"/joints/0/b/x","value":{"x":0,"y":0,"z":0}}]},
+    {"name":"an offset beyond the model","expected":"500000","code":"limit_exceeded","patch":[{"op":"replace","path":"/joints/1/offset","value":500000.5}]},
+    {"name":"a distance of a slider beyond the model","expected":"500000","code":"limit_exceeded","patch":[{"op":"replace","path":"/joints/1/values/0","value":-500001}]},
+    {"name":"the second distance of a planar joint beyond the model","expected":"500000","code":"limit_exceeded","patch":[{"op":"replace","path":"/joints/4/values/1","value":600000}]},
+    {"name":"an as-built place beyond the model","expected":"500000","code":"limit_exceeded","patch":[{"op":"replace","path":"/joints/2/asBuilt/move/z","value":500000.25}]},
+    {"name":"an occurrence the document does not have","expected":"document.joints[0] (j10).b.path[0] names the occurrence \"i9\", which the document does not have","patch":[{"op":"replace","path":"/joints/0/b/path/0","value":"i9"}]},
+    {"name":"a part that lies in another space than the joint","expected":"document.joints[0] (j10).b.path[0] (i2) does not lie in the space of \"root\", the space of the joint","patch":[{"op":"replace","path":"/joints/0/b/path/0","value":"i2"}]},
+    {"name":"a way into a part that leaves its space","expected":"document.joints[2] (j12).a.path[1] (i1) does not lie in the space of \"h3\", the component of the occurrence before it","patch":[{"op":"replace","path":"/joints/2/a/path/1","value":"i1"}]},
+    {"name":"a component without a space of its own works in the space around it","expected":"document.joints[1] (j11).b.path[0] (i2) does not lie in the space of \"h1\", the space of the joint","patch":[{"op":"replace","path":"/joints/1/in","value":"h2"}]},
+    {"name":"a component inside the space of an assembly works in that space","expected":null,"patch":[{"op":"add","path":"/components/-","value":{"id":"h6","name":"Gruppe","parent":"h3","bodies":[]}},{"op":"replace","path":"/joints/1/in","value":"h6"}]},
+    {"name":"both sides on one part","expected":"document.joints[5] (j15) has both sides on the part \"i1\"; a joint joins two different parts","patch":[{"op":"replace","path":"/joints/5/b/path","value":["i1"]}]},
+    {"name":"both sides on one part, deeper on one of them","expected":"has both sides on the part \"i4\"","patch":[{"op":"replace","path":"/joints/5/a/path","value":["i4"]}]},
+    {"name":"both sides on the geometry of the space","expected":"document.joints[6] (j16) has both sides on the geometry of its space","patch":[{"op":"replace","path":"/joints/6/a/path","value":[]}]},
+    {"name":"a way longer than the components can be deep","expected":"document.joints[0] (j10).a.path has 33 occurrences; a way to a part has at most 32","repeat":[{"list":"/joints/0/a/path","from":1,"to":33,"entry":"i1"}]},
+    {"name":"an angle limit far beyond a turn is no length","expected":null,"patch":[{"op":"replace","path":"/joints/0/limits/0/max","value":10000000.0}]},
+    {"name":"a limit at the model extent","expected":null,"patch":[{"op":"replace","path":"/joints/1/limits/0/min","value":-500000}]},
+    {"name":"limits of a ball","expected":"document.joints[3] (j13) is a ball joint and has limits; a ball joint has none","patch":[{"op":"add","path":"/joints/3/limits","value":[{},{},{}]}]},
+    {"name":"fewer limits than values","expected":"document.joints[5] (j15).limits has 1 entries; a joint of the kind cylindrical has 2 values","patch":[{"op":"remove","path":"/joints/5/limits/0"}]},
+    {"name":"limits of a rigid joint","expected":"document.joints[2] (j12).limits has 1 entries; a joint of the kind rigid has 0 values","patch":[{"op":"add","path":"/joints/2/limits","value":[{"min":0}]}]},
+    {"name":"a limit whose lowest value is above its highest","expected":"document.joints[0] (j10).limits[0].min is above its max","patch":[{"op":"replace","path":"/joints/0/limits/0/min","value":200}]},
+    {"name":"a limit of a distance beyond the model","expected":"500000","code":"limit_exceeded","patch":[{"op":"replace","path":"/joints/1/limits/0/max","value":600000}]},
+    {"name":"a rest position of a distance beyond the model","expected":"500000","code":"limit_exceeded","patch":[{"op":"add","path":"/joints/1/limits/0/rest","value":-500001}]},
+    {"name":"a link with the ratio 0","expected":"document.joints[1] (j11).link.ratio is no finite number other than 0","patch":[{"op":"replace","path":"/joints/1/link/ratio","value":0}]},
+    {"name":"a link of a joint with two values","expected":"document.joints[5] (j15) follows another joint and has 2 values; only a joint with one value can follow one","patch":[{"op":"add","path":"/joints/5/link","value":{"joint":"j10","ratio":1}}]},
+    {"name":"a link to itself","expected":"document.joints[1] (j11) follows itself","patch":[{"op":"replace","path":"/joints/1/link/joint","value":"j11"}]},
+    {"name":"a link to a joint the document does not have","expected":"document.joints[1] (j11).link names the joint \"j99\", which the document does not have","patch":[{"op":"replace","path":"/joints/1/link/joint","value":"j99"}]},
+    {"name":"a link to a joint with two values","expected":"document.joints[1] (j11).link names the joint \"j15\", which has 2 values; only a joint with one value can be followed","patch":[{"op":"replace","path":"/joints/1/link/joint","value":"j15"}]},
+    {"name":"a link to a joint that follows another one","expected":"document.joints[0] (j10).link names the joint \"j11\", which follows another joint itself","patch":[{"op":"add","path":"/joints/0/link","value":{"joint":"j11","ratio":-1}}]},
+    {"name":"ten thousand joints","expected":null,"repeat":[{"list":"/joints","from":1,"to":9993,"entry":{"id":"j{n}x","name":"j","in":"root","kind":"rigid","a":{"path":[],"ref":{"kind":"originPoint"}},"b":{"path":["i1"],"ref":{"kind":"originPoint"}},"moves":"b","values":[]}}]},
+    {"name":"more than ten thousand joints","expected":"document.joints has 10001 entries; a document has at most 10000 joints","repeat":[{"list":"/joints","from":1,"to":9994,"entry":{"id":"j{n}x","name":"j","in":"root","kind":"rigid","a":{"path":[],"ref":{"kind":"originPoint"}},"b":{"path":["i1"],"ref":{"kind":"originPoint"}},"moves":"b","values":[]}}]}
+  ]
+}

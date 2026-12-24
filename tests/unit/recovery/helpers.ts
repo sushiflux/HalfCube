@@ -1,6 +1,7 @@
 // Fakes for the recovery service's ports: the in-memory file system of the file tests plus folders, listing and modification
 // times, and a system that can be told apart from another running instance.
 import { basename, dirname, join, relative, resolve } from "node:path";
+import { vi } from "vitest";
 import { FileService, lockPathFor } from "../../../desktop/src/files/file-service.ts";
 import { RecoveryService, type RecoveryFsPort, type RecoveryServiceOptions } from "../../../desktop/src/recovery/recovery-service.ts";
 import { FakeDialogs, FakeFs, FakeSystem, projectPath as relativeProjectPath, sysError, TEST_LOCK_KEY } from "../files/helpers.ts";
@@ -36,6 +37,7 @@ export class FakeRecoveryFs extends FakeFs implements RecoveryFsPort {
   }
 
   async mtimeMs(path: string): Promise<number> {
+    this.ops.push(`mtimeMs ${path}`);
     if (!this.files.has(path)) throw sysError("ENOENT");
     return this.mtimes.get(path) ?? this.defaultMtime;
   }
@@ -96,6 +98,12 @@ export function instance(fs: FakeRecoveryFs, running: Set<number>, tag: string, 
     maxFileBytes: MAX_ENTRY,
     maxMeshBytes: MAX_ENTRY,
     log: (line) => logs.push(line),
+  });
+  // The drives of these tests are the fake disk; which ones the program does not go to by itself, source-click.test.ts tests.
+  vi.spyOn(files, "glance").mockImplementation(async (path) => {
+    fs.ops.push(`glance ${path}`);
+    if (path.startsWith("\\\\")) return { state: "unknown" };
+    return fs.files.has(path) ? { state: "there", mtimeMs: fs.mtimes.get(path) ?? fs.defaultMtime } : { state: "gone" };
   });
   const recovery = new RecoveryService({
     fs,

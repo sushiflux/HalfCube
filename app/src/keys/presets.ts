@@ -33,6 +33,8 @@ const STANDARD: KeyPreset = {
   "select:through": "Shift+X",
   "select:brushSmaller": "[",
   "select:brushBigger": "]",
+  // The animation workspace (scope "animation"): Space stays the repeat key of the design workspace, so playing has a letter of its own.
+  "animation:play": "P",
 };
 
 const FUSION: KeyPreset = {

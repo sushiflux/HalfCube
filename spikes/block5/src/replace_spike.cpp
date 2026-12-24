@@ -1,5 +1,5 @@
-// Replace spike: replace face. OCCT has no operator for it; this measures one way built from ordinary booleans only (a patent rule for
-// replace face asks exactly for that, no cell graph): the column over the source face S, split by the (extended) target surface T.
+// Replace spike: replace face. OCCT has no operator for it; this measures one way built from ordinary booleans only
+// (no cell graph): the column over the source face S, split by the (extended) target surface T.
 //   Beyond = the piece of the column beyond T (the side away from the body),  Inside = the column above S that is not beyond T,
 //   result = (body - Beyond) + Inside.
 // So the body ends at T inside the outline of S: it grows up to T where T lies outside, it is cut back where T lies inside. Neighbour

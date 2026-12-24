@@ -1,6 +1,10 @@
-// The body meshes the window has already, so the engine need not send them again: a change of one body beside a mesh of a million triangles would
-// otherwise bring those triangles over again each time. Every model.sync names the meshes by their key and the answer they came with
-// (model.sync.heldMeshes); a body the engine recognises comes without its buffers, and its mesh is the very same object as before.
+// The bodies the window has already, so the engine need not send them again: a change of one body beside a mesh of a million triangles, or beside
+// four hundred bodies with all the names of their faces, edges and corners, would otherwise bring all of it over again each time. Every
+// model.sync names the meshes by their key and the answer they came with (model.sync.heldMeshes, omitHeldBodies); a body the engine recognises
+// comes without its buffers and its description, and both are the very same objects as before.
+//
+// Mesh and description are kept as one: they came in the same answer (or the engine confirmed them together), and an answer is completed from
+// what its own request named (HeldMeshes.name), never from what arrived in between. So every reader of an answer sees whole bodies.
 //
 // Kept are the meshes of the last answer and those of the last answer for the document itself: the second ones are what is shown again when a dialog is
 // cancelled. Nothing older is kept, so the memory stays that of what is or was just shown.
@@ -12,17 +16,30 @@ type Mesh = BodyView["mesh"];
 
 interface Kept {
   mesh: Mesh;
+  /** What the engine said about the body, complete. */
+  body: BodyResult;
   /** The newest answer that sent the mesh or said that it is still this one. */
   revision: number;
 }
 
-/** The engine left out a mesh that is not here (or not the one it means): everything has to be asked for in full. */
+/** What one model.sync names, and how its answer becomes whole. */
+export interface NamedMeshes {
+  list: HeldMesh[];
+  /** The answer with the bodies the engine left out filled in. Throws MeshNotHeldError when it left out one that was not named or is another one. */
+  complete(m: ModelResult): ModelResult;
+}
+
+/** The engine left out a body or its mesh that is not here (or not the one it means): everything has to be asked for in full. */
 export class MeshNotHeldError extends Error {
   constructor(body: string) {
-    super(`The engine left out the mesh of body ${body}, but the window does not hold it.`);
+    super(`The engine left out body ${body} or its mesh, but the window does not hold it.`);
     this.name = "MeshNotHeldError";
   }
 }
+
+/** Whether these are the buffers the engine means: the counts it sends are those of the buffers it left out. */
+const fits = (mesh: Mesh, b: BodyResult): boolean =>
+  mesh.positions.length === b.mesh.vertexCount * 3 && mesh.triangleFace.length === b.mesh.triangleCount && mesh.edgePoints.length === b.mesh.edgePointCount * 3;
 
 const arraysOf = (m: Mesh) => [m.positions, m.normals, m.indices, m.triangleFace, m.edgePoints];
 /** The bytes of a mesh that lie in this payload (a far body's positions have their own memory, see releaseWaste). */
@@ -34,10 +51,23 @@ export const MAX_WASTE_BYTES = 8 * 1024 * 1024;
 export class HeldMeshes {
   private shown = new Map<string, Kept>();
   private committed = new Map<string, Kept>();
+  /** The mesh that belongs to a body filled in by complete(), until take() has it: kept longer it would keep a whole payload alive (releaseWaste). */
+  private readonly meshes = new WeakMap<BodyResult, Mesh>();
 
   /** What a model.sync names. Every key once: the engine does not trust one that comes twice. */
-  list(): HeldMesh[] {
-    return [...new Map([...this.committed, ...this.shown])].map(([meshKey, { revision }]) => ({ meshKey, revision }));
+  name(): NamedMeshes {
+    const kept = new Map([...this.committed, ...this.shown]);
+    return {
+      list: [...kept].map(([meshKey, { revision }]) => ({ meshKey, revision })),
+      complete: (m) => (m.bodies.some((b) => b.held === true) ? { ...m, bodies: m.bodies.map((b) => (b.held === true ? this.whole(b, kept.get(b.meshKey)) : b)) } : m),
+    };
+  }
+
+  private whole(b: BodyResult, kept: Kept | undefined): BodyResult {
+    if (!kept || kept.body.bodyId !== b.bodyId || kept.body.featureId !== b.featureId || !fits(kept.mesh, b)) throw new MeshNotHeldError(b.bodyId);
+    const body: BodyResult = { ...kept.body, preview: b.preview, mesh: b.mesh };
+    this.meshes.set(body, kept.mesh);
+    return body;
   }
 
   /** Forgets everything: the next answer brings every mesh in full. */
@@ -49,7 +79,8 @@ export class HeldMeshes {
   /** The bodies of an answer that is going to be shown, with the meshes it brings and the ones that are here. Throws MeshNotHeldError and changes nothing when one is not. */
   take(m: Pick<ModelResult, "bodies" | "revision" | "purpose">, payload: ArrayBuffer | null): BodyView[] {
     const next = new Map<string, Kept>();
-    for (const b of m.bodies) next.set(b.meshKey, { mesh: b.mesh.held === true ? this.heldMesh(b) : meshView(b, payload), revision: m.revision });
+    for (const b of m.bodies) next.set(b.meshKey, { mesh: b.mesh.held === true ? this.heldMesh(b) : meshView(b, payload), body: b, revision: m.revision });
+    for (const b of m.bodies) this.meshes.delete(b);
     const committed = m.purpose === "commit" ? next : this.committed;
     releaseWaste([...next.values(), ...committed.values()]);
     this.shown = next;
@@ -58,9 +89,9 @@ export class HeldMeshes {
   }
 
   private heldMesh(b: BodyResult): Mesh {
-    const mesh = (this.shown.get(b.meshKey) ?? this.committed.get(b.meshKey))?.mesh;
-    const fits = mesh && mesh.positions.length === b.mesh.vertexCount * 3 && mesh.triangleFace.length === b.mesh.triangleCount && mesh.edgePoints.length === b.mesh.edgePointCount * 3;
-    if (!fits) throw new MeshNotHeldError(b.bodyId);
+    const mesh = this.meshes.get(b) ?? (this.shown.get(b.meshKey) ?? this.committed.get(b.meshKey))?.mesh;
+    // A body that is still not whole was never completed: its names are missing, so it must not be shown.
+    if (!mesh || b.held === true || !fits(mesh, b)) throw new MeshNotHeldError(b.bodyId);
     return mesh;
   }
 }

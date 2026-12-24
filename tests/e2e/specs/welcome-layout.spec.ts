@@ -9,7 +9,7 @@ import { NARROWEST_WIDTH, type Lang } from "../support/paths.ts";
 const words: Record<Lang, { title1: string; titleFeatures: string; title2: string; next: string; back: string; open: RegExp; checkbox: string; infoTitle: string }> = {
   en: {
     title1: "Sketch first, then build.",
-    titleFeatures: "What this pre-release can do",
+    titleFeatures: "Already in here",
     title2: "How do you want to start?",
     next: "Next",
     back: "Back",
@@ -19,7 +19,7 @@ const words: Record<Lang, { title1: string; titleFeatures: string; title2: strin
   },
   de: {
     title1: "Sketch first, then build.",
-    titleFeatures: "Was diese Vorabversion kann",
+    titleFeatures: "Das ist schon drin",
     title2: "Womit möchtest du anfangen?",
     next: "Weiter",
     back: "Zurück",
@@ -96,6 +96,32 @@ for (const lang of ["en", "de"] as const) {
     await page.keyboard.press("Escape");
     await expect(info).toHaveCount(0);
     expectNothingMoved(page2, await snapshot(page, targets), "info dialog closes");
+    expect(app.errors).toEqual([]);
+  });
+}
+
+for (const mode of ["light", "dark"] as const) {
+  test(`welcome screen: page 1 shows its picture and needs no scrolling in any language (${mode})`, async ({ app }) => {
+    const { page } = app;
+    for (const lang of ["de", "en", "es", "fr", "it", "ru"]) {
+      await app.open(`?demo=welcome&lang=${lang}&mode=${mode}`);
+      await page.setViewportSize({ width: NARROWEST_WIDTH, height: 600 });
+      const picture = page.getByTestId("welcome-picture");
+      await expect(picture).toBeVisible();
+      const facts = await picture.evaluate(async (el) => {
+        const url = /url\("(.+?)"\)/.exec(getComputedStyle(el).backgroundImage)?.[1] ?? "";
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        const viewport = el.closest("section")!.parentElement!;
+        const free = document.querySelector(".hc-intro-note")!.getBoundingClientRect().top - document.querySelector(".hc-intro-note")!.previousElementSibling!.getBoundingClientRect().bottom;
+        return { url, width: image.naturalWidth, shown: el.getBoundingClientRect().width, scrolls: viewport.scrollHeight - viewport.clientHeight, free };
+      });
+      expect(facts.url, lang).toContain(mode);
+      expect(facts.width, `${lang}: sharp on a display scaled to 200 %`).toBeGreaterThanOrEqual(2 * facts.shown);
+      expect(facts.scrolls, `${lang}: nothing scrolls`).toBeLessThanOrEqual(0);
+      expect(facts.free, `${lang}: the note keeps its distance`).toBeGreaterThan(12);
+    }
     expect(app.errors).toEqual([]);
   });
 }

@@ -1,9 +1,10 @@
-// "Eigenschaften…" of a component: what is in it, and its colour. The colour is only the line in the browser tree and under its steps in the timeline; bodies and
+// "Eigenschaften…" of a component: what is in it, the file it comes from when it is a part of one, and its colour. The colour is only the line in the browser tree and under its steps in the timeline; bodies and
 // prints never take it. One of twelve colours, or the automatic one (the first that no other component has). The choice is taken with "Übernehmen" as one undo
 // step.
 import { useState } from "react";
 import { COMPONENT_COLOR_COUNT, componentColors, componentOf, ROOT_COMPONENT } from "../../document/components.ts";
 import type { HalfCubeDocument } from "../../document/types.ts";
+import type { PartFile } from "../../files/link-watch.ts";
 import { useT } from "../../i18n/runtime.ts";
 import { componentLine } from "../../theme/component-colours.ts";
 import { useTheme } from "../../theme/runtime.ts";
@@ -12,6 +13,7 @@ import { cx } from "../../ui/cx.ts";
 import { Dialog } from "../../ui/Dialog.tsx";
 import { Glyph } from "../../ui/Glyph.tsx";
 import { contentText } from "./component-model.ts";
+import { LinkedFileLine } from "./LinkedFileLine.tsx";
 
 export interface ComponentPropertiesDialogProps {
   doc: HalfCubeDocument;
@@ -19,9 +21,35 @@ export interface ComponentPropertiesDialogProps {
   /** Takes the colour (null: the automatic one); false: it failed and the dialog stays open. */
   onColor: (id: string, color: number | null) => Promise<boolean>;
   onClose: () => void;
+  /** For a part that comes from a file: its file and what can be done with it. The dialog closes before either starts. */
+  linked?: LinkedSection | undefined;
 }
 
-export function ComponentPropertiesDialog({ doc, id, onColor, onClose }: ComponentPropertiesDialogProps) {
+export interface LinkedSection {
+  file: string;
+  /** What is known about the file; null for a part inside another one and where the program cannot look. */
+  watch: PartFile | null;
+  looking: boolean;
+  /** For a part that came in inside another one: why it cannot be changed on its own. */
+  innerReason?: string | undefined;
+  /** Why the new state cannot be fetched here or now, or undefined. */
+  takeOverBlocked?: string | undefined;
+  detachBlocked?: string | undefined;
+  /** Why the files cannot be looked at here or now, or undefined. */
+  lookBlocked?: string | undefined;
+  onLook: () => void;
+  onTakeOver: () => void;
+  /** Takes the new state from a file the user chooses. */
+  onOtherFile: () => void;
+  /** Set when several parts have a new state. */
+  onTakeOverAll?: (() => void) | undefined;
+  /** Opens the file of the part instead of this project. */
+  onOpenFile: () => void;
+  openFileBlocked?: string | undefined;
+  onDetach: () => void;
+}
+
+export function ComponentPropertiesDialog({ doc, id, onColor, onClose, linked }: ComponentPropertiesDialogProps) {
   const t = useT();
   const { theme, mode } = useTheme();
   const component = componentOf(doc, id);
@@ -43,6 +71,11 @@ export function ComponentPropertiesDialog({ doc, id, onColor, onClose }: Compone
     else setBusy(false);
   };
   const choices: (number | null)[] = [null, ...Array.from({ length: COMPONENT_COLOR_COUNT }, (_, i) => i)];
+  // The dialog is gone before the next step begins: it shows in the view.
+  const leaveFor = (next: () => void): void => {
+    onClose();
+    next();
+  };
   return (
     <Dialog
       open
@@ -66,6 +99,41 @@ export function ComponentPropertiesDialog({ doc, id, onColor, onClose }: Compone
     >
       <div data-testid="component-properties" className="flex flex-col gap-3 py-1">
         <p data-testid="component-content">{content === "" ? t("steps.component.deleteEmpty") : t("steps.component.contains", { list: content })}</p>
+        {linked ? (
+          <section aria-labelledby="component-file-heading" data-testid="component-file" className="flex flex-col gap-2">
+            <h3 id="component-file-heading" className="text-[13px] font-semibold">
+              {t("main.linkedPart.heading")}
+            </h3>
+            <LinkedFileLine file={linked.file} watch={linked.watch} looking={linked.looking} testId="component-file" />
+            <p className="m-0 text-[12.5px] leading-[1.4] text-muted">{linked.innerReason ?? t("main.linkedPart.fileHint")}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" disabled={linked.lookBlocked !== undefined} onClick={linked.onLook} data-testid="component-look">
+                {t("main.linkedPart.look")}
+              </Button>
+              <Button size="sm" disabled={linked.takeOverBlocked !== undefined} onClick={() => leaveFor(linked.onTakeOver)} data-testid="component-take-over">
+                {t("main.linkedPart.takeOver")}
+              </Button>
+              <Button size="sm" disabled={linked.takeOverBlocked !== undefined} onClick={() => leaveFor(linked.onOtherFile)} data-testid="component-other-file">
+                {t("main.linkedPart.otherFile")}
+              </Button>
+              {linked.onTakeOverAll ? (
+                <Button size="sm" disabled={linked.takeOverBlocked !== undefined} onClick={() => leaveFor(linked.onTakeOverAll!)} data-testid="component-take-over-all">
+                  {t("main.linkedPart.takeOverAll")}
+                </Button>
+              ) : null}
+              <Button size="sm" disabled={linked.openFileBlocked !== undefined} onClick={() => leaveFor(linked.onOpenFile)} data-testid="component-open-file">
+                {t("main.linkedPart.openFile")}
+              </Button>
+              <Button size="sm" disabled={linked.detachBlocked !== undefined} onClick={() => leaveFor(linked.onDetach)} data-testid="component-detach">
+                {t("main.linkedPart.detach")}
+              </Button>
+            </div>
+            {/* Why a button is off, in words; the inner part says it above already. */}
+            {linked.innerReason === undefined && (linked.takeOverBlocked ?? linked.detachBlocked) !== undefined ? (
+              <p className="text-[12.5px] leading-[1.4] text-muted">{linked.takeOverBlocked ?? linked.detachBlocked}</p>
+            ) : null}
+          </section>
+        ) : null}
         {root ? (
           <p className="text-muted">{t("steps.component.rootColor")}</p>
         ) : (

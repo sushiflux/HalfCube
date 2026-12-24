@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { commandErrorText } from "../../../app/src/commands/common.ts";
 import type { CommandError } from "../../../app/src/commands/registry.ts";
 import { makeState } from "../../../app/src/i18n/core.ts";
+import { linkedText } from "../../../app/src/model/linked-text.ts";
 import { setup } from "./helpers.ts";
 
 async function withSketch() {
@@ -29,6 +30,17 @@ describe("the words of a failed command", () => {
   it("the numbers of the refusal are in the text", () => {
     const error: CommandError = { code: "invalid", message: "English", details: { invalidCode: "patternTooMany", invalidParams: { max: 500, got: 600 } } };
     expect(commandErrorText(makeState("de").t, error)).toBe("Eine Anordnung hat höchstens 500 Plätze, du hast 600.");
+  });
+
+  it("a part that comes from a file is named with the reason, in the language asked for", () => {
+    const error: CommandError = { code: "refused", message: "English", details: { reason: "linked", linked: { what: "formula", component: "h40", name: "Bein", id: "q5", used: "Hoehe" } } };
+    expect(commandErrorText(makeState("de").t, error)).toBe("„Hoehe“ gehört zu „Bein“ aus einer Datei. Nimm einen eigenen Parameter.");
+  });
+
+  it.each(["de", "en", "es", "fr", "it", "ru"] as const)("every reason a part from a file gives has a sentence of its own with the name of the part (%s)", (language) => {
+    const words = (["content", "into", "order", "marker", "formula", "look", "link"] as const).map((what) => linkedText(makeState(language).t, { what, component: "h40", name: "Bein", id: "q5", used: "Hoehe" }));
+    expect(new Set(words).size).toBe(7);
+    expect(words.filter((text) => /[{}]|main\.linked/.test(text) || !text.includes("Bein"))).toEqual([]);
   });
 
   it("a failure without a code, and any other kind of failure, keeps its own message", () => {

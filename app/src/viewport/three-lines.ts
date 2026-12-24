@@ -13,6 +13,9 @@ import * as THREE from "three/webgpu";
 import { attribute, cameraProjectionMatrix, cameraProjectionMatrixInverse, float, materialLineScale, max, min, modelViewMatrix, modelViewProjection, normalize, positionGeometry, positionLocal, select, step, vec3, vec4 } from "three/tsl";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { LineSegments2 } from "three/addons/lines/webgpu/LineSegments2.js";
+import type { Bounds, Vec3 } from "./math.ts";
+import { writePlaced } from "./placed-content.ts";
+import { pointOut, type At } from "./placed-frame.ts";
 import { rebase, type XyzArray } from "./render-origin.ts";
 import { OUTLINE_PULL_FACET, OUTLINE_PULL_SHARE, OUTLINE_PUSH_SHARE } from "./depth.ts";
 import { setDepthSlot } from "./three-depth-bias.ts";
@@ -217,7 +220,35 @@ export function buildLineGeometry(g: LayerGeometry, positions: Float32Array, anc
   return geometry;
 }
 
+/** The box and the sphere the renderer leaves a geometry out by, from its box in the world. */
+export function placeBox(geometry: THREE.BufferGeometry, { min, max }: Bounds, [x, y, z]: Vec3): void {
+  geometry.boundingBox = new THREE.Box3(new THREE.Vector3(min[0] - x, min[1] - y, min[2] - z), new THREE.Vector3(max[0] - x, max[1] - y, max[2] - z));
+  geometry.boundingSphere = geometry.boundingBox.getBoundingSphere(new THREE.Sphere());
+}
+
 const EMPTY_POSITIONS = new Float32Array(6);
+
+const DASH_ATTRIBUTES: readonly string[] = ["instanceDistanceStart", "instanceDistanceEnd"];
+
+/** The buffers of some segments and how many layers draw them: the last one that lets go frees them. */
+interface LineBuffers {
+  readonly geometry: LineSegmentsGeometry;
+  users: number;
+  /** The buffers these share everything with but the phases of the dashes (LineLayer.ownDashes). */
+  readonly base: LineBuffers | null;
+}
+
+function letGo(buffers: LineBuffers): void {
+  if (--buffers.users > 0) return;
+  const { geometry, base } = buffers;
+  // What belongs to others stays on the graphics card.
+  if (base) {
+    for (const name of Object.keys(geometry.attributes)) if (!DASH_ATTRIBUTES.includes(name)) geometry.deleteAttribute(name);
+    geometry.setIndex(null);
+  }
+  geometry.dispose();
+  if (base) letGo(base);
+}
 
 /**
  * One set of segments in one style. The segments are given in world mm; far from the origin they are stored relative to an anchor
@@ -227,9 +258,13 @@ export class LineLayer {
   readonly group = new THREE.Group();
   /** Where the layer is in the world (the middle of its segments), for the dash scale (distance from the camera). */
   readonly center = new THREE.Vector3();
-  private geometry: LineSegmentsGeometry;
-  /** False for a layer that draws the geometry of another one (sharing): it must not free it. */
-  private ownsGeometry = true;
+  private buffers: LineBuffers;
+  /** True for a layer that draws the segments of another one (sharing): it must not replace them. */
+  private borrowed = false;
+  /** The origin and the middle of the segments in their own coordinates, and where those coordinates lie in the world (place). */
+  private anchor: Vec3 = [0, 0, 0];
+  private middle: Vec3 = [0, 0, 0];
+  private at: At = null;
   private hasColors: boolean;
   private hasDistances: boolean;
   /** True when every segment carries its own opacity (LayerGeometry.opacities). */
@@ -253,7 +288,7 @@ export class LineLayer {
   constructor(geometry: LayerGeometry, options: LayerOptions) {
     this.options = options;
     this.hasContent = geometry.positions.length >= 6;
-    this.geometry = this.hasContent ? this.buildAnchored(geometry) : buildLineGeometry({ positions: EMPTY_POSITIONS }, EMPTY_POSITIONS);
+    this.buffers = { geometry: this.hasContent ? this.buildAnchored(geometry) : buildLineGeometry({ positions: EMPTY_POSITIONS }, EMPTY_POSITIONS), users: 1, base: null };
     this.hasColors = geometry.colors !== undefined;
     this.hasDistances = geometry.distanceStart !== undefined;
     this.hasOpacities = geometry.opacities !== undefined;
@@ -268,34 +303,47 @@ export class LineLayer {
 
   /**
    * A layer that draws the segments of `source` in a style of its own (the hidden edges of the same edges, a second pass of the same
-   * outline): one set of buffers on the GPU for both. The source owns the segments; this layer never changes or frees them, and the
-   * source must not replace them while this layer lives.
+   * outline, the same part at another place): one set of buffers on the GPU for all of them, freed with the last layer that draws it. The
+   * source must not replace its segments while this layer lives.
    */
   static sharing(source: LineLayer, options: LayerOptions): LineLayer {
     const layer = new LineLayer({ positions: new Float32Array(0) }, options);
-    layer.geometry.dispose();
-    layer.geometry = source.geometry;
-    layer.ownsGeometry = false;
+    letGo(layer.buffers);
+    layer.buffers = source.buffers;
+    layer.buffers.users++;
+    layer.borrowed = true;
     layer.hasContent = source.hasContent;
     layer.hasColors = source.hasColors;
     layer.hasDistances = source.hasDistances;
     layer.hasOpacities = source.hasOpacities;
     layer.segmentCount = source.segmentCount;
-    layer.center.copy(source.center);
-    layer.group.position.copy(source.group.position);
+    layer.anchor = source.anchor;
+    layer.middle = source.middle;
+    layer.place(source.at);
     layer.group.visible = layer.hasContent;
     return layer;
+  }
+
+  /** Puts the coordinates of the segments somewhere in the world (null: they are those of the world). Uploads nothing. */
+  place(at: At): void {
+    this.at = at;
+    this.group.position.set(...pointOut(at, this.anchor));
+    if (at) this.group.quaternion.set(...at.turn);
+    else this.group.quaternion.identity();
+    this.center.set(...pointOut(at, this.middle));
   }
 
   /** The segment geometry relative to the anchor of the segments; sets the group's position to the anchor and the world centre. */
   private buildAnchored(g: LayerGeometry): LineSegmentsGeometry {
     const r = rebase(g.positions);
-    this.group.position.set(r.anchor[0], r.anchor[1], r.anchor[2]);
+    this.anchor = r.anchor;
     const box = new THREE.Box3();
     const v = new THREE.Vector3();
     const p = r.positions;
     for (let i = 0; i + 2 < p.length; i += 3) box.expandByPoint(v.set(p[i]!, p[i + 1]!, p[i + 2]));
-    box.getCenter(this.center).add(this.group.position);
+    box.getCenter(v);
+    this.middle = [v.x + r.anchor[0], v.y + r.anchor[1], v.z + r.anchor[2]];
+    this.place(this.at);
     return buildLineGeometry(g, p, r.anchor);
   }
 
@@ -304,7 +352,7 @@ export class LineLayer {
    * that is dragged, a highlight that follows the pointer). The layer keeps its kind of data (colours, distances).
    */
   replaceGeometry(geometry: LayerGeometry): void {
-    if (!this.ownsGeometry) throw new Error("A line layer that shares the segments of another one cannot replace them.");
+    if (this.borrowed) throw new Error("A line layer that shares the segments of another one cannot replace them.");
     const had = this.hasContent;
     this.hasContent = geometry.positions.length >= 6;
     this.segmentCount = geometry.positions.length / 6;
@@ -315,8 +363,8 @@ export class LineLayer {
     const next = this.buildAnchored(geometry);
     for (const mesh of this.meshes) mesh.geometry = next;
     // A layer that has never had content has no meshes' real geometry yet: the old geometry is the placeholder.
-    this.geometry.dispose();
-    this.geometry = next;
+    letGo(this.buffers);
+    this.buffers = { geometry: next, users: 1, base: null };
     if (!had && this.style) this.applyStyle(this.style);
   }
 
@@ -355,11 +403,11 @@ export class LineLayer {
           material.vertexNode = lineNodes().clip;
         }
         if (this.hasOpacities) material.opacityNode = lineNodes().opacity;
-        if (this.geometry.hasAttribute("instanceDashFrom")) material.dashScaleNode = lineNodes().dashScale;
+        if (this.buffers.geometry.hasAttribute("instanceDashFrom")) material.dashScaleNode = lineNodes().dashScale;
         if (this.options.depthSlot !== undefined) setDepthSlot(material, this.options.depthSlot, this.reversedDepth);
         entry = { material, dashed: dashedNow };
         this.materials.push(entry);
-        const mesh = new LineSegments2(this.geometry, material);
+        const mesh = new LineSegments2(this.buffers.geometry, material);
         mesh.renderOrder = this.options.renderOrder;
         this.meshes.push(mesh);
         this.group.add(mesh);
@@ -410,11 +458,31 @@ export class LineLayer {
   }
 
   /**
+   * Puts some of the segments at another place: `positions` and the normals of an outline are in the coordinates `at` places (null: those of the world), `first` is
+   * the segment they begin at. The buffers stay, and so does the anchor. `bounds`: the box around all segments of the layer afterwards.
+   */
+  moveSegments(first: number, at: At, part: { positions: XyzArray; normalsA?: Float32Array; normalsB?: Float32Array }, bounds: Bounds): void {
+    const { geometry } = this.buffers, [x, y, z] = this.anchor, [mx, my, mz] = at?.move ?? [0, 0, 0];
+    const write = (name: string, xyz: ArrayLike<number> | undefined, move: Vec3): void => {
+      if (!xyz) return;
+      const { data, offset } = geometry.getAttribute(name) as THREE.InterleavedBufferAttribute;
+      // The two ends of a segment follow each other in `positions` and in the buffer.
+      const stride = name === "instanceStart" ? 3 : data.stride;
+      writePlaced(at, xyz, move, data.array as Float32Array, { first: first * data.stride + offset, stride });
+      data.needsUpdate = true;
+    };
+    write("instanceStart", part.positions, [mx - x, my - y, mz - z]);
+    write("instanceNormalA", part.normalsA, [0, 0, 0]);
+    write("instanceNormalB", part.normalsB, [0, 0, 0]);
+    placeBox(geometry, bounds, this.anchor);
+  }
+
+  /**
    * New opacities for the segments the layer has (the same count; the segments stay where they are). For a layer made with
    * LayerGeometry.opacities.
    */
   setSegmentOpacities(opacities: Float32Array): void {
-    const attribute = this.geometry.getAttribute("instanceOpacity");
+    const attribute = this.buffers.geometry.getAttribute("instanceOpacity");
     if (!attribute || attribute.array.length !== opacities.length) throw new Error("setSegmentOpacities: the layer has no per-segment opacities, or another count.");
     (attribute.array as Float32Array).set(opacities);
     attribute.needsUpdate = true;
@@ -428,12 +496,39 @@ export class LineLayer {
   }
 
   /**
+   * Gives this layer and those that draw its segments with it phases of their own, when the same segments are drawn at other places too: the phases of an
+   * outline depend on where it is seen from. Everything else stays shared.
+   */
+  ownDashes(together: readonly (LineLayer | null)[]): void {
+    const old = this.buffers;
+    const layers = [this, ...together].filter((l): l is LineLayer => l !== null && l.buffers === old);
+    const data = (old.geometry.getAttribute(DASH_ATTRIBUTES[0]!) as THREE.InterleavedBufferAttribute | undefined)?.data;
+    if (!data || old.users <= layers.length) return;
+    const geometry = new LineSegmentsGeometry();
+    geometry.setIndex(old.geometry.index);
+    for (const [name, attribute] of Object.entries(old.geometry.attributes)) geometry.setAttribute(name, attribute);
+    const own = new THREE.InstancedInterleavedBuffer((data.array as Float32Array).slice(), 2, 1);
+    DASH_ATTRIBUTES.forEach((name, i) => geometry.setAttribute(name, new THREE.InterleavedBufferAttribute(own, 1, i)));
+    geometry.instanceCount = old.geometry.instanceCount;
+    geometry.boundingBox = old.geometry.boundingBox;
+    geometry.boundingSphere = old.geometry.boundingSphere;
+    const base = old.base ?? old;
+    base.users++;
+    const buffers: LineBuffers = { geometry, users: layers.length, base };
+    for (const l of layers) {
+      letGo(old);
+      l.buffers = buffers;
+      for (const mesh of l.meshes) mesh.geometry = geometry;
+    }
+  }
+
+  /**
    * New dash phases for the segments the layer has (the same count; the segments stay where they are): for an outline whose phase
    * depends on the view (SilhouetteDashPhases). A layer that shares these segments draws them with the new phases too. Does nothing
    * for a layer made without phases. `first`: the segment the new phases begin at.
    */
   setDashDistances(distanceStart: Float32Array, distanceEnd: Float32Array, first = 0): void {
-    const attribute = this.geometry.getAttribute("instanceDistanceStart") as THREE.InterleavedBufferAttribute | undefined;
+    const attribute = this.buffers.geometry.getAttribute("instanceDistanceStart") as THREE.InterleavedBufferAttribute | undefined;
     if (!attribute || !this.hasDistances) return;
     const data = attribute.data;
     const target = data.array as Float32Array;
@@ -469,10 +564,13 @@ export class LineLayer {
     this.group.visible = v && this.hasContent;
   }
 
-  /** Frees what the layer has on the graphics card, for a layer that is not drawn for a while. It is uploaded again when it is next drawn. */
+  /**
+   * Frees what the layer has on the graphics card, for a layer that is not drawn for a while. It is uploaded again when it is next drawn. The buffers may be
+   * shared: the caller sees to it that no other layer draws them now.
+   */
   free(): void {
     for (const mesh of this.meshes) mesh.dispatchEvent({ type: "dispose" } as unknown as { type: "added" });
-    if (this.ownsGeometry) this.geometry.dispose();
+    this.buffers.geometry.dispose();
   }
 
   private disposeMeshes(): void {
@@ -484,6 +582,6 @@ export class LineLayer {
 
   dispose(): void {
     this.disposeMeshes();
-    if (this.ownsGeometry) this.geometry.dispose();
+    letGo(this.buffers);
   }
 }

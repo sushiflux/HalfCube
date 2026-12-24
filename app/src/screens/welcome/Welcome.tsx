@@ -2,14 +2,13 @@ import { motion } from "motion/react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { branding } from "../../branding.ts";
 import { useT } from "../../i18n/runtime.ts";
-import type { MessageKey } from "../../i18n/types.ts";
 import { openEntry } from "../../platform-limits.ts";
 import { Button } from "../../ui/Button.tsx";
 import { CreditLine, Logo, Wordmark } from "../../ui/Brand.tsx";
 import { Checkbox } from "../../ui/Checkbox.tsx";
 import { CornerTabHeader } from "../../ui/CornerTabFrame.tsx";
 import { cx } from "../../ui/cx.ts";
-import { IconChevronRight, IconFree, IconOpen, IconTimeline, IconTour } from "../../ui/icons.tsx";
+import { IconChevronRight, IconFree, IconOpen, IconTour } from "../../ui/icons.tsx";
 import { Glyph } from "../../ui/Glyph.tsx";
 import { Modal } from "../../ui/Modal.tsx";
 import { ScrollArea } from "../../ui/ScrollArea.tsx";
@@ -30,15 +29,8 @@ export interface WelcomeProps {
   onDontShowAgainChange: (value: boolean) => void;
 }
 
-const points: readonly { icon: ReactNode; key: MessageKey }[] = [
-  { icon: <Glyph name="pencil" strokeWidth={1.8} />, key: "welcome.pointSketch" },
-  { icon: <Glyph name="component" strokeWidth={1.8} />, key: "welcome.pointBodies" },
-  { icon: <IconTimeline />, key: "welcome.pointTimeline" },
-  { icon: <IconFree />, key: "welcome.pointFree" },
-];
-
 /**
- * Welcome at program start, three pages: the slogan "Sketch first, then build." with the early-access note, then what this version can
+ * Welcome at program start, three pages: the slogan "Sketch first, then build." beside a picture of one model, half in the 3D view, half rendered, with the early-access note, then what this version can
  * do (one card per product area, each opens the feature overview), then "How do you want to start?". It appears at every start until the user ticks "Don't show this at the next start". The language page
  * is not here: the setup chooses the language.
  */
@@ -117,42 +109,43 @@ export function Welcome({ open, onClose, onNewProject, onOpenProject, onTour, do
       </aside>
 
       <div className="flex min-h-0 min-w-0 flex-col bg-surface">
-        {/* The header row holds only the corner tab; its 48 px are the room the old empty strip took. */}
-        <CornerTabHeader action={{ kind: "close", label: t("common.closeWindow", { name: t("welcome.dialogLabel") }), onClick: onClose, testId: "welcome-close" }} />
+        {/* The header names the page (the same words as the step in the side panel); it is one line on every page, so the corner tab never moves. */}
+        <CornerTabHeader
+          action={{ kind: "close", label: t("common.closeWindow", { name: t("welcome.dialogLabel") }), onClick: onClose, testId: "welcome-close" }}
+          contentClassName="pl-10"
+        >
+          <div className="text-[15px] font-semibold" data-testid="welcome-header-title">
+            {steps[page - 1]!.label}
+          </div>
+        </CornerTabHeader>
 
-        <ScrollArea className="flex-1" viewportClassName="px-10 pt-1.5 pb-4">
+        <ScrollArea className="flex-1" viewportClassName={page === 1 ? undefined : "px-10 pt-6 pb-4"}>
           {page === 1 ? (
-            <section aria-labelledby={titleId}>
-              <div className="text-[11.5px] font-semibold tracking-[0.16em] text-primary uppercase">{t("welcome.introKicker")}</div>
-              {/* The slogan is English in both languages, like on the loading screen; lang tells screen readers so. */}
-              <h2 id={titleId} lang="en" className="mt-2 text-[27px] leading-[1.2] font-semibold tracking-[-0.015em]">
-                {branding.slogan}
-              </h2>
-              <ul className="mt-[22px] flex list-none flex-col gap-1.5 p-0">
-                {points.map((point, index) => (
-                  <motion.li
-                    key={point.key}
-                    className="flex min-h-[30px] items-center gap-3 text-[13.5px]"
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.08 + index * 0.06, duration: 0.25 }}
-                  >
-                    <span className="grid size-7 flex-none place-items-center rounded-ctl bg-primary-soft text-base text-primary">{point.icon}</span>
-                    {t(point.key)}
-                  </motion.li>
-                ))}
-              </ul>
-              <div className="relative mt-[22px] overflow-hidden rounded-card border border-line bg-surface-2 py-3 pr-4 pl-[19px] text-[13px] text-muted">
-                <span className="absolute top-0 bottom-0 left-0 w-[3px] bg-primary" aria-hidden="true" />
-                <b className="font-semibold text-fg">{t("welcome.earlyTitle")}</b> {t("welcome.earlyText")}
+            <section aria-labelledby={titleId} className="hc-intro">
+              <div className="hc-intro-words">
+                {/* The slogan is English in both languages, like on the loading screen; lang tells screen readers so. */}
+                <h2 id={titleId} lang="en" className="text-[27px] leading-[1.2] font-semibold tracking-[-0.015em] text-balance">
+                  {branding.slogan}
+                </h2>
+                <p className="mt-[18px] flex items-center gap-3 text-[13.5px]">
+                  <span className="grid size-7 flex-none place-items-center rounded-ctl bg-primary-soft text-base text-primary">
+                    <IconFree />
+                  </span>
+                  {t("welcome.pointFree")}
+                </p>
+                <p className="hc-intro-note relative pl-[15px] text-[13px] text-muted">
+                  <span className="absolute top-0 bottom-0 left-0 w-[3px] bg-primary" aria-hidden="true" />
+                  <b className="font-semibold text-fg">{t("welcome.earlyTitle")}</b> {t("welcome.earlyText")}
+                </p>
               </div>
+              {/* Says nothing the slogan does not say already: one model, half in the 3D view, half rendered. */}
+              <div className="hc-intro-picture" aria-hidden="true" data-testid="welcome-picture" />
             </section>
           ) : page === 2 ? (
             <FeaturesPage titleId={titleId} />
           ) : (
             <section aria-labelledby={titleId}>
-              <div className="text-[11.5px] font-semibold tracking-[0.16em] text-primary uppercase">{t("welcome.startKicker")}</div>
-              <h2 id={titleId} className="mt-2 text-[27px] leading-[1.2] font-semibold tracking-[-0.015em]">
+              <h2 id={titleId} className="text-[27px] leading-[1.2] font-semibold tracking-[-0.015em]">
                 {t("welcome.startTitle")}
               </h2>
               <div className="mt-[22px] grid gap-2.5">

@@ -6,6 +6,7 @@
 // API for it, so a short-lived hidden PowerShell process makes the one call (no native npm dependency).
 import { spawn } from "node:child_process";
 import type { BrowserWindow } from "electron";
+import { powershellProgram } from "./system-program.ts";
 
 const SW_SHOWMINNOACTIVE = 7;
 
@@ -23,7 +24,7 @@ export function showMinimizedNoActivate(win: BrowserWindow, log: (line: string) 
   const handle = (buffer.length >= 8 ? buffer.readBigUInt64LE(0) : BigInt(buffer.readUInt32LE(0))).toString();
   return new Promise((resolve) => {
     const child = spawn(
-      "powershell.exe",
+      powershellProgram(),
       ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script(handle)],
       { windowsHide: true, stdio: "ignore" },
     );

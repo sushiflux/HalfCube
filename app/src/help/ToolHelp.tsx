@@ -15,7 +15,7 @@ import { cx } from "../ui/cx.ts";
 import { KeyCap } from "../ui/KeyCap.tsx";
 import { Glyph } from "../ui/Glyph.tsx";
 import { placeBelowRow, placeBesideMenu, type CardPlace } from "./card-place.ts";
-import { CardController, type CardView } from "./card-timing.ts";
+import { CardController, NAME_DELAY_MS, type CardView } from "./card-timing.ts";
 import { manualAnchor } from "./manual-anchors.ts";
 import { clipAddress, clipIndexAddress } from "./manual-address.ts";
 import { clipFileOf, hasToolHelp, toolHelpKey, toolHelpKeyOf, toolHelpTopic, type HelpTab } from "./tool-help.ts";
@@ -31,6 +31,11 @@ interface Target {
   el: HTMLElement;
   /** The menu the tool stands in, or null for a tool of the toolbar row. */
   menu: Element | null;
+}
+
+/** `named`: the card's title is the only visible name of the control in some windows, so the card comes as fast as a tooltip. */
+export interface ToolHelpOptions {
+  named?: boolean;
 }
 
 /** What a tool button needs from the help: the handlers to put on the button, and whether the card replaces its tooltip. */
@@ -51,7 +56,7 @@ export interface ToolHelpBinding {
 
 interface ToolHelpApi {
   cardsOn: boolean;
-  bind: (tab: HelpTab, id: string, name: string, key: string | undefined) => ToolHelpBinding;
+  bind: (tab: HelpTab, id: string, name: string, key: string | undefined, options?: ToolHelpOptions) => ToolHelpBinding;
 }
 
 const ToolHelpContext = createContext<ToolHelpApi | null>(null);
@@ -59,9 +64,9 @@ const ToolHelpContext = createContext<ToolHelpApi | null>(null);
 const ReleaseContext = createContext<((key: string) => void) | null>(null);
 
 /** The binding of a tool, or null where no help is provided (a tool in a menu, a test without the host) or the tool has no card. */
-export function useToolHelp(tab: HelpTab, id: string, name: string, key: string | undefined): ToolHelpBinding | null {
+export function useToolHelp(tab: HelpTab, id: string, name: string, key: string | undefined, named = false): ToolHelpBinding | null {
   const api = useContext(ToolHelpContext);
-  return useMemo(() => (api && hasToolHelp(tab, id) ? api.bind(tab, id, name, key) : null), [api, tab, id, name, key]);
+  return useMemo(() => (api && hasToolHelp(tab, id) ? api.bind(tab, id, name, key, { named }) : null), [api, tab, id, name, key, named]);
 }
 
 /** The binding of a tool that stands in a menu: as useToolHelp, and when the entry goes away (the menu closes) its card goes at once. */
@@ -219,7 +224,8 @@ export function ToolHelpHost({ children, onOpenManual, onHandle }: { children: R
   const api = useMemo<ToolHelpApi>(
     () => ({
       cardsOn,
-      bind: (tab, id, name, key) => {
+      bind: (tab, id, name, key, options) => {
+        const delay = options?.named === true ? NAME_DELAY_MS : undefined;
         const k = toolHelpKeyOf(tab, id);
         const target = (el: HTMLElement): Target => ({ tab, id, name, key, el, menu: el.closest('[role="menu"]') });
         return {
@@ -228,14 +234,14 @@ export function ToolHelpHost({ children, onOpenManual, onHandle }: { children: R
           handlers: {
             onPointerEnter: (event) => {
               if (event.pointerType === "touch") return;
-              controller.enter(k, target(event.currentTarget));
+              controller.enter(k, target(event.currentTarget), delay);
             },
             onPointerLeave: () => controller.leave(k),
             onPointerDown: () => controller.press(k),
             onClick: () => controller.press(k),
             onFocus: (event) => {
               // Only a focus the reader moved there by the keyboard: a button that was clicked keeps the focus, and a dialog that gives the focus back must not show the card.
-              if (event.currentTarget.matches(":focus-visible") && Date.now() - navigatedAt.current < FOCUS_KEY_WINDOW_MS) controller.enter(k, target(event.currentTarget));
+              if (event.currentTarget.matches(":focus-visible") && Date.now() - navigatedAt.current < FOCUS_KEY_WINDOW_MS) controller.enter(k, target(event.currentTarget), delay);
             },
             onBlur: () => controller.leave(k),
           },
@@ -303,7 +309,9 @@ function ToolHelpCard({ view, place, clip, language, id, onMore, onEnter, onLeav
       onPointerEnter={onEnter}
       onPointerLeave={onLeave}
       data-side={place.side}
-      className={cx("fixed w-[280px] rounded-card border border-line-strong bg-surface px-3.5 pt-3 pb-2.5 text-fg shadow-[0_6px_20px_rgb(8_20_32/0.18)]", "motion-safe:animate-[hc-fade-in_0.14s_ease-out_both]", place.side === "below" ? "z-[55]" : "z-[91]")}
+      // At a menu entry the card lies just above the menus (FloatingMenu, z 110), so it is never hidden behind the menu it explains; below a toolbar button it
+      // stays under the menus and dialogs.
+      className={cx("fixed w-[280px] rounded-card border border-line-strong bg-surface px-3.5 pt-3 pb-2.5 text-fg shadow-[0_6px_20px_rgb(8_20_32/0.18)]", "motion-safe:animate-[hc-fade-in_0.14s_ease-out_both]", place.side === "below" ? "z-[55]" : "z-[111]")}
       style={{ left: place.left, top: place.top, ["--help-arrow" as string]: place.arrow === null ? undefined : `${place.arrow}px` }}
     >
       {/* The little arrow sits on the edge that faces the tool and points at it. */}

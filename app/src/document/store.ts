@@ -22,10 +22,14 @@
 // active any more; root is, until it comes back. Changes are announced through subscribeActive. Works with React's useSyncExternalStore: getSnapshot returns the same object until the next change.
 import { hasComponent, ROOT_COMPONENT, settleBodyPlaces } from "./components.ts";
 import { refusalMessage, settleExpressions } from "./expression-bindings.ts";
+import { activePlaceOf } from "./active-place.ts";
+import { settleJoints } from "./joints.ts";
+import { linkedChange, lockedPart, type LinkPermit } from "./link-lock.ts";
+import { settleLinks, withLinkFolders } from "./links.ts";
 import { nextParameterOf } from "./parameter-names.ts";
 import { settleStepGroups } from "./step-groups.ts";
 import { documentProblems } from "./validate.ts";
-import type { IdKind, HalfCubeDocument } from "./types.ts";
+import type { FileLink, IdKind, HalfCubeDocument } from "./types.ts";
 
 export interface DocumentStoreOptions {
   /** Undo depth. Default 200. */
@@ -56,14 +60,14 @@ export interface UndoGroup {
 
 /** One undo step: the document as it was before the step. The object's identity is how a group finds its step again. */
 interface UndoEntry {
-  readonly before: HalfCubeDocument;
+  before: HalfCubeDocument;
 }
 
 interface GroupState {
   /** The undo step the group's first commit made; null until then. */
   entry: UndoEntry | null;
   /** The redo steps there were when the group began (the group's first commit clears them; cancel brings them back). */
-  readonly redo: readonly HalfCubeDocument[];
+  redo: readonly HalfCubeDocument[];
 }
 
 export class DocumentStore {
@@ -82,6 +86,7 @@ export class DocumentStore {
   private saved: HalfCubeDocument | null;
   private readonly dirtyListeners = new Set<DocumentListener>();
   private chosenComponent: string = ROOT_COMPONENT;
+  private chosenPlace = "";
   private readonly activeListeners = new Set<DocumentListener>();
 
   constructor(initial: HalfCubeDocument, options: DocumentStoreOptions = {}) {
@@ -95,6 +100,18 @@ export class DocumentStore {
   }
 
   getSnapshot = (): HalfCubeDocument => this.doc;
+
+  /**
+   * The current snapshot as it has to be written wherever the document is read from again: the file, the backup, the copy for a reload. Undo brings back a state
+   * with the counters of its time, and a document opened with those would give the numbers of what was undone to other things; a file that holds this one as a part
+   * points at it by just these numbers. So the counters written are those of the store, which never go back. Everything else is the snapshot; the same object when
+   * its counters are there already. What was written counts as saved by the snapshot (markSaved), not by this object.
+   */
+  snapshotToWrite(): HalfCubeDocument {
+    const { doc, counter, parameterCounter } = this;
+    if (counter <= doc.nextId && parameterCounter <= nextParameterOf(doc)) return doc;
+    return { ...doc, nextId: Math.max(counter, doc.nextId), ...(parameterCounter > nextParameterOf(doc) ? { nextParameter: parameterCounter } : {}) };
+  }
 
   subscribe = (listener: DocumentListener): (() => void) => {
     this.listeners.add(listener);
@@ -116,21 +133,38 @@ export class DocumentStore {
     };
   };
 
-  /** The id of the active component; always one the document has. */
+  /** The id of the active component; always one the document has, and never one of a linked part (nothing can be added to it). */
   get activeComponent(): string {
-    return hasComponent(this.doc, this.chosenComponent) ? this.chosenComponent : ROOT_COMPONENT;
+    return this.canBeActive(this.chosenComponent) ? this.chosenComponent : ROOT_COMPONENT;
   }
 
-  /** Makes a component the active one. Returns false for one the document does not have (nothing changes then). Not an undo step. */
-  activateComponent(id: string): boolean {
-    if (!hasComponent(this.doc, id)) return false;
+  private canBeActive(id: string): boolean {
+    return hasComponent(this.doc, id) && lockedPart(this.doc, id) === null;
+  }
+
+  /**
+   * The place the active component is worked on at, as the way to it ("i7/i3"); "" in the space of the document. Like the active component it belongs to the
+   * window and is never stored: what is changed there changes the part, so it changes at every place. Always one the document has.
+   */
+  get activePlace(): string {
+    return activePlaceOf(this.doc, this.activeComponent, this.chosenPlace);
+  }
+
+  /**
+   * Makes a component the active one, at `place` or, without it, at the place nearest to the one worked on so far. Returns false for one the document does not
+   * have and for one of a linked part (nothing changes then). Not an undo step.
+   */
+  activateComponent(id: string, place: string = this.activePlace): boolean {
+    if (!this.canBeActive(id)) return false;
     const before = this.activeComponent;
+    const placeBefore = this.activePlace;
     this.chosenComponent = id;
-    if (id !== before) this.notifyActive();
+    this.chosenPlace = activePlaceOf(this.doc, id, place);
+    if (id !== before || this.chosenPlace !== placeBefore) this.notifyActive();
     return true;
   }
 
-  /** Like subscribe, but only called when activeComponent changes (activateComponent, or a document that no longer or again has the chosen one). */
+  /** Like subscribe, but only called when activeComponent or activePlace changes (activateComponent, or a document that no longer or again has the chosen one). */
   subscribeActive = (listener: DocumentListener): (() => void) => {
     this.activeListeners.add(listener);
     return () => {
@@ -157,6 +191,28 @@ export class DocumentStore {
     const before = this.isDirty;
     this.saved = null;
     if (this.isDirty !== before) this.notifyDirty();
+  }
+
+  /**
+   * Writes down where the files of the linked parts lie as seen from the project's own file (FileLink.folder; undefined: only the name stands there). That follows
+   * from where the project is saved and is nothing the user did, so it is no undo step, it holds for every state undo and redo can bring back, and a saved document
+   * stays saved. Nothing else can be changed this way, which is why it needs no permit of the lock (link-lock.ts). The listeners hear of it as of a "join": the
+   * snapshot is another one, and there is no new step.
+   */
+  settleLinkFolders(folderOf: (link: FileLink) => string | undefined): void {
+    const done = new Map<HalfCubeDocument, HalfCubeDocument>();
+    const settled = (doc: HalfCubeDocument): HalfCubeDocument => {
+      let next = done.get(doc);
+      if (next === undefined) done.set(doc, (next = withLinkFolders(doc, folderOf)));
+      return next;
+    };
+    for (const entry of this.undoStack) entry.before = settled(entry.before);
+    this.redoStack.forEach((doc, i) => (this.redoStack[i] = settled(doc)));
+    if (this.openGroup) this.openGroup.redo = this.openGroup.redo.map(settled);
+    const saved = this.saved === null ? undefined : settled(this.saved);
+    const doc = settled(this.doc);
+    if (doc !== this.doc) this.set(doc, "join", saved);
+    else if (saved !== undefined) this.saved = saved;
   }
 
   get canUndo(): boolean {
@@ -213,8 +269,11 @@ export class DocumentStore {
    * While a group is open only its first commit makes an undo step; later ones are merged into that step (a "join").
    * If the group's step is no longer the newest one (it fell out of the undo depth), the commit starts a new step and
    * the group continues with that.
+   *
+   * A commit that would change a linked part throws LinkedPartLocked and changes nothing (link-lock.ts). `permit` lets it change that one part; only the actions
+   * that take over a newer state of the file or let go of it have one.
    */
-  commit(next: HalfCubeDocument | ((current: HalfCubeDocument) => HalfCubeDocument)): HalfCubeDocument {
+  commit(next: HalfCubeDocument | ((current: HalfCubeDocument) => HalfCubeDocument), permit?: LinkPermit): HalfCubeDocument {
     const asked = typeof next === "function" ? next(this.doc) : next;
     if (asked === this.doc) return this.doc;
     // Every value that has a formula follows the values it uses, inside this commit, so a change and what follows from it are one undo
@@ -222,8 +281,10 @@ export class DocumentStore {
     const settled = settleExpressions(asked, (kind) => this.newId(kind));
     if (!settled.ok) throw new Error(`The document store refused a document whose formulas cannot be calculated: ${refusalMessage({ kind: "invalid", problems: settled.problems })}`);
     // The groups of timeline steps follow the timeline in the same commit (a deleted step leaves its group, a step added inside one joins it).
-    // Bodies of one step that lie in several components keep the order the step gives them its results in.
-    const proposed = settleBodyPlaces(settleStepGroups(settled.doc), this.doc);
+    // Bodies of one step that lie in several components keep the order the step gives them its results in. A joint that lost a part it stood on (a deleted
+    // component or occurrence) goes with it, like the joints of a deleted part, and so does the link of a deleted linked part.
+    // What follows from the change is in it by now, so the lock of the linked parts sees everything that would be different.
+    const proposed = linkedChange(this.doc, settleLinks(settleJoints(settleBodyPlaces(settleStepGroups(settled.doc), this.doc))), permit);
     this.counter = Math.max(this.counter, proposed.nextId);
     this.parameterCounter = Math.max(this.parameterCounter, nextParameterOf(proposed));
     let doc = proposed.nextId === this.counter ? proposed : { ...proposed, nextId: this.counter };
@@ -344,14 +405,18 @@ export class DocumentStore {
   private set(doc: HalfCubeDocument, kind: ChangeKind, saved?: HalfCubeDocument): void {
     const dirtyBefore = this.isDirty;
     const activeBefore = this.activeComponent;
-    if (kind === "load") this.chosenComponent = ROOT_COMPONENT;
+    const placeBefore = this.activePlace;
+    if (kind === "load") {
+      this.chosenComponent = ROOT_COMPONENT;
+      this.chosenPlace = "";
+    }
     this.doc = doc;
     if (saved) this.saved = saved;
     this.last = kind;
     this.changes++;
     for (const l of [...this.listeners]) l();
     if (this.isDirty !== dirtyBefore) this.notifyDirty();
-    if (this.activeComponent !== activeBefore) this.notifyActive();
+    if (this.activeComponent !== activeBefore || this.activePlace !== placeBefore) this.notifyActive();
   }
 
   private notifyActive(): void {

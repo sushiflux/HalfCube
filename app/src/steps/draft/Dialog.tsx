@@ -131,6 +131,7 @@ export function DraftPanel({ command, state, doc, limits }: DraftPanelProps) {
         value: limit.value,
         setText: (text: string) => command.setText(key, text),
         slider: key === "angle",
+        below: true,
         hot: limit.hot,
         onHover: limit.onHover,
         ...(key === "angle2" && !twoSided ? { hidden: true, collapse: true } : {}),

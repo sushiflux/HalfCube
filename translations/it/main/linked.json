@@ -1,0 +1,13 @@
+{
+  "main": {
+    "linked": {
+      "content": "«{part}» viene da un file. Modificala lì o staccala dal file.",
+      "into": "«{part}» viene da un file. Non puoi metterci dentro nulla.",
+      "order": "«{part}» viene da un file. I suoi passaggi restano insieme e nel loro ordine.",
+      "marker": "«{part}» viene da un file. Sposta l'indicatore prima o dopo.",
+      "formula": "«{used}» appartiene a «{part}», che viene da un file. Usa un tuo parametro.",
+      "look": "Il materiale appartiene a «{part}», che viene da un file. Usane uno tuo.",
+      "link": "«{part}» viene da un file. Puoi solo tenerla o eliminarla per intero."
+    }
+  }
+}

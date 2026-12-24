@@ -26,7 +26,7 @@ const stop = (event: MouseEvent) => event.stopPropagation();
 export function AnalysesNodeRow({ row, node, onKeyDown, onActivate }: { row: TreeRow; node: AnalysesNodeProps; onKeyDown: RowKeyDown; onActivate: () => void }) {
   const t = useT();
   const count = row.count ?? 0;
-  const locked = lockedReason("bodyTool", "analysis");
+  const locked = lockedReason("bodyTool", "analysis") ?? node.addReason ?? undefined;
   return (
     <div
       role="treeitem"

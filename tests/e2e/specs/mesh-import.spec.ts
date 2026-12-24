@@ -11,6 +11,7 @@ import type { AppUnderTest } from "../support/fixtures.ts";
 import { colourDistance, hexToRgb as rgb, type Rgb } from "../support/png.ts";
 import { clientOf } from "../support/section.ts";
 import { importDialog, openImport, runImport } from "../support/import.ts";
+import { openTool } from "../support/tools.ts";
 
 type Hooks = { __halfcube: { viewport: { surfaceAt(x: number, y: number): { point: V3; bodyId: string } | null }; model: { document: { getSnapshot(): { timeline: { id: string; type: string; unit?: string; checksum?: string; placement?: Record<string, { value: number }> }[] } } } } };
 
@@ -79,9 +80,8 @@ for (const renderer of renderers) {
     const call = (await files.calls()).at(-1)!;
     expect(call.kind).toBe("open");
     expect(call.modal).toBe(true);
-    // Only files that can be imported are offered, not the projects.
-    expect(call.extensions).toEqual(expect.arrayContaining(["stl", "obj", "step", "3mf"]));
-    expect(call.extensions).not.toContain("hcube");
+    // Every file that can be imported is offered, a project too (it comes in as a component, insert-project.spec.ts).
+    expect(call.extensions).toEqual(expect.arrayContaining(["stl", "obj", "step", "3mf", "hcube"]));
     await expect(page.getByTestId("import-file-name")).toContainText("part.stl");
     await expect(page.getByTestId("import-format")).toContainText("STL");
     await expect(page.getByTestId("import-file-detail")).toContainText("12 triangles");
@@ -234,7 +234,7 @@ test("a function that works on bodies does not take a mesh body and says why", a
   const page = await open(app, { withBox: true });
   await insert(page, files, writeMesh(files.path("part.stl"), box12));
   await confirm(page, 2);
-  await page.getByTestId("tool-shell").click();
+  await openTool(page, "modify", "shell");
   await expect(page.getByTestId("shell-dialog")).toBeVisible();
   const c = await clientOf(page, [15, 0, 35]);
   await page.mouse.move(c.x - 5, c.y);

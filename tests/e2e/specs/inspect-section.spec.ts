@@ -13,6 +13,7 @@ import { backendLabel, bodiesBuilt, boxOn, boxTriangles, colourAt, command, cyli
 import { colourDistance, encodePng, hexToRgb, pixelAt } from "../support/png.ts";
 import { clientOf, type Hooks } from "../support/section.ts";
 import { openImport, runImport } from "../support/import.ts";
+import { openTool } from "../support/tools.ts";
 
 const FRONT: V3 = [0.45, -0.75, 0.55];
 /** The pictures of this spec are kept here when the folder is set (a look at them by a person). */
@@ -410,7 +411,7 @@ for (const renderer of renderers) {
     test("a click on the arrow of the plane leaves the typed offset with all its digits; a drag still rounds it", async ({ app }) => {
       const { page } = app;
       await openScene(app, await page.context().newCDPSession(page), twoComponents(), 6, { renderer });
-      await page.getByTestId("tool-analysis").click();
+      await openTool(page, "inspect", "analysis");
       await page.getByTestId("analysis-new-section").click();
       await expect(page.getByTestId("section-layer")).toHaveAttribute("data-placed", "true");
       const entry = () => page.evaluate(() => (window as unknown as Hooks).__halfcube.model.document.getSnapshot().analyses!.find((a) => a.kind === "section")!);

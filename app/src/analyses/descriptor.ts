@@ -18,6 +18,8 @@ export interface StartContext {
   readonly selectedSketchId: string | null;
   /** The id of the active component; absent: the top one. */
   readonly activeComponent?: string;
+  /** The place of it that is worked at; absent: the space of the document. */
+  readonly activePlace?: string;
   /** What is selected in the 3D view. */
   readonly selection: readonly EntityRef[];
 }
@@ -26,6 +28,9 @@ export interface StartContext {
 export interface PickContext {
   readonly doc: HalfCubeDocument;
   readonly view: ModelView;
+  /** The active component and the place it is worked at; absent: the space of the document. */
+  readonly activeComponent?: string;
+  readonly activePlace?: string;
 }
 
 /** What a click changes: the target of the entry, some of its settings, or nothing, with the reason in the status line. */

@@ -1,0 +1,80 @@
+{
+  "$same": [
+    "main.animationTools.tree.node",
+    "main.animationTools.tree.nodeLabel"
+  ],
+  "main": {
+    "animationTools": {
+      "openClose": {
+        "label": "Ouvrir et fermer",
+        "tip": "La liaison choisie s’ouvre puis se referme",
+        "noJoints": "Ouvrir et fermer demande une liaison mobile. Créez-la dans Conception avec « Relier ».",
+        "choose": "Cliquez d’abord sur la pièce qui doit s’ouvrir et se fermer.",
+        "notMovable": "{name} n’a pas de liaison mobile."
+      },
+      "explode": {
+        "label": "Éclater",
+        "tip": "Les pièces s’écartent",
+        "nothing": "Il n’y a rien ici qui puisse s’écarter."
+      },
+      "assemble": {
+        "label": "Assembler",
+        "tip": "Les pièces se rassemblent"
+      },
+      "turntable": {
+        "label": "Plateau tournant",
+        "tip": "La caméra fait un tour complet"
+      },
+      "view": {
+        "label": "Vue",
+        "tip": "La caméra va vers une vue enregistrée",
+        "menu": "Vues enregistrées",
+        "none": "Enregistrez d’abord une vue. Vous pourrez ensuite la choisir ici.",
+        "field": "Vue : {name}"
+      },
+      "text": {
+        "label": "Texte",
+        "tip": "Une ligne de texte au-dessus de la vue",
+        "new": "Nouveau texte",
+        "field": "Contenu du texte",
+        "empty": "Un texte demande au moins un caractère.",
+        "quoted": "« {text} »"
+      },
+      "fade": {
+        "label": "Masquer",
+        "tip": "Les pièces choisies disparaissent ou réapparaissent",
+        "choose": "Cliquez d’abord sur la pièce qui doit disparaître.",
+        "field": "Masquer ou afficher",
+        "out": "Masquer",
+        "in": "Afficher"
+      },
+      "added": "{name} : mouvement ajouté.",
+      "full": "Cette animation n’a plus de place pour un autre mouvement.",
+      "trail": {
+        "label": "Trajectoire",
+        "of": "Le trajet de {name}. Cliquez sur une autre pièce pour voir le sien.",
+        "none": "Rien ne bouge encore dont on puisse montrer le trajet."
+      },
+      "tree": {
+        "node": "Animations",
+        "nodeLabel": "Animations ({count})",
+        "add": "Nouvelle animation",
+        "rowTip": "{name} : double-cliquez pour l’ouvrir",
+        "lost": "Un mouvement a perdu ce qu’il déplace",
+        "menu": "Animation",
+        "rename": "Renommer",
+        "duplicate": "Dupliquer",
+        "delete": "Supprimer",
+        "renameAction": "Renommer « {name} »",
+        "duplicateAction": "Dupliquer « {name} »",
+        "deleteAction": "Supprimer « {name} »",
+        "renameLabel": "Nouveau nom de « {name} »",
+        "duplicated": "« {name} » créée.",
+        "deleted": "« {name} » supprimée.",
+        "deleteTitle": "Supprimer « {name} » ?",
+        "deleteText": "L’animation est supprimée avec tous ses mouvements ; le modèle reste tel quel. Annuler la rétablit.",
+        "deleteConfirm": "Supprimer"
+      }
+    }
+  }
+}

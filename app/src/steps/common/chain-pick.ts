@@ -12,6 +12,7 @@
 // the model it was made in: the number of an edge in the view names another edge after the next rebuild, its persistent name does not.
 //
 // Pure functions, run in Node; the command owns the view (which entities are offered, what a click does with the answer).
+import { idNumber } from "../../document/id-number.ts";
 import { curveElements } from "../../document/sketch-elements.ts";
 import type { Feature, GeomRef } from "../../document/types.ts";
 import type { BodyView } from "../../model/editors.ts";
@@ -64,10 +65,7 @@ export type ChainElement = { geom: ChainRef; closed: boolean } | { refusal: "not
 export type ChainClick = { chain: ChainRef[]; change: "added" | "removed" } | { refusal: ChainRefusal };
 
 /** The view numbers the curves of a sketch by the digits of their ids ("l6" is 6), unique within the sketch. */
-const numberOf = (id: string): number => {
-  const n = Number(id.slice(1));
-  return Number.isInteger(n) ? n : -1;
-};
+const numberOf = (id: string): number => idNumber(id) ?? -1;
 
 /** The polyline of an edge in the view starts where it ends (within a small part of its length): a circle, or any other closed edge. */
 export function polylineIsClosed(points: ArrayLike<number>, start: number, count: number): boolean {

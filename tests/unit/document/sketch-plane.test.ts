@@ -97,11 +97,11 @@ describe("the plane of a sketch on a body face", () => {
 
   it("refuses a body or a face that is made at or after the sketch step", () => {
     const doc = faceJoinDocument(); // f1 sketch, f2 box b1, f3 join on the top face
-    expect(facePlaneRefusal(doc, null, { body: "b1", face: "f2:end" })).toBeNull();
-    expect(facePlaneRefusal(doc, null, { body: "b1", face: "f3:end" })).toBeNull();
-    expect(facePlaneRefusal(doc, "f3", { body: "b1", face: "f3:end" })).toBe("faceNotBefore");
-    expect(facePlaneRefusal(doc, "f2", { body: "b1", face: "f2:end" })).toBe("bodyNotBefore");
-    expect(facePlaneRefusal(doc, null, { body: "b9", face: "f2:end" })).toBe("bodyNotBefore");
+    expect(facePlaneRefusal(doc, null, { body: "b1", face: "f2:end" }, null)).toBeNull();
+    expect(facePlaneRefusal(doc, null, { body: "b1", face: "f3:end" }, null)).toBeNull();
+    expect(facePlaneRefusal(doc, "f3", { body: "b1", face: "f3:end" }, null)).toBe("faceNotBefore");
+    expect(facePlaneRefusal(doc, "f2", { body: "b1", face: "f2:end" }, null)).toBe("bodyNotBefore");
+    expect(facePlaneRefusal(doc, null, { body: "b9", face: "f2:end" }, null)).toBe("bodyNotBefore");
   });
 
   it("finds a sketch plane that names a later body or an up direction of 0, also through the document check", () => {

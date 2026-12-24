@@ -26,7 +26,7 @@ import {
   resolveSurfaceTarget,
   targetGaps,
 } from "../../../app/src/document/analysis-targets.ts";
-import { DOCUMENT_FORMAT } from "../../../app/src/document/types.ts";
+import { DOCUMENT_FORMAT_PLAIN } from "../../../app/src/document/types.ts";
 import type { Analysis, HalfCubeDocument, SketchFeature } from "../../../app/src/document/types.ts";
 import { assertValidDocument, canonicalDocument, documentProblems, serializeDocument } from "../../../app/src/document/validate.ts";
 
@@ -94,8 +94,8 @@ describe("the analyses field", () => {
     const doc = fixture();
     expect(documentProblems(doc)).toEqual([]);
     expect(analysesOf(doc)).toEqual([]);
-    expect(doc.format).toBe(DOCUMENT_FORMAT);
-    expect(DOCUMENT_FORMAT).toBe(4);
+    expect(doc.format).toBe(DOCUMENT_FORMAT_PLAIN);
+    expect(DOCUMENT_FORMAT_PLAIN).toBe(4);
   });
 
   it("round-trips through the file text with a fixed key order and no change of the format", () => {
@@ -106,7 +106,7 @@ describe("the analyses field", () => {
     const doc = store.getSnapshot();
     const text = serializeDocument(doc);
     const back = JSON.parse(text) as HalfCubeDocument;
-    expect(back.format).toBe(DOCUMENT_FORMAT);
+    expect(back.format).toBe(DOCUMENT_FORMAT_PLAIN);
     expect(documentProblems(back)).toEqual([]);
     expect(serializeDocument(back)).toBe(text);
     expect(back.analyses).toEqual(canonicalDocument(doc).analyses);

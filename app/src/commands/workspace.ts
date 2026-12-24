@@ -10,9 +10,13 @@
 // implementation of that counting); outside a sketch undo and redo are the document's.
 import type { DocumentStore } from "../document/store.ts";
 import type { ViewPose } from "../document/types.ts";
+import type { SourceFile } from "../files/link-types.ts";
+import type { LinkWatch } from "../files/link-watch.ts";
 import { autoConstrainSketch } from "../model/auto-constrain-run.ts";
 import type { SketchEditor } from "../model/editors.ts";
 import { SketchHistory } from "../model/sketch-history.ts";
+import type { PlacedBody } from "../assembly/placed-bodies.ts";
+import { workspaceOpensDialog, type Workspace } from "../screens/main/workspace-lock.ts";
 
 /**
  * What the file commands (document.new, open, save, saveAs) call. The desktop program provides it once the file service
@@ -26,6 +30,10 @@ export interface FileService {
   saveAs(params: { token?: string }): Promise<unknown>;
   /** Asks for a file to import with the native dialog and opens the import dialog with it; nothing happens when the user cancels. */
   importFile(): Promise<unknown>;
+  /** Asks for a project file with the native dialog and reads it; null when the user cancelled or the file cannot be read (the reason was shown). */
+  pickProject(): Promise<SourceFile | null>;
+  /** Looking at the files of the linked parts, and reading or opening the one a link names. Absent where the program cannot look (the browser demo). */
+  linked?: Pick<LinkWatch, "look" | "readKnown" | "openFile" | "getState">;
 }
 
 /**
@@ -39,8 +47,11 @@ export interface CameraService {
   setPose(pose: ViewPose, animate: boolean): void;
 }
 
-/** What can be isolated in the 3D view: a body, a sketch step, a component or a selection set (screens/main/isolation-model.ts says what each leaves visible). */
-export type IsolationTarget = { kind: "body"; id: string } | { kind: "sketch"; id: string } | { kind: "component"; id: string } | { kind: "set"; id: string };
+/**
+ * What can be isolated in the 3D view: a body, a sketch step, a component or a selection set (screens/main/isolation-model.ts says what each leaves visible). `at`: at
+ * one of the places it is shown at, the path of occurrences to it ("i7/i3"); without it at all of them.
+ */
+export type IsolationTarget = { kind: "body"; id: string; at?: string } | { kind: "sketch"; id: string } | { kind: "component"; id: string; at?: string } | { kind: "set"; id: string };
 
 /**
  * What the isolation commands (view.isolate, view.endIsolation) and selectionSet.select need from the window: the state of the view that is not part of the document.
@@ -74,6 +85,8 @@ export interface DialogOwner {
 }
 
 export interface WorkspaceState {
+  /** The workspace the window is in: a state of the window, never of the document (screens/main/workspace-lock.ts says what it allows). */
+  mode: Workspace;
   /** The id of the open sketch, or null. */
   sketch: string | null;
   /** The interactive dialog that owns the model preview, or null. While one is open, commands answer busy. */
@@ -93,6 +106,7 @@ export class CommandWorkspace implements DialogOwner {
   private readonly store: DocumentStore;
   private open: OpenSketch | null = null;
   private dialogClaim: { kind: DialogKind } | null = null;
+  private shownMode: Workspace = "design";
   private state: WorkspaceState;
   /** The editor the listeners were last told about (a new editor on the same sketch is a change too). */
   private stateEditor: SketchEditor | null = null;
@@ -125,6 +139,23 @@ export class CommandWorkspace implements DialogOwner {
     return this.open?.editor ?? null;
   }
 
+  /** The workspace the window is in. */
+  get mode(): Workspace {
+    return this.shownMode;
+  }
+
+  /**
+   * Changes the workspace. Leaving the design workspace is refused (false) while something is under way that would change the model
+   * afterwards: a dialog, an open sketch or an undo group (claimBlock). Going back to the design workspace always works.
+   */
+  setMode(mode: Workspace): boolean {
+    if (mode === this.shownMode) return true;
+    if (mode !== "design" && this.claimBlock !== null) return false;
+    this.shownMode = mode;
+    this.refresh();
+    return true;
+  }
+
   /** The interactive dialog that owns the model preview, or null. */
   get dialog(): DialogKind | null {
     return this.dialogClaim?.kind ?? null;
@@ -136,6 +167,23 @@ export class CommandWorkspace implements DialogOwner {
 
   get camera(): CameraService | null {
     return this.cameraService;
+  }
+
+  /** What the 3D view shows and where, set by the window while that is not every visible body at its place (an isolation, the exploded view); its answer null: ask the document. */
+  renderPlaces: (() => readonly PlacedBody[] | null) | null = null;
+
+  /**
+   * How much of the height of the 3D view the frame of the picture takes (0 to 1), set by the window while it draws one; null: all of it. The frame
+   * lies in the middle of the view.
+   */
+  renderShare: number | null = null;
+
+  provideRenderPlaces(places: (() => readonly PlacedBody[] | null) | null): void {
+    this.renderPlaces = places;
+  }
+
+  provideRenderShare(share: number | null): void {
+    this.renderShare = share;
   }
 
   get viewState(): ViewStateService | null {
@@ -238,7 +286,8 @@ export class CommandWorkspace implements DialogOwner {
   }
 
   claimDialog(kind: DialogKind): (() => void) | null {
-    if (this.claimBlock !== null) return null;
+    // Only the design workspace changes the model: no dialog that would gets the preview anywhere else.
+    if (!workspaceOpensDialog(this.shownMode, kind) || this.claimBlock !== null) return null;
     const claim = { kind };
     this.dialogClaim = claim;
     this.refresh();
@@ -285,14 +334,14 @@ export class CommandWorkspace implements DialogOwner {
   }
 
   private compute(): WorkspaceState {
-    return { sketch: this.open?.editor.sketchId ?? null, dialog: this.dialog, canUndo: this.canUndo, canRedo: this.canRedo };
+    return { mode: this.shownMode, sketch: this.open?.editor.sketchId ?? null, dialog: this.dialog, canUndo: this.canUndo, canRedo: this.canRedo };
   }
 
   private refresh(): void {
     const next = this.compute();
     const s = this.state;
     const editor = this.sketch;
-    if (editor === this.stateEditor && next.sketch === s.sketch && next.dialog === s.dialog && next.canUndo === s.canUndo && next.canRedo === s.canRedo) return;
+    if (editor === this.stateEditor && next.mode === s.mode && next.sketch === s.sketch && next.dialog === s.dialog && next.canUndo === s.canUndo && next.canRedo === s.canRedo) return;
     this.state = next;
     this.stateEditor = editor;
     for (const l of [...this.listeners]) l();

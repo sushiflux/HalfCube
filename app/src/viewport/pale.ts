@@ -5,11 +5,11 @@ import { PALE_LOOK } from "../theme/component-colours.ts";
 import { mixColours } from "./selection-tint.ts";
 import type { LineStyle } from "./style.ts";
 
-export interface PaleContent {
+export interface PaleContent<Id = string> {
   /** Ids of bodies. */
-  bodies: ReadonlySet<string>;
+  bodies: ReadonlySet<Id>;
   /** Ids of sketches. */
-  sketches: ReadonlySet<string>;
+  sketches: ReadonlySet<Id>;
 }
 
 export const NOTHING_PALE: PaleContent = { bodies: new Set(), sketches: new Set() };

@@ -8,6 +8,7 @@
 
 #include "inspect/inspect_geometry.hpp"
 #include "kernel/interrupt.hpp"
+#include "model/placement.hpp"
 #include "model/shape_tools.hpp"
 #include "naming/edge_direction.hpp"
 #include "naming/face_direction.hpp"
@@ -40,6 +41,7 @@
 #include <gp_Lin.hxx>
 #include <gp_Pln.hxx>
 #include <gp_Pnt.hxx>
+#include <gp_Trsf.hxx>
 #include <gp_Vec.hxx>
 #include <gp_XYZ.hxx>
 
@@ -412,6 +414,29 @@ Thing resolveThing(const protocol::MeasureRef& ref, const InspectContext& contex
             else return planeThing(r);
         },
         ref);
+}
+
+// Puts a body or a part of one where the command says it lies: everything a Thing knows of places and directions moves with it, lengths and areas stay.
+void placeAt(Thing& t, const TopLoc_Location& location) {
+    if (location.IsIdentity() || t.failed) return;
+    const gp_Trsf trsf = location.Transformation();
+    const auto point = [&trsf](gp_XYZ p) {
+        trsf.Transforms(p);
+        return p;
+    };
+    const auto direction = [&trsf](const gp_XYZ& d) { return gp_Dir(d).Transformed(trsf).XYZ(); };
+    if (!t.shape.IsNull()) t.shape = t.shape.Moved(location);
+    for (std::optional<gp_Pnt>* p : {&t.point, &t.anchor, &t.centre})
+        if (*p) (*p)->Transform(trsf);
+    if (t.lineAt) t.lineAt = point(*t.lineAt);
+    if (t.lineDir) t.lineDir = direction(*t.lineDir);
+    if (t.ends) t.ends = std::make_pair(point(t.ends->first), point(t.ends->second));
+    if (t.planeAt) t.planeAt = point(*t.planeAt);
+    if (t.planeNormal) t.planeNormal = direction(*t.planeNormal);
+    if (t.axis) t.axis->Transform(trsf);
+    if (t.item.point) t.item.point = toVec(point(toXyz(*t.item.point)));
+    if (t.item.center) t.item.center = toVec(point(toXyz(*t.item.center)));
+    if (t.item.direction) t.item.direction = toVec(direction(toXyz(*t.item.direction)));
 }
 
 // ------------------------------------------------------------------------------------------------ distance of things given in coordinates
@@ -830,11 +855,21 @@ model::Answer<protocol::MeasureResult> measure(const protocol::InspectMeasureCom
     model::Answer<protocol::MeasureResult> answer;
     protocol::MeasureResult& out = answer.message;
     out.revision = context.revision();
+    const auto isPart = [](const protocol::MeasureRef& ref) {
+        return std::holds_alternative<protocol::MeasureBodyRef>(ref) || std::holds_alternative<protocol::BodyFaceGeomRef>(ref) ||
+               std::holds_alternative<protocol::BodyEdgeGeomRef>(ref) || std::holds_alternative<protocol::BodyVertexGeomRef>(ref);
+    };
+    if (command.aAt && !isPart(command.a)) throw EngineError(protocol::err::kBadMessage, "inspect.measure: aAt says where a body lies, and a is none.");
+    if (command.bAt && (!command.b || !isPart(*command.b))) throw EngineError(protocol::err::kBadMessage, "inspect.measure: bAt says where a body lies, and b is none.");
+    const protocol::OccurrencePlace unmoved{{0.0, 0.0, 0.0}, {0.0, 0.0, 0.0, 1.0}};
+    const std::vector<TopLoc_Location> at = model::locationsOf(std::vector{command.aAt.value_or(unmoved), command.bAt.value_or(unmoved)}, 2, "inspect.measure");
     Thing a = resolveThing(command.a, context, "a");
+    placeAt(a, at[0]);
     context.stopIfCancelled();
     out.a = a.item;
     if (command.b) {
         Thing b = resolveThing(*command.b, context, "b");
+        placeAt(b, at[1]);
         context.stopIfCancelled();
         out.b = b.item;
         if (!a.failed && !b.failed) out.pair = pairOf(a, b, context);

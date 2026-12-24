@@ -85,11 +85,14 @@ import { SKETCH_SOLVE_TIMEOUT_MS, type EngineLink } from "./engine-link.ts";
 import { LatestOnly } from "./latest-only.ts";
 import { applySolved, sketchViewOf } from "./sketch-view.ts";
 import { MAX_MODEL_EXTENT_MM, sketchLimitFindings } from "../document/model-limits.ts";
-import { EMPTY_PROJECTED, type SolvePlane } from "./sketch-frames.ts";
+import { EMPTY_PROJECTED, originSketchFrame, type SolvePlane } from "./sketch-frames.ts";
+import { alreadyThere, withForeignCurves, type ForeignSource } from "./sketch-foreign.ts";
 import { isProjectedReferenceCurve } from "./projected-references.ts";
-import { addSources, constraintsOn, hasGeometryOf, idsOfSource, modeFor, projectionOf, projectionRefusal, projectionsOf, removeSourceAt, sameProjections, sourceBody, sourceIndex, unlinkSource, withoutProjected, withProjections, type ProjectionTool } from "./sketch-projections.ts";
-import { planeNeedsFrame } from "../document/sketch-plane.ts";
+import { addSources, constraintsOn, hasGeometryOf, idsOfSource, modeFor, projectionOf, projectionRefusal, isRational, projectionsOf, removeSourceAt, sameProjections, sourceBody, sourceIndex, unlinkSource, withoutProjected, withProjections, type ProjectionTool } from "./sketch-projections.ts";
+import { isOriginPlane, planeNeedsFrame } from "../document/sketch-plane.ts";
+import { meshBodyIds } from "../document/analysis-resolve.ts";
 import { documentRefusal } from "../document/value-refusal.ts";
+import { LinkedPartLocked } from "../document/link-lock.ts";
 import { withLineType, type LineType } from "./sketch-linetype.ts";
 import { normalizeSketch } from "./sketch-normalize.ts";
 import { removeElements } from "./sketch-removal.ts";
@@ -669,6 +672,30 @@ export class SketchEditorImpl implements SketchEditor {
     });
   }
 
+  copyForeign(source: ForeignSource): Promise<EditOutcome> {
+    return this.serial(async () => {
+      const host = this.deps.projections;
+      if (!host) return engineError(new Error("This sketch editor cannot work out projections (no engine side)."));
+      const feature = this.current();
+      if (meshBodyIds(this.deps.store.getSnapshot()).has(source.body)) throw new Invalid(`The body "${source.body}" is a mesh body without exact edges and faces.`, "projectMesh");
+      const frame = isOriginPlane(feature.plane) ? originSketchFrame(feature.plane.plane) : this.plane.frame;
+      if (!frame) return engineError(new Error("The plane of the sketch is not built in the shown model."));
+      const trial = withForeignCurves(this.deps.store.getSnapshot(), source, frame);
+      if (!trial) return engineError(new Error(`The document has no body "${source.body}".`));
+      const step = await host.stepFor(trial.step, () => trial.doc);
+      this.restorePreview();
+      if (!step) return engineError(new Error("The model kept changing; nothing was copied."));
+      if (step.state === "error" && step.problem) return { ok: false, reason: "rejected", problem: step.problem, conflicting: [], redundant: [] } as const;
+      const curves = step.projected ?? EMPTY_PROJECTED;
+      const base = this.workBasis();
+      if (!hasGeometryOf(curves, 0, 0) || alreadyThere(base, curves)) throw new Invalid("The copy gives nothing new in the sketch.", "projectNothing");
+      if (curves.splines?.some(isRational)) throw new Invalid("A rational spline has no exact form as own geometry of the sketch.", "copyRational");
+      const draft = new Draft(base, this.deps.store, this.sketchId, this.projected);
+      unlinkSource(draft, curves, 0, 0);
+      return (await this.solveWith(feature, draft.finish("copy"), {})).outcome;
+    });
+  }
+
   /**
    * "Verknüpfung lösen": everything the source of the projected element id brought in becomes own geometry of the sketch, held by fix
    * constraints, and the source leaves the projections; constraints that named it name the copies (model/sketch-projections.ts,
@@ -994,13 +1021,16 @@ export class SketchEditorImpl implements SketchEditor {
       this.deps.store.commit(changed);
     } catch (e) {
       // A later step needs what the edit takes away (a hole at a point that goes): the same refusal, naming the step, as for a changed parameter.
-      const refusal = this.deps.store.getSnapshot() === previous.doc ? documentRefusal(previous.doc, changed(previous.doc)) : null;
-      if (!refusal) throw e;
+      // The sketch of a linked part is not opened by the commands; if one is all the same, the store keeps it as it was, and so does the editor.
+      const locked = e instanceof LinkedPartLocked;
+      const refusal = !locked && this.deps.store.getSnapshot() === previous.doc ? documentRefusal(previous.doc, changed(previous.doc)) : null;
+      if (!refusal && !locked) throw e;
       this.basis = previous.basis;
       this.shown = previous.shown;
       this.committedView = previous.view;
       this.basisProjections = previous.projections;
       this.setView(this.committedView);
+      if (!refusal) throw e;
       return { outcome: { ok: false, reason: "invalid", message: refusalMessage(refusal), binding: refusal } };
     }
     this.setView(view);

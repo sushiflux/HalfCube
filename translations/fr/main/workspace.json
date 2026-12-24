@@ -1,0 +1,31 @@
+{
+  "$same": [
+    "main.workspace.animation",
+    "main.workspace.keyScope",
+    "main.workspace.keyGroup"
+  ],
+  "main": {
+    "workspace": {
+      "label": "Espace de travail",
+      "buttonTip": "Espace de travail : {name}",
+      "design": "Conception",
+      "designHint": "Esquisser et créer des pièces",
+      "animation": "Animation",
+      "animationHint": "Montrer les pièces en mouvement",
+      "render": "Rendu",
+      "renderHint": "Créer une image comme une photo",
+      "locked": "Disponible dans Conception",
+      "lockedSketch": "Terminez d’abord l’esquisse",
+      "lockedCommand": "Validez ou annulez d’abord la commande",
+      "tabMove": "Mouvement",
+      "groupTemplates": "Modèles",
+      "groupAdd": "Ajouter",
+      "timeline": "Chronologie de l’animation",
+      "timelineEmpty": "Cliquez sur une pièce et déplacez-la, ou choisissez un modèle.",
+      "keyScope": "Animation",
+      "keyScopeTip": "Active dans l’animation",
+      "keyGroup": "Animation",
+      "keyPlay": "Lire ou mettre en pause"
+    }
+  }
+}

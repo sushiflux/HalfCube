@@ -11,6 +11,7 @@ import { colourDistance, decodePng, meanColour } from "../support/png.ts";
 import { serializeDocument } from "../../../app/src/document/validate.ts";
 import { document as sampleDocument, rectangle } from "../../fixtures/engine/cases.ts";
 import { sessionState } from "../support/sketch-drive.ts";
+import { reopenWithStored } from "../support/stored-document.ts";
 
 interface PlainView {
   points: { id: string; x: number; y: number }[];
@@ -816,8 +817,7 @@ test("screenshots of the palette's chip and list, for the report", async ({ app 
     // Problem: a stored document with a conflict.
     const conflicting = sampleDocument(rectangle(3));
     (conflicting.timeline[0] as { sketch: { constraints: unknown[] } }).sketch.constraints.push({ id: "d9", kind: "distance", refs: ["l1"], value: { value: 70, unit: "mm" }, driving: true, label: { x: 0, y: 0 } });
-    await page.evaluate(([key, text]) => sessionStorage.setItem(key!, text!), ["halfcube.session.document.2", serializeDocument(conflicting as never)]);
-    await page.goto(app.url(`/index.html?screen=main&lang=de&theme=praezision&mode=${mode}&sketch=f1`));
+    await reopenWithStored(app, conflicting, `/index.html?screen=main&lang=de&theme=praezision&mode=${mode}&sketch=f1`);
     await expect(statusOf(page)).toHaveAttribute("data-status", "over", { timeout: 30_000 });
     await settled(page);
     await clip("chip-problem");

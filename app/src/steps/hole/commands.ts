@@ -154,7 +154,7 @@ function apply(ctx: CommandContext, started: HoleStarted, featureId: string | nu
   if (reading.missing === "placement") failParams([{ path: "points", message: "Say where the holes go: points (sketch points or circle centres), or a face with edge1, edge2 and the distances.", code: "required" }]);
   if (reading.missing === "body") failParams([{ path: "body", message: "Name the body the holes are cut into.", code: "required" }]);
   if (!bodyOf(ctx.store.getSnapshot(), form.body)) fail("not_found", `The document has no body "${form.body}".`, { id: form.body });
-  if (!bodiesBefore(ctx.store.getSnapshot(), featureId).includes(form.body)) fail("refused", `The body "${form.body}" is not made by a step before this one.`, { reason: "target_not_before", id: form.body });
+  if (!bodiesBefore(ctx.store.getSnapshot(), featureId, ctx.store.activeComponent).includes(form.body)) fail("refused", `The body "${form.body}" is not made by a step before this one.`, { reason: "target_not_before", id: form.body });
   started.editor.set({ feature: featureFromForm(started.feature, form, reading) });
 }
 

@@ -1,0 +1,61 @@
+{
+  "$same": [
+    "steps.render.error.systemLabel"
+  ],
+  "steps": {
+    "render": {
+      "error": {
+        "pictureLabel": "Taille de l’image",
+        "systemLabel": "Message",
+        "e001": {
+          "headline": "La partie chargée du rendu n’a pas pu démarrer",
+          "text": "La partie du programme qui calcule les images manque ou ne démarre pas. Rien n’a changé dans votre projet. Redémarrez {product} ; si cela ne suffit pas, réinstallez-le par-dessus la version existante."
+        },
+        "e002": {
+          "headline": "Le rendu s’est arrêté de façon inattendue",
+          "text": "La partie du programme qui calcule les images a planté. L’image est perdue, votre projet est inchangé et vous pouvez continuer à travailler. Réessayez ; si cela se reproduit, signalez l’erreur."
+        },
+        "e003": {
+          "headline": "La mémoire ne suffit pas pour cette image",
+          "text": "Une taille plus petite fonctionnera. Fermer d’autres programmes peut aussi aider. Rien n’a changé dans votre projet."
+        },
+        "e004": {
+          "headline": "Le rendu ne répondait plus",
+          "text": "La partie du programme qui calcule les images était bloquée et a été arrêtée. L’image est perdue, votre projet est inchangé. Réessayez."
+        },
+        "e005": {
+          "headline": "Le modèle est trop grand pour le rendu",
+          "text": "Il a trop de faces ou de pièces, ou la vue est trop éloignée. Masquez les pièces que l’image ne montre pas, ou rapprochez-vous."
+        },
+        "e006": {
+          "headline": "Cette taille d’image n’est pas possible",
+          "text": "L’image aurait plus de pixels que {product} ne peut en calculer. Choisissez une taille plus petite."
+        },
+        "e007": {
+          "headline": "Il n’y a rien à rendre",
+          "text": "Aucun corps n’est visible dans la vue. Affichez au moins un corps."
+        },
+        "e008": {
+          "headline": "Le modèle n’a pas pu être préparé pour l’image",
+          "text": "Un corps n’a pas pu être divisé assez finement pour l’image, ou le calcul du modèle ne fonctionne pas en ce moment. Attendez que le modèle soit calculé, puis réessayez."
+        },
+        "e009": {
+          "headline": "L’appareil chargé du rendu a signalé une erreur",
+          "text": "Il n’a pas terminé l’image. Votre projet est inchangé. Réessayez ; si cela n’aide pas, signalez l’erreur."
+        },
+        "e010": {
+          "headline": "L’image n’a pas pu être rendue",
+          "text": "Une erreur qui ne devrait pas se produire est survenue pendant le rendu. Votre projet est inchangé. Réessayez ; si cela ne suffit pas, signalez l’erreur."
+        },
+        "e011": {
+          "headline": "Il n’y a plus de place pour d’autres images dans le projet",
+          "text": "Les images atteindraient {actual}, la limite est de {allowed}. Supprimez les images dont vous n’avez plus besoin."
+        },
+        "e012": {
+          "headline": "Le rendu n’existe que dans le programme",
+          "text": "La démo dans le navigateur ne propose pas de rendu. Téléchargez {product} pour rendre des images."
+        }
+      }
+    }
+  }
+}

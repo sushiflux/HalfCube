@@ -23,11 +23,12 @@ export function groupLabel(t: Translate, group: KeyGroupId): string {
   if (body) return `${t("main.toolbar.tabBody")} · ${t(TAB_GROUPS.body.find((g) => g.id === body)!.labelKey)}`;
   const sketch = SKETCH_GROUP_OF[group];
   if (sketch) return `${t("main.toolbar.tabSketch")} · ${t(TAB_GROUPS.sketch.find((g) => g.id === sketch)!.labelKey)}`;
+  if (group === "animation") return t("main.workspace.keyGroup");
   return t(group === "select" ? "main.keys.groupSelect" : "main.keys.groupSearch");
 }
 
-export const SCOPE_LABEL: Readonly<Record<KeyScope, MessageKey>> = { body: "main.keys.scopeBody", sketch: "main.keys.scopeSketch", global: "main.keys.scopeGlobal" };
-export const SCOPE_TIP: Readonly<Record<KeyScope, MessageKey>> = { body: "main.keys.scopeBodyTip", sketch: "main.keys.scopeSketchTip", global: "main.keys.scopeGlobalTip" };
+export const SCOPE_LABEL: Readonly<Record<KeyScope, MessageKey>> = { body: "main.keys.scopeBody", sketch: "main.keys.scopeSketch", animation: "main.workspace.keyScope", global: "main.keys.scopeGlobal" };
+export const SCOPE_TIP: Readonly<Record<KeyScope, MessageKey>> = { body: "main.keys.scopeBodyTip", sketch: "main.keys.scopeSketchTip", animation: "main.workspace.keyScopeTip", global: "main.keys.scopeGlobalTip" };
 
 /** The words of a text, lower case: split at everything that is no letter or digit. */
 const words = (text: string): string[] => text.toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w !== "");

@@ -454,7 +454,7 @@ describe("mesh bodies and the functions that work on bodies", () => {
   };
 
   it("are not among the bodies a step may use", () => {
-    expect(bodiesBefore(doc, null)).toEqual(["b1", "b2"]);
+    expect(bodiesBefore(doc, null, null)).toEqual(["b1", "b2"]);
   });
 
   it("are recognised by every kind of reference of the view, and left out of what a function starts from", () => {

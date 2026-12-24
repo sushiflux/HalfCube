@@ -1,5 +1,6 @@
 // The words of a refused sketch edit: what the user did, why the engine refused, which constraints are involved, and the
 // technical lines for the copy button. Complete sentences, never cut. Pure: text in, text out.
+import { idsInText } from "../../document/id-number.ts";
 import { formatQuantity } from "../../document/index.ts";
 import type { DocumentSettings } from "../../document/types.ts";
 import { EngineCommandError, isRefused } from "../../engine/errors.ts";
@@ -114,7 +115,7 @@ export function rejectText(t: Translate, rejection: Rejection, decimalComma: boo
     return describeElement(t, view, id, decimalComma, settings);
   };
   // The engine's own sentence names ids too (k3, d16): the technical lines say the same words as the rest of the dialog.
-  const engineText = problem.message.replace(/\b[plckdfs]\d+\b/g, describe);
+  const engineText = problem.message.replace(idsInText("plckdfs"), describe);
   // What the engine found out about the other constraints that take part (sketch.solve explain): the smallest set that already says what the
   // new one says (redundant) or contradicts it (conflicting). It only names them, it proposes no swap. Without it the lists below stay as they were.
   const overdetermined = problem.code === "sketch_conflicting" || problem.code === "sketch_redundant";

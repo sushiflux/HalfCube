@@ -17,6 +17,26 @@ export const IPC_OPEN_CHROMIUM_LICENCES = `${branding.slug}:open-chromium-licenc
 /** IPC channel: the page asks the main process to open the HTML manual (a section of it) in the system browser. */
 export const IPC_OPEN_MANUAL = `${branding.slug}:open-manual`;
 
+/**
+ * How long a started engine may take until it answers the handshake. This is no measure of the engine's own speed (it answers within
+ * milliseconds once it runs): before its first instruction Windows checks every file of it that it does not know yet, after a
+ * restart of the computer, after an update and after the installation. With files never seen before that took 43 s on a fast PC.
+ * An engine stopped earlier is not stuck, and stopping it makes the next start begin the check again.
+ */
+export const ENGINE_START_LIMIT_MS = 120_000;
+
+/** IPC channel (one way): the page says how far the start of the program is, for the log of the main process. */
+export const IPC_START_STEP = `${branding.slug}:start-step`;
+
+/**
+ * What the start of the window waits for, in this order. page: the page is loaded and drawn for the first time. engine, kernel, solver: the
+ * steps of the engine session. handover: the loading screen makes room for the main window.
+ */
+export const START_STEPS = ["page", "engine", "kernel", "solver", "handover"] as const;
+export type StartStepName = (typeof START_STEPS)[number];
+export const START_STEP_STATES = ["running", "done", "failed"] as const;
+export type StartStepState = (typeof START_STEP_STATES)[number];
+
 export type StartEngineResult =
   | { ok: true; generation: number }
   /** message: complete cause. details: file path, error code and the like, for the copyable report. */

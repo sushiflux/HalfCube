@@ -117,7 +117,7 @@ export function FileMenu({ availability, onRun }: FileMenuProps) {
         >
           {FILE_MENU.map((entry, index) => {
             // An entry this build does not have says so in the place of its shortcut, which does nothing then.
-            const locked = lockedReason("file", entry.key);
+            const locked = lockedReason("file", entry.key) ?? availability.locked?.(entry.key);
             return (
             <div key={entry.key} role="none">
               {entry.separatorAbove ? <div role="separator" className="my-1 h-px bg-line" /> : null}

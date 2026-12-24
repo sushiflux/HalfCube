@@ -14,6 +14,7 @@ import { drawTools } from "../../../../app/src/screens/sketch/draw-registry.ts";
 import type { ToolId } from "../../../../app/src/screens/sketch/tool.ts";
 import { allSteps } from "../../../../app/src/steps/registry.ts";
 import type { StepCommandUi } from "../../../../app/src/steps/ui-types.ts";
+import { knownDevices } from "../../../../app/src/render/known-devices.ts";
 import { PRESETS } from "../../../../app/src/keys/presets.ts";
 
 const german: Translate = (key, params) => formatMessage(lookup(catalogues.de, key), params);
@@ -71,6 +72,8 @@ function input(t: Translate, over: Partial<CatalogInput> = {}, wiring: Partial<T
     views: { previous: vi.fn<() => void>(), next: vi.fn<() => void>() },
     help: { open: vi.fn<() => void>() },
     hints: { show: vi.fn<() => void>(), waiting: null },
+    parts: [],
+    runPart: vi.fn<CatalogInput["runPart"]>(),
     openSettings: vi.fn<(target: SettingsTarget) => void>(),
     ...over,
   };
@@ -87,7 +90,8 @@ describe("every tool of the toolbar is findable", () => {
         const entries = buildCatalog(input(t, { inSketch, session }));
         const names = new Set(entries.map((e) => e.name));
         const labels = [
-          ...toolbarTools().map((tool) => tool.label(t)),
+          // The tools of the animation and the render tab are in the list only in their workspace (below).
+          ...toolbarTools().filter((tool) => tool.tab !== "animation" && tool.tab !== "render").map((tool) => tool.label(t)),
           ...drawTools.map((module) => t(`sketch.tools.${module.id}`)),
         ];
         expect(labels.length).toBeGreaterThan(60);
@@ -111,6 +115,33 @@ describe("every tool of the toolbar is findable", () => {
     for (const e of entries) {
       expect({ id: e.id, valid: isRecentId(e.id), name: e.name.length > 0, where: e.where.length > 0, glyph: Boolean(e.glyph) }).toEqual({ id: e.id, valid: true, name: true, where: true, glyph: true });
     }
+  });
+
+  it("the tools of the animation tab are in the list only while the window gives them, first and with their place", () => {
+    const run = vi.fn<() => void>();
+    const animationTools = { openClose: run, explode: run, assemble: run, turntable: run, openViews: run, viewsOpen: false, text: run, fade: run };
+    const animationViews = toolViews("animation", context(german, { workspace: "animation", animationTools }));
+    const entries = buildCatalog(input(german, { animationViews }));
+    expect(entries.slice(0, 7).map((e) => e.id).sort()).toEqual(["tool:animAssemble", "tool:animExplode", "tool:animFade", "tool:animOpenClose", "tool:animText", "tool:animTurntable", "tool:animView"]);
+    expect(entries.find((e) => e.id === "tool:animOpenClose")).toMatchObject({ name: "Auf und zu", where: "Bewegen › Vorlagen", unavailable: null });
+    expect(entries.find((e) => e.id === "tool:animText")).toMatchObject({ where: "Bewegen › Dazu" });
+    expect(buildCatalog(input(german)).some((e) => e.id === "tool:animOpenClose")).toBe(false);
+    // The render tab goes the same way.
+    const renderTools = { menu: null, toggle: run, hasViews: true, appearance: run, appearanceOpen: false };
+    const renderEntries = buildCatalog(input(german, { renderViews: toolViews("render", context(german, { workspace: "render", renderTools })) }));
+    expect(renderEntries.slice(0, 4).map((e) => e.id).sort()).toEqual(["tool:renderAppearance", "tool:renderFormat", "tool:renderLens", "tool:renderView"]);
+    expect(renderEntries.find((e) => e.id === "tool:renderFormat")).toMatchObject({ name: "Format", where: "Bild › Kamera" });
+  });
+
+  it("the setting for the device of the pictures is in the list only while there is a choice", () => {
+    const has = () => buildCatalog(input(german)).some((e) => e.id === "setting:renderDevice");
+    const device = (id: string) => ({ id, kind: "cpu" as const, name: id, usable: true });
+    expect(has()).toBe(false);
+    knownDevices.note([device("a")]);
+    expect(has()).toBe(false);
+    knownDevices.note([device("a"), device("b")]);
+    expect(has()).toBe(true);
+    knownDevices.note([device("a")]);
   });
 
   it("the place is the tab and the group of the toolbar: Reiter › Gruppe", () => {
@@ -150,8 +181,9 @@ describe("what is in the search besides the tools", () => {
   });
 
   it("one entry per row of the settings dialog, at its page", () => {
+    const rows = SETTINGS_INDEX.filter((e) => e.shown?.() !== false);
     const settings = entries.filter((e) => e.kind === "setting");
-    expect(settings).toHaveLength(SETTINGS_INDEX.length);
+    expect(settings).toHaveLength(rows.length);
     expect(settings.find((e) => e.id === "setting:wheelZoom")).toMatchObject({ name: "Zoomrichtung des Mausrads", where: "Einstellungen › Navigation" });
     expect(settings.find((e) => e.id === "setting:graphics-reflections")?.where).toBe("Einstellungen › Grafik");
   });

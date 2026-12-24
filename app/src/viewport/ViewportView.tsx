@@ -36,12 +36,13 @@ import { OrbitHint } from "./OrbitHint.tsx";
 import { claimAutoReload, clearAutoReload } from "./load-retry.ts";
 import { describeGraphicsLoss, describeViewportFailure, describeViewportLoadFailure, isModuleLoadError, probeGraphics, type GraphicsLoss, type GraphicsProbe } from "./unavailable.ts";
 import { ViewGroup, type GroupSnapshot, type PaneInfo, type SoloInfo } from "./view-group.ts";
+import type { SceneId } from "./scene-id.ts";
 import { SINGLE_LAYOUT, assignInstances, layoutGrid, type ViewLayout } from "./view-layout.ts";
 
 /** What a host may draw into one cell (above the canvas): the cell's running view and its place in the layout. */
 export interface PaneOverlayInfo {
   slot: number;
-  viewport: PaneViewport;
+  viewport: PaneViewport<SceneId>;
   active: boolean;
   /** The open sketch is in this cell. */
   sketch: boolean;
@@ -70,6 +71,10 @@ export interface ViewportViewProps {
   paneOverlay?: (pane: PaneOverlayInfo) => ReactNode;
   /** The start view of the document behind the Home button (its menu); without it the Home button has no menu. */
   homeMenu?: HomeMenuProps;
+  /** Only the picture of each view: no headers and no word about the others (the window shows one view alone itself). */
+  plain?: boolean;
+  /** Something covers the views: the controls beside the axis navigator are away. */
+  covered?: boolean;
   /**
    * Start values (the settings dialog's): read when a view is created (and when it is created anew after HC-VIEW-003), never
    * applied to a running view, so a later change of these props does not undo what the user switched in the quick options.
@@ -120,6 +125,8 @@ export function ViewportView({
   onLayout,
   paneOverlay,
   homeMenu,
+  plain = false,
+  covered = false,
   displayStyle,
   projection,
   orbitMode,
@@ -179,7 +186,7 @@ export function ViewportView({
         ...(start.graphics !== undefined ? { graphics: start.graphics } : {}),
       };
     };
-    createViewport(host, options()).then(
+    createViewport<SceneId>(host, options()).then(
       (vp) => {
         if (cancelled) {
           vp.dispose();
@@ -188,7 +195,7 @@ export function ViewportView({
         clearAutoReload();
         created = new ViewGroup(vp, host, root, {
           layout: layoutRef.current,
-          createPane: (paneHost) => createViewport(paneHost, options()),
+          createPane: (paneHost) => createViewport<SceneId>(paneHost, options()),
           onPaneError: (error) => console.error("A further 3D view could not start:", error),
           onLayout: (layout) => {
             layoutRef.current = layout;
@@ -280,7 +287,8 @@ export function ViewportView({
           solo={snapshot.solo}
           homeMenu={homeMenu}
           axisLabels={axisLabels}
-          showNavigator={!lost}
+          showNavigator={!lost && !covered}
+          plain={plain}
           overlay={paneOverlay}
         />
       ))}
@@ -323,15 +331,17 @@ interface PaneProps {
   solo: SoloInfo | null;
   axisLabels: AxisLabelMode;
   showNavigator: boolean;
+  /** Only the picture of the view: no header, no word about the other views. */
+  plain: boolean;
   overlay: ViewportViewProps["paneOverlay"];
   homeMenu: HomeMenuProps | undefined;
 }
 
-function Pane({ pane, group, hostRef, active, sketch, sketchOpen, multi, solo, axisLabels, showNavigator, overlay, homeMenu }: PaneProps) {
+function Pane({ pane, group, hostRef, active, sketch, sketchOpen, multi, solo, axisLabels, showNavigator, plain, overlay, homeMenu }: PaneProps) {
   const { t } = useI18n();
   const name = t(`viewport.multi.contents.${pane.title}`);
   const vp = pane.viewport;
-  const chrome = paneChrome({ multi, solo: solo !== null, active, locked: pane.locked, sketchOpen });
+  const chrome = paneChrome({ multi: multi && !plain, solo: solo !== null && !plain, active, locked: pane.locked, sketchOpen });
   return (
     <div
       // `isolate`: what a cell draws over its canvas stays inside the cell's layer, under the bars and menus over the view area.
@@ -373,7 +383,7 @@ function Pane({ pane, group, hostRef, active, sketch, sketchOpen, multi, solo, a
         {pane.failed ? (
           <p className="absolute inset-0 grid place-items-center p-4 text-center text-[12.5px] text-muted">{t("viewport.failedTitle")}</p>
         ) : null}
-        {solo ? (
+        {solo && !plain ? (
           <div
             data-overlay=""
             role="status"
@@ -396,8 +406,9 @@ function Pane({ pane, group, hostRef, active, sketch, sketchOpen, multi, solo, a
         {vp ? <OrbitHint viewport={vp} /> : null}
         {vp && showNavigator ? (
           <div className="pointer-events-none absolute top-3 right-3 z-[1] flex items-start" data-testid={`view-controls-${pane.slot}`}>
-            {/* Beside the navigator's square (the arrows' band above it is skipped): Home, and under it the button "Gegenseite". */}
-            <div className="mt-[26px] flex flex-col items-start gap-1">
+            {/* Beside the navigator's square (the arrows' band above it is skipped): Home, and under it the button "Gegenseite". With a picture frame in the view
+                (plain) they are one row on the line of the badge, above the frame. */}
+            <div className={plain ? "-mt-1 mr-1 flex items-start rounded-ctl bg-surface" : "mt-[26px] flex flex-col items-start gap-1"}>
               {chrome.home ? <HomeButton pane={vp} menu={homeMenu} /> : null}
               <OppositeButton viewport={vp} locked={pane.locked} />
             </div>

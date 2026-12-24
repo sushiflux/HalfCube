@@ -3,6 +3,7 @@
 // straight and whether the loft closes, the guide (free, rails, a centre line) with its curves, and the result ("new body", "join", "cut",
 // "intersect") with the bodies it works on. Every row has its room from the start, so nothing moves when a hint, a problem or a guide appears.
 import { useMemo } from "react";
+import { useNewStepComponent } from "../common/new-step-component.ts";
 import { bodiesBefore } from "../../document/extrude-input.ts";
 import type { HalfCubeDocument } from "../../document/types.ts";
 import { useI18n } from "../../i18n/runtime.ts";
@@ -32,6 +33,7 @@ const GUIDE_KEY = { none: "guideNone", rails: "guideRails", centreLine: "guideCe
 
 export function LoftPanel({ command, state, doc, sectionTexts, startTexts }: LoftPanelProps) {
   const { t, language } = useI18n();
+  const newIn = useNewStepComponent();
   const newComponent = useNewComponent({ featureId: state.featureId, mode: state.mode, makesBody: state.operation === "newBody" });
   const comma = usesDecimalComma(language);
   const failure = state.failure;
@@ -48,7 +50,7 @@ export function LoftPanel({ command, state, doc, sectionTexts, startTexts }: Lof
   // A lost reference is said once, at its field (red, with "Neu wählen"); the message line keeps its hint.
   const message: DialogMessage = { text: loudWhy ?? hint, problem: loudWhy !== null };
 
-  const offered = bodiesBefore(doc, state.mode === "edit" ? state.featureId : null);
+  const offered = bodiesBefore(doc, state.mode === "edit" ? state.featureId : null, newIn);
   const bodyName = (id: string) => doc.components.flatMap((c) => c.bodies).find((b) => b.id === id)?.name ?? id;
   const targetOperation = state.operation === "newBody" ? "join" : state.operation;
   const words = stepGeomWords(t, doc);

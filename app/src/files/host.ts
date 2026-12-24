@@ -15,10 +15,13 @@ import { requestImportDialog } from "../materials/dialog-events.ts";
 import { linkSession } from "../model/engine-link.ts";
 import { featureNames } from "../model/texts.ts";
 import { getDesktopBridge } from "../platform.ts";
+import { flushSessionDocument } from "../screens/main/autosave.ts";
 import { currentVersion } from "../version.ts";
 import { DocumentAutosave } from "./autosave-host.ts";
 import { createBackupPacker } from "./backup-pack.ts";
 import { createFileEngine } from "./file-engine.ts";
+import { LINK_COMMANDS } from "./link-types.ts";
+import { LinkWatch, nothingWatched, type LinkWatchState } from "./link-watch.ts";
 import { FileFlow, noFile, type FileState, type IdentityStore, type ImportSource, type StoredIdentity } from "./flow.ts";
 import { fileNotices, type NoticeStore } from "./notices.ts";
 import { packDocument } from "./pack.ts";
@@ -27,6 +30,8 @@ import { filePrompts } from "./prompts.ts";
 export interface FileServices {
   flow: FileFlow;
   autosave: DocumentAutosave;
+  /** What is known about the files of the linked parts, and getting their new states; null where the program cannot look (the browser demo). */
+  links: LinkWatch | null;
   /** Runs a file command through the command registry (the same path a test or a later search takes). */
   run(command: FileCommandId, source?: "ui" | "shortcut"): Promise<void>;
 }
@@ -157,6 +162,42 @@ function safeSessionStorage(): Storage | undefined {
   }
 }
 
+/** What whenShown needs of the model. */
+export interface ShownModel {
+  getView(): { pending: boolean; error?: unknown };
+  shownDocument(): { documentId: string } | null;
+  subscribe(listener: () => void): () => void;
+}
+
+/** After the next picture is drawn, when the page has nothing more urgent to do. */
+const afterPicture = (run: () => void): void => void requestAnimationFrame(() => requestAnimationFrame(() => requestIdleCallback(run, { timeout: 1000 })));
+
+/**
+ * Calls back once the model of the open document was computed (or could not be) and its picture is drawn, so nothing that can wait gets between the user and the first
+ * picture. Returns what ends the waiting.
+ */
+export function whenShown(sync: ShownModel, documentId: () => string, run: () => void, drawn: (run: () => void) => void = afterPicture): () => void {
+  let waiting = true;
+  let off: () => void = () => undefined;
+  const look = (): void => {
+    const { pending, error } = sync.getView();
+    if (!waiting || pending || (error === undefined && sync.shownDocument()?.documentId !== documentId())) return;
+    waiting = false;
+    off();
+    drawn(() => {
+      if (!ended) run();
+    });
+  };
+  let ended = false;
+  off = sync.subscribe(look);
+  look();
+  return () => {
+    ended = true;
+    waiting = false;
+    off();
+  };
+}
+
 let cached: { model: HalfCubeModelImpl; session: EngineSession | null; services: FileServices | null; off: () => void } | undefined;
 
 export function getFileServices(model: HalfCubeModelImpl, session: EngineSession | null): FileServices | null {
@@ -177,6 +218,11 @@ export function getFileServices(model: HalfCubeModelImpl, session: EngineSession
   // A reloaded page has the document but not the files of its meshes: they are fetched as soon as an engine can read them, and before a backup without them.
   const bringBackMeshes = async () => {
     if (await holder.flow?.bringBackMeshes()) void model.sync.refresh();
+  };
+  // The pictures of the project are not in the page's memory after a reload either; a save would wait for them.
+  const bringBack = () => {
+    void bringBackMeshes();
+    void holder.flow?.bringBackPictures();
   };
   const autosave = new DocumentAutosave({
     store: model.document,
@@ -207,6 +253,8 @@ export function getFileServices(model: HalfCubeModelImpl, session: EngineSession
     modelGuard: model.sync,
     identity: sessionIdentityStore(),
     meshes: model.meshes,
+    pictures: model.pictures,
+    replaced: () => model.render.reset(),
     importDialog: showImportDialog,
     log: (line) => console.warn(line),
   });
@@ -215,8 +263,22 @@ export function getFileServices(model: HalfCubeModelImpl, session: EngineSession
   const offModelTrouble = model.sync.onEngineEvent((event) => void flow.modelTrouble(event));
   autosave.start(flow.documentRecoveryId, flow.inheritedEntry);
   const link = linkSession(session);
-  const offReady = link.onReady(() => void bringBackMeshes());
-  if (link.isReady()) void bringBackMeshes();
+  const offReady = link.onReady(bringBack);
+  if (link.isReady()) bringBack();
+
+  const links =
+    bridge.sources === undefined
+      ? null
+      : new LinkWatch({
+          store: model.document,
+          sources: bridge.sources,
+          flow,
+          takeOver: (component) => model.commands.run(LINK_COMMANDS.takeOver, { component, known: true }, { source: "ui" }),
+          claim: () => model.commands.workspace.claimDialog("linkedPart"),
+          whenShown: (run) => whenShown(model.sync, () => model.document.getSnapshot().documentId, run),
+          log: (line) => console.warn(line),
+        });
+  if (links) window.addEventListener("focus", links.focused);
 
   const service: FileService = {
     newDocument: () => flow.newDocument(),
@@ -227,14 +289,24 @@ export function getFileServices(model: HalfCubeModelImpl, session: EngineSession
       const source = await flow.pickImport();
       if (source !== null) showImportDialog(source);
     },
+    pickProject: () => flow.pickProject(),
+    ...(links ? { linked: links } : {}),
   };
   model.commands.workspace.provideFiles(service);
+  // A save writes the file and, with it, what the page keeps for a reload: nothing may still be waiting there.
+  const offSaving = flow.subscribe(() => {
+    if (flow.getSavingSince() !== null) flushSessionDocument();
+  });
   // The window asks before it closes; the flow answers after the "save changes?" question.
-  const offClose = bridge.onCloseRequest(() => flow.closeRequest());
+  const offClose = bridge.onCloseRequest(() => {
+    flushSessionDocument();
+    return flow.closeRequest();
+  });
 
   const services: FileServices = {
     flow,
     autosave,
+    links,
     run: (command, source = "ui") =>
       runFileCommand({ commands: model.commands, notices: fileNotices, text, log: (line) => console.warn(line) }, command, source),
   };
@@ -244,8 +316,11 @@ export function getFileServices(model: HalfCubeModelImpl, session: EngineSession
     services,
     off: () => {
       offClose();
+      offSaving();
       offModelTrouble();
       offReady();
+      if (links) window.removeEventListener("focus", links.focused);
+      links?.dispose();
       model.commands.workspace.provideFiles(null);
       autosave.stop();
       flow.dispose();
@@ -262,6 +337,11 @@ export function useFileState(flow: FileFlow | null): FileState {
 /** Since when a save has been at work (performance.now), null when none is. */
 export function useSavingSince(flow: FileFlow | null): number | null {
   return useSyncExternalStore(flow ? flow.subscribe : noSubscribe, flow ? flow.getSavingSince : () => null);
+}
+
+/** What is known about the files of the linked parts (link-watch.ts). */
+export function useLinkWatch(links: LinkWatch | null): LinkWatchState {
+  return useSyncExternalStore(links ? links.subscribe : noSubscribe, links ? links.getState : () => nothingWatched);
 }
 
 const noSubscribe = () => () => undefined;

@@ -14,6 +14,7 @@
 #include "kernel/shape_check.hpp"
 #include "model/local_points.hpp"
 #include "model/payload.hpp"
+#include "model/placement.hpp"
 #include "model/shape_tools.hpp"
 
 #include <BRepAlgoAPI_Common.hxx>
@@ -94,6 +95,15 @@ protocol::Problem failure(const std::string& a, const std::string& b, const std:
     return model::detail::problem(protocol::problem::kKernelFailed, "Bodies " + a + " and " + b + ": " + why, {a, b});
 }
 
+// One entry of the command: a body at the place the command gives it. The boxes, the common part and the distance are those of the moved shape; the
+// geometry is shared with the body.
+struct Placed {
+    std::string id;
+    const BuiltBody* body = nullptr;
+    TopoDS_Shape shape;
+    double volume = 0.0;
+};
+
 // What the kernel made of one pair.
 struct Common {
     TopoDS_Shape shape;                      // the shared volume; null when there is none
@@ -101,14 +111,20 @@ struct Common {
     std::optional<protocol::Problem> failed;  // the kernel could not tell
 };
 
-Common commonOf(const BuiltBody& a, const BuiltBody& b, kernel::Interrupt& interrupt, const std::string& what) {
+Common commonOf(const Placed& a, const Placed& b, kernel::Interrupt& interrupt, const std::string& what) {
     Common out;
     const std::string& ida = a.id;
     const std::string& idb = b.id;
+    // One body twice at one place: everything is shared. The kernel is not asked to intersect a shape with itself.
+    if (a.shape.IsSame(b.shape)) {
+        out.shape = a.shape;
+        out.volume = a.volume;
+        return out;
+    }
     try {
         NCollection_List<TopoDS_Shape> arguments, tools;
-        arguments.Append(a.shape->shape);
-        tools.Append(b.shape->shape);
+        arguments.Append(a.shape);
+        tools.Append(b.shape);
         BRepAlgoAPI_Common common;
         common.SetArguments(arguments);
         common.SetTools(tools);
@@ -135,7 +151,7 @@ Common commonOf(const BuiltBody& a, const BuiltBody& b, kernel::Interrupt& inter
             return out;
         }
         if (facts.volume <= kLeastVolume) return out;
-        const double smaller = std::min(a.display->info.volume, b.display->info.volume);
+        const double smaller = std::min(a.volume, b.volume);
         if (facts.volume > smaller * (1.0 + kVolumeSlack) + kLeastVolume) {
             out.failed = failure(ida, idb,
                                  "their common part has the volume " + model::detail::exactText(facts.volume) + " mm^3, more than the smaller body (" + model::detail::exactText(smaller) + " mm^3).");
@@ -161,12 +177,12 @@ struct Touch {
     std::optional<protocol::Problem> failed;
 };
 
-Touch touchOf(const BuiltBody& a, const BuiltBody& b, kernel::Interrupt& interrupt, const std::string& what) {
+Touch touchOf(const Placed& a, const Placed& b, kernel::Interrupt& interrupt, const std::string& what) {
     Touch out;
     try {
         BRepExtrema_DistShapeShape distance;
-        distance.LoadS1(a.shape->shape);
-        distance.LoadS2(b.shape->shape);
+        distance.LoadS1(a.shape);
+        distance.LoadS2(b.shape);
         const bool done = distance.Perform(interrupt.range());
         interrupt.throwIfStopped(what);
         if (!done || !distance.IsDone() || distance.NbSolution() < 1) {
@@ -282,22 +298,27 @@ model::Answer<protocol::InterferenceResult> interference(const protocol::Inspect
     if (ids.size() < 2) throw EngineError(protocol::err::kBadMessage, what + ": at least two bodies are needed to look for an overlap, the command names " + std::to_string(ids.size()) + ".");
     std::set<std::string> seen;
     for (const std::string& id : ids)
-        if (!seen.insert(id).second) throw EngineError(protocol::err::kBadMessage, what + ": the body " + id + " is named twice; every body is named once.");
+        if (!seen.insert(id).second && !command.at) throw EngineError(protocol::err::kBadMessage, what + ": the body " + id + " is named twice; every body is named once.");
     // Unknown and mesh bodies are refused by name before anything is computed: a mesh body has no solid to intersect.
-    std::vector<const BuiltBody*> bodies;
+    const std::vector<TopLoc_Location> at = model::locationsOf(command.at, ids.size(), what);
+    std::vector<Placed> bodies;
     bodies.reserve(ids.size());
-    for (const std::string& id : ids) bodies.push_back(&context.solid(id));
+    for (std::size_t i = 0; i < ids.size(); ++i) {
+        const BuiltBody& body = context.solid(ids[i]);
+        const TopoDS_Shape& shape = body.shape->shape;
+        bodies.push_back({body.id, &body, at[i].IsIdentity() ? shape : shape.Moved(at[i]), body.display->info.volume});
+    }
 
     protocol::InterferenceResult result;
     result.revision = context.revision();
-    for (const BuiltBody* b : bodies) result.bodies.push_back({b->id, b->meshKey()});
+    for (const Placed& b : bodies) result.bodies.push_back({b.id, b.body->meshKey()});
 
     // Step 1: the bounding boxes, and with them the pairs that can meet. One box test per pair.
     std::vector<Box> boxes;
     boxes.reserve(bodies.size());
-    for (const BuiltBody* b : bodies) {
+    for (const Placed& b : bodies) {
         context.stopIfCancelled();
-        boxes.push_back(boxOf(b->shape->shape));
+        boxes.push_back(boxOf(b.shape));
     }
     std::vector<std::pair<std::size_t, std::size_t>> candidates;
     for (std::size_t i = 0; i < bodies.size(); ++i) {
@@ -320,22 +341,26 @@ model::Answer<protocol::InterferenceResult> interference(const protocol::Inspect
     for (const auto& [i, j] : candidates) {
         context.stopIfCancelled();
         reportProgress(context.progress(), "pairs", compared++, candidates.size());
-        const BuiltBody& a = *bodies[i];
-        const BuiltBody& b = *bodies[j];
+        const Placed& a = bodies[i];
+        const Placed& b = bodies[j];
+        // Which entries a pair is about: only with places, where the id alone does not say it.
+        const auto entry = [&command](std::size_t k) { return command.at ? std::optional(static_cast<std::int64_t>(k)) : std::nullopt; };
         const Common common = commonOf(a, b, interrupt, what);
         if (common.failed) {
-            result.failed.push_back({a.id, b.id, *common.failed});
+            result.failed.push_back({a.id, b.id, entry(i), entry(j), *common.failed});
             continue;
         }
         if (!common.shape.IsNull()) {
             const overlap::Shown shown = overlap::show(common.shape, context.accuracy(), interrupt, what);
             if (!shown.failure.empty()) {
-                result.failed.push_back({a.id, b.id, failure(a.id, b.id, "they share a volume of " + model::detail::exactText(common.volume) + " mm^3 that cannot be shown: " + shown.failure + ".")});
+                result.failed.push_back({a.id, b.id, entry(i), entry(j), failure(a.id, b.id, "they share a volume of " + model::detail::exactText(common.volume) + " mm^3 that cannot be shown: " + shown.failure + ".")});
                 continue;
             }
             protocol::InterferencePair pair;
             pair.a = a.id;
             pair.b = b.id;
+            pair.aEntry = entry(i);
+            pair.bEntry = entry(j);
             pair.volume = common.volume;
             pair.bbox = shown.bbox;
             pair.mesh.vertexCount = static_cast<std::int64_t>(shown.positions.size() / 3);
@@ -350,9 +375,9 @@ model::Answer<protocol::InterferenceResult> interference(const protocol::Inspect
         if (!command.touching) continue;
         const Touch touch = touchOf(a, b, interrupt, what);
         if (touch.failed)
-            result.failed.push_back({a.id, b.id, *touch.failed});
+            result.failed.push_back({a.id, b.id, entry(i), entry(j), *touch.failed});
         else if (touch.touching)
-            result.touching.push_back({a.id, b.id, vec(touch.point.XYZ())});
+            result.touching.push_back({a.id, b.id, entry(i), entry(j), vec(touch.point.XYZ())});
     }
     result.timeMs = std::chrono::duration<double, std::milli>(Clock::now() - t0).count();
     return {std::move(result), std::move(payload.bytes())};

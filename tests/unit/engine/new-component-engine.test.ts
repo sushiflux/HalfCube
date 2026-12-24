@@ -80,7 +80,7 @@ describeUnless(skipUnlessNativeRelease, "a new component from a function, agains
 
     const component = componentOf(after, made.component!)!;
     expect(component.name).toBe("Eigene");
-    expect(parentOf(component)).toBe(active);
+    expect(parentOf(doc(), component)).toBe(active);
     expect(component.bodies).toHaveLength(count);
     const step = after.timeline.find((f) => f.id === made.feature)!;
     expect(bodiesOfStep(after.components, step.id).map((b) => b.id)).toEqual(component.bodies.map((b) => b.id));

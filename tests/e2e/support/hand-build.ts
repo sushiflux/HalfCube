@@ -11,6 +11,7 @@ import { pickAt, snapshot, type V3 } from "./block4.ts";
 import { bodies, modelSettled } from "./block5.ts";
 import { assignAppearance, selectBody } from "./materials.ts";
 import { at, chooseTool, click, clickAt, pxPerMm, readView, sessionState, settled } from "./sketch-drive.ts";
+import { openTool } from "./tools.ts";
 
 /** One picture per step of a hand-built part, when the environment names a folder for them (the file name is the step number and its name). */
 export async function stepShot(page: Page, number: number, name: string): Promise<void> {
@@ -524,7 +525,7 @@ export interface EdgeSpot {
 /** The tool "Fillet": its dialog opens, the edges are clicked one after the other (the camera is turned to each), the radius is typed (a number or a formula), OK. */
 export async function fillet(page: Page, radius: string, spots: readonly EdgeSpot[]): Promise<void> {
   await page.keyboard.press("Escape");
-  await page.getByTestId("tool-fillet").click();
+  await openTool(page, "modify", "fillet");
   await expect(page.getByTestId("fillet-dialog")).toBeVisible();
   for (const s of spots) {
     await viewFrom(page, s.at, s.from, 110);

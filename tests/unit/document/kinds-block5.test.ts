@@ -178,12 +178,12 @@ describe("scale, combine and remove", () => {
   it("offer a body only until the step that ended it: the dialogs of later steps never list it", () => {
     const remove = sampleStep("remove");
     const doc = KIND_SAMPLES.remove();
-    expect(bodiesBefore(doc, null)).toEqual([]);
+    expect(bodiesBefore(doc, null, null)).toEqual([]);
     // Editing the step itself, or a step before it, still sees the body.
-    expect(bodiesBefore(doc, remove.id)).toEqual([BASE_BODY]);
+    expect(bodiesBefore(doc, remove.id, null)).toEqual([BASE_BODY]);
     const combined = KIND_SAMPLES.combine();
-    expect(bodiesBefore(combined, null)).toEqual([BASE_BODY]);
-    expect(bodiesBefore({ ...combined, timeline: combined.timeline.map((f) => (f.type === "combine" ? { ...f, keepTools: true } : f)) }, null)).toEqual([BASE_BODY, "b2"]);
+    expect(bodiesBefore(combined, null, null)).toEqual([BASE_BODY]);
+    expect(bodiesBefore({ ...combined, timeline: combined.timeline.map((f) => (f.type === "combine" ? { ...f, keepTools: true } : f)) }, null, null)).toEqual([BASE_BODY, "b2"]);
   });
 
   it("scale asks for bodies an earlier step makes, each once, a point, and exactly one of factor and factors", () => {

@@ -22,7 +22,11 @@ import {
   type MeshOpenRequest,
   type MeshOpenResult,
 } from "../../../app/src/files/types.ts";
+import type { SourceFolder, SourceFoldersRequest, SourceLook, SourceLookRequest, SourceRead, SourceRememberRequest, SourceRemembered } from "../../../app/src/files/source-types.ts";
 import { isOwnerMark, ownerMark, sameMark } from "./lock-owner.ts";
+import type { Observation, SourceFiles } from "./source-files.ts";
+import { folderAt, pathOf, type Place } from "./source-path.ts";
+import type { UserInput } from "./user-input.ts";
 
 /** What the service needs to know about a file. `readOnly` is the read-only attribute (no write bit in the mode). */
 export interface FileInfo {
@@ -49,15 +53,23 @@ export interface FsPort {
   /** Creates a new file and fails with EEXIST when it exists already (flag "wx"). */
   createExclusive(path: string): Promise<WritableFile>;
   rename(from: string, to: string): Promise<void>;
+  /**
+   * Asked after the system refused to replace the file with a missing permission: true when the reason is another program that has it open. Windows
+   * gives the same code for both.
+   */
+  heldByOther(path: string): Promise<boolean>;
   unlink(path: string): Promise<void>;
+  /** Whether a link of the file system stands at the path itself, wherever it leads. False when nothing is there or it cannot be told. */
+  isLink(path: string): Promise<boolean>;
   // Synchronous variants only for the program's exit, where nothing asynchronous finishes any more.
   readFileSync(path: string): Uint8Array;
   unlinkSync(path: string): void;
+  isLinkSync(path: string): boolean;
 }
 
 export interface DialogPort {
-  /** Native open dialog filtered to project files and, as a second filter, the files that can be imported (IMPORT_FILE_EXTENSIONS); null when the user cancels. */
-  open(ownerId: number, options: { labels?: DialogLabels; defaultDir?: string; importOnly?: boolean }): Promise<string | null>;
+  /** Native open dialog filtered to project files and, as a second filter, the files that can be imported (IMPORT_FILE_EXTENSIONS); null when the user cancels. With `projectOnly` project files only. */
+  open(ownerId: number, options: { labels?: DialogLabels; defaultDir?: string; importOnly?: boolean; projectOnly?: boolean }): Promise<string | null>;
   /** Native open dialog filtered to mesh files (MESH_FILE_FORMATS); null when the user cancels. */
   openMesh(ownerId: number, options: { labels?: DialogLabels; defaultDir?: string }): Promise<string | null>;
   /** Native save dialog filtered to project files; null when the user cancels. */
@@ -93,6 +105,10 @@ export interface FileServiceOptions {
   maxMeshBytes: number;
   /** Largest file to import (STEP, IGES, 3MF) the engine reads; bigger files are refused before they are read. Default: maxMeshBytes. */
   maxImportBytes?: number;
+  /** The places of the files linked parts come from. Without it no project file gets a source key, and nobody asks for one. */
+  sources?: SourceFiles;
+  /** Told when the user chose a file in a dialog of the system: the window sees no input of that. */
+  input?: Pick<UserInput, "acted">;
   log: (line: string) => void;
 }
 
@@ -111,6 +127,8 @@ export interface OpenRequest {
   labels?: DialogLabels;
   /** Only files to import are offered, and whatever is chosen is read as one (never opened as a project). */
   importOnly?: boolean;
+  /** Only project files are offered, and the chosen one is read like a file to import. */
+  projectOnly?: boolean;
 }
 
 export interface SaveRequest {
@@ -140,6 +158,12 @@ interface Entry {
   bound: boolean;
   /** "held": this entry counts in heldLocks. "unavailable": creating the lock failed. null: not tried yet. */
   lock: LockState | null;
+  /** The file was opened from a linked part (openSource), not chosen in the dialog: before every reading its path is looked at name by name. */
+  source?: Observation;
+  /** The user did not choose the file in this window (openSource, attach): the page never learns the path, only the name. */
+  nameOnly?: true;
+  /** The folder the files have to lie in that this project names (Observation.within); absent for a project the user chose. */
+  within?: Place;
 }
 
 interface HeldLock {
@@ -149,6 +173,9 @@ interface HeldLock {
 }
 
 type Acquired = { kind: "held" } | { kind: "unavailable" } | { kind: "foreign"; holder: LockHolder };
+
+/** What the page may show as the path of the file. */
+const shownPath = ({ path, nameOnly }: Entry): string => (nameOnly ? basename(path) : path);
 
 /** The lock file of a project: hidden, next to it, named like Office's "~$" files. */
 export function lockPathFor(projectPath: string): string {
@@ -164,10 +191,26 @@ export function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** The system's text for the log, with everything between its first and its last quotation mark left out: there it names the files (rename '...' -> '...'). */
+export function logText(error: unknown): string {
+  return errorText(error).replace(/'.*'/su, "'...'");
+}
+
+/** The older file could not be replaced because another program has it open. Carries the system's own code and text (on Windows EPERM). */
+class TargetInUseError extends Error {
+  readonly code: string;
+
+  constructor(cause: unknown) {
+    super(errorText(cause), { cause });
+    this.code = errorCode(cause);
+  }
+}
+
 /** Maps a failed write to the code the user sees; the raw system code and text travel along. */
 export function classifyWriteError(error: unknown): { code: FileErrorCode; systemCode: string; systemText: string } {
   const systemCode = errorCode(error);
   const systemText = errorText(error);
+  if (error instanceof TargetInUseError) return { code: "HC-FILE-013", systemCode, systemText };
   let code: FileErrorCode;
   switch (systemCode) {
     case "ENOSPC":
@@ -289,6 +332,11 @@ export class FileService {
 
   // ---- lock file ----------------------------------------------------------------------------------------------
 
+  /** A link in the place of a lock file can lead to any file: nothing is created, read or removed there. */
+  private isLinkedLock(lockPath: string): Promise<boolean> {
+    return this.options.fs.isLink(lockPath);
+  }
+
   private async readLock(lockPath: string): Promise<{ kind: "gone" } | { kind: "unreadable" } | { kind: "ok"; record: LockRecord }> {
     let bytes: Uint8Array;
     try {
@@ -376,14 +424,20 @@ export class FileService {
     const owner = ownerMark(this.lockKey(), { user: system.userName(), host: system.hostName(), pid, since });
     const record: LockRecord = { v: 2, app: this.options.appName, pid, since, owner };
     for (let attempt = 0; attempt < LOCK_ATTEMPTS; attempt++) {
+      // Before every try: creating a file at a link that leads nowhere makes the file it names.
+      if (await this.isLinkedLock(lockPath)) {
+        log("Sperrdatei nicht angelegt: An ihrer Stelle steht eine Verknüpfung.");
+        return { kind: "unavailable" };
+      }
       let file: WritableFile;
       try {
         file = await fs.createExclusive(lockPath);
       } catch (error) {
         if (errorCode(error) !== "EEXIST") {
-          log(`Sperrdatei nicht angelegt (${errorCode(error) || "Fehler"}): ${errorText(error)}`);
+          log(`Sperrdatei nicht angelegt (${errorCode(error) || "Fehler"}): ${logText(error)}`);
           return { kind: "unavailable" };
         }
+        if (await this.isLinkedLock(lockPath)) continue;
         const existing = await this.readLock(lockPath);
         if (existing.kind === "gone") continue; // removed in the meantime: try again
         const stale = existing.kind === "ok" && this.isOwnStale(existing.record);
@@ -394,7 +448,7 @@ export class FileService {
           await fs.unlink(lockPath);
         } catch (unlinkError) {
           if (errorCode(unlinkError) !== "ENOENT") {
-            log(`Alte Sperrdatei nicht entfernt (${errorCode(unlinkError) || "Fehler"}): ${errorText(unlinkError)}`);
+            log(`Alte Sperrdatei nicht entfernt (${errorCode(unlinkError) || "Fehler"}): ${logText(unlinkError)}`);
             return { kind: "unavailable" };
           }
         }
@@ -407,7 +461,7 @@ export class FileService {
           await file.close();
         }
       } catch (error) {
-        log(`Sperrdatei nicht geschrieben (${errorCode(error) || "Fehler"}): ${errorText(error)}`);
+        log(`Sperrdatei nicht geschrieben (${errorCode(error) || "Fehler"}): ${logText(error)}`);
         await fs.unlink(lockPath).catch(() => undefined);
         return { kind: "unavailable" };
       }
@@ -434,11 +488,12 @@ export class FileService {
     this.heldLocks.delete(lockPath);
     this.releasingLocks.set(lockPath, held.record);
     try {
+      if (await this.isLinkedLock(lockPath)) return;
       const current = parseLockRecord(await this.options.fs.readFile(lockPath, MAX_LOCK_BYTES + 1));
       // Someone may have taken the lock over from us ("Trotzdem öffnen"); then the file is not ours to remove.
       if (current && sameRecord(current, held.record)) await this.options.fs.unlink(lockPath);
     } catch (error) {
-      if (errorCode(error) !== "ENOENT") this.options.log(`Sperrdatei nicht entfernt (${errorCode(error) || "Fehler"}): ${errorText(error)}`);
+      if (errorCode(error) !== "ENOENT") this.options.log(`Sperrdatei nicht entfernt (${errorCode(error) || "Fehler"}): ${logText(error)}`);
     } finally {
       if (this.releasingLocks.get(lockPath) === held.record) this.releasingLocks.delete(lockPath);
     }
@@ -453,9 +508,13 @@ export class FileService {
       token = request.token;
       entry = this.entry(ownerId, token);
     } else {
-      const picked = await this.options.dialogs.open(ownerId, { labels: request.labels, defaultDir: this.lastDir, ...(request.importOnly === true ? { importOnly: true } : {}) });
+      const picked = await this.options.dialogs.open(ownerId, { labels: request.labels, defaultDir: this.lastDir, ...(request.importOnly === true ? { importOnly: true } : {}), ...(request.projectOnly === true ? { projectOnly: true } : {}) });
       if (picked === null) return { kind: "cancelled" };
-      if (request.importOnly === true || isImportPath(picked)) return this.readImport(picked);
+      this.options.input?.acted(ownerId);
+      if (request.projectOnly === true && extname(picked).toLowerCase() !== PROJECT_FILE_EXTENSION) {
+        return { kind: "error", error: { code: "HC-FILE-003", systemCode: "", systemText: "", path: basename(picked) } };
+      }
+      if (request.importOnly === true || request.projectOnly === true || isImportPath(picked)) return this.readImport(ownerId, picked);
       ({ token, entry } = this.issue(ownerId, picked));
     }
     return this.openEntry(ownerId, token, entry, request.force === true, true);
@@ -465,9 +524,9 @@ export class FileService {
    * Crash recovery: binds a project file the main process knows by path (from a recovery entry) to a token the same way an
    * open does (existence check, lock check, "locked" answer), but without reading the file, because the page gets the
    * recovered bytes instead. `target.token` continues a "locked" answer of an earlier attach (with `force`). The path never
-   * reaches the page; a missing file answers with HC-FILE-001 and systemCode ENOENT.
+   * reaches the page, which only gets the name of the file; a missing file answers with HC-FILE-001 and systemCode ENOENT. `within`: what withinOf said about the file.
    */
-  async attach(ownerId: number, target: { path: string } | { token: string }, force: boolean): Promise<FileOpenResult> {
+  async attach(ownerId: number, target: { path: string; within?: string } | { token: string }, force: boolean): Promise<FileOpenResult> {
     let token: string;
     let entry: Entry;
     if ("token" in target) {
@@ -475,8 +534,23 @@ export class FileService {
       entry = this.entry(ownerId, token);
     } else {
       ({ token, entry } = this.issue(ownerId, target.path));
+      entry.nameOnly = true;
+      const within = target.within === undefined ? null : folderAt(target.within);
+      if (within) entry.within = within;
     }
-    return this.openEntry(ownerId, token, entry, force, false);
+    const result = await this.openEntry(ownerId, token, entry, force, false);
+    return result.kind === "error" ? { kind: "error", error: withoutPlace(result.error, entry.path) } : result;
+  }
+
+  /** The folder the files have to lie in that this project names, for a project that was opened from a part; undefined for every other one. Kept with the path, never sent to the page. */
+  withinOf(ownerId: number, token: string): string | undefined {
+    const within = this.tables.get(ownerId)?.get(token)?.within;
+    return within && pathOf(within);
+  }
+
+  /** When a file was changed, without going where the program does not go by itself (source-files.ts). */
+  async glance(path: string): ReturnType<SourceFiles["glance"]> {
+    return this.options.sources?.glance(path) ?? { state: "unknown" };
   }
 
   /**
@@ -502,21 +576,27 @@ export class FileService {
       return { kind: "error", error };
     };
 
-    let info: FileInfo;
-    try {
-      info = await fs.stat(path);
-    } catch (error) {
-      return fail(readError(error, path), false);
+    if (entry.source) {
+      const obstacle = await this.sources.obstacle(entry.source);
+      if (obstacle) return fail(obstacle, false);
+    } else {
+      let info: FileInfo;
+      try {
+        info = await fs.stat(path);
+      } catch (error) {
+        return fail(readError(error, path), false);
+      }
+      if (!info.isFile) return fail(readError(systemError("EISDIR", "The chosen path is not a file."), path), false);
+      if (readBytes && info.size > this.options.maxFileBytes) return fail(sizeError(info.size, this.options.maxFileBytes, path), false);
     }
-    if (!info.isFile) return fail(readError(systemError("EISDIR", "The chosen path is not a file."), path), false);
-    if (readBytes && info.size > this.options.maxFileBytes) return fail(sizeError(info.size, this.options.maxFileBytes, path), false);
 
     let lockedNow = false;
     if (entry.lock !== "held") {
-      const outcome = await this.acquireLock(path, force);
+      // "Open anyway" for the file of a part is a click of the user as well.
+      const outcome = await this.acquireLock(path, force && (!entry.source || this.sources.justActed(ownerId)));
       if (outcome.kind === "foreign") {
         // The entry stays (unbound) so that the page can continue with force or give up with release.
-        return { kind: "locked", token, displayName: basename(path), displayPath: path, holder: outcome.holder };
+        return { kind: "locked", token, displayName: basename(path), displayPath: shownPath(entry), holder: outcome.holder };
       }
       entry.lock = outcome.kind;
       lockedNow = outcome.kind === "held";
@@ -524,14 +604,14 @@ export class FileService {
 
     let bytes: Uint8Array = new Uint8Array();
     if (readBytes) {
-      const read = await this.readLimited(path, this.options.maxFileBytes);
+      const read = entry.source ? await this.sources.content(entry.source) : await this.readLimited(path, this.options.maxFileBytes);
       if (!read.ok) return fail(read.error, lockedNow);
       bytes = read.bytes;
       this.lastDir = dirname(path);
     }
 
     entry.bound = true;
-    return { kind: "opened", token, displayName: basename(path), displayPath: path, bytes, lock: entry.lock ?? "unavailable" };
+    return { kind: "opened", token, displayName: basename(path), displayPath: shownPath(entry), bytes, lock: entry.lock ?? "unavailable" };
   }
 
   /** Reads a whole file whose size was checked before; one that grew beyond the limit since then is refused all the same. */
@@ -552,10 +632,10 @@ export class FileService {
 
   /**
    * A file to import, chosen in the open dialog: read like a mesh file (a real file, its size before and after reading), no token, no lock, no folder in
-   * what the page gets. What the file is, the page finds out from its content.
+   * what the page gets. What the file is, the page finds out from its content. A project file gets a source key: the user chose it here, on this computer.
    */
-  private async readImport(path: string): Promise<FileOpenResult> {
-    const { fs } = this.options;
+  private async readImport(ownerId: number, path: string): Promise<FileOpenResult> {
+    const { fs, sources } = this.options;
     const maxBytes = this.options.maxImportBytes ?? this.options.maxMeshBytes;
     const failed = (error: FileError): FileOpenResult => ({ kind: "error", error: withoutFolder(error, path) });
     let info: FileInfo;
@@ -566,10 +646,59 @@ export class FileService {
     }
     if (!info.isFile) return failed(readError(systemError("EISDIR", "The chosen path is not a file."), path));
     if (info.size > maxBytes) return failed(sizeError(info.size, maxBytes, path));
+    const seen = extname(path).toLowerCase() === PROJECT_FILE_EXTENSION ? await sources?.choose(path) : null;
     const read = await this.readLimited(path, maxBytes);
     if (!read.ok) return failed(read.error);
     this.lastDir = dirname(path);
-    return { kind: "imported", displayName: basename(path), bytes: read.bytes };
+    return { kind: "imported", displayName: basename(path), bytes: read.bytes, ...(sources && seen ? { source: sources.chosen(ownerId, seen) } : {}) };
+  }
+
+  // ---- the files of linked parts ------------------------------------------------------------------------------
+
+  private get sources(): SourceFiles {
+    const { sources } = this.options;
+    if (!sources) throw new Error("This program keeps no places of files.");
+    return sources;
+  }
+
+  /** The path of the project a request names by its token; null for one that was never saved. */
+  private projectPath(ownerId: number, token: string | null): string | null {
+    return token === null ? null : this.project(ownerId, token).path;
+  }
+
+  private project(ownerId: number, token: string): Entry {
+    const entry = this.entry(ownerId, token);
+    if (!entry.bound) throw new Error("This file token is not open in this window.");
+    return entry;
+  }
+
+  async lookAtSources(ownerId: number, request: SourceLookRequest): Promise<SourceLook[]> {
+    const project = request.token === null ? null : this.project(ownerId, request.token);
+    return this.sources.look(ownerId, project?.path ?? null, request, project?.within ?? null);
+  }
+
+  async rememberSource(ownerId: number, request: SourceRememberRequest): Promise<SourceRemembered> {
+    return this.sources.remember(ownerId, request);
+  }
+
+  async sourceFolders(ownerId: number, request: SourceFoldersRequest): Promise<SourceFolder[]> {
+    const project = this.projectPath(ownerId, request.token);
+    return this.sources.folders(ownerId, project, request.from === undefined ? project : this.projectPath(ownerId, request.from), request.files);
+  }
+
+  async readSource(ownerId: number, source: string): Promise<SourceRead> {
+    return this.sources.read(ownerId, source);
+  }
+
+  /** Opens the file of a linked part as the project of the window: token, lock and "locked" answer like after the dialog. */
+  async openSource(ownerId: number, source: string): Promise<FileOpenResult> {
+    const seen = this.sources.toOpen(ownerId, source);
+    if ("code" in seen) return { kind: "error", error: seen };
+    const { token, entry } = this.issue(ownerId, pathOf(seen.place));
+    entry.source = seen;
+    entry.nameOnly = true;
+    if (seen.within) entry.within = seen.within;
+    return this.openEntry(ownerId, token, entry, false, true);
   }
 
   // ---- mesh files ---------------------------------------------------------------------------------------------
@@ -621,6 +750,7 @@ export class FileService {
       for (;;) {
         const picked = await dialogs.save(ownerId, { labels: request.labels, defaultPath });
         if (picked === null) return { kind: "cancelled" };
+        this.options.input?.acted(ownerId);
         path = withProjectExtension(picked);
         // The dialog's own overwrite question covered the name the user typed. When we append the extension ("part.v2"
         // becomes "part.v2.hcube") the file we would write is another one, and may exist: ask the dialog again with that
@@ -637,7 +767,7 @@ export class FileService {
     if (entry.lock !== "held") {
       const outcome = await this.acquireLock(path, request.force === true);
       if (outcome.kind === "foreign") {
-        return { kind: "locked", token, displayName: basename(path), displayPath: path, holder: outcome.holder };
+        return { kind: "locked", token, displayName: basename(path), displayPath: shownPath(entry), holder: outcome.holder };
       }
       entry.lock = outcome.kind;
       lockedNow = outcome.kind === "held";
@@ -652,12 +782,12 @@ export class FileService {
       }
       if (!wasBound) this.tables.get(ownerId)?.delete(token);
       const failure: FileError = { ...classifyWriteError(error), path };
-      this.options.log(`Speichern fehlgeschlagen (${failure.code}, ${failure.systemCode || "ohne Systemcode"}): ${failure.systemText}`);
-      return { kind: "error", error: failure };
+      this.options.log(`Speichern fehlgeschlagen (${failure.code}, ${failure.systemCode || "ohne Systemcode"}): ${logText(error)}`);
+      return { kind: "error", error: entry.nameOnly ? withoutPlace(failure, path) : failure };
     }
     entry.bound = true;
     this.lastDir = dirname(path);
-    return { kind: "saved", token, displayName: basename(path), displayPath: path, lock: entry.lock ?? "unavailable" };
+    return { kind: "saved", token, displayName: basename(path), displayPath: shownPath(entry), lock: entry.lock ?? "unavailable" };
   }
 
   private async exists(path: string): Promise<boolean> {
@@ -684,6 +814,7 @@ export class FileService {
 
   /** The window is gone: every token and lock it held. */
   async releaseOwner(ownerId: number): Promise<void> {
+    this.options.sources?.releaseOwner(ownerId);
     const table = this.tables.get(ownerId);
     if (!table) return;
     this.tables.delete(ownerId);
@@ -696,10 +827,11 @@ export class FileService {
     const ours: Array<[string, LockRecord]> = [...this.releasingLocks, ...[...this.heldLocks].map(([path, held]): [string, LockRecord] => [path, held.record])];
     for (const [lockPath, record] of ours) {
       try {
+        if (fs.isLinkSync(lockPath)) continue;
         const current = parseLockRecord(fs.readFileSync(lockPath));
         if (current && sameRecord(current, record)) fs.unlinkSync(lockPath);
       } catch (error) {
-        if (errorCode(error) !== "ENOENT") log(`Sperrdatei beim Beenden nicht entfernt (${errorCode(error) || "Fehler"}): ${errorText(error)}`);
+        if (errorCode(error) !== "ENOENT") log(`Sperrdatei beim Beenden nicht entfernt (${errorCode(error) || "Fehler"}): ${logText(error)}`);
       }
     }
     this.heldLocks.clear();
@@ -715,16 +847,7 @@ export class FileService {
  */
 export async function writeFileAtomically(ports: { fs: FsPort; system: SystemPort }, target: string, bytes: Uint8Array): Promise<void> {
   const { fs, system } = ports;
-  let existing: FileInfo | null = null;
-  try {
-    existing = await fs.stat(target);
-  } catch (error) {
-    if (errorCode(error) !== "ENOENT") throw error;
-  }
-  // A rename would replace a read-only file on some systems and fail on others; refuse in a way the user can act on.
-  if (existing && !existing.isFile) throw systemError("EISDIR", "The target is a folder, not a file.");
-  if (existing?.readOnly) throw systemError("EACCES", "The file has the read-only attribute.");
-
+  await requireReplaceable(fs, target);
   const temp = join(dirname(target), `~${basename(target)}.${system.randomHex(4)}.tmp`);
   let created = false;
   try {
@@ -744,14 +867,35 @@ export async function writeFileAtomically(ports: { fs: FsPort; system: SystemPor
   }
 }
 
-async function renameWithRetries(ports: { fs: FsPort; system: SystemPort }, from: string, to: string): Promise<void> {
+/** Throws when a new file cannot take the place of the target: it is a folder, or a file with the read-only attribute. A missing target is fine. */
+export async function requireReplaceable(fs: Pick<FsPort, "stat">, target: string): Promise<void> {
+  let existing: FileInfo;
+  try {
+    existing = await fs.stat(target);
+  } catch (error) {
+    if (errorCode(error) === "ENOENT") return;
+    throw error;
+  }
+  // A rename would replace a read-only file on some systems and fail on others; refuse in a way the user can act on.
+  if (!existing.isFile) throw systemError("EISDIR", "The target is a folder, not a file.");
+  if (existing.readOnly) throw systemError("EACCES", "The file has the read-only attribute.");
+}
+
+/**
+ * Renames over the target, and tries again while another program (a virus scanner, a preview) holds it for a moment. When it stays refused, the error
+ * says whether the target is in use or the permission is missing (classifyWriteError).
+ */
+export async function renameWithRetries(ports: { fs: Pick<FsPort, "rename" | "heldByOther">; system: Pick<SystemPort, "sleep"> }, from: string, to: string): Promise<void> {
   for (let attempt = 0; ; attempt++) {
     try {
       await ports.fs.rename(from, to);
       return;
     } catch (error) {
       const code = errorCode(error);
-      if ((code !== "EBUSY" && code !== "EPERM") || attempt >= RENAME_RETRIES) throw error;
+      if ((code !== "EBUSY" && code !== "EPERM") || attempt >= RENAME_RETRIES) {
+        if ((code === "EPERM" || code === "EACCES") && (await ports.fs.heldByOther(to))) throw new TargetInUseError(error);
+        throw error;
+      }
       await ports.system.sleep(RENAME_RETRY_DELAY_MS);
     }
   }
@@ -774,6 +918,11 @@ function isImportPath(path: string): boolean {
 
 function withoutFolder(error: FileError, path: string): FileError {
   return { ...error, path: basename(path), systemText: error.systemText.replaceAll(path, basename(path)) };
+}
+
+/** The same, without the folder also where the system names another file in it (the temporary one of a save). */
+function withoutPlace(error: FileError, path: string): FileError {
+  return { ...error, path: basename(path), systemText: error.systemText.replaceAll(join(dirname(path), "/"), "").replaceAll(dirname(path), "") };
 }
 
 /** The save dialog adds the extension by itself on some systems and not on others; a project always ends in .hcube. */

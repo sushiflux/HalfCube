@@ -6,6 +6,7 @@ import type { DevHooks } from "../../screens/main/main-model.ts";
 import { entityOf, extrudeHandle, faceByName, faceHandle, handleToDistance, hasPlanarFace, inputFacePlane, offeredProfiles, profileRefOf } from "../../screens/main/profile-bridge.ts";
 import { profileNumber } from "../../screens/main/profile-catalogue.ts";
 import { useEscapeToCancel } from "../../ui/feature-dialog/index.ts";
+import { inDocument, viewFromDocument, viewInDocument } from "../../viewport/document-view.ts";
 import { bodyCommandView } from "../../viewport/sketch/body-command-view.ts";
 import type { SketchFeature } from "../../document/types.ts";
 import { datumPick } from "../construction-common/pick.ts";
@@ -25,6 +26,7 @@ import { beginFromSketch, extrudeSeed } from "./extrude-key.ts";
 import { faceBodyOffered, joinPreviewHidesTarget } from "./extrude-operation.ts";
 import { useExtrudeCommand } from "./use-extrude-command.ts";
 import { useExtrudeKey } from "./use-extrude-key.ts";
+import { workspaceAllows } from "../../screens/main/workspace-lock.ts";
 
 function useExtrudeStep(ctx: StepUiContext): StepCommandUi {
   const { model, workspace, doc, modelView, engineReady, t, decimalComma, viewport, viewportRef, catalogue, editor, sketchView, finishing, setFinishing } = ctx;
@@ -105,7 +107,10 @@ function useExtrudeStep(ctx: StepUiContext): StepCommandUi {
       return;
     }
     // The camera turn is worked out while the sketch is still open (its lines are part of what the view fits), and applied once the command has started.
-    const turn = viewportRef.current && sketchView ? bodyCommandView(viewportRef.current, sketchView, viewBeforeSketch.current?.view ?? null) : null;
+    const viewport = viewportRef.current;
+    const before = viewBeforeSketch.current?.view;
+    // Kept in the coordinates of the document: a sketch that ends can leave the part it lies in, and the view changes its coordinates then.
+    const turn = viewport && sketchView ? viewInDocument(viewport, bodyCommandView(viewport, sketchView, before ? viewFromDocument(viewport, before) : null)) : null;
     setFinishing(true);
     let finished = false;
     try {
@@ -128,7 +133,7 @@ function useExtrudeStep(ctx: StepUiContext): StepCommandUi {
       const only = areas.length === 1 ? areas[0] : undefined;
       // The sketch view looks straight onto the plane, where the height cannot be seen: the camera turns (animated unless motion is reduced),
       // but only when the command really started (it does nothing while the workspace refuses it).
-      beginFromSketch(extrude, only ? { kind: "profile", profile: { sketchId, regionId: only.key } } : null, turn ? () => viewportRef.current?.setView(turn, true) : null);
+      beginFromSketch(extrude, only ? { kind: "profile", profile: { sketchId, regionId: only.key } } : null, turn ? () => viewportRef.current && inDocument(viewportRef.current).setView(turn, true) : null);
     } catch (error) {
       extrude.cancel();
       void report({ title: t("main.errors.extrudeStartTitle"), code: "HC-MAIN-004", text: t("main.errors.extrudeStartText"), error });
@@ -137,6 +142,11 @@ function useExtrudeStep(ctx: StepUiContext): StepCommandUi {
 
   // The key E: in a sketch it ends the sketch and extrudes it, elsewhere it is the toolbar button (a running command is left alone).
   const onExtrudeKey = useCallback(() => {
+    // The key works in sketches too, so it asks the workspace itself (the other tool keys go through the toolbar's state).
+    if (!workspaceAllows(workspace.mode, "tool", "body:extrude")) {
+      showStatus({ text: t("main.workspace.locked"), tone: "warning" });
+      return;
+    }
     if (editor) {
       void extrudeFromSketch();
       return;
@@ -147,7 +157,7 @@ function useExtrudeStep(ctx: StepUiContext): StepCommandUi {
       return;
     }
     start();
-  }, [editor, extrude, extrudeFromSketch, unavailable, showStatus, start]);
+  }, [workspace, t, editor, extrude, extrudeFromSketch, unavailable, showStatus, start]);
   useExtrudeKey(onExtrudeKey);
 
   /** Opens an existing step; with `repick` the dialog starts in the state of "Neu wählen" (the menu entry of a step whose face or area is lost). */
@@ -236,7 +246,7 @@ function useExtrudeStep(ctx: StepUiContext): StepCommandUi {
       }
       // A step being edited may only start from a body an earlier step makes (not its own result, not a later body).
       const state = extrude.getState();
-      if (state.mode === "edit" && !faceBodyOffered(model.document.getSnapshot(), state.featureId, bodyId)) {
+      if (state.mode === "edit" && !faceBodyOffered(model.document.getSnapshot(), state.featureId, bodyId, model.document.activeComponent)) {
         showStatus({ text: t("steps.extrude.faceBodyNotEarlier"), tone: "warning" });
         return;
       }

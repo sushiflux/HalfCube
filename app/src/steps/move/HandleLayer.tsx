@@ -32,6 +32,21 @@ interface Placed {
 
 const samePlace = (a: { x: number; y: number } | null, b: { x: number; y: number } | null): boolean => (a === null || b === null ? a === b : a.x === b.x && a.y === b.y);
 
+/** What the part of the handles under the pointer does, beside the pointer (coordinates of the layer). */
+export function HandleTip({ part, x, y }: { part: MoveHandlePart; x: number; y: number }) {
+  const { t } = useI18n();
+  return (
+    <div
+      role="tooltip"
+      data-testid="move-handle-tip"
+      className="absolute z-10 w-max max-w-[260px] rounded-[4px] border border-line-strong bg-surface px-[9px] py-[5px] text-[12px] leading-[1.35] font-medium text-fg shadow-[0_4px_14px_rgb(0_0_0/0.16)]"
+      style={{ left: x + 14, top: y + 18 }}
+    >
+      {part.kind === "pivot" ? t("steps.move.handlePivotTip") : t(part.kind === "arrow" ? "steps.move.handleArrowTip" : "steps.move.handleRingTip", { axis: AXIS_NAMES[part.axis] })}
+    </div>
+  );
+}
+
 export interface HandleLayerProps {
   viewport: Viewport;
   command: MoveCommand;
@@ -179,7 +194,6 @@ export function HandleLayer({ viewport, command, state, bodies, doc }: HandleLay
     return { editable, value, key: axisKey, scope: documentScope(doc, slot) };
   })();
 
-  const tip = hover && !dragging ? (hover.part.kind === "arrow" ? t("steps.move.handleArrowTip", { axis: AXIS_NAMES[hover.part.axis] }) : hover.part.kind === "ring" ? t("steps.move.handleRingTip", { axis: AXIS_NAMES[hover.part.axis] }) : t("steps.move.handlePivotTip")) : null;
   const angleText = turn ? t("steps.move.handleAngle", { angle: (Math.round(turn.angleDeg * 10) / 10).toString().replace(".", comma ? "," : ".") }) : null;
 
   return (
@@ -227,16 +241,7 @@ export function HandleLayer({ viewport, command, state, bodies, doc }: HandleLay
           {angleText}
         </div>
       ) : null}
-      {tip && hover ? (
-        <div
-          role="tooltip"
-          data-testid="move-handle-tip"
-          className="absolute z-10 w-max max-w-[260px] rounded-[4px] border border-line-strong bg-surface px-[9px] py-[5px] text-[12px] leading-[1.35] font-medium text-fg shadow-[0_4px_14px_rgb(0_0_0/0.16)]"
-          style={{ left: hover.x + 14, top: hover.y + 18 }}
-        >
-          {tip}
-        </div>
-      ) : null}
+      {hover && !dragging ? <HandleTip {...hover} /> : null}
     </div>
   );
 }

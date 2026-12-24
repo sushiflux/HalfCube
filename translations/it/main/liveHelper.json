@@ -119,6 +119,28 @@
             "title": "Aiuto",
             "text": "Il libro apre il manuale al capitolo sugli schizzi. Con il punto interrogativo rivedi questi suggerimenti."
           }
+        },
+        "render": {
+          "renderCamera": {
+            "title": "Che cosa va nell’immagine",
+            "text": "Gira il modello finché ti piace. Ciò che sta nella cornice finisce nell’immagine. Qui scegli la forma e l’angolo di vista."
+          },
+          "renderLight": {
+            "title": "La luce",
+            "text": "Quattro atmosfere da scegliere. In «Regola meglio» giri la luce e la rendi più chiara, morbida o calda."
+          },
+          "renderStart": {
+            "title": "Crea immagine",
+            "text": "Parte subito. Accanto scegli qualità e dimensione. Puoi continuare a costruire mentre l’immagine viene creata."
+          },
+          "renderStrip": {
+            "title": "Le tue immagini",
+            "text": "Qui trovi il modello e tutte le immagini. Un clic passa dall’uno all’altra. Un’immagine pronta si salva o si copia sotto quella grande."
+          },
+          "help": {
+            "title": "Aiuto",
+            "text": "Il libro apre il manuale nel punto in cui ti trovi. Con il punto interrogativo rivedi questi suggerimenti."
+          }
         }
       },
       "settings": {

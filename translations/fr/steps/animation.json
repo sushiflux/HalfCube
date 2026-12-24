@@ -1,0 +1,27 @@
+{
+  "steps": {
+    "animation": {
+      "defaultName": "Animation",
+      "created": "« {name} » créée. Ctrl+Z annule.",
+      "renamed": "S’appelle maintenant « {name} ». Ctrl+Z annule.",
+      "duplicated": "« {name} » est la copie. Ctrl+Z annule.",
+      "deleted": "« {name} » supprimée. Ctrl+Z la rétablit.",
+      "startViewSet": "« {name} » commence maintenant par cette vue. Ctrl+Z annule.",
+      "moveAdded": "Mouvement ajouté. Ctrl+Z annule.",
+      "moveChanged": "Mouvement modifié. Ctrl+Z annule.",
+      "moveDeleted": "Mouvement supprimé. Ctrl+Z le rétablit.",
+      "moveRetargeted": "Le mouvement a une nouvelle cible. Ctrl+Z annule.",
+      "gone": "Cela n’existe plus, par exemple parce que vous avez annulé une modification.",
+      "nameEmpty": "Saisissez un nom.",
+      "nameTooLong": "Le nom est trop long : {limit} caractères au maximum.",
+      "tooManyAnimations": "Pas plus de {limit} animations. Supprimez-en une d’abord.",
+      "tooManyMoves": "Une animation ne peut pas avoir plus de {limit} mouvements.",
+      "needsAngle": "Ce mouvement tourne. Choisissez une liaison qui peut tourner.",
+      "needsDistance": "Ce mouvement glisse. Choisissez une liaison qui peut glisser.",
+      "noTarget": "Ce mouvement n’a pas de cible à choisir.",
+      "noCameraMove": "Ici, la vue ne bouge pas. Ajoutez d’abord une vue ou un plateau tournant.",
+      "notPossible": "Ce n’est pas possible ainsi. Vérifiez le début, la durée et la valeur du mouvement.",
+      "stayBehind": "Les animations appartiennent à leur document et ne sont pas reprises : {count}."
+    }
+  }
+}

@@ -1,0 +1,322 @@
+{
+  "$comment": "Prepared entries for the third-party list of the info view: the components of the photo renderer (render/), which is not part of the program yet. Same form as the entries of notices.sources.json. When the renderer is shipped, its components get 'shipped: true' and 'engine-native' in 'usedIn' in manifest.json and these entries move into notices.sources.json. Until then render/scripts/check-licences.mjs compares them with what is really linked.",
+  "formatVersion": 1,
+  "entries": [
+    {
+      "id": "cycles",
+      "group": "engine",
+      "from": {
+        "kind": "manifest",
+        "id": "cycles"
+      },
+      "purpose": {
+        "de": "Rechnet die fotorealistischen Bilder",
+        "en": "Calculates the photorealistic pictures"
+      },
+      "copyright": {
+        "licenseFiles": {}
+      }
+    },
+    {
+      "id": "embree",
+      "group": "engine",
+      "from": {
+        "kind": "manifest",
+        "id": "embree"
+      },
+      "purpose": {
+        "de": "Findet beim Bildrechnen die getroffenen Flächen",
+        "en": "Finds the surfaces hit by light rays"
+      },
+      "copyright": {
+        "licenseFiles": {}
+      }
+    },
+    {
+      "id": "oidn",
+      "group": "engine",
+      "from": {
+        "kind": "manifest",
+        "id": "oidn"
+      },
+      "purpose": {
+        "de": "Entfernt das Rauschen aus gerechneten Bildern",
+        "en": "Removes the noise from calculated pictures"
+      },
+      "copyright": {
+        "licenseFiles": {}
+      }
+    },
+    {
+      "id": "onetbb",
+      "group": "engine",
+      "from": {
+        "kind": "manifest",
+        "id": "onetbb"
+      },
+      "purpose": {
+        "de": "Verteilt die Bildrechnung auf die Prozessorkerne",
+        "en": "Spreads the picture calculation over the processor cores"
+      },
+      "copyright": {
+        "licenseFiles": {}
+      }
+    },
+    {
+      "id": "openimageio",
+      "group": "engine",
+      "from": {
+        "kind": "manifest",
+        "id": "openimageio"
+      },
+      "purpose": {
+        "de": "Liest Bilder für Oberflächen und Umgebungen und schreibt Bilddateien",
+        "en": "Reads pictures for surfaces and surroundings and writes picture files"
+      },
+      "copyright": {
+        "licenseFiles": {}
+      }
+    },
+    {
+      "id": "opencolorio",
+      "group": "engine",
+      "from": {
+        "kind": "manifest",
+        "id": "opencolorio"
+      },
+      "licenseLabel": {
+        "de": "BSD-3-Clause (Teile BSD-2-Clause und ICC-Lizenz)",
+        "en": "BSD-3-Clause (parts BSD-2-Clause and ICC licence)"
+      },
+      "purpose": {
+        "de": "Farbräume beim Bildrechnen",
+        "en": "Colour spaces for picture calculation"
+      },
+      "note": {
+        "de": "Enthält SampleICC vom International Color Consortium und xxHash. Beide Lizenztexte stehen in THIRD-PARTY.md.",
+        "en": "Contains SampleICC by the International Color Consortium and xxHash. Both licence texts are in THIRD-PARTY.md."
+      },
+      "copyright": {
+        "licenseFiles": {}
+      }
+    },
+    {
+      "id": "openexr",
+      "group": "engine",
+      "from": {
+        "kind": "manifest",
+        "id": "openexr"
+      },
+      "purpose": {
+        "de": "Bilder mit großem Helligkeitsumfang (OpenEXR)",
+        "en": "Pictures with a high brightness range (OpenEXR)"
+      },
+      "copyright": {
+        "licenseFiles": {}
+      }
+    },
+    {
+      "id": "imath",
+      "group": "engine",
+      "from": {
+        "kind": "manifest",
+        "id": "imath"
+      },
+      "purpose": {
+        "de": "Rechenhilfen für OpenEXR",
+        "en": "Maths helpers for OpenEXR"
+      },
+      "copyright": {
+        "licenseFiles": {}
+      }
+    },
+    {
+      "id": "pugixml",
+      "group": "engine",
+      "from": {
+        "kind": "manifest",
+        "id": "pugixml"
+      },
+      "purpose": {
+        "de": "Liest XML in der Bildrechnung",
+        "en": "Reads XML in the picture calculation"
+      },
+      "copyright": {
+        "licenseFiles": {}
+      }
+    },
+    {
+      "id": "fmt",
+      "group": "engine",
+      "from": {
+        "kind": "manifest",
+        "id": "fmt"
+      },
+      "purpose": {
+        "de": "Setzt Texte in OpenImageIO zusammen",
+        "en": "Formats text in OpenImageIO"
+      },
+      "copyright": {
+        "licenseFiles": {}
+      }
+    },
+    {
+      "id": "robin-map",
+      "group": "engine",
+      "from": {
+        "kind": "manifest",
+        "id": "robin-map"
+      },
+      "purpose": {
+        "de": "Schnelle Nachschlagetabellen in OpenImageIO",
+        "en": "Fast lookup tables in OpenImageIO"
+      },
+      "copyright": {
+        "licenseFiles": {}
+      }
+    },
+    {
+      "id": "zlib",
+      "group": "engine",
+      "from": {
+        "kind": "manifest",
+        "id": "zlib"
+      },
+      "purpose": {
+        "de": "Packt und entpackt Bilddaten",
+        "en": "Compresses and expands picture data"
+      },
+      "copyright": {
+        "licenseFiles": {}
+      }
+    },
+    {
+      "id": "minizip-ng",
+      "group": "engine",
+      "from": {
+        "kind": "manifest",
+        "id": "minizip-ng"
+      },
+      "purpose": {
+        "de": "Liest gepackte Farbprofile in OpenColorIO",
+        "en": "Reads packed colour settings in OpenColorIO"
+      },
+      "copyright": {
+        "licenseFiles": {}
+      }
+    },
+    {
+      "id": "libpng",
+      "group": "engine",
+      "from": {
+        "kind": "manifest",
+        "id": "libpng"
+      },
+      "purpose": {
+        "de": "Liest und schreibt PNG-Bilder",
+        "en": "Reads and writes PNG pictures"
+      },
+      "copyright": {
+        "licenseFiles": {}
+      }
+    },
+    {
+      "id": "libjpeg-turbo",
+      "group": "engine",
+      "from": {
+        "kind": "manifest",
+        "id": "libjpeg-turbo"
+      },
+      "purpose": {
+        "de": "Liest und schreibt JPEG-Bilder",
+        "en": "Reads and writes JPEG pictures"
+      },
+      "note": {
+        "de": "Dieses Programm beruht zum Teil auf der Arbeit der Independent JPEG Group.",
+        "en": "This software is based in part on the work of the Independent JPEG Group."
+      },
+      "copyright": {
+        "licenseFiles": {}
+      }
+    },
+    {
+      "id": "libdeflate",
+      "group": "engine",
+      "from": {
+        "kind": "manifest",
+        "id": "libdeflate"
+      },
+      "purpose": {
+        "de": "Packt und entpackt Daten in OpenEXR",
+        "en": "Compresses and expands data in OpenEXR"
+      },
+      "copyright": {
+        "licenseFiles": {}
+      }
+    },
+    {
+      "id": "zstd",
+      "group": "engine",
+      "from": {
+        "kind": "manifest",
+        "id": "zstd"
+      },
+      "purpose": {
+        "de": "Packt und entpackt Daten in Cycles",
+        "en": "Compresses and expands data in Cycles"
+      },
+      "note": {
+        "de": "Wahlweise unter BSD-3-Clause oder GPL-2.0 angeboten; genutzt unter BSD-3-Clause.",
+        "en": "Offered under BSD-3-Clause or GPL-2.0 at choice; used under BSD-3-Clause."
+      },
+      "copyright": {
+        "licenseFiles": {}
+      }
+    },
+    {
+      "id": "expat",
+      "group": "engine",
+      "from": {
+        "kind": "manifest",
+        "id": "expat"
+      },
+      "purpose": {
+        "de": "Liest XML-Farbprofile in OpenColorIO",
+        "en": "Reads XML colour settings in OpenColorIO"
+      },
+      "copyright": {
+        "licenseFiles": {}
+      }
+    },
+    {
+      "id": "yaml-cpp",
+      "group": "engine",
+      "from": {
+        "kind": "manifest",
+        "id": "yaml-cpp"
+      },
+      "purpose": {
+        "de": "Liest Einstellungen in OpenColorIO",
+        "en": "Reads settings in OpenColorIO"
+      },
+      "copyright": {
+        "licenseFiles": {}
+      }
+    },
+    {
+      "id": "pystring",
+      "group": "engine",
+      "from": {
+        "kind": "manifest",
+        "id": "pystring"
+      },
+      "purpose": {
+        "de": "Textfunktionen in OpenColorIO",
+        "en": "Text functions in OpenColorIO"
+      },
+      "copyright": {
+        "licenseFiles": {}
+      }
+    }
+  ]
+}

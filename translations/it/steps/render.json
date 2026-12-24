@@ -1,0 +1,58 @@
+{
+  "steps": {
+    "render": {
+      "error": {
+        "pictureLabel": "Dimensione dell'immagine",
+        "systemLabel": "Messaggio",
+        "e001": {
+          "headline": "Impossibile avviare la parte per il rendering",
+          "text": "La parte del programma che calcola le immagini manca o non si avvia. Nel tuo progetto non è cambiato nulla. Riavvia {product}; se non basta, installalo di nuovo sopra la versione esistente."
+        },
+        "e002": {
+          "headline": "Il rendering è terminato in modo imprevisto",
+          "text": "La parte del programma che calcola le immagini si è arrestata. L'immagine è persa, il tuo progetto è invariato e puoi continuare a lavorare. Riprova; se succede ancora, segnala l'errore."
+        },
+        "e003": {
+          "headline": "La memoria non basta per questa immagine",
+          "text": "Con una dimensione più piccola funziona. Anche chiudere altri programmi può aiutare. Nel tuo progetto non è cambiato nulla."
+        },
+        "e004": {
+          "headline": "Il rendering non rispondeva più",
+          "text": "La parte del programma che calcola le immagini era bloccata ed è stata chiusa. L'immagine è persa, il tuo progetto è invariato. Riprova."
+        },
+        "e005": {
+          "headline": "Il modello è troppo grande per il rendering",
+          "text": "Ha troppe facce o parti, oppure la vista è troppo lontana. Nascondi le parti che non si vedono nell'immagine o avvicinati."
+        },
+        "e006": {
+          "headline": "Questa dimensione dell'immagine non è possibile",
+          "text": "L'immagine avrebbe più pixel di quanti {product} possa renderizzare. Scegli una dimensione più piccola."
+        },
+        "e007": {
+          "headline": "Non c'è nulla da renderizzare",
+          "text": "Nella vista non è visibile alcun corpo. Mostra almeno un corpo."
+        },
+        "e008": {
+          "headline": "Impossibile preparare il modello per l'immagine",
+          "text": "Un corpo non si è potuto suddividere abbastanza finemente per l'immagine, oppure il calcolo del modello al momento non è attivo. Attendi che il modello sia calcolato e riprova."
+        },
+        "e009": {
+          "headline": "Il dispositivo per il rendering ha segnalato un errore",
+          "text": "Non ha completato l'immagine. Il progetto è invariato. Riprova; se non basta, segnala l'errore."
+        },
+        "e010": {
+          "headline": "Impossibile renderizzare l'immagine",
+          "text": "Durante il rendering si è verificato un errore che non dovrebbe accadere. Il tuo progetto è invariato. Riprova; se non basta, segnala l'errore."
+        },
+        "e011": {
+          "headline": "Nel progetto non c'è spazio per altre immagini",
+          "text": "Le immagini arriverebbero a {actual}, il massimo è {allowed}. Elimina le immagini che non ti servono più."
+        },
+        "e012": {
+          "headline": "Il rendering funziona solo nel programma",
+          "text": "La demo nel browser non offre il rendering. Scarica {product} per renderizzare immagini."
+        }
+      }
+    }
+  }
+}

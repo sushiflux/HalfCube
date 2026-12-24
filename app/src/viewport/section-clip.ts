@@ -119,11 +119,14 @@ function outlinePieces(positions: XyzArray, indices: Uint32Array, heights: Float
   return out.slice(0, n);
 }
 
-/** The outline of a body and its fill; null when the plane does not cut the body. `withFill` false leaves the fill out (a cut that is not closed). */
-export function outlineOf(body: Pick<BodyData, "positions" | "indices">, bounds: Bounds, plane: CutPlane, withFill: boolean): Outline | null {
+/**
+ * The outline of a body and its fill; null when the plane does not cut the body. `withFill` false leaves the fill out (a cut that is not closed). `axes`: the
+ * directions it is written in, for a placed body, whose plane is given in its own coordinates but whose hatching has to run like that of the others.
+ */
+export function outlineOf(body: Pick<BodyData, "positions" | "indices">, bounds: Bounds, plane: CutPlane, withFill: boolean, axes = planeAxes(plane.normal)): Outline | null {
   const tolerance = cutTolerance(bounds);
   if (sideOfBounds(bounds, plane, tolerance) !== "cut") return null;
-  const { u, v } = planeAxes(plane.normal);
+  const { u, v } = axes;
   const middle = boundsCenter(bounds);
   const anchor = sub(middle, scale(plane.normal, dot(sub(middle, plane.point), plane.normal)));
   const heights = heightsOf(body.positions, plane, tolerance);

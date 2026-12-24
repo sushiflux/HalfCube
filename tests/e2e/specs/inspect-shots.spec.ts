@@ -11,6 +11,7 @@ import { addAnalysis, bodiesBuilt, boxTriangles, documentWith, entries, floating
 import { capture, restImageDone, VIEWPORT } from "../support/manual-shots.ts";
 import { addSection, clientOf } from "../support/section.ts";
 import { editLastStep, importFile, openImport, runImport } from "../support/import.ts";
+import { openTool } from "../support/tools.ts";
 
 const outDir = process.env.HALFCUBE_REVIEW_SHOTS ?? "";
 const FRONT: V3 = [0.45, -0.75, 0.55];
@@ -41,7 +42,7 @@ test.describe("pictures of the inspect tools", () => {
       await open(overhangScene(), 1);
       await look(page, [0, 0, 20], FRONT, 190);
       const menu = saver(page, cdp, "menue", mode, renderer);
-      await page.getByTestId("tool-analysis").click();
+      await openTool(page, "inspect", "analysis");
       await menu("01-menue");
       await page.keyboard.press("Escape");
       const access = saver(page, cdp, "zugaenglichkeit", mode, renderer);
@@ -196,7 +197,7 @@ test.describe("pictures of the inspect tools", () => {
       await bodiesBuilt(page, 2);
       await page.keyboard.press("Escape");
       await shot("04-netzkoerper");
-      await page.getByTestId("tool-shell").click();
+      await openTool(page, "modify", "shell");
       const at = await clientOf(page, [15, 0, 35]);
       await page.mouse.move(at.x - 4, at.y);
       await page.mouse.click(at.x, at.y);
@@ -265,7 +266,7 @@ test.describe("pictures of the inspect tools", () => {
         await addAnalysis(page, kind);
         await shot(`${lang}-02-${kind}`);
       }
-      await page.getByTestId("tool-analysis").click();
+      await openTool(page, "inspect", "analysis");
       await shot(`${lang}-03-menue`);
       await page.keyboard.press("Escape");
       await page.getByTestId("tool-measure").click();

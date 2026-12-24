@@ -3,7 +3,7 @@
 // with existing ones (features/body_operation.hpp). The whole chain is one wire and is swept in one kernel call per section; the kernel
 // work and the names are in features/pipe_ops.hpp. No sketch regions are used, so the step hides no sketch.
 //
-// Patent rule (Einschätzung, keine Rechtsberatung): the pipe is a sweep of a section along its
+// The pipe is a sweep of a section along its
 // path in one kernel call, never assembled from per-segment partial bodies, and never derived from point clouds or routed round obstacles.
 #include "features/body_operation.hpp"
 #include "features/feature.hpp"

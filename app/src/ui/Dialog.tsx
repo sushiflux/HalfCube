@@ -76,16 +76,17 @@ export function Dialog({
           </h2>
         </CornerTabHeader>
       ) : (
-        <div className="flex items-start gap-3 px-5 pt-4 pb-1">
-          <h2 id={titleId} className="min-w-0 flex-1 pt-1 text-base leading-snug font-semibold [overflow-wrap:anywhere]">
+        // A question has no corner tab; its header has the same height and line as every other window.
+        <div className="flex min-h-12 flex-none items-center border-b border-line px-5 py-3" data-dialog-header="">
+          <h2 id={titleId} className="min-w-0 flex-1 text-base leading-snug font-semibold [overflow-wrap:anywhere]">
             {title}
           </h2>
         </div>
       )}
       {size === "page" ? (
-        <div className="flex min-h-0 flex-1 flex-col px-5 pt-2 text-sm leading-relaxed">{children}</div>
+        <div className="flex min-h-0 flex-1 flex-col px-5 pt-3 text-sm leading-relaxed">{children}</div>
       ) : (
-        <ScrollArea className="px-5 py-2" viewportClassName={cx("text-sm leading-relaxed", size === "xl" || size === "xxl" ? "max-h-[min(66vh,600px)]" : "max-h-[min(60vh,480px)]")}>
+        <ScrollArea className="px-5 pt-3 pb-2" viewportClassName={cx("text-sm leading-relaxed", size === "xl" || size === "xxl" ? "max-h-[min(66vh,600px)]" : "max-h-[min(60vh,480px)]")}>
           {children}
         </ScrollArea>
       )}

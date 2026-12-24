@@ -22,7 +22,7 @@ export const test = base.extend<{ demo: Page }>({
     });
     // The introduction and the hints open over the window at the first start; a test that wants them clears this.
     await page.addInitScript(() => {
-      if (sessionStorage.getItem("halfcube.demo.help.seen") === null) sessionStorage.setItem("halfcube.demo.help.seen", "intro,main,sketch");
+      if (sessionStorage.getItem("halfcube.demo.help.seen") === null) sessionStorage.setItem("halfcube.demo.help.seen", "intro,main,sketch,render");
     });
     await provide(page);
     expect(problems).toEqual([]);

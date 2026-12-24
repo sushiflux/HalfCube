@@ -352,6 +352,7 @@ describe("file commands", () => {
       newDocument: async () => (calls.push("new"), {}),
       open: async (p) => (calls.push(["open", p]), { opened: true }),
       importFile: async () => (calls.push("import"), {}),
+      pickProject: async () => null,
       save: async () => (calls.push("save"), {}),
       saveAs: async (p) => (calls.push(["saveAs", p]), {}),
     };
@@ -370,6 +371,7 @@ describe("file commands", () => {
     commands.workspace.provideFiles({
       newDocument: async () => (calls.push("new"), {}),
       importFile: async () => (calls.push("import"), {}),
+      pickProject: async () => null,
       open: async () => (calls.push("open"), {}),
       save: async () => (calls.push("save"), {}),
       saveAs: async () => (calls.push("saveAs"), {}),

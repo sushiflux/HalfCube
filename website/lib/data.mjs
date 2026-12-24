@@ -222,9 +222,9 @@ export function loadParts() {
   return { ...data, parts, documentFormat: documentFormat() };
 }
 
-/** The file format this working state writes, so the parts must not be newer than it. */
+/** The file format this working state writes the parts with (none of them places a component several times), so a release has to read it. */
 export function documentFormat() {
-  const constant = readJson(repoRoot, "protocol", "engine-protocol.json").constants.find((c) => c.name === "documentFormat");
+  const constant = readJson(repoRoot, "protocol", "engine-protocol.json").constants.find((c) => c.name === "documentFormatPlain");
   return constant.value;
 }
 

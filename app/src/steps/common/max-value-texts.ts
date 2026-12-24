@@ -8,7 +8,7 @@ import type { DocumentSettings } from "../../document/types.ts";
 import { angleDecimalsOf, lengthDecimalsOf, lengthUnitInfo, lengthUnitOf, mmToUnit } from "../../document/units.ts";
 import type { Translate } from "../../i18n/core.ts";
 import type { MaxResult } from "../../model/max-value.ts";
-import type { LimitFieldSpec, LimitSlider } from "../../ui/feature-dialog/index.ts";
+import type { LimitFieldSpec, LimitLineTexts, LimitSlider } from "../../ui/feature-dialog/index.ts";
 
 export type LimitKind = "length" | "angle";
 
@@ -134,6 +134,8 @@ export interface LimitRowInput {
   setText: (text: string) => void;
   /** Without a slider: only the text row (a pair of fields shares one maximum). */
   slider: boolean;
+  /** The value can go below zero although no search down has started yet (a draft angle): the room of the line counts "min." from the start. */
+  below?: boolean;
   /** The place is marked in the view now (the detail stands out); and hovering the detail asks to mark it. */
   hot?: boolean;
   onHover?: (hover: boolean) => void;
@@ -160,6 +162,27 @@ function noteOf(t: Translate, answer: MaxResult | null, f: LimitFormat): { note:
   }
 }
 
+/** The lines a limit row can show at their longest (see LimitFieldSpec.reserve): the values (up to 10 m) with every place that can limit them, and every note. A longer line still wraps. */
+export function lineReserve(t: Translate, f: LimitFormat, below: boolean, lead?: string): LimitLineTexts[] {
+  const front = lead !== undefined ? { lead } : {};
+  const widest = f.kind === "angle" ? 88.888888 : toShown(8888.888888, f);
+  const values: LimitLineTexts = {
+    ...front,
+    ...(below ? { min: t("featureDialog.limit.min", { value: limitText(-widest, f) }) } : {}),
+    max: t("featureDialog.limit.max", { value: limitText(widest, f) }),
+  };
+  const places = [t("featureDialog.limit.edge", { n: 88 }), t("featureDialog.limit.face", { n: 88 }), t("featureDialog.limit.anyEdge"), t("featureDialog.limit.anyFace")];
+  const unknown = t("featureDialog.limit.unknown");
+  return [
+    ...places.map((detail) => ({ ...values, detail })),
+    { ...front, note: t("featureDialog.limit.computing") },
+    { ...front, note: t("featureDialog.limit.open") },
+    { ...front, note: unknown, detail: t("featureDialog.limit.timeLimit") },
+    { ...front, note: unknown, detail: t("featureDialog.limit.none") },
+    { ...front, note: t("featureDialog.limit.unbounded", { bound: limitText(widest, f) }) },
+  ];
+}
+
 /**
  * The `limit` row of a value field. A field that can go below zero (an offset) has both ends; its slider runs from the smallest to the largest
  * value. Where an end has no limit, the slider ends at a round bound (roundBound) without the warning stop.
@@ -179,6 +202,7 @@ export function limitRow(t: Translate, input: LimitRowInput): LimitFieldSpec {
   if (input.hidden !== undefined) spec.hidden = input.hidden;
   if (input.collapse !== undefined) spec.collapse = input.collapse;
   if (input.lead !== undefined) spec.lead = input.lead;
+  spec.reserve = lineReserve(t, f, two || input.below === true, input.lead);
   if (max !== null) spec.max = { text: t("featureDialog.limit.max", { value: limitText(max, f) }), tip: t("featureDialog.limit.maxTip", { value: limitText(max, f) }), onTake: take(max) };
   if (min !== null) spec.min = { text: t("featureDialog.limit.min", { value: limitText(-min, f) }), tip: t("featureDialog.limit.minTip", { value: limitText(-min, f) }), onTake: take(-min) };
 

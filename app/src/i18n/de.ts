@@ -65,6 +65,9 @@ export const de = {
       kernelDone: "Geometriekern bereit",
       solverActive: "Skizzen-Solver wird geprüft",
       solverDone: "Skizzen-Solver bereit",
+      engineSlow:
+        "Das dauert länger als sonst. Nach einem Neustart des PCs oder einem Update prüft Windows oft erst die Programmdateien, danach geht es von selbst weiter.",
+      slow: "Das dauert länger als sonst.",
     },
     panel: {
       startingTitle: "Engine wird gestartet",
@@ -89,15 +92,10 @@ export const de = {
     firstStart: "Erster Start",
     stepIntro: "Das ist {product}",
     stepStart: "Los geht’s",
-    introKicker: "Das ist {product}",
-    pointSketch: "Skizzen mit Abhängigkeiten und Maßen – exakt statt ungefähr",
-    pointBodies: "Daraus Körper: Extrudieren, Drehen, Abrunden, Bohren",
-    pointTimeline: "Die Zeitleiste merkt sich jeden Schritt – alles bleibt änderbar",
-    pointFree: "Kostenlos nutzbar, quelloffen, ohne Konto, deine Dateien gehören dir",
+    pointFree: "Kostenlos, quelloffen, ohne Konto",
     earlyTitle: "Frühphase.",
     earlyText:
       "{product} wächst mit jeder Version. Wenn etwas fehlt oder hakt, klicke oben auf das „i“ und dann auf „Fehler melden“.",
-    startKicker: "Los geht’s",
     startTitle: "Womit möchtest du anfangen?",
     newProject: "Neues Projekt",
     newProjectHint: "Mit einer Skizze auf einer Ebene beginnen",
@@ -107,9 +105,8 @@ export const de = {
     tourHint: "In sechs Schritten zeigt dir {product} die Oberfläche",
     dontShowAgain: "Beim nächsten Start nicht mehr anzeigen",
     stepFeatures: "Das kann diese Version",
-    featuresKicker: "Vorabversion",
-    featuresTitle: "Was diese Vorabversion kann",
-    featuresLead: "Das ist schon drin und lässt sich ausprobieren.",
+    featuresTitle: "Das ist schon drin",
+    featuresLead: "Klicke auf einen Bereich, um mehr zu sehen.",
     featuresTotal: "{entries} in {count} Bereichen",
     allFeatures: "Alle Funktionen anzeigen",
   },
@@ -282,6 +279,7 @@ export const de = {
       groupInspect: "Prüfen",
       groupInsert: "Einfügen",
       moreTools: "{group}: weitere Werkzeuge",
+      moreToolsRunning: "{group}: weitere Werkzeuge, „{tool}“ läuft",
       groupSketch: "Skizzenwerkzeuge",
       sketch: "Skizze",
       revolve: "Drehen",
@@ -366,11 +364,11 @@ export const de = {
       quickLabel: "Schnellstufen",
       quickStep: "Durchsichtigkeit {value} Prozent",
       targetBodies: "{count} Körper",
-      targetComponent: "{name} · alle Vorkommen",
+      targetComponent: "{name} · an allen Stellen",
       noteRest: "Esc stellt den alten Wert wieder her. Übernommen wird beim Schließen des Menüs.",
       notePending: "Vorschau: noch nichts übernommen. Beim Schließen des Menüs gilt der Wert, Esc verwirft ihn.",
       noteMixed: "Ein Wert für alle {count} Körper. Jetzt: {list}.",
-      noteComponent: "Gilt für alle Körper in {name}, auch in allen Vorkommen.",
+      noteComponent: "Gilt für alle Körper in {name}, an allen Stellen, an denen es eingesetzt ist.",
     },
     context: {
       activeComponent: "Aktive Komponente",
@@ -979,7 +977,9 @@ export const de = {
       openTitle: "Projekt öffnen",
       saveTitle: "Projekt speichern",
       filterName: "{product}-Projekt",
+      partTitle: "Teil aus Datei: Datei wählen",
       importFilterName: "STEP, IGES, 3MF, STL, OBJ",
+      importProjectFilterName: "{product}-Projekt, STEP, IGES, 3MF, STL, OBJ",
     },
     import: {
       bodyName: "Körper {n}",
@@ -988,7 +988,8 @@ export const de = {
         title: "{name} importiert",
         components: "Komponenten aus der Datei: {count}, mit ihren Namen und ihrer Gliederung.",
         repeated:
-          "Mehrfach vorkommende Teile und Baugruppen: {count} weitere Vorkommen. Jedes ist eine eigene Komponente mit eigenen Körpern; was du an einer änderst, ändert die anderen nicht.",
+          "Mehrfach vorhandene Teile und Baugruppen, weitere Stellen: {count}. Jede ist eine eigene Komponente mit eigenen Körpern; was du an einer änderst, ändert die anderen nicht.",
+        repeatedEqual: "Mehrfach vorhandene Teile und Baugruppen, weitere Stellen: {count}. Sie sind gleiche Teile; was du an einem änderst, gilt für alle gleichen.",
         folded: "Zu tief verschachtelt (höchstens {max} Ebenen): {count} Komponenten wurden mit der darüber zusammengelegt. Ihre Körper sind alle da.",
         flattened: "Komponenten in der Datei: {count}. Ihre Körper stehen an ihrem Platz; die Gliederung wird nicht übernommen, weil du es so gewählt hast.",
         skipped: "Ausgelassen: {count} Formen, die keine Körper sind (offene Flächen, Kurven oder Punkte).",
@@ -1094,6 +1095,7 @@ export const de = {
       e003: {
         headline: "{name} ist keine {product}-Projektdatei",
         text: "{product} erkennt seine Dateien am Inhalt, nicht an der Endung. Diese Datei hat den erwarteten Aufbau nicht. Es wurde nichts geändert.",
+        textPart: "Ein Teil aus Datei braucht eine {product}-Projektdatei (.hcube). Diese Datei ist keine. Es wurde nichts geändert.",
       },
       e004: {
         headline: "{name} ist beschädigt",
@@ -1137,7 +1139,7 @@ export const de = {
       },
       e009: {
         headline: "{name} lässt sich nicht importieren",
-        text: "Nach ihrem Inhalt ist die Datei weder STEP noch IGES noch 3MF, egal was ihre Endung sagt. Es wurde nichts geändert. Ein {product}-Projekt öffnest du mit der Endung .hcube.",
+        text: "Nach ihrem Inhalt ist die Datei weder STEP, IGES, 3MF, STL oder OBJ noch ein {product}-Projekt, egal was ihre Endung sagt. Es wurde nichts geändert.",
       },
       e017: {
         headline: "{name} konnte nicht importiert werden",
@@ -1148,6 +1150,14 @@ export const de = {
       e018: {
         headline: "Die Datei wurde nicht importiert",
         text: "Zusammen mit den Netzdateien des Dokuments wäre die Projektdatei zu groß. Es wurde nichts geändert.",
+      },
+      e019: {
+        headline: "{name} wurde nicht eingefügt",
+        text: "Das Dokument ließe sich mit dem Inhalt der Datei nicht berechnen. Es wurde nichts geändert. Unter „Technische Details“ steht der genaue Grund.",
+        textLimit: "Zusammen mit dem Inhalt der Datei würde das Dokument eine Grenze überschreiten: {what}, dann {actual}, erlaubt {allowed}. Es wurde nichts geändert.",
+        textDepth: "Die Komponenten lägen dann {actual} Ebenen tief, erlaubt sind {allowed}. Wähle eine Komponente, die höher liegt. Es wurde nichts geändert.",
+        textMaterials: "Das Dokument hätte dann {actual} Materialien, erlaubt sind {allowed}. Es wurde nichts geändert.",
+        textAppearances: "Das Dokument hätte dann {actual} Darstellungen, erlaubt sind {allowed}. Es wurde nichts geändert.",
       },
       e015: {
         headlineMesh: "{name} konnte nicht gespeichert werden: Eine Netzdatei fehlt",
@@ -1185,6 +1195,10 @@ export const de = {
       historyBytes: "Größe der Verlaufsdatei",
       thumbnailBytes: "Größe des Vorschaubilds",
       thumbnailPixels: "Breite oder Höhe des Vorschaubilds",
+      pictureCount: "Anzahl der gerenderten Bilder",
+      pictureBytes: "Größe eines gerenderten Bilds",
+      picturesBytes: "Größe aller gerenderten Bilder zusammen",
+      picturePixels: "Breite oder Höhe eines gerenderten Bilds",
       unpackedBytes: "Gesamtgröße nach dem Entpacken",
       compressionRatio: "Kompressionsverhältnis eines Eintrags",
       jsonDepth: "Verschachtelungstiefe der JSON-Texte",
@@ -1205,7 +1219,7 @@ export const de = {
       shapeBytes: "Größe der Formdatei eines Basisschritts",
       importBodies: "Anzahl der Körper einer importierten Datei",
       importFaces: "Anzahl der Flächen aller Körper einer importierten Datei",
-      importComponents: "Anzahl der Baugruppen und Teile mit allen Vorkommen",
+      importComponents: "Anzahl der Baugruppen und Teile, jede Stelle zählt",
       assemblyDepth: "Verschachtelungstiefe der Baugruppen einer importierten Datei",
       solverGroupHint:
         "Eine so große zusammenhängende Gruppe würde der Löser nur sehr langsam lösen. Teile die Skizze auf oder entferne Abhängigkeiten, die ihre Teile miteinander verbinden (etwa Abhängigkeiten an Kopien einer Anordnung).",

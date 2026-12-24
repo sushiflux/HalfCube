@@ -1,0 +1,37 @@
+{
+  "steps": {
+    "explode": {
+      "title": "Vista esplosa",
+      "buttonTip": "Vista esplosa · separa tutto per guardarlo",
+      "buttonOnTip": "Vista esplosa · attiva, un clic ricompone tutto",
+      "buttonBusy": "Vista esplosa · non disponibile finché è aperto uno schizzo o una funzione",
+      "viewOnly": "Solo da guardare: tutto resta costruito com’è.",
+      "slider": "Quanto separare",
+      "sliderValue": "{value} per cento",
+      "percent": "Vista esplosa in percentuale",
+      "percentEmpty": "Inserisci un numero da 0 a 100.",
+      "percentNotNumber": "Solo un numero, ad esempio 60.",
+      "percentRange": "Solo da 0 a 100 %.",
+      "lines": "Linee guida",
+      "linesTip": "Le linee tratteggiate mostrano dove va ogni parte",
+      "depth": "Che cosa si separa",
+      "depthOne": "Un livello",
+      "depthOneTip": "Si separano solo le parti principali, ognuna resta intera",
+      "depthAll": "Tutto",
+      "depthAllTip": "Ogni parte e ogni corpo va per conto suo",
+      "reset": "Ripristina",
+      "resetTip": "Toglie tutto ciò che hai trascinato a mano",
+      "resetNone": "Nulla è stato trascinato a mano",
+      "handles": "Frecce per trascinare oltre la parte scelta",
+      "offset": "Trascinato a mano lungo {axis}",
+      "status": "Vista esplosa {value} % · solo vista",
+      "nothing": "Qui non c’è nulla da separare: servono almeno due corpi.",
+      "fixed": "“{name}” è fissa e resta al suo posto. Puoi trascinare i suoi corpi uno alla volta: fai di nuovo clic sulla parte.",
+      "dragged": "“{name}” trascinato a mano. Ctrl+Z annulla.",
+      "draggedWith": "“{name}” trascinato a mano. Ciò che vi è collegato lo segue. Ctrl+Z annulla.",
+      "tooFar": "Non può andare così lontano. Trascina di meno.",
+      "resetDone": "Tutto è tornato dove lo mette la vista esplosa. Ctrl+Z recupera ciò che hai trascinato.",
+      "pasteClosed": "Non si può incollare nella vista esplosa. Ricomponila prima con Esc."
+    }
+  }
+}

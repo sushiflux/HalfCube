@@ -158,16 +158,12 @@ export class PrintService {
     const { cacheDir, cacheFs, fs, system, log } = this.options;
     const fileName = printFileName(request.documentName);
     const filePath = join(cacheDir, fileName);
-    let existed = false;
     try {
       await cacheFs.mkdirp(cacheDir);
-      existed = await this.options.isFile(filePath);
       await writeFileAtomically({ fs, system }, filePath, request.bytes);
     } catch (error) {
       const failure = classifyWriteError(error);
-      // A file of the last print that the slicer still holds open refuses the rename with EPERM or EBUSY: that is "in use", not "no rights".
-      const inUse = existed && (failure.systemCode === "EPERM" || failure.systemCode === "EBUSY");
-      const code = inUse ? "HC-PRINT-004" : (WRITE_CODE[failure.code] ?? "HC-PRINT-005");
+      const code = WRITE_CODE[failure.code] ?? "HC-PRINT-005";
       log(`3D drucken: Datei nicht geschrieben (${code}, ${failure.systemCode || "ohne Systemcode"}): ${failure.systemText}`);
       return { kind: "error", error: { code, systemCode: failure.systemCode, systemText: failure.systemText, path: filePath } };
     }

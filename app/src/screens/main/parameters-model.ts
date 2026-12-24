@@ -20,6 +20,7 @@ import { MAX_PARAMETER_COMMENT_CHARS } from "../../engine/generated/protocol.ts"
 import type { Translate } from "../../i18n/core.ts";
 import { quantityErrorText } from "../../model/texts.ts";
 import { bindingFieldText, bindingRefusalText } from "../../model/expression-texts.ts";
+import { lockedPart, type LinkedRefusal } from "../../document/link-lock.ts";
 
 export type RowGroup = "favorite" | "user" | "model";
 export const ROW_GROUPS: readonly RowGroup[] = ["favorite", "user", "model"];
@@ -46,8 +47,10 @@ export interface ParameterRow {
   quantity: ModelValueKind;
   comment: string;
   favorite: boolean;
-  /** The row cannot be edited now: a sketch is open and owns the values of its sketch (model values only). */
+  /** The row cannot be edited now: a sketch is open and owns the values of its sketch (model values only), or it belongs to a part from a file. */
   locked: boolean;
+  /** Set for a parameter or a value of a part that comes from a file: it is changed in that file, never here. */
+  linked?: LinkedRefusal;
 }
 
 export interface ParameterRows {
@@ -104,6 +107,8 @@ export function buildRows(doc: HalfCubeDocument, options: RowOptions): Parameter
       favorite: p.favorite === true,
       locked: false,
     };
+    const linked = lockedPart(doc, p.id);
+    if (linked) Object.assign(row, { linked, locked: true });
     rows[row.group].push(row);
     rows.all.push(row);
   }
@@ -124,6 +129,8 @@ export function buildRows(doc: HalfCubeDocument, options: RowOptions): Parameter
       favorite: false,
       locked: options.sketchOpen,
     };
+    const linked = lockedPart(doc, v.feature);
+    if (linked) Object.assign(row, { linked, locked: true });
     rows.model.push(row);
     rows.all.push(row);
   }

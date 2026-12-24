@@ -128,6 +128,11 @@ add_library(halfcube_engine_core STATIC
     src/kernel/kernel_selftest.cpp
     src/kernel/surface_mesher.cpp
     src/model/document.cpp
+    src/model/occurrences.cpp
+    src/model/animations.cpp
+    src/model/links.cpp
+    src/model/joints.cpp
+    src/model/placement.cpp
     src/model/profiles.cpp
     src/model/profile_curves.cpp
     src/model/shape_tools.cpp
@@ -183,6 +188,11 @@ file(GLOB HC_SKETCH_OPS_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/s
 list(SORT HC_SKETCH_OPS_SOURCES)
 target_sources(halfcube_engine_core PRIVATE ${HC_SKETCH_OPS_SOURCES})
 
+# assembly.solve (src/assembly/solve.hpp): every source of the module is compiled in. It uses Eigen only, no kernel.
+file(GLOB HC_ASSEMBLY_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/assembly/*.cpp")
+list(SORT HC_ASSEMBLY_SOURCES)
+target_sources(halfcube_engine_core PRIVATE ${HC_ASSEMBLY_SOURCES})
+
 # The commands that only look at built bodies (src/inspect/commands.hpp), one source for each, mesh files (src/mesh) and the export of
 # bodies and sketches (src/export): every source of these modules is compiled in.
 file(GLOB HC_INSPECT_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/inspect/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/mesh/*.cpp"
@@ -195,7 +205,7 @@ if(NOT HALFCUBE_FILE_EXCHANGE)
     endif()
     list(FILTER HC_INSPECT_SOURCES EXCLUDE REGEX "/src/export/")
     list(FILTER HC_INSPECT_SOURCES EXCLUDE REGEX "/src/mesh/(stl_reader|obj_reader|threemf_reader|xml_scan)\\.cpp$")
-    list(FILTER HC_INSPECT_SOURCES EXCLUDE REGEX "/src/exchange/(cad_reader|external_references|format_detect|iges_check|iges_source|reference_count|shape_file)\\.cpp$")
+    list(FILTER HC_INSPECT_SOURCES EXCLUDE REGEX "/src/exchange/(cad_reader|external_references|format_detect|iges_check|iges_source|reference_count|shape_file|step_check)\\.cpp$")
     list(APPEND HC_INSPECT_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/without_exchange.cpp")
 endif()
 list(SORT HC_INSPECT_SOURCES)
@@ -205,7 +215,7 @@ target_include_directories(halfcube_engine_core PUBLIC
     "${CMAKE_BINARY_DIR}/generated")
 target_include_directories(halfcube_engine_core SYSTEM PUBLIC ${OpenCASCADE_INCLUDE_DIR})
 # hc::boost: Beast's zlib port (deflate and inflate of project files), Hash2 (SHA-256) and CRC, all header-only.
-target_link_libraries(halfcube_engine_core PUBLIC ${HC_OCCT_LIBS} hc::json PRIVATE hc::planegcs hc::boost)
+target_link_libraries(halfcube_engine_core PUBLIC ${HC_OCCT_LIBS} hc::json PRIVATE hc::planegcs hc::eigen hc::boost)
 target_compile_options(halfcube_engine_core PRIVATE ${HC_WARNING_FLAGS} PUBLIC ${HC_PLATFORM_FLAGS})
 target_compile_definitions(halfcube_engine_core PRIVATE "HC_BUILD_TYPE=\"$<CONFIG>\""
     PUBLIC $<$<BOOL:${HALFCUBE_TEST_COMMANDS}>:HALFCUBE_TEST_COMMANDS=1>)
@@ -244,17 +254,34 @@ if(NOT EMSCRIPTEN)
         # DLLs. That lets it link with /DEPENDENTLOADFLAG:0x800 (LOAD_LIBRARY_SEARCH_SYSTEM32): Windows resolves its imports
         # (USERENV.dll and the rest) from System32 only and never from the launcher's own folder. With the shared runtime it could
         # not: the installed program ships the VC++ runtime next to the engine (scripts/build-installer.ps1), not in System32. The
-        # engine itself keeps the default search, it loads OCCT and that runtime from its folder.
+        # engine itself loads OCCT and that runtime from its folder, so it searches there and in System32, and nowhere else (below).
         add_executable(halfcube-engine-sandbox src/platform/sandbox_main.cpp src/sandbox/sandbox_policy.cpp src/sandbox/sandbox_win.cpp)
         target_include_directories(halfcube-engine-sandbox PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
         target_link_libraries(halfcube-engine-sandbox PRIVATE advapi32 userenv ole32)
         target_compile_options(halfcube-engine-sandbox PRIVATE ${HC_WARNING_FLAGS})
-        target_compile_definitions(halfcube-engine-sandbox PRIVATE "HC_ENGINE_FILE_NAME=L\"$<TARGET_FILE_NAME:halfcube-engine>\"")
+        target_compile_definitions(halfcube-engine-sandbox PRIVATE "HC_ENGINE_FILE_NAME=L\"$<TARGET_FILE_NAME:halfcube-engine>\""
+            "HC_RENDER_FILE_NAME=L\"halfcube-render.exe\"")
         set_target_properties(halfcube-engine-sandbox PROPERTIES MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
         if(MSVC)
-            target_link_options(halfcube-engine-sandbox PRIVATE "/DEPENDENTLOADFLAG:0x800")
+            # Control Flow Guard: a call through a pointer ends the launcher when it does not go to the start of a function. Not for the engine: the guard
+            # ends a process at once, past the handlers that turn a fault of the kernel into an answer (exit code 12) and write the crash note.
+            target_compile_options(halfcube-engine-sandbox PRIVATE /guard:cf)
+            target_link_options(halfcube-engine-sandbox PRIVATE "/DEPENDENTLOADFLAG:0x800" /guard:cf)
         endif()
     endif()
+endif()
+
+# ------------------------------------------------------------------------------------------------ picture program
+
+# halfcube-render, the separate program that calculates photorealistic pictures. The shell (src/render: messages, limits, order, end of the program) is a
+# library of its own without OCCT and the engine; what calculates links it, implements hc::render::Renderer and calls hc::render::runProgram.
+if(NOT EMSCRIPTEN)
+    file(GLOB HC_RENDER_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/render/*.cpp")
+    list(SORT HC_RENDER_SOURCES)
+    add_library(halfcube_render_shell STATIC ${HC_RENDER_SOURCES} src/core/frame.cpp src/core/pipe_write.cpp)
+    target_include_directories(halfcube_render_shell PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    target_link_libraries(halfcube_render_shell PUBLIC hc::json Threads::Threads)
+    target_compile_options(halfcube_render_shell PRIVATE ${HC_WARNING_FLAGS})
 endif()
 
 # ------------------------------------------------------------------------------------------------ engine executable
@@ -287,6 +314,10 @@ else()
     target_link_libraries(halfcube-engine PRIVATE halfcube_engine_core halfcube_sandbox)
 endif()
 target_compile_options(halfcube-engine PRIVATE ${HC_WARNING_FLAGS})
+if(MSVC)
+    # LOAD_LIBRARY_SEARCH_APPLICATION_DIR and LOAD_LIBRARY_SEARCH_SYSTEM32: not the current folder and not PATH.
+    target_link_options(halfcube-engine PRIVATE "/DEPENDENTLOADFLAG:0xA00")
+endif()
 
 if(WIN32)
     # The OCCT DLLs go next to the executable so the engine starts without PATH changes.
@@ -331,13 +362,18 @@ if(HALFCUBE_BUILD_TESTS AND NOT EMSCRIPTEN)
         tests/unit/registry_test.cpp
         tests/unit/timeline_state_test.cpp
         tests/unit/naming_regression_test.cpp
+        tests/unit/occurrences_test.cpp
+        tests/unit/animations_test.cpp
+        tests/unit/links_test.cpp
+        tests/unit/joints_test.cpp
         tests/unit/kernel_cancel_test.cpp
         tests/unit/plane_of_face_test.cpp)
     # The tests of the step kinds, one file per kind and the shared seams, and those of the inspections and of mesh files,
     # picked up without editing this list.
     file(GLOB HC_FEATURE_TESTS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/features/*_test.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/inspect/*_test.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/mesh/*_test.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/export/*_test.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/exchange/*_test.cpp")
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/export/*_test.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/exchange/*_test.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/assembly/*_test.cpp")
     target_sources(halfcube-engine-tests PRIVATE ${HC_FEATURE_TESTS})
     target_include_directories(halfcube-engine-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit")
     # hc::planegcs: sketch_curvature_test.cpp checks the gradient of the curvature equation directly on its planegcs class.
@@ -366,6 +402,9 @@ if(HALFCUBE_BUILD_TESTS AND NOT EMSCRIPTEN)
     # raw bytes, a time cap per input. Its name ends in "-tests", so it is never shipped. More inputs: halfcube-engine-fuzz-tests <count> [seed].
     add_executable(halfcube-engine-fuzz-tests tests/fuzz/fuzz_main.cpp)
     target_link_libraries(halfcube-engine-fuzz-tests PRIVATE halfcube_engine_core)
+    if(WIN32)
+        target_link_libraries(halfcube-engine-fuzz-tests PRIVATE dbghelp)  # the stack of a hanging input
+    endif()
     target_compile_options(halfcube-engine-fuzz-tests PRIVATE ${HC_WARNING_FLAGS})
     if(UNIX)
         hc_linux_build_rpath(halfcube-engine-fuzz-tests)
@@ -387,6 +426,21 @@ if(HALFCUBE_BUILD_TESTS AND NOT EMSCRIPTEN)
         target_compile_options(halfcube-sandbox-fake-engine-tests PRIVATE ${HC_WARNING_FLAGS})
         set_target_properties(halfcube-sandbox-fake-engine-tests PROPERTIES MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
         add_dependencies(halfcube-engine-tests halfcube-sandbox-probe-tests halfcube-sandbox-fake-engine-tests halfcube-engine-sandbox halfcube-engine)
+    endif()
+
+    # The picture program: its shell, and a plain stand-in for what calculates, for tests and development. The stand-in is never shipped: it is not in bin/,
+    # which is what the installer takes, but in render-standin-tests/, under the real name and beside a copy of the launcher, so it starts like the real one.
+    file(GLOB HC_RENDER_TESTS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/render/*_test.cpp")
+    target_sources(halfcube-engine-tests PRIVATE ${HC_RENDER_TESTS})
+    target_link_libraries(halfcube-engine-tests PRIVATE halfcube_render_shell)
+    add_executable(halfcube-render-standin-tests tests/render_standin/main.cpp)
+    target_link_libraries(halfcube-render-standin-tests PRIVATE halfcube_render_shell)
+    target_compile_options(halfcube-render-standin-tests PRIVATE ${HC_WARNING_FLAGS})
+    set_target_properties(halfcube-render-standin-tests PROPERTIES OUTPUT_NAME halfcube-render RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/render-standin-tests")
+    if(WIN32)
+        add_custom_command(TARGET halfcube-render-standin-tests POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:halfcube-engine-sandbox> $<TARGET_FILE_DIR:halfcube-render-standin-tests>)
+        add_dependencies(halfcube-render-standin-tests halfcube-engine-sandbox)
     endif()
 
     # The solver regression suite (the catalogue of the solver test, the timing tests P01 to P04): its own program and CTest entries.

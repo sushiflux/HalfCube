@@ -14,8 +14,7 @@
 // (towards the touch point on A, away from the other one on B), and the pointer picks the circle whose touch points lie nearest to where the user
 // pointed (of two that are equally near, the one that needs no curve made longer). The fillet arc is always the short one (less than half a turn).
 //
-// Nothing here stores where a rounding lies relative to the curves it joins: the result is an ordinary arc with two tangent constraints and a radius
-// (patent rule of the fillet).
+// Nothing here stores where a rounding lies relative to the curves it joins: the result is an ordinary arc with two tangent constraints and a radius.
 import { ccwAngle, curveEnds, curveGeometry, curvePiece, derivativesAt, parameterRange, pointAt, type CurveGeom, type GeometrySource, type Pt } from "./curve-pieces.ts";
 import type { CurvePieceSpec } from "./curve-rewrite.ts";
 import { Invalid } from "./sketch-shape.ts";
@@ -822,7 +821,7 @@ export function endOutward(g: CurveGeom, end: "start" | "end"): { at: Pt; out: P
 /**
  * The blend curve between two curve ends with the tangent direction of each curve at its end (G1): a cubic with four poles, the first and last at
  * the ends, the two between on the tangents at a third of the distance between the ends. Two degrees of freedom stay (how far each pole is out).
- * The poles are set by the tangents and the distance of the ends alone, never by a bisector and never by a surface (patent rule of the blend curve).
+ * The poles are set by the tangents and the distance of the ends alone, never by a bisector and never by a surface.
  * Throws Invalid when the two ends lie at one place (pointsSame).
  */
 export function planBlend(a: BlendEnd, b: BlendEnd): BlendPlan {

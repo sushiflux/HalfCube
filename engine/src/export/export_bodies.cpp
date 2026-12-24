@@ -5,6 +5,7 @@
 #include "kernel/interrupt.hpp"
 #include "kernel/surface_mesher.hpp"
 #include "model/payload.hpp"
+#include "model/placement.hpp"
 
 #include <BRepBuilderAPI_Copy.hxx>
 #include <BRep_Tool.hxx>
@@ -152,6 +153,13 @@ ExportMesh meshOfSolid(const model::BodyShape& body, const ExportQuality& qualit
 
 namespace {
 
+// The place a field names, checked; none without one.
+std::optional<ExportPlace> placeOf(const std::optional<protocol::OccurrencePlace>& at, const std::string& field) {
+    if (!at) return std::nullopt;
+    model::trsfOf(*at, "The field \"" + field + "\"");
+    return exportPlaceOf(*at);
+}
+
 // The tree of components of the request, checked, and the place of each component in it by its id.
 struct Nesting {
     ExportTree tree;
@@ -173,6 +181,15 @@ Nesting nestingOf(const protocol::ExportBodiesCommand& command) {
         checkName(c.name, at + ".name");
         ExportTree::Node node;
         node.name = c.name.empty() ? c.id : c.name;
+        node.at = placeOf(c.at, at + ".at");
+        if (c.of) {
+            checkName(*c.of, at + ".of");
+            node.of = *c.of;
+        }
+        if (c.placeName) {
+            checkName(*c.placeName, at + ".placeName");
+            node.placeName = *c.placeName;
+        }
         depth.push_back(1);
         if (c.parent) {
             const auto found = out.byId.find(*c.parent);
@@ -196,11 +213,20 @@ model::Answer<protocol::ExportResult> exportBodies(const protocol::ExportBodiesC
     const std::string& format = command.format;
     if (command.bodies.empty()) bad("The field \"bodies\" is empty; name at least one body to export.");
     if (command.title) checkName(*command.title, "title");
-    std::set<std::string> seen;
+    // A file that names places says how often a body is there; without them one entry of a body is one body of the file.
+    const bool placed = std::any_of(command.bodies.begin(), command.bodies.end(), [](const protocol::ExportBody& b) { return b.at.has_value(); }) ||
+                        (command.components && std::any_of(command.components->begin(), command.components->end(), [](const protocol::ExportComponent& c) { return c.at.has_value(); }));
+    if (placed && command.bodies.size() > protocol::kMaxOccurrencePlaces)
+        throw EngineError(protocol::err::kLimitExceeded, "The export has bodies at " + std::to_string(command.bodies.size()) + " places; at most " +
+                                                             std::to_string(protocol::kMaxOccurrencePlaces) + " are written.")
+            .withLimit(LimitInfo{"occurrencePlaces", static_cast<double>(command.bodies.size()), static_cast<double>(protocol::kMaxOccurrencePlaces)});
+    std::map<std::pair<std::string, std::string>, bool> seen;  // by body and component: whether every entry so far has a place
     for (std::size_t i = 0; i < command.bodies.size(); ++i) {
         const protocol::ExportBody& b = command.bodies[i];
         const std::string at = "bodies[" + std::to_string(i) + "]";
-        if (!seen.insert(b.body).second) bad("The field \"" + at + ".body\" names body " + b.body + " a second time; each body goes into the file once.");
+        const auto [earlier, first] = seen.try_emplace({b.body, b.componentId.value_or("")}, b.at.has_value());
+        if (!first && !(earlier->second && b.at)) bad("The field \"" + at + ".body\" names body " + b.body + " a second time; each body goes into the file once, unless each entry of it has a place.");
+        placeOf(b.at, at + ".at");
         checkName(b.name, at + ".name");
         if (b.component) checkName(*b.component, at + ".component");
         if (b.componentId) checkName(*b.componentId, at + ".componentId");
@@ -223,6 +249,8 @@ model::Answer<protocol::ExportResult> exportBodies(const protocol::ExportBodiesC
     r.format = format;
     r.revision = context.revision();
     std::vector<std::uint8_t> bytes;
+    // A body at several places is told once in the answer.
+    std::set<std::string> told;
     const auto nameOf = [](const protocol::ExportBody& b) { return b.name.empty() ? b.body : b.name; };
 
     if (format == "step" || format == "iges") {
@@ -231,7 +259,7 @@ model::Answer<protocol::ExportResult> exportBodies(const protocol::ExportBodiesC
             const inspect::BuiltBody& built = context.body(b.body);
             // A mesh body has triangles, no exact faces: it is left out and named in the answer.
             if (built.isMesh()) {
-                r.skipped.push_back(b.body);
+                if (told.insert(b.body).second) r.skipped.push_back(b.body);
                 continue;
             }
             CadBody cad;
@@ -241,37 +269,47 @@ model::Answer<protocol::ExportResult> exportBodies(const protocol::ExportBodiesC
             cad.componentId = b.componentId;
             cad.node = nodeOf(b, static_cast<std::size_t>(&b - command.bodies.data()));
             cad.shape = &built.shape->shape;
+            cad.at = placeOf(b.at, "at");
             bodies.push_back(std::move(cad));
-            r.bodies.push_back({b.body, built.meshKey()});
+            if (told.insert(b.body).second) r.bodies.push_back({b.body, built.meshKey()});
         }
         if (bodies.empty())
             throw EngineError(protocol::err::kUnsuitableBody, "Every body of the request is a mesh body; " + std::string(formatName(format)) +
                                                                    " holds exact faces only, so there is nothing to write. Export mesh bodies as STL, 3MF or OBJ.");
-        bytes = format == "step" ? writeStep(bodies, command.title, context.cancelled(), nesting.tree) : writeIges(bodies, context.cancelled());
+        bytes = format == "step" ? writeStep(bodies, command.title, context.cancelled(), nesting.tree) : writeIges(bodies, context.cancelled(), nesting.tree);
     } else {
         std::vector<ExportMesh> meshes;
         std::uint64_t triangles = 0, points = 0;
+        std::map<std::string, std::size_t> meshed;  // the first mesh of each body: it is cut into triangles once
         for (const protocol::ExportBody& b : command.bodies) {
             const inspect::BuiltBody& built = context.body(b.body);
             const std::string what = context.what() + " (body " + b.body + ")";
             reportProgress(context.progress(), "bodies", meshes.size(), command.bodies.size());
-            ExportMesh m = built.isMesh() ? meshOfMeshBody(*built.shape->mesh) : meshOfSolid(*built.shape, quality, context.cancelled(), what);
-            if (m.triangles.empty())
+            const auto [own, first] = meshed.try_emplace(b.body, meshes.size());
+            ExportMesh m;
+            if (!first) m.twinOf = own->second;
+            else m = built.isMesh() ? meshOfMeshBody(*built.shape->mesh) : meshOfSolid(*built.shape, quality, context.cancelled(), what);
+            if (first && m.triangles.empty())
                 throw EngineError(protocol::err::kExportFailed, "Body " + b.body + " has no triangles at the mesh quality \"" + command.quality + "\"; the " +
                                                                     formatName(format) + " file was not written.");
             m.name = nameOf(b);
             if (b.color) m.color = parseColor(*b.color);
             m.node = nodeOf(b, static_cast<std::size_t>(&b - command.bodies.data()));
-            triangles += m.triangles.size();
-            points += m.points.size();
+            m.at = placeOf(b.at, "at");
+            // A 3MF file holds a body once, the other formats once per place.
+            if (first || format != "3mf") {
+                const ExportMesh& geometry = first ? m : meshes[own->second];
+                triangles += geometry.triangles.size();
+                points += geometry.points.size();
+            }
             // What the file has at least follows from the counts (exactly for STL): refused here, before more bodies are meshed and held for a
             // file that is refused in the end.
             checkMeshBudget(format, points, triangles);
             meshes.push_back(std::move(m));
-            r.bodies.push_back({b.body, built.meshKey()});
+            if (first) r.bodies.push_back({b.body, built.meshKey()});
         }
         r.triangleCount = static_cast<std::int64_t>(triangles);
-        if (format == "stl") bytes = writeStl(meshes, context.cancelled());
+        if (format == "stl") bytes = writeStl(meshes, context.cancelled(), nesting.tree);
         else if (format == "3mf") bytes = write3mf(meshes, command.title, context.cancelled(), nesting.tree);
         else bytes = writeObj(meshes, command.title, context.cancelled(), nesting.tree);
     }

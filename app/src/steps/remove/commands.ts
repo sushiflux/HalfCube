@@ -60,7 +60,7 @@ function needsStep(ctx: AvailabilityContext): true | Unavailable {
 function bodiesFor(ctx: CommandContext, featureId: string | null, bodies: readonly string[]): string[] {
   const doc = ctx.store.getSnapshot();
   const known = new Set(doc.components.flatMap((c) => c.bodies.map((b) => b.id)));
-  const offered = bodiesBefore(doc, featureId);
+  const offered = bodiesBefore(doc, featureId, ctx.store.activeComponent);
   const seen = new Set<string>();
   for (const [i, id] of bodies.entries()) {
     if (seen.has(id)) failParams([{ path: `bodies.${i}`, message: `The body "${id}" is named twice.`, code: "duplicate" }]);

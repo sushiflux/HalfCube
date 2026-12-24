@@ -51,6 +51,12 @@ export class ViewHistory {
     return null;
   }
 
+  /** The views in other coordinates (view-frame.ts). */
+  convert(turn: (view: ViewState) => ViewState): void {
+    this.past = this.past.map(turn);
+    this.future = this.future.map(turn);
+  }
+
   /** Another document: its views have nothing to do with the old ones. */
   clear(): void {
     this.past = [];

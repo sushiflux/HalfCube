@@ -15,6 +15,7 @@ import { getTheme } from "../theme/themes.ts";
 import type { SystemAxisKey, SystemMark } from "./coordinate-system-view.ts";
 import type { CoordinateSystemPart } from "./construction-pick.ts";
 import { discColours } from "./navigator-model.ts";
+import type { SceneId } from "./scene-id.ts";
 import type { OverlayMarks, PaneViewport } from "./types.ts";
 
 /** The disc is this wide (CSS px). */
@@ -31,7 +32,7 @@ const PART_WORD: Record<CoordinateSystemPart, MessageKey> = {
 };
 
 /** The marks of a view, kept up to date while it draws. */
-export function useOverlayMarks(viewport: PaneViewport): OverlayMarks {
+export function useOverlayMarks(viewport: PaneViewport<SceneId>): OverlayMarks {
   // overlayMarks() keeps its object while nothing changed, so it is a stable snapshot.
   return useSyncExternalStore(
     (listener) => viewport.onOverlayMarks(listener),
@@ -40,7 +41,7 @@ export function useOverlayMarks(viewport: PaneViewport): OverlayMarks {
 }
 
 export interface CoordinateSystemLabelsProps {
-  viewport: PaneViewport;
+  viewport: PaneViewport<SceneId>;
 }
 
 export function CoordinateSystemLabels({ viewport }: CoordinateSystemLabelsProps) {

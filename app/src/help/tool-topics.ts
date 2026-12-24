@@ -1,5 +1,5 @@
-// The manual section of every tool of the toolbar that has no section of a command of its own (help-context.ts has those): the tools of the group menus, the construction tools
-// and the button "3D drucken". Several tools may share one section (the four basic bodies, the planes, axes and points of the construction geometry). A tool that is in no table
+// The manual section of every tool of the toolbar that has no section of a command of its own (help-context.ts has those): the tools of the group menus, the construction tools,
+// the button "3D drucken", the workspace button, the animation tools and the video button. Several tools may share one section (the four basic bodies, the planes, axes and points of the construction geometry). A tool that is in no table
 // here and not in help-context.ts has no section; tests/unit/help/tool-catalogue.test.ts fails for that.
 import type { HelpTopic } from "./manual-anchors.ts";
 
@@ -39,6 +39,19 @@ const BODY: Readonly<Record<string, HelpTopic>> = {
   curve3d: "construction",
   coordinateSystem: "construction",
   print: "print",
+  workspace: "animation",
+  animOpenClose: "animationTemplates",
+  animExplode: "animationTemplates",
+  animAssemble: "animationTemplates",
+  animTurntable: "animationTemplates",
+  animView: "animationTemplates",
+  animText: "animationTemplates",
+  animFade: "animationTemplates",
+  video: "animationVideo",
+  renderView: "rendering",
+  renderFormat: "rendering",
+  renderLens: "rendering",
+  renderAppearance: "appearance",
 };
 
 /** The body tab's tools whose id starts with one of these (the planes, axes and points of the construction geometry). */

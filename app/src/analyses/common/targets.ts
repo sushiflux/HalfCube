@@ -1,5 +1,5 @@
 // Targets of analysis entries as plain functions: what a comb can start on, and the target after a click on something in the view.
-import { hiddenBodyIds } from "../../document/components.ts";
+import { bodiesNotShown } from "../../assembly/placed-bodies.ts";
 import { drawnCurvesOf } from "../../document/index.ts";
 import type { Analysis, CombTarget, HalfCubeDocument, SketchFeature } from "../../document/types.ts";
 import type { BodyView, ModelView } from "../../model/index.ts";
@@ -13,7 +13,7 @@ export function combSketches(doc: HalfCubeDocument): SketchFeature[] {
 
 /** What a list of bodies starts with: the first `count` bodies that are built and shown and that the kind can use. */
 export function firstBodies(doc: HalfCubeDocument, view: ModelView, count: number, fits: (body: BodyView) => boolean = () => true): string[] {
-  const hidden = new Set(hiddenBodyIds(doc));
+  const hidden = new Set(bodiesNotShown(doc));
   return view.bodies.filter((b) => !b.preview && !hidden.has(b.id) && fits(b)).slice(0, count).map((b) => b.id);
 }
 

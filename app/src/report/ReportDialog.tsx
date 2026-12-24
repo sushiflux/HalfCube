@@ -192,7 +192,7 @@ export function ReportDialog() {
   return (
     <Modal open={open} onClose={reportSession.close} closeOnBackdrop={false} aria-labelledby={titleId} initialFocus={subject} top="compact" className="w-[940px]">
       <CornerTabFrame className="flex max-h-[calc(100vh-min(5vh,40px)-14px)] flex-col" data-testid="report-window" data-phase={phase.kind}>
-        <CornerTabHeader line contentClassName="px-6 py-2" action={{ kind: "close", label: w("close"), onClick: reportSession.close, testId: "report-close" }}>
+        <CornerTabHeader contentClassName="px-6 py-2" action={{ kind: "close", label: w("close"), onClick: reportSession.close, testId: "report-close" }}>
           <h2 id={titleId} className="text-[15px] font-semibold">
             {w("button")}
           </h2>

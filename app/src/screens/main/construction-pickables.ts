@@ -11,8 +11,9 @@
 // With bodies in the model (the `bodies` argument) a plane that is made from a body face sits centred on that face and is 8 mm larger than it, any
 // other plane covers the bodies the same way, and an axis runs over them (viewport/construction-extent.ts); without bodies the size is a
 // square of CONSTRUCTION_PICK_HALF_MM around the plane's point and a segment of that half length along the axis.
+import { spacesOf } from "../../document/occurrences.ts";
 import { defaultSketchUp } from "../../document/sketch-plane.ts";
-import type { ConstructionPlaneFeature, Feature, GeomRef } from "../../document/types.ts";
+import type { ConstructionPlaneFeature, Feature, GeomRef, HalfCubeDocument } from "../../document/types.ts";
 import type { StepStatus, Vec3 } from "../../engine/generated/protocol.ts";
 import { coordinateSystemItems, type ConstructionPickable } from "../../viewport/construction-pick.ts";
 import { axisSpanAround, cornersOfBoxes, facePoints, planeRectAround } from "../../viewport/construction-extent.ts";
@@ -70,13 +71,31 @@ function unit(v: Vec3): Vec3 | null {
  * The pickable items of the construction steps. Only steps of the document's timeline that are visible (their eye), whose state in the shown
  * answer is ok or warning, and that report a datum of their own kind; a failed, suppressed or rolled-back step has no datum and gives none.
  */
-export function constructionPickablesOf(doc: { timeline: readonly Feature[] }, steps: readonly StepStatus[], half = CONSTRUCTION_PICK_HALF_MM, bodies: readonly DatumBody[] = []): ConstructionPickable[] {
+export function constructionPickablesOf(
+  doc: { timeline: readonly Feature[] } & Partial<Pick<HalfCubeDocument, "components" | "occurrences">>,
+  steps: readonly StepStatus[],
+  half = CONSTRUCTION_PICK_HALF_MM,
+  bodies: readonly DatumBody[] = [],
+): ConstructionPickable[] {
   const states = new Map(steps.map((s) => [s.featureId, s]));
   const out: ConstructionPickable[] = [];
   // A body of a command's preview comes and goes while it runs: the sizes follow the bodies that stay.
-  const shown = bodies.filter((b) => !b.preview);
-  const covered = cornersOfBoxes(shown.map(boundsOf));
+  const visible = bodies.filter((b) => !b.preview);
+  // Each space has its own coordinates: a step is sized by the bodies of its own space, a part placed far away does not make its planes huge.
+  const spaces = doc.components && doc.occurrences && doc.occurrences.length > 0 ? spacesOf({ components: doc.components, occurrences: doc.occurrences }) : null;
+  const bodySpace = new Map(spaces ? doc.components!.flatMap((c) => c.bodies.map((b) => [b.id, spaces.get(c.id)] as const)) : []);
+  const inSpace = new Map<string | undefined, { shown: DatumBody[]; covered: ViewVec3[] }>();
+  const sizesFor = (feature: Feature): { shown: DatumBody[]; covered: ViewVec3[] } => {
+    const space = spaces ? spaces.get(feature.component) : undefined;
+    let known = inSpace.get(space);
+    if (!known) {
+      const shown = spaces ? visible.filter((b) => bodySpace.get(b.id) === space) : visible;
+      inSpace.set(space, (known = { shown, covered: cornersOfBoxes(shown.map(boundsOf)) }));
+    }
+    return known;
+  };
   for (const feature of doc.timeline) {
+    const { shown, covered } = sizesFor(feature);
     if (feature.type === "coordinateSystem") {
       const state = states.get(feature.id);
       const frame = state?.frame;

@@ -9,6 +9,7 @@
 // A field is written only while it has a value, and an empty list is left out, so a document has exactly one stored form. Pure functions, tested in Node.
 import { MAX_MATERIAL_DENSITY, MAX_MATERIAL_ENTRIES, MAX_MATERIAL_NAME_CHARS } from "../engine/generated/protocol.ts";
 import { allBodies, resolveTransparencyTargets, type TransparencyTargets } from "./body-transparency.ts";
+import { lockedPart, type LinkedRefusal } from "./link-lock.ts";
 import type { DocumentStore } from "./store.ts";
 import type { Appearance, Body, FaceAppearance, HalfCubeDocument, PhysicalMaterial } from "./types.ts";
 
@@ -255,7 +256,9 @@ export type EntryResult =
   | { ok: false; reason: "invalid"; field: EditField }
   | { ok: false; reason: "unknown_entry" | "unknown_appearance"; id: string }
   /** The list already holds MAX_MATERIAL_ENTRIES entries: nothing more is added. */
-  | { ok: false; reason: "too_many"; max: number };
+  | { ok: false; reason: "too_many"; max: number }
+  /** The entry belongs to a part that comes from a file (link-lock.ts). */
+  | { ok: false; reason: "linked"; refusal: LinkedRefusal };
 
 const isSource = (value: unknown): boolean => value === "library" || value === "custom";
 
@@ -307,6 +310,8 @@ export function updateMaterial(store: DocumentStore, id: string, patch: Material
   const doc = store.getSnapshot();
   const current = findMaterial(doc, id);
   if (!current) return { ok: false, reason: "unknown_entry", id };
+  const linked = lockedPart(doc, id);
+  if (linked) return { ok: false, reason: "linked", refusal: linked };
   const next: PhysicalMaterial = { ...current };
   if (patch.name !== undefined) next.name = patch.name;
   if (patch.density !== undefined) next.density = patch.density;
@@ -327,6 +332,8 @@ export function updateMaterial(store: DocumentStore, id: string, patch: Material
 export function updateAppearance(store: DocumentStore, id: string, patch: AppearancePatch): EntryResult {
   const current = findAppearance(store.getSnapshot(), id);
   if (!current) return { ok: false, reason: "unknown_entry", id };
+  const linked = lockedPart(store.getSnapshot(), id);
+  if (linked) return { ok: false, reason: "linked", refusal: linked };
   const next: Appearance = { ...current, ...patch };
   const bad = appearanceField(next);
   if (bad) return { ok: false, reason: "invalid", field: bad };
@@ -335,12 +342,14 @@ export function updateAppearance(store: DocumentStore, id: string, patch: Appear
   return { ok: true, id, changed: true };
 }
 
-export type DeleteResult = { ok: true; bodies: number } | { ok: false; reason: "unknown_entry"; id: string };
+export type DeleteResult = { ok: true; bodies: number } | { ok: false; reason: "unknown_entry"; id: string } | { ok: false; reason: "linked"; refusal: LinkedRefusal };
 
 /** Deletes a material and takes it off every body as one undo step; `bodies` is how many bodies lost it (what the dialog asked about). */
 export function deleteMaterial(store: DocumentStore, id: string): DeleteResult {
   const doc = store.getSnapshot();
   if (!findMaterial(doc, id)) return { ok: false, reason: "unknown_entry", id };
+  const linked = lockedPart(doc, id);
+  if (linked) return { ok: false, reason: "linked", refusal: linked };
   const bodies = materialUsage(doc, id);
   store.commit(withoutMaterial(doc, id));
   return { ok: true, bodies };
@@ -350,6 +359,8 @@ export function deleteMaterial(store: DocumentStore, id: string): DeleteResult {
 export function deleteAppearance(store: DocumentStore, id: string): DeleteResult {
   const doc = store.getSnapshot();
   if (!findAppearance(doc, id)) return { ok: false, reason: "unknown_entry", id };
+  const linked = lockedPart(doc, id);
+  if (linked) return { ok: false, reason: "linked", refusal: linked };
   const bodies = appearanceUsage(doc, id);
   store.commit(withoutAppearance(doc, id));
   return { ok: true, bodies };

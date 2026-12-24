@@ -18,6 +18,10 @@ import type { ContentLanguage as Language } from "../../../app/src/i18n/registry
 import { i18n } from "../../../app/src/i18n/runtime.ts";
 import { problemFromBridge, problemFromPack, problemFromRefusal, problemText } from "../../../app/src/files/problem.ts";
 import type { FileErrorCode } from "../../../app/src/files/types.ts";
+import { VideoFileError } from "../../../app/src/files/video-file.ts";
+import { VIDEO_EXPORT_CODES, videoExportFailureText } from "../../../app/src/screens/main/animation/video-failure.ts";
+import { videoFailureText } from "../../../app/src/files/video-failure.ts";
+import { MAX_VIDEO_BYTES, type VideoErrorCode } from "../../../app/src/files/video-types.ts";
 import { engineProblemToError } from "../../../app/src/ui/loading/engine.ts";
 import type { EngineProblem, EngineProblemCode } from "../../../app/src/engine/status.ts";
 import { describeUpdateError } from "../../../app/src/updates/errors.ts";
@@ -60,9 +64,10 @@ const CODES: Record<string, { surface: Surface; where: string }> = {
   "HC-FILE-006": { surface: "notice", where: "open: refused structure or limit" },
   "HC-FILE-007": { surface: "notice", where: "engine watch refused the document" },
   "HC-FILE-008": { surface: "notice", where: "file flow" },
-  "HC-FILE-009": { surface: "notice", where: "open: file to import is no STEP, IGES or 3MF by its content" },
+  "HC-FILE-009": { surface: "notice", where: "open: file to import is none the program imports by its content" },
   "HC-FILE-017": { surface: "notice", where: "open: the engine could not read the file to import" },
   "HC-FILE-018": { surface: "notice", where: "import: too large together with the mesh files of the document" },
+  "HC-FILE-019": { surface: "notice", where: "import: a project cannot be inserted (a limit, or the engine does not accept the result)" },
   "HC-FILE-010": { surface: "notice", where: "save: no space" },
   "HC-FILE-011": { surface: "notice", where: "save: no rights" },
   "HC-FILE-012": { surface: "notice", where: "save: name or path invalid" },
@@ -72,6 +77,7 @@ const CODES: Record<string, { surface: Surface; where: string }> = {
   "HC-FILE-016": { surface: "notice", where: "open: the engine did not read" },
   "HC-FILE-020": { surface: "notice", where: "autosave failed" },
   "HC-FILE-021": { surface: "notice", where: "recovery failed" },
+  "HC-FILE-022": { surface: "notice", where: "a part from a file: not connected to its file, not given its new state or not detached" },
   "HC-FILE-030": { surface: "notice", where: "lock file not created (notice)" },
   "HC-FILE-040": { surface: "notice", where: "file command not run (notice)" },
   // Export.
@@ -83,6 +89,33 @@ const CODES: Record<string, { surface: Surface; where: string }> = {
   "HC-EXPORT-006": { surface: "notice", where: "export: the engine refused (too large or other)" },
   "HC-EXPORT-007": { surface: "notice", where: "export: the engine built no geometry file (no engine, only meshes, model changed, sketch, writer)" },
   // 3D print.
+  "HC-VIDEO-001": { surface: "notice", where: "video: no space" },
+  "HC-VIDEO-002": { surface: "notice", where: "video: no rights" },
+  "HC-VIDEO-003": { surface: "notice", where: "video: name or path invalid" },
+  "HC-VIDEO-004": { surface: "notice", where: "video: the old file is in use" },
+  "HC-VIDEO-005": { surface: "notice", where: "video: other system reason" },
+  "HC-VIDEO-006": { surface: "notice", where: "video: larger than a video may be" },
+  "HC-VIDEO-007": { surface: "notice", where: "video: the main process refused a call, or there is none" },
+  "HC-VIDEO-008": { surface: "notice", where: "video: ended before it was complete" },
+  "HC-VIDEO-009": { surface: "notice", where: "video: a size, a rate or a length that cannot be written" },
+  "HC-VIDEO-010": { surface: "notice", where: "video: no encoder on this computer" },
+  "HC-VIDEO-011": { surface: "notice", where: "video: every encoder failed" },
+  "HC-VIDEO-012": { surface: "notice", where: "video: a picture could not be drawn" },
+  "HC-VIDEO-013": { surface: "notice", where: "video: the graphics device was lost" },
+  "HC-VIDEO-014": { surface: "notice", where: "video: the engine did not say how the parts of a closed chain move" },
+  // Rendered pictures (app/src/render/failure.ts).
+  "HC-RENDER-001": { surface: "notice", where: "rendering: the picture program is missing or did not start" },
+  "HC-RENDER-002": { surface: "notice", where: "rendering: the picture program crashed" },
+  "HC-RENDER-003": { surface: "notice", where: "rendering: too little memory" },
+  "HC-RENDER-004": { surface: "notice", where: "rendering: the picture program did not answer" },
+  "HC-RENDER-005": { surface: "notice", where: "rendering: the scene is too large" },
+  "HC-RENDER-006": { surface: "notice", where: "rendering: the picture is too large" },
+  "HC-RENDER-007": { surface: "notice", where: "rendering: nothing is visible" },
+  "HC-RENDER-008": { surface: "notice", where: "rendering: the engine did not give the meshes" },
+  "HC-RENDER-009": { surface: "notice", where: "rendering: the device failed" },
+  "HC-RENDER-010": { surface: "notice", where: "rendering: an error that must not happen" },
+  "HC-RENDER-011": { surface: "notice", where: "rendering: the project holds no more pictures" },
+  "HC-RENDER-012": { surface: "notice", where: "rendering: there is none in the browser demo" },
   "HC-PRINT-001": { surface: "notice", where: "3D print: no space in the cache folder" },
   "HC-PRINT-002": { surface: "notice", where: "3D print: no rights in the cache folder" },
   "HC-PRINT-003": { surface: "notice", where: "3D print: cache path invalid" },
@@ -166,6 +199,9 @@ const CODES: Record<string, { surface: Surface; where: string }> = {
   "HC-MAIN-049": { surface: "notice", where: "components: a change the document refuses" },
   "HC-MAIN-050": { surface: "notice", where: "components: delete one that something else needs" },
   "HC-MAIN-051": { surface: "notice", where: "the document or the computed model is larger than one message to or from the engine" },
+  "HC-MAIN-052": { surface: "notice", where: "parts: a change of one that is put in several times failed" },
+  "HC-MAIN-053": { surface: "notice", where: "connections: making, renaming or deleting one failed" },
+  "HC-MAIN-054": { surface: "notice", where: "connections: \"Bewegung prüfen\" could not run" },
   "HC-HELP-001": { surface: "notice", where: "the manual panel: the manual files of the language are missing" },
   "HC-HELP-002": { surface: "notice", where: "the manual panel: the system browser did not open the manual" },
   // Step dialogs: the engine did not answer, or the command refused the input (the engine's problem codes make HC-<KIND>-<PROBLEM> besides).
@@ -483,7 +519,7 @@ describe("the words of every error with a pure text builder, in German and Engli
   it("files: every code of the file flow", () => {
     const codes: FileErrorCode[] = [
       "HC-FILE-001", "HC-FILE-002", "HC-FILE-003", "HC-FILE-004", "HC-FILE-005", "HC-FILE-006", "HC-FILE-007", "HC-FILE-008", "HC-FILE-009", "HC-FILE-010", "HC-FILE-011",
-      "HC-FILE-012", "HC-FILE-013", "HC-FILE-014", "HC-FILE-015", "HC-FILE-016", "HC-FILE-017", "HC-FILE-018", "HC-FILE-020", "HC-FILE-021", "HC-FILE-030",
+      "HC-FILE-012", "HC-FILE-013", "HC-FILE-014", "HC-FILE-015", "HC-FILE-016", "HC-FILE-017", "HC-FILE-018", "HC-FILE-019", "HC-FILE-020", "HC-FILE-021", "HC-FILE-030",
     ];
     const problems: string[] = [];
     for (const language of languages) {
@@ -523,6 +559,41 @@ describe("the words of every error with a pure text builder, in German and Engli
         const text = exportFailureText(t, language, failure);
         problems.push(...complaints({ code: text.code, headline: text.headline, blocks: text.details }, language, `${failure.code} ${failure.cause ?? ""}`));
       }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it("video file: the eight codes, with and without a chosen file", () => {
+    const codes: VideoErrorCode[] = ["HC-VIDEO-001", "HC-VIDEO-002", "HC-VIDEO-003", "HC-VIDEO-004", "HC-VIDEO-005", "HC-VIDEO-006", "HC-VIDEO-007", "HC-VIDEO-008"];
+    const problems: string[] = [];
+    for (const language of languages) {
+      const { t } = stateOf(language);
+      for (const code of codes) {
+        for (const name of ["Nachttisch.mp4", ""]) {
+          const text = videoFailureText(t, language, { code, systemCode: "ENOSPC", systemText: "no space left on device", name, ...(code === "HC-VIDEO-006" ? { maxSize: MAX_VIDEO_BYTES } : {}) });
+          problems.push(...complaints({ code: text.code, headline: text.headline, blocks: text.details }, language, `${code} "${name}"`));
+          if (!text.headline.includes(name === "" ? t("steps.videoFile.error.unnamed") : name)) problems.push(`${code} (${language}): the headline does not name the file`);
+          if (code === "HC-VIDEO-006" && !text.details.some((b) => b.text.includes("64 GiB"))) problems.push(`${code} (${language}): the largest size is not named`);
+        }
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it("video output: what fails while the pictures are made, and what the file says itself", () => {
+    const problems: string[] = [];
+    for (const language of languages) {
+      const { t } = stateOf(language);
+      for (const [reason, code] of Object.entries(VIDEO_EXPORT_CODES)) {
+        const text = videoExportFailureText(t, language, "Nachttisch.mp4", { reason, detail: "EncodingError: the device was removed" } as Parameters<typeof videoExportFailureText>[3]);
+        problems.push(...complaints({ code: text.code, headline: text.headline, blocks: text.details }, language, code));
+        if (text.code !== code) problems.push(`${reason} (${language}): ${text.code}`);
+        if (!text.headline.includes("Nachttisch.mp4")) problems.push(`${code} (${language}): the headline does not name the file`);
+        if (!text.details.some((b) => b.text.includes("the device was removed"))) problems.push(`${code} (${language}): the message is not under the details`);
+      }
+      const full = new VideoFileError({ code: "HC-VIDEO-001", systemCode: "ENOSPC", systemText: "no space left on device", name: "Nachttisch.mp4" });
+      const written = videoExportFailureText(t, language, "Nachttisch.mp4", { reason: "write_failed", detail: "", cause: full });
+      if (written.code !== "HC-VIDEO-001") problems.push(`a full drive (${language}): ${written.code}`);
     }
     expect(problems).toEqual([]);
   });

@@ -3,6 +3,7 @@
 import { expect, test } from "../support/fixtures.ts";
 import { addAnalysis, entries, idle, openScene, overlapScene, setSettings } from "../support/inspect.ts";
 import { expectNotTruncated } from "../support/layout.ts";
+import { openTool } from "../support/tools.ts";
 
 const GROUPS = {
   faces: ["zebra", "curvatureMap", "environmentMap", "draft", "minRadius", "accessibility"],
@@ -20,7 +21,7 @@ for (const lang of ["de", "en"] as const) {
     test.setTimeout(120_000);
     const { page } = app;
     await openScene(app, await page.context().newCDPSession(page), overlapScene(), 4, { lang, scale: 1 });
-    await page.getByTestId("tool-analysis").click();
+    await openTool(page, "inspect", "analysis");
     const menu = page.getByTestId("analysis-kind-menu");
     for (const [group, kinds] of Object.entries(GROUPS)) {
       const items = menu.getByTestId(`analysis-group-${group}`).getByRole("menuitem");

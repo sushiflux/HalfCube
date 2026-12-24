@@ -24,6 +24,8 @@
 #include <cstring>
 #include <sstream>
 #include <streambuf>
+#include <tuple>
+#include <utility>
 
 namespace hc::exchange {
 
@@ -132,21 +134,37 @@ std::vector<TopoDS_Shape> readShapeFile(std::span<const std::uint8_t> bytes) {
 
 // ------------------------------------------------------------------------------------------------ the commands
 
-model::Answer<protocol::CadReadResult> readCadCommand(std::span<const std::uint8_t> file, ShapeStore& store, const CancelCheck& cancelled) {
+model::Answer<protocol::CadReadResult> readCadCommand(std::span<const std::uint8_t> file, ShapeStore& store, const CancelCheck& cancelled, bool places) {
     const auto t0 = std::chrono::steady_clock::now();
-    ImportedCad imported = readCad(file, cancelled);
-    std::vector<std::uint8_t> shapeFile = writeShapeFile(imported.bodies);
-    const std::string checksum = file::sha256Hex(shapeFile);
-    auto kept = std::make_shared<ShapeFile>();
-    kept->bodies = std::move(imported.bodies);
-    kept->bytes = shapeFile.size();
-    store.put(checksum, std::move(kept));
-
+    ImportedCad imported = readCad(file, cancelled, places);
     model::Answer<protocol::CadReadResult> answer;
     model::PayloadWriter payload;
     answer.message = std::move(imported.facts);
-    answer.message.checksum = checksum;
-    answer.message.file = payload.add(shapeFile);
+    const auto keep = [&](std::vector<TopoDS_Shape> bodies) {
+        throwIfCancelled(cancelled, "Writing the shape file");
+        const std::vector<std::uint8_t> shapeFile = writeShapeFile(bodies);
+        const std::string checksum = file::sha256Hex(shapeFile);
+        auto kept = std::make_shared<ShapeFile>();
+        kept->bodies = std::move(bodies);
+        kept->bytes = shapeFile.size();
+        store.put(checksum, std::move(kept));
+        return std::pair(checksum, payload.add(shapeFile));
+    };
+    if (imported.spaces.empty()) {
+        std::tie(answer.message.checksum, answer.message.file) = keep(std::move(imported.bodies));
+    } else {
+        std::vector<protocol::ImportedSpace> spaces;
+        auto next = imported.bodies.begin();
+        for (const ImportedCad::Space& space : imported.spaces) {
+            const auto end = next + static_cast<std::ptrdiff_t>(space.bodies);
+            auto [checksum, bytes] = keep({next, end});
+            spaces.push_back({space.component, std::move(checksum), bytes, static_cast<std::int64_t>(space.bodies)});
+            next = end;
+        }
+        answer.message.checksum = spaces.front().checksum;
+        answer.message.file = spaces.front().file;
+        answer.message.spaces = std::move(spaces);
+    }
     answer.message.timeMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
     answer.payload = payload.bytes();
     return answer;

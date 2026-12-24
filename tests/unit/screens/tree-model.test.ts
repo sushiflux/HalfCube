@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createEmptyDocument } from "../../../app/src/document/index.ts";
 import type { HalfCubeDocument, SketchFeature } from "../../../app/src/document/types.ts";
-import { buildTree, fitTargetOfRow, initiallyExpanded, rowMenuOf, settingsRows, type TreeText } from "../../../app/src/screens/main/tree-model.ts";
+import { animationRows, buildTree, fitTargetOfRow, initiallyExpanded, rowMenuOf, settingsRows, type TreeText } from "../../../app/src/screens/main/tree-model.ts";
 
 const text: TreeText = {
   origin: "Ursprung",
@@ -262,5 +262,23 @@ describe("the eye of a body row", () => {
 
   it("leaves a body that a step used up without an eye: it is not in the model any more", () => {
     expect(rows.find((r) => r.id === "body:b3")?.eye).toBeUndefined();
+  });
+});
+
+describe("the node of the animations", () => {
+  const list = [{ id: "z1", name: "Animation 1", moves: [] }, { id: "z2", name: "Aufbau", moves: [] }];
+
+  it("has a row for each animation when open, with the sign where a movement lost its thing", () => {
+    const rows = animationRows(list, new Set(["z2"]), true, { animations: "Animationen" });
+    expect(rows.map((r) => [r.id, r.kind, r.depth, r.label, r.lost])).toEqual([
+      ["animations", "animations", 0, "Animationen", undefined],
+      ["animation:z1", "animation", 1, "Animation 1", undefined],
+      ["animation:z2", "animation", 1, "Aufbau", true],
+    ]);
+    expect(rows[0]!.count).toBe(2);
+  });
+
+  it("shows only the node when closed", () => {
+    expect(animationRows(list, new Set(), false, { animations: "Animationen" }).map((r) => r.id)).toEqual(["animations"]);
   });
 });

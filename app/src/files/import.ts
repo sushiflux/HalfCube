@@ -12,11 +12,12 @@
 // Colours become appearances of the document (one per colour), face colours appearances of single faces. Nothing of the file is recognised as a feature:
 // the bodies are what was read. Pure functions apart from the reader that is passed in; no React.
 import { appearancesOf } from "../document/materials.ts";
+import { groupNameKey, groupsOf, MAX_GROUP_NAME_CHARS } from "../document/step-groups.ts";
 import type { Appearance, Body, CadImportFeature, FaceAppearance, HalfCubeDocument, MeshImportFeature, TimelineGroup } from "../document/types.ts";
 import { MAX_MATERIAL_ENTRIES, MAX_MATERIAL_NAME_CHARS, type CadReadResult, type MeshLoadResult } from "../engine/generated/protocol.ts";
 import { MAX_COMPONENT_DEPTH, ROOT_COMPONENT, componentDepth } from "../document/components.ts";
 import type { MeshFacts } from "../model/meshes.ts";
-import { placeBodies, planComponents, type FileTree, type ImportLayout, type TreePlan } from "./import-tree.ts";
+import { fittingName, placeBodies, planComponents, withPlacesOfFile, type FileTree, type ImportLayout, type TreePlan } from "./import-tree.ts";
 
 export type ImportKind = "step" | "iges" | "3mf" | "stl" | "obj";
 
@@ -149,6 +150,8 @@ export interface ImportReport {
   components: number;
   /** Those of them that are further places of a part or an assembly the file repeats. */
   repeated: number;
+  /** Further places of parts the file repeats that became equal parts (a file read with its places). Absent: none. */
+  equal?: number;
   /** Components of the file that were joined with the one above them because they lie too deep. */
   folded: number;
   /** Components of the file that were not taken over because the user chose so. */
@@ -173,7 +176,7 @@ class Ids {
   constructor(next: number) {
     this.next = next;
   }
-  take(kind: "f" | "b" | "y" | "g" | "h"): string {
+  take(kind: "f" | "b" | "y" | "g" | "h" | "i"): string {
     return `${kind}${this.next++}`;
   }
   get value(): number {
@@ -212,16 +215,34 @@ const roomFor = (doc: HalfCubeDocument): number => MAX_MATERIAL_ENTRIES - appear
 const planFor = (base: HalfCubeDocument, name: string, tree: FileTree, component: string, layout: ImportLayout, fresh: boolean): TreePlan =>
   planComponents(tree, { layout, fileName: name, depth: componentDepth(base, component), fresh });
 
+/** The name of the group of the steps one file makes: the one of the file, with a number when a group of the document has it (the same file again). */
+function groupName(doc: HalfCubeDocument, name: string, fallback: string): string {
+  const taken = new Set(groupsOf(doc).map((g) => groupNameKey(g.name)));
+  const cut = (length: number): string => fittingName(name, length) || fallback;
+  for (let k = 1; ; k++) {
+    const candidate = k === 1 ? cut(MAX_GROUP_NAME_CHARS) : `${cut(MAX_GROUP_NAME_CHARS - ` ${k}`.length)} ${k}`;
+    if (!taken.has(groupNameKey(candidate))) return candidate;
+  }
+}
+
+/** Of the places of a file read with its places, those beyond the first of each part. */
+function furtherPlaces(tree: FileTree): number {
+  const count = new Map<number, number>();
+  for (const o of tree.occurrences ?? []) count.set(o.component, (count.get(o.component) ?? 0) + 1);
+  return [...count.values()].reduce((sum, n) => sum + n - 1, 0);
+}
+
 /** What the report says about the components. */
-const treeFacts = (tree: FileTree, plan: TreePlan, layout: ImportLayout): Pick<ImportReport, "components" | "repeated" | "folded" | "flattened"> => ({
+const treeFacts = (tree: FileTree, plan: TreePlan, layout: ImportLayout): Pick<ImportReport, "components" | "repeated" | "equal" | "folded" | "flattened"> => ({
   components: plan.nodes.length,
   repeated: plan.repeated,
+  ...(furtherPlaces(tree) > 0 ? { equal: furtherPlaces(tree) } : {}),
   folded: plan.folded,
   flattened: layout === "keep" ? 0 : tree.components.length,
 });
 
 /** The components of a STEP or IGES file, and where its bodies lie. */
-export const treeOfCad = (read: CadReadResult): FileTree => ({ components: read.components ?? [], bodies: read.bodies.map((b) => b.component) });
+export const treeOfCad = (read: CadReadResult): FileTree => ({ components: read.components ?? [], bodies: read.bodies.map((b) => b.component), ...(read.occurrences ? { occurrences: read.occurrences } : {}) });
 
 /** One object of a 3MF file a body is made of. */
 export interface MeshObject {
@@ -238,13 +259,20 @@ export const objectsOf3mf = (read: MeshLoadResult): MeshObject[] => read.pieces 
 
 export const treeOf3mf = (read: MeshLoadResult): FileTree => ({ components: read.components ?? [], bodies: objectsOf3mf(read).map((o) => o.component) });
 
-/** The document with the base step of a STEP or IGES file the engine read (cad.read). The step belongs to the component the import goes into. */
-export function cadImportDocument(base: HalfCubeDocument, name: string, read: CadReadResult, shapeFile: Uint8Array, labels: ImportLabels, into: ImportPlace = {}): ImportedDocument {
+/**
+ * The document with the base step of a STEP or IGES file the engine read (cad.read). The step belongs to the component the import goes into. Read with its places
+ * (CadReadResult.occurrences), a part the file has several times becomes one component with that many occurrences, and its bodies a base step of its own in it:
+ * the bodies of a step lie in one space. `shapeFile`: the file of CadReadResult.checksum, or one for each of CadReadResult.spaces.
+ */
+export function cadImportDocument(base: HalfCubeDocument, name: string, read: CadReadResult, shapeFile: Uint8Array | ImportedDocument["files"], labels: ImportLabels, into: ImportPlace = {}): ImportedDocument {
   const { component = ROOT_COMPONENT, layout = "keep", fresh = false } = into;
   const ids = new Ids(base.nextId);
-  const stepId = ids.take("f");
+  const spaces = read.spaces ?? [{ component: undefined, checksum: read.checksum, bodies: read.bodies.length }];
+  const stepIds = spaces.map(() => ids.take("f"));
+  const stepOf = spaces.flatMap((s, k) => new Array<string>(s.bodies).fill(stepIds[k]!));
   const colours = new Colours(ids, labels, roomFor(base));
   const bodies: Body[] = read.bodies.map((b, i) => {
+    const stepId = stepOf[i]!;
     const id = ids.take("b");
     const appearance = colours.idOf(b.color);
     const faceAppearances: FaceAppearance[] = [];
@@ -264,26 +292,33 @@ export function cadImportDocument(base: HalfCubeDocument, name: string, read: Ca
   const tree = treeOfCad(read);
   const plan = planFor(base, name, tree, component, layout, fresh);
   const placed = placeBodies(base, component, plan, bodies, () => ids.take("h"), labels.componentName);
-  const step: CadImportFeature = {
-    id: stepId,
-    type: "cadImport",
-    name,
-    component: layout === "one" ? (placed.componentOf[0] ?? component) : component,
-    checksum: read.checksum,
-    source: read.format,
-    bodies: bodies.map((b) => b.id),
-  };
-  const doc: HalfCubeDocument = {
+  const steps = spaces.map((space, k): CadImportFeature => {
+    const node = space.component === undefined ? null : (plan.nodeOf?.[space.component] ?? null);
+    const own = node === null ? undefined : placed.ids[node];
+    return {
+      id: stepIds[k]!,
+      type: "cadImport",
+      name: own === undefined ? name : (placed.components.find((c) => c.id === own)?.name ?? name),
+      component: own ?? (layout === "one" ? (placed.componentOf[0] ?? component) : component),
+      checksum: space.checksum,
+      source: read.format,
+      bodies: bodies.filter((_, i) => stepOf[i] === stepIds[k]).map((b) => b.id),
+    };
+  });
+  const groups: TimelineGroup[] = steps.length > 1 ? [{ id: ids.take("g"), name: groupName(base, name, "STEP"), steps: steps.map((s) => s.id) }] : [];
+  let doc: HalfCubeDocument = {
     ...base,
-    nextId: ids.value,
     components: placed.components,
-    timeline: [...base.timeline, step],
+    timeline: [...base.timeline, ...steps],
     ...(colours.added.length > 0 ? { appearances: [...appearancesOf(base), ...colours.added] } : {}),
+    ...(groups.length > 0 ? { stepGroups: [...(base.stepGroups ?? []), ...groups] } : {}),
   };
+  if (tree.occurrences) doc = withPlacesOfFile(doc, component, tree, plan, placed.ids, () => ids.take("i"));
+  doc = { ...doc, nextId: ids.value };
   const namesWhere = (test: (b: CadReadResult["bodies"][number]) => boolean): string[] => read.bodies.flatMap((b, i) => (test(b) ? [bodies[i]?.name ?? ""] : []));
   return {
     doc,
-    files: [{ checksum: read.checksum, bytes: shapeFile }],
+    files: shapeFile instanceof Uint8Array ? [{ checksum: read.checksum, bytes: shapeFile }] : shapeFile,
     report: {
       kind: read.format,
       bodies: bodies.length,
@@ -332,7 +367,7 @@ export function threeMfDocument(base: HalfCubeDocument, name: string, read: Mesh
   steps.forEach((step, i) => {
     step.component = placed.componentOf[i] ?? component;
   });
-  const groups: TimelineGroup[] = steps.length > 1 ? [{ id: ids.take("g"), name: Array.from(name).slice(0, 64).join("").trim() || "3MF", steps: steps.map((s) => s.id) }] : [];
+  const groups: TimelineGroup[] = steps.length > 1 ? [{ id: ids.take("g"), name: groupName(base, name, "3MF"), steps: steps.map((s) => s.id) }] : [];
   const doc: HalfCubeDocument = {
     ...base,
     nextId: ids.value,
@@ -399,6 +434,7 @@ export function reportLines(report: ImportReport, t: (key: string, values?: Reco
   const lines: string[] = [];
   if (report.components > 0) lines.push(t("files.import.report.components", { count: report.components }));
   if (report.repeated > 0) lines.push(t("files.import.report.repeated", { count: report.repeated }));
+  if (report.equal !== undefined && report.equal > 0) lines.push(t("files.import.report.repeatedEqual", { count: report.equal }));
   if (report.folded > 0) lines.push(t("files.import.report.folded", { count: report.folded, max: MAX_COMPONENT_DEPTH }));
   if (report.flattened > 0) lines.push(t("files.import.report.flattened", { count: report.flattened }));
   if (report.otherFiles !== undefined && report.otherFiles > 0) lines.push(t("files.import.report.otherFiles", { count: report.otherFiles }));

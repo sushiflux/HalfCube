@@ -1,4 +1,4 @@
-// Engine client: the only part of the UI that talks to the engine (concept 3.1). Request/reply correlation,
+// Engine client: the only part of the UI that talks to the engine. Request/reply correlation,
 // progress callbacks, stale-version detection, crash handling with restart and recipe replay.
 // The document store owns the recipe; the client keeps the last recipe it sent so it can replay it after a crash.
 import {

@@ -5,7 +5,7 @@
 //
 // Where the curves cut each other the engine says (sketch.curveOps, op cuts), once per state of the sketch (CurveCutsCache): moving
 // the pointer asks the engine nothing, the piece under it is worked out here from the answer (model/curve-cuts.ts). Nothing is cut by itself while
-// something is drawn: only the click asks for it (patent rule of trim, extend and break). The pointer picks the curve through its own pick
+// something is drawn: only the click asks for it (trim, extend and break). The pointer picks the curve through its own pick
 // (the layer's hit), and near a point through the nearest curve within a fixed number of pixels, so the end piece of a curve can be reached next
 // to a corner; no pick target is computed anywhere but here and nothing is drawn offscreen for picking.
 import type { CurveCuts } from "../../engine/generated/protocol.ts";

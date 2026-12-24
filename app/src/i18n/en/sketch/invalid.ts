@@ -101,6 +101,7 @@ const texts: SketchTexts<"invalid"> = {
       unlinkNotLinked: "Only projected geometry can be unlinked. The edges of the face the sketch lies on belong to the sketch plane.",
       removeNotProjected: "Only geometry a projection brought into the sketch can be removed this way. The edges of the face the sketch lies on belong to the sketch plane.",
       unlinkRational: "This projected curve has no exact form as own sketch geometry; its link stays.",
+      copyRational: "This curve has no exact form as own sketch geometry and cannot be taken over as a copy.",
     },
   },
 };

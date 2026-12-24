@@ -10,8 +10,7 @@
 //   intersect   a face or a body: where it cuts the sketch plane (BRepAlgoAPI_Section). An edge: the points where it
 //               crosses the plane.
 //
-// Projected geometry is a fixed reference of the sketch (patent build rule for US8913059B2, an assessment, no
-// legal advice): every value is a constant of the solver, recomputed from the bodies at every rebuild, never an unknown
+// Projected geometry is a fixed reference of the sketch: every value is a constant of the solver, recomputed from the bodies at every rebuild, never an unknown
 // and never solved together with own geometry as a group. Ellipses, ellipse arcs and splines are drawn, snapped to and
 // bound regions, but like projected arcs they are no reference of constraints (their end points and centres are).
 //

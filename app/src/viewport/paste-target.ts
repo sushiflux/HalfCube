@@ -9,7 +9,8 @@ import { cameraBasis, pixelsPerWorldAt, type Lens, type ViewState } from "./came
 import { add, cross, distance, dot, length, normalize, scale, sub, type Vec3 } from "./math.ts";
 
 /** The size values of the marking: the arm of the cross (CSS px), the free-space plane against the copy's base, its smallest half size (mm). The tints come from the theme. */
-export const PASTE_TARGET_LOOK = { anchorArmPx: 6, planeScale: 2.4, planeMinHalfMm: 5 } as const;
+/** `dashedGapPx`: how far the dashed outline of a part that was put in stands off its base on the screen, so it shows on the face around the part's foot. */
+export const PASTE_TARGET_LOOK = { anchorArmPx: 6, planeScale: 2.4, planeMinHalfMm: 5, dashedGapPx: 7 } as const;
 
 export interface PasteTargetData {
   /** "face": a body surface carries the copy; "plane": free space, the plane parallel to the ground through the original's anchor. */
@@ -23,6 +24,8 @@ export interface PasteTargetData {
   axisV: Vec3;
   halfU: number;
   halfV: number;
+  /** The outline of the base is dashed and stands a little off it: a part that was put in sits here. */
+  dashed?: boolean;
 }
 
 export interface PasteTargetDrawing {
@@ -127,10 +130,14 @@ export function drawPasteTarget(view: ViewState, lens: Lens, data: PasteTargetDa
   }
   const basis = cameraBasis(view);
   const depth = Math.max(1e-6, distance(basis.eye, data.at));
-  const arm = PASTE_TARGET_LOOK.anchorArmPx / Math.max(1e-9, pixelsPerWorldAt(view, lens, depth));
+  const mmPerPx = 1 / Math.max(1e-9, pixelsPerWorldAt(view, lens, depth));
+  const arm = PASTE_TARGET_LOOK.anchorArmPx * mmPerPx;
+  // A base that is exactly the part's foot would hide its outline under the part's own edges; the dashed one stands a little off it.
+  const gap = data.dashed ? PASTE_TARGET_LOOK.dashedGapPx * mmPerPx : 0;
+  const ring = gap > 0 ? corners(data.at, data.axisU, data.axisV, data.halfU + gap, data.halfV + gap) : base;
   const anchor = flat(
     sub(data.at, scale(basis.right, arm)), add(data.at, scale(basis.right, arm)),
     sub(data.at, scale(basis.up, arm)), add(data.at, scale(basis.up, arm)),
   );
-  return { footprint: quadTriangles(base), footprintOutline: quadOutline(base), plane, planeOutline, anchor };
+  return { footprint: quadTriangles(base), footprintOutline: quadOutline(ring), plane, planeOutline, anchor };
 }

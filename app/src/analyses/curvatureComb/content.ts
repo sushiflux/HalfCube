@@ -77,7 +77,7 @@ function buildOnSketch(ctx: BuildContext, entry: Entry, resolved: Extract<Return
   const made = ctx.memo("comb-sketch", [entry, step, JSON.stringify(frame)], () => {
     const sampling = sampleSketchComb(step.sketch, resolved.curves, entry.teeth);
     const runs = planarRuns(sampling.curves, frame);
-    return { comb: linesOf(entry, runs), empty: runs.length === 0, missing: sampling.missing.length };
+    return { comb: { ...linesOf(entry, runs), sketchId: step.id }, empty: runs.length === 0, missing: sampling.missing.length };
   });
   return { combs: [made.comb], status: { state: made.empty ? "empty" : "ready", missing: made.missing + resolved.gaps.length } };
 }

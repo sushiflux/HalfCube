@@ -6,7 +6,7 @@ import { branding } from "../branding.ts";
 import { withCurrentFormat } from "../document/create.ts";
 import type { HalfCubeDocument } from "../document/types.ts";
 import { serializeDocument } from "../document/validate.ts";
-import { DOCUMENT_FORMAT, DOCUMENT_FORMAT_ID, HISTORY_DIGEST_CONTEXT } from "../engine/generated/protocol.ts";
+import { DOCUMENT_FORMAT_ID, HISTORY_DIGEST_CONTEXT } from "../engine/generated/protocol.ts";
 import { keepsFile, meshesNamedBy } from "../model/meshes.ts";
 import { MeshFileMissing, type MeshFileSource } from "./pack.ts";
 
@@ -19,7 +19,7 @@ const CRC_TABLE = Uint32Array.from({ length: 256 }, (_, n) => {
   return c >>> 0;
 });
 
-function crc32(bytes: Uint8Array): number {
+export function crc32(bytes: Uint8Array): number {
   let c = 0xffffffff;
   for (const b of bytes) c = CRC_TABLE[(c ^ b) & 0xff]! ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
@@ -76,7 +76,8 @@ function storedZip(entries: readonly { name: string; data: Uint8Array }[]): Uint
  * MeshFileMissing like packDocument when a mesh file is not there. `writtenBy` is the version of the program.
  */
 export async function packPlain(doc: HalfCubeDocument, writtenBy: string, meshFile: MeshFileSource = () => undefined): Promise<Uint8Array<ArrayBuffer> | null> {
-  const history = new TextEncoder().encode(serializeDocument(withCurrentFormat(doc)));
+  const written = withCurrentFormat(doc);
+  const history = new TextEncoder().encode(serializeDocument(written));
   // Each file once, under the name the reader looks for: the shapes of a STEP or IGES file have a folder of their own (shapeEntry in project_file.cpp).
   const entries = new Map<string, string>();
   for (const { checksum, format } of meshesNamedBy(doc)) {
@@ -94,7 +95,7 @@ export async function packPlain(doc: HalfCubeDocument, writtenBy: string, meshFi
   digested.set(history, context.length + 1);
   const manifest = {
     format: DOCUMENT_FORMAT_ID,
-    formatVersion: DOCUMENT_FORMAT,
+    formatVersion: written.format,
     generator: { name: branding.name, version: writtenBy },
     documentId: doc.documentId,
     historyDigest: await sha256Hex(digested),

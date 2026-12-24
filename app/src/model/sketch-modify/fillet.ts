@@ -5,7 +5,7 @@
 //   - The corner point stays (decision on the corner point) when a dimension, a constraint to other geometry, another curve or a pattern holds
 //     it (cornerPointRule); it is then an ordinary point with "point on curve" to both rounded curves. A corner nothing holds falls with the parts of the
 //     curves that went.
-//   - Nothing stores where a rounding lies relative to the curves it joins (patent rule of the fillet): the arc is an arc, the radius a dimension.
+//   - Nothing stores where a rounding lies relative to the curves it joins: the arc is an arc, the radius a dimension.
 //   - A radius that does not fit, curves that meet tangentially already, curves without a corner: refused with their code, the sketch stays as it was.
 import { object, optional, quantity, string, vec2 } from "../../commands/params.ts";
 import { curveElements } from "../../document/sketch-elements.ts";

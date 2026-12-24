@@ -44,7 +44,7 @@ export function NewsDialog({ open }: { open: boolean }) {
     <Modal open={open} onClose={() => closeNews(source)} aria-labelledby={titleId} top="compact" className="w-[min(720px,calc(100vw-32px))]">
       <CornerTabFrame data-testid="news-window">
         <div className="flex flex-col text-fg">
-          <CornerTabHeader line action={{ kind: "close", label: t("updates.news.close"), onClick: () => closeNews(source), testId: "news-close" }} contentClassName="pl-6">
+          <CornerTabHeader action={{ kind: "close", label: t("updates.news.close"), onClick: () => closeNews(source), testId: "news-close" }} contentClassName="pl-6">
             <h2 id={titleId} className="text-[15px] font-semibold">
               {t("updates.news.title")}
             </h2>

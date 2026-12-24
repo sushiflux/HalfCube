@@ -6,8 +6,14 @@
 // knows in coordinates (the origin, construction geometry, coordinate systems, sketch lines and points) is handed over as points, lines,
 // segments and planes. A circle or arc of a sketch has no shape of its own in the engine's vocabulary, so it is measured by its centre (a point)
 // and its radius, diameter and length are worked out here from the sketch; the pair values of such a pick are those of its centre.
+//
+// A thing of a component with occurrences is picked at one place. Its body goes to the engine with that place, its geometry in coordinates is moved there
+// here, and two places of one thing are two things. Nothing of a measurement is stored in the document, so a place only lives as long as the pick.
+import { enginePlace } from "../../assembly/placed-bodies.ts";
+import { applyDirection, applyPlacement, type Placement } from "../../assembly/placement.ts";
+import { shownRef } from "../../assembly/scene-adapter.ts";
 import type { SketchFeature } from "../../document/types.ts";
-import type { MeasureRef, StepStatus, Vec3 } from "../../engine/generated/protocol.ts";
+import type { MeasureRef, OccurrencePlace, StepStatus, Vec3 } from "../../engine/generated/protocol.ts";
 import { referenceName, type BodyView } from "../../model/index.ts";
 import { isNamedBy, type PartNames } from "../../model/reference-names.ts";
 import { finishedSketchData } from "../../screens/main/view-bridge.ts";
@@ -23,6 +29,8 @@ export const MEASURE_PICK_KINDS = ["vertex", "sketchPoint", "sketch", "edge", "f
 export interface MeasurePick {
   ref: EntityRef;
   whole: boolean;
+  /** The way to the place it was picked at ("i7/i3", document/occurrences.ts); absent in the space of the document. */
+  path?: string;
   /** The stored name of the face, edge or corner, once it was resolved: its number in the body changes with the model, its name does not. */
   name?: string;
 }
@@ -61,6 +69,8 @@ export interface Subject {
   what: SubjectWhat;
   /** What the engine measures. */
   ref: MeasureRef;
+  /** Where the body of `ref` lies; absent for one in the space of the document, and for geometry in coordinates, which is already there. */
+  at?: OccurrencePlace;
   /** The body the engine reads (a body, face, edge or corner), null for geometry in coordinates. */
   bodyId: string | null;
   /** The mesh key of that body as the window showed it when the subject was made. */
@@ -81,11 +91,13 @@ export interface MeasureWorld {
   bodies: readonly Pick<BodyView, "id" | "meshKey" | "preview" | "faces" | "edges" | "vertices" | "kind">[];
   steps: readonly StepStatus[];
   sketches: readonly SketchData[];
+  /** Where the space of a place lies in the document (undefined: there is no such place any more). Absent: nothing is placed. */
+  placeAt?: ((path: string) => Placement | undefined) | undefined;
 }
 
 /** The world of a model view and the sketch features of the document. */
-export function worldOf(view: { bodies: MeasureWorld["bodies"]; steps: readonly StepStatus[] }, sketchFeatures: readonly SketchFeature[]): MeasureWorld {
-  return { bodies: view.bodies.filter((b) => !b.preview), steps: view.steps, sketches: finishedSketchData(sketchFeatures, view.steps) };
+export function worldOf(view: { bodies: MeasureWorld["bodies"]; steps: readonly StepStatus[] }, sketchFeatures: readonly SketchFeature[], placeAt?: MeasureWorld["placeAt"]): MeasureWorld {
+  return { ...(placeAt ? { placeAt } : {}), bodies: view.bodies.filter((b) => !b.preview), steps: view.steps, sketches: finishedSketchData(sketchFeatures, view.steps) };
 }
 
 const ORIGIN: Vec3 = { x: 0, y: 0, z: 0 };
@@ -186,11 +198,50 @@ function ofSystemPart(pick: MeasurePick, step: string, part: CoordinateSystemPar
   }
 }
 
+/** Geometry in coordinates, moved to a place. */
+function movedRef(ref: MeasureRef, at: Placement): MeasureRef {
+  const point = (p: Vec3): Vec3 => vec3(applyPlacement(at, [p.x, p.y, p.z]));
+  const direction = (d: Vec3): Vec3 => vec3(applyDirection(at, [d.x, d.y, d.z]));
+  switch (ref.kind) {
+    case "point":
+      return { ...ref, point: point(ref.point) };
+    case "line":
+      return { ...ref, point: point(ref.point), direction: direction(ref.direction) };
+    case "segment":
+      return { ...ref, start: point(ref.start), end: point(ref.end) };
+    case "plane":
+      return { ...ref, plane: { point: point(ref.plane.point), normal: direction(ref.plane.normal) } };
+    // The engine moves these, by the place of their body.
+    case "body":
+    case "bodyFace":
+    case "bodyEdge":
+    case "bodyVertex":
+      return ref;
+  }
+}
+
+/**
+ * What a pick stands for in the shown model, at the place it was picked at, or why it stands for nothing: it is gone (the place as well as the thing), or it
+ * cannot be measured.
+ */
+export function resolvePick(pick: MeasurePick, world: MeasureWorld): Resolved {
+  const { path } = pick;
+  const resolved = resolveInSpace(pick, world);
+  if (path === undefined || path === "" || !resolved.ok) return resolved;
+  const at = world.placeAt?.(path);
+  if (!at) return refused("gone");
+  const { subject } = resolved;
+  return {
+    ok: true,
+    subject: { ...subject, key: `${subject.key}@${path}`, ref: movedRef(subject.ref, at), ...(subject.bodyId === null ? {} : { at: enginePlace(at) }), mark: shownRef(subject.mark, path) },
+  };
+}
+
 /**
  * What a pick stands for in the shown model, or why it stands for nothing (it is gone: the body, step or sketch is not in the model any more; or it
  * cannot be measured). Called again for every pick when the model changes, so a result never refers to something that moved or vanished.
  */
-export function resolvePick(pick: MeasurePick, world: MeasureWorld): Resolved {
+function resolveInSpace(pick: MeasurePick, world: MeasureWorld): Resolved {
   const ref = pick.ref;
   switch (ref.kind) {
     case "body":
@@ -258,5 +309,5 @@ export function resolvePick(pick: MeasurePick, world: MeasureWorld): Resolved {
  * answer (if any) is no longer the one for what the window shows now.
  */
 export function inputKeyOf(subjects: readonly Subject[]): string {
-  return subjects.map((s) => `${JSON.stringify(s.ref)}@${s.bodyId ?? ""}:${s.meshKey ?? ""}`).join("|");
+  return subjects.map((s) => `${JSON.stringify(s.ref)}@${s.bodyId ?? ""}:${s.meshKey ?? ""}${s.at ? JSON.stringify(s.at) : ""}`).join("|");
 }

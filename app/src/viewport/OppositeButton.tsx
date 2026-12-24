@@ -7,10 +7,11 @@ import { useT } from "../i18n/runtime.ts";
 import { cx } from "../ui/cx.ts";
 import { Glyph } from "../ui/Glyph.tsx";
 import { Tip } from "../ui/Tip.tsx";
+import type { SceneId } from "./scene-id.ts";
 import type { Viewport } from "./types.ts";
 
 export interface OppositeButtonProps {
-  viewport: Viewport;
+  viewport: Viewport<SceneId>;
   /** The direction of this view is held (as the navigator's `locked`). */
   locked: boolean;
 }

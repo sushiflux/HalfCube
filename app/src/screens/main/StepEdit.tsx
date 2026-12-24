@@ -4,6 +4,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useT } from "../../i18n/runtime.ts";
+import { linkedText } from "../../model/linked-text.ts";
 import { cx } from "../../ui/cx.ts";
 import { FloatingMenu } from "../../ui/FloatingMenu.tsx";
 import { Glyph, type GlyphName } from "../../ui/Glyph.tsx";
@@ -69,8 +70,9 @@ export function EditEntries({ entries, target, onRun, separatorFirst = false }: 
   return (
     <>
       {entries.map((entry, i) => {
-        const blocked = entry.reason !== null;
-        const reason = entry.reason === null ? "" : reasonText(t, entry.reason);
+        const blocked = entry.reason !== null || entry.linked !== undefined;
+        // What belongs to a file says so even when something else is in the way too: it is the reason that stays.
+        const reason = entry.linked !== undefined ? linkedText(t, entry.linked) : entry.reason === null ? "" : reasonText(t, entry.reason);
         return (
           <div key={entry.action} role="none">
             {lineAboveEntry(i, entry, separatorFirst) ?<div role="separator" data-testid={`edit-menu-line-${entry.action}`} className="my-1 h-px bg-line" /> : null}

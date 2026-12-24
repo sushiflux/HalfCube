@@ -5,6 +5,7 @@
 // have (the cone angle, the direction) stays in its place, quiet, and says why in its tooltip. The type is a connected vertical list (its words
 // are too long for one row), every type visible at once, so the dialog is as wide in every language as it is.
 import { useMemo } from "react";
+import { useNewStepComponent } from "../common/new-step-component.ts";
 import { documentScope, fieldSlotId } from "../../document/expression-bindings.ts";
 import { unitLabelOf } from "../../document/display.ts";
 import { bodiesBefore } from "../../document/extrude-input.ts";
@@ -144,6 +145,7 @@ export function invalidWords(t: Translate, reason: CoilInvalid | null, doc: Pick
 
 export function CoilPanel({ command, state, doc }: CoilPanelProps) {
   const { t, language } = useI18n();
+  const newIn = useNewStepComponent();
   const newComponent = useNewComponent({ featureId: state.featureId, mode: state.mode, makesBody: state.form?.operation === "newBody" });
   const comma = usesDecimalComma(language);
   const form = state.form;
@@ -262,7 +264,7 @@ export function CoilPanel({ command, state, doc }: CoilPanelProps) {
     ? []
     : [{ type: "value", id: "angle", label: t("steps.coil.angle"), text: "0 °", mono: true, tip: t("steps.coil.angleSpiral"), testId: "coil-angle-none" }];
 
-  const offered = bodiesBefore(doc, state.mode === "edit" ? state.featureId : null);
+  const offered = bodiesBefore(doc, state.mode === "edit" ? state.featureId : null, newIn);
   const bodyName = (id: string) => doc.components.flatMap((c) => c.bodies).find((b) => b.id === id)?.name ?? id;
   const targetOperation = form.operation === "newBody" ? "join" : form.operation;
 

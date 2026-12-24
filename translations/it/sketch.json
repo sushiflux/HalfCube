@@ -194,6 +194,7 @@
       "circleTan3First": "Cerchio tangente a 3 elementi: fai clic sulla prima linea, sul primo cerchio o arco.",
       "circleTan3Second": "Fai clic sulla seconda linea, sul secondo cerchio o arco.",
       "circleTan3Third": "Fai clic sulla terza linea, sul terzo cerchio o arco.",
+      "projectForeign": "Altra parte: un clic ne riprende il contorno come copia fissa.",
       "filletPick": "Raccordo: fai clic sul punto in cui terminano due curve, oppure una dopo l'altra sulle due curve.",
       "filletSecond": "Raccordo: fai clic sulla seconda curva dell'angolo (sul lato che resta).",
       "filletRadius": "Digita il raggio (iniziale 10 mm), fai clic su altri angoli, raccorda con Invio o con un clic nel vuoto.",
@@ -511,7 +512,8 @@
         "projectNothing": "Da questo non nasce nulla di nuovo nello schizzo: non incontra il piano di schizzo o è già nello schizzo.",
         "unlinkNotLinked": "Si può sciogliere solo la geometria proiettata. Gli spigoli della faccia su cui sta lo schizzo appartengono al piano di schizzo.",
         "removeNotProjected": "Si può rimuovere così solo la geometria portata nello schizzo da una proiezione. Gli spigoli della faccia su cui sta lo schizzo appartengono al piano di schizzo.",
-        "unlinkRational": "Questa curva proiettata non ha una forma esatta come geometria di schizzo propria, il suo collegamento resta."
+        "unlinkRational": "Questa curva proiettata non ha una forma esatta come geometria di schizzo propria, il suo collegamento resta.",
+        "copyRational": "Questa curva non ha una forma esatta come geometria di schizzo propria e non si può riprendere come copia."
       },
       "filletTitle": "Raccordo non possibile",
       "filletLead": "L'angolo non è stato raccordato, lo schizzo resta invariato.",
@@ -722,6 +724,8 @@
       "concentricSameCentre": "Entrambi hanno già lo stesso centro.",
       "noTangentCurve": "Lì non c'è nessuna linea, nessun cerchio e nessun arco. Fai clic su uno di essi.",
       "tangentCurveTaken": "Questa curva è già scelta. Fai clic su un'altra.",
+      "foreignCopied": "Ripreso come copia. Se l'altra parte cambia, la copia non la segue.",
+      "foreignNoBody": "Di un'altra parte si possono riprendere solo spigoli e facce. Disattiva «Corpo intero».",
       "modifyDropped": "Rimosso: {list}",
       "offsetOpen": "Contorno non chiuso: a un angolo accanto a una curva approssimata le copie non si incontrano.",
       "approxNotLinked": "La copia è un'approssimazione fissa e non è collegata alla sorgente: se la sorgente cambia, non la segue."

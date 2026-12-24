@@ -61,7 +61,7 @@ function catalogue(): Record<HelpTab, string[]> {
     ...toolViews("sketch", context),
   ];
   const ids = (groups: ReturnType<typeof layoutGroups>) => groups.flatMap((g) => [...g.buttons, ...g.menu].map((v) => v.id));
-  return { body: ids(layoutGroups("body", toolViews("body", context))), sketch: ids(layoutGroups("sketch", sketchViews)) };
+  return { body: [...ids(layoutGroups("body", toolViews("body", context))), ...ids(layoutGroups("animation", toolViews("animation", context))), ...ids(layoutGroups("render", toolViews("render", context)))], sketch: ids(layoutGroups("sketch", sketchViews)) };
 }
 
 const manuals = {
@@ -69,8 +69,8 @@ const manuals = {
   en: anchors.collectAnchors(readFileSync(join(__dirname, "..", "..", "..", "docs", "handbuch", "en", "HANDBOOK.md"), "utf8")).map((a) => a.id),
 };
 
-/** The cards that belong to no tool of the toolbar catalogue: the button next to the tabs. */
-const OUTSIDE_THE_CATALOGUE: Record<HelpTab, string[]> = { body: ["print"], sketch: [] };
+/** The cards that belong to no tool of the toolbar catalogue: the button next to the tabs the workspace button and the video button. */
+const OUTSIDE_THE_CATALOGUE: Record<HelpTab, string[]> = { body: ["print", "workspace", "video"], sketch: [] };
 
 describe("every tool of the toolbar has a card", () => {
   const tools = catalogue();

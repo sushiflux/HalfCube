@@ -188,6 +188,18 @@
       "create": "Alinear cuerpos",
       "edit": "Editar alineación"
     },
+    "animation": {
+      "create": "Crear una animación",
+      "rename": "Cambiar el nombre de una animación",
+      "duplicate": "Duplicar una animación",
+      "delete": "Eliminar una animación",
+      "setStartView": "Volver a fijar la vista inicial",
+      "addMoves": "Añadir un movimiento",
+      "editMoves": "Cambiar varios movimientos a la vez",
+      "changeMove": "Cambiar un movimiento",
+      "deleteMove": "Eliminar un movimiento",
+      "retargetMove": "Elegir otro destino para un movimiento"
+    },
     "appearance": {
       "open": "Abrir el diálogo Apariencia"
     },
@@ -253,6 +265,10 @@
       "create": "Estampar",
       "edit": "Editar estampado"
     },
+    "explode": {
+      "setOffsets": "Arrastrar piezas en la vista explosionada",
+      "reset": "Restablecer lo arrastrado en la vista explosionada"
+    },
     "export": {
       "open": "Abrir el diálogo de exportación",
       "run": "Exportar (sin diálogo)"
@@ -267,6 +283,17 @@
     },
     "import": {
       "open": "Abrir el diálogo de importación"
+    },
+    "joint": {
+      "create": "Conectar dos piezas",
+      "rename": "Cambiar el nombre de una conexión",
+      "delete": "Eliminar una conexión",
+      "move": "Mover una conexión",
+      "toRest": "Llevar una conexión a la posición de reposo",
+      "setLimits": "Fijar los límites de una conexión",
+      "setSuppressed": "Suprimir o activar una conexión",
+      "setVisible": "Mostrar u ocultar el signo de una conexión",
+      "link": "Enlazar conexiones"
     },
     "loft": {
       "create": "Solevación",
@@ -286,6 +313,19 @@
     "move": {
       "create": "Mover o copiar cuerpos",
       "edit": "Editar movimiento"
+    },
+    "occurrence": {
+      "insert": "Insertar la misma pieza otra vez",
+      "copy": "Copia independiente de una pieza",
+      "makeIndependent": "Hacer independiente una pieza",
+      "move": "Mover una pieza",
+      "place": "Mover y girar piezas",
+      "setFixed": "Fijar o soltar una pieza",
+      "setVisible": "Mostrar u ocultar una pieza insertada",
+      "rename": "Cambiar nombre de una pieza insertada",
+      "delete": "Eliminar una pieza insertada",
+      "putBack": "Unir una pieza a su entorno",
+      "together": "Hacer móviles juntas las piezas construidas juntas"
     },
     "offsetFace": {
       "create": "Desfasar cara",
@@ -386,6 +426,24 @@
     "web": {
       "create": "Crear alma",
       "edit": "Editar alma"
+    },
+    "linkedPart": {
+      "insert": "Insertar una pieza de un archivo",
+      "takeOver": "Obtener el estado nuevo",
+      "look": "Buscar estados nuevos",
+      "openFile": "Abrir el archivo de la pieza",
+      "detach": "Separar una pieza del archivo"
+    },
+    "render": {
+      "start": "Renderizar una imagen",
+      "cancel": "Detener el renderizado",
+      "setLight": "Cambiar la luz de las imágenes",
+      "setGround": "Cambiar el suelo de las imágenes",
+      "setCamera": "Cambiar el formato y el objetivo",
+      "image": {
+        "list": "Listar las imágenes renderizadas",
+        "delete": "Eliminar una imagen renderizada"
+      }
     }
   }
 }

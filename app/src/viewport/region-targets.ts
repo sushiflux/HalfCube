@@ -5,10 +5,11 @@
 //
 // A candidate is judged by its VISIBLE parts only: a face that a body in front covers half of is selected by a frame that holds the
 // visible half, and a body is selected by a frame that holds everything of it that can be seen. With "Durch auswählen" everything counts.
-import { cameraBasis, isOrthographic, tanHalfFov, type Lens, type ViewState } from "./camera.ts";
+import { cameraBasis, type CameraBasis, isOrthographic, tanHalfFov, type Lens, type ViewState } from "./camera.ts";
 import type { SegmentBuffers } from "./geometry.ts";
 import { DepthRaster } from "./depth-raster.ts";
 import type { Vec3 } from "./math.ts";
+import { basisIn, type At } from "./placed-frame.ts";
 import { isSelected, type Bounds2, type Region } from "./region-select.ts";
 import { CAP_FACE } from "./section-clip.ts";
 import { wantsSurfaces, type SelectFilter } from "./select-model.ts";
@@ -20,7 +21,9 @@ export interface SceneBody {
   id: string;
   /** The component it belongs to, or null. */
   component: string | null;
-  /** World mm (float64 far from the origin, render-origin.ts XyzArray). */
+  /** Where the coordinates of its arrays lie in the world; absent: they are those of the world. */
+  at?: At;
+  /** Millimetres (float64 far from the origin, render-origin.ts XyzArray). */
   positions: XyzArray;
   indices: Uint32Array;
   /** The triangles (indices into the triangle list) of each engine face id. CAP_FACE: the closed cut of a section, which belongs to the body and hides what is behind it, but is no face. */
@@ -70,8 +73,7 @@ class Projector {
   readonly width: number;
   readonly height: number;
 
-  constructor(view: ViewState, lens: Lens) {
-    const basis = cameraBasis(view);
+  constructor(view: ViewState, lens: Lens, basis: CameraBasis = cameraBasis(view)) {
     this.eye = basis.eye;
     this.right = basis.right;
     this.up = basis.up;
@@ -183,14 +185,17 @@ export function selectInScene(scene: SelectScene, query: RegionQuery): EntityRef
   const { region, filter, through } = query;
   const rb = regionBounds(region);
   const touching = regionTouches(region);
-  const projector = new Projector(scene.view, scene.lens);
+  const basis = cameraBasis(scene.view);
+  const projector = new Projector(scene.view, scene.lens, basis);
+  // A placed body is looked at in its own coordinates: there is nothing to move, and everything on the screen comes out the same.
+  const projectors = scene.bodies.map((b) => (b.at ? new Projector(scene.view, scene.lens, basisIn(b.at, basis)) : projector));
   const epsilon = Math.max(scene.view.distance * 2e-3, 1e-4);
   const needSurfaces = wantsSurfaces(filter);
   // A face lying on another face of a body in front is hidden by it, so surfaces are tested with a much smaller tolerance than the lines on them.
   const surfaceEpsilon = epsilon * SURFACE_EPSILON_SHARE;
   const needRaster = !through && (needSurfaces || ((filter.edge || filter.sketch) && !scene.linesSeeThrough));
 
-  const meshes = needSurfaces || needRaster ? scene.bodies.map((b) => projectMesh(projector, b.positions)) : [];
+  const meshes = needSurfaces || needRaster ? scene.bodies.map((b, bi) => projectMesh(projectors[bi]!, b.positions)) : [];
   let raster: DepthRaster | null = null;
   if (needRaster) {
     raster = new DepthRaster(scene.lens.width, scene.lens.height, projector.ortho);
@@ -255,10 +260,10 @@ export function selectInScene(scene: SelectScene, query: RegionQuery): EntityRef
 
   const linesHidden = !through && !scene.linesSeeThrough;
   if (filter.edge) {
-    for (const b of scene.bodies) {
+    for (const [bi, b] of scene.bodies.entries()) {
       if (!b.edges) continue;
-      for (const owner of ownersInRegion(projector, b.edges, rb)) {
-        const parts = visibleSegments(projector, b.edges, owner, linesHidden ? raster : null, epsilon);
+      for (const owner of ownersInRegion(projectors[bi]!, b.edges, rb)) {
+        const parts = visibleSegments(projectors[bi]!, b.edges, owner, linesHidden ? raster : null, epsilon);
         if (parts.length > 0 && isSelected({ id: 0, segments: parts }, region)) edges.push({ kind: "edge", bodyId: b.id, edgeId: owner });
       }
     }

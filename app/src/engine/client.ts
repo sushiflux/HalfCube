@@ -1,4 +1,4 @@
-// Engine client: the only part of the UI that talks to the engine (concept 3.1). Request/reply correlation, cancel,
+// Engine client: the only part of the UI that talks to the engine. Request/reply correlation, cancel,
 // interim (progress) messages, dropping of superseded answers, per-command time limits (hang watchdog) and the
 // bookkeeping of one engine connection. Starting after a crash is the caller's decision (see session.ts), the client
 // only guarantees that every open request ends with an answer or a clear error when the engine goes away.
@@ -18,6 +18,7 @@ import {
   CLIENT_MAX_ID,
 } from "./ids.ts";
 import {
+  DOCUMENT_FORMAT,
   IMMEDIATE_COMMAND_TYPES,
   PING_TIMEOUT_MS,
   PROTOCOL_ID,
@@ -45,6 +46,7 @@ import { fingerprint, HangGuard } from "./hang-guard.ts";
 import type { EngineCulprit, EngineTransport, ExitInfo } from "./transport.ts";
 import { CommandWatchdog, realClock, type ExpiredCommand, type WatchdogClock, type WatchdogLane } from "./watchdog.ts";
 import { branding } from "../branding.ts";
+import { ENGINE_START_LIMIT_MS } from "./bridge.ts";
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
@@ -198,18 +200,25 @@ function canLeaveOut(command: CommandInput, step: string): boolean {
 
 /** Built-in limits of the quick commands, in ms. */
 const QUICK_TIMEOUT_MS: Partial<Record<CommandType, number>> = {
-  "hello": 15_000,
+  // The main process gives up first (its report knows more); this is the limit when the main process itself says nothing any more.
+  "hello": ENGINE_START_LIMIT_MS + 10_000,
   "ping": PING_TIMEOUT_MS,
   "cancel": PING_TIMEOUT_MS,
   "shutdown": PING_TIMEOUT_MS,
 };
 
 /**
- * The complete reason when the engine's hello answer names another protocol than this program speaks, otherwise
- * undefined. Names both the expected and the received protocol id and version.
+ * The complete reason when the engine's hello answer names another protocol than this program speaks, or an engine that does not read the document format
+ * this program writes (an engine built before parts at several places, say); otherwise undefined. Names what was expected and what was received.
  */
-export function protocolRefusal(hello: Pick<HelloResult, "protocol" | "protocolId">): string | undefined {
-  if (hello.protocolId === PROTOCOL_ID && hello.protocol === PROTOCOL_VERSION) return undefined;
+export function protocolRefusal(hello: Pick<HelloResult, "protocol" | "protocolId"> & Partial<Pick<HelloResult, "documentFormat">>): string | undefined {
+  if (hello.protocolId === PROTOCOL_ID && hello.protocol === PROTOCOL_VERSION) {
+    if (hello.documentFormat === undefined || hello.documentFormat >= DOCUMENT_FORMAT) return undefined;
+    return (
+      `This program writes documents of format version ${DOCUMENT_FORMAT}, the engine reads them only up to version ${hello.documentFormat}. ` +
+      `User interface and engine come from different builds; reinstall ${branding.name}.`
+    );
+  }
   const received = typeof hello.protocolId === "string" ? `"${hello.protocolId}"` : "nothing (no protocolId in the answer)";
   return (
     `This program speaks protocol "${PROTOCOL_ID}" (version ${PROTOCOL_VERSION}), the engine answered with protocol ${received} ` +

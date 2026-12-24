@@ -6,6 +6,7 @@
 // dialog (a draft) may stand inside such a run, and then it is shown with the group.
 import type { TimelineGroup } from "../../document/types.ts";
 import type { TimelineStep } from "./timeline-model.ts";
+import type { TimelinePart } from "./timeline-parts.ts";
 
 export interface LayoutMember {
   step: TimelineStep;
@@ -29,6 +30,8 @@ export interface LayoutGroup {
   built: number;
   /** The marker stands between two members: the strip says "built von count". */
   markerInside: boolean;
+  /** Set when the strip is not a group of the user but a part from a file (timeline-parts.ts). */
+  part?: TimelinePart;
 }
 
 export type LayoutItem = { kind: "step"; member: LayoutMember } | { kind: "group"; group: LayoutGroup };

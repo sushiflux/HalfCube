@@ -68,7 +68,7 @@ export function IntroDialog({ open, step, onStep, onClose, onHints }: IntroDialo
           }
         }}
       >
-        <CornerTabHeader line action={{ kind: "close", label: t("main.liveHelper.intro.closeLabel"), onClick: onClose, testId: "intro-close" }} contentClassName="pl-5">
+        <CornerTabHeader action={{ kind: "close", label: t("main.liveHelper.intro.closeLabel"), onClick: onClose, testId: "intro-close" }} contentClassName="pl-5">
           <h2 id={titleId} className="text-[14.5px] leading-snug font-semibold">
             {t("main.liveHelper.intro.title")}
           </h2>

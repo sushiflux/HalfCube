@@ -6,7 +6,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { withProjection, withRoll, type ViewState } from "../../../app/src/viewport/camera.ts";
 import type { DirectionLock, PaneViewport, ViewportEvents } from "../../../app/src/viewport/types.ts";
-import { ViewGroup } from "../../../app/src/viewport/view-group.ts";
+import { sceneIdOf, type SceneId } from "../../../app/src/viewport/scene-id.ts";
+import { showContent, ViewGroup } from "../../../app/src/viewport/view-group.ts";
 import { SINGLE_LAYOUT, mmPerPixel, withCoupling, withKind, type ViewLayout } from "../../../app/src/viewport/view-layout.ts";
 import type { SketchView } from "../../../app/src/model/editors.ts";
 
@@ -102,7 +103,7 @@ class FakePane {
 }
 
 /** The stand-in behind the Viewport interface: unknown methods are recorded. */
-function paneProxy(pane: FakePane): PaneViewport {
+function paneProxy(pane: FakePane): PaneViewport<SceneId> {
   return new Proxy(pane, {
     get(target, prop, receiver) {
       if (prop in target) return Reflect.get(target, prop, receiver);
@@ -110,7 +111,7 @@ function paneProxy(pane: FakePane): PaneViewport {
       if (prop === "then") return undefined;
       return (...args: unknown[]) => { target.calls.push([String(prop), args]); };
     },
-  }) as unknown as PaneViewport;
+  }) as unknown as PaneViewport<SceneId>;
 }
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -186,6 +187,26 @@ describe("one view", () => {
   });
 });
 
+describe("what the views show, for pictures of it", () => {
+  it("is taken at one moment, without what only serves working with it, and given to a view of its own in the same order", async () => {
+    const s = await setup(SINGLE_LAYOUT);
+    const id = sceneIdOf("b1", "");
+    s.group.setStyle({ name: "first" } as unknown as Parameters<ViewGroup["setStyle"]>[0]);
+    s.group.setBodies([]);
+    s.group.setBodyOpacity(id, 0.3);
+    s.group.setSelection([]);
+    s.group.setGridVisible(true);
+    const taken = s.group.shownContent();
+    expect(taken.calls.map((c) => c.key)).toEqual(["setStyle", "setBodies"]);
+    // What changes afterwards is not in it.
+    s.group.setStyle({ name: "second" } as unknown as Parameters<ViewGroup["setStyle"]>[0]);
+    s.group.setBodyOpacity(id, 1);
+    const own = new FakePane(new FakeHost({ left: 0, top: 0, width: 1280, height: 720 }));
+    showContent(paneProxy(own), taken);
+    expect(own.calls).toEqual([["setStyle", [{ name: "first" }]], ["setBodies", [[]]], ["setBodyOpacity", [id, 0.3]]]);
+  });
+});
+
 describe("four views", () => {
   it("the first view keeps its camera in the perspective cell; top, front and right are held and orthographic", async () => {
     const s = await setup(SINGLE_LAYOUT);
@@ -210,7 +231,7 @@ describe("four views", () => {
     const s = await setup(SINGLE_LAYOUT);
     s.group.setBodies([]);
     s.group.setGridVisible(false);
-    s.group.setSelection([{ kind: "body", bodyId: "b1" }]);
+    s.group.setSelection([{ kind: "body", bodyId: sceneIdOf("b1", "") }]);
     s.group.setLayout(four);
     await s.attach();
     for (const slot of [0, 2, 3]) {
@@ -221,6 +242,27 @@ describe("four views", () => {
     }
     const total = [0, 1, 2, 3].reduce((n, slot) => n + paneAt(s, slot).renders, 0);
     expect(s.group.renderCount).toBe(total);
+  });
+
+  it("bodies drawn elsewhere or fainter for the moment are so in every view, also in one that starts later, until new bodies come", async () => {
+    const s = await setup(SINGLE_LAYOUT);
+    const id = sceneIdOf("b1", "");
+    s.group.setBodies([]);
+    s.group.setLiveFades(new Map([[id, 0.5]]));
+    s.group.setLivePlacements(new Map([[id, { move: [1, 2, 3], turn: [0, 0, 0, 1] }]]));
+    s.group.setLayout(four);
+    await s.attach();
+    for (const pane of s.panes.values()) {
+      const names = pane.calls.map((c) => c[0]);
+      expect(names.indexOf("setBodies")).toBeLessThan(names.indexOf("setLiveFades"));
+      expect(names).toContain("setLivePlacements");
+    }
+    const later = await setup(SINGLE_LAYOUT);
+    later.group.setLiveFades(new Map([[id, 0.5]]));
+    later.group.setBodies([]);
+    later.group.setLayout(four);
+    await later.attach();
+    expect(paneAt(later, 0).calls.map((c) => c[0])).not.toContain("setLiveFades");
   });
 
   it("the crossings of the construction dialog go to every view, and into a view that starts later", async () => {
@@ -260,7 +302,7 @@ describe("four views", () => {
     s.group.on("pick", (pick) => picks.push(pick));
     const click = (pick: unknown) => paneAt(s, 2).emit("pick", pick, { shift: false, ctrl: false, alt: false, meta: false });
     const on = (bodyId: string) => ({ ref: { kind: "body", bodyId } });
-    s.group.setPickGuard((pick) => pick.ref.kind === "body" && pick.ref.bodyId !== "b2");
+    s.group.setPickGuard((pick) => pick.ref.kind === "body" && pick.ref.bodyId !== sceneIdOf("b2", ""));
     click(on("b1"));
     click(on("b2"));
     click(null);
@@ -716,7 +758,7 @@ describe("a group that was disposed still answers", () => {
 });
 
 describe("the section", () => {
-  const content = (key: string) => ({ surfaces: [], combs: [], sections: [{ key, bodies: ["b1"], point: [0, 0, 0] as const, normal: [0, 0, 1] as const, showCap: true }] });
+  const content = (key: string) => ({ surfaces: [], combs: [], sections: [{ key, bodies: [sceneIdOf("b1", "")], point: [0, 0, 0] as const, normal: [0, 0, 1] as const, showCap: true }] });
   const shown = (s: Setup) => s.group.getSnapshot().panes.map((p) => p.section);
   /** What a view was told last; a view that was told nothing shows it. */
   const told = (s: Setup, slot: number) => paneAt(s, slot).calls.filter((c) => c[0] === "setSectionShown").at(-1)?.[1][0] ?? true;

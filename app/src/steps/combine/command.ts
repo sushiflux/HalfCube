@@ -222,7 +222,7 @@ export class CombineCommand {
 
   /** The bodies the step may use at its place of the timeline. */
   private offered(): string[] {
-    return bodiesBefore(this.host.store.getSnapshot(), this.state.mode === "edit" ? this.state.featureId : null);
+    return bodiesBefore(this.host.store.getSnapshot(), this.state.mode === "edit" ? this.state.featureId : null, this.host.store.activeComponent);
   }
 
   /** What an earlier step ended or a later step makes is no longer chosen. */

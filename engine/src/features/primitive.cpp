@@ -1,6 +1,6 @@
 // The primitive steps of the timeline: a box, cylinder, sphere or torus that stands on a plane the
 // user chose, at a centre in that plane's coordinates, with sizes of its own. They make no sketch and derive no sketch plane
-// of their own (patent rule; Einschätzung, keine Rechtsberatung): the plane is only where the solid stands. What happens with
+// of their own: the plane is only where the solid stands. What happens with
 // the solid, a new body or a join, cut or intersect with existing ones, is the step's BodyOperation (features/body_operation.hpp).
 //
 // The plane is an origin plane, a planar face of a body an earlier step makes (found by its persistent name, never guessed) or

@@ -14,8 +14,7 @@ export function FeaturesPage({ titleId }: { titleId: string }) {
   const entries = size.entries === 1 ? t("features.entriesOne") : t("features.entries", { count: size.entries });
   return (
     <section aria-labelledby={titleId} data-testid="welcome-features">
-      <div className="text-[11.5px] font-semibold tracking-[0.16em] text-primary uppercase">{t("welcome.featuresKicker")}</div>
-      <h2 id={titleId} className="mt-2 text-[27px] leading-[1.2] font-semibold tracking-[-0.015em]">
+      <h2 id={titleId} className="text-[27px] leading-[1.2] font-semibold tracking-[-0.015em]">
         {t("welcome.featuresTitle")}
       </h2>
       <p className="mt-2.5 text-[13.5px] text-muted">{t("welcome.featuresLead")}</p>

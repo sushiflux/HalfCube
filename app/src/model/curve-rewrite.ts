@@ -23,7 +23,7 @@
 // and new sources of the pattern with copies at every place. The copies' cut points are images of the source's and get no constraint of their
 // own (the mirror and the pattern tie them).
 //
-// Nothing here is automatic: these functions run only when a tool calls them for an explicit click (patent rule of trim, extend and break).
+// Nothing here is automatic: these functions run only when a tool calls them for an explicit click (trim, extend and break).
 // Nothing stores a relative position of a fillet; the corner point is an ordinary point with two "point on curve" constraints.
 import { curveElements, curvePoints, patternRefs, type CurveList, type CurveTypes } from "../document/sketch-elements.ts";
 import { documentGraph, dimensionSlotId } from "../document/expression-bindings.ts";

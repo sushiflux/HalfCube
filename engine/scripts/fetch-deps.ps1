@@ -3,10 +3,12 @@
 # their SHA-256. Each folder gets a ".halfcube-pin" stamp; a folder whose stamp matches is kept as it is.
 # Licence files of every library stay inside its folder. Nothing is installed system-wide.
 #
-#   powershell -NoProfile -ExecutionPolicy Bypass -File engine/scripts/fetch-deps.ps1 [-Skip occt] [-Only eigen,boost]
+#   powershell -NoProfile -ExecutionPolicy Bypass -File engine/scripts/fetch-deps.ps1 [-Skip occt] [-Only eigen,boost] [-Group render]
 #
+# -Group render: fetch the components of the photo renderer ("group": "render", into engine/_deps/render) instead of the
+#                engine's own; the engine build never needs them. -Only names components of either group.
 # -Skip occt: leave out the OCCT sources (about 300 MB) when the builds use an existing OCCT installation.
-param([string[]]$Skip = @(), [string[]]$Only = @())
+param([string[]]$Skip = @(), [string[]]$Only = @(), [ValidateSet('engine', 'render')][string]$Group = 'engine')
 $ErrorActionPreference = 'Stop'
 
 $engine = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
@@ -46,6 +48,11 @@ function Fetch-Git($c, $f, [string]$Dir, [string]$Pin) {
         $have = (git -C $Dir rev-parse HEAD).Trim()
         if ($have -ne $f.commit) {
             throw "$($c.id): $Dir is at commit $have, but $($f.commit) ($($f.ref)) is pinned. Delete the folder and run the script again."
+        }
+        # Same commit, but the list of folders may have changed since the clone.
+        if ($f.sparse) {
+            git -C $Dir sparse-checkout set --cone @($f.sparse)
+            if ($LASTEXITCODE -ne 0) { throw "$($c.id): git sparse-checkout failed ($LASTEXITCODE)." }
         }
         Write-Stamp $Dir $Pin
         Write-Host "verified: $($c.id) $($c.version) ($($f.commit))"
@@ -119,7 +126,8 @@ function Fetch-Files($c, $f, [string]$Dir, [string]$Pin) {
 foreach ($c in $manifest.components) {
     $f = $c.fetch
     if (-not $f -or $f.kind -eq 'docker-image') { continue }
-    if ($Only.Count -gt 0 -and $Only -notcontains $c.id) { continue }
+    if ($Only.Count -gt 0) { if ($Only -notcontains $c.id) { continue } }
+    elseif ($(if ($c.group) { $c.group } else { 'engine' }) -ne $Group) { continue }
     if ($Skip -contains $c.id) { Write-Host "skipped: $($c.id)"; continue }
     $dir = Join-Path $deps $f.dir
     $pin = Get-PinText $f

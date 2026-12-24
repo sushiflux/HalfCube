@@ -8,7 +8,9 @@ import { Glyph, type GlyphName } from "../../ui/Glyph.tsx";
 import { KeyCap } from "../../ui/KeyCap.tsx";
 import type { ComponentChoice } from "./component-model.ts";
 
-export type ComponentAction = "activate" | "isolate" | "hide" | "show" | "new" | "moveTo" | "rename" | "properties" | "dissolve" | "delete" | "fromBodies";
+export type ComponentAction = "activate" | "isolate" | "hide" | "show" | "new" | "moveTo" | "rename" | "properties" | "dissolve" | "delete" | "fromBodies" | "lookFile" | "takeOver" | "otherFile" | "takeOverAll" | "openFile" | "detach" | PartAction;
+/** What can be done with a part that can be put in several times (part-rows.ts). */
+export type PartAction = "selectEqual" | "copyPart" | "pastePart" | "copyIndependent" | "makeIndependent" | "hold" | "release" | "putBack" | "movePart";
 
 export interface ComponentEntry {
   action: ComponentAction;

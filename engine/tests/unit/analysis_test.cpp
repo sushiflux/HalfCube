@@ -100,7 +100,7 @@ Json sketchOf(bool boss) {
 }
 
 Json document(bool boss) {
-    return Json{{"format", protocol::kDocumentFormat},
+    return Json{{"format", protocol::kDocumentFormatPlain},
                 {"documentId", "doc-analysis"},
                 {"settings", {{"lengthUnit", "mm"}}},
                 {"nextId", 100},

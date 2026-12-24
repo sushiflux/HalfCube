@@ -46,7 +46,7 @@ function Content({ titleId, search, closeLabel }: { titleId: string; search: Ref
     <>
       <CornerTabFrame className="h-full" data-testid="features-dialog" data-area={view.selected}>
         <div className="flex h-full min-h-0 flex-col text-fg">
-          <CornerTabHeader line action={{ kind: "close", label: closeLabel, onClick: close, testId: "features-close" }} contentClassName="pl-6">
+          <CornerTabHeader action={{ kind: "close", label: closeLabel, onClick: close, testId: "features-close" }} contentClassName="pl-6">
             <h2 id={titleId} className="text-[15px] font-semibold">
               {t("features.title")}
             </h2>

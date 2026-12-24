@@ -7,6 +7,8 @@
 //   - where the card stands beside a list of tools (a menu: `hold`), a card that is shown is not replaced the moment the pointer touches the next entry: the pointer on its way
 //     to the card's link crosses the entries between, so the shown card stays for HOLD_SWITCH_MS, and the next entry's card replaces it only if the pointer is still there then.
 export const CARD_DELAY_MS = 600;
+/** For a control whose card is also where its name is read (a button that shows only its symbol in a narrow window): as soon as a tooltip comes (ui/tip.css). */
+export const NAME_DELAY_MS = 450;
 export const FAST_DELAY_MS = 120;
 export const FAST_WITHIN_MS = 800;
 export const CLIP_DELAY_MS = 1400;
@@ -84,7 +86,7 @@ export class CardController<T> {
   }
 
   /** The pointer or the keyboard focus arrived at a tool. */
-  enter(key: string, target: T): void {
+  enter(key: string, target: T, delayMs: number = CARD_DELAY_MS): void {
     if (!this.rules.enabled()) return;
     this.cancel("hide");
     if (this.suppressed === key) return;
@@ -121,7 +123,7 @@ export class CardController<T> {
       this.showTimer = null;
       if (this.current?.key !== key) return;
       this.present(key, this.current.target);
-    }, fast ? FAST_DELAY_MS : CARD_DELAY_MS);
+    }, fast ? FAST_DELAY_MS : delayMs);
   }
 
   /** Shows the card of a tool (replacing the one that is shown) and lets its clip unfold after CLIP_DELAY_MS. */

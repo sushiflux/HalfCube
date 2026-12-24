@@ -3,9 +3,11 @@
 // "Neu wählen" in its dialog opens it with the choice started, any other kind opens its dialog (the reference is chosen there). It waits while a sketch is open or a step runs,
 // as the menu entry does, and says why. The list itself never changes the document.
 import { useCallback, useMemo, useState } from "react";
+import { lockedPart } from "../../document/link-lock.ts";
 import type { HalfCubeDocument } from "../../document/types.ts";
 import type { StepStatus } from "../../engine/generated/protocol.ts";
 import { useI18n } from "../../i18n/runtime.ts";
+import { linkedText } from "../../model/linked-text.ts";
 import type { BrokenBackStore, BrokenJump } from "./BrokenReferencesDialog.tsx";
 import { brokenCount } from "./broken-references-model.ts";
 import { reasonText } from "./StepEdit.tsx";
@@ -45,6 +47,8 @@ export function useBrokenReferences({ doc, steps, sketchOpen, isCommandRunning, 
       if (!feature) return t("main.brokenReferences.gone");
       const block = editBlockReason({ sketchOpen, commandRunning: isCommandRunning() });
       if (block !== null) return reasonText(t, block);
+      const linked = lockedPart(doc, featureId);
+      if (linked) return linkedText(t, linked);
       // The dialog of the list closes first; the step starts a moment later, so the focus it moves is not taken away again by the closing (as the body entries of the tree do).
       const start = () => {
         if (feature.type === "sketch") beginSketchRepick(featureId);

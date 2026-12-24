@@ -15,14 +15,29 @@ import {
   type MeshOpenRequest,
   type MeshOpenResult,
 } from "../../../app/src/files/types.ts";
+import { MAX_DOCUMENT_LINKS, MAX_LINK_DOCUMENT_ID_CHARS, MAX_LINK_FILE_NAME_CHARS, MAX_LINK_FOLDER_CHARS } from "../../../app/src/engine/generated/protocol.ts";
+import {
+  IPC_SOURCES_FOLDERS,
+  IPC_SOURCES_LOOK,
+  IPC_SOURCES_OPEN,
+  IPC_SOURCES_READ,
+  IPC_SOURCES_REMEMBER,
+  type SourceFoldersRequest,
+  type SourceLink,
+  type SourceLookRequest,
+  type SourceRememberRequest,
+} from "../../../app/src/files/source-types.ts";
 import type { CloseGuard } from "./close-guard.ts";
 import type { FileService, OpenRequest, SaveRequest } from "./file-service.ts";
+import type { UserInput } from "./user-input.ts";
 
 export type Frame = { url: string; parent: unknown } | null;
 
 export interface FilesIpcOptions {
   service: FileService;
   guard: CloseGuard;
+  /** Told what the user does in the windows. */
+  input: Pick<UserInput, "event">;
   /** True when the frame that sent a request is the main frame of our own page. Everything else is refused. */
   isTrustedFrame: (frame: Frame) => boolean;
   /** Largest byte count the page may hand over for saving. */
@@ -88,7 +103,7 @@ function parseSuggestedName(value: unknown): string {
 export function parseOpenRequest(raw: unknown): OpenRequest {
   if (raw === undefined || raw === null) return {};
   if (!isPlainObject(raw)) throw new TypeError("open: an object is expected.");
-  refuseUnknownKeys("open", raw, ["token", "force", "labels", "importOnly"]);
+  refuseUnknownKeys("open", raw, ["token", "force", "labels", "importOnly", "projectOnly"]);
   const request: OpenRequest = {};
   if (raw.token !== undefined) request.token = parseToken("open.token", raw.token);
   if (raw.force !== undefined) request.force = parseFlag("open.force", raw.force);
@@ -97,6 +112,8 @@ export function parseOpenRequest(raw: unknown): OpenRequest {
   if (request.force === true && request.token === undefined) throw new TypeError("open.force: needs the token of a \"locked\" answer.");
   if (raw.importOnly !== undefined) request.importOnly = parseFlag("open.importOnly", raw.importOnly);
   if (request.importOnly === true && request.token !== undefined) throw new TypeError("open.importOnly: not together with a token.");
+  if (raw.projectOnly !== undefined) request.projectOnly = parseFlag("open.projectOnly", raw.projectOnly);
+  if (request.projectOnly === true && (request.token !== undefined || request.importOnly === true)) throw new TypeError("open.projectOnly: not together with a token or importOnly.");
   return request;
 }
 
@@ -121,6 +138,51 @@ export function parseSaveRequest(raw: unknown, maxFileBytes: number): SaveReques
   const labels = parseLabels(raw.labels);
   if (labels) request.labels = labels;
   return request;
+}
+
+// ---- the files of linked parts (app/src/files/source-types.ts). No message here repeats a value: a folder or a file name never gets into the log.
+
+/** The form only. Whether the names are usable is for source-path.ts, so one bad link does not keep the others from an answer. */
+function parseSourceLink(what: string, value: unknown): SourceLink {
+  if (!isPlainObject(value)) throw new TypeError(`${what}: an object is expected.`);
+  for (const key of Object.keys(value)) if (key !== "document" && key !== "file" && key !== "folder") throw new TypeError(`${what}: an unknown field.`);
+  // The limits count characters, a text two units for some of them.
+  const text = (field: string, x: unknown, maxChars: number): string => {
+    if (typeof x !== "string" || x.length > 2 * maxChars) throw new TypeError(`${what}.${field}: a text of at most ${maxChars} characters is expected.`);
+    return x;
+  };
+  const link: SourceLink = { document: text("document", value.document, MAX_LINK_DOCUMENT_ID_CHARS), file: text("file", value.file, MAX_LINK_FILE_NAME_CHARS) };
+  if (value.folder !== undefined) link.folder = text("folder", value.folder, MAX_LINK_FOLDER_CHARS);
+  return link;
+}
+
+function parseList<T>(what: string, value: unknown, parse: (what: string, item: unknown) => T): T[] {
+  if (!Array.isArray(value) || value.length > MAX_DOCUMENT_LINKS) throw new TypeError(`${what}: a list of at most ${MAX_DOCUMENT_LINKS} entries is expected.`);
+  return value.map((item: unknown) => parse(what, item));
+}
+
+const parseTokenOrNull = (what: string, value: unknown): string | null => (value === null ? null : parseToken(what, value));
+
+export function parseSourceLookRequest(raw: unknown): SourceLookRequest {
+  if (!isPlainObject(raw)) throw new TypeError("look: an object is expected.");
+  refuseUnknownKeys("look", raw, ["token", "links", "asked"]);
+  return { token: parseTokenOrNull("look.token", raw.token), links: parseList("look.links", raw.links, parseSourceLink), asked: parseFlag("look.asked", raw.asked) };
+}
+
+export function parseSourceRememberRequest(raw: unknown): SourceRememberRequest {
+  if (!isPlainObject(raw)) throw new TypeError("remember: an object is expected.");
+  refuseUnknownKeys("remember", raw, ["source", "document", "digest"]);
+  if (typeof raw.digest !== "string" || !/^[0-9a-f]{64}$/.test(raw.digest)) throw new TypeError("remember.digest: 64 lowercase hex characters are expected.");
+  return { source: parseToken("remember.source", raw.source), document: parseText("remember.document", raw.document, 2 * MAX_LINK_DOCUMENT_ID_CHARS), digest: raw.digest };
+}
+
+export function parseSourceFoldersRequest(raw: unknown): SourceFoldersRequest {
+  if (!isPlainObject(raw)) throw new TypeError("folders: an object is expected.");
+  refuseUnknownKeys("folders", raw, ["token", "from", "files"]);
+  const files = parseList("folders.files", raw.files, (what, item): SourceLink | { source: string } =>
+    isPlainObject(item) && Object.keys(item).join() === "source" ? { source: parseToken(`${what}.source`, item.source) } : parseSourceLink(what, item),
+  );
+  return { token: parseTokenOrNull("folders.token", raw.token), ...(raw.from !== undefined ? { from: parseTokenOrNull("folders.from", raw.from) } : {}), files };
 }
 
 export function installFilesIpc(opts: FilesIpcOptions): FilesIpcHandle {
@@ -163,6 +225,18 @@ export function installFilesIpc(opts: FilesIpcOptions): FilesIpcHandle {
     await service.release(event.sender.id, token);
   });
 
+  /** A request about the files of linked parts: the same checks, and an answer from the service. */
+  const onSources = <T>(channel: string, parse: (raw: unknown) => T, answer: (ownerId: number, request: T) => Promise<unknown>): void =>
+    ipcMain.handle(channel, async (event: IpcMainInvokeEvent, raw: unknown): Promise<unknown> => {
+      requireOwnPage(channel, event.senderFrame);
+      return answer(event.sender.id, validated(channel, () => parse(raw)));
+    });
+  onSources(IPC_SOURCES_LOOK, parseSourceLookRequest, (id, request) => service.lookAtSources(id, request));
+  onSources(IPC_SOURCES_REMEMBER, parseSourceRememberRequest, (id, request) => service.rememberSource(id, request));
+  onSources(IPC_SOURCES_FOLDERS, parseSourceFoldersRequest, (id, request) => service.sourceFolders(id, request));
+  onSources(IPC_SOURCES_READ, (raw) => parseToken("read", raw), (id, source) => service.readSource(id, source));
+  onSources(IPC_SOURCES_OPEN, (raw) => parseToken("open", raw), (id, source) => service.openSource(id, source));
+
   // The close question's answers are one-way messages from the page; a bad one is dropped, never thrown at the sender.
   const onCloseMessage = (channel: string, handle: (webContentsId: number, requestId: string, flag: boolean, keep: boolean) => void, withFlag: boolean) => {
     ipcMain.on(channel, (event: IpcMainEvent, requestId: unknown, flag: unknown, keep: unknown) => {
@@ -193,6 +267,9 @@ export function installFilesIpc(opts: FilesIpcOptions): FilesIpcHandle {
       // Read once: the web contents are gone when "closed" arrives.
       const contentsId = win.webContents.id;
       let gone = false;
+      win.webContents.on("input-event", (_event, input) => opts.input.event(contentsId, input));
+      // A panel in a window of its own belongs to the same page, which makes the requests.
+      win.webContents.on("did-create-window", (panel) => panel.webContents.on("input-event", (_event, input) => opts.input.event(contentsId, input)));
       win.webContents.on("render-process-gone", () => {
         gone = true;
         guard.abandon(windowId);

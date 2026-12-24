@@ -6,6 +6,8 @@ import type { StepStatus } from "../../engine/generated/protocol.ts";
 import type { Translate } from "../../i18n/core.ts";
 import type { MessageKey } from "../../i18n/types.ts";
 import { markerOf, type DeleteImpact } from "../../model/timeline-edit.ts";
+import { linkedPolicy } from "../../commands/linked-policy.ts";
+import { lockedPart, type LinkedRefusal } from "../../document/link-lock.ts";
 
 /**
  * What can be done to a step or a body row. "showError" opens the full, copyable message of a step that failed (the tooltip shows the same
@@ -70,6 +72,8 @@ export interface EditEntry {
   action: EditAction;
   /** Why the entry does nothing now (it stays in the menu and is reachable); null: it can be used. */
   reason: EditReason | null;
+  /** Set when the entry is off because it would change a part that comes from a file (with or without another reason). */
+  linked?: LinkedRefusal;
   /** The entry that removes something is drawn in the destructive colour. */
   destructive: boolean;
   /** A line above it separates the groups of the menu. */
@@ -86,6 +90,35 @@ export function lineAboveEntry(index: number, entry: Pick<EditEntry, "separatorA
 }
 
 /**
+ * Why an entry would change a part that comes from a file, or null: asked of the same policy the commands ask (commands/linked-policy.ts). The marker may
+ * go before or behind such a part, never between its steps, which the policy of the command leaves to the store.
+ */
+export function linkedBlockOf(doc: HalfCubeDocument, target: EditTarget, action: EditAction): LinkedRefusal | null {
+  if (doc.links === undefined) return null;
+  const step = target.stepId;
+  switch (action) {
+    case "rename":
+      return target.kind === "body" ? linkedPolicy(doc, "body.rename", { body: target.bodyId }) : linkedPolicy(doc, "timeline.rename", { step });
+    case "suppress":
+    case "unsuppress":
+      return linkedPolicy(doc, "timeline.setSuppressed", { steps: [step] });
+    case "repick":
+      return lockedPart(doc, step);
+    case "delete":
+      return linkedPolicy(doc, "timeline.delete", { steps: [step] });
+    case "rollBefore": {
+      const at = doc.timeline.findIndex((f) => f.id === step);
+      const own = lockedPart(doc, step);
+      const before = at > 0 ? lockedPart(doc, doc.timeline[at - 1]!.id) : null;
+      return own !== null && before !== null && own.component === before.component ? { ...own, what: "marker" } : null;
+    }
+    case "showError":
+    case "rollEnd":
+      return null;
+  }
+}
+
+/**
  * The entries of the menu of a step or a body row. A step has all of them; a body has the rename of the body, the switch of its step and the
  * delete (the marker belongs to the timeline). "Unterdrücken" turns into "Unterdrückung aufheben" for a step that is switched off itself.
  * A step that failed has "Fehler anzeigen" first (for a body row: the step that failed on the body); then, when its input is lost, "Neu wählen" as
@@ -97,7 +130,10 @@ export function editEntries(doc: HalfCubeDocument, target: EditTarget, block: Ed
   if (!feature) return [];
   const changes: EditReason | null = editBlockReason(block);
   const marker = markerOf(doc);
-  const entry = (action: EditAction, reason: EditReason | null, separatorAbove = false): EditEntry => ({ action, reason, destructive: action === "delete", separatorAbove });
+  const entry = (action: EditAction, reason: EditReason | null, separatorAbove = false): EditEntry => {
+    const linked = linkedBlockOf(doc, target, action);
+    return { action, reason, destructive: action === "delete", separatorAbove, ...(linked === null ? {} : { linked }) };
+  };
   const out: EditEntry[] = [];
   const failed = repair?.status?.state === "error" && repair.status.problem !== undefined;
   const repairable = repair !== undefined && repair.repickable && hasLostInput(repair.status);

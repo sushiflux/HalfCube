@@ -9,7 +9,9 @@
       "kernelActive": "Comprobando el núcleo geométrico",
       "kernelDone": "Núcleo geométrico listo",
       "solverActive": "Comprobando el solucionador de bocetos",
-      "solverDone": "Solucionador de bocetos listo"
+      "solverDone": "Solucionador de bocetos listo",
+      "engineSlow": "Esto tarda más de lo habitual. Tras reiniciar el PC o actualizar, Windows suele comprobar primero los archivos del programa; después continúa solo.",
+      "slow": "Esto tarda más de lo habitual."
     },
     "panel": {
       "startingTitle": "Iniciando el motor",

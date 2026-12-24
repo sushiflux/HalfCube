@@ -6,6 +6,7 @@ import type { HalfCubeDocument, NamedView } from "../../document/types.ts";
 import { viewsAtPose } from "../../document/views.ts";
 import { useI18n } from "../../i18n/runtime.ts";
 import { useConfirm } from "../../ui/Confirm.tsx";
+import { inDocument } from "../../viewport/document-view.ts";
 import type { Viewport } from "../../viewport/index.ts";
 import { viewPoseOf } from "./camera-bridge.ts";
 import { focusViewRow } from "./view-focus.ts";
@@ -50,7 +51,7 @@ export function useNamedViews({ doc, viewport, actions }: NamedViewsOptions): Vi
   // from the same place are both marked (the mark says "the camera is exactly here", not "this is the one you used last"). The snapshot is the ids as one text, so a camera
   // that moves without reaching or leaving a view changes nothing.
   const subscribeCamera = useCallback((listener: () => void) => (viewport ? viewport.on("view", listener) : () => undefined), [viewport]);
-  const readCurrent = useCallback(() => (viewport ? [...viewsAtPose(views, viewPoseOf(viewport.getCameraPose()))].join(",") : ""), [viewport, views]);
+  const readCurrent = useCallback(() => (viewport ? [...viewsAtPose(views, viewPoseOf(inDocument(viewport).getCameraPose()))].join(",") : ""), [viewport, views]);
   const currentIds = useSyncExternalStore(subscribeCamera, readCurrent);
   const current = useMemo<ReadonlySet<string>>(() => (currentIds === "" ? NO_VIEWS_CURRENT : new Set(currentIds.split(","))), [currentIds]);
 

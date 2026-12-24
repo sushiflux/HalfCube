@@ -8,7 +8,7 @@ export interface RecoveryWriterOptions {
   recovery: Pick<RecoveryBridge, "write" | "discard">;
   /** The document id: see newRecoveryId. One entry per id, kept for as long as the document is open. */
   id: string;
-  /** The document as it is now. */
+  /** The document as it is now, with the counters to write (DocumentStore.snapshotToWrite). */
   getDocument: () => HalfCubeDocument;
   /** The name the title bar shows ("Halter.hcube", "Unbenannt"). */
   getDisplayName: () => string;

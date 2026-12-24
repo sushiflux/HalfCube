@@ -37,7 +37,7 @@ export class FakeFs implements FsPort {
     return open;
   }
 
-  private async pass(op: string, path: string): Promise<void> {
+  protected async pass(op: string, path: string): Promise<void> {
     const index = this.gates.findIndex((g) => g.op === op && g.path === path);
     if (index < 0) return;
     const [gate] = this.gates.splice(index, 1);
@@ -47,6 +47,17 @@ export class FakeFs implements FsPort {
 
   put(path: string, content: Uint8Array | string, readOnly = false): void {
     this.files.set(path, { bytes: typeof content === "string" ? new TextEncoder().encode(content) : content, readOnly });
+  }
+
+  /** Paths at which a link stands. What it leads to is not told: nobody should ask. */
+  readonly links = new Set<string>();
+
+  async isLink(path: string): Promise<boolean> {
+    return this.isLinkSync(path);
+  }
+
+  isLinkSync(path: string): boolean {
+    return this.links.has(path);
   }
 
   text(path: string): string | undefined {
@@ -62,7 +73,7 @@ export class FakeFs implements FsPort {
     return this.ops.filter((o) => o.startsWith(`${op} `)).length;
   }
 
-  private step(op: string, path: string): void {
+  protected step(op: string, path: string): void {
     this.ops.push(`${op} ${path}`);
     const fault = this.faults.find((f) => f.op === op && f.times > 0 && f.match(path));
     if (fault) {
@@ -106,6 +117,13 @@ export class FakeFs implements FsPort {
     if (!file) throw sysError("ENOENT");
     this.files.delete(from);
     this.files.set(to, file);
+  }
+
+  /** The files another program has open: a refused rename over one of them is "in use". */
+  readonly held = new Set<string>();
+
+  async heldByOther(path: string): Promise<boolean> {
+    return this.held.has(path);
   }
 
   async unlink(path: string): Promise<void> {

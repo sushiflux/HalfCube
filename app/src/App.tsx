@@ -22,6 +22,8 @@ import { ConfirmProvider, useConfirm } from "./ui/Confirm.tsx";
 import { engineStatusToProgress, selectEngineView, withStartStep, type CrashNames } from "./ui/loading/engine.ts";
 import { LoadingPanel } from "./ui/loading/LoadingPanel.tsx";
 import { LoadingScreen } from "./ui/loading/LoadingScreen.tsx";
+import { followStart, type ReportStart } from "./ui/loading/start-log.ts";
+import { getDesktopBridge } from "./platform.ts";
 import { useEngineSession } from "./ui/loading/useEngineSession.ts";
 
 // Dev-only demo scenes: loaded on demand and only reachable in the dev channel (see dev/params.ts).
@@ -58,6 +60,15 @@ function Shell() {
   // The file functions of the window (null without the desktop bridge or an engine session: demo scenes).
   const engineSession = engine?.session ?? null;
   const files = useMemo(() => (engineSession ? getFileServices(getMainModel(engineSession), engineSession) : null), [engineSession]);
+
+  // The main process writes down how long the start takes and what it waits for.
+  useEffect(() => {
+    const bridge = getDesktopBridge();
+    if (!bridge?.startStep) return;
+    const report: ReportStart = (step, state) => bridge.startStep?.(step, state);
+    report("page", "done");
+    return engineSession ? followStart(engineSession, report) : undefined;
+  }, [engineSession]);
 
   // The names in the open document are taken out of an error text before it goes into a bug report.
   useEffect(() => {
@@ -148,7 +159,10 @@ function Shell() {
         <LoadingScreen
           progress={withStartStep(engineStatusToProgress(engine.status, t, "start"), before)}
           onAction={onEngineAction}
-          onHandoverDone={() => setStartupDone(true)}
+          onHandoverDone={() => {
+            setStartupDone(true);
+            getDesktopBridge()?.startStep?.("handover", "done");
+          }}
         />
       ) : null}
 

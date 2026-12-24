@@ -10,11 +10,11 @@
       "quickLabel": "Niveles rápidos",
       "quickStep": "Transparencia {value} por ciento",
       "targetBodies": "{count} cuerpos",
-      "targetComponent": "{name} · todas las apariciones",
+      "targetComponent": "{name} · en todos los lugares",
       "noteRest": "Esc restablece el valor anterior. Se aplica al cerrar el menú.",
       "notePending": "Vista previa: todavía no se ha aplicado nada. Al cerrar el menú vale el valor; Esc lo descarta.",
       "noteMixed": "Un valor para los {count} cuerpos. Ahora: {list}.",
-      "noteComponent": "Vale para todos los cuerpos de {name}, también en todas las apariciones."
+      "noteComponent": "Vale para todos los cuerpos de {name}, en todos los lugares donde está insertado."
     }
   }
 }

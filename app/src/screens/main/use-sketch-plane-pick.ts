@@ -28,6 +28,8 @@ export interface SketchPlanePickOptions {
   sketchOpen: boolean;
   /** An extrusion is under way (it picks faces itself). */
   extruding: boolean;
+  /** No sketch can be started (the animation workspace): a click on an origin plane only selects. */
+  closed?: boolean | undefined;
   /** The faces of the shown model: a face of the view becomes its persistent name here. */
   faceLookup: FaceLookup;
   /** What is selected in the view; read when "Neue Skizze" starts, never while rendering. */
@@ -70,7 +72,7 @@ const paramsOf = (choice: SketchPlaneChoice) =>
           ? { coordinateSystemPlane: { step: choice.step, part: choice.part } }
           : { sketchPlane: choice.sketch };
 
-export function useSketchPlanePick({ model, doc, viewport, pick, setPick, sketchOpen, extruding, faceLookup, selectionRef, show, report, onBegin }: SketchPlanePickOptions): SketchPlanePick {
+export function useSketchPlanePick({ model, doc, viewport, pick, setPick, sketchOpen, extruding, closed = false, faceLookup, selectionRef, show, report, onBegin }: SketchPlanePickOptions): SketchPlanePick {
   const { t } = useI18n();
   const [menuAt, setMenuAt] = useState<{ sketchId: string; at: { x: number; y: number }; from: HTMLElement | null } | null>(null);
   // The latest values for the handlers that live longer than one render (view events, async answers).
@@ -155,7 +157,7 @@ export function useSketchPlanePick({ model, doc, viewport, pick, setPick, sketch
     const offPick = viewport.on("pick", (hit) => {
       if (!hit) return;
       const now = latest.current;
-      const outcome = decidePlanePick(hit.ref, { lookup: now.faceLookup, doc: now.doc, sketchId });
+      const outcome = decidePlanePick(hit.ref, { lookup: now.faceLookup, doc: now.doc, sketchId, newIn: model.document.activeComponent });
       if (outcome.kind === "choose") commit(outcome.choice);
       else if (outcome.kind === "refuse") refuse(outcome.refusal);
     });
@@ -168,16 +170,16 @@ export function useSketchPlanePick({ model, doc, viewport, pick, setPick, sketch
       viewport.setPickKinds(null);
       viewport.setHover(null);
     };
-  }, [viewport, picking, sketchId, commit, refuse, setPick]);
+  }, [viewport, picking, sketchId, commit, refuse, setPick, model]);
 
   // At rest a click on an origin plane starts a sketch there (the planes are always drawn while the origin is shown). A body, a profile or a
   // sketch line under the pointer wins over the plane (the view's own pick order). A face never starts anything here.
   useEffect(() => {
-    if (!viewport || picking || sketchOpen || extruding) return;
+    if (!viewport || picking || sketchOpen || extruding || closed) return;
     return viewport.on("pick", (hit) => {
       if (hit?.ref.kind === "plane") void startNew({ kind: "originPlane", plane: hit.ref.plane });
     });
-  }, [viewport, picking, sketchOpen, extruding, startNew]);
+  }, [viewport, picking, sketchOpen, extruding, closed, startNew]);
 
   const toggleNew = useCallback(() => {
     if (latest.current.pick) {
@@ -186,7 +188,7 @@ export function useSketchPlanePick({ model, doc, viewport, pick, setPick, sketch
     }
     onBegin();
     const now = latest.current;
-    const choice = choiceFromSelection(selectionRef.current, { lookup: now.faceLookup, doc: now.doc });
+    const choice = choiceFromSelection(selectionRef.current, { lookup: now.faceLookup, doc: now.doc, newIn: model.document.activeComponent });
     if (!choice) {
       setPick({ kind: "new" });
       return;
@@ -196,7 +198,7 @@ export function useSketchPlanePick({ model, doc, viewport, pick, setPick, sketch
     void startNew(choice).then((outcome) => {
       if (outcome === "refused" && choice.kind === "sketchPlane") setPick({ kind: "new" });
     });
-  }, [onBegin, selectionRef, startNew, setPick]);
+  }, [onBegin, selectionRef, startNew, setPick, model]);
 
   const beginRepick = useCallback(
     (id: string) => {

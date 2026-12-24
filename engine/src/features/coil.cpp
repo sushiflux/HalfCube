@@ -5,7 +5,7 @@
 //
 // The plane is an origin plane, a planar face of a body an earlier step makes (found by its persistent name, never guessed) or the
 // plane of an earlier construction step, with the frame rule of a sketch on it (model/sketch_plane.hpp), as for the primitives:
-// the plane is only where the coil stands, no sketch plane is derived from it (patent rule; Einschätzung, keine Rechtsberatung).
+// the plane is only where the coil stands, no sketch plane is derived from it.
 #include "features/body_operation.hpp"
 #include "features/coil_ops.hpp"
 #include "features/feature.hpp"

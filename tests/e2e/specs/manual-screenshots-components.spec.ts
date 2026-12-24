@@ -34,9 +34,17 @@ test.describe("manual figures: components", () => {
         await openMain(app, cdp, lang, "", { doc: serializeDocument(printer(lang)), rest: true });
         await page.evaluate(() => {
           const v = (window as unknown as Hooks).__halfcube.viewport;
-          v.setCameraPose({ ...v.getCameraPose(), target: [20, 0, 60], eye: [-200, -330, 300], up: [0, 0, 1] }, false);
+          v.setCameraPose({ ...v.getCameraPose(), target: [0, -10, 165], eye: [-360, -560, 520], up: [0, 0, 1] }, false);
         });
         await restImageDone(page);
+      };
+      // The print head active, with the folder of its sketches folded: the figures are about the components, not about the sketches each body is drawn on.
+      const activateHead = async (): Promise<void> => {
+        await run("component.activate", { component: "c4" });
+        const sketches = page.getByTestId("tree-row-folder:sketches:c4");
+        await expect(sketches).toHaveAttribute("aria-expanded", "true");
+        await sketches.locator("button").first().click();
+        await expect(sketches).toHaveAttribute("aria-expanded", "false");
       };
 
       try {
@@ -56,7 +64,7 @@ test.describe("manual figures: components", () => {
         // 9.52: the browser with the active component: filled circle, band, the short line of another component in its colour, the eye.
         await figures.run("komponenten-browser", async () => {
           await openDevice();
-          await run("component.activate", { component: "c4" });
+          await activateHead();
           await expect(page.getByTestId("active-component-mark")).toBeVisible();
           await restImageDone(page);
           await pointerAway(page);
@@ -79,7 +87,7 @@ test.describe("manual figures: components", () => {
         // 9.52: the view below the toolbar: the path at the top left, the other components pale, and the timeline with "+N in others".
         await figures.run("komponenten-ansicht", async () => {
           await openDevice();
-          await run("component.activate", { component: "c4" });
+          await activateHead();
           await expect(page.getByTestId("context-path")).toBeVisible();
           await expect(page.getByTestId("timeline-others-count")).toBeVisible();
           await restImageDone(page);

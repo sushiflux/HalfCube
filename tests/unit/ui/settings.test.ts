@@ -48,6 +48,9 @@ describe("settings store", () => {
       displayAccuracy: "normal",
       // The page "Drucken": the 3MF for the slicer in the mesh quality Normal (0.02 mm), enough for 3D printing.
       printQuality: "normal",
+      renderQuality: "standard",
+      renderSize: "fullHd",
+      renderDevice: "auto",
       // The graphics tab: level High, and the own set starts equal to it.
       graphicsQuality: "high",
       graphicsBase: "high",
@@ -92,6 +95,11 @@ describe("settings store", () => {
     const store = createSettingsStore(prefs);
     store.reset();
     expect(store.getState().sketchColour).toBe("auto");
+  });
+
+  it.each([["draft", "small"], ["fine", "4k"], ["ultra", "wqhd"]] as const)("a stored picture quality %s and size %s stay as they are, an unknown one falls back", (renderQuality, renderSize) => {
+    expect(createSettingsStore(memoryPreferences({ "settings.renderQuality": renderQuality, "settings.renderSize": renderSize }).prefs).getState()).toMatchObject({ renderQuality, renderSize });
+    expect(createSettingsStore(memoryPreferences({ "settings.renderQuality": "best", "settings.renderSize": "8k" }).prefs).getState()).toMatchObject({ renderQuality: "standard", renderSize: "fullHd" });
   });
 
   it("the wheel zoom direction is stored, read back, and an unknown stored value falls back to the default", () => {

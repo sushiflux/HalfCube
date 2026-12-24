@@ -17,7 +17,7 @@ export const DEFAULT_KEY_PRESET: KeyPresetId = "standard";
 export const isKeyPresetId = (value: unknown): value is KeyPresetId => typeof value === "string" && (KEY_PRESETS as readonly string[]).includes(value);
 
 /** A command id of the key map: "body:extrude", "sketch:line", "select:nextTool", "search:open". */
-const COMMAND_ID = /^(?:body|sketch|select|search):[A-Za-z][A-Za-z0-9]{0,47}$/;
+const COMMAND_ID = /^(?:body|sketch|select|search|animation):[A-Za-z][A-Za-z0-9]{0,47}$/;
 export const isKeyCommandId = (value: unknown): value is string => typeof value === "string" && COMMAND_ID.test(value);
 
 /** Most own changes one stored text may hold (far more commands than the program has). */

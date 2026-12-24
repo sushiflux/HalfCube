@@ -2,6 +2,7 @@
 // The curves (chosen with clicks in the view), the thickness (10 mm to start, selected), the side, the direction, an optional depth, and the body the
 // wall is joined to. Every row has its room from the start, so nothing moves when a hint, a problem or a preview appears.
 import { useMemo } from "react";
+import { useNewStepComponent } from "../common/new-step-component.ts";
 import { unitLabelOf } from "../../document/display.ts";
 import { bodiesBefore } from "../../document/extrude-input.ts";
 import { documentScope, fieldSlotId } from "../../document/expression-bindings.ts";
@@ -43,6 +44,7 @@ const curvesLostIn = (failure: CommandFailure | null): boolean => failure?.kind 
 
 export function WallPanel({ type, command, state, doc }: WallPanelProps) {
   const { t, language } = useI18n();
+  const newIn = useNewStepComponent();
   const spec = WALLS[type];
   const comma = usesDecimalComma(language);
   const failure = state.failure;
@@ -105,7 +107,7 @@ export function WallPanel({ type, command, state, doc }: WallPanelProps) {
   const sideLabel: Record<WallSide, string> = { symmetric: t("steps.wall.sideSymmetric"), one: t("steps.wall.sideOne"), other: t("steps.wall.sideOther") };
   const directionLabel: Record<WallDirection, string> = { inPlane: t("steps.wall.directionInPlane"), normal: t("steps.wall.directionNormal") };
 
-  const offered = bodiesBefore(doc, state.mode === "edit" ? state.featureId : null);
+  const offered = bodiesBefore(doc, state.mode === "edit" ? state.featureId : null, newIn);
   const bodyName = (id: string) => doc.components.flatMap((c) => c.bodies).find((b) => b.id === id)?.name ?? id;
 
   const curvesField = geomPickField({

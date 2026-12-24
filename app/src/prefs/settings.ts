@@ -10,6 +10,7 @@ import { DEFAULT_MOUSE_BINDINGS, formatMouseBinding, MOUSE_BINDING_TEXTS } from 
 import { displayStyles, orbitPivotModes, type DisplayStyle, type OrbitMode, type OrbitPivotMode, type Projection } from "../viewport/types.ts";
 import { defaultSketchColour, type SketchFullColour } from "../theme/sketch-colour-default.ts";
 import type { Mode, ThemeKey } from "../theme/themes.ts";
+import { RENDER_DEVICE_CHOICES, RENDER_QUALITIES, RENDER_SIZES, type RenderDeviceChoice, type RenderQuality, type RenderSizeName } from "../render/output.ts";
 import type { Preferences } from "./preferences.ts";
 
 export const timelineLabelModes = ["icons", "names"] as const;
@@ -119,6 +120,11 @@ export interface UiSettings extends GraphicsSettings {
    * to the engine with every model.sync and a change rebuilds the current state at once. Display only.
    */
   displayAccuracy: DisplayAccuracy;
+  /** How good and how large the next rendered picture gets: what was chosen last beside the button "Bild rendern". */
+  renderQuality: RenderQuality;
+  renderSize: RenderSizeName;
+  /** What calculates pictures: "auto" the best that works, "cpu" always the processor. */
+  renderDevice: RenderDeviceChoice;
   /** How finely "3D drucken" cuts curved faces into triangles (the settings page "Drucken"; the same three steps as the mesh export). */
   printQuality: MeshQuality;
 }
@@ -149,6 +155,9 @@ export const defaultSettings: UiSettings = {
   startGrid: "on",
   displayAccuracy: defaultDisplayAccuracy,
   printQuality: "normal",
+  renderQuality: "standard",
+  renderSize: "fullHd",
+  renderDevice: "auto",
   // The graphics tab: the level, the level an own set started from, and the own set (graphics-settings.ts).
   ...defaultGraphicsSettings,
 };
@@ -179,6 +188,9 @@ const allowed: { [K in keyof UiSettings]: readonly UiSettings[K][] } = {
   startGrid: onOffValues,
   displayAccuracy: displayAccuracies,
   printQuality: MESH_QUALITIES,
+  renderQuality: RENDER_QUALITIES,
+  renderSize: RENDER_SIZES,
+  renderDevice: RENDER_DEVICE_CHOICES,
   ...graphicsAllowed,
 } as { [K in keyof UiSettings]: readonly UiSettings[K][] };
 

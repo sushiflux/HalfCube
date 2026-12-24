@@ -24,6 +24,7 @@ import { i18n, useI18n } from "../i18n/runtime.ts";
 import { themeStore, useTheme } from "../theme/runtime.ts";
 import { themeKeys } from "../theme/themes.ts";
 import { Button } from "../ui/Button.tsx";
+import type { ViewGroup } from "../viewport/view-group.ts";
 import { createViewport, displayStyles, navigationPresets, styleFromTheme, type AxisKey, type DisplayStyle, type EntityRef, type PlaneId, type NavigationPreset, type Viewport, type ViewportStyle } from "../viewport/index.ts";
 import type { AxisLabelMode } from "../viewport/navigator-model.ts";
 import type { ViewState } from "../viewport/camera.ts";
@@ -37,6 +38,7 @@ import { silhouetteCandidates } from "../viewport/silhouette.ts";
 import type { Region } from "../viewport/region-select.ts";
 import { getTheme } from "../theme/themes.ts";
 import { graphicsForQuality, graphicsQualities, type GraphicsQuality } from "../viewport/graphics.ts";
+import { makePartsHandle, type PartsHandle } from "./placed-parts.ts";
 import { gallerySketch, statesSketch, stressSketch, type DemoPlane, type SketchDemo } from "./viewport-sketch-sample.ts";
 
 export interface SketchHoverMeasurement {
@@ -151,6 +153,8 @@ export interface PerfHandle {
 
 export interface ViewportDemoHandle {
   viewport: Viewport;
+  /** Parts at places of their own, as one mesh or with moved points. */
+  parts: PartsHandle;
   /** Reference scenes only (&bodies=reference...). */
   perf?: PerfHandle;
   /** Extrude mode only. */
@@ -391,6 +395,12 @@ export function DemoViewport() {
   const renderer = query.get("renderer") === "webgl2" ? "webgl2" : "auto";
   const gpuTiming = query.get("gputime") === "1";
   const [viewport, setViewport] = useState<Viewport | null>(null);
+  const [group, setGroup] = useState<ViewGroup | null>(null);
+  const onGroup = useCallback((next: ViewGroup | null) => {
+    setGroup(next);
+    // This page has no document: the ids of its bodies are the names it gives them.
+    setViewport(next as unknown as Viewport | null);
+  }, []);
   const [preset, setPreset] = useState<NavigationPreset>(query.get("preset") === "touchpad" ? "touchpad" : "mouse");
   const [labels, setLabels] = useState<AxisLabelMode>(query.get("labels") === "xyz" ? "xyz" : "views");
   // The origin planes are drawn while the origin is shown; ?planes=0 hides them (the eyes of their tree rows), the "Planes" button toggles.
@@ -705,7 +715,7 @@ export function DemoViewport() {
     const perf: PerfHandle | undefined = reference ? makePerfHandle(viewport, reference) : undefined;
     window.__viewportDemo = {
       ...(perf ? { perf } : {}),
-      viewport, scene: s, clientPointOf, measureOrbit, measureWheel, cycle, countViewEvents, contentCorners, planePoint, arcLevel, reloadBodiesMs, graphicsInfo, offset, setBoxes, setLighting, benchmarkFrames, restInfo, restTransition, setTheme, canvasPng,
+      viewport, parts: makePartsHandle(viewport), scene: s, clientPointOf, measureOrbit, measureWheel, cycle, countViewEvents, contentCorners, planePoint, arcLevel, reloadBodiesMs, graphicsInfo, offset, setBoxes, setLighting, benchmarkFrames, restInfo, restTransition, setTheme, canvasPng,
       ...(sketchMode ? { sketchLayer: layer, sketch: sketchDemo, sketchPoint, measureSketchHover } : {}),
     };
     return () => {
@@ -847,8 +857,8 @@ export function DemoViewport() {
   return (
     <div className="relative h-full w-full bg-bg text-fg">
       <div className="absolute inset-0">
-        <ViewportView className="h-full w-full" navigationPreset={preset} axisLabels={labels} renderer={renderer} gpuTiming={gpuTiming} onViewport={setViewport} {...(graphics ? { graphics } : {})} {...(query.get("display") ? { displayStyle: display } : {})} />
-        {viewport ? <OriginHoverTip viewport={viewport} /> : null}
+        <ViewportView className="h-full w-full" navigationPreset={preset} axisLabels={labels} renderer={renderer} gpuTiming={gpuTiming} onViewport={onGroup} {...(graphics ? { graphics } : {})} {...(query.get("display") ? { displayStyle: display } : {})} />
+        {group ? <OriginHoverTip viewport={group} /> : null}
       </div>
       <div className={`absolute top-3 left-3 flex max-w-[60%] flex-wrap items-center gap-1.5 rounded-card border border-line bg-surface/90 p-2${showPanel ? "" : " hidden"}`} data-testid="viewport-controls">
         {themeKeys.map((key) => (

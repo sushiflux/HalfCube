@@ -9,6 +9,7 @@
 // distance is switched on a click of the user on that very choice, so those rows are collapsed (no room) and not only hidden: the dialog is as tall
 // as what the chosen layout needs.
 import { useMemo } from "react";
+import { useNewStepComponent } from "../common/new-step-component.ts";
 import { lengthNumberText, unitLabelOf } from "../../document/display.ts";
 import { documentScope, fieldSlotId } from "../../document/expression-bindings.ts";
 import { bodiesBefore } from "../../document/extrude-input.ts";
@@ -50,6 +51,7 @@ const ORIENTATION_KEY = { identical: "orientationIdentical", path: "orientationP
 
 export function PatternPanel({ command, state, doc, objectTexts }: PatternPanelProps) {
   const { t, language } = useI18n();
+  const newIn = useNewStepComponent();
   const newComponent = useNewComponent({ featureId: state.featureId, mode: state.mode, makesBody: state.operation === "newBody" });
   const comma = usesDecimalComma(language);
   const decimal = comma ? ("comma" as const) : ("point" as const);
@@ -200,7 +202,7 @@ export function PatternPanel({ command, state, doc, objectTexts }: PatternPanelP
   // What the second cell of a count row is: an angle around an axis, otherwise a distance; spread over a total, the total of it.
   const pairCaption = t(layout === "circular" ? (total ? "steps.pattern.angleTotal" : "steps.pattern.angle") : total ? "steps.pattern.spacing1Total" : "steps.pattern.spacing1");
 
-  const offered = bodiesBefore(doc, state.mode === "edit" ? state.featureId : null);
+  const offered = bodiesBefore(doc, state.mode === "edit" ? state.featureId : null, newIn);
   const bodyName = (id: string) => doc.components.flatMap((c) => c.bodies).find((b) => b.id === id)?.name ?? id;
   const targetOperation = state.operation === "newBody" ? "join" : state.operation;
   const words = stepGeomWords(t, doc);

@@ -2,6 +2,7 @@
 // for files from other programs; the fixtures folder holds containers packed by tar.exe and Compress-Archive.
 #include "core/engine.hpp"
 #include "core/errors.hpp"
+#include "file/checksum.hpp"
 #include "file/project_file.hpp"
 #include "file/zip_reader.hpp"
 #include "file/zip_writer.hpp"
@@ -27,8 +28,9 @@ namespace {
 Bytes bytes(const std::string& s) { return Bytes(s.begin(), s.end()); }
 std::string text(const Bytes& b) { return std::string(b.begin(), b.end()); }
 
-// The current format version, as the tests write it into history.json and manifest.json.
-constexpr int kFormat = static_cast<int>(protocol::kDocumentFormat);
+// The newest format version, and the one a document without occurrences is written with: what the tests put into history.json and manifest.json.
+constexpr int kNewest = static_cast<int>(protocol::kDocumentFormat);
+constexpr int kFormat = static_cast<int>(protocol::kDocumentFormatPlain);
 
 std::string historyText(const std::string& documentId = "doc-1", int format = kFormat) {
     return "{\"format\":" + std::to_string(format) + ",\"documentId\":\"" + documentId +
@@ -257,7 +259,7 @@ TEST_CASE("pack refuses what it cannot write as a valid project file") {
     CHECK(failure([] { file::packProject(bytes("[1,2]"), std::nullopt); }).code() == "bad_document");
     CHECK(failure([] { file::packProject(bytes("{\"format\":1}"), std::nullopt); }).code() == "bad_document");
     CHECK(failure([] { file::packProject(bytes("{\"format\":1,\"documentId\":\"a\",\"documentId\":\"b\"}"), std::nullopt); }).code() == "bad_document");
-    CHECK(failure([] { file::packProject(bytes(historyText("doc-1", kFormat + 1)), std::nullopt); }).code() == "unsupported_document");
+    CHECK(failure([] { file::packProject(bytes(historyText("doc-1", kNewest + 1)), std::nullopt); }).code() == "unsupported_document");
     // An older document is upgraded by the program before it is saved: files are written with the current version only.
     CHECK(failure([] { file::packProject(bytes(historyText("doc-1", kFormat - 1)), std::nullopt); }).code() == "bad_document");
 
@@ -328,12 +330,177 @@ TEST_CASE("a history that does not match its digest is damaged") {
           "damaged_project_file");
 }
 
+TEST_CASE("the smallest format version is written: 4 without occurrences, 5 with them, 6 with joints, 7 with an offset of the exploded view, 8 with animations, 9 with links, 10 with the setup of its pictures, the same in manifest.json and history.json") {
+    const std::string plain = historyText();
+    std::string placed = historyText("doc-1", 5);
+    placed.insert(placed.find("\"timeline\""), "\"occurrences\":[{\"id\":\"i1\",\"component\":\"h1\",\"in\":\"root\"}],");
+    std::string joined = historyText("doc-1", 6);
+    joined.insert(joined.find("\"timeline\""), "\"occurrences\":[{\"id\":\"i1\",\"component\":\"h1\",\"in\":\"root\"}],\"joints\":[],");
+    std::string draggedPart = historyText("doc-1", 7);
+    draggedPart.insert(draggedPart.find("\"timeline\""), "\"occurrences\":[{\"id\":\"i1\",\"component\":\"h1\",\"in\":\"root\",\"explode\":{\"x\":0,\"y\":0,\"z\":5}}],\"joints\":[],");
+    std::string draggedBody = historyText("doc-1", 7);
+    draggedBody.replace(draggedBody.find("\"components\":[]"), 15, "\"components\":[{\"id\":\"root\",\"bodies\":[{\"id\":\"b1\",\"explode\":{\"x\":0,\"y\":0,\"z\":5}}]}]");
+    std::string animated = historyText("doc-1", 8);
+    animated.insert(animated.find("\"timeline\""), "\"animations\":[{\"id\":\"z1\",\"name\":\"Aufbau\",\"moves\":[]}],");
+    // Links decide the version, whatever else there is.
+    std::string linked = historyText("doc-1", 9);
+    linked.insert(linked.find("\"timeline\""), "\"occurrences\":[{\"id\":\"i1\",\"component\":\"h1\",\"in\":\"root\"}],\"animations\":[{\"id\":\"z1\",\"name\":\"Aufbau\",\"moves\":[]}],\"links\":[{\"component\":\"h1\"}],");
+    std::string lit = historyText("doc-1", 10);
+    lit.insert(lit.find("\"timeline\""), "\"links\":[{\"component\":\"h1\"}],\"render\":{\"mood\":\"studio\"},");
+    for (const auto& [history, version] :
+         {std::pair{plain, 4}, std::pair{placed, 5}, std::pair{joined, 6}, std::pair{draggedPart, 7}, std::pair{draggedBody, 7}, std::pair{animated, 8}, std::pair{linked, 9}, std::pair{lit, 10}}) {
+        CAPTURE(version);
+        const auto packed = file::packProject(bytes(history), std::nullopt);
+        CHECK(packed.formatVersion == version);
+        CHECK(contains(text(packed.file), "\"formatVersion\": " + std::to_string(version)));
+        const auto read = file::unpackProject(packed.file);
+        CHECK(read.formatVersion == version);
+        CHECK(text(read.history) == history);
+    }
+    // Neither a higher number than needed nor a lower one than the content has is written.
+    const auto withFormat = [](std::string history, int from, int to) {
+        return history.replace(history.find("\"format\":" + std::to_string(from)), 10, "\"format\":" + std::to_string(to));
+    };
+    CHECK(failure([&] { file::packProject(bytes(withFormat(plain, 4, 5)), std::nullopt); }).code() == "bad_document");
+    CHECK(failure([&] { file::packProject(bytes(withFormat(placed, 5, 4)), std::nullopt); }).code() == "bad_document");
+    CHECK(failure([&] { file::packProject(bytes(withFormat(placed, 5, 6)), std::nullopt); }).code() == "bad_document");
+    CHECK(failure([&] { file::packProject(bytes(withFormat(joined, 6, 5)), std::nullopt); }).code() == "bad_document");
+    CHECK(failure([&] { file::packProject(bytes(withFormat(plain, 4, 9)), std::nullopt); }).code() == "bad_document");
+    CHECK(failure([&] { file::packProject(bytes(withFormat(animated, 8, 9)), std::nullopt); }).code() == "bad_document");
+    CHECK(failure([&] { file::packProject(bytes(withFormat(linked, 9, 8)), std::nullopt); }).code() == "bad_document");
+    CHECK(failure([&] { file::packProject(bytes(withFormat(plain, 4, 8)), std::nullopt); }).code() == "bad_document");
+    CHECK(failure([&] { file::packProject(bytes(withFormat(draggedPart, 7, 8)), std::nullopt); }).code() == "bad_document");
+    CHECK(failure([&] { file::packProject(bytes(withFormat(animated, 8, 7)), std::nullopt); }).code() == "bad_document");
+    CHECK(failure([&] { file::packProject(bytes(withFormat(joined, 6, 7)), std::nullopt); }).code() == "bad_document");
+    CHECK(failure([&] { file::packProject(bytes(withFormat(draggedPart, 7, 6)), std::nullopt); }).code() == "bad_document");
+    CHECK(failure([&] { file::packProject(bytes(withFormat(draggedBody, 7, 4)), std::nullopt); }).code() == "bad_document");
+    // A file that says 4 and has occurrences, or 5 and has joints, is damaged: no program wrote it.
+    const std::string lying = withFormat(placed, 5, 4);
+    CHECK(unpackFailure(buildZip({stored("manifest.json", bytes(manifestFor(lying))), deflated("history.json", bytes(lying))})).code() == "damaged_project_file");
+    const std::string lyingJoints = withFormat(joined, 6, 5);
+    const EngineError e =
+        unpackFailure(buildZip({stored("manifest.json", bytes(manifestFor(lyingJoints, std::string(protocol::kDocumentFormatId), 5))), deflated("history.json", bytes(lyingJoints))}));
+    CHECK(e.code() == "damaged_project_file");
+    CHECK(contains(e.what(), "history.json has joints"));
+    const std::string lyingOffset = withFormat(draggedBody, 7, 6);
+    const EngineError o =
+        unpackFailure(buildZip({stored("manifest.json", bytes(manifestFor(lyingOffset, std::string(protocol::kDocumentFormatId), 6))), deflated("history.json", bytes(lyingOffset))}));
+    CHECK(o.code() == "damaged_project_file");
+    CHECK(contains(o.what(), "history.json has offsets of the exploded view"));
+    const std::string lyingAnimations = withFormat(animated, 8, 7);
+    const EngineError a =
+        unpackFailure(buildZip({stored("manifest.json", bytes(manifestFor(lyingAnimations, std::string(protocol::kDocumentFormatId), 7))), deflated("history.json", bytes(lyingAnimations))}));
+    CHECK(a.code() == "damaged_project_file");
+    CHECK(contains(a.what(), "history.json has animations"));
+    const std::string lyingLinks = withFormat(linked, 9, 8);
+    const EngineError l =
+        unpackFailure(buildZip({stored("manifest.json", bytes(manifestFor(lyingLinks, std::string(protocol::kDocumentFormatId), 8))), deflated("history.json", bytes(lyingLinks))}));
+    CHECK(l.code() == "damaged_project_file");
+    CHECK(contains(l.what(), "history.json has links"));
+    std::string lyingSetup = lit;
+    lyingSetup.replace(lyingSetup.find("\"format\":10"), 11, "\"format\":9");
+    const EngineError s =
+        unpackFailure(buildZip({stored("manifest.json", bytes(manifestFor(lyingSetup, std::string(protocol::kDocumentFormatId), 9))), deflated("history.json", bytes(lyingSetup))}));
+    CHECK(s.code() == "damaged_project_file");
+    CHECK(contains(s.what(), "history.json has a setup of its pictures"));
+}
+
+namespace {
+
+protocol::ProjectPicture pictureFacts(const Bytes& data, int width, int height) {
+    protocol::ProjectPicture p;
+    p.checksum = file::sha256Hex(data);
+    p.width = width;
+    p.height = height;
+    p.createdAt = "2026-12-23T10:00:00Z";
+    p.mood = "studio";
+    p.quality = "standard";
+    p.samples = 256;
+    p.transparent = false;
+    p.stopped = true;
+    return p;
+}
+
+// A project file whose manifest lists these pictures, laid out by hand.
+Bytes fileWithPictures(const std::string& list, int formatVersion, const std::vector<RawEntry>& more = {}) {
+    const std::string history = historyText();
+    std::vector<RawEntry> entries = {stored("manifest.json", bytes(manifestFor(history, std::string(protocol::kDocumentFormatId), formatVersion, ",\"pictures\":" + list))),
+                                     deflated("history.json", bytes(history))};
+    entries.insert(entries.end(), more.begin(), more.end());
+    return buildZip(entries);
+}
+
+std::string pictureJson(const std::string& checksum, int width, int height, const std::string& mood = "studio") {
+    return "{\"checksum\":\"" + checksum + "\",\"width\":" + std::to_string(width) + ",\"height\":" + std::to_string(height) +
+           ",\"createdAt\":\"2026-12-23T10:00:00Z\",\"mood\":\"" + mood + "\",\"quality\":\"standard\",\"samples\":1,\"transparent\":false,\"stopped\":false}";
+}
+
+}  // namespace
+
+TEST_CASE("rendered pictures go through a file in their order, and the history and its digest are the same with and without them") {
+    const std::string history = historyText();
+    const Bytes a = png(1920, 1080), b = png(864, 1080);
+    const auto bare = file::packProject(bytes(history), std::nullopt);
+    const auto packed = file::packProject(bytes(history), std::nullopt, {}, {{pictureFacts(b, 864, 1080), b}, {pictureFacts(a, 1920, 1080), a}});
+    CHECK(packed.formatVersion == 10);
+    CHECK(packed.historyDigest == bare.historyDigest);
+    const auto read = file::unpackProject(packed.file);
+    CHECK(read.formatVersion == 10);
+    CHECK(text(read.history) == history);
+    REQUIRE(read.pictures.size() == 2);
+    CHECK(read.pictures[0].second == b);
+    CHECK(read.pictures[1].second == a);
+    CHECK(read.pictures[0].first.width == 864);
+    CHECK(read.pictures[0].first.createdAt == "2026-12-23T10:00:00Z");
+    CHECK(read.pictures[0].first.samples == 256);
+    CHECK(read.pictures[0].first.stopped);
+    CHECK(file::unpackProject(bare.file).pictures.empty());
+}
+
+TEST_CASE("pack refuses pictures that are not what is said, are sent twice or are beyond the limits") {
+    const std::string history = historyText();
+    const auto code = [&](const std::vector<file::PictureFile>& pictures) { return failure([&] { file::packProject(bytes(history), std::nullopt, {}, pictures); }).code(); };
+    const Bytes a = png(64, 48);
+    CHECK(code({{pictureFacts(a, 64, 48), a}, {pictureFacts(a, 64, 48), a}}) == "bad_message");
+    CHECK(code({{pictureFacts(a, 64, 49), a}}) == "bad_message");
+    auto wrong = pictureFacts(a, 64, 48);
+    wrong.checksum = std::string(64, '0');
+    CHECK(code({{wrong, a}}) == "bad_message");
+    wrong.checksum = "../../evil";
+    CHECK(code({{wrong, a}}) == "bad_message");
+    const Bytes no = bytes("not a png");
+    CHECK(code({{pictureFacts(no, 1, 1), no}}) == "bad_message");
+    const Bytes wide = png(9000, 10);
+    CHECK(code({{pictureFacts(wide, 9000, 10), wide}}) == "limit_exceeded");
+    CHECK(code(std::vector<file::PictureFile>(101, {pictureFacts(a, 64, 48), a})) == "limit_exceeded");
+    // One too large, and several that are too much together.
+    const Bytes large(std::size_t{protocol::kMaxPictureBytes} + 1);
+    CHECK(code({{pictureFacts(a, 64, 48), large}}) == "limit_exceeded");
+}
+
+TEST_CASE("a file whose list of pictures does not hold is damaged") {
+    const Bytes a = png(64, 48);
+    const std::string sum = file::sha256Hex(a);
+    const RawEntry entry = stored("pictures/" + sum + ".png", a);
+    CHECK(file::unpackProject(fileWithPictures("[" + pictureJson(sum, 64, 48) + "]", 10, {entry})).pictures.size() == 1);
+    const auto code = [&](const std::string& list, int version, const std::vector<RawEntry>& more) { return unpackFailure(fileWithPictures(list, version, more)).code(); };
+    CHECK(code("[" + pictureJson(sum, 64, 48) + "]", 4, {entry}) == "damaged_project_file");
+    CHECK(code("[" + pictureJson(sum, 64, 48) + "]", 10, {}) == "damaged_project_file");
+    CHECK(code("[" + pictureJson(sum, 65, 48) + "]", 10, {entry}) == "damaged_project_file");
+    CHECK(code("[" + pictureJson(sum, 64, 48, "candle") + "]", 10, {entry}) == "damaged_project_file");
+    CHECK(code("[" + pictureJson(sum, 64, 48) + "," + pictureJson(sum, 64, 48) + "]", 10, {entry}) == "damaged_project_file");
+    CHECK(code("[" + pictureJson(sum, 64, 48) + "]", 10, {stored("pictures/" + sum + ".png", png(64, 48 + 1))}) == "damaged_project_file");
+    CHECK(code("{}", 10, {entry}) == "damaged_project_file");
+    CHECK(code("[1]", 10, {entry}) == "damaged_project_file");
+    CHECK(code("[{\"checksum\":\"../x\"}]", 10, {entry}) == "damaged_project_file");
+}
+
 TEST_CASE("format 4 is written, files of format 1 (the first Nightly), 2 and 3 are still read") {
     // Format 2 brought sketches on body faces, format 3 everything stored after it (formulas, suppressed steps, the rollback
     // marker, the new curve, step and analysis kinds, materials and appearances), format 4 the tree of components and
     // the places of the bodies of a step. A program that reads an older format only
     // refuses a newer file as written by a newer version (it compares the manifest's formatVersion with its documentFormat).
-    CHECK(protocol::kDocumentFormat == 4u);
+    CHECK(protocol::kDocumentFormatPlain == 4u);
     CHECK(file::unpackProject(file::packProject(bytes(historyText()), std::nullopt).file).formatVersion == 4);
     for (const int older : {1, 2, 3}) {
         CAPTURE(older);
@@ -347,10 +514,10 @@ TEST_CASE("format 4 is written, files of format 1 (the first Nightly), 2 and 3 a
     }
 }
 
-TEST_CASE("the kept project files of every format version: 1, 2 and 3 open, 5 is refused as newer") {
+TEST_CASE("the kept project files of every format version: 1, 2 and 3 open, 11 is refused as newer") {
     // tests/fixtures/files (written by tests/fixtures/files/make-files.ts): format 1 as the first Nightly stored it, format 2
     // and 3 packed by engines that wrote these formats (a sketch on a body face; a pattern that makes bodies, a formula and a group of
-    // steps), format 5 from a version that does not exist yet.
+    // steps), format 11 from a version that does not exist yet.
     const auto readFile = [](const std::string& name) {
         std::ifstream in(std::string(HC_FILE_FIXTURES_DIR) + "/" + name, std::ios::binary);
         REQUIRE(in.good());
@@ -371,22 +538,22 @@ TEST_CASE("the kept project files of every format version: 1, 2 and 3 open, 5 is
     CHECK(contains(text(three.history), "\"format\":3,"));
     CHECK(contains(text(three.history), "\"stepGroups\""));
 
-    const EngineError newer = unpackFailure(readFile("format-5-newer.hcube"));
+    const EngineError newer = unpackFailure(readFile("format-11-newer.hcube"));
     CHECK(newer.code() == "newer_format");
     REQUIRE(newer.fileFormat());
-    CHECK(*newer.fileFormat() == 5);
-    CHECK(contains(newer.what(), "reads up to version 4"));
+    CHECK(*newer.fileFormat() == 11);
+    CHECK(contains(newer.what(), "reads up to version 10"));
     CHECK(contains(newer.what(), "v2099.1.1"));
 }
 
 TEST_CASE("a file of a newer format version is refused with that version (HC-FILE-005)") {
-    const std::string history = historyText("doc-1", kFormat + 1);
-    const EngineError e = unpackFailure(buildZip({stored("manifest.json", bytes(manifestFor(history, std::string(protocol::kDocumentFormatId), kFormat + 1,
+    const std::string history = historyText("doc-1", kNewest + 1);
+    const EngineError e = unpackFailure(buildZip({stored("manifest.json", bytes(manifestFor(history, std::string(protocol::kDocumentFormatId), kNewest + 1,
                                                                                             ",\"generator\":{\"name\":\"HalfCube\",\"version\":\"v2099.1.1\"}"))),
                                                   deflated("history.json", bytes(history))}));
     CHECK(e.code() == "newer_format");
     REQUIRE(e.fileFormat());
-    CHECK(*e.fileFormat() == kFormat + 1);
+    CHECK(*e.fileFormat() == kNewest + 1);
     CHECK(contains(e.what(), "v2099.1.1"));
     // Refused before the rest is read: no history at all is still newer_format.
     const EngineError bare = unpackFailure(buildZip({stored("manifest.json", bytes("{\"format\":\"" + std::string(protocol::kDocumentFormatId) +
@@ -824,12 +991,12 @@ TEST_CASE("document.pack and document.unpack through the engine, with the error 
     CHECK(limit["limit"]["what"] == "fileBytes");
     CHECK(limit["limit"]["allowed"] == protocol::kMaxProjectFileBytes);
 
-    const std::string newer = historyText("doc-1", kFormat + 1);
-    const Bytes newerFile = buildZip({stored("manifest.json", bytes(manifestFor(newer, std::string(protocol::kDocumentFormatId), kFormat + 1))),
+    const std::string newer = historyText("doc-1", kNewest + 1);
+    const Bytes newerFile = buildZip({stored("manifest.json", bytes(manifestFor(newer, std::string(protocol::kDocumentFormatId), kNewest + 1))),
                                       deflated("history.json", bytes(newer))});
     run(e, Json{{"type", "document.unpack"}, {"id", 7}, {"file", {{"offset", 0}, {"byteLength", newerFile.size()}}}}, newerFile);
     CHECK(out.replies.back().header["code"] == "newer_format");
-    CHECK(out.replies.back().header["fileFormat"] == kFormat + 1);
+    CHECK(out.replies.back().header["fileFormat"] == kNewest + 1);
     CHECK_FALSE(out.replies.back().header.contains("limit"));
 
     run(e, Json{{"type", "document.unpack"}, {"id", 8}, {"file", {{"offset", 0}, {"byteLength", 4}}}}, bytes("nope"));

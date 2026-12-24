@@ -19,6 +19,8 @@ export interface AnalysisRowsProps<K extends AnalysisKind = AnalysisKind> {
   readonly doc: HalfCubeDocument;
   /** The id of the active component: what the choice "component" points at; absent: the top one. */
   readonly activeComponent?: string | undefined;
+  /** The place of it that is worked at; absent: the space of the document. */
+  readonly activePlace?: string | undefined;
   /** The model the view shows. */
   readonly view: ModelView;
   /** The sketches a comb can sit on, in timeline order. */
@@ -50,6 +52,7 @@ export interface AnalysisLegendProps<K extends AnalysisKind = AnalysisKind> {
 
 /** What is drawn over the view while an entry of the kind is selected and shown: the rows' props and the 3D view. */
 export interface AnalysisActiveProps<K extends AnalysisKind = AnalysisKind> extends AnalysisRowsProps<K> {
+  /** The 3D view in the coordinates of the document (document-view.ts, inDocument), whatever part is worked on. */
   readonly viewport: Viewport;
 }
 

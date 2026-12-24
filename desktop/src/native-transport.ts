@@ -7,7 +7,7 @@
 // and the engine's own process id; they are read here (the weakest level counts) and reported through onSandbox.
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { dirname } from "node:path";
-import { encodeFrame, FrameDecoder } from "../../app/src/engine/frame.ts";
+import { encodeFrame, FrameDecoder, type FrameLimits } from "../../app/src/engine/frame.ts";
 import type { EngineTransport, ExitInfo } from "../../app/src/engine/transport.ts";
 
 export interface NativeTransportOptions {
@@ -16,6 +16,10 @@ export interface NativeTransportOptions {
   args?: string[];
   /** Start the engine through this sandbox launcher (it lies next to the engine and starts it itself). */
   launcher?: { exe: string; args: string[] };
+  /** What the program is called in the sentences about its end; also the end of its name in its last line on stderr. Default "engine". */
+  what?: "engine" | "render";
+  /** The largest frame it may send, where that is less than the frame format allows. */
+  limits?: FrameLimits;
   /** Keep at most this many characters of stderr for problem reports. */
   diagnosticsChars?: number;
 }
@@ -71,30 +75,32 @@ const knownExitCodes: Record<number, string> = {
   11: "its answer could not be written",
   12: "a file reader of the kernel faulted",
   13: "something inside it called exit()",
+  // engine/src/render/shell.hpp
+  20: "it had no memory left",
   64: "unknown command-line argument",
   70: "the sandbox launcher could not start the engine at any level",
 };
 
-/** The last line the engine writes when it ends from the inside (engine/src/core/exit_code.hpp, kLinePrefix). */
-const LAST_LINE = /^halfcube-engine: exits with code \d+: (.+?)\r?$/m;
+/** The last line a program writes when it ends from the inside (engine/src/core/exit_code.hpp, kLinePrefix; engine/src/render/shell.hpp). */
+const LAST_LINE = { engine: /^halfcube-engine: exits with code \d+: (.+?)\r?$/m, render: /^halfcube-render: exits with code \d+: (.+?)\r?$/m };
 
 /**
  * What ended the engine, from its exit code and what it wrote to stderr. An exit code 0 without the engine's last line comes from outside:
  * another process ended it, or the job it ran in was closed. Without that remark it would look like an orderly end.
  */
-export function describeEnd(code: number | null, signal: string | null, stderr: string): string {
-  const text = describeExit(code, signal);
-  const reason = LAST_LINE.exec(stderr)?.[1];
+export function describeEnd(code: number | null, signal: string | null, stderr: string, what: "engine" | "render" = "engine"): string {
+  const text = describeExit(code, signal, what);
+  const reason = LAST_LINE[what].exec(stderr)?.[1];
   if (reason) return `${text.slice(0, -1)}: ${reason}.`;
   return code === 0 && !signal ? `${text.slice(0, -1)} without saying why, so it was ended from outside.` : text;
 }
 
-export function describeExit(code: number | null, signal: string | null): string {
-  if (signal) return `The engine process was ended by signal ${signal}.`;
-  if (code === null) return "The engine process ended without an exit code.";
+export function describeExit(code: number | null, signal: string | null, what: "engine" | "render" = "engine"): string {
+  if (signal) return `The ${what} process was ended by signal ${signal}.`;
+  if (code === null) return `The ${what} process ended without an exit code.`;
   const hex = `0x${(code >>> 0).toString(16).toUpperCase().padStart(8, "0")}`;
-  const what = knownExitCodes[code >>> 0];
-  return `The engine process ended with exit code ${code} (${hex}${what ? `, ${what}` : ""}).`;
+  const meaning = knownExitCodes[code >>> 0];
+  return `The ${what} process ended with exit code ${code} (${hex}${meaning ? `, ${meaning}` : ""}).`;
 }
 
 export class NativeTransport implements EngineTransport {
@@ -110,6 +116,14 @@ export class NativeTransport implements EngineTransport {
   private killed = false;
   private reported = false;
   private readonly opts: NativeTransportOptions;
+
+  private get what(): "engine" | "render" {
+    return this.opts.what ?? "engine";
+  }
+
+  private get name(): string {
+    return this.what === "engine" ? "engine" : "picture program";
+  }
 
   constructor(opts: NativeTransportOptions) {
     this.opts = opts;
@@ -145,7 +159,7 @@ export class NativeTransport implements EngineTransport {
         cwd: dirname(program),
       });
       this.child = child;
-      const decoder = new FrameDecoder();
+      const decoder = new FrameDecoder(this.opts.limits);
       const max = this.opts.diagnosticsChars ?? 65536;
       let spawned = false;
 
@@ -154,7 +168,7 @@ export class NativeTransport implements EngineTransport {
         try {
           frames = decoder.push(chunk);
         } catch (e) {
-          this.report({ kind: "error", message: `Reading from the engine failed: ${(e as Error).message}` }, true);
+          this.report({ kind: "error", message: `Reading from the ${this.name} failed: ${(e as Error).message}` }, true);
           return;
         }
         for (const f of frames) this.onMessage?.(f.header, f.payload);
@@ -171,13 +185,13 @@ export class NativeTransport implements EngineTransport {
         resolve();
       });
       child.on("error", (e) => {
-        const message = `The engine could not be started (${this.opts.exe}): ${e.message}`;
+        const message = `The ${this.name} could not be started (${this.opts.exe}): ${e.message}`;
         if (!spawned) reject(new Error(message));
         else this.report({ kind: "error", message }, true);
       });
       child.once("exit", (code, signal) => {
         // Let stderr drain before reporting.
-        setImmediate(() => this.report({ kind: "exit", message: describeEnd(code, signal, this.stderr), code, signal }, false));
+        setImmediate(() => this.report({ kind: "exit", message: describeEnd(code, signal, this.stderr, this.what), code, signal }, false));
       });
       // Writing to a dead process raises EPIPE on stdin; the exit event reports the cause.
       child.stdin.on("error", () => {});
@@ -210,7 +224,7 @@ export class NativeTransport implements EngineTransport {
   }
 
   send(header: string, payload?: ArrayBuffer | null): void {
-    if (!this.child || this.killed || this.reported) throw new Error("The engine process is not running.");
+    if (!this.child || this.killed || this.reported) throw new Error(`The ${this.what} process is not running.`);
     this.child.stdin.write(encodeFrame(header, payload));
   }
 

@@ -16,6 +16,8 @@ export function isLocked(area: LimitArea, id: string): boolean {
     case "help":
     case "report":
       return true;
+    case "workspace":
+      return id === "animation" || id === "render";
     case "notices":
       // The parts of the desktop shell (Electron, the updater) are not in the demo.
       return id === "shell";

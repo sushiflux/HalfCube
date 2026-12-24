@@ -79,3 +79,21 @@ describe("a construction plane or axis of another kind", () => {
     expect(constructionPickablesOf(doc, [up24], undefined, [body("b1", true)])[0]).toMatchObject(fixed);
   });
 });
+
+describe("a construction plane of a part that is placed", () => {
+  it("covers the bodies of its own space only, not a part far away in other coordinates", () => {
+    const far: DatumBody = { ...body("b9"), bbox: { min: { x: 900, y: 900, z: 0 }, max: { x: 1000, y: 1000, z: 10 } } };
+    const plane = { ...offsetPlane("f7", { kind: "originPlane", plane: "xy" }), component: "h1" };
+    const doc = {
+      timeline: [plane],
+      components: [
+        { id: "root", name: "Teil", bodies: [{ id: "b9", name: "Weit", visible: true, createdBy: "f1" }] },
+        { id: "h1", name: "Halter", bodies: [{ id: "b1", name: "Box", visible: true, createdBy: "f2" }] },
+      ],
+      occurrences: [{ id: "i1", component: "h1", in: "root" }],
+    } as unknown as HalfCubeDocument;
+    expect(constructionPickablesOf(doc, [up24], undefined, [body(), far])[0]).toMatchObject({ halfWidth: 50 + DATUM_MARGIN_MM, halfHeight: 35 + DATUM_MARGIN_MM });
+    // Without places everything is in one space, as before.
+    expect((constructionPickablesOf({ ...doc, occurrences: [] }, [up24], undefined, [body(), far])[0] as { halfWidth: number }).halfWidth).toBeGreaterThan(400);
+  });
+});

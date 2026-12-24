@@ -1,0 +1,26 @@
+{
+  "main": {
+    "workspace": {
+      "label": "Espacio de trabajo",
+      "buttonTip": "Espacio de trabajo: {name}",
+      "design": "Diseño",
+      "designHint": "Dibujar y crear piezas",
+      "animation": "Animación",
+      "animationHint": "Mostrar piezas en movimiento",
+      "render": "Renderizar",
+      "renderHint": "Crear una imagen como una foto",
+      "locked": "Disponible en Diseño",
+      "lockedSketch": "Termina primero el boceto",
+      "lockedCommand": "Confirma o cancela primero el comando",
+      "tabMove": "Mover",
+      "groupTemplates": "Plantillas",
+      "groupAdd": "Añadir",
+      "timeline": "Línea de tiempo de la animación",
+      "timelineEmpty": "Haz clic en una pieza y muévela, o elige una plantilla.",
+      "keyScope": "Animación",
+      "keyScopeTip": "Funciona en la animación",
+      "keyGroup": "Animación",
+      "keyPlay": "Reproducir o pausar"
+    }
+  }
+}

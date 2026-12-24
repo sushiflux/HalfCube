@@ -382,7 +382,15 @@ for (const renderer of ["auto", "webgl2"] as const) {
       await page.getByTestId("nav-views").click();
       await page.getByTestId("nav-layout-four").click();
       for (const slot of [0, 1, 2, 3]) await expect(page.getByTestId(`view-section-${slot}`)).toHaveAttribute("aria-pressed", "true");
-      const cut = () => page.evaluate(() => [0, 1, 2, 3].map((s) => (window as unknown as Hooks).__halfcube.viewport.paneViewport(s)?.analysisInfo().section !== null));
+      // Each further view starts its own renderer after the layout is there, one after another: null while a view is not running yet, so the poll below waits
+      // for all four to run and to be cut.
+      const cut = () =>
+        page.evaluate(() =>
+          [0, 1, 2, 3].map((s) => {
+            const pane = (window as unknown as Hooks).__halfcube.viewport.paneViewport(s);
+            return pane ? pane.analysisInfo().section !== null : null;
+          }),
+        );
       await expect.poll(cut).toEqual([true, true, true, true]);
       await expect(page.getByTestId("section-layer")).toHaveAttribute("data-placed", "true");
       await page.getByTestId("view-section-1").click();

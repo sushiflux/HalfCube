@@ -36,7 +36,7 @@ function build(ctx: BuildContext, entry: Entry): EntryContent {
   if (bodies.length === 0) return built;
   // The arrow along the pull direction at the side of the bodies the part leaves them on. The same object while nothing it depends on changes.
   const guides = ctx.memo("arrow", [entry.id, pull.x, pull.y, pull.z, boxKey(bodies)], () => [
-    { key: `${entry.id}:pull`, look: "arrow" as const, point: directionArrowStart(bodies, pull), direction: pull },
+    { key: `${entry.id}:pull`, look: "arrow" as const, point: directionArrowStart(bodies, pull), direction: pull, bodyId: bodies[0]!.id },
   ]);
   return { ...built, guides };
 }

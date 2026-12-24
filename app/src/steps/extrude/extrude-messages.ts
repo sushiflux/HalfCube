@@ -1,5 +1,6 @@
 // The words of a failure in the extrude dialog: a headline that says what failed and why, the error code, and the technical lines
 // for the copy button. Complete sentences, never cut. Pure: text in, text out.
+import { idsInText } from "../../document/id-number.ts";
 import type { HalfCubeDocument } from "../../document/types.ts";
 import type { Translate } from "../../i18n/core.ts";
 import { elementWord, problemText } from "../../model/index.ts";
@@ -28,7 +29,7 @@ function namer(t: Translate, context?: FailureContext): (id: string) => string {
  */
 function engineLine(t: Translate, message: string, context?: FailureContext): ErrorBlock {
   const name = namer(t, context);
-  return { kind: "code", text: t("sketch.reject.engineMessage", { message: message.replace(/\b[plckdfs]\d+\b/g, (id) => name(id)) }), copyOnly: true };
+  return { kind: "code", text: t("sketch.reject.engineMessage", { message: message.replace(idsInText("plckdfs"), (id) => name(id)) }), copyOnly: true };
 }
 
 function problemHeadline(t: Translate, problem: Parameters<typeof problemText>[1], context?: FailureContext): string {

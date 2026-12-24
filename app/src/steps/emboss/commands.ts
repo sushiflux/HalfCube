@@ -87,7 +87,7 @@ function profilesOf(profiles: readonly ProfileRef[]): ProfileRef[] {
 
 /** The faces of one body that an earlier step makes, each named once. */
 function facesOf(ctx: CommandContext, featureId: string | null, faces: readonly BodyFaceRef[]): BodyFaceRef[] {
-  const offered = bodiesBefore(ctx.store.getSnapshot(), featureId);
+  const offered = bodiesBefore(ctx.store.getSnapshot(), featureId, ctx.store.activeComponent);
   const first = faces[0];
   if (!first) failParams([{ path: "faces", message: "Name at least one face.", code: "required" }]);
   const seen = new Set<string>();

@@ -199,7 +199,7 @@ struct Attempt {
 };
 
 /** One CreateProcess with the attributes of the attempt. Returns 0 on success, else the Win32 error. */
-DWORD createProcess(const Attempt& attempt, const std::wstring& exe, const StdHandles& handles, const std::vector<HANDLE>& inherit, HANDLE job,
+DWORD createProcess(const Attempt& attempt, Program program, const std::wstring& exe, const StdHandles& handles, const std::vector<HANDLE>& inherit, HANDLE job,
                     PROCESS_INFORMATION& pi) {
     const bool lpac = attempt.level == Level::Lpac;
     // Handle list, job list, child process policy and mitigations on every level; the container and its opt-out on top.
@@ -218,7 +218,7 @@ DWORD createProcess(const Attempt& attempt, const std::wstring& exe, const StdHa
     std::vector<HANDLE> handleList = inherit;
     HANDLE jobList[1] = {job};
     DWORD childPolicy = PROCESS_CREATION_CHILD_PROCESS_RESTRICTED;
-    DWORD64 mitigations = mitigationFlags();
+    DWORD64 mitigations = mitigationFlags(program);
     SECURITY_CAPABILITIES capabilities{};
     DWORD allPackages = PROCESS_CREATION_ALL_APPLICATION_PACKAGES_OPT_OUT;
 
@@ -282,8 +282,10 @@ std::string narrow(const std::wstring& text) {
     return out;
 }
 
-DWORD64 mitigationFlags() {
-    return PROCESS_CREATION_MITIGATION_POLICY_BOTTOM_UP_ASLR_ALWAYS_ON | PROCESS_CREATION_MITIGATION_POLICY_HIGH_ENTROPY_ASLR_ALWAYS_ON |
+DWORD64 mitigationFlags(Program program) {
+    // The picture program and its DLLs use no window functions. The engine cannot do without them: a DLL of the kernel imports USER32.
+    const DWORD64 noWindows = program == Program::Render ? PROCESS_CREATION_MITIGATION_POLICY_WIN32K_SYSTEM_CALL_DISABLE_ALWAYS_ON : 0;
+    return noWindows | PROCESS_CREATION_MITIGATION_POLICY_BOTTOM_UP_ASLR_ALWAYS_ON | PROCESS_CREATION_MITIGATION_POLICY_HIGH_ENTROPY_ASLR_ALWAYS_ON |
            PROCESS_CREATION_MITIGATION_POLICY_FORCE_RELOCATE_IMAGES_ALWAYS_ON | PROCESS_CREATION_MITIGATION_POLICY_STRICT_HANDLE_CHECKS_ALWAYS_ON |
            PROCESS_CREATION_MITIGATION_POLICY_EXTENSION_POINT_DISABLE_ALWAYS_ON | PROCESS_CREATION_MITIGATION_POLICY_PROHIBIT_DYNAMIC_CODE_ALWAYS_ON |
            PROCESS_CREATION_MITIGATION_POLICY_FONT_DISABLE_ALWAYS_ON | PROCESS_CREATION_MITIGATION_POLICY_IMAGE_LOAD_NO_REMOTE_ALWAYS_ON |
@@ -479,7 +481,7 @@ Launched launch(const std::wstring& exe, const LaunchOptions& options, const Std
     // The two AppContainer levels share the profile, the SID and the folder rule. After the probe they are in place already:
     // the real start only derives the SID (a pure computation), so it does not meet the profile API's failures under load.
     if (options.appContainer && (wanted(Level::Lpac) || wanted(Level::AppContainer))) {
-        const std::string name = containerName(options.installed);
+        const std::string name = containerName(options.installed, options.program);
         std::string error = afterProbe ? std::string() : ensureProfile(name);
         UniqueSid sid;
         if (error.empty()) sid.reset(containerSid(name, error));
@@ -491,13 +493,13 @@ Launched launch(const std::wstring& exe, const LaunchOptions& options, const Std
                     r.notes.push_back("lpac not used: the capability registryRead could not be derived");
                 } else {
                     const DWORD rc =
-                        createProcess({Level::Lpac, sid.get(), &capabilities.attributes(), nullptr}, exe, handles, inherit, job.get(), pi);
+                        createProcess({Level::Lpac, sid.get(), &capabilities.attributes(), nullptr}, options.program, exe, handles, inherit, job.get(), pi);
                     if (rc == 0) return started(Level::Lpac);
                     r.notes.push_back("lpac not used: CreateProcess failed: " + describeError(rc));
                 }
             }
             if (wanted(Level::AppContainer)) {
-                const DWORD rc = createProcess({Level::AppContainer, sid.get(), nullptr, nullptr}, exe, handles, inherit, job.get(), pi);
+                const DWORD rc = createProcess({Level::AppContainer, sid.get(), nullptr, nullptr}, options.program, exe, handles, inherit, job.get(), pi);
                 if (rc == 0) return started(Level::AppContainer);
                 r.notes.push_back("appcontainer not used: CreateProcess failed: " + describeError(rc));
             }
@@ -512,7 +514,7 @@ Launched launch(const std::wstring& exe, const LaunchOptions& options, const Std
         std::string error;
         UniqueHandle token(lowIntegrityToken(error));
         if (token) {
-            const DWORD rc = createProcess({Level::LowIntegrity, nullptr, nullptr, token.get()}, exe, handles, inherit, job.get(), pi);
+            const DWORD rc = createProcess({Level::LowIntegrity, nullptr, nullptr, token.get()}, options.program, exe, handles, inherit, job.get(), pi);
             if (rc == 0) return started(Level::LowIntegrity);
             error = "CreateProcessAsUser at low integrity failed: " + describeError(rc);
         }
@@ -522,7 +524,7 @@ Launched launch(const std::wstring& exe, const LaunchOptions& options, const Std
     // Last resort: the job alone, still with the child process policy and the mitigations. There is deliberately no
     // attempt without them: a Windows that refuses the mitigation list is older than the supported Windows 10.
     if (wanted(Level::JobOnly)) {
-        const DWORD rc = createProcess({Level::JobOnly, nullptr, nullptr, nullptr}, exe, handles, inherit, job.get(), pi);
+        const DWORD rc = createProcess({Level::JobOnly, nullptr, nullptr, nullptr}, options.program, exe, handles, inherit, job.get(), pi);
         if (rc == 0) return started(Level::JobOnly);
         r.notes.push_back("job-only not used: CreateProcess failed: " + describeError(rc));
     }
@@ -564,9 +566,11 @@ Probed probe(const std::wstring& exe, const LaunchOptions& options) {
         UniqueHandle process(l.process);
         UniqueHandle job(l.job);  // closing it ends a probe that is still running
         const std::string name(levelName(l.level));
-        if (WaitForSingleObject(process.get(), kProbeTimeoutMs) == WAIT_TIMEOUT) {
-            r.notes.push_back("the probe start at level " + name + " was still running after " + std::to_string(kProbeTimeoutMs) +
-                              " ms; it loaded, so level " + name + " is used");
+        // One limit for all levels, so the probe and the real start together stay within the time the desktop waits.
+        const double left = std::max(0.0, kProbeTimeoutMs - elapsed());
+        if (WaitForSingleObject(process.get(), static_cast<DWORD>(left)) == WAIT_TIMEOUT) {
+            r.notes.push_back("the probe start at level " + name + " was still running when the " + std::to_string(kProbeTimeoutMs) +
+                              " ms for probing were over; level " + name + " is used without knowing whether the engine loads there");
             r.ok = true;
             r.level = l.level;
             break;

@@ -152,18 +152,108 @@ std::vector<MeshFile> meshesToPack(const Json& history, const std::vector<MeshFi
     return out;
 }
 
-std::string manifestText(const std::string& documentId, const std::string& digest, bool withThumbnail) {
+// Whether a part or a body of the document has an offset of the exploded view set by hand. Tolerant: what has another shape has none.
+bool hasExplodeOffsets(const Json& doc) {
+    const auto any = [](const Json* list) {
+        return list && list->is_array() && std::any_of(list->begin(), list->end(), [](const Json& entry) { return entry.is_object() && entry.contains("explode"); });
+    };
+    if (any(member(doc, "occurrences"))) return true;
+    const Json* components = member(doc, "components");
+    return components && components->is_array() &&
+           std::any_of(components->begin(), components->end(), [&](const Json& c) { return c.is_object() && any(member(c, "bodies")); });
+}
+
+// The smallest format version that covers the document: a program that does not know the setup of the pictures, the links, the animations, the offsets of the exploded view, the joints or the occurrences still
+// opens every file without them.
+std::int64_t sufficientFormat(const Json& doc) {
+    if (doc.contains("render")) return static_cast<std::int64_t>(protocol::kDocumentFormatRender);
+    if (doc.contains("links")) return static_cast<std::int64_t>(protocol::kDocumentFormatLinks);
+    if (doc.contains("animations")) return static_cast<std::int64_t>(protocol::kDocumentFormatAnimations);
+    if (hasExplodeOffsets(doc)) return static_cast<std::int64_t>(protocol::kDocumentFormatExplode);
+    if (doc.contains("joints")) return static_cast<std::int64_t>(protocol::kDocumentFormatJoints);
+    return static_cast<std::int64_t>(doc.contains("occurrences") ? protocol::kDocumentFormatOccurrences : protocol::kDocumentFormatPlain);
+}
+
+std::string checkedText(const Json& at, const char* name) {
+    const Json* v = member(at, name);
+    if (!v || !v->is_string()) throwDamaged("A picture in manifest.json has no text \"" + std::string(name) + "\".");
+    return v->get<std::string>();
+}
+
+// What is said about a picture must be true for its bytes, whichever way it goes: number and sizes first, then the PNG and its checksum. what: who says it.
+void checkPictureSize(std::uint64_t bytes, std::uint64_t& sum) {
+    if (bytes > protocol::kMaxPictureBytes)
+        throwLimit("pictureBytes", static_cast<double>(bytes), protocol::kMaxPictureBytes,
+                   "A picture of the project is " + std::to_string(bytes) + " bytes long; at most " + std::to_string(protocol::kMaxPictureBytes) + " are allowed.");
+    sum += bytes;
+    if (sum > protocol::kMaxPicturesBytes)
+        throwLimit("picturesBytes", static_cast<double>(sum), protocol::kMaxPicturesBytes,
+                   "The pictures of the project are more than " + std::to_string(protocol::kMaxPicturesBytes) + " bytes long together.");
+}
+
+void checkPictureCount(std::size_t count) {
+    if (count > protocol::kMaxProjectPictures)
+        throwLimit("pictureCount", static_cast<double>(count), protocol::kMaxProjectPictures,
+                   "The project has " + std::to_string(count) + " pictures; at most " + std::to_string(protocol::kMaxProjectPictures) + " are allowed.");
+}
+
+// Empty when the bytes are the picture that is described.
+std::string pictureProblem(const protocol::ProjectPicture& facts, std::span<const std::uint8_t> data) {
+    const auto size = pngSize(data);
+    if (!size) return "is not a PNG image";
+    if (size->width != static_cast<std::uint64_t>(facts.width) || size->height != static_cast<std::uint64_t>(facts.height)) return "does not have the size that is said";
+    const std::uint32_t largest = std::max(size->width, size->height);
+    if (largest > protocol::kMaxPicturePixels)
+        throwLimit("picturePixels", largest, protocol::kMaxPicturePixels, "A picture of the project is wider or higher than " + std::to_string(protocol::kMaxPicturePixels) + " pixels.");
+    if (facts.createdAt.size() > 40) return "has a time that is too long";
+    return sha256Hex(data) == facts.checksum ? std::string() : "does not match its checksum";
+}
+
+Json pictureFacts(const protocol::ProjectPicture& p) {
+    Json out = Json::object();
+    out["checksum"] = p.checksum;
+    out["width"] = p.width;
+    out["height"] = p.height;
+    out["createdAt"] = p.createdAt;
+    out["mood"] = p.mood;
+    out["quality"] = p.quality;
+    out["samples"] = p.samples;
+    out["transparent"] = p.transparent;
+    out["stopped"] = p.stopped;
+    return out;
+}
+
+// The facts of a picture as the manifest has them, read by the reader of the protocol (its enums and limits).
+protocol::ProjectPicture pictureOf(const Json& at) {
+    if (!at.is_object()) throwDamaged("A picture in manifest.json is not an object.");
+    const std::string checksum = checkedText(at, "checksum");
+    if (!isSha256Hex(checksum)) throwDamaged("A picture in manifest.json has no checksum (64 lowercase hex characters).");
+    Json whole = at;
+    whole["data"] = {{"offset", 0}, {"byteLength", 0}};
+    protocol::ProjectPicture out;
+    try {
+        protocol::read(whole, out, "document.unpack", "picture");
+    } catch (const std::bad_alloc&) {
+        throw;
+    } catch (const std::exception& e) {
+        throwDamaged("A picture in manifest.json is not described as it has to be: " + std::string(e.what()));
+    }
+    return out;
+}
+
+std::string manifestText(const std::string& documentId, std::int64_t formatVersion, const std::string& digest, bool withThumbnail, const std::vector<PictureFile>& pictures) {
     // Fixed key order (Json keeps insertion order), two-space indentation and a final newline: the manifest is
     // the same text for the same document and reads well in a diff.
     Json m = Json::object();
     m["format"] = std::string(protocol::kDocumentFormatId);
-    m["formatVersion"] = static_cast<std::int64_t>(protocol::kDocumentFormat);
+    m["formatVersion"] = formatVersion;
     m["generator"] = Json::object();
     m["generator"]["name"] = std::string(branding::kName);
     m["generator"]["version"] = std::string(build::kVersionFull);
     m["documentId"] = documentId;
     m["historyDigest"] = digest;
     if (withThumbnail) m["thumbnail"] = kThumbnailEntry;
+    for (const PictureFile& p : pictures) m["pictures"].push_back(pictureFacts(p.facts));
     return m.dump(2) + "\n";
 }
 
@@ -174,6 +264,8 @@ std::string historyDigest(std::span<const std::uint8_t> history) { return sha256
 std::string meshEntry(const std::string& checksum) { return "meshes/" + checksum + ".bin"; }
 
 std::string shapeEntry(const std::string& checksum) { return "shapes/" + checksum + ".brep"; }
+
+std::string pictureEntry(const std::string& checksum) { return "pictures/" + checksum + ".png"; }
 
 protocol::Json parseStrictJson(std::span<const std::uint8_t> text, const std::string& fileName, const char* invalidCode) {
     StrictJsonCheck check;
@@ -201,7 +293,17 @@ std::optional<PngSize> pngSize(std::span<const std::uint8_t> png) {
 }
 
 PackedProject packProject(std::span<const std::uint8_t> history, std::optional<std::span<const std::uint8_t>> thumbnail,
-                          const std::vector<MeshFile>& meshes) {
+                          const std::vector<MeshFile>& meshes, const std::vector<PictureFile>& pictures) {
+    checkPictureCount(pictures.size());
+    std::uint64_t pictureBytes = 0;
+    std::set<std::string> pictureNames;
+    for (const PictureFile& p : pictures) {
+        checkPictureSize(p.data.size(), pictureBytes);
+        if (!isSha256Hex(p.facts.checksum)) throw EngineError(err::kBadMessage, "document.pack: a picture has no checksum (64 lowercase hex characters).");
+        if (!pictureNames.insert(p.facts.checksum).second) throw EngineError(err::kBadMessage, "document.pack: the picture " + p.facts.checksum + " was sent twice.");
+        if (const std::string problem = pictureProblem(p.facts, p.data); !problem.empty())
+            throw EngineError(err::kBadMessage, "document.pack: the picture " + p.facts.checksum + " " + problem + ".");
+    }
     if (history.size() > protocol::kMaxHistoryBytes)
         throwLimit("historyBytes", static_cast<double>(history.size()), protocol::kMaxHistoryBytes,
                    "The history is " + std::to_string(history.size()) + " bytes long; a project file holds at most " +
@@ -230,9 +332,9 @@ PackedProject packProject(std::span<const std::uint8_t> history, std::optional<s
     if (formatValue > static_cast<std::int64_t>(protocol::kDocumentFormat))
         throw EngineError(err::kUnsupportedDocument, "The document has format version " + std::to_string(formatValue) +
                                                          ", this engine writes version " + std::to_string(protocol::kDocumentFormat) + ".");
-    if (formatValue != static_cast<std::int64_t>(protocol::kDocumentFormat))
-        throw EngineError(err::kBadDocument, "The document has format version " + std::to_string(formatValue) + "; project files are written with version " +
-                                                 std::to_string(protocol::kDocumentFormat) + " only.");
+    if (const std::int64_t sufficient = sufficientFormat(doc); formatValue != sufficient)
+        throw EngineError(err::kBadDocument, "The document has format version " + std::to_string(formatValue) + "; a project file is written with the smallest version that covers it, here " +
+                                                 std::to_string(sufficient) + ".");
     const Json* documentId = member(doc, "documentId");
     if (!documentId || !documentId->is_string() || documentId->get_ref<const std::string&>().empty())
         throw EngineError(err::kBadDocument, "history.json has no non-empty string field \"documentId\".");
@@ -240,8 +342,9 @@ PackedProject packProject(std::span<const std::uint8_t> history, std::optional<s
     const std::vector<MeshFile> packedMeshes = meshesToPack(doc, meshes);
 
     PackedProject packed;
+    packed.formatVersion = pictures.empty() ? formatValue : std::max(formatValue, static_cast<std::int64_t>(protocol::kDocumentFormatRender));
     packed.historyDigest = historyDigest(history);
-    const std::string manifest = manifestText(documentId->get<std::string>(), packed.historyDigest, thumbnail.has_value());
+    const std::string manifest = manifestText(documentId->get<std::string>(), packed.formatVersion, packed.historyDigest, thumbnail.has_value(), pictures);
     if (manifest.size() > protocol::kMaxManifestBytes)
         throwLimit("manifestBytes", static_cast<double>(manifest.size()), protocol::kMaxManifestBytes,
                    "The manifest would be " + std::to_string(manifest.size()) + " bytes long (the document id is too long); at most " +
@@ -253,6 +356,7 @@ PackedProject packProject(std::span<const std::uint8_t> history, std::optional<s
     if (thumbnail) entries.push_back(ZipInput{kThumbnailEntry, *thumbnail, ZipMethod::Stored, 0});
     // The fastest level: mesh files are large, and a higher level takes about three times as long to make them hardly any smaller.
     for (const MeshFile& m : packedMeshes) entries.push_back(ZipInput{m.entry, m.data, ZipMethod::Deflate, 1});
+    for (const PictureFile& p : pictures) entries.push_back(ZipInput{pictureEntry(p.facts.checksum), p.data, ZipMethod::Stored, 0});
     // What the reader refuses is never written.
     if (entries.size() > protocol::kMaxProjectEntries)
         throwLimit("entries", static_cast<double>(entries.size()), protocol::kMaxProjectEntries,
@@ -333,8 +437,17 @@ UnpackedProject unpackProject(std::span<const std::uint8_t> file) {
     const Json doc = parseStrictJson(out.history, kHistoryEntry, err::kDamagedProjectFile);
     if (!doc.is_object()) throwDamaged("history.json is not a JSON object.");
     const Json* docFormat = member(doc, "format");
-    if (!docFormat || !(docFormat->is_number_integer() || docFormat->is_number_unsigned()) || docFormat->get<std::int64_t>() != out.formatVersion)
+    // With pictures the file has a newer version than its history needs by itself.
+    const Json* pictures = member(manifest, "pictures");
+    if (pictures && out.formatVersion < static_cast<std::int64_t>(protocol::kDocumentFormatRender))
+        throwDamaged("manifest.json lists pictures, which the format version " + std::to_string(out.formatVersion) + " of the file does not have.");
+    const std::int64_t historyFormat = docFormat && (docFormat->is_number_integer() || docFormat->is_number_unsigned()) ? docFormat->get<std::int64_t>() : 0;
+    if (historyFormat < 1 || (pictures ? historyFormat > out.formatVersion : historyFormat != out.formatVersion))
         throwDamaged("The format version in history.json differs from the one in manifest.json (" + std::to_string(out.formatVersion) + ").");
+    if (sufficientFormat(doc) > std::max(historyFormat, static_cast<std::int64_t>(protocol::kDocumentFormatPlain)))
+        throwDamaged(std::string("history.json has ") +
+                     (doc.contains("render") ? "a setup of its pictures" : doc.contains("links") ? "links" : doc.contains("animations") ? "animations" : hasExplodeOffsets(doc) ? "offsets of the exploded view" : doc.contains("joints") ? "joints" : "occurrences") + ", which the format version " + std::to_string(historyFormat) +
+                     " of the file does not have.");
     const Json* docId = member(doc, "documentId");
     if (!docId || !docId->is_string() || *docId != *documentId) throwDamaged("The documentId in history.json differs from the one in manifest.json.");
 
@@ -369,6 +482,24 @@ UnpackedProject unpackProject(std::span<const std::uint8_t> file) {
             throwDamaged("The " + std::string(named.noun) + " " + checksum + " of the project file does not match its checksum: it is damaged or was changed outside " +
                          std::string(branding::kName) + ".");
         out.meshes.emplace_back(checksum, std::move(data));
+    }
+
+    // 5. The pictures the manifest lists.
+    if (pictures) {
+        if (!pictures->is_array()) throwDamaged("The field \"pictures\" of manifest.json is not a list.");
+        checkPictureCount(pictures->size());
+        std::uint64_t sum = 0;
+        std::set<std::string> seen;
+        for (const Json& at : *pictures) {
+            protocol::ProjectPicture facts = pictureOf(at);
+            if (!seen.insert(facts.checksum).second) throwDamaged("manifest.json lists the picture " + facts.checksum + " twice.");
+            const ZipEntry* entry = zip.find(pictureEntry(facts.checksum));
+            if (!entry || entry->directory) throwDamaged("The project file does not have the picture " + facts.checksum + ", which manifest.json lists.");
+            checkPictureSize(entry->size, sum);
+            std::vector<std::uint8_t> data = zip.extract(*entry);
+            if (const std::string problem = pictureProblem(facts, data); !problem.empty()) throwDamaged("The picture " + facts.checksum + " of the project file " + problem + ".");
+            out.pictures.emplace_back(std::move(facts), std::move(data));
+        }
     }
     return out;
 }

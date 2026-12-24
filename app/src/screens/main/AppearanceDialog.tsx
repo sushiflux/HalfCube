@@ -34,6 +34,8 @@ import {
 } from "./appearance-model.ts";
 import { AppearanceList, type PreviewFrom } from "./AppearanceList.tsx";
 import { useDocument, useModelView } from "./hooks.ts";
+import { commandErrorText } from "../../commands/common.ts";
+import { linkedText } from "../../model/linked-text.ts";
 import type { TreeTarget } from "./material-model.ts";
 
 interface AppearanceDialogProps {
@@ -115,7 +117,7 @@ function AppearanceDialog({ model, selection, tree, onClearSelection, onPreview,
       const details = answer.error.details as { id?: string } | undefined;
       if (answer.error.code === "not_found" && details?.id !== undefined && choice.from === "document" && details.id === choice.id) setFailure({ kind: "appearance" });
       else if (answer.error.code === "not_found") setFailure({ kind: "target", name: details?.id ?? "" });
-      else setFailure({ kind: "other", message: answer.error.message });
+      else setFailure({ kind: "other", message: commandErrorText(t, answer.error) });
     } catch (error) {
       afterFailedRun();
       setFailure({ kind: "other", message: error instanceof Error ? error.message : String(error) });
@@ -153,6 +155,13 @@ function AppearanceDialog({ model, selection, tree, onClearSelection, onPreview,
     },
   ];
 
+  // A part that comes from a file keeps its colours: said before the button is pressed.
+  const inFile =
+    doc.links === undefined || targetCount(target) === 0
+      ? null
+      : model.commands.linkedRefusal("body.setAppearance", target.mode === "faces" ? { bodies: [target.bodyId], faces: [...target.faces] } : { bodies: [...target.targets.bodies], components: [...target.targets.components] });
+  const inFileText = inFile === null ? null : linkedText(t, inFile);
+
   // The message stands in the footer beside the buttons (no gap between search and list): the texts are short, and while all is well it is empty (the model already shows the choice, OK keeps it).
   const reserve = [
     t("steps.appearance.hintNothing"),
@@ -160,19 +169,22 @@ function AppearanceDialog({ model, selection, tree, onClearSelection, onPreview,
     t("steps.appearance.hintFaces"),
     t("steps.appearance.failedTarget", { name: "Körper12" }),
     t("steps.appearance.failedAppearance"),
+    ...(inFileText === null ? [] : [inFileText]),
   ];
   const message = failure
     ? {
         problem: true,
         text: failure.kind === "target" ? t("steps.appearance.failedTarget", { name: failure.name }) : failure.kind === "appearance" ? t("steps.appearance.failedAppearance") : failure.message,
       }
-    : targetCount(target) === 0
-      ? { problem: false, text: t("steps.appearance.hintNothing") }
-      : mixed && chosen === ""
-        ? { problem: false, text: t("steps.appearance.hintMixed") }
-        : target.mode === "faces"
-          ? { problem: false, text: t("steps.appearance.hintFaces") }
-          : { problem: false, text: "" };
+    : inFileText !== null
+      ? { problem: true, text: inFileText }
+      : targetCount(target) === 0
+        ? { problem: false, text: t("steps.appearance.hintNothing") }
+        : mixed && chosen === ""
+          ? { problem: false, text: t("steps.appearance.hintMixed") }
+          : target.mode === "faces"
+            ? { problem: false, text: t("steps.appearance.hintFaces") }
+            : { problem: false, text: "" };
 
   const note = noneChosen ? (target.mode === "faces" ? t("steps.appearance.noneNoteFaces") : t("steps.appearance.noneNoteBody")) : null;
 
@@ -190,7 +202,7 @@ function AppearanceDialog({ model, selection, tree, onClearSelection, onPreview,
         messageReserve={reserve}
         messagePlace="footer"
         focusKey="appearance"
-        canConfirm={targetCount(target) > 0 && choiceOf(chosen) !== null}
+        canConfirm={targetCount(target) > 0 && choiceOf(chosen) !== null && inFile === null}
         confirming={confirming}
         onConfirm={confirm}
         onCancel={onClose}

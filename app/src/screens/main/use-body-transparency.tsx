@@ -13,6 +13,7 @@ import type { EntityRef, PickResult, Viewport } from "../../viewport/index.ts";
 import type { Failure } from "./report.tsx";
 import type { ComponentMenuTarget } from "./use-components.tsx";
 import { MaterialMenuEntries, type MaterialDialogKind } from "./MaterialMenuEntries.tsx";
+import { linkedText } from "../../model/linked-text.ts";
 import { TransparencyMenu } from "./TransparencyMenu.tsx";
 import { refusalLine } from "./toolbar-dialog.ts";
 import { bodiesOfRef, bodiesOfSelection, chooseTargets, namedValues, percentText, summaryOfBodies, type TransparencyRequest } from "./transparency-model.ts";
@@ -37,7 +38,9 @@ export interface BodyTransparencyOptions {
   /** The entries about components, for a component and for bodies, in the tree and in the view; the function gets the place of the menu and the way to end it. */
   componentEntries?: ((target: ComponentMenuTarget, at: { x: number; y: number; host?: Window | undefined }, done: () => void) => ReactNode) | undefined;
   /** The menu of a component without bodies was asked for: there is nothing to make see-through, so it has a menu of its own. */
-  onEmptyComponent?: ((componentId: string, at: { x: number; y: number; host?: Window | undefined }) => void) | undefined;
+  onEmptyComponent?: ((componentId: string, at: { x: number; y: number; host?: Window | undefined }, rowId: string) => void) | undefined;
+  /** The part a thing in the view belongs to, when a click there is about the part and not about the thing; `choose` makes it the chosen one. */
+  partOfView?: ((ref: EntityRef) => { component: string; rowId: string; name: string; choose: () => void } | null) | undefined;
   show: (message: StatusMessage) => void;
   report: (failure: Failure) => Promise<void>;
 }
@@ -68,14 +71,14 @@ export interface BodyTransparency {
   makeAllOpaque: () => Promise<void>;
 }
 
-export function useBodyTransparency({ model, doc, viewport, modelRevision, enabled, selection, select, extraEntries, componentEntries, onEmptyComponent, show, report }: BodyTransparencyOptions): BodyTransparency {
+export function useBodyTransparency({ model, doc, viewport, modelRevision, enabled, selection, select, extraEntries, componentEntries, onEmptyComponent, partOfView, show, report }: BodyTransparencyOptions): BodyTransparency {
   const { t } = useI18n();
   const [request, setRequest] = useState<TransparencyRequest | null>(null);
   // The value the slider shows while the menu is open: only the view follows it, never the document.
   const previewRef = useRef<{ ids: ReadonlySet<string>; value: number } | null>(null);
-  const latest = useRef({ doc, selection, enabled });
+  const latest = useRef({ doc, selection, enabled, partOfView });
   useEffect(() => {
-    latest.current = { doc, selection, enabled };
+    latest.current = { doc, selection, enabled, partOfView };
   });
 
   /** Every body of the document gets its opacity (the previewed value where there is one). */
@@ -110,7 +113,7 @@ export function useBodyTransparency({ model, doc, viewport, modelRevision, enabl
         if (!component) return;
         const bodies = bodyIdsOfComponent(current, component.id);
         if (bodies.length === 0) {
-          onEmptyComponent?.(component.id, at);
+          onEmptyComponent?.(component.id, at, row.id);
           return;
         }
         open({ ...at, bodies, component: { id: component.id, name: component.name }, source: { kind: "tree", rowId: row.id } });
@@ -127,13 +130,15 @@ export function useBodyTransparency({ model, doc, viewport, modelRevision, enabl
   const resolveView = useCallback((pick: PickResult | null) => {
     const { doc: current, selection: selected, enabled: on } = latest.current;
     if (!on || !pick) return null;
+    const part = latest.current.partOfView?.(pick.ref);
+    if (part) return { pick, bodies: bodyIdsOfComponent(current, part.component), wholeSelection: false, component: { id: part.component, name: part.name }, rowId: part.rowId, choose: part.choose };
     const clicked = bodiesOfRef(current, pick.ref);
     if (clicked.length === 0) return null;
     const targets = chooseTargets(clicked, bodiesOfSelection(current, selected));
     const wholeSelection = targets.length !== clicked.length || targets.some((id, i) => id !== clicked[i]);
     const componentId = !wholeSelection && pick.ref.kind === "component" ? pick.ref.componentId : null;
     const component = componentId === null ? undefined : current.components.find((c) => c.id === componentId);
-    return { pick, bodies: targets, wholeSelection, component: component ? { id: component.id, name: component.name } : null };
+    return { pick, bodies: targets, wholeSelection, component: component ? { id: component.id, name: component.name } : null, rowId: undefined, choose: undefined };
   }, []);
 
   /** Opens the menu for a pick: what is under the pointer wins; a thing outside a selection is selected alone first. */
@@ -141,8 +146,9 @@ export function useBodyTransparency({ model, doc, viewport, modelRevision, enabl
     (pick: PickResult | null, at: { x: number; y: number }) => {
       const target = resolveView(pick);
       if (!target) return;
-      if (!target.wholeSelection) select([target.pick.ref]);
-      open({ ...at, bodies: target.bodies, component: target.component, source: { kind: "view" } });
+      if (target.choose) target.choose();
+      else if (!target.wholeSelection) select([target.pick.ref]);
+      open({ ...at, bodies: target.bodies, component: target.component, source: { kind: "view", rowId: target.rowId } });
     },
     [resolveView, open, select],
   );
@@ -261,18 +267,25 @@ export function useBodyTransparency({ model, doc, viewport, modelRevision, enabl
       const target = resolveView(pick);
       if (!target) return;
       // The dialogs work on the selection: what is under the pointer becomes it, as a click on the thing would have made it.
-      if (!target.wholeSelection) select([target.pick.ref]);
+      if (target.choose) target.choose();
+      else if (!target.wholeSelection) select([target.pick.ref]);
       openDialog(kind, { x: 0, y: 0, bodies: target.bodies, component: target.component, source: { kind: "view" } });
     },
     [resolveView, select, openDialog],
   );
   const aboutComponents = (r: TransparencyRequest, done: () => void): ReactNode =>
-    componentEntries?.(r.component ? { component: r.component.id } : { bodies: r.bodies }, { x: r.x, y: r.y, host: r.host }, done);
+    componentEntries?.(r.component ? { component: r.component.id, ...(r.source.rowId === undefined ? {} : { rowId: r.source.rowId }) } : { bodies: r.bodies }, { x: r.x, y: r.y, host: r.host }, done);
+  // The material and the look of a part that comes from a file are set in that file.
+  const inFile =
+    request && doc.links !== undefined
+      ? model.commands.linkedRefusal("body.setMaterial", request.component ? { components: [request.component.id] } : { bodies: [...request.bodies] })
+      : null;
   const extra = request
     ? (done: () => void) => (
         <>
           {request.source.kind === "tree" && request.component === null && extraEntries ? extraEntries(request.source.rowId, done, aboutComponents(request, done)) : aboutComponents(request, done)}
           <MaterialMenuEntries
+            blocked={inFile === null ? undefined : linkedText(t, inFile)}
             onChoose={(kind) => {
               done();
               openDialog(kind, request);

@@ -7,7 +7,7 @@
 //      process (no child processes), a commit limit for the process, no error dialog on a crash, and every UI restriction
 //      (desktop switching, display settings, logoff, global atoms, foreign USER handles, clipboard, system parameters).
 //   2. The token, strongest level first:
-//      lpac: the AppContainer of containerName(options.installed) (its profile is created once per user:
+//      lpac: the AppContainer of containerName(options.installed, options.program) (its profile is created once per user:
 //        CreateAppContainerProfile; the installed program's uninstall hook removes its own with --delete-profile --installed),
 //        opted out of ALL APPLICATION PACKAGES (a "less privileged AppContainer") with the one capability registryRead. Without that capability Windows refuses to load a
 //        DLL that carries an embedded manifest (every OCCT DLL does) inside an LPAC; registryRead only opens registry keys
@@ -24,7 +24,7 @@
 //   3. Process attributes for every level: only the three std handles are inherited (handle list), the process is created
 //      inside the job (job list), may not create child processes (child process policy), and gets the mitigations of
 //      mitigationFlags() (no extension points, no remote or low-label images, no non-system fonts, no dynamic code, strict
-//      handle checks, heap termination, forced ASLR). DETACHED_PROCESS: no console (and so no conhost.exe in the job).
+//      handle checks, heap termination, forced ASLR; the picture program also no system calls of the window system). DETACHED_PROCESS: no console (and so no conhost.exe in the job).
 #pragma once
 
 #ifdef _WIN32
@@ -89,7 +89,8 @@ struct Probed {
 /**
  * Finds the level for the real start: starts `exe` with stdin, stdout and stderr on NUL, strongest level first, and waits
  * for it to end (it ends with 0 at the end of its input). A probe that dies while Windows loads it (isLoaderFailure) moves
- * on to the next weaker level; any other end, or still running after kProbeTimeoutMs, means the engine loaded at that level.
+ * on to the next weaker level; any other end means the engine loaded at that level. When kProbeTimeoutMs is over (for all
+ * levels together) the probe is ended and its level is used, although nobody knows then whether the engine loads there.
  * The probe never sees the launcher's real handles, so nothing a foreign file can make the engine do reaches this decision.
  */
 Probed probe(const std::wstring& exe, const LaunchOptions& options);
@@ -127,8 +128,11 @@ bool folderAccessGranted(const std::wstring& folder);
 /** The AppContainer SID of `name` (FreeSid it), or nullptr with the cause in `error`. */
 PSID containerSid(const std::string& name, std::string& error);
 
-/** Mitigation flags of every sandboxed engine (PROC_THREAD_ATTRIBUTE_MITIGATION_POLICY, first DWORD64). */
-DWORD64 mitigationFlags();
+/**
+ * Mitigation flags of a sandboxed program (PROC_THREAD_ATTRIBUTE_MITIGATION_POLICY, first DWORD64). The picture program gets one more than the engine: no
+ * system calls of the window system, so it can neither copy the screen nor listen to the keyboard. No DLL it loads may import USER32 or GDI32.
+ */
+DWORD64 mitigationFlags(Program program);
 
 /** Text of a Win32 error code: "<number> <system text>". */
 std::string describeError(DWORD code);

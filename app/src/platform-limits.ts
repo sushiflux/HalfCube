@@ -12,8 +12,9 @@ import type { LoadingStep } from "./ui/loading/types.ts";
  *   help        "manual": the manual beside the view
  *   report      reporting a bug ("error" from an error notice, "about" from "About HalfCube", "crash" from the crash page): the page cannot send
  *   notices     a group of the bundled components in "About HalfCube", by its id (about/types.ts): not part of this build, left out of the list
+ *   workspace   a workspace of the menu in the toolbar, by its id (screens/main/workspace-lock.ts)
  */
-export type LimitArea = "bodyTool" | "sketchTool" | "file" | "settings" | "help" | "report" | "notices";
+export type LimitArea = "bodyTool" | "sketchTool" | "file" | "settings" | "help" | "report" | "notices" | "workspace";
 
 /** Something that has to be there before the engine can start (its download), shown as the first step of the loading screen. */
 export interface StartStep {

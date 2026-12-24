@@ -1,4 +1,5 @@
 // The thing of the 3D view a stored reference stands for, without any React: the dialogs and the analysis entries mark it as chosen.
+import { idNumber } from "../../document/id-number.ts";
 import type { GeomRef } from "../../document/types.ts";
 import type { BodyView } from "../../model/editors.ts";
 import { coordinateSystemPartId } from "../../viewport/construction-pick.ts";
@@ -25,8 +26,8 @@ export function entityOfGeom(geom: GeomRef, bodies: readonly BodyView[]): Entity
       return edgeId >= 0 ? { kind: "edge", bodyId: geom.edge.body, edgeId } : null;
     }
     case "sketchCurve": {
-      const n = Number(geom.curve.slice(1));
-      return Number.isInteger(n) ? { kind: "sketch", sketchId: geom.sketch, entityId: n } : null;
+      const n = idNumber(geom.curve);
+      return n !== null ? { kind: "sketch", sketchId: geom.sketch, entityId: n } : null;
     }
     case "bodyVertex": {
       const body = bodies.find((b) => b.id === geom.vertex.body && !b.preview);

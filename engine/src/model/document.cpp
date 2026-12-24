@@ -3,6 +3,10 @@
 #include "core/errors.hpp"
 #include "features/feature.hpp"
 #include "generated/branding.hpp"
+#include "model/animations.hpp"
+#include "model/joints.hpp"
+#include "model/links.hpp"
+#include "model/occurrences.hpp"
 #include "model/sketch_plane.hpp"
 #include "sketch/sketch_solver.hpp"
 
@@ -851,6 +855,22 @@ void checkMaterials(const protocol::HalfCubeDocument& doc, features::DocumentSca
         }
 }
 
+// The offsets of the exploded view set by hand, on parts and on bodies: the format they need and the model extent. Nothing is computed from them.
+void checkExplodeOffsets(const protocol::HalfCubeDocument& doc) {
+    const auto check = [&](const std::optional<protocol::Vec3>& offset, const std::string& where) {
+        if (!offset) return;
+        if (doc.format < static_cast<std::int64_t>(protocol::kDocumentFormatExplode))
+            bad(where + " belongs to the format version " + std::to_string(protocol::kDocumentFormatExplode) + ", but the document has the version " + std::to_string(doc.format) + ".");
+        checkModelExtent(offset->x, where + ".x");
+        checkModelExtent(offset->y, where + ".y");
+        checkModelExtent(offset->z, where + ".z");
+    };
+    if (doc.occurrences)
+        for (std::size_t i = 0; i < doc.occurrences->size(); ++i) check((*doc.occurrences)[i].explode, at("document.occurrences", i) + ".explode");
+    for (std::size_t i = 0; i < doc.components.size(); ++i)
+        for (std::size_t j = 0; j < doc.components[i].bodies.size(); ++j) check(doc.components[i].bodies[j].explode, at(at("document.components", i) + ".bodies", j) + ".explode");
+}
+
 // ------------------------------------------------------------------------------------------------ projected curves for the solver
 
 // Projected arcs, ellipses, ellipse arcs and splines as fixed curves of the solver (sketch.hpp, "Fixed geometry"): every value is a
@@ -1352,8 +1372,15 @@ void checkDocument(const protocol::HalfCubeDocument& doc, const features::Regist
         scan.claim(c.id, at("document.components", i));
         components.insert(c.id);
     }
+    if (doc.occurrences)
+        for (std::size_t i = 0; i < doc.occurrences->size(); ++i) scan.claim((*doc.occurrences)[i].id, at("document.occurrences", i));
+    if (doc.joints)
+        for (std::size_t i = 0; i < doc.joints->size(); ++i) scan.claim((*doc.joints)[i].id, at("document.joints", i));
+    claimAnimationIds(doc, scan);
     checkComponentTree(doc);
     checkMaterials(doc, scan);
+    checkExplodeOffsets(doc);
+    checkAnimations(doc);
 
     // body id -> creating step, from the component lists
     for (std::size_t i = 0; i < doc.components.size(); ++i)
@@ -1390,6 +1417,10 @@ void checkDocument(const protocol::HalfCubeDocument& doc, const features::Regist
             bad("document.rollbackBefore names \"" + *doc.rollbackBefore +
                 "\", which is no step of the timeline; the rollback marker stands before a step of the document.");
     }
+    checkOccurrences(doc, registry);
+    // After the occurrences: the ways to the parts walk through the spaces they make.
+    checkJoints(doc);
+    checkLinks(doc);
 }
 
 } // namespace hc::model

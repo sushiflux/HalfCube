@@ -57,6 +57,12 @@ TEST_CASE("sandbox launcher arguments: defaults are the strongest setting, only 
     CHECK(uninstall.options->installed);
 
     // The engine path is never an argument: anything else is refused.
+    CHECK(parseArguments({}).options->program == Program::Engine);
+    CHECK(parseArguments({"--program=engine"}).options->program == Program::Engine);
+    CHECK(parseArguments({"--program=render", "--memory-mb=4096"}).options->program == Program::Render);
+    for (const char* bad : {"--program", "--program=", "--program=Render", "--program=cmd.exe", "--program=render.exe", "--program=..\\render", "--program=C:\\x.exe"})
+        CHECK_FALSE(parseArguments({bad}).options);
+    CHECK_FALSE(parseArguments({"--delete-profile", "--program=render"}).options);
     const ParseResult path = parseArguments({"C:\\Windows\\System32\\cmd.exe"});
     CHECK_FALSE(path.options);
     CHECK(path.problem.find("unknown argument") != std::string::npos);
@@ -75,6 +81,9 @@ TEST_CASE("sandbox memory limit: three quarters of the memory, at least 2 GiB or
 TEST_CASE("sandbox names: container names from the product name, one for the installed program and one for development") {
     CHECK(containerName(true) == "HalfCube.Engine");
     CHECK(containerName(false) == "HalfCube.Engine.Dev");
+    CHECK(containerName(true, Program::Render) == "HalfCube.Render");
+    CHECK(containerName(false, Program::Render) == "HalfCube.Render.Dev");
+    CHECK(validContainerName(containerName(false, Program::Render)));
     CHECK(validContainerName(containerName(true)));
     CHECK(validContainerName(containerName(false)));
     CHECK(validContainerName("a"));
@@ -368,6 +377,28 @@ TEST_CASE("sandbox (Windows): the job holds the limits and ends the process when
     l.job = nullptr;
     CHECK(WaitForSingleObject(l.process, 5000) == WAIT_OBJECT_0);
     closeLaunched(l);
+}
+
+TEST_CASE("sandbox (Windows): the picture program has no window system, so it can neither copy the screen nor listen to the keyboard") {
+    for (const Program program : kPrograms) {
+        LaunchOptions options;
+        options.program = program;
+        Pipe in, out, err;
+        Launched l = launch(testFolder() + L"\\halfcube-sandbox-probe-tests.exe", options, {in.read, out.write, err.write});
+        REQUIRE_MESSAGE(l.ok, l.error);
+        CHECK(l.level == Level::Lpac);
+        PROCESS_MITIGATION_SYSTEM_CALL_DISABLE_POLICY policy{};
+        REQUIRE(GetProcessMitigationPolicy(l.process, ProcessSystemCallDisablePolicy, &policy, sizeof policy));
+        CHECK((policy.DisallowWin32kSystemCalls != 0) == (program == Program::Render));
+        // It starts and works all the same.
+        in.closeRead();
+        out.closeWrite();
+        err.closeWrite();
+        CHECK(has(readLine(out.read), "appcontainer=yes"));
+        in.closeWrite();
+        CHECK(WaitForSingleObject(l.process, 10000) == WAIT_OBJECT_0);
+        closeLaunched(l);
+    }
 }
 
 TEST_CASE("sandbox (Windows): the engine folder gets the package read rule once, and files that lack it get it too") {

@@ -18,6 +18,7 @@ import { cx } from "../ui/cx.ts";
 import { axisNames, boxSamples, boxesOverlap, firstClearTag, insideLayer, placeTag, reachAtStep, type AxisName, type OriginLabelMode, type TagBox } from "../ui/axis-label-placement.ts";
 import type { Vec3 } from "./math.ts";
 import { watchOverlays } from "./overlay-watch.ts";
+import type { SceneId } from "./scene-id.ts";
 import type { PaneViewport } from "./types.ts";
 
 const axisDirection: Record<AxisName, Vec3> = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
@@ -35,7 +36,7 @@ function sameTags(a: readonly PlacedTag[], b: readonly PlacedTag[]): boolean {
 }
 
 export interface OriginAxisLabelsProps {
-  viewport: PaneViewport;
+  viewport: PaneViewport<SceneId>;
   /** Direction words or X, Y, Z (the settings dialog's "Beschriftung der Achsen"). */
   labels: OriginLabelMode;
   /** False while the axes are not drawn (grid off, a sketch plane, the origin hidden): then the layer shows nothing. */

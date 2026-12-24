@@ -225,7 +225,7 @@ export function SelectionSetRow({ row, node, tabbable, onKeyDown }: { row: TreeR
       {renaming ? null : (
         <span className={cx("absolute top-px right-1 items-center rounded-[3px] bg-surface-2 pl-1.5 group-focus-visible:inline-flex group-hover:inline-flex", selected ? "inline-flex" : "hidden")}>
           {action(t("main.sets.replaceAction", { name: set.name }), "refresh", "set-action-replace", () => node.onAskReplace(set.id), node.replaceReason)}
-          {action(t("main.sets.deleteAction", { name: set.name }), "trash", "set-action-delete", () => node.onAskDelete(set.id), null)}
+          {action(t("main.sets.deleteAction", { name: set.name }), "trash", "set-action-delete", () => node.onAskDelete(set.id), node.deleteReason ?? null)}
         </span>
       )}
     </div>

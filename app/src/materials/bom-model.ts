@@ -3,18 +3,20 @@
 // share one table and one set of sums.
 //
 // What the table is: a list of what is built, not of what is visible, so a hidden body is a row like any other and only carries a mark. Bodies are
-// never merged because they look alike (a count of equal bodies needs component occurrences, which do not exist yet), and every row has the
-// quantity 1 until they do. A body without a material has no mass, and neither has one with a material but no volume (a mesh that is not closed): the
+// never merged because they look alike. A component that is there at several places is listed once, and its rows have the number of its places as their
+// quantity (nested ones multiplied, hidden ones counted); the volume and the mass of a row are those of all of them. A body without a material has no mass, and neither has one with a material but no volume (a mesh that is not closed): the
 // cell is empty, no density and no volume is ever assumed. A sum with such a body in it is no number either (the same rule as the mass of a selection):
 // it is empty and says how many bodies are missing in it, never a total that leaves them out and reads as complete, never 0 when nothing was weighed.
 // The mass is the mass of a full body (volume times density); voids and print infill are not part of it.
 //
 // Units: the volume is shown in cm^3 and the density in g/cm^3 whatever the length unit is; the mass is shown in the unit of the document's mass
 // setting (g, kg, lb). The stored volume of the engine is in mm^3.
-import { componentsHolding, hiddenBodyIds, inTreeOrder } from "../document/components.ts";
+import { bodiesNotShown } from "../assembly/placed-bodies.ts";
+import { componentsHolding, inTreeOrder } from "../document/components.ts";
 import { massUnitOf, type MassUnit } from "../document/settings.ts";
 import type { Translate } from "../i18n/core.ts";
 import { materialsOf } from "../document/materials.ts";
+import { occurrencesOf, placesByComponent } from "../document/occurrences.ts";
 import type { HalfCubeDocument, PhysicalMaterial } from "../document/types.ts";
 import { fromGrams, massInGrams } from "./physical.ts";
 
@@ -24,9 +26,6 @@ function materialsById(doc: HalfCubeDocument): ReadonlyMap<string, PhysicalMater
   for (const material of materialsOf(doc)) if (!byId.has(material.id)) byId.set(material.id, material);
   return byId;
 }
-
-/** How many of a body a row stands for. Always 1 until components can occur several times. */
-export const BOM_BODY_QUANTITY = 1;
 
 const MM3_PER_CM3 = 1000;
 
@@ -146,22 +145,23 @@ export function buildBom(doc: HalfCubeDocument, model: BomModelView): Bom {
   const unit = massUnitOf(doc.settings);
   const materials = materialsById(doc);
   const volumes = new Map<string, number>();
-  const hidden = new Set(hiddenBodyIds(doc));
+  const hidden = new Set(bodiesNotShown(doc));
   for (const body of model.bodies) if (body.preview !== true) volumes.set(body.id, body.volume);
   const rows: BomRow[] = [];
   const open: { group: Omit<BomGroup, "totals" | "nested">; all: BomRow[]; above: string[] }[] = [];
   const byId = new Map<string, { all: BomRow[]; nested: boolean }>();
   const holding = componentsHolding(doc, (b) => volumes.has(b.id));
   const names = new Map(doc.components.map((c) => [c.id, c.name]));
-  for (const { component, level, above } of inTreeOrder(doc.components)) {
+  const times = occurrencesOf(doc).length === 0 ? null : placesByComponent(doc);
+  for (const { component, level, above } of inTreeOrder(doc)) {
     if (!holding.has(component.id)) continue;
     const path = [...above, component.id].map((id) => names.get(id) ?? "");
     const own: BomRow[] = [];
+    const quantity = times?.get(component.id)?.length ?? 1;
     for (const body of component.bodies) {
       const volumeMm3 = volumes.get(body.id);
       if (volumeMm3 === undefined) continue;
       const material = body.material === undefined ? undefined : materials.get(body.material);
-      const quantity = BOM_BODY_QUANTITY;
       // No density is assumed for a body without a material, no volume for one the model has none for: either has no mass (not 0).
       const grams = material ? massInGrams(volumeMm3 * quantity, material.density) : null;
       const row: BomRow = {

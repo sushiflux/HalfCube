@@ -152,8 +152,8 @@ export type FacePlaneRefusal = "bodyNotBefore" | "faceNotBefore";
  * planar, only the engine knows (reference_lost, reference_ambiguous, face_not_planar); this check only refuses what the document
  * already rules out.
  */
-export function facePlaneRefusal(doc: Pick<HalfCubeDocument, "timeline" | "components">, featureId: string | null, face: BodyFaceRef): FacePlaneRefusal | null {
-  if (!bodiesBefore(doc, featureId).includes(face.body)) return "bodyNotBefore";
+export function facePlaneRefusal(doc: Pick<HalfCubeDocument, "timeline" | "components">, featureId: string | null, face: BodyFaceRef, newIn: string | null): FacePlaneRefusal | null {
+  if (!bodiesBefore(doc, featureId, newIn).includes(face.body)) return "bodyNotBefore";
   const at = featureId === null ? doc.timeline.length : doc.timeline.findIndex((f) => f.id === featureId);
   const end = at < 0 ? doc.timeline.length : at;
   const maker = faceStepOf(face.face);

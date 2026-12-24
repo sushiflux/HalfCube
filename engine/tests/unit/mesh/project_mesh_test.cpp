@@ -31,7 +31,7 @@ Json meshStep(const std::string& id, const std::string& checksum) {
 
 Bytes historyWith(const Json& steps) {
     Json doc = document(steps, Json::array());
-    doc["format"] = static_cast<int>(protocol::kDocumentFormat);
+    doc["format"] = static_cast<int>(protocol::kDocumentFormatPlain);
     return bytes(doc.dump());
 }
 

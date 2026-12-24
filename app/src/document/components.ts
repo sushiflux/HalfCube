@@ -2,13 +2,17 @@
 // the tree (children, path, subtree), what is shown (the eye of a component covers everything below it), the order of the bodies of one step, and
 // the rules a list of components has to keep (componentProblems, called by documentProblems).
 //
+// A component with occurrences (document/occurrences.ts) has no `parent`: its occurrences say what it lies in, and that can be several components. In the tree
+// here it stands once, at its first occurrence (parentOf); what has to know every one of them (a delete, the depth, circles) asks containersOf,
+// containmentOf, isWithin and goneWith.
+//
 // The order of the bodies of a step. A step that makes several bodies (a pattern, a mirror, copies, the pieces of a split) gives its k-th result to
 // the k-th body. While all of them lie in one component the order of that component's list says which one is the k-th. As soon as they lie in several
 // components no list says it any more, so each of them stores its `place`. Always ask bodiesOfStep for the bodies of a step, never the lists: an
 // order taken from the lists would hand the geometry of one body to another. The store keeps the places complete (settleBodyPlaces).
 //
 // Pure functions without imports from the rest of the document layer, so everything there can use them; run in Node.
-import { MAX_COMPONENT_DEPTH } from "../engine/generated/protocol.ts";
+import { DOCUMENT_FORMAT_PLAIN, MAX_COMPONENT_DEPTH } from "../engine/generated/protocol.ts";
 import type { Body, Component, Feature, HalfCubeDocument } from "./types.ts";
 
 export { MAX_COMPONENT_DEPTH };
@@ -16,7 +20,7 @@ export { MAX_COMPONENT_DEPTH };
 /** The id of the top component every document has. */
 export const ROOT_COMPONENT = "root";
 
-type Components = Pick<HalfCubeDocument, "components">;
+type Components = Pick<HalfCubeDocument, "components" | "occurrences">;
 
 // ------------------------------------------------------------------------------------------------ the tree
 
@@ -24,8 +28,93 @@ export const componentOf = (doc: Components, id: string): Component | undefined 
 
 export const hasComponent = (doc: Components, id: string): boolean => componentOf(doc, id) !== undefined;
 
-/** The id of the component this one lies in; null for root. */
-export const parentOf = (component: Pick<Component, "id" | "parent">): string | null => (component.id === ROOT_COMPONENT ? null : (component.parent ?? ROOT_COMPONENT));
+/** What the occurrences of a list say of each component: the components it lies in, each once, in the order of the list. Lists are immutable, so each is read once. */
+const CONTAINERS = new WeakMap<object, ReadonlyMap<string, readonly string[]>>();
+const NONE: ReadonlyMap<string, readonly string[]> = new Map();
+
+function placedIn(doc: Components): ReadonlyMap<string, readonly string[]> {
+  const list = doc.occurrences;
+  if (list === undefined) return NONE;
+  let known = CONTAINERS.get(list);
+  if (!known) {
+    const sets = new Map<string, Set<string>>();
+    for (const o of list) sets.set(o.component, (sets.get(o.component) ?? new Set<string>()).add(o.in));
+    CONTAINERS.set(list, (known = new Map([...sets].map(([id, ins]) => [id, [...ins]]))));
+  }
+  return known;
+}
+
+/** The ids of the components this one lies in: that of its parent, or with occurrences those its occurrences name, each once, the first occurrence first. Empty for root. */
+export const containersOf = (doc: Components, component: Pick<Component, "id" | "parent">): readonly string[] =>
+  component.id === ROOT_COMPONENT ? [] : (placedIn(doc).get(component.id) ?? [component.parent ?? ROOT_COMPONENT]);
+
+/** The id of the component this one lies in, with occurrences the one its first occurrence lies in; null for root. */
+export const parentOf = (doc: Components, component: Pick<Component, "id" | "parent">): string | null => containersOf(doc, component)[0] ?? null;
+
+export interface Containment {
+  /** The components that lie in no circle and below none, each after everything it lies in. */
+  order: Component[];
+  /** How many levels each of them lies below root, by the longest way. */
+  depth: Map<string, number>;
+  /** A component that lies in itself, or null. */
+  circle: string | null;
+}
+
+/** What lies in what, every occurrence counted. Walks with lists and not with calls, so a file with any nesting is answered. Components nobody knows are left out. */
+export function containmentOf(doc: Components): Containment {
+  const byId = new Map(doc.components.map((c) => [c.id, c]));
+  const holds = new Map<string, Component[]>();
+  const open = new Map<string, number>();
+  for (const c of byId.values()) {
+    const containers = containersOf(doc, c).filter((id) => byId.has(id));
+    open.set(c.id, containers.length);
+    for (const id of containers) (holds.get(id) ?? holds.set(id, []).get(id)!).push(c);
+  }
+  const order = [...byId.values()].filter((c) => open.get(c.id) === 0);
+  const depth = new Map(order.map((c) => [c.id, 0]));
+  for (let i = 0; i < order.length; i++) {
+    const at = order[i]!;
+    for (const c of holds.get(at.id) ?? []) {
+      depth.set(c.id, Math.max(depth.get(c.id) ?? 0, depth.get(at.id)! + 1));
+      const left = open.get(c.id)! - 1;
+      open.set(c.id, left);
+      if (left === 0) order.push(c);
+    }
+  }
+  if (order.length === byId.size) return { order, depth, circle: null };
+  // What is left lies in a circle or below one: going up in it comes back to a component of the circle.
+  const ended = new Set(order.map((c) => c.id));
+  for (const id of [...depth.keys()]) if (!ended.has(id)) depth.delete(id);
+  const seen = new Set<string>();
+  let at = [...byId.values()].find((c) => !ended.has(c.id))!;
+  while (!seen.has(at.id)) {
+    seen.add(at.id);
+    at = byId.get(containersOf(doc, at).find((id) => byId.has(id) && !ended.has(id))!)!;
+  }
+  return { order, depth, circle: at.id };
+}
+
+/** Whether a component is `id` or lies in it, at any of its occurrences and however deep. */
+export function isWithin(doc: Components, id: string, component: string): boolean {
+  const asked = new Set([component]);
+  for (const at of asked) {
+    if (at === id) return true;
+    const c = componentOf(doc, at);
+    if (c) for (const up of containersOf(doc, c)) asked.add(up);
+  }
+  return false;
+}
+
+/**
+ * The ids of the components that are gone when one is: it and everything that lies only in what is gone, the component first. A component with an occurrence
+ * somewhere else as well stays. Without occurrences this is the subtree. Empty for an unknown id.
+ */
+export function goneWith(doc: Components, id: string): string[] {
+  if (doc.occurrences === undefined || !hasComponent(doc, id)) return subtreeIds(doc, id);
+  const gone = new Set([id]);
+  for (const c of containmentOf(doc).order) if (c.id !== ROOT_COMPONENT && containersOf(doc, c).every((up) => gone.has(up))) gone.add(c.id);
+  return [...gone];
+}
 
 /** The component with another parent, in the one stored form: directly below root has no field. */
 export function withParent(component: Component, parent: string): Component {
@@ -34,7 +123,7 @@ export function withParent(component: Component, parent: string): Component {
 }
 
 /** The components directly below one, in the order of the list. */
-export const childrenOf = (doc: Components, id: string): Component[] => doc.components.filter((c) => parentOf(c) === id);
+export const childrenOf = (doc: Components, id: string): Component[] => doc.components.filter((c) => parentOf(doc, c) === id);
 
 /** The way from root down to a component, both included; empty for an unknown id. */
 export function componentPath(doc: Components, id: string): Component[] {
@@ -43,14 +132,15 @@ export function componentPath(doc: Components, id: string): Component[] {
   for (let at = componentOf(doc, id); at !== undefined && !seen.has(at.id); ) {
     path.unshift(at);
     seen.add(at.id);
-    const parent = parentOf(at);
+    const parent = parentOf(doc, at);
     at = parent === null ? undefined : componentOf(doc, parent);
   }
   return path;
 }
 
-/** How many levels a component lies below root (root: 0). */
-export const componentDepth = (doc: Components, id: string): number => Math.max(0, componentPath(doc, id).length - 1);
+/** How many levels a component lies below root (root: 0), with occurrences by the longest way. */
+export const componentDepth = (doc: Components, id: string): number =>
+  doc.occurrences === undefined ? Math.max(0, componentPath(doc, id).length - 1) : (containmentOf(doc).depth.get(id) ?? 0);
 
 /** The ids of a component and of everything below it, the component first, then level by level; empty for an unknown id. */
 export function subtreeIds(doc: Components, id: string): string[] {
@@ -66,29 +156,29 @@ export function subtreeIds(doc: Components, id: string): string[] {
   return out;
 }
 
-export interface TreeEntry<C> {
-  component: C;
-  /** How many of the components given lie around it (the top one: 0). */
+export interface TreeEntry {
+  component: Component;
+  /** How many components lie around it (the top one: 0). */
   level: number;
   /** The ids of the components around it, the outermost first. */
   above: string[];
 }
 
 /**
- * The components in the order of the tree: each one followed by everything in it, beside each other in the order of the list. A component whose parent is not
- * among those given stands at the top.
+ * The components in the order of the tree: each one followed by everything in it, beside each other in the order of the list. A component whose parent the
+ * document does not have (a part of one that is exported) stands at the top.
  */
-export function inTreeOrder<C extends Pick<Component, "id" | "parent">>(components: readonly C[]): TreeEntry<C>[] {
-  const known = new Set(components.map((c) => c.id));
-  const children = new Map<string | null, C[]>();
-  for (const c of components) {
-    const parent = parentOf(c);
+export function inTreeOrder(doc: Components): TreeEntry[] {
+  const known = new Set(doc.components.map((c) => c.id));
+  const children = new Map<string | null, Component[]>();
+  for (const c of doc.components) {
+    const parent = parentOf(doc, c);
     const key = parent !== null && known.has(parent) ? parent : null;
     const list = children.get(key);
     if (list) list.push(c);
     else children.set(key, [c]);
   }
-  const out: TreeEntry<C>[] = [];
+  const out: TreeEntry[] = [];
   const walk = (id: string | null, above: string[]): void => {
     for (const component of children.get(id) ?? []) {
       out.push({ component, level: above.length, above });
@@ -102,14 +192,24 @@ export function inTreeOrder<C extends Pick<Component, "id" | "parent">>(componen
 /** The ids of the components that hold a body of `test`, in themselves or below. */
 export function componentsHolding(doc: Components, test: (body: Body) => boolean): Set<string> {
   const out = new Set<string>();
-  for (const { component, above } of inTreeOrder(doc.components)) if (component.bodies.some(test)) for (const id of [component.id, ...above]) out.add(id);
+  for (const { component, above } of inTreeOrder(doc)) if (component.bodies.some(test)) for (const id of [component.id, ...above]) out.add(id);
   return out;
 }
 
 /** How many levels the deepest component below this one lies under it (0: it has none). */
 export function subtreeHeight(doc: Components, id: string): number {
-  const own = componentDepth(doc, id);
-  return Math.max(0, ...subtreeIds(doc, id).map((c) => componentDepth(doc, c) - own));
+  if (doc.occurrences === undefined) {
+    const own = componentDepth(doc, id);
+    return Math.max(0, ...subtreeIds(doc, id).map((c) => componentDepth(doc, c) - own));
+  }
+  const below = new Map([[id, 0]]);
+  let height = 0;
+  for (const c of containmentOf(doc).order) {
+    if (c.id === id) continue;
+    for (const up of containersOf(doc, c)) if (below.has(up)) below.set(c.id, Math.max(below.get(c.id) ?? 0, below.get(up)! + 1));
+    height = Math.max(height, below.get(c.id) ?? 0);
+  }
+  return height;
 }
 
 // ------------------------------------------------------------------------------------------------ bodies and steps in it
@@ -121,7 +221,7 @@ export function bodiesInSubtree(doc: Components, id: string): Body[] {
 }
 
 /** The steps that belong to a component or to one below it, in timeline order. */
-export function stepsInSubtree(doc: Pick<HalfCubeDocument, "components" | "timeline">, id: string): Feature[] {
+export function stepsInSubtree(doc: Components & Pick<HalfCubeDocument, "timeline">, id: string): Feature[] {
   const ids = new Set(subtreeIds(doc, id));
   return doc.timeline.filter((f) => ids.has(f.component));
 }
@@ -209,7 +309,7 @@ export function hiddenBodyIds(doc: Components): string[] {
 }
 
 /** The ids of the steps in a component that is not shown (what a sketch or construction step draws is hidden with it, whatever its own eye says). */
-export function stepsInHiddenComponents(doc: Pick<HalfCubeDocument, "components" | "timeline">): Set<string> {
+export function stepsInHiddenComponents(doc: Components & Pick<HalfCubeDocument, "timeline">): Set<string> {
   const hidden = hiddenComponentIds(doc);
   return new Set(hidden.size === 0 ? [] : doc.timeline.filter((f) => hidden.has(f.component)).map((f) => f.id));
 }
@@ -321,20 +421,33 @@ export function nextComponentColor(doc: Components): number {
 
 /**
  * The document as the engine builds it: one component with every body, in the order of the steps that make them and of their places, and every step in
- * it. Components change nothing about the geometry, so the engine is not told about them: naming, nesting, colouring and hiding a component or moving
- * bodies and steps between them gives the engine the same input, and nothing is built again. The same object when the document is so already.
+ * it, and no occurrences, joints and animations. Components change nothing about the geometry, so the engine is not told about them: naming, nesting, colouring, placing and hiding a
+ * component or moving bodies and steps between them gives the engine the same input, and nothing is built again. The same object when the document is so already.
  */
-export function withoutComponents<D extends Pick<HalfCubeDocument, "components" | "timeline">>(doc: D): D {
+export function withoutComponents<D extends Components & Pick<HalfCubeDocument, "timeline" | "format">>(doc: D): D {
   const known = FLAT.get(doc);
   if (known) return known as D;
   const bodies = flatBodies(doc);
   const root = doc.components[0];
   const plain = doc.components.length === 1 && root !== undefined && root.color === undefined && root.hidden === undefined && root.bodies.length === bodies.length && root.bodies.every((b, i) => b === bodies[i]);
   const timeline = doc.timeline.every((f) => f.component === ROOT_COMPONENT) ? doc.timeline : doc.timeline.map((f) => flatStep(f));
-  const flat = plain && timeline === doc.timeline ? doc : { ...doc, components: plain ? doc.components : [{ id: ROOT_COMPONENT, name: root?.name ?? "", bodies }], timeline };
+  const unplaced = withoutOccurrences(doc);
+  const flat = plain && timeline === doc.timeline ? unplaced : { ...unplaced, components: plain ? doc.components : [{ id: ROOT_COMPONENT, name: root?.name ?? "", bodies }], timeline };
   FLAT.set(doc, flat);
   if (flat !== doc) FLAT.set(flat, flat);
   return flat;
+}
+
+/** The document without its occurrences, joints, animations, links and the setup of its pictures and with the format version it has then, so placing, joining or animating something for the first time is no other input either. */
+function withoutOccurrences<D extends Components & Pick<HalfCubeDocument, "format" | "joints" | "animations" | "links" | "render">>(doc: D): D {
+  if (doc.occurrences === undefined && doc.joints === undefined && doc.animations === undefined && doc.links === undefined && doc.render === undefined && doc.format <= DOCUMENT_FORMAT_PLAIN) return doc;
+  const out: D = { ...doc, format: Math.min(doc.format, DOCUMENT_FORMAT_PLAIN) };
+  delete out.occurrences;
+  delete out.joints;
+  delete out.animations;
+  delete out.links;
+  delete out.render;
+  return out;
 }
 
 /** Snapshots are immutable, so each is worked out once. */
@@ -350,6 +463,13 @@ function flatStep(step: Feature): Feature {
   return flat;
 }
 
+/** The body without its offset of the exploded view, which needs a newer format than what the engine is sent. */
+function withoutExplode(body: Body): Body {
+  if (body.explode === undefined) return body;
+  const { explode: _explode, ...rest } = body;
+  return rest;
+}
+
 function flatBodies(doc: Pick<HalfCubeDocument, "components" | "timeline">): Body[] {
   const order = new Map(doc.timeline.map((f, i) => [f.id, i]));
   const key = (b: Body): number => order.get(b.createdBy) ?? Infinity;
@@ -357,7 +477,7 @@ function flatBodies(doc: Pick<HalfCubeDocument, "components" | "timeline">): Bod
     .flatMap((c) => c.bodies)
     .map((body, i) => ({ body, i }))
     .sort((a, b) => compare(key(a.body), key(b.body)) || compare(a.body.place ?? a.i, b.body.place ?? b.i) || a.i - b.i)
-    .map(({ body }) => withPlace(body, undefined));
+    .map(({ body }) => withoutExplode(withPlace(body, undefined)));
 }
 
 // Not a difference: Infinity - Infinity is no number.

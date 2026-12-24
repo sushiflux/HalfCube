@@ -42,14 +42,6 @@ export const IconAlert = outline(
     <path d="M12 8v5M12 16h.01" />
   </>,
 );
-export const IconTimeline = outline(
-  <>
-    <path d="M4 12h16" />
-    <circle cx="7" cy="12" r="2" />
-    <circle cx="13" cy="12" r="2" />
-    <path d="M19 8v8" />
-  </>,
-);
 export const IconFree = outline(
   <>
     <circle cx="6" cy="6" r="2" />

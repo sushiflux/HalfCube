@@ -62,6 +62,18 @@ describe("first start (screen)", () => {
     expect(p.error).toBeUndefined();
   });
 
+  it("says beside the running step that it takes unusually long, with the usual reason for the engine", () => {
+    const slow = (id: StartupStep["id"]): StartupStep => ({ ...step(id, "running"), slow: true });
+    const engine = engineStatusToProgress(status({ steps: [slow("engine"), step("kernel", "pending"), step("solver", "pending")] }), en, "start");
+    expect(engine.steps.map((s) => s.detail)).toEqual([en("loading.start.engineSlow"), undefined, undefined]);
+    expect(engine.error).toBeUndefined();
+    const kernel = engineStatusToProgress(status({ steps: [step("engine", "done", "halfcube-engine 1.0"), slow("kernel"), step("solver", "pending")] }), en, "start");
+    expect(kernel.steps.map((s) => s.detail)).toEqual(["halfcube-engine 1.0", en("loading.start.slow"), undefined]);
+    const restart = engineStatusToProgress(status({ phase: "restarting", problem: problem("engine_crashed"), steps: [slow("engine"), step("kernel", "skipped"), step("solver", "skipped")] }), en, "running");
+    expect(restart.note).toBe(en("loading.start.engineSlow"));
+    expect(restart.steps.every((s) => s.detail === undefined)).toBe(true);
+  });
+
   it("is German in German", () => {
     const p = engineStatusToProgress(status({ steps: [step("engine", "running"), step("kernel", "pending"), step("solver", "pending")] }), de, "start");
     expect(p.steps[0]?.label).toBe("Engine wird gestartet");

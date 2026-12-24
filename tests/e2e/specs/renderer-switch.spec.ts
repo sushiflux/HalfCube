@@ -14,7 +14,7 @@ async function backendAfterWelcome(page: Page): Promise<{ backend: string; reque
   const welcome = page.getByRole("dialog", { name: "Sketch first, then build." });
   await expect(welcome).toBeVisible({ timeout: 60_000 });
   await welcome.getByRole("button", { name: "Next" }).click();
-  await page.getByRole("dialog", { name: "What this pre-release can do" }).getByRole("button", { name: "Next" }).click();
+  await page.getByRole("dialog", { name: "Already in here" }).getByRole("button", { name: "Next" }).click();
   await page.getByRole("dialog", { name: "How do you want to start?" }).getByRole("button", { name: /New project/ }).click();
   await page.waitForFunction(() => (window as unknown as Hooks).__halfcube?.viewport?.backend !== undefined, undefined, { timeout: 60_000 });
   return page.evaluate(() => {

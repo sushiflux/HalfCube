@@ -8,6 +8,7 @@ import { clientNow } from "./faces.ts";
 import { pickAt, snapshot, type V3 } from "./block4.ts";
 import { confirmDialog, frameFrom, lineBoxes, sketchPick, viewFrom } from "./hand-build.ts";
 import { at, chooseTool, click, pxPerMm, readView, sessionState } from "./sketch-drive.ts";
+import { openTool } from "./tools.ts";
 
 /** The part of the sketch view (pixels) that is free of the hint at the top, the palette on the right and the bar at the bottom. */
 const FREE = { x0: 320, x1: 1150, y0: 215, y1: 725 };
@@ -413,7 +414,7 @@ export async function filletEdges(page: Page, radius: string, spots: readonly De
     }
     n++;
   }
-  await page.getByTestId("tool-fillet").click();
+  await openTool(page, "modify", "fillet");
   await expect(page.getByTestId("fillet-dialog")).toBeVisible();
   await page.locator("[data-testid^='fillet-radius-']").first().fill(radius);
   await confirmDialog(page, "fillet");

@@ -217,6 +217,7 @@ describe("what is repeatable is declared with the tools", () => {
       "extrude",
       "fillet",
       "hole",
+      "joint",
       "loft",
       "material",
       "measure",

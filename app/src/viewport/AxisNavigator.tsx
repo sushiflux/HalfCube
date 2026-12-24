@@ -14,6 +14,7 @@ import { Glyph } from "../ui/Glyph.tsx";
 import { Tip } from "../ui/Tip.tsx";
 import { ARROW_BAND, NavigatorArrows } from "./NavigatorArrows.tsx";
 import { discColours, endLabel, navigatorEnds, navigatorMetrics, type AxisLabelMode } from "./navigator-model.ts";
+import type { SceneId } from "./scene-id.ts";
 import type { Viewport } from "./types.ts";
 
 /** What the navigator shows: the current view and where the camera is heading (they differ during a transition). */
@@ -23,7 +24,7 @@ interface ViewSnapshot {
 }
 
 /** A tiny store over the view of a viewport: React reads a snapshot that changes only when the viewport reports a new view. */
-function createViewStore(viewport: Viewport) {
+function createViewStore(viewport: Viewport<SceneId>) {
   let snapshot: ViewSnapshot = { view: viewport.getView(), goal: viewport.getTargetView() };
   return {
     subscribe: (onChange: () => void) =>
@@ -36,7 +37,7 @@ function createViewStore(viewport: Viewport) {
 }
 
 export interface AxisNavigatorProps {
-  viewport: Viewport;
+  viewport: Viewport<SceneId>;
   /** View initials (default) or X, Y, Z; set in the settings dialog. */
   labels?: AxisLabelMode;
   /** Edge length in CSS pixels. */

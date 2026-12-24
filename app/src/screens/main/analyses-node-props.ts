@@ -33,6 +33,8 @@ export interface AnalysesNodeProps {
   onAskDelete: (id: string) => void;
   /** The plus on the node: opens the "Analyse" menu under it. */
   onAdd: (anchor: DOMRect) => void;
+  /** Why the plus cannot be used now (the animation workspace), or null or absent: it can. */
+  addReason?: string | null | undefined;
   /** The small text after the name of an entry: what it points at. */
   detailOf: (entry: Analysis) => string;
 }

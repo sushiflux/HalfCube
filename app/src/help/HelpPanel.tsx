@@ -253,7 +253,6 @@ function HelpPanel({ store, width, place, onPress, onClosed }: { store: HelpStor
         <span aria-hidden="true" className={cx("absolute top-0 bottom-0 left-[3px] w-0.5 transition-colors", dragging ? "bg-primary" : "bg-transparent group-hover:bg-primary/60 group-focus-visible:bg-primary")} />
       </div>
       <CornerTabHeader
-        line
         action={{ kind: "close", label: t("common.closeWindow", { name: t("main.help.panelName") }), onClick: closePanel, testId: "help-close" }}
         contentClassName="gap-1 pl-3"
         data-testid="help-header"

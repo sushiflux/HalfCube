@@ -1,7 +1,7 @@
 // The recovery service (desktop/src/recovery/recovery-service.ts) against in-memory fakes: autosave entries, the offer after
 // a crash, restore with the original file's lock, discard, and what a still running instance protects.
-import { join } from "node:path";
-import { beforeEach, describe, expect, it } from "vitest";
+import { basename, dirname, join } from "node:path";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_RECOVERY_DOCUMENTS, STRAY_AGE_MS } from "../../../desktop/src/recovery/recovery-service.ts";
 import { lockJson, sysError } from "../files/helpers.ts";
 import { bytes, FakeRecoveryFs, ID1, ID2, instance, MAX_ENTRY, otherProject, project, projectLock, recoveryDir, type Instance } from "./helpers.ts";
@@ -233,6 +233,46 @@ describe("the offer after a crash", () => {
 
     fs.files.delete(project);
     expect(await b.recovery.list()).toMatchObject({ entries: [{ original: "missing", savedAt: "2026-11-27T09:00:00.000Z", originalChanged: false }] });
+  });
+
+  it("does not go to the original itself while it makes the list: a file on a server counts as there, with the time noted at the autosave", async () => {
+    const token = await openProject(a);
+    fs.mtimes.set(project, Date.parse("2026-11-27T09:00:00.000Z"));
+    await a.recovery.write(1, { id: ID1, displayName: "part.hcube", token, bytes: bytes(1) });
+    a.system.crash();
+    const far = "\\\\server\\share\\part.hcube";
+    fs.put(recordPath(ID1), JSON.stringify({ ...recordOf(fs, ID1), originalPath: far }));
+    fs.ops.length = 0;
+    const b = instance(fs, running, "b", 200);
+    expect(await b.recovery.list()).toMatchObject({ entries: [{ original: "present", savedAt: "2026-11-27T09:00:00.000Z", originalChanged: false }] });
+    expect(fs.ops.filter((o) => o.endsWith(far))).toEqual([`glance ${far}`]);
+  });
+
+  it("a restore names the file and no folder, also when somebody else has it and in every later answer", async () => {
+    const token = await openProject(a);
+    await a.recovery.write(1, { id: ID1, displayName: "part.hcube", token, bytes: bytes(1) });
+    a.system.crash();
+    fs.put(projectLock, JSON.stringify({ user: "x", host: "y", pid: 1, since: "2026-11-27T09:00:00.000Z", app: "HalfCube" }));
+    const b = instance(fs, running, "b", 200);
+    const locked = await b.recovery.restore(1, { id: ID1 });
+    if (locked.kind !== "locked") throw new Error(locked.kind);
+    const restored = await b.recovery.restore(1, { id: ID1, token: locked.token, force: true });
+    if (restored.kind !== "restored") throw new Error(restored.kind);
+    const saved = await b.files.save(1, { token: restored.original!.token, saveAs: false, bytes: bytes(2) });
+    for (const answer of [locked, restored.original, saved]) expect(answer).toMatchObject({ displayPath: basename(project) });
+  });
+
+  it("a project opened from a part keeps its surroundings over a crash", async () => {
+    const token = await openProject(a);
+    const within = dirname(dirname(project));
+    vi.spyOn(a.files, "withinOf").mockReturnValue(within);
+    await a.recovery.write(1, { id: ID1, displayName: "part.hcube", token, bytes: bytes(1) });
+    a.system.crash();
+    const b = instance(fs, running, "b", 200);
+    const restored = await b.recovery.restore(1, { id: ID1 });
+    if (restored.kind !== "restored") throw new Error(restored.kind);
+    expect(b.files.withinOf(1, restored.original!.token)).toBe(within);
+    expect(recordOf(fs, ID1)).toMatchObject({ originalWithin: within });
   });
 
   it("a marker from before the system started is dead although its process id is in use again", async () => {

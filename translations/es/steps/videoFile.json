@@ -1,0 +1,43 @@
+{
+  "steps": {
+    "videoFile": {
+      "error": {
+        "fileLabel": "Archivo",
+        "systemLabel": "Mensaje",
+        "unnamed": "El vídeo",
+        "e001": {
+          "headline": "No se pudo guardar {name}: no hay espacio",
+          "text": "En la unidad de destino no hay suficiente espacio libre, o no admite un archivo tan grande. El vídeo sin terminar se eliminó; un archivo anterior con este nombre sigue igual. Libera espacio o elige otra unidad."
+        },
+        "e002": {
+          "headline": "No se pudo guardar {name}: sin permiso de escritura",
+          "text": "No tienes permiso para escribir en este lugar (el archivo, la carpeta o la unidad es de solo lectura). No se guardó nada. Elige otra ubicación."
+        },
+        "e003": {
+          "headline": "No se pudo guardar {name}: nombre de archivo o ruta no válidos",
+          "text": "El nombre de archivo o la ruta no son válidos o son demasiado largos, o la carpeta ya no existe. No se guardó nada. Elige otro nombre u otra ubicación."
+        },
+        "e004": {
+          "headline": "No se pudo reemplazar {name}: archivo en uso",
+          "text": "Otro programa tiene abierto el archivo anterior con este nombre, probablemente porque lo está reproduciendo. Ese archivo sigue igual y el vídeo nuevo no se guardó. Cierra el otro programa o elige otro nombre y exporta el vídeo de nuevo."
+        },
+        "e005": {
+          "headline": "No se pudo guardar {name}",
+          "text": "El sistema ha rechazado la escritura. El vídeo sin terminar se eliminó. Inténtalo de nuevo o elige otra ubicación."
+        },
+        "e006": {
+          "headline": "{name} es demasiado grande",
+          "text": "Un vídeo puede ocupar como máximo {max}. No se guardó nada. Elige un tamaño de imagen menor o exporta las animaciones una por una."
+        },
+        "e007": {
+          "headline": "No se pudo escribir {name}",
+          "text": "No se pudo entregar el vídeo al programa que escribe el archivo. No se guardó nada. Inténtalo de nuevo; si no ayuda, reinicia {product} y notifica el error."
+        },
+        "e008": {
+          "headline": "{name} no se terminó",
+          "text": "La exportación acabó antes de que el vídeo estuviera completo. El vídeo sin terminar se eliminó; un archivo anterior con este nombre sigue igual. Exporta el vídeo de nuevo."
+        }
+      }
+    }
+  }
+}

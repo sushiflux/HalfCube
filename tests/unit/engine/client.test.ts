@@ -1,7 +1,8 @@
 // Engine client against a scripted fake transport: correlation, errors, interim messages, superseding, crash and hang
 // handling, restart. No engine process involved; the contract tests (native.test.ts) cover the real ones.
 import { describe, expect, it } from "vitest";
-import { EngineClient, type EngineClientOptions } from "../../../app/src/engine/client.ts";
+import { ENGINE_START_LIMIT_MS } from "../../../app/src/engine/bridge.ts";
+import { EngineClient, protocolRefusal, type EngineClientOptions } from "../../../app/src/engine/client.ts";
 import {
   EngineCommandError,
   EngineCrashedError,
@@ -14,7 +15,7 @@ import {
   tooLargeForMessage,
 } from "../../../app/src/engine/errors.ts";
 import { fingerprint } from "../../../app/src/engine/hang-guard.ts";
-import { PROTOCOL_ID, PROTOCOL_VERSION, type EngineMessage } from "../../../app/src/engine/generated/protocol.ts";
+import { DOCUMENT_FORMAT, PROTOCOL_ID, PROTOCOL_VERSION, type EngineMessage } from "../../../app/src/engine/generated/protocol.ts";
 import type { ExitInfo } from "../../../app/src/engine/transport.ts";
 import { FakeTransport, healthyEngine, helloResult } from "./helpers/fake-transport.ts";
 import { ManualClock } from "./helpers/manual-clock.ts";
@@ -39,6 +40,18 @@ function setup(extra: Partial<EngineClientOptions> = {}) {
   });
   return { client, transports, clock, exits, unsolicited, current: () => transports.at(-1)! };
 }
+
+describe("the handshake check", () => {
+  it("takes an engine of the same protocol that reads the document format this program writes", () => {
+    expect(protocolRefusal({ protocol: PROTOCOL_VERSION, protocolId: PROTOCOL_ID, documentFormat: DOCUMENT_FORMAT })).toBeUndefined();
+  });
+  it("refuses one of the same protocol that is older than the documents, with both versions named", () => {
+    const said = protocolRefusal({ protocol: PROTOCOL_VERSION, protocolId: PROTOCOL_ID, documentFormat: DOCUMENT_FORMAT - 1 });
+    expect(said).toContain(`format version ${DOCUMENT_FORMAT}`);
+    expect(said).toContain(`up to version ${DOCUMENT_FORMAT - 1}`);
+    expect(said).toContain("different builds");
+  });
+});
 
 describe("EngineClient start", () => {
   it("performs the hello handshake with the current protocol and the client name", async () => {
@@ -96,6 +109,30 @@ describe("EngineClient start", () => {
       },
     });
     await expect(client.start()).rejects.toThrow("nothing (no protocolId in the answer)");
+  });
+
+  it("gives an engine the time Windows takes to check its files, and stops one that never answers", async () => {
+    const { client, transports, clock } = setup({
+      createTransport: () => {
+        const t = new FakeTransport(); // answers nothing by itself
+        transports.push(t);
+        return t;
+      },
+    });
+    const start = client.start();
+    await Promise.resolve();
+    clock.advance(60_000); // the first start after an update took 43 s where it was measured
+    expect(transports[0]!.killed).toBe(false);
+    transports[0]!.say(helloResult(1));
+    await expect(start).resolves.toMatchObject({ type: "helloResult" });
+
+    client.kill();
+    const silent = client.start();
+    await Promise.resolve();
+    clock.advance(ENGINE_START_LIMIT_MS);
+    expect(transports[1]!.killed).toBe(false); // the main process ends it first, with the fuller report
+    clock.advance(10_000);
+    await expect(silent).rejects.toMatchObject({ info: { kind: "hang", message: expect.stringContaining("hello (request 1) within 130 s") } });
   });
 
   it("rejects with the transport's cause when the engine cannot be started", async () => {

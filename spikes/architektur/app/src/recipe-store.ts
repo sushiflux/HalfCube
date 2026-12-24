@@ -1,4 +1,4 @@
-// Document store: the UI owns the recipe (concept 3.2). Every change is a new immutable recipe plus an undo
+// Document store: the UI owns the recipe. Every change is a new immutable recipe plus an undo
 // entry; the engine session only mirrors it to the engine.
 import type { Recipe } from "../../protocol/protocol.ts";
 

@@ -4,7 +4,7 @@
 // result to applyBodyOperation.
 //
 // Matching the sections (the curves of one section to those of the next). Never by the meaning of a curve, only by geometry
-// the user controls (patent US8872831B2; assessment, not legal advice):
+// the user controls:
 //   - every outline runs the same way round the loft (counter-clockwise looking along it) and starts at its start point: the
 //     point the user set (LoftSectionInput::start), or the first point of the outline as the sketch gives it;
 //   - sections with the same number of curves are matched curve by curve from their start points;

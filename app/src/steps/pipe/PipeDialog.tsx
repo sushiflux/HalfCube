@@ -3,6 +3,7 @@
 // wall), and the result ("new body", "join", "cut", "intersect") with the bodies it works on. The wall row keeps its room while the pipe is solid,
 // so nothing moves when the check box is ticked.
 import { useMemo } from "react";
+import { useNewStepComponent } from "../common/new-step-component.ts";
 import { unitLabelOf, lengthNumberText } from "../../document/display.ts";
 import { documentScope, fieldSlotId } from "../../document/expression-bindings.ts";
 import { bodiesBefore } from "../../document/extrude-input.ts";
@@ -119,6 +120,7 @@ export function invalidWords(t: Translate, reason: PipeInvalid | null, doc: Pick
 
 export function PipePanel({ command, state, doc }: PipePanelProps) {
   const { t, language } = useI18n();
+  const newIn = useNewStepComponent();
   const newComponent = useNewComponent({ featureId: state.featureId, mode: state.mode, makesBody: state.form?.operation === "newBody" });
   const comma = usesDecimalComma(language);
   const form = state.form;
@@ -184,7 +186,7 @@ export function PipePanel({ command, state, doc }: PipePanelProps) {
     };
   };
 
-  const offered = bodiesBefore(doc, state.mode === "edit" ? state.featureId : null);
+  const offered = bodiesBefore(doc, state.mode === "edit" ? state.featureId : null, newIn);
   const bodyName = (id: string) => doc.components.flatMap((c) => c.bodies).find((b) => b.id === id)?.name ?? id;
   const targetOperation = form.operation === "newBody" ? "join" : form.operation;
   const words = stepGeomWords(t, doc);

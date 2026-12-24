@@ -137,7 +137,8 @@ export function FloatingMenu({ anchor, label, width, testId, onClose, children }
       // A menu opened by a right-click or a press must not hand its own pointer events to the view below it.
       onContextMenu={(event) => event.preventDefault()}
       style={{ left: place?.left ?? 0, top: place?.top ?? 0, width, visibility: place ? "visible" : "hidden" }}
-      className="fixed z-[90] overflow-hidden rounded-ctl border border-muted bg-surface py-1 text-fg shadow-dialog"
+      // Above a dialog (100): a menu can be opened from a button in one.
+      className="fixed z-[110] overflow-hidden rounded-ctl border border-muted bg-surface py-1 text-fg shadow-dialog"
     >
       {/* Limited only when the place has less room than the menu needs (the 10 px are the border and the padding of the box). */}
       <ScrollArea edgeCues {...(place?.maxHeight !== undefined ? { style: { maxHeight: Math.max(0, place.maxHeight - 10) } } : {})}>
@@ -153,6 +154,8 @@ export interface MenuItemProps {
   label: string;
   /** A second, smaller line; for an entry that cannot be used it says why. */
   hint?: string | undefined;
+  /** A few words or numbers at the right end of the name's line, for a list that stays one line per entry. */
+  aside?: string | undefined;
   /** The key that starts the entry, drawn as a key cap at the right of the name (on the same line). */
   keyLabel?: string | undefined;
   /** The icon in front of the name. */
@@ -171,7 +174,7 @@ export interface MenuItemProps {
 }
 
 /** One row of a menu: shared by the floating menus and the menus of the navigation bar. */
-export function MenuItem({ role = "menuitem", label, hint, keyLabel, icon, checked, disabled, initial, autoFocus, testId, help, onSelect }: MenuItemProps) {
+export function MenuItem({ role = "menuitem", label, hint, aside, keyLabel, icon, checked, disabled, initial, autoFocus, testId, help, onSelect }: MenuItemProps) {
   const isCheckbox = role === "menuitemcheckbox";
   return (
     <button
@@ -206,6 +209,11 @@ export function MenuItem({ role = "menuitem", label, hint, keyLabel, icon, check
           <span className="flex items-center justify-between gap-2">
             <span>{label}</span>
             <KeyCap className="shrink-0">{keyLabel}</KeyCap>
+          </span>
+        ) : aside ? (
+          <span className="flex items-baseline justify-between gap-3">
+            <span>{label}</span>
+            <span className="text-right text-[11.5px] font-normal text-muted tabular-nums">{aside}</span>
           </span>
         ) : (
           label

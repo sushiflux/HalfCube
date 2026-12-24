@@ -62,7 +62,7 @@ function needsChamfer(ctx: AvailabilityContext): true | Unavailable {
 
 /** The sets as drafts: the values of each kind checked against what the document and the engine accept, the missing ones at their start values (or the old set's). */
 function draftsOf(ctx: CommandContext, featureId: string | null, given: readonly GivenSet[], old: readonly ChamferSet[]): ChamferSetDraft[] {
-  const offered = bodiesBefore(ctx.store.getSnapshot(), featureId);
+  const offered = bodiesBefore(ctx.store.getSnapshot(), featureId, ctx.store.activeComponent);
   const body = given[0]?.edges[0]?.body;
   const seen = new Set<string>();
   return given.map((g, i) => {

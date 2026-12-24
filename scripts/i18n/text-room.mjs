@@ -34,6 +34,7 @@ function pages(dialogs) {
     ["loading-error", "demo=start-error"],
     ["welcome", "demo=welcome"],
     ["main-window", main("")],
+    ["render-workspace", main("workspace=render")],
     ["panel-step", "demo=panel-step"],
     ["panel-restart", "demo=panel-restart"],
     ["crash", "demo=crash&calm=1"],

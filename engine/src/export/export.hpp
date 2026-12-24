@@ -24,16 +24,45 @@
 
 namespace hc::exporting {
 
+// A place as a matrix: a point p lies at turn * p + move, turn row by row.
+struct ExportPlace {
+    std::array<double, 9> turn{1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0};
+    std::array<double, 3> move{0.0, 0.0, 0.0};
+
+    std::array<double, 3> apply(const std::array<double, 3>& p) const;
+    // This place inside the space that lies at `outer`.
+    ExportPlace within(const ExportPlace& outer) const;
+    bool operator==(const ExportPlace&) const = default;
+};
+// The matrix of a checked place (model::trsfOf refuses a turn that is none).
+ExportPlace exportPlaceOf(const protocol::OccurrencePlace& place);
+
 // The components around the bodies of one file (export.bodies, components): each after the one it lies in. Empty: the file has no nesting.
 struct ExportTree {
     struct Node {
         std::string name;
         std::optional<std::size_t> parent;  // its place in nodes, smaller than this one's
+        std::optional<ExportPlace> at;      // where it lies in the parent, or at the top; none: not moved
+        std::string of;                     // what it is a place of (ExportComponent.of); empty: it is written for itself
+        std::string placeName;              // the name of this place; empty: the name of the part
+        const std::string& shownName() const { return placeName.empty() ? name : placeName; }
     };
     std::vector<Node> nodes;
 
     // By node: a body lies in it or below it. bodyNodes: the node of each body, none for a body at the top.
     std::vector<bool> used(const std::vector<std::optional<std::size_t>>& bodyNodes) const;
+
+    // One body in the tree: its node, what it is (the same number: the same part with the same name and colour) and where it lies in the node.
+    struct Leaf {
+        std::optional<std::size_t> node;
+        std::size_t part = 0;
+        std::optional<ExportPlace> at;
+    };
+    // By node: the node that stands for its definition. Nodes of the same `of`, name and content have the same one, every other node itself. It is the last of
+    // them in the list, so going through the list from the end meets a definition before everything that names it. Meant for nodes that are used.
+    std::vector<std::size_t> definitions(const std::vector<Leaf>& bodies) const;
+    // Where something at `at` in `node` lies in the file; none when nothing on the way is moved.
+    std::optional<ExportPlace> inFile(std::optional<std::size_t> node, const std::optional<ExportPlace>& at) const;
 };
 
 // One body as triangles for the mesh formats: points in model coordinates (mm), each place once, triangles counter-clockwise seen from
@@ -44,6 +73,9 @@ struct ExportMesh {
     std::vector<std::array<double, 3>> points;
     std::vector<std::array<std::uint32_t, 3>> triangles;
     std::optional<std::size_t> node;  // the component it lies in, its place in ExportTree::nodes; none: at the top
+    std::optional<ExportPlace> at;    // where it lies in that component, or at the top; none: where its points are
+    // The same body was listed before, at this place of the list: its points and triangles are the ones of this mesh, whose own lists are empty.
+    std::optional<std::size_t> twinOf;
 };
 
 // Chord deviation (mm) and angle (degrees) of a quality of export.bodies ("coarse", "normal", "fine").
@@ -59,9 +91,10 @@ ExportQuality exportQuality(const std::string& quality);
 ExportMesh meshOfSolid(const model::BodyShape& body, const ExportQuality& quality, const CancelCheck& cancelled, const std::string& what);
 
 // The bytes of the mesh formats. Throws EngineError(limit_exceeded, exportBytes) when the file would be larger than maxExportBytes.
-std::vector<std::uint8_t> writeStl(const std::vector<ExportMesh>& meshes, const CancelCheck& cancelled);
+// What lies at several places is in a 3MF file once, with a transform per place; STL and OBJ have no transforms and get moved copies.
+std::vector<std::uint8_t> writeStl(const std::vector<ExportMesh>& meshes, const CancelCheck& cancelled, const ExportTree& tree = {});
 // tree: 3MF puts an object together for every component (its bodies and the components in it) and builds what lies at the top; OBJ writes the names of the
-// components around a body as the groups of its object. STL holds neither names nor a tree.
+// components around a body as the groups of its object. STL holds neither names nor a tree, only the places.
 std::vector<std::uint8_t> write3mf(const std::vector<ExportMesh>& meshes, const std::optional<std::string>& title, const CancelCheck& cancelled,
                                    const ExportTree& tree = {});
 std::vector<std::uint8_t> writeObj(const std::vector<ExportMesh>& meshes, const std::optional<std::string>& title, const CancelCheck& cancelled,
@@ -74,15 +107,16 @@ struct CadBody {
     std::optional<std::string> component;    // the name of its component (STEP: the name of the assembly)
     std::optional<std::string> componentId;  // the id of its component: tells components of one name apart
     std::optional<std::size_t> node;         // with an ExportTree: its place there; component and componentId are not read then
-    const TopoDS_Shape* shape = nullptr;
+    const TopoDS_Shape* shape = nullptr;     // two bodies with the same one, the same name and colour are one part in STEP
+    std::optional<ExportPlace> at;           // where it lies in its component, or at the top; none: where it was built
 };
 
 // STEP AP242 and IGES 5.3 through OCCT (XCAF document with one labelled shape per body). Throws EngineError(export_failed) when the writer
 // refuses, limit_exceeded (exportBytes) for a file over maxExportBytes, cancelled when `cancelled` answers true. tree: STEP writes each component as an
-// assembly inside the one it lies in; IGES has no assemblies.
+// assembly inside the one it lies in, a component at several places once with a location for every place; IGES has no assemblies and gets a moved copy.
 std::vector<std::uint8_t> writeStep(const std::vector<CadBody>& bodies, const std::optional<std::string>& title, const CancelCheck& cancelled,
                                     const ExportTree& tree = {});
-std::vector<std::uint8_t> writeIges(const std::vector<CadBody>& bodies, const CancelCheck& cancelled);
+std::vector<std::uint8_t> writeIges(const std::vector<CadBody>& bodies, const CancelCheck& cancelled, const ExportTree& tree = {});
 
 // What a DXF file of a sketch holds besides its bytes.
 struct DxfFile {

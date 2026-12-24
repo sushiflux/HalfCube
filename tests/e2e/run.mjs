@@ -10,7 +10,9 @@
 //                                     every monitor, so a result does not depend on the monitor the windows open on. "monitor" runs at the real scale
 //                                     of that monitor; at a fractional one (175 %) some layout and pixel checks fail by rounding
 //                                     (30.0000019 instead of 30).
-// The program's windows open inactive on the secondary monitor (tests/e2e/support/electron-app.ts); nothing takes the focus.
+//   HALFCUBE_E2E_WINDOW_FOLDER=<path> keeps the place of the windows there instead of in _build/e2e-window
+// The program's windows open inactive on the secondary monitor (tests/e2e/support/electron-app.ts); nothing takes the focus. They can be moved and resized by
+// hand while a test runs, and the next one opens where the last one was left (tests/e2e/support/owner-window-main.cjs).
 import { spawn } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

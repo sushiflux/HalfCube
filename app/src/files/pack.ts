@@ -4,6 +4,7 @@
 import type { EngineClient } from "../engine/client.ts";
 import { MAX_HISTORY_BYTES, MAX_THUMBNAIL_BYTES, PAYLOAD_ALIGNMENT, type LimitDetail } from "../engine/generated/protocol.ts";
 import type { HalfCubeDocument } from "../document/types.ts";
+import type { ProjectPicture } from "../render/pictures.ts";
 import { keepsFile, meshesNamedBy } from "../model/meshes.ts";
 import { withCurrentFormat } from "../document/create.ts";
 import { serializeDocument } from "../document/validate.ts";
@@ -44,9 +45,9 @@ export interface PackedDocument {
 /**
  * Packs the document as it is at the moment of the call (the history text is made before the first await). Throws with a
  * complete cause when the history (HistoryTooLong) or the thumbnail exceeds the protocol limits, when the engine refuses or is not running
- * (the engine's own error), when a mesh file it names is not there (MeshFileMissing), or when its answer is not a container. The thumbnail may be left out (autosave). A document of an older format version is written with the current one.
+ * (the engine's own error), when a mesh file it names is not there (MeshFileMissing), or when its answer is not a container. The thumbnail may be left out (autosave). It is written with the smallest format version that covers it (withCurrentFormat).
  */
-export async function packDocument(client: Pick<EngineClient, "request">, doc: HalfCubeDocument, thumbnail?: Uint8Array, meshFile: MeshFileSource = () => undefined): Promise<PackedDocument> {
+export async function packDocument(client: Pick<EngineClient, "request">, doc: HalfCubeDocument, thumbnail?: Uint8Array, meshFile: MeshFileSource = () => undefined, pictures: readonly ProjectPicture[] = []): Promise<PackedDocument> {
   const history = new TextEncoder().encode(serializeDocument(withCurrentFormat(doc)));
   if (history.byteLength > MAX_HISTORY_BYTES) throw new HistoryTooLong(history.byteLength);
   if (thumbnail && thumbnail.byteLength > MAX_THUMBNAIL_BYTES) throw new Error(`The thumbnail has ${thumbnail.byteLength} bytes; at most ${MAX_THUMBNAIL_BYTES} bytes are allowed.`);
@@ -65,6 +66,7 @@ export async function packDocument(client: Pick<EngineClient, "request">, doc: H
   const missing = checksums.filter((c) => meshFile(c) === undefined);
   if (missing.length > 0) throw new MeshFileMissing(doc.timeline.flatMap((f) => (keepsFile(f) && missing.includes(f.checksum) ? [f.name] : [])));
   const meshes = checksums.map((checksum) => ({ checksum, data: place(meshFile(checksum)!) }));
+  const pictureRefs = pictures.map(({ bytes, ...facts }) => ({ ...facts, data: place(bytes) }));
   const payload = new Uint8Array(length);
   for (const part of parts) payload.set(part.bytes, part.offset);
 
@@ -74,6 +76,7 @@ export async function packDocument(client: Pick<EngineClient, "request">, doc: H
       history: historyRef,
       ...(thumbnailRef ? { thumbnail: thumbnailRef } : {}),
       ...(meshes.length > 0 ? { meshes } : {}),
+      ...(pictureRefs.length > 0 ? { pictures: pictureRefs } : {}),
     },
     { payload: payload.buffer },
   ).reply;

@@ -20,6 +20,8 @@
 //   HALFCUBE_USER_DATA  folder for the settings and caches of this run (default: Electron's per-user folder, %APPDATA%\HalfCube on
 //                        Windows; the settings file settings.sqlite and the autosave folder recovery live there)
 //   HALFCUBE_ENGINE_EXE path of another engine program (unpackaged only; default: see engine-path.ts)
+//   HALFCUBE_RENDER_EXE path of another picture program, HALFCUBE_RENDER_MEMORY_MB its memory limit (unpackaged only; default: see render-path.ts)
+//   HALFCUBE_ENGINE_SLOW_START_MS  the engine seems to need this long until it answers (unpackaged only; tests)
 //   HALFCUBE_SETUP_CHOICES_FILE  another first-start file than the one in the roaming HalfCube folder (unpackaged only)
 //   HALFCUBE_RENDERER   "webgl2": the 3D view runs on the WebGL 2 fallback instead of WebGPU (tests and diagnosis on a given graphics
 //                        card, also in an installed build; renderer-choice.ts). Unset or "auto": WebGPU when available. No user setting.
@@ -29,20 +31,26 @@
 //   HALFCUBE_PRINT_PROGRAMS_DIR  "3D drucken" looks for the slicers only in this folder, never in the registry (unpackaged only; tests)
 //   HALFCUBE_PRINT_SPAWN_LOG  "3D drucken" starts no program and appends the command line to this file instead (unpackaged only; tests)
 //   HALFCUBE_REPORT_URL  bug reports go to this local relay, http://127.0.0.1:<port>/..., instead of the address of the build (unpackaged only; tests)
-import { app, BrowserWindow, protocol, screen, session } from "electron";
+import { app, BrowserWindow, ipcMain, protocol, screen, session } from "electron";
 import { existsSync, statSync } from "node:fs";
 import { readdir, readFile, realpath, stat } from "node:fs/promises";
+import { totalmem } from "node:os";
 import { dirname, extname, join, normalize, relative, resolve, sep } from "node:path";
 import { manualResponseHeaders, responseHeaders } from "../../config/security.ts";
 import { branding } from "../../app/src/branding.ts";
 import { currentVersion } from "../../app/src/version.ts";
 import { addressWithRenderer, parseRendererChoice, type RendererChoice } from "./renderer-choice.ts";
 import { chooseDisplay, parseDisplayTarget, sameRect, windowRectOn, type DisplayInfo, type DisplayTarget, type Rect } from "./display-choice.ts";
+import { IPC_START_STEP } from "../../app/src/engine/bridge.ts";
 import { installEngineIpc } from "./engine-ipc.ts";
+import { installRenderIpc } from "./render-ipc.ts";
+import { resolveRenderProgram } from "./render-path.ts";
+import { StartLog } from "./start-log.ts";
 import { installExport } from "./files/export-main.ts";
 import { installSavedSteps } from "./steps/steps-main.ts";
 import { installPrint } from "./print/print-main.ts";
 import { installTables } from "./files/table-main.ts";
+import { installVideo } from "./files/video-main.ts";
 import { installReports } from "./report/report-main.ts";
 import { installFiles } from "./files/files-main.ts";
 import { installRecovery } from "./recovery/recovery-main.ts";
@@ -422,9 +430,28 @@ if (!app.requestSingleInstanceLock({ background: windowMode !== "normal" })) {
         log,
       ),
       steps,
+      ...(app.isPackaged ? {} : { slowStartMs: Number(process.env.HALFCUBE_ENGINE_SLOW_START_MS) || 0 }),
       log: (line) => log(line),
     });
     app.on("before-quit", () => engines.killAll());
+
+    // The picture program: a process of its own, started only while the page has pictures to make.
+    const pictures = installRenderIpc({
+      locate: () =>
+        resolveRenderProgram({
+          packaged: app.isPackaged,
+          resourcesPath: process.resourcesPath,
+          repoRoot: resolve(buildDir, "../.."),
+          platform: process.platform,
+          env: process.env,
+          exists: existsSync,
+          totalMemory: totalmem(),
+        }),
+      packaged: app.isPackaged,
+      isTrustedFrame: (frame) => frame !== null && frame.parent === null && isOwnUrl(frame.url),
+      log,
+    });
+    app.on("before-quit", () => pictures.killAll());
 
     // Links to outside addresses open in the system browser, never inside the window; the Chromium licence file sits next
     // to the Electron executable.
@@ -472,6 +499,9 @@ if (!app.requestSingleInstanceLock({ background: windowMode !== "normal" })) {
     installPrint({ dataFolder: app.getPath("userData"), packaged: app.isPackaged, isTrustedFrame: (frame) => frame !== null && frame.parent === null && isOwnUrl(frame.url), log });
     // Table files (the parameter table as CSV): saved and read through the system's own dialogs, never a path from the page.
     installTables({ isTrustedFrame: (frame) => frame !== null && frame.parent === null && isOwnUrl(frame.url), log });
+    // Video files: written piece by piece while the page makes the video. An unfinished one is removed when its page goes or the program ends.
+    const video = installVideo({ isTrustedFrame: (frame) => frame !== null && frame.parent === null && isOwnUrl(frame.url), log });
+    app.on("will-quit", () => video.onWillQuit());
     // Bug reports: sent to the one address of the build, never to one the page names.
     installReports({ packaged: app.isPackaged, isTrustedFrame: (frame) => frame !== null && frame.parent === null && isOwnUrl(frame.url), log });
 
@@ -486,10 +516,25 @@ if (!app.requestSingleInstanceLock({ background: windowMode !== "normal" })) {
     // A window that closes without the page's decision (crashed page, no answer) keeps its autosave entries.
     files.onKeepBackups((webContentsId) => recovery.keepBackups(webContentsId));
 
+    // How long each step of the start took, and what it still waits for (start-log.ts).
+    const startLog = new StartLog(log);
+    ipcMain.on(IPC_START_STEP, (event, step: unknown, state: unknown) => {
+      if (event.senderFrame !== null && event.senderFrame.parent === null && isOwnUrl(event.senderFrame.url)) startLog.fromPage(step, state);
+    });
+    log(`start: ${Math.round(performance.now())} ms until the window is created`);
+
     mainWindow = createWindow();
+    startLog.report("page", "running");
+    // A reload starts the page anew; any other document of the program (a licence text) is not waited for.
+    mainWindow.webContents.on("did-start-navigation", (details) => {
+      if (!details.isMainFrame || details.isSameDocument) return;
+      if (/^\/(index\.html)?$/.test(new URL(details.url).pathname)) startLog.report("page", "running");
+      else startLog.stop();
+    });
     interfaceScale.attachMain(mainWindow);
     files.attachWindow(mainWindow);
     recovery.attachWindow(mainWindow);
+    video.attachWindow(mainWindow);
     // Panels in their own windows (browser tree, sketch palette): the only windows the page may open.
     installPanelWindows({
       main: mainWindow,

@@ -138,6 +138,7 @@ export function defineSelectionSetCommands(registry: CommandRegistry): void {
     params: object({
       kind: oneOf(["body", "sketch", "component", "set"] as const, { description: "What to isolate: a body, a sketch step, a component or a selection set." }),
       id: string({ minLength: 1, description: "Id of that body, sketch step, component or selection set." }),
+      at: optional(string({ minLength: 1, description: "A body or component that is there several times: only at this place, the ids of the occurrences on the way to it (i7/i3). Absent: at all of them." })),
     }),
     undo: "none",
     duringDialog: "run",
@@ -146,7 +147,7 @@ export function defineSelectionSetCommands(registry: CommandRegistry): void {
     run: (ctx, p) => {
       const service = ctx.workspace.viewState;
       if (!service) return fail("unavailable", "There is no 3D view to isolate in.", { reason: "needs_view" });
-      const result = service.isolate({ kind: p.kind, id: p.id });
+      const result = service.isolate(p.at !== undefined && (p.kind === "body" || p.kind === "component") ? { kind: p.kind, id: p.id, at: p.at } : { kind: p.kind, id: p.id });
       if (!result.ok) return fail("not_found", `The ${p.kind} "${p.id}" is not in the document, or the set names nothing that exists.`, { id: p.id });
       return { label: result.label, changed: result.changed };
     },

@@ -1,0 +1,161 @@
+{
+  "$same": [
+    "main.render.quality.standard",
+    "main.render.quality.fine",
+    "main.render.size.fullHd",
+    "main.render.size.4k",
+    "main.render.seconds",
+    "main.render.minutes",
+    "main.render.hours",
+    "main.render.mood.studio"
+  ],
+  "main": {
+    "render": {
+      "tab": "Immagine",
+      "groupCamera": "Fotocamera",
+      "groupLook": "Aspetto",
+      "view": {
+        "label": "Vista",
+        "tip": "Usa una vista salvata",
+        "none": "Salva prima una vista nel browser, sotto «Viste»"
+      },
+      "format": {
+        "label": "Formato",
+        "tip": "Forma dell’immagine: larga, quadrata o alta"
+      },
+      "lens": {
+        "label": "Obiettivo",
+        "tip": "Angolo di vista e sfocatura"
+      },
+      "appearance": {
+        "label": "Aspetto",
+        "tip": "Cambia colore e superficie"
+      },
+      "aspect": {
+        "wide": "Largo",
+        "classic": "Classico",
+        "square": "Quadrato",
+        "portrait": "Alto"
+      },
+      "angle": {
+        "label": "Angolo di vista",
+        "wide": "Ampio",
+        "normal": "Normale",
+        "tele": "Lontano"
+      },
+      "blur": "Sfocatura dello sfondo",
+      "onlyInPicture": "Si vede solo nell’immagine, non sul modello",
+      "start": "Crea immagine",
+      "startTip": "Parte subito: {choice}",
+      "busy": "Un’immagine è già in corso",
+      "noBodies": "Mostra prima un corpo",
+      "choose": "Cambia qualità e dimensione",
+      "qualityHeading": "Qualità",
+      "sizeHeading": "Dimensione",
+      "quality": {
+        "draft": "Bozza",
+        "standard": "Standard",
+        "fine": "Fine",
+        "veryFine": "Molto fine",
+        "ultra": "Ultrafine"
+      },
+      "qualityHint": {
+        "draft": "per un’occhiata",
+        "standard": "per quasi tutto",
+        "best": "la più lunga"
+      },
+      "size": {
+        "small": "HD",
+        "fullHd": "Full HD",
+        "wqhd": "WQHD",
+        "4k": "4K"
+      },
+      "measured": "L’ultima immagine così ha richiesto {time}.",
+      "notMeasured": "Quanto dura si legge qui dopo la prima immagine.",
+      "badge": "Rendering",
+      "badgeFrame": "Inquadratura {format}",
+      "badgeNote": "Ciò che sta nella cornice finisce nell’immagine",
+      "barLabel": "Immagine",
+      "pictureAlt": "Immagine creata, {name}",
+      "preparing": "Preparazione del modello",
+      "restSoon": "Tempo in arrivo",
+      "rest": "ancora circa {time}",
+      "finishing": "Quasi pronta",
+      "stopping": "Annullamento",
+      "seconds": "{n} s",
+      "minutes": "{n} min",
+      "hours": "{h} h {n} min",
+      "cancel": "Annulla",
+      "done": "Pronta",
+      "saveAs": "Salva con nome…",
+      "save": "Salva",
+      "copy": "Copia",
+      "copied": "Copiata",
+      "copyFailed": "Non copiata",
+      "delete": "Elimina immagine",
+      "deleteTitle": "Eliminare l’immagine?",
+      "deleteText": "L’immagine «{name}» viene eliminata dal progetto. Non si può annullare. Il tuo modello resta com’è.",
+      "deleteConfirm": "Elimina",
+      "stoppedAt": "Annullata al {percent}",
+      "stopped": "Annullata",
+      "failed": "Nessuna immagine creata",
+      "dismiss": "Chiudi messaggio",
+      "smaller": "Crea in {size}",
+      "strip": "Immagini",
+      "model": "Modello",
+      "empty": "Le tue immagini appaiono qui.",
+      "noPicture": "Nessuna immagine",
+      "unsaved": "Le nuove immagini restano solo se salvi il progetto. Il salvataggio automatico non le contiene.",
+      "light": "Luce",
+      "reset": "Ripristina",
+      "moods": "Atmosfera",
+      "mood": {
+        "studio": "Studio",
+        "window": "Luce da finestra",
+        "evening": "Sole di sera",
+        "dark": "Scuro"
+      },
+      "finer": "Regola meglio",
+      "direction": "Direzione",
+      "directionTip": "Gira la luce intorno al modello",
+      "brightness": "Luminosità",
+      "shadow": "Ombra",
+      "shadowWords": {
+        "low": "dura",
+        "middle": "media",
+        "high": "morbida"
+      },
+      "warmth": "Colore luce",
+      "warmthWords": {
+        "low": "fredda",
+        "middle": "neutra",
+        "high": "calda"
+      },
+      "ground": "Pavimento",
+      "mirror": "Pavimento a specchio",
+      "noGround": "Senza sfondo non c’è pavimento, solo l’ombra",
+      "transparent": "Senza sfondo",
+      "transparentTip": "L’immagine diventa trasparente, resta solo l’ombra. Utile per siti web e cataloghi.",
+      "running": "Immagine in corso",
+      "toPicture": "Vai all’immagine",
+      "readyElsewhere": "L’immagine è pronta. La trovi nell’area Rendering.",
+      "failedElsewhere": "Non è stata creata nessuna immagine. Il motivo è nell’area Rendering.",
+      "cancelled": "Annullato. L’immagine resta com’era fino a quel momento.",
+      "cancelledEmpty": "Annullato. Non c’era ancora un’immagine.",
+      "saved": "Salvata come {name}.",
+      "fileKind": "Immagine",
+      "saveTitle": "Salva immagine",
+      "filterName": "Immagine PNG",
+      "saveUnavailable": "Si può salvare solo nel programma",
+      "device": {
+        "label": "Crea immagini con",
+        "auto": "Automatico",
+        "cpu": "Solo processore",
+        "help": "Automatico usa il miglior dispositivo adatto.",
+        "found": "Trovato: {names}",
+        "oldDriver": "{name}: il driver è troppo vecchio. Serve almeno la versione {version}.",
+        "notUsable": "{name}: non adatta al rendering, oppure manca il driver."
+      }
+    }
+  }
+}

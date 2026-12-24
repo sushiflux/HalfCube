@@ -57,6 +57,12 @@ export interface DecodedFrame {
   payload: ArrayBuffer | null;
 }
 
+/** The largest header and payload a stream may announce. */
+export interface FrameLimits {
+  headerBytes: number;
+  payloadBytes: number;
+}
+
 /**
  * Incremental decoder for a byte stream of frames. push() returns every frame the chunk completes.
  * Throws on a broken stream (bad magic, oversized lengths, header that is not UTF-8); the stream cannot be
@@ -65,6 +71,11 @@ export interface DecodedFrame {
 export class FrameDecoder {
   private chunks: Uint8Array[] = [];
   private buffered = 0;
+  private readonly limits: FrameLimits;
+
+  constructor(limits: FrameLimits = { headerBytes: MAX_HEADER_BYTES, payloadBytes: MAX_PAYLOAD_BYTES }) {
+    this.limits = limits;
+  }
 
   push(chunk: Uint8Array): DecodedFrame[] {
     this.chunks.push(chunk);
@@ -81,11 +92,11 @@ export class FrameDecoder {
       }
       const headerBytes = view.getUint32(4, true);
       const payloadBytes = view.getUint32(8, true);
-      if (headerBytes > MAX_HEADER_BYTES) {
-        throw new Error(`A frame announces a ${headerBytes} byte header; the limit is ${MAX_HEADER_BYTES}.`);
+      if (headerBytes > this.limits.headerBytes) {
+        throw new Error(`A frame announces a ${headerBytes} byte header; the limit is ${this.limits.headerBytes}.`);
       }
-      if (payloadBytes > MAX_PAYLOAD_BYTES) {
-        throw new Error(`A frame announces a ${payloadBytes} byte payload; the limit is ${MAX_PAYLOAD_BYTES}.`);
+      if (payloadBytes > this.limits.payloadBytes) {
+        throw new Error(`A frame announces a ${payloadBytes} byte payload; the limit is ${this.limits.payloadBytes}.`);
       }
       const total = FRAME_PREFIX_BYTES + headerBytes + payloadBytes;
       if (this.buffered < total) break;

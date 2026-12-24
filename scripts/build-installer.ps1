@@ -234,6 +234,12 @@ try {
         # Everything the build folder holds except the unit-test program goes flat into resourcesengine (contract in desktopsrcengine-path.ts)
         # The build folder can also hold leftovers of a replaced running engine (halfcube-engine.replaced*.exe); they never ship.
         $engineFiles = @(Get-ChildItem $engineBin -File -Recurse | Where-Object { $_.Name -notlike '*-tests*' -and $_.Name -notlike '*.replaced*' -and ($_.Extension -in @('.exe', '.dll', '.txt', '.md', '.html')) })
+        # The picture program (render\scripts\build-windows.ps1 -Install) lies here too. It ships together with its notices and not before: as long as
+        # third_party\manifest.json does not name Cycles as shipped, its files stay out.
+        $cycles = @((Get-Content -Raw -Encoding UTF8 (Join-Path $root 'third_party\manifest.json') | ConvertFrom-Json).components | Where-Object { $_.id -eq 'cycles' })[0]
+        if (-not $cycles.shipped) {
+            $engineFiles = @($engineFiles | Where-Object { $_.Name -notmatch '^(halfcube-render\.exe|embree4\.dll|tbb12\.dll|OpenImageDenoise\w*\.dll)$' })
+        }
         $engineRoot = (Get-Item $engineBin).FullName
     } elseif (-not $OhneEngine) {
         throw "Engine nicht gefunden: $engineExe. Erst engine\scripts\build-windows.ps1 ausfuehren (oder -OhneEngine fuer einen Installer-Test ohne Geometrie)."

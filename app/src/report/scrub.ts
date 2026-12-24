@@ -41,6 +41,8 @@ const EXTENSIONS =
 
 // A file name may hold spaces, so it is taken back to the last sign that cannot belong to the sentence before it.
 const FILE_NAME = new RegExp(`[^\\s:"“”„«»‹›<>|*?()\\[\\],;/\\\\'][^\\n:"“”„«»‹›<>|*?()\\[\\],;/\\\\]{0,180}?(?<=[^\\s.])\\.(?:${EXTENSIONS})(?![\\p{L}\\p{N}_]|\\.[\\p{L}\\p{N}])`, "giu");
+/** Looking for a name costs up to 180 steps per character, so it happens only in lines with a known file ending. */
+const HAS_FILE_ENDING = new RegExp(`\\.(?:${EXTENSIONS})(?![\\p{L}\\p{N}_])`, "iu");
 // A single character before the dot ("a.stl").
 const SHORT_FILE_NAME = new RegExp(`(?<![\\p{L}\\p{N}._-])[\\p{L}\\p{N}_-]\\.(?:${EXTENSIONS})(?![\\p{L}\\p{N}_]|\\.[\\p{L}\\p{N}])`, "giu");
 
@@ -92,6 +94,10 @@ export function replaceNames(text: string, names: readonly string[], by: string)
   return out;
 }
 
+/** Changes only the lines that can hold a match at all: the search for names and addresses is slow on long text without any. */
+const inLines = (text: string, canMatch: (line: string) => boolean, change: (line: string) => string): string =>
+  text.split("\n").map((line) => (canMatch(line) ? change(line) : line)).join("\n");
+
 export function scrubText(raw: string, options: ScrubOptions): string {
   const { words, names = [], isOwnText = () => false } = options;
   const placeholders = new Set<string>(Object.values(words));
@@ -113,9 +119,9 @@ export function scrubText(raw: string, options: ScrubOptions): string {
     const isPublic = url !== null && /^https?:$/.test(url.protocol) && /\.[a-z]{2,}$/i.test(url.hostname);
     return isPublic ? `${url.protocol}//${url.hostname}` : words.address;
   });
-  text = text.replace(MAIL_ADDRESS, () => words.address);
-  text = text.replace(RELATIVE_PATH, (path) => `${words.path}${restAfterPath(path)}`);
-  text = text.replace(FILE_NAME, (file) => (keepsFile(file) ? file : words.file));
+  text = inLines(text, (line) => line.includes("@"), (line) => line.replace(MAIL_ADDRESS, () => words.address));
+  text = inLines(text, (line) => line.includes("\\"), (line) => line.replace(RELATIVE_PATH, (path) => `${words.path}${restAfterPath(path)}`));
+  text = inLines(text, (line) => HAS_FILE_ENDING.test(line), (line) => line.replace(FILE_NAME, (file) => (keepsFile(file) ? file : words.file)));
   text = text.replace(SHORT_FILE_NAME, () => words.file);
   text = text.replace(TYPOGRAPHIC_QUOTES, (_all, open: string, inner: string, close: string) => `${open}${quoted(inner)}${close}`);
   text = text.replace(STRAIGHT_QUOTES, (_all, inner: string) => `"${quoted(inner)}"`);

@@ -24,6 +24,8 @@ export interface RepeatLastOptions {
   t: Translate;
   /** Something of the part is under way: a function dialog, the choice of a sketch plane, the pick of an analysis target, a toolbar menu. */
   partBusy: boolean;
+  /** The window is in a workspace without a repeat key (the animation): Space does nothing. */
+  closed?: boolean | undefined;
   /** The open sketch is being finished. */
   finishing: boolean;
   /** The kind of the command that is making a new step now (null: none): the last command of the part, when its kind is repeatable. */
@@ -60,6 +62,7 @@ export function useRepeatLast(options: RepeatLastOptions): RepeatControl {
       };
       if (!isRepeatKey(event, facts)) return;
       const o = latest.current;
+      if (o.closed) return;
       if (o.inSketch ? repeatInSketch(o) : repeatInPart(o)) event.preventDefault();
     };
     window.addEventListener("keydown", onKey);
@@ -68,8 +71,8 @@ export function useRepeatLast(options: RepeatLastOptions): RepeatControl {
 
   return useMemo<RepeatControl>(
     () => ({
-      peek: () => (latest.current.inSketch ? peekInSketch(latest.current) : peekInPart(latest.current)),
-      run: () => (latest.current.inSketch ? repeatInSketch(latest.current) : repeatInPart(latest.current)),
+      peek: () => (latest.current.closed ? { ready: false, label: null, why: "nothing" } : latest.current.inSketch ? peekInSketch(latest.current) : peekInPart(latest.current)),
+      run: () => (latest.current.closed ? false : latest.current.inSketch ? repeatInSketch(latest.current) : repeatInPart(latest.current)),
     }),
     [],
   );

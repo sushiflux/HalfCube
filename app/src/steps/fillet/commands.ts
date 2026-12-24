@@ -113,7 +113,7 @@ function variableOf(g: GivenSet, at: string, course: RadiusMode, radius: Quantit
 
 /** The sets as drafts: the values checked against what the document and the engine accept, the missing ones at their start values (or the old set's). */
 function draftsOf(ctx: CommandContext, featureId: string | null, given: readonly GivenSet[], old: readonly FilletSet[]): FilletSetDraft[] {
-  const offered = bodiesBefore(ctx.store.getSnapshot(), featureId);
+  const offered = bodiesBefore(ctx.store.getSnapshot(), featureId, ctx.store.activeComponent);
   const body = given[0]?.edges[0]?.body;
   const seen = new Set<string>();
   return given.map((g, i) => {

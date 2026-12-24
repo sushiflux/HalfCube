@@ -8,17 +8,22 @@ import { withCurrentFormat } from "../document/create.ts";
 import { lengthUnitOfDocument, modelLimitFindings } from "../document/model-limits.ts";
 import { documentProblems } from "../document/validate.ts";
 import type { HalfCubeDocument, LengthUnit } from "../document/types.ts";
+import type { ProjectPicture } from "../render/pictures.ts";
 import { withoutPlaceholders } from "./mesh-placeholder.ts";
 import { packDocument, type MeshFileSource } from "./pack.ts";
 
 export interface UnpackedDocument {
   doc: HalfCubeDocument;
+  /** historyDigest of the manifest, checked by the engine against the history it read: which state of the project this is. */
+  digest: string;
   /** When the file was written (manifest), ISO 8601; absent when the manifest has none. */
   savedAt?: string | undefined;
   /** The program version that wrote the file; absent when unknown. */
   writtenBy?: string | undefined;
   /** The mesh files the document names, checked by the engine against their checksums but not read yet. */
   meshes?: readonly { checksum: string; bytes: Uint8Array }[];
+  /** The rendered pictures of the project, checked by the engine against their size and checksum; absent when it has none. */
+  pictures?: readonly ProjectPicture[];
 }
 
 /** The container was fine but its history is not a valid document. */
@@ -39,7 +44,7 @@ export interface FileEngine {
    * Packs the document as it is now (the history text is made before the first await) and reads the result back the way opening does, so a file the
    * program would refuse is never handed out. Throws the engine's error, or what packDocument throws.
    */
-  pack(doc: HalfCubeDocument, thumbnail?: Uint8Array): Promise<Uint8Array>;
+  pack(doc: HalfCubeDocument, thumbnail?: Uint8Array, pictures?: readonly ProjectPicture[]): Promise<Uint8Array>;
   /** Reads the bytes of a .hcube file. Throws the engine's error, or DocumentCheckFailure. */
   unpack(bytes: Uint8Array): Promise<UnpackedDocument>;
   /** The highest document format version the engine reads (for the "newer file" message), when it is running. */
@@ -63,8 +68,8 @@ export function createFileEngine(getClient: () => ClientLike | null, meshFile?: 
     return client().request({ type: "document.unpack", file: { offset: 0, byteLength: bytes.byteLength } }, { payload: payload.buffer }).reply;
   };
   return {
-    async pack(doc, thumbnail) {
-      const { bytes, historyDigest } = await packDocument(client(), doc, thumbnail, meshFile);
+    async pack(doc, thumbnail, pictures) {
+      const { bytes, historyDigest } = await packDocument(client(), doc, thumbnail, meshFile, pictures);
       // The same reader with the same limits as opening: the structure, the limits, the checksums and the history are checked here, before anything on
       // the drive is touched. The document itself is valid, the store refuses any other.
       const { message } = await readContainer(bytes);
@@ -95,14 +100,19 @@ export function createFileEngine(getClient: () => ClientLike | null, meshFile?: 
         if (data.offset < 0 || data.offset + data.byteLength > answer.byteLength) throw new Error("The engine's answer to document.unpack names a mesh file outside its bytes.");
         return { checksum, bytes: new Uint8Array(answer.slice(data.offset, data.offset + data.byteLength)) };
       });
+      const pictures = (message.pictures ?? []).map(({ data, ...facts }) => {
+        if (data.offset < 0 || data.offset + data.byteLength > answer.byteLength) throw new Error("The engine's answer to document.unpack names a picture outside its bytes.");
+        return { ...facts, bytes: new Uint8Array(answer.slice(data.offset, data.offset + data.byteLength)) };
+      });
       // A backup that had to be written without a mesh file names the file it stands for: the document names that one again, and the file is missing.
       const read = withoutPlaceholders(parsed as HalfCubeDocument, meshes);
-      return { doc: withCurrentFormat(read.doc), savedAt: message.savedAt, writtenBy: message.writtenBy, ...(read.meshes.length > 0 ? { meshes: read.meshes } : {}) };
+      return { doc: withCurrentFormat(read.doc), digest: message.historyDigest, savedAt: message.savedAt, writtenBy: message.writtenBy, ...(read.meshes.length > 0 ? { meshes: read.meshes } : {}), ...(pictures.length > 0 ? { pictures } : {}) };
     },
-    supportedFormat: () => getClient()?.hello?.documentFormat,
+    supportedFormat() {
+      return getClient()?.hello?.documentFormat;
+    },
   };
 }
-
 
 function fail(): never {
   throw new EngineNotRunningError("The engine is not running, so the file cannot be packed or read.");

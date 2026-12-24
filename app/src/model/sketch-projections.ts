@@ -39,7 +39,7 @@ export function sameProjections(a: readonly SketchProjection[] | undefined, b: r
  */
 export function projectionRefusal(doc: HalfCubeDocument, featureId: string, source: ProjectionSource): "projectLate" | "projectMesh" | null {
   if (meshBodyIds(doc).has(sourceBody(source))) return "projectMesh";
-  return bodiesBefore(doc, featureId).includes(sourceBody(source)) ? null : "projectLate";
+  return bodiesBefore(doc, featureId, null).includes(sourceBody(source)) ? null : "projectLate";
 }
 
 /** The projections without the source at index source of the entry at index entry; an entry left without sources goes. */
@@ -135,6 +135,8 @@ export interface Unlinked {
 }
 
 const isOne = (w: number) => Math.abs(w - 1) <= 1e-12;
+/** A spline with weights other than 1 has no exact form as own geometry: own splines are not rational. */
+export const isRational = (s: { weights?: readonly number[] }): boolean => s.weights?.some((w) => !isOne(w)) ?? false;
 
 /**
  * Turns everything the source (entry, source) brought into the sketch into own geometry of the draft: every curve of it is copied (with
@@ -156,7 +158,7 @@ export function unlinkSource(draft: UnlinkDraft, projected: ProjectedGeometry, e
   const ellipses = (projected.ellipses ?? []).filter(mine);
   const ellipseArcs = (projected.ellipseArcs ?? []).filter(mine);
   const splines = (projected.splines ?? []).filter(mine);
-  if (splines.some((s) => s.weights?.some((w) => !isOne(w)))) {
+  if (splines.some(isRational)) {
     throw new Invalid("A projected rational spline has no exact form as own geometry of the sketch; its link cannot be undone.", "unlinkRational");
   }
   const leaving = new Set<string>([...lines, ...circles, ...arcs, ...ellipses, ...ellipseArcs, ...splines].map((c) => c.id));

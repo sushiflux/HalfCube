@@ -1,0 +1,58 @@
+{
+  "steps": {
+    "render": {
+      "error": {
+        "pictureLabel": "Tamaño de la imagen",
+        "systemLabel": "Mensaje",
+        "e001": {
+          "headline": "No se pudo iniciar la parte que renderiza",
+          "text": "La parte del programa que calcula las imágenes falta o no se inicia. Nada ha cambiado en tu proyecto. Reinicia {product}; si no ayuda, vuelve a instalarlo sobre la versión existente."
+        },
+        "e002": {
+          "headline": "El renderizado terminó de forma inesperada",
+          "text": "La parte del programa que calcula las imágenes ha fallado. La imagen se ha perdido, tu proyecto no ha cambiado y puedes seguir trabajando. Inténtalo de nuevo; si vuelve a ocurrir, informa del error."
+        },
+        "e003": {
+          "headline": "No hay memoria suficiente para esta imagen",
+          "text": "Con un tamaño menor funcionará. Cerrar otros programas también puede ayudar. Nada ha cambiado en tu proyecto."
+        },
+        "e004": {
+          "headline": "El renderizado dejó de responder",
+          "text": "La parte del programa que calcula las imágenes se quedó bloqueada y se cerró. La imagen se ha perdido, tu proyecto no ha cambiado. Inténtalo de nuevo."
+        },
+        "e005": {
+          "headline": "El modelo es demasiado grande para renderizarlo",
+          "text": "Tiene demasiadas caras o piezas, o la vista está demasiado lejos. Oculta las piezas que no se ven en la imagen o acércate."
+        },
+        "e006": {
+          "headline": "Este tamaño de imagen no es posible",
+          "text": "La imagen tendría más píxeles de los que {product} puede renderizar. Elige un tamaño menor."
+        },
+        "e007": {
+          "headline": "No hay nada que renderizar",
+          "text": "No hay ningún cuerpo visible en la vista. Muestra al menos un cuerpo."
+        },
+        "e008": {
+          "headline": "No se pudo preparar el modelo para la imagen",
+          "text": "Un cuerpo no se pudo dividir con suficiente detalle para la imagen, o el cálculo del modelo no está en marcha ahora. Espera a que el modelo esté calculado e inténtalo de nuevo."
+        },
+        "e009": {
+          "headline": "El dispositivo de renderizado informó de un error",
+          "text": "No terminó de calcular la imagen. Tu proyecto no ha cambiado. Inténtalo de nuevo; si no ayuda, informa del error."
+        },
+        "e010": {
+          "headline": "No se pudo renderizar la imagen",
+          "text": "Durante el renderizado se produjo un error que no debería ocurrir. Tu proyecto no ha cambiado. Inténtalo de nuevo; si no ayuda, informa del error."
+        },
+        "e011": {
+          "headline": "No hay sitio para más imágenes en el proyecto",
+          "text": "Las imágenes llegarían a {actual}; se permiten {allowed}. Elimina las imágenes que ya no necesites."
+        },
+        "e012": {
+          "headline": "Renderizar solo es posible en el programa",
+          "text": "La demo del navegador no incluye renderizado. Descarga {product} para renderizar imágenes."
+        }
+      }
+    }
+  }
+}

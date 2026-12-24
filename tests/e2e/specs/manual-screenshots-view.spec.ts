@@ -16,6 +16,7 @@ import {
   union, type Piece, type Place, type Point, type Rect,
 } from "../support/manual-shots.ts";
 import { buildPartA, buildPartB } from "../support/manual-parts.ts";
+import { openTool } from "../support/tools.ts";
 
 const catalogue = { de, en } as const;
 
@@ -83,7 +84,7 @@ test.describe("manual figures: window and views", () => {
         // Chapter 3.4: the browser with origin (closed), sketches, bodies, a zebra analysis, two saved views and the document settings.
         await figures.run("fenster-browser", async () => {
           await openPartB();
-          await page.getByTestId("tool-analysis").click();
+          await openTool(page, "inspect", "analysis");
           await page.getByTestId("analysis-new-zebra").click();
           await expect(page.locator("[data-testid^='tree-row-analysis:']")).toHaveCount(1);
           await standardView(page, "front");
@@ -135,7 +136,7 @@ test.describe("manual figures: window and views", () => {
           await openPartB();
           await blur();
           await pointerAway(page);
-          const ids = ["nav-orbit", "nav-pan", "nav-zoom", "nav-fit", "nav-fit-selection", "nav-display", "nav-grid", "nav-select-mode", "nav-filter", "nav-through", "nav-views"];
+          const ids = ["nav-orbit", "nav-pan", "nav-zoom", "nav-fit", "nav-fit-selection", "nav-display", "nav-grid", "nav-explode", "nav-select-mode", "nav-filter", "nav-through", "nav-views"];
           let n = 1;
           for (const id of ids) await badge(page, page.getByTestId(id), n++, "t");
           const bar = await boxOf(page.getByTestId("navbar"));

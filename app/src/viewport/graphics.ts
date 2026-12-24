@@ -30,8 +30,8 @@ export interface GraphicsOptions {
    */
   restSamples: number;
   /**
-   * Ambient occlusion (three.js GTAO): corners, fillets and holes get a little less of the soft light. Only at rest; it fades in when
-   * the camera stops. Strength and radius come from the theme (ViewportLighting.aoStrength, aoRadius).
+   * Ambient occlusion (three.js GTAO): corners, fillets and holes get a little less of the soft light. Only at rest, from the first rest
+   * frame on. Strength and radius come from the theme (ViewportLighting.aoStrength, aoRadius).
    */
   ambientOcclusion: boolean;
   /**

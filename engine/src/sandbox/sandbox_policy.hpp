@@ -39,6 +39,18 @@
 
 namespace hc::sandbox {
 
+/**
+ * The programs the launcher starts. A fixed list: which one is an argument, its file name is compiled in and its place is the launcher's own folder. Each has
+ * an AppContainer of its own, so neither can reach what belongs to the other.
+ */
+enum class Program {
+    /** The engine; without an argument. */
+    Engine,
+    /** The program that calculates photorealistic pictures (--program=render). */
+    Render
+};
+inline constexpr Program kPrograms[] = {Program::Engine, Program::Render};
+
 enum class Level { Lpac, AppContainer, LowIntegrity, JobOnly };
 
 /** Stable name of a level, as the launcher writes it to stderr and the desktop logs it. */
@@ -46,6 +58,7 @@ std::string_view levelName(Level level);
 
 /** What the launcher was asked for. The defaults are the strongest setting; the arguments only make it weaker for tests. */
 struct LaunchOptions {
+    Program program = Program::Engine;
     /** Upper limit of the memory the engine may commit, in bytes. 0 = defaultMemoryLimit(total physical memory). */
     std::uint64_t memoryLimitBytes = 0;
     /** false: skip both AppContainer levels and start at low-integrity (tests of the fallback). */
@@ -69,9 +82,10 @@ struct ParseResult {
  * Parses the launcher's arguments (without argv[0]):
  *   --memory-mb=<n>       memory limit in MiB, 256 ... 1048576
  *   --no-appcontainer     start at low-integrity
+ *   --program=<name>      "engine" (as without it) or "render"
  *   --installed           use the AppContainer profile of the installed program (the desktop passes it when packaged)
  *   --delete-profile      start nothing, delete the AppContainer profile of the current user (uninstall); only together
- *                         with --installed or alone (then the development profile)
+ *                         with --installed or alone (then the development profile); those of both programs go
  * Anything else is refused; the engine path is never an argument (the launcher starts the engine next to itself only).
  */
 ParseResult parseArguments(const std::vector<std::string>& args);
@@ -92,15 +106,20 @@ std::uint64_t defaultMemoryLimit(std::uint64_t totalPhysicalBytes);
  * Name of the AppContainer the engine runs in (fits the pattern [-_. A-Za-z0-9]{1,64}): "<product>.Engine" for the installed
  * program, "<product>.Engine.Dev" for development and test runs. Two names, so that uninstalling the program (which deletes
  * its profile) never pulls the profile out from under a test run on the same account, and a test run never leaves its
- * folder rule or data in the installed program's profile.
+ * folder rule or data in the installed program's profile. For the render program ".Render" stands in the place of ".Engine".
  */
-std::string containerName(bool installed);
+std::string containerName(bool installed, Program program = Program::Engine);
 
 /**
- * How long the launcher waits for the probe start to end (ms). The engine ends at once at the end of its input; one that
- * is still running after this has loaded every DLL, so its level is used.
+ * How long the launcher waits for the probe starts to end, all levels together (ms). The engine ends at once at the end of its
+ * input, so what takes time is Windows loading it: normally well under a second, but the first start after Windows was started
+ * can take most of a minute, because Windows checks every DLL then (43 s were measured). Ending a probe throws that work away
+ * and the real start begins it again, so the wait is longer than that.
+ * A probe that is still running after this says nothing: it may still be loading. Its level is used then, which is the
+ * strongest one not known to fail, and never a weaker one. The desktop gives the engine 120 s from the start of the launcher
+ * to the handshake (ENGINE_START_LIMIT_MS in app/src/engine/bridge.ts); half of it is left for the real start.
  */
-inline constexpr unsigned kProbeTimeoutMs = 10000;
+inline constexpr unsigned kProbeTimeoutMs = 60000;
 
 /** True when the name fits what CreateAppContainerProfile accepts: 1 to 64 of A-Z a-z 0-9 . _ - and space. */
 bool validContainerName(std::string_view name);

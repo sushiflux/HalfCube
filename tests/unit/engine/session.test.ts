@@ -6,6 +6,7 @@ import { EngineSession, type EngineSessionOptions } from "../../../app/src/engin
 import type { EngineStatus } from "../../../app/src/engine/status.ts";
 import type { ExitInfo } from "../../../app/src/engine/transport.ts";
 import { FakeTransport, healthyEngine, helloResult, kernelResult } from "./helpers/fake-transport.ts";
+import { ManualClock } from "./helpers/manual-clock.ts";
 
 function setup(options: Partial<EngineSessionOptions> = {}, onNewTransport?: (t: FakeTransport, index: number) => void) {
   const transports: FakeTransport[] = [];
@@ -73,6 +74,45 @@ describe("EngineSession startup", () => {
     const { session } = setup();
     await session.start();
     expect(session.getStatus()).toBe(session.getStatus());
+  });
+
+  it("marks a step that takes unusually long, and only while it runs", async () => {
+    const { session, current, seen } = setup({ slowStepMs: 20 }, (t) => {
+      t.autoReply = (cmd) => {
+        if (cmd.type !== "hello") healthyEngine(cmd, t);
+      };
+    });
+    const start = session.start();
+    await vi.waitFor(() => expect(session.getStatus().steps[0]).toMatchObject({ id: "engine", state: "running", slow: true }));
+    current().say(helloResult(1));
+    expect((await start).phase).toBe("ready");
+    expect(seen.flatMap((s) => s.steps).filter((s) => s.id !== "engine" && s.slow)).toEqual([]);
+  });
+
+  it("marks no step slow when that is switched off", async () => {
+    const { session, current } = setup({ slowStepMs: 0 }, (t) => (t.autoReply = null));
+    const start = session.start();
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(session.getStatus().steps[0]!.slow).toBeUndefined();
+    current().autoReply = healthyEngine;
+    current().say(helloResult(1));
+    await start;
+  });
+
+  it("ends the start with the problem when a self-test never finishes, instead of waiting for good", async () => {
+    const clock = new ManualClock();
+    const { session, current } = setup({ clock }, (t) => {
+      t.autoReply = (cmd) => {
+        if (cmd.type === "hello") healthyEngine(cmd, t);
+      };
+    });
+    const start = session.start();
+    await vi.waitFor(() => expect(current().sent.map((s) => s.type)).toContain("diagnostics.kernelSelftest"));
+    clock.advance(60_000);
+    const final = await start;
+    expect(final).toMatchObject({ phase: "failed", problem: { code: "engine_hung", step: "kernel" } });
+    expect(final.problem!.message).toContain("diagnostics.kernelSelftest (request 2) within 60 s");
+    expect(current().killed).toBe(true);
   });
 
   it("skips the self-tests when they are switched off", async () => {

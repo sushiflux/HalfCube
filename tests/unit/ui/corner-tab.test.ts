@@ -1,6 +1,6 @@
-// The corner tab (ui/CornerTabFrame.tsx): what the markup carries (the name, the kind, the form classes for a header with and without a separator line), that
-// every corner action is the same class, the contrast of the tab and its symbol in the seven themes, light and dark (rest and hover), and a guard that no
-// window, dialog or notice draws its own corner X any more. The real geometry in a window is in tests/e2e/specs/corner-tab.spec.ts.
+// The corner tab (ui/CornerTabFrame.tsx): what the markup carries (the name, the kind, the form classes under a header and on a note without one), that
+// every corner action is the same class, the contrast of the tab and its symbol in the seven themes, light and dark (rest and hover), and guards that no
+// window or dialog has a header without its separator line and that none draws its own corner X. The real geometry in a window is in tests/e2e/specs/corner-tab.spec.ts.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { createElement, type ComponentType } from "react";
@@ -11,12 +11,17 @@ import { modes, themes } from "../../../app/src/theme/themes.ts";
 
 // The components are loaded through variable paths: the node project of the tests has no JSX setting, Vitest compiles the files itself.
 const load = async <T>(path: string): Promise<T> => (await import(/* @vite-ignore */ path)) as T;
-const { CornerTabHeader, CornerTabFrame } = await load<{ CornerTabHeader: ComponentType<Record<string, unknown>>; CornerTabFrame: ComponentType<Record<string, unknown>> }>(
+const { CornerTab, CornerTabHeader, CornerTabFrame } = await load<{
+  CornerTab: ComponentType<Record<string, unknown>>;
+  CornerTabHeader: ComponentType<Record<string, unknown>>;
+  CornerTabFrame: ComponentType<Record<string, unknown>>;
+}>(
   "../../../app/src/ui/CornerTabFrame.tsx",
 );
 
 const noop = (): void => undefined;
 const header = (props: Record<string, unknown>): string => renderToStaticMarkup(createElement(CornerTabHeader, props));
+const bare = (props: Record<string, unknown>): string => renderToStaticMarkup(createElement(CornerTab, { ...close, ...props }));
 const tabOf = (html: string): string => /<button[^>]*data-corner-tab[^>]*>/.exec(html)![0];
 const classOf = (tag: string): string[] => /class="([^"]*)"/.exec(tag)![1]!.split(" ");
 
@@ -46,24 +51,25 @@ describe("the corner tab", () => {
     for (const wanted of ["w-12", "min-h-12", "bg-corner-tab", "text-on-corner-tab", "rounded-tr-[calc(var(--radius-card)-1px)]"]) expect(classes).toContain(wanted);
   });
 
-  it("is square at its bottom left under a separator line and rounded a little without one", () => {
-    expect(classOf(tabOf(header({ action: close, line: true })))).toContain("rounded-bl-none");
-    expect(classOf(tabOf(header({ action: close, line: true })))).not.toContain("rounded-bl-ctl");
-    expect(classOf(tabOf(header({ action: close })))).toContain("rounded-bl-ctl");
-    expect(classOf(tabOf(header({ action: close })))).not.toContain("rounded-bl-none");
+  it("is square at its bottom left under a header and rounded a little on a note without one", () => {
+    expect(classOf(tabOf(header({ action: close })))).toContain("rounded-bl-none");
+    expect(classOf(tabOf(header({ action: close })))).not.toContain("rounded-bl-ctl");
+    const note = classOf(tabOf(bare({ line: false, stretch: false })));
+    expect(note).toContain("rounded-bl-ctl");
+    expect(note).not.toContain("rounded-bl-none");
   });
 
   it("is as tall as the header row, or keeps its own 48 px at the top of a card whose body grows", () => {
     expect(classOf(tabOf(header({ action: close })))).toContain("self-stretch");
-    const own = classOf(tabOf(header({ action: close, stretch: false })));
+    const own = classOf(tabOf(bare({ line: false, stretch: false })));
     expect(own).toContain("h-12");
     expect(own).toContain("self-start");
     expect(own).not.toContain("self-stretch");
   });
 
   it("is the same class for the X and the trash can, with and without a line", () => {
-    const a = classOf(tabOf(header({ action: close, line: true })));
-    const b = classOf(tabOf(header({ action: remove, line: true })));
+    const a = classOf(tabOf(header({ action: close })));
+    const b = classOf(tabOf(header({ action: remove })));
     expect(a).toEqual(b);
   });
 
@@ -74,13 +80,10 @@ describe("the corner tab", () => {
     for (const wanted of ["focus-visible:outline-2", "focus-visible:outline-offset-[-5px]", "focus-visible:outline-on-corner-tab"]) expect(classes).toContain(wanted);
   });
 
-  it("puts the separator line on the header row only when asked, and lets the title wrap in the room left of the tab", () => {
-    const withLine = header({ action: close, line: true, children: "Titel" });
-    const without = header({ action: close, children: "Titel" });
+  it("always puts the separator line on the header row, and lets the title wrap in the room left of the tab", () => {
+    const withLine = header({ action: close, children: "Titel" });
     expect(withLine).toContain('data-corner-header="line"');
     expect(withLine).toContain("border-b border-line");
-    expect(without).toContain('data-corner-header="plain"');
-    expect(without).not.toContain("border-b");
     expect(withLine).toContain("min-h-12");
     expect(withLine).toMatch(/<div class="[^"]*min-w-0 flex-1[^"]*">Titel<\/div>/);
   });
@@ -147,6 +150,23 @@ describe("no corner action of its own", () => {
     ]);
     const found = sources.filter((s) => /<Glyph name="close"/.test(s.text)).map((s) => s.path);
     expect(found.filter((p) => !allowed.has(p))).toEqual([]);
+  });
+
+  it("no window has a header without the separator line: only a note without a header uses the bare tab", () => {
+    // The bare tab has the rounded bottom left; everything with a header goes through CornerTabHeader, which always draws the line.
+    const direct = sources.filter((s) => /<CornerTab[\s/>]/.test(s.text) && s.path !== "ui/CornerTabFrame.tsx").map((s) => s.path);
+    expect(direct).toEqual(["ui/ErrorNotice.tsx"]);
+    const headless = sources.filter((s) => /<CornerTabFrame[\s>]/.test(s.text) && !/<CornerTabHeader[\s>]/.test(s.text)).map((s) => s.path);
+    expect(headless).toEqual([]);
+  });
+
+  it("the dialog without a close button and the report window of the crash page have the same line", () => {
+    const dialog = sources.find((s) => s.path === "ui/Dialog.tsx")!.text;
+    expect(dialog).toMatch(/<div className="[^"]*min-h-12[^"]*border-b border-line[^"]*" data-dialog-header/);
+    // The crash page draws its own window in plain CSS (it must work when the app's styles are broken).
+    const css = readFileSync(join(root, "screens/crash/crash.css"), "utf8");
+    expect(/\.pcc-rep-head \{[^}]*\}/.exec(css)![0]).toContain("border-bottom: 1px solid");
+    expect(/\.pcc-rep-close \{[^}]*\}/.exec(css)![0]).toContain("border-radius: 0 5px 0 0;");
   });
 
   it("every window with a close button names the window in its label", () => {

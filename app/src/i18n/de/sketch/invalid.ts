@@ -104,6 +104,7 @@ const texts = {
       unlinkNotLinked: "Nur projizierte Geometrie lässt sich lösen. Die Kanten der Fläche, auf der die Skizze liegt, gehören zur Skizzenebene.",
       removeNotProjected: "Nur Geometrie, die eine Projektion in die Skizze gebracht hat, lässt sich so entfernen. Die Kanten der Fläche, auf der die Skizze liegt, gehören zur Skizzenebene.",
       unlinkRational: "Diese projizierte Kurve hat keine genaue Form als eigene Skizzengeometrie, ihre Verknüpfung bleibt.",
+      copyRational: "Diese Kurve hat keine genaue Form als eigene Skizzengeometrie und lässt sich nicht als Kopie übernehmen.",
     } satisfies Record<InvalidCode, string>,
   },
 };

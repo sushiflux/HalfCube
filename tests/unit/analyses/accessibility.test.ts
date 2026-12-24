@@ -300,8 +300,8 @@ describe("the arrow", () => {
   });
 
   it("points along the direction of the entry, from the side that is looked at from, and turns with flip", () => {
-    expect(build(withAnswers(entryOf())).content.guides).toEqual([{ key: "a1:direction", look: "arrow", point: [0.5, 0.5, 1], direction: [0, 0, 1] }]);
-    expect(build(withAnswers(entryOf({ flip: true }))).content.guides).toEqual([{ key: "a1:direction", look: "arrow", point: [0.5, 0.5, 0], direction: [0, 0, -1] }]);
+    expect(build(withAnswers(entryOf())).content.guides).toEqual([{ key: "a1:direction", look: "arrow", point: [0.5, 0.5, 1], direction: [0, 0, 1], bodyId: "b1" }]);
+    expect(build(withAnswers(entryOf({ flip: true }))).content.guides).toEqual([{ key: "a1:direction", look: "arrow", point: [0.5, 0.5, 0], direction: [0, 0, -1], bodyId: "b1" }]);
   });
 });
 

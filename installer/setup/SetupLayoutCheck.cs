@@ -24,6 +24,7 @@ internal static class SetupLayoutCheck
         failures += CheckAgreementBox(template, report);
         failures += CheckSettingsCleanup(report);
         failures += CheckSessionCleanup(report);
+        failures += CheckLinkedFilesCleanup(report);
         failures += CheckFolderGoneWait(report);
         failures += CheckRemoveSettingsBox(template, report);
         failures += CheckLicenceText(template, folder, report);
@@ -329,6 +330,75 @@ internal static class SetupLayoutCheck
         return failures;
     }
 
+    private static int CheckLinkedFilesCleanup(StringBuilder report)
+    {
+        var failures = 0;
+        void Fail(string text)
+        {
+            failures++;
+            report.AppendLine("FAIL linked-files removal: " + text);
+        }
+        var root = Path.Combine(Path.GetTempPath(), ProductInfo.Name + "-linked-check-" + Guid.NewGuid().ToString("N"));
+        string[] own = ["linked-files.json", "~linked-files.json.0a1b2c3d.tmp"];
+        // Another length of the random part, no leading ~, a backup, a user's own file: all must stay.
+        string[] unrelated = ["linked-files.json.bak", "my-linked-files.json", "~linked-files.json.0a1b.tmp", "linked-files.json.0a1b2c3d.tmp", "Preferences"];
+        foreach (var name in own) if (!SessionCleanup.IsLinkedFilesFile(name)) Fail($"\"{name}\" is not recognised");
+        foreach (var name in unrelated) if (SessionCleanup.IsLinkedFilesFile(name)) Fail($"\"{name}\" is taken for the memory of linked files");
+
+        try
+        {
+            // 1. The memory and its leftover go (also read-only); everything else and the folder stay
+            var session = Path.Combine(root, "case1", "session");
+            Directory.CreateDirectory(Path.Combine(session, "GPUCache"));
+            File.WriteAllText(Path.Combine(session, "GPUCache", "linked-files.json"), "x");
+            foreach (var name in own.Concat(unrelated)) File.WriteAllText(Path.Combine(session, name), "x");
+            File.SetAttributes(Path.Combine(session, own[0]), FileAttributes.ReadOnly);
+            var result = SessionCleanup.RemoveLinkedFiles(session);
+            if (!result.Complete || result.RemovedCount != own.Length) Fail($"case 1: {result}, [{string.Join(", ", result.NotRemoved)}]");
+            foreach (var name in own) if (File.Exists(Path.Combine(session, name))) Fail($"case 1: \"{name}\" is still there");
+            foreach (var name in unrelated) if (!File.Exists(Path.Combine(session, name))) Fail($"case 1: \"{name}\" was deleted");
+            if (!File.Exists(Path.Combine(session, "GPUCache", "linked-files.json"))) Fail("case 1: a file in a sub-folder was deleted");
+
+            // 2. A missing folder is nothing to do
+            result = SessionCleanup.RemoveLinkedFiles(Path.Combine(root, "missing", "session"));
+            if (!result.Complete || result.RemovedCount != 0) Fail("case 2: a missing folder is reported as a problem");
+
+            // 3. The session folder is a junction: nothing behind it is touched and it is reported
+            var behind = Path.Combine(root, "case3-behind");
+            Directory.CreateDirectory(Path.Combine(root, "case3"));
+            Directory.CreateDirectory(behind);
+            File.WriteAllText(Path.Combine(behind, own[0]), "mine");
+            var link = Path.Combine(root, "case3", "session");
+            if (MakeJunction(link, behind))
+            {
+                result = SessionCleanup.RemoveLinkedFiles(link);
+                if (!File.Exists(Path.Combine(behind, own[0]))) Fail("case 3: a file behind a junction was deleted");
+                if (!result.NotRemoved.SequenceEqual(["session"])) Fail($"case 3: the junction is not reported: [{string.Join(", ", result.NotRemoved)}]");
+            }
+            else report.AppendLine("Linked-files removal: junction case skipped (mklink failed)");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            Fail("the test itself failed: " + ex.Message);
+        }
+        finally
+        {
+            try
+            {
+                var link = Path.Combine(root, "case3", "session");
+                if (Directory.Exists(link)) Directory.Delete(link, recursive: false);
+                if (File.Exists(Path.Combine(root, "case1", "session", own[0]))) File.SetAttributes(Path.Combine(root, "case1", "session", own[0]), FileAttributes.Normal);
+                if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                report.AppendLine("Linked-files removal: the temporary folder could not be cleaned up: " + root);
+            }
+        }
+        report.AppendLine($"Linked-files removal on real files: {(failures == 0 ? "ok" : failures + " failure(s)")}");
+        return failures;
+    }
+
     private static int CheckSessionCleanup(StringBuilder report)
     {
         var failures = 0;
@@ -418,6 +488,20 @@ internal static class SetupLayoutCheck
                 if (!Directory.Exists(link)) Fail("case 6: the junction itself was deleted");
             }
             else report.AppendLine("Step memory removal: junction case skipped (mklink failed)");
+
+            // 7. The session folder above is a junction: nothing behind it is touched and it is reported
+            var behind7 = Path.Combine(root, "case7-behind");
+            Directory.CreateDirectory(Path.Combine(behind7, "saved-steps"));
+            File.WriteAllText(Path.Combine(behind7, "saved-steps", "key"), "mine");
+            Directory.CreateDirectory(Path.Combine(root, "case7"));
+            var session7 = Path.Combine(root, "case7", "session");
+            if (MakeJunction(session7, behind7))
+            {
+                result = SessionCleanup.Remove(Path.Combine(session7, "saved-steps"));
+                if (!File.Exists(Path.Combine(behind7, "saved-steps", "key"))) Fail("case 7: a file behind a linked session folder was deleted");
+                if (!result.NotRemoved.SequenceEqual(["session"])) Fail($"case 7: the junction is not reported: [{string.Join(", ", result.NotRemoved)}]");
+            }
+            else report.AppendLine("Step memory removal: session junction case skipped (mklink failed)");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
@@ -611,7 +695,7 @@ internal static class SetupLayoutCheck
 
     private static bool MakeJunction(string link, string target)
     {
-        var start = new System.Diagnostics.ProcessStartInfo("cmd.exe") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+        var start = new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe")) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
         start.ArgumentList.Add("/c");
         start.ArgumentList.Add("mklink");
         start.ArgumentList.Add("/J");

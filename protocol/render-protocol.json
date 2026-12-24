@@ -1,0 +1,162 @@
+{
+  "$comment": "Messages between the desktop program and the picture program (halfcube-render), the separate process that calculates photorealistic pictures. The stream has the frames of the engine protocol (u32 magic \"HCE1\", u32 header bytes, u32 payload bytes, u32 0, header as UTF-8 JSON, payload), with smaller limits. Every number, length and list has a limit here and the generated readers of both sides hold it; an unknown field or message is refused. Run node protocol/generate-render.mjs after a change.",
+  "constants": [
+    { "name": "renderProtocolVersion", "value": 1, "doc": "Raised with every change of the messages. Both programs come from one build, so another version is an error, never something to adapt to." },
+    { "name": "maxRenderHeaderBytes", "value": 33554432, "doc": "Largest header of a frame." },
+    { "name": "maxRenderPayloadBytes", "value": 1073741824, "doc": "Largest payload of a frame." },
+    { "name": "renderPayloadAlignment", "value": 16, "doc": "Every buffer in a payload starts at a multiple of this." },
+    { "name": "maxRenderMeshes", "value": 20000, "doc": "Meshes of a scene." },
+    { "name": "maxRenderInstances", "value": 50000, "doc": "Places at which meshes stand in a scene." },
+    { "name": "maxRenderLooks", "value": 10000, "doc": "Different surfaces of a scene." },
+    { "name": "maxRenderLamps", "value": 16, "doc": "Lamps of a scene." },
+    { "name": "maxRenderVertices", "value": 60000000, "doc": "Mesh points of a scene, all meshes together." },
+    { "name": "maxRenderTriangles", "value": 20000000, "doc": "Triangles of a scene, all meshes together, each mesh counted once." },
+    { "name": "maxRenderExtent", "value": 100000, "doc": "Largest coordinate or length in a scene, in metres from its middle." },
+    { "name": "minRenderSide", "value": 16, "doc": "Smallest width and height of a picture in pixels." },
+    { "name": "maxRenderSide", "value": 8192, "doc": "Largest width and height of a picture in pixels." },
+    { "name": "maxRenderPixels", "value": 33554432, "doc": "Largest number of pixels of a picture (more than 8K, 7680 x 4320)." },
+    { "name": "maxRenderSamples", "value": 16384, "doc": "Most samples per pixel." },
+    { "name": "maxRenderSeconds", "value": 86400, "doc": "Longest time limit of a picture." },
+    { "name": "maxRenderDevices", "value": 32, "doc": "Devices named by ready." },
+    { "name": "maxRenderTextChars", "value": 2000, "doc": "Longest text of a message." },
+    { "name": "maxRenderId", "value": 2147483647, "doc": "Largest number of a scene, a job or a ping." },
+    { "name": "renderPingIntervalMs", "value": 2000, "doc": "The desktop program sends a ping this often. It is answered at once, also while a picture is calculated." },
+    { "name": "renderPingTimeoutMs", "value": 20000, "doc": "Without any message for this long the picture program counts as stuck and is ended." },
+    { "name": "renderCancelGraceMs", "value": 4000, "doc": "After cancel the picture program has this long to answer; then it is ended." },
+    { "name": "renderPreviewIntervalMs", "value": 1000, "doc": "Previews are at least this far apart." }
+  ],
+  "types": {
+    "RenderBuffer": { "doc": "A piece of the payload.", "fields": {
+      "offset": { "type": "integer", "min": 0, "max": "maxRenderPayloadBytes", "doc": "A multiple of renderPayloadAlignment." },
+      "byteLength": { "type": "integer", "min": 0, "max": "maxRenderPayloadBytes" } } },
+    "RenderDevice": { "doc": "Something that can calculate pictures.", "fields": {
+      "id": { "type": "string", "maxLength": 200, "doc": "Stable name for render.device." },
+      "kind": { "type": "string", "enum": ["cpu", "cuda", "optix", "hip", "oneapi"] },
+      "name": { "type": "string", "maxLength": 200, "doc": "As the maker calls it." },
+      "usable": { "type": "boolean", "doc": "false: it is there, but its driver is too old or missing." },
+      "minDriver": { "type": "string", "maxLength": 100, "optional": true, "doc": "The oldest driver that works, when usable is false for that reason." } } },
+    "RenderMesh": { "doc": "The triangles of a body, once however often it stands in the scene. Metres, right-handed, Z up; counter-clockwise seen from outside.", "fields": {
+      "vertexCount": { "type": "integer", "min": 3, "max": "maxRenderVertices" },
+      "triangleCount": { "type": "integer", "min": 1, "max": "maxRenderTriangles" },
+      "positions": { "buffer": true, "doc": "Float32 x, y, z per point." },
+      "normals": { "buffer": true, "doc": "Float32 x, y, z per point: the normal of the surface itself, for smooth shading." },
+      "indices": { "buffer": true, "doc": "Uint32, three per triangle." },
+      "look": { "type": "integer", "min": 0, "max": "maxRenderLooks", "doc": "Index into looks: the surface of every triangle without another one." },
+      "triangleLooks": { "buffer": true, "optional": true, "doc": "Uint32 per triangle, index into looks. Absent: all have look." } } },
+    "RenderInstance": { "doc": "A mesh at a place.", "fields": {
+      "mesh": { "type": "integer", "min": 0, "max": "maxRenderMeshes", "doc": "Index into meshes." },
+      "matrix": { "array": { "type": "number", "min": "-maxRenderExtent", "max": "maxRenderExtent" }, "length": 12, "doc": "Three rows of four numbers: turn and shift, in metres. Never scales or mirrors." } } },
+    "RenderLook": { "doc": "The values of a surface, the ones the 3D view uses too. Colours are linear (Rec. 709 primaries).", "fields": {
+      "color": { "ref": "RenderColor" },
+      "metalness": { "type": "number", "min": 0, "max": 1 },
+      "roughness": { "type": "number", "min": 0, "max": 1 },
+      "transmission": { "type": "number", "min": 0, "max": 1, "doc": "How much light goes through like through glass." },
+      "ior": { "type": "number", "min": 1, "max": 3, "doc": "Index of refraction." },
+      "depth": { "type": "number", "min": 0, "max": "maxRenderExtent", "optional": true, "doc": "Of glass: how far light has gone through it when it has the colour (metres). Absent or 0: light has it after one body, however thick." },
+      "opacity": { "type": "number", "min": 0, "max": 1, "doc": "Below 1 the surface is partly not there (a body made see-through that is not glass)." } } },
+    "RenderColor": { "doc": "Linear colour of a surface.", "fields": {
+      "r": { "type": "number", "min": 0, "max": 1 }, "g": { "type": "number", "min": 0, "max": 1 }, "b": { "type": "number", "min": 0, "max": 1 } } },
+    "RenderRadiance": { "doc": "Linear light; 1 is as bright as a white sheet in even daylight.", "fields": {
+      "r": { "type": "number", "min": 0, "max": 100000 }, "g": { "type": "number", "min": 0, "max": 100000 }, "b": { "type": "number", "min": 0, "max": 100000 } } },
+    "RenderVec3": { "doc": "A point or a direction. Points in metres from the middle of the scene.", "fields": {
+      "x": { "type": "number", "min": "-maxRenderExtent", "max": "maxRenderExtent" }, "y": { "type": "number", "min": "-maxRenderExtent", "max": "maxRenderExtent" }, "z": { "type": "number", "min": "-maxRenderExtent", "max": "maxRenderExtent" } } },
+    "RenderLamp": { "doc": "A flat rectangular lamp standing in the scene. It shines to the side cross(right, up) does not point to: along -cross(right, up).", "fields": {
+      "center": { "ref": "RenderVec3" },
+      "right": { "ref": "RenderVec3", "doc": "Unit vector along its width." },
+      "up": { "ref": "RenderVec3", "doc": "Unit vector along its height, square to right." },
+      "width": { "type": "number", "min": 1e-9, "max": "maxRenderExtent" },
+      "height": { "type": "number", "min": 1e-9, "max": "maxRenderExtent" },
+      "radiance": { "ref": "RenderRadiance", "doc": "Of its surface." } } },
+    "RenderLight": { "doc": "The light of the scene: an even sky and lamps. There is no picture of surroundings.", "fields": {
+      "zenith": { "ref": "RenderRadiance", "doc": "The sky straight above." },
+      "horizon": { "ref": "RenderRadiance", "doc": "The sky at the horizon and below. In between it goes evenly with the sine of the height." },
+      "lamps": { "array": { "ref": "RenderLamp" }, "maxItems": "maxRenderLamps" },
+      "exposure": { "type": "number", "min": 0.001, "max": 1000, "doc": "Factor on all light before it becomes a picture." } } },
+    "RenderGround": { "doc": "The level ground under the bodies.", "fields": {
+      "z": { "type": "number", "min": "-maxRenderExtent", "max": "maxRenderExtent" },
+      "color": { "ref": "RenderColor" },
+      "roughness": { "type": "number", "min": 0, "max": 1 },
+      "mirror": { "type": "boolean", "doc": "true: it mirrors the bodies." },
+      "background": { "ref": "RenderRadiance", "doc": "What the ground fades into with distance and what is seen where nothing is. Not a light." },
+      "transparent": { "type": "boolean", "doc": "true: the picture has no background; the ground only keeps the shadow (and mirror image) of the bodies." } } },
+    "RenderCamera": { "doc": "The camera. The middle of the picture lies on the axis; the height of the picture shows exactly what is said here and the width follows from width / height of the picture.", "fields": {
+      "projection": { "type": "string", "enum": ["perspective", "orthographic"] },
+      "eye": { "ref": "RenderVec3" },
+      "forward": { "ref": "RenderVec3", "doc": "Unit vector into the picture." },
+      "up": { "ref": "RenderVec3", "doc": "Unit vector up in the picture, square to forward." },
+      "fovY": { "type": "number", "min": 0.001, "max": 3, "doc": "Whole angle from the lower to the upper edge in radians (perspective)." },
+      "height": { "type": "number", "min": 1e-9, "max": "maxRenderExtent", "doc": "What the height of the picture shows, in metres (orthographic)." },
+      "near": { "type": "number", "min": 0, "max": "maxRenderExtent" },
+      "far": { "type": "number", "min": 1e-9, "max": "maxRenderExtent" },
+      "aperture": { "type": "number", "min": 0, "max": "maxRenderExtent", "doc": "Radius of the opening in metres; 0: everything is sharp." },
+      "focus": { "type": "number", "min": 1e-9, "max": "maxRenderExtent", "doc": "Distance along forward that is sharp." } } },
+    "RenderSize": { "doc": "Size of a picture; width * height is at most maxRenderPixels.", "fields": {
+      "width": { "type": "integer", "min": "minRenderSide", "max": "maxRenderSide" },
+      "height": { "type": "integer", "min": "minRenderSide", "max": "maxRenderSide" } } }
+  },
+  "toProgram": {
+    "hello": { "doc": "First message. Answer: ready.", "fields": {
+      "protocolVersion": { "type": "integer", "min": 1, "max": 1000000 } } },
+    "scene": { "doc": "The whole scene; it replaces the one before. The picture program copies what it needs, so later changes of the document do not touch it. Answer: sceneReady, or error.", "fields": {
+      "scene": { "type": "integer", "min": 1, "max": "maxRenderId" },
+      "meshes": { "array": { "ref": "RenderMesh" }, "minItems": 1, "maxItems": "maxRenderMeshes" },
+      "instances": { "array": { "ref": "RenderInstance" }, "minItems": 1, "maxItems": "maxRenderInstances" },
+      "looks": { "array": { "ref": "RenderLook" }, "minItems": 1, "maxItems": "maxRenderLooks" },
+      "light": { "ref": "RenderLight" },
+      "ground": { "ref": "RenderGround" },
+      "camera": { "ref": "RenderCamera" } } },
+    "render": { "doc": "Calculates a picture of the scene. One at a time. Answers: progress and preview while it runs, then exactly one of result, cancelled and error.", "fields": {
+      "job": { "type": "integer", "min": 1, "max": "maxRenderId" },
+      "scene": { "type": "integer", "min": 1, "max": "maxRenderId", "doc": "The scene that is meant; another one is an error." },
+      "size": { "ref": "RenderSize" },
+      "samples": { "type": "integer", "min": 1, "max": "maxRenderSamples", "doc": "Most samples per pixel." },
+      "noiseThreshold": { "type": "number", "min": 0, "max": 1, "doc": "A pixel is done when its noise is below this; 0: every pixel gets all samples." },
+      "seconds": { "type": "number", "min": 0, "max": "maxRenderSeconds", "doc": "Time limit; what is there then is the result. 0: none." },
+      "denoise": { "type": "boolean" },
+      "device": { "type": "string", "maxLength": 200, "optional": true, "doc": "RenderDevice.id. Absent: the best usable one." } } },
+    "cancel": { "doc": "Stops the picture. Answer: cancelled with the last whole picture, or the result when it was done already. A job that is not running is ignored.", "fields": {
+      "job": { "type": "integer", "min": 1, "max": "maxRenderId" } } },
+    "ping": { "doc": "Answered at once with pong, also while a picture is calculated.", "fields": {
+      "id": { "type": "integer", "min": 0, "max": "maxRenderId" } } }
+  },
+  "fromProgram": {
+    "ready": { "doc": "Answer to hello.", "fields": {
+      "protocolVersion": { "type": "integer", "min": 1, "max": 1000000 },
+      "program": { "type": "string", "enum": ["cycles", "stand-in"], "doc": "What calculates. stand-in: the simple one for tests and development, which an installed program refuses." },
+      "version": { "type": "string", "maxLength": 200 },
+      "devices": { "array": { "ref": "RenderDevice" }, "maxItems": "maxRenderDevices" } } },
+    "sceneReady": { "doc": "The scene is taken over.", "fields": {
+      "scene": { "type": "integer", "min": 1, "max": "maxRenderId" } } },
+    "progress": { "doc": "How far the picture is.", "fields": {
+      "job": { "type": "integer", "min": 1, "max": "maxRenderId" },
+      "phase": { "type": "string", "enum": ["preparing", "rendering", "denoising"] },
+      "samples": { "type": "integer", "min": 0, "max": "maxRenderSamples", "doc": "Done per pixel." },
+      "part": { "type": "number", "min": 0, "max": 1, "doc": "How much of the work is done." } } },
+    "preview": { "doc": "The whole picture in its full size as exact as it is by now.", "fields": {
+      "job": { "type": "integer", "min": 1, "max": "maxRenderId" },
+      "size": { "ref": "RenderSize" },
+      "samples": { "type": "integer", "min": 1, "max": "maxRenderSamples" },
+      "pixels": { "buffer": true, "doc": "RGBA, 8 bit each, sRGB, not multiplied with alpha, rows from the top." } } },
+    "result": { "doc": "The finished picture.", "fields": {
+      "job": { "type": "integer", "min": 1, "max": "maxRenderId" },
+      "size": { "ref": "RenderSize" },
+      "samples": { "type": "integer", "min": 1, "max": "maxRenderSamples" },
+      "seconds": { "type": "number", "min": 0, "max": 1000000, "doc": "How long it took." },
+      "end": { "type": "string", "enum": ["samples", "noise", "time"], "doc": "Why it is finished." },
+      "device": { "type": "string", "maxLength": 200, "doc": "RenderDevice.name of what calculated it." },
+      "pixels": { "buffer": true, "doc": "As in preview." } } },
+    "cancelled": { "doc": "The picture was stopped. With pixels: the last whole picture, as exact as it was. Without: nothing was there yet.", "fields": {
+      "job": { "type": "integer", "min": 1, "max": "maxRenderId" },
+      "samples": { "type": "integer", "min": 0, "max": "maxRenderSamples" },
+      "size": { "ref": "RenderSize", "optional": true },
+      "pixels": { "buffer": true, "optional": true, "doc": "As in preview; together with size." } } },
+    "error": { "doc": "A scene or a picture failed; the program goes on.", "fields": {
+      "code": { "type": "string", "enum": ["bad_message", "limit_exceeded", "out_of_memory", "device_failed", "busy", "internal"] },
+      "message": { "type": "string", "maxLength": "maxRenderTextChars" },
+      "detail": { "type": "string", "maxLength": "maxRenderTextChars", "optional": true },
+      "job": { "type": "integer", "min": 1, "max": "maxRenderId", "optional": true },
+      "scene": { "type": "integer", "min": 1, "max": "maxRenderId", "optional": true } } },
+    "pong": { "doc": "Answer to ping.", "fields": {
+      "id": { "type": "integer", "min": 0, "max": "maxRenderId" } } }
+  }
+}

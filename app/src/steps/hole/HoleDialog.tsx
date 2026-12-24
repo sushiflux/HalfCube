@@ -3,6 +3,7 @@
 // countersink), the size of the standard tables with its fit, the numbers, and the end (blind with an optional drill point, or through all).
 // The rows of a value the choices do not read are left out, so changing a choice is the only thing that moves rows.
 import { useMemo } from "react";
+import { useNewStepComponent } from "../common/new-step-component.ts";
 import { unitLabelOf } from "../../document/display.ts";
 import { documentScope, fieldSlotId } from "../../document/expression-bindings.ts";
 import { bodiesBefore } from "../../document/extrude-input.ts";
@@ -153,6 +154,7 @@ export function holePointTexts(t: Translate, doc: HalfCubeDocument, points: read
 
 export function HolePanel({ command, state, doc }: HolePanelProps) {
   const { t, decimalComma: comma } = useI18n();
+  const newIn = useNewStepComponent();
   const form = state.form;
   const reading = state.reading;
   const failure = state.failure;
@@ -241,7 +243,7 @@ export function HolePanel({ command, state, doc }: HolePanelProps) {
   };
 
   const pointsText = holePointTexts(t, doc, form.points);
-  const offered = bodiesBefore(doc, state.mode === "edit" ? state.featureId : null);
+  const offered = bodiesBefore(doc, state.mode === "edit" ? state.featureId : null, newIn);
   const faceMode = form.mode === "face";
   const blind = form.end === "blind";
 

@@ -1,4 +1,4 @@
-// One interface, two connections (concept 3.1): the native process on the desktop, the Web Worker in the browser.
+// One interface, two connections: the native process on the desktop, the Web Worker in the browser.
 
 export interface ExitInfo {
   /** exit: the native process ended; fatal: the WebAssembly module trapped; error: the transport broke. */

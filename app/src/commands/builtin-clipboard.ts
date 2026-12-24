@@ -13,6 +13,10 @@
 import { boundsOfBox, isNoMove, placeCentre, placeCopy, unionBox, type PasteHit } from "../clipboard/place.ts";
 import { rectCentre, sketchSelectionRect } from "../clipboard/sketch-bounds.ts";
 import { clipboardOf } from "../clipboard/store.ts";
+import { homeFor, placePart, type PartTarget } from "../clipboard/part-place.ts";
+import { activePlaceOf } from "../document/active-place.ts";
+import { componentOf, componentOfBody, ROOT_COMPONENT } from "../document/components.ts";
+import { spaceOf } from "../document/occurrences.ts";
 import { withinModelExtent } from "../document/model-limits.ts";
 import { curveElements } from "../document/sketch-elements.ts";
 import { isProjectedId, type SketchData } from "../document/types.ts";
@@ -23,6 +27,7 @@ import { defaultDraft } from "../steps/move/draft.ts";
 import { startMove } from "../steps/move/start.ts";
 import type { Vec3 } from "../viewport/math.ts";
 import { addedIds, expectOk, noOpenSketch, openSketchData, sketchIsOpen, type SketchIds } from "./common.ts";
+import { insertPart, partBoxIn } from "./builtin-occurrence.ts";
 import { array, number, object, optional, string, vec2 } from "./params.ts";
 import { fail, failParams, type AvailabilityContext, type CommandRegistry, type Unavailable } from "./registry.ts";
 
@@ -35,6 +40,7 @@ const mm = (value: number) => ({ value, unit: "mm" as const });
 export function pasteAvailability(ctx: AvailabilityContext): true | Unavailable {
   const content = clipboardOf(ctx.store).get();
   if (!content) return { reason: "clipboard_empty", message: "The clipboard is empty; copy bodies or sketch elements first (clipboard.copy)." };
+  if (content.kind === "part") return ctx.workspace.sketch ? { ...sketchIsOpen, message: "Parts cannot be pasted into a sketch; finish it with sketch.finish first." } : true;
   if (content.kind === "bodies") return ctx.workspace.sketch ? { ...sketchIsOpen, message: "Bodies cannot be pasted into a sketch; finish it with sketch.finish first." } : true;
   return ctx.workspace.sketch ? true : { ...noOpenSketch, message: "Sketch elements can only be pasted into a sketch; open the sketch they came from." };
 }
@@ -66,15 +72,25 @@ export function defineClipboardCommands(registry: CommandRegistry): void {
     title: "commands.clipboard.copy",
     params: object(
       {
-        bodies: optional(array(string({ minLength: 1 }), { minItems: 1, description: "Ids of the bodies to copy (whole bodies, as they are when pasted). Give exactly one of bodies and elements." })),
-        elements: optional(array(string({ minLength: 1 }), { minItems: 1, description: "Ids of the points, curves and patterns of the open sketch to copy. Projected geometry is not copied. Give exactly one of bodies and elements." })),
+        bodies: optional(array(string({ minLength: 1 }), { minItems: 1, description: "Ids of the bodies to copy (whole bodies, as they are when pasted). Give exactly one of bodies, elements and component." })),
+        elements: optional(array(string({ minLength: 1 }), { minItems: 1, description: "Ids of the points, curves and patterns of the open sketch to copy. Projected geometry is not copied. Give exactly one of bodies, elements and component." })),
+        component: optional(string({ minLength: 1, description: "Id of a component: a paste puts the same part in once more, so a change to it changes it at every place." })),
+        place: optional(string({ description: "With component: the place that is copied, as the ids of the occurrences on the way to it (i7/i3). Absent: its first place." })),
       },
-      { description: "Puts bodies or sketch elements on the program's own clipboard (Ctrl+C). Nothing in the document changes; what was on the clipboard is replaced." },
+      { description: "Puts bodies, sketch elements or a whole part on the program's own clipboard (Ctrl+C). Nothing in the document changes; what was on the clipboard is replaced." },
     ),
     undo: "none",
     run: (ctx, p) => {
-      if ((p.bodies === undefined) === (p.elements === undefined)) failParams([{ path: "", message: "Give exactly one of bodies and elements.", code: "required" }]);
+      if ([p.bodies, p.elements, p.component].filter((x) => x !== undefined).length !== 1) failParams([{ path: "", message: "Give exactly one of bodies, elements and component.", code: "required" }]);
       const clipboard = clipboardOf(ctx.store);
+      if (p.component !== undefined) {
+        const doc = ctx.store.getSnapshot();
+        const component = componentOf(doc, p.component);
+        if (!component) return fail("not_found", `The document has no component "${p.component}".`, { reason: "copy_source_gone", ids: [p.component] });
+        if (component.id === ROOT_COMPONENT) return fail("refused", "The top component is there once and cannot be copied.", { reason: "root" });
+        clipboard.set({ kind: "part", component: component.id, name: component.name, path: activePlaceOf(doc, component.id, p.place ?? ctx.store.activePlace) });
+        return { kind: "part" as const, count: 1 };
+      }
       if (p.bodies !== undefined) {
         const ids = [...new Set(p.bodies)];
         const bodies = ctx.model.getModelView().bodies;
@@ -116,11 +132,11 @@ export function defineClipboardCommands(registry: CommandRegistry): void {
     title: "commands.clipboard.paste",
     params: object(
       {
-        point: optional(point3("Bodies: the target in the world (mm). Without normal, the centre of the copy's bounding box comes to this point. Required for bodies.")),
-        normal: optional(point3("Bodies, with point: the outward direction of the body surface at point. The copy then rests on the tangent plane there, moved and not turned, with the side of its box that faces the surface on the plane and the centre of that side over point (the rule of the pointer paste).")),
+        point: optional(point3("Bodies and parts: the target in the world (mm). Without normal, the centre of the copy's bounding box comes to this point. Required for bodies; a part without it goes beside the one that was copied.")),
+        normal: optional(point3("Bodies and parts, with point: the outward direction of the body surface at point. The copy then rests on the tangent plane there, moved and not turned, with the side of its box that faces the surface on the plane and the centre of that side over point (the rule of the pointer paste).")),
         at: optional(vec2({ description: "Sketch elements: the target in the sketch (mm). The centre of the rectangle around the copied elements comes to this point. Required for sketch elements." })),
       },
-      { description: "Pastes what Ctrl+C put on the clipboard at a target, in one undo step and with no dialog (Ctrl+V). Bodies become a move step with copy; the copy is independent of the original and made from the original as it is now. Sketch elements go into the open sketch they came from." },
+      { description: "Pastes what Ctrl+C put on the clipboard at a target, in one undo step and with no dialog (Ctrl+V). Bodies become a move step with copy; the copy is independent of the original and made from the original as it is now. A part is put in once more: it stays one component with one more place. Sketch elements go into the open sketch they came from." },
     ),
     available: pasteAvailability,
     run: async (ctx, p) => {
@@ -128,6 +144,19 @@ export function defineClipboardCommands(registry: CommandRegistry): void {
       // The availability was checked a moment ago; the clipboard may have been emptied since.
       if (!content) return fail("unavailable", "The clipboard is empty.", { reason: "clipboard_empty" });
 
+      if (content.kind === "part") {
+        const doc = ctx.store.getSnapshot();
+        if (!componentOf(doc, content.component)) return fail("not_found", `The copied part "${content.name}" is not in the document any more, so nothing was pasted.`, { reason: "part_gone", name: content.name });
+        if (p.normal !== undefined && Math.hypot(p.normal.x, p.normal.y, p.normal.z) < 1e-9) return failParams([{ path: "normal", message: "The normal must not be the zero vector.", code: "zero" }]);
+        const to: PartTarget = p.point === undefined ? { kind: "beside" } : p.normal !== undefined ? { kind: "surface", point: triple(p.point), normal: triple(p.normal) } : { kind: "centre", point: triple(p.point) };
+        const home = homeFor(doc, content.component, content.path, { in: ctx.store.activeComponent, path: ctx.store.activePlace });
+        const place = placePart(doc, { component: content.component, from: content.path, box: partBoxIn(ctx, content.component), home, to });
+        if (isNoMove(place.vector)) return fail("refused", "The copy would lie exactly on its original; point somewhere else.", { reason: "on_original" });
+        const placed = insertPart(ctx, { component: content.component, in: home.in, placement: place.placement });
+        // The assembly the part was put into is the one worked on now, not the part itself.
+        ctx.store.activateComponent(home.in, home.path);
+        return { ...placed, in: home.in, path: home.path === "" ? placed.occurrence : `${home.path}/${placed.occurrence}`, vector: { x: place.vector[0], y: place.vector[1], z: place.vector[2] }, target: place.target };
+      }
       if (content.kind === "bodies") {
         if (p.point === undefined) return failParams([{ path: "point", message: "Pasting bodies needs the target point.", code: "required" }]);
         if (p.normal !== undefined && Math.hypot(p.normal.x, p.normal.y, p.normal.z) < 1e-9) return failParams([{ path: "normal", message: "The normal must not be the zero vector.", code: "zero" }]);
@@ -139,6 +168,17 @@ export function defineClipboardCommands(registry: CommandRegistry): void {
             reason: "source_gone",
             ids: gone.map((i) => content.ids[i]),
             names: gone.map((i) => content.names[i]),
+          });
+        }
+        const doc = ctx.store.getSnapshot();
+        const here = spaceOf(doc, ctx.store.activeComponent);
+        const foreign = content.ids.find((id) => spaceOf(doc, componentOfBody(doc, id)?.id ?? ROOT_COMPONENT) !== here);
+        if (foreign !== undefined) {
+          const owner = componentOfBody(doc, foreign)!;
+          return fail("refused", `The body "${foreign}" belongs to the part "${owner.id}", which has places of its own; a step of another component cannot copy it.`, {
+            reason: "other_part",
+            name: owner.bodies.find((b) => b.id === foreign)?.name ?? foreign,
+            component: componentOf(doc, spaceOf(doc, owner.id))?.name ?? owner.name,
           });
         }
         const box = unionBox(found.map((b) => boundsOfBox(b!.bbox)));

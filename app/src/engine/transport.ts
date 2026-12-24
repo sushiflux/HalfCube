@@ -1,4 +1,4 @@
-// The connection to the engine (concept 3.1): the native engine process, reached through the Electron main process.
+// The connection to the engine: the native engine process, reached through the Electron main process.
 
 /** The request the engine was working on when it hung or ended (set by the engine client, see client.ts). */
 export interface EngineCulprit {

@@ -22,13 +22,14 @@ import {
   type GraphNodeInput,
 } from "./expression-graph.ts";
 import { isPlainValueText, type NameScope } from "./expression-input.ts";
-import { nameKey, parseExpression, type CountRange, type ExpressionError, type ValueKind } from "./expressions.ts";
+import { evaluateExpression, nameKey, parseExpression, withoutDocumentUnit, type CountRange, type ExpressionError, type ValueKind } from "./expressions.ts";
 import { fieldSign } from "./kinds/derive.ts";
 import { kindRules } from "./kinds/index.ts";
 import { documentIdSource } from "./kinds/reconcile.ts";
 import { POLYGON_SIDES, rebuildSketchCounts, SKETCH_PATTERN_COUNT, sketchCounts, withCountExpression, type SketchCount, type SketchCountField, type SketchIdSource } from "./sketch-counts.ts";
 import { parameterKind, parameterName } from "./parameter-names.ts";
 import { withCarriedRegions } from "./region-carry.ts";
+import { lengthUnitInfo, lengthUnitOf } from "./units.ts";
 import type { DocumentValueProblem } from "./value-refusal.ts";
 import { isDimension, isPositiveDimension, type HalfCubeDocument, type Parameter, type Quantity } from "./types.ts";
 
@@ -601,6 +602,43 @@ export function refusalMessage(r: BindingRefusal): string {
 // Renaming
 
 /**
+ * A formula with the names it uses called otherwise, all at once (so two names can change places). `to` gives the new name for nameKey(name), undefined for a
+ * name that stays. A text that cannot be read stays as it is.
+ */
+export function renameInText(expression: string, to: (key: string) => string | undefined): string {
+  const parsed = parseExpression(expression);
+  if (!parsed.ok) return expression;
+  let text = expression;
+  for (const r of [...parsed.references].sort((a, b) => b.position - a.position)) {
+    const name = to(r.key);
+    if (name !== undefined) text = `${text.slice(0, r.position)}${name}${text.slice(r.position + r.length)}`;
+  }
+  return text;
+}
+
+/**
+ * The document with the length unit written into every formula and parameter text whose value depends on the unit of the document, so the texts mean the same in a
+ * document with another one. A number without a unit is stored with it already (expression-input.ts), but one written by hand or by an earlier version may not be;
+ * the rounding of a length is stored as it was typed and always depends on it. The same document when nothing does.
+ */
+export function withUnitsWritten(doc: HalfCubeDocument): HalfCubeDocument {
+  const unit = lengthUnitOf(doc.settings);
+  const scope = documentScope(doc);
+  const patches: PatchEntry[] = [];
+  for (const slot of collectSlots(doc)) {
+    if (slot.expression === undefined) continue;
+    const r = evaluateExpression(slot.expression, { expected: slot.kind, settings: doc.settings, resolve: (key) => scope.resolve(key) });
+    const text = r.ok ? withoutDocumentUnit(slot.expression, r, unit) : slot.expression;
+    if (text !== slot.expression) patches.push({ target: slot.target, patch: { expression: text } });
+  }
+  const next = patches.length === 0 ? doc : applyPatches(doc, patches);
+  // The text of a plain value is no formula, so it is none of the values above.
+  const bare = (p: Parameter): boolean => p.value.unit === "mm" && p.expression !== undefined && /^\s*[+\-−]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE][+-]?\d+)?\s*$/.test(p.expression);
+  if (!next.parameters.some(bare)) return next;
+  return { ...next, parameters: next.parameters.map((p) => (bare(p) ? { ...p, expression: `${p.expression!.trim()} ${lengthUnitInfo(unit).label}` } : p)) };
+}
+
+/**
  * The document with every formula that uses the name oldName changed to newName (same positions, so nothing else in the text
  * moves). One document, so the rename and the formulas are one undo step. Values do not change.
  */
@@ -609,13 +647,8 @@ export function renameInFormulas(doc: HalfCubeDocument, oldName: string, newName
   const patches: PatchEntry[] = [];
   for (const slot of collectSlots(doc)) {
     if (slot.expression === undefined) continue;
-    const parsed = parseExpression(slot.expression);
-    if (!parsed.ok) continue;
-    const refs = parsed.references.filter((r) => r.key === oldKey).sort((a, b) => b.position - a.position);
-    if (refs.length === 0) continue;
-    let text = slot.expression;
-    for (const r of refs) text = `${text.slice(0, r.position)}${newName}${text.slice(r.position + r.length)}`;
-    patches.push({ target: slot.target, patch: { expression: text } });
+    const text = renameInText(slot.expression, (key) => (key === oldKey ? newName : undefined));
+    if (text !== slot.expression) patches.push({ target: slot.target, patch: { expression: text } });
   }
   return patches.length === 0 ? doc : applyPatches(doc, patches);
 }

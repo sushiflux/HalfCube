@@ -10,6 +10,7 @@
 // The value (radius, length ...) is a field at the geometry that starts at 10 mm (the angle at 45 degrees); typing replaces it and the rubber band follows.
 // A value that does not fit says why at its field, in red, and Enter and a click do nothing until it fits. Enter, the click on empty space or a click
 // while a value is typed makes the corners; Esc and the right mouse button take back what is chosen and never leave the tool.
+import { idNumber } from "../../document/id-number.ts";
 import { curveGeometry, parameterRange, type CurveGeom } from "../../model/curve-pieces.ts";
 import type { EditOutcome, SketchView } from "../../model/index.ts";
 import { modifyRefusal } from "../../model/curve-rewrite.ts";
@@ -44,7 +45,7 @@ const curveHit = (hit: SketchHit | null): { id: string; at: P } | null =>
   hit && CORNER_HITS.has(hit.kind) && "id" in hit ? { id: hit.id, at: "u" in hit ? [hit.u, hit.v] : [0, 0] } : null;
 
 /** The number in an id ("l12" is 12), to put two curves in the order they were made. */
-const numberOf = (id: string): number => Number(/\d+/.exec(id)?.[0] ?? 0);
+const numberOf = (id: string): number => idNumber(id) ?? 0;
 
 /** The outcome of a refusal that comes before the edit, so the tool's one reporting path (ctx.run) shows it like every other refusal. */
 export function refusedOutcome(e: Invalid): EditOutcome {

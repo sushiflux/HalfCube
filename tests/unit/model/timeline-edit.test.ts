@@ -288,11 +288,11 @@ describe("the rollback marker", () => {
 
   it("offers a new step only the bodies made before the marker", () => {
     const doc = fixture();
-    expect(bodiesBefore(doc, null)).toEqual(["b1", "b2"]);
-    expect(bodiesBefore({ ...doc, rollbackBefore: "f5" }, null)).toEqual(["b1"]);
-    expect(bodiesBefore({ ...doc, rollbackBefore: "f5" }, "f99")).toEqual(["b1"]);
-    expect(bodiesBefore({ ...doc, rollbackBefore: "f5" }, "f7")).toEqual(["b1", "b2"]);
-    expect(bodiesBefore({ ...doc, rollbackBefore: "f2" }, null)).toEqual([]);
+    expect(bodiesBefore(doc, null, null)).toEqual(["b1", "b2"]);
+    expect(bodiesBefore({ ...doc, rollbackBefore: "f5" }, null, null)).toEqual(["b1"]);
+    expect(bodiesBefore({ ...doc, rollbackBefore: "f5" }, "f99", null)).toEqual(["b1"]);
+    expect(bodiesBefore({ ...doc, rollbackBefore: "f5" }, "f7", null)).toEqual(["b1", "b2"]);
+    expect(bodiesBefore({ ...doc, rollbackBefore: "f2" }, null, null)).toEqual([]);
   });
 });
 

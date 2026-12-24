@@ -16,6 +16,13 @@ const stepLabels: Record<StartupStepId, readonly [active: MessageKey, done: Mess
   solver: ["loading.start.solverActive", "loading.start.solverDone"],
 };
 
+/** Beside a step that takes longer than it normally does. The start of the engine has a usual reason: Windows checks files it does not know yet. */
+const slowTexts: Record<StartupStepId, MessageKey> = {
+  engine: "loading.start.engineSlow",
+  kernel: "loading.start.slow",
+  solver: "loading.start.slow",
+};
+
 const problemHeadlines: Record<EngineProblemCode, MessageKey> = {
   engine_start_failed: "engineProblem.engine_start_failed",
   engine_refused: "engineProblem.engine_refused",
@@ -93,7 +100,7 @@ export function crashWords(problem: EngineProblem, t: Translate, names: CrashNam
 
 /**
  * The loading input for the engine's status.
- * start: the steps of the first start; a failure becomes the error card.
+ * start: the steps of the first start; a failure becomes the error card. A step that takes unusually long says so, and why that can be.
  * running: the engine went away while the app runs (or is being started again): a heading, the reason as a warning
  * step with the engine's own cause as sub line, then the steps of the new start. When the crash named a step and `names` is given, the
  * sub line and the note say which step it was, by its name, and what happens to it now (crashWords).
@@ -103,7 +110,10 @@ export function engineStatusToProgress(status: EngineStatus, t: Translate, mode:
   const failedProblem = status.phase === "failed" ? status.problem : null;
   const error = failedProblem ? engineProblemToError(failedProblem, t) : undefined;
 
+  const slow = status.steps.find((step) => step.state === "running" && step.slow === true);
   if (mode === "start") {
+    // Beside the step itself: the start screen shows one step at a time.
+    if (slow) for (const step of steps) if (step.id === slow.id) step.detail = t(slowTexts[slow.id]);
     return { steps, ...(error ? { error } : {}) };
   }
 
@@ -121,6 +131,8 @@ export function engineStatusToProgress(status: EngineStatus, t: Translate, mode:
     progress.subtitle = crash?.subtitle ?? status.problem.message;
     progress.note = crash?.note ?? t("loading.panel.restartingNote");
   }
+  // The panel lists every step, so the sentence goes to its note.
+  if (slow) progress.note = t(slowTexts[slow.id]);
   if (error) progress.error = error;
   return progress;
 }

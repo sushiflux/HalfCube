@@ -1,7 +1,8 @@
 // The model of the export dialog: the rows of the body choice (components with their bodies), the sketches a DXF file can hold, what is chosen,
 // the options of the format (CSV separator, mesh quality), the parameters of export.run, and the words for a failure. Pure, so it runs in the unit tests; ExportDialog.tsx only draws and holds the state.
 import type { CommandError } from "../../commands/registry.ts";
-import { hiddenBodyIds, inTreeOrder } from "../../document/components.ts";
+import { bodiesNotShown } from "../../assembly/placed-bodies.ts";
+import { inTreeOrder } from "../../document/components.ts";
 import type { HalfCubeDocument } from "../../document/types.ts";
 import { defaultSeparator, type CsvSeparator } from "../../export/csv-text.ts";
 import type { EngineFailureCause, ExportSketch } from "../../export/engine-export.ts";
@@ -32,11 +33,11 @@ export interface ExportComponentRow {
 }
 
 /** The body choice as rows: the components in the order of the tree with the bodies the model has now; a component without such a body, in itself and below, is left out. */
-export function exportRows(doc: Pick<HalfCubeDocument, "components">, view: Pick<ModelView, "bodies">): ExportComponentRow[] {
+export function exportRows(doc: Pick<HalfCubeDocument, "components" | "occurrences">, view: Pick<ModelView, "bodies">): ExportComponentRow[] {
   const exist = new Set(existingBodyIds(doc, view));
-  const hidden = new Set(hiddenBodyIds(doc));
+  const hidden = new Set(bodiesNotShown(doc));
   const rows = new Map<string, ExportComponentRow>();
-  for (const { component: c, level, above } of inTreeOrder(doc.components)) {
+  for (const { component: c, level, above } of inTreeOrder(doc)) {
     const bodies = c.bodies.filter((b) => exist.has(b.id)).map((b) => ({ id: b.id, name: b.name, hidden: hidden.has(b.id) }));
     rows.set(c.id, { id: c.id, name: c.name, level, bodies, within: [] });
     for (const id of [...above, c.id]) rows.get(id)!.within.push(...bodies.map((b) => b.id));

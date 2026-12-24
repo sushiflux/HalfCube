@@ -132,6 +132,7 @@ export const INVALID_CODES = {
   unlinkNotLinked: [],
   removeNotProjected: [],
   unlinkRational: [],
+  copyRational: [],
 } as const satisfies Record<string, readonly string[]>;
 
 export type InvalidCode = keyof typeof INVALID_CODES;

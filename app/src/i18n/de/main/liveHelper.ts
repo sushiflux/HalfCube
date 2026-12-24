@@ -85,6 +85,13 @@ const texts = {
         timeline: { title: "Die Zeitleiste", text: "Sobald du die Skizze beendest, steht sie hier als Schritt. Jeden Schritt kannst du später noch ändern." },
         help: { title: "Hilfe", text: "Das Buch öffnet das Handbuch beim Kapitel zum Skizzieren. Mit dem Fragezeichen siehst du diese Hinweise wieder." },
       },
+      render: {
+        renderCamera: { title: "Was aufs Bild kommt", text: "Dreh das Modell, bis es dir gefällt. Was im Rahmen liegt, kommt aufs Bild. Hier wählst du seine Form und den Blickwinkel." },
+        renderLight: { title: "Das Licht", text: "Vier Stimmungen zum Anklicken. Unter „Feiner einstellen“ drehst du das Licht und machst es heller, weicher oder wärmer." },
+        renderStart: { title: "Bild rendern", text: "Startet sofort. Rechts daneben wählst du Qualität und Größe. Du kannst weiterbauen, während das Bild entsteht." },
+        renderStrip: { title: "Deine Bilder", text: "Hier liegen das Modell und alle Bilder. Ein Klick wechselt. Fertige Bilder speicherst oder kopierst du unter dem großen Bild." },
+        help: { title: "Hilfe", text: "Das Buch öffnet das Handbuch an der Stelle, an der du gerade bist. Mit dem Fragezeichen siehst du diese Hinweise wieder." },
+      },
     },
     // The page "Hilfe" of the settings.
     settings: {

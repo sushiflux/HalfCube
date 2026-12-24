@@ -1,5 +1,6 @@
 // What a click in the 3D view is for the pattern dialog: the step a face stands for (a pattern of steps), a curve of the path, and which
 // direction field a picked direction goes to. Pure functions, run in Node; the wiring to the view is ui.tsx.
+import { idNumber } from "../../document/id-number.ts";
 import { stepOfName } from "../../document/kinds/geom-ref.ts";
 import { curveElements } from "../../document/sketch-elements.ts";
 import type { Feature, GeomRef } from "../../document/types.ts";
@@ -31,7 +32,7 @@ export function pathCurveOf(ref: EntityRef, bodies: readonly BodyView[], timelin
     const step = timeline.find((f) => f.id === ref.sketchId);
     if (step?.type !== "sketch") return null;
     // The view numbers a sketch's curves by the digits of their ids (view-bridge.ts entityNumber).
-    const curve = curveElements(step.sketch).find((c) => Number(c.id.slice(1)) === ref.entityId);
+    const curve = curveElements(step.sketch).find((c) => idNumber(c.id) === ref.entityId);
     return curve ? { kind: "sketchCurve", sketch: step.id, curve: curve.id } : null;
   }
   return null;

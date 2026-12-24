@@ -20,12 +20,14 @@ import {
   type EntryResult,
   type MaterialPatch,
 } from "../../document/materials.ts";
+import { linkedRefusalMessage, type LinkedRefusal } from "../../document/link-lock.ts";
 import type { DocumentStore } from "../../document/store.ts";
 import type { HalfCubeDocument } from "../../document/types.ts";
 import { ballOf, glassInUse, lookOf, type BallLook } from "../../materials/appearance.ts";
 import { documentCopyOfAppearance } from "../../materials/assign.ts";
 import type { GlassKind } from "../../materials/glass.ts";
 import { appearanceFromLibrary, libraryAppearance, libraryMaterial, materialFromLibrary, parseMaterialLibrary, sourceLine } from "../../materials/library.ts";
+import { ownAppearance } from "../../materials/own-look.ts";
 import type { MaterialLibrary } from "../../materials/types.ts";
 import { checkNumber } from "../../ui/colour-picker/colour-model.ts";
 import type { Language } from "../../i18n/registry.ts";
@@ -330,11 +332,12 @@ export { MAX_MATERIAL_DENSITY };
 // ---------------------------------------------------------------------------------------------------------------------------------- actions on the document
 
 /** The result of an action: the key of the row it made or changed, or why it did not work (an English technical text for the failure notice). */
-export type ActionResult = { ok: true; key: string } | { ok: false; reason: string };
+export type ActionResult = { ok: true; key: string } | { ok: false; reason: string; linked?: LinkedRefusal };
 
 const failure = (r: Extract<EntryResult, { ok: false }>): ActionResult => ({
   ok: false,
-  reason: r.reason === "invalid" ? `The value of "${r.field}" is not valid.` : r.reason === "too_many" ? `The document holds ${r.max} entries of this kind already; that is the most.` : r.reason === "unknown_appearance" ? `The appearance "${r.id}" is not in the document.` : `The entry "${r.id}" is not in the document.`,
+  ...(r.reason === "linked" ? { linked: r.refusal } : {}),
+  reason: r.reason === "linked" ? linkedRefusalMessage(r.refusal) : r.reason === "invalid" ? `The value of "${r.field}" is not valid.` : r.reason === "too_many" ? `The document holds ${r.max} entries of this kind already; that is the most.` : r.reason === "unknown_appearance" ? `The appearance "${r.id}" is not in the document.` : `The entry "${r.id}" is not in the document.`,
 });
 
 const done = (r: EntryResult): ActionResult => (r.ok ? { ok: true, key: docKey(r.id) } : failure(r));
@@ -404,7 +407,9 @@ export function copyEntry(store: DocumentStore, row: EntryRow, library: Material
         return done(addMaterial(store, { ...input, name: freeName(taken, input.name) }));
       }
       const source = materialsOf(doc).find((m) => m.id === row.id);
-      return done(addMaterial(store, { name: copyName(taken, row.name, words.copy), density: row.density, source: "custom", ...(source?.appearance !== undefined ? { appearance: source.appearance } : {}) }));
+      // The look of a material that belongs to a part from a file is copied with it.
+      const look = source?.appearance === undefined ? null : ownAppearance(store, source.appearance);
+      return done(addMaterial(store, { name: copyName(taken, row.name, words.copy), density: row.density, source: "custom", ...(look === null ? {} : { appearance: look }) }));
     });
   } catch (e) {
     return { ok: false, reason: e instanceof Error ? e.message : String(e) };
@@ -427,7 +432,8 @@ export function deleteImpact(doc: HalfCubeDocument, row: EntryRow): DeleteImpact
 export function deleteEntry(store: DocumentStore, row: EntryRow): ActionResult {
   if (row.id === null) return { ok: false, reason: "An entry of the library cannot be deleted." };
   const r = row.kind === "appearance" ? deleteAppearance(store, row.id) : deleteMaterial(store, row.id);
-  return r.ok ? { ok: true, key: row.key } : { ok: false, reason: `The entry "${r.id}" is not in the document.` };
+  if (r.ok) return { ok: true, key: row.key };
+  return r.reason === "linked" ? { ok: false, reason: linkedRefusalMessage(r.refusal), linked: r.refusal } : { ok: false, reason: `The entry "${r.id}" is not in the document.` };
 }
 
 /** Changes the fields of an appearance of the document (one undo step; a change that changes nothing is no step). */
@@ -435,9 +441,11 @@ export function changeAppearance(store: DocumentStore, id: string, patch: Appear
   return done(updateAppearance(store, id, patch));
 }
 
-/** Changes the fields of a physical material of the document. */
+/** Changes the fields of a physical material of the document. An appearance that belongs to a part from a file is copied first, in the same undo step. */
 export function changeMaterial(store: DocumentStore, id: string, patch: MaterialPatch): ActionResult {
-  return done(updateMaterial(store, id, patch));
+  const { appearance } = patch;
+  if (typeof appearance !== "string") return done(updateMaterial(store, id, patch));
+  return store.group(() => done(updateMaterial(store, id, { ...patch, appearance: ownAppearance(store, appearance) ?? appearance })));
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------- opening the dialog

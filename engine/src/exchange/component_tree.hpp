@@ -22,16 +22,20 @@ public:
     }
     // A body lies in it.
     void use(std::size_t component) { nodes_[component].used = true; }
+    bool used(std::size_t component) const { return nodes_[component].used; }
     std::size_t size() const { return nodes_.size(); }
 
     struct Result {
         std::vector<protocol::ImportedComponent> components;
         std::vector<std::optional<std::int64_t>> places;  // by the number add() gave: the place in components, or none when it was left out
     };
-    Result finish() {
-        // A parent always has a smaller number, so one pass from the end carries "used" all the way up.
+    // A parent always has a smaller number, so one pass from the end carries "used" all the way up.
+    void useParents() {
         for (std::size_t i = nodes_.size(); i-- > 0;)
             if (nodes_[i].used && nodes_[i].parent) nodes_[*nodes_[i].parent].used = true;
+    }
+    Result finish() {
+        useParents();
         Result out;
         out.places.resize(nodes_.size());
         for (std::size_t i = 0; i < nodes_.size(); ++i) {

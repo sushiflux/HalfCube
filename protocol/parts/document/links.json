@@ -1,0 +1,16 @@
+{
+  "$comment": "Links: components that were put in from another project file and stay the part of that file (HalfCubeDocument.links in protocol/engine-protocol.json). A part of protocol/engine-protocol.json: the generator merges it (see the header of protocol/generate.mjs).",
+  "documentTypes": {
+    "FileLink": {
+      "doc": "A component that is the part of another project file. Everything of that file is embedded, so the document needs the file for nothing: it opens, computes and exports without it. What belongs to the part carries the mark of the component in its ids (component h1 and its mark bz: fbz3, bbz57; see HalfCubeDocument), and the part as a whole changes only when a newer state of the file is taken over or the link is removed. The component has a space of its own, holds nothing that does not belong to the part, and nothing of the part lies outside it (bad_document otherwise). A link whose component belongs to another linked part came in with that part.",
+      "fields": {
+        "component": { "type": "string", "doc": "Id of the component that holds the part (h12); never root, and at most one link per component. An unknown id is bad_document." },
+        "document": { "type": "string", "doc": "documentId of the project in the file: how a file that was renamed or moved is recognised, and how a project is kept from holding itself. 1 to maxLinkDocumentIdChars characters without control and direction characters." },
+        "digest": { "type": "string", "doc": "historyDigest of the state that is embedded: 64 lowercase hex characters. A file with another one holds another state." },
+        "file": { "type": "string", "doc": "Name of the file with its extension (Bein.hcube), for display and for looking for it next to this project. A plain name, never a path: 1 to maxLinkFileNameChars characters, none of them / \\ : * ? \" < > | or a control or direction character, no dot or space at the end, no device name of Windows." },
+        "folder": { "type": "string", "optional": true, "doc": "Folder of the file relative to that of this project, its names separated with / (../Teile): at most two leading .. , then only folder names under the same rules as file; at most maxLinkFolderChars characters. Absent: the file is looked for next to this project. Never on a link that came in with another part." },
+        "counter": { "type": "integer", "minimum": 1, "maximum": 9007199254740991, "doc": "nextId of the project in the file when the state was taken over. The counter of a project never goes down, so a file with a lower one holds an older state or went another way." }
+      }
+    }
+  }
+}

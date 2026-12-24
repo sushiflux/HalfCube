@@ -151,12 +151,12 @@ describe("which bodies a step makes and works on", () => {
   it("the bodies a step at a place may use are those the steps before it make, whatever the kind", () => {
     const doc = withStep({ ...sampleStep("box"), id: "f20", operation: "newBody", body: "b2" }, ["b2"]);
     // The box of the sample is made by STEP; the document's own box step is f20 here, so only the base body counts before it.
-    expect(bodiesBefore({ ...doc, rollbackBefore: undefined }, "f20")).toEqual([BASE_BODY]);
-    expect(bodiesBefore({ ...doc, rollbackBefore: undefined }, null)).toEqual([BASE_BODY]);
+    expect(bodiesBefore({ ...doc, rollbackBefore: undefined }, "f20", null)).toEqual([BASE_BODY]);
+    expect(bodiesBefore({ ...doc, rollbackBefore: undefined }, null, null)).toEqual([BASE_BODY]);
     // Every body a step makes counts, the copies of a pattern too.
     const sample = KIND_SAMPLES.pattern();
-    expect(bodiesBefore({ ...sample, rollbackBefore: undefined }, STEP)).toEqual([BASE_BODY]);
-    expect(bodiesBefore({ ...sample, rollbackBefore: undefined }, null)).toEqual([BASE_BODY, NEW_BODY, "b3"]);
+    expect(bodiesBefore({ ...sample, rollbackBefore: undefined }, STEP, null)).toEqual([BASE_BODY]);
+    expect(bodiesBefore({ ...sample, rollbackBefore: undefined }, null, null)).toEqual([BASE_BODY, NEW_BODY, "b3"]);
   });
 
   it("the steps after one that use its body are found for every kind", () => {

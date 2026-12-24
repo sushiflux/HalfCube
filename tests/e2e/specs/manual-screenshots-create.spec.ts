@@ -210,6 +210,8 @@ test.describe("manual figures: bodies, create", () => {
           await page.getByTestId("extrude-taper").fill("5");
           await page.getByTestId("extrude-taper2").fill("3");
           await page.getByTestId("extrude-join").click();
+          // The largest taper of each side is asked from the engine one after the other: the figure shows the answers.
+          await expect(page.getByTestId("extrude-dialog")).not.toContainText(lang === "de" ? "Maximum wird berechnet" : "Computing the maximum", { timeout: 120_000 });
           await dialogShot("dialog-extrudieren-zwei-seiten", "extrude");
         });
 

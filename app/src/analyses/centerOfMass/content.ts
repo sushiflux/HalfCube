@@ -6,11 +6,11 @@
 // density of its own material, the inertia is in mass units (g*mm^2, kg*m^2, lb*in^2, by the document's mass unit) and the card shows the mass. When any of them has
 // none, no density is guessed: every body weighs the same (density 1), the point is the centre of the volume, the entry says so in its titles and names the bodies
 // that have no material. The sums are made by model/mass-combine.ts and materials/physical.ts, which take a density per part.
-import { resolveBodiesTarget } from "../../document/analysis-resolve.ts";
+import { placedKey, placedName, placesOfTarget, placeText } from "../../assembly/placed-bodies.ts";
 import { allBodies } from "../../document/body-transparency.ts";
 import { bodyMassGrams, massNumber, massUnitLabel, physicalTotal, summarizeMass, type MassSummary, type PhysicalTotal } from "../../materials/physical.ts";
 import type { AnalysisOf } from "../types.ts";
-import { combineMass, isWeighable, principalAxes, type MassPart, type MassTotal, type PrincipalAxes } from "../../model/mass-combine.ts";
+import { combineMass, isWeighable, placedPart, principalAxes, type MassPart, type MassTotal, type PrincipalAxes } from "../../model/mass-combine.ts";
 import type { AnalysisMarker } from "../../viewport/types.ts";
 import type { BuildContext, EntryContent, EntryStatus, PlanContext } from "../content.ts";
 import { bodyName, committedBody, unbuiltNote } from "../common/surfaces.ts";
@@ -18,9 +18,12 @@ import { coordinatesLine, massLine, titleOfBody, titleOfTotal, volumeLine, type 
 
 type Entry = AnalysisOf<"centerOfMass">;
 
-/** One body that was weighed: what the engine gave and its name. */
+/** One body that was weighed, at one place: what the engine gave and its name. */
 export interface MassBodyFact {
+  /** The body and the way to its place (placedKey): its id, where it is there once. */
   readonly id: string;
+  /** The id of the body in the document. */
+  readonly bodyId: string;
   readonly name: string;
   readonly part: MassPart;
   /** What the body weighs made of its material, in grams; null while it has none. */
@@ -63,23 +66,24 @@ export interface MassFacts {
 
 /** The bodies the entry covers that the model has built: the weighed ones and the ones that cannot be. */
 export function massFacts(ctx: PlanContext, entry: Entry): MassFacts {
-  const covered = resolveBodiesTarget(ctx.doc, entry.target, { visibleOnly: true }).bodies;
   const bodies: MassBodyFact[] = [];
   const skipped: SkippedBody[] = [];
-  for (const id of covered) {
-    const body = committedBody(ctx.view, id);
+  for (const place of placesOfTarget(ctx.doc, entry.target)) {
+    const bodyId = place.body;
+    const id = placedKey(place);
+    const body = committedBody(ctx.view, bodyId);
     // A body the model does not have is not built (a suppressed or failed step) or still on its way; the entry's status says which.
     if (!body) continue;
-    const name = bodyName(ctx, id);
-    const part: MassPart | null = body.mass ? { volume: body.volume, centre: body.mass.center, inertia: body.mass.inertia } : null;
-    if (part && isWeighable(part)) bodies.push({ id, name, part, grams: bodyMassGrams(ctx.doc, id, part.volume) });
+    const name = placedName(ctx.doc, place, bodyName(ctx, bodyId));
+    const part: MassPart | null = body.mass ? placedPart({ volume: body.volume, centre: body.mass.center, inertia: body.mass.inertia }, place.at) : null;
+    if (part && isWeighable(part)) bodies.push({ id, bodyId, name, part, grams: bodyMassGrams(ctx.doc, bodyId, part.volume) });
     else skipped.push({ id, name, reason: body.kind === "mesh" ? "mesh" : "noData" });
   }
   const total = combineMass(bodies.map((b) => b.part));
-  const mass = summarizeMass(ctx.doc, bodies.map((b) => ({ bodyId: b.id, volume: b.part.volume })));
+  const mass = summarizeMass(ctx.doc, bodies.map((b) => ({ bodyId: b.bodyId, volume: b.part.volume })));
   // A body that is weighable and has no grams has no material (a weighable body has a volume above 0); the point is the centre of mass only when none of them lacks one.
   const withoutMaterial = bodies.filter((b) => b.grams === null).map((b) => b.name);
-  const physical = bodies.length > 0 && withoutMaterial.length === 0 ? physicalTotal(ctx.doc, bodies.map((b) => ({ bodyId: b.id, volume: b.part.volume, centre: b.part.centre, inertia: b.part.inertia }))).total : null;
+  const physical = bodies.length > 0 && withoutMaterial.length === 0 ? physicalTotal(ctx.doc, bodies.map((b) => ({ bodyId: b.bodyId, volume: b.part.volume, centre: b.part.centre, inertia: b.part.inertia }))).total : null;
   const shown = physical ? physical.inertia : total?.inertia;
   return { mode: physical ? "mass" : "volume", total, physical, principal: shown && entry.showInertia ? principalAxes(shown) : null, bodies, mass, withoutMaterial, skipped };
 }
@@ -115,12 +119,13 @@ export function massMarkers(entry: Entry, facts: MassFacts, format: MassFormat):
 
 /** What the entry gives the window: its marks and the numbers. */
 export function buildCenterOfMass(ctx: BuildContext, entry: Entry): EntryContent {
-  const covered = resolveBodiesTarget(ctx.doc, entry.target, { visibleOnly: true }).bodies;
+  const places = placesOfTarget(ctx.doc, entry.target);
+  const covered = places.map((p) => p.body);
   const format: MassFormat = { t: ctx.locale.t, decimalComma: ctx.locale.decimalComma, settings: ctx.doc.settings };
   // The same marks and numbers while nothing they come from changed: the mass objects stay the very same objects while a body's geometry stays.
   const sources = covered.map((id) => committedBody(ctx.view, id));
   const bodyMaterials = covered.map((id) => allBodies(ctx.doc).find((b) => b.id === id)?.material ?? "").join("|");
-  const deps = [entry, ctx.doc.settings, ctx.doc.materials, bodyMaterials, ctx.locale.t, ctx.locale.decimalComma, covered.map((id) => `${id}=${bodyName(ctx, id)}`).join("|"), ...sources.map((b) => b?.mass), ...sources.map((b) => b?.volume), ...sources.map((b) => b?.kind)];
+  const deps = [entry, ctx.doc.settings, ctx.doc.materials, bodyMaterials, ctx.locale.t, ctx.locale.decimalComma, places.map((p) => `${placedKey(p)}=${placedName(ctx.doc, p, bodyName(ctx, p.body))}${placeText(p.at)}`).join("|"), ...sources.map((b) => b?.mass), ...sources.map((b) => b?.volume), ...sources.map((b) => b?.kind)];
   const made = ctx.memo("mass", deps, () => {
     const facts = massFacts(ctx, entry);
     return { facts, markers: massMarkers(entry, facts, format) };

@@ -195,6 +195,7 @@
       "circleTan3First": "Círculo tangente a 3 curvas: haz clic en la primera línea, círculo o arco.",
       "circleTan3Second": "Haz clic en la segunda línea, círculo o arco.",
       "circleTan3Third": "Haz clic en la tercera línea, círculo o arco.",
+      "projectForeign": "Otra pieza: un clic toma su contorno como copia fija.",
       "filletPick": "Redondear: haz clic en el punto donde terminan dos curvas, o en las dos curvas una tras otra.",
       "filletSecond": "Redondear: haz clic en la segunda curva de la esquina (en el lado que se conserva).",
       "filletRadius": "Escribe el radio (inicial 10 mm), haz clic en más esquinas y redondea con Intro o con un clic en el vacío.",
@@ -512,7 +513,8 @@
         "projectNothing": "De esto no surge nada nuevo en el boceto: no toca el plano del boceto o ya está en el boceto.",
         "unlinkNotLinked": "Solo se puede desvincular la geometría proyectada. Las aristas de la cara sobre la que está el boceto pertenecen al plano del boceto.",
         "removeNotProjected": "Solo se puede quitar así la geometría que ha traído una proyección al boceto. Las aristas de la cara sobre la que está el boceto pertenecen al plano del boceto.",
-        "unlinkRational": "Esta curva proyectada no tiene una forma exacta como geometría propia del boceto; su vínculo se mantiene."
+        "unlinkRational": "Esta curva proyectada no tiene una forma exacta como geometría propia del boceto; su vínculo se mantiene.",
+        "copyRational": "Esta curva no tiene una forma exacta como geometría propia del boceto y no se puede tomar como copia."
       },
       "filletTitle": "Redondeo no posible",
       "filletLead": "La esquina no se redondeó; el boceto no ha cambiado.",
@@ -723,6 +725,8 @@
       "concentricSameCentre": "Ambos ya tienen el mismo centro.",
       "noTangentCurve": "Ahí no hay ninguna línea, círculo ni arco. Haz clic en uno.",
       "tangentCurveTaken": "Esta curva ya está elegida. Haz clic en otra.",
+      "foreignCopied": "Tomado como copia. Si la otra pieza cambia, la copia no la sigue.",
+      "foreignNoBody": "De otra pieza solo se pueden tomar aristas y caras. Desactiva «Cuerpo entero».",
       "modifyDropped": "Eliminado: {list}",
       "offsetOpen": "Contorno no cerrado: en una esquina junto a una curva aproximada, las copias no se encuentran.",
       "approxNotLinked": "La copia es una aproximación fija y no está vinculada al original: si el original cambia, no lo sigue."

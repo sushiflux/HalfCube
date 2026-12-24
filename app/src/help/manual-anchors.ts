@@ -145,6 +145,20 @@ export const MANUAL_ANCHORS = {
   meshImport: "s-9-51",
   /** Components: a device made of several parts. 9.52 */
   components: "s-9-52",
+  /** Connections between parts: the tool "Verbinden" and the folder "Verbindungen". 9.53 */
+  joints: "s-9-53",
+  /** The exploded view: the button in the view bar, the slider and the arrows. 9.55 */
+  explode: "s-9-55",
+  /** The animation workspace: switching, what is locked. 9.56 */
+  animation: "s-9-56",
+  /** The render workspace: the light, the button that makes a picture, the pictures. 9.62 */
+  rendering: "s-9-62",
+  /** The ready-made movements of the animation workspace and view, text and fade. 9.58 */
+  animationTemplates: "s-9-58",
+  /** The video of an animation: the button, the window and the file. 9.60 */
+  animationVideo: "s-9-60",
+  /** Parts that come from a file: copy or connected, new states, detaching. 9.61 */
+  linkedParts: "s-9-61",
   /** Pattern of bodies or steps. 9.24 */
   pattern: "s-9-24",
   /** Mirror of bodies or steps. 9.25 */

@@ -1,6 +1,6 @@
 // The corner action of windows, dialogs and notices as a corner tab (ui/CornerTabFrame.tsx), in the real program:
-//   - the form: the tab lies flush with the top and right edge inside the closed outline, as wide and (at least) as high as 48 px, and under a header with
-//     a separator line it is exactly as tall as the header, ends on the line and is square at its bottom left; without a line it is rounded a little there;
+//   - the form: the tab lies flush with the top and right edge inside the closed outline, as wide and (at least) as high as 48 px; every window has a header
+//     with a separator line, the tab is exactly as tall as that header, ends on the line and is square at its bottom left;
 //   - no content runs under the tab;
 //   - the same at 100 % and 150 % "Größe der Oberfläche";
 //   - the keyboard ring is visible, the name of the button names the window;
@@ -25,8 +25,6 @@ interface Case {
   frame: string;
   /** The test id of the corner tab. */
   close: string;
-  /** A separator line runs under the header. */
-  line: boolean;
   /** What the name of the corner tab has to contain. */
   label: RegExp;
   settings?: Record<string, string>;
@@ -34,15 +32,15 @@ interface Case {
 
 const MAIN = "?screen=main&lang=de";
 const CASES: readonly Case[] = [
-  { name: "about", search: `${MAIN}&about=info`, frame: '[data-testid="about-dialog"]', close: "about-close", line: true, label: /Über HalfCube/ },
-  { name: "features", search: `${MAIN}&features=sketch`, frame: '[data-testid="features-dialog"]', close: "features-close", line: true, label: /Was kann HalfCube/ },
-  { name: "news", search: `${MAIN}&updates-demo=news`, frame: '[data-testid="news-window"]', close: "news-close", line: true, label: /Was ist neu/ },
-  { name: "changes", search: `${MAIN}&updates-demo=news&changes=app`, frame: '[data-testid="changes-window"]', close: "changes-close", line: true, label: /Alle Änderungen/ },
-  { name: "update", search: `${MAIN}&updates-demo=found&updates-auto=off&update=window`, frame: '[data-testid="update-window"]', close: "update-close", line: true, label: /Update/ },
-  { name: "settings", search: `${MAIN}&settings=display`, frame: '[role="dialog"][aria-modal="true"]', close: "settings-close", line: false, label: /Einstellungen/ },
-  { name: "parameters", search: `${MAIN}&parameters=1`, frame: '[data-testid="parameters-window"]', close: "param-close", line: true, label: /Parameter/ },
-  { name: "welcome", search: "?lang=de", frame: '[role="dialog"][aria-modal="true"]', close: "welcome-close", line: false, label: /Willkommen/ },
-  { name: "function-dialog", search: "?demo=feature-dialog&lang=de", frame: '[data-testid="demo-dialog"]', close: "demo-close", line: false, label: /Schließen/ },
+  { name: "about", search: `${MAIN}&about=info`, frame: '[data-testid="about-dialog"]', close: "about-close", label: /Über HalfCube/ },
+  { name: "features", search: `${MAIN}&features=sketch`, frame: '[data-testid="features-dialog"]', close: "features-close", label: /Was kann HalfCube/ },
+  { name: "news", search: `${MAIN}&updates-demo=news`, frame: '[data-testid="news-window"]', close: "news-close", label: /Was ist neu/ },
+  { name: "changes", search: `${MAIN}&updates-demo=news&changes=app`, frame: '[data-testid="changes-window"]', close: "changes-close", label: /Alle Änderungen/ },
+  { name: "update", search: `${MAIN}&updates-demo=found&updates-auto=off&update=window`, frame: '[data-testid="update-window"]', close: "update-close", label: /Update/ },
+  { name: "settings", search: `${MAIN}&settings=display`, frame: '[role="dialog"][aria-modal="true"]', close: "settings-close", label: /Einstellungen/ },
+  { name: "parameters", search: `${MAIN}&parameters=1`, frame: '[data-testid="parameters-window"]', close: "param-close", label: /Parameter/ },
+  { name: "welcome", search: "?lang=de", frame: '[role="dialog"][aria-modal="true"]', close: "welcome-close", label: /Willkommen/ },
+  { name: "function-dialog", search: "?demo=feature-dialog&lang=de", frame: '[data-testid="demo-dialog"]', close: "demo-close", label: /Schließen/ },
 ];
 
 /** The page's scale: a stored level is only used while the window has the room for it (prefs/interface-scale.ts), so the real factor is read back. */
@@ -142,18 +140,12 @@ for (const scale of ["100", "150"] as const) {
       // 48 px at least, in both directions.
       expect(g.tab.width).toBeCloseTo(48, 1);
       expect(g.tab.height).toBeGreaterThanOrEqual(48 - eps);
-      if (c.line) {
-        // A line under the header: the tab is exactly as tall as the header, its bottom edge sits on the line, the bottom left is square, and the line runs
-        // under the tab to the right edge.
-        expect(g.header.lineWidth).toBeCloseTo(line, 2);
-        expect(Math.abs(g.tab.bottom - (g.header.bottom - g.header.lineWidth)), "tab bottom on the line").toBeLessThan(eps);
-        expect(g.tab.blRadius).toBe(0);
-        expect(Math.abs(g.header.right - g.tab.right)).toBeLessThan(eps);
-      } else {
-        expect(g.header.lineWidth).toBe(0);
-        expect(Math.abs(g.tab.bottom - g.header.bottom), "tab as tall as the header row").toBeLessThan(eps);
-        expect(g.tab.blRadius).toBe(4);
-      }
+      // The line under the header: the tab is exactly as tall as the header, its bottom edge sits on the line, the bottom left is square, and the line runs
+      // under the tab to the right edge.
+      expect(g.header.lineWidth).toBeCloseTo(line, 2);
+      expect(Math.abs(g.tab.bottom - (g.header.bottom - g.header.lineWidth)), "tab bottom on the line").toBeLessThan(eps);
+      expect(g.tab.blRadius).toBe(0);
+      expect(Math.abs(g.header.right - g.tab.right)).toBeLessThan(eps);
       // Nothing of the window runs under the tab.
       expect(g.under, "elements under the tab").toEqual([]);
       expect(g.label).toMatch(c.label);

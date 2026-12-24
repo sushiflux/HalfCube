@@ -4,7 +4,9 @@ import { OPTIONAL_LISTS, type OptionalList } from "../document/sketch-elements.t
 import type { BindingRefusal } from "../document/expression-bindings.ts";
 import type { SketchData } from "../document/types.ts";
 import { isRefused } from "../engine/errors.ts";
+import { LinkedPartLocked, type LinkedRefusal } from "../document/link-lock.ts";
 import { sketchFeature } from "../model/doc-edit.ts";
+import { linkedText } from "../model/linked-text.ts";
 import type { EditOutcome } from "../model/editors.ts";
 import type { Translate } from "../i18n/core.ts";
 import { refusalText } from "../model/texts.ts";
@@ -34,6 +36,8 @@ export function expectOk(outcome: EditOutcome): void {
       });
     }
     case "engine":
+      // The editor hands on whatever stopped it; the document store saying no for a linked part is not the engine, and the registry answers it.
+      if (outcome.error instanceof LinkedPartLocked) throw outcome.error;
       return fail("engine", `The engine did not answer, nothing was changed: ${outcome.error.message}`, { error: outcome.error.message });
     case "invalid":
       // A malformed input of a modification (an unknown id, pieces out of order) is the caller's parameters, not a refusal of the sketch.
@@ -44,10 +48,12 @@ export function expectOk(outcome: EditOutcome): void {
 }
 
 /**
- * What to show a user of a command that failed: the sentence of the language for a refusal that has a code (sketch.reject.invalidCode.*, the
- * code and numbers are in the error's details), else the error's own English message, which scripts and logs read.
+ * What to show a user of a command that failed: the sentence of the language for a part that comes from a file and for a refusal that has a code
+ * (sketch.reject.invalidCode.*, the code and numbers are in the error's details), else the error's own English message, which scripts and logs read.
  */
 export function commandErrorText(t: Translate, error: CommandError): string {
+  const linked = error.details?.["linked"] as LinkedRefusal | undefined;
+  if (error.details?.["reason"] === "linked" && linked !== undefined) return linkedText(t, linked);
   const code = error.details?.["invalidCode"];
   if (error.code !== "invalid" || typeof code !== "string" || !Object.hasOwn(INVALID_CODES, code)) return error.message;
   const params = error.details?.["invalidParams"];
@@ -59,6 +65,7 @@ export function commandErrorText(t: Translate, error: CommandError): string {
  * not send the request because the same work stopped the engine twice (EngineRefusedError): a caller with a window can say so.
  */
 export function engineFailure(e: unknown, what: string): never {
+  if (e instanceof LinkedPartLocked) throw e;
   const text = e instanceof Error ? e.message : String(e);
   return fail("engine", `${what}: ${text}`, { error: text, ...(isRefused(e) ? { refused: true } : {}) });
 }

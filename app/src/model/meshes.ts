@@ -42,6 +42,15 @@ export interface ModelMeshesOptions {
   log?: (line: string) => void;
 }
 
+/** A STEP or IGES file the engine read: what it says, and the shapes of its bodies. */
+export interface CadFileRead {
+  facts: CadReadResult;
+  /** The shape file of CadReadResult.checksum. */
+  shapeFile: Uint8Array;
+  /** Every shape file of the answer: that one, or with CadReadResult.spaces one for each of them. */
+  shapeFiles: { checksum: string; bytes: Uint8Array }[];
+}
+
 const keyOf = (checksum: string, format: string): string => `${checksum} ${format}`;
 
 /** The files a document names: each mesh step's file and each base step's shape file, every file and format once, in the order of the timeline. */
@@ -119,20 +128,24 @@ export class ModelMeshes {
   /**
    * Gives a STEP or IGES file to the engine (cad.read), which translates it into bodies and answers them with the shape file. The shape file is kept from
    * then on (the engine has it already); the original file is not. Rejects with the engine's error (cad_unreadable with the reason, limit_exceeded, the
-   * engine not running).
+   * engine not running). `places`: a part the file has at several places is read once, with its places (CadReadCommand.places); the bodies of each such part are
+   * then in a shape file of their own, all of them in `shapeFiles`.
    */
-  async readCad(bytes: Uint8Array): Promise<{ facts: CadReadResult; shapeFile: Uint8Array }> {
+  async readCad(bytes: Uint8Array, { places = false }: { places?: boolean } = {}): Promise<CadFileRead> {
     const payload = new Uint8Array(bytes);
     const { message, payload: answer } = await this.link.request(
-      { type: "cad.read", file: { offset: 0, byteLength: payload.byteLength } },
+      { type: "cad.read", file: { offset: 0, byteLength: payload.byteLength }, ...(places ? { places } : {}) },
       { payload: payload.buffer, timeoutMs: CAD_READ_TIMEOUT_MS },
     ).reply;
-    const { offset, byteLength } = message.file;
-    if (answer === null || offset + byteLength > answer.byteLength) throw new Error("cad.read: the answer has no shape file.");
-    const shapeFile = new Uint8Array(answer.slice(offset, offset + byteLength));
-    this.files.set(message.checksum, shapeFile);
-    this.sent.add(keyOf(message.checksum, "brep"));
-    return { facts: message, shapeFile };
+    const shapeFiles = (message.spaces ?? [message]).map(({ checksum, file: { offset, byteLength } }) => {
+      if (answer === null || offset + byteLength > answer.byteLength) throw new Error("cad.read: the answer has no shape file.");
+      return { checksum, bytes: new Uint8Array(answer.slice(offset, offset + byteLength)) };
+    });
+    for (const { checksum, bytes: shapeFile } of shapeFiles) {
+      this.files.set(checksum, shapeFile);
+      this.sent.add(keyOf(checksum, "brep"));
+    }
+    return { facts: message, shapeFile: shapeFiles[0]!.bytes, shapeFiles };
   }
 
   /** Takes over a file of an opened project; the engine gets it with the first model.sync that needs it. Call it before the document is loaded. */

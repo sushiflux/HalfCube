@@ -9,6 +9,7 @@ import { cx } from "../ui/cx.ts";
 import { FloatingMenu, MenuHeading, MenuItem, MenuNote, type MenuAnchor } from "../ui/FloatingMenu.tsx";
 import { Glyph } from "../ui/Glyph.tsx";
 import { Tip } from "../ui/Tip.tsx";
+import type { SceneId } from "./scene-id.ts";
 import type { PaneViewport } from "./types.ts";
 
 /** What the window gives the Home button of a view: the state of the document's start view and what to do with it. */
@@ -16,16 +17,16 @@ export interface HomeMenuProps {
   /** The document has a start view of its own. */
   own: boolean;
   /** True when this view looks along the start view of the document already (setting it again would change nothing). */
-  isStart: (pane: PaneViewport) => boolean;
+  isStart: (pane: PaneViewport<SceneId>) => boolean;
   /** Makes the direction this view looks along the start view of the document. */
-  onSet: (pane: PaneViewport) => void;
+  onSet: (pane: PaneViewport<SceneId>) => void;
   /** Takes the document's own start view away: Home goes back to the isometric direction. */
   onReset: () => void;
 }
 
 const buttonClass = "grid h-7 cursor-pointer place-items-center rounded-ctl text-muted hover:bg-surface-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-primary";
 
-export function HomeButton({ pane, menu }: { pane: PaneViewport; menu: HomeMenuProps | undefined }) {
+export function HomeButton({ pane, menu }: { pane: PaneViewport<SceneId>; menu: HomeMenuProps | undefined }) {
   const t = useT();
   const [at, setAt] = useState<MenuAnchor | null>(null);
   const home = useRef<HTMLButtonElement>(null);

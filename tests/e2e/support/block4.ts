@@ -5,7 +5,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, type AppUnderTest } from "./fixtures.ts";
 import { cameraSettled, clickAt, clientNow } from "./faces.ts";
 import type { Lang } from "./paths.ts";
-import { serializeDocument } from "../../../app/src/document/validate.ts";
+import { reopenWithStored } from "./stored-document.ts";
 
 export type V3 = [number, number, number];
 export type Q = { value: number; unit: "mm" | "deg" };
@@ -187,8 +187,6 @@ export async function frameRow(page: Page, from: V3, to: V3): Promise<void> {
   }
 }
 
-const SESSION_KEY = "halfcube.session.document.2";
-
 /**
  * Reloads the main window with the document as it is now after `change` rewrote it: how a step comes to point at something that no longer exists
  * (a stored face, edge or sketch curve name changed on purpose), the way the program's own session restore brings a document back.
@@ -197,8 +195,7 @@ export async function reloadChanged(app: AppUnderTest, lang: Lang, change: (doc:
   const { page } = app;
   const doc = JSON.parse(JSON.stringify(await snapshot(page))) as { timeline: Record<string, unknown>[] };
   change(doc);
-  await page.evaluate(([key, text]) => sessionStorage.setItem(key!, text!), [SESSION_KEY, serializeDocument(doc as never)]);
-  await page.goto(app.url(`/index.html?screen=main&lang=${lang}`));
+  await reopenWithStored(app, doc, `/index.html?screen=main&lang=${lang}`);
   await expect(page.getByTestId("loading-screen")).toHaveCount(0, { timeout: 60_000 });
   await expect(page.getByTestId("tool-sketch")).toBeEnabled({ timeout: 60_000 });
   await expect.poll(() => page.evaluate(() => Boolean((window as unknown as { __halfcube?: { viewport?: unknown } }).__halfcube?.viewport)), { timeout: 30_000 }).toBe(true);

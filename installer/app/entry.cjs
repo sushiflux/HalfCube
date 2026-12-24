@@ -6,7 +6,7 @@
 // hook argument (--veloapp-*) and expects it to exit quickly without opening a window. run() handles those arguments
 // and ends the process; for a normal start it returns and the program loads.
 const { VelopackApp } = require("velopack");
-const { removeSavedSteps } = require("./remove-saved-steps.cjs");
+const { removeSavedSteps, removeLinkedFiles } = require("./remove-saved-steps.cjs");
 
 // A downloaded update must stay "ready" until the user restarts through the update window or schedules it for exit, and the
 // schedule must be cancellable. Velopack's default would apply a downloaded package at the next start by itself
@@ -25,8 +25,10 @@ function deleteEngineSandboxProfile() {
 }
 
 function beforeUninstall() {
-  // First the quick one, so it is done even if the launcher below takes long
-  removeSavedSteps({ env: process.env, productName: require("./package.json").productName });
+  // First the quick ones, so they are done even if the launcher below takes long
+  const data = { env: process.env, productName: require("./package.json").productName };
+  removeSavedSteps(data);
+  removeLinkedFiles(data);
   deleteEngineSandboxProfile();
 }
 

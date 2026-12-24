@@ -2,7 +2,7 @@
 // is packed, so it is always saved with it (the engine packs only the current version) and a program that reads only the older
 // version refuses the saved file as written by a newer version.
 import { describe, expect, it } from "vitest";
-import { DOCUMENT_FORMAT } from "../../../app/src/engine/generated/protocol.ts";
+import { DOCUMENT_FORMAT, DOCUMENT_FORMAT_OCCURRENCES, DOCUMENT_FORMAT_PLAIN } from "../../../app/src/engine/generated/protocol.ts";
 import { createFileEngine } from "../../../app/src/files/file-engine.ts";
 import type { HalfCubeDocument } from "../../../app/src/document/types.ts";
 import { document, rectangle } from "../../fixtures/engine/cases.ts";
@@ -19,17 +19,32 @@ function engineFor(history: unknown) {
 
 describe("opening a document of an older format version", () => {
   it.each([1, 2])("gives a document of format %i the current format; everything else stays as it was", async (format) => {
-    expect(DOCUMENT_FORMAT).toBe(4);
+    expect(DOCUMENT_FORMAT_PLAIN).toBe(4);
     const old: HalfCubeDocument = { ...document(rectangle(3)), format };
     const { doc } = await engineFor(old).unpack(new Uint8Array([1]));
-    expect(doc.format).toBe(DOCUMENT_FORMAT);
+    expect(doc.format).toBe(DOCUMENT_FORMAT_PLAIN);
     expect({ ...doc, format }).toEqual(old);
   });
 
   it("leaves a document of the current format untouched", async () => {
-    const current: HalfCubeDocument = { ...document(rectangle(3)), format: DOCUMENT_FORMAT };
+    const current: HalfCubeDocument = { ...document(rectangle(3)), format: DOCUMENT_FORMAT_PLAIN };
     const { doc } = await engineFor(current).unpack(new Uint8Array([1]));
     expect(doc).toEqual(current);
+  });
+});
+
+describe("a file with occurrences", () => {
+  const placed: HalfCubeDocument = {
+    ...document(rectangle(3)),
+    format: DOCUMENT_FORMAT_OCCURRENCES,
+    components: [...document(rectangle(3)).components, { id: "h50", name: "Halter", bodies: [] }],
+    occurrences: [{ id: "i51", component: "h50", in: "root" }],
+  };
+
+  it("opens unchanged, and one whose list is empty opens as a document without any", async () => {
+    expect((await engineFor(placed).unpack(new Uint8Array([1]))).doc).toEqual(placed);
+    const { occurrences: _none, ...rest } = placed;
+    expect((await engineFor({ ...placed, occurrences: [] }).unpack(new Uint8Array([1]))).doc).toEqual({ ...rest, format: DOCUMENT_FORMAT_PLAIN });
   });
 });
 
@@ -73,7 +88,7 @@ describe("packing a document of an older format version", () => {
     await createFileEngine(() => client as never).pack(old);
     expect(sent).toHaveLength(1);
     const history = JSON.parse(sent[0]!) as HalfCubeDocument;
-    expect(history.format).toBe(DOCUMENT_FORMAT);
+    expect(history.format).toBe(DOCUMENT_FORMAT_PLAIN);
     expect({ ...history, format: 1 }).toEqual(JSON.parse(JSON.stringify(old)));
     expect(old.format).toBe(1);
   });

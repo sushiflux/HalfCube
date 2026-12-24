@@ -6,6 +6,7 @@
 //   faces           a face of a body
 //   edges           an edge of a body, a curve of a sketch, or an earlier 3D curve (a link of the chain, in the order of the clicks)
 //   points          a point as a construction point takes it (a corner, a sketch point, a construction point, the origin, the centre of a round edge)
+import { idNumber } from "../../document/id-number.ts";
 import { curveElements } from "../../document/sketch-elements.ts";
 import type { Curve3dSurfaceRef, GeomRef } from "../../document/types.ts";
 import { coordinateSystemPartOfRef } from "../../viewport/construction-pick.ts";
@@ -44,7 +45,7 @@ function sketchCurveOf(ref: EntityRef, world: DatumPickWorld): Extract<GeomRef, 
   if (ref.kind !== "sketch") return null;
   const step = world.timeline.find((f) => f.id === ref.sketchId && f.type === "sketch");
   if (step?.type !== "sketch") return null;
-  const curve = curveElements(step.sketch).find((c) => Number(c.id.slice(1)) === ref.entityId);
+  const curve = curveElements(step.sketch).find((c) => idNumber(c.id) === ref.entityId);
   return curve && curve.kind !== "text" ? { kind: "sketchCurve", sketch: step.id, curve: curve.id } : null;
 }
 

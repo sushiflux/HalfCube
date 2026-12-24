@@ -9,7 +9,8 @@ import { bindingRefusalText } from "../../model/expression-texts.ts";
 import { MAX_NAME_LENGTH, type NameError } from "../../model/timeline-edit.ts";
 import { componentBand, componentLine } from "../../theme/component-colours.ts";
 import type { Mode, ThemeKey } from "../../theme/themes.ts";
-import type { TreeRow } from "./tree-model.ts";
+import { contentOf } from "../../model/part-copy.ts";
+import { isAtOrAround, wayUp, type TreeRow } from "./tree-model.ts";
 
 // ---------------------------------------------------------------------------------------------------------------------
 // How the tree draws them
@@ -17,7 +18,9 @@ import type { TreeRow } from "./tree-model.ts";
 /** How the browser tree draws the components of a document that has more than one. */
 export interface TreeAssembly {
   active: string;
-  /** The active component and every one below it: their rows are the band. */
+  /** The place the active component is worked on at ("i7/i3"); "" in the space of the document. */
+  place: string;
+  /** The active component and everything in it, what is placed in it included: their rows are the band. */
   band: ReadonlySet<string>;
   /** The components on the way down to the active one, itself included: their names are not muted. */
   path: ReadonlySet<string>;
@@ -31,7 +34,7 @@ export interface TreeAssembly {
 }
 
 /** Null for a document with one component only: the tree then looks like the tree of a single part. */
-export function treeAssembly(doc: HalfCubeDocument, active: string, theme: ThemeKey, mode: Mode, band: "own" | "uniform"): TreeAssembly | null {
+export function treeAssembly(doc: HalfCubeDocument, active: string, theme: ThemeKey, mode: Mode, band: "own" | "uniform", place = ""): TreeAssembly | null {
   if (doc.components.length <= 1) return null;
   const colors = componentColors(doc);
   const lines = new Map([...colors].map(([id, color]) => [id, componentLine(theme, mode, color)]));
@@ -39,7 +42,7 @@ export function treeAssembly(doc: HalfCubeDocument, active: string, theme: Theme
   for (const f of doc.timeline) counts.set(f.component, (counts.get(f.component) ?? 0) + 1);
   const kids = new Map<string, string[]>();
   for (const c of doc.components) {
-    const parent = parentOf(c);
+    const parent = parentOf(doc, c);
     if (parent !== null) kids.set(parent, [...(kids.get(parent) ?? []), c.id]);
   }
   const steps = new Map<string, number>();
@@ -51,8 +54,9 @@ export function treeAssembly(doc: HalfCubeDocument, active: string, theme: Theme
   count(ROOT_COMPONENT);
   return {
     active,
-    band: new Set(subtreeIds(doc, active)),
-    path: new Set(componentPath(doc, active).map((c) => c.id)),
+    place,
+    band: contentOf(doc, active),
+    path: new Set(wayUp(doc, active, place).map((c) => c.component).reverse()),
     bandLine: lines.get(active)!,
     ground: band === "own" ? componentBand(theme, mode, colors.get(active) ?? null) : null,
     lines,
@@ -60,11 +64,36 @@ export function treeAssembly(doc: HalfCubeDocument, active: string, theme: Theme
   };
 }
 
+/** How a row stands to the active component. */
+export interface RowStanding {
+  /** Part of the band: the row of the active component at the place it is worked on, or below it. */
+  inBand: boolean;
+  active: boolean;
+  /** The name is muted: neither in the band nor on the way down to it. */
+  quiet: boolean;
+}
+
+/** The standing of every row of the tree, in their order. A part that is active has its band at one place only: the others show the same part, but nobody works there. */
+export function rowStandings(rows: readonly TreeRow[], assembly: TreeAssembly | null): RowStanding[] {
+  if (assembly === null) return rows.map((row) => ({ inBand: true, active: (row.component ?? ROOT_COMPONENT) === ROOT_COMPONENT, quiet: false }));
+  let depth = -1;
+  return rows.map((row) => {
+    const component = row.component ?? ROOT_COMPONENT;
+    const place = row.place ?? "";
+    const active = component === assembly.active && place === assembly.place && row.places === undefined;
+    if (active && row.kind === "component") depth = row.depth;
+    else if (depth >= 0 && row.depth <= depth) depth = -1;
+    const inBand = depth >= 0;
+    const onWay = assembly.path.has(component) && isAtOrAround(assembly.place, place) && (row.places === undefined || row.places.some((p) => isAtOrAround(assembly.place, p.path)));
+    return { inBand, active, quiet: !inBand && !onWay };
+  });
+}
+
 /** The tip of a component row: its steps, and what a click and a double-click do. */
-export function componentTip(t: Translate, assembly: TreeAssembly, id: string, name: string): string {
+export function componentTip(t: Translate, assembly: TreeAssembly, id: string, name: string, active = id === assembly.active): string {
   const count = assembly.steps.get(id) ?? 0;
   const words = count === 0 ? t("steps.component.stepsNone", { name }) : count === 1 ? t("steps.component.stepsOne", { name }) : t("steps.component.steps", { name, count });
-  return id === assembly.active ? `${words}, ${t("steps.component.rowActive")}` : `${words}. ${t("steps.component.rowHint")}`;
+  return active ? `${words}, ${t("steps.component.rowActive")}` : `${words}. ${t("steps.component.rowHint")}`;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -81,7 +110,7 @@ export interface ComponentChoice {
 /** Every component in the order of the tree, with its depth and line colour. */
 export function componentChoices(doc: HalfCubeDocument, theme: ThemeKey, mode: Mode): ComponentChoice[] {
   const colors = componentColors(doc);
-  return inTreeOrder(doc.components).map(({ component, level }) => ({ id: component.id, name: component.name, depth: level, line: componentLine(theme, mode, colors.get(component.id) ?? null) }));
+  return inTreeOrder(doc).map(({ component, level }) => ({ id: component.id, name: component.name, depth: level, line: componentLine(theme, mode, colors.get(component.id) ?? null) }));
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -106,7 +135,7 @@ export function nameErrorText(t: Translate, error: NameError | null, draft: stri
 /** What is wrong with a name for a component of the document that exists already. */
 export function renameIssue(t: Translate, doc: HalfCubeDocument, id: string, draft: string): string | null {
   const component = componentOf(doc, id);
-  return component ? nameErrorText(t, componentNameError(doc, parentOf(component), draft, id), draft) : null;
+  return component ? nameErrorText(t, componentNameError(doc, parentOf(doc, component), draft, id), draft) : null;
 }
 
 const nameOf = (doc: HalfCubeDocument, id: string): string => componentOf(doc, id)?.name ?? id;
@@ -125,10 +154,21 @@ export function componentRefusalText(t: Translate, doc: HalfCubeDocument, refusa
       return t("steps.component.dropRoot");
     case "formula_in_use":
       return bindingRefusalText(t, refusal.refusal);
+    case "placed":
+      return t("steps.occurrence.bound", { name: nameOf(doc, refusal.id) });
+    case "other_space":
+      return otherSpaceText(t, doc, refusal.steps);
     case "not_found":
     case "color":
       return t("steps.component.failedTitle");
   }
+}
+
+/** Why something cannot go into another part: the steps that would then work across its border. */
+export function otherSpaceText(t: Translate, doc: HalfCubeDocument, ids: readonly string[]): string {
+  const names = ids.map((id) => quoted(t, doc.timeline.find((f) => f.id === id)?.name ?? id));
+  const steps = names.length > 3 ? `${names.slice(0, 3).join(", ")} …` : listOf(t, names);
+  return t(names.length === 1 ? "steps.occurrence.otherSpaceOne" : "steps.occurrence.otherSpaceMany", { steps });
 }
 
 /** "„A“", "„A“ und „B“", "„A“, „B“ und „C“". */
@@ -169,7 +209,7 @@ export function checkDrop(t: Translate, doc: HalfCubeDocument, what: Dragged, ta
   if (what.kind === "component") {
     const refusal = parentRefusal(doc, what.id, target);
     if (refusal) return { ok: false, same: false, text: componentRefusalText(t, doc, refusal, what.id, target) };
-    if (parentOf(componentOf(doc, what.id)!) === target) return { ok: true, same: true, text: t("steps.component.dropSame", { name, target: into }) };
+    if (parentOf(doc, componentOf(doc, what.id)!) === target) return { ok: true, same: true, text: t("steps.component.dropSame", { name, target: into }) };
   } else if (what.ids.every((id) => componentOfBody(doc, id)?.id === target)) return { ok: true, same: true, text: t("steps.component.dropSame", { name, target: into }) };
   return { ok: true, same: false, text: t("steps.component.dropInto", { name, target: into }) };
 }

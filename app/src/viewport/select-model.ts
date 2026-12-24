@@ -83,9 +83,9 @@ export function combineMode(mods: { shift: boolean; ctrl: boolean }): CombineMod
 }
 
 /** The selection after a pick or region: `hits` in the order they came, no duplicates. */
-export function combineSelection(current: readonly EntityRef[], hits: readonly EntityRef[], mode: CombineMode): EntityRef[] {
+export function combineSelection<Id>(current: readonly EntityRef<Id>[], hits: readonly EntityRef<Id>[], mode: CombineMode): EntityRef<Id>[] {
   const seen = new Set<string>();
-  const unique: EntityRef[] = [];
+  const unique: EntityRef<Id>[] = [];
   for (const r of hits) {
     const k = refKey(r);
     if (!seen.has(k)) {
@@ -102,7 +102,7 @@ export function combineSelection(current: readonly EntityRef[], hits: readonly E
 // --- the hits under the pointer ------------------------------------------------------------------------------------
 
 /** One thing under the pointer: what a pick would return, and whether something solid is in front of it. */
-export interface HitEntry extends PickResult {
+export interface HitEntry<Id = string> extends PickResult<Id> {
   hidden: boolean;
 }
 
@@ -148,7 +148,7 @@ export interface SelectionCounts {
   total: number;
 }
 
-export function countSelection(refs: readonly EntityRef[]): SelectionCounts {
+export function countSelection<Id>(refs: readonly EntityRef<Id>[]): SelectionCounts {
   const c: SelectionCounts = { component: 0, body: 0, face: 0, edge: 0, vertex: 0, sketch: 0, other: 0, total: refs.length };
   for (const r of refs) {
     if (r.kind === "component") c.component++;

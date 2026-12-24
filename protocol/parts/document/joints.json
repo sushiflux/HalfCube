@@ -1,0 +1,49 @@
+{
+  "$comment": "Joints: two parts of an assembly connected so that one moves on the other (HalfCubeDocument.joints in protocol/engine-protocol.json). A part of protocol/engine-protocol.json: the generator merges it (see the header of protocol/generate.mjs).",
+  "documentTypes": {
+    "JointSide": {
+      "doc": "One side of a joint: a part and the geometry of it the joint stands on. The geometry gives a frame (a point, the axis Z and the direction X) in the coordinates of that part; the application works it out from the last rebuild, never from the part's first position.",
+      "fields": {
+        "path": { "type": "array", "items": { "type": "string" }, "doc": "The occurrences on the way from the space of the joint to the part this side lies on, from the outside in: the first one lies in the space of Joint.in and is the part the joint moves or holds; each further one lies in the space of the component of the one before (bad_document otherwise). Empty: the geometry of the space of the joint itself, which stays where it is. An occurrence the document does not have is bad_document." },
+        "ref": { "ref": "GeomRef", "doc": "The geometry the side stands on, with the persistent names steps use, in the space of the component of the last occurrence of path (the space of the joint when path is empty): its origin planes, axes and point, a construction step, a face, edge or corner of a body, a point or curve of a sketch. Never geometry of another space. A reference that names nothing of that space, or that the last rebuild cannot find, is a lost reference: the joint is not applied and its parts stay where they are; that is no error of the document." },
+        "x": { "ref": "Vec3", "optional": true, "doc": "The direction X of the frame, in the same coordinates, stored when the joint is made so that the frame never turns about its axis when the geometry changes; made perpendicular to the axis whenever the joint is applied. Finite and not the zero vector (bad_document otherwise). Absent: worked out from the axis alone." }
+      }
+    },
+    "JointLimit": {
+      "doc": "How far one value of a joint may go, and where it rests, in the unit of the value (mm for a distance, degrees for an angle). Every field is optional: a missing min or max is no limit on that side. min is not above max (bad_document otherwise); a distance is at most maxModelExtentMm in absolute value (limit_exceeded otherwise). A value outside its limits is no error of the document: the application cuts it to them when the joint is moved.",
+      "fields": {
+        "min": { "type": "number", "optional": true, "doc": "The lowest value. Absent: no limit below." },
+        "max": { "type": "number", "optional": true, "doc": "The highest value. Absent: no limit above." },
+        "rest": { "type": "number", "optional": true, "doc": "The value of the rest position, cut to min and max when it is used. Absent: 0." }
+      }
+    },
+    "JointLink": {
+      "doc": "A joint that follows another one: its one value is ratio times the one value of the joint it follows, and moving either moves the other. Both joints have exactly one value (revolute or slider), the followed one is another joint of the document that follows none itself (bad_document otherwise).",
+      "fields": {
+        "joint": { "type": "string", "doc": "Id of the joint it follows." },
+        "ratio": { "type": "number", "doc": "Value of this joint per unit of the value of the followed one, in the units of the two values (degrees or mm); finite and not 0 (bad_document otherwise). 1: the same value; -1: the opposite way; 2: twice as far." }
+      }
+    },
+    "Joint": {
+      "doc": "Two parts of an assembly connected so that one moves on the other: side b sits on side a like this: the frame of a, turned half about its X axis when flip is set (the Z axes then face each other), then asBuilt, or the offset along Z and the angle about Z, then the motion of the kind with its values, then the inverse of the frame of b. A rigid joint is computed like every other one; parts are never merged. A joint lies in a component and works in that component's space: it joins two parts of that space, or one part with the geometry of the space itself. Neither side may be the part of the other (bad_document).",
+      "fields": {
+        "id": { "type": "string", "doc": "Kind letter j plus a number from the document counter nextId (j12); unique in the whole document, never reused. Not empty (bad_document otherwise)." },
+        "name": { "type": "string", "doc": "The name the user sees in the folder of joints of the component." },
+        "in": { "type": "string", "doc": "Id of the component the joint belongs to (root: the top one); its space is the joint's space, and the browser shows the joint in the folder of joints of that component. An unknown id is bad_document." },
+        "kind": { "type": "string", "enum": ["rigid", "revolute", "slider", "cylindrical", "pinSlot", "planar", "ball"], "doc": "rigid: no motion. revolute: a turn about Z. slider: a move along Z. cylindrical: a move along Z and a turn about it. pinSlot: a move along X and a turn about Z through the moved point. planar: a move along X and Y and a turn about Z. ball: any turn about the point." },
+        "a": { "ref": "JointSide", "doc": "The side the other one sits on." },
+        "b": { "ref": "JointSide", "doc": "The side that sits on a." },
+        "moves": { "type": "string", "enum": ["a", "b"], "doc": "The side whose part moved when the joint was made; the part of the other side stayed. When nothing holds the parts of a group of joints in place (no fixed occurrence, no geometry of the space), the part of the other side of the joint with the lowest id stays where it is." },
+        "flip": { "type": "boolean", "const": true, "optional": true, "doc": "The other of the two positions (chosen with Tab when the joint is made): the frame of a is turned half about its X axis, so the Z axes of the two sides face each other. Absent: not turned." },
+        "offset": { "type": "number", "optional": true, "doc": "Distance along Z between the two frames, in mm, at most maxModelExtentMm in absolute value (limit_exceeded otherwise). Absent: 0. Not together with asBuilt (bad_document)." },
+        "angle": { "type": "number", "optional": true, "doc": "Turn about Z between the two frames, in degrees. Absent: 0. Not together with asBuilt (bad_document)." },
+        "asBuilt": { "ref": "OccurrencePlace", "optional": true, "doc": "Made as built: the parts stayed where they were, and this is where frame b lay in the (flipped) frame a at that moment, at values all 0. It takes the place of offset and angle, and also holds a shift or a tilt they could not. The turn is a unit quaternion within 1e-6 (bad_document otherwise); the move is within maxModelExtentMm (limit_exceeded otherwise). Absent: not as built." },
+        "values": { "type": "array", "items": { "type": "number" }, "doc": "Where the joint stands now, one value per degree of freedom in this order: rigid none; revolute the angle; slider the distance; cylindrical the distance and the angle; pinSlot the distance along X and the angle; planar the distances along X and Y and the angle; ball the turn as a rotation vector (axis times angle). Distances in mm, each at most maxModelExtentMm in absolute value (limit_exceeded otherwise), angles in degrees. Another count than the kind has is bad_document." },
+        "limits": { "type": "array", "items": { "ref": "JointLimit" }, "optional": true, "doc": "The limits and the rest position of each value, in the order of values; as many entries as values (bad_document otherwise), none for a ball (bad_document otherwise). Absent: no limits, the rest position at 0." },
+        "suppressed": { "type": "boolean", "const": true, "optional": true, "doc": "The joint holds nothing: it is not applied, its parts stay where they are stored, and it keeps its values for when it is switched on again. Absent: it holds." },
+        "hidden": { "type": "boolean", "const": true, "optional": true, "doc": "The eye of the joint is off: its sign is not shown in the view. The joint holds all the same. Absent: shown." },
+        "link": { "ref": "JointLink", "optional": true, "doc": "The joint follows another one in a ratio. Absent: it moves on its own." }
+      }
+    }
+  }
+}

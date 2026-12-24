@@ -1,0 +1,72 @@
+{
+  "$same": [
+    "steps.video.error.fileLabel"
+  ],
+  "steps": {
+    "video": {
+      "button": "Esporta video",
+      "buttonTip": "Salva l'animazione come video",
+      "unavailableDesktop": "I video sono disponibili solo nel programma desktop.",
+      "unavailableView": "La vista 3D si sta ancora avviando.",
+      "unavailableEmpty": "Nell'animazione non si muove ancora nulla.",
+      "title": "Esporta video",
+      "size": "Dimensioni",
+      "rate": "Immagini al secondo",
+      "rateHint": "Con {size} sono possibili solo 30 immagini al secondo. Windows potrebbe non riprodurne di più.",
+      "content": "Contenuto",
+      "contentThis": "Questa animazione",
+      "contentAll": "Tutte di seguito",
+      "thisEmpty": "In questa animazione non si muove ancora nulla.",
+      "onlyOne": "Non c'è un'altra animazione in cui si muove qualcosa.",
+      "fileSize": "Dimensione del file",
+      "fileSizeAbout": "circa {size}",
+      "start": "Esporta video",
+      "saveTitle": "Salva video",
+      "filterName": "Video MP4",
+      "preparing": "Preparazione",
+      "percent": "{percent} %",
+      "remainingSeconds": "ancora circa {count} s",
+      "remainingMinutes": "ancora circa {count} min",
+      "again": "La scheda grafica non è riuscita a scrivere il video. Ricomincia senza di essa e dura un po' di più.",
+      "stopped": "Annullato. Nessun video è stato salvato.",
+      "stopTitle": "Annullare il video?",
+      "stopText": "Il video incompleto viene rimosso. Un file precedente con questo nome resta invariato.",
+      "stopConfirm": "Annulla il video",
+      "stopKeep": "Continua",
+      "saved": "Video salvato",
+      "savedAs": "{name}, {size}",
+      "reveal": "Mostra nella cartella",
+      "revealFailed": "Impossibile aprire la cartella: {message}",
+      "close": "Chiudi",
+      "retry": "Riprova",
+      "error": {
+        "fileLabel": "File",
+        "systemLabel": "Messaggio",
+        "e009": {
+          "headline": "{name} non è stato esportato: questa impostazione non è possibile",
+          "text": "Dimensioni, immagini al secondo o durata non vanno insieme. Non è stato salvato nulla. Scegli altre dimensioni o esporta le animazioni una per una."
+        },
+        "e010": {
+          "headline": "{name} non è stato esportato: nessun codificatore H.264",
+          "text": "Questo computer non può scrivere un video H.264 di queste dimensioni, né con la scheda grafica né senza. Non è stato salvato nulla. Scegli dimensioni più piccole o 30 immagini al secondo."
+        },
+        "e011": {
+          "headline": "{name} non è stato completato: il codificatore si è interrotto",
+          "text": "Non è stato possibile scrivere il video, né con la scheda grafica né senza. Il video incompleto è stato rimosso, un file precedente con questo nome è invariato. Scegli dimensioni più piccole o riprova; se non basta, segnala l'errore."
+        },
+        "e012": {
+          "headline": "{name} non è stato completato: un'immagine non si è potuta disegnare",
+          "text": "La vista 3D del video ha segnalato un errore; spesso alla scheda grafica manca memoria. Il video incompleto è stato rimosso, un file precedente con questo nome è invariato. Chiudi altri programmi che mostrano 3D o scegli dimensioni più piccole."
+        },
+        "e013": {
+          "headline": "{name} non è stato completato: la scheda grafica è mancata per un momento",
+          "text": "Il sistema ha reimpostato la scheda grafica, per esempio per un nuovo driver o per un sovraccarico. Il video incompleto è stato rimosso, un file precedente con questo nome è invariato. Il tuo documento non è interessato. Esporta di nuovo il video."
+        },
+        "e014": {
+          "headline": "{name} non è stato esportato: un movimento non si è potuto calcolare",
+          "text": "Il motore di calcolo di {product} non ha risposto quando doveva muovere parti collegate. Non è stato salvato nulla. Riproduci l'animazione una volta e poi esporta di nuovo il video."
+        }
+      }
+    }
+  }
+}

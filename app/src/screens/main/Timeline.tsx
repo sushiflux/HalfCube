@@ -30,6 +30,8 @@ import { GroupStrip } from "./TimelineGroups.tsx";
 import { TimelineTransport } from "./TimelineTransport.tsx";
 import { isGroupKey, markerKey, markerPosition, markerStepAt } from "./timeline-edit-model.ts";
 import { beforeOfGap, keyGap, keyGapOfGroup, layoutTimeline, type LayoutGroup, type LayoutMember } from "./timeline-layout.ts";
+import { foldParts, partRuns, positionPastParts, positionsInParts, type TimelinePart } from "./timeline-parts.ts";
+import { PartStrip } from "./TimelinePartStrip.tsx";
 import { MARKER_WIDTH, scrollForMarker } from "./timeline-marker-model.ts";
 import { placeOf } from "./timeline-track-dom.ts";
 import type { SubStep, TimelineStep } from "./timeline-model.ts";
@@ -73,6 +75,10 @@ export interface TimelineProps {
   assembly?: TimelineAssembly | undefined;
   /** Editing the steps: the menu, renaming, deleting and the rollback marker. Without it the timeline only shows the steps. */
   edit?: TimelineEditProps | undefined;
+  /** The parts from a file, by the ids of their steps: each shows as one sign. */
+  parts?: ReadonlyMap<string, TimelinePart> | undefined;
+  /** Double-click or menu on such a sign. */
+  onOpenPart?: ((component: string) => void) | undefined;
 }
 
 type Translate = ReturnType<typeof useT>;
@@ -233,6 +239,8 @@ interface RollMarkerProps {
   onBlocked: () => void;
   /** Enter on the marker starts or pauses the playback (the Space bar is reserved for "repeat the last action"). */
   onPlay: () => void;
+  /** The positions between two steps of one part from a file: the marker passes them. */
+  skip: ReadonlySet<number>;
 }
 
 /**
@@ -240,7 +248,7 @@ interface RollMarkerProps {
  * (one command, one undo step) when the button is let go; Esc, or letting go where it stood, changes nothing. Keyboard: Left and Right move it one
  * step, Home and End to the ends (each key is one move).
  */
-function RollMarker({ position, ids, names, track, onMove, blocked, onBlocked, onPlay }: RollMarkerProps) {
+function RollMarker({ position, ids, names, track, onMove, blocked, onBlocked, onPlay, skip }: RollMarkerProps) {
   const t = useT();
   const el = useRef<HTMLSpanElement>(null);
   const [drag, setDrag] = useState<{ index: number; left: number } | null>(null);
@@ -350,9 +358,10 @@ function RollMarker({ position, ids, names, track, onMove, blocked, onBlocked, o
               onPlay();
               return;
             }
-            const next = markerKey(event.key, position, count);
-            if (next === null) return;
+            const wanted = markerKey(event.key, position, count);
+            if (wanted === null) return;
             event.preventDefault();
+            const next = positionPastParts(position, wanted, skip);
             if (next === position) return;
             if (blocked !== null) {
               onBlocked();
@@ -382,8 +391,9 @@ function RollMarker({ position, ids, names, track, onMove, blocked, onBlocked, o
 
 const NO_GROUPS: readonly never[] = [];
 const NO_OPEN: ReadonlySet<string> = new Set();
+const NO_PARTS: ReadonlyMap<string, TimelinePart> = new Map();
 
-export function Timeline({ steps, labels, componentName, expanded, selectedStepId, selectedSubId, editingId, onToggle, onSelectStep, onSelectSub, onOpenSketch, onOpenExtrude, assembly, edit }: TimelineProps) {
+export function Timeline({ steps, labels, componentName, expanded, selectedStepId, selectedSubId, editingId, onToggle, onSelectStep, onSelectSub, onOpenSketch, onOpenExtrude, assembly, edit, parts = NO_PARTS, onOpenPart }: TimelineProps) {
   const t = useT();
   const track = useRef<HTMLDivElement>(null);
   const ids = steps.map((s) => s.featureId);
@@ -391,13 +401,14 @@ export function Timeline({ steps, labels, componentName, expanded, selectedStepI
   const renaming = edit?.renamingId ? steps.find((s) => s.featureId === edit.renamingId) : undefined;
   const grouping = edit?.grouping;
   const groups = grouping?.groups ?? NO_GROUPS;
-  const items = layoutTimeline(steps, groups, grouping?.open ?? NO_OPEN, position);
+  const open = grouping?.open ?? NO_OPEN;
+  const items = foldParts(layoutTimeline(steps, groups, open, position), parts, open, position);
   const picked = grouping?.picked ?? [];
   const drag = useTimelineDrag({ track, ids, move: edit?.move });
   const lifted = new Set(drag.view?.ids ?? []);
   const renamingGroup = grouping?.renamingId ? groups.find((g) => g.id === grouping.renamingId) : undefined;
 
-  const marker = edit && steps.length > 0 ? <RollMarker key="marker" position={position} ids={ids} names={steps.map((s) => s.label)} track={track} onMove={edit.onMarker} blocked={edit.markerBlocked} onBlocked={edit.onMarkerBlocked} onPlay={edit.play.onToggle} /> : null;
+  const marker = edit && steps.length > 0 ? <RollMarker key="marker" position={position} ids={ids} names={steps.map((s) => s.label)} track={track} onMove={edit.onMarker} blocked={edit.markerBlocked} onBlocked={edit.onMarkerBlocked} onPlay={edit.play.onToggle} skip={positionsInParts(ids, parts)} /> : null;
   const behind = edit ? position : steps.length;
 
   /** A click on a step: Shift chooses a range from the selected step, Ctrl one more or one less; a plain click selects it alone. */
@@ -449,15 +460,17 @@ export function Timeline({ steps, labels, componentName, expanded, selectedStepI
 
   const stepItem = (member: LayoutMember, group: LayoutGroup | undefined): React.ReactNode => {
     const { step, index } = member;
+    // A step of a part from a file is only looked at: it is not moved, and nothing is dropped between it and the next one.
+    const inPart = group?.part !== undefined;
     const selected = step.featureId === selectedStepId;
     const editing = step.featureId === editingId;
     const attrs = {
       role: "listitem",
-      "data-step-item": step.featureId,
-      "data-pos-first": index,
-      "data-pos-last": index + 1,
+      "data-step-item": inPart ? undefined : step.featureId,
+      "data-pos-first": inPart ? undefined : index,
+      "data-pos-last": inPart ? undefined : index + 1,
       // The first step of an unfolded group has no gap of its own: the strip's edge is the gap before the group.
-      "data-gap-before": group && index === group.first ? undefined : index,
+      "data-gap-before": inPart || (group && index === group.first) ? undefined : index,
       // A step inside the strip of an unfolded group touches its neighbours: the marker lies on the line between them.
       "data-in-group": group !== undefined ? "" : undefined,
       "data-lifted": lifted.has(step.featureId) || undefined,
@@ -466,7 +479,7 @@ export function Timeline({ steps, labels, componentName, expanded, selectedStepI
     } as const;
     // The stroke in the colour of the component, inside the lower edge of the step's box.
     const stroke = assembly ? <span aria-hidden="true" data-testid={`timeline-stroke-${step.featureId}`} style={{ background: assembly.strokeOf(step) }} className={cx("pointer-events-none absolute bottom-0 h-[3px]", group ? "right-0 left-0" : "right-px left-px rounded-b-sm")} /> : null;
-    const common = { ...(assembly ? { tip: assembly.describe(step) } : {}), step, labels, selected, editing, edit, picked: picked.includes(step.featureId), blink: drag.blink === step.featureId, onSelect: (event: React.MouseEvent) => choose(step, event), onPress: edit && !step.draft ? press(step) : undefined, onArrange: arrangeStep(step) };
+    const common = { ...(assembly ? { tip: assembly.describe(step) } : {}), step, labels, selected, editing, edit, picked: picked.includes(step.featureId), blink: drag.blink === step.featureId, onSelect: (event: React.MouseEvent) => choose(step, event), onPress: edit && !step.draft && !inPart ? press(step) : undefined, onArrange: inPart ? undefined : arrangeStep(step) };
     if (step.kind !== "sketch") {
       return (
         <div {...attrs}>
@@ -514,6 +527,45 @@ export function Timeline({ steps, labels, componentName, expanded, selectedStepI
   const failedText = (group: LayoutGroup): string =>
     [t(group.failed.length === 1 ? "steps.timeline.groupFailedOne" : "steps.timeline.groupFailedMore", { name: group.name, count: group.failed.length }), ...group.failed.map((s) => stateText(t, s, edit))].join(" ");
 
+  /** A part from a file as one item of the row (or of a group of the user). */
+  const partItem = (g: LayoutGroup, within: LayoutGroup | undefined): React.ReactNode => {
+    const whole = g.members.every((m) => lifted.has(m.step.featureId));
+    return (
+      <div key={g.id} role="none" className="contents">
+        <div
+          role="listitem"
+          // One item for the marker and the drag, folded or not: nothing goes between its steps.
+          data-step-item={g.id}
+          data-pos-first={g.first}
+          data-pos-last={g.last + 1}
+          data-gap-before={within && g.first === within.first ? undefined : g.first}
+          data-in-group={within ? "" : undefined}
+          data-lifted={whole || undefined}
+          className="flex flex-none data-[lifted]:rounded-sm data-[lifted]:outline-1 data-[lifted]:outline-dashed data-[lifted]:outline-muted data-[lifted]:[&>*]:invisible"
+        >
+          <PartStrip
+            group={g}
+            file={g.part!.file}
+            chosen={!g.open && g.members.some((m) => m.step.featureId === selectedStepId)}
+            failedText={g.failed.length > 0 && !g.open ? failedText(g) : null}
+            onToggle={() => grouping?.onToggle(g.id)}
+            onOpen={() => onOpenPart?.(g.id)}
+            onKey={within ? () => undefined : arrangeGroup(g)}
+            onPress={edit ? pressGroup(g) : undefined}
+            strokes={assembly ? [...new Set(g.members.map((m) => assembly.strokeOf(m.step)))] : undefined}
+            highlighted={assembly !== undefined && g.members.some((m) => assembly.highlighted.has(m.step.featureId))}
+          >
+            {g.members.map((m) => (
+              <div key={m.step.featureId} role="none" className="contents">
+                {stepItem(m, g)}
+              </div>
+            ))}
+          </PartStrip>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <section
       aria-label={t("main.timeline.label")}
@@ -544,6 +596,7 @@ export function Timeline({ steps, labels, componentName, expanded, selectedStepI
             );
           }
           const g = item.group;
+          if (g.part) return partItem(g, undefined);
           const whole = g.members.every((m) => lifted.has(m.step.featureId));
           const strip = (
             <GroupStrip
@@ -559,11 +612,15 @@ export function Timeline({ steps, labels, componentName, expanded, selectedStepI
               strokes={assembly ? [...new Set(g.members.map((m) => assembly.strokeOf(m.step)))] : undefined}
               highlighted={assembly !== undefined && g.members.some((m) => assembly.highlighted.has(m.step.featureId))}
             >
-              {g.members.map((m) => (
-                <div key={m.step.featureId} role="none" className="contents">
-                  {stepItem(m, g)}
-                </div>
-              ))}
+              {partRuns(g.members, parts, open, position).map((run) =>
+                run.kind === "part" ? (
+                  partItem(run.group, g)
+                ) : (
+                  <div key={run.member.step.featureId} role="none" className="contents">
+                    {stepItem(run.member, g)}
+                  </div>
+                ),
+              )}
             </GroupStrip>
           );
           return (

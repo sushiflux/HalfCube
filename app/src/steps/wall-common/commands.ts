@@ -46,7 +46,7 @@ function curvesOf(ctx: CommandContext, featureId: string | null, p: Params, befo
   const sketchPart: GeomRef[] = sketch !== undefined && p.curves !== undefined ? p.curves.map((curve): GeomRef => ({ kind: "sketchCurve", sketch, curve })) : keep("sketchCurve");
   let edgePart: GeomRef[] = keep("bodyEdge");
   if (p.edges !== undefined) {
-    const offered = bodiesBefore(ctx.store.getSnapshot(), featureId);
+    const offered = bodiesBefore(ctx.store.getSnapshot(), featureId, ctx.store.activeComponent);
     const seen = new Set<string>();
     edgePart = p.edges.map((e, i): GeomRef => {
       if (!offered.includes(e.body)) {
@@ -73,7 +73,7 @@ function curvesOf(ctx: CommandContext, featureId: string | null, p: Params, befo
 
 /** The body the wall is joined to: the one named, else (for a new step) the first one an earlier step made. */
 function bodyOf(ctx: CommandContext, featureId: string | null, p: Params, before: string | null): string {
-  const offered = bodiesBefore(ctx.store.getSnapshot(), featureId);
+  const offered = bodiesBefore(ctx.store.getSnapshot(), featureId, ctx.store.activeComponent);
   const body = p.body ?? before ?? offered[0];
   if (body === undefined) return fail("refused", "The document has no body a wall could be joined to.", { reason: "no_body" });
   if (!offered.includes(body)) return fail("refused", `The body "${body}" is not made by a step before this one.`, { reason: "target_not_before", id: body });

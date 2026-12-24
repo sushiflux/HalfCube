@@ -38,7 +38,7 @@ function useThreadStep(ctx: StepUiContext): StepCommandUi {
   const state = useSyncExternalStore(command.subscribe, command.getState);
   const running = state.phase !== "idle";
 
-  const hasBody = bodiesBefore(doc, null).length > 0;
+  const hasBody = bodiesBefore(doc, null, model.document.activeComponent).length > 0;
   const unavailable = !engineReady ? t("main.toolbar.engineNotReady") : !hasBody && !running ? t("steps.thread.noBody") : null;
 
   const bodies = useRef(modelView.bodies);

@@ -57,6 +57,8 @@ export interface PlanContext {
   readonly view: ModelView;
   /** The id of the active component (what a dialog makes goes there); absent: the top one. */
   readonly activeComponent?: string;
+  /** The place of it that is worked at (document/active-place.ts); absent: the space of the document. */
+  readonly activePlace?: string;
 }
 
 /** The words and the number format of the window, for a kind that puts text into what it draws (a card beside a mark). */

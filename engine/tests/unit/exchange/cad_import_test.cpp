@@ -33,6 +33,8 @@
 
 #include <chrono>
 #include <cmath>
+#include <fstream>
+#include <iterator>
 #include <numbers>
 #include <set>
 #include <sstream>
@@ -298,6 +300,36 @@ TEST_CASE("cad import: in a file of another program every part of an assembly is
     CHECK(read.facts.bbox.max.x == doctest::Approx(252.0).epsilon(1e-6));
 }
 
+TEST_CASE("cad import: with places, a part of another program's file that is there more than once is one component with its places") {
+    ForeignStep file;
+    const TDF_Label top = file.assembly("Maschine"), frame = file.assembly("Rahmen"), screw = file.part("Schraube", 3.0), plate = file.part("Platte", 20.0);
+    file.place(frame, plate, 0);
+    file.place(frame, screw, 5);
+    file.place(frame, screw, 15);
+    file.place(top, frame, 0);
+    file.place(top, frame, 100);
+    file.place(top, screw, 50);
+    const Bytes bytes = file.write();
+    const exchange::ImportedCad got = exchange::readCad(bytes, kNever, true);
+    CHECK(pathsOf(got.facts) == std::vector<std::string>{"Maschine", "Rahmen", "Schraube", "Rahmen/Platte"});
+    CHECK(placesOf(got.facts) == std::vector<std::string>{"Rahmen/Platte | Platte", "Schraube | Schraube"});
+    REQUIRE(got.facts.occurrences);
+    std::vector<std::string> places;
+    for (const auto& o : *got.facts.occurrences) {
+        const auto& names = *got.facts.components;
+        places.push_back(names.at(static_cast<std::size_t>(o.component)).name + " in " + names.at(static_cast<std::size_t>(o.in.value())).name + " " +
+                         std::to_string(std::lround(o.at ? o.at->move.x : 0.0)));
+    }
+    CHECK(places == std::vector<std::string>{"Rahmen in Maschine 0", "Rahmen in Maschine 100", "Schraube in Maschine 50", "Schraube in Rahmen 5", "Schraube in Rahmen 15"});
+    REQUIRE(got.spaces.size() == 2);
+    CHECK(got.spaces[0].component == 1);
+    CHECK(got.spaces[1].component == 2);
+    // Told where they were built, not where the file puts them.
+    CHECK(got.facts.bbox.max.x == doctest::Approx(20.0).epsilon(1e-6));
+    // The same file without places: five screws, two frames and two plates.
+    CHECK(exchange::readCad(bytes, kNever).bodies.size() == 7);
+}
+
 TEST_CASE("cad import: parts at the top of a file are bodies without a component") {
     ForeignStep f;
     f.part("A", 5);
@@ -445,6 +477,38 @@ TEST_CASE("cad import: an IGES file whose records do not have the fixed columns 
     sequence[lineStart(6) + 79] = sequence[lineStart(6) + 79] == '9' ? '1' : static_cast<char>(sequence[lineStart(6) + 79] + 1);
     refused(sequence, "a wrong sequence number");
     refused(good.substr(0, good.rfind('T') - 72), "no terminate section");
+}
+
+TEST_CASE("cad import: a STEP file with two entities of one number is refused before the kernel reads it") {
+    const Model m;
+    const std::string good = textOf(exporting::writeStep(m.bodies(false), std::nullopt, kNever));
+    CHECK_NOTHROW(exchange::checkStepNumbers(bytesOf(good)));
+    const auto refused = [](const std::string& text) {
+        try {
+            exchange::checkStepNumbers(bytesOf(text));
+        } catch (const EngineError& e) {
+            CHECK(e.code() == std::string(protocol::err::kCadUnreadable));
+            return true;
+        }
+        return false;
+    };
+    const auto data = [](const std::string& entities) { return "ISO-10303-21;\nHEADER;\nENDSEC;\nDATA;\n" + entities + "ENDSEC;\nEND-ISO-10303-21;\n"; };
+    CHECK_FALSE(refused(data("#2=A(#1);\n#1=B();\n#30 = C('',#2);\n")));
+    CHECK(refused(data("#2=A(#1);\n#1=B();\n#2 = C('');\n")));
+    CHECK(refused(data("#7=A();#007\t =B();")));
+    // Not an entity: in a text, in a comment, a reference, after the end of the file.
+    CHECK_FALSE(refused(data("#1=A('it''s #1=B();');\n/* #1=C(); */\n#2=D(#1,#1);\n") + "#1=E();"));
+    CHECK_FALSE(refused(data("#1=A('a''', 'b #1=','#1=');\n")));
+    // A text or a comment that never ends, and an empty file.
+    for (const char* open : {"#1=A('", "#1=A(); /* #1=", "#", ""}) CHECK_FALSE(refused(open));
+
+    // The file the kernel's reader did not come back from, depending on what its memory held before.
+    std::ifstream in(std::string(HC_ENGINE_FIXTURES_DIR) + "/step-number-twice.stp", std::ios::binary);
+    const std::string stored((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    REQUIRE(stored.size() > 1000);
+    const EngineError e = failure([&] { exchange::readCad(bytesOf(stored), kNever); });
+    CHECK(e.code() == std::string(protocol::err::kCadUnreadable));
+    CHECK(std::string(e.what()).find("#337") != std::string::npos);
 }
 
 TEST_CASE("cad import: the IGES source survives a reader that stops early and many reads after each other") {
@@ -640,7 +704,7 @@ TEST_CASE("cad import: the shape files of a history are packed into the project 
     const Bytes shapeFile = exchange::writeShapeFile({m.box, m.rod});
     const std::string checksum = file::sha256Hex(shapeFile);
     Json doc = cadDocument(checksum);
-    doc["format"] = static_cast<int>(protocol::kDocumentFormat);
+    doc["format"] = static_cast<int>(protocol::kDocumentFormatPlain);
     const std::string historyText = doc.dump();
     const Bytes history(historyText.begin(), historyText.end());
     const file::PackedProject packed = file::packProject(history, std::nullopt, {file::MeshFile{checksum, shapeFile}});

@@ -1,4 +1,4 @@
-// The program's own clipboard for Ctrl+C / Ctrl+V. It holds WHAT was copied, never the copy itself: the ids of the bodies, or the ids of the
+// The program's own clipboard for Ctrl+C / Ctrl+V. It holds WHAT was copied, never the copy itself: the ids of the bodies, the component of a part, or the ids of the
 // sketch elements and the sketch they belong to. A paste reads those from the document as it is then ("the copy refers to the state at the time of pasting"),
 // so a body that was changed after Ctrl+C is pasted as it is now, and one that is gone is named in a calm message instead of pasting stale geometry.
 //
@@ -10,6 +10,8 @@ import type { DocumentStore } from "../document/store.ts";
 export type ClipboardContent =
   /** Whole bodies: their ids, and their names as they were when copied (for the message when they are gone). */
   | { kind: "bodies"; ids: readonly string[]; names: readonly string[] }
+  /** A whole part, which a paste puts in once more: its component, its name when it was copied, and the place that was copied (the ids of the occurrences on the way). */
+  | { kind: "part"; component: string; name: string; path: string }
   /** Sketch elements of one sketch (the points, curves and patterns the selection stood for). */
   | { kind: "sketch"; sketchId: string; ids: readonly string[] };
 

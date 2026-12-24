@@ -1,0 +1,76 @@
+{
+  "main": {
+    "animationTools": {
+      "openClose": {
+        "label": "Abrir y cerrar",
+        "tip": "La conexión elegida se abre y se vuelve a cerrar",
+        "noJoints": "Abrir y cerrar necesita una conexión móvil. Créala en Diseño con «Conectar».",
+        "choose": "Primero haz clic en la pieza que se abrirá y se cerrará.",
+        "notMovable": "{name} no tiene ninguna conexión móvil."
+      },
+      "explode": {
+        "label": "Explosionar",
+        "tip": "Las piezas se separan",
+        "nothing": "Aquí no hay nada que pueda separarse."
+      },
+      "assemble": {
+        "label": "Ensamblar",
+        "tip": "Las piezas se juntan"
+      },
+      "turntable": {
+        "label": "Plato giratorio",
+        "tip": "La cámara da una vuelta completa"
+      },
+      "view": {
+        "label": "Vista",
+        "tip": "La cámara va a una vista guardada",
+        "menu": "Vistas guardadas",
+        "none": "Guarda primero una vista. Después podrás elegirla aquí.",
+        "field": "Vista: {name}"
+      },
+      "text": {
+        "label": "Texto",
+        "tip": "Una línea de texto sobre la vista",
+        "new": "Texto nuevo",
+        "field": "Contenido del texto",
+        "empty": "Un texto necesita al menos un carácter.",
+        "quoted": "«{text}»"
+      },
+      "fade": {
+        "label": "Ocultar",
+        "tip": "Las piezas elegidas desaparecen o vuelven a aparecer",
+        "choose": "Primero haz clic en la pieza que debe desaparecer.",
+        "field": "Ocultar o mostrar",
+        "out": "Ocultar",
+        "in": "Mostrar"
+      },
+      "added": "{name}: movimiento añadido.",
+      "full": "En esta animación ya no cabe otro movimiento.",
+      "trail": {
+        "label": "Trayectoria",
+        "of": "El recorrido de {name}. Haz clic en otra pieza para ver el suyo.",
+        "none": "Todavía no se mueve nada cuyo recorrido se pueda mostrar."
+      },
+      "tree": {
+        "node": "Animaciones",
+        "nodeLabel": "Animaciones ({count})",
+        "add": "Nueva animación",
+        "rowTip": "{name}: doble clic para abrirla",
+        "lost": "A un movimiento le falta lo que mueve",
+        "menu": "Animación",
+        "rename": "Cambiar nombre",
+        "duplicate": "Duplicar",
+        "delete": "Eliminar",
+        "renameAction": "Cambiar el nombre de «{name}»",
+        "duplicateAction": "Duplicar «{name}»",
+        "deleteAction": "Eliminar «{name}»",
+        "renameLabel": "Nuevo nombre de «{name}»",
+        "duplicated": "«{name}» creada.",
+        "deleted": "«{name}» eliminada.",
+        "deleteTitle": "¿Eliminar «{name}»?",
+        "deleteText": "La animación se elimina con todos sus movimientos; el modelo queda como está. Deshacer la recupera.",
+        "deleteConfirm": "Eliminar"
+      }
+    }
+  }
+}

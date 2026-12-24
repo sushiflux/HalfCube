@@ -1,0 +1,37 @@
+{
+  "steps": {
+    "explode": {
+      "title": "Vista explosionada",
+      "buttonTip": "Vista explosionada · separa todo para verlo",
+      "buttonOnTip": "Vista explosionada · activa, un clic vuelve a juntarlo todo",
+      "buttonBusy": "Vista explosionada · no disponible mientras haya un boceto o una función abiertos",
+      "viewOnly": "Solo para mirar: todo sigue construido como está.",
+      "slider": "Cuánto se separa",
+      "sliderValue": "{value} por ciento",
+      "percent": "Vista explosionada en porcentaje",
+      "percentEmpty": "Introduce un número de 0 a 100.",
+      "percentNotNumber": "Solo un número, por ejemplo 60.",
+      "percentRange": "Solo de 0 a 100 %.",
+      "lines": "Líneas guía",
+      "linesTip": "Las líneas discontinuas muestran dónde va cada pieza",
+      "depth": "Qué se separa",
+      "depthOne": "Un nivel",
+      "depthOneTip": "Solo se separan las piezas superiores, cada una queda entera",
+      "depthAll": "Todo",
+      "depthAllTip": "Cada pieza y cada cuerpo va por su lado",
+      "reset": "Restablecer",
+      "resetTip": "Quita todo lo que has arrastrado a mano",
+      "resetNone": "No se ha arrastrado nada a mano",
+      "handles": "Flechas para seguir arrastrando la pieza elegida",
+      "offset": "Arrastrado a mano a lo largo de {axis}",
+      "status": "Vista explosionada {value} % · solo vista",
+      "nothing": "Aquí no hay nada que separar: hacen falta al menos dos cuerpos.",
+      "fixed": "«{name}» está fijada y se queda en su sitio. Puedes arrastrar sus cuerpos uno a uno: haz clic otra vez en la pieza.",
+      "dragged": "«{name}» se ha arrastrado a mano. Ctrl+Z lo deshace.",
+      "draggedWith": "«{name}» se ha arrastrado a mano. Lo que está unido la acompaña. Ctrl+Z lo deshace.",
+      "tooFar": "No puede ir tan lejos. Arrástrala menos.",
+      "resetDone": "Todo vuelve a donde lo coloca la vista explosionada. Ctrl+Z recupera lo arrastrado.",
+      "pasteClosed": "No se puede pegar en la vista explosionada. Júntala primero con Esc."
+    }
+  }
+}

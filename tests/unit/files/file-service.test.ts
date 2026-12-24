@@ -400,11 +400,15 @@ describe("saving", () => {
       expect(ctx.fs.text(projectPath)).toBe("OLD");
     });
 
-    it("gives up after the retries: EPERM is HC-FILE-011", async () => {
+    it.each([
+      ["a missing permission, HC-FILE-011", false, "HC-FILE-011"],
+      ["in use when another program has the file open, HC-FILE-013", true, "HC-FILE-013"],
+    ])("gives up after the retries: EPERM is %s", async (_what, held, code) => {
       const opened = await openProject(ctx);
+      if (held) ctx.fs.held.add(projectPath);
       ctx.fs.fail("rename", projectPath, sysError("EPERM", "EPERM: operation not permitted"));
       const result = await ctx.service.save(1, { token: opened.token, saveAs: false, bytes: bytesOf("NEW") });
-      expect(result).toMatchObject({ kind: "error", error: { code: "HC-FILE-011", systemCode: "EPERM" } });
+      expect(result).toMatchObject({ kind: "error", error: { code, systemCode: "EPERM", systemText: "EPERM: operation not permitted" } });
       expect(ctx.fs.count("rename")).toBe(6);
       expect(tempFiles(ctx.fs)).toEqual([]);
     });
@@ -1001,6 +1005,22 @@ describe("choosing a file to import in the open dialog", () => {
     ctx.dialogs.openPicks.push("a.step");
     await ctx.service.open(1, {});
     expect(ctx.dialogs.openCalls.at(-1)).not.toHaveProperty("importOnly");
+  });
+
+  it("with projectOnly the dialog offers project files only, one is read without a token or a lock, and another file typed in there is refused unread", async () => {
+    ctx.fs.put(projectPath, "{}");
+    ctx.dialogs.openPicks.push(projectPath);
+    expect(await ctx.service.open(1, { projectOnly: true })).toEqual({ kind: "imported", displayName: "part.hcube", bytes: bytesOf("{}") });
+    expect(ctx.dialogs.openCalls.at(-1)).toMatchObject({ projectOnly: true });
+    expect(ctx.service.tokenCount(1)).toBe(0);
+    expect([...ctx.fs.files.keys()]).toEqual([projectPath]);
+    const other = join(dir, "Halter.step");
+    ctx.fs.put(other, "ISO-10303-21;");
+    ctx.dialogs.openPicks.push(other, null);
+    ctx.fs.ops.length = 0;
+    expect(await ctx.service.open(1, { projectOnly: true })).toEqual({ kind: "error", error: { code: "HC-FILE-003", systemCode: "", systemText: "", path: "Halter.step" } });
+    expect(ctx.fs.ops).toEqual([]);
+    expect(await ctx.service.open(1, { projectOnly: true })).toEqual({ kind: "cancelled" });
   });
 
   it("a file to import larger than allowed is refused before it is read, without its folder", async () => {

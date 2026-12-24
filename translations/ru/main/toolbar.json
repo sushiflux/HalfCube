@@ -11,6 +11,7 @@
       "groupInspect": "Проверить",
       "groupInsert": "Вставить",
       "moreTools": "{group}: другие инструменты",
+      "moreToolsRunning": "{group}: другие инструменты, работает «{tool}»",
       "groupSketch": "Инструменты эскиза",
       "sketch": "Эскиз",
       "revolve": "Вращение",

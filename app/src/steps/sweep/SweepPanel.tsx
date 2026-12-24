@@ -3,6 +3,7 @@
 // with it or keeping its direction), the twist and the scale along it, and the result ("new body", "join", "cut", "intersect") with the bodies
 // it works on. Every row has its room from the start, so nothing moves when a hint, a problem or a preview appears.
 import { useMemo } from "react";
+import { useNewStepComponent } from "../common/new-step-component.ts";
 import { bodiesBefore } from "../../document/extrude-input.ts";
 import { documentScope, fieldSlotId } from "../../document/expression-bindings.ts";
 import type { HalfCubeDocument } from "../../document/types.ts";
@@ -35,6 +36,7 @@ const ORIENTATION_KEY: Readonly<Record<SweepOrientation, "orientationFrenet" | "
 
 export function SweepPanel({ command, state, doc, profileTexts }: SweepPanelProps) {
   const { t, language } = useI18n();
+  const newIn = useNewStepComponent();
   const newComponent = useNewComponent({ featureId: state.featureId, mode: state.mode, makesBody: state.operation === "newBody" });
   const comma = usesDecimalComma(language);
   const failure = state.failure;
@@ -96,7 +98,7 @@ export function SweepPanel({ command, state, doc, profileTexts }: SweepPanelProp
     };
   };
 
-  const offered = bodiesBefore(doc, state.mode === "edit" ? state.featureId : null);
+  const offered = bodiesBefore(doc, state.mode === "edit" ? state.featureId : null, newIn);
   const bodyName = (id: string) => doc.components.flatMap((c) => c.bodies).find((b) => b.id === id)?.name ?? id;
   const targetOperation = state.operation === "newBody" ? "join" : state.operation;
   const words = stepGeomWords(t, doc);

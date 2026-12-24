@@ -57,12 +57,12 @@ function fnvBytes(hash: number, bytes: Uint8Array): number {
 const hex8 = (n: number) => n.toString(16).padStart(8, "0");
 
 /**
- * Fingerprint of a command: its JSON without `id`, `revision` and `heldMeshes` (which meshes need not be sent again changes with every
- * answer and says nothing about the work), plus the binary payload when there is one. Key order
- * follows the command object; requesters build their commands the same way each time.
+ * Fingerprint of a command: its JSON without `id`, `revision`, `heldMeshes` and `omitHeldBodies` (what need not be sent again changes with
+ * every answer and says nothing about the work), plus the binary payload when there is one. Key order follows the command object; requesters
+ * build their commands the same way each time.
  */
 export function fingerprint(command: object, payload?: ArrayBuffer | null): string {
-  const { id: _id, revision: _revision, heldMeshes: _held, ...content } = command as Record<string, unknown>;
+  const { id: _id, revision: _revision, heldMeshes: _held, omitHeldBodies: _omit, ...content } = command as Record<string, unknown>;
   const text = JSON.stringify(content);
   let a = fnvText(OFFSET_A, text);
   let b = fnvText(OFFSET_B, text);

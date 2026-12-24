@@ -71,8 +71,8 @@ describe("the clips of the manual belong to the tools", () => {
     expect(names.length).toBe(new Set(names).size);
   });
 
-  it("every tool with a card exists in the toolbar of its tab (the button \"3D drucken\" is no tool of the toolbar)", () => {
-    for (const tab of ["body", "sketch"] as const) expect(TOOL_HELP_IDS[tab].filter((id) => !tools[tab].includes(id) && !(tab === "body" && id === "print"))).toEqual([]);
+  it("every tool with a card exists in the toolbar of its tab (the buttons \"3D drucken\", workspace and video and the animation and render tools are not in these lists)", () => {
+    for (const tab of ["body", "sketch"] as const) expect(TOOL_HELP_IDS[tab].filter((id) => !tools[tab].includes(id) && !(tab === "body" && (id === "print" || id === "workspace" || id === "video" || id.startsWith("anim") || id.startsWith("render"))))).toEqual([]);
   });
 
   it("the arcs by centre and tangent have a card and no clip", () => {

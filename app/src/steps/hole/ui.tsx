@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { documentScope, fieldSlotId } from "../../document/expression-bindings.ts";
 import { bodiesBefore } from "../../document/extrude-input.ts";
+import { idNumber } from "../../document/id-number.ts";
 import { facePlaneRefusal } from "../../document/index.ts";
 import { curveElements } from "../../document/sketch-elements.ts";
 import type { BodyEdgeRef, Feature, GeomRef } from "../../document/types.ts";
@@ -25,10 +26,7 @@ import { editHoleEditor, holeContextOf, startHoleEditor } from "./hole-start.ts"
 const CENTRED = new Set(["circle", "arc", "ellipse", "ellipseArc"]);
 
 /** The view numbers the curves of a sketch by the digits of their ids ("c6" is 6). */
-const numberOf = (id: string): number => {
-  const n = Number(id.slice(1));
-  return Number.isInteger(n) ? n : -1;
-};
+const numberOf = (id: string): number => idNumber(id) ?? -1;
 
 /** The curve of a finished sketch a thing of the view stands for, as the place of a hole (its centre); null for anything that has no centre. */
 export function centreOfPick(ref: EntityRef, timeline: readonly Feature[]): GeomRef | null {
@@ -84,7 +82,7 @@ function useHoleStep(ctx: StepUiContext): StepCommandUi {
   /** What the dialog opens with: the circles or the face that are selected, and the body when the document has only one. */
   const seed = useCallback((): HoleSeed => {
     const snapshot = model.document.getSnapshot();
-    const offered = bodiesBefore(snapshot, null);
+    const offered = bodiesBefore(snapshot, null, model.document.activeComponent);
     const seeded: HoleSeed = offered.length === 1 ? { body: offered[0]! } : {};
     const selection = viewSelectionRef.current;
     const centres = selection.flatMap((e) => {
@@ -97,7 +95,7 @@ function useHoleStep(ctx: StepUiContext): StepCommandUi {
       const face = faceLookup(only.bodyId, only.faceId);
       if (face?.plane) {
         const ref = { body: only.bodyId, face: face.name };
-        if (facePlaneRefusal(snapshot, null, ref) === null) return { ...seeded, mode: "face", face: ref, body: only.bodyId };
+        if (facePlaneRefusal(snapshot, null, ref, model.document.activeComponent) === null) return { ...seeded, mode: "face", face: ref, body: only.bodyId };
       }
     }
     return seeded;
@@ -156,7 +154,7 @@ function useHoleStep(ctx: StepUiContext): StepCommandUi {
           return;
         }
         const chosen = { body: ref.bodyId, face: face.name };
-        if (facePlaneRefusal(model.document.getSnapshot(), now.mode === "edit" ? now.featureId : null, chosen) !== null) {
+        if (facePlaneRefusal(model.document.getSnapshot(), now.mode === "edit" ? now.featureId : null, chosen, model.document.activeComponent) !== null) {
           showStatus({ text: t("steps.hole.faceNotBefore"), tone: "warning" });
           return;
         }

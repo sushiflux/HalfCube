@@ -1,0 +1,685 @@
+{
+  "about": "Documents with animations and what the check says of them: expected null is a valid document, a text is part of the sentence it is refused with, by the application (app/src/document/animations.ts) and by the engine (engine/src/model/animations.cpp) alike; code is the engine's error code when it is not bad_document. A number or word outside what its field allows is refused by each side in its own words, so those cases name only where it stands. Each case is the base document with its patch and its repeats, as in joint-cases.json. The base is that of joint-cases.json with a saved view, an animation that has one move of every kind and an empty one.",
+  "base": {
+    "format": 8,
+    "documentId": "animation-cases",
+    "settings": {
+      "lengthUnit": "mm"
+    },
+    "nextId": 1000,
+    "parameters": [],
+    "components": [
+      {
+        "id": "root",
+        "name": "Dokument",
+        "bodies": [
+          {
+            "id": "b5",
+            "name": "b5",
+            "createdBy": "f5",
+            "visible": true
+          }
+        ]
+      },
+      {
+        "id": "h1",
+        "name": "Halter",
+        "bodies": [
+          {
+            "id": "b1",
+            "name": "b1",
+            "createdBy": "f1",
+            "visible": true
+          }
+        ]
+      },
+      {
+        "id": "h2",
+        "name": "Bohrung",
+        "parent": "h1",
+        "bodies": [
+          {
+            "id": "b2",
+            "name": "b2",
+            "createdBy": "f2",
+            "visible": true
+          }
+        ]
+      },
+      {
+        "id": "h3",
+        "name": "Baugruppe",
+        "bodies": []
+      },
+      {
+        "id": "h4",
+        "name": "Deckel",
+        "bodies": [
+          {
+            "id": "b4",
+            "name": "b4",
+            "createdBy": "f4",
+            "visible": true
+          }
+        ]
+      }
+    ],
+    "occurrences": [
+      {
+        "id": "i1",
+        "component": "h1",
+        "in": "root"
+      },
+      {
+        "id": "i2",
+        "component": "h1",
+        "in": "h3",
+        "place": {
+          "move": {
+            "x": 10,
+            "y": 0,
+            "z": -5
+          },
+          "turn": {
+            "x": 0,
+            "y": 0,
+            "z": 0.7071067811865476,
+            "w": 0.7071067811865476
+          }
+        },
+        "name": "Links",
+        "fixed": true
+      },
+      {
+        "id": "i3",
+        "component": "h3",
+        "in": "root"
+      },
+      {
+        "id": "i4",
+        "component": "h3",
+        "in": "root",
+        "place": {
+          "move": {
+            "x": 100,
+            "y": 0,
+            "z": 0
+          },
+          "turn": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        "hidden": true
+      }
+    ],
+    "joints": [
+      {
+        "id": "j10",
+        "name": "Scharnier",
+        "in": "root",
+        "kind": "revolute",
+        "a": {
+          "path": [],
+          "ref": {
+            "kind": "bodyFace",
+            "face": {
+              "body": "b5",
+              "face": "f5:end"
+            }
+          }
+        },
+        "b": {
+          "path": [
+            "i1"
+          ],
+          "ref": {
+            "kind": "bodyEdge",
+            "edge": {
+              "body": "b1",
+              "edge": "f1:end:l1"
+            }
+          },
+          "x": {
+            "x": 1,
+            "y": 0,
+            "z": 0
+          }
+        },
+        "moves": "b",
+        "flip": true,
+        "values": [
+          30
+        ],
+        "limits": [
+          {
+            "min": 0,
+            "max": 110,
+            "rest": 0
+          }
+        ],
+        "hidden": true
+      },
+      {
+        "id": "j11",
+        "name": "Schiene",
+        "in": "h3",
+        "kind": "slider",
+        "a": {
+          "path": [],
+          "ref": {
+            "kind": "originAxis",
+            "axis": "z"
+          }
+        },
+        "b": {
+          "path": [
+            "i2"
+          ],
+          "ref": {
+            "kind": "bodyFace",
+            "face": {
+              "body": "b1",
+              "face": "f1:start"
+            }
+          }
+        },
+        "moves": "b",
+        "offset": 2,
+        "angle": 90,
+        "values": [
+          5
+        ],
+        "limits": [
+          {
+            "min": -20,
+            "max": 300
+          }
+        ],
+        "link": {
+          "joint": "j10",
+          "ratio": 2
+        }
+      },
+      {
+        "id": "j12",
+        "name": "Fest",
+        "in": "root",
+        "kind": "rigid",
+        "a": {
+          "path": [
+            "i3",
+            "i2"
+          ],
+          "ref": {
+            "kind": "bodyVertex",
+            "vertex": {
+              "body": "b2",
+              "vertex": "f2:end:p1"
+            }
+          }
+        },
+        "b": {
+          "path": [
+            "i1"
+          ],
+          "ref": {
+            "kind": "originPoint"
+          }
+        },
+        "moves": "a",
+        "values": [],
+        "asBuilt": {
+          "move": {
+            "x": 1,
+            "y": 2,
+            "z": 3
+          },
+          "turn": {
+            "x": 0,
+            "y": 0,
+            "z": 0.7071067811865476,
+            "w": 0.7071067811865476
+          }
+        },
+        "suppressed": true
+      },
+      {
+        "id": "j13",
+        "name": "Kugel",
+        "in": "h4",
+        "kind": "ball",
+        "a": {
+          "path": [
+            "i4"
+          ],
+          "ref": {
+            "kind": "originPlane",
+            "plane": "xy"
+          }
+        },
+        "b": {
+          "path": [
+            "i1"
+          ],
+          "ref": {
+            "kind": "construction",
+            "step": "f1"
+          }
+        },
+        "moves": "b",
+        "values": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "j14",
+        "name": "Ebene",
+        "in": "root",
+        "kind": "planar",
+        "a": {
+          "path": [
+            "i4"
+          ],
+          "ref": {
+            "kind": "sketchPoint",
+            "sketch": "s1",
+            "point": "p1"
+          }
+        },
+        "b": {
+          "path": [
+            "i3"
+          ],
+          "ref": {
+            "kind": "coordinateSystem",
+            "step": "f9",
+            "part": "origin"
+          }
+        },
+        "moves": "b",
+        "values": [
+          10,
+          -20,
+          45
+        ]
+      },
+      {
+        "id": "j15",
+        "name": "Zylinder",
+        "in": "root",
+        "kind": "cylindrical",
+        "a": {
+          "path": [
+            "i1"
+          ],
+          "ref": {
+            "kind": "sketchCurve",
+            "sketch": "s1",
+            "curve": "c1"
+          }
+        },
+        "b": {
+          "path": [
+            "i4",
+            "i2"
+          ],
+          "ref": {
+            "kind": "bodyFace",
+            "face": {
+              "body": "b1",
+              "face": "f1:side"
+            }
+          }
+        },
+        "moves": "b",
+        "values": [
+          1,
+          2
+        ],
+        "limits": [
+          {},
+          {
+            "min": -90,
+            "max": 90,
+            "rest": 15
+          }
+        ]
+      },
+      {
+        "id": "j16",
+        "name": "Stift",
+        "in": "root",
+        "kind": "pinSlot",
+        "a": {
+          "path": [
+            "i3"
+          ],
+          "ref": {
+            "kind": "curve3d",
+            "step": "f8"
+          }
+        },
+        "b": {
+          "path": [],
+          "ref": {
+            "kind": "bodyFace",
+            "face": {
+              "body": "b5",
+              "face": "f5:start"
+            }
+          }
+        },
+        "moves": "a",
+        "values": [
+          3,
+          4
+        ]
+      }
+    ],
+    "views": [
+      {
+        "id": "v20",
+        "name": "Vorne",
+        "key": null,
+        "pose": {
+          "target": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "eye": {
+            "x": 100,
+            "y": -100,
+            "z": 80
+          },
+          "up": {
+            "x": 0,
+            "y": 0,
+            "z": 1
+          },
+          "projection": "perspective",
+          "orthoHeight": 200
+        }
+      }
+    ],
+    "animations": [
+      {
+        "id": "z30",
+        "name": "Aufbau",
+        "startView": {
+          "target": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "eye": {
+            "x": 100,
+            "y": -100,
+            "z": 80
+          },
+          "up": {
+            "x": 0,
+            "y": 0,
+            "z": 1
+          },
+          "projection": "perspective",
+          "orthoHeight": 200
+        },
+        "moves": [
+          {
+            "id": "z31",
+            "kind": "joint",
+            "joint": "j10",
+            "index": 0,
+            "unit": "deg",
+            "to": 90,
+            "start": 0,
+            "duration": 2000
+          },
+          {
+            "id": "z32",
+            "kind": "place",
+            "part": "i1",
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 40
+            },
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0.7071067811865476,
+              "w": 0.7071067811865476
+            },
+            "start": 500,
+            "duration": 1000,
+            "even": true
+          },
+          {
+            "id": "z33",
+            "kind": "explode",
+            "to": 1,
+            "from": 0.25,
+            "start": 2000,
+            "duration": 1500
+          },
+          {
+            "id": "z34",
+            "kind": "fade",
+            "target": "b4",
+            "hidden": true,
+            "start": 0,
+            "duration": 100
+          },
+          {
+            "id": "z35",
+            "kind": "view",
+            "view": "v20",
+            "start": 0,
+            "duration": 1000
+          },
+          {
+            "id": "z36",
+            "kind": "turntable",
+            "by": -360,
+            "start": 1000,
+            "duration": 6000,
+            "even": true
+          },
+          {
+            "id": "z37",
+            "kind": "text",
+            "text": "Deckel öffnen",
+            "start": 0,
+            "duration": 3000
+          }
+        ]
+      },
+      {
+        "id": "z40",
+        "name": "Leer",
+        "moves": []
+      }
+    ],
+    "timeline": [
+      {
+        "id": "f1",
+        "type": "box",
+        "name": "f1",
+        "component": "h1",
+        "plane": {
+          "kind": "originPlane",
+          "plane": "xy"
+        },
+        "center": {
+          "x": 0,
+          "y": 0
+        },
+        "width": {
+          "value": 10,
+          "unit": "mm"
+        },
+        "depth": {
+          "value": 20,
+          "unit": "mm"
+        },
+        "height": {
+          "value": 5,
+          "unit": "mm"
+        },
+        "operation": "newBody",
+        "body": "b1"
+      },
+      {
+        "id": "f2",
+        "type": "box",
+        "name": "f2",
+        "component": "h2",
+        "plane": {
+          "kind": "originPlane",
+          "plane": "xy"
+        },
+        "center": {
+          "x": 40,
+          "y": 0
+        },
+        "width": {
+          "value": 10,
+          "unit": "mm"
+        },
+        "depth": {
+          "value": 20,
+          "unit": "mm"
+        },
+        "height": {
+          "value": 5,
+          "unit": "mm"
+        },
+        "operation": "newBody",
+        "body": "b2"
+      },
+      {
+        "id": "f4",
+        "type": "box",
+        "name": "f4",
+        "component": "h4",
+        "plane": {
+          "kind": "originPlane",
+          "plane": "xy"
+        },
+        "center": {
+          "x": 0,
+          "y": 0
+        },
+        "width": {
+          "value": 10,
+          "unit": "mm"
+        },
+        "depth": {
+          "value": 20,
+          "unit": "mm"
+        },
+        "height": {
+          "value": 5,
+          "unit": "mm"
+        },
+        "operation": "newBody",
+        "body": "b4"
+      },
+      {
+        "id": "f5",
+        "type": "box",
+        "name": "f5",
+        "component": "root",
+        "plane": {
+          "kind": "originPlane",
+          "plane": "xy"
+        },
+        "center": {
+          "x": 80,
+          "y": 0
+        },
+        "width": {
+          "value": 10,
+          "unit": "mm"
+        },
+        "depth": {
+          "value": 20,
+          "unit": "mm"
+        },
+        "height": {
+          "value": 5,
+          "unit": "mm"
+        },
+        "operation": "newBody",
+        "body": "b5"
+      }
+    ]
+  },
+  "cases": [
+    {"name":"the base document","expected":null},
+    {"name":"no animations field","expected":null,"patch":[{"op":"remove","path":"/animations"}]},
+    {"name":"an empty list","expected":null,"patch":[{"op":"replace","path":"/animations","value":[]}]},
+    {"name":"animations in a document of format 7","expected":"document.animations belongs to the format version 8, but the document has the version 7.","patch":[{"op":"replace","path":"/format","value":7}]},
+    {"name":"a move of a joint the document does not have","expected":null,"patch":[{"op":"replace","path":"/animations/0/moves/0/joint","value":"j99"}]},
+    {"name":"a move of a value the joint does not have","expected":null,"patch":[{"op":"replace","path":"/animations/0/moves/0/index","value":2}]},
+    {"name":"a move of a joint value of the other unit","expected":null,"patch":[{"op":"replace","path":"/animations/0/moves/0/unit","value":"mm"}]},
+    {"name":"a move of a suppressed joint","expected":null,"patch":[{"op":"add","path":"/joints/0/suppressed","value":true}]},
+    {"name":"a move of a joint that follows another one","expected":null,"patch":[{"op":"replace","path":"/animations/0/moves/0/joint","value":"j11"},{"op":"replace","path":"/animations/0/moves/0/unit","value":"mm"}]},
+    {"name":"a move of a part the document does not have","expected":null,"patch":[{"op":"replace","path":"/animations/0/moves/1/part","value":"i99"}]},
+    {"name":"a move of a body","expected":null,"patch":[{"op":"replace","path":"/animations/0/moves/1/part","value":"b5"}]},
+    {"name":"a move of an empty target","expected":null,"patch":[{"op":"replace","path":"/animations/0/moves/1/part","value":""}]},
+    {"name":"a fade of a part the document does not have","expected":null,"patch":[{"op":"replace","path":"/animations/0/moves/3/target","value":"b99"}]},
+    {"name":"a view the document does not have","expected":null,"patch":[{"op":"replace","path":"/animations/0/moves/4/view","value":"v99"}]},
+    {"name":"a document whose views are gone","expected":null,"patch":[{"op":"remove","path":"/views"}]},
+    {"name":"a document whose joints are gone","expected":null,"patch":[{"op":"remove","path":"/joints"}]},
+    {"name":"moves of the same target that overlap","expected":null,"patch":[{"op":"add","path":"/animations/0/moves/-","value":{"id":"z38","kind":"joint","joint":"j10","index":0,"unit":"deg","to":10,"start":1000,"duration":2000}}]},
+    {"name":"a value far beyond the limits of the joint","expected":null,"patch":[{"op":"replace","path":"/animations/0/moves/0/to","value":999999}]},
+    {"name":"the same name twice","expected":null,"patch":[{"op":"replace","path":"/animations/1/name","value":"Aufbau"}]},
+    {"name":"camera moves without a start view","expected":null,"patch":[{"op":"remove","path":"/animations/0/startView"}]},
+    {"name":"a start view without a camera move","expected":null,"patch":[{"op":"add","path":"/animations/1/startView","value":{"target":{"x":0,"y":0,"z":0},"eye":{"x":100,"y":-100,"z":80},"up":{"x":0,"y":0,"z":1},"projection":"perspective","orthoHeight":200}}]},
+    {"name":"an animation without an id","expected":"has an empty id.","patch":[{"op":"replace","path":"/animations/1/id","value":""}]},
+    {"name":"a move without an id","expected":"has an empty id.","patch":[{"op":"replace","path":"/animations/0/moves/0/id","value":""}]},
+    {"name":"two animations with the same id","expected":"document.animations[1] uses the id \"z30\", which is already used elsewhere in the document","patch":[{"op":"replace","path":"/animations/1/id","value":"z30"}]},
+    {"name":"two moves with the same id","expected":"document.animations[0].moves[1] uses the id \"z31\", which is already used elsewhere in the document","patch":[{"op":"replace","path":"/animations/0/moves/1/id","value":"z31"}]},
+    {"name":"a move with the id of a joint","expected":"document.animations[0].moves[0] uses the id \"j10\", which is already used elsewhere in the document","patch":[{"op":"replace","path":"/animations/0/moves/0/id","value":"j10"}]},
+    {"name":"an empty name","expected":"document.animations[0] (z30).name is empty.","patch":[{"op":"replace","path":"/animations/0/name","value":""}]},
+    {"name":"a name of one space","expected":null,"patch":[{"op":"replace","path":"/animations/0/name","value":" "}]},
+    {"name":"a name of 80 characters","expected":null,"patch":[{"op":"replace","path":"/animations/0/name","value":"ääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää"}]},
+    {"name":"a name of 80 emoji","expected":null,"patch":[{"op":"replace","path":"/animations/0/name","value":"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"}]},
+    {"name":"a name of 81 characters","expected":"document.animations[0] (z30).name has 81 characters; a name has at most 80.","patch":[{"op":"replace","path":"/animations/0/name","value":"äääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää"}]},
+    {"name":"an empty text","expected":"document.animations[0].moves[6] (z37).text is empty.","patch":[{"op":"replace","path":"/animations/0/moves/6/text","value":""}]},
+    {"name":"a text of 200 characters","expected":null,"patch":[{"op":"replace","path":"/animations/0/moves/6/text","value":"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"}]},
+    {"name":"a text of 201 characters","expected":"document.animations[0].moves[6] (z37).text has 201 characters; a text has at most 200.","patch":[{"op":"replace","path":"/animations/0/moves/6/text","value":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}]},
+    {"name":"a move that ends at ten minutes","expected":null,"patch":[{"op":"replace","path":"/animations/0/moves/0/start","value":540000},{"op":"replace","path":"/animations/0/moves/0/duration","value":60000}]},
+    {"name":"a move that ends a millisecond later","expected":"document.animations[0].moves[0] (z31) ends at 600001 ms; a move ends at most 600000 ms after the beginning of the animation.","patch":[{"op":"replace","path":"/animations/0/moves/0/start","value":540001},{"op":"replace","path":"/animations/0/moves/0/duration","value":60000}]},
+    {"name":"a move shorter than a tenth of a second","expected":"animations[0].moves[0].duration","patch":[{"op":"replace","path":"/animations/0/moves/0/duration","value":99}]},
+    {"name":"a move longer than a minute","expected":"animations[0].moves[0].duration","patch":[{"op":"replace","path":"/animations/0/moves/0/duration","value":60001}]},
+    {"name":"a move before the beginning","expected":"animations[0].moves[0].start","patch":[{"op":"replace","path":"/animations/0/moves/0/start","value":-1}]},
+    {"name":"a time that is no whole number","expected":"animations[0].moves[0].start","patch":[{"op":"replace","path":"/animations/0/moves/0/start","value":0.5}]},
+    {"name":"a joint value beyond all bounds","expected":"animations[0].moves[0].to","patch":[{"op":"replace","path":"/animations/0/moves/0/to","value":1000001}]},
+    {"name":"a joint value index beyond the third","expected":"animations[0].moves[0].index","patch":[{"op":"replace","path":"/animations/0/moves/0/index","value":3}]},
+    {"name":"a unit nobody knows","expected":"animations[0].moves[0].unit","patch":[{"op":"replace","path":"/animations/0/moves/0/unit","value":"in"}]},
+    {"name":"an exploded view more than open","expected":"animations[0].moves[2].to","patch":[{"op":"replace","path":"/animations/0/moves/2/to","value":1.01}]},
+    {"name":"an exploded view that begins less than closed","expected":"animations[0].moves[2].from","patch":[{"op":"replace","path":"/animations/0/moves/2/from","value":-0.01}]},
+    {"name":"a turntable beyond all bounds","expected":"animations[0].moves[5].by","patch":[{"op":"replace","path":"/animations/0/moves/5/by","value":-1000001}]},
+    {"name":"a move of a kind nobody knows","expected":"animations[0].moves[0]","patch":[{"op":"replace","path":"/animations/0/moves/0/kind","value":"hop"}]},
+    {"name":"a turn of the length 2","expected":"document.animations[0].moves[1] (z32).turn has not the length 1; a turn is a unit quaternion.","patch":[{"op":"replace","path":"/animations/0/moves/1/turn","value":{"x":0,"y":0,"z":0,"w":2}}]},
+    {"name":"no turn at all","expected":"document.animations[0].moves[1] (z32).turn has not the length 1; a turn is a unit quaternion.","patch":[{"op":"replace","path":"/animations/0/moves/1/turn","value":{"x":0,"y":0,"z":0,"w":0}}]},
+    {"name":"an offset at the edge of the model extent","expected":null,"patch":[{"op":"replace","path":"/animations/0/moves/1/offset/z","value":-500000}]},
+    {"name":"an offset beyond the model extent","expected":"document.animations[0].moves[1].offset.z","code":"limit_exceeded","patch":[{"op":"replace","path":"/animations/0/moves/1/offset/z","value":500001}]},
+    {"name":"a start view that looks nowhere","expected":"document.animations[0] (z30).startView.eye is the same point as document.animations[0] (z30).startView.target","patch":[{"op":"replace","path":"/animations/0/startView/eye","value":{"x":0,"y":0,"z":0}}]},
+    {"name":"a start view without an up direction","expected":"document.animations[0] (z30).startView.up is the zero vector","patch":[{"op":"replace","path":"/animations/0/startView/up","value":{"x":0,"y":0,"z":0}}]},
+    {"name":"a start view with up along the line of sight","expected":"document.animations[0] (z30).startView.up points along the line of sight","patch":[{"op":"replace","path":"/animations/0/startView/up","value":{"x":10,"y":-10,"z":8}}]},
+    {"name":"a start view without a height","expected":"document.animations[0] (z30).startView.orthoHeight must be greater than 0, got 0.","patch":[{"op":"replace","path":"/animations/0/startView/orthoHeight","value":0}]},
+    {"name":"a hundred animations","expected":null,"repeat":[{"list":"/animations","from":1,"to":98,"entry":{"id":"z{n}x","name":"a{n}","moves":[]}}]},
+    {"name":"more than a hundred animations","expected":"document.animations has 101 entries; a document has at most 100 animations.","repeat":[{"list":"/animations","from":1,"to":99,"entry":{"id":"z{n}x","name":"a{n}","moves":[]}}]},
+    {"name":"a thousand moves","expected":null,"repeat":[{"list":"/animations/1/moves","from":1,"to":1000,"entry":{"id":"z{n}x","kind":"text","text":"{n}","start":0,"duration":100}}]},
+    {"name":"more than a thousand moves","expected":"document.animations[1] (z40).moves has 1001 entries; an animation has at most 1000 moves.","repeat":[{"list":"/animations/1/moves","from":1,"to":1001,"entry":{"id":"z{n}x","kind":"text","text":"{n}","start":0,"duration":100}}]}
+  ]
+}

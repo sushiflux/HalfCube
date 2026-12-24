@@ -15,9 +15,9 @@ export interface BodyChoice {
  * The bodies a join may go into: those made by the steps before this one (a new step: before the end of the timeline). featureId is
  * the step being edited, null for a new one.
  */
-export function joinTargets(doc: Pick<HalfCubeDocument, "timeline" | "components">, featureId: string | null): BodyChoice[] {
+export function joinTargets(doc: Pick<HalfCubeDocument, "timeline" | "components">, featureId: string | null, newIn: string | null): BodyChoice[] {
   const names = new Map(doc.components.flatMap((c) => c.bodies).map((b) => [b.id, b.name] as const));
-  return bodiesBefore(doc, featureId).map((id) => ({ id, name: names.get(id) ?? id }));
+  return bodiesBefore(doc, featureId, newIn).map((id) => ({ id, name: names.get(id) ?? id }));
 }
 
 export interface InvalidInput {
@@ -56,8 +56,8 @@ export function invalidText(t: Translate, input: InvalidInput, doc: Pick<HalfCub
  * end, after every step). A step cannot start from a face of the body it makes itself, nor from one a later step makes; the editor refuses
  * those values anyway, this lets the view say so at the click instead of leaving OK off with an English sentence.
  */
-export function faceBodyOffered(doc: Pick<HalfCubeDocument, "timeline" | "components">, featureId: string | null, bodyId: string): boolean {
-  return bodiesBefore(doc, featureId).includes(bodyId);
+export function faceBodyOffered(doc: Pick<HalfCubeDocument, "timeline" | "components">, featureId: string | null, bodyId: string, newIn: string | null): boolean {
+  return bodiesBefore(doc, featureId, newIn).includes(bodyId);
 }
 
 /**

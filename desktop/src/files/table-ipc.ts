@@ -4,7 +4,7 @@
 // neither written nor read (a file that grew since its size was checked is cut at the limit while reading, never read whole). The errors carry the file's name only,
 // never its folder.
 import { ipcMain, type IpcMainInvokeEvent } from "electron";
-import { basename, dirname, extname, isAbsolute, join } from "node:path";
+import { basename, dirname, extname } from "node:path";
 import type { ExportError, ExportErrorCode } from "../../../app/src/files/export-types.ts";
 import {
   IPC_TABLE_OPEN,
@@ -17,7 +17,7 @@ import {
   type TableSaveResult,
 } from "../../../app/src/files/table-file-types.ts";
 import type { DialogLabels, FileError, FileErrorCode } from "../../../app/src/files/types.ts";
-import { isUnsafeTarget, parseLabels, parseSuggestedName, withExportExtension } from "./export-ipc.ts";
+import { parseLabels, parseSuggestedName, pickSaveTarget } from "./export-ipc.ts";
 import { classifyWriteError, errorCode, errorText, writeFileAtomically, type FsPort, type SystemPort } from "./file-service.ts";
 import { isPlainObject, refuseUnknownKeys, type Frame } from "./files-ipc.ts";
 
@@ -106,25 +106,18 @@ export class TableFileService {
 
   private async write(ownerId: number, request: TableSaveRequest): Promise<TableSaveResult> {
     const { dialogs, fs, system, log } = this.options;
-    const name = request.suggestedName === undefined ? "" : withExportExtension(request.suggestedName, TABLE_FILE_EXTENSION);
-    let defaultPath = this.lastDir !== undefined ? join(this.lastDir, name) : name === "" ? undefined : name;
-    let path: string;
-    for (;;) {
-      const picked = await dialogs.save(ownerId, { labels: request.labels, defaultPath });
-      if (picked === null) return { kind: "cancelled" };
-      if (!isAbsolute(picked)) {
-        log(`Tabellen-Export abgelehnt: das Speichern-Fenster nannte keinen vollständigen Pfad (${picked})`);
-        return { kind: "error", error: { code: "HC-EXPORT-003", systemCode: "", systemText: "The chosen target is not a full path.", path: picked } };
-      }
-      path = withExportExtension(picked, TABLE_FILE_EXTENSION);
-      if (isUnsafeTarget(path)) {
-        log(`Tabellen-Export abgelehnt: das Ziel ist kein gewöhnlicher Dateiname (${path})`);
-        return { kind: "error", error: { code: "HC-EXPORT-003", systemCode: "", systemText: "The chosen name is a device name or a stream name.", path } };
-      }
-      // The dialog's overwrite question covered the name the user typed; a name with the extension appended is another file that may exist: ask again with it.
-      if (path === picked || !(await this.exists(path))) break;
-      defaultPath = path;
-    }
+    const target = await pickSaveTarget({
+      ask: (defaultPath) => dialogs.save(ownerId, { labels: request.labels, defaultPath }),
+      fs,
+      extension: TABLE_FILE_EXTENSION,
+      lastDir: this.lastDir,
+      suggestedName: request.suggestedName,
+      what: "Tabellen-Export",
+      log,
+    });
+    if (target.kind === "cancelled") return target;
+    const { path } = target;
+    if (target.kind === "refused") return { kind: "error", error: { code: "HC-EXPORT-003", systemCode: "", systemText: target.reason, path } };
     try {
       await writeFileAtomically({ fs, system }, path, request.bytes);
     } catch (error) {
@@ -160,16 +153,6 @@ export class TableFileService {
       return { kind: "opened", displayName: name, bytes };
     } catch (error) {
       return failed("HC-FILE-001", errorCode(error), errorText(error));
-    }
-  }
-
-  private async exists(path: string): Promise<boolean> {
-    try {
-      await this.options.fs.stat(path);
-      return true;
-    } catch {
-      // Not there, or not readable: either way the write that follows reports a real problem with its own code.
-      return false;
     }
   }
 }

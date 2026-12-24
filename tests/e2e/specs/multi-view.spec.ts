@@ -14,6 +14,7 @@ import type { BodyData } from "../../../app/src/viewport/types.ts";
 import { expect, test, type AppUnderTest } from "../support/fixtures.ts";
 import { extrudeWithDialog, makeSketchWithRectangle } from "../support/files.ts";
 import { expectNothingMoved, snapshot, type Targets } from "../support/layout.ts";
+import { openTool } from "../support/tools.ts";
 
 type Renderer = "auto" | "webgl2";
 const renderers: readonly Renderer[] = ["auto", "webgl2"];
@@ -653,7 +654,7 @@ for (const renderer of renderers) {
       await makeSketchWithRectangle(page, 40, 25);
       await extrudeWithDialog(page, "15");
       await chooseLayout(page, "three", 3);
-      await page.getByTestId("tool-analysis").click();
+      await openTool(page, "inspect", "analysis");
       await page.getByTestId("analysis-new-zebra").click();
       const surfaces = () => page.evaluate(() => [0, 1, 2].map((s) => (window as unknown as Hooks).__halfcube.viewport!.paneViewport(s)!.analysisInfo().surfaces));
       await expect.poll(surfaces, { timeout: 30_000 }).toEqual([1, 1, 1]);

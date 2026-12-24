@@ -19,9 +19,9 @@ const doc = {
 
 describe("joinTargets", () => {
   it("offers the bodies made before the step, by name", () => {
-    expect(joinTargets(doc, "f4")).toEqual([{ id: "b1", name: "Körper1" }]);
-    expect(joinTargets(doc, null)).toEqual([{ id: "b1", name: "Körper1" }, { id: "b2", name: "Körper2" }]);
-    expect(joinTargets(doc, "f2")).toEqual([]);
+    expect(joinTargets(doc, "f4", null)).toEqual([{ id: "b1", name: "Körper1" }]);
+    expect(joinTargets(doc, null, null)).toEqual([{ id: "b1", name: "Körper1" }, { id: "b2", name: "Körper2" }]);
+    expect(joinTargets(doc, "f2", null)).toEqual([]);
   });
 });
 
@@ -51,13 +51,13 @@ describe("invalidText", () => {
 describe("faceBodyOffered", () => {
   it("a step may start from a face of a body made before it; a new step from any body", () => {
     // f4 makes b2: its own result is not offered to it, and b2 is not there yet for f3.
-    expect(faceBodyOffered(doc, "f4", "b1")).toBe(true);
-    expect(faceBodyOffered(doc, "f4", "b2")).toBe(false);
-    expect(faceBodyOffered(doc, "f3", "b2")).toBe(false);
-    expect(faceBodyOffered(doc, "f2", "b1")).toBe(false);
-    expect(faceBodyOffered(doc, null, "b1")).toBe(true);
-    expect(faceBodyOffered(doc, null, "b2")).toBe(true);
-    expect(faceBodyOffered(doc, null, "b9")).toBe(false);
+    expect(faceBodyOffered(doc, "f4", "b1", null)).toBe(true);
+    expect(faceBodyOffered(doc, "f4", "b2", null)).toBe(false);
+    expect(faceBodyOffered(doc, "f3", "b2", null)).toBe(false);
+    expect(faceBodyOffered(doc, "f2", "b1", null)).toBe(false);
+    expect(faceBodyOffered(doc, null, "b1", null)).toBe(true);
+    expect(faceBodyOffered(doc, null, "b2", null)).toBe(true);
+    expect(faceBodyOffered(doc, null, "b9", null)).toBe(false);
   });
 });
 

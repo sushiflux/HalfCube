@@ -3,8 +3,9 @@
 // unbroken over the tab (the tab sits inside the border, so the outline is closed all the way round) and the content never runs under the tab:
 // the tab is a flex item of the header row, so the title takes the room that is left.
 //
-// Under a header with a separator line the tab is exactly as tall as the header (at least 48 px, it grows with a title that wraps), ends on the line
-// and is square at its bottom left, so the line runs straight into it. Without a line the bottom left is rounded a little (the control radius).
+// Every window and dialog header has a separator line under it (CornerTabHeader draws it, there is no way to leave it out): the tab is exactly as tall
+// as the header (at least 48 px, it grows with a title that wraps), ends on the line and is square at its bottom left, so the line runs straight into it.
+// Only a note or card without a header (ErrorNotice.tsx, the bare CornerTab) has the bottom left rounded a little (the control radius).
 // A window or dialog shows X (close), a card or tile the trash can (delete). The tab has colours of its own in every theme (themes.ts: cornerTab,
 // cornerTabHover, onCornerTab): a red with a light symbol in light and dark mode, darker under the pointer in light mode, lighter in dark mode.
 import type { HTMLAttributes, ReactNode, Ref } from "react";
@@ -26,7 +27,7 @@ export interface CornerTabAction {
 }
 
 export interface CornerTabProps extends CornerTabAction {
-  /** A separator line runs under the header the tab belongs to: its bottom-left corner is square then, otherwise rounded a little. */
+  /** A separator line runs under the header the tab belongs to: its bottom-left corner is square then, otherwise (a card without a header) rounded a little. */
   line: boolean;
   /** Fills the height of the header row (default); false: a tab of its own size at the top of a card whose body grows. */
   stretch: boolean;
@@ -61,20 +62,16 @@ export interface CornerTabHeaderProps extends Omit<HTMLAttributes<HTMLDivElement
   action: CornerTabAction;
   /** The header (title, symbol); it takes the room left of the tab and wraps inside it. */
   children?: ReactNode;
-  /** A separator line under the header; the tab ends on it. */
-  line?: boolean;
-  /** The tab is as tall as the header row (default); false: it keeps 48 px and the row may grow below it (a card with unfolding details). */
-  stretch?: boolean;
   /** Class names of the wrapper around the children (padding, alignment). */
   contentClassName?: string;
 }
 
-/** The header row of a frame: the title and, at its right end, the corner tab. The row is at least 48 px high. */
-export function CornerTabHeader({ action, children, line = false, stretch = true, className, contentClassName, ...rest }: CornerTabHeaderProps) {
+/** The header row of a window or dialog: the title and, at its right end, the corner tab, with the separator line under both. The tab is at least 48 px high. */
+export function CornerTabHeader({ action, children, className, contentClassName, ...rest }: CornerTabHeaderProps) {
   return (
-    <div className={cx("flex min-h-12 flex-none", stretch ? "items-stretch" : "items-start", line && "border-b border-line", className)} data-corner-header={line ? "line" : "plain"} {...rest}>
-      <div className={cx("flex min-w-0 flex-1", stretch ? "items-center" : "items-start", contentClassName)}>{children}</div>
-      <CornerTab {...action} line={line} stretch={stretch} />
+    <div className={cx("flex min-h-12 flex-none items-stretch border-b border-line", className)} data-corner-header="line" {...rest}>
+      <div className={cx("flex min-w-0 flex-1 items-center", contentClassName)}>{children}</div>
+      <CornerTab {...action} line stretch />
     </div>
   );
 }

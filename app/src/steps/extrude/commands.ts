@@ -6,7 +6,7 @@
 // with the rules of document/extrude-input.ts (a face body and a join target must be made by an earlier step); whether the face
 // exists and is planar only the engine knows, so that comes back as the refused preview (reference_lost, reference_ambiguous, face_not_planar).
 import { bodiesBefore, laterUsesOfBody, sketchFaceBody } from "../../document/extrude-input.ts";
-import type { ExtrudeFeature, HalfCubeDocument, Quantity, SketchFeature } from "../../document/types.ts";
+import type { ExtrudeFeature, Quantity, SketchFeature } from "../../document/types.ts";
 import { bodyOf, sketchFeature } from "../../model/doc-edit.ts";
 import { newComponentFor, newComponentParam } from "../common/new-component-param.ts";
 import { extrudeFeature } from "./doc-edit.ts";
@@ -97,9 +97,10 @@ function needsSketchStep(ctx: AvailabilityContext): true | Unavailable {
 }
 
 /** A target body (join, cut, intersect) for a step at this place (featureId null: a new step at the end): a body of the document made by an earlier step. */
-function checkTarget(doc: HalfCubeDocument, featureId: string | null, body: string): void {
+function checkTarget(ctx: CommandContext, featureId: string | null, body: string): void {
+  const doc = ctx.store.getSnapshot();
   if (!bodyOf(doc, body)) fail("not_found", `The document has no body "${body}" to work on.`, { id: body });
-  if (!bodiesBefore(doc, featureId).includes(body)) {
+  if (!bodiesBefore(doc, featureId, ctx.store.activeComponent).includes(body)) {
     fail("refused", `The body "${body}" is not made by a step before this extrusion, so the extrusion cannot work on it.`, { reason: "target_not_before", id: body });
   }
 }
@@ -125,12 +126,12 @@ function checkThickness(extent: ExtrudeParams["extent"], value: Quantity): void 
 }
 
 /** The rules of the targets of an operation: only a body-changing operation has them, and only cut and intersect have more than one. */
-function checkTargets(doc: HalfCubeDocument, featureId: string | null, op: ExtrudeFeature["operation"] | undefined, first: string | undefined, more: string[] | undefined): void {
+function checkTargets(ctx: CommandContext, featureId: string | null, op: ExtrudeFeature["operation"] | undefined, first: string | undefined, more: string[] | undefined): void {
   if (op === "newBody" && first !== undefined) failParams([{ path: "target", message: "A new body has no target body.", code: "notAllowed" }]);
   if (more !== undefined) {
     if (op !== "cut" && op !== "intersect") failParams([{ path: "moreTargets", message: "moreTargets belongs to cut and intersect only.", code: "notAllowed" }]);
     more.forEach((id, i) => {
-      checkTarget(doc, featureId, id);
+      checkTarget(ctx, featureId, id);
       if (id === first || more.indexOf(id) < i) failParams([{ path: `moreTargets[${i}]`, message: `The body "${id}" is named twice as a target.`, code: "duplicate" }]);
     });
   }
@@ -181,11 +182,11 @@ export function defineExtrudeCommands(registry: CommandRegistry): void {
       const extent = p.extent ?? "oneSide";
       if (p.distance) checkThickness(extent, p.distance);
       const extended = extendedPatch(p, extent, p.face !== undefined);
-      checkTargets(doc, null, p.operation, p.target, p.moreTargets);
+      checkTargets(ctx, null, p.operation, p.target, p.moreTargets);
       if (p.face) {
         if (p.region !== undefined) failParams([{ path: "region", message: "A face input has no region.", code: "notAllowed" }]);
         if (!bodyOf(doc, p.face.body)) fail("not_found", `The document has no body "${p.face.body}".`, { id: p.face.body });
-        if (p.target !== undefined) checkTarget(doc, null, p.target);
+        if (p.target !== undefined) checkTarget(ctx, null, p.target);
         const inComponent = newComponentFor(ctx, p.newComponent, p.operation === "newBody");
         const editor = ctx.model.startFaceExtrude({
           face: { body: p.face.body, face: p.face.face },
@@ -205,7 +206,7 @@ export function defineExtrudeCommands(registry: CommandRegistry): void {
       const into = p.target ?? (op !== "newBody" ? (faceBody ?? undefined) : undefined);
       if (op === "newBody" && p.target !== undefined) failParams([{ path: "target", message: "A new body has no target body.", code: "notAllowed" }]);
       if (op !== "newBody" && into === undefined) failParams([{ path: "target", message: `A ${op} of a sketch region needs the body to work on in target.`, code: "required" }]);
-      if (into !== undefined) checkTarget(doc, null, into);
+      if (into !== undefined) checkTarget(ctx, null, into);
       const regions = await regionsOf(ctx, sketch);
       let region = p.region;
       if (region === undefined) {
@@ -281,12 +282,12 @@ export function defineExtrudeCommands(registry: CommandRegistry): void {
         if (!feature.face) fail("refused", `The extrusion "${feature.id}" starts from a sketch region, not from a body face; change its region instead.`, { reason: "sketch_input", id: feature.id });
         if (p.region !== undefined) failParams([{ path: "region", message: "A face input has no region.", code: "notAllowed" }]);
         if (!bodyOf(doc, p.face.body)) fail("not_found", `The document has no body "${p.face.body}".`, { id: p.face.body });
-        if (!bodiesBefore(doc, feature.id).includes(p.face.body)) {
+        if (!bodiesBefore(doc, feature.id, null).includes(p.face.body)) {
           fail("refused", `The body "${p.face.body}" is not made by a step before this extrusion, so its faces cannot be extruded here.`, { reason: "face_body_not_before", id: p.face.body });
         }
       }
       const nextOperation = p.operation ?? feature.operation;
-      checkTargets(doc, feature.id, nextOperation, p.target, p.moreTargets);
+      checkTargets(ctx, feature.id, nextOperation, p.target, p.moreTargets);
       if (nextOperation !== "newBody") {
         // A sketch input switched to join needs its target named, unless its sketch lies on a body face (that body); a face input
         // takes its own body.
@@ -296,7 +297,7 @@ export function defineExtrudeCommands(registry: CommandRegistry): void {
         // A join into the old face's own body follows the new face's body (the editor does the same); one aimed at another body stays.
         const faceBody = p.face?.body ?? feature.face?.body ?? (feature.profile ? (sketchFaceBody(doc, feature.profile.sketch) ?? undefined) : undefined);
         const into = p.target ?? (feature.operation !== "newBody" ? (feature.face && feature.body === feature.face.body ? faceBody : feature.body) : faceBody);
-        if (into !== undefined) checkTarget(doc, feature.id, into);
+        if (into !== undefined) checkTarget(ctx, feature.id, into);
         if (feature.operation === "newBody") {
           const users = laterUsesOfBody(doc, feature.id, feature.body);
           if (users.length > 0) {

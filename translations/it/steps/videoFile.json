@@ -1,0 +1,46 @@
+{
+  "$same": [
+    "steps.videoFile.error.fileLabel"
+  ],
+  "steps": {
+    "videoFile": {
+      "error": {
+        "fileLabel": "File",
+        "systemLabel": "Messaggio",
+        "unnamed": "Il video",
+        "e001": {
+          "headline": "Impossibile salvare {name}: spazio esaurito",
+          "text": "Sull'unità di destinazione non c'è abbastanza spazio libero, oppure non accetta un file così grande. Il video incompleto è stato rimosso, un file precedente con questo nome è invariato. Libera spazio o scegli un'altra unità."
+        },
+        "e002": {
+          "headline": "Impossibile salvare {name}: nessun permesso di scrittura",
+          "text": "Qui non puoi scrivere (il file, la cartella o l'unità è protetta da scrittura). Non è stato salvato nulla. Scegli un altro luogo."
+        },
+        "e003": {
+          "headline": "Impossibile salvare {name}: nome file o percorso non valido",
+          "text": "Il nome del file o il percorso non è valido o è troppo lungo, oppure la cartella non esiste più. Non è stato salvato nulla. Scegli un altro nome o luogo."
+        },
+        "e004": {
+          "headline": "Impossibile sostituire {name}: file in uso",
+          "text": "Un altro programma ha aperto il file precedente con questo nome, probabilmente perché lo sta riproducendo. Quel file è invariato, il nuovo video non è stato salvato. Chiudi l'altro programma o scegli un altro nome ed esporta di nuovo il video."
+        },
+        "e005": {
+          "headline": "Impossibile salvare {name}",
+          "text": "Il sistema ha rifiutato la scrittura. Il video incompleto è stato rimosso. Riprova o scegli un altro luogo."
+        },
+        "e006": {
+          "headline": "{name} è diventato troppo grande",
+          "text": "Un video può occupare al massimo {max}. Non è stato salvato nulla. Scegli una dimensione dell'immagine più piccola o esporta le animazioni una per una."
+        },
+        "e007": {
+          "headline": "Impossibile scrivere {name}",
+          "text": "Impossibile consegnare il video al programma che scrive il file. Non è stato salvato nulla. Riprova; se non basta, riavvia {product} e segnala l'errore."
+        },
+        "e008": {
+          "headline": "{name} non è stato completato",
+          "text": "L'esportazione è terminata prima che il video fosse completo. Il video incompleto è stato rimosso, un file precedente con questo nome è invariato. Esporta di nuovo il video."
+        }
+      }
+    }
+  }
+}

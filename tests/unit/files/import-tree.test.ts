@@ -143,3 +143,57 @@ describe("names and size", () => {
     expect(planComponents({ components: [], bodies: [undefined] }, { layout: "keep", fileName: "x", depth: 0, fresh: true })).toMatchObject({ nodes: [], bodies: [null] });
   });
 });
+
+describe("a file read with its places", () => {
+  const at = (x: number) => ({ move: { x, y: 0, z: 0 }, turn: { x: 0, y: 0, z: 0, w: 1 } });
+  const file = { offset: 0, byteLength: 1 };
+  /** "Gestell" with a plate of its own and a screw at three places, one of them in a flange that is there twice. */
+  const placed: CadReadResult = {
+    ...cad([{ name: "Gestell" }, { name: "Schraube" }, { name: "Flansch" }], [["Platte", 0], ["Schaft", 1], ["Ring", 2]]),
+    occurrences: [
+      { component: 1, in: 0, name: "Schraube:1" },
+      { component: 2, in: 0, name: "Links" },
+      { component: 2, in: 0, at: at(50) },
+      { component: 1, in: 2, at: at(5) },
+    ],
+    spaces: [
+      { checksum: "a".repeat(64), file, bodies: 1 },
+      { component: 1, checksum: "b".repeat(64), file, bodies: 1 },
+      { component: 2, checksum: "c".repeat(64), file, bodies: 1 },
+    ],
+  };
+  const files = ["a", "b", "c"].map((c, i) => ({ checksum: c.repeat(64), bytes: new Uint8Array([i]) }));
+  const make = (base: HalfCubeDocument, into: ImportPlace) => {
+    const made = cadImportDocument(base, "Datei", placed, files, labels, into);
+    expect(documentProblems(made.doc)).toEqual([]);
+    return made;
+  };
+
+  it("becomes one component per part with its occurrences, and a base step in each space", () => {
+    const { doc, files: kept } = make(empty(), { fresh: true });
+    expect(doc.components.map((c) => [c.name, c.parent, c.bodies.map((b) => b.name)])).toEqual([["Gestell", undefined, ["Platte"]], ["Schraube", undefined, ["Schaft"]], ["Flansch", undefined, ["Ring"]]]);
+    const [screw, flange] = doc.components.slice(1).map((c) => c.id);
+    // A name the place would have without one is not kept as a name of its own.
+    expect(doc.occurrences!.map(({ component, in: inside, name, place }) => [component, inside, name, place?.move.x])).toEqual([
+      [screw, "root", undefined, undefined],
+      [flange, "root", "Links", undefined],
+      [flange, "root", undefined, 50],
+      [screw, flange, undefined, 5],
+    ]);
+    expect(doc.timeline.map((f) => [f.name, f.component, f.type === "cadImport" && f.checksum[0]])).toEqual([["Datei", "root", "a"], ["Schraube", screw, "b"], ["Flansch", flange, "c"]]);
+    expect(doc.stepGroups).toHaveLength(1);
+    expect(kept).toBe(files);
+    expect(doc.nextId).toBeGreaterThan(Math.max(...doc.occurrences!.map((o) => Number(o.id.slice(1)))));
+  });
+
+  it("goes into a component of a document that has some already, beside what is there", () => {
+    const first = make(empty(), { fresh: true }).doc;
+    const target = first.components[1]!.id;
+    const { doc } = make(first, { component: target });
+    expect(doc.components.slice(0, 3)).toEqual(first.components);
+    expect(doc.occurrences!.slice(0, 4)).toEqual(first.occurrences);
+    const [frame, screw] = doc.components.slice(3).map((c) => c.id);
+    expect(doc.components[3]!.parent).toBe(target);
+    expect(doc.occurrences![4]).toMatchObject({ component: screw, in: frame });
+  });
+});

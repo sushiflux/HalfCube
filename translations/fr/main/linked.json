@@ -1,0 +1,13 @@
+{
+  "main": {
+    "linked": {
+      "content": "« {part} » vient d’un fichier. Modifiez-la dans ce fichier ou détachez-la du fichier.",
+      "into": "« {part} » vient d’un fichier. Vous ne pouvez rien y mettre.",
+      "order": "« {part} » vient d’un fichier. Ses étapes restent ensemble et dans leur ordre.",
+      "marker": "« {part} » vient d’un fichier. Placez le marqueur avant ou après.",
+      "formula": "« {used} » appartient à « {part} », qui vient d’un fichier. Utilisez votre propre paramètre.",
+      "look": "Le matériau appartient à « {part} », qui vient d’un fichier. Utilisez le vôtre.",
+      "link": "« {part} » vient d’un fichier. Vous pouvez seulement la garder ou la supprimer en entier."
+    }
+  }
+}

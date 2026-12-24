@@ -192,6 +192,18 @@
       "create": "Allinea corpi",
       "edit": "Modifica allineamento"
     },
+    "animation": {
+      "create": "Crea un'animazione",
+      "rename": "Rinomina un'animazione",
+      "duplicate": "Duplica un'animazione",
+      "delete": "Elimina un'animazione",
+      "setStartView": "Reimposta la vista iniziale",
+      "addMoves": "Aggiungi un movimento",
+      "editMoves": "Modifica più movimenti insieme",
+      "changeMove": "Modifica un movimento",
+      "deleteMove": "Elimina un movimento",
+      "retargetMove": "Scegli un'altra destinazione per un movimento"
+    },
     "appearance": {
       "open": "Apri la finestra Aspetto"
     },
@@ -257,6 +269,10 @@
       "create": "Rilievo",
       "edit": "Modifica rilievo"
     },
+    "explode": {
+      "setOffsets": "Trascinare oltre le parti nella vista esplosa",
+      "reset": "Ripristinare quanto trascinato nella vista esplosa"
+    },
     "export": {
       "open": "Apri la finestra Esporta",
       "run": "Esporta (senza finestra)"
@@ -271,6 +287,17 @@
     },
     "import": {
       "open": "Apri la finestra Importa"
+    },
+    "joint": {
+      "create": "Collega due parti",
+      "rename": "Rinomina un collegamento",
+      "delete": "Elimina un collegamento",
+      "move": "Muovi un collegamento",
+      "toRest": "Porta un collegamento in posizione di riposo",
+      "setLimits": "Imposta i limiti di un collegamento",
+      "setSuppressed": "Sopprimi o riattiva un collegamento",
+      "setVisible": "Mostra o nascondi il segno di un collegamento",
+      "link": "Abbina collegamenti"
     },
     "loft": {
       "create": "Loft",
@@ -290,6 +317,19 @@
     "move": {
       "create": "Sposta o copia corpi",
       "edit": "Modifica spostamento"
+    },
+    "occurrence": {
+      "insert": "Inserisci di nuovo la stessa parte",
+      "copy": "Copia indipendente di una parte",
+      "makeIndependent": "Rendi indipendente una parte",
+      "move": "Sposta una parte",
+      "place": "Sposta e ruota parti",
+      "setFixed": "Blocca o sblocca una parte",
+      "setVisible": "Mostra o nascondi una parte inserita",
+      "rename": "Rinomina una parte inserita",
+      "delete": "Elimina una parte inserita",
+      "putBack": "Collega una parte a ciò che la circonda",
+      "together": "Rendi spostabili insieme le parti costruite insieme"
     },
     "offsetFace": {
       "create": "Offset faccia",
@@ -390,6 +430,24 @@
     "web": {
       "create": "Crea anima",
       "edit": "Modifica anima"
+    },
+    "linkedPart": {
+      "insert": "Inserisci un pezzo da un file",
+      "takeOver": "Prendi il nuovo stato",
+      "look": "Cerca nuovi stati",
+      "openFile": "Apri il file del pezzo",
+      "detach": "Stacca un pezzo dal file"
+    },
+    "render": {
+      "start": "Renderizza un'immagine",
+      "cancel": "Interrompi il rendering",
+      "setLight": "Modifica la luce delle immagini",
+      "setGround": "Modifica il piano d'appoggio delle immagini",
+      "setCamera": "Modifica formato e obiettivo",
+      "image": {
+        "list": "Elenca le immagini renderizzate",
+        "delete": "Elimina un'immagine renderizzata"
+      }
     }
   }
 }

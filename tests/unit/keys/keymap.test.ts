@@ -45,7 +45,7 @@ const standard: KeymapState = { preset: "standard", overrides: {} };
 const fusion: KeymapState = { preset: "fusion", overrides: {} };
 
 describe("the presets", () => {
-  it("the standard preset holds E, S, L, R, C, D, the sketch letters A, P, B, T, O, M, F, J, W, Shift+F, Shift+X, [ and ]", () => {
+  it("the standard preset holds E, S, L, R, C, D, the sketch letters A, P, B, T, O, M, F, J, W, Shift+F, Shift+X, [ and ], and P to play an animation", () => {
     expect(PRESETS.standard).toEqual({
       "body:extrude": "E",
       "search:open": "S",
@@ -66,6 +66,7 @@ describe("the presets", () => {
       "select:through": "Shift+X",
       "select:brushSmaller": "[",
       "select:brushBigger": "]",
+      "animation:play": "P",
     });
   });
 

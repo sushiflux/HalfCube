@@ -33,7 +33,7 @@ function useCombineStep(ctx: StepUiContext): StepCommandUi {
   const running = state.phase !== "idle";
 
   // A combine needs two bodies of earlier steps (one of them is the target); bodies an earlier step used up do not count.
-  const bodyCount = bodiesBefore(doc, null).length;
+  const bodyCount = bodiesBefore(doc, null, model.document.activeComponent).length;
   const unavailable = !engineReady ? t("main.toolbar.engineNotReady") : bodyCount < 2 && !running ? t("steps.combine.noBody") : null;
 
   const start = useCallback(() => {
@@ -45,8 +45,8 @@ function useCombineStep(ctx: StepUiContext): StepCommandUi {
     endModes();
     // Bodies selected in the view (or faces of them) are what the dialog opens with, in the order of the selection.
     const selected = viewSelectionRef.current.flatMap((e: EntityRef) => (e.kind === "body" || e.kind === "face" ? [e.bodyId] : []));
-    command.begin(seedOfSelection(selected, bodiesBefore(doc, null)));
-  }, [editor, command, endModes, viewSelectionRef, doc]);
+    command.begin(seedOfSelection(selected, bodiesBefore(doc, null, model.document.activeComponent)));
+  }, [editor, command, endModes, viewSelectionRef, doc, model]);
 
   /** Opens an existing step; with `repick` what an earlier step ended is cleared at once (the menu entry of a step whose body is gone). */
   const open = useCallback(

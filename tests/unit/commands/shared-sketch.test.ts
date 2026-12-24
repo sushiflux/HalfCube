@@ -104,7 +104,7 @@ describe("undo inside a sketch is counted once", () => {
 
     expect(ws.undo()).toBe(true); // the window's Ctrl+Z
     okResult(await s.commands.run("edit.undo")); // a command
-    expect(ws.getState()).toEqual({ sketch: ws.sketch!.sketchId, dialog: null, canUndo: false, canRedo: true });
+    expect(ws.getState()).toEqual({ mode: "design", sketch: ws.sketch!.sketchId, dialog: null, canUndo: false, canRedo: true });
     expect(await s.commands.run("edit.undo")).toMatchObject({ ok: false, error: { code: "unavailable", details: { reason: "sketch_start" } } });
     expect(ws.undo()).toBe(false);
     // The sketch and the step before it are still there.
@@ -139,6 +139,7 @@ describe("the extrude dialog owns the model preview", () => {
       newDocument: () => Promise.resolve(calls.push("new")),
       open: () => Promise.resolve(calls.push("open")),
       importFile: () => Promise.resolve(calls.push("import")),
+      pickProject: () => Promise.resolve(null),
       save: () => Promise.resolve(calls.push("save")),
       saveAs: () => Promise.resolve(calls.push("saveAs")),
     };

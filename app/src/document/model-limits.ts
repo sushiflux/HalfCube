@@ -33,6 +33,9 @@ export interface LimitFinding {
   widened?: boolean;
 }
 
+/** The values of each joint kind that are distances in mm, by index (the order of Joint.values). */
+const JOINT_LENGTH_VALUES: Readonly<Record<string, readonly number[]>> = { slider: [0], cylindrical: [0], pinSlot: [0], planar: [0, 1] };
+
 /** A length in mm is within the model extent (finite and at most MAX_MODEL_EXTENT_MM in absolute value). */
 export const withinModelExtent = (mm: number): boolean => Number.isFinite(mm) && Math.abs(mm) <= MAX_MODEL_EXTENT_MM;
 
@@ -222,6 +225,38 @@ export function modelLimitFindings(doc: unknown): LimitFinding[] {
   list(doc.parameters).forEach((p, i) => {
     if (isObj(p)) lengthQuantity(out, p.value, `document.parameters[${i}].value`);
   });
+  for (const [i, o] of list(doc.occurrences).entries()) {
+    if (out.length >= MAX_FINDINGS) break;
+    if (!isObj(o)) continue;
+    if (isObj(o.place) && isObj(o.place.move)) for (const axis of ["x", "y", "z"]) extent(out, o.place.move[axis], `document.occurrences[${i}].place.move.${axis}`, false);
+    if (isObj(o.explode)) for (const axis of ["x", "y", "z"]) extent(out, o.explode[axis], `document.occurrences[${i}].explode.${axis}`, false);
+  }
+  for (const [i, c] of list(doc.components).entries()) {
+    if (out.length >= MAX_FINDINGS) break;
+    for (const [k, b] of list(isObj(c) ? c.bodies : undefined).entries())
+      if (isObj(b) && isObj(b.explode)) for (const axis of ["x", "y", "z"]) extent(out, b.explode[axis], `document.components[${i}].bodies[${k}].explode.${axis}`, false);
+  }
+  for (const [i, j] of list(doc.joints).entries()) {
+    if (out.length >= MAX_FINDINGS) break;
+    if (!isObj(j)) continue;
+    // The lengths of a joint: the offset, the move of the as-built place, and the values that are distances (VALUE_KINDS of assembly/joint-types.ts).
+    extent(out, j.offset, `document.joints[${i}].offset`, false);
+    if (isObj(j.asBuilt) && isObj(j.asBuilt.move)) for (const axis of ["x", "y", "z"]) extent(out, j.asBuilt.move[axis], `document.joints[${i}].asBuilt.move.${axis}`, false);
+    const lengths = typeof j.kind === "string" ? (JOINT_LENGTH_VALUES[j.kind] ?? []) : [];
+    const values = Array.isArray(j.values) ? j.values : [];
+    for (const k of lengths) extent(out, values[k], `document.joints[${i}].values[${k}]`, false);
+    // The limits and the rest position of a value that is a distance.
+    const limits = Array.isArray(j.limits) ? j.limits : [];
+    for (const k of lengths) {
+      const l = limits[k];
+      if (isObj(l)) for (const end of ["min", "max", "rest"]) extent(out, l[end], `document.joints[${i}].limits[${k}].${end}`, false);
+    }
+  }
+  for (const [i, a] of list(doc.animations).entries()) {
+    if (out.length >= MAX_FINDINGS) break;
+    for (const [k, m] of list(isObj(a) ? a.moves : undefined).entries())
+      if (isObj(m) && isObj(m.offset)) for (const axis of ["x", "y", "z"]) extent(out, m.offset[axis], `document.animations[${i}].moves[${k}].offset.${axis}`, false);
+  }
   for (const [i, f] of list(doc.timeline).entries()) {
     if (out.length >= MAX_FINDINGS) break;
     if (!isObj(f)) continue;

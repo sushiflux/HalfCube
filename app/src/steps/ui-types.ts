@@ -1,6 +1,7 @@
 // What the window gives a step kind's UI module, and what that module gives back. The main window knows only these two shapes: "the
 // function command that is running now" and "the commands that can be started"; it never names a kind's dialog, keys or pick modes.
 import type { ReactNode, RefObject } from "react";
+import type { CommandResult } from "../commands/registry.ts";
 import type { CommandWorkspace } from "../commands/workspace.ts";
 import type { Feature, HalfCubeDocument } from "../document/types.ts";
 import type { Translate } from "../i18n/core.ts";
@@ -11,7 +12,7 @@ import type { Failure } from "../screens/main/failure.ts";
 import type { StatusMessage } from "../screens/main/use-status-line.ts";
 import type { ViewState } from "../viewport/camera.ts";
 import type { EntityRef } from "../viewport/index.ts";
-import type { ViewGroup } from "../viewport/view-group.ts";
+import type { DocumentView } from "../viewport/document-view.ts";
 
 /** The face of a body as the view names it (body id and index in BodyView.faces) looked up to what the document stores: the name a new reference to it stores (its reference name where the engine gives a shorter one, else its persistent name) and whether it is flat. */
 export type FaceLookup = (bodyId: string, faceId: number) => { name: string; plane?: unknown } | undefined;
@@ -28,9 +29,9 @@ export interface StepUiContext {
   /** The language writes numbers with a decimal comma. */
   decimalComma: boolean;
   /** The 3D view; null before it exists. */
-  viewport: ViewGroup | null;
+  viewport: DocumentView | null;
   /** The same, read at the moment an action runs (not at render). */
-  viewportRef: RefObject<ViewGroup | null>;
+  viewportRef: RefObject<DocumentView | null>;
   /** The closed areas of the finished sketches (see screens/main/profile-catalogue.ts). */
   catalogue: readonly CatalogueEntry[];
   /** The open sketch, and its view. */
@@ -39,7 +40,7 @@ export interface StepUiContext {
   /** The open sketch is being finished (shared with the window's own "Skizze beenden"). */
   finishing: boolean;
   setFinishing: (finishing: boolean) => void;
-  /** The camera as it was before the open sketch turned it to the plane (null: no sketch open). */
+  /** The camera as it was before the open sketch turned it to the plane, in the coordinates of the document (null: no sketch open). */
   viewBeforeSketch: RefObject<{ editor: unknown; view: ViewState } | null>;
   /** The step selected in the tree or the timeline. */
   selectedStepId: string | null;
@@ -57,6 +58,8 @@ export interface StepUiContext {
    * (a gesture or a dialog is in progress) is ignored. Never throws; true when the command ran.
    */
   runCommand: (id: string, params: Record<string, unknown>, failure: (error: Error, details?: Record<string, unknown>) => Failure) => Promise<boolean>;
+  /** Runs a command of the command interface and hands back its whole answer (its result, or the error with its details); the caller says what went wrong. */
+  runCommandAnswer: (id: string, params: Record<string, unknown>) => Promise<CommandResult>;
   /** Ends what a new command must not start under: the navigation mode of the bar, the choice of a sketch plane and what is chosen in the view for an analysis. */
   endModes: () => void;
   /** Selects a step (and a row of the tree) after a command made it. */

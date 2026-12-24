@@ -42,11 +42,13 @@ export interface MenuAvailability {
   available: boolean;
   /** "Speichern" has something to do (unsaved changes, or no file yet). */
   canSave: boolean;
+  /** Why an entry cannot be used in the workspace of the window, or undefined: it can. */
+  locked?: ((key: FileCommandKey) => string | undefined) | undefined;
 }
 
 /** Whether an entry can be used now. */
 export function entryEnabled(key: FileCommandKey, availability: MenuAvailability): boolean {
-  if (!availability.available || lockedReason("file", key) !== undefined) return false;
+  if (!availability.available || lockedReason("file", key) !== undefined || availability.locked?.(key) !== undefined) return false;
   return key === "save" ? availability.canSave : true;
 }
 

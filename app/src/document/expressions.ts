@@ -492,24 +492,32 @@ function parseTokens(tokens: readonly Token[], text: string): ParseResult {
   };
 
   /** A whole expression, condition or value: what stands in brackets, in an argument and in the field. */
+  /**
+   * The part of the text from a token to the last one taken. A part made of others takes its ends from here and not from them: brackets make no node of their own, so
+   * the part "3 + 4" of "2 * (3 + 4)" ends before the bracket that belongs to the product.
+   */
+  const upToHere = (first: Token): Span => ({ start: first.start, end: (tokens[i - 1] ?? first).end });
+
   function parseValue(): ExprNode {
+    const first = peek();
     let left = parseAnd();
     for (let t = peek(); isWord(t, "or"); t = peek()) {
       take();
       spell(t, "or");
       const right = parseAnd();
-      left = { type: "logic", op: "or", left, right, start: left.start, end: right.end };
+      left = { type: "logic", op: "or", left, right, ...upToHere(first) };
     }
     return left;
   }
 
   function parseAnd(): ExprNode {
+    const first = peek();
     let left = parseNot();
     for (let t = peek(); isWord(t, "and"); t = peek()) {
       take();
       spell(t, "and");
       const right = parseNot();
-      left = { type: "logic", op: "and", left, right, start: left.start, end: right.end };
+      left = { type: "logic", op: "and", left, right, ...upToHere(first) };
     }
     return left;
   }
@@ -527,10 +535,11 @@ function parseTokens(tokens: readonly Token[], text: string): ParseResult {
     enter(t);
     const arg = parseNot();
     depth--;
-    return { type: "not", arg, start: t.start, end: arg.end };
+    return { type: "not", arg, ...upToHere(t) };
   }
 
   function parseCompare(): ExprNode {
+    const first = peek();
     const left = parseSum();
     const t = peek();
     if (t.t !== "op" || !COMPARISONS.has(t.text)) return left;
@@ -539,25 +548,27 @@ function parseTokens(tokens: readonly Token[], text: string): ParseResult {
     const right = parseSum();
     const more = peek();
     if (more.t === "op" && COMPARISONS.has(more.text)) return fail("chainedComparison", more.start, more.end);
-    return { type: "compare", op: t.text as ComparisonOperator, left, right, start: left.start, end: right.end, opStart: t.start, opEnd: t.end };
+    return { type: "compare", op: t.text as ComparisonOperator, left, right, ...upToHere(first), opStart: t.start, opEnd: t.end };
   }
 
   function parseSum(): ExprNode {
+    const first = peek();
     let left = parseProduct();
     for (let t = peek(); isOp(t, "+") || isOp(t, "-"); t = peek()) {
       take();
       const right = parseProduct();
-      left = { type: "binary", op: t.text as "+" | "-", left, right, start: left.start, end: right.end, opStart: t.start };
+      left = { type: "binary", op: t.text as "+" | "-", left, right, ...upToHere(first), opStart: t.start };
     }
     return left;
   }
 
   function parseProduct(): ExprNode {
+    const first = peek();
     let left = parseUnary();
     for (let t = peek(); isOp(t, "*") || isOp(t, "/"); t = peek()) {
       take();
       const right = parseUnary();
-      left = { type: "binary", op: t.text as "*" | "/", left, right, start: left.start, end: right.end, opStart: t.start };
+      left = { type: "binary", op: t.text as "*" | "/", left, right, ...upToHere(first), opStart: t.start };
     }
     return left;
   }
@@ -569,12 +580,13 @@ function parseTokens(tokens: readonly Token[], text: string): ParseResult {
       enter(t);
       const arg = parseUnary();
       depth--;
-      return { type: "unary", op: t.text as "-" | "+", arg, start: t.start, end: arg.end };
+      return { type: "unary", op: t.text as "-" | "+", arg, ...upToHere(t) };
     }
     return parsePower();
   }
 
   function parsePower(): ExprNode {
+    const first = peek();
     const base = parsePrimary();
     const t = peek();
     if (!isOp(t, "^")) return base;
@@ -582,7 +594,7 @@ function parseTokens(tokens: readonly Token[], text: string): ParseResult {
     enter(t);
     const exponent = parseUnary();
     depth--;
-    return { type: "binary", op: "^", left: base, right: exponent, start: base.start, end: exponent.end, opStart: t.start };
+    return { type: "binary", op: "^", left: base, right: exponent, ...upToHere(first), opStart: t.start };
   }
 
   function parseBracketed(open: Token, inner: () => ExprNode): ExprNode {
@@ -721,6 +733,13 @@ export interface TextSpan {
   readonly end: number;
 }
 
+/** One call that rounded a length; `loose`: its argument is a sum or a difference, so it needs brackets when something is put behind it. */
+export interface LengthRounding {
+  readonly call: TextSpan;
+  readonly argument: TextSpan;
+  readonly loose: boolean;
+}
+
 export type EvaluateResult =
   | {
       ok: true;
@@ -733,6 +752,8 @@ export type EvaluateResult =
        * stored formula keeps its meaning.
        */
       pins: readonly TextSpan[];
+      /** The calls of round, floor and ceil that rounded a length, which they do in the document unit, the inner ones first (withoutDocumentUnit). */
+      roundings: readonly LengthRounding[];
     }
   | { ok: false; error: ExpressionError };
 
@@ -741,6 +762,7 @@ interface Ctx {
   readonly resolve: (key: string) => ScopeValue | undefined;
   /** The parts of the text that were read as lengths in the document unit (a number without a unit met a length). */
   readonly pins: Span[];
+  readonly roundings: LengthRounding[];
   /** The text, for messages that quote a part of it. */
   readonly text: string;
   /** Above 0 inside a value that is not chosen: calculation errors give NaN there instead of failing (valueFail). */
@@ -846,11 +868,13 @@ function rounding(name: string, fn: (x: number) => number): FnSpec {
   return {
     min: 1,
     max: 1,
-    apply: (args, nodes, ctx) => {
+    apply: (args, nodes, ctx, call) => {
       const v = args[0] as Val;
       if (isScalar(v)) return { ...v, n: fn(tidy(v.n)) };
       if (isAngle(v)) return { ...v, n: fn(tidy(v.n)) };
       if (!isLength(v)) return kindError(name, "lengthAngleOrScalar", v, nodes[0] as Span);
+      const arg = nodes[0] as ExprNode;
+      ctx.roundings.push({ call: { start: call.start, end: call.end }, argument: { start: arg.start, end: arg.end }, loose: arg.type === "binary" && (arg.op === "+" || arg.op === "-") });
       return { ...v, n: unitToMm(fn(mmToUnit(v.n, ctx.unit)), ctx.unit) };
     },
   };
@@ -1056,7 +1080,7 @@ function evalBinary(node: BinaryNode, ctx: Ctx): Val {
 
 /** Evaluates an expression that parseExpression accepted. */
 export function evaluateParsed(parsed: Extract<ParseResult, { ok: true }>, options: EvaluateOptions = {}): EvaluateResult {
-  const ctx: Ctx = { unit: lengthUnitOf(options.settings), resolve: options.resolve ?? (() => undefined), pins: [], text: parsed.text, quiet: 0 };
+  const ctx: Ctx = { unit: lengthUnitOf(options.settings), resolve: options.resolve ?? (() => undefined), pins: [], roundings: [], text: parsed.text, quiet: 0 };
   try {
     const root = parsed.ast;
     const expected = options.expected;
@@ -1074,7 +1098,7 @@ export function evaluateParsed(parsed: Extract<ParseResult, { ok: true }>, optio
     const sign = options.sign ?? "any";
     if (sign === "positive" && !(value > 0)) return fail("notPositive", root.start, root.end);
     if (sign === "nonZero" && value === 0) return fail("zero", root.start, root.end);
-    return { ok: true, value, kind, references: parsed.references, pins: ctx.pins.map(({ start, end }) => ({ start, end })) };
+    return { ok: true, value, kind, references: parsed.references, pins: ctx.pins.map(({ start, end }) => ({ start, end })), roundings: ctx.roundings };
   } catch (e) {
     if (e instanceof Failure) return { ok: false, error: e.error };
     throw e;
@@ -1104,15 +1128,50 @@ const PLAIN_NUMBER = /^[+\-−]?(\d+([.,]\d*)?|[.,]\d+)([eE][+-]?\d+)?$/;
  * it when the document unit is changed later. Text without pins comes back as it is.
  */
 export function pinBareLengths(text: string, pins: readonly TextSpan[], unit: LengthUnit): string {
-  if (pins.length === 0) return text;
-  const label = lengthUnitInfo(unit).label;
-  const unique = [...new Map(pins.map((p) => [`${p.start}:${p.end}`, p] as const)).values()].sort((a, b) => b.start - a.start);
-  let out = text;
-  for (const { start, end } of unique) {
-    const part = out.slice(start, end);
-    out = `${out.slice(0, start)}${PLAIN_NUMBER.test(part) ? `${part} ${label}` : `(${part}) * 1 ${label}`}${out.slice(end)}`;
+  return withInserts(text, pinInserts(text, pins, lengthUnitInfo(unit).label));
+}
+
+/** A part of the text and what goes around it. A part inside another one comes before it in a list. */
+type Insert = TextSpan & { readonly before: string; readonly after: string };
+
+function pinInserts(text: string, pins: readonly TextSpan[], label: string): Insert[] {
+  const unique = [...new Map(pins.map((p) => [`${p.start}:${p.end}`, p] as const)).values()];
+  return unique.map(({ start, end }) => (PLAIN_NUMBER.test(text.slice(start, end)) ? { start, end, before: "", after: ` ${label}` } : { start, end, before: "(", after: `) * 1 ${label}` }));
+}
+
+function withInserts(text: string, inserts: readonly Insert[]): string {
+  if (inserts.length === 0) return text;
+  const at = new Map<number, string>();
+  for (const { start, end, before, after } of inserts) {
+    // Where two parts begin at the same place the outer one opens first, where they end at the same place the inner one closes first.
+    if (before !== "") at.set(start, before + (at.get(start) ?? ""));
+    if (after !== "") at.set(end, (at.get(end) ?? "") + after);
   }
-  return out;
+  let out = "";
+  let done = 0;
+  for (const place of [...at.keys()].sort((a, b) => a - b)) {
+    out += text.slice(done, place) + at.get(place)!;
+    done = place;
+  }
+  return out + text.slice(done);
+}
+
+/**
+ * The text written so that the document unit plays no part in it: the unit behind every number that has none (pinBareLengths), and every rounding of a length as one
+ * of a plain number, "round(d0)" as "round(d0 / 1 mm) * 1 mm". For a formula that goes into a document with another unit, or one whose unit may change without it.
+ * A text the user types is not rewritten: there a rounding is meant in the unit that is shown. The text can get too long or too deep to be read by this.
+ */
+export function withoutDocumentUnit(text: string, { pins, roundings }: Pick<Extract<EvaluateResult, { ok: true }>, "pins" | "roundings">, unit: LengthUnit): string {
+  const { label } = lengthUnitInfo(unit);
+  const whole = { start: text.length - text.trimStart().length, end: text.trimEnd().length };
+  // A number without a unit holds no rounding of a length, so all of those are the inner ones.
+  const inserts = pinInserts(text, pins, label);
+  for (const { call, argument, loose } of roundings) {
+    inserts.push({ ...argument, before: loose ? "(" : "", after: `${loose ? ")" : ""} / 1 ${label}` });
+    const alone = call.start === whole.start && call.end === whole.end;
+    inserts.push({ ...call, before: alone ? "" : "(", after: ` * 1 ${label}${alone ? "" : ")"}` });
+  }
+  return withInserts(text, inserts);
 }
 
 /** The text with the signs and words of conditions in their stored spelling ("≥" and "AND" become ">=" and "and"); other text as it is. */

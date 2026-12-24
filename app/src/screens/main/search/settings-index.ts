@@ -8,6 +8,7 @@ import type { GlyphName } from "../../../ui/glyph-data.ts";
 import { LINE_STYLE_IDS } from "../../../prefs/line-styles-schema.ts";
 import { graphicsOptionRows } from "../graphics-options.ts";
 import { lineRowTestId } from "../lines-settings-model.ts";
+import { hasDeviceChoice } from "../render/device-choice.ts";
 import type { SettingsTab } from "../url-state.ts";
 
 export interface SettingsIndexEntry {
@@ -22,6 +23,8 @@ export interface SettingsIndexEntry {
   alias?: MessageKey;
   /** The row is inside the folded section "Einzeln einstellen" of the graphics tab: the section has to be opened for the row to exist. */
   insideGraphicsSection?: boolean;
+  /** Whether the dialog shows the row now; absent: always. */
+  shown?: () => boolean;
 }
 
 /** The name of each tab (the second part of "Einstellungen › Navigation"). */
@@ -59,6 +62,7 @@ export const SETTINGS_INDEX: readonly SettingsIndexEntry[] = [
   { id: "graphicsQuality", tab: "graphics", row: "setting-graphics-quality", label: "main.settings.graphics.quality" },
   { id: "displayAccuracy", tab: "graphics", row: "setting-display-accuracy", label: "main.settings.graphics.accuracy" },
   { id: "savedSteps", tab: "graphics", row: "setting-saved-steps", label: "main.settings.savedSteps.label" },
+  { id: "renderDevice", tab: "graphics", row: "setting-render-device", label: "main.render.device.label", shown: hasDeviceChoice },
   ...graphicsOptionRows.map((row): SettingsIndexEntry => ({ id: `graphics-${row.name}`, tab: "graphics", row: `setting-graphics-${row.name}`, label: row.label, insideGraphicsSection: true })),
   { id: "inputDevice", tab: "navigation", row: "setting-input-device", label: "main.settings.inputDevice" },
   { id: "mouseOrbit", tab: "navigation", row: "setting-mouse-orbit", label: "main.mouse.orbit", alias: "main.mouse.orbitAlias" },

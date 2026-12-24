@@ -6,6 +6,7 @@
 // to 9). Runs in the Electron program (native engine).
 import type { Page } from "@playwright/test";
 import { expect, test, type AppUnderTest } from "../support/fixtures.ts";
+import { limitLinesFit } from "../support/limit-line.ts";
 import { expectNoHorizontalOverflow, expectNothingMoved, expectNotTruncated, snapshot, type Targets } from "../support/layout.ts";
 import { NARROWEST_WIDTH } from "../support/paths.ts";
 import { colourDistance, decodePng, meanColour } from "../support/png.ts";
@@ -919,4 +920,23 @@ test("the taper has its largest value under the field: one line with the slider 
   await expect(page.getByTestId("extrude-ok")).toBeDisabled();
   await page.getByTestId("extrude-cancel").click();
   expect(app.errors).toEqual([]);
+});
+
+test("the lines of the largest taper of both sides are never cut, in every language", async ({ app }) => {
+  test.setTimeout(180_000);
+  const { page } = app;
+  for (const lang of ["de", "en", "es", "fr", "it", "ru"]) {
+    await openMain(app, `lang=${lang}`);
+    await makeSketchWithRectangle(page);
+    await startExtrude(page);
+    await distanceField(page).fill("10");
+    await limitLinesFit(page, "extrude", `${lang}, one side`);
+    await page.getByTestId("extrude-two-sides").click();
+    await page.getByTestId("extrude-distance2").fill("10");
+    const before = (await page.getByTestId("extrude-dialog").boundingBox())!;
+    await expect(page.getByTestId("extrude-taper2-limit-line").locator("[data-limit='max']")).toBeVisible({ timeout: 45_000 });
+    await limitLinesFit(page, "extrude", `${lang}, two sides`);
+    expect((await page.getByTestId("extrude-dialog").boundingBox())!.height, `${lang}: the dialog keeps its height`).toBe(before.height);
+    await page.getByTestId("extrude-cancel").click();
+  }
 });

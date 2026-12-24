@@ -59,7 +59,7 @@ interface Given {
 
 /** The faces of one body that an earlier step makes. */
 function facesOf(ctx: CommandContext, featureId: string | null, faces: readonly BodyFaceRef[]): BodyFaceRef[] {
-  const offered = bodiesBefore(ctx.store.getSnapshot(), featureId);
+  const offered = bodiesBefore(ctx.store.getSnapshot(), featureId, ctx.store.activeComponent);
   const first = faces[0];
   if (!first) failParams([{ path: "faces", message: "Name at least one face.", code: "required" }]);
   faces.forEach((f, i) => {
@@ -82,7 +82,7 @@ function choiceOf(ctx: CommandContext, featureId: string | null, p: Given, befor
   if (operation !== "newBody") {
     if (targets.length === 0) failParams([{ path: "targets", message: `${operation} needs the body it works on in targets.`, code: "required" }]);
     if (operation === "join" && targets.length > 1) failParams([{ path: "targets", message: "A join changes exactly one body; name one.", code: "tooMany" }]);
-    const offered = bodiesBefore(ctx.store.getSnapshot(), featureId);
+    const offered = bodiesBefore(ctx.store.getSnapshot(), featureId, ctx.store.activeComponent);
     for (const id of targets) if (!offered.includes(id)) fail("refused", `The body "${id}" is not made by a step before this one.`, { reason: "target_not_before", id });
   }
   return { operation, targets };

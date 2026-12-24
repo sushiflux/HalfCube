@@ -22,6 +22,8 @@ export interface StartupStep {
   state: StepState;
   /** Technical result in plain words, e.g. "OCCT 8.0.2, 8 faces, volume 73587.3 mm3, 5.8 ms". Not translated. */
   detail?: string;
+  /** The step runs for longer than it normally takes (EngineSessionOptions.slowStepMs). */
+  slow?: boolean;
   /** How long the step took (ms); set when it is done or failed. */
   durationMs?: number;
 }

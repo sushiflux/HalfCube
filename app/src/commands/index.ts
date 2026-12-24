@@ -3,6 +3,7 @@
 import type { HalfCubeModel } from "../model/editors.ts";
 import { settingsStore } from "../prefs/settings-runtime.ts";
 import { defineAnalysisCommands } from "./builtin-analysis.ts";
+import { defineAnimationCommands } from "./builtin-animation.ts";
 import { defineAppearanceCommands } from "./builtin-appearance.ts";
 import { defineBodyCommands } from "./builtin-body.ts";
 import { defineBrokenReferenceCommands } from "./builtin-broken-references.ts";
@@ -10,13 +11,18 @@ import { defineClipboardCommands } from "./builtin-clipboard.ts";
 import { defineComponentCommands } from "./builtin-component.ts";
 import { defineConstructionCommands } from "./builtin-construction.ts";
 import { defineDocumentCommands } from "./builtin-document.ts";
+import { defineExplodeCommands } from "./builtin-explode.ts";
 import { defineExportCommands } from "./builtin-export.ts";
 import { definePrintCommands } from "./builtin-print.ts";
+import { defineLinkCommands } from "./builtin-link.ts";
 import { defineMaterialCommands } from "./builtin-material.ts";
+import { defineJointCommands, defineJointMotionCommands } from "./builtin-joint.ts";
+import { defineOccurrenceCommands } from "./builtin-occurrence.ts";
 import { defineOriginCommands } from "./builtin-origin.ts";
 import { defineParameterTableCommands } from "./builtin-parameter-table.ts";
 import { defineParameterCommands } from "./builtin-parameters.ts";
 import { defineSelectionSetCommands } from "./builtin-selection-set.ts";
+import { defineRenderCommands } from "./builtin-render.ts";
 import { defineTimelineCommands } from "./builtin-timeline.ts";
 import { defineViewCommands } from "./builtin-view.ts";
 import { allSteps } from "../steps/registry.ts";
@@ -43,11 +49,18 @@ export function createCommands(model: HalfCubeModel): CommandRegistry {
   defineConstructionCommands(registry);
   defineBodyCommands(registry);
   defineComponentCommands(registry);
+  defineOccurrenceCommands(registry);
+  defineLinkCommands(registry);
+  defineJointCommands(registry);
+  defineJointMotionCommands(registry);
+  defineExplodeCommands(registry);
   defineSelectionSetCommands(registry);
+  defineAnimationCommands(registry);
   defineMaterialCommands(registry);
   defineAppearanceCommands(registry);
   defineClipboardCommands(registry);
   defineTimelineCommands(registry);
+  defineRenderCommands(registry);
   return registry;
 }
 

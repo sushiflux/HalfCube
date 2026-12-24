@@ -421,6 +421,8 @@ internal sealed class UninstallEngine(SetupLayout layout)
         // outside the program folder, so Velopack removes it only in the default folder. A failure here never blocks the uninstall and is
         // not reported to the user (invisible, recomputable data).
         await Task.Run(() => SessionCleanup.Remove(layout.SavedStepsDir), ct);
+        // The memory of linked files holds full paths of the user's files; it goes with every uninstall as well.
+        await Task.Run(() => SessionCleanup.RemoveLinkedFiles(layout.SessionDir), ct);
         var settings = removeSettings ? await Task.Run(() => SettingsCleanup.Remove(layout.AppDataDir), ct) : null;
         progress.Report(new RemoveProgress(1f, 2));
         return settings;

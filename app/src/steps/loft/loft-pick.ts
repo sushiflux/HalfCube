@@ -2,12 +2,13 @@
 //
 //   - a closed area of a sketch is a section (a click on a chosen one takes it out again);
 //   - a curve of a sketch on the outline of a chosen area sets that section's start point: the point the curve starts at (the first end of
-//     a line, the start of an arc). The sections are matched from these points by arc length, never by what a curve is (US8872831B2,
-//     assessment, not legal advice); a second click on the same curve takes the start point away again;
+//     a line, the start of an arc). The sections are matched from these points by arc length, never by what a curve is;
+//     a second click on the same curve takes the start point away again;
 //   - any other curve of a sketch or edge of a body is a link of the guide (a rail, or the centre line), when a guide is chosen;
 //   - a corner of a body or a construction point is a point section (the loft ends in it).
 //
 // A pick is turned into the reference the step stores AT ONCE, while the view still shows the model it was made in (chain-pick.ts says why).
+import { idNumber } from "../../document/id-number.ts";
 import { curveElements } from "../../document/sketch-elements.ts";
 import type { GeomRef, ProfileRef, SketchFeature } from "../../document/types.ts";
 import { pickGeomRef, type GeomPickHost } from "../../ui/feature-dialog/geom-pick.ts";
@@ -16,10 +17,7 @@ import { chainElementOf, type ChainWorld } from "../common/chain-pick.ts";
 import type { LoftSection } from "./loft-feature.ts";
 
 /** The view numbers the curves of a sketch by the digits of their ids ("l6" is 6), unique within the sketch. */
-const numberOf = (id: string): number => {
-  const n = Number(id.slice(1));
-  return Number.isInteger(n) ? n : -1;
-};
+const numberOf = (id: string): number => idNumber(id) ?? -1;
 
 /** The ids of the curves and pieces of the outer loop of a region key ("l1,l2,l3[p2~p7]|c1": l1, l2, l3[p2~p7]). */
 export function outlineIds(region: string): string[] {

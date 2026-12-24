@@ -45,7 +45,7 @@ function useWallStep(type: WallType, ctx: StepUiContext): StepCommandUi {
     world.current = { bodies: modelView.bodies, timeline: doc.timeline, projected: projectedOf };
   }, [modelView.bodies, doc.timeline, projectedOf]);
 
-  const hasBody = bodiesBefore(doc, null).length > 0;
+  const hasBody = bodiesBefore(doc, null, model.document.activeComponent).length > 0;
   const unavailable = !engineReady ? t("main.toolbar.engineNotReady") : !hasBody && !running ? t("steps.wall.noBody") : null;
 
   /** What a selection stands for at the start: sketch curves of one sketch (the curves), a body or a part of one (the body). */
@@ -61,7 +61,7 @@ function useWallStep(type: WallType, ctx: StepUiContext): StepCommandUi {
         body ??= entity.bodyId;
       }
     }
-    const offered = bodiesBefore(snapshot, null);
+    const offered = bodiesBefore(snapshot, null, model.document.activeComponent);
     // One body to join to is the usual case and needs no choice; with several, the selected one, else the first.
     return { curves, body: body !== null && offered.includes(body) ? body : (offered[0] ?? null) };
   }, [model, viewSelectionRef]);

@@ -1,0 +1,164 @@
+{
+  "$same": [
+    "main.render.format.label",
+    "main.render.angle.normal",
+    "main.render.quality.standard",
+    "main.render.quality.fine",
+    "main.render.size.fullHd",
+    "main.render.size.4k",
+    "main.render.seconds",
+    "main.render.minutes",
+    "main.render.hours",
+    "main.render.mood.studio",
+    "main.render.direction"
+  ],
+  "main": {
+    "render": {
+      "tab": "Image",
+      "groupCamera": "Caméra",
+      "groupLook": "Aspect",
+      "view": {
+        "label": "Vue",
+        "tip": "Prendre une vue enregistrée",
+        "none": "Enregistrez d’abord une vue dans le navigateur, sous « Vues »"
+      },
+      "format": {
+        "label": "Format",
+        "tip": "Forme de l’image : large, carrée ou haute"
+      },
+      "lens": {
+        "label": "Objectif",
+        "tip": "Angle de vue et flou"
+      },
+      "appearance": {
+        "label": "Apparence",
+        "tip": "Changer la couleur et la surface"
+      },
+      "aspect": {
+        "wide": "Large",
+        "classic": "Classique",
+        "square": "Carré",
+        "portrait": "Haut"
+      },
+      "angle": {
+        "label": "Angle de vue",
+        "wide": "Large",
+        "normal": "Normal",
+        "tele": "Éloigné"
+      },
+      "blur": "Flou d’arrière-plan",
+      "onlyInPicture": "Visible seulement sur l’image, pas sur le modèle",
+      "start": "Rendre l’image",
+      "startTip": "Démarre aussitôt : {choice}",
+      "busy": "Une image est déjà en cours",
+      "noBodies": "Affichez d’abord un corps",
+      "choose": "Changer la qualité et la taille",
+      "qualityHeading": "Qualité",
+      "sizeHeading": "Taille",
+      "quality": {
+        "draft": "Brouillon",
+        "standard": "Standard",
+        "fine": "Fine",
+        "veryFine": "Très fine",
+        "ultra": "Ultrafine"
+      },
+      "qualityHint": {
+        "draft": "pour un aperçu",
+        "standard": "pour presque tout",
+        "best": "la plus longue"
+      },
+      "size": {
+        "small": "HD",
+        "fullHd": "Full HD",
+        "wqhd": "WQHD",
+        "4k": "4K"
+      },
+      "measured": "La dernière image de ce type a pris {time}.",
+      "notMeasured": "La durée s’affiche ici après la première image.",
+      "badge": "Rendu",
+      "badgeFrame": "Cadrage {format}",
+      "badgeNote": "Ce qui est dans le cadre figure sur l’image",
+      "barLabel": "Image",
+      "pictureAlt": "Image rendue, {name}",
+      "preparing": "Préparation du modèle",
+      "restSoon": "Durée à venir",
+      "rest": "encore environ {time}",
+      "finishing": "Bientôt prête",
+      "stopping": "Annulation",
+      "seconds": "{n} s",
+      "minutes": "{n} min",
+      "hours": "{h} h {n} min",
+      "cancel": "Annuler",
+      "done": "Prête",
+      "saveAs": "Enregistrer sous…",
+      "save": "Enregistrer",
+      "copy": "Copier",
+      "copied": "Copiée",
+      "copyFailed": "Non copiée",
+      "delete": "Supprimer l’image",
+      "deleteTitle": "Supprimer l’image ?",
+      "deleteText": "L’image « {name} » est supprimée du projet. Cette action est irréversible. Votre modèle reste tel quel.",
+      "deleteConfirm": "Supprimer",
+      "stoppedAt": "Annulée à {percent}",
+      "stopped": "Annulée",
+      "failed": "Aucune image créée",
+      "dismiss": "Fermer le message",
+      "smaller": "Rendre en {size}",
+      "strip": "Images",
+      "model": "Modèle",
+      "empty": "Vos images apparaissent ici.",
+      "noPicture": "Aucune image",
+      "unsaved": "Les nouvelles images ne sont gardées que si vous enregistrez le projet. La sauvegarde automatique ne les contient pas.",
+      "light": "Lumière",
+      "reset": "Réinitialiser",
+      "moods": "Ambiance",
+      "mood": {
+        "studio": "Studio",
+        "window": "Lumière du jour",
+        "evening": "Soleil du soir",
+        "dark": "Sombre"
+      },
+      "finer": "Régler plus finement",
+      "direction": "Direction",
+      "directionTip": "Tourne la lumière autour du modèle",
+      "brightness": "Luminosité",
+      "shadow": "Ombre",
+      "shadowWords": {
+        "low": "dure",
+        "middle": "moyenne",
+        "high": "douce"
+      },
+      "warmth": "Teinte",
+      "warmthWords": {
+        "low": "froide",
+        "middle": "neutre",
+        "high": "chaude"
+      },
+      "ground": "Sol",
+      "mirror": "Sol réfléchissant",
+      "noGround": "Sans arrière-plan, il n’y a pas de sol, seulement l’ombre",
+      "transparent": "Sans arrière-plan",
+      "transparentTip": "L’image devient transparente, seule l’ombre reste. Pratique pour les sites web et les catalogues.",
+      "running": "Image en cours",
+      "toPicture": "Voir l’image",
+      "readyElsewhere": "L’image est prête. Vous la trouvez dans l’espace Rendu.",
+      "failedElsewhere": "Aucune image n’a été créée. La raison est indiquée dans l’espace Rendu.",
+      "cancelled": "Annulé. L’image reste telle qu’elle était à ce moment-là.",
+      "cancelledEmpty": "Annulé. Il n’y avait pas encore d’image.",
+      "saved": "Enregistrée sous {name}.",
+      "fileKind": "Image",
+      "saveTitle": "Enregistrer l’image",
+      "filterName": "Image PNG",
+      "saveUnavailable": "Enregistrement possible seulement dans le programme",
+      "device": {
+        "label": "Rendre les images avec",
+        "auto": "Automatique",
+        "cpu": "Processeur seul",
+        "help": "Automatique utilise le meilleur appareil adapté.",
+        "found": "Trouvé : {names}",
+        "oldDriver": "{name} : le pilote est trop ancien. Il faut au moins la version {version}.",
+        "notUsable": "{name} : ne convient pas au rendu, ou le pilote manque."
+      }
+    }
+  }
+}

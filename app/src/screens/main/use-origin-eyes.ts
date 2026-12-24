@@ -15,28 +15,31 @@ export interface OriginEyesOptions {
   model: HalfCubeModelImpl;
   doc: HalfCubeDocument;
   viewport: Viewport | null;
+  /** The parts are apart (exploded view): the origin belongs to their real places, so nothing of it is drawn; the eyes stay as they are. */
+  apart: boolean;
   show: (message: StatusMessage) => void;
   report: (failure: Failure) => Promise<void>;
 }
 
 export interface OriginEyes {
   visibility: OriginVisibility;
+  /** The origin is drawn: its eye is on and the parts are in their places. */
+  drawn: boolean;
   /** The tree row of the plane or axis the pointer is on in the 3D view, or null. */
   hoveredId: string | null;
   /** A click on the eye of a row of the origin: hides what is shown and shows what is hidden. Never throws. */
   toggle: (row: TreeRow) => Promise<void>;
 }
 
-export function useOriginEyes({ model, doc, viewport, show, report }: OriginEyesOptions): OriginEyes {
+export function useOriginEyes({ model, doc, viewport, apart, show, report }: OriginEyesOptions): OriginEyes {
   const { t } = useI18n();
   const hidden = doc.originHidden;
   const visibility = useMemo(() => originVisibilityOf({ originHidden: hidden }), [hidden]);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
-  useEffect(() => {
-    viewport?.setOriginVisible(visibility.origin);
-    viewport?.setOriginParts({ planes: visibility.planes, axes: visibility.axes });
-  }, [viewport, visibility]);
+  const drawn = visibility.origin && !apart;
+  useEffect(() => viewport?.setOriginVisible(drawn), [viewport, drawn]);
+  useEffect(() => viewport?.setOriginParts({ planes: visibility.planes, axes: visibility.axes }), [viewport, visibility]);
 
   useEffect(() => {
     if (!viewport) return;
@@ -57,5 +60,5 @@ export function useOriginEyes({ model, doc, viewport, show, report }: OriginEyes
     [model, show, report, t],
   );
 
-  return { visibility, hoveredId, toggle };
+  return { visibility, drawn, hoveredId, toggle };
 }

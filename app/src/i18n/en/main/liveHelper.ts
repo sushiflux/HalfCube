@@ -83,6 +83,13 @@ const texts: MainTexts<"liveHelper"> = {
         timeline: { title: "The timeline", text: "As soon as you finish the sketch it appears here as a step. You can still change every step later." },
         help: { title: "Help", text: "The book opens the manual at the chapter on sketching. The question mark shows these hints again." },
       },
+      render: {
+        renderCamera: { title: "What gets into the picture", text: "Turn the model until you like it. What is inside the frame gets into the picture. Here you choose its shape and the angle of view." },
+        renderLight: { title: "The light", text: "Four moods to click. Under “Fine-tune” you turn the light and make it brighter, softer or warmer." },
+        renderStart: { title: "Render picture", text: "Starts right away. Next to it you choose quality and size. You can go on building while the picture is being made." },
+        renderStrip: { title: "Your pictures", text: "The model and all pictures are here. A click switches between them. You save or copy a finished picture below the large one." },
+        help: { title: "Help", text: "The book opens the manual at the place you are at. The question mark shows these hints again." },
+      },
     },
     settings: {
       restart: "Introduction and hints",

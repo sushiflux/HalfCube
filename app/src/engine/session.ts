@@ -41,6 +41,8 @@ export interface EngineSessionOptions extends Omit<EngineClientOptions, "onExit"
   restartLimit?: RestartLimit;
   /** Pause before an automatic restart (ms). Default 250. */
   restartDelayMs?: number;
+  /** A startup step that runs longer than this is marked slow, so the loading screen can say so (ms; 0: never). Default 5000. */
+  slowStepMs?: number;
   /** Product version line for problem reports. */
   appVersion?: string;
   /** Monotonic millisecond clock for step durations; tests inject one. Default performance.now. */
@@ -49,6 +51,12 @@ export interface EngineSessionOptions extends Omit<EngineClientOptions, "onExit"
 
 const STEP_ORDER: StartupStepId[] = ["engine", "kernel", "solver"];
 const MAX_HISTORY = 20;
+const SLOW_STEP_MS = 5_000;
+/**
+ * Time limit of a startup self-test, which takes milliseconds. Without one a self-test that never ends would keep the loading screen up for
+ * good: the engine still answers the pings of the main process while it computes.
+ */
+const SELFTEST_LIMIT_MS = 60_000;
 
 function freshSteps(first: StartupStep["state"], rest: StartupStep["state"]): StartupStep[] {
   return STEP_ORDER.map((id, i) => ({ id, state: i === 0 ? first : rest }));
@@ -68,6 +76,7 @@ export class EngineSession {
   private token = 0;
   private running: Promise<EngineStatus> | null = null;
   private restartTimer: ReturnType<typeof setTimeout> | null = null;
+  private slowTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly waiters: { resolve: (c: EngineClient) => void; reject: (e: Error) => void }[] = [];
 
   constructor(opts: EngineSessionOptions) {
@@ -151,6 +160,7 @@ export class EngineSession {
     this.token++;
     this.running = null;
     this.clearRestartTimer();
+    this.clearSlowTimer();
     this.update({ phase: "stopped", engine: null });
     this.failWaiters(new Error("The engine session was stopped."));
     await this.client.stop();
@@ -173,6 +183,7 @@ export class EngineSession {
       problem: kind === "starting" ? null : this.status.problem,
     });
     this.updateProgress();
+    this.watchSlow("engine");
     const run = this.run(token, kind, selftests).finally(() => {
       if (this.running === run) this.running = null;
     });
@@ -193,8 +204,9 @@ export class EngineSession {
       if (selftests) {
         step = "kernel";
         this.setStep("kernel", { state: "running" });
+        this.watchSlow("kernel");
         const tKernel = this.clock();
-        const kernel = (await this.client.request({ type: "diagnostics.kernelSelftest" }).reply).message;
+        const kernel = (await this.client.request({ type: "diagnostics.kernelSelftest" }, { timeoutMs: SELFTEST_LIMIT_MS }).reply).message;
         if (!alive()) return this.status;
         if (!kernel.passed) {
           this.failStep("kernel", tKernel, kernel.problem);
@@ -206,8 +218,9 @@ export class EngineSession {
 
         step = "solver";
         this.setStep("solver", { state: "running" });
+        this.watchSlow("solver");
         const tSolver = this.clock();
-        const solver = (await this.client.request({ type: "diagnostics.solverSelftest" }).reply).message;
+        const solver = (await this.client.request({ type: "diagnostics.solverSelftest" }, { timeoutMs: SELFTEST_LIMIT_MS }).reply).message;
         if (!alive()) return this.status;
         if (!solver.passed) {
           this.failStep("solver", tSolver, solver.problem);
@@ -314,11 +327,29 @@ export class EngineSession {
     this.updateProgress();
   }
 
+  /** Marks the step slow when it still runs after a while. One timer: the steps run one after the other. */
+  private watchSlow(id: StartupStepId): void {
+    this.clearSlowTimer();
+    const ms = this.opts.slowStepMs ?? SLOW_STEP_MS;
+    if (ms <= 0) return;
+    this.slowTimer = setTimeout(() => {
+      this.slowTimer = null;
+      this.setStep(id, { slow: true });
+    }, ms);
+  }
+
+  private clearSlowTimer(): void {
+    if (this.slowTimer) clearTimeout(this.slowTimer);
+    this.slowTimer = null;
+  }
+
   private finishStep(id: StartupStepId, startedAt: number, detail: string): void {
+    this.clearSlowTimer();
     this.setStep(id, { state: "done", detail, durationMs: this.clock() - startedAt });
   }
 
   private failStep(id: StartupStepId, startedAt: number, detail: string | undefined): void {
+    this.clearSlowTimer();
     this.setStep(id, { state: "failed", ...(detail ? { detail } : {}), durationMs: this.clock() - startedAt });
   }
 

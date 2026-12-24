@@ -35,12 +35,12 @@ const allowedTokens: ReadonlyArray<{ token: RegExp; why: string }> = [
   // Repository address: the GitHub repository carries the name; it is a URL, not the display name.
   { token: /github\.com\/sushiflux\/HalfCube/g, why: "public repository address" },
   // File names of artifacts that other tools produce or expect (CMake targets, the notices generator, the packager).
-  { token: /\bhalfcube-(engine|license|notice|model|wordmark)[\w.-]*/g, why: "artifact and file names defined by CMake, the notices generator and the module layout" },
+  { token: /\bhalfcube-(engine|render|license|notice|model|wordmark)[\w.-]*/g, why: "artifact and file names defined by CMake, the notices generator and the module layout" },
   { token: /\.halfcube-(occt|pin)\b/g, why: "stamp files that engine/scripts (fetch-deps, build-windows, build-linux, build-wasm) write and the CI scripts read" },
   { token: /"halfcube\/build_info\.hpp"/g, why: "include path of the header CMake generates (build_info.hpp.in)" },
   { token: /\bHALFCUBE_[A-Z_]+/g, why: "environment variable prefix (identifier)" },
   // Object keys of the message envelope between the preload script and the page; an identifier on both sides.
-  { token: /\bhalfcube: "engine-port"|data\.halfcube\b|\{ halfcube: /g, why: "property name of the engine port envelope" },
+  { token: /\bhalfcube: "(engine|render)-port"|data\??\.halfcube\b|\{ halfcube: /g, why: "property name of the port envelopes of the engine and the picture program" },
   // Dev hooks on window (identifiers).
   { token: /__halfcube\w*/g, why: "dev-only window hooks" },
   // Dev gallery scenarios show the engine file name the way the real error would show it.

@@ -5,6 +5,10 @@
 //   - It never throws and its promise never rejects: every failure is an answer { ok: false, error: { code, message, details } }
 //     with a stable code. message is complete English text for logs and technical details; the UI translates by code.
 //   - The parameters are checked against the command's schema before anything happens.
+//   - Outside the design workspace only the commands that leave the model alone run (screens/main/workspace-lock.ts); the others
+//     answer "unavailable" with the reason "workspace".
+//   - A linked part is changed in its own file only: a command whose parameters name something of one is refused before it starts (linked-policy.ts), and one that
+//     turns out to change it is refused by the document store; everything it committed before that is taken back. Both answer "refused" with the reason "linked".
 //   - Commands run one after another (a command that waits for the engine holds back the next one), and availability is
 //     checked when a command's turn comes, so it sees the state the earlier commands left.
 //   - One command is one undo step: everything a command commits goes into one undo group of the document store, opened
@@ -23,7 +27,10 @@
 // direct manipulation into editable script code is deliberately not part of this design.)
 import type { DocumentStore } from "../document/store.ts";
 import type { HalfCubeModel } from "../model/editors.ts";
+import { workspaceAllows } from "../screens/main/workspace-lock.ts";
 import { documentScope } from "../document/expression-bindings.ts";
+import { LinkedPartLocked, linkedRefusalMessage, type LinkedRefusal } from "../document/link-lock.ts";
+import { linkedPolicy } from "./linked-policy.ts";
 import type { JsonSchema, ObjectParam, ObjectOf, ParamIssue, ParseEnv, Shape } from "./params.ts";
 import type { CommandWorkspace } from "./workspace.ts";
 
@@ -50,7 +57,8 @@ export type AvailabilityContext = Omit<CommandContext, "source">;
  *                    details.dialog); nothing was done, try again once it is over
  *   not_found        an id the parameters name is not in the document (details.id)
  *   refused          the change is not possible: the sketch would contradict itself, the engine refused the step
- *                    (details.problem, details.conflicting, details.redundant)
+ *                    (details.problem, details.conflicting, details.redundant), or it would change a part that comes from a file (details.reason
+ *                    linked, details.linked says which and what)
  *   invalid          the editor refused the edit itself (unknown or wrong element ids, an editor that was closed)
  *   engine           the engine did not answer (crash, restart, time limit); nothing was committed
  *   internal         an unexpected failure inside the command (a bug); details.error holds the raw text
@@ -150,6 +158,9 @@ interface Entry {
 
 const ID = /^[a-z][a-zA-Z0-9]*(\.[a-z][a-zA-Z0-9]*)+$/;
 
+/** The answer for a change of a linked part. */
+const linkedError = (id: string, refusal: LinkedRefusal): CommandError => ({ code: "refused", message: `${id}: ${linkedRefusalMessage(refusal)}`, details: { reason: "linked", linked: refusal } });
+
 const errorText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 export class CommandRegistry {
@@ -206,6 +217,14 @@ export class CommandRegistry {
     return this.availabilityOf(e);
   }
 
+  /**
+   * Why a command would be refused with these parameters because they name a linked part, or null: what a menu, a key or a dialog asks to show the entry off with
+   * its reason (linkedText). The parameters are taken as they are, without the check of the schema.
+   */
+  linkedRefusal(id: string, params: unknown = {}): LinkedRefusal | null {
+    return linkedPolicy(this.base.store.getSnapshot(), id, params);
+  }
+
   /** Runs a command. Never throws; see the rules at the top of this file. */
   run(id: string, params: unknown = {}, options: RunOptions = {}): Promise<CommandResult> {
     const result = this.queue.then(() => this.execute(id, params, options.source ?? "ui"));
@@ -249,10 +268,16 @@ export class CommandRegistry {
           },
         };
       }
+      const linked = linkedPolicy(store.getSnapshot(), id, parsed.value);
+      if (linked) return { ok: false, error: linkedError(id, linked) };
       const ctx: CommandContext = { ...this.base, source };
       const group = e.undo === "group" ? store.beginGroup() : null;
       try {
         return { ok: true, result: await e.run(ctx, parsed.value) };
+      } catch (err) {
+        // The store kept the part as it was; what the command did to other things on the way is no half-done step either.
+        if (err instanceof LinkedPartLocked) group?.cancel();
+        throw err;
       } finally {
         group?.close();
       }
@@ -260,11 +285,16 @@ export class CommandRegistry {
       if (err instanceof CommandFailure) {
         return { ok: false, error: { code: err.code, message: `${id}: ${err.message}`, ...(err.details !== undefined ? { details: err.details } : {}) } };
       }
+      if (err instanceof LinkedPartLocked) return { ok: false, error: linkedError(id, err.refusal) };
       return { ok: false, error: { code: "internal", message: `${id}: unexpected failure: ${errorText(err)}`, details: { error: errorText(err) } } };
     }
   }
 
   private availabilityOf(e: Entry): Availability {
+    // The workspace decides first: what it does not list is not run, whatever the command itself would say.
+    if (!workspaceAllows(this.base.workspace.mode, "command", e.id)) {
+      return { available: false, reason: "workspace", message: `This works in the design workspace only; the window is in the ${this.base.workspace.mode} workspace.` };
+    }
     try {
       const a = e.available(this.base);
       return a === true ? { available: true } : { available: false, ...a };

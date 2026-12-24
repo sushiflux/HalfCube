@@ -208,6 +208,7 @@
       "circleTan3First": "Cercle tangent à 3 courbes : cliquez sur la première ligne, le premier cercle ou arc.",
       "circleTan3Second": "Cliquez sur la seconde ligne, le second cercle ou arc.",
       "circleTan3Third": "Cliquez sur la troisième ligne, le troisième cercle ou arc.",
+      "projectForeign": "Autre pièce : un clic reprend son contour en copie fixe.",
       "filletPick": "Congé : cliquez sur le point où deux courbes se terminent, ou successivement sur les deux courbes.",
       "filletSecond": "Congé : cliquez sur la seconde courbe du coin (du côté qui reste).",
       "filletRadius": "Saisissez le rayon (10 mm au départ), cliquez sur d’autres coins, arrondissez avec Entrée ou un clic dans le vide.",
@@ -525,7 +526,8 @@
         "projectNothing": "Cela n’apporte rien de nouveau dans l’esquisse : cela ne rencontre pas le plan d’esquisse ou s’y trouve déjà.",
         "unlinkNotLinked": "Seule la géométrie projetée peut être déliée. Les arêtes de la face sur laquelle se trouve l’esquisse appartiennent au plan d’esquisse.",
         "removeNotProjected": "Seule la géométrie amenée dans l’esquisse par une projection peut être retirée ainsi. Les arêtes de la face sur laquelle se trouve l’esquisse appartiennent au plan d’esquisse.",
-        "unlinkRational": "Cette courbe projetée n’a pas de forme exacte en tant que géométrie d’esquisse propre ; son lien est conservé."
+        "unlinkRational": "Cette courbe projetée n’a pas de forme exacte en tant que géométrie d’esquisse propre ; son lien est conservé.",
+        "copyRational": "Cette courbe n’a pas de forme exacte en tant que géométrie d’esquisse propre et ne peut pas être reprise en copie."
       },
       "filletTitle": "Congé impossible",
       "filletLead": "Le coin n’a pas été arrondi, l’esquisse reste inchangée.",
@@ -736,6 +738,8 @@
       "concentricSameCentre": "Les deux ont déjà le même centre.",
       "noTangentCurve": "Il n’y a là ni ligne, ni cercle, ni arc. Cliquez sur l’un d’eux.",
       "tangentCurveTaken": "Cette courbe est déjà choisie. Cliquez sur une autre.",
+      "foreignCopied": "Repris en copie. Si l’autre pièce change, la copie ne suit pas.",
+      "foreignNoBody": "D’une autre pièce, seules les arêtes et les faces peuvent être reprises. Désactivez « Corps entier ».",
       "modifyDropped": "Supprimé : {list}",
       "offsetOpen": "Contour non fermé : à un coin à côté d’une courbe approchée, les copies ne se rejoignent pas.",
       "approxNotLinked": "La copie est une approximation fixe et n’est pas liée à la source : si la source change, elle ne suit pas."

@@ -52,7 +52,7 @@ function build(ctx: BuildContext, entry: Entry): EntryContent {
   const bodies = asks.map((a) => a.body);
   const guides = ctx.memo("arrow", [entry.id, direction.x, direction.y, direction.z, boxKey(bodies)], (): AnalysisGuide[] => {
     const start = directionArrowStart(bodies, direction);
-    return [{ key: `${entry.id}:direction`, look: "arrow", point: [start.x, start.y, start.z], direction: [direction.x, direction.y, direction.z] }];
+    return [{ key: `${entry.id}:direction`, look: "arrow", point: [start.x, start.y, start.z], direction: [direction.x, direction.y, direction.z], bodyId: bodies[0]!.id }];
   });
   return { ...built, guides };
 }

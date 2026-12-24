@@ -1,0 +1,12 @@
+{
+  "$comment": "The mesh of a body for a rendered picture. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "commands": {
+    "render.mesh": {
+      "doc": "Cuts a body of the last model.sync into triangles as finely as the level veryFine, for a rendered picture. It works on a copy of the body without its triangles: the display mesh, its key and what is cached for the next rebuild stay as they are, whatever the display accuracy is. Nothing is kept.",
+      "fields": {
+        "body": { "type": "string", "doc": "Id of a body the last model.sync built; otherwise unknown_body. A mesh body is unsuitable_body: its display mesh is all there is of it." }
+      },
+      "reply": "renderMeshResult"
+    }
+  }
+}

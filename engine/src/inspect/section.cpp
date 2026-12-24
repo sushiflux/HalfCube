@@ -4,17 +4,20 @@
 #include "inspect/commands.hpp"
 #include "inspect/inspect_geometry.hpp"
 #include "mesh/mesh_body.hpp"
+#include "model/placement.hpp"
 
 #include <NCollection_IndexedDataMap.hxx>
 #include <NCollection_IndexedMap.hxx>
 #include <TopAbs_ShapeEnum.hxx>
 #include <TopExp.hxx>
+#include <TopLoc_Location.hxx>
 #include <TopTools_ShapeMapHasher.hxx>
 #include <TopoDS_Face.hxx>
 #include <TopoDS_Shape.hxx>
 #include <gp_Dir.hxx>
 #include <gp_Pln.hxx>
 #include <gp_Pnt.hxx>
+#include <gp_Trsf.hxx>
 #include <gp_XYZ.hxx>
 
 #include <algorithm>
@@ -229,8 +232,9 @@ model::Answer<protocol::SectionPropertiesResult> sectionProperties(const protoco
     std::set<std::string> seen;
     std::vector<const BuiltBody*> bodies;
     if (command.bodies.empty()) throw EngineError(protocol::err::kBadMessage, context.what() + " needs at least one body.");
+    const std::vector<TopLoc_Location> at = model::locationsOf(command.at, command.bodies.size(), context.what());
     for (const std::string& id : command.bodies) {
-        if (!seen.insert(id).second) throw EngineError(protocol::err::kBadMessage, context.what() + " names the body \"" + id + "\" twice.");
+        if (!seen.insert(id).second && !command.at) throw EngineError(protocol::err::kBadMessage, context.what() + " names the body \"" + id + "\" twice.");
         bodies.push_back(&context.body(id));
     }
     const protocol::Vec3 &point = command.plane.point, &normal = command.plane.normal;
@@ -243,19 +247,26 @@ model::Answer<protocol::SectionPropertiesResult> sectionProperties(const protoco
 
     model::Answer<protocol::SectionPropertiesResult> answer;
     answer.message.revision = context.revision();
-    for (const BuiltBody* body : bodies) {
+    for (std::size_t i = 0; i < bodies.size(); ++i) {
+        const BuiltBody* body = bodies[i];
         context.stopIfCancelled();
+        // The plane goes into the coordinates of the body and the centre comes back: the body itself, exact or a mesh, is cut where it was built.
+        const gp_Trsf place = at[i].Transformation();
+        const gp_Pln own = at[i].IsIdentity() ? plane : plane.Transformed(place.Inverted());
         protocol::SectionBody entry;
         entry.body = body->id;
         entry.meshKey = body->meshKey();
-        const std::optional<Section> section = body->isMesh() ? sectionOfMesh(*body->shape->mesh, plane, context) : sectionOfSolid(body->shape->shape, plane, context);
+        const std::optional<Section> section = body->isMesh() ? sectionOfMesh(*body->shape->mesh, own, context) : sectionOfSolid(body->shape->shape, own, context);
         if (!section) {
             entry.problem = notComputed(body->isMesh() ? "The mesh of body \"" + body->id + "\" is open where the plane cuts it, so the section has no area."
                                                        : "The kernel could not compute the section of body \"" + body->id + "\".");
         } else {
             entry.pieces = section->pieces;
             entry.area = section->area;
-            if (section->center) entry.center = protocol::Vec3{section->center->X(), section->center->Y(), section->center->Z()};
+            if (section->center) {
+                const gp_Pnt center = at[i].IsIdentity() ? *section->center : section->center->Transformed(place);
+                entry.center = protocol::Vec3{center.X(), center.Y(), center.Z()};
+            }
         }
         answer.message.bodies.push_back(std::move(entry));
     }

@@ -1,6 +1,6 @@
 // Preload script (sandboxed, context-isolated). Exposes the smallest possible bridge: static facts, one call to
 // (re)start the engine, the installer's first-start choices, and two calls that open something outside the window
-// (an https address, the Chromium licence file), the updater calls (app/src/updates/types.ts), the file calls (app/src/files/types.ts), the export call (app/src/files/export-types.ts), the calls of "3D drucken" (app/src/print/print-types.ts), the table file calls (app/src/files/table-file-types.ts)
+// (an https address, the Chromium licence file), the updater calls (app/src/updates/types.ts), the file calls (app/src/files/types.ts), the export call (app/src/files/export-types.ts), the calls of "3D drucken" (app/src/print/print-types.ts), the table file calls (app/src/files/table-file-types.ts), the video file calls (app/src/files/video-types.ts),
 // the program settings (app/src/prefs/settings-bridge.ts: read once synchronously, written in the background) and the events of panel windows
 // (app/src/screens/main/panels/panel-window-bridge.ts). Engine messages never pass through this script; they
 // travel on a MessagePort that is handed straight to the page, so no generic IPC channel is reachable from the page.
@@ -12,9 +12,12 @@ import {
   IPC_OPEN_MANUAL,
   IPC_SETUP_CHOICES,
   IPC_START_ENGINE,
+  ENGINE_START_LIMIT_MS,
+  IPC_START_STEP,
   type EnginePortEnvelope,
   type StartEngineResult,
 } from "../../app/src/engine/bridge.ts";
+import { IPC_RENDER_PORT, IPC_START_RENDER, type RenderPortEnvelope, type StartRenderResult } from "../../app/src/render/bridge.ts";
 import { IPC_STEPS_CLEAR, IPC_STEPS_STATE, type SavedStepsBridge, type SavedStepsCleared, type SavedStepsState } from "../../app/src/engine/saved-steps-types.ts";
 import { createCloseResponder } from "../../app/src/files/close-responder.ts";
 import { IPC_EXPORT_SAVE, type ExportBridge, type ExportSaveResult } from "../../app/src/files/export-types.ts";
@@ -33,7 +36,31 @@ import {
   type PrintSendResult,
   type PrintState,
 } from "../../app/src/print/print-types.ts";
+import {
+  IPC_SOURCES_FOLDERS,
+  IPC_SOURCES_LOOK,
+  IPC_SOURCES_OPEN,
+  IPC_SOURCES_READ,
+  IPC_SOURCES_REMEMBER,
+  type SourceFolder,
+  type SourceLook,
+  type SourceRead,
+  type SourceRemembered,
+  type SourcesBridge,
+} from "../../app/src/files/source-types.ts";
 import { IPC_TABLE_OPEN, IPC_TABLE_SAVE, type TableFileBridge, type TableOpenResult, type TableSaveResult } from "../../app/src/files/table-file-types.ts";
+import {
+  IPC_VIDEO_ABORT,
+  IPC_VIDEO_BEGIN,
+  IPC_VIDEO_FINISH,
+  IPC_VIDEO_REVEAL,
+  IPC_VIDEO_WRITE,
+  type VideoBeginResult,
+  type VideoBridge,
+  type VideoFinishResult,
+  type VideoRevealResult,
+  type VideoWriteResult,
+} from "../../app/src/files/video-types.ts";
 import {
   IPC_FILES_CLOSE_ACK,
   IPC_FILES_CLOSE_ANSWER,
@@ -117,6 +144,15 @@ const recovery: RecoveryBridge = {
   discard: (id) => ipcRenderer.invoke(IPC_RECOVERY_DISCARD, id) as Promise<RecoveryDiscardResult>,
 };
 
+// Thin wrapper over the channels for the files of linked parts; the main process checks the sender and the arguments again and never gives out a path.
+const sources: SourcesBridge = {
+  look: (request) => ipcRenderer.invoke(IPC_SOURCES_LOOK, request) as Promise<SourceLook[]>,
+  remember: (request) => ipcRenderer.invoke(IPC_SOURCES_REMEMBER, request) as Promise<SourceRemembered>,
+  folders: (request) => ipcRenderer.invoke(IPC_SOURCES_FOLDERS, request) as Promise<SourceFolder[]>,
+  read: (source) => ipcRenderer.invoke(IPC_SOURCES_READ, source) as Promise<SourceRead>,
+  open: (source) => ipcRenderer.invoke(IPC_SOURCES_OPEN, source) as Promise<FileOpenResult>,
+};
+
 // Thin wrapper over the file channels; the main process checks the sender and the arguments again.
 const files: FilesBridge = {
   open: (request) => ipcRenderer.invoke(IPC_FILES_OPEN, request) as Promise<FileOpenResult>,
@@ -126,6 +162,7 @@ const files: FilesBridge = {
   onCloseRequest: (handler) => closeResponder.setHandler(handler),
   markCrashed: () => closeResponder.markCrashed(),
   recovery,
+  sources,
 };
 
 // Thin wrapper over the export channel; the main process checks the sender and the arguments again.
@@ -154,6 +191,15 @@ const savedSteps: SavedStepsBridge = {
 const tables: TableFileBridge = {
   save: (request) => ipcRenderer.invoke(IPC_TABLE_SAVE, request) as Promise<TableSaveResult>,
   open: (request) => ipcRenderer.invoke(IPC_TABLE_OPEN, request) as Promise<TableOpenResult>,
+};
+
+// Thin wrapper over the video file channels; the main process checks the sender and the arguments again and gives out an id, never a path.
+const video: VideoBridge = {
+  begin: (request) => ipcRenderer.invoke(IPC_VIDEO_BEGIN, request) as Promise<VideoBeginResult>,
+  write: (request) => ipcRenderer.invoke(IPC_VIDEO_WRITE, request) as Promise<VideoWriteResult>,
+  finish: (request) => ipcRenderer.invoke(IPC_VIDEO_FINISH, request) as Promise<VideoFinishResult>,
+  abort: (id) => ipcRenderer.invoke(IPC_VIDEO_ABORT, id) as Promise<void>,
+  reveal: (id) => ipcRenderer.invoke(IPC_VIDEO_REVEAL, id) as Promise<VideoRevealResult>,
 };
 
 // Thin wrapper over the channels of the bug report; the main process checks the sender and the arguments again and alone knows the address.
@@ -185,6 +231,15 @@ const panels: PanelWindowsBridge = {
   mainBounds: () => ipcRenderer.invoke(IPC_PANEL_MAIN_BOUNDS) as Promise<ScreenBounds | null>,
 };
 
+/** Asks the main process for an engine. Without an answer the loading screen would wait for good, so that is a failed start too. */
+function startEngine(): Promise<StartEngineResult> {
+  const limitMs = ENGINE_START_LIMIT_MS + 10_000;
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`The main process did not answer the request to start the engine within ${limitMs / 1000} s.`)), limitMs);
+    (ipcRenderer.invoke(IPC_START_ENGINE) as Promise<StartEngineResult>).then(resolve, reject).finally(() => clearTimeout(timer));
+  });
+}
+
 const bridge: DesktopBridge = {
   kind: "electron",
   os: process.platform,
@@ -193,7 +248,9 @@ const bridge: DesktopBridge = {
     chrome: process.versions.chrome ?? "",
     node: process.versions.node ?? "",
   },
-  startEngine: () => ipcRenderer.invoke(IPC_START_ENGINE) as Promise<StartEngineResult>,
+  startEngine,
+  render: { start: () => ipcRenderer.invoke(IPC_START_RENDER) as Promise<StartRenderResult> },
+  startStep: (step, state) => ipcRenderer.send(IPC_START_STEP, step, state),
   // Already validated by the main process (null when absent or malformed).
   setupChoices: ipcRenderer.sendSync(IPC_SETUP_CHOICES) as SetupChoices | null,
   openExternal: (url) => ipcRenderer.invoke(IPC_OPEN_EXTERNAL, url) as Promise<OpenResult>,
@@ -205,6 +262,7 @@ const bridge: DesktopBridge = {
   print,
   savedSteps,
   tables,
+  video,
   report,
   settings,
   panels,
@@ -215,5 +273,10 @@ contextBridge.exposeInMainWorld("desktopBridge", bridge);
 ipcRenderer.on(IPC_ENGINE_PORT, (event, generation: number) => {
   const envelope: EnginePortEnvelope = { halfcube: "engine-port", generation };
   // Same-window hand-over from the isolated world to the page; the port is transferred, not copied.
+  window.postMessage(envelope, window.location.origin, event.ports);
+});
+
+ipcRenderer.on(IPC_RENDER_PORT, (event, generation: number) => {
+  const envelope: RenderPortEnvelope = { halfcube: "render-port", generation };
   window.postMessage(envelope, window.location.origin, event.ports);
 });

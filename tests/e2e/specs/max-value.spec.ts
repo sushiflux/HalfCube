@@ -13,7 +13,8 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support/fixtures.ts";
 import { bodyShown, box, clickWorld, idle, openMain } from "../support/block4.ts";
 import { FRONT_RIGHT, lookFrom, modelSettled, openModify } from "../support/block5.ts";
-import { repoRoot } from "../support/paths.ts";
+import { limitLinesFit } from "../support/limit-line.ts";
+import { repoRoot, type Lang } from "../support/paths.ts";
 
 const limitOf = (page: Page, dialog: string): Locator => page.locator(`[data-testid^='${dialog}-limit'][data-kind='limit']`).first();
 const lineOf = (page: Page, dialog: string): Locator => page.locator(`[data-testid^='${dialog}-limit'][data-testid$='-line']`).first();
@@ -169,6 +170,39 @@ test.describe("the largest value in the dialogs", () => {
     await expect(page.getByTestId("offset-face-hint")).toContainText("Zu klein: −12 mm, mindestens −");
     await expect(page.getByTestId("offset-face-ok")).toBeDisabled();
     await page.getByTestId("offset-face-cancel").click();
+  });
+
+  test("the line is never cut and has its room from the start, in every language and every dialog that shows it", async ({ app }) => {
+    test.setTimeout(300_000);
+    for (const lang of ["de", "en", "es", "fr", "it", "ru"]) {
+      // The helper opens any language of the program; its type names the two of the manual.
+      const page = await openMain(app, lang as Lang);
+      await oneBox(page);
+      for (const [tool, dialog, value] of [
+        ["fillet", "fillet", "[data-testid^='fillet-radius-']"],
+        ["chamfer", "chamfer", "[data-testid^='chamfer-distance-']"],
+        ["shell", "shell", "[data-testid='shell-thickness']"],
+        ["draft", "draft", null],
+        ["offsetFace", "offset-face", "[data-testid='offset-face-distance']"],
+      ] as const) {
+        const at = `${lang}, ${dialog}`;
+        await openModify(page, tool);
+        const panel = page.getByTestId(`${dialog}-dialog`);
+        await expect(panel).toBeVisible();
+        await limitLinesFit(page, dialog, `${at}, nothing chosen`);
+        const before = (await panel.boundingBox())!;
+        if (value !== null) {
+          if (tool === "fillet" || tool === "chamfer") await clickWorld(page, [-5, -10, 10], "edge");
+          else await clickWorld(page, [0, 0, 10], "face");
+          await page.locator(value).first().fill("2");
+          await expect(lineOf(page, dialog).locator("[data-limit]").first()).toBeVisible({ timeout: 45_000 });
+          await limitLinesFit(page, dialog, `${at}, limit known`);
+          expect((await panel.boundingBox())!.height, `${at}: the dialog keeps its height`).toBe(before.height);
+        }
+        await page.getByTestId(`${dialog}-cancel`).click();
+        await expect(panel).toHaveCount(0);
+      }
+    }
   });
 });
 

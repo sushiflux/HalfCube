@@ -1,6 +1,10 @@
 // Where a stored reference lies in the model that is shown: the plane or the direction a setting of an analysis entry names (the plane of a section, a
 // pull direction), read from what the engine answered with the last rebuild. A reference that the model does not have gives null; nothing takes its
 // place, and the entry says that it is missing. Pure functions.
+import { applyDirection, applyPlacement, type Placement } from "../../assembly/placement.ts";
+import { activePlaceOf } from "../../document/active-place.ts";
+import { componentOfBody, ROOT_COMPONENT } from "../../document/components.ts";
+import { expandPlaces, occurrencesOf } from "../../document/occurrences.ts";
 import type { GeomRef, SectionPlane, SketchFeature, Vec3 } from "../../document/types.ts";
 import type { StepStatus } from "../../engine/generated/protocol.ts";
 import { isNamedBy } from "../../model/reference-names.ts";
@@ -73,6 +77,55 @@ export function planeOfRef(ctx: PickContext, ref: GeomRef | SectionPlane): Plane
     case "curve3d":
       return null;
   }
+}
+
+/** Where the window works, for what depends on the place of a part: the component and the place of it (document/active-place.ts). Absent: the document itself. */
+export interface WorkPlace {
+  readonly activeComponent?: string;
+  readonly activePlace?: string;
+}
+
+/** The component in whose coordinates a reference is stored; null for one that is in those of the document. The origin is the one of `origin`. */
+function holderOf({ doc }: PickContext, ref: GeomRef | SectionPlane, origin: string): string | null {
+  switch (ref.kind) {
+    case "originPlane":
+    case "originAxis":
+    case "originPoint":
+      return origin;
+    case "bodyFace":
+      return componentOfBody(doc, ref.face.body)?.id ?? null;
+    case "construction":
+    case "coordinateSystem":
+      return doc.timeline.find((f) => f.id === ref.step)?.component ?? ROOT_COMPONENT;
+    case "bodyEdge":
+    case "bodyVertex":
+    case "curve3d":
+    case "free":
+    case "sketchCurve":
+    case "sketchPoint":
+      return null;
+  }
+}
+
+/** Where the coordinates of a component lie in the document: at the place that is worked at, or the one nearest to it; undefined when they are the document's own. */
+export function placeOfSpace(doc: PickContext["doc"], component: string, activePlace = ""): Placement | undefined {
+  if (occurrencesOf(doc).length === 0) return undefined;
+  const path = activePlaceOf(doc, component, activePlace);
+  return path === "" ? undefined : expandPlaces(doc).find((p) => p.path === path)?.at;
+}
+
+const movedPlane = (at: Placement | undefined, plane: PlaneAt): PlaneAt => {
+  if (!at) return plane;
+  const [x, y, z] = applyPlacement(at, [plane.point.x, plane.point.y, plane.point.z]);
+  const [nx, ny, nz] = applyDirection(at, [plane.normal.x, plane.normal.y, plane.normal.z]);
+  return { point: { x, y, z }, normal: { x: nx, y: ny, z: nz } };
+};
+
+/** The plane of a reference in the coordinates of the document, for what goes through several parts (a section). `origin` is the component whose origin planes are meant. */
+export function planeInDocument(ctx: PickContext & WorkPlace, ref: GeomRef | SectionPlane, origin: string): PlaneAt | null {
+  const plane = planeOfRef(ctx, ref);
+  const holder = plane && holderOf(ctx, ref, origin);
+  return plane && holder ? movedPlane(placeOfSpace(ctx.doc, holder, ctx.activePlace), plane) : plane;
 }
 
 /** The unit direction a reference stands for: the normal of a plane, or the direction of an axis, a straight edge or a sketch line. */

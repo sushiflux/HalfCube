@@ -58,7 +58,7 @@ interface Given {
 
 /** The bodies of the step: named once each, all made by a step before this one. */
 function bodiesOf(ctx: CommandContext, featureId: string | null, ids: readonly string[]): string[] {
-  const offered = bodiesBefore(ctx.store.getSnapshot(), featureId);
+  const offered = bodiesBefore(ctx.store.getSnapshot(), featureId, ctx.store.activeComponent);
   const seen = new Set<string>();
   for (const [i, id] of ids.entries()) {
     if (seen.has(id)) failParams([{ path: `bodies.${i}`, message: `The body "${id}" is named twice.`, code: "duplicate" }]);

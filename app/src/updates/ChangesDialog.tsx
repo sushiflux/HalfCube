@@ -37,7 +37,7 @@ export function ChangesDialog({ source }: { source: ChangesSource | null }) {
     <Modal open={source !== null} onClose={close} aria-labelledby={titleId} top="compact" className="h-[min(640px,calc(100vh-72px))] w-[min(720px,calc(100vw-32px))]">
       <CornerTabFrame className="h-full" data-testid="changes-window" data-source={source ?? ""}>
         <div className="flex h-full min-h-0 flex-col text-fg">
-          <CornerTabHeader line action={{ kind: "close", label: t("updates.changes.close"), onClick: close, testId: "changes-close" }} contentClassName="pl-6">
+          <CornerTabHeader action={{ kind: "close", label: t("updates.changes.close"), onClick: close, testId: "changes-close" }} contentClassName="pl-6">
             <h2 id={titleId} className="text-[15px] font-semibold">
               {t("updates.changes.title")}
             </h2>

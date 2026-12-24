@@ -4,6 +4,7 @@ import { useCallback, useSyncExternalStore } from "react";
 import type { Translate } from "../i18n/core.ts";
 import { useI18n } from "../i18n/runtime.ts";
 import type { StraightName } from "./orbit-drag.ts";
+import type { SceneId } from "./scene-id.ts";
 import type { PaneViewport } from "./types.ts";
 
 export function straightNameText(t: Translate, name: StraightName): string {
@@ -20,7 +21,7 @@ export function straightNameText(t: Translate, name: StraightName): string {
 
 const ARM = "M11 1.5V8M11 14V20.5M1.5 11H8M14 11H20.5";
 
-export function OrbitHint({ viewport }: { viewport: PaneViewport }) {
+export function OrbitHint({ viewport }: { viewport: PaneViewport<SceneId> }) {
   const { t } = useI18n();
   const subscribe = useCallback((listener: () => void) => viewport.onOrbitMark(listener), [viewport]);
   const mark = useSyncExternalStore(subscribe, () => viewport.orbitMark());

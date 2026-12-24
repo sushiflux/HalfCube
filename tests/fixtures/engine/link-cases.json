@@ -1,0 +1,2463 @@
+{
+  "about": "Documents with links to other project files and what the check says of them: expected null is a valid document, a text is part of the sentence it is refused with, by the application (app/src/document/links.ts) and by the engine (engine/src/model/links.cpp) alike. A number outside what its field allows, and a field too many or too few, is refused by each side in its own words, so those cases name only the field. Each case is the base document with its patch and its repeats, as in joint-cases.json. The base: the linked part h1 \"Bein\" (mark bz) at three places, with a component that shares its space, one that is placed in it twice and the linked part hbz4 \"Fuss\" (mark bzez) in it; a joint on it from outside and one of its own; h4, h5 and the body of the top component belong to no linked part.",
+  "base": {
+    "format": 9,
+    "documentId": "link-cases",
+    "settings": {
+      "lengthUnit": "mm"
+    },
+    "nextId": 1000,
+    "parameters": [],
+    "components": [
+      {
+        "id": "root",
+        "name": "Dokument",
+        "bodies": [
+          {
+            "id": "b5",
+            "name": "b5",
+            "createdBy": "f5",
+            "visible": true
+          }
+        ]
+      },
+      {
+        "id": "h1",
+        "name": "Bein",
+        "bodies": [
+          {
+            "id": "bbz1",
+            "name": "bbz1",
+            "createdBy": "fbz1",
+            "visible": true
+          }
+        ]
+      },
+      {
+        "id": "hbz2",
+        "name": "Bohrung",
+        "parent": "h1",
+        "bodies": [
+          {
+            "id": "bbz2",
+            "name": "bbz2",
+            "createdBy": "fbz2",
+            "visible": true
+          }
+        ]
+      },
+      {
+        "id": "hbz3",
+        "name": "Schraube",
+        "bodies": [
+          {
+            "id": "bbz3",
+            "name": "bbz3",
+            "createdBy": "fbz3",
+            "visible": true
+          }
+        ]
+      },
+      {
+        "id": "hbz4",
+        "name": "Fuss",
+        "bodies": [
+          {
+            "id": "bbzez1",
+            "name": "bbzez1",
+            "createdBy": "fbzez1",
+            "visible": true
+          }
+        ]
+      },
+      {
+        "id": "hbzez2",
+        "name": "Kappe",
+        "parent": "hbz4",
+        "bodies": [
+          {
+            "id": "bbzez2",
+            "name": "bbzez2",
+            "createdBy": "fbzez2",
+            "visible": true
+          }
+        ]
+      },
+      {
+        "id": "h4",
+        "name": "Deckel",
+        "bodies": [
+          {
+            "id": "b4",
+            "name": "b4",
+            "createdBy": "f4",
+            "visible": true
+          }
+        ]
+      },
+      {
+        "id": "h5",
+        "name": "Baugruppe",
+        "bodies": []
+      }
+    ],
+    "occurrences": [
+      {
+        "id": "i1",
+        "component": "h1",
+        "in": "root"
+      },
+      {
+        "id": "i2",
+        "component": "h1",
+        "in": "root",
+        "place": {
+          "move": {
+            "x": 100,
+            "y": 0,
+            "z": 0
+          },
+          "turn": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        }
+      },
+      {
+        "id": "i3",
+        "component": "h5",
+        "in": "root"
+      },
+      {
+        "id": "i4",
+        "component": "h1",
+        "in": "h5",
+        "name": "Links"
+      },
+      {
+        "id": "ibz1",
+        "component": "hbz3",
+        "in": "h1"
+      },
+      {
+        "id": "ibz2",
+        "component": "hbz3",
+        "in": "hbz2"
+      },
+      {
+        "id": "ibz3",
+        "component": "hbz4",
+        "in": "h1"
+      }
+    ],
+    "timeline": [
+      {
+        "id": "fbz1",
+        "type": "box",
+        "name": "fbz1",
+        "component": "h1",
+        "plane": {
+          "kind": "originPlane",
+          "plane": "xy"
+        },
+        "center": {
+          "x": 0,
+          "y": 0
+        },
+        "width": {
+          "value": 10,
+          "unit": "mm"
+        },
+        "depth": {
+          "value": 20,
+          "unit": "mm"
+        },
+        "height": {
+          "value": 5,
+          "unit": "mm"
+        },
+        "operation": "newBody",
+        "body": "bbz1"
+      },
+      {
+        "id": "fbz2",
+        "type": "box",
+        "name": "fbz2",
+        "component": "hbz2",
+        "plane": {
+          "kind": "originPlane",
+          "plane": "xy"
+        },
+        "center": {
+          "x": 40,
+          "y": 0
+        },
+        "width": {
+          "value": 10,
+          "unit": "mm"
+        },
+        "depth": {
+          "value": 20,
+          "unit": "mm"
+        },
+        "height": {
+          "value": 5,
+          "unit": "mm"
+        },
+        "operation": "newBody",
+        "body": "bbz2"
+      },
+      {
+        "id": "fbz3",
+        "type": "box",
+        "name": "fbz3",
+        "component": "hbz3",
+        "plane": {
+          "kind": "originPlane",
+          "plane": "xy"
+        },
+        "center": {
+          "x": 0,
+          "y": 0
+        },
+        "width": {
+          "value": 10,
+          "unit": "mm"
+        },
+        "depth": {
+          "value": 20,
+          "unit": "mm"
+        },
+        "height": {
+          "value": 5,
+          "unit": "mm"
+        },
+        "operation": "newBody",
+        "body": "bbz3"
+      },
+      {
+        "id": "fbzez1",
+        "type": "box",
+        "name": "fbzez1",
+        "component": "hbz4",
+        "plane": {
+          "kind": "originPlane",
+          "plane": "xy"
+        },
+        "center": {
+          "x": 0,
+          "y": 0
+        },
+        "width": {
+          "value": 10,
+          "unit": "mm"
+        },
+        "depth": {
+          "value": 20,
+          "unit": "mm"
+        },
+        "height": {
+          "value": 5,
+          "unit": "mm"
+        },
+        "operation": "newBody",
+        "body": "bbzez1"
+      },
+      {
+        "id": "fbzez2",
+        "type": "box",
+        "name": "fbzez2",
+        "component": "hbzez2",
+        "plane": {
+          "kind": "originPlane",
+          "plane": "xy"
+        },
+        "center": {
+          "x": 40,
+          "y": 0
+        },
+        "width": {
+          "value": 10,
+          "unit": "mm"
+        },
+        "depth": {
+          "value": 20,
+          "unit": "mm"
+        },
+        "height": {
+          "value": 5,
+          "unit": "mm"
+        },
+        "operation": "newBody",
+        "body": "bbzez2"
+      },
+      {
+        "id": "f4",
+        "type": "box",
+        "name": "f4",
+        "component": "h4",
+        "plane": {
+          "kind": "originPlane",
+          "plane": "xy"
+        },
+        "center": {
+          "x": 0,
+          "y": 0
+        },
+        "width": {
+          "value": 10,
+          "unit": "mm"
+        },
+        "depth": {
+          "value": 20,
+          "unit": "mm"
+        },
+        "height": {
+          "value": 5,
+          "unit": "mm"
+        },
+        "operation": "newBody",
+        "body": "b4"
+      },
+      {
+        "id": "f5",
+        "type": "box",
+        "name": "f5",
+        "component": "root",
+        "plane": {
+          "kind": "originPlane",
+          "plane": "xy"
+        },
+        "center": {
+          "x": 80,
+          "y": 0
+        },
+        "width": {
+          "value": 10,
+          "unit": "mm"
+        },
+        "depth": {
+          "value": 20,
+          "unit": "mm"
+        },
+        "height": {
+          "value": 5,
+          "unit": "mm"
+        },
+        "operation": "newBody",
+        "body": "b5"
+      }
+    ],
+    "joints": [
+      {
+        "id": "j10",
+        "name": "Scharnier",
+        "in": "root",
+        "kind": "revolute",
+        "a": {
+          "path": [],
+          "ref": {
+            "kind": "bodyFace",
+            "face": {
+              "body": "b5",
+              "face": "f5:end"
+            }
+          }
+        },
+        "b": {
+          "path": [
+            "i1",
+            "ibz3"
+          ],
+          "ref": {
+            "kind": "bodyFace",
+            "face": {
+              "body": "bbzez1",
+              "face": "fbzez1:start"
+            }
+          }
+        },
+        "moves": "b",
+        "values": [
+          30
+        ]
+      },
+      {
+        "id": "jbz1",
+        "name": "Schiene",
+        "in": "h1",
+        "kind": "slider",
+        "a": {
+          "path": [
+            "ibz1"
+          ],
+          "ref": {
+            "kind": "bodyFace",
+            "face": {
+              "body": "bbz3",
+              "face": "fbz3:end"
+            }
+          }
+        },
+        "b": {
+          "path": [
+            "ibz3"
+          ],
+          "ref": {
+            "kind": "bodyFace",
+            "face": {
+              "body": "bbzez1",
+              "face": "fbzez1:start"
+            }
+          }
+        },
+        "moves": "b",
+        "values": [
+          5
+        ]
+      }
+    ],
+    "links": [
+      {
+        "component": "h1",
+        "document": "doc-bein",
+        "digest": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "file": "Bein.hcube",
+        "counter": 40
+      },
+      {
+        "component": "hbz4",
+        "document": "doc-fuss",
+        "digest": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+        "file": "Fuß 2.hcube",
+        "counter": 12
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "a linked part at three places with another linked part in it, an outer joint on it and an inner one",
+      "expected": null
+    },
+    {
+      "name": "no links, with the format of joints",
+      "expected": null,
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/links"
+        },
+        {
+          "op": "replace",
+          "path": "/format",
+          "value": 6
+        }
+      ]
+    },
+    {
+      "name": "an empty list",
+      "expected": null,
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links",
+          "value": []
+        }
+      ]
+    },
+    {
+      "name": "only the inner part is linked",
+      "expected": null,
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/links/0"
+        }
+      ]
+    },
+    {
+      "name": "only the outer part is linked",
+      "expected": null,
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/links/1"
+        }
+      ]
+    },
+    {
+      "name": "the same project linked by two components",
+      "expected": null,
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/1/document",
+          "value": "doc-bein"
+        },
+        {
+          "op": "replace",
+          "path": "/links/1/digest",
+          "value": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+        }
+      ]
+    },
+    {
+      "name": "marks of a part that is not linked are nothing special",
+      "expected": null,
+      "patch": [
+        {
+          "op": "add",
+          "path": "/timeline/-",
+          "value": {
+            "id": "fbbz9",
+            "type": "box",
+            "name": "fbbz9",
+            "component": "root",
+            "plane": {
+              "kind": "originPlane",
+              "plane": "xy"
+            },
+            "center": {
+              "x": 120,
+              "y": 0
+            },
+            "width": {
+              "value": 10,
+              "unit": "mm"
+            },
+            "depth": {
+              "value": 20,
+              "unit": "mm"
+            },
+            "height": {
+              "value": 5,
+              "unit": "mm"
+            },
+            "operation": "newBody",
+            "body": "bbbz9"
+          }
+        },
+        {
+          "op": "add",
+          "path": "/components/0/bodies/-",
+          "value": {
+            "id": "bbbz9",
+            "name": "bbbz9",
+            "createdBy": "fbbz9",
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "an older format",
+      "expected": "document.links belongs to the format version 9, but the document has the version 8.",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/format",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "name": "an older format with an empty list",
+      "expected": "document.links belongs to the format version 9",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/format",
+          "value": 6
+        },
+        {
+          "op": "replace",
+          "path": "/links",
+          "value": []
+        }
+      ]
+    },
+    {
+      "name": "too many links",
+      "expected": "document.links has 1001 entries; a document has at most 1000 links.",
+      "repeat": [
+        {
+          "list": "/links",
+          "from": 1,
+          "to": 999,
+          "entry": {
+            "component": "h1",
+            "document": "doc-{n}",
+            "digest": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "file": "Bein.hcube",
+            "counter": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "an unknown component",
+      "expected": "document.links[0] (h9) names a component the document does not have.",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/component",
+          "value": "h9"
+        }
+      ]
+    },
+    {
+      "name": "an empty component",
+      "expected": "names a component the document does not have.",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/component",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "name": "the top component",
+      "expected": "names the top component, which is no part of a file.",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/component",
+          "value": "root"
+        }
+      ]
+    },
+    {
+      "name": "a component without a number",
+      "expected": "names a component whose id has no number",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/components/-",
+          "value": {
+            "id": "hbein",
+            "name": "x",
+            "bodies": []
+          }
+        },
+        {
+          "op": "add",
+          "path": "/occurrences/-",
+          "value": {
+            "id": "i9",
+            "component": "hbein",
+            "in": "root"
+          }
+        },
+        {
+          "op": "add",
+          "path": "/links/-",
+          "value": {
+            "component": "hbein",
+            "document": "d",
+            "digest": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "file": "x.hcube",
+            "counter": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "a component with a zero before its number",
+      "expected": "names a component whose id has no number",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/components/-",
+          "value": {
+            "id": "h01",
+            "name": "x",
+            "bodies": []
+          }
+        },
+        {
+          "op": "add",
+          "path": "/occurrences/-",
+          "value": {
+            "id": "i9",
+            "component": "h01",
+            "in": "root"
+          }
+        },
+        {
+          "op": "add",
+          "path": "/links/-",
+          "value": {
+            "component": "h01",
+            "document": "d",
+            "digest": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "file": "x.hcube",
+            "counter": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "a component linked twice",
+      "expected": "document.links[2] (h1) is the second link of this component.",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/links/-",
+          "value": {
+            "component": "h1",
+            "document": "d",
+            "digest": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "file": "x.hcube",
+            "counter": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "a linked component without a place",
+      "expected": "has no occurrence; a linked part has a space of its own.",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/links/-",
+          "value": {
+            "component": "h4",
+            "document": "d",
+            "digest": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "file": "x.hcube",
+            "counter": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "an empty project id",
+      "expected": ".document is empty.",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/document",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "name": "a project id of 200 characters",
+      "expected": null,
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/document",
+          "value": "ääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää"
+        }
+      ]
+    },
+    {
+      "name": "a project id of 201 characters",
+      "expected": ".document has 201 characters, at most 200 are allowed.",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/document",
+          "value": "äääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää"
+        }
+      ]
+    },
+    {
+      "name": "a project id with a line break",
+      "expected": ".document holds a control or direction character.",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/document",
+          "value": "doc\nbein"
+        }
+      ]
+    },
+    {
+      "name": "a digest empty",
+      "expected": ".digest is not 64 lowercase hex characters.",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/digest",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "name": "a digest too short",
+      "expected": ".digest is not 64 lowercase hex characters.",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/digest",
+          "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ]
+    },
+    {
+      "name": "a digest too long",
+      "expected": ".digest is not 64 lowercase hex characters.",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/digest",
+          "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ]
+    },
+    {
+      "name": "a digest in capitals",
+      "expected": ".digest is not 64 lowercase hex characters.",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/digest",
+          "value": "A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1"
+        }
+      ]
+    },
+    {
+      "name": "a digest with another letter",
+      "expected": ".digest is not 64 lowercase hex characters.",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/digest",
+          "value": "gaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ]
+    },
+    {
+      "name": "the file name Bein",
+      "expected": null,
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": "Bein"
+        }
+      ]
+    },
+    {
+      "name": "the file name Bein.hcube",
+      "expected": null,
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": "Bein.hcube"
+        }
+      ]
+    },
+    {
+      "name": "the file name Bein links (neu), 2.hcube",
+      "expected": null,
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": "Bein links (neu), 2.hcube"
+        }
+      ]
+    },
+    {
+      "name": "the file name ...hcube",
+      "expected": null,
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": "...hcube"
+        }
+      ]
+    },
+    {
+      "name": "the file name  Bein.hcube",
+      "expected": null,
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": " Bein.hcube"
+        }
+      ]
+    },
+    {
+      "name": "the file name 椅子腿.hcube",
+      "expected": null,
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": "椅子腿.hcube"
+        }
+      ]
+    },
+    {
+      "name": "the file name 🦵.hcube",
+      "expected": null,
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": "🦵.hcube"
+        }
+      ]
+    },
+    {
+      "name": "the file name of 255 characters",
+      "expected": null,
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": "äääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää"
+        }
+      ]
+    },
+    {
+      "name": "the file name Console.hcube",
+      "expected": null,
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": "Console.hcube"
+        }
+      ]
+    },
+    {
+      "name": "the file name COM.hcube",
+      "expected": null,
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": "COM.hcube"
+        }
+      ]
+    },
+    {
+      "name": "the file name COM10.hcube",
+      "expected": null,
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": "COM10.hcube"
+        }
+      ]
+    },
+    {
+      "name": "the file name NULL",
+      "expected": null,
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": "NULL"
+        }
+      ]
+    },
+    {
+      "name": "the file name ~$Bein.hcube",
+      "expected": null,
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": "~$Bein.hcube"
+        }
+      ]
+    },
+    {
+      "name": "the file name %APPDATA%.hcube",
+      "expected": null,
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": "%APPDATA%.hcube"
+        }
+      ]
+    },
+    {
+      "name": "a file name that is nothing",
+      "expected": ".file is no file name: it is empty",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "name": "a file name that is 256 characters",
+      "expected": ".file is no file name: it has 256 characters, at most 255 are allowed",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": "ääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää"
+        }
+      ]
+    },
+    {
+      "name": "a file name that is a folder",
+      "expected": ".file is no file name: it holds one of / \\ : * ? \" < > |",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": "Teile/Bein.hcube"
+        }
+      ]
+    },
+    {
+      "name": "a file name that is a way up",
+      "expected": ".file is no file name: it holds one of",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": "../Bein.hcube"
+        }
+      ]
+    },
+    {
+      "name": "a file name that is a Windows path",
+      "expected": ".file is no file name: it holds one of",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": "C:\\Teile\\Bein.hcube"
+        }
+      ]
+    },
+    {
+      "name": "a file name that is a server",
+      "expected": ".file is no file name: it holds one of",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": "\\\\server\\share\\Bein.hcube"
+        }
+      ]
+    },
+    {
+      "name": "a file name that is an address",
+      "expected": ".file is no file name: it holds one of",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": "file:Bein.hcube"
+        }
+      ]
+    },
+    {
+      "name": "a file name that is a second stream",
+      "expected": ".file is no file name: it holds one of",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": "Bein.hcube:x"
+        }
+      ]
+    },
+    {
+      "name": "a file name that is a pattern",
+      "expected": ".file is no file name: it holds one of",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": "*.hcube"
+        }
+      ]
+    },
+    {
+      "name": "a file name that is the folder itself",
+      "expected": ".file is no file name: it ends with a dot or a space",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": "."
+        }
+      ]
+    },
+    {
+      "name": "a file name that is the folder above",
+      "expected": ".file is no file name: it ends with a dot or a space",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": ".."
+        }
+      ]
+    },
+    {
+      "name": "a file name that is a dot at the end",
+      "expected": ".file is no file name: it ends with a dot or a space",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": "Bein.hcube."
+        }
+      ]
+    },
+    {
+      "name": "a file name that is a space at the end",
+      "expected": ".file is no file name: it ends with a dot or a space",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": "Bein.hcube "
+        }
+      ]
+    },
+    {
+      "name": "a file name that is a line break",
+      "expected": ".file is no file name: it holds a control or direction character",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": "Bein\n.hcube"
+        }
+      ]
+    },
+    {
+      "name": "a file name that is a zero byte",
+      "expected": ".file is no file name: it holds a control or direction character",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": "Bein.hcube\u0000.txt"
+        }
+      ]
+    },
+    {
+      "name": "a file name that is a C1 control",
+      "expected": ".file is no file name: it holds a control or direction character",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": "Bein.hcube"
+        }
+      ]
+    },
+    {
+      "name": "a file name that is a right-to-left override",
+      "expected": ".file is no file name: it holds a control or direction character",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": "Bein‮ebuch.exe"
+        }
+      ]
+    },
+    {
+      "name": "a file name that is a direction isolate",
+      "expected": ".file is no file name: it holds a control or direction character",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": "Bein⁦.hcube"
+        }
+      ]
+    },
+    {
+      "name": "a file name that is a direction mark",
+      "expected": ".file is no file name: it holds a control or direction character",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": "‏Bein.hcube"
+        }
+      ]
+    },
+    {
+      "name": "a file name that is an Arabic letter mark",
+      "expected": ".file is no file name: it holds a control or direction character",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": "؜Bein.hcube"
+        }
+      ]
+    },
+    {
+      "name": "a file name that is a device",
+      "expected": ".file is no file name: it is a device name of Windows",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": "CON"
+        }
+      ]
+    },
+    {
+      "name": "a file name that is a device with an extension",
+      "expected": ".file is no file name: it is a device name of Windows",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": "nul.hcube"
+        }
+      ]
+    },
+    {
+      "name": "a file name that is a device with a space",
+      "expected": ".file is no file name: it is a device name of Windows",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": "Aux .hcube"
+        }
+      ]
+    },
+    {
+      "name": "a file name that is a port",
+      "expected": ".file is no file name: it is a device name of Windows",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": "com1.tar.hcube"
+        }
+      ]
+    },
+    {
+      "name": "a file name that is a printer port with a raised digit",
+      "expected": ".file is no file name: it is a device name of Windows",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/file",
+          "value": "LPT¹.hcube"
+        }
+      ]
+    },
+    {
+      "name": "the folder Teile",
+      "expected": null,
+      "patch": [
+        {
+          "op": "add",
+          "path": "/links/0/folder",
+          "value": "Teile"
+        }
+      ]
+    },
+    {
+      "name": "the folder ../Teile",
+      "expected": null,
+      "patch": [
+        {
+          "op": "add",
+          "path": "/links/0/folder",
+          "value": "../Teile"
+        }
+      ]
+    },
+    {
+      "name": "the folder ..",
+      "expected": null,
+      "patch": [
+        {
+          "op": "add",
+          "path": "/links/0/folder",
+          "value": ".."
+        }
+      ]
+    },
+    {
+      "name": "the folder ../..",
+      "expected": null,
+      "patch": [
+        {
+          "op": "add",
+          "path": "/links/0/folder",
+          "value": "../.."
+        }
+      ]
+    },
+    {
+      "name": "the folder ../../Teile/Beine",
+      "expected": null,
+      "patch": [
+        {
+          "op": "add",
+          "path": "/links/0/folder",
+          "value": "../../Teile/Beine"
+        }
+      ]
+    },
+    {
+      "name": "the folder Teile/links/neu",
+      "expected": null,
+      "patch": [
+        {
+          "op": "add",
+          "path": "/links/0/folder",
+          "value": "Teile/links/neu"
+        }
+      ]
+    },
+    {
+      "name": "the folder ...x",
+      "expected": null,
+      "patch": [
+        {
+          "op": "add",
+          "path": "/links/0/folder",
+          "value": "...x"
+        }
+      ]
+    },
+    {
+      "name": "a folder of 1024 characters",
+      "expected": null,
+      "patch": [
+        {
+          "op": "add",
+          "path": "/links/0/folder",
+          "value": "ääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää/ääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää/ääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää/ääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää/ääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää"
+        }
+      ]
+    },
+    {
+      "name": "a folder that is nothing",
+      "expected": ".folder is no folder near the project: it is empty",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/links/0/folder",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "name": "a folder that is 1025 characters",
+      "expected": ".folder is no folder near the project: it has 1025 characters, at most 1024 are allowed",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/links/0/folder",
+          "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ]
+    },
+    {
+      "name": "a folder that is three steps up",
+      "expected": ".folder is no folder near the project: it leads up more than twice, or up again after a folder",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/links/0/folder",
+          "value": "../../../Teile"
+        }
+      ]
+    },
+    {
+      "name": "a folder that is up after down",
+      "expected": ".folder is no folder near the project: it leads up more than twice, or up again after a folder",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/links/0/folder",
+          "value": "Teile/../.."
+        }
+      ]
+    },
+    {
+      "name": "a folder that is from the root",
+      "expected": ".folder is no folder near the project: one of its names cannot be used: it is empty",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/links/0/folder",
+          "value": "/etc"
+        }
+      ]
+    },
+    {
+      "name": "a folder that is a slash at the end",
+      "expected": ".folder is no folder near the project: one of its names cannot be used: it is empty",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/links/0/folder",
+          "value": "Teile/"
+        }
+      ]
+    },
+    {
+      "name": "a folder that is two slashes",
+      "expected": ".folder is no folder near the project: one of its names cannot be used: it is empty",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/links/0/folder",
+          "value": "Teile//links"
+        }
+      ]
+    },
+    {
+      "name": "a folder that is the folder itself",
+      "expected": ".folder is no folder near the project: one of its names cannot be used: it ends with a dot or a space",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/links/0/folder",
+          "value": "./Teile"
+        }
+      ]
+    },
+    {
+      "name": "a folder that is a drive",
+      "expected": ".folder is no folder near the project: one of its names cannot be used: it holds one of",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/links/0/folder",
+          "value": "C:/Teile"
+        }
+      ]
+    },
+    {
+      "name": "a folder that is a server",
+      "expected": ".folder is no folder near the project: one of its names cannot be used: it holds one of",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/links/0/folder",
+          "value": "\\\\server/Teile"
+        }
+      ]
+    },
+    {
+      "name": "a folder that is backslashes",
+      "expected": ".folder is no folder near the project: one of its names cannot be used: it holds one of",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/links/0/folder",
+          "value": "..\\..\\..\\Teile"
+        }
+      ]
+    },
+    {
+      "name": "a folder that is a device",
+      "expected": ".folder is no folder near the project: one of its names cannot be used: it is a device name of Windows",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/links/0/folder",
+          "value": "Teile/con"
+        }
+      ]
+    },
+    {
+      "name": "a folder that is a hidden character",
+      "expected": ".folder is no folder near the project: one of its names cannot be used: it holds a control or direction character",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/links/0/folder",
+          "value": "Tei‮le"
+        }
+      ]
+    },
+    {
+      "name": "a folder that is up with a space",
+      "expected": ".folder is no folder near the project: one of its names cannot be used: it ends with a dot or a space",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/links/0/folder",
+          "value": ".. /Teile"
+        }
+      ]
+    },
+    {
+      "name": "a folder on a link that came in with another part",
+      "expected": "document.links[1] (hbz4).folder stands on a link that came in with another part.",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/links/1/folder",
+          "value": "Teile"
+        }
+      ]
+    },
+    {
+      "name": "a folder on that link once the outer part is no part of a file any more",
+      "expected": null,
+      "patch": [
+        {
+          "op": "add",
+          "path": "/links/1/folder",
+          "value": "Teile"
+        },
+        {
+          "op": "remove",
+          "path": "/links/0"
+        }
+      ]
+    },
+    {
+      "name": "a counter of 0",
+      "expected": "counter",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/counter",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "name": "a counter below 0",
+      "expected": "counter",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/counter",
+          "value": -3
+        }
+      ]
+    },
+    {
+      "name": "a counter that is no whole number",
+      "expected": "counter",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/counter",
+          "value": 1.5
+        }
+      ]
+    },
+    {
+      "name": "the largest counter",
+      "expected": null,
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/counter",
+          "value": 9007199254740991
+        }
+      ]
+    },
+    {
+      "name": "a counter beyond it",
+      "expected": "counter",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/links/0/counter",
+          "value": 9007199254740992
+        }
+      ]
+    },
+    {
+      "name": "a field that does not exist",
+      "expected": "path",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/links/0/path",
+          "value": "C:/Teile/Bein.hcube"
+        }
+      ]
+    },
+    {
+      "name": "a missing digest",
+      "expected": "digest",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/links/0/digest"
+        }
+      ]
+    },
+    {
+      "name": "a step of the part outside of it",
+      "expected": "document.timeline[7] (fbz9) belongs to the linked part \"h1\" by its id but lies in no linked part.",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/timeline/-",
+          "value": {
+            "id": "fbz9",
+            "type": "box",
+            "name": "fbz9",
+            "component": "root",
+            "plane": {
+              "kind": "originPlane",
+              "plane": "xy"
+            },
+            "center": {
+              "x": 120,
+              "y": 0
+            },
+            "width": {
+              "value": 10,
+              "unit": "mm"
+            },
+            "depth": {
+              "value": 20,
+              "unit": "mm"
+            },
+            "height": {
+              "value": 5,
+              "unit": "mm"
+            },
+            "operation": "newBody",
+            "body": "b99"
+          }
+        },
+        {
+          "op": "add",
+          "path": "/components/0/bodies/-",
+          "value": {
+            "id": "b99",
+            "name": "b99",
+            "createdBy": "fbz9",
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "a foreign step in the part",
+      "expected": "document.timeline[7] (f9) belongs to no linked part by its id but lies in the linked part \"h1\".",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/timeline/-",
+          "value": {
+            "id": "f9",
+            "type": "box",
+            "name": "f9",
+            "component": "h1",
+            "plane": {
+              "kind": "originPlane",
+              "plane": "xy"
+            },
+            "center": {
+              "x": 120,
+              "y": 0
+            },
+            "width": {
+              "value": 10,
+              "unit": "mm"
+            },
+            "depth": {
+              "value": 20,
+              "unit": "mm"
+            },
+            "height": {
+              "value": 5,
+              "unit": "mm"
+            },
+            "operation": "newBody",
+            "body": "bbz99"
+          }
+        },
+        {
+          "op": "add",
+          "path": "/components/1/bodies/-",
+          "value": {
+            "id": "bbz99",
+            "name": "bbz99",
+            "createdBy": "f9",
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "a foreign step in a component inside the part",
+      "expected": "(f9) belongs to no linked part by its id but lies in the linked part \"h1\".",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/timeline/-",
+          "value": {
+            "id": "f9",
+            "type": "box",
+            "name": "f9",
+            "component": "hbz2",
+            "plane": {
+              "kind": "originPlane",
+              "plane": "xy"
+            },
+            "center": {
+              "x": 120,
+              "y": 0
+            },
+            "width": {
+              "value": 10,
+              "unit": "mm"
+            },
+            "depth": {
+              "value": 20,
+              "unit": "mm"
+            },
+            "height": {
+              "value": 5,
+              "unit": "mm"
+            },
+            "operation": "newBody",
+            "body": "bbz99"
+          }
+        },
+        {
+          "op": "add",
+          "path": "/components/2/bodies/-",
+          "value": {
+            "id": "bbz99",
+            "name": "bbz99",
+            "createdBy": "f9",
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "a step of the outer part in the inner one",
+      "expected": "(fbz9) belongs to the linked part \"h1\" by its id but lies in the linked part \"hbz4\".",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/timeline/-",
+          "value": {
+            "id": "fbz9",
+            "type": "box",
+            "name": "fbz9",
+            "component": "hbz4",
+            "plane": {
+              "kind": "originPlane",
+              "plane": "xy"
+            },
+            "center": {
+              "x": 120,
+              "y": 0
+            },
+            "width": {
+              "value": 10,
+              "unit": "mm"
+            },
+            "depth": {
+              "value": 20,
+              "unit": "mm"
+            },
+            "height": {
+              "value": 5,
+              "unit": "mm"
+            },
+            "operation": "newBody",
+            "body": "bbzez9"
+          }
+        },
+        {
+          "op": "add",
+          "path": "/components/4/bodies/-",
+          "value": {
+            "id": "bbzez9",
+            "name": "bbzez9",
+            "createdBy": "fbz9",
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "a foreign body in the part",
+      "expected": "document.components[1].bodies[1] (b99) belongs to no linked part by its id but lies in the linked part \"h1\".",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/timeline/-",
+          "value": {
+            "id": "fbz9",
+            "type": "box",
+            "name": "fbz9",
+            "component": "h1",
+            "plane": {
+              "kind": "originPlane",
+              "plane": "xy"
+            },
+            "center": {
+              "x": 120,
+              "y": 0
+            },
+            "width": {
+              "value": 10,
+              "unit": "mm"
+            },
+            "depth": {
+              "value": 20,
+              "unit": "mm"
+            },
+            "height": {
+              "value": 5,
+              "unit": "mm"
+            },
+            "operation": "newBody",
+            "body": "b99"
+          }
+        },
+        {
+          "op": "add",
+          "path": "/components/1/bodies/-",
+          "value": {
+            "id": "b99",
+            "name": "b99",
+            "createdBy": "fbz9",
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "a body of the part outside of it",
+      "expected": "(bbz99) belongs to the linked part \"h1\" by its id but lies in no linked part.",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/timeline/-",
+          "value": {
+            "id": "f9",
+            "type": "box",
+            "name": "f9",
+            "component": "root",
+            "plane": {
+              "kind": "originPlane",
+              "plane": "xy"
+            },
+            "center": {
+              "x": 120,
+              "y": 0
+            },
+            "width": {
+              "value": 10,
+              "unit": "mm"
+            },
+            "depth": {
+              "value": 20,
+              "unit": "mm"
+            },
+            "height": {
+              "value": 5,
+              "unit": "mm"
+            },
+            "operation": "newBody",
+            "body": "bbz99"
+          }
+        },
+        {
+          "op": "add",
+          "path": "/components/0/bodies/-",
+          "value": {
+            "id": "bbz99",
+            "name": "bbz99",
+            "createdBy": "f9",
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "a foreign component in the part",
+      "expected": "document.components[8] (h9) belongs to no linked part by its id but lies in the linked part \"h1\".",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/components/-",
+          "value": {
+            "id": "h9",
+            "name": "x",
+            "parent": "h1",
+            "bodies": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "a component of the part outside of it",
+      "expected": "document.components[8] (hbz9) belongs to the linked part \"h1\" by its id but lies in no linked part.",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/components/-",
+          "value": {
+            "id": "hbz9",
+            "name": "x",
+            "bodies": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "a foreign place in the part",
+      "expected": "document.occurrences[7] (i9) belongs to no linked part by its id but lies in the linked part \"h1\".",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/occurrences/-",
+          "value": {
+            "id": "i9",
+            "component": "h5",
+            "in": "h1"
+          }
+        },
+        {
+          "op": "replace",
+          "path": "/occurrences/3/in",
+          "value": "root"
+        }
+      ]
+    },
+    {
+      "name": "a place with the mark of the part outside of it",
+      "expected": "(ibz9) belongs to the linked part \"h1\" by its id but lies in no linked part.",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/occurrences/-",
+          "value": {
+            "id": "ibz9",
+            "component": "h1",
+            "in": "root"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a component of the part placed outside of it",
+      "expected": "document.occurrences[7] (i9) belongs to no linked part by its id but places a component of the linked part \"h1\".",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/occurrences/-",
+          "value": {
+            "id": "i9",
+            "component": "hbz3",
+            "in": "root"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a component of the inner part placed in the outer one",
+      "expected": "(ibz9) belongs to the linked part \"h1\" by its id but places a component of the linked part \"hbz4\".",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/components/-",
+          "value": {
+            "id": "hbzez9",
+            "name": "x",
+            "bodies": []
+          }
+        },
+        {
+          "op": "add",
+          "path": "/occurrences/-",
+          "value": {
+            "id": "ibz9",
+            "component": "hbzez9",
+            "in": "h1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a foreign joint in the part",
+      "expected": "document.joints[2] (j9) belongs to no linked part by its id but lies in the linked part \"h1\".",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/joints/-",
+          "value": {
+            "id": "j9",
+            "name": "x",
+            "in": "h1",
+            "kind": "rigid",
+            "a": {
+              "path": [
+                "ibz1"
+              ],
+              "ref": {
+                "kind": "originPoint"
+              }
+            },
+            "b": {
+              "path": [
+                "ibz3"
+              ],
+              "ref": {
+                "kind": "originPoint"
+              }
+            },
+            "moves": "b",
+            "values": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "a joint of the part outside of it",
+      "expected": "(jbz9) belongs to the linked part \"h1\" by its id but lies in no linked part.",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/joints/-",
+          "value": {
+            "id": "jbz9",
+            "name": "x",
+            "in": "root",
+            "kind": "rigid",
+            "a": {
+              "path": [
+                "i1"
+              ],
+              "ref": {
+                "kind": "originPoint"
+              }
+            },
+            "b": {
+              "path": [
+                "i2"
+              ],
+              "ref": {
+                "kind": "originPoint"
+              }
+            },
+            "moves": "b",
+            "values": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "every part with its own materials and appearances",
+      "expected": null,
+      "patch": [
+        {
+          "op": "add",
+          "path": "/materials",
+          "value": [
+            {
+              "id": "x1",
+              "name": "Stahl",
+              "density": 7.85,
+              "source": "custom",
+              "appearance": "y1"
+            },
+            {
+              "id": "xbz1",
+              "name": "Stahl",
+              "density": 7.85,
+              "source": "custom",
+              "appearance": "ybz1"
+            },
+            {
+              "id": "xbzez1",
+              "name": "Stahl",
+              "density": 7.85,
+              "source": "custom"
+            }
+          ]
+        },
+        {
+          "op": "add",
+          "path": "/appearances",
+          "value": [
+            {
+              "id": "y1",
+              "name": "Rot",
+              "baseColor": "#aa2020",
+              "metalness": 0,
+              "roughness": 0.5,
+              "source": "custom"
+            },
+            {
+              "id": "ybz1",
+              "name": "Rot",
+              "baseColor": "#aa2020",
+              "metalness": 0,
+              "roughness": 0.5,
+              "source": "custom"
+            },
+            {
+              "id": "ybzez1",
+              "name": "Rot",
+              "baseColor": "#aa2020",
+              "metalness": 0,
+              "roughness": 0.5,
+              "source": "custom"
+            }
+          ]
+        },
+        {
+          "op": "add",
+          "path": "/components/0/bodies/0/material",
+          "value": "x1"
+        },
+        {
+          "op": "add",
+          "path": "/components/1/bodies/0/material",
+          "value": "xbz1"
+        },
+        {
+          "op": "add",
+          "path": "/components/2/bodies/0/appearance",
+          "value": "ybz1"
+        },
+        {
+          "op": "add",
+          "path": "/components/4/bodies/0/faceAppearances",
+          "value": [
+            {
+              "face": "fbzez1:end",
+              "appearance": "ybzez1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a body of the part with a material of the document",
+      "expected": "document.components[1].bodies[0] (bbz1) belongs to the linked part \"h1\" by its id but uses \"x1\", which belongs to no linked part.",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/materials",
+          "value": [
+            {
+              "id": "x1",
+              "name": "Stahl",
+              "density": 7.85,
+              "source": "custom",
+              "appearance": "y1"
+            },
+            {
+              "id": "xbz1",
+              "name": "Stahl",
+              "density": 7.85,
+              "source": "custom",
+              "appearance": "ybz1"
+            },
+            {
+              "id": "xbzez1",
+              "name": "Stahl",
+              "density": 7.85,
+              "source": "custom"
+            }
+          ]
+        },
+        {
+          "op": "add",
+          "path": "/appearances",
+          "value": [
+            {
+              "id": "y1",
+              "name": "Rot",
+              "baseColor": "#aa2020",
+              "metalness": 0,
+              "roughness": 0.5,
+              "source": "custom"
+            },
+            {
+              "id": "ybz1",
+              "name": "Rot",
+              "baseColor": "#aa2020",
+              "metalness": 0,
+              "roughness": 0.5,
+              "source": "custom"
+            },
+            {
+              "id": "ybzez1",
+              "name": "Rot",
+              "baseColor": "#aa2020",
+              "metalness": 0,
+              "roughness": 0.5,
+              "source": "custom"
+            }
+          ]
+        },
+        {
+          "op": "add",
+          "path": "/components/1/bodies/0/material",
+          "value": "x1"
+        }
+      ]
+    },
+    {
+      "name": "a body of the document with a material of the part",
+      "expected": "document.components[0].bodies[0] (b5) belongs to no linked part by its id but uses \"xbz1\", which belongs to the linked part \"h1\".",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/materials",
+          "value": [
+            {
+              "id": "x1",
+              "name": "Stahl",
+              "density": 7.85,
+              "source": "custom",
+              "appearance": "y1"
+            },
+            {
+              "id": "xbz1",
+              "name": "Stahl",
+              "density": 7.85,
+              "source": "custom",
+              "appearance": "ybz1"
+            },
+            {
+              "id": "xbzez1",
+              "name": "Stahl",
+              "density": 7.85,
+              "source": "custom"
+            }
+          ]
+        },
+        {
+          "op": "add",
+          "path": "/appearances",
+          "value": [
+            {
+              "id": "y1",
+              "name": "Rot",
+              "baseColor": "#aa2020",
+              "metalness": 0,
+              "roughness": 0.5,
+              "source": "custom"
+            },
+            {
+              "id": "ybz1",
+              "name": "Rot",
+              "baseColor": "#aa2020",
+              "metalness": 0,
+              "roughness": 0.5,
+              "source": "custom"
+            },
+            {
+              "id": "ybzez1",
+              "name": "Rot",
+              "baseColor": "#aa2020",
+              "metalness": 0,
+              "roughness": 0.5,
+              "source": "custom"
+            }
+          ]
+        },
+        {
+          "op": "add",
+          "path": "/components/0/bodies/0/material",
+          "value": "xbz1"
+        }
+      ]
+    },
+    {
+      "name": "a body of the part with an appearance of the document",
+      "expected": "uses \"y1\", which belongs to no linked part.",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/materials",
+          "value": [
+            {
+              "id": "x1",
+              "name": "Stahl",
+              "density": 7.85,
+              "source": "custom",
+              "appearance": "y1"
+            },
+            {
+              "id": "xbz1",
+              "name": "Stahl",
+              "density": 7.85,
+              "source": "custom",
+              "appearance": "ybz1"
+            },
+            {
+              "id": "xbzez1",
+              "name": "Stahl",
+              "density": 7.85,
+              "source": "custom"
+            }
+          ]
+        },
+        {
+          "op": "add",
+          "path": "/appearances",
+          "value": [
+            {
+              "id": "y1",
+              "name": "Rot",
+              "baseColor": "#aa2020",
+              "metalness": 0,
+              "roughness": 0.5,
+              "source": "custom"
+            },
+            {
+              "id": "ybz1",
+              "name": "Rot",
+              "baseColor": "#aa2020",
+              "metalness": 0,
+              "roughness": 0.5,
+              "source": "custom"
+            },
+            {
+              "id": "ybzez1",
+              "name": "Rot",
+              "baseColor": "#aa2020",
+              "metalness": 0,
+              "roughness": 0.5,
+              "source": "custom"
+            }
+          ]
+        },
+        {
+          "op": "add",
+          "path": "/components/1/bodies/0/appearance",
+          "value": "y1"
+        }
+      ]
+    },
+    {
+      "name": "a face of the inner part with an appearance of the outer one",
+      "expected": "(bbzez1) belongs to the linked part \"hbz4\" by its id but uses \"ybz1\", which belongs to the linked part \"h1\".",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/materials",
+          "value": [
+            {
+              "id": "x1",
+              "name": "Stahl",
+              "density": 7.85,
+              "source": "custom",
+              "appearance": "y1"
+            },
+            {
+              "id": "xbz1",
+              "name": "Stahl",
+              "density": 7.85,
+              "source": "custom",
+              "appearance": "ybz1"
+            },
+            {
+              "id": "xbzez1",
+              "name": "Stahl",
+              "density": 7.85,
+              "source": "custom"
+            }
+          ]
+        },
+        {
+          "op": "add",
+          "path": "/appearances",
+          "value": [
+            {
+              "id": "y1",
+              "name": "Rot",
+              "baseColor": "#aa2020",
+              "metalness": 0,
+              "roughness": 0.5,
+              "source": "custom"
+            },
+            {
+              "id": "ybz1",
+              "name": "Rot",
+              "baseColor": "#aa2020",
+              "metalness": 0,
+              "roughness": 0.5,
+              "source": "custom"
+            },
+            {
+              "id": "ybzez1",
+              "name": "Rot",
+              "baseColor": "#aa2020",
+              "metalness": 0,
+              "roughness": 0.5,
+              "source": "custom"
+            }
+          ]
+        },
+        {
+          "op": "add",
+          "path": "/components/4/bodies/0/faceAppearances",
+          "value": [
+            {
+              "face": "fbzez1:end",
+              "appearance": "ybz1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a material of the part with an appearance of the document",
+      "expected": "document.materials[0] (xbz1) belongs to the linked part \"h1\" by its id but uses \"y1\", which belongs to no linked part.",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/materials",
+          "value": [
+            {
+              "id": "xbz1",
+              "name": "Stahl",
+              "density": 7.85,
+              "source": "custom",
+              "appearance": "y1"
+            }
+          ]
+        },
+        {
+          "op": "add",
+          "path": "/appearances",
+          "value": [
+            {
+              "id": "y1",
+              "name": "Rot",
+              "baseColor": "#aa2020",
+              "metalness": 0,
+              "roughness": 0.5,
+              "source": "custom"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

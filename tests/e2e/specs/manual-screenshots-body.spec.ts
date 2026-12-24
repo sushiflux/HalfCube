@@ -7,7 +7,6 @@
 // parts only (tests/e2e/support/manual-parts.ts: part A and B, built through the window and then opened as a stored document).
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support/fixtures.ts";
-import { cameraSettled, clickAt, clientNow } from "../support/faces.ts";
 import {
   around, aroundAll, badge, capture, clearMarks, composeGrid, documentText, endDrag, figureRunner, frame, holdDrag, languages, manualDisabled, openMain, padded, pointerAway, pointerTo, restImageDone,
   saver, settle, standardView, union, worldPoint, type Piece, type Point, type Rect,
@@ -16,6 +15,7 @@ import { buildPartA, buildPartB, drawBoss, localizeNames, openSketchOnTop } from
 import { cutFaceDocument, lostExtrudeFaceDocument, timelineDocument } from "../support/timeline-document.ts";
 import { serializeDocument } from "../../../app/src/document/validate.ts";
 import type { HalfCubeDocument } from "../../../app/src/document/types.ts";
+import { openTool } from "../support/tools.ts";
 
 const viewBox = async (page: Page) => (await page.getByTestId("viewport-host").boundingBox())!;
 const boxOf = async (target: Locator): Promise<Rect> => (await target.boundingBox())!;
@@ -72,7 +72,7 @@ test.describe("manual figures: bodies, selecting, analyses", () => {
       const openPartB = (search = "", options: Parameters<typeof openMain>[4] = {}) => open(search, { doc: partB, rest: true, ...options });
       const blur = () => page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
       const addAnalysis = async (kind: "zebra" | "curvatureMap" | "curvatureComb") => {
-        await page.getByTestId("tool-analysis").click();
+        await openTool(page, "inspect", "analysis");
         await page.getByTestId(`analysis-new-${kind}`).click();
         await expect(page.locator(`[data-testid^='tree-row-analysis:'][data-kind='${kind}']`)).toHaveCount(1);
       };
@@ -114,35 +114,7 @@ test.describe("manual figures: bodies, selecting, analyses", () => {
         });
         if (partB === "" || partA2 === "") throw new Error("the demo parts could not be built");
 
-        // Chapter 7.1: the dialog "Extrude" on a sketch on the top face: face, direction, distance, result "Join" with its target; preview in the view.
-        await figures.run("koerper-dialog", async () => {
-          await open();
-          await ready();
-          await buildPartA(page);
-          await openSketchOnTop(page);
-          await drawBoss(page, 24);
-          await page.keyboard.press("e");
-          await expect(page.getByTestId("pick-profile-hint")).toBeVisible({ timeout: 15_000 });
-          await cameraSettled(page);
-          const disc = await clientNow(page, [30, 20, 10]);
-          await clickAt(page, disc);
-          await expect(page.getByTestId("extrude-dialog")).toBeVisible({ timeout: 15_000 });
-          await page.getByTestId("extrude-distance").fill("15");
-          await page.getByTestId("extrude-join").click();
-          await expect(page.getByTestId("extrude-join")).toHaveAttribute("aria-checked", "true");
-          await expect.poll(() => page.evaluate(() => (window as unknown as { __halfcube: { model: { getModelView(): { bodies: { preview: boolean }[] } } } }).__halfcube.model.getModelView().bodies.some((b) => b.preview)), { timeout: 30_000 }).toBe(true);
-          await restImageDone(page);
-          await blur();
-          await pointerAway(page);
-          const dialog = page.getByTestId("extrude-dialog");
-          await badge(page, page.getByTestId("extrude-profile"), 1, "l");
-          await badge(page, page.getByTestId("extrude-one-side"), 2, "l");
-          await badge(page, page.getByTestId("extrude-distance").locator(".."), 3, "l");
-          await badge(page, page.getByTestId("extrude-join"), 4, "r");
-          await badge(page, page.getByTestId("extrude-ok"), 5, "t");
-          const box = await boxOf(page.getByTestId("extrude-panel"));
-          save("koerper-dialog", await capture(cdp, padded(union([box, await boxOf(dialog)]), 14)));
-        });
+        // Chapter 7.1, the dialog "Extrude" ("koerper-dialog"), is made by manual-screenshots-create.spec.ts, in a window tall enough for the whole dialog.
 
         // Chapter 7.10: the timeline with the names off, the first sketch opened with its plus: its steps (rectangle, dimensions).
         await figures.run("koerper-zeitleiste", async () => {

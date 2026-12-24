@@ -1,0 +1,159 @@
+{
+  "$same": [
+    "main.render.angle.normal",
+    "main.render.size.fullHd",
+    "main.render.size.4k",
+    "main.render.seconds",
+    "main.render.minutes",
+    "main.render.hours"
+  ],
+  "main": {
+    "render": {
+      "tab": "Imagen",
+      "groupCamera": "Cámara",
+      "groupLook": "Aspecto",
+      "view": {
+        "label": "Vista",
+        "tip": "Usar una vista guardada",
+        "none": "Guarda primero una vista en el navegador, en «Vistas»"
+      },
+      "format": {
+        "label": "Formato",
+        "tip": "Forma de la imagen: apaisada, cuadrada o vertical"
+      },
+      "lens": {
+        "label": "Objetivo",
+        "tip": "Ángulo de visión y desenfoque"
+      },
+      "appearance": {
+        "label": "Apariencia",
+        "tip": "Cambiar color y superficie"
+      },
+      "aspect": {
+        "wide": "Apaisada",
+        "classic": "Clásica",
+        "square": "Cuadrada",
+        "portrait": "Vertical"
+      },
+      "angle": {
+        "label": "Ángulo de visión",
+        "wide": "Amplio",
+        "normal": "Normal",
+        "tele": "Lejano"
+      },
+      "blur": "Desenfoque del fondo",
+      "onlyInPicture": "Solo lo ves en la imagen, no en el modelo",
+      "start": "Renderizar imagen",
+      "startTip": "Empieza enseguida: {choice}",
+      "busy": "Ya se está creando una imagen",
+      "noBodies": "Muestra primero un cuerpo",
+      "choose": "Cambiar calidad y tamaño",
+      "qualityHeading": "Calidad",
+      "sizeHeading": "Tamaño",
+      "quality": {
+        "draft": "Borrador",
+        "standard": "Estándar",
+        "fine": "Fina",
+        "veryFine": "Muy fina",
+        "ultra": "Ultrafina"
+      },
+      "qualityHint": {
+        "draft": "para verla rápido",
+        "standard": "para casi todo",
+        "best": "la que más tarda"
+      },
+      "size": {
+        "small": "HD",
+        "fullHd": "Full HD",
+        "wqhd": "WQHD",
+        "4k": "4K"
+      },
+      "measured": "La última imagen así tardó {time}.",
+      "notMeasured": "Cuánto tarda se muestra aquí tras la primera imagen.",
+      "badge": "Renderizar",
+      "badgeFrame": "Encuadre {format}",
+      "badgeNote": "Lo que está dentro del marco sale en la imagen",
+      "barLabel": "Imagen",
+      "pictureAlt": "Imagen renderizada, {name}",
+      "preparing": "Preparando el modelo",
+      "restSoon": "Calculando el tiempo",
+      "rest": "quedan unos {time}",
+      "finishing": "Casi lista",
+      "stopping": "Cancelando",
+      "seconds": "{n} s",
+      "minutes": "{n} min",
+      "hours": "{h} h {n} min",
+      "cancel": "Cancelar",
+      "done": "Lista",
+      "saveAs": "Guardar como…",
+      "save": "Guardar",
+      "copy": "Copiar",
+      "copied": "Copiada",
+      "copyFailed": "No se copió",
+      "delete": "Eliminar imagen",
+      "deleteTitle": "¿Eliminar imagen?",
+      "deleteText": "La imagen «{name}» se elimina del proyecto. Esto no se puede deshacer. Tu modelo se queda como está.",
+      "deleteConfirm": "Eliminar",
+      "stoppedAt": "Cancelada al {percent}",
+      "stopped": "Cancelada",
+      "failed": "No se creó ninguna imagen",
+      "dismiss": "Cerrar mensaje",
+      "smaller": "Renderizar en {size}",
+      "strip": "Imágenes",
+      "model": "Modelo",
+      "empty": "Tus imágenes aparecen aquí.",
+      "noPicture": "Sin imagen",
+      "unsaved": "Las imágenes nuevas solo se conservan si guardas el proyecto. La copia automática no las incluye.",
+      "light": "Luz",
+      "reset": "Restablecer",
+      "moods": "Ambiente",
+      "mood": {
+        "studio": "Estudio",
+        "window": "Luz de ventana",
+        "evening": "Sol de tarde",
+        "dark": "Oscuro"
+      },
+      "finer": "Ajustar con detalle",
+      "direction": "Dirección",
+      "directionTip": "Gira la luz alrededor del modelo",
+      "brightness": "Brillo",
+      "shadow": "Sombra",
+      "shadowWords": {
+        "low": "dura",
+        "middle": "media",
+        "high": "suave"
+      },
+      "warmth": "Color de luz",
+      "warmthWords": {
+        "low": "frío",
+        "middle": "neutro",
+        "high": "cálido"
+      },
+      "ground": "Suelo",
+      "mirror": "Suelo reflectante",
+      "noGround": "Sin fondo no hay suelo, solo la sombra",
+      "transparent": "Sin fondo",
+      "transparentTip": "La imagen queda transparente, solo se conserva la sombra. Ideal para webs y catálogos.",
+      "running": "Creando imagen",
+      "toPicture": "Ir a la imagen",
+      "readyElsewhere": "La imagen está lista. La encuentras en el espacio Renderizar.",
+      "failedElsewhere": "No se creó ninguna imagen. El motivo está en el espacio Renderizar.",
+      "cancelled": "Cancelado. La imagen se queda como estaba hasta ese momento.",
+      "cancelledEmpty": "Cancelado. Aún no había ninguna imagen.",
+      "saved": "Guardada como {name}.",
+      "fileKind": "Imagen",
+      "saveTitle": "Guardar imagen",
+      "filterName": "Imagen PNG",
+      "saveUnavailable": "Solo se puede guardar en el programa",
+      "device": {
+        "label": "Renderizar imágenes con",
+        "auto": "Automático",
+        "cpu": "Solo procesador",
+        "help": "Automático usa el mejor dispositivo adecuado.",
+        "found": "Encontrado: {names}",
+        "oldDriver": "{name}: el controlador es demasiado antiguo. Se necesita al menos la versión {version}.",
+        "notUsable": "{name}: no sirve para renderizar o falta el controlador."
+      }
+    }
+  }
+}

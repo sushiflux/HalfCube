@@ -85,7 +85,7 @@ function useScaleStep(ctx: StepUiContext): StepCommandUi {
       if (ref.kind === "face" || ref.kind === "body") {
         const now = command.getState();
         // Only a body that a step before this one makes can be scaled (an edit of an earlier step does not offer later bodies).
-        if (!bodiesBefore(world.current.doc, now.mode === "edit" ? now.featureId : null).includes(ref.bodyId)) {
+        if (!bodiesBefore(world.current.doc, now.mode === "edit" ? now.featureId : null, model.document.activeComponent).includes(ref.bodyId)) {
           warn("steps.scale.bodyNotBefore");
           return;
         }
@@ -106,7 +106,7 @@ function useScaleStep(ctx: StepUiContext): StepCommandUi {
       viewport.setSelection([]);
       viewport.setHover(null);
     };
-  }, [viewport, running, command, showStatus, t]);
+  }, [viewport, running, command, showStatus, t, model]);
 
   // What is chosen is marked in the view (the selection look), as far as the shown model has it.
   const { bodies, point } = state;

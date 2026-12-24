@@ -139,6 +139,15 @@ test.describe("manual figures: sketches", () => {
       };
 
       try {
+        // Chapter 2.1: the first page of the welcome screen.
+        await figures.run("start-willkommen", async () => {
+          await open({}, "demo=welcome");
+          await expect(page.getByTestId("welcome-picture")).toBeVisible();
+          await page.waitForLoadState("networkidle");
+          await pointerAway(page);
+          save("start-willkommen", await around(cdp, page.getByRole("dialog"), 14));
+        });
+
         // Chapter 2.3: the finished rectangle with dimensions, fully constrained; no drawing tool, the pointer outside.
         await figures.run("start-skizze-bemasst", async () => {
           await freshSketch();

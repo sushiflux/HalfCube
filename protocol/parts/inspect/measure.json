@@ -5,7 +5,9 @@
       "doc": "Measures one item, or two items and how they lie to each other, on the bodies of the last model.sync: lengths, areas, volumes, radii and places of each, and for two the shortest distance with its end points, the angle when both are straight or flat, and the distance of their centres when both have one. A distance of 0 means they touch or cross; it never says that bodies overlap (inspect.interference does). Nothing is kept.",
       "fields": {
         "a": { "ref": "MeasureRef" },
-        "b": { "ref": "MeasureRef", "optional": true, "doc": "Absent: only a is measured." }
+        "b": { "ref": "MeasureRef", "optional": true, "doc": "Absent: only a is measured." },
+        "aAt": { "ref": "OccurrencePlace", "optional": true, "doc": "Where the body of a lies, when a is a body or a part of one (otherwise bad_message: geometry in coordinates is handed over where it is). Where it lies: a point p of the body is at move + turn * p. Any finite place up to (maxComponentDepth + 1) * maxModelExtentMm is taken (a place can be put together from one per level; more is limit_exceeded, modelExtent), and a turn whose length is not 1 is bad_message. Every place and direction of the answer is then that of the placed body. Absent: the body lies where it was built." },
+        "bAt": { "ref": "OccurrencePlace", "optional": true, "doc": "The same for b. One body can be measured against itself at another place." }
       },
       "reply": "measureResult"
     }

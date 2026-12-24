@@ -16,7 +16,9 @@
 //   - the screen: the same path one step per animation frame, the intervals and how many of them missed a refresh;
 //   - hand-over of the bodies as new arrays (a rebuild), the first frame after it, a colour change of every component, the first frame
 //     after a change of the display style, picking at 200 points and a window selection in both directions.
-// Output: _build/perf/<run>/<scene>-<backend>.json per test and _build/perf/<run>/summary.md (and .json) for the run. Each file names the
+//   - one part of many moved frame by frame (scenes "60 parts, 20 of them equal" and "40 screws"): work per frame, memory on the card and what is uploaded
+//     to it, with live placements and, for comparison, with the part's points moved by the processor and handed over as a new mesh.
+// Output: _build/perf/<run>/<scene>-<backend>.json per test (placed-<scene>-<backend>.json for the moved parts) and _build/perf/<run>/summary.md (and .json) for the run. Each file names the
 // adapter: "NVIDIA" in it is the real graphics card, "SwiftShader" / "Basic Render Driver" / "llvmpipe" software rendering, whose numbers
 // show the processor side only. Binding budget ("60 Hz, 120 als Ziel"), checked on scene "reference", styles "shadedEdges"
 // and "shadedHidden", both backends, only on a real GPU (otherwise the numbers are recorded and the assertions skipped): work per frame p95 below
@@ -28,6 +30,7 @@ import type { Page } from "@playwright/test";
 import type { DisplayStyle } from "../../../app/src/viewport/types.ts";
 import { expect, test, type AppUnderTest } from "../support/fixtures.ts";
 import { repoRoot } from "../support/paths.ts";
+import { rasterOf, takeUploads, watchUploads } from "../support/placed-parts.ts";
 import { demo } from "../support/viewport.ts";
 
 const enabled = process.env.HALFCUBE_PERF === "1";
@@ -268,11 +271,69 @@ for (const scene of scenes) {
   }
 }
 
+interface MoveCost {
+  handOverMs: number[];
+  cpuMs: number[];
+  gpuMs: (number | null)[];
+  wallMs: number[];
+}
+
+/** The scenes of the moved parts: how many, and which of them are the same part. */
+const moveScenes = {
+  "60 parts, 20 of them equal": rasterOf(60, (i) => (i % 3 === 0 ? "screw" : i % 3 === 1 ? `drum${i}` : `box${i}`), 48),
+  "40 screws": rasterOf(40, () => "screw", 48),
+} as const;
+
+for (const [scene, parts] of Object.entries(moveScenes)) {
+  for (const renderer of renderers) {
+    test(`moving one part: ${scene} (${renderer === "auto" ? "WebGPU when available" : "WebGL2 forced"})`, async ({ app }) => {
+      test.skip(!enabled, "only with HALFCUBE_PERF=1");
+      test.setTimeout(300_000);
+      const page = await openScene(app, "reference", renderer);
+      const backend = await demo<{ backend: string; adapter: string | null; webglRenderer: string | null }>(page, "viewport.backend");
+      await demo<void>(page, "viewport.setSketches", [[]]);
+      await demo<void>(page, "viewport.setBodies", [[]]);
+      // The axes of the origin write two small buffers in every frame, whatever moves: they would count as uploads of the parts.
+      await demo<void>(page, "viewport.setOriginVisible", [false]);
+      await demo<void>(page, "viewport.setView", [{ target: [0, 20, 20], azimuth: 0.55, elevation: 0.6, distance: 760 }, false]);
+      await demo<void>(page, "viewport.whenIdle");
+      const bytes = async (): Promise<number> => (await demo<{ bufferBytes: number }>(page, "viewport.resourceStats")).bufferBytes;
+      const empty = await bytes();
+      const id = parts[Math.floor(parts.length / 2 / 3) * 3]!.id;
+      await watchUploads(page);
+      const result: Record<string, unknown> = {};
+      for (const way of ["placed", "baked"] as const) {
+        await demo<void>(page, "parts.set", [parts, way]);
+        await demo<void>(page, "viewport.whenIdle");
+        await demo<PerfFrames>(page, "viewport.perfFrames", [[await demo(page, "viewport.getView")]]);
+        const memory = (await bytes()) - empty;
+        // The first run takes the part out of its chunk and warms the shaders up; the second one is measured.
+        await demo<MoveCost>(page, "parts.moveCost", [parts, id, 30, way]);
+        await takeUploads(page);
+        const cost = await demo<MoveCost>(page, "parts.moveCost", [parts, id, 120, way]);
+        const uploads = await takeUploads(page);
+        await demo<void>(page, "parts.live", [null]);
+        const work = cost.cpuMs.map((c, i) => cost.handOverMs[i]! + c + (cost.gpuMs[i] ?? cost.wallMs[i]! - c));
+        result[way] = { bytesOnCard: memory, frames: work.length, work: stats(work), handOver: stats(cost.handOverMs), cpu: stats(cost.cpuMs), gpu: stats(cost.gpuMs.filter((x): x is number => x !== null)), uploads: { ...uploads, perFrame: uploads.bytes / work.length } };
+      }
+      const device = deviceKind(backend.adapter, backend.webglRenderer);
+      const report = { scene, backend: backend.backend, device, triangles: await demo<number>(page, "parts.triangles", [parts]), ...result };
+      mkdirSync(outDir, { recursive: true });
+      writeFileSync(join(outDir, `placed-${scene.replace(/\W+/g, "-")}-${backend.backend}.json`), JSON.stringify(report, null, 1));
+      console.log(`[placed] ${JSON.stringify(report)}`);
+      const placed = result.placed as { work: Stats; uploads: { count: number } };
+      expect(app.errors, "no console errors").toEqual([]);
+      expect(placed.uploads.count, "vertex and index buffers written while a part is moved").toBe(0);
+      if (device === "gpu") expect.soft(placed.work.p95, "work p95 under 60 Hz while a part is moved").toBeLessThan(LIMITS.p95Ms);
+    });
+  }
+}
+
 test.afterAll(() => {
   if (!enabled) return;
   let files: string[];
   try {
-    files = readdirSync(outDir).filter((f) => f.endsWith(".json") && f !== "summary.json");
+    files = readdirSync(outDir).filter((f) => f.endsWith(".json") && f !== "summary.json" && !f.startsWith("placed-"));
   } catch {
     return;
   }

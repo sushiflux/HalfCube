@@ -1,5 +1,6 @@
 // Turns what the model layer delivers (ModelView, finished sketches) into what the 3D view draws (BodyData, SketchData). Pure
 // functions, no React, no DOM. The sketch that is open is drawn by the sketch layer, not here.
+import { idNumber } from "../../document/id-number.ts";
 import type { HalfCubeDocument, SketchFeature } from "../../document/types.ts";
 import type { PlaneFrame as EngineFrame, ProjectedGeometry, StepStatus } from "../../engine/generated/protocol.ts";
 import { projectedCurves } from "../../model/projected-curves.ts";
@@ -11,10 +12,9 @@ import { originPlaneFrame } from "../../viewport/geometry.ts";
 import { ellipseParameter, tessellateConic, tessellateEllipse, tessellateEllipseArc, tessellateSpline, tessellateText } from "../../viewport/sketch/curves.ts";
 import type { BodyData, PlaneFrame, SketchData, SketchEntity, SketchPoint } from "../../viewport/index.ts";
 
-/** Engine ids are a letter and a number ("l6"); the number is unique in the document and is what the view calls an entity. */
+/** The number of an id ("l6" is 6) is unique among the curves of a sketch and is what the view calls an entity; -1 for an id without one. */
 export function entityNumber(id: string): number {
-  const n = Number(id.slice(1));
-  return Number.isInteger(n) ? n : -1;
+  return idNumber(id) ?? -1;
 }
 
 export function bodyData(body: BodyView): BodyData {

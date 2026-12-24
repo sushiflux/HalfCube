@@ -37,6 +37,7 @@ import { inferParameterKind } from "../../document/parameters.ts";
 import { decodeCsvBytes, readParametersCsv } from "../../parameters/parameter-csv.ts";
 import { planParameterImport, type ImportPlan } from "../../parameters/parameter-import.ts";
 import { lockedReason } from "../../platform-limits.ts";
+import { linkedText } from "../../model/linked-text.ts";
 import { getDesktopBridge } from "../../platform.ts";
 import { buildUsageIndex } from "../../document/expression-bindings.ts";
 import { bindingRefusalText } from "../../model/expression-texts.ts";
@@ -105,6 +106,8 @@ export const draftKey = (rowKey: string, field: FieldName): string => `${rowKey}
 
 /** The word of the command parameter.add for a kind. */
 const commandKind = (kind: ModelValueKind): "length" | "angle" | "number" => (kind === "scalar" ? "number" : kind);
+/** The table of a closed window. */
+const NO_ROWS: ParameterRows = { favorite: [], user: [], model: [], all: [] };
 
 /** The state of the row that makes a new parameter (null: none is being made). kind null: the kind follows the typed text. */
 export interface NewState {
@@ -288,17 +291,25 @@ export function ParametersView({
   // The chosen row carries the thin accent line on its left edge, flush with the table.
   const firstCell = (row: ParameterRow): string => cx("p-0 text-center", row.key === selectedKey && "shadow-[inset_3px_0_0_var(--c-primary)]");
 
+  /** What a field of a row is read-only for when its part comes from a file. */
+  const inFile = (row: ParameterRow): Pick<CellProps, "readOnly" | "tip"> => (row.linked ? { readOnly: true, tip: linkedText(t, row.linked) } : {});
+
   const userRow = (row: ParameterRow) => (
     <tr key={row.key} data-testid={`param-row-${row.id}`} data-selected={row.key === selectedKey || undefined} data-flash={flash?.key === row.key || undefined} className={rowClass(row)} onClick={() => actions.onSelect(row)}>
       <td className={firstCell(row)}>
-        <Tip label={t("main.parameters.favorite")} fixed>
+        <Tip label={row.linked ? linkedText(t, row.linked) : t("main.parameters.favorite")} fixed>
           <button
             type="button"
             aria-pressed={row.favorite}
             aria-label={t("main.parameters.favoriteOf", { name: row.name })}
             data-testid={`param-favorite-${row.id}`}
-            onClick={() => actions.onFavorite(row, !row.favorite)}
+            aria-disabled={row.linked ? true : undefined}
+            aria-description={row.linked ? linkedText(t, row.linked) : undefined}
+            onClick={() => {
+              if (!row.linked) actions.onFavorite(row, !row.favorite);
+            }}
             className={cx(
+              row.linked && "!cursor-not-allowed !text-muted",
               "inline-grid size-8 cursor-pointer place-items-center rounded-ctl text-[17px] focus-visible:opacity-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
               row.favorite ? "text-primary" : cx("text-muted group-hover/row:opacity-100", row.key === selectedKey ? "opacity-100" : "opacity-0"),
             )}
@@ -308,10 +319,10 @@ export function ParametersView({
         </Tip>
       </td>
       <td className="px-1">
-        <Cell {...fields(row, "name", {})} label={t("main.parameters.nameOf", { name: row.name })} testId={`param-name-${row.id}`} />
+        <Cell {...fields(row, "name", inFile(row))} label={t("main.parameters.nameOf", { name: row.name })} testId={`param-name-${row.id}`} />
       </td>
       <td className="px-0.5">
-        <FormulaCell {...fields(row, "expression", {})} widen={OVER_VALUE} label={t("main.parameters.expressionOf", { name: row.name })} testId={`param-expression-${row.id}`} />
+        <FormulaCell {...fields(row, "expression", inFile(row))} widen={OVER_VALUE} label={t("main.parameters.expressionOf", { name: row.name })} testId={`param-expression-${row.id}`} />
       </td>
       <td className="px-2 text-right tabular-nums" data-testid={`param-value-${row.id}`}>
         {valueOf(row)}
@@ -329,7 +340,7 @@ export function ParametersView({
       <td className="px-0.5">
         <FormulaCell
           widen={OVER_VALUE}
-          {...fields(row, "expression", { readOnly: row.locked, ...(row.locked ? { tip: t("main.parameters.lockedTip") } : {}) })}
+          {...fields(row, "expression", row.linked ? inFile(row) : { readOnly: row.locked, ...(row.locked ? { tip: t("main.parameters.lockedTip") } : {}) })}
           label={t("main.parameters.expressionOf", { name: modelRowLabel(t, row) })}
           testId={`param-expression-${row.key}`}
         />
@@ -483,10 +494,10 @@ export function ParametersView({
             testId="param-copy"
           />
           <ActionButton
-            label={canAct ? t("main.parameters.deleteOf", { name: selected.name }) : t("main.parameters.deleteOff")}
+            label={selected?.linked ? linkedText(t, selected.linked) : canAct ? t("main.parameters.deleteOf", { name: selected.name }) : t("main.parameters.deleteOff")}
             icon={<IconTrash />}
             onClick={actions.onDelete}
-            off={!canAct}
+            off={!canAct || selected.linked !== undefined}
             tone="text-destructive"
             testId="param-delete"
           />
@@ -539,7 +550,7 @@ export function ParametersView({
               <div className="py-1 text-[13px] text-muted" data-testid="param-detail-none">{t("main.parameters.commentNothingChosen")}</div>
             ) : tab === "comment" ? (
               selected.kind === "user" ? (
-                <Cell {...fields(selected, "comment", {})} framed label={t("main.parameters.commentOf", { name: selected.name })} placeholder={t("main.parameters.colComment")} testId={`param-comment-${selected.id}`} />
+                <Cell {...fields(selected, "comment", inFile(selected))} framed label={t("main.parameters.commentOf", { name: selected.name })} placeholder={t("main.parameters.colComment")} testId={`param-comment-${selected.id}`} />
               ) : (
                 <div className="py-1 text-[13px] text-muted">{t("main.parameters.commentModel")}</div>
               )
@@ -626,7 +637,8 @@ interface ImportDraft {
 export function ParametersDialog({ open, onClose, model, doc, sketchOpen, onShow, select, viewport, aside, fit }: ParametersDialogProps) {
   const { t, language } = useI18n();
   const decimalComma = usesDecimalComma(language);
-  const rows = useMemo(() => buildRows(doc, { decimalComma, sketchOpen }), [doc, decimalComma, sketchOpen]);
+  // The window stays mounted while it is closed; its tables are built from the whole document, so only an open one builds them.
+  const rows = useMemo(() => (open ? buildRows(doc, { decimalComma, sketchOpen }) : NO_ROWS), [open, doc, decimalComma, sketchOpen]);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [tab, setTab] = useState<DetailTab>("usage");
   const [focus, setFocus] = useState<Focus | null>(null);
@@ -684,8 +696,8 @@ export function ParametersDialog({ open, onClose, model, doc, sketchOpen, onShow
   const shown = useMemo(() => visibleRows(rows, filter, query, t), [rows, filter, query, t]);
   const selectedRow = useMemo(() => (selectedKey === null ? null : (shown.find((r) => r.key === selectedKey) ?? null)), [shown, selectedKey]);
   // The panel "Wird benutzt von": the usage index is built once per document, the panel follows the chosen row.
-  const usageIndex = useMemo(() => buildUsageIndex(doc), [doc]);
-  const panel = useMemo(() => usagePanel({ doc, index: usageIndex, row: selectedRow, rows: everyRow, t, decimalComma }), [doc, usageIndex, selectedRow, everyRow, t, decimalComma]);
+  const usageIndex = useMemo(() => (open ? buildUsageIndex(doc) : null), [open, doc]);
+  const panel = useMemo(() => (usageIndex ? usagePanel({ doc, index: usageIndex, row: selectedRow, rows: everyRow, t, decimalComma }) : null), [doc, usageIndex, selectedRow, everyRow, t, decimalComma]);
   const original = (row: ParameterRow, field: FieldName): string => (field === "name" ? row.name : field === "expression" ? row.expression : row.comment);
 
   // What every typed text would do, checked on every keystroke.
@@ -985,6 +997,7 @@ export function ParametersDialog({ open, onClose, model, doc, sketchOpen, onShow
     onDelete: () => {
       const row = latest.current.selectedRow;
       if (!row || row.kind !== "user") return;
+      if (row.linked) return fail(t("main.parameters.headDelete"), linkedText(t, row.linked));
       const refusal = removeRefusal(doc, row.id);
       if (refusal) return fail(t("main.parameters.headDelete"), bindingRefusalText(t, refusal));
       setNotice(null);
@@ -1065,13 +1078,15 @@ export function ParametersDialog({ open, onClose, model, doc, sketchOpen, onShow
     const text = drafts[focusedKey] ?? original(focus.row, focus.field);
     info = fieldInfo(t, focus.field, text, focus.field === "expression" ? (checks[focusedKey]?.check?.result ?? null) : null);
   }
+  // Why the chosen row cannot be changed is said in the message line, not only in the tooltips.
+  const chosenInFile = selectedKey === null ? undefined : rows.all.find((row) => row.key === selectedKey)?.linked;
   const message = stripMessage({
     focusedProblem,
     notice,
     otherProblem,
     info,
     status,
-    note: sketchOpen ? t("main.parameters.sketchOpen") : auto ? t("main.parameters.note") : t("main.parameters.autoOffNote"),
+    note: chosenInFile ? linkedText(t, chosenInFile) : sketchOpen ? t("main.parameters.sketchOpen") : auto ? t("main.parameters.note") : t("main.parameters.autoOffNote"),
   });
 
   const count = queue.changes.length;
@@ -1106,7 +1121,7 @@ export function ParametersDialog({ open, onClose, model, doc, sketchOpen, onShow
           importOff={importOff}
           exportOff={exportOff}
           actions={actions}
-          usage={{ panel, onGo: goEntry, onRow: chooseRow }}
+          {...(panel ? { usage: { panel, onGo: goEntry, onRow: chooseRow } } : {})}
           flash={flash}
           tab={tab}
           footer={

@@ -6,7 +6,7 @@
 // bounding box at the start and a dimension line under it are drawn (the host puts the value on the line). Everything of the handles has a constant
 // size on the screen and a narrow rim in the colour of the view, so a red, green or blue line keeps apart from the body it lies over.
 //
-// What it is NOT (patent rule, US8860726B2): there is no flat frame around the box and no grips on the box; the handles are three arrows and
+// What it is NOT: there is no flat frame around the box and no grips on the box; the handles are three arrows and
 // three rings at one point in space. There is no snapping to a grid and no gesture: a drag is a mouse (or pen) drag.
 //
 // The view owns no values. The host hands in the data (setMoveHandles); a drag only reports the motion the pointer means (MoveHandleChange) and the host
@@ -32,6 +32,10 @@ export interface MoveHandlesData {
   turned: boolean;
   /** The arrow whose dimension line is shown (the one dragged last); null: none. */
   dimension: AxisIndex | null;
+  /** The handles came up with a click, maybe right under the pointer: the pivot opens the rings only after the pointer was beside it. */
+  calm?: boolean;
+  /** The bodies are only moved, never turned: no pivot and no rings, just the three arrows. */
+  arrowsOnly?: boolean;
 }
 
 /** What the pointer is on: the pivot (it opens the rings), an arrow (moves along its axis) or a ring (turns about its axis). */
@@ -336,7 +340,7 @@ export function drawMoveHandles(view: ViewState, lens: Lens, data: MoveHandlesDa
     }
   }
   out.pivotHovered = look.hover?.kind === "pivot" || look.ringsOpen;
-  out.pivot = segmentsOfPolyline(pivotPoints(f, out.pivotHovered));
+  out.pivot = data.arrowsOnly ? [] : segmentsOfPolyline(pivotPoints(f, out.pivotHovered));
   out.pivotWidth = out.pivotHovered ? m.pivotHoverWidth : m.pivotWidth;
   if (look.sweep && Math.abs(look.sweep.angle) > 1e-6) {
     const steps = Math.max(2, Math.ceil((Math.abs(look.sweep.angle) / (2 * Math.PI)) * RING_SEGMENTS));
@@ -370,7 +374,7 @@ export function hitMoveHandles(view: ViewState, lens: Lens, data: MoveHandlesDat
   const centre = worldToScreen(view, lens, f.origin, f.basis);
   if (!centre) return null;
   const toCentre = Math.hypot(x - centre.x, y - centre.y);
-  if (toCentre <= m.pivotHit) return { kind: "pivot" };
+  if (toCentre <= m.pivotHit && !data.arrowsOnly) return { kind: "pivot" };
 
   let arrow: { axis: AxisIndex; distance: number } | null = null;
   for (const axis of AXES) {
@@ -447,6 +451,8 @@ export class MoveHandleSession {
   private current: MoveHandlesData | null = null;
   private part: MoveHandlePart | null = null;
   private drag: ActiveDrag | null = null;
+  /** The pivot counts as touched only once the pointer was beside it (data.calm). */
+  private fresh = false;
 
   get data(): MoveHandlesData | null {
     return this.current;
@@ -479,7 +485,16 @@ export class MoveHandleSession {
 
   /** The host's data (null: nothing is shown). Invalid data counts as null. A drag that runs keeps running unless the handles are taken away. */
   setData(data: MoveHandlesData | null): void {
+    const before = this.current;
     this.current = data && moveHandlesValid(data) ? data : null;
+    if (this.current?.calm && !this.drag && (!before || before.start.some((v, i) => v !== this.current!.start[i]))) this.fresh = this.part?.kind !== "pivot";
+    // Taken hold of but not moved yet: the host may begin a new motion here, so the drag counts from what it holds now.
+    const d = this.drag;
+    if (d?.last.kind === "translate" && before && this.current && d.last.offset === d.startOffset) {
+      d.startOffset = this.current.offset;
+      d.last = { ...d.last, offset: this.current.offset };
+    }
+    if (!this.current?.calm) this.fresh = false;
     if (!this.current) {
       this.drag = null;
       this.part = null;
@@ -490,6 +505,8 @@ export class MoveHandleSession {
   hoverAt(view: ViewState, lens: Lens, x: number, y: number): boolean {
     if (this.drag) return false;
     const next = this.current ? hitMoveHandles(view, lens, this.current, this.ringsOpen, x, y) : null;
+    if (this.fresh && next?.kind === "pivot") return this.setHover(null);
+    this.fresh = false;
     return this.setHover(next);
   }
 

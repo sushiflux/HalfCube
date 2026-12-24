@@ -6,6 +6,7 @@ import type { HalfCubeDocument } from "../../../app/src/document/types.ts";
 import { serializeDocument } from "../../../app/src/document/validate.ts";
 import { expect, type AppUnderTest } from "./fixtures.ts";
 import { openMain } from "./manual-shots.ts";
+import { openTool } from "./tools.ts";
 
 export type Renderer = "auto" | "webgl2";
 export type V3 = [number, number, number];
@@ -146,7 +147,7 @@ export const idle = (page: Page) => page.evaluate(() => (window as unknown as Ho
 /** A new section from the "Analyse" menu. */
 export async function addSection(page: Page): Promise<void> {
   const before = (await sections(page)).length;
-  await page.getByTestId("tool-analysis").click();
+  await openTool(page, "inspect", "analysis");
   await page.getByTestId("analysis-new-section").click();
   await expect.poll(async () => (await sections(page)).length).toBe(before + 1);
   await expect.poll(async () => (await cutInfo(page)) !== null).toBe(true);

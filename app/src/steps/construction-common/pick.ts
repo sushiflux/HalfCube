@@ -7,6 +7,7 @@
 // The basic ways read a pick as they always did (classicPick). The extended ways also take faces of any surface, edges and sketch curves
 // as curves, the centre of a circular edge, of a sketch circle, arc or ellipse and of a sphere or torus face as a point (blockSixPick): the
 // roles a thing could play are all reported, and slotForPick (methods.ts) chooses the slot by what the method asks for.
+import { idNumber } from "../../document/id-number.ts";
 import { curveElements } from "../../document/sketch-elements.ts";
 import type { Feature, GeomRef } from "../../document/types.ts";
 import { entityGeomRef } from "../../model/body-vertices.ts";
@@ -97,7 +98,7 @@ function blockSixPick(ref: EntityRef, world: DatumPickWorld): DatumPick {
     case "sketch": {
       const step = world.timeline.find((f) => f.id === ref.sketchId && f.type === "sketch");
       if (step?.type !== "sketch") return { refusal: "unknown" };
-      const curve = curveElements(step.sketch).find((c) => Number(c.id.slice(1)) === ref.entityId);
+      const curve = curveElements(step.sketch).find((c) => idNumber(c.id) === ref.entityId);
       // A text is no curve; every other curve is one, a line is also an axis and a round one has a centre.
       if (!curve || curve.kind === "text") return { refusal: "wrongKind" };
       const geom: GeomRef = { kind: "sketchCurve", sketch: step.id, curve: curve.id };
@@ -139,7 +140,7 @@ function classicPick(ref: EntityRef, world: DatumPickWorld): DatumPick {
       const step = world.timeline.find((f) => f.id === ref.sketchId && f.type === "sketch");
       if (step?.type !== "sketch") return { refusal: "unknown" };
       // The view numbers a sketch's curves by the digits of their ids (view-bridge.ts entityNumber); only a line is an axis.
-      const curve = curveElements(step.sketch).find((c) => c.list === "lines" && Number(c.id.slice(1)) === ref.entityId);
+      const curve = curveElements(step.sketch).find((c) => c.list === "lines" && idNumber(c.id) === ref.entityId);
       return curve ? { asAxis: { kind: "sketchCurve", sketch: step.id, curve: curve.id } } : { refusal: "wrongKind" };
     }
     case "construction": {

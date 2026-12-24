@@ -42,7 +42,7 @@ export interface RecoveryServiceOptions {
   fs: RecoveryFsPort;
   system: SystemPort;
   /** The file service whose tokens name the original files, and which binds a restored document's file like an open. */
-  files: Pick<FileService, "pathOf" | "attach" | "release">;
+  files: Pick<FileService, "pathOf" | "withinOf" | "glance" | "attach" | "release">;
   /** The recovery folder. */
   folder: string;
   /** Largest autosave container accepted and restored (the protocol's maxProjectFileBytes). */
@@ -75,6 +75,8 @@ interface EntryRecord {
   displayName: string;
   /** The project file the document belongs to; null for a document that was never saved. Never sent to the page. */
   originalPath: string | null;
+  /** What the file service said about the project's surroundings (FileService.withinOf); absent for a project the user chose. */
+  originalWithin?: string;
   /** ISO time: the original's modification time when the autosave was made. */
   originalMtime: string | null;
   autosavedAt: string;
@@ -125,6 +127,8 @@ function parseEntryRecord(value: unknown, id: string): EntryRecord | string {
   if (path !== null && (typeof path !== "string" || path.length > MAX_PATH || !isAbsolute(path) || extname(path).toLowerCase() !== PROJECT_FILE_EXTENSION)) {
     return "invalid originalPath";
   }
+  const within = v.originalWithin;
+  if (within !== undefined && (typeof within !== "string" || within.length > MAX_PATH || !isAbsolute(within))) return "invalid originalWithin";
   if (v.originalMtime !== null && !isIso(v.originalMtime)) return "invalid originalMtime";
   if (!isIso(v.autosavedAt)) return "invalid autosavedAt";
   if (typeof v.owner !== "string" || !OWNER.test(v.owner)) return "invalid owner";
@@ -135,6 +139,7 @@ function parseEntryRecord(value: unknown, id: string): EntryRecord | string {
     id,
     displayName: v.displayName,
     originalPath: path,
+    ...(within !== undefined ? { originalWithin: within } : {}),
     originalMtime: v.originalMtime,
     autosavedAt: v.autosavedAt,
     owner: v.owner,
@@ -375,14 +380,13 @@ export class RecoveryService {
     let savedAt = record.originalMtime;
     let originalChanged = false;
     if (record.originalPath !== null) {
-      try {
-        const live = await this.options.fs.mtimeMs(record.originalPath);
-        original = "present";
-        savedAt = new Date(live).toISOString();
-        originalChanged = record.originalMtime !== null && live - Date.parse(record.originalMtime) > CHANGED_TOLERANCE_MS;
-      } catch (error) {
-        // A file we cannot see for another reason (no permission) is still "there"; only a missing one is "missing".
-        original = errorCode(error) === "ENOENT" || errorCode(error) === "ENOTDIR" ? "missing" : "present";
+      // The list is made at the start, without a click: the program does not go to a network drive for it. What it does not know, or cannot see for another reason (no
+      // permission), counts as there; restoring finds out.
+      const look = await this.options.files.glance(record.originalPath);
+      original = look.state === "gone" ? "missing" : "present";
+      if (look.state === "there") {
+        savedAt = new Date(look.mtimeMs).toISOString();
+        originalChanged = record.originalMtime !== null && look.mtimeMs - Date.parse(record.originalMtime) > CHANGED_TOLERANCE_MS;
       }
     }
     return {
@@ -441,7 +445,8 @@ export class RecoveryService {
 
     const file = `${id}.${system.randomHex(4)}.hcube`;
     const autosavedAt = system.now().toISOString();
-    const record: EntryRecord = { format: 1, id, displayName: request.displayName, originalPath, originalMtime, autosavedAt, owner: this.instanceId, file, size: bytes.byteLength };
+    const within = request.token === null ? undefined : files.withinOf(ownerId, request.token);
+    const record: EntryRecord = { format: 1, id, displayName: request.displayName, originalPath, ...(within !== undefined ? { originalWithin: within } : {}), originalMtime, autosavedAt, owner: this.instanceId, file, size: bytes.byteLength };
     await writeFileAtomically(this.options, join(this.folder, file), bytes);
     try {
       await writeFileAtomically(this.options, this.recordPath(id), encode(record));
@@ -494,7 +499,7 @@ export class RecoveryService {
       if (request.token !== undefined && files.pathOf(ownerId, request.token, true) !== record.originalPath) {
         throw new Error("The file token does not belong to this recovery entry.");
       }
-      const target = request.token !== undefined ? { token: request.token } : { path: record.originalPath };
+      const target = request.token !== undefined ? { token: request.token } : { path: record.originalPath, ...(record.originalWithin !== undefined ? { within: record.originalWithin } : {}) };
       const outcome = await files.attach(ownerId, target, request.token !== undefined && request.force === true);
       if (outcome.kind === "locked") {
         return { kind: "locked", id, token: outcome.token, displayName: outcome.displayName, displayPath: outcome.displayPath, holder: outcome.holder };

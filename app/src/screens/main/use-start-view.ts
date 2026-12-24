@@ -8,6 +8,8 @@ import { useI18n } from "../../i18n/runtime.ts";
 import type { HalfCubeModelImpl } from "../../model/halfcube-model.ts";
 import type { HomeMenuProps } from "../../viewport/HomeButton.tsx";
 import type { PaneViewport, Viewport } from "../../viewport/index.ts";
+import { inDocument, poseInDocument } from "../../viewport/document-view.ts";
+import type { SceneId } from "../../viewport/scene-id.ts";
 import { startDirectionOf, viewPoseOf } from "./camera-bridge.ts";
 import type { Failure } from "./report.tsx";
 import type { StatusMessage } from "./use-status-line.ts";
@@ -25,7 +27,7 @@ export function useStartView({ model, doc, viewport, show, report }: StartViewOp
   const start = doc.startView;
 
   useEffect(() => {
-    viewport?.setStartDirection(startDirectionOf(start));
+    if (viewport) inDocument(viewport).setStartDirection(startDirectionOf(start));
   }, [viewport, start]);
 
   // Opening a document (or "Neu") turns every free view to its start view. Only a load does this: setting, undoing or redoing the start
@@ -54,9 +56,9 @@ export function useStartView({ model, doc, viewport, show, report }: StartViewOp
   );
 
   const onSet = useCallback(
-    (pane: PaneViewport) => {
+    (pane: PaneViewport<SceneId>) => {
       // The direction of the view the menu was opened in (not necessarily the active one).
-      const pose = viewPoseOf(pane.getCameraPose());
+      const pose = viewPoseOf(poseInDocument(viewport, pane.getCameraPose()));
       const direction = { x: pose.eye.x - pose.target.x, y: pose.eye.y - pose.target.y, z: pose.eye.z - pose.target.z };
       void model.commands.run("view.setStart", { view: { direction, up: pose.up } }).then((answer) => {
         if (!finish(answer)) return;
@@ -64,7 +66,7 @@ export function useStartView({ model, doc, viewport, show, report }: StartViewOp
         show({ text: changed ? t("main.views.startSet") : t("main.views.startSame"), tone: "info" });
       });
     },
-    [model, finish, show, t],
+    [model, viewport, finish, show, t],
   );
 
   const onReset = useCallback(() => {
@@ -78,10 +80,10 @@ export function useStartView({ model, doc, viewport, show, report }: StartViewOp
   return useMemo<HomeMenuProps>(
     () => ({
       own: start !== undefined,
-      isStart: (pane) => start !== undefined && cameraLooksAlong(viewPoseOf(pane.getCameraPose()), start),
+      isStart: (pane) => start !== undefined && cameraLooksAlong(viewPoseOf(poseInDocument(viewport, pane.getCameraPose())), start),
       onSet,
       onReset,
     }),
-    [start, onSet, onReset],
+    [start, viewport, onSet, onReset],
   );
 }

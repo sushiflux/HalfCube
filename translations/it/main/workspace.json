@@ -1,0 +1,26 @@
+{
+  "main": {
+    "workspace": {
+      "label": "Area di lavoro",
+      "buttonTip": "Area di lavoro: {name}",
+      "design": "Progettazione",
+      "designHint": "Schizzare e creare parti",
+      "animation": "Animazione",
+      "animationHint": "Mostrare parti in movimento",
+      "render": "Rendering",
+      "renderHint": "Crea un’immagine come una foto",
+      "locked": "Disponibile in Progettazione",
+      "lockedSketch": "Termina prima lo schizzo",
+      "lockedCommand": "Conferma o annulla prima il comando",
+      "tabMove": "Movimento",
+      "groupTemplates": "Modelli",
+      "groupAdd": "Aggiungi",
+      "timeline": "Timeline dell’animazione",
+      "timelineEmpty": "Fai clic su una parte e spostala, oppure scegli un modello.",
+      "keyScope": "Animazione",
+      "keyScopeTip": "Vale nell’animazione",
+      "keyGroup": "Animazione",
+      "keyPlay": "Riproduci o metti in pausa"
+    }
+  }
+}

@@ -29,6 +29,8 @@ import {
   type MaterialSection,
   type TreeTarget,
 } from "./material-model.ts";
+import { commandErrorText } from "../../commands/common.ts";
+import { linkedText } from "../../model/linked-text.ts";
 
 export interface MaterialDialogProps {
   model: HalfCubeModelImpl;
@@ -100,7 +102,7 @@ export function MaterialDialog({ model, selection, tree, onClearSelection, onClo
       const details = answer.error.details as { id?: string } | undefined;
       if (answer.error.code === "not_found" && details?.id !== undefined && findMaterial(doc, details.id) === undefined && choice.from === "document") setFailure({ kind: "material" });
       else if (answer.error.code === "not_found") setFailure({ kind: "target", name: details?.id ?? "" });
-      else setFailure({ kind: "other", message: answer.error.message });
+      else setFailure({ kind: "other", message: commandErrorText(t, answer.error) });
     } catch (error) {
       afterFailedRun();
       setFailure({ kind: "other", message: error instanceof Error ? error.message : String(error) });
@@ -179,6 +181,9 @@ export function MaterialDialog({ model, selection, tree, onClearSelection, onClo
     },
   ];
 
+  // A body of a part that comes from a file keeps its material: said before the button is pressed.
+  const inFile = doc.links === undefined || target.bodyIds.length === 0 ? null : model.commands.linkedRefusal("body.setMaterial", { bodies: [...target.targets.bodies], components: [...target.targets.components] });
+  const inFileText = inFile === null ? null : linkedText(t, inFile);
   const reserve = [
     t("steps.material.hint"),
     t("steps.material.hintNothing"),
@@ -186,19 +191,22 @@ export function MaterialDialog({ model, selection, tree, onClearSelection, onClo
     t("steps.material.hintNoVolume"),
     t("steps.material.failedTarget", { name: "Körper12" }),
     t("steps.material.failedMaterial"),
+    ...(inFileText === null ? [] : [inFileText]),
   ];
   const message = failure
     ? {
         problem: true,
         text: failure.kind === "target" ? t("steps.material.failedTarget", { name: failure.name }) : failure.kind === "material" ? t("steps.material.failedMaterial") : failure.message,
       }
-    : target.bodyIds.length === 0
-      ? { problem: false, text: t("steps.material.hintNothing") }
-      : density !== undefined && grams === null
-        ? { problem: false, text: t("steps.material.hintNoVolume") }
-        : mixed && chosen === ""
-          ? { problem: false, text: t("steps.material.hintMixed") }
-          : { problem: false, text: t("steps.material.hint") };
+    : inFileText !== null
+      ? { problem: true, text: inFileText }
+      : target.bodyIds.length === 0
+        ? { problem: false, text: t("steps.material.hintNothing") }
+        : density !== undefined && grams === null
+          ? { problem: false, text: t("steps.material.hintNoVolume") }
+          : mixed && chosen === ""
+            ? { problem: false, text: t("steps.material.hintMixed") }
+            : { problem: false, text: t("steps.material.hint") };
 
   return (
     <FeatureDialogPanel id="material">
@@ -212,7 +220,7 @@ export function MaterialDialog({ model, selection, tree, onClearSelection, onClo
         message={message}
         messageReserve={reserve}
         focusKey="material"
-        canConfirm={target.bodyIds.length > 0 && choiceOf(chosen) !== null}
+        canConfirm={target.bodyIds.length > 0 && choiceOf(chosen) !== null && inFile === null}
         confirming={confirming}
         onConfirm={confirm}
         onCancel={onClose}

@@ -9,9 +9,16 @@ import { CloseGuard } from "./close-guard.ts";
 import { FileService, type DialogPort } from "./file-service.ts";
 import { installFilesIpc, type FilesIpcHandle } from "./files-ipc.ts";
 import { loadOrCreateLockKey } from "./lock-owner.ts";
-import { nodeFs, nodeSystem } from "./node-ports.ts";
+import { nodeDrives, nodeFs, nodeProbeFs, nodeSystem } from "./node-ports.ts";
+import { SourceFiles } from "./source-files.ts";
+import { SourceMemory } from "./source-memory.ts";
+import { SourceProbe } from "./source-probe.ts";
+import { UserInput } from "./user-input.ts";
 
 const extensions = [PROJECT_FILE_EXTENSION.slice(1)];
+
+/** Where the files of linked parts are on this computer (source-memory.ts). */
+export const SOURCE_MEMORY_FILE = "linked-files.json";
 
 /** The window that belongs to a web contents id, so the dialog is modal to it. */
 function parentWindow(ownerId: number): BrowserWindow | undefined {
@@ -21,13 +28,15 @@ function parentWindow(ownerId: number): BrowserWindow | undefined {
 
 /** Native dialogs filtered to project files and to mesh files; the texts come from the page (the main process has no translations). */
 export const electronDialogs: DialogPort = {
-  async open(ownerId, { labels, defaultDir, importOnly }) {
-    const importFilter = { name: labels?.importFilterName ?? "STEP, IGES, 3MF, STL, OBJ", extensions: [...IMPORT_FILE_EXTENSIONS] };
+  async open(ownerId, { labels, defaultDir, importOnly, projectOnly }) {
+    const projectFilter = { name: labels?.filterName ?? `${branding.name} project`, extensions };
+    // "Importieren" takes a project too (it is inserted as a component); in "Öffnen" a project has its own filter.
+    const importFilter = { name: labels?.importFilterName ?? "STEP, IGES, 3MF, STL, OBJ", extensions: [...(importOnly === true ? extensions : []), ...IMPORT_FILE_EXTENSIONS] };
     const options: Electron.OpenDialogOptions = {
       title: labels?.title,
       defaultPath: defaultDir,
       properties: ["openFile"],
-      filters: importOnly === true ? [importFilter] : [{ name: labels?.filterName ?? `${branding.name} project`, extensions }, importFilter],
+      filters: projectOnly === true ? [projectFilter] : importOnly === true ? [importFilter] : [projectFilter, importFilter],
     };
     const parent = parentWindow(ownerId);
     const result = parent ? await dialog.showOpenDialog(parent, options) : await dialog.showOpenDialog(options);
@@ -68,7 +77,22 @@ export interface FilesRuntime extends FilesIpcHandle {
 }
 
 export function installFiles(opts: { isTrustedFrame: (frame: { url: string; parent: unknown } | null) => boolean; log: (line: string) => void }): FilesRuntime {
+  const input = new UserInput(() => performance.now());
+  const sources = new SourceFiles({
+    input,
+    // With the session data: that folder is one of this computer, where the user data can travel with a roaming profile.
+    memory: new SourceMemory({ file: join(app.getPath("sessionData"), SOURCE_MEMORY_FILE), fs: nodeFs, system: nodeSystem, log: opts.log }),
+    probe: new SourceProbe(nodeProbeFs),
+    drives: nodeDrives,
+    privacy: () => ({ user: nodeSystem.userName(), host: nodeSystem.hostName(), home: app.getPath("home") }),
+    randomHex: (bytes) => nodeSystem.randomHex(bytes),
+    now: () => nodeSystem.now(),
+    maxFileBytes: MAX_PROJECT_FILE_BYTES,
+    log: opts.log,
+  });
   const service = new FileService({
+    sources,
+    input,
     fs: nodeFs,
     dialogs: electronDialogs,
     system: nodeSystem,
@@ -92,7 +116,7 @@ export function installFiles(opts: { isTrustedFrame: (frame: { url: string; pare
       for (const listener of keepBackupsListeners) listener(webContentsId);
     },
   });
-  const ipc = installFilesIpc({ service, guard, isTrustedFrame: opts.isTrustedFrame, maxFileBytes: MAX_PROJECT_FILE_BYTES, log: opts.log });
+  const ipc = installFilesIpc({ service, guard, input, isTrustedFrame: opts.isTrustedFrame, maxFileBytes: MAX_PROJECT_FILE_BYTES, log: opts.log });
   return {
     service,
     attachWindow: (win) => ipc.attachWindow(win),

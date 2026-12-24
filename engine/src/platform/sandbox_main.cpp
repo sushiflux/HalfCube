@@ -2,10 +2,11 @@
 // process's stdin, stdout and stderr, waits for it and ends with the engine's exit code, so the desktop supervisor sees
 // the engine's own code (crash codes included) as if it had started the engine itself.
 //
-//   halfcube-engine-sandbox [--memory-mb=<MiB>] [--no-appcontainer] [--installed]
+//   halfcube-engine-sandbox [--program=engine|render] [--memory-mb=<MiB>] [--no-appcontainer] [--installed]
 //   halfcube-engine-sandbox --delete-profile [--installed]   (uninstall: removes the AppContainer profile, starts nothing)
 //
-// The engine path is never an argument: the launcher starts only the engine in its own folder.
+// A path is never an argument: the launcher starts only the engine or, with --program=render, the picture program (halfcube-render), each by its
+// fixed name in its own folder. What is said about the engine here holds for both.
 //
 // Two starts per run. First a probe start (hc::sandbox::probe) finds the strongest level at which Windows loads the engine:
 // stdin, stdout and stderr are NUL, so the probe sees none of the desktop's data and ends at once at the end of its input.
@@ -28,6 +29,9 @@
 
 #ifndef HC_ENGINE_FILE_NAME
 #error "HC_ENGINE_FILE_NAME (file name of the engine executable) must be set by CMake"
+#endif
+#ifndef HC_RENDER_FILE_NAME
+#error "HC_RENDER_FILE_NAME (file name of the picture program) must be set by CMake"
 #endif
 
 namespace {
@@ -68,14 +72,14 @@ int wmain(int argc, wchar_t** argv) {
     }
     const hc::sandbox::LaunchOptions& options = *parsed.options;
     if (options.deleteProfile) {
-        const std::string name = hc::sandbox::containerName(options.installed);
-        const std::string error = hc::sandbox::deleteProfile(name);
-        if (!error.empty()) {
-            writeLine(error);
-            return hc::sandbox::kExitStartFailed;
+        int code = 0;
+        for (const hc::sandbox::Program program : hc::sandbox::kPrograms) {
+            const std::string name = hc::sandbox::containerName(options.installed, program);
+            const std::string error = hc::sandbox::deleteProfile(name);
+            if (!error.empty()) code = hc::sandbox::kExitStartFailed;
+            writeLine(error.empty() ? "profile " + name + " deleted" : error);
         }
-        writeLine("profile " + name + " deleted");
-        return 0;
+        return code;
     }
 
     const std::wstring folder = ownFolder();
@@ -83,7 +87,7 @@ int wmain(int argc, wchar_t** argv) {
         writeLine("the launcher could not find its own folder: " + hc::sandbox::describeError(GetLastError()));
         return hc::sandbox::kExitStartFailed;
     }
-    const std::wstring engine = folder + L"\\" + HC_ENGINE_FILE_NAME;
+    const std::wstring engine = folder + L"\\" + (options.program == hc::sandbox::Program::Render ? HC_RENDER_FILE_NAME : HC_ENGINE_FILE_NAME);
 
     // 1. The probe start decides the level; nothing the real engine does later changes it.
     const hc::sandbox::Probed probed = hc::sandbox::probe(engine, options);

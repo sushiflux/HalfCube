@@ -18,6 +18,7 @@ import type { ModelView } from "../../model/index.ts";
 import { useConfirm } from "../../ui/Confirm.tsx";
 import { displayLook } from "../../viewport/display-style.ts";
 import type { DisplayStyle, EntityRef, Viewport } from "../../viewport/index.ts";
+import { inDocument } from "../../viewport/document-view.ts";
 import type { ValueRange } from "../../viewport/analysis-math.ts";
 import { AnalysisStore, BuildMemo, buildAnalysisContent, planRequests, sameContent, type BuiltAnalysis, type EntryStatus } from "./analysis-content.ts";
 import type { AnalysisContent } from "../../viewport/index.ts";
@@ -44,8 +45,12 @@ export interface AnalysesOptions {
   beginPick?: () => boolean;
   /** What the window isolates, or null: an analysis draws on the bodies the 3D view shows (the eyes and the isolation), never on the others. */
   isolation?: Isolation | null;
+  /** The bodies are not where they belong (the exploded view): nothing is drawn on them until they are back. */
+  paused?: boolean;
   /** The id of the active component: a new entry starts on it. */
   activeComponent?: string;
+  /** The place of it that is worked at (document/active-place.ts). */
+  activePlace?: string;
 }
 
 /** What the legend shows: the colour bar of the entry that is selected, or else of the first one that is shown and has one. */
@@ -80,7 +85,7 @@ export interface AnalysesState {
 
 const EMPTY: BuiltAnalysis = { content: { surfaces: [], combs: [] }, statuses: new Map(), ranges: new Map() };
 
-export function useAnalyses({ model, doc, modelView, viewport, display, onDisplay, show, report, selectedSketchId, selectionRef, beginPick, isolation = null, activeComponent }: AnalysesOptions): AnalysesState {
+export function useAnalyses({ model, doc, modelView, viewport, display, onDisplay, show, report, selectedSketchId, selectionRef, beginPick, isolation = null, paused = false, activeComponent, activePlace }: AnalysesOptions): AnalysesState {
   const { t, language } = useI18n();
   const confirm = useConfirm();
   const commands = model.commands;
@@ -106,8 +111,8 @@ export function useAnalyses({ model, doc, modelView, viewport, display, onDispla
   useEffect(() => {
     // Nothing is asked while the engine is still building (its answer would be for the state before) or a dialog previews a step.
     if (modelView.purpose !== "commit" || modelView.pending) return;
-    requests.update(planRequests(doc, modelView), modelView.revision);
-  }, [doc, modelView, requests]);
+    requests.update(planRequests(doc, modelView, activePlace), modelView.revision);
+  }, [doc, modelView, activePlace, requests]);
 
   // ---- what the 3D view draws -------------------------------------------------------------------------------------------------
   const shaded = displayLook(display).faces === "shaded";
@@ -120,17 +125,19 @@ export function useAnalyses({ model, doc, modelView, viewport, display, onDispla
   // `version` is not read inside: it makes the memo run again when an answer has come in (the store is one object that changes inside).
   // What a kind writes into what it draws (a card beside a mark) follows the language of the window.
   const locale = useMemo(() => ({ t, decimalComma }), [t, decimalComma]);
-  const built = useMemo<BuiltAnalysis>(() => (version >= 0 ? buildAnalysisContent(shownDoc, modelView, store, { shaded, locale, ...(activeComponent !== undefined ? { activeComponent } : {}) }, memo) : EMPTY), [shownDoc, modelView, shaded, locale, activeComponent, version, store, memo]);
+  const work = useMemo(() => ({ ...(activeComponent !== undefined ? { activeComponent } : {}), ...(activePlace !== undefined ? { activePlace } : {}) }), [activeComponent, activePlace]);
+  const built = useMemo<BuiltAnalysis>(() => (version >= 0 ? buildAnalysisContent(shownDoc, modelView, store, { shaded, locale, ...work }, memo) : EMPTY), [shownDoc, modelView, shaded, locale, work, version, store, memo]);
   // While a dialog previews a step the bodies are the preview's: what is drawn of the analysis stays as it was.
   const previewing = modelView.purpose === "preview";
   // The view is told only when something it draws changed: a commit that touches something else leaves the same surfaces and lines.
   const sent = useRef<{ viewport: Viewport | null; content: AnalysisContent | null }>({ viewport: null, content: null });
   useEffect(() => {
     if (previewing || !viewport) return;
-    if (sent.current.viewport === viewport && sameContent(sent.current.content, built.content)) return;
-    sent.current = { viewport, content: built.content };
-    viewport.setAnalysis(built.content);
-  }, [viewport, built, previewing]);
+    const content = paused ? EMPTY.content : built.content;
+    if (sent.current.viewport === viewport && sameContent(sent.current.content, content)) return;
+    sent.current = { viewport, content };
+    viewport.setAnalysis(content);
+  }, [viewport, built, previewing, paused]);
   useEffect(
     () => () => {
       sent.current = { viewport: null, content: null };
@@ -180,7 +187,7 @@ export function useAnalyses({ model, doc, modelView, viewport, display, onDispla
       if (!target) return;
       const descriptor = analysisOf(kind);
       const name = nextAnalysisName(analysesOf(now), kind, t(descriptor.entryName ?? `main.analysis.kind.${kind}`));
-      const settings = descriptor.startSettings?.({ doc: now, view: modelView, selectedSketchId, selection, ...(activeComponent !== undefined ? { activeComponent } : {}) });
+      const settings = descriptor.startSettings?.({ doc: now, view: modelView, selectedSketchId, selection, ...work });
       const answer = await commands.run("analysis.add", { kind, name, target, ...(settings ? { settings } : {}) }, { source: "ui" });
       if (!answer.ok) {
         failed(answer.error, t("main.errors.analysisAddTitle"), "HC-MAIN-019");
@@ -191,7 +198,7 @@ export function useAnalyses({ model, doc, modelView, viewport, display, onDispla
       setSelectedId(analysis.id);
       show({ text: hidden.length > 0 ? t(isCut(kind) ? "main.analysis.cutAddedHiding" : "main.analysis.addedHiding", { name: analysis.name, hidden: hidden.map(nameOf).join(", ") }) : t("main.analysis.added", { name: analysis.name }), tone: "info" });
     },
-    [commands, model, modelView, selectedSketchId, activeComponent, selectionRef, failed, show, t, nameOf, setExpanded, setSelectedId],
+    [commands, model, modelView, selectedSketchId, activeComponent, work, selectionRef, failed, show, t, nameOf, setExpanded, setSelectedId],
   );
 
   const tellHidden = useCallback(
@@ -289,10 +296,10 @@ export function useAnalyses({ model, doc, modelView, viewport, display, onDispla
   );
 
   // ---- what is chosen with clicks in the 3D view for the selected entry: the picks of its kind ---------------------------------
-  const world = useRef({ selected, view: modelView, doc });
+  const world = useRef({ selected, view: modelView, doc, ...work });
   useEffect(() => {
-    world.current = { selected, view: modelView, doc };
-  }, [selected, modelView, doc]);
+    world.current = { selected, view: modelView, doc, ...work };
+  }, [selected, modelView, doc, work]);
 
   useEffect(() => {
     if (!viewport || !picking) return;
@@ -411,6 +418,7 @@ export function useAnalyses({ model, doc, modelView, viewport, display, onDispla
       status: built.statuses.get(selected.id) ?? { state: "empty", missing: 0 },
       doc,
       activeComponent,
+      activePlace,
       view: modelView,
       sketches: combSketches(doc),
       shaded,
@@ -423,7 +431,7 @@ export function useAnalyses({ model, doc, modelView, viewport, display, onDispla
       pickMode: pick,
       onPickMode: changePick,
     };
-  }, [requests, selected, built.statuses, doc, activeComponent, modelView, shaded, decimalComma, setSettings, setTarget, onDisplay, pick, changePick, setPreview]);
+  }, [requests, selected, built.statuses, doc, activeComponent, activePlace, modelView, shaded, decimalComma, setSettings, setTarget, onDisplay, pick, changePick, setPreview]);
 
   // The legend belongs to a visible entry whose kind has one: the selected one, otherwise the first that is shown. Its limits are those the colours are
   // drawn with, also while a value is being typed.
@@ -436,8 +444,8 @@ export function useAnalyses({ model, doc, modelView, viewport, display, onDispla
   return {
     node,
     properties,
-    legend,
-    overlay: viewport && properties && selected?.visible && rulesOf(selected.kind).ready ? <ActiveOverlay key={selected.id} {...properties} viewport={viewport} /> : null,
+    legend: paused ? null : legend,
+    overlay: viewport && !paused && properties && selected?.visible && rulesOf(selected.kind).ready ? <ActiveOverlay key={selected.id} {...properties} viewport={inDocument(viewport)} /> : null,
     menuAnchor,
     openMenu: setMenuAnchor,
     closeMenu: () => setMenuAnchor(null),

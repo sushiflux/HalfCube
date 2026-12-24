@@ -53,7 +53,7 @@ interface Given {
 
 /** The body, made by a step before this one. */
 function bodyOf(ctx: CommandContext, featureId: string | null, body: string): string {
-  if (!bodiesBefore(ctx.store.getSnapshot(), featureId).includes(body)) fail("not_found", `The document has no body "${body}" made by a step before this one.`, { id: body });
+  if (!bodiesBefore(ctx.store.getSnapshot(), featureId, ctx.store.activeComponent).includes(body)) fail("not_found", `The document has no body "${body}" made by a step before this one.`, { id: body });
   return body;
 }
 

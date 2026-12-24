@@ -1,0 +1,34 @@
+{
+  "$comment": "Occurrences: one component at several places (HalfCubeDocument.occurrences in protocol/engine-protocol.json). A part of protocol/engine-protocol.json: the generator merges it (see the header of protocol/generate.mjs).",
+  "documentTypes": {
+    "Quaternion": {
+      "doc": "An orientation as a unit quaternion: x, y, z the axis times the sine of half the angle, w the cosine of half the angle. Its length is 1 within 1e-6 (bad_document otherwise).",
+      "fields": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "z": { "type": "number" },
+        "w": { "type": "number" }
+      }
+    },
+    "OccurrencePlace": {
+      "doc": "Where an occurrence lies in the space of the component it is in: a point p of the component lies at move + turn * p. Rigid, so never mirrored and never scaled.",
+      "fields": {
+        "move": { "ref": "Vec3", "doc": "Where the origin of the component lies, in mm; each coordinate at most maxModelExtentMm in absolute value (limit_exceeded otherwise)." },
+        "turn": { "ref": "Quaternion" }
+      }
+    },
+    "Occurrence": {
+      "doc": "One place of a component. A component with at least one occurrence has a space of its own: its steps and those of the components below it use only geometry of that space, and what it shows is drawn once per place. A step that uses, changes or makes something of another space is bad_document. The component an occurrence lies in is named, not one of its occurrences: when that component is itself at several places, this one is there at each of them. The components and what they lie in form no circle.",
+      "fields": {
+        "id": { "type": "string", "doc": "Kind letter i plus a number from the document counter nextId (i12); unique in the whole document, never reused, and without the characters / and @ (a place is written as the ids on the way to it, i7/i3)." },
+        "component": { "type": "string", "doc": "Id of the component that is placed; never root. An unknown id is bad_document." },
+        "in": { "type": "string", "doc": "Id of the component it lies in (root: the top one). An unknown id is bad_document." },
+        "place": { "ref": "OccurrencePlace", "optional": true, "doc": "Where it lies in that component. Absent: not moved and not turned." },
+        "name": { "type": "string", "optional": true, "doc": "A name the user gave this place. Absent: the name of the component with a number (Halter:2), which the application works out." },
+        "hidden": { "type": "boolean", "const": true, "optional": true, "doc": "The eye of this place is off: what it holds is not shown here, the other places stay. Absent: shown." },
+        "fixed": { "type": "boolean", "const": true, "optional": true, "doc": "The place stays where it is. Absent: it can be moved." },
+        "explode": { "ref": "Vec3", "optional": true, "doc": "How far the part was dragged by hand in the exploded view, in mm and in the coordinates of the component it lies in, on top of where the view puts it when fully open. Each coordinate at most maxModelExtentMm in absolute value (limit_exceeded otherwise). Absent: not dragged. Display only: it never changes the place. Needs format 7 (bad_document otherwise)." }
+      }
+    }
+  }
+}

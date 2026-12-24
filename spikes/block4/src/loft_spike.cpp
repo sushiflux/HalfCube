@@ -95,7 +95,7 @@ int main() {
         // expected pyramid volume 40*40*30/3 = 16000
         if (l.IsDone()) std::printf("    pyramid expected 16000, rel.dev %.2e\n", (volume(l.Shape()) - 16000) / 16000);
     });
-    // c2) sections with an unequal number of edges: hexagon -> square (a patent rule warns about automatic semantic matching)
+    // c2) sections with an unequal number of edges: hexagon -> square (no automatic semantic matching)
     guarded("hex->square", [&] {
         Timer t;
         std::vector<gp_Pnt> hex;

@@ -1,11 +1,13 @@
 // The bridge between the UI and the desktop program: the preload script of the Electron window exposes it as window.desktopBridge.
-import type { EngineBridge } from "./engine/bridge.ts";
+import type { EngineBridge, StartStepName, StartStepState } from "./engine/bridge.ts";
 import type { SavedStepsBridge } from "./engine/saved-steps-types.ts";
 import type { ExportBridge } from "./files/export-types.ts";
 import type { TableFileBridge } from "./files/table-file-types.ts";
 import type { FilesBridge } from "./files/types.ts";
+import type { VideoBridge } from "./files/video-types.ts";
 import type { PrintBridge } from "./print/print-types.ts";
 import type { SettingsBridge } from "./prefs/settings-bridge.ts";
+import type { RenderBridge } from "./render/bridge.ts";
 import type { ReportBridge } from "./report/report-types.ts";
 import type { PanelWindowsBridge } from "./screens/main/panels/panel-window-bridge.ts";
 import type { SetupChoices } from "./setup-choices.ts";
@@ -26,6 +28,8 @@ export interface DesktopBridge extends EngineBridge {
    * null when there is no such file or it is not exactly in the expected shape. Read only.
    */
   setupChoices: SetupChoices | null;
+  /** Tells the main process how far the start is; it writes the times, and what takes long, to its log. Absent in a page without a main process. */
+  startStep?(step: StartStepName, state: StartStepState): void;
   /** Opens an https address in the system browser (never inside the app window); the main process checks the address again. */
   openExternal(url: string): Promise<OpenResult>;
   /** Opens LICENSES.chromium.html, the licence file that ships with Electron, in the program set up for HTML files. */
@@ -44,6 +48,10 @@ export interface DesktopBridge extends EngineBridge {
   savedSteps: SavedStepsBridge;
   /** Saving and reading a table file (the parameter table as CSV); see app/src/files/table-file-types.ts. The page never names a path. */
   tables: TableFileBridge;
+  /** Writing a video file piece by piece; see app/src/files/video-types.ts. The page never names or sees a path. Absent in a page without a main process (the browser demo). */
+  video?: VideoBridge;
+  /** Starting the picture program; see app/src/render/bridge.ts. Absent in a page without a main process (the browser demo). */
+  render?: RenderBridge;
   /** The program settings in the settings file the main process owns; see app/src/prefs/settings-bridge.ts. The page never names a path. */
   settings: SettingsBridge;
   /** Reporting a bug: sending, saving and what only the main process knows; see app/src/report/report-types.ts. Absent in a page that cannot send. */

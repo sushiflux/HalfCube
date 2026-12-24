@@ -1,0 +1,72 @@
+{
+  "$same": [
+    "steps.video.error.systemLabel"
+  ],
+  "steps": {
+    "video": {
+      "button": "Exporter la vidéo",
+      "buttonTip": "Enregistrer l’animation sous forme de vidéo",
+      "unavailableDesktop": "Les vidéos n’existent que dans le programme de bureau.",
+      "unavailableView": "La vue 3D démarre encore.",
+      "unavailableEmpty": "Rien ne bouge encore dans l’animation.",
+      "title": "Exporter la vidéo",
+      "size": "Taille",
+      "rate": "Images par seconde",
+      "rateHint": "En {size}, seules 30 images par seconde sont possibles. Windows ne lit pas toujours plus.",
+      "content": "Contenu",
+      "contentThis": "Cette animation",
+      "contentAll": "Toutes à la suite",
+      "thisEmpty": "Rien ne bouge encore dans cette animation.",
+      "onlyOne": "Il n’y a pas d’autre animation dans laquelle quelque chose bouge.",
+      "fileSize": "Taille du fichier",
+      "fileSizeAbout": "{size} environ",
+      "start": "Exporter la vidéo",
+      "saveTitle": "Enregistrer la vidéo",
+      "filterName": "Vidéo MP4",
+      "preparing": "Préparation",
+      "percent": "{percent} %",
+      "remainingSeconds": "encore {count} s environ",
+      "remainingMinutes": "encore {count} min environ",
+      "again": "La carte graphique n’a pas pu écrire la vidéo. Elle recommence sans elle, ce qui dure un peu plus longtemps.",
+      "stopped": "Annulé. Aucune vidéo n’a été enregistrée.",
+      "stopTitle": "Annuler la vidéo ?",
+      "stopText": "La vidéo inachevée est supprimée. Un ancien fichier du même nom reste inchangé.",
+      "stopConfirm": "Annuler la vidéo",
+      "stopKeep": "Continuer",
+      "saved": "Vidéo enregistrée",
+      "savedAs": "{name}, {size}",
+      "reveal": "Afficher dans le dossier",
+      "revealFailed": "Le dossier n’a pas pu être ouvert : {message}",
+      "close": "Fermer",
+      "retry": "Recommencer",
+      "error": {
+        "fileLabel": "Fichier",
+        "systemLabel": "Message",
+        "e009": {
+          "headline": "{name} n’a pas été exporté : ce réglage n’est pas possible",
+          "text": "La taille, les images par seconde ou la durée ne vont pas ensemble. Rien n’a été enregistré. Choisissez une autre taille ou exportez les animations une par une."
+        },
+        "e010": {
+          "headline": "{name} n’a pas été exporté : pas d’encodeur H.264",
+          "text": "Cet ordinateur ne peut pas écrire de vidéo H.264 de cette taille, ni avec la carte graphique ni sans elle. Rien n’a été enregistré. Choisissez une taille plus petite ou 30 images par seconde."
+        },
+        "e011": {
+          "headline": "{name} n’a pas été terminé : l’encodeur est tombé en panne",
+          "text": "La vidéo n’a pas pu être écrite, ni avec la carte graphique ni sans elle. La vidéo inachevée a été supprimée, un ancien fichier du même nom reste inchangé. Choisissez une taille plus petite ou réessayez ; si cela n’aide pas, signalez l’erreur."
+        },
+        "e012": {
+          "headline": "{name} n’a pas été terminé : une image n’a pas pu être dessinée",
+          "text": "La vue 3D de la vidéo a signalé une erreur ; souvent, la carte graphique manque de mémoire. La vidéo inachevée a été supprimée, un ancien fichier du même nom reste inchangé. Fermez d’autres programmes qui affichent de la 3D ou choisissez une taille plus petite."
+        },
+        "e013": {
+          "headline": "{name} n’a pas été terminé : la carte graphique a disparu un instant",
+          "text": "Le système a réinitialisé la carte graphique, par exemple à cause d’un nouveau pilote ou d’une surcharge. La vidéo inachevée a été supprimée, un ancien fichier du même nom reste inchangé. Votre document n’est pas touché. Exportez la vidéo encore une fois."
+        },
+        "e014": {
+          "headline": "{name} n’a pas été exporté : un mouvement n’a pas pu être calculé",
+          "text": "Le moteur de calcul de {product} n’a pas répondu pour déplacer des pièces liées. Rien n’a été enregistré. Lisez l’animation une fois, puis exportez de nouveau la vidéo."
+        }
+      }
+    }
+  }
+}

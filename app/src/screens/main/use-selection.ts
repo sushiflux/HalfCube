@@ -8,8 +8,9 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { keysBelongToTarget } from "../../ui/typing-target.ts";
 import type { Region } from "../../viewport/region-select.ts";
-import { ALL_SELECT_FILTERS, combineMode, combineSelection, countSelection, filtersRestrict, toggleFilter, type SelectFilter, type SelectFilterKey, type SelectionCounts } from "../../viewport/select-model.ts";
-import { refKey, type EntityRef, type HitStackInfo, type Viewport } from "../../viewport/types.ts";
+import { ALL_SELECT_FILTERS, combineMode, combineSelection, countSelection, filtersRestrict, toggleFilter, type CombineMode, type SelectFilter, type SelectFilterKey, type SelectionCounts } from "../../viewport/select-model.ts";
+import type { SceneId, SceneRef } from "../../viewport/scene-id.ts";
+import { refKey, type HitStackInfo, type Viewport } from "../../viewport/types.ts";
 import { BRUSH_DEFAULT, nextSelectTool, selectKeyAction, stepBrush, type SelectTool } from "./select-bar-model.ts";
 import { brushRadiusFor, extendPath, frameLook, regionOf, startPath, type DragPath, type FrameLook } from "./select-region-model.ts";
 
@@ -48,7 +49,7 @@ export interface RegionDragView {
   radius: number;
   /** What the region selects at this moment (counts), or null before the first evaluation. */
   counts: SelectionCounts | null;
-  refs: readonly EntityRef[];
+  refs: readonly SceneRef[];
 }
 
 export interface SelectionApi {
@@ -64,12 +65,12 @@ export interface SelectionApi {
   /** The drag that is selecting a region right now (null = none); changes with every pointer move. */
   dragStore: ValueStore<RegionDragView | null>;
   /** The hit shown under the pointer while "Durch auswählen" is on (null = none). */
-  hitStore: ValueStore<HitStackInfo | null>;
+  hitStore: ValueStore<HitStackInfo<SceneId> | null>;
   cycleHit: (delta: number) => void;
-  /** What is selected in the view. */
-  selection: readonly EntityRef[];
+  /** What is selected in the view, each thing at its place (document-view.ts translates it). */
+  selection: readonly SceneRef[];
   /** Makes this the selection of the view, as a click on it does (for a right-click that picks something). */
-  select: (refs: readonly EntityRef[]) => void;
+  select: (refs: readonly SceneRef[]) => void;
   /** Counts up whenever the filter keys ask for the filter menu to open (Shift + F). */
   filterMenuToken: number;
   /** Active filters restricted (fewer than five) or through on: the status bar names it. */
@@ -77,7 +78,8 @@ export interface SelectionApi {
 }
 
 export interface UseSelectionOptions {
-  viewport: Viewport | null;
+  /** The view itself: what is selected is a thing at one of its places. */
+  viewport: Viewport<SceneId> | null;
   /** True while nothing else owns the mouse of the view. */
   enabled: boolean;
   /** Changes whenever the bodies or sketches of the view are replaced, so the selection can follow what vanished. */
@@ -87,31 +89,35 @@ export interface UseSelectionOptions {
    * (the isolation was ended), then the selection stays.
    */
   onEscape?: () => boolean;
+  /** What a click on a thing is about, when that is more than the thing: the whole part it lies in. `before`: what is selected. Absent: the thing itself. */
+  widen?: (hit: SceneRef, before: readonly SceneRef[], mode: CombineMode) => readonly SceneRef[];
 }
 
 /** A pending live evaluation is skipped when the last one was slow: it waits twice as long as it took. */
 const SLOW_FACTOR = 2;
 
-export function useSelection({ viewport, enabled, content, onEscape }: UseSelectionOptions): SelectionApi {
+export function useSelection({ viewport, enabled, content, onEscape, widen }: UseSelectionOptions): SelectionApi {
   const [tool, setToolState] = useState<SelectTool>("window");
   const [filter, setFilter] = useState<SelectFilter>(ALL_SELECT_FILTERS);
   const [through, setThroughState] = useState(false);
   const [brush, setBrush] = useState(BRUSH_DEFAULT);
   const [dragStore] = useState(() => createStore<RegionDragView | null>(null));
-  const [hitStore] = useState(() => createStore<HitStackInfo | null>(null));
+  const [hitStore] = useState(() => createStore<HitStackInfo<SceneId> | null>(null));
   // The selection as this hook knows it (for the status bar); it changes at a click and at the end of a drag, not while a frame is drawn.
-  const [selectionStore] = useState(() => createStore<readonly EntityRef[]>([]));
+  const [selectionStore] = useState(() => createStore<readonly SceneRef[]>([]));
   const selection = useSyncExternalStore(selectionStore.subscribe, selectionStore.get);
   const [filterMenuToken, setFilterMenuToken] = useState(0);
 
   // The newest values for the listeners of the view, which are set up once per view and read these when an event arrives.
   const toolRef = useRef(tool);
   const brushRef = useRef(brush);
-  const dragRef = useRef<{ view: RegionDragView; before: readonly EntityRef[] } | null>(null);
-  const selectionRef = useRef<readonly EntityRef[]>([]);
+  const dragRef = useRef<{ view: RegionDragView; before: readonly SceneRef[] } | null>(null);
+  const selectionRef = useRef<readonly SceneRef[]>([]);
   const escapeRef = useRef(onEscape);
+  const widenRef = useRef(widen);
   useEffect(() => {
     escapeRef.current = onEscape;
+    widenRef.current = widen;
   });
   useEffect(() => {
     toolRef.current = tool;
@@ -122,7 +128,7 @@ export function useSelection({ viewport, enabled, content, onEscape }: UseSelect
   // What this hook put into the view last (as a key): when the mode ends, only that is cleared, never what a command put there since.
   const mineRef = useRef("");
   const putInView = useCallback(
-    (next: readonly EntityRef[]) => {
+    (next: readonly SceneRef[]) => {
       mineRef.current = next.map(refKey).join("|");
       viewport?.setSelection(next);
     },
@@ -131,7 +137,7 @@ export function useSelection({ viewport, enabled, content, onEscape }: UseSelect
 
   /** The selection of the view, and the copy this hook shows. */
   const commit = useCallback(
-    (next: readonly EntityRef[]) => {
+    (next: readonly SceneRef[]) => {
       putInView(next);
       selectionStore.set(next);
     },
@@ -193,7 +199,7 @@ export function useSelection({ viewport, enabled, content, onEscape }: UseSelect
         if (mode === "replace" && current.length > 0) commit([]);
         return;
       }
-      commit(combineSelection(current, [pick.ref], mode));
+      commit(combineSelection(current, widenRef.current?.(pick.ref, current, mode) ?? [pick.ref], mode));
     });
   }, [viewport, enabled, commit]);
 

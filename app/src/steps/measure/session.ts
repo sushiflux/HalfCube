@@ -2,12 +2,14 @@
 // the document and it makes no undo step. Pure state with no React and no engine of its own (the window hands it a function that asks), so the rules
 // are tested in Node: a pick that is gone from the model is dropped, an answer that was computed for another state of a body is never shown, and
 // while the model is being rebuilt no number is shown at all.
-import type { MeasureRef, MeasureResult } from "../../engine/generated/protocol.ts";
+import type { InspectMeasureCommand, MeasureRef, MeasureResult } from "../../engine/generated/protocol.ts";
 import type { EntityRef } from "../../viewport/types.ts";
 import { inputKeyOf, resolvePick, type MeasurePick, type MeasureWorld, type RefusalReason, type Subject } from "./pick.ts";
 
 /** Asks the engine to measure one thing or two (inspect.measure on the bodies of its last model.sync). */
-export type AskMeasure = (a: MeasureRef, b: MeasureRef | undefined) => Promise<MeasureResult>;
+export type AskMeasure = (a: MeasureRef, b: MeasureRef | undefined, places?: MeasurePlaces) => Promise<MeasureResult>;
+/** Where the bodies of the two lie (the fields of inspect.measure); absent when neither is at a place of its own. */
+export type MeasurePlaces = Pick<InspectMeasureCommand, "aAt" | "bAt">;
 
 export type ResultState =
   /** Nothing is picked. */
@@ -105,11 +107,11 @@ export class MeasureSession {
   /**
    * A left click in the view: the thing under the pointer (null: nothing) as the next pick. The first and the second click choose, a click after that
    * starts a new measurement with the thing clicked. A thing the tool cannot measure changes nothing but says so (notice). `whole` (Shift) means the
-   * body of a face, edge or corner.
+   * body of a face, edge or corner. `path`: the place it was clicked at.
    */
-  click(ref: EntityRef | null, whole: boolean): void {
+  click(ref: EntityRef | null, whole: boolean, path = ""): void {
     if (!this.running || !this.facts || ref === null) return;
-    const resolved = resolvePick({ ref, whole }, this.facts.world);
+    const resolved = resolvePick({ ref, whole, ...(path === "" ? {} : { path }) }, this.facts.world);
     if (!resolved.ok) {
       this.notice = { kind: resolved.reason };
       this.refresh();
@@ -206,7 +208,8 @@ export class MeasureSession {
     this.inflightKey = key;
     const [a, b] = subjects;
     if (!a) return;
-    this.ask(a.ref, b?.ref).then(
+    const places: MeasurePlaces = { ...(a.at ? { aAt: a.at } : {}), ...(b?.at ? { bAt: b.at } : {}) };
+    this.ask(a.ref, b?.ref, ...(a.at || b?.at ? [places] : [])).then(
       (answer) => this.arrived(key, answer),
       (error: unknown) => this.failed(key, error),
     );

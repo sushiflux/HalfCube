@@ -17,10 +17,12 @@ const text = (path: string) => readFileSync(join(app, path), "utf8");
 const code = (path: string) => text(path).split(/\r?\n/).filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line)).join("\n");
 
 /**
- * Where the top component is meant: the tree itself, a new document, what has lost its component, an import into a new document.
- * The rest only show or ask: what stands at the top of the tree, what the top component cannot do, what an analysis points at without an active one.
+ * Where the top component is meant: the tree itself, a new document, what has lost its component, an import into a new document, a project that is inserted (its top component becomes the new one).
+ * The rest only show or ask: what stands at the top of the tree, what the top component cannot do, what an analysis points at without an active one,
+ * what a part that is put in several times lies in, what no part of another file can be, the space a joint works in, and the coordinates an analysis works in when no component is active,
+ * where the exploded view of an animation begins (always the whole document), and the change to the animation workspace, which shows the whole assembly.
  */
-const ALLOWED = ["analyses/common/rows.tsx", "analyses/common/start.ts", "document/components.ts", "document/create.ts", "document/kinds/reconcile.ts", "document/store.ts", "files/import.ts", "model/component-edit.ts", "model/doc-edit.ts", "screens/main/BrowserTree.tsx", "screens/main/ComponentPropertiesDialog.tsx", "screens/main/MainWindow.tsx", "screens/main/component-model.ts", "screens/main/isolation-model.ts", "screens/main/timeline-assembly.ts", "screens/main/timeline-filter.ts", "screens/main/tree-model.ts", "screens/main/use-components.tsx"];
+const ALLOWED = ["analyses/common/geometry.ts", "analyses/common/rows.tsx", "analyses/common/start.ts", "analyses/section/content.ts", "animation/stage.ts", "assembly/placed-bodies.ts", "clipboard/part-place.ts", "commands/builtin-clipboard.ts", "commands/builtin-occurrence.ts", "document/components.ts", "document/create.ts", "document/extrude-input.ts", "document/joints.ts", "document/kinds/reconcile.ts", "document/links.ts", "document/occurrence-rules.ts", "document/occurrences.ts", "document/renumber.ts", "document/store.ts", "files/import.ts", "files/insert-project.ts", "model/component-edit.ts", "model/doc-edit.ts", "model/occurrence-edit.ts", "screens/main/BrowserTree.tsx", "screens/main/ComponentPropertiesDialog.tsx", "screens/main/ImportDialog.tsx", "screens/main/ImportProject.tsx", "screens/main/MainWindow.tsx", "screens/main/component-model.ts", "screens/main/isolation-model.ts", "screens/main/part-pick.ts", "screens/main/part-rows.ts", "screens/main/scene-places.ts", "screens/main/timeline-assembly.ts", "screens/main/timeline-filter.ts", "screens/main/tree-model.ts", "screens/main/use-components.tsx", "screens/main/use-workspace-switch.ts"];
 
 describe("new steps belong to the active component", () => {
   it("only the named files use the top component", () => {

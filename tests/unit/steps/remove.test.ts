@@ -57,8 +57,8 @@ describe("the register", () => {
 
   it("is a step kind that makes no body and ends the bodies it names", () => {
     const doc = withRemove(twoBodies(), removeOf("f5", ["b1"]));
-    expect(bodiesBefore(doc, null)).toEqual(["b2"]);
-    expect(bodiesBefore(doc, "f5")).toEqual(["b1", "b2"]);
+    expect(bodiesBefore(doc, null, null)).toEqual(["b2"]);
+    expect(bodiesBefore(doc, "f5", null)).toEqual(["b1", "b2"]);
   });
 });
 

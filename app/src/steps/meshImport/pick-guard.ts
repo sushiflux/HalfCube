@@ -6,6 +6,7 @@ import { meshBodyIds } from "../../document/analysis-resolve.ts";
 import type { HalfCubeDocument } from "../../document/types.ts";
 import type { Translate } from "../../i18n/core.ts";
 import type { EntityRef, PickResult } from "../../viewport/types.ts";
+import { withinSpaceOf } from "../../screens/main/scene-places.ts";
 import type { StatusMessage } from "../../screens/main/use-status-line.ts";
 
 /** The mesh body a reference of the view lies on, or null. */
@@ -46,12 +47,13 @@ export function useMeshPickGuard(o: { viewport: GuardedView | null; store: { get
   }, [viewport, store, active, t, showStatus]);
 }
 
-/** The selection of the view as a function may start from it, read at the moment it starts. */
-export function useSelectionWithoutMeshes(selection: RefObject<readonly EntityRef[]>, store: { getSnapshot(): HalfCubeDocument }): RefObject<readonly EntityRef[]> {
+/** The selection of the view as a function may start from it, read at the moment it starts: without mesh bodies, and only what lies in the space the new step goes to. */
+export function useSelectionForSteps(selection: RefObject<readonly EntityRef[]>, store: { getSnapshot(): HalfCubeDocument; readonly activeComponent: string }): RefObject<readonly EntityRef[]> {
   return useMemo(
     () => ({
       get current() {
-        return withoutMeshBodies(store.getSnapshot(), selection.current);
+        const doc = store.getSnapshot();
+        return withinSpaceOf(doc, store.activeComponent, withoutMeshBodies(doc, selection.current));
       },
     }),
     [selection, store],

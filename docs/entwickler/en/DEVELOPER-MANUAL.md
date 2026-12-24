@@ -29,7 +29,7 @@ HalfCube is in early development. This manual grows with the code. It is for dev
 - the program settings: the SQLite file in the data folder, the narrow IPC interface, damage to the file and the one-time move from the former localStorage (chapter 36),
 - the movable panels: the state of the arrangement, dragging with a preview, docking by keyboard and storing under `panels.layout` (chapter 37),
 - the ring menu of the right mouse button: the rules for a short click, a stroke and a held button, the files, the glue and the tests (chapter 38).
-- the command search of the key S and the search field of the title bar: the catalogue built from the toolbar registers, the search rules, the recently-used list and the patent view (chapter 39),
+- the command search of the key S and the search field of the title bar: the catalogue built from the toolbar registers, the search rules, the recently-used list and the one-query rule (chapter 39),
 - the line styles of the settings page “Display → Lines”: the one source from theme and setting, the storage per theme and mode, the dash style rules and the dialog with a fixed size (chapter 40),
 - the key map of the settings page “Keyboard”: one source for all key handlers, what a key is, scopes and conflicts, the recording in the row, the presets and the storage (chapter 41),
 - the performance of the 3D view: measurement, rules for smooth orbiting, silhouette candidates in a worker and clicking on large models (chapter 42),
@@ -52,9 +52,10 @@ HalfCube is in early development. This manual grows with the code. It is for dev
 - the choice of display and renderer (WebGPU or WebGL 2) and the interface scale (chapter 63),
 - security at a glance: window hardening, headers and content policy, the bridge, the engine and the packaged program (chapter 64),
 - the browser demo: the engine as a WebAssembly module, the list of open tools, serving it and exchanging the libraries (chapter 65),
-- "Report a bug": the report, taking out names and paths, sending from the main process and the relay to the Discord forum (chapter 66).
+- "Report a bug": the report, taking out names and paths, sending from the main process and the relay to the Discord forum (chapter 66),
+- rendering pictures: messages, scene, light, camera, where the pictures are kept, process, error codes and commands (chapter 67).
 
-The protocol version this manual is based on is 10, the document format 4.
+The protocol version this manual is based on is 10, the document format 7 (4, 5 or 6 when the document needs no more, 3.14).
 
 This manual describes what is in the code. Where a place could not be checked, that is stated at that place.
 
@@ -249,7 +250,7 @@ All views read customer changelogs of the same shape (parser `app/src/updates/ch
 
 # 3 Project file .hcube
 
-A HalfCube project file (`.hcube`) is a ZIP container that holds the document as text. This chapter describes the file format as the code has it, for today's document format 4 and the older versions the reader still reads (3.14): layout of the container (3.2), manifest, digest, reading and writing rules, limits, error codes, atomic saving, lock file, path tokens, the close guard, automatic backup with recovery and the file commands in the command registry. The contents of `history.json` (components, formulas, conditions and formulas for counts included) are in 3.18. The source of truth is the code of the engine (`engine/src/file/`), the protocol files under `protocol/` and the rules of the app (`app/src/document/`), not other documents.
+A HalfCube project file (`.hcube`) is a ZIP container that holds the document as text. This chapter describes the file format as the code has it, for today's document format 7 (the smallest version that is enough is written, from 4 on) and the older versions the reader still reads (3.14): layout of the container (3.2), manifest, digest, reading and writing rules, limits, error codes, atomic saving, lock file, path tokens, the close guard, automatic backup with recovery and the file commands in the command registry. The contents of `history.json` (components, formulas, conditions and formulas for counts included) are in 3.18. The source of truth is the code of the engine (`engine/src/file/`), the protocol files under `protocol/` and the rules of the app (`app/src/document/`), not other documents.
 
 ## 3.1 Overview
 
@@ -331,12 +332,13 @@ The text has a fixed key order, two-space indentation and a newline at the end. 
 | Field | Type | Meaning |
 |---|---|---|
 | `format` | string | **Format identifier.** It lets HalfCube recognise its files by content instead of by extension. The value is the protocol constant `documentFormatId` (`protocol/engine-protocol.json`). If the field is missing or the value differs, the file is not a HalfCube file (`not_a_project_file`, `HC-FILE-003`). The constant must never change once a version has been published, or older files would no longer be recognised. |
-| `formatVersion` | integer ≥ 1 | Format version of the file. Must equal the field `format` in `history.json`. Always the current version is written, `4` today (constant `documentFormat`, 3.14). |
+| `formatVersion` | integer ≥ 1 | Format version of the file. Equals the field `format` in `history.json`; only with rendered pictures (`pictures`) it is `10` and may be higher than there. The smallest version that is enough is written: `10` with pictures or their setup (`documentFormatRender`), otherwise `9` with parts from files (`documentFormatLinks`), otherwise `8` with animations (`documentFormatAnimations`), otherwise `7` with offsets of the exploded view (`documentFormatExplode`), otherwise `6` with joints, otherwise `5` with occurrences, otherwise `4` (`documentFormatPlain`), 3.14. |
 | `generator.name` | string | Program name of the writer (the brand name). |
 | `generator.version` | string | Version of the program that wrote the file. The reader reports it as `writtenBy` so messages can name it. If it is missing, `writtenBy` stays empty. |
 | `documentId` | string | Id of the document; must equal the field `documentId` in `history.json`. The writer requires a non-empty string. |
 | `historyDigest` | string | Digest over `history.json`, see 3.4. 64 lowercase hex characters, otherwise `damaged_project_file`. |
 | `thumbnail` | string, optional | Entry name of the preview image. If the field is missing, the file has none. If it names an entry that is not there, the file is damaged. |
+| `pictures` | list, optional | The rendered pictures of the project, oldest first: checksum, size, time, mood, quality, samples, without background, stopped (`ProjectPicture`). Each lies uncompressed as `pictures/<checksum>.png` in the container. The pictures are not part of the history: `historyDigest` does not depend on them (67.5). |
 | `savedAt` | string, optional | The reader knows the field (UTC, ISO 8601) and reports it as `savedAt`. **The writer does not write it**, so that two saves of the same document give the same bytes (see 3.6). |
 
 The reader ignores any other fields. The manifest may be at most `maxManifestBytes` long. `packProject` writes the manifest with exactly these fields and with `thumbnail` only when a thumbnail is in the file. The page writes a manifest of the same kind (without a thumbnail) when it packs a small backup itself (3.15).
@@ -366,7 +368,7 @@ The engine checks only what it needs for the container: valid UTF-8 JSON (strict
 1. `history.json` at most `maxHistoryBytes` (otherwise `limit_exceeded`, `historyBytes`).
 2. Thumbnail at most `maxThumbnailBytes`, with a PNG signature and image header (otherwise `bad_message`), width and height each at most `maxThumbnailPixels`.
 3. Strict JSON reading of `history.json` (error: `bad_document`), an object, integer `format`.
-4. `format` greater than `documentFormat`: `unsupported_document`. Smaller: `bad_document` (files are written with the current version only).
+4. `format` greater than `documentFormat`: `unsupported_document`. Any other than the smallest that is enough (3.14): `bad_document`.
 5. `documentId` is a non-empty string.
 6. Mesh and shape files (`meshesToPack`): every checksum sent consists of 64 lower-case hex characters and occurs only once (otherwise `bad_message`). Every checksum that a `meshImport` or `cadImport` step names must be among those sent (otherwise `bad_document`: the file would lose the mesh); every file is at most `maxMeshBytes` (`limit_exceeded`, `meshBytes`) and its bytes must match the checksum (otherwise `bad_message`). Files that are sent but named by no step stay out of the container, so the page may send everything it has.
 7. Manifest at most `maxManifestBytes`; finished file at most `maxProjectFileBytes`.
@@ -434,6 +436,10 @@ All values are protocol constants (`protocol/engine-protocol.json`) and appear i
 | `historyBytes` | `maxHistoryBytes` | 12,582,912 (12 MiB) | Unpacked `history.json`; also the largest document `document.pack` accepts. |
 | `thumbnailBytes` | `maxThumbnailBytes` | 2,097,152 (2 MiB) | Thumbnail. |
 | `thumbnailPixels` | `maxThumbnailPixels` | 1024 | Width and height of the thumbnail, each on its own. |
+| `pictureCount` | `maxProjectPictures` | 100 | Rendered pictures of a project. |
+| `pictureBytes` | `maxPictureBytes` | 100,663,296 (96 MiB) | One rendered picture. |
+| `picturesBytes` | `maxPicturesBytes` | 134,217,728 (128 MiB) | All rendered pictures together. |
+| `picturePixels` | `maxPicturePixels` | 8192 | Width and height of a rendered picture, each. |
 | `meshBytes` | `maxMeshBytes` | 268,435,456 (256 MiB) | One mesh or shape file in the container (when packing and when reading; `maxShapeBytes` has the same value and applies to `shape.load` and `cad.read`). |
 | `unpackedBytes` | `maxUnpackedBytes` | 536,870,912 (512 MiB) | Sum of the declared sizes of all entries. |
 | `compressionRatio` | `maxCompressionRatio` | 1000 | Ratio of unpacked to packed size per deflate entry; more counts as a decompression bomb. Stored entries must declare equal sizes. |
@@ -501,7 +507,7 @@ flowchart TD
 1. The target is looked at with `stat`. If it is a folder, saving fails with `EISDIR`; if the file has the read-only attribute, with `EACCES`. (A rename would replace a read-only file on some systems and not on others; this way the result is the same everywhere.)
 2. The temporary file is named `~<name>.<8 hex characters>.tmp` and lies in the target's folder (same drive, so the rename is atomic). It is created exclusively (`O_EXCL`); if the name exists, saving fails.
 3. Write the bytes, then `sync` (flush the file to the drive), then close.
-4. Rename over the target. On `EBUSY` or `EPERM` (an antivirus scanner or preview handler holds the target for a moment) it retries up to 5 times after 100 ms each (`RENAME_RETRIES`, `RENAME_RETRY_DELAY_MS`), so at most 6 attempts.
+4. Rename over the target. On `EBUSY` or `EPERM` (an antivirus scanner or preview handler holds the target for a moment) it retries up to 5 times after 100 ms each (`RENAME_RETRIES`, `RENAME_RETRY_DELAY_MS`), so at most 6 attempts. When it stays at `EPERM`, `heldByOther` tells apart the two reasons Windows gives the same code for: if the target can be opened for writing, or the system answers that with `EBUSY`, another program has the file open; otherwise the permission is missing.
 5. On any error the temporary file is removed, but only if the service created it. The target is then either the old file or the complete new one.
 
 **What comes before writing.** `FileService.save` only receives bytes that the page has already packed and read back (3.6). If the document is too large for a project file, packing already fails: neither a temporary file nor the target is touched, and the previous file stays (`HC-FILE-015`, 3.16).
@@ -517,7 +523,7 @@ Mapping of write errors (`classifyWriteError`); the system code and the untransl
 | `HC-FILE-010` | `ENOSPC`, `EDQUOT`, `EFBIG` | No space on the target drive. |
 | `HC-FILE-011` | `EACCES`, `EPERM`, `EROFS` | No permission to write (also read-only file, folder or drive). |
 | `HC-FILE-012` | `ENAMETOOLONG`, `EINVAL`, `ENOENT`, `ENOTDIR`, `EISDIR` | Name or path invalid or too long, folder gone. |
-| `HC-FILE-013` | `EBUSY` | File in use by another program, also after the retries. |
+| `HC-FILE-013` | `EBUSY`; `EPERM` on replacing when another program has the file open (`heldByOther`) | File in use by another program, also after the retries. |
 | `HC-FILE-014` | everything else | Other system reason; `systemCode` and `systemText` name it. |
 
 When reading: `HC-FILE-001` (cannot be read, with system code) and `HC-FILE-002` (larger than `maxProjectFileBytes`, with `size` and `maxSize`; checked after `stat` and once more after reading; `FsPort.readFile(path, maxBytes)` reads at most limit + 1 bytes, so a file that is too large never ends up in memory completely. The same holds for recovery containers).
@@ -533,6 +539,7 @@ On opening and on the first save, the service creates a lock file next to the pr
 - **Owner mark** (`desktop/src/files/lock-owner.ts`): HMAC-SHA256 over the user name, the computer name (lower case), the process id and `since`, keyed with a random 256-bit secret from the file `lock-key` in the user data folder (created exclusively with the first lock, readable for its owner only on Linux). Only the holder of the key can compute the mark: the program recognises its own locks, nobody else can guess a name and check it, and two locks of the same person cannot be linked (the time is part of every mark). When the key file is missing or unreadable, a key for this run only is used (a line in the log); a lock left behind by a crash is then no longer recognised as its own after the restart, and the dialog asks.
 - **Format 1** (before 2026-12): `user`, `host`, `pid`, `since`, `app` in plain text. It is still read: such a lock warns as before and shows the names it carries; an own stale one is taken over silently. Only format 2 is written.
 - **Creating:** exclusively (`O_EXCL`). That is the guarantee against two simultaneous openers.
+- **A link in its place:** before creating, reading or removing it, the service asks with `lstat` (`FsPort.isLink`) whether a link of the file system stands there. Then it creates no lock and reads none (`lock: "unavailable"`): through a link, a file elsewhere would come into being or disappear.
 
 ```mermaid
 flowchart TD
@@ -617,7 +624,7 @@ When the window is closed, `closed` releases all tokens and locks of the window.
 
 ## 3.14 Format versions and newer files
 
-There are two separate numbers. The **protocol version** changes with every change of the messages. The **document format version** (`documentFormat`, `4` today) changes only when the stored format changes incompatibly. It appears in the manifest (`formatVersion`), in `history.json` (`format`) and in `helloResult.documentFormat`.
+There are two separate numbers. The **protocol version** changes with every change of the messages. The **document format version** (`documentFormat`, `10` today) changes only when the stored format changes incompatibly. It appears in the manifest (`formatVersion`), in `history.json` (`format`) and in `helloResult.documentFormat`.
 
 | Version | Content |
 |---|---|
@@ -625,13 +632,26 @@ There are two separate numbers. The **protocol version** changes with every chan
 | 2 | Sketches also on planar body faces (`BodyFacePlaneRef`, chapter 5); regions are split where curves cross (5.9). |
 | 3 | Everything stored after version 2 (since 2026-12-11): formulas (`Quantity.expression`, type `Scalar`), the comment and favourite of a parameter, suppressed steps (`suppressed`), the rollback marker (`rollbackBefore`) and the groups of steps (`stepGroups`); the curve, constraint, dimension and sketch step kinds of blocks 1 to 3 including centre lines and projections; the extended extrusion; the step kinds of blocks 4 to 6 (create and modify bodies, construction, coordinate system) with their references; the analysis kinds and `meshImport` with the mesh files in the container; materials and appearances (`materials`, `appearances`, `Body.material`, `Body.appearance`, `Body.faceAppearances`) and `DocumentSettings.massUnit`. The complete list is in the description of the constant in `protocol/engine-protocol.json`. |
 | 4 | The tree of components (`Component.parent`, `Component.color`, `Component.hidden`) and the place of a body among the bodies of its step (`Body.place`), chapter 52 (since 2026-12-15). |
+| 5 | Occurrences: one component at several places (`HalfCubeDocument.occurrences`), 52.5 (since 2026-12-19). Only documents with this field have version 5. |
+| 6 | Joints between parts (`HalfCubeDocument.joints`), 52.10. Only documents with this field have version 6. |
+| 7 | Offsets of the exploded view set by hand (`Occurrence.explode`, `Body.explode`), 52.13. Only documents with one of these fields have version 7. |
+| 8 | Animations (`HalfCubeDocument.animations`), 52.14. Only documents with this field have version 8. |
+| 9 | Parts from files (`HalfCubeDocument.links`), 52.17. Only documents with this field have version 9. |
+| 10 | The setup of the rendered pictures (`HalfCubeDocument.render`) and the pictures themselves (`pictures` in the manifest), chapter 67. Only documents with this field and files with pictures have version 10. |
 
-- The writer writes only the current version (`packProject` refuses a `format` lower than `documentFormat` with `bad_document`).
-- The reader reads every version from 1 to `documentFormat`; zero or a negative number counts as damaged. Versions 1 to 3 need no converter: every document of theirs is also one of version 4, because everything later is an optional field or a new kind. When it opens one and before it packs one, the app only sets `format` to the current version (`withCurrentFormat` in `app/src/document/create.ts`, used in `file-engine.ts` and `pack.ts`); a document is thus always saved with it and never becomes unsaveable. `model.sync` takes every version up to `documentFormat`.
+- **The smallest version that is enough is written:** `10` exactly when the document has `render` (`documentFormatRender`; with pictures the manifest says `10` while `history.json` keeps the version the document needs by itself), otherwise `9` when the document has `links` (`documentFormatLinks`), otherwise `8` when it has `animations` (`documentFormatAnimations`), otherwise `7` when an occurrence or body has `explode` (`documentFormatExplode`), otherwise `6` when it has `joints` (`documentFormatJoints`), otherwise `5` when it has `occurrences` (`documentFormatOccurrences`), otherwise `4` (`documentFormatPlain`), the same in the manifest and in `history.json`. An older program thus still opens every file without occurrences. The rule is there twice: `sufficientFormat` in `app/src/document/create.ts` (for `pack.ts` and `plain-pack.ts`) and in `project_file.cpp`; `packProject` refuses any other number with `bad_document`. A file that names `4` or less and has occurrences, `5` or less and has joints, `6` or less and has `explode`, `7` or less and has animations, or `8` or less and has links, is damaged.
+- The reader reads every version from 1 to `documentFormat`; zero or a negative number counts as damaged. Versions 1 to 3 need no converter: every document of theirs is also one of version 4, because everything later is an optional field or a new kind. When it opens one and before it packs one, the app only sets `format` to the smallest version that is enough and drops an empty list `occurrences`, `joints`, `animations` or `links` (`withCurrentFormat` in `app/src/document/create.ts`, used in `file-engine.ts`, `pack.ts` and `plain-pack.ts`); a document thus never becomes unsaveable. `model.sync` takes every version up to `documentFormat`.
 - **Why version 2.** A program that reads only version 1 refuses a file of version 2 with `newer_format` ("comes from a newer version", `HC-FILE-005`), because it compares the manifest's `formatVersion` with its `documentFormat`. Had the version stayed 1, it would read the file and report a face sketch as damaged (`HC-FILE-004`): its document schema does not know `BodyFacePlaneRef`. Nor does it know the region keys of split curves.
 - **Why version 3.** The engine does not read unknown fields and kinds: a program that reads only version 1 or 2 would report a formula, a suppressed step, a new curve, step or analysis kind or a material as damaged. With version 3 it refuses the file beforehand with `newer_format` (the `formatVersion` check comes right after the file is recognised, before the checksum and the content, 3.7), and `model.sync` refuses a document of a higher version with `unsupported_document` before any field is read. The first Nightly reads only version 1 and therefore already refused files of version 2 as too new; version 3 separates the kinds stored after version 2 from those of version 2. The protocol version stayed 9 with this step: no message changed its shape, only the value of the constant and with it `helloResult.documentFormat`.
 - **Why version 4.** A program that reads only version 3 knows neither the fields of the tree nor `Body.place` and would report the file as damaged. Reading it without these fields would be worse: without `place` a body would get the shape of another one (52.2). The protocol version stayed 10, because only optional fields of the document were added.
-- **Evidence:** the kept files `tests/fixtures/files/format-1-box.hcube`, `format-2-face-sketch.hcube` and `format-3-pattern.hcube` (packed by engines of versions 2 and 3) and `format-5-newer.hcube`, read by `engine/tests/unit/project_file_test.cpp` and `tests/unit/engine/format-files-engine.test.ts`. `tests/fixtures/files/make-files.ts` writes them.
+- **Why version 5.** A program that does not know occurrences would report the field as damage; if it left the field out, all parts would lie in each other at the origin. The protocol version stayed 10 here too: the app sends the engine no occurrences (52.3), and no message changed its shape.
+- **Why version 6.** A program up to version 5 does not know `joints` and would report the field as damage; if it left the field out, led parts would lie at their last place with no joint holding them. The engine gets no joints either (`withoutComponents`), so the protocol version stays.
+- **Why version 7.** A program up to version 6 does not know `explode` and would report the file as damaged. As soon as the last offset is gone, the smaller version is written again.
+- **Why version 8.** A program up to version 7 does not know `animations` and would report the file as damaged. With the last animation version 8 goes too; a file without animations stays byte for byte what it was. The app sends the engine no animations to compute with (`withoutComponents`); when `model.sync` gets some all the same, the engine checks them like the app. The protocol version stays.
+- **Why version 9.** A program up to version 8 does not know `links` and would report the file as damaged; if it left the field out, a part from a file could be changed, and the next state of the file would throw the change away. With the last link version 9 goes too; a file without links stays byte for byte what it was. The engine gets no links to compute with (`withoutComponents`). The protocol version stays.
+- **Why version 10.** A program up to version 9 does not know `render` and would report the file as damaged; it would open a file with pictures and throw them away at the next save. When the setup is back at the defaults and no picture is left, the smaller version is written again. The engine does not get the field to compute with. The protocol version stays.
+- **The app opens files with occurrences like any other.** `createFileEngine(…).unpack` only refuses what is newer than the format the engine names in its handshake (`supportedFormat()` = `hello.documentFormat`). An engine from another build that cannot read the app's format is already refused by `protocolRefusal` (`engine/client.ts`) at the handshake, with the advice to reinstall. The import of repeated parts as occurrences depends on no switch (52.6).
+- **Evidence:** the kept files `tests/fixtures/files/format-1-box.hcube`, `format-2-face-sketch.hcube` and `format-3-pattern.hcube` (packed by engines of versions 2 and 3), `format-11-newer.hcube` (a version that does not exist yet), `format-5-newer.hcube` to `format-10-newer.hcube` (name 5 to 10 and have a field that version does not know: damaged), read by `engine/tests/unit/project_file_test.cpp` and `tests/unit/engine/format-files-engine.test.ts`. `tests/fixtures/files/make-files.ts` writes them.
 - **Newer file:** if the manifest names a higher version, the file is refused with `newer_format` (`HC-FILE-005`). There is no read-only mode and no manifest field "smallest reading version". The engine's message names the file's version, the readable version, the writing program version (when known) and the hint to update the program. The check runs after the file is recognised and before the digest (3.7).
 - `documentFormatId` and `historyDigestContext` stay unchanged once a version has been published.
 
@@ -665,6 +685,7 @@ An entry is two files, and a crash between them must not leave a mismatched pair
 - **Whose entry is it:** `owner` in the record is the instance id. If the owner has no live marker (process ended, or the marker is older than the system start, with `BOOT_TOLERANCE_MS` = 60,000 tolerance), the entry counts as left behind and is offered at start. Entries of running programs are never offered and never touched.
 - **Limits:** `MAX_RECOVERY_DOCUMENTS` = 64 entries per instance; a container at most `maxProjectFileBytes`; the document id must match `^[A-Za-z0-9_-]{8,64}$`, so it can never name a path. Files in the folder that no record points to are removed at start when older than `STRAY_AGE_MS` (1 hour). A damaged record is skipped and noted once in the log.
 - **Restore** (`restore`): If the entry belonged to a file, `files.attach` binds it again like an open (with a lock file; with a foreign lock the service answers `locked`, the page asks, and `force` follows). If the file is gone, it answers `originalGone` and the document comes back untitled. If the file changed by more than 2 s after the backup, the dialog shows the note “file changed”. The entry is taken over with `hold: "restored"`: only the first write of the page that could read the container lifts that. If unpacking fails, the entry stays. Known remainder: if the user closes with “Don't save” less than 3 s after restoring, the entry stays and is offered once more at the next start.
+- **No way to the original file without a click:** the list is made at the start. `describe` therefore asks for its time through `files.glance`, which only goes to drives of this computer and through no link (52.18). A file on a network drive counts as present, with the time of the backup; restoring shows whether it still exists. Of a file opened this way the page only learns the name (`displayPath`), also with a foreign lock and when saving later.
 - **End of a window:** `releaseOwner` deletes the entries of a closed window whose documents are decided (no `hold`). `shutdownSync` does so synchronously at a clean end of the program and removes the own marker; held entries stay, and because the marker goes they are offered at the next start.
 - **Packing the backup** (`backup-pack.ts`, `plain-pack.ts`): a document whose history and mesh files together are at most `MAX_PLAIN_BYTES` (8 MiB) is packed by the page itself (`packPlain`), so the backup is also made while the engine is calculating or restarting. The container then has the manifest, `history.json` and the mesh and shape files, all uncompressed ("stored"), without a thumbnail, with the same digest and the fixed time stamp of the engine's writer; the engine reads it like any other. A larger document is packed by the engine (`packDocument`). If the page lacks a mesh file, `createBackupPacker` looks for it first in the last backup and in the project file; until that is settled no backup is written (`MeshFilesPending`), so it does not replace the one backup that still has the file. Only a file that is nowhere is replaced by a placeholder (`mesh-placeholder.ts`). A file the user saves is always packed and checked by the engine.
 - **Errors:** writing and deleting own entries give `HC-FILE-020`; listing, restoring and deleting a foreign entry give `HC-FILE-021`.
@@ -684,18 +705,18 @@ The page shows every error as a problem dialog or a quiet notice with the code, 
 | `HC-FILE-006` | Refused structure or exceeded limit (file or model limit, 3.8). | Engine |
 | `HC-FILE-007` | The calculation of this state does not finish: the same work ended the engine twice in this program run, so it is not calculated again (guard, 6.6). | Page |
 | `HC-FILE-008` | The chosen mesh file is neither STL nor OBJ by its extension. | Page |
-| `HC-FILE-009` | The file to import is neither STEP nor IGES nor 3MF by its content. | Page |
+| `HC-FILE-009` | By its content, the file to import is none of the import formats and no project. | Page |
 | `HC-FILE-010` to `-014` | Saving failed (no space, no permission, invalid name, file in use, other system reason). | File service |
 | `HC-FILE-015` | Saving failed before anything was written; the target file is unchanged. Reasons: the engine could not pack (not reachable, refused, a limit exceeded, the read-back does not match, 3.6); a mesh file is missing (`MeshFileMissing`); or the history is larger than `maxHistoryBytes` (`HistoryTooLong`, `limit.what` = `historyBytes`; heading "the document is too large", text `files.problem.e015.textHistory` with both sizes). Another limit of the engine (`limit_exceeded`) carries its `limit` into the text (`textLimit`). | Page |
 | `HC-FILE-016` | The engine did not read the file (error or no answer). | Page |
 | `HC-FILE-017` | The engine could not read the file to import (`cad_unreadable`, `mesh_unreadable` with `reason`, `limit_exceeded` with a limit, engine not reachable). Nothing was imported. | Engine, page |
 | `HC-FILE-018` | The import window refuses the file because the project file would become too large with all mesh files (`ImportDialog.tsx`). Nothing was imported. | Page |
+| `HC-FILE-019` | A project was not inserted (50.11): a limit of the document (depth, materials, appearances, size of the file), or the check, the formulas or the engine do not accept the result. The document is unchanged. | Page, engine |
 | `HC-FILE-020` | Automatic backup failed. If the document is too large for a project file, the error carries `size` and `maxSize`, and the notice is called "The document is too large to save" (3.15). | Recovery service, page |
 | `HC-FILE-021` | Recovery failed. | Recovery service, page |
+| `HC-FILE-022` | A part from a file was not connected, did not get the new state or was not detached (52.17): the file is not suited for it (this project itself, a circle, a name that is not allowed, too many parts from files), the rollback marker stands before the part, a step of the new state fails, a limit of the document is reached or the engine gave no answer. The document is unchanged. | Page, engine |
 | `HC-FILE-030` | Lock file not created (notice only). | File service, page |
 | `HC-FILE-040` | File command not run (notice only; constant `FILE_COMMAND_CODE` in `app/src/files/host.ts`, not in `FileErrorCode`). | Page |
-
-`HC-FILE-019` is not assigned.
 
 ## 3.17 File commands in the command registry
 
@@ -713,7 +734,7 @@ Rules of the registry (`app/src/commands/registry.ts`):
 
 **Ownership of the open document** (`CommandWorkspace`, `app/src/commands/workspace.ts`): The workspace is the single owner of the open sketch. The UI opens and finishes sketches through the sketch commands and reads the open editor from there. A sketch opened by a command, a shortcut or a test is the one the UI shows; there is never a second editor on the same document. Undo inside an open sketch reaches back only as far as the steps made in the sketch. The workspace also keeps track of which dialog holds the model preview (`claimDialog`).
 
-## 3.18 Contents of history.json (document format 4)
+## 3.18 Contents of history.json (document format 7)
 
 `history.json` is the document as one JSON object. 3.2 to 3.17 describe the container around this text; this section describes the text itself. It names only what is in the code and in the schema.
 
@@ -739,17 +760,20 @@ The engine does not read every field: what it does not read is said in the descr
 | `format` | yes | Document format, an integer from 1 (3.14). Equal to `formatVersion` in the manifest. |
 | `documentId` | yes | A non-empty string. Equal to `documentId` in the manifest. |
 | `settings` | yes | `DocumentSettings`: `lengthUnit` (`mm`, `cm`, `m`, `in`, `ft`; required), `lengthDecimals` and `angleDecimals` (0 to 6, 3 when absent), `massUnit` (`g`, `kg`, `lb`, `g` when absent). Display and input only; everything is stored in mm and degrees. The engine does not read them. |
-| `nextId` | yes | The next free id number, an integer from 1. Never goes down, also not after undo. |
+| `nextId` | yes | The next free id number, an integer from 1. Never goes down, also not after undo: the file, the backup and the copy for a reload of the page write `store.snapshotToWrite()`, so the counter of the store and not the one of the state that was brought back. `markSaved` still gets the snapshot itself. |
 | `nextParameter` | no | Counter of the dimension names `d0`, `d1` … (`Dimension.number`), from 0. When it is absent a reader numbers the dimensions in the order they were made (`numberDimensions`). |
 | `parameters` | yes | The list of parameters (see "Formulas"). |
 | `components` | yes | The tree of components with their bodies (see "Components"). |
+| `occurrences` | no | Occurrences: components that lie at several places (52.5). With this field the document has format 5. |
+| `joints` | no | Joints between parts of one space (52.10). With this field the document has format 6. |
+| `links` | no | Parts from files: which component is the part of which project file (52.17). With this field the document has format 9. |
 | `timeline` | yes | The steps in order, each a variant of the union `Feature` with `type`. |
 | `rollbackBefore` | no | Id of a step: the rollback marker stands before it, from it on nothing is built. An id that is no step is `bad_document`. |
 | `stepGroups` | no | Groups of steps of the timeline (`TimelineGroup`). Only the app checks them. |
 | `views`, `analyses`, `selectionSets`, `originHidden`, `startView` | no | Saved views, analysis entries, selection sets (at most 100), hidden parts of the origin, the start view. The engine does not read them. |
 | `materials`, `appearances` | no | Physical materials and appearances, each at most `maxMaterialEntries`. The bodies name them by id. The engine checks them (ids, density, colour, ranges) and computes nothing from them. |
 
-Ids are a kind letter plus a number from `nextId`, unique in the whole document and never reused: `p` point, `l` line, `c` circle, `r` arc, `e` ellipse, `u` ellipse arc, `n` spline, `o` conic, `t` text, `m` pattern, `k` constraint, `d` dimension, `f` timeline step, `b` body, `s` sketch step, `v` saved view, `a` analysis, `x` material, `y` appearance, `g` group, `w` selection set, `h` component, `q` parameter (`store.newId("q")` in `parameters.ts`); the top component is always called `root`. In a sketch the ids of its elements must not contain any of the characters `. [ ] ~ * # + , |` and must not start with `@`; the engine builds the names of region pieces, crossings and text outlines from them. Ids with `@` are fixed references of a sketch (`@origin`, `@axisU`, `@axisV`, and in a sketch on a body face its projected geometry) and never elements of its lists.
+Ids are a kind letter plus a number from `nextId`, unique in the whole document and never reused: `p` point, `l` line, `c` circle, `r` arc, `e` ellipse, `u` ellipse arc, `n` spline, `o` conic, `t` text, `m` pattern, `k` constraint, `d` dimension, `f` timeline step, `b` body, `s` sketch step, `v` saved view, `a` analysis, `x` material, `y` appearance, `g` group, `w` selection set, `h` component, `i` occurrence, `j` joint, `q` parameter (`store.newId("q")` in `parameters.ts`); the top component is always called `root`. The ids of an inserted project carry a mark between the letter and the number (`f3` becomes `fbz3`, 50.11); code that needs the number takes `idNumber` from `document/id-number.ts`, never `Number(id.slice(1))` (a test checks that). In a sketch the ids of its elements must not contain any of the characters `. [ ] ~ * # + , |` and must not start with `@`; the engine builds the names of region pieces, crossings and text outlines from them. Ids with `@` are fixed references of a sketch (`@origin`, `@axisU`, `@axisV`, and in a sketch on a body face its projected geometry) and never elements of its lists.
 
 ### Formulas
 
@@ -812,12 +836,13 @@ The components are a flat list in `components`; `root` stands first, `parent` ma
 | `material`, `appearance` | Ids from `materials` and `appearances`; an id that does not exist is `bad_document`. |
 | `faceAppearances` | Faces with an own appearance, by face name. A name the body no longer has is kept and ignored. |
 | `place` | Place among the bodies of the step, from 0. Either all bodies of a step have it (each number from 0 to count − 1 once) or none. Required as soon as the bodies of a step lie in several components; otherwise the order of the list counts. |
+| `explode` | Offset of the exploded view set by hand (52.13): `{x, y, z}` in mm, in the space of the component. Absent: none. |
 
 `Component` has `id`, `name` and `bodies` (required) and `parent` (absent: directly below `root`), `color` (a number 0 to 63 in the colour row of the theme, never a colour value) and `hidden` (only with `true`). An unknown parent, a circle, more than `maxComponentDepth` (32) levels and a sequence of `place` the engine cannot read are `bad_document` (`checkComponentTree`, `checkBodyPlaces`). Every step names its component in `Feature.component`; a component moves, turns or changes nothing about the calculation. The engine does not get the components (52.3).
 
 ### What a program does with a newer or an older file
 
-Version 4 brought the components, the conditions, the counts as formulas and the parameters with the unit `number` (3.14). All of it is optional or a new kind, so a document of versions 1 to 3 is also one of version 4. A program that reads only up to version 3 refuses a file of version 4 with `newer_format`, before any field is read.
+Version 4 brought the components, the conditions, the counts as formulas and the parameters with the unit `number` (3.14). Version 5 brought the occurrences (52.5), version 6 the joints (52.10). All of it is optional or a new kind, so a document of versions 1 to 3 is also one of version 4. A program that reads only up to version 3 refuses a file of version 4 with `newer_format`, before any field is read; one that reads up to version 4 does the same with a file that has occurrences, one up to version 5 with a file that has joints; all others it opens.
 
 # 4 Extruding a body face
 
@@ -980,7 +1005,7 @@ Rules in the solver (`engine/src/sketch/sketch.hpp`, `sketch_solver.cpp`, `engin
 - **Ordinary, symmetric constraints.** Own geometry is tied to projected geometry with the normal constraints and dimensions (`coincident`, `pointOnCurve`, distances …). All constraints are solved together in one solver run. A contradiction is an ordinary, named solver error (`sketch_conflicting`).
 - **Own lines and circles** use only own points (otherwise `bad_document`); the tie is a constraint.
 - **Fixed references only.** A constraint that refers only to fixed references and projected geometry has nothing to solve and is refused (`bad_document`); so is a driving dimension (`driving: true`) on them. A **reference dimension** (`driving: false`) on fixed references only (projected geometry, `@origin`, `@axisU`, `@axisV`) is allowed, e.g. the length of a projected edge: the engine never gives it to the solver and measures it after solving. The app therefore creates such a dimension directly as a reference dimension and shows the notice `fixedReference`; for a constraint made only of fixed things it shows `fixedConstraint` (`dimension-tool.ts`, `constraint-tool.ts`).
-- **Arcs, ellipses, splines.** A projected arc is a fixed arc of the solver (`model::readSketch`, class `FixedCurves` in `document.cpp`) and a reference like an own one: tangent (anywhere against a line, circle or arc; at a joint through `curveJoint`), point on curve, concentric, equal, midpoint, distances; radius, diameter and arc length only as reference dimensions. Where a constraint needs a circle, a projected arc counts as its circle (kind check in `readSketch`). Projected ellipses, ellipse arcs and splines (from projections only) become fixed curves the same way, with helper points for the axis ends and the inner poles; tested are point on curve, a line tangent to an ellipse and a tangent at the end of a spline (`sketch_projected_curves_test.cpp`). `FixedCurves` leaves out what the solver's rules for own curves would refuse (a radius beyond `maxProjectedReachMm`, an ellipse whose radii differ by less than 2e-6 mm, a rational spline, a degree other than 2 to 5, knots or multiplicities own splines cannot have); a reference to one drops out with `projected_lost`, the curve still bounds regions (`withProjectedCurves`). So a sketch never fails because of a projection. The app mirrors this rule in `app/src/model/projected-references.ts` (`projectedReferenceKind`); the constraint and dimension tools offer only such curves (`refOfHit`, `refOfId` in `constraint-tool.ts`) and light up only those under the pointer (`hoverHit` in `screens/sketch/tools.ts` with the view); a projected curve still cannot be selected (`selectableId`). The app does not offer curvature on projected curves (not tested). Patent rule (assessment, not legal advice): fixed curves are only constants in the one symmetric planegcs system; there is no one-sided constraint type and no solver groups ordered by direction. Projected lines, circles and arcs bound regions like own curves (5.9).
+- **Arcs, ellipses, splines.** A projected arc is a fixed arc of the solver (`model::readSketch`, class `FixedCurves` in `document.cpp`) and a reference like an own one: tangent (anywhere against a line, circle or arc; at a joint through `curveJoint`), point on curve, concentric, equal, midpoint, distances; radius, diameter and arc length only as reference dimensions. Where a constraint needs a circle, a projected arc counts as its circle (kind check in `readSketch`). Projected ellipses, ellipse arcs and splines (from projections only) become fixed curves the same way, with helper points for the axis ends and the inner poles; tested are point on curve, a line tangent to an ellipse and a tangent at the end of a spline (`sketch_projected_curves_test.cpp`). `FixedCurves` leaves out what the solver's rules for own curves would refuse (a radius beyond `maxProjectedReachMm`, an ellipse whose radii differ by less than 2e-6 mm, a rational spline, a degree other than 2 to 5, knots or multiplicities own splines cannot have); a reference to one drops out with `projected_lost`, the curve still bounds regions (`withProjectedCurves`). So a sketch never fails because of a projection. The app mirrors this rule in `app/src/model/projected-references.ts` (`projectedReferenceKind`); the constraint and dimension tools offer only such curves (`refOfHit`, `refOfId` in `constraint-tool.ts`) and light up only those under the pointer (`hoverHit` in `screens/sketch/tools.ts` with the view); a projected curve still cannot be selected (`selectableId`). The app does not offer curvature on projected curves (not tested). Fixed curves are only constants in the one symmetric planegcs system; there is no one-sided constraint type and no solver groups ordered by direction. Projected lines, circles and arcs bound regions like own curves (5.9).
 - **Automatic snap points.** The drawing tools snap onto snap points of curves, projected ones included: 25, 50 and 75 % of the length of a line or of the arc length of an arc, and the four quarter points of a circle (+u, +v, −u, −v in the sketch frame; `viewport/sketch/fractions.ts`). The tolerance is a fixed number of screen pixels (that of an existing point, 9 px) and is never worked out from the zoom or the camera distance; existing points and the origin win, a snap point wins over the bare "on the curve" (`screens/sketch/snap.ts`). A point on a snap point of a line or circle gets the constraint `pointOnCurve` to that curve; on a projected arc it only takes the position (`isProjectedNonReference` in `screens/sketch/project/reference.ts`; the user binds it afterwards with "Point on curve"). Only while a drawing tool is active and the pointer is near a curve does exactly that curve show its snap points, as small dots; the select tool does not snap.
 - **Imagined sharp corner of a rounding.** An arc whose two ends both end tangent to a line or an arc of the sketch is a rounding; the crossing of its two neighbours, thought of as an infinite line and a whole circle, is one more snap point (`viewport/sketch/corners.ts`: `cornerMarks`, `snapCorner`). It is found from the geometry of the scene, not from constraints (a line, arc and line drawn tangent count even without a tangent constraint); parallel neighbours have no crossing, a projected arc is excluded as a neighbour but allowed as the rounding between projected lines. The pointer sees it like the marks of a curve, with the fixed distance in pixels (shown from 24 px, taken from 9 px, never worked out from the zoom); an existing point or the origin nearby wins (`pointTakenTest` in `fractions.ts`), and a corner point that is there already (a chamfer always keeps it, `cornerPointRule`) is such a point. Hidden helper geometry is not in the scene the snap sees (`display.ts`). `SketchSession.pointer` asks `SketchLayer.snapCorner` and lets at most one of the two snap points (a mark of a curve, the imagined corner) be active, the nearer one. `anchorOf` turns it into `PointInput { x, y, onCurve, alsoOnCurve }`; `Draft.point` (`model/sketch-editor.ts`) makes the one new point with two `pointOnCurve` constraints, in the same step as the line, circle or point that needs it. If a point of the sketch lies at the corner already (a hidden one too), `anchorOf` takes `{ snap }`. There is no rounding object that stores the position: the point is an ordinary sketch point and the solver works out the crossing. The preview shows the corner as a mark and, while a click would take it, two thin dashed hints (`SketchPreview.extensions`, line style `sketch.extension`) from the ends of the rounding to the corner.
 - **Not projected:** ellipses and splines.
@@ -1061,7 +1086,7 @@ Engine: `engine/tests/unit/face_sketch_test.cpp` (region detection with crossing
 
 **Selection sets** (`protocol/parts/document/selection-sets.json`, `app/src/document/selection-sets.ts`, `app/src/commands/builtin-selection-set.ts`). The document field `selectionSets` is an optional list of `SelectionSet` (`id` with the letter `w`, `name` of 1 to 80 characters, `members`). A member is an object with the tag `kind`: `body` (`body`), `component` (`component`), `sketch` (`sketch`, the id of the sketch step) or `face`, `edge`, `vertex` (`body` plus the persistent name of the part in the field `face`, `edge` or `vertex`; `refName` is used, else `name` from the body's lists). A set holds each thing at most once, at most 10000 things, and a document at most 100 sets. A document without sets carries no field. **Format:** the field is purely additive and optional, `documentFormat` stays 3 and there is no migration (like `views` and `startView`); an older file is valid as it is. Because the engine checks document fields strictly (`rejectUnknownMembers`), `engine/src/generated/protocol.hpp` knows the field too; it is generated from `engine-protocol.json` (`node protocol/generate.mjs`). The engine never reads the sets: `selectionSets` is in `MODEL_FREE_FIELDS` (`app/src/model/model-sync.ts`), so a change of it triggers no `model.sync`. The rules the schema cannot say (unique ids, name length, no member twice, the limits) are checked by `selectionSetProblems` through `documentProblems`. **Commands:** `selectionSet.create` (`name` optional, `members`: flat objects `{kind, body?, component?, sketch?, name?}`), `selectionSet.rename`, `selectionSet.replace` (id and name stay) and `selectionSet.delete` each make exactly one undo step; a command that changes nothing (`changed: false`) makes none. Errors: `invalid_params` for a bad name or a member that lacks a field of its kind, `refused` with `details.reason` `empty_set`, `too_many` or `too_many_members`, `not_found` for an unknown set id. `selectionSet.select` selects the things of a set in the view (answer `selected` and `missing`). Missing things stay in the set and are never removed silently (`resolveSet` in `app/src/screens/main/selection-set-model.ts`). The window layer is `use-selection-sets.tsx` (actions, questions with `useConfirm`, failure dialogs `HC-MAIN-041` to `-048`) and `SelectionSetsNode.tsx` (rows, name field, menu).
 
-**Isolating** (`app/src/screens/main/isolation-model.ts`, `use-isolation.ts`, `IsolationBar.tsx`). The state lives only in the window, not in the document: not saved, no undo step, no `changeCount`. The commands `view.isolate` (`kind` `body`, `sketch`, `component` or `set`, plus `id`) and `view.endIsolation` have `undo: "none"`, also run during a gesture or a dialog, and need the view: the window provides them through `workspace.provideViewState` (`ViewStateService` in `app/src/commands/workspace.ts`); without a view they answer `unavailable` (`details.reason: "needs_view"`). `isolationOf(doc, target)` fixes at the start what is hidden (`hiddenBodies`, `hiddenSketches`, `hiddenConstruction`) and what stays visible although its eye is off (`forcedBodies`, `forcedSketches`); bodies made afterwards are visible. Isolating changes no eye: `MainWindow.tsx` gives the view `hiddenBodiesUnder(isolation, hiddenBodyIds(doc))` and filters sketches with `sketchShownUnder`; construction geometry drops out, the origin and the grid stay. A target that is gone or a new document (`lastChange === "load"`) ends it. **Esc order:** after what is open (a drag, a field, a dialog, a menu) `useSelection` asks the option `onEscape`, and only then clears the selection. Isolating never depends on a distance or a threshold (no use of the method of US11176759B2).
+**Isolating** (`app/src/screens/main/isolation-model.ts`, `use-isolation.ts`, `IsolationBar.tsx`). The state lives only in the window, not in the document: not saved, no undo step, no `changeCount`. The commands `view.isolate` (`kind` `body`, `sketch`, `component` or `set`, plus `id`) and `view.endIsolation` have `undo: "none"`, also run during a gesture or a dialog, and need the view: the window provides them through `workspace.provideViewState` (`ViewStateService` in `app/src/commands/workspace.ts`); without a view they answer `unavailable` (`details.reason: "needs_view"`). `isolationOf(doc, target)` fixes at the start what is hidden (`hiddenBodies`, `hiddenSketches`, `hiddenConstruction`) and what stays visible although its eye is off (`forcedBodies`, `forcedSketches`); bodies made afterwards are visible. Isolating changes no eye: `MainWindow.tsx` gives the view `hiddenBodiesUnder(isolation, hiddenBodyIds(doc))` and filters sketches with `sketchShownUnder`; construction geometry drops out, the origin and the grid stay. A target that is gone or a new document (`lastChange === "load"`) ends it. **Esc order:** after what is open (a drag, a field, a dialog, a menu) `useSelection` asks the option `onEscape`, and only then clears the selection. Isolating never depends on a distance or a threshold.
 
 **`sketch.create` with `sketchPlane`.** Besides `plane` and `face`, `sketch.create` takes `sketchPlane`, the id of a sketch step. Exactly one of the three must be set, otherwise `invalid_params` (code `onePlane`). The new sketch lies on the same plane and has the same 2D frame as the source sketch: an origin plane is taken over; a face is checked like a chosen face (`facePlaneRef` in `halfcube-model.ts`) but gets the stored `up` of the source sketch (`copiedSketchPlane` in `app/src/document/sketch-plane.ts`). Equal sketch coordinates are therefore equal points in space. Failures: an unknown source sketch is `not_found`; a face that is no longer in the shown model, is not planar or was made too late is `refused` with `details.reason` (`face_not_found`, `face_not_planar`, `face_not_usable`); no sketch is created then.
 
@@ -1199,7 +1224,7 @@ When the limit expires, the client stops the engine, and the text names the piec
 
 ## 6.7 Message size and `answer_too_large`
 
-A message between page and engine consists of a JSON header and, where needed, binary data (payload). The limits are protocol constants: `maxHeaderBytes` = 268,435,456 (256 MiB, in both directions) and `maxPayloadBytes` = 1,073,741,824 (1 GiB). The header may be this large because the answer of `model.sync` names every face, edge and corner of every body, about 450 bytes per face of a box; 256 MiB cover the faces `maxImportFaces` allows (so the description of the constant in `protocol/engine-protocol.json`).
+A message between page and engine consists of a JSON header and, where needed, binary data (payload). The limits are protocol constants: `maxHeaderBytes` = 268,435,456 (256 MiB, in both directions) and `maxPayloadBytes` = 1,073,741,824 (1 GiB). The header may be this large because the answer of `model.sync` names every face, edge and corner of every body, about 450 bytes per face of a box; 256 MiB cover the faces `maxImportFaces` allows (so the description of the constant in `protocol/engine-protocol.json`). The main process does not parse a header above 1 MiB (`MAX_READ_CHARS` in `desktop/src/engine-host.ts`): it reads type and request from the first characters and passes it on. Only the answer to a request of the page may be that long; any other message of that size ends the engine with a report.
 
 - **Answer too large (engine).** `Engine::sendJson` (`engine/src/core/engine.cpp`) checks header and payload before anything is sent. If one part is larger, nothing goes out: the command has been carried out, the engine goes on, and the answer is the error `answer_too_large`. It carries the field `answer` (type `AnswerSize`): `part` (`header` or `payload`), `bytes` (the size) and `allowed` (the limit). The app reads it in `EngineCommandError.answer` (`app/src/engine/errors.ts`).
 - **Request too large (app).** `checkFrameSize` (`app/src/engine/frame.ts`) refuses before anything is sent (`EngineRequestTooLargeError`); the engine sees nothing of it.
@@ -1520,6 +1545,7 @@ A **shape** says which points, curves and constraints a drawn shape puts into th
 - **`repeatable` is mandatory:** Every tool says whether the Space bar may start it again (`ToolbarSlot.repeatable: boolean`, chapter 16). `buildToolbarTools` stops if a module does not say it; for a step kind the type enforces it. `true` is for a tool that starts a command of its own (a function, a new sketch), `false` for one that only opens a menu or chooses something (`toolbar/analysis.ts`).
 - **Button and focus:** The button components `Tool`, `MenuTool` and `CompactTool` in `Toolbar.tsx` set `onMouseDown={releaseFocusOnPress}` (`app/src/ui/pointer-focus.ts`). A mouse click does not leave the focus on the button, or the button would take the Space bar for itself (chapter 16). Tab, focus ring, Enter and Space on the button stay untouched.
 - **Limited buttons:** A group shows at most `MAX_GROUP_BUTTONS` (4) tools with `button: true` as buttons, a group of small buttons (the constraints) `MAX_COMPACT_BUTTONS` (8). All others stand in a menu that the name of the group opens (`layoutGroups`, `GroupMenu` in `Toolbar.tsx`). A group in which no tool carries `button` still shows the first one (never only a name).
+- **One row at every width:** when the words of a language need more than the width of the window, buttons move into the menu of their group until the row fits (`toolbar-fit.ts`, pure): from `assembly` first, then from the other groups, the last one first, in a group the highest `rank` first; one button always stays. `useToolbarFit` measures the widths once per wording, screen scale and loaded font on the full row and only calculates after that, all before painting. So the result depends only on the width, not on the way there, and nothing flickers. The fixed widths (gap, padding, divider, chevron) are constants there and have to match the classes of `Group` and `GroupMenu`. While a tool of a menu is running, the name of the group is highlighted and the entry is marked. At 960 px this gives one row in all six languages (`tests/e2e/specs/toolbar-fit.spec.ts`). The sketch tab fits without it.
 - **The group menu in columns:** `GroupMenu` (`Toolbar.tsx`) lays the sections out with `menuColumns` (`screens/main/menu-columns.ts`, pure, test `tests/unit/screens/menu-columns.test.ts`) in as few columns as the height under the button asks for. A section (a family) is never split, the order stays (first column down, then the next), the columns are balanced (`pack` searches the smallest column height by bisection). It works with fixed heights: an entry `MENU_ENTRY_PX` (32), an entry with a second line `MENU_ENTRY_WITH_HINT_PX` (46), a separator `MENU_SEPARATOR_PX` (9), the box `MENU_BOX_PX` (10) and the column width `MENU_COLUMN_PX` (296). The upper limit of columns is the number of sections and what the window width allows (`MENU_MAX_COLUMNS` is only the default of `menuColumns`; `GroupMenu` passes `Math.floor((window.innerWidth - 2 × MENU_MARGIN_PX) / MENU_COLUMN_PX)`). If even the largest number of columns does not suffice, the menu scrolls inside. The second line of an entry (`menuHint`, `toolbar-registry.ts`) is the reason a tool is blocked (`state.unavailable`); otherwise the tooltip, but only if it says something other than the name (without a key it equals the name and gives no line). `FloatingMenu.tsx` handles the keys: Esc closes the menu and stops the event (`stopPropagation`), Tab closes it, Up and Down run with `nextMenuIndex`, Left and Right change with `menuColumnStep` (`ui/menu-keys.ts`) to the next column and take the entry whose middle is nearest to that of the current one (entries that cannot be taken are skipped, a column without a takeable entry is passed over). The columns carry `data-menu-column`.
 - **Planned tools:** One without `state` stays as a greyed-out entry with "Comes in a later version." (`toolbar/planned.ts`); when built, the entry moves to the descriptor of the kind and is deleted there.
 - **Lock by a running command:** `commandRunning` ("Confirm or cancel the open function first.") locks tools that would get in the command's way, such as "Sketch".
@@ -2989,7 +3015,7 @@ The ids follow the persistent names (header of `sketch_project.hpp`). When a ste
 
 ## 29.5 documentFormat
 
-The body steps came with `documentFormat` **3** (since 2026-12-11). Today `documentFormat` is **4** (3.14). The description of the constant in `protocol/engine-protocol.json` lists everything version 3 brings over version 2 and version 4 over version 3, among it all kinds of the body steps in version 3. A program that reads only an older version refuses a file of a newer one as too new (`newer_format`, `HC-FILE-005`), not as damaged; files of older versions still open and are saved with the current one (3.14).
+The body steps came with `documentFormat` **3** (since 2026-12-11). Today `documentFormat` is **8**; always the smallest version that is enough is written, at least **4** (3.14). The description of the constant in `protocol/engine-protocol.json` lists what each version brings over the one before, among it all kinds of the body steps in version 3. A program that reads only an older version refuses a file of a newer one as too new (`newer_format`, `HC-FILE-005`), not as damaged; files of older versions still open and are saved with the smallest one that is enough (3.14).
 
 # 30 Engine: body steps
 
@@ -3249,6 +3275,7 @@ Five fields were added only during the review. All are optional; an old engine d
 |---|---|
 | `CenterOfMassAnalysis.showEach` | With several target bodies, show the centre of each body too. Default `true`; an entry without the field counts as `true`. New entries of the application carry the field; an engine without it refuses a document that contains it (unknown member). |
 | `model.sync.heldMeshes` | A list of `HeldMesh {meshKey, revision}`: the body meshes the application already has. A body whose mesh is among them comes without buffers, with `BodyMesh.held: true` and `BufferRef`s of length 0; everything else about the body (faces, edges) comes as always. The engine leaves buffers out only when the mesh it would send is exactly the same one: the key alone is no proof, because the same geometry can be cut into other triangles when it is meshed a second time (after a restart or with `noCache`). An entry that fits no body is no error: the body comes in full. So the application may name every mesh it holds and must name none it has dropped. |
+| `model.sync.omitHeldBodies` | `true`: a held body also comes without everything else about it, with `BodyResult.held: true`. Only `bodyId`, `featureId`, `meshKey`, `preview` and `mesh` (counts, origin, `held`) count then; volume, area and box are 0, faces and edges empty, corners, kind and mass absent. Additive in protocol 10: without the field the answer is the one of before. |
 | `BodyMesh.held` | See above. The counts (`vertexCount` and so on) are those of the buffers held. |
 | `IsocurveFace.failedLines` | How many of the `2 · count` lines of the face are missing wholly or in part because the kernel could not compute them (a surface without finite points there, a damaged boundary); `2 · count` when nothing of the face could be computed. A line that only runs outside the boundary of the face is not missing. Absent: none. `IsocurveFace.uLineCount` says how many of the lines from `lineStart` run along u (u changes, v stays); the rest run along v. |
 | `BodyFace.absorbed` | Names of faces that went into this one when faces of the body became one and another name stayed (sorted, each once). See 34.5. |
@@ -3326,6 +3353,13 @@ The register (`registry.ts`, `ui-registry.ts`) collects the kinds; the document 
 
 **Held meshes.** `model.sync` used to send every mesh again with every answer (88 bytes per triangle: 2 million triangles 704 MB and 755 ms). `model/held-meshes.ts` holds the meshes of the last answer and those of the last answer for the document itself (those are shown again when a dialog is cancelled) and names them in `model.sync.heldMeshes`. If a body comes without buffers that the application does not hold, `MeshNotHeldError` is thrown and everything is asked for in full. Measured: a change beside a mesh of 1 million triangles 400.9 ms → 5.7 ms and 352 MB → 0.001 MB (Node, without the view).
 
+**Held names and values.** With `omitHeldBodies` the names of the faces, edges and corners and the values of a held body stay away too. With many bodies they are most of an answer: measured on an assembly with 1321 steps and 419 bodies, one dimension changed, the text of the answer 14.0 MB → 0.5 MB, the engine round trip 532 ms → 367 ms (Node, without the view) and the time until the new picture 1304 ms → 1079 ms.
+
+- **Never stale.** The mesh key is a hash of the step's key, and that holds everything a name is made from: the id of the step, the ids of the sketch elements, the bodies, the names and keys of what it reads. The same geometry from another line, another step or another reference therefore has another key and comes in full. A rename by the user changes no name of the engine; the order of the bodies is always that of the answer. A new step kind has to keep to this (`StepKey::text` in `engine/src/features/feature.hpp`).
+- **The key alone is not enough.** Two results of a step can share a key (`StepKey::reportOnly`, the cosmetic thread of a hole), and a body can be meshed again. `Model::answered_` therefore remembers per mesh key which mesh the last answers gave (`CachedBody::made`) and since which revision; a body counts as held only when the revision the application names is not older than that. A new engine has given nothing yet and sends everything.
+- **Whole before anyone reads it.** `HeldMeshes.name()` returns the list for a request together with `complete()`, which fills the bodies of its answer in from exactly what was named, mesh and description as a pair. `ModelSync` calls it before the request settles, because not only the view reads the answer (fillet and chamfer take the tangent chains from `message.bodies`). When something does not fit, the same state is asked for once more with nothing named. An engine that does not know the field refuses the command; the list is then not sent any more and everything comes in full.
+- **Tests.** `held_meshes_test.cpp` and `held-meshes-engine.test.ts` take a row of changes (undo, moved and switched-off steps, other links, preview, accuracy, another document, engine restart) once with and once without held bodies and compare the bodies after each one.
+
 **App side.** `app/src/steps/meshImport/` has `index.ts`, `commands.ts`, `ui.tsx`, `Dialog.tsx`, `form.ts`, `spec.ts` (units and `guessUnit`: a mesh that is nowhere longer than 1 is guessed to be in metres), `messages.ts` and `pick-guard.ts`; texts in `i18n/{de,en}/meshImport.ts`. `steps/measure/` has `session.ts` (the running measurement, never a stale number), `pick.ts` (what a click means), `format.ts`, `draw.ts`, `Panel.tsx`, `Layer.tsx`, `card-place.ts`; “measure” is in `COMMANDS_WITHOUT_KIND` because it is no step kind. Files: `app/src/files/pack.ts` throws `MeshFileMissing` (then `HC-FILE-015` with `missingMeshes`); backups up to 8 MiB are packed by the page itself, and if a mesh file is missing the backup writes a placeholder with the checksum (normal saving still refuses). The automatic backup waits longer after a large backup: one second per 2.4 MiB, at most `maxWaitMs` (60 s).
 
 ## 34.8 Tests and open points
@@ -3380,7 +3414,7 @@ The parts are in `protocol/parts/document/materials.json`; the constants are in 
 
 ## 35.3 Bill of materials and CSV
 
-`materials/bom-model.ts` builds the table from the document and the model: one row per body that exists after the last rebuild (bodies without a volume in the model and preview bodies are missing), grouped by component in the order of the tree (`inTreeOrder`); a group has its `level`, and its total covers the components in it too (`nested`). A top component without bodies of its own has no row. Hidden bodies are rows with a mark. The quantity is always 1 (`BOM_BODY_QUANTITY`): equal bodies are not merged, because that would need component occurrences, which do not exist yet. Sorting is a pure function (`BomSort`, default column `nr` ascending).
+`materials/bom-model.ts` builds the table from the document and the model: one row per body that exists after the last rebuild (bodies without a volume in the model and preview bodies are missing), grouped by component in the order of the tree (`inTreeOrder`); a group has its `level`, and its total covers the components in it too (`nested`). A top component without bodies of its own has no row. Hidden bodies are rows with a mark. The quantity is the number of places of the component (`placesByComponent`, 52.6), hidden ones counted; volume and mass are those of all of them. Equal bodies are not merged because they look alike. A component that lies in several others stands once, below the first one, and the sum of a group is that of the rows below it. Sorting is a pure function (`BomSort`, default column `nr` ascending).
 
 `materials/bom-csv.ts` writes the file from the same model, so dialog and file have the same numbers and sums:
 
@@ -3460,7 +3494,7 @@ The tools of the group “Modify” (Physical material, Appearance, Materials, B
 - Desktop: `tests/unit/files/export-ipc.test.ts` (names, devices, size, UTF-8).
 - E2E: `materials.spec.ts`, `bom.spec.ts` and the picture specifications `manual-screenshots-material.spec.ts` (manual pictures) and `block8-review-shots.spec.ts`.
 - **Not checked:** how an older engine behaves with a document that has the new fields.
-- **Open:** the quantity in the bill of materials is 1 until there are component occurrences. Further export formats (geometry) are missing. Infill and voids do not enter the mass.
+- **Open:** Further export formats (geometry) are missing. Infill and voids do not enter the mass.
 
 # 36 Program settings (SQLite in the data folder)
 
@@ -3676,7 +3710,7 @@ Choosing runs like a click on the button: `state.run(anchor)` of the view (alrea
 
 Settings open the settings dialog on the page of the row (`openSettingsFor` in `MainWindow.tsx`); a graphics option in the folded group unfolds it through `individualOptionsMemory`. `SettingsDialog` gets `focusRow` and marks the row for 2.4 s with the attribute `data-found` (`useFoundRow`); `SettingsRow.tsx` draws a tint and a 3 px line on the left, inside. The test `settings-index.test.ts` reads the `testId`s of the dialog files and checks that the index holds exactly these rows.
 
-## 39.3 One query, no learning model (patent view)
+## 39.3 One query, no learning model
 
 The search makes one query, and nothing is merged into a second automatic query. It is built like this:
 
@@ -3823,7 +3857,7 @@ node tests/e2e/run.mjs viewport-perf --workers=1
 | `HALFCUBE_PERF_PROFILE=1` | also a CPU profile (DevTools protocol) of each orbit, hand-over and style switch as `.cpuprofile`, and the 25 functions with the most self time in the JSON |
 | `HALFCUBE_E2E_NO_MINIFY=1` | builds the web UI for the tests without minification (`tests/e2e/support/prepare.ts`), so the profiles have readable names |
 
-**Preview computations and orbiting (`preview-smooth.spec.ts`).** Every preview of a step dialog goes through `ModelSync.setPreview` into the same lane as the rebuild (`LatestOnly`, `app/src/model/latest-only.ts`): at most one request runs and one waits, a newer one replaces the waiting one, a stale answer is dropped, and the running request is cancelled in the engine after `cancelAfterMs` (250 ms) once a newer one waits; there is deliberately no cancel per keystroke. So `supersedeKey` of the engine client (`app/src/engine/client.ts`) has no caller in the app and would change nothing in this lane: two `model.sync` requests are never alive at once, and a shared key could make requests of different models on one client cancel each other. It is measured with `HALFCUBE_PERF=1 node tests/e2e/run.mjs preview-smooth --workers=1` (a plate with a grid of cylinder cuts, size through `HALFCUBE_PERF_HOLES`, default 12 by 12): a camera turn alone against the same turn while a new preview (height of the first step) is requested every 30 ms. The result (frame gaps, previews sent against dropped, answer time of the last value) is in `_build/perf/<run>/preview-smooth.json`; the frame-time limits only apply on a real GPU.
+**Preview computations and orbiting (`preview-smooth.spec.ts`).** A preview belongs to its document: `ModelSync` drops it as soon as another one is loaded. Every preview of a step dialog goes through `ModelSync.setPreview` into the same lane as the rebuild (`LatestOnly`, `app/src/model/latest-only.ts`): at most one request runs and one waits, a newer one replaces the waiting one, a stale answer is dropped, and the running request is cancelled in the engine after `cancelAfterMs` (250 ms) once a newer one waits; there is deliberately no cancel per keystroke. So `supersedeKey` of the engine client (`app/src/engine/client.ts`) has no caller in the app and would change nothing in this lane: two `model.sync` requests are never alive at once, and a shared key could make requests of different models on one client cancel each other. It is measured with `HALFCUBE_PERF=1 node tests/e2e/run.mjs preview-smooth --workers=1` (a plate with a grid of cylinder cuts, size through `HALFCUBE_PERF_HOLES`, default 12 by 12): a camera turn alone against the same turn while a new preview (height of the first step) is requested every 30 ms. The result (frame gaps, previews sent against dropped, answer time of the last value) is in `_build/perf/<run>/preview-smooth.json`; the frame-time limits only apply on a real GPU.
 
 The reference scenes live in `app/src/dev/viewport-sample.ts` (`referenceScene`): 96 bodies in 12 coloured components (boxes, cylinders, tori, plates, rings), two translucent bodies, a second face colour with metalness, the demo's sketches with every line kind; 174,000 triangles in all. `reference-heavy` adds two tori of 500,000 triangles each. The demo page opens them with `?demo=viewport&bodies=reference` or `reference-heavy`; `&gputime=1` switches the GPU timestamps on, `&display=<style>` the display style, `&graphics=<level>` the graphics level. `window.__viewportDemo.perf` (`makePerfHandle` in `viewport-demo.tsx`) holds the measuring hooks.
 
@@ -3886,6 +3920,7 @@ Every draw call costs processor time, however small the body is, and a body need
 - **Graphics memory:** a body in a chunk has nothing of its own on the graphics card. What it got while it was drawn alone is freed by `freeResting` after `FREE_DELAY_MS`; it is uploaded again when the body is next drawn alone. Measured with 1,115 bodies: many small buffers take far more graphics memory than their data (about 64 KB per buffer), and the browser does not return memory to the system at once. So it matters that they are never made.
 - **The see-through look (AltGr) and hidden edges come from the chunks.** In the see-through look the faces of the bodies have to be drawn one body after the other, from the back to the front; `placePart` therefore draws them one by one, but from the buffers of the chunk (`facesOf`: start and length). The two depth passes and the hidden lines are drawn by the chunk at once. So that the dashes are as long as with a line layer per body, every segment carries the point its scale is taken at (`LayerGeometry.dashFrom`).
 - **Several views** have a renderer each and therefore chunks of their own.
+- **Moving bodies** (`setLivePlacements`) leave their chunk in the window. In the view for single pictures (videos, see 52.16) the chunks follow them (`BatchHost.follow`): `moveIn` writes only the vertices of the moved bodies into the same buffers again. A picture there consists of 32 samples with two passes each; writing once is far less work than 64 times a call per body. With hidden edges and in the see-through look moving bodies stay single there too.
 
 ## 42.8 Tests
 
@@ -3908,7 +3943,7 @@ Next to `halfcube-engine.exe` lies `halfcube-engine-sandbox.exe` (the launcher, 
 
 The pipes go straight from the main process to the engine; the launcher reads and writes nothing on them. When the main process ends the launcher (watchdog, `kill()`, program end), Windows closes the job and ends the engine with it (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`).
 
-**The launcher's DLL search:** the launcher compiles the sandbox sources itself with the static C/C++ runtime (`MSVC_RUNTIME_LIBRARY MultiThreaded`, `engine/CMakeLists.txt`) and is linked with `/DEPENDENTLOADFLAG:0x800` (`LOAD_LIBRARY_SEARCH_SYSTEM32`): Windows resolves its imports from `System32` only, never from its own folder. Checked with `dumpbin`: `/dependents` lists only `ADVAPI32.dll`, `USERENV.dll`, `ole32.dll`, `KERNEL32.dll`, `/loadconfig` shows "0800 Dependent Load Flag". With the shared runtime this would not work: the installed program ships the VC++ runtime next to the engine, not in `System32` (`scripts/build-installer.ps1`). The engine itself loads OCCT and that runtime from its folder.
+**The launcher's DLL search:** the launcher compiles the sandbox sources itself with the static C/C++ runtime (`MSVC_RUNTIME_LIBRARY MultiThreaded`, `engine/CMakeLists.txt`) and is linked with `/DEPENDENTLOADFLAG:0x800` (`LOAD_LIBRARY_SEARCH_SYSTEM32`): Windows resolves its imports from `System32` only, never from its own folder. Checked with `dumpbin`: `/dependents` lists only `ADVAPI32.dll`, `USERENV.dll`, `ole32.dll`, `KERNEL32.dll`, `/loadconfig` shows "0800 Dependent Load Flag". With the shared runtime this would not work: the installed program ships the VC++ runtime next to the engine, not in `System32` (`scripts/build-installer.ps1`). The engine itself loads OCCT and that runtime from its folder; it and the picture program are linked with `/DEPENDENTLOADFLAG:0xA00` and search only there and in `System32`, never in the current folder or in `PATH`. The launcher and the picture program are built with Control Flow Guard (`/guard:cf`). The engine is not: that guard ends a process at once, past the handlers that turn a fault of the kernel into an answer (exit code 12) and write the crash note. `tests/unit/engine/exe-hardening.test.ts` reads both from the finished files.
 
 ```mermaid
 flowchart LR
@@ -3922,7 +3957,7 @@ flowchart LR
 
 ## 43.2 Levels
 
-The probe start alone decides the level. It begins with the strongest level and only goes one level down when Windows cannot create the engine there (`CreateProcess` fails) or the probe dies while loading (`0xC0000022`, `0xC0000135`, `0xC0000142`); every level it drops is on stderr with its reason. Any other end of the probe (0, another code, or still running after 10 s, `kProbeTimeoutMs`) means Windows loaded the engine at that level. When the probe dies while loading at every level, the launcher ends with code 70.
+The probe start alone decides the level. It begins with the strongest level and only goes one level down when Windows cannot create the engine there (`CreateProcess` fails) or the probe dies while loading (`0xC0000022`, `0xC0000135`, `0xC0000142`); every level it drops is on stderr with its reason. Any other end of the probe (0 or another code) means Windows loaded the engine at that level. The launcher waits 60 s for all levels together (`kProbeTimeoutMs`), because at the first start after a restart Windows checks every DLL and loading took up to 43 s when measured; ending the probe would throw that work away. When the probe is still running then, nobody knows whether the engine loads there; the launcher uses that level, never a weaker one. Of the 120 s the program waits for the handshake (`ENGINE_START_LIMIT_MS`), at least half is left for the real start. When the probe dies while loading at every level, the launcher ends with code 70.
 
 **Why a probe start:** before, the launcher started the real engine again one level weaker when it ended with a loader failure within 5 s, with the same pipes. An engine that a crafted file had taken over could trigger that itself: read a line of stdin, end with `0xC0000135`, and the next engine read the rest of the stream one level weaker; after three rounds it ran as `job-only` with the user's rights. Now:
 
@@ -3965,7 +4000,7 @@ Every level runs in a job with the same limits. Every level gets these mitigatio
 - `JOB_OBJECT_LIMIT_ACTIVE_PROCESS` = 1: exactly one process, the engine. Together with the child process rule it starts nothing.
 - `JOB_OBJECT_LIMIT_PROCESS_MEMORY`: by default three quarters of the physical memory, at least 2 GiB (or all of it when there is less), never below 256 MiB (`defaultMemoryLimit`). A file that makes the engine allocate without end does not bring the computer to a halt; the engine ends, the main process reports the crash and restarts it.
 - `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`, `JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION` (no error report window).
-- All UI limits (`JOBOBJECT_BASIC_UI_RESTRICTIONS`): no desktop switch, no display settings, no logoff, no global atoms, no handles of other windows, no clipboard, no system parameters. A `win32k` lockdown is not possible because `TKernel.dll` imports `USER32`.
+- All UI limits (`JOBOBJECT_BASIC_UI_RESTRICTIONS`): no desktop switch, no display settings, no logoff, no global atoms, no handles of other windows, no clipboard, no system parameters. For the engine a `win32k` lockdown is not possible because `TKernel.dll` imports `USER32`. The picture program has it (`mitigationFlags`): it can neither copy the screen nor listen to the keyboard, and none of its DLLs may import `USER32` or `GDI32`.
 
 ## 43.4 Folder right and AppContainer profile
 
@@ -4307,7 +4342,7 @@ Additive in protocol 10: the commands `export.bodies` and `export.sketch` (`prot
 | Field | Meaning |
 |---|---|
 | `export.bodies.format` | `step`, `iges`, `stl`, `3mf`, `obj` |
-| `bodies[]` | `body` (id in the last `model.sync`, each at most once), `name` (at most 200 characters, no control characters; empty: the id), `color` (`#rrggbb`, sRGB), `component` (name of the component), `componentId` (id of the component: STEP groups by it, so two components of one name stay two assemblies; without it by name). The engine knows no names and colours: the app sends what the document holds. |
+| `bodies[]` | `body` (id in the last `model.sync`, each at most once, or once per place, 52.6), `name` (at most 200 characters, no control characters; empty: the id), `color` (`#rrggbb`, sRGB), `component` (name of the component), `componentId` (id of the component: STEP groups by it, so two components of one name stay two assemblies; without it by name). The engine knows no names and colours: the app sends what the document holds. |
 | `components[]` | Optional, the tree the bodies lie in: `id`, `name`, `parent` (id, absent at the top), each after the one it lies in, at most `maxComponentDepth` deep and `maxImportComponents` long. With it, STEP nests the assemblies, 3MF makes an object with `components` for each, OBJ writes the path as a group; STL and IGES do not use it. Without it the file is as before. |
 | `quality` | `coarse` (0.1 mm / 20°), `normal` (0.02 mm / 10°, default), `fine` (0.005 mm / 5°): absolute chord deviation and angle, mesh formats only |
 | `title` | Name of the file (the top component): STEP header, 3MF metadata, OBJ comment |
@@ -4433,16 +4468,21 @@ An IGES reader fed wrong columns damages the heap without failing at once. So `i
 
 ## 50.5 Fuzzing
 
-`engine/tests/fuzz/fuzz_main.cpp` (target `halfcube-engine-fuzz-tests`, CTest `engine-reader-fuzz` with 150 inputs per kind). Deterministic (seed 20261214): bit flips, edge values, truncation, erasing, repeating, huge numbers in text and as 4-byte values. Kinds: `step`, `iges`, `iges-inplace` (only changes that keep length and lines, so the parser behind the column check is reached), `3mf`, `stl-binary`, `stl-text`, `obj`, `project`, `shape`, `detect`. Each input has 10 s with cancel; a watchdog ends after 30 s.
+`engine/tests/fuzz/fuzz_main.cpp` (target `halfcube-engine-fuzz-tests`, CTest `engine-reader-fuzz` with 150 inputs per kind). Deterministic (seed 20261214): bit flips, edge values, truncation, erasing, repeating, huge numbers in text and as 4-byte values. Kinds: `step`, `iges`, `iges-inplace` (only changes that keep length and lines, so the parser behind the column check is reached), `3mf`, `stl-binary`, `stl-text`, `obj`, `project`, `shape`, `steps`, `detect`, and `places` and `places-inplace`: measuring, overlaps, sections and export with bodies at several places (`at`, 52.6), sent to a whole engine as lines of JSON; an answer `internal` fails the run. Each input has 10 s with cancel; a watchdog ends after 30 s and prints the stack of the hanging thread (Windows). The dates in the STEP and IGES files the run starts from are replaced, so a seed gives the same inputs on every day.
 
-Each kind runs in a child process. After a caught memory fault the child ends like the engine, and the parent goes on with the next input in a new child. A child that ends without its report (crash or hang) fails the run. Usage: `halfcube-engine-fuzz-tests [inputs per kind] [seed] [kind]`; `HC_FUZZ_TRACE=1` names every input, `HC_FUZZ_DUMP=<folder>` writes the current input to `<kind>-current.bin`.
+Each kind runs in a child process. After a caught memory fault the child ends like the engine, and the parent goes on with the next input in a new child. A child that ends without its report (crash or hang) fails the run. Usage: `halfcube-engine-fuzz-tests [inputs per kind] [seed] [kind]`; `HC_FUZZ_TRACE=1` names every input, `HC_FUZZ_DUMP=<folder>` writes the current input to `<kind>-current.bin` and keeps the one that ended a child as `<kind>-<seed>-<number>.bin`.
+
+**Two hangs of the STEP reader, both inside the kernel and out of reach of a cancel:**
+
+- *An entity number that is there twice* (`#337=` in two lines). Only then does the reader (`StepData_StepReaderData::SetEntityNumbers`) run a second search, over arrays whose end it never fills, so what it does depends on what was in the memory before: usually nothing, sometimes an endless loop or a read outside. Reading the same file in a fresh engine shows nothing. `exchange/step_check.cpp` looks for such numbers first and refuses the file (`cad_unreadable`, `syntax`, with the number); the standard allows each number once. Fixture: `tests/fixtures/engine/step-number-twice.stp`.
+- *An edge with a broken curve in the plane of its face.* `ShapeAnalysis_Curve::Project` cuts it into points without end. No check sees that beforehand. The time limit of `cad.read` (`CAD_READ_TIMEOUT_MS`) or the cancel of the user ends the engine, which starts again: `EngineCrashedError` with the name of the command. Fixture: `step-endless-edge.stp`, test `tests/unit/engine/cad-read-endless.test.ts`. A long fuzz run can still report this one.
 
 ## 50.6 Tests and open points
 
 - Engine: `engine/tests/unit/exchange/cad_import_test.cpp` (detection, round trip of STEP and IGES through the own export, assemblies, units, column check, shape file, `cad.read`/`shape.load`/`model.sync`, limits, project file), `threemf_test.cpp`, `registry_test.cpp`.
 - App: `tests/unit/files/import.test.ts` (detection, documents, handing over from “Open”, `importAsNew`), `tests/unit/files/import-model.test.ts` (units, size, target, content, report), `tests/unit/screens/import-dialog.test.ts` (the drawn window), `tests/unit/model/meshes-shapes.test.ts`, `tests/unit/files/file-service.test.ts` and `files-ipc.test.ts` (`importOnly`).
 - E2E: `tests/e2e/specs/cad-import.spec.ts` (STEP and 3MF through the open path, STEP in inches, STL without a unit, extension and unreadable file, dropping onto the window), `tests/e2e/specs/mesh-import.spec.ts` (mesh files through the window); the helpers are in `tests/e2e/support/import.ts`.
-- **Open:** `iges_source.cpp` and `fault_guard.cpp` have only a simple branch on Linux (FIFO, no catching of signals), both untested. The STEP parser does not react to cancel. Later operations on a crafted shape file can still crash the sandboxed engine (then the restart applies). The base step has no symbol and no dialog of its own yet; there is no reimport. Parts that occur several times become separate components: the document has no linked occurrences. “Open” asks about unsaved changes before the file window comes, even when an import file is chosen afterwards; the window then does not ask again (`confirmed`).
+- **Open:** `iges_source.cpp` and `fault_guard.cpp` have only a simple branch on Linux (FIFO, no catching of signals), both untested. The STEP parser does not react to cancel. Later operations on a crafted shape file can still crash the sandboxed engine (then the restart applies). The base step has no symbol and no dialog of its own yet; there is no reimport. Parts that occur several times in a STEP file become occurrences when the nesting is kept (52.6); in IGES and 3MF files, with the nesting dissolved and with too many places or levels they become separate components. “Open” asks about unsaved changes before the file window comes, even when an import file is chosen afterwards; the window then does not ask again (`confirmed`).
 
 ## 50.7 The window “Import”
 
@@ -4482,6 +4522,26 @@ OCCT looks for files of its own that this program neither ships nor needs: messa
 `hc::kernel::keepKernelFromFiles` (`engine/src/kernel/kernel_files.*`) removes them from the process environment at the start: every variable that begins with `CSF_`, and `CASROOT` (Windows does not tell names apart by case), in the C runtime's copy and in the process environment. Then it registers the messages the kernel would otherwise load from a missing file (`XSTEP_1`, `ShapeFix.FixSmallSolid.MSG0`); they are only its own protocol lines, which the program shows nowhere. It is called once in `main_native.cpp`, before the first use of the kernel and before other threads exist. Every other variable stays, also one with a similar name.
 
 Test: the last case in `engine/tests/unit/exchange/external_references_test.cpp` (the variables are gone, others stay, no message file is missing).
+
+## 50.11 Inserting a project as a component
+
+**File › Import…** and dropping a file take a `.hcube` file too. The open window names it in its filter only with `importOnly`; `IMPORT_FILE_EXTENSIONS` does not include it, or **Open** would read a project as an import file. `ImportDialog.tsx` reads it with `FileFlow.readProject` (the same path and the same errors as opening, older formats are upgraded) and shows the parts from `ImportProject.tsx`. The document format does not change.
+
+**Three layers:**
+
+- `document/renumber.ts`: `renumberDocument` is a pure function. It walks the document by its **schema**, not by its text: every text field has a role (`fieldRole`: id, component, material or appearance, name with ids inside, formula, text). A field without a role throws, and a test goes over all text fields of the schema. **A new step kind with a new id field makes this test fail until the field is in `ROLES`.** The occurrences of the file (52.5) come along: what lay in its top component lies in the new one afterwards.
+- `files/insert-project.ts`: `planInsertProject` builds the new document or names the reason why it cannot be done (`InsertRefusal`). A pure function too. The part from a file (52.17) uses its two halves as well: `embedProject` adds the content, `settledPlan` does everything the store would do with the commit and checks the result.
+- `files/insert-project-run.ts`: `insertProject` lets the engine build the result once as a preview and takes it over only if the engine accepts the document. It is **one** commit, so one undo step.
+
+**A mark instead of a higher number.** Every id gets the same mark between its letter and its number (`markOf`: a number from `nextId` in the letters a to y, with `z` at the end). The engine orders names as text and by letter and number, and the names and directions of edges depend on that order. A mark at the same place leaves both orders as they are, so the same geometry with the same names is made. A higher number would not do that: `f9` and `f10` change places as `f109` and `f110`. Dimensions keep their form `d<number>`, because formulas name them that way, and get new numbers.
+
+**What other code may rely on:** Everything inserted lies under exactly **one** new component. It is closed: no step in it refers to anything outside, and nothing outside refers into it. Tests check both.
+
+**Rules.** Steps go where a new step would go (`insertionIndex`); if the rollback marker stands inside a group, they join it. What stands behind the marker of the file comes in suppressed. Parameter names that are taken get `_2`, `_3`; formulas follow through `renameInText`. If the length units differ, `withUnitsWritten` makes the formulas independent of the document unit: bare numbers get the unit, and a rounded length becomes a rounded number (`round(a)` becomes `round(a / 1 mm) * 1 mm`), because `round`, `floor` and `ceil` round lengths in the document unit. Angles are always rounded in degrees and stay. If a formula gets longer than allowed by this, the file is refused with the name of the formula. Only materials and appearances that are used come along, equal ones are shared. Mesh and shape files are named by their checksum and need no new names. Parts from files inside the file stay parts of their files (52.17); their `folder` goes, and their materials are never shared. Settings, views and analyses are not taken over; selection sets only as long as the document has at most 100. Checked before any change: depth, number of materials and appearances, size of the history, entries of the project file, size of the mesh files, the document check and all formulas.
+
+**Older program versions** with the same file format open and compute such a document correctly. Only single curves of inserted sketches cannot be clicked in the view there, because the number behind the mark is not read.
+
+Tests: `tests/unit/document/renumber.test.ts`, `tests/unit/files/insert-project.test.ts`, `tests/unit/engine/insert-project-engine.test.ts` (the published parts, every step kind and older formats into an empty document, twice and into itself, against the real engine), `tests/e2e/specs/insert-project.spec.ts`.
 
 
 # 51 3D printing: 3MF to the slicer
@@ -4548,7 +4608,7 @@ A second `print-send` of the same window while the first runs is refused.
 
 | Code | Case |
 |---|---|
-| `HC-PRINT-001` to `-005` | Writing into the cache folder: no space, no permission, invalid path, file in use, other reason (mapped from `HC-FILE-010` to `-014` of `classifyWriteError`; `EPERM`/`EBUSY` on a file that already exists is “in use”: the slicer holds the last file open) |
+| `HC-PRINT-001` to `-005` | Writing into the cache folder: no space, no permission, invalid path, file in use, other reason (mapped from `HC-FILE-010` to `-014` of `classifyWriteError`; when the slicer holds the last file open, that is “in use”) |
 | `HC-PRINT-006` | Start failed (program file missing: `ENOENT`, or `spawn` refuses); the file is written, the message names both paths |
 | `HC-PRINT-007` | File not built (engine, `meshKey`, too large) or not handed over |
 | `HC-PRINT-008` | “Empty” could not delete everything |
@@ -4574,7 +4634,7 @@ Open: a run with real Bambu Studio, OrcaSlicer and PrusaSlicer (installer folder
 
 # 52 Components
 
-A component is a place bodies and steps belong to. Components form a tree with `root` at the top. They never change the geometry and never the order of the steps: there is one timeline for the whole document. Left out on purpose: several occurrences of one component, a position of its own for a component, and joints.
+A component is a place bodies and steps belong to. Components form a tree with `root` at the top. They never change the geometry and never the order of the steps: there is one timeline for the whole document. A component can lie at several places (occurrences, 52.5); the program has no controls for it yet. There are no joints.
 
 ## 52.1 Data model
 
@@ -4582,7 +4642,7 @@ A component is a place bodies and steps belong to. Components form a tree with `
 
 | Field | Meaning |
 |---|---|
-| `Component.parent` | Id of the component it lies in. Absent: directly below `root`. `root` has none. |
+| `Component.parent` | Id of the component it lies in. Absent: directly below `root`. `root` has none, nor has a component with occurrences (52.5). |
 | `Component.color` | Number of the colour in the colour row of the theme (0 to 63 in the schema, 12 colours in the app). Absent: automatic. The document never holds colour values. |
 | `Component.hidden` | `true`: the eye of the component is off. It hides everything in it and below it; the eyes inside stay as they are. |
 | `Body.place` | Place of the body among the bodies of its step, from 0 (52.2). |
@@ -4590,7 +4650,7 @@ A component is a place bodies and steps belong to. Components form a tree with `
 
 The rules are checked by `componentProblems` (`app/src/document/components.ts`) and by `checkComponentTree` with `checkBodyPlaces` (`engine/src/model/document.cpp`): known parents, no circle, at most `maxComponentDepth` (32) levels below `root`, every step in a known component, complete places. Equal names among siblings are refused by the commands only, not by the check of the file.
 
-`app/src/document/components.ts` answers every question about the tree: `childrenOf`, `componentPath`, `subtreeIds`, `bodiesInSubtree`, `stepsInSubtree`, `componentOfBody`, `hiddenComponentIds`, `hiddenBodyIds`, `componentColors`. `component-steps.ts` beside it tells which components a step touches (`componentsOfStep`) and which bodies it is there for (`servedBodies`).
+`app/src/document/components.ts` answers every question about the tree: `parentOf`, `childrenOf`, `componentPath`, `subtreeIds`, `bodiesInSubtree`, `stepsInSubtree`, `componentOfBody`, `hiddenComponentIds`, `hiddenBodyIds`, `componentColors`. `component-steps.ts` beside it tells which components a step touches (`componentsOfStep`) and which bodies it is there for (`servedBodies`).
 
 **A component as a target means the whole subtree.** Transparency, material, the eye of the bodies, isolating, copying, removing and the analyses mean the component and everything below it; `root` is therefore the whole document. Whether a body is shown is always answered by `hiddenBodyIds`, never by `Body.visible` alone.
 
@@ -4627,11 +4687,545 @@ When a deleted component holds a single copy of a pattern that also makes bodies
 
 **“As a new component” in the dialogs.** The box and its name are one field of the frame (`NewComponentRow` in `ui/feature-dialog/fields.tsx`), placed under the result by the frame itself. The state is in `steps/common/use-new-component.ts`; the editor commits through `commitStep` (`model/new-component.ts`), which runs `withNewComponent` (`model/component-edit.ts`) on the finished document, so step, sketches only it needs, bodies and component are one undo step. The `*.create` commands take the same as the optional parameter `newComponent`. A step that makes no new body, or an edited one, is refused. When a body is split, only the pieces split off go along. `tests/unit/engine/new-component-engine.test.ts` runs it for every kind that makes bodies.
 
-Refusals have `code: "refused"` and the reason in `details.reason`: `root`, `name_empty`, `name_tooLong`, `name_control`, `name_duplicate`, `cycle`, `too_deep`, `formula_in_use`. Unknown ids are `not_found`.
+Refusals have `code: "refused"` and the reason in `details.reason`: `root`, `name_empty`, `name_tooLong`, `name_control`, `name_duplicate`, `cycle`, `too_deep`, `placed` (the component has occurrences), `formula_in_use`. Unknown ids are `not_found`.
 
-## 52.5 Tests
+## 52.5 Occurrences: one component at several places
 
-`tests/unit/document/components.test.ts` (tree, check, places, the version for the engine, colours), `tests/unit/commands/component.test.ts` (commands, refusals, one undo step each), `engine/tests/unit/features/components_test.cpp` (the check of the engine) and `tests/unit/engine/component-bodies-engine.test.ts`: pattern, mirror, move with copies and split with bodies in two components against the real engine. After every change each body still has its name, its volume and its place.
+Without occurrences a component lies once in the space of the component around it and shares its coordinate system. With its first occurrence it gets a **space of its own**, shared by everything below it: its geometry is computed once, in its own coordinates, and stands at every place. The types are in `protocol/parts/document/occurrences.json`.
+
+| Field of `Occurrence` | Meaning |
+|---|---|
+| `id` | Starts with `i`; without `/` and `@`, because a place is written as a path. |
+| `component` | The component that lies here. Never `root`; it has no `parent` then. |
+| `in` | The component it lies in here. A component, not an occurrence: what lies in an assembly that is used twice is in both. |
+| `place` | Where it lies in `in`: `move` (mm) and `turn` (a quaternion of length 1). A point p lies at `move + turn · p`. Absent: neither moved nor turned. |
+| `name` | Absent: the name of the component with a number, "Bracket:1", "Bracket:2", in the order of the list. |
+| `hidden`, `fixed` | Eye off; stands still. Only with `true`. |
+| `explode` | Offset of the exploded view set by hand (52.13): `{x, y, z}` in mm, in the space of `in`. Absent: none. |
+
+`app/src/document/occurrences.ts` is the one place for this, pure functions only: `hasOwnSpace`, `spaceOf` and `spacesOf`; `expandPlaces` (every place with its path "i7/i3" and where it lies in the document, computed with `assembly/placement.ts`) and `countPlaces` (the same number without laying them out); `occurrenceNames`; `closednessOf`; and the changes `giveOwnSpace`, `takeOwnSpace`, `addOccurrence`, `removeOccurrence`, `changeOccurrence`, which give a new document or the reason of a refusal. In the tree (`components.ts`) a component with occurrences stands once, at its first one (`parentOf`); depth, circles and deletes count all of them (`containersOf`, `containmentOf`, `isWithin`, `goneWith`).
+
+**No step connects two spaces.** Only a **closed** component gets a space of its own: no step in it uses anything outside, none outside uses anything in it. `closednessOf` names the steps that hold it (`holding`) and the smallest set of components that is closed together (`together`; `null` when `root` would have to be in it). Formulas and parameters are numbers and hold in the whole document. A place is no step of the timeline, and no step sees what it moves.
+
+**Rules of the check.** `occurrenceProblems` (`app/src/document/occurrence-rules.ts`) and `checkOccurrences` (`engine/src/model/occurrences.cpp`) check the same with the same sentences: known components, never `root`, no `parent`, a turn of length 1 (within 10⁻⁶), a move within the limits of the model (`limit_exceeded`), no circle, at most `maxComponentDepth` levels on the longest way, at most `maxOccurrencePlaces` (10,000) places and as many bodies shown, and every step with everything it needs and makes in one space. For that the check asks each step kind what it depends on (`stepNeeds`, `FeatureKind::needs`); a new kind needs nothing of its own. Places are counted without laying them out and with an upper limit, and walked with lists instead of calls: thirty levels with three occurrences each are refused at once. Because the document store checks every `commit`, the rule of the spaces holds for every new step too.
+
+**Both checks read one list:** `tests/fixtures/engine/occurrence-cases.json` (a base document, and for each case a change and the expected sentence). A new rule gets its cases there.
+
+Occurrences are no input of the engine: `withoutComponents` takes them away and sets `format` to 4, so no change of them changes a key or sends a request. Deleting a component takes its occurrences and those in it along; what also lies elsewhere stays there. Dissolving works only with exactly one occurrence that is neither moved nor turned, because the content would lie elsewhere otherwise.
+
+**In the 3D view** (`app/src/viewport/`) everything is shown at every place of its space.
+
+| File | Job |
+|---|---|
+| `screens/main/scene-places.ts` | `scenePlaces(doc)`: at which places a body, a step or a component is shown, which space it lies in and which eyes are off (that of an occurrence hides its place, that of a component all of them). Also the places an isolation leaves. |
+| `viewport/scene-id.ts` | The id in the view: `b12@i7/i3`, or plain `b12` in the space of the document. `SceneId` is no string for the compiler, so none gets into a step, a command or the engine. Only this file puts id and path together or takes them apart. |
+| `viewport/document-view.ts` | `DocumentView`, the view in the ids of the document: what goes in goes to every place (`placed-content.ts`), what comes out is named without its place, with points in the coordinates of its space. Steps and analyses use it; the selection of the window uses the view below it (`scene`) and so knows which place was clicked. |
+| `viewport/placed-frame.ts` | The view of a placed part: ray, camera, section plane and viewer go into the coordinates of the part, hits come back. |
+| `viewport/three-mesh-share.ts` | `SharedMeshes`: bodies with the very same arrays draw the same buffers; the last one frees them. Edges and outlines share theirs the same way (`LineLayer.sharing`). |
+
+- **One mesh, a placement per place.** `BodyData.at` is where the arrays lie in the world. Picking, frames, snap points, the section and its caps, the outline and the highlights work in the coordinates of the part; nothing turns the points of a mesh. Only three things do: a chunk (42.7), whose bodies share one buffer, the displays of an analysis, and the curves of sketches and construction geometry, which are small.
+- **What already names its place stays there.** What the checks draw for one place comes under the scene id and in the coordinates of the document; `placesOf` (`screens/main/scene-places.ts`) gives it exactly one place without a placement, also while a command works in another own space, and hides it with its place.
+- **Moving without the document.** `DocumentView.showMoved(places by path)` or `Viewport.setLivePlacements(placements by scene id)` draw places somewhere else for the moment, with everything that lies in them; `null` puts them back. No vertex and no index buffer is written while it lasts. A part in a chunk leaves it at the first step, which makes that chunk once more, and joins again at rest. `Viewport.setLiveFades(shares by id)` draws bodies fainter for the moment in the same way: the share (0 to 1) holds for faces and lines and is multiplied with the body's own opacity; at 0 the body is gone, for shadows and picking too. `null` and `setBodies` take both back.
+- **What a step takes lies in its own space.** The rule stands in two places, one per source: `DocumentView.setRoom` for everything picked in the view (the window sets it while a step, a sketch or the choice of a plane runs; the view then neither hovers nor picks anything else), and `bodiesBefore(doc, featureId, newIn)` in `document/extrude-input.ts` for everything chosen from the document, in dialogs and in commands. `newIn` is the component a new step goes to; dialogs get it from `useNewStepComponent`. What is selected when a function starts goes through `withinSpaceOf` (`useSelectionForSteps`). The origin planes belong to the space of the document.
+
+## 52.6 Computing and files with places
+
+Everything that computes with more than one body takes **a body at a place**: `PlacedBody` in `app/src/assembly/placed-bodies.ts`, the id, the path and where it lies. `placesOfTarget` gives those of an analysis entry, `placesOfBodies` those of bodies (with or without the hidden ones, or only those in a component), `placedKey` the name `b1@i7/i3`, `placedName` the one for people ("Plate (Bracket:2)"). Without occurrences every body is there once without a place, and every command, key and file is the one it was.
+
+**Commands.** `inspect.measure` has `aAt` and `bAt`, `inspect.interference` and `inspect.sectionProperties` have `at`, one place per entry of `bodies`; a body can then be named once per place. `interferenceResult` names the entries of a pair (`aEntry`, `bEntry`). A place has the shape of `Occurrence.place`; `engine/src/model/placement.cpp` (`locationsOf`) checks it, and the engine only gives the shape another location (`Moved`), so nothing is computed anew. The same body twice at the very same place overlaps with its whole volume. The limit of pairs counts entries.
+
+- **Overlaps** (`analyses/interference`): every place against every other one, also of the same part. The key of the request holds the places, so an answer is not used after a move.
+- **Section:** the areas name the body at its place. A cut of everything leaves nothing out, whatever is shown later.
+- **Centre of mass:** no request. `placedPart` (`model/mass-combine.ts`) moves the centre of a part and turns its tensor, R · I · Rᵀ.
+- **Measure tool:** a pick remembers its path; geometry in coordinates (an axis, a sketch line) is moved by the app, a body by the engine. Nothing of it is stored in the document.
+- `assembly/scene-adapter.ts` is the only file that knows how the view names a place (52.5): the id something is drawn under, the mark at one place, the place of a click.
+
+**Export.** `ExportBody.at` places a body, `ExportComponent.at` a component in the one it lies in. `ExportComponent.of` says what it is a place of: entries with the same text and the same content are one part. `placeName` is the name of the place.
+
+| Format | What is in the file |
+|---|---|
+| STEP | Each part and each assembly once, with one `NEXT_ASSEMBLY_USAGE_OCCURRENCE` per place, its location and its name |
+| 3MF | Each object once, a `transform` in the `component` or the `item` per place; also for the slicer, where nothing is nested |
+| STL, OBJ, IGES | A moved copy per place; OBJ groups have the name of the place |
+| DXF | The sketch in its own coordinates, so a place changes nothing |
+
+The file has the places that are shown; a body that is shown nowhere and was chosen all the same goes in at all of them. At most `maxOccurrencePlaces` entries. `triangleCount` counts a 3MF object once, in STL and OBJ every copy.
+
+**Import of STEP.** `cad.read` with `places: true` reads a part that is there several times once: `components` has it once without `parent`, `occurrences` has its places, `spaces` one shape file for each part with places and one for the rest. A place that is mirrored or scaled is no placement and comes as a body of its own, as ever. `withPlaces` (`files/import-model.ts`) asks for it when the file repeats parts and its nesting is kept; the import then makes one base step per part, in one group. A document that would have too many places or levels is imported without occurrences.
+
+**Refusals.** `screens/main/occurrence-text.ts` has a sentence for every `OccurrenceRefusal`, with what the user can do (`steps.occurrence.*`, six languages).
+
+Tests: `tests/unit/assembly/placed-bodies.test.ts`, `tests/unit/engine/placed-engine.test.ts` (against the real engine, among them a turned part beside the same part really turned by a step, and twenty places through a STEP file and back), `engine/tests/unit/inspect/placed_bodies_test.cpp`, `engine/tests/unit/export/placed_export_test.cpp`, `tests/unit/screens/occurrence-text.test.ts`.
+
+## 52.7 Tests
+
+`tests/unit/document/components.test.ts` (tree, check, places, the version for the engine, colours), `tests/unit/commands/component.test.ts` (commands, refusals, one undo step each), `engine/tests/unit/features/components_test.cpp` (the check of the engine) and `tests/unit/engine/component-bodies-engine.test.ts`: pattern, mirror, move with copies and split with bodies in two components against the real engine. After every change each body still has its name, its volume and its place. Occurrences: `tests/unit/document/occurrences.test.ts`, `tests/unit/model/occurrences-edit.test.ts`, `engine/tests/unit/occurrences_test.cpp` and `tests/unit/engine/occurrences-engine.test.ts` (600 randomly changed documents, the app and the real engine say the same). In the view: `tests/unit/viewport/{scene-id,placed-frame,placed-picks,document-view,mesh-share}.test.ts` and `tests/unit/screens/scene-places.test.ts`; E2E `viewport-placed.spec.ts` (picture, picking and frames against the same parts with moved points, uploads during a move) and `component-places.spec.ts` (in the whole program).
+
+## 52.8 Solving joints
+
+A joint is a frame on each of two parts and a type that says what may move between them: rigid, revolute, slider, cylindrical, pin-slot, planar, ball. The place of B follows from that of A: place A · frame A · flip · (offset and angle, or the kept position) · motion(values) · inverse of frame B. This section describes the calculation; how joints are stored in the document is in 52.10.
+
+**Who calculates.** `solveAssembly` in `app/src/assembly/solve.ts` is the one place. When the joints form no loop, `solveTree` (`tree.ts`) places the parts one after the other, at once and without the engine. Every group with a loop, and the group something is dragged in, goes to the engine as `assembly.solve` (`solve-request.ts`); a group ends at parts that stand still. The result `AssemblyAnswer` is the same in both cases: places, values, limits that were reached, degrees of freedom and the status.
+
+| `status` | Meaning |
+|---|---|
+| `solved` | Everything holds, every wanted value is reached. |
+| `redundant` | The same, but the loops have more equations than they need without contradicting themselves. No error: every flat four-bar linkage is like this. |
+| `unreachable` | Everything holds, a wanted value is not possible; `unreached` says how far it got. |
+| `contradictory` | `conflicting` names joints that do not fit together. Leave out any one of them and the others fit. The parts of this group stay where they were. |
+| `unfinished` | The limit of steps came first. The places are valid or those of the request. |
+
+**The calculation** (`engine/src/assembly/`, Eigen only). Every part that is not fixed has six unknowns and every joint brings its own equations, the rigid one its six as well. Lengths are divided by the size of the group, so millimetres and radians weigh about the same, and every group is calculated near its parts and not at the origin of the document.
+
+| File | Job |
+|---|---|
+| `request.cpp` | Checks the request and sorts it by ids. That is why the order of the lists does not change a single bit. |
+| `loops.cpp` | Which joints are in loops, and which loops do not depend on each other (blocks). |
+| `joint_equations.cpp` | The equations of the seven types, their derivatives, the limits and reading the values. |
+| `block_cholesky.cpp` | Solves the sparse system of equations in blocks of 6 × 6. |
+| `group_solver.cpp` | `fit` (Levenberg-Marquardt), `drive` (changes values in small steps), `drag` (a point follows a target). |
+| `rank_check.cpp` | Counts the independent equations and the motions that are left. |
+| `solve.cpp` | The sequence, the search for the contradiction, the degrees of freedom, the answer. |
+
+- **Start and branch.** It begins at the present places, and every step is the smallest movement that is enough. `drive` turns at most 0.1 rad a step and goes on in the direction of the last one; when the result is off that, the step does not count and is quartered. So a four-bar linkage does not jump to its other position. When it starts exactly where the two positions meet, the joints do not determine the direction.
+- **Dragging.** The point comes as near to the target as the joints let it; after every step they hold again. A limit stops the movement or lets it slide along. While dragging, send `diagnose: false` and set a `supersedeKey`.
+- **What is in no loop** keeps its values and goes along. Places that are right already come back with the same numbers.
+- **Limits.** `maxAssemblyParts` (500) and `maxAssemblyJoints` (1000) a request, 20,000 steps, can be cancelled at any time. Above 200 parts in a single block the degrees of freedom are not counted.
+
+**A new joint type** needs an entry on both sides: `joint-types.ts` and `joint-motion.ts` in the app, `infoOf` in `joint_equations.cpp`, and the protocol (`AssemblyJoint.type`). The tests go through all types.
+
+Tests: `engine/tests/unit/assembly/` (four-bar linkage, slider-crank, parallelogram and Bennett linkage against their formulas; derivatives against differences; contradictions, limits, dragging, random input), `tests/unit/assembly/solve.test.ts` (who calculates) and `tests/unit/engine/assembly-engine.test.ts` (trees the same both ways).
+
+## 52.9 Editing a part at its place
+
+The active component can be active at one of its places: `activePlace` in the document store (`document/active-place.ts`), a path such as "i3/i4". It is window state, never part of the document, and no step for undo. If the path no longer fits after a change (place deleted, component dissolved), the first place of the space or the assembly applies.
+
+**The view computes in the coordinates of the part.** `ScenePlaces.view` (`screens/main/scene-places.ts`) names the path, the placement `at` and its inverse. Everything else is drawn relative to it (`placed-content.ts`); the origin belongs to the space of the view. So sketch, projection, previews, handles, dimensions, snap points, construction geometry and 3D curves are right without any step knowing a placement: they compute in the coordinates of their space, and those are the view's.
+
+- **No jump.** `DocumentView.setPlaces` calls the view's `changeFrame(at, sky)`: camera, pivot, start direction and the view history are converted (`viewport/view-frame.ts`: `viewIn`, `poseIn`, `startDirectionIn`), so the picture stands still. A placement without a turn does not change the angles, not even in the last digit.
+- **Light.** `setSky(turn)` turns sky and environment along; the light keeps coming from above in the document. With a turned placement the ground lies under the bodies that are not pale.
+- **Document coordinates.** What is stored in the document or applies across parts goes through `inDocument(viewport)`: named views, start view, camera bridge, measuring, section plane (an origin plane chosen in the part is stored as a free plane), interference, the displays of the analyses. The camera before a sketch (`viewBeforeSketch`) is in document coordinates too.
+- **Size of construction geometry.** `constructionPickablesOf` measures planes, axes and coordinate systems only against the bodies of their own space; a part placed far away does not make them huge.
+- **Pale** is what does not lie under the active place. While a step of another space is edited, that space applies (`roomOf = editingFeature?.component ?? stepIn`).
+- **Picking.** `setRoom` allows only the own space (`liesInRoom(ref, room, places)`) and, when that is the space of the view, only the active place: the same part at its other places is pale like any other. `pickAnywhere(x, y)` also names what the rule leaves out: `{ ref, path, shown, foreign }`. It is for looking only, never for a step.
+
+**Copy from another part.** `model/sketch-foreign.ts`: `withForeignCurves(doc, source, frame)` builds a trial document with three steps at the sketch's index that are never stored: a copy of the body, moved with a free matrix so the sketch plane becomes XY; the sketch with the projection; the removal of the copy. The curves come into the sketch as its own fixed geometry (`SketchEditor.copyForeign`), without a reference to the source. Rational curves are refused with `copyRational`, as when breaking a link. Only the **Project** tool offers other parts, whole bodies not.
+
+**Limits.** Draft and accessibility directions are not converted between spaces. Zebra and environment pattern may shift when the placement changes. After free orbiting in a slanted part the assembly may appear slanted afterwards; the start view levels it.
+
+Tests: `tests/unit/viewport/view-frame.test.ts`, `tests/unit/viewport/document-view.test.ts`, `tests/unit/screens/scene-places.test.ts`, `tests/unit/sketch/foreign-copy-engine.test.ts` (against the real engine: the copy stays when the source changes), `tests/e2e/specs/edit-at-place.spec.ts` (switching without a jump, a sketch in a turned place against a computed placement, copy) and `tests/e2e/specs/edit-at-place-kinds.spec.ts` (every step kind in a turned place against the same document without places; other parts cannot be chosen in any dialog), both on both graphics ways.
+
+## 52.10 Joints in the document
+
+A joint (`Joint`) is a joint of 52.8 that is stored in the document: two sides on two different parts of one space, a kind, the side that moves, and the values it stands at. The types are in `protocol/parts/document/joints.json`; the list is `HalfCubeDocument.joints` (at most `maxDocumentJoints`, 10,000). With it the document has format 6 (3.14).
+
+| Field of `Joint` | Meaning |
+|---|---|
+| `id`, `name` | Id with `j` from `nextId`; name of the joint, unique in the "Joints" folder of a component (like steps, ignoring case). |
+| `in` | The component whose folder holds the joint. It works in the space of that component (`spaceOf`); any component may hold it. |
+| `kind` | `rigid`, `revolute`, `slider`, `cylindrical`, `pinSlot`, `planar`, `ball`, as `AssemblyJoint.type`. Rigid is solved like every other kind. |
+| `a`, `b` | The sides (`JointSide`): `path`, the occurrences from the joint's space down to the part (empty: the space's own geometry, which stands still), `ref`, a `GeomRef` on that part in its own coordinates, and optionally `x`, the direction X of the frame, so it never turns about its axis later. |
+| `moves` | `a` or `b`: which part jumps when the joint is made. After that the direction only matters when no side is fixed. |
+| `flip`, `offset`, `angle` | The second position (Z axes facing each other, Tab key), offset along Z in mm and angle about Z in degrees. |
+| `asBuilt` | As built: the place of frame B in frame A when the joint was made (the form of `Occurrence.place`). Excludes `offset` and `angle`. |
+| `values` | Where the motion stands, as many values as the kind has (0, 1, 1, 2, 2, 3, 3), lengths in mm, angles in degrees; for the ball the turn as axis times angle in degrees. |
+
+**A reference never names a part at its first position.** A side names geometry only through its path: the part it lies on, and in it the geometry in that part's coordinates. What would be a reference into another space is no reference but "reference missing" (see below). So no joint ever reads another part where it was first built.
+
+**Rules of the check.** `jointProblems` (`app/src/document/joint-rules.ts`) and `checkJoints` (`engine/src/model/joints.cpp`) check the same with the same sentences: format 6, at most 10,000 entries, a non-empty id, the number of values per kind, finite numbers, `asBuilt` not together with `offset` or `angle`, a turn of length 1, `x` not zero, lengths within the model limits (`limit_exceeded`), a known component in `in`, a path of at most `maxComponentDepth`, every occurrence of the path in the space before it, and the two sides on different parts (not both on the space's geometry either). Neither checks whether the geometry is there: that depends on the last rebuild. Both read `tests/fixtures/engine/joint-cases.json`.
+
+Joints are no input of the engine: `withoutComponents` takes them out, so none of their changes changes a rebuild key.
+
+**What happens to them** (`app/src/document/joints.ts`):
+
+| Change | Joints |
+|---|---|
+| An occurrence or a component goes | Every joint whose path or folder then points at nothing goes with it (`settleJoints`, in `withOccurrences` and at every `commit` of the store). |
+| Own space given / taken | `jointsWithOwnSpace` puts the new occurrence into every path that leads into it; a joint with both sides inside moves into the new space. `jointsWithoutOwnSpace` takes it out again. Nothing moves. |
+| Component dissolved | Its folder goes to the component above (`withJointsMoved`). |
+| Project inserted | The joints come along, renumbered (`renumber.ts`: `path` is a list of ids). |
+| Part copied | Only joints entirely in the copy come along; one to anything outside stays with the original. Another occurrence (Ctrl + V) shares the joints in it by itself. |
+
+**From reference to frame** (`app/src/assembly/joint-frames.ts`). `lookUpSide` walks the path and reads the geometry from the last rebuild in the coordinates of its space: origin, construction step (`StepStatus.datum`), coordinate system (`StepStatus.frame`), planar face (`FacePlane`), straight edge (middle and direction), corner, sketch point and curve (a line as an axis, circle, arc and ellipse at the centre about the sketch normal). The centre and axis of a curved face or a circular edge are asked of the engine by `resolveJointFrames` (`inspect.measure`), once per body, `meshKey` and name (`ExactCache`). The occurrences after the first carry the frame into the part's coordinates. `doc-vectors.ts` converts `{x, y, z}` and tuples.
+
+A reference without a frame is `lost` with a reason: `missing` (not in the rebuild), `ambiguous`, `otherSpace`, `unsuitable` (3D curve, free-form face, mesh body) or `path`. Its joint is not applied and its parts stay where they are; nothing is guessed.
+
+**Applying** (`app/src/assembly/apply-joints.ts`). `applyJoints` makes one assembly per space: the occurrences of the space and its own geometry as a fixed part with the id of the space's component. A fixed occurrence is an anchor. Degrees become radians here and only here. Every assembly goes through `solveAssembly` (52.8): the app computes trees, the engine loops. Outside a loop a joint always stands at its values; in a loop the loop gives them, starting from the current places, because the stored values of a loop only agree as far as the last solve left them. Only a joint just made or changed with given values is driven there (`drive`). The answer gives per joint `applied` (with values), `lostReference` (with side and reason), `conflicting` or `skipped`; `withJointResults` writes new places and, for loops only, new values. The stored place of a led part is only the last one; `followJoints` (`model/joint-edit.ts`) computes it again after a rebuild, so a changed dimension takes the parts along.
+
+**Editing** (`app/src/model/joint-edit.ts`). `addJoint`, `changeJoint`, `renameJoint` and `removeJoints` are one undo step each. Making and changing move the part in the same step; they wait for the frames and write only if the document did not change meanwhile (`changed`). A side without a frame refuses a new joint (`lost`). "As built" (`asBuilt`) stores `asBuiltResidual` of the current places; nothing jumps. A side without `x` gets that of its current frame when the joint is made. Commands, error texts, the folder in the tree and the signs in the view are in 52.11.
+
+Tests: `tests/unit/document/joints.test.ts` (cases, format, round trip, spaces, deleting, inserting, copying), `tests/unit/assembly/joint-frames.test.ts` (every reference kind, paths, exact geometry, lost references), `tests/unit/assembly/apply-joints.test.ts` (cabinet door on two hinges, drawer on two slides, changed dimension, missing reference, undo), `engine/tests/unit/joints_test.cpp` and `tests/unit/engine/joints-engine.test.ts` (400 randomly changed documents, project file, the loops of the cabinet door in the real engine).
+
+## 52.11 The user interface of joints
+
+The tool **Connect** (group "Assembly", symbol `fnJoint`) is a command without a step kind, like Measure: `app/src/steps/joint/ui.tsx` registers it with `defineStepUi`, `screens/main/toolbar/joint.ts` adds the button. Fixed rules: a joint only comes from two clicks and "Connect", never on its own; the preview shows exactly one position, Tab switches to the other; rigid joints are solved like all others, parts are never merged; there are no colours per rigid group.
+
+| File | Task |
+|---|---|
+| `steps/joint/pick.ts` | `jointPick`: a click as a side (`JointSide`) in the space of the active component. Flat and round faces, straight and round edges, vertices; free-form faces, 3D curves and mesh bodies are `unsuitable`, what lies outside is `outside`. `pairOf`: the first point moves; if its part is held, the other one comes (`moves: "a"`). |
+| `steps/joint/session.ts` | State of the window (`JointToolSession`): kind, two points, position, "As built", preview. `requestOf` turns it into a `NewJoint` (a = point it goes to, b = point on the moving part). |
+| `steps/joint/JointWindow.tsx` | The small window with the corner tab: kind (three large, four under "More" with one sentence each), two steps, one line for hints and reasons (room for two lines so nothing jumps), buttons. |
+| `steps/joint/texts.ts` | The reasons of `JointRefusal`, `LostReason` and `NameError` in words. |
+| `commands/builtin-joint.ts` | `joint.create`, `joint.rename`, `joint.delete`; `uniqueName` adds a number to a name that is taken. Refusals come as `fail` with `details.refusal`. |
+| `model/joint-edit.ts` | `previewJoint` works out the position without a step; `modelJointSolver` gives the command the engine. |
+| `screens/main/use-joints.ts` | `useJointsInView`: after every finished rebuild `followJoints`, without an undo step; the view draws the parts at these places, the states go to the tree, the frames to the signs. |
+| `screens/main/tree-model.ts`, `TreeDocumentRow.tsx`, `JointsNode.tsx`, `use-joint-rows.tsx` | The folder `folder:joints` of each component after its parts (folded with a count), rows `joint:<id>` with the symbol of the kind, trouble ("Reference missing", "Does not fit") or value (52.12), context menu, F2, Del with a question. |
+| `screens/main/joint-signs.ts`, `JointSigns.tsx` | The signs in the view: at the point of side a (if it is lost, side b), in screen lengths. Quiet: ring, dot and short axis; clear on hover or selection: card with symbol, whole axis, arc or arrows. A click chooses the row. |
+
+Making a joint is one undo step (joint and jump together). Esc, right-click and "Cancel" end the tool, the preview (`viewport.showMoved`) goes away. Enter connects, also when the focus is on "Other position" or "As built"; Space toggles those two. Error code: `HC-MAIN-053`.
+
+Tests: `tests/unit/steps/joint-tool.test.ts` (click, pair, steps, request, preview, name, folder, signs), `tests/e2e/specs/joints.spec.ts` (door with Turn, Tab, undo, drawer with "As built", cancel, "More", "Reference missing", rename, delete, save and open; both graphics paths), manual figures `tests/e2e/specs/manual-screenshots-joints.spec.ts` with the bedside cabinet of `tests/e2e/support/manual-device.ts`.
+
+## 52.12 Moving parts
+
+A chosen joint (row in the browser, sign in the view or a part it moves) gets a bar at the top left and, in the view, its way with two diamonds for the limits. Fixed rules as in 52.11: purely geometric (no mass, no force), exactly one position, at a limit the part stops; nothing happens on its own.
+
+**Document** (`protocol/parts/document/joints.json`, format 6): `Joint.limits?: JointLimit[]` per value `{min?, max?, rest?}` in mm or degrees like `values`, `suppressed?: true`, `hidden?: true` (the sign only), `link?: {joint, ratio}` (follows another joint, `ratio` ≠ 0). Rules in `document/joint-rules.ts` and the same in `engine/src/model/joints.cpp` (`checkLinks`): limits only for kinds with values, `min ≤ max`, `rest` between the limits, lengths at most the size of the model (`model-limits.ts`); a link only between joints with one value (Turn, Slide), without chains and not to itself. `withoutLostLinks` drops links to deleted joints. Shared cases: `tests/fixtures/engine/joint-cases.json`. A suppressed joint holds nothing (`JointState` `suppressed`), its parts stay where they stand.
+
+| File | Task |
+|---|---|
+| `assembly/joint-drive.ts` | The arithmetic without UI: `rangeOf`, `clampToLimits`, `restValuesOf`, `atRest`, `movable`; links: `leaderOf`, `followersOf`, `linkable`, `reachableRange` (the limits of the group together), `drivenValues`; `tidyValue` rounds to 1e-6; `shownRange` (the range of the slider without limits); `storedLimits`. |
+| `model/joint-edit.ts` | `moveJoint`, `restJoints`, `setJointLimits`, `setJointsSuppressed`, `setJointsVisible`, `linkJoint`: one `commit` each, so one undo step, followers in the same step; `previewValues` works out a position without a step. |
+| `model/motion-check.ts` | `checkMotion`: runs a joint from limit to limit (`stepCount`: Turn every 2°, Slide in 60 steps, 8 to 120), asks `inspect.interference` per step and collects stretches per pair. Only pairs whose relative position changes count. Cancellable, the document stays unchanged. |
+| `commands/builtin-joint.ts` | `joint.move` (`values`), `joint.toRest` (`ids`), `joint.setLimits` (`limits`, per value or `null`), `joint.setSuppressed`, `joint.setVisible`, `joint.link` (`follows` or `null`, `ratio`, default 1). Without an engine `unavailable`. |
+| `screens/main/use-joint-motion.ts` | State of the bar: preview while dragging (only one request at a time), write on release or Enter, Esc resets, check, play (there and back, preview only, `requestAnimationFrame`). |
+| `screens/main/JointBar.tsx` | The bar (`joint-bar`): slider and field per value, rest position, check motion, play with From, To and Duration (0.5 to 60 s), progress with Cancel, one line for messages. |
+| `screens/main/joint-motion-marks.ts`, `JointLimitMarks.tsx` | Arc or rail in the space of side a, radius up to the farthest corner of the moving part; diamonds to drag and type, hollow and dashed without a limit. `jointOfPart`: which joint a click on a part shows (side b first). |
+| `screens/main/joint-motion-text.ts` | Numbers with unit and the decimal sign of the language, `readNumber`. |
+| `screens/main/JointLinkDialog.tsx` | The "Link" window: list of the possible joints and ratio. |
+
+In the browser, the row of a joint shows its value instead of the kind when it is not at rest, plus a **Rest position** button and an eye (`hidden`); the context menu has **Suppress**/**Switch on** and **Link …**/**Remove link**. Error codes: `HC-MAIN-053` (a change failed), `HC-MAIN-054` (check motion failed).
+
+Tests: `tests/unit/assembly/joint-motion.test.ts` (limits, rest, link, suppress, eye, rounding, preview, check with a fake engine, cancel), `tests/e2e/specs/joint-motion.spec.ts` (the door opens to the front with positive values, slider, field and limits, check motion finds where it hits the side, rest, play, drawer with check motion; both graphics paths; eye, suppress, save and open; dark picture), manual figures in `manual-screenshots-joints.spec.ts`.
+
+## 52.13 Exploded view
+
+The button **Exploded view** of the view bar pulls everything apart that the active component holds: parts and bodies. It is a view only. Nothing but the matrices of the drawn bodies moves; meshes, document and engine stay untouched. The slider (0 to 1, `t`) is state of the window and no undo step.
+
+**The plan** (`assembly/explode.ts`, without UI, once per state of the document): every thing has a centre, half edge lengths, a parent and is free or fixed. On each level:
+
+- **Without a joint:** 0.6 × (centre − centre of the level). The centre of the level is that of the fixed parts, otherwise that of all. Things with the same centre are lined up along +Z; the fixed or biggest one stays.
+- **With a joint:** away from the partner by 0.6 × (half diagonal of the part + that of the partner); a thing that comes apart itself counts 1.6 times. Chains add up.
+- **Direction of a joint:** slider, cylindrical and rigid along Z of the joint frame, pin-slot along X, planar and ball away from the partner's centre.
+- **Revolute:** the axis counts only when the distance of the part's centre from it is at most `TURN_AXIS_SHARE` = 0.5 times the reach of the part across the axis. A bolt or wheel is at about 0, a door on its hinge at about 1; 0.5 is the middle between them. Otherwise the part moves away from its partner across the axis.
+- **Small on big** (`carriersOf`): what has no joint and is not fixed belongs to a big thing of the same level when its volume is at most `SMALL_VOLUME` = 1/10 of that, its middle edge length at most `SMALL_WIDTH` = 0.4 times as long (a thin board has little volume but is not small), its centre lies outside the other's box along exactly one axis, and the gap is at most its own length. Several: the nearest, then the biggest, then by id. It makes the motion of that thing too (`partner`) and also moves away along that axis, by the overlap of the boxes plus the way a joint would give the two. It does not count for the centre of the level, so the other things come apart as if the handle were not there.
+- **Fixed:** stays, its bodies come apart all the same. A child makes the motion of its parent too.
+
+Nothing checks whether something is hidden or in the way; there is no order and there are no steps. Everything moves at the same time and linearly with `t`.
+
+**Document** (format 7): `Occurrence.explode?` and `Body.explode?`, each `{x, y, z}` in mm for `t` = 1, in the space of the component the thing lies in. A fixed occurrence may have no offset. Rules in `document/explode-offsets.ts` and the same in `engine/src/model/document.cpp` and `joints.cpp`; shared cases in `tests/fixtures/engine/occurrence-cases.json`. A component without a place of its own stores nothing itself; its offset goes to each thing in it. A body has one offset for all places of its component.
+
+| File | Task |
+|---|---|
+| `assembly/explode.ts` | `planExplosion`, `displacementsAt` (slider), `guideLinesOf`, `hangingOn` (what comes along), `jointExplodeAxis`. |
+| `assembly/explode-scene.ts` | `explodeSceneOf`: document, places and boxes of the bodies → plan; `depth` "one" (the first level with several things) or "all"; `draggedOffsets` turns a drag into the stored offset. |
+| `model/explode-edit.ts` | `setExplodeOffsets`, `resetExplodeOffsets`: one `commit` each. |
+| `commands/builtin-explode.ts` | `explode.setOffsets` (`occurrences`, `bodies`, each `offset` or `null`) and `explode.reset`. The slider is no command. |
+| `screens/main/explode-view.ts` | `ExplodeView`: state outside React, so the slider does not redraw the window; gliding (none with reduced motion), `collapse` closes at once. |
+| `screens/main/ExplodePanel.tsx`, `ExplodeHandles.tsx`, `ExplodeStatus.tsx`, `use-explode.ts` | The panel above the bar, the arrows (moving only) with their value, the status line, the wiring. |
+| `viewport/three-guide-lines.ts` | `setGuideLines`: all dashed lines as one layer, one upload per move. |
+
+**Real places:** everything that works with places uses the document, never the view. `buildKeyOf` notices changes of steps, parameters, joints and places and closes the view, as does every function (measuring too), an open sketch, picking a plane, a running motion and activating another component. Analyses, section, sketches, construction, joint signs and limits are off meanwhile, pasting is refused. The origin is off while the slider is above 0 (`isApart`, `use-origin-eyes.ts`); the eyes in the document stay. **Fit all** takes the bodies as they are drawn.
+
+Tests: `tests/unit/assembly/explode.test.ts` (bolt, wheel, door, drawer, handles, bodies, fixed parts, taking along, 300 bodies), `explode-scene.test.ts`, `tests/unit/screens/explode-view.test.ts`, `tests/unit/model/explode-edit.test.ts`, `tests/e2e/specs/explosion.spec.ts` (both graphics paths, 300 bodies without a new model, dark picture). Manual figures in `manual-screenshots-joints.spec.ts`.
+
+## 52.14 Animations
+
+An animation is a named list of moves in time. It never changes the model: a move stores only what moves, when, for how long and where it is at the end. It starts from what holds when it begins. This section describes the document and the commands, 52.15 computing and playing.
+
+**Document** (`protocol/parts/document/animations.json`, format 8): `HalfCubeDocument.animations?: Animation[]` with `{id, name, startView?, moves}`. Every move has `id`, `kind`, `start` and `duration` in whole milliseconds and `even?: true` (at an even speed; gently without the field). Ids carry the letter `z`; animations and moves share the counter `nextId`.
+
+| `kind` | Fields | Moves |
+|---|---|---|
+| `joint` | `joint`, `index`, `unit` (`mm` or `deg`), `to` | a value of a joint |
+| `place` | `part` (occurrence or body), `offset`, `turn` (unit quaternion) | a part no joint leads |
+| `explode` | `to`, `from?` (0 to 1) | the exploded view |
+| `fade` | `target` (occurrence or body), `hidden` | a part or body disappears or appears |
+| `view` | `view` (saved view) | the camera |
+| `turntable` | `by` in degrees | the camera, all around |
+| `text` | `text` | a text at the bottom of the picture |
+
+**Rules of the check.** `animationProblems` (`app/src/document/animations.ts`) and `checkAnimations` (`engine/src/model/animations.cpp`) check the same with the same sentences, only form and limits: format 8, at most 100 animations and 1000 moves per animation, a duration of 0.1 to 60 s, an end after 600 s at the latest, a name of 1 to 80 and a text of 1 to 200 characters (Unicode characters, not bytes), a turn of the length 1, an offset within the model extent, a start view that can be set. Shared cases: `tests/fixtures/engine/animation-cases.json`, read by `tests/unit/document/animations.test.ts` and `engine/tests/unit/animations_test.cpp`.
+
+**No error** are a missing target, overlaps and values beyond the limit of a joint: a later change of the model can bring them about at any time. A move without its target stays stored and counts as lost (`lostMoves`); a suppressed joint is still there. `settleJoints` clears no moves away, and nothing looks for a new target by itself. That is why `unit` is in the move: even without its joint it is clear whether an angle or a distance was meant, and when a joint becomes another kind the move counts as lost instead of reading millimetres as degrees. `moveTargetKey` says which moves have the same target; linked joints are one.
+
+**Start view.** The first move that leads the camera (`view`, `turntable`) keeps the camera of that moment in `startView`; after that it stays. It goes with the last one.
+
+**No new model.** `animations` is in `MODEL_FREE_FIELDS` (`model/model-sync.ts`), and `withoutComponents` takes the field out of what the engine gets.
+
+| Command | Effect (one undo step each) |
+|---|---|
+| `animation.create` | `name?`, `moves?`, `startView?`: an animation, empty or with its first moves. |
+| `animation.rename`, `.duplicate`, `.delete` | `id`, and `name`. The copy is right behind the original and has ids of its own. |
+| `animation.setStartView` | `id`, `startView?`: the given camera, else the current one. |
+| `animation.addMoves` | `id`, `moves`: one or several moves at the end of the list. |
+| `animation.editMoves` | `id`, `add?`, `ends?`: new moves and new end values of moves that are there, together, for what happens at one moment (rest position). |
+| `animation.changeMove` | `move` and the fields that become different. |
+| `animation.deleteMove` | `move` |
+| `animation.retargetMove` | `move`, `target`, `index?`: a target of the same sort, for joints with the same unit. |
+
+`model/animation-edit.ts` does the work: every function checks before the `commit` and names a reason (`AnimationRefusal`) when something is not possible; when nothing is different there is no undo step. When a project is inserted its animations stay behind (`InsertFacts.animations`), and the report says so in one line. Copying parts takes no moves along.
+
+Tests: besides the ones named, `tests/unit/commands/animation-commands.test.ts` (undo steps, refusals, start view, no request to the engine) and `tests/unit/engine/animations-engine.test.ts` (the same verdicts on 400 changed documents, saving and opening, the same bytes without animations).
+
+## 52.15 Computing and playing animations
+
+`app/src/animation/` works out the picture of an animation at any time and plays it, without React and without writing into the document. Everything is in the coordinates of the document.
+
+| File | Task |
+|---|---|
+| `stage.ts` | `stageOf({doc, frames, boxOf})`: what does not change while playing (places, bodies, joints per space, plan of the exploded view). Once per state of the document. `holdOf(part)` says why a part is not free: `fixed`, `joint` or `null`. |
+| `motion.ts` | `motionOf(stage, animation, doc?)`: the animation with all start values and the notes for each move (`marks`). `frameAt(motion, time)`: numbers only. |
+| `picture.ts` | `pictureOf(motion, frame, loops?)`: place and visibility of every body, the real values of the joints, camera and text. |
+| `track.ts`, `camera.ts` | The value of a target over time; the camera from views and turntables. |
+| `loops.ts` | Computing joints in loops in advance (`loopTasksOf`, `computeLoop`, `LoopCourse`). |
+| `player.ts`, `target.ts` | `AnimationPlayer`, and the 3D view as its target (`animationTargetOf(documentView)`). |
+
+**Order in each picture:** free places, joints, exploded view, fading, camera, text. Free places come first because other parts can hang on a free one.
+
+**Rules**
+
+- A move starts from the value that holds when it begins. When two of the same target overlap, the one that begins later counts; both carry `overlap`. Before the first move the model holds.
+- Linked joints are one target and run in the unit of the leading one (`driveGroup` in `assembly/joint-drive.ts`). A value beyond the limit stops there (`limit`), and the next move starts from there. The stored value stays.
+- A free part: its middle goes straight, and it turns about it the shortest way. When it is fixed or a joint leads it, the move has no effect (`fixed`, `jointed`).
+- `from` of the exploded view counts only for the move that begins first, and holds from 0 on. The offset is added to the moved place; what lies in a part comes out in the direction the part is turned to at that moment.
+- Fading of part and body and the body's own opacity are multiplied.
+- A turntable adds its degrees to what the views do. A move to a view begins where the camera is and ends exactly at the view.
+- Lost moves (`lost`), suppressed joints (`suppressed`) and those without a reference (`noReference`) have no effect and hold nothing up.
+
+**Loops.** Only the engine knows where their parts lie, and its answer depends on where they lay just before. So they are computed in advance: 30 samples per second and at every beginning and end of a move, only while a joint of the loop moves, each from the result before. In between the samples are mixed. That way the picture of a time is the same forwards, backwards and in a video. A joint that already stands still is held as long as the loop allows it; otherwise only what moves now leads. When the loop can go no further it stops, and the move carries `reached` with the value it got to. `LoopTask.key` changes only with what moves the loop; a new text computes nothing again.
+
+**Player.** `update(input)` on every change and after every `setBodies` (new bodies come at their place in the model), and `play`, `pause`, `toggle`, `seek`, `toStart`, `toEnd`, `setRepeat`, `dispose`. `subscribe`/`get` tell the state (`playing`, `waiting`, `computing`, `failed`, `cameraFree`, `marks` ...), `onTime` every picture that is drawn, for the play head, the clock and the text directly in the DOM. The time comes from the clock: when the computer is too slow, pictures are left out and the time runs true. `play` waits until the loops are computed. The camera is the user's until something is played or the play head is set, and again as soon as they turn the view. `animation: null` puts everything back; the camera stays. `AnimationInput` takes a document, never the store; a test checks that nothing here imports the store or a command.
+
+**Left open.** Sketches and construction geometry do not go along with moved parts, as in the exploded view.
+
+Tests: `tests/unit/animation/picture.test.ts` (every rule), `loops.test.ts` (a four-bar linkage with the real engine), `player.test.ts` (clock, camera, the store stays untouched), `tests/e2e/specs/viewport-fades.spec.ts` (fading in the real view, time per frame).
+
+## 52.16 Exporting a video
+
+The button “Export video” turns animations into an MP4 file (H.264, no sound). It is made frame by frame and not in real time: a slow computer takes longer, and the video is just as smooth.
+
+| File | Task |
+|---|---|
+| `screens/main/animation/VideoButton.tsx`, `VideoHost.tsx`, `video-model.ts` | Button, window and what it works out: possible choices, estimated size, progress with the time left. |
+| `screens/main/animation/video-export.ts` | `takeVideoSource(controller, view)` holds the document and the view of the moment of the click, `exportVideo` makes the video from them. |
+| `animation/film.ts` | `filmOf(parts, fps)`: which moment each frame shows. |
+| `viewport/picture-view.ts` | `openPictureView`: the invisible second 3D view. |
+| `screens/main/animation/text-painter.ts` | Draws the text into the frame, with the look of `text-look.ts` that the view uses too. |
+| `video/` | Encoder of the graphics card, else software (`run.ts`, `webcodecs.ts`), an MP4 writer of its own (`mp4.ts`), formats (`format.ts`). |
+| `files/video-file.ts`, `desktop/src/files/video-main.ts` | The target file: save dialog, writing in pieces beside the file, put in its place only at the end. |
+
+**The frames.** Frame i stands exactly at i / frames per second and is never counted up. The end of an animation gets a frame of its own, because a player goes on showing the last one: without it a door would stay a little open. It is left out when the next frame shown looks the same (the beginning of the next animation, after the last one the beginning of the video), so a turntable does not halt when it repeats. 10 s at 30 frames are 301 frames, as a closed round 300.
+
+**The view.** `createPictureViewport` starts a 3D view without a place in the window. It draws only when `drawPicture` calls it, without `requestAnimationFrame` and without timers, so also while the window is minimized. `ViewGroup.shownContent()` gives what the visible view shows: style, sky, display style, bodies, looks, opacity, sketches, threads. Grid, origin, selection, handles, construction geometry, analyses and the motion trail are left out. Every frame is the finished rest image with all its samples, pixel by pixel as in the window; from 64 bodies on, single pixels are laid over each other differently where lines cross. The samples differ only in their shift: `prepareFrame` runs once per picture, `drawPrepared` per sample, and only the last one reaches the canvas. Every sample computes ambient occlusion and reflections again (`EVERY_SAMPLE` in `three-quality.ts`): the default of three.js counts the animation frames of the browser, and many samples are drawn here between two of them. The view is always 1280 × 720 CSS pixels large and is only drawn finer, with at most 3840 × 2160 pixels; so lines and texts take the same share of the picture in every size. From top to bottom it shows as much as the visible view, the sides follow from 16:9. When no move leads the camera, the one at the click counts.
+
+**Cleaning up.** `exportVideo` always frees the view, the players and the target file at the end, also after cancelling and after a failure. The WebGL context is given back at once, because the browser allows only a few and the visible view would be lost otherwise. When the graphics device is lost, the video ends with an error: unlike the visible view this one does not build itself up again.
+
+| Code | When |
+|---|---|
+| `HC-VIDEO-001` to `-008` | The file: space, permission, path, in use, other reason, too large, channel refused, ended before it was complete (texts in `files/video-failure.ts`) |
+| `HC-VIDEO-009` | size, frame rate or length are not possible |
+| `HC-VIDEO-010` | no H.264 encoder for the format |
+| `HC-VIDEO-011` | the encoder without the graphics card failed too |
+| `HC-VIDEO-012` | a frame could not be drawn, or the second view does not start |
+| `HC-VIDEO-013` | the graphics device was lost |
+| `HC-VIDEO-014` | the engine did not compute the motion of a loop |
+
+Tests: `tests/unit/animation/film.test.ts`, `video-model.test.ts`, `tests/unit/viewport/picture-view.test.ts`, `tests/unit/video/`, `tests/e2e/specs/animation-video.spec.ts` (frames of the finished file beside the program, cancelling, a lost graphics device, a change of the document; `HALFCUBE_ANIMATION_SHOTS=<folder>` stores the pictures). `tests/e2e/support/video.ts` reads the file without the program's own writer.
+
+## 52.17 Part from a file
+
+A component can stay the part of another project file ("part from a file"). All of its content is embedded; the document opens, computes and exports without the file. It is changed in its file only: here its content is locked. In the code this is a **link** and a **linked part**; `JointLink` (coupled joints, 52.10) is something else.
+
+**State:** putting a part in as the part of its file, taking over a newer state and letting go of the file are built. Whether a file has a newer state, and what the document says about its place, is in 52.18.
+
+**Document** (`protocol/parts/document/links.json`, format 9): `HalfCubeDocument.links?: FileLink[]`.
+
+| Field | Content |
+|---|---|
+| `component` | The component of the part. It has a space of its own (at least one occurrence). |
+| `document` | `documentId` of the file. The file is recognised by it, not by its name. |
+| `digest` | `historyDigest` from the manifest of the embedded state, 64 lowercase hex characters. |
+| `file` | File name with its extension, never a path. |
+| `folder` | Folder relative to this project, with `/`, at most two `..` and only at the start. Absent: the same folder. |
+| `counter` | `nextId` of the file in this state: a lower value means older, or a state that went another way. |
+
+**The ids say what belongs to the part.** When a project is inserted, everything gets a mark made of the number of the new component (50.11): `h12` makes `mz`, its step 3 is `fmz3`. The mark is not stored, `partMark` works it out. The same thing of the file therefore has the same id again after every newer state, and joints, moves and selection sets find it again. A part in a part carries both marks (`hmz4`, `fmzez3`). `linkedParts(doc)` in `document/links.ts` answers: `owner(id)` the innermost part, `outer(id)` the outermost, `home(component)` the part its content lies in.
+
+**Rules of the check.** `linkProblems` (`app/src/document/links.ts`) and `checkLinks` (`engine/src/model/links.cpp`) check the same with the same sentences: format 9, at most 1000 links, one per component and never the top one, usable values, no path and no device name in `file`, `folder` only on links of the document itself. And: everything with the mark of a part lies in it, nothing else does, and neither side uses a material or an appearance of the other. Shared cases: `tests/fixtures/engine/link-cases.json`, read by `tests/unit/document/links.test.ts`, `tests/unit/engine/links-engine.test.ts` and `engine/tests/unit/links_test.cpp`. Two parts from the same file are no mistake. A circle (a file that holds itself) can only be seen when a part is put in.
+
+### The lock
+
+`DocumentStore.commit` calls `linkedChange(before, after)` (`document/link-lock.ts`) for every change. This is the **one** place that decides; it holds for commands, tools and dialogs, also when they did not ask. For a change that is not allowed it throws `LinkedPartLocked` with a `LinkedRefusal`, and the document stays as it was.
+
+| Free | Locked |
+|---|---|
+| name, colour, eye and parent component of the part | every step, sketch, body, parameter and group in it |
+| its occurrences: insert, move, name, hold, delete | components, occurrences and joints in it |
+| eye, transparency and exploded offset of everything in it | its materials and appearances, also their use on other bodies |
+| joints, animations, selection sets and analyses of the document that point at the part | putting something into it; reordering its steps or placing others between them |
+| deleting the part as a whole, the link goes with it | the rollback marker between its steps |
+| an independent copy (`occurrence.copy`, `.makeIndependent`), it has no link | its parameters and dimensions in formulas of the document |
+
+- **Rounding does not lock.** Every commit calculates all formulas again. When a number of the part differs by rounding only (1e-9 relative), `linkedChange` puts the stored one back and the change goes through.
+- **Undo, redo and loading** do not pass the lock: they bring back a state that was allowed.
+- **The permit.** Whoever changes a part on purpose (newer state, letting go) passes `commit(doc, linkPermit(component))`. It holds for one commit and this one part. A test keeps the list of files that may use `linkPermit`.
+- **Solved joints** store their result with `withStoredJointResults`, which leaves out places and values inside the part. The view still takes `withJointResults`, so joints in it can move without being stored.
+
+**Asking first.** Menus, keys and dialogs should not have to fail:
+
+| Question | Call |
+|---|---|
+| May this command run with these parameters? | `commands.linkedRefusal(id, params)` |
+| Does this belong to a part from a file? | `lockedPart(doc, id)` |
+| Would the store take this finished document? | `linkedRefusal(before, after)` |
+| The sentence for it | `linkedText(t, refusal)`, texts in `main.linked.*` |
+
+The registry asks `commands/linked-policy.ts` before every command. It says which commands may name a part. **A new command is refused as soon as its parameters name a part or something in it, until it is listed in `ALLOWED`**, and `tests/fixtures/links/linked-commands.ts` has to list it, or the test fails. The answer of a refused command is `refused` with `details.reason: "linked"` and `details.linked`; `commandErrorText` translates it.
+
+**Materials** of a part are never shared. When the user picks one for another body, `materials/own-look.ts` makes an equal copy for the document and takes it again the next time.
+
+### The three actions
+
+Like the insertion (50.11) every action has two halves: a plan as a pure function (`files/link-project.ts`), and a run (`files/link-project-run.ts`) that lets the engine build the result as a preview and then commits it as **one** undo step. Letting go changes no geometry and needs no preview. The types are in `files/link-types.ts`, the commands in `commands/builtin-link.ts`.
+
+| Action | Command | Plan | Result |
+|---|---|---|---|
+| Put in | `linkedPart.insert` | `PlanLink` | `LinkPlan`: document, component, occurrence, `notes` (already here, another state) |
+| Take over a newer state | `linkedPart.takeOver` | `PlanTakeOver` | `TakeOverPlan`, then `TakeOverStep` with `report`, `accept()` and `cancel()` |
+| Let go of the file | `linkedPart.detach` | `PlanDetach` | `DetachPlan`: document and the parts in it that stay parts of their files |
+
+- **`TakeOverReport`** is the list before taking over: changed, added and removed bodies, inner parts that changed with it, `losses` and steps that are newly red. `losses` names what loses its target: a side of a joint, a deleted joint, the link to another joint (`jointLink`), moves, a selection set, an analysis (`deleted`: it goes too). Empty means every reference holds. `doubts` (absent when empty) names references that keep their target but **should be checked** (see "The same number, another thing"). Whether a loop of joints still closes with the new dimensions is not in the list.
+- **`SourceState`** says how the file stands to the embedded state: `newer`, `same`, `sameContent`, `older` (a warning), `otherProject` (new component and mark, the occurrences move over).
+- **`LinkRefusal`** are the reasons of the insertion and `itself`, `circle`, `unsafe_name`, `too_many_links`, `marker`, `not_linked`, `step_failed`.
+- **Putting a part in as the part of its file** always makes the formulas independent of the document unit (`withUnitsWritten`, 50.11), leaves the joints of the file in the part exactly as they are, also those on the origin or with a missing reference, shares no materials with the document and leaves the selection sets of the file behind. Otherwise the document could change the part after all.
+
+**Taking over a newer state, the plan.** `planTakeOver` takes the old content out and puts the new one in with the **same** component, at the same places of the lists and of the time line. That gives the same mark and the same ids.
+
+| Stays | Comes from the file |
+|---|---|
+| name, colour and eye of the part, and its occurrences | steps, sketches, parameters, formulas, bodies |
+| eye, transparency and manual offset of the things that are still there (`FREE` in `link-lock.ts`) | components, occurrences and joints inside |
+| names given here (`Breite_2`) and dimension numbers, by id | materials and appearances |
+
+- **Another project** (`otherProject`): the same number means another thing there. So there is a new component with a new mark; whatever pointed at the old content points at nothing, instead of at something by chance. Only the occurrences move over. A reference to the origin of an occurrence belongs to the document and goes on holding.
+- **The same number, another thing** (`files/link-identity.ts`): two copies that went on apart give the same numbers to different things. Files of old versions did so after an undo too.
+  - **Proven** (`otherThings`): all things share one counter. If a number is a box in one state and a sketch in the other, a body of another step or a line of another sketch, the states parted before it, because no edit changes that. Then **everything from that number on** is another thing, counted per mark. Every reference to it gets a number that will never exist, is in `losses`, and no later state brings it back to life.
+  - **To be checked** (`doubtsBetween`): the same kind, but another name **and** another content, or the step stands on something else entirely, or the target was gone and is there again. The reference stays and is in `doubts`. Only renamed or only other dimensions triggers nothing.
+  - **Not detectable:** the same kind, the same name, the same base and no contradiction before it. That looks like a change of dimensions.
+- **Only the digest** (`sameContent`): when everything embedded is the same, the plan changes the link only and nothing is built.
+- **Circle:** when the chosen file holds this project, directly or in another one, putting in and taking over refuse it. `through` names the files between.
+- **Rollback marker before the part:** nothing behind it is built, so nobody could say what gets lost. The plan refuses with `marker`.
+- **A part in a part:** it comes with the outer one and changes only with it. After letting go of the outer one it is a part of its own file and keeps its double mark.
+
+**Taking over a newer state, the run.** `takeOver` builds the plan as a preview and compares both documents, together with what the engine built of them, in `files/link-report.ts`. A loss is what held before and does not after; what was broken already is not named again. The answer `ready` stands until `accept()` or `cancel()` is called, and **one of them has to come**. `accept()` answers `changed` and commits nothing when the document changed meanwhile.
+
+**A red step** of the new state is one of two things. To know which, `takeOver` builds the file once on its own: if the step is red there too, it is in `failing` and the state can be taken over. If it is built there, the part would not be the one of the file, and the answer is `step_failed`. Red with `mesh_missing` or `shape_missing` does not count: the engine had dropped the mesh, so it is sent once more and the state is built again (three times at most, then `failed`).
+
+**Commands.** `linkedPart.insert` and `linkedPart.takeOver` let the user choose the file (`FileService.pickProject`); a caller never names a path. `takeOver` answers with the `TakeOverStep`, also for a refusal; `insert` and `detach` then answer `refused` with `details.refusal`. With the source `ui` the window claims the preview itself (`claimDialog`), for all others the command does.
+
+**Tests:** `tests/unit/files/link-project.test.ts` (the plans), `link-identity.test.ts` (numbers with another meaning, also as a random test), `embedded-formulas.test.ts` (the same values in every unit), `used-numbers.test.ts` (the counter when saving), `tests/unit/engine/link-meshes-engine.test.ts` (a dropped mesh), `tests/unit/commands/link-commands.test.ts` (the commands), `tests/unit/engine/link-project-engine.test.ts` (four joints outlast a newer state, every loss is in the list before), `tests/unit/document/link-lock.test.ts` (the lock in the store), `tests/unit/commands/linked-part.test.ts` (every command of the program against a part from a file), `linked-part-lock.test.ts` (the same commands without the question before), `tests/unit/engine/links-engine.test.ts` (the same verdicts on 400 changed documents, saving and opening, the same bytes without links). `tests/fixtures/links/linked-document.ts` builds the document for them.
+
+## 52.18 Where the file of a part is
+
+The document of a part from a file (52.17) knows the name of the file at most, and a folder nearby. Only the main process of this computer knows the full place. The page never names it and never learns it: it names a file by the fields of the link, or by a **key** (32 hex digits, per window) the main process gives out for a file it has just seen. A key stands for **one** state that was seen, with its size and time.
+
+**State:** main process, bridge and the logic of the page are built: the program remembers the place of every project file that was chosen in the dialog and became the file of a part, writes `folder` into the document and looks by itself. The interface shows it (`screens/main/linked-part-model.ts`, `use-linked-parts.tsx`): the sign at the part and the quiet line at the bottom only for “newer”, “onlineOnly” and “missing”; every state has a sentence of its own in the properties and in the double-click window, and the import window says before linking what `writtenPlace` puts into the project. In the demo `links` is null.
+
+| File (`desktop/src/files/`) | What it does |
+|---|---|
+| `source-path.ts` | Paths as text only: checks what a project names (`nearPlace`) and decides what may be written into it (`folderFor`) |
+| `source-memory.ts` | The memory: `linked-files.json` with the session data, so in the local folder and never in a roaming profile. Every uninstall removes `linked-files.json` and what an interrupted write of it left, because it holds full paths (`remove-saved-steps.cjs`, `SessionCleanup.cs`); the `session` folder stays |
+| `source-probe.ts` | Looking: every name of the path, size and time, then at most the start of the file |
+| `source-files.ts` | Puts the three together and answers the requests |
+| `user-input.ts` | The last input of the user in each window, as the main process sees it itself |
+| `node-ports.ts` | `nodeProbeFs` and `nodeDrives` (kind of the drives, folders of cloud services) |
+
+**The requests** (`app/src/files/source-types.ts`, `files.sources` of the bridge; absent in the demo):
+
+| Call | Answer |
+|---|---|
+| `look({ token, links, asked })` | one `SourceLook` per link. `asked: true` only as the direct result of a click. |
+| `remember({ source, document, digest })` | keeps the place and the state. Call it only when the manifest of the file names this very `document`. |
+| `folders({ token, from?, files })` | per file what belongs into `FileLink.folder`. Touches no drive. |
+| `read(source)` | the whole file. Only after a click. |
+| `open(source)` | opens the file as the project of the window, with a token and a lock file like after the dialog. Only after a click. |
+
+**Without a click** a file is only looked at when all of this holds: chosen or confirmed on this computer; the remembered place fits what the link says about the folder; a drive of this computer; no folder of a cloud service; no link of the file system on the way. Otherwise the answer is `notLooked` with the reason. A place that only the project names is **never** touched without a click. When a project was copied together with its files the remembered place does not fit any more, and the program asks instead of telling about the old file.
+
+**After a click** these are tried in order: the remembered place, the one the project names, another remembered place of this file. Even then a link of the file system is only followed when the choice in the dialog already led through it.
+
+**What counts as a click.** `asked: true`, `read` and `open` are what the page says, and a page that was taken over can say anything. So only an input counts that the main process sees itself (`user-input.ts`: `input-event` of the window and its panel windows, and a choice in the system's dialog). `element.click()` in a script makes none. A key or a mouse button counts for 10 s (`JUST_NOW_MS`). Otherwise `asked: true` becomes a look without a click, and `read` and `open` answer HC-FILE-001 with `ECANCELED`.
+
+| For each input | Limit |
+|---|---|
+| looking with `asked` | 3 requests (`LOOKS_PER_INPUT`) |
+| `open` | 1 file |
+| `read` with a key from a look with a click or from the dialog | every key once, up to 10 min after the last input (`PRESENT_MS`). That is how one click fetches all new states: `takeOverAll` first looks for all of them. |
+| `read` with any other key | 1 file |
+
+**How far a project leads.** A place only a project names lies at most two folders above it (`surroundings`). When a project is opened from there, the same limit goes on for everything it names (`Observation.within`), or step by step the whole drive could be reached. The limit is also in the memory (`within`) and in the backup (`originalWithin`). When the user chooses the file in the dialog, it is gone.
+
+**What remains:** the main process sees that there was a click, not what was clicked. A page that was taken over can use a real click for one file in these surroundings. When an assistive program triggers a button without a key or the mouse, the program only looks as it does without a click; choosing the file in the dialog always works.
+
+**Two stages.** When size and time are those of the memory, nothing is read (`unchanged`, with the digest of that time). Otherwise the start of the file comes (`head`, 66 KiB). It always holds the whole `manifest.json`, which is the first entry and not compressed. It is read in the page, not in the main process.
+
+**What a project may name** (`nearPlace`): at most two folders up, then only down, never above the root, extension `.hcube`. Every name is checked with `fileNameFault`, and `CONIN$` and `CONOUT$` are refused as well. `placeOf` takes paths apart by their characters, not with `node:path`: `path.win32.isAbsolute("C:x.hcube")` says `false`, and `resolve` lands elsewhere all the same.
+
+**What is written into the project** (`folderFor`): only a way within a common folder. Not when only the drive or the share is common, when the common folder is the user's own folder or one above it, or when a name of the way holds the name of the user or the computer (also as part of a word) or is a short form like `ANNAMU~1`. Then only the name of the file stands in the project. **The file name itself is not checked**: whoever names a file after himself passes that name on.
+
+**Drives that do not answer.** Node runs file access on a few shared threads, and a call that hangs only gives its thread back when the system gives up. So: at most two files at once; after 2 s the answer is `unreachable`; as long as one call to a drive hangs, no second one to it is started. When both slots hang, all others get `busy`.
+
+**Kind of drive, and cloud.** Node shows a network drive with a letter only in the resolved path, after touching it. So `nodeDrives` asks Windows with a short PowerShell call (`GetDriveType`) and reads the folders of cloud services from `SyncRootManager` with it. The answer counts for ten minutes. Without one the program only looks after a click; outside Windows that is always so. A file whose content is only online is told by the space it takes (0 with a size over 4 KiB, in a cloud folder also less than the size) and is not read when looking (`onlineOnly`): a single byte can download the whole file.
+
+**Exchange between checking and reading.** After opening, kind, size, time and id of the file have to be the checked ones, else the look starts once more. On servers the id does not count.
+
+**Log and bug reports** name neither folders nor file names: messages carry the system's code only, `read` answers with an empty `path`, and the check of the requests repeats no value.
+
+**Choosing the file.** `FileFlow.pickProject` calls `files.open({ projectOnly: true })`. The dialog shows project files only; another file typed in there is refused unread with HC-FILE-003. Size and time are taken **before** reading, so a change meanwhile is noticed later. The place is only remembered once the file is the one of a part: `linkProject` and `takeOver` then call `SourceFile.isFileOf(component)`. A file that was only looked at in the import window, or put in as a copy, is not remembered.
+
+**Same name, another place.** Without `folder` the link does not say where the file is: next to the project, on another drive or on a server. A backup on `D:` would look just the same in the project. So a file that was read counts for a part only when its place is certain: it was read with the key the look got for this part, it was chosen for this part (`isFileOf`), or the link names a folder and `folders` names the same one for it. Two parts whose links are the same in document, file and folder share one entry; the place remembered last holds for both.
+
+### The folder in the document
+
+`FileLink.folder` is only a hint for the case that a project moves together with its files. Without it everything works just the same.
+
+| When | What happens |
+|---|---|
+| File read (`FileFlow.readProject`) | `SourceFile.place` says what will stand in the project. `writtenPlace(source)` (`files/link-place.ts`) turns it into file name, folder and reason, to be shown **before** linking. |
+| Linking, newer state | The plan takes `place` into the link at once. |
+| first save, "Save as" | The place of the project is only known after the dialog. So `doSave` asks `folders({ token: new, from: old })` after writing, before the old key is let go. It asks for the links of **all states**, those only undo or redo bring back included, at most 1000 per request. Only when a folder is different the file is written **a second time**. When this computer does not know the place, `folder` goes. |
+| Click on "look" | For the files that were found `folder` is put right in the document. The file gets it with the next save. |
+
+`DocumentStore.settleLinkFolders` writes the folders. It can only change `folder` of links the document made itself, so it needs no permit of the lock (52.17). It makes no undo step, holds for every state in undo and redo, and a saved document stays saved. For listeners it is a `join`. When the second write fails there is a whole project on the disk all the same; the document then counts as changed, and the next save makes up for it.
+
+### Looking
+
+`LinkWatch` (`app/src/files/link-watch.ts`) knows how the files of the parts stand. `getFileServices(...).links` holds it, `useLinkWatch` reads it; in the demo it is `null`. It keeps **what was seen in a file**, not whether a part is up to date. That follows from the document: an undo after a newer state brings the hint back without another look.
+
+- **By itself:** when the model of the opened document was computed and drawn (`whenShown` in `files/host.ts`), and when the window gets the focus, at most every 30 s. No file watcher. Without parts from files it never asks. Measured in the real program with ten parts from files, ten times each: picture after 497 ms with looking and 493 ms without (median).
+- **After a click:** `look()` or the command `linkedPart.look`, for all parts together. The click confirms the places the project names.
+- **Another document opened:** a late answer does not count any more.
+
+| `state` | Meaning |
+|---|---|
+| `unseen` | nothing is known; `why` names the reason (`notYet` or one of `NotLooked`) |
+| `current`, `newer` | the same state as in the part, another one |
+| `onlineOnly` | changed, the content lies only in the cloud |
+| `missing`, `unreachable`, `unreadable`, `refused` | no file, no answer from the drive, no right to read, a place that is refused |
+| `damaged`, `otherProject` | no project, another project under this name |
+
+**The start of the file** is read by `readSourceHead` (`files/source-head.ts`). It takes only exactly the form the program writes: first entry `manifest.json`, not compressed, not encrypted, at most 64 KiB, the right checksum, valid UTF-8 and JSON. Only `documentId` and `historyDigest` go any further. A forged start can cause a wrong hint at most, because the engine reads the whole file before anything is taken over.
+
+**A newer state without a dialog:** `linkedPart.takeOver` with `known: true` reads the file the link names and answers as usual, or with `noFile` and the state of the part. Without `known` the user chooses the file; that is also the way to find a file again. When a file that was found has the same state but another name or folder, only the link changes (`sameContent`).
+
+**Opening the file of a part:** `linkedPart.openFile` (`LinkWatch.openFile`, `FileFlow.openSource`) opens it in the place of the open document and answers with an `OpenFileStep`. It looks first: when the file is missing or something else lies there, the answer is `noFile` with the state of the part, before the question about saving. After that it goes on like "Open": question, lock file, reading. When it fails then, the program looks once more, and the open document stays. In the main process (`FileService.openSource`) every reading of this file checks the way name by name, also after "Open anyway", and where the full path stands otherwise there is only the name of the file, also after saving. The demo does not have the command.
+
+**All newer states:** `takeOverAll(decide, stopped)` goes through the parts one after another. `decide` shows the list of one part and answers `accept`, `leave` or `stop`. Every part is an undo step of its own. When nothing of the part is different, only the digest is brought up to date, without asking. Several parts from one file read it once. `stopped` says whether the user has ended the run, also while no list is open. It is asked before and after every part and after its file was read; the part the run is at then stays as it is and is in `left`, and the result says `stopped: "user"`.
+
+**Tests of the page:** `link-watch.test.ts` with `link-world.ts` (file flow, commands and main process are real, the drives are imaginary), `source-head.test.ts` (every wrong start), `tests/e2e/specs/linked-watch.spec.ts` (in the real program).
+
+**Tests of the main process** (`tests/unit/files/`): `source-path.test.ts` (every way out, made-up paths, no user name), `source-probe.test.ts` (order, links, exchange, hanging drives), `source-files.test.ts` (without and after a click, memory, no places in answers and log), `source-disk.test.ts` (real disk, junction, real project), `files-ipc.test.ts` (check of the requests). `source-helpers.ts` builds the imaginary computer for them.
 
 # 53 Manual and help in the program
 
@@ -4865,6 +5459,13 @@ Order in `desktop/src/main.ts`:
 
 On the page, `useEngineSession` (`app/src/App.tsx`, `app/src/engine/session.ts`) starts the engine and reports progress to the loading screen: start the engine, self-test of the geometry kernel, self-test of the sketch solver, ready. Only when the hand-over from the loading screen to the main window is done (`startupDone`) does the welcome screen appear (chapter 62).
 
+**When the start takes long.** Before the engine runs its first instruction, Windows checks every file of it that it does not know yet: after a restart of the PC, after an update and after the installation. With files never seen before that took 43 seconds on a fast PC, afterwards less than 0.1 seconds. Therefore:
+
+- From the start of the process to the answered handshake the engine has `ENGINE_START_LIMIT_MS` (120 seconds, `app/src/engine/bridge.ts`). After that the host ends it and reports how far it came. A shorter limit takes a slow start for a hang. Each self-test has 60 seconds.
+- A step that runs for more than 5 seconds counts as slow (`slow` in `StartupStep`). The loading screen says so below the step and names the usual reason.
+- The log on stderr gives the time of every step and, after 5, 15, 30, 60 and 120 seconds, the step the start still waits for (`desktop/src/start-log.ts`, lines with `start:`). The page reports its steps through `startStep` (`app/src/ui/loading/start-log.ts`).
+- `HALFCUBE_ENGINE_SLOW_START_MS` (unpackaged only) makes the engine seem to answer that late; `slow-start.spec.ts` tests the slow start with it. The end-to-end tests start the engine once on its own before the first test, so the check by Windows does not fall into a test.
+
 ## 55.4 When the engine ends or hangs
 
 - **Supervision:** the host sends the engine a ping every second (`PING_INTERVAL_MS`) and expects the pong within five seconds (`PING_TIMEOUT_MS`). The engine answers pings in a reader thread of its own, even while it computes; a long computation does not raise the alarm, a frozen engine does.
@@ -4945,6 +5546,7 @@ Generated and not checked in (`.gitignore`): `_build/` (bundles, run and test ou
 | `kernel/`, `mesh/`, `cache/` | OCCT connection, meshes, caches. |
 | `file/`, `exchange/`, `export/` | The `.hcube` container, import of foreign formats, export (chapters 3, 48, 50). |
 | `inspect/` | Measuring and analyses (chapter 34). |
+| `assembly/` | Placing parts with joints (52.8). |
 | `sandbox/` | Rules and Windows mechanics of the sandbox (chapter 43). |
 | `diagnostics/` | The test commands `diagnostics.crash` and `diagnostics.hang`, in test builds only (57.2). |
 | `generated/` | `protocol.hpp` and `branding.hpp`, generated. |
@@ -5057,6 +5659,7 @@ A single test: `halfcube-engine-tests.exe -tc="name*"` selects test cases by nam
 
 Configuration in `vitest.config.ts`: files `tests/unit/**/*.test.ts`, environment `node`, a fixed build value (`__BUILD_INFO__`, channel `dev`), set-up `tests/unit/setup/language.ts` (sets the start language to German, whatever the machine). The folders follow the code: `tests/unit/theme`, `i18n`, `engine`, `steps`, `files`, `docs` and more.
 
+- **Two groups, one after the other:** `code` runs on all processors. Then `programs` follows with at most eight files at a time: tests that start a real program (recognised by their imports) and tests with a time limit (list `TIMED`). Next to fully busy processors they would otherwise run into their time limit without a fault in the code.
 - **Single file:** `npx vitest run tests/unit/theme/themes.test.ts`, a single case with `-t "part of the name"`.
 - **Tests against the real engine** (`tests/unit/engine/`, for example `native.test.ts`) need the builds `windows-release` and `windows-release-testing` (57.2). If a build is missing, the test is **skipped** with the reason in its name (`tests/unit/engine/helpers/builds.ts`: `describeUnless`), so a fresh checkout is green. Other paths: `HC_ENGINE_TESTING_EXE`, `HC_ENGINE_RELEASE_EXE`; `HC_ENGINE_NO_SANDBOX` starts without the sandbox launcher.
 - **Contracts:** `tests/unit/engine/helpers/contract.ts` states what every engine build must keep (handshake, crashes, cancel) and checks it on the real engine process; `model-contract.ts` does the same for the model. Recorded answers are in `tests/fixtures/engine/`.
@@ -5069,6 +5672,7 @@ Configuration in `vitest.config.ts`: files `tests/unit/**/*.test.ts`, environmen
 - There is one project, `electron`. Every specification runs against the **real program** with the real engine process, not against a page in a browser (`playwright.config.ts`). Two workers, 60 seconds per test, output under `_build/e2e/`.
 - The preparation (`tests/e2e/support/global-setup.ts`, `prepare.ts`) builds the page, the main process and a test page for the engine into `_build/e2e/` once, in the `dev` channel (only there the demo scenes exist). `HALFCUBE_E2E_SKIP_BUILD=1` takes the bundles of the previous run.
 - `tests/e2e/support/electron-app.ts` starts Electron with `HALFCUBE_WINDOW=inactive` and `HALFCUBE_WINDOW_DISPLAY=secondary` (windows never take the focus), with its own empty data folder, a first-start file and the setting `help.seen`, so the introduction does not get in the way. After the run it checks that no engine process is left behind. Input goes through the DevTools protocol, never through the system's focus.
+- **Moving test windows:** the windows of a run can be moved by the title bar and resized at the edges, without ever taking the focus. The test does not notice: the page keeps its size and is only drawn scaled to the window; mouse positions and screenshots stay those of the unscaled page. The place is stored in `_build/e2e-window/place.json` when the mouse button is let go, and the next test window opens exactly there (windows open at the same time lie slightly beside each other; without the file they open on the secondary monitor again). `owner-window-main.cjs` does this in the main process (`electron -r`), `owner-window.ts` in the test process; the program itself knows nothing of it. `owner-window.ts` uses inner objects of Playwright, so check it with `owner-window.spec.ts` whenever Playwright changes.
 - The run takes the engine from `HALFCUBE_E2E_ENGINE_EXE`, else `windows-release`, else `windows-release-testing`.
 - `HALFCUBE_E2E_FORCE_DPR` fixes the scale of the windows (default 1, so pixel checks come out the same on every monitor). `HALFCUBE_SOAK=1` switches on the long endurance test.
 - Helpers in `tests/e2e/support/` read and write the settings of the running instance (`settings.ts`), measure colours and lines in the real window (`contrast.ts`, `line-ink.ts`, `png.ts`) and build documents (`hand-build.ts`, `project-file.ts`).
@@ -5303,9 +5907,11 @@ The program itself has no language page; the installer chooses the language (com
 
 | Page | Content |
 |---|---|
-| 1 | The slogan (`branding.slogan`, English in the German version too, with `lang="en"` for screen readers) and four key points. |
-| 2 | "Was diese Vorabversion kann" (what this pre-release can do): one card per area of the feature overview (`FeaturesPage.tsx`); a card opens "Was kann HalfCube?" at that area (61.3). |
+| 1 | The slogan (`branding.slogan`, English in the German version too, with `lang="en"` for screen readers), the line on price and account, the early-access note, and the picture: one model, half in the 3D view, half rendered. |
+| 2 | "Das ist schon drin" (already in here): one card per area of the feature overview (`FeaturesPage.tsx`); a card opens "Was kann HalfCube?" at that area (61.3). |
 | 3 | "Womit möchtest du anfangen?" (what do you want to start with): New project, Open project, Short tour. |
+
+**The picture** (`pictures/light.webp`, `pictures/dark.webp`) is a CSS background, so only the one of the chosen mode is loaded, and decoration (`aria-hidden`). It is transparent around the model. `scripts/render/welcome-picture.ts` makes it from a project file: `welcome-model.ts` has the engine calculate the model, `welcome-view.ts` opens the file in the built program and photographs its 3D view, the picture program calculates the other half with the same camera, and `welcome-compose.ts` joins both along a cut at 45 degrees. The view is photographed once on black and once on white; the difference tells where it is transparent. In the dark picture too, the model comes from the light view, because its dark edges show well on the white case; the grid has the colours of the mode. The calculated half is made as in the Render workspace, only with one more lamp under the lid. In the dark picture the light is turned by 40 degrees, otherwise a lamp shows as a hard strip in the panes, and set cooler so that the side of the case stays neutral.
 
 The page order is in `steps.ts` as pure functions (`nextPage`, `previousPage`, `stepState`) and can therefore be tested on its own.
 
@@ -5422,6 +6028,7 @@ The fuses apply only to the packaged copy; the Electron from `node_modules` that
 - A new IPC call: channel name in the app's contract, handler with `isTrustedFrame` and checking of the arguments, narrow call in the preload script, including a test.
 - A new page or a new source of content: it must run under the content policy of 64.2; whoever wants to loosen it changes `config/security.ts` in that one place and gives the reason there.
 - A new file the program opens or writes: through a system dialog, never through a path from the page.
+- The main process starts Windows programs (`attrib.exe`, `reg.exe`, `powershell.exe` …) only through `desktop/src/system-program.ts` with their full path, and the installer and uninstaller use a full path as well: Windows looks for a bare name in the current folder first. `tests/unit/system-programs.test.ts` checks this in the sources.
 
 # 65 The browser demo
 
@@ -5548,3 +6155,117 @@ Setting it up, switching it off, the possible abuse and what is not verified: `s
 - `tests/unit/report/`: cleaning, text, state, entries, crash page, sending, IPC and the relay against a fake Discord (`relay.test.ts`).
 - `tests/e2e/specs/report.spec.ts`: the real program against a test service on `127.0.0.1`.
 - No test covers uploading to Cloudflare or a real Discord forum.
+
+# 67 Rendering pictures
+
+A finished picture is made from the open document. A program of its own calculates it, `halfcube-render.exe`, next to the engine. This chapter describes the interface: messages, scene, light, camera, where the pictures are kept, the process and the commands.
+
+The workspace in the user interface is described in 67.9. In the tests a simple stand-in calculates (67.7).
+
+```mermaid
+flowchart LR
+  P["Page<br/>RenderSession"] <-->|"MessagePort"| H["Main process<br/>RenderHost"]
+  P -->|"render.mesh"| E["Engine"]
+  H -->|"starts"| L["Sandbox launcher<br/>--program=render"]
+  L --> R["halfcube-render.exe<br/>LPAC"]
+  H <-->|"stdin/stdout frames"| R
+  P --> B["ProjectPictures<br/>(in the .hcube)"]
+```
+
+## 67.1 Messages
+
+The source is `protocol/render-protocol.json`; `node protocol/generate-render.mjs` makes `app/src/render/generated/protocol.ts` and `engine/src/generated/render_protocol.hpp` from it (types, limits, strict readers). `npm run check:protocol` checks both protocols. The frame is that of the engine: prefix, JSON header, payload.
+
+| To the program | From the program |
+|---|---|
+| `hello`, `scene`, `render`, `cancel`, `ping` | `ready`, `sceneReady`, `progress`, `preview`, `result`, `cancelled`, `error`, `pong` |
+
+- The readers refuse unknown fields, missing fields, numbers out of range, buffers outside the payload and a payload without a buffer. What needs several fields (buffer size against count, references, sums) is checked by `check.ts` and `scene.cpp`.
+- A preview is always the whole picture in full size.
+- Only the main process sends `hello` and `ping`.
+
+## 67.2 The scene
+
+`app/src/render/scene.ts`. `takeSnapshot` keeps the document, the display bodies, the places and the camera; after that the user can go on building and nothing of it reaches the picture.
+
+- **Meshes:** the engine command `render.mesh` meshes a copy of the body finely. The mesh of the 3D view stays as it is, and the next rebuild finds it again. When the answer belongs to a newer body (`meshKey`), or for a mesh body, the display mesh of the snapshot stands in.
+- **Units:** metres about the middle of the scene, worked out in 64 bits and then rounded to Float32.
+- **Occurrences:** one mesh per body, one instance per place. Hidden bodies are missing.
+- **Looks:** per face, each different one once.
+
+## 67.3 Camera
+
+`app/src/render/camera.ts`. The height of the picture shows what the height of the view shows, in perspective and orthographic. Another shape shows more or less at the sides. Another focal length moves the eye so that the target keeps its size. Blur only works in perspective. `pictureFrame` gives the four corners of the picture for a frame in the 3D view.
+
+## 67.4 Light and setup
+
+`HalfCubeDocument.render` (`app/src/document/render-setup.ts`) holds mood (`studio`, `window`, `evening`, `dark`), direction, brightness, shadow, light colour, mirroring ground, no background, shape, focal length and blur. Every change is one undo step; defaults are not stored. `lightOf` turns them into lamps, sky and ground as numbers. View and picture program read the same values.
+
+Quality, size and device belong to the user: settings `renderQuality`, `renderSize`, `renderDevice`. The row for the device appears only when the picture program has named more than one device (`device-choice.ts`), and so does its entry in the command search.
+
+## 67.5 The pictures in the project
+
+`ProjectPictures` (`app/src/render/pictures.ts`) keeps the finished PNG files until they are deleted. They are in the `.hcube` (3.3, limits in 3.8) but not in the history: undo does not change them, and the automatic backup does not hold them. After the page was loaded again or a backup restored, `FileFlow.bringBackPictures` fetches them from the project file; a save waits for it. Pictures made after the last save are lost in a crash.
+
+## 67.6 Process and errors
+
+`desktop/src/render-host.ts` starts at most one picture program per window, through the sandbox launcher (chapter 43) with `--program=render`. The launcher knows exactly two programs and takes no path. The memory limit is 60 % of the RAM, at least 2 GiB. A cancel has 4 s, a ping 20 s; then the program is ended. It is also ended when it sends more than 1000 messages in a second, a header above 256 KiB or a picture of another size than the one asked for; previews that come faster than every 500 ms do not reach the page. Engine, document and window go on, the next picture starts a new program. While a picture is being calculated, `desktop/src/stay-awake.ts` keeps the computer awake (Electron's `powerSaveBlocker`, at most one for all windows); the screen may turn off.
+
+| Code | Meaning |
+|---|---|
+| `HC-RENDER-001` | program missing or not starting |
+| `HC-RENDER-002` | crashed |
+| `HC-RENDER-003` | too little memory |
+| `HC-RENDER-004` | does not answer |
+| `HC-RENDER-005` | scene too large |
+| `HC-RENDER-006` | picture too large |
+| `HC-RENDER-007` | no visible body |
+| `HC-RENDER-008` | the engine gave no meshes |
+| `HC-RENDER-009` | the device reports an error |
+| `HC-RENDER-010` | error in the program itself |
+| `HC-RENDER-011` | no room for more pictures in the project |
+| `HC-RENDER-012` | only in the program, not in the demo |
+
+## 67.7 Writing a picture program
+
+`engine/src/render/` holds everything but the calculating. A program derives from `Renderer` (`describe`, `setScene`, `render`) and only calls `runProgram(argc, renderer)` in `main`. It reports through `Progress` (`report`, `preview`, `previewDue`, `cancelled`) and throws `RenderFailure` or `std::bad_alloc`. Pictures are RGBA with 8 bits, sRGB, not multiplied with alpha, top row first.
+
+The stand-in `engine/tests/render_standin/` lies only in the build folder `render-standin-tests` and never in the package; the installed program refuses it.
+
+| Environment variable (development only) | Effect |
+|---|---|
+| `HALFCUBE_RENDER_EXE` | path of the picture program |
+| `HALFCUBE_RENDER_MEMORY_MB` | memory limit in MiB |
+| `HALFCUBE_TEST_RENDER` | the stand-in misbehaves: `crash`, `hang`, `memory`, `memory-exit`, `stubborn`, `slow` |
+
+## 67.8 Commands
+
+`render.start`, `render.cancel`, `render.setLight`, `render.setGround`, `render.setCamera`, `render.image.list`, `render.image.delete` (`app/src/commands/builtin-render.ts`). `render.start` answers as soon as the snapshot is taken; `model.render.getState()` shows how it goes on. When the window does not simply show every visible body at its place (isolation, exploded view), it sets `CommandWorkspace.renderPlaces`.
+
+## 67.9 The workspace
+
+Everything is in `app/src/screens/main/render/`; `MainWindow.tsx` puts the parts in place while the workspace “Render” is open.
+
+| Part | Task |
+|---|---|
+| `use-render-workspace.ts` | connects the session, the commands and the user interface; calls `render.open()` on entering and `render.close()` on leaving |
+| `render-desk.ts` | what is on show: the model, the picture being made, a finished picture or a failure; open menus; pictures that are not saved yet |
+| `RenderStage.tsx` | the frame of the picture area and, at the same place, the picture, with the progress or save, copy and delete below it |
+| `RenderButton.tsx` | the button with quality and size, built from the lists in `app/src/render/output.ts` |
+| `RenderMenus.tsx`, `LightPanel.tsx` | view, format and lens; moods, sliders and ground |
+| `RenderStrip.tsx` | the model and all pictures of the project, as small previews |
+| `RenderChip.tsx` | the progress in the status bar while another workspace is open |
+| `render-model.ts` | rules that need no window: where the frame lies, the remaining time, the texts of the sliders |
+
+- **A picture being made:** `close()` does not cancel it. It goes on while one builds in the other workspace.
+- **Locks:** `workspace-lock.ts` says which commands the workspace allows; the shape cannot be changed there.
+- **Light in the 3D view:** `app/src/render/view-light.ts` makes a preview from the same values. Reflection, blur and soft shadows show only in the picture.
+- **Projection:** a lens of its own or blur switches the view to perspective while the workspace is open.
+- **Tiles of the moods:** `moods/*.png`, made with `node scripts/render/mood-tiles.ts --program <halfcube-render.exe>`.
+
+## 67.10 Tests
+
+- `tests/unit/render/`: scene, camera against the projection of the 3D view, light, protocol with broken messages, session, PNG. `render-native.test.ts` goes the whole way with the real launcher and the stand-in.
+- `tests/unit/engine/pictures-engine.test.ts`, `tests/unit/files/flow-pictures.test.ts`: pictures in the project file.
+- `tests/unit/screens/render/`: rules of the workspace. `tests/e2e/specs/render-workspace.spec.ts`: the whole flow with the stand-in, contrast, the narrow window.
+- doctest: `engine/tests/unit/render/shell_test.cpp`, `engine/tests/unit/inspect/render_mesh_test.cpp`.

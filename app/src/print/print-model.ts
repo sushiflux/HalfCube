@@ -4,7 +4,7 @@ import { defaultExportBodies } from "../export/engine-export.ts";
 import { existingBodyIds } from "../export/export-file.ts";
 import { fileNameOf } from "../screens/main/export-model.ts";
 import type { CommandError } from "../commands/registry.ts";
-import { hiddenBodyIds } from "../document/components.ts";
+import { bodiesNotShown, type PlacesDoc } from "../assembly/placed-bodies.ts";
 import type { HalfCubeDocument } from "../document/types.ts";
 import type { MeshQuality } from "../files/export-types.ts";
 import { formatBytes } from "../files/when.ts";
@@ -24,22 +24,22 @@ export interface PrintBodyRow {
 }
 
 /** The bodies that exist in the model now, in document order, with what the dialog shows of them. */
-export function printBodyRows(doc: Pick<HalfCubeDocument, "components" | "materials" | "appearances">, view: Pick<ModelView, "bodies">): PrintBodyRow[] {
+export function printBodyRows(doc: PlacesDoc & Pick<HalfCubeDocument, "materials" | "appearances">, view: Pick<ModelView, "bodies">): PrintBodyRow[] {
   const exist = new Set(existingBodyIds(doc, view));
-  const hidden = new Set(hiddenBodyIds(doc));
+  const hidden = new Set(bodiesNotShown(doc));
   return doc.components.flatMap((c) => c.bodies.filter((b) => exist.has(b.id)).map((b) => ({ id: b.id, name: b.name, colour: bodyLookOf(doc, b)?.color ?? null, hidden: hidden.has(b.id) })));
 }
 
 /** The bodies a print takes without a choice: the shown ones (every body when all are hidden), as the export does. */
-export function defaultPrintBodies(doc: Pick<HalfCubeDocument, "components">, view: Pick<ModelView, "bodies">): string[] {
+export function defaultPrintBodies(doc: PlacesDoc, view: Pick<ModelView, "bodies">): string[] {
   return defaultExportBodies(doc, view);
 }
 
 /** The names of the hidden bodies that are not in the print, in document order: the notice names them so nobody wonders where they went. */
-export function hiddenLeftOut(doc: Pick<HalfCubeDocument, "components">, view: Pick<ModelView, "bodies">, chosen: readonly string[]): string[] {
+export function hiddenLeftOut(doc: PlacesDoc, view: Pick<ModelView, "bodies">, chosen: readonly string[]): string[] {
   const exist = new Set(existingBodyIds(doc, view));
   const taken = new Set(chosen);
-  const hidden = new Set(hiddenBodyIds(doc));
+  const hidden = new Set(bodiesNotShown(doc));
   return doc.components.flatMap((c) => c.bodies.filter((b) => exist.has(b.id) && !taken.has(b.id) && hidden.has(b.id)).map((b) => b.name));
 }
 

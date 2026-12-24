@@ -1,0 +1,98 @@
+{
+  "$comment": "Animations: named lists of moves in time that show the assembly in motion without changing the model (HalfCubeDocument.animations in protocol/engine-protocol.json). A part of protocol/engine-protocol.json: the generator merges it (see the header of protocol/generate.mjs).",
+  "fieldGroups": {
+    "AnimationMoveTime": {
+      "doc": "When a move of an animation runs and how; every kind of move takes these fields over.",
+      "fields": {
+        "start": { "type": "integer", "minimum": 0, "maximum": "maxAnimationEndMs", "doc": "When it begins, in milliseconds from the beginning of the animation. start + duration is at most maxAnimationEndMs (bad_document otherwise)." },
+        "duration": { "type": "integer", "minimum": "minAnimationMoveMs", "maximum": "maxAnimationMoveMs", "doc": "How long it takes, in milliseconds." },
+        "even": { "type": "boolean", "const": true, "optional": true, "doc": "It runs at an even speed. Absent: it starts and stops gently." }
+      }
+    }
+  },
+  "documentTypes": {
+    "AnimationJointMove": {
+      "doc": "One value of a joint goes to another value. It starts from the value that holds when it begins: the end of the move before it, or the value the joint has in the model.",
+      "include": ["AnimationMoveTime"],
+      "fields": {
+        "id": { "type": "string", "doc": "Kind letter z plus a number from the document counter nextId (z12); unique in the whole document, never reused. Not empty (bad_document otherwise)." },
+        "kind": { "type": "string", "const": "joint" },
+        "joint": { "type": "string", "doc": "Id of the joint. One the document does not have is a lost target: the move stays stored and has no effect; that is no error of the document." },
+        "index": { "type": "integer", "minimum": 0, "maximum": 2, "doc": "Which of its values, by the order of Joint.values. One the joint does not have, or one of the other unit (the joint became another kind), is a lost target." },
+        "unit": { "type": "string", "enum": ["mm", "deg"], "doc": "The unit of to: mm for a distance, deg for an angle. Stored with the move, so it still says what it was about when its joint is gone, and only a joint value of the same unit can take the place." },
+        "to": { "type": "number", "minimum": "-maxAnimationAmount", "maximum": "maxAnimationAmount", "doc": "The value at the end, in unit. One beyond the limits of the joint is no error: the joint stops at its limit." }
+      }
+    },
+    "AnimationPlaceMove": {
+      "doc": "A part that no joint moves goes to another place. Told by how far that place is from the one the part has in the model, so it follows when the part is moved there.",
+      "include": ["AnimationMoveTime"],
+      "fields": {
+        "id": { "type": "string", "doc": "As in AnimationJointMove." },
+        "kind": { "type": "string", "const": "place" },
+        "part": { "type": "string", "doc": "Id of the part: an occurrence, or a body. A part inside a component that is at several places moves at each of them. An id the document does not have is a lost target (as in AnimationJointMove)." },
+        "offset": { "ref": "Vec3", "doc": "How far the origin of the part is at the end from where it is in the model, in mm and in the coordinates of the space the part lies in. Each coordinate at most maxModelExtentMm in absolute value (limit_exceeded otherwise)." },
+        "turn": { "ref": "Quaternion", "doc": "How the part is turned at the end about its origin, on top of how it is turned in the model, in the axes of the space it lies in. The turn takes the short way, so at most half a turn." }
+      }
+    },
+    "AnimationExplodeMove": {
+      "doc": "The exploded view opens or closes.",
+      "include": ["AnimationMoveTime"],
+      "fields": {
+        "id": { "type": "string", "doc": "As in AnimationJointMove." },
+        "kind": { "type": "string", "const": "explode" },
+        "to": { "type": "number", "minimum": 0, "maximum": 1, "doc": "How far it is open at the end: 0 closed, 1 fully open." },
+        "from": { "type": "number", "minimum": 0, "maximum": 1, "optional": true, "doc": "How far it is open from the beginning of the animation on. Counts only for the move of this kind that begins first in the animation, on others it has no effect. Absent: closed." }
+      }
+    },
+    "AnimationFadeMove": {
+      "doc": "A part or a body disappears or appears gently.",
+      "include": ["AnimationMoveTime"],
+      "fields": {
+        "id": { "type": "string", "doc": "As in AnimationJointMove." },
+        "kind": { "type": "string", "const": "fade" },
+        "target": { "type": "string", "doc": "Id of an occurrence or a body, as AnimationPlaceMove.part." },
+        "hidden": { "type": "boolean", "doc": "true: it is gone at the end; false: it is there at the end." }
+      }
+    },
+    "AnimationViewMove": {
+      "doc": "The camera goes to a saved view.",
+      "include": ["AnimationMoveTime"],
+      "fields": {
+        "id": { "type": "string", "doc": "As in AnimationJointMove." },
+        "kind": { "type": "string", "const": "view" },
+        "view": { "type": "string", "doc": "Id of the view (NamedView). One the document does not have is a lost target (as in AnimationJointMove)." }
+      }
+    },
+    "AnimationTurntableMove": {
+      "doc": "The camera goes around what it looks at, about the vertical axis.",
+      "include": ["AnimationMoveTime"],
+      "fields": {
+        "id": { "type": "string", "doc": "As in AnimationJointMove." },
+        "kind": { "type": "string", "const": "turntable" },
+        "by": { "type": "number", "minimum": "-maxAnimationAmount", "maximum": "maxAnimationAmount", "doc": "How far it goes around, in degrees; 360 is once, a negative value the other way." }
+      }
+    },
+    "AnimationTextMove": {
+      "doc": "A text at the bottom of the picture, there from the beginning of the move to its end.",
+      "include": ["AnimationMoveTime"],
+      "fields": {
+        "id": { "type": "string", "doc": "As in AnimationJointMove." },
+        "kind": { "type": "string", "const": "text" },
+        "text": { "type": "string", "doc": "Not empty and at most maxAnimationTextChars characters (bad_document otherwise)." }
+      }
+    },
+    "AnimationMove": {
+      "doc": "One move of an animation, told apart by kind. Stored is only where it ends; it starts from what holds when it begins.",
+      "union": { "tag": "kind", "variants": ["AnimationJointMove", "AnimationPlaceMove", "AnimationExplodeMove", "AnimationFadeMove", "AnimationViewMove", "AnimationTurntableMove", "AnimationTextMove"] }
+    },
+    "Animation": {
+      "doc": "A named animation of the document: moves in time. It never changes the model. Moves of the same target that overlap are no error (the one that begins later counts), nor is a move whose target is gone.",
+      "fields": {
+        "id": { "type": "string", "doc": "Kind letter z plus a number from the document counter nextId (z11); unique in the whole document, also among the moves, never reused. Not empty (bad_document otherwise)." },
+        "name": { "type": "string", "doc": "As the user sees it: not empty and at most maxAnimationNameChars characters (bad_document otherwise)." },
+        "startView": { "ref": "ViewPose", "optional": true, "doc": "The camera at the beginning, kept when the first move of the camera (view or turntable) is made, so the animation looks the same from wherever it is played. A pose no camera can be set to is bad_document. Absent: the camera is free until such a move." },
+        "moves": { "type": "array", "items": { "ref": "AnimationMove" }, "doc": "The moves in the order they were made. The rows of the time line are in the order of the first move of each target, so the order says nothing about time. At most maxAnimationMoves (bad_document otherwise)." }
+      }
+    }
+  }
+}

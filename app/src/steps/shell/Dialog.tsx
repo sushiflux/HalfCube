@@ -3,6 +3,7 @@
 // hollow body. Then the wall thickness and the side the wall grows to (into the body, out of it, half to each side). Every row has its room from the
 // start, so nothing moves when a hint, a problem or a preview appears.
 import { useMemo } from "react";
+import { useNewStepComponent } from "../common/new-step-component.ts";
 import { unitLabelOf } from "../../document/display.ts";
 import { bodiesBefore } from "../../document/extrude-input.ts";
 import { documentScope, fieldSlotId } from "../../document/expression-bindings.ts";
@@ -33,6 +34,7 @@ const SIDE_TIP_KEY: Readonly<Record<ShellSide, "sideInsideTip" | "sideOutsideTip
 
 export function ShellPanel({ command, state, doc, limit }: ShellPanelProps) {
   const { t, decimalComma: comma } = useI18n();
+  const newIn = useNewStepComponent();
   const format = { kind: "length" as const, settings: doc.settings, decimalComma: comma };
   // Too thick for the geometry: said while typing, OK waits. The kernel's own failure of that preview stays under the dialog (no preview).
   const tooLarge = limit ? limitProblem(t, limit.value, limit.answers, format) : null;
@@ -71,7 +73,7 @@ export function ShellPanel({ command, state, doc, limit }: ShellPanelProps) {
     problem: errorText !== null || tooLarge !== null || quietWhy !== null || facesMisfit !== null || bodyOnlyEnded,
   };
 
-  const offered = bodiesBefore(doc, state.mode === "edit" ? featureId : null);
+  const offered = bodiesBefore(doc, state.mode === "edit" ? featureId : null, newIn);
   const bodyOptions: SelectOption[] = offered.map((id) => ({ value: id, label: bodyNameOf(t, doc, id), testId: `shell-body-${id}` }));
   const scope = documentScope(doc, featureId === null ? undefined : fieldSlotId(featureId, ["thickness"]));
 

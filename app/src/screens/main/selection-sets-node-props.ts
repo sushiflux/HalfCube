@@ -31,6 +31,8 @@ export interface SelectionSetsNodeProps {
   addReason: string | null;
   /** Why "Ersetzen" cannot run now (nothing selected), or null: it can. */
   replaceReason: string | null;
+  /** Why a set cannot be deleted now (the animation workspace), or null or absent: it can. */
+  deleteReason?: string | null | undefined;
   open: SetOpen | null;
   menu: SetMenuState | null;
   /** The plus on the node: takes the things selected now and opens the name field of the new set. */

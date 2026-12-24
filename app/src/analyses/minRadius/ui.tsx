@@ -5,6 +5,9 @@ import { MAX_MODEL_EXTENT_MM } from "../../document/model-limits.ts";
 import { useT } from "../../i18n/runtime.ts";
 import { Button } from "../../ui/Button.tsx";
 import { Segmented } from "../../ui/Segmented.tsx";
+import { applyPlacement } from "../../assembly/placement.ts";
+import { componentOfBody } from "../../document/components.ts";
+import { placeOfSpace } from "../common/geometry.ts";
 import { AccuracyRows, BAR, NumberRow, Row, SurfaceTargetRow } from "../common/rows.tsx";
 import { defineAnalysisUi, type AnalysisActiveProps, type AnalysisRowsProps } from "../ui-types.ts";
 import { MinRadiusLegend } from "./Legend.tsx";
@@ -83,13 +86,18 @@ function MinRadiusSettings(props: AnalysisRowsProps<"minRadius">) {
 }
 
 /** Brings the smallest radius into the middle of the view when the button was pressed: the camera keeps its angles and its distance, and its target moves there. */
-function Active({ entry, status, viewport, pickMode, onPickMode }: AnalysisActiveProps<"minRadius">) {
+function Active({ entry, status, doc, activePlace, viewport, pickMode, onPickMode }: AnalysisActiveProps<"minRadius">) {
   useEffect(() => {
     if (pickMode !== PLACE_MODE) return;
-    const place = placeOf(factsOf(status.facts), entry.side);
-    if (place) viewport.setView({ ...viewport.getTargetView(), target: place }, true);
+    const facts = factsOf(status.facts);
+    const place = placeOf(facts, entry.side);
+    // The spot is in the coordinates of its body, the camera in those of the document.
+    const body = facts ? smallestSpot(facts, entry.side)?.spot.body : undefined;
+    const holder = body === undefined ? undefined : componentOfBody(doc, body)?.id;
+    const at = holder === undefined ? undefined : placeOfSpace(doc, holder, activePlace);
+    if (place) viewport.setView({ ...viewport.getTargetView(), target: at ? applyPlacement(at, place) : place }, true);
     onPickMode(null);
-  }, [pickMode, status.facts, entry.side, viewport, onPickMode]);
+  }, [pickMode, status.facts, entry.side, doc, activePlace, viewport, onPickMode]);
   return null;
 }
 

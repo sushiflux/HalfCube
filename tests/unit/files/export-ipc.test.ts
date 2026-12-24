@@ -164,12 +164,21 @@ describe("export IPC: arguments", () => {
       ["iges", ".igs", "cad", 256 * 1024 * 1024],
       ["dxf", ".dxf", "sketch", 256 * 1024 * 1024],
       ["bom-csv", ".csv", "table", 16 * 1024 * 1024],
+      ["png", ".png", "image", 96 * 1024 * 1024],
     ]);
   });
 
   it("the table keeps its own 16 MiB limit when the call allows more", () => {
     const big = 16 * 1024 * 1024 + 1;
     expect(() => parseExportRequest({ format: "bom-csv", bytes: new Uint8Array(big).fill(65) }, 2 * big)).toThrow(/16777216 bytes/);
+  });
+});
+
+describe("export IPC: a picture", () => {
+  it("has to begin like a PNG file", () => {
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(parseExportRequest({ format: "png", bytes: png }, 4096).bytes).toBe(png);
+    expect(() => parseExportRequest({ format: "png", bytes: new TextEncoder().encode("<svg onload=alert(1)>....") }, 4096)).toThrow(/PNG file/);
   });
 });
 

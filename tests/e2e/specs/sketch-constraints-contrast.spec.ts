@@ -5,11 +5,12 @@
 // the texts of the new surfaces (the hint line, the box "partly determined" under the palette, the menu entries), 4.5:1 (7:1 in the high-contrast theme).
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support/fixtures.ts";
-import { serializeDocument } from "../../../app/src/document/validate.ts";
+import type { HalfCubeDocument } from "../../../app/src/document/types.ts";
 import { document as sampleDocument, rectangle } from "../../fixtures/engine/cases.ts";
 import { readContrast, type ContrastResult, type ContrastTarget } from "../support/contrast.ts";
 import { settleMotion } from "../support/layout.ts";
 import { command, openSketch } from "../support/sketch-drive.ts";
+import { reopenWithStored } from "../support/stored-document.ts";
 import { chooseConstraint, pickPoint, symbolList } from "../support/sketch-constraints.ts";
 import { hoverAt, readSketch } from "../support/sketch-modify.ts";
 
@@ -147,12 +148,12 @@ async function measureToolAccent(page: Page, testId: string, label: string): Pro
   );
 }
 
-const sketchDocument = (): string => {
+const sketchDocument = (): HalfCubeDocument => {
   // The rectangle of the engine fixtures with two opposite corners made one point: that contradicts its horizontal and vertical sides.
   const doc = sampleDocument(rectangle(3));
   const feature = doc.timeline[0] as { sketch: { constraints: unknown[] } };
   feature.sketch.constraints.push({ id: "k8", kind: "coincident", refs: ["p3", "p1"] });
-  return serializeDocument(doc);
+  return doc;
 };
 
 for (const theme of THEMES) {
@@ -225,8 +226,7 @@ for (const theme of THEMES) {
       await page.keyboard.press("Escape");
 
       // 7. The state conflict: a sketch whose two constraints contradict each other (a stored session document; the editor never commits one itself).
-      await page.evaluate(([key, doc]) => sessionStorage.setItem(key!, doc!), ["halfcube.session.document.2", sketchDocument()]);
-      await page.goto(app.url(`/index.html?screen=main&lang=en&theme=${theme}&mode=${mode}&sketch=f1`));
+      await reopenWithStored(app, sketchDocument(), `/index.html?screen=main&lang=en&theme=${theme}&mode=${mode}&sketch=f1`);
       await expect(page.getByTestId("sketch-palette")).toBeVisible({ timeout: 60_000 });
       await expect.poll(async () => (await symbolList(page)).filter((s) => s.state === "conflict").length, { timeout: 30_000 }).toBeGreaterThan(0);
       const conflict = (await symbolList(page)).find((s) => s.state === "conflict")!;

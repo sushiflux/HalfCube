@@ -8,6 +8,8 @@
 // `body`, which an earlier step must have created. A face input names a body that an earlier step created as well: the face is
 // looked up on that body as it is just before this step. A sketch region names a sketch step earlier in the timeline. Pure
 // functions, tested in Node.
+import { componentOfBody, ROOT_COMPONENT } from "./components.ts";
+import { occurrencesOf, spacesOf } from "./occurrences.ts";
 import { bodiesEndedBy, bodiesMadeBy, stepNeeds, usedBodies } from "./kinds/derive.ts";
 import { planeBody } from "./kinds/plane-ref.ts";
 import { stepProblems } from "./step-problems.ts";
@@ -46,7 +48,7 @@ export function sketchFaceBody(doc: Pick<HalfCubeDocument, "timeline">, sketchId
   return f?.type === "sketch" ? planeBody(f.plane) : null;
 }
 
-type PlaceDoc = Pick<HalfCubeDocument, "timeline" | "components" | "rollbackBefore">;
+type PlaceDoc = Pick<HalfCubeDocument, "timeline" | "components" | "occurrences" | "rollbackBefore">;
 
 /**
  * The steps before the place of featureId, each with the bodies it makes and the bodies it ends. featureId null (or a step that is not in
@@ -75,14 +77,21 @@ function stepsBefore(doc: PlaceDoc, featureId: string | null): { step: Feature; 
  * The bodies a step at this place may use as its face body, join target or tool body: those created by the steps before it, in timeline
  * order, without those a step before it ended (a combine's tools, the bodies of a remove) while that step is built (see stepsBefore), and
  * without mesh bodies: they are triangles without exact faces, and no step can work on them.
+ *
+ * Only bodies in the same space as the step (occurrences.ts): a step never works with what lies in the coordinates of another one. `newIn` is the component a
+ * step that is not in the document yet goes to (the active one of the store); null: the top component.
  */
-export function bodiesBefore(doc: PlaceDoc, featureId: string | null): string[] {
+export function bodiesBefore(doc: PlaceDoc, featureId: string | null, newIn: string | null): string[] {
   let out: string[] = [];
   for (const { step, made, ended } of stepsBefore(doc, featureId)) {
     if (step.type !== "meshImport") out.push(...made);
     if (ended.length > 0) out = out.filter((body) => !ended.includes(body));
   }
-  return out;
+  if (occurrencesOf(doc).length === 0) return out;
+  const spaces = spacesOf(doc);
+  const spaceAround = (component: string | null | undefined): string => spaces.get(component ?? ROOT_COMPONENT) ?? ROOT_COMPONENT;
+  const own = spaceAround(doc.timeline.find((f) => f.id === featureId)?.component ?? newIn);
+  return out.filter((body) => spaceAround(componentOfBody(doc, body)?.id) === own);
 }
 
 /** The step before the place of featureId that ended the body, or undefined (never ended, or only by a step that is not built). */

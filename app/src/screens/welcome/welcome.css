@@ -95,3 +95,61 @@
   font-size: 12px;
   color: #9fb3c2;
 }
+
+/*
+ * Page 1: the words on the left, the picture as large as the rest allows. It is transparent around the model and there is one for each mode; as a
+ * background only the one that shows is loaded. It has its place from the start, so nothing moves when it arrives.
+ */
+.hc-intro {
+  display: grid;
+  grid-template-columns: 218px minmax(0, 1fr);
+  gap: 8px;
+  min-height: 100%;
+  padding: 0 8px 0 40px;
+}
+.hc-intro-words {
+  display: flex;
+  flex-direction: column;
+  padding: 24px 0 22px;
+}
+.hc-intro-note {
+  margin-top: auto;
+}
+.hc-intro-picture {
+  min-height: 240px;
+  margin: 8px 0;
+  background: url("./pictures/light.webp") center / contain no-repeat;
+  animation: hc-intro-in 0.45s ease-out both;
+}
+:root[data-mode="dark"] .hc-intro-picture {
+  background-image: url("./pictures/dark.webp");
+}
+@keyframes hc-intro-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hc-intro-picture {
+    animation: none;
+  }
+}
+/* A phone (the browser demo): the picture above the words. */
+@media (max-width: 599px) {
+  .hc-intro {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(168px, 1fr) auto;
+    gap: 0;
+    padding: 0 24px;
+  }
+  .hc-intro-picture {
+    grid-row: 1;
+    min-height: 168px;
+  }
+  .hc-intro-words {
+    padding: 4px 0 16px;
+  }
+  .hc-intro-note {
+    margin-top: 14px;
+  }
+}

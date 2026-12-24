@@ -125,7 +125,7 @@ export function UpdateDialog({ open }: { open: boolean }) {
     >
       <CornerTabFrame data-testid="update-window" data-phase={phase.kind}>
         <div className="flex flex-col text-fg">
-          <CornerTabHeader line action={{ kind: "close", label: t("updates.window.close"), onClick: close, testId: "update-close" }} contentClassName="pl-6">
+          <CornerTabHeader action={{ kind: "close", label: t("updates.window.close"), onClick: close, testId: "update-close" }} contentClassName="pl-6">
             <h2 id={titleId} className="text-[15px] font-semibold" data-testid="update-title">
               {heading}
             </h2>

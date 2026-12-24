@@ -5,7 +5,8 @@
 // document. The stored document, the file and everything the application shows keep the formulas.
 //
 // The components are taken out as well (document/components.ts, withoutComponents): the engine gets one component with every body, in the order of the steps and
-// of the places, so a step hands its results to the same bodies whatever components they lie in, and sorting things into components is no new input.
+// of the places, so a step hands its results to the same bodies whatever components they lie in, and sorting things into components or placing a component
+// several times (document/occurrences.ts) is no new input.
 //
 // The same holds for what only a formula can make: the formula texts of counts, parameters that are plain numbers (no step reads a parameter), and
 // counts of 1. A count that follows a formula may reach 1, and the engine takes no pattern without a copy, so withoutSingleCounts says the same

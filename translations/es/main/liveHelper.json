@@ -122,6 +122,28 @@
             "title": "Ayuda",
             "text": "El libro abre el manual en el capítulo sobre bocetos. Con la interrogación vuelves a ver estas sugerencias."
           }
+        },
+        "render": {
+          "renderCamera": {
+            "title": "Lo que sale en la imagen",
+            "text": "Gira el modelo hasta que te guste. Lo que está dentro del marco sale en la imagen. Aquí eliges su forma y el ángulo de visión."
+          },
+          "renderLight": {
+            "title": "La luz",
+            "text": "Cuatro ambientes para elegir. En «Ajustar con detalle» giras la luz y la haces más clara, suave o cálida."
+          },
+          "renderStart": {
+            "title": "Renderizar imagen",
+            "text": "Empieza enseguida. Al lado eliges calidad y tamaño. Puedes seguir construyendo mientras se crea la imagen."
+          },
+          "renderStrip": {
+            "title": "Tus imágenes",
+            "text": "Aquí están el modelo y todas las imágenes. Un clic cambia entre ellos. Una imagen lista se guarda o se copia debajo de la imagen grande."
+          },
+          "help": {
+            "title": "Ayuda",
+            "text": "El libro abre el manual en el lugar en el que estás. Con la interrogación vuelves a ver estas sugerencias."
+          }
         }
       },
       "settings": {

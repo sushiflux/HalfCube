@@ -1,11 +1,12 @@
 // The real ports (desktop/src/files/node-ports.ts) behind the file service, on the real disk in a temporary folder:
 // atomic save, a second opener meeting the lock file, and the lock's removal.
-import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FileService, lockPathFor, type DialogPort } from "../../../desktop/src/files/file-service.ts";
 import { nodeFs, nodeSystem } from "../../../desktop/src/files/node-ports.ts";
+import { systemProgram } from "../../../desktop/src/system-program.ts";
 
 let folder: string;
 let picks: string[];
@@ -119,4 +120,34 @@ describe("file service on the real disk", () => {
     expect(nodeSystem.isProcessRunning(-5)).toBe(false);
     expect(nodeSystem.isProcessRunning(1.5)).toBe(false);
   });
+});
+
+it.runIf(process.platform === "win32")("a program called attrib.exe in the current folder is not run instead of the one of Windows", async () => {
+  const lock = join(folder, "~$part.hcube.lock");
+  await writeFile(lock, "x");
+  // It ends with an error for these arguments, so hiding fails when it is the one that runs.
+  await copyFile(systemProgram("where.exe"), join(folder, "attrib.exe"));
+  const before = process.cwd();
+  const variable = process.env.NoDefaultCurrentDirectoryInExePath;
+  // Some shells set it for the tests; an ordinary computer does not have it.
+  delete process.env.NoDefaultCurrentDirectoryInExePath;
+  process.chdir(folder);
+  try {
+    await expect(nodeSystem.hide(lock)).resolves.toBeUndefined();
+  } finally {
+    process.chdir(before);
+    if (variable !== undefined) process.env.NoDefaultCurrentDirectoryInExePath = variable;
+  }
+});
+
+it("a save or a lock file that fails is logged with the system's words, but without the folder and the name", async () => {
+  const lines: string[] = [];
+  const service = new FileService({ fs: nodeFs, dialogs, system: nodeSystem, appName: "HalfCube", maxFileBytes: 1000, maxMeshBytes: 1000, log: (line) => lines.push(line) });
+  picks.push(join(folder, "It's gone", "Kunde.hcube"));
+  expect(await service.save(1, { token: null, saveAs: false, bytes: new Uint8Array(1) })).toMatchObject({ kind: "error", error: { systemCode: "ENOENT" } });
+  expect(lines).toHaveLength(2);
+  for (const line of lines) {
+    expect(line).toContain("ENOENT: no such file or directory");
+    expect(line).not.toMatch(/hc-files-|gone|Kunde/);
+  }
 });

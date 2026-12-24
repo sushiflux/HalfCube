@@ -205,7 +205,7 @@ export class CoilEditor {
     const operation = this.operation();
     if (operation !== "newBody") {
       if (this.values.targets.length === 0) return { kind: "noTarget" };
-      const offered = bodiesBefore(committed, this.start.editing ? this.featureId : null);
+      const offered = bodiesBefore(committed, this.start.editing ? this.featureId : null, this.deps.store.activeComponent);
       const missing = this.values.targets.find((t) => !offered.includes(t));
       if (missing !== undefined) return { kind: "notBefore", body: missing };
     }

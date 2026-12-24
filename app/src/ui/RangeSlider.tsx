@@ -79,7 +79,11 @@ export function RangeSlider({ min, max, step, value, marks, scale, label, valueT
         setDragging(false);
       }}
       onPointerCancel={() => setDragging(false)}
-      className="relative mx-2 h-9 cursor-pointer touch-none rounded-sm select-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+      className={cx(
+        // Without a scale under the track there is no room for one either.
+        scale ? "h-9" : "h-[22px]",
+        "relative mx-2 cursor-pointer touch-none rounded-sm select-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary",
+      )}
     >
       <div ref={track} className="absolute inset-x-0 top-0 h-[22px]">
         <i aria-hidden="true" className="absolute top-2.5 right-0 left-0 h-0.5 bg-line-strong" />

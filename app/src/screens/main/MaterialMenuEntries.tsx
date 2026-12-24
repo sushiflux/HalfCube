@@ -13,13 +13,14 @@ const ENTRIES: readonly { kind: MaterialDialogKind; glyph: GlyphName; testId: st
   { kind: "appearance", glyph: "fnAppearance", testId: "menu-appearance" },
 ];
 
-export function MaterialMenuEntries({ onChoose }: { onChoose: (kind: MaterialDialogKind) => void }) {
+/** blocked: why the target cannot get another material or look (a part from a file). */
+export function MaterialMenuEntries({ onChoose, blocked }: { onChoose: (kind: MaterialDialogKind) => void; blocked?: string | undefined }) {
   const t = useT();
   return (
     <>
       <div role="separator" className="my-1 h-px bg-line" />
       {ENTRIES.map((entry) => {
-        const locked = lockedReason("bodyTool", entry.kind);
+        const locked = lockedReason("bodyTool", entry.kind) ?? blocked;
         return (
         <div key={entry.kind} role="none">
           <button

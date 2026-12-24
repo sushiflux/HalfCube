@@ -22,9 +22,6 @@ export const JITTER_RADIUS_PX = 0.125;
  */
 export const EFFECT_ONLY_FRAMES = 8;
 
-/** How many rest frames the picture fades from the last moving frame to the rest image (ambient occlusion and reflections appear softly). */
-export const FADE_FRAMES = 6;
-
 /** The camera has to stand still this long after the last move before the rest frames start (a short pause in a drag is no rest). */
 export const REST_DELAY_MS = 150;
 
@@ -82,16 +79,6 @@ export function sampleContributions(n: number): number[] {
   return out;
 }
 
-/**
- * How much of the rest image is shown at rest sample `k` when the rest frames follow moving frames: from the last moving frame to
- * the rest image over FADE_FRAMES (never more than the number of samples), 1 from then on. Only the display blends; the
- * accumulation itself keeps equal weights, and the last frame shows the rest image alone.
- */
-export function fadeOf(k: number, samples: number): number {
-  const frames = Math.max(1, Math.min(FADE_FRAMES, samples));
-  return Math.min(1, (k + 1) / frames);
-}
-
 /** Number of rest frames for the options: the rest-image samples, or EFFECT_ONLY_FRAMES for effects alone, 0 = no rest frames. */
 export function restFrameCount(restSamples: number, effects: boolean): number {
   if (restSamples > 0) return restSamples;
@@ -112,7 +99,7 @@ export type FramePlan =
    */
   | { kind: "motion"; moved: boolean }
   /** One more sample of the rest image. */
-  | { kind: "rest"; sample: number; jitter: [number, number]; weight: number; fade: number; last: boolean; fromMotion: boolean }
+  | { kind: "rest"; sample: number; jitter: [number, number]; weight: number; last: boolean }
   /** Nothing changed and the rest image is complete: show it again without drawing a new sample (a capture, a wait for idle). */
   | { kind: "present" };
 
@@ -136,8 +123,6 @@ export class RestAccumulator {
   private phase: "motion" | "rest" = "rest";
   private next = 0;
   private lastMotionAt = -Infinity;
-  /** The rest frames follow moving frames: the display fades from the last moving frame. */
-  private fadeFromMotion = false;
   private invalidated = true;
 
   /** Sets the options; a change starts the rest image again. */
@@ -174,25 +159,15 @@ export class RestAccumulator {
     if (input.cameraMoved || input.gesture) return { kind: "motion", moved: true };
     if (this.phase === "motion" && input.now - this.lastMotionAt < REST_DELAY_MS) return { kind: "motion", moved: false };
     if (this.frames === 0) return { kind: "present" };
-    let sample = this.next;
-    let fadeFromMotion = this.fadeFromMotion;
-    if (this.phase === "motion") {
-      sample = 0;
-      fadeFromMotion = true;
-    } else if (this.invalidated) {
-      // A change at rest: the old picture must not show through a fade.
-      sample = 0;
-      fadeFromMotion = false;
-    }
+    // After moving frames and after a change at rest the rest image starts at its first sample.
+    const sample = this.phase === "motion" || this.invalidated ? 0 : this.next;
     if (sample >= this.frames) return { kind: "present" };
     return {
       kind: "rest",
       sample,
       jitter: restJitter(sample, this.restSamples),
       weight: accumulationWeight(sample),
-      fade: fadeFromMotion ? fadeOf(sample, this.frames) : 1,
       last: sample === this.frames - 1,
-      fromMotion: fadeFromMotion,
     };
   }
 
@@ -206,7 +181,6 @@ export class RestAccumulator {
       return;
     }
     if (plan.kind === "rest") {
-      this.fadeFromMotion = plan.fromMotion;
       this.phase = "rest";
       this.next = plan.sample + 1;
       this.invalidated = false;

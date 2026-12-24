@@ -6,8 +6,17 @@ import type { SectionPlane } from "../../document/types.ts";
 import { datumPick } from "../../steps/construction-common/pick.ts";
 import { sectionPlaneParam } from "../common/params.ts";
 import { planePick } from "../common/picks.ts";
-import { defineAnalysis } from "../descriptor.ts";
-import { buildSection, planSection } from "./content.ts";
+import type { EntityRef } from "../../viewport/types.ts";
+import { defineAnalysis, type PickChange, type PickContext } from "../descriptor.ts";
+import type { AnalysisOf } from "../types.ts";
+import { buildSection, chosenPlane, planSection } from "./content.ts";
+
+const plane = planePick<"section">("plane");
+
+function choose(ctx: PickContext, entry: AnalysisOf<"section">, ref: EntityRef): PickChange<"section"> | null {
+  const change = plane.choose(ctx, entry, ref);
+  return change && "settings" in change && change.settings.plane ? { settings: { plane: chosenPlane(ctx, entry.target, change.settings.plane) } } : change;
+}
 
 export default defineAnalysis<"section">({
   kind: "section",
@@ -20,14 +29,15 @@ export default defineAnalysis<"section">({
   },
   startTarget: () => ({ kind: "allBodies" }),
   // With one plane or flat face selected the section starts there; anything else leaves the default plane.
-  startSettings({ doc, view, selection }) {
+  startSettings(ctx) {
+    const { doc, view, selection } = ctx;
     const [only, ...more] = selection;
     if (!only || more.length > 0) return {};
     const picked = datumPick(only, { bodies: view.bodies, timeline: doc.timeline });
     // A reference that serves as a plane is one of the kinds of SectionPlane.
-    return "refusal" in picked || !picked.asPlane ? {} : { plane: picked.asPlane as SectionPlane };
+    return "refusal" in picked || !picked.asPlane ? {} : { plane: chosenPlane(ctx, { kind: "allBodies" }, picked.asPlane as SectionPlane) };
   },
-  picks: { plane: planePick("plane") },
+  picks: { plane: { ...plane, choose } },
   needsFaces: false,
   plan: planSection,
   build: buildSection,

@@ -111,7 +111,7 @@ function readPairs(page: Page, what: string): Promise<Pair[]> {
       text("menu entry", byId("set-menu-select"));
       text("menu shortcut (muted)", byId("set-menu-rename").querySelector("span:last-child") as Element);
       text("menu entry, delete", byId("set-menu-delete"));
-      text("menu entry, disabled (all occurrences)", byId("set-menu-all"));
+      text("menu entry, disabled (all equal parts)", byId("set-menu-all"));
       border("menu frame", menu, backgroundOf(menu));
       add("menu icon (muted) on the menu", "ui", root.getPropertyValue("--c-muted"), surface);
     }

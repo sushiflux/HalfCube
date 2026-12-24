@@ -9,6 +9,7 @@ import {
   at, chooseTool, click, clickAt, command, openSketch, readView, selectIds, sessionState, type DriveView,
 } from "../support/sketch-drive.ts";
 import { shootHost } from "../support/viewport.ts";
+import { openTool } from "../support/tools.ts";
 
 const field = (page: Page, id: string) => page.getByTestId(`typed-${id}`);
 const distance = (v: DriveView, a: string, b: string): number => {
@@ -366,7 +367,7 @@ for (const c of curveCases.filter((k) => k.name !== "arc")) {
     await c.seed(page);
     await page.getByTestId("finish-sketch").click();
     await expect(page.getByTestId("finish-sketch")).toHaveCount(0);
-    await page.getByTestId("tool-analysis").click();
+    await openTool(page, "inspect", "analysis");
     await expect(page.getByTestId("analysis-kind-menu")).toBeVisible();
     await page.getByTestId("analysis-new-curvatureComb").click();
     const segments = () => page.evaluate(() => (window as unknown as { __halfcube: { viewport: { analysisInfo(): { combSegments: number } } } }).__halfcube.viewport.analysisInfo().combSegments);

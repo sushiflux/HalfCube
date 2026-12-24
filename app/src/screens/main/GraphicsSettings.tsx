@@ -28,6 +28,7 @@ import { Segmented } from "../../ui/Segmented.tsx";
 import { Tip } from "../../ui/Tip.tsx";
 import { Toggle } from "../../ui/Toggle.tsx";
 import { graphicsOptionRows, type GraphicsOptionRow } from "./graphics-options.ts";
+import { RenderDeviceRow } from "./render/RenderDeviceRow.tsx";
 import { SavedStepsRow } from "./SavedStepsRow.tsx";
 import { Row } from "./SettingsRow.tsx";
 
@@ -142,6 +143,7 @@ export function GraphicsSettingsTab() {
         <p className={cx("mt-1", noteClass)}>{t("main.settings.graphics.accuracyCost")}</p>
       </Row>
       <SavedStepsRow />
+      <RenderDeviceRow />
       {/* The section comes last, so opening it moves nothing above it. */}
       <div data-testid="setting-graphics-individual">
         <button

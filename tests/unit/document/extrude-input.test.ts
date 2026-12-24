@@ -1,4 +1,6 @@
 // What an extrusion starts from (a sketch region or a body face) and the rules the document schema cannot say.
+import { facePlaneRefusal } from "../../../app/src/document/sketch-plane.ts";
+import { occurrenceBase } from "../../fixtures/engine/occurrence-cases.ts";
 import { describe, expect, it } from "vitest";
 import { bodiesBefore, defaultExtrudeOperation, extrudeInputOf, extrusionProblems, laterUsesOfBody, sketchFaceBody } from "../../../app/src/document/extrude-input.ts";
 import type { ExtrudeFeature, HalfCubeDocument } from "../../../app/src/document/types.ts";
@@ -100,10 +102,10 @@ describe("default operation and the bodies a step may use", () => {
 
   it("lists the bodies made before a step, and all of them for a new step at the end", () => {
     const doc = withBody(withSteps(faceStep(), faceStep({ id: "f4", operation: "newBody", body: "b2", face: { body: "b1", face: "f2:start" } })), "b2", "f4");
-    expect(bodiesBefore(doc, null)).toEqual(["b1", "b2"]);
-    expect(bodiesBefore(doc, "f4")).toEqual(["b1"]);
-    expect(bodiesBefore(doc, "f2")).toEqual([]);
-    expect(bodiesBefore(doc, "f99")).toEqual(["b1", "b2"]);
+    expect(bodiesBefore(doc, null, null)).toEqual(["b1", "b2"]);
+    expect(bodiesBefore(doc, "f4", null)).toEqual(["b1"]);
+    expect(bodiesBefore(doc, "f2", null)).toEqual([]);
+    expect(bodiesBefore(doc, "f99", null)).toEqual(["b1", "b2"]);
   });
 
   it("names the later steps that build on a body: face inputs on it and joins into it", () => {
@@ -139,5 +141,31 @@ describe("default operation and the bodies a step may use", () => {
     expect(laterUsesOfBody(doc, "f2", "b1")).toEqual(["f5", "f6"]);
     expect(laterUsesOfBody(doc, "f5", "b1")).toEqual(["f6"]);
     expect(documentProblems(doc)).toEqual([]);
+  });
+});
+
+describe("the bodies a step is offered, by space", () => {
+  // h1 (b1, with h2: b2 in it) is placed, b4 lies in h4 and b5 in the top component, which share the space of the document.
+  const doc = occurrenceBase();
+
+  it("are those of the space the step is in", () => {
+    const after = { ...doc, timeline: [...doc.timeline, { ...doc.timeline[0]!, id: "f9", component: "h2" }, { ...doc.timeline[0]!, id: "f10", component: "root" }] };
+    expect(bodiesBefore(after, "f9", "root")).toEqual(["b1", "b2"]);
+    expect(bodiesBefore(after, "f10", "h1")).toEqual(["b4", "b5"]);
+  });
+
+  it("are for a new step those of the component it goes to", () => {
+    expect(bodiesBefore(doc, null, "h1")).toEqual(["b1", "b2"]);
+    expect(bodiesBefore(doc, null, "h2")).toEqual(["b1", "b2"]);
+    expect(bodiesBefore(doc, null, "h3")).toEqual([]);
+    expect(bodiesBefore(doc, null, "h4")).toEqual(["b4", "b5"]);
+    expect(bodiesBefore(doc, null, null)).toEqual(["b4", "b5"]);
+    expect(facePlaneRefusal(doc, null, { body: "b4", face: "f4:end" }, "h1")).toBe("bodyNotBefore");
+    expect(facePlaneRefusal(doc, null, { body: "b4", face: "f4:end" }, "root")).toBeNull();
+  });
+
+  it("are all of them without occurrences, whatever the component", () => {
+    const { occurrences: _none, ...plain } = doc;
+    for (const component of ["root", "h1", "h3", null]) expect(bodiesBefore(plain, null, component)).toEqual(["b1", "b2", "b4", "b5"]);
   });
 });

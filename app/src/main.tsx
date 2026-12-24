@@ -5,6 +5,7 @@ import { devParams } from "./dev/params.ts";
 import "./index.css";
 import { getDesktopBridge } from "./platform.ts";
 import { ErrorBoundary } from "./screens/crash/ErrorBoundary.tsx";
+import { flushSessionDocument } from "./screens/main/autosave.ts";
 import { installKeyRecording } from "./keys/key-recording.ts";
 import { installMouseInput } from "./keys/mouse-input.ts";
 // The mouse buttons the user chose for the view, before the first view exists.
@@ -32,7 +33,13 @@ const root = createRoot(container);
 void i18n.ready.then(() =>
   root.render(
     <StrictMode>
-      <ErrorBoundary onCrash={() => getDesktopBridge()?.files.markCrashed()}>
+      <ErrorBoundary
+        onCrash={() => {
+          // The crash page offers a reload: the document it brings back is the one the user had.
+          flushSessionDocument();
+          getDesktopBridge()?.files.markCrashed();
+        }}
+      >
         {devParams().demo === "viewport" ? (
           <Suspense fallback={null}>
             <DemoViewport />

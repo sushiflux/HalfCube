@@ -58,6 +58,7 @@ describe("the register", () => {
     const place = Object.fromEntries(tools.map((tool) => [tool.id, `${tool.tab ?? "body"}/${tool.group}/${tool.rank}`]));
     expect(place).toEqual({
       newComponent: "body/assembly/10",
+      joint: "body/assembly/20",
       sketch: "body/create/10",
       extrude: "body/create/20",
       revolve: "body/create/30",
@@ -134,6 +135,19 @@ describe("the register", () => {
       // The bill of materials: the last entry of the Ändern menu.
       bom: "body/modify/940",
       "sketch-parameters": "sketch/modify/900",
+      // The animation tab: the templates, then what is added one by one.
+      animOpenClose: "animation/templates/10",
+      animExplode: "animation/templates/20",
+      animAssemble: "animation/templates/30",
+      animTurntable: "animation/templates/40",
+      animView: "animation/add/10",
+      animText: "animation/add/20",
+      animFade: "animation/add/30",
+      // The render tab.
+      renderView: "render/camera/10",
+      renderFormat: "render/camera/20",
+      renderLens: "render/camera/30",
+      renderAppearance: "render/look/10",
     });
   });
 
@@ -250,8 +264,8 @@ describe("the body tab", () => {
 
   it("shows the same tools in the same groups as the fixed toolbar did, empty groups left out", () => {
     const [assembly, ...built] = groups();
-    // Baugruppe: one button on the far left, no menu.
-    expect([assembly!.id, ids(assembly!.buttons), ids(assembly!.menu)]).toEqual(["assembly", ["newComponent"], []]);
+    // Baugruppe: two buttons on the far left, no menu.
+    expect([assembly!.id, ids(assembly!.buttons), ids(assembly!.menu)]).toEqual(["assembly", ["newComponent", "joint"], []]);
     expect(built.map((g) => g.id)).toEqual(["create", "modify", "construct", "inspect"]);
     // Erstellen: the four most used are the buttons, every other kind is in the menu in the order of its rank.
     expect(ids(built[0]!.buttons)).toEqual(["sketch", "extrude", "revolve", "hole"]);
@@ -353,6 +367,7 @@ describe("the body tab", () => {
         "tool-extrude",
         "tool-fillet",
         "tool-hole",
+        "tool-joint",
         "tool-loft",
         "tool-material",
         "tool-materials",

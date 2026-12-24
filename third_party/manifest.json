@@ -1,5 +1,5 @@
 {
-  "$comment": "Every third-party component that is built into or shipped with the HalfCube engine, with version, SPDX licence expression, source and licence files. engine/scripts/fetch-deps.ps1 and engine/scripts/fetch-deps.sh read the 'fetch' blocks (pinned commit or SHA-256) and download into engine/_deps/. licenseFiles are paths relative to the repository root after fetching. 'shipped' = part of a distributed engine binary.",
+  "$comment": "Every third-party component that is built into or shipped with the HalfCube engine, with version, SPDX licence expression, source and licence files. engine/scripts/fetch-deps.ps1 and engine/scripts/fetch-deps.sh read the 'fetch' blocks (pinned commit or SHA-256) and download into engine/_deps/. licenseFiles are paths relative to the repository root after fetching. 'shipped' = part of a distributed engine binary. Components with group 'render' belong to the photo renderer (render/), are fetched with fetch-deps.ps1 -Group render into engine/_deps/render/ and are not needed by the engine build.",
   "formatVersion": 1,
   "components": [
     {
@@ -134,6 +134,433 @@
           { "url": "https://raw.githubusercontent.com/doctest/doctest/2d0a9359a60c51affe2a9bebb1be1dca47868151/doctest/doctest.h", "path": "include/doctest/doctest.h", "sha256": "cfd518a3ef90f67e1f3ba514df23fb3627437de1a2feeba78cf5062a40021421" },
           { "url": "https://raw.githubusercontent.com/doctest/doctest/2d0a9359a60c51affe2a9bebb1be1dca47868151/LICENSE.txt", "path": "LICENSE.txt", "sha256": "0fe0b331fa1513dcce8604ff1fa925f32d1cea17d8aeb1c2471fad40d291adc5" }
         ]
+      }
+    },
+    {
+      "id": "cycles",
+      "name": "Blender Cycles",
+      "version": "5.3.0",
+      "license": "Apache-2.0 AND BSD-3-Clause AND MIT AND Zlib",
+      "licenseNote": "The folder third_party/atomic of the Cycles sources is under GPL-2.0-or-later and is not used: render/compat/atomic_ops.h takes its place. render/scripts/check-licences.mjs proves that no compiled file read it. src/cmake/dependency_targets.cmake (GPL-2.0-or-later) only steers the build and is no part of the program.",
+      "source": "https://github.com/blender/cycles",
+      "group": "render",
+      "shipped": false,
+      "usedIn": ["render"],
+      "linkage": "Built from source and linked statically into the render program.",
+      "licenseFiles": ["engine/_deps/render/cycles/LICENSE", "engine/_deps/render/cycles/src/doc/license/BSD-3-Clause-license.txt", "engine/_deps/render/cycles/src/doc/license/MIT-license.txt", "engine/_deps/render/cycles/src/doc/license/Zlib-license.txt"],
+      "fetch": {
+        "kind": "git",
+        "url": "https://github.com/blender/cycles.git",
+        "ref": "v5.3.0",
+        "commit": "b3f6262640f1a2f2d10b55b6ffccbf310ce0f981",
+        "dir": "render/cycles"
+      }
+    },
+    {
+      "id": "embree",
+      "name": "Embree",
+      "version": "4.5.0",
+      "license": "Apache-2.0",
+      "source": "https://github.com/RenderKit/embree",
+      "group": "render",
+      "shipped": false,
+      "usedIn": ["render"],
+      "linkage": "Shared library next to the render program (official Windows build).",
+      "licenseFiles": [
+        "engine/_deps/render/embree/share/doc/Embree_superbuild/LICENSE.txt",
+        "engine/_deps/render/embree/share/doc/Embree_superbuild/third-party-programs.txt",
+        "engine/_deps/render/embree/share/doc/Embree_superbuild/third-party-programs-TBB.txt"
+      ],
+      "fetch": {
+        "kind": "archive",
+        "url": "https://github.com/RenderKit/embree/releases/download/v4.5.0/embree-4.5.0.x64.windows.zip",
+        "sha256": "06771c1463008e2fac2c9ae165902de302946f70b1b0fd21f91c55a4c88683f6",
+        "dir": "render/embree",
+        "stripComponents": 0,
+        "members": []
+      }
+    },
+    {
+      "id": "oidn",
+      "name": "Intel Open Image Denoise",
+      "version": "2.5.1",
+      "license": "Apache-2.0",
+      "source": "https://github.com/RenderKit/oidn",
+      "group": "render",
+      "shipped": false,
+      "usedIn": ["render"],
+      "linkage": "Shared libraries next to the render program (official Windows build, only the CPU part).",
+      "licenseFiles": [
+        "engine/_deps/render/oidn/doc/LICENSE.txt",
+        "engine/_deps/render/oidn/doc/third-party-programs.txt",
+        "engine/_deps/render/oidn/doc/third-party-programs-oneTBB.txt"
+      ],
+      "fetch": {
+        "kind": "archive",
+        "url": "https://github.com/RenderKit/oidn/releases/download/v2.5.1/oidn-2.5.1.x64.windows.zip",
+        "sha256": "f11f91bc072a5e3a564515724cb72ab8fcfbc445c84a84c197ff9b16cc01396f",
+        "dir": "render/oidn",
+        "stripComponents": 1,
+        "members": []
+      }
+    },
+    {
+      "id": "onetbb",
+      "name": "oneAPI Threading Building Blocks (oneTBB)",
+      "version": "2023.3.0",
+      "license": "Apache-2.0",
+      "source": "https://github.com/uxlfoundation/oneTBB",
+      "group": "render",
+      "shipped": false,
+      "usedIn": ["render"],
+      "linkage": "Shared library next to the render program (official Windows build), one copy for Cycles, Embree and Open Image Denoise.",
+      "licenseFiles": [
+        "engine/_deps/render/onetbb/LICENSE.txt",
+        "engine/_deps/render/onetbb/third-party-programs.txt"
+      ],
+      "fetch": {
+        "kind": "archive",
+        "url": "https://github.com/uxlfoundation/oneTBB/releases/download/v2023.3.0/oneapi-tbb-2023.3.0-win.zip",
+        "sha256": "32e7058375b7aaec78c4720d161a707e29148545137c9b1972602690bbc3d4d2",
+        "dir": "render/onetbb",
+        "stripComponents": 1,
+        "members": []
+      }
+    },
+    {
+      "id": "openimageio",
+      "name": "OpenImageIO",
+      "version": "3.1.20.0",
+      "license": "Apache-2.0 AND BSD-3-Clause AND BSD-2-Clause AND MIT AND BSL-1.0 AND Zlib",
+      "source": "https://github.com/AcademySoftwareFoundation/OpenImageIO",
+      "group": "render",
+      "shipped": false,
+      "usedIn": ["render"],
+      "linkage": "Built from source and linked statically into the render program.",
+      "licenseFiles": ["engine/_deps/render/openimageio/LICENSE.md", "engine/_deps/render/openimageio/THIRD-PARTY.md"],
+      "fetch": {
+        "kind": "git",
+        "url": "https://github.com/AcademySoftwareFoundation/OpenImageIO.git",
+        "ref": "v3.1.20.0",
+        "commit": "bef294b52f55252498a2170e092e755826b9095a",
+        "dir": "render/openimageio",
+        "sparse": ["src", "testsuite/common"]
+      }
+    },
+    {
+      "id": "opencolorio",
+      "name": "OpenColorIO",
+      "version": "2.5.2",
+      "license": "BSD-3-Clause AND BSD-2-Clause AND LicenseRef-ICC",
+      "licenseNote": "Contains SampleICC (licence of the International Color Consortium, text in THIRD-PARTY.md) and xxHash (BSD-2-Clause).",
+      "source": "https://github.com/AcademySoftwareFoundation/OpenColorIO",
+      "group": "render",
+      "shipped": false,
+      "usedIn": ["render"],
+      "linkage": "Built from source and linked statically into the render program.",
+      "licenseFiles": ["engine/_deps/render/opencolorio/LICENSE", "engine/_deps/render/opencolorio/THIRD-PARTY.md"],
+      "fetch": {
+        "kind": "git",
+        "url": "https://github.com/AcademySoftwareFoundation/OpenColorIO.git",
+        "ref": "v2.5.2",
+        "commit": "c52966a6677723d5bd2dbef0ccec3fed9cbc3790",
+        "dir": "render/opencolorio",
+        "sparse": ["src", "share", "include", "ext", "vendor", "tests/testutils"]
+      }
+    },
+    {
+      "id": "openexr",
+      "name": "OpenEXR",
+      "version": "3.3.17",
+      "license": "BSD-3-Clause",
+      "source": "https://github.com/AcademySoftwareFoundation/openexr",
+      "group": "render",
+      "shipped": false,
+      "usedIn": ["render"],
+      "linkage": "Built from source and linked statically into the render program.",
+      "licenseFiles": ["engine/_deps/render/openexr/LICENSE.md"],
+      "fetch": {
+        "kind": "git",
+        "url": "https://github.com/AcademySoftwareFoundation/openexr.git",
+        "ref": "v3.3.17",
+        "commit": "2cdbd334eb3ba03a4062315ab4ff33e3dbdc0efb",
+        "dir": "render/openexr",
+        "sparse": ["src", "cmake", "website/src"]
+      }
+    },
+    {
+      "id": "imath",
+      "name": "Imath",
+      "version": "3.2.3",
+      "license": "BSD-3-Clause",
+      "source": "https://github.com/AcademySoftwareFoundation/Imath",
+      "group": "render",
+      "shipped": false,
+      "usedIn": ["render"],
+      "linkage": "Built from source and linked statically into the render program.",
+      "licenseFiles": ["engine/_deps/render/imath/LICENSE.md"],
+      "fetch": {
+        "kind": "git",
+        "url": "https://github.com/AcademySoftwareFoundation/Imath.git",
+        "ref": "v3.2.3",
+        "commit": "5f27ba266d3ea1565e912570c30b5eafc89959f1",
+        "dir": "render/imath",
+        "sparse": ["src", "config", "cmake", "share"]
+      }
+    },
+    {
+      "id": "pugixml",
+      "name": "pugixml",
+      "version": "1.16",
+      "license": "MIT",
+      "source": "https://github.com/zeux/pugixml",
+      "group": "render",
+      "shipped": false,
+      "usedIn": ["render"],
+      "linkage": "Built from source and linked statically into the render program.",
+      "licenseFiles": ["engine/_deps/render/pugixml/LICENSE.md"],
+      "fetch": {
+        "kind": "git",
+        "url": "https://github.com/zeux/pugixml.git",
+        "ref": "v1.16",
+        "commit": "c8033ce9d039e7f9d134877c363397b3cfe20816",
+        "dir": "render/pugixml",
+        "sparse": ["src", "scripts"]
+      }
+    },
+    {
+      "id": "fmt",
+      "name": "{fmt}",
+      "version": "12.2.1",
+      "license": "MIT",
+      "source": "https://github.com/fmtlib/fmt",
+      "group": "render",
+      "shipped": false,
+      "usedIn": ["render"],
+      "linkage": "Header-only, compiled into OpenImageIO.",
+      "licenseFiles": ["engine/_deps/render/fmt/LICENSE"],
+      "fetch": {
+        "kind": "git",
+        "url": "https://github.com/fmtlib/fmt.git",
+        "ref": "12.2.1",
+        "commit": "208219daff58f2a7438f6931cc2ddc358acf33ef",
+        "dir": "render/fmt",
+        "sparse": ["include", "src", "support"]
+      }
+    },
+    {
+      "id": "robin-map",
+      "name": "robin-map",
+      "version": "1.4.1",
+      "license": "MIT",
+      "source": "https://github.com/Tessil/robin-map",
+      "group": "render",
+      "shipped": false,
+      "usedIn": ["render"],
+      "linkage": "Header-only, compiled into OpenImageIO.",
+      "licenseFiles": ["engine/_deps/render/robin-map/LICENSE"],
+      "fetch": {
+        "kind": "git",
+        "url": "https://github.com/Tessil/robin-map.git",
+        "ref": "v1.4.1",
+        "commit": "bd14e6830a1474fed9d2d03f5c3b0683d818d540",
+        "dir": "render/robin-map",
+        "sparse": ["include", "cmake"]
+      }
+    },
+    {
+      "id": "zlib",
+      "name": "zlib",
+      "version": "1.4",
+      "license": "Zlib",
+      "source": "https://github.com/madler/zlib",
+      "group": "render",
+      "shipped": false,
+      "usedIn": ["render"],
+      "linkage": "Built from source and linked statically into the render program.",
+      "licenseFiles": ["engine/_deps/render/zlib/LICENSE"],
+      "fetch": {
+        "kind": "git",
+        "url": "https://github.com/madler/zlib.git",
+        "ref": "v1.4",
+        "commit": "99623ef7097352da7993ba614161fd6a311e046e",
+        "dir": "render/zlib"
+      }
+    },
+    {
+      "id": "minizip-ng",
+      "name": "minizip-ng",
+      "version": "4.2.2",
+      "license": "Zlib",
+      "source": "https://github.com/zlib-ng/minizip-ng",
+      "group": "render",
+      "shipped": false,
+      "usedIn": ["render"],
+      "linkage": "Built from source and linked statically into the render program.",
+      "licenseFiles": ["engine/_deps/render/minizip-ng/LICENSE"],
+      "fetch": {
+        "kind": "git",
+        "url": "https://github.com/zlib-ng/minizip-ng.git",
+        "ref": "4.2.2",
+        "commit": "7b2387161c542fa9f427352dcdef76097d0d692b",
+        "dir": "render/minizip-ng"
+      }
+    },
+    {
+      "id": "libpng",
+      "name": "libpng",
+      "version": "1.6.59",
+      "license": "libpng-2.0",
+      "source": "https://github.com/pnggroup/libpng",
+      "group": "render",
+      "shipped": false,
+      "usedIn": ["render"],
+      "linkage": "Built from source and linked statically into the render program.",
+      "licenseFiles": ["engine/_deps/render/libpng/LICENSE"],
+      "fetch": {
+        "kind": "git",
+        "url": "https://github.com/pnggroup/libpng.git",
+        "ref": "v1.6.59",
+        "commit": "cd952f49f95bb27154ae77dbb103032d95f6e580",
+        "dir": "render/libpng"
+      }
+    },
+    {
+      "id": "libjpeg-turbo",
+      "name": "libjpeg-turbo",
+      "version": "3.2.2",
+      "license": "IJG AND BSD-3-Clause",
+      "source": "https://github.com/libjpeg-turbo/libjpeg-turbo",
+      "group": "render",
+      "shipped": false,
+      "usedIn": ["render"],
+      "linkage": "Built from source and linked statically into the render program.",
+      "licenseFiles": ["engine/_deps/render/libjpeg-turbo/LICENSE.md", "engine/_deps/render/libjpeg-turbo/README.ijg"],
+      "fetch": {
+        "kind": "git",
+        "url": "https://github.com/libjpeg-turbo/libjpeg-turbo.git",
+        "ref": "3.2.2",
+        "commit": "1c00544ba99ec151c3f4aa3c93c099f9079950cc",
+        "dir": "render/libjpeg-turbo"
+      }
+    },
+    {
+      "id": "libtiff",
+      "name": "LibTIFF",
+      "version": "4.7.2",
+      "license": "libtiff",
+      "source": "https://github.com/libsdl-org/libtiff",
+      "group": "render",
+      "shipped": false,
+      "usedIn": ["render"],
+      "linkage": "Only needed to configure OpenImageIO; its TIFF plugin is left out.",
+      "licenseFiles": ["engine/_deps/render/libtiff/LICENSE.md"],
+      "fetch": {
+        "kind": "archive",
+        "url": "https://download.osgeo.org/libtiff/tiff-4.7.2.tar.gz",
+        "sha256": "672bd7d10aee4606171afb864f3570b83340f6a33e2c186dc0512f7145ffdf6a",
+        "dir": "render/libtiff",
+        "stripComponents": 1,
+        "members": []
+      }
+    },
+    {
+      "id": "libdeflate",
+      "name": "libdeflate",
+      "version": "1.27",
+      "license": "MIT",
+      "source": "https://github.com/ebiggers/libdeflate",
+      "group": "render",
+      "shipped": false,
+      "usedIn": ["render"],
+      "linkage": "Built from source and linked statically into the render program.",
+      "licenseFiles": ["engine/_deps/render/libdeflate/COPYING"],
+      "fetch": {
+        "kind": "git",
+        "url": "https://github.com/ebiggers/libdeflate.git",
+        "ref": "v1.27",
+        "commit": "d168ceba9e89e6db03f463dfb0b05e1cf5dd2cf3",
+        "dir": "render/libdeflate"
+      }
+    },
+    {
+      "id": "zstd",
+      "name": "Zstandard",
+      "version": "1.6.0",
+      "license": "BSD-3-Clause",
+      "licenseNote": "Offered under BSD-3-Clause or GPL-2.0 at the user's choice; used under BSD-3-Clause.",
+      "source": "https://github.com/facebook/zstd",
+      "group": "render",
+      "shipped": false,
+      "usedIn": ["render"],
+      "linkage": "Built from source and linked statically into the render program.",
+      "licenseFiles": ["engine/_deps/render/zstd/LICENSE"],
+      "fetch": {
+        "kind": "git",
+        "url": "https://github.com/facebook/zstd.git",
+        "ref": "v1.6.0",
+        "commit": "916e8e70b33317d469a41ee837e47317807815c8",
+        "dir": "render/zstd",
+        "sparse": ["build/cmake", "lib"]
+      }
+    },
+    {
+      "id": "expat",
+      "name": "Expat",
+      "version": "2.11.0",
+      "license": "MIT",
+      "source": "https://github.com/libexpat/libexpat",
+      "group": "render",
+      "shipped": false,
+      "usedIn": ["render"],
+      "linkage": "Built from source and linked statically into the render program.",
+      "licenseFiles": ["engine/_deps/render/expat/expat/COPYING"],
+      "fetch": {
+        "kind": "git",
+        "url": "https://github.com/libexpat/libexpat.git",
+        "ref": "R_2_11_0",
+        "commit": "bbdb35e85b68284cb20ad8876c56e9b80175babb",
+        "dir": "render/expat",
+        "sparse": ["expat"]
+      }
+    },
+    {
+      "id": "yaml-cpp",
+      "name": "yaml-cpp",
+      "version": "0.9.0",
+      "license": "MIT",
+      "source": "https://github.com/jbeder/yaml-cpp",
+      "group": "render",
+      "shipped": false,
+      "usedIn": ["render"],
+      "linkage": "Built from source and linked statically into the render program.",
+      "licenseFiles": ["engine/_deps/render/yaml-cpp/LICENSE"],
+      "fetch": {
+        "kind": "git",
+        "url": "https://github.com/jbeder/yaml-cpp.git",
+        "ref": "yaml-cpp-0.9.0",
+        "commit": "56e3bb550c91fd7005566f19c079cb7a503223cf",
+        "dir": "render/yaml-cpp",
+        "sparse": ["include", "src", "cmake"]
+      }
+    },
+    {
+      "id": "pystring",
+      "name": "pystring",
+      "version": "1.1.5",
+      "license": "BSD-3-Clause",
+      "source": "https://github.com/imageworks/pystring",
+      "group": "render",
+      "shipped": false,
+      "usedIn": ["render"],
+      "linkage": "Built from source and linked statically into the render program.",
+      "licenseFiles": ["engine/_deps/render/pystring/LICENSE"],
+      "fetch": {
+        "kind": "git",
+        "url": "https://github.com/imageworks/pystring.git",
+        "ref": "v1.1.5",
+        "commit": "381829c2c1696ffec9277b339952a9588e6e67cf",
+        "dir": "render/pystring"
       }
     }
   ]

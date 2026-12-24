@@ -42,6 +42,7 @@ export type {
   FaceAppearance,
   Feature,
   FreeSectionPlane,
+  FileLink,
   GeomRef,
   GeometricConstraint,
   HoleFeature,
@@ -52,6 +53,8 @@ export type {
   MeshFaceGroupsAnalysis,
   MeshImportFeature,
   MeshPlacement,
+  Animation,
+  AnimationMove,
   MinRadiusAnalysis,
   MirrorFeature,
   OriginPlaneRef,
@@ -61,9 +64,16 @@ export type {
   PipeFeature,
   HalfCubeDocument,
   NamedView,
+  Joint,
+  JointLimit,
+  JointLink,
+  JointSide,
+  Occurrence,
+  OccurrencePlace,
   OriginHidden,
   PlaneRef,
   ProfileRef,
+  RenderSetup,
   ProjectedArc,
   ProjectedCircle,
   ProjectedGeometry,
@@ -136,7 +146,8 @@ export type {
   SplitSilhouetteFeature,
   SplitTool,
 } from "../engine/generated/protocol.ts";
-export { DOCUMENT_FORMAT } from "../engine/generated/protocol.ts";
+export { DOCUMENT_FORMAT, DOCUMENT_FORMAT_ANIMATIONS, DOCUMENT_FORMAT_EXPLODE, DOCUMENT_FORMAT_JOINTS, DOCUMENT_FORMAT_LINKS,
+  DOCUMENT_FORMAT_RENDER, DOCUMENT_FORMAT_OCCURRENCES, DOCUMENT_FORMAT_PLAIN } from "../engine/generated/protocol.ts";
 
 import type { Dimension, DocumentSettings, GeometricConstraint, OriginPlaneRef, SketchConstraint } from "../engine/generated/protocol.ts";
 
@@ -178,7 +189,8 @@ export const isPositiveDimension = (kind: DimensionKind): boolean => POSITIVE_DI
 export const isDimension = (c: SketchConstraint): c is Dimension => DIMENSION_KINDS.includes(c.kind);
 
 /**
- * Kind letters of document ids (one counter nextId for all of them; s = sketch step, q = parameter, v = saved view, a = analysis, g = group of timeline steps, w = selection set, h = component, x = physical material, y = appearance).
+ * Kind letters of document ids (one counter nextId for all of them; s = sketch step, q = parameter, v = saved view, a = analysis, g = group of timeline steps, w = selection set, h = component, i = occurrence, j = joint, z = animation and move of an animation, x = physical material, y = appearance).
+ * What came in with an inserted project has a mark of letters between the two (id-number.ts): read the number with idNumber, never by cutting the letter off.
  * Sketch elements: p point, l line, c circle, r arc, e ellipse, u elliptical arc, n spline, o conic, t text, m pattern (Anordnung), k constraint, d dimension.
  */
-export type IdKind = "p" | "l" | "c" | "k" | "d" | "f" | "b" | "s" | "q" | "v" | "a" | "r" | "e" | "u" | "n" | "o" | "t" | "m" | "x" | "y" | "g" | "w" | "h";
+export type IdKind = "p" | "l" | "c" | "k" | "d" | "f" | "b" | "s" | "q" | "v" | "a" | "r" | "e" | "u" | "n" | "o" | "t" | "m" | "x" | "y" | "g" | "w" | "h" | "i" | "j" | "z";

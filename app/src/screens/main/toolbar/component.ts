@@ -1,4 +1,4 @@
-// The tool "Neue Komponente": the only tool of the group "Baugruppe", first in the row of the body tab. It opens the small window that asks for the name and
+// The tool "Neue Komponente": the first tool of the group "Baugruppe", first in the row of the body tab. It opens the small window that asks for the name and
 // the component the new one belongs to.
 import { requestNewComponentWindow } from "../component-events.ts";
 import { openDialogTool } from "../toolbar-dialog.ts";

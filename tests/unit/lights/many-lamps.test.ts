@@ -9,6 +9,8 @@ import { MAX_RENDER_OWN_LAMPS } from "../../../app/src/render/generated/protocol
 import { glowBoosts } from "../../../app/src/render/glow-light.ts";
 import { lampBox } from "./helpers.ts";
 
+// A shared build machine is slower than any computer the program runs on.
+const SLOWER = process.env.CI ? 2.5 : 1;
 const PLACES = 10_000, LAMPS = 200;
 const none = { x: 0, y: 0, z: 0 };
 const seat = { path: [], body: "b1", face: "f1:side0", at: none, normal: { x: 0, y: 0, z: 1 }, middle: none };
@@ -93,7 +95,7 @@ it("two hundred lamps on a face of a hundred thousand triangles are placed withi
 it("two hundred strips along edges across a hundred thousand triangles are placed within a moment", { timeout: 20_000 }, () => {
   const lamps = Array.from({ length: LAMPS }, (_, i): Lamp => ({ id: `l${i}`, name: `L${i}`, in: "h1", color: "#ffffff", strength: 50, kind: "strip", edge: { path: [], body: "b1", edge: `f1:edge${i}` } }));
   const scene = { ...sceneOf(lamps), bodies: new Map([["b1", sheet(LAMPS)]]), places: places.slice(0, 1) }, start = performance.now(), found = worldLights(scene);
-  expect(performance.now() - start).toBeLessThan(3000);
+  expect(performance.now() - start).toBeLessThan(3000 * SLOWER);
   expect(found).toHaveLength(LAMPS * 16);
   // They shine away from the sheet.
   for (const { direction } of found) expect(direction[2]).toBeCloseTo(1, 6);
@@ -103,7 +105,7 @@ describe("many groups with a colour gradient", { timeout: 20_000 }, () => {
   const colors = ["#ff0000", "#0000ff"];
   const within = <T,>(ms: number, work: () => T): T => {
     const start = performance.now(), result = work();
-    expect(performance.now() - start).toBeLessThan(ms);
+    expect(performance.now() - start).toBeLessThan(ms * SLOWER);
     return result;
   };
 

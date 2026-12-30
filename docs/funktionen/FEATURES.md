@@ -337,6 +337,7 @@ Create bodies, construction, timeline, drawings
   - Revision marks – Set a triangle with the letter of a row of the table of changes beside the changed spot, drag it, change its row or delete it.
   - Template for new drawings – Keep the sheet in the “Paper” menu: paper, zones, way of dimensioning, tolerance, edges, mass and notes. New drawings start with it; “Forget template” is there and in the settings.
   - By hand: lines, centre lines, pictures – Line, rectangle, circle, centre line and picture (file or rendered picture). They do not follow the part.
+  - Sketch on the sheet – Sketch with line, centre line, rectangle, circle, arc, point, fillet, trim, dimensions and constraints, on the paper or on a view with its edges. Wide, dashed and print dimensions per sketch. If an edge is gone, the sketch turns red and is not printed.
   - Geometrical tolerances, datums, surfaces – Tolerance frames with 14 signs, datum letters and surface signs with roughness.
 - Timeline – Remembers every step, everything stays editable. When a sketch changes, the body recalculates.
   - Steps as an icon row – A plus on a sketch shows the steps inside it (lines, rectangles, circles, arcs, polygons, slots, ellipses, splines, text, mirrors, patterns and the other shapes, plus dimensions and constraints). Chosen in the settings under “Display”: icons only or icons with names (default: icons only).

@@ -11,6 +11,7 @@ import { SETTINGS_INDEX, type SettingsTarget } from "../../../../app/src/screens
 import { toolbarTools, toolViews } from "../../../../app/src/screens/main/toolbar-registry.ts";
 import type { ToolbarContext } from "../../../../app/src/screens/main/toolbar-types.ts";
 import { drawTools } from "../../../../app/src/screens/sketch/draw-registry.ts";
+import { offeredOnSheet } from "../../../../app/src/screens/sketch/sheet-tools.ts";
 import type { ToolId } from "../../../../app/src/screens/sketch/tool.ts";
 import { allSteps } from "../../../../app/src/steps/registry.ts";
 import type { StepCommandUi } from "../../../../app/src/steps/ui-types.ts";
@@ -78,6 +79,18 @@ function input(t: Translate, over: Partial<CatalogInput> = {}, wiring: Partial<T
     ...over,
   };
 }
+
+describe("an open sketch on a sheet", () => {
+  it("has its own tools, usable, and not the ones a sheet cannot have", () => {
+    const setTool = vi.fn<(id: ToolId) => void>();
+    const entries = buildCatalog(input(german, { inSketch: true, offers: offeredOnSheet, outsideDesign: "Nur in der Konstruktion", session: { setTool } }));
+    const drawn = entries.filter((e) => e.id.startsWith("tool:sketch-"));
+    expect(drawn.map((e) => e.id)).toContain("tool:sketch-line");
+    expect(drawn.map((e) => e.id)).not.toContain("tool:sketch-offset");
+    expect(drawn.every((e) => e.unavailable === null)).toBe(true);
+    expect(entries.find((e) => e.id === "tool:newSketch" || (e.kind === "tool" && !e.id.startsWith("tool:sketch-")))!.unavailable).toBe("Nur in der Konstruktion");
+  });
+});
 
 describe("every tool of the toolbar is findable", () => {
   for (const [name, t] of [

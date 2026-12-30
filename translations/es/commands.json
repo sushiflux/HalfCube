@@ -333,6 +333,12 @@
         "set": "Cambiar forma",
         "delete": "Eliminar forma"
       },
+      "sketch": {
+        "create": "Empezar boceto en la hoja",
+        "edit": "Editar boceto en la hoja",
+        "set": "Cambiar las líneas del boceto",
+        "delete": "Eliminar boceto de la hoja"
+      },
       "picture": {
         "add": "Poner imagen en la hoja",
         "set": "Cambiar imagen",

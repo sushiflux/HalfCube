@@ -6,6 +6,10 @@
 // is the sketch the UI shows, and the UI's tools and the commands always act on the same editor. There is never a second
 // editor on the same document.
 //
+// A sketch on a sheet of a drawing is open in the same way, with an editor on a document of its own (model/sheet-sketch.ts). sketchStore says which document the open sketch is
+// in. Everything the sheet gets of it is one undo step of the document, whose group stays open as long as the sketch: that group is the sketch's own and no sign that something
+// else is under way.
+//
 // Undo inside an open sketch reaches back only as far as the steps made in the sketch (model/sketch-history.ts, the one
 // implementation of that counting); outside a sketch undo and redo are the document's.
 import type { FilmView } from "../film/types.ts";
@@ -15,6 +19,7 @@ import type { SourceFile } from "../files/link-types.ts";
 import type { LinkWatch } from "../files/link-watch.ts";
 import { autoConstrainSketch } from "../model/auto-constrain-run.ts";
 import type { SketchEditor } from "../model/editors.ts";
+import type { OpenSheetSketch } from "../model/sheet-sketch.ts";
 import { SketchHistory } from "../model/sketch-history.ts";
 import type { PlacedBody } from "../assembly/placed-bodies.ts";
 import { workspaceOpensDialog, type Workspace } from "../screens/main/workspace-lock.ts";
@@ -90,6 +95,8 @@ export interface WorkspaceState {
   mode: Workspace;
   /** The id of the open sketch, or null. */
   sketch: string | null;
+  /** Where the open sketch lies when it is one on a sheet; its id is `sketch`, which names no step of the timeline then. */
+  sheetSketch?: OpenSheetSketch["place"] | undefined;
   /** The interactive dialog that owns the model preview, or null. While one is open, commands answer busy. */
   dialog: DialogKind | null;
   /** Undo and redo as the commands see them (inside a sketch only its own steps). */
@@ -100,6 +107,8 @@ export interface WorkspaceState {
 interface OpenSketch {
   editor: SketchEditor;
   history: SketchHistory;
+  /** Of a sketch on a sheet. */
+  sheet: OpenSheetSketch | null;
   off: () => void;
 }
 
@@ -123,7 +132,11 @@ export class CommandWorkspace implements DialogOwner {
     this.store = store;
     this.state = this.compute();
     // canUndo and canRedo of the document change with every change of it.
-    this.offStore = store.subscribe(() => this.refresh());
+    this.offStore = store.subscribe(() => {
+      // The document went back, forward or away under a sketch on a sheet: the drawing is not the one it was opened in any more.
+      if (this.open?.sheet?.lost) this.endSheetSketch();
+      else this.refresh();
+    });
   }
 
   getState = (): WorkspaceState => this.state;
@@ -140,6 +153,16 @@ export class CommandWorkspace implements DialogOwner {
     return this.open?.editor ?? null;
   }
 
+  /** The open sketch when it is one on a sheet of a drawing, or null. */
+  get sheetSketch(): OpenSheetSketch | null {
+    return this.open?.sheet ?? null;
+  }
+
+  /** The document the open sketch is in: for one on a sheet its own, else (also without an open sketch) the document of the window. */
+  get sketchStore(): DocumentStore {
+    return this.open?.sheet?.store ?? this.store;
+  }
+
   /** The workspace the window is in. */
   get mode(): Workspace {
     return this.shownMode;
@@ -148,9 +171,13 @@ export class CommandWorkspace implements DialogOwner {
   /**
    * Changes the workspace. Leaving the design workspace is refused (false) while something is under way that would change the model
    * afterwards: a dialog, an open sketch or an undo group (claimBlock). Going back to the design workspace always works.
+   *
+   * A sketch on a sheet belongs to the workspace it is drawn in and ends here, at once and as it is. An edit the engine is still working on is not waited for; who can wait
+   * finishes the sketch first (finishSketch).
    */
   setMode(mode: Workspace): boolean {
     if (mode === this.shownMode) return true;
+    this.endSheetSketch();
     if (mode !== "design" && this.claimBlock !== null) return false;
     this.shownMode = mode;
     this.refresh();
@@ -238,13 +265,22 @@ export class CommandWorkspace implements DialogOwner {
 
   /**
    * Makes an open sketch editor the workspace's sketch; its undo starts at this moment. Replaces an earlier one without
-   * finishing it (the sketch commands never do that: sketch.create and sketch.edit need no open sketch).
+   * finishing it (the sketch commands never do that: sketch.create and sketch.edit need no open sketch). `sheet`: the sketch lies on
+   * a sheet of a drawing, and its undo is that of its own document.
    */
-  attachSketch(editor: SketchEditor): void {
+  attachSketch(editor: SketchEditor, sheet: OpenSheetSketch | null = null): void {
     this.release();
-    const history = new SketchHistory(this.store);
-    this.open = { editor, history, off: history.subscribe(() => this.refresh()) };
+    const history = sheet?.history ?? new SketchHistory(this.store);
+    this.open = { editor, history, sheet, off: history.subscribe(() => this.refresh()) };
     this.refresh();
+  }
+
+  /** Ends a sketch on a sheet without waiting for anything; nothing happens when none is open. */
+  private endSheetSketch(): void {
+    const open = this.open;
+    if (!open?.sheet) return;
+    this.detachSketch();
+    open.editor.finish().catch((error: unknown) => console.warn("The editor of the sketch on the sheet did not end properly.", error));
   }
 
   /** Forgets the sketch editor without finishing it (after it was finished elsewhere). */
@@ -343,10 +379,11 @@ export class CommandWorkspace implements DialogOwner {
     this.open = null;
     open.off();
     open.history.dispose();
+    open.sheet?.close();
   }
 
   private compute(): WorkspaceState {
-    return { mode: this.shownMode, sketch: this.open?.editor.sketchId ?? null, dialog: this.dialog, canUndo: this.canUndo, canRedo: this.canRedo };
+    return { mode: this.shownMode, sketch: this.open?.editor.sketchId ?? null, sheetSketch: this.open?.sheet?.place, dialog: this.dialog, canUndo: this.canUndo, canRedo: this.canRedo };
   }
 
   private refresh(): void {

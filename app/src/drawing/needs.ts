@@ -2,12 +2,13 @@
 // of a single body, which bodies are the same part, and where the bodies that have a number can be seen. The key of an answer names the state of the shown bodies it
 // belongs to, so an answer is never taken for another state. Pure functions.
 import { anchorsOfDimension, anchorsOfHoleTable, anchorsOfView, isPlainView, targetOfSheet, type PlainViewKind } from "../document/drawings.ts";
-import type { Drawing, DrawingAnchor, DrawingBodyRef, DrawingExplode, DrawingSheet, DrawingTarget, DrawingView, Feature, HalfCubeDocument } from "../document/types.ts";
+import type { Drawing, DrawingAnchor, DrawingBodyRef, DrawingExplode, DrawingSheet, DrawingSketchRef, DrawingTarget, DrawingView, Feature, HalfCubeDocument, SketchData } from "../document/types.ts";
 import type { DrawingAnchorRequest, DrawingAnchorResult, DrawingViewRequest } from "../engine/generated/protocol.ts";
 import type { ModelView } from "../model/editors.ts";
 import { auxiliaryRequest, followFacing } from "./auxiliary.ts";
 import { bentSection, type BentSection } from "./bend.ts";
 import { brokenOutRequest, placedBrokenOuts } from "./broken-out.ts";
+import { basisForSketch, facingViewOf, followRefs, sketchAnchors, solveKey, type FollowedSketch } from "./by-hand/sketch-refs.ts";
 import type { Exploded } from "./exploded.ts";
 import { listRows, partBodies, type EqualBody, type PartBody } from "./parts.ts";
 import { anchorRequestOf, entryOf } from "./requests.ts";
@@ -48,6 +49,13 @@ export interface SpotAsk {
 export interface BuiltFace {
   readonly body: string;
   readonly face: string;
+}
+
+/** A sketch on a view, to be solved with its edges where they are now. */
+export interface SketchSolve {
+  readonly sketch: SketchData;
+  /** Its edges and corners where they are now. */
+  readonly refs: readonly DrawingSketchRef[];
 }
 
 /** The bodies of the parts list and what the engine is asked about them. */
@@ -94,6 +102,10 @@ export interface SheetNeeds {
   /** The threads of the shown bodies, when a view draws them or the text of a hole names them. Their faces are among `anchors`; `built`: by the key of the answer. */
   readonly threads: readonly ThreadPlace[];
   readonly built: ReadonlyMap<string, BuiltFace>;
+  /** What the sketches on views are tied to now, by their ids; none for one that is not drawn. null: the engine has not said yet. */
+  readonly sketches: ReadonlyMap<string, FollowedSketch | null>;
+  /** Those that have to be solved again, by the key of the answer (solveKey). */
+  readonly solves: ReadonlyMap<string, SketchSolve>;
 }
 
 /** Which bodies are asked for, and where they lie. */
@@ -245,7 +257,9 @@ export function needsOf(input: NeedsInput): SheetNeeds {
   const facings = new Map<string, FacingAnswer>();
   const exploded = new Map<string, ExplodedParts>();
   const built = new Map<string, BuiltFace>();
-  const none: SheetNeeds = { target, targetOpen: now === "open", entries, bodiesKey, views, lineKeys, blank, bends, flat, anchors, facts: null, parts, spots, now: sheet.views, facings, exploded, threads: [], built };
+  const sketches = new Map<string, FollowedSketch | null>();
+  const solves = new Map<string, SketchSolve>();
+  const none: SheetNeeds = { target, targetOpen: now === "open", entries, bodiesKey, views, lineKeys, blank, bends, flat, anchors, facts: null, parts, spots, now: sheet.views, facings, exploded, threads: [], built, sketches, solves };
   if (entries.length === 0) return none;
 
   // A section or a detail that is off the sheet costs nothing, unless a detail on the sheet shows a piece of it.
@@ -253,7 +267,7 @@ export function needsOf(input: NeedsInput): SheetNeeds {
   const ask = (request: DrawingAnchorRequest | null): void => {
     if (request) anchors.set(anchorKey(bodiesKey, request), request);
   };
-  for (const anchor of [...asking.flatMap(anchorsOfView), ...sheet.dimensions.flatMap(anchorsOfDimension), ...(sheet.centres ?? []).flatMap((c) => [c.a, ...(c.b ? [c.b] : []), ...(c.more ?? [])]), ...(sheet.holeTables ?? []).flatMap(anchorsOfHoleTable)]) ask(anchorRequestOf(anchor, entries));
+  for (const anchor of [...asking.flatMap(anchorsOfView), ...sheet.dimensions.flatMap(anchorsOfDimension), ...(sheet.centres ?? []).flatMap((c) => [c.a, ...(c.b ? [c.b] : []), ...(c.more ?? [])]), ...(sheet.holeTables ?? []).flatMap(anchorsOfHoleTable), ...sketchAnchors(sheet.sketches, sheet.views)]) ask(anchorRequestOf(anchor, entries));
   // A detail draws the threads of its view.
   const threads = sheet.views.some((v) => v.kind !== "pictorial" && v.kind !== "detail" && !v.noThreads) || saysHoles(sheet.dimensions) || sheet.holeTables ? threadsShown(doc, view, entries) : { places: [], shown: [], built: [] };
   threads.shown.forEach(ask);
@@ -272,6 +286,17 @@ export function needsOf(input: NeedsInput): SheetNeeds {
     if (state !== "pending") facings.set(v.id, { state, ...(answer?.state === "ok" ? { shape: answer.shape } : {}) });
     return facing.last === v.facing.last ? v : { ...v, facing };
   });
+  for (const x of sheet.sketches ?? []) {
+    const on = basisForSketch(x, looking), refs = x.refs ?? [];
+    if (!on) continue;
+    const answers = refs.map((r) => answerTo(r.anchor)), facing = facingViewOf(on.view, looking);
+    // Where an auxiliary view looks says where everything lies in it.
+    const open = answers.includes(undefined) || (facing !== undefined && !facings.has(facing.id));
+    const followed = open ? null : followRefs(refs, on.basis, answers as DrawingAnchorResult[]);
+    sketches.set(x.id, followed);
+    // Edges in their old places do not say that the sketch holds: it may have been edited while one was gone, or stand in a damaged file.
+    if (followed?.state === "same" || followed?.state === "moved") solves.set(solveKey(x.sketch, followed.refs), { sketch: x.sketch, refs: followed.refs });
+  }
   const whole = wholeOnSheet(drawing, sheet, entries);
   /** What a view that is no detail asks for; null: it waits for what its cutting line, its broken-out places or its direction hang on. */
   const askOf = (v: DrawingView): LineAsk | null | undefined => {

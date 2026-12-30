@@ -7,6 +7,7 @@ describe("parseUrlState", () => {
   });
 
   it("ignores anything that is not exactly one of the known values", () => {
+    expect(parseUrlState("?workspace=drawing&sketch=z20")).toMatchObject({ sketch: "z20" });
     expect(parseUrlState("?screen=other&sketch=f0&settings=colours")).toEqual({});
     expect(parseUrlState("?sketch=f1;drop&settings=")).toEqual({});
     expect(parseUrlState("?sketch=../x")).toEqual({});

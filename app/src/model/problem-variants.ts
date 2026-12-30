@@ -54,6 +54,23 @@ export function referenceReasonOf(problem: Pick<Problem, "code" | "reason">): Re
   return problem.code === "reference_unsuitable" && problem.reason !== undefined && (REFERENCE_REASONS as readonly string[]).includes(problem.reason) ? (problem.reason as ReferenceReason) : null;
 }
 
+/**
+ * The words for a sketch on a sheet of a drawing that holds what a sheet cannot store (model/sheet-sketch.ts makes these problems, the engine never does), by the values: too many
+ * points and curves, too many constraints, no room for another edge on the sheet or in the drawing, a formula, a point beyond the largest paper, anything else.
+ */
+const sheetSketchWords = ({ code, values }: Pick<Problem, "code" | "values">): MessageKey | null => {
+  if (code === "extent_exceeded") return values?.["sheet"] === undefined ? null : "model.problem.sheet_sketch_extent";
+  if (code !== "sketch_unsupported" || !values) return null;
+  if (values["sheetElements"] !== undefined) return "model.problem.sheet_sketch_elements";
+  if (values["sheetConstraints"] !== undefined) return "model.problem.sheet_sketch_constraints";
+  if (values["sheetReferences"] !== undefined) return "model.problem.sheet_sketch_sheet_full";
+  if (values["drawingReferences"] !== undefined) return "model.problem.sheet_sketch_drawing_full";
+  if (values["sheetFormula"] !== undefined) return "model.problem.sheet_sketch_formula";
+  return values["sheet"] === undefined ? null : "model.problem.sheet_sketch_other";
+};
+
+export const isSheetSketchProblem = (problem: Pick<Problem, "code" | "values">): boolean => sheetSketchWords(problem) !== null;
+
 export const PROBLEM_VARIANTS: Readonly<Partial<Record<Problem["code"], ProblemVariant>>> = {
   // protocol Problem.reason: the cause of a construction step that cannot make its plane, axis or point (i18n/*/problem/datum.ts has a text for every
   // reason, tests/unit/model/datum-reasons.test.ts holds them to the protocol). No reason (a cause the engine does not name): the general sentence.
@@ -69,6 +86,8 @@ export const PROBLEM_VARIANTS: Readonly<Partial<Record<Problem["code"], ProblemV
   // The cause of a set of edges that cannot be rounded (see FILLET_REASONS). No reason, or one this version does not know: the general sentence.
   fillet_failed: ({ reason }) =>
     reason !== undefined && (FILLET_REASONS as readonly string[]).includes(reason) ? `model.problem.fillet_failed_${reason as FilletReason}` : null,
+  sketch_unsupported: sheetSketchWords,
+  extent_exceeded: sheetSketchWords,
   // A mesh step fails with it, and the numbers, when all meshes together have too many triangles.
   kernel_failed: ({ values }) => (values?.["meshTriangles"] === undefined ? null : "model.problem.mesh_too_many"),
   // protocol/parts/solid/thread.json: `faceLength` and `offset` (the offset reaches past the face), `internal` 1 (the face is now the wall of a

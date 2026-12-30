@@ -5,7 +5,7 @@
 import type { HalfCubeDocument } from "./types.ts";
 
 /** What an id belongs to; materials and appearances are checked against each other by materialsProblems already, so a collision of those two is reported there. */
-type IdOwner = "component" | "occurrence" | "joint" | "animation" | "move" | "body" | "step" | "group" | "lamp" | "lightGroup" | "drawing" | "sheet" | "view" | "dimension" | "balloon" | "callout" | "centre" | "shape" | "picture" | "symbol" | "holeTable" | "revisionMark" | "revision" | "part" | "material" | "appearance";
+type IdOwner = "component" | "occurrence" | "joint" | "animation" | "move" | "body" | "step" | "group" | "lamp" | "lightGroup" | "drawing" | "sheet" | "view" | "dimension" | "balloon" | "callout" | "centre" | "shape" | "picture" | "symbol" | "holeTable" | "revisionMark" | "sheetSketch" | "revision" | "part" | "material" | "appearance";
 
 /** A collision of two ids as a line for the list of problems. */
 export const idCollisionText = (path: string, id: string, first: string): string => `${path} uses the id "${id}", which is already used elsewhere in the document (${first}).`;
@@ -53,6 +53,8 @@ export function idProblems(doc: HalfCubeDocument): string[] {
       (s.symbols ?? []).forEach((x, n) => claim(x.id, `${at}.symbols[${n}]`, "symbol"));
       (s.holeTables ?? []).forEach((t, n) => claim(t.id, `${at}.holeTables[${n}]`, "holeTable"));
       (s.revisionMarks ?? []).forEach((m, n) => claim(m.id, `${at}.revisionMarks[${n}]`, "revisionMark"));
+      // What is in the sketch is numbered in the sketch alone: nothing outside of it names a part of it.
+      (s.sketches ?? []).forEach((x, n) => claim(x.id, `${at}.sketches[${n}]`, "sheetSketch"));
     });
     (d.parts ?? []).forEach((p, k) => claim(p.id, `${path}.parts[${k}]`, "part"));
     (d.revisions ?? []).forEach((r, k) => {

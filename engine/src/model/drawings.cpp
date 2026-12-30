@@ -4,6 +4,7 @@
 #include "drawing/outline.hpp"
 #include "features/feature.hpp"
 #include "file/checksum.hpp"
+#include "model/drawing_sketches.hpp"
 #include "model/links.hpp"
 
 #include <algorithm>
@@ -588,7 +589,7 @@ void checkHoleTable(const protocol::DrawingHoleTable& t, const std::string& path
     checkPoint(t.place, path + ".place");
 }
 
-// What the user set and drew on a sheet by hand: centre lines, free shapes, pictures, symbols, tables of holes and signs of the table of changes.
+// What the user set and drew on a sheet by hand: centre lines, free shapes, pictures, symbols, tables of holes, signs of the table of changes and sketches.
 // revisions: the ids of its rows.
 void checkHand(const protocol::DrawingSheet& s, const std::string& path, const std::set<std::string>& revisions, References& refs) {
     const ViewsById views = byId(s.views);
@@ -639,6 +640,15 @@ void checkHand(const protocol::DrawingSheet& s, const std::string& path, const s
         if (!revisions.count(m.revision)) bad(where + ".revision names \"" + m.revision + "\", which is no row of the table of changes.");
         if (m.view) onView(*m.view, where);
         checkPoint(m.at, where + ".at");
+    });
+    each(s.sketches, "sketches", protocol::kMaxDrawingSketches, [&](const protocol::DrawingSheetSketch& x, const std::string& where) {
+        if (x.view) {
+            onView(*x.view, where);
+            if (findView(views, *x.view)->kind == "pictorial") bad(where + ".view names a pictorial view; a sketch lies on one that is seen straight.");
+        }
+        checkSheetSketch(x, where);
+        if (!x.refs) return;
+        for (const auto& r : *x.refs) std::visit([&](const auto& anchor) { refs.add(anchor.at); }, r.anchor);
     });
 }
 
@@ -703,7 +713,7 @@ void checkSheet(const protocol::DrawingSheet& s, const std::string& path, const 
     checkCount(s.views.size(), protocol::kMaxDrawingSheetViews, path + ".views");
     checkCount(s.dimensions.size(), protocol::kMaxDrawingDimensions, path + ".dimensions");
     checkCount(s.notes.size(), protocol::kMaxDrawingNotes, path + ".notes");
-    if (s.list && (!s.views.empty() || !s.dimensions.empty() || s.balloons || s.callouts || s.centres || s.shapes || s.pictures || s.symbols || s.holeTables || s.revisionMarks || s.scale || s.target))
+    if (s.list && (!s.views.empty() || !s.dimensions.empty() || s.balloons || s.callouts || s.centres || s.shapes || s.pictures || s.symbols || s.holeTables || s.revisionMarks || s.sketches || s.scale || s.target))
         bad(path + " is the sheet of the parts list and holds something else.");
     checkPaper(s, path);
     checkViews(s.views, path + ".views", refs);
@@ -760,6 +770,9 @@ void claimDrawingIds(const protocol::HalfCubeDocument& doc, features::DocumentSc
                 for (std::size_t n = 0; n < tables->size(); ++n) scan.claim((*tables)[n].id, at(sheet + ".holeTables", n));
             if (const auto& marks = d.sheets[k].revisionMarks)
                 for (std::size_t n = 0; n < marks->size(); ++n) scan.claim((*marks)[n].id, at(sheet + ".revisionMarks", n));
+            // What is in a sketch is numbered in the sketch alone.
+            if (const auto& sketches = d.sheets[k].sketches)
+                for (std::size_t n = 0; n < sketches->size(); ++n) scan.claim((*sketches)[n].id, at(sheet + ".sketches", n));
         }
         if (d.parts)
             for (std::size_t k = 0; k < d.parts->size(); ++k) scan.claim((*d.parts)[k].id, at(path + ".parts", k));

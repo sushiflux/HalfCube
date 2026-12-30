@@ -24,11 +24,11 @@ describe("the column under the axis navigator", () => {
     expect(palette).toBeGreaterThan(area);
     const afterPalette = column.slice(palette, column.indexOf("</ScrollArea>"));
     expect(afterPalette.match(/\bbelow\b/g)?.length).toBe(2);
-    expect(mode).toMatch(/<SketchColumn[\s\S]*placement=\{\{ kind: "home", bottom: columnBottom, belowBadge: badgeHere \}\}/);
+    expect(mode).toMatch(/<SketchColumn[\s\S]*placement=\{\{ kind: "home", bottom: columnBottom, belowBadge: badgeHere, top: sheet\?\.top \}\}/);
   });
   it("starts at the top of the palette column and ends where the view's bottom margin or the navigation bar says, never at a fixed bottom", () => {
     // The column starts at COLUMN_TOP_PX; only in the view that carries the context badge it moves below a taller (wrapped) badge.
-    expect(column).toMatch(/top: placement\.belowBadge \? `max\(\$\{COLUMN_TOP_PX\}px, var\(--badge-clear, 0px\)\)` : COLUMN_TOP_PX/);
+    expect(column).toMatch(/top: placement\.belowBadge \? `max\(\$\{COLUMN_TOP_PX\}px, var\(--badge-clear, 0px\)\)` : \(placement\.top \?\? COLUMN_TOP_PX\)/);
     expect(column).toMatch(/bottom: placement\.bottom/);
     expect(mode).toMatch(/bottom: columnBottom/);
     expect(mode).toContain("[data-testid='navbar']");

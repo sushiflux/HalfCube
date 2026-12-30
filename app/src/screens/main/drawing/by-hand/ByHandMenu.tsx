@@ -11,7 +11,7 @@ import type { ByHand, HandTool } from "./use-by-hand.ts";
 /** The tool id of the button in the toolbar. */
 export const BY_HAND_TOOL = "drawingByHand";
 
-const ENTRIES: readonly (readonly [HandTool, GlyphName])[] = [
+const ENTRIES: readonly (readonly [Exclude<HandTool, "sketch">, GlyphName])[] = [
   ["line", "toolLine"],
   ["rectangle", "toolRect"],
   ["circle", "toolCircle"],
@@ -29,7 +29,7 @@ export function ByHandMenu({ byHand, symbols, model, group = "marks" }: { byHand
   const t = useT();
   const testId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
   const button = byHand.menuOpen ? (testId(`tool-${BY_HAND_TOOL}`) ?? testId(`toolgroup-${group}-menu`)) : null;
-  const entry = ([tool, glyph]: readonly [HandTool, GlyphName]) => (
+  const entry = ([tool, glyph]: readonly [Exclude<HandTool, "sketch">, GlyphName]) => (
     <MenuItem
       key={tool}
       role="menuitemradio"
@@ -54,6 +54,16 @@ export function ByHandMenu({ byHand, symbols, model, group = "marks" }: { byHand
             if (focusBack) button.focus();
           }}
         >
+          <MenuItem
+            role="menuitemradio"
+            checked={byHand.tool === "sketch"}
+            label={t("main.drawingSheetSketch.menu")}
+            hint={t("main.drawingSheetSketch.menuNote")}
+            icon={<Glyph name="pencil" />}
+            testId="drawing-hand-sketch"
+            onSelect={() => byHand.toggleTool("sketch")}
+          />
+          <MenuSeparator />
           {ENTRIES.map(entry)}
           <MenuSeparator />
           {SIGNS.map((kind) => (

@@ -15,7 +15,8 @@ import type { ToolId } from "./tool.ts";
 import type { SketchSession } from "./session.ts";
 import { useSessionState } from "./use-session.ts";
 
-export function SketchToolbar({ session, wiring }: { session: SketchSession | null; wiring?: ToolbarWiring }) {
+/** `offers`: the tools the open sketch has; absent: all. The others are not shown. */
+export function SketchToolbar({ session, wiring, offers }: { session: SketchSession | null; wiring?: ToolbarWiring | undefined; offers?: ((id: ToolId) => boolean) | undefined }) {
   const t = useT();
   const state = useSessionState(session);
   // The tooltips show the keys of the key map; a change on the settings page shows at once.
@@ -31,7 +32,7 @@ export function SketchToolbar({ session, wiring }: { session: SketchSession | nu
   };
   const views: ToolView[] = [
     // Every tool of the registry, in the order and with the icon, key and group its module gives. The constraints are small icon buttons of a grid.
-    ...drawTools.map(
+    ...(offers ? drawTools.filter((module) => offers(module.id)) : drawTools).map(
       (module): ToolView => ({
         id: module.id,
         testId: `tool-${module.id}`,

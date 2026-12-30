@@ -1,0 +1,44 @@
+{
+  "main": {
+    "drawingSheetSketch": {
+      "name": "Boceto {number}",
+      "menu": "Boceto",
+      "menuNote": "Haz clic en una vista o al lado",
+      "badge": "Editando boceto",
+      "place": {
+        "view": "en: {view}",
+        "section": "en: {view}",
+        "paper": "en el papel",
+        "viewTag": "En: {view}",
+        "sectionTag": "En: {view}",
+        "paperTag": "En el papel"
+      },
+      "pick": {
+        "hint": "Haz clic en una vista, o al lado en el papel",
+        "canvas": "¿Dónde va el boceto? Las flechas eligen una vista o el papel, Intro empieza.",
+        "pictorial": "«{view}» muestra la pieza en inclinado. El boceto va en el papel.",
+        "exploded": "«{view}» muestra las piezas separadas. El boceto va en el papel.",
+        "shortened": "«{view}» omite un trozo. El boceto va en el papel.",
+        "bent": "«{view}» sigue una línea de corte con ángulo. El boceto va en el papel."
+      },
+      "thing": "{name}. Intro la selecciona, Intro otra vez la abre.",
+      "bar": {
+        "edit": "Editar",
+        "wide": "Gruesa",
+        "dashed": "De trazos",
+        "showDimensions": "Imprimir cotas",
+        "delete": "Eliminar boceto"
+      },
+      "undrawn": "Cotas sin longitud, no dibujadas: {count}",
+      "fullWhy": "Todas las líneas están fijadas.",
+      "helpersOnly": "Solo líneas de construcción o puntos, no se imprime",
+      "table": "Mesa de dibujo con un boceto abierto. Las flechas mueven el puntero, con Mayús más lejos, Intro hace clic ahí. Más y menos hacen zoom, 0 muestra la hoja entera.",
+      "notices": {
+        "lost": "{view}: Ya no existe una arista de la que depende un boceto. El boceto está en rojo y no se imprime.",
+        "unknown": "{view}: El cuerpo de un boceto no está calculado ahora. El boceto no se imprime.",
+        "unsolved": "{view}: Un boceto ya no encaja con las aristas de las que depende. Está en rojo y no se imprime.",
+        "noView": "{view}: Esta vista ya no puede llevar un boceto. El boceto sigue ahí, pero no se dibuja."
+      }
+    }
+  }
+}

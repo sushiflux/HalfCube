@@ -12,20 +12,24 @@ import type { SketchView } from "../../model/editors.ts";
 import { cameraBasis, pixelsPerWorld, pixelsPerWorldAt, type Lens, type ViewState } from "../camera.ts";
 import { arcScaleOfLevel, buildSegments, largestPixelScale, nextArcLevel, type Polyline } from "../geometry.ts";
 import { emptyBounds, expandBounds, type Bounds, type Vec3 } from "../math.ts";
-import type { LineKind, LineStyle, ViewportStyle } from "../style.ts";
+import type { LineKind, ViewportStyle } from "../style.ts";
 import { LineLayer } from "../three-lines.ts";
 import { constraintAnchors as placeConstraintAnchors, dimensionAnchors as placeDimensionAnchors, jointPositions } from "./anchors.ts";
 import { bandOfLoops, determinedLoops, underLoops } from "./band.ts";
 import { linearAlpha } from "./band-colour.ts";
 import { displayOf, filterScene, hiddenParts, SHOW_ALL, type HiddenParts, type SketchDisplay } from "./display.ts";
-import { arrowTriangle, dimensionGraphic, dimensionGraphics, liveDimensionGraphic, type DimensionGraphic, type Seg } from "./dimensions.ts";
+import { arrowTriangle, dimensionGraphics, type DimensionGraphic, type Seg } from "./dimensions.ts";
+import {
+  activeIds, boxOfElements, curveStyle, DEFAULT_SKETCH_OPTIONS, dimensionProblemStyle, fullColourOf, hiddenIdsOf, hitId, hitKey, hoverGroupIds, liveColours,
+  liveGraphicsOf, placingGraphic, pointLooks, previewDots, previewStyles, samePoints, sceneToShow, shownProfiles,
+} from "./layer-parts.ts";
 import { focusedView, frameOfView, framesEqual, fittedViewOnto, makeProjector, sketchToWorld, viewLookingOnto, type Frame3, type SketchProjector } from "./frame.ts";
 import { snapCorner } from "./corners.ts";
 import { snapFractions } from "./fractions.ts";
 import { pickSketch } from "./pick.ts";
 import { hintSegments, previewPolylines } from "./preview.ts";
 import { mergeMeshes, ribbonOfPolyline, type RibbonMesh } from "./ribbon.ts";
-import { buildScene, curveBox, curveKinds, curvePolylines, curveSegments, emptyScene, fullColour, pointsToShow, isClosedCurve, isCurved, sketchExtent, type CurveSegments, type SketchScene, type UV } from "./scene.ts";
+import { buildScene, curveBox, curveKinds, curvePolylines, curveSegments, emptyScene, isClosedCurve, isCurved, sketchExtent, type CurveSegments, type SketchScene, type UV } from "./scene.ts";
 import { DiscSet } from "./three-discs.ts";
 import { FlatMesh } from "./three-flat.ts";
 import { filledProfiles, ProfileFill, unfilledProfiles } from "./three-profile-fill.ts"; // profile fill
@@ -43,15 +47,12 @@ export interface SketchHost {
   setGridFrame(frame: Frame3 | null): void;
 }
 
-/** The radius of a snap mark that is not the one a click would take, as a share of the radius of a point. */
-const SNAP_MARK_SCALE = 0.65;
+export { hitId, hoverGroupIds };
 
 // Render order: the grid is at 10 to 12, body edges below 20.
 const ORDER = { fill: 18, band: 19, regionHighlight: 19, halo: 20, axes: 21, curves: 22, dimensions: 23, points: 24, origin: 25, preview: 26 } as const;
 
 // Every size in pixels (points, halos, the band, the origin cross) and every opacity comes from the ViewportStyle (style.sketch).
-
-const DEFAULT_OPTIONS: SketchLayerOptions = { highlight: "band", colour: "green", showConstraints: true, showDimensions: true };
 
 const empty = (): Bounds => emptyBounds();
 
@@ -71,7 +72,7 @@ const segPolylines = (segs: readonly Seg[]): UV[][] => segs.map((s) => [s[0], s[
 
 export class ThreeSketchLayer implements SketchLayer {
   private view: SketchView | null = null;
-  private options: SketchLayerOptions = DEFAULT_OPTIONS;
+  private options: SketchLayerOptions = DEFAULT_SKETCH_OPTIONS;
   private scene: SketchScene = emptyScene();
   /** The scene with only the points that are shown now (see pointsToShow); what the points are drawn, picked and snapped from. */
   private shownScene: SketchScene = this.scene;
@@ -253,16 +254,11 @@ export class ThreeSketchLayer implements SketchLayer {
   pick(x: number, y: number, tolerancePx?: number): SketchHit | null {
     const proj = this.ensureScale();
     if (!this.view || !proj) return null;
-    return pickSketch({ scene: this.shownScene, dimensions: this.graphics, profiles: this.display.profile ? this.shownProfiles(this.view) : [], projector: proj }, x, y, tolerancePx);
+    return pickSketch({ scene: this.shownScene, dimensions: this.graphics, profiles: this.display.profile ? shownProfiles(this.view) : [], projector: proj }, x, y, tolerancePx);
   }
 
   hiddenIds(): ReadonlySet<string> {
-    const ids = new Set<string>();
-    if (!this.view) return ids;
-    for (const id of this.hidden?.curves ?? []) ids.add(id);
-    for (const id of this.hidden?.points ?? []) ids.add(id);
-    if (!this.display.profile) for (const p of this.view.profiles) ids.add(p.key);
-    return ids;
+    return hiddenIdsOf(this.view, this.hidden, this.display);
   }
 
   snapFractions(x: number, y: number): FractionSnap | null {
@@ -336,21 +332,10 @@ export class ThreeSketchLayer implements SketchLayer {
   focusOn(ids: readonly string[], animate = true): boolean {
     const frame = this.frame;
     if (!frame) return false;
-    let minU = Infinity, minV = Infinity, maxU = -Infinity, maxV = -Infinity;
-    const take = (u: number, v: number) => {
-      minU = Math.min(minU, u); maxU = Math.max(maxU, u);
-      minV = Math.min(minV, v); maxV = Math.max(maxV, v);
-    };
-    for (const id of ids) {
-      const curve = this.scene.curveById.get(id);
-      const box = curve ? curveBox(curve) : null;
-      if (box) { take(box.min[0], box.min[1]); take(box.max[0], box.max[1]); continue; }
-      const point = this.scene.pointById.get(id);
-      if (point) take(point.u, point.v);
-    }
-    if (!Number.isFinite(minU)) return false;
+    const box = boxOfElements(this.scene, ids);
+    if (!box) return false;
     let b = empty();
-    for (const u of [minU, maxU]) for (const v of [minV, maxV]) b = expandBounds(b, sketchToWorld(frame, u, v));
+    for (const u of [box.min[0], box.max[0]]) for (const v of [box.min[1], box.max[1]]) b = expandBounds(b, sketchToWorld(frame, u, v));
     this.host.moveTo(focusedView(this.host.getView(), this.host.getLens(), b), animate);
     return true;
   }
@@ -425,42 +410,36 @@ export class ThreeSketchLayer implements SketchLayer {
   // --- styles ---------------------------------------------------------------------------------------------------------------
 
   private fullColourNow(): string {
-    const s = this.host.getStyle();
-    return fullColour(s.lines.sketchFull.color, s.sketch.fullBlue, this.options.colour);
-  }
-
-  private lineStyleOf(kind: LineKind): LineStyle {
-    const s = this.host.getStyle();
-    return kind === "sketchFull" ? { ...s.lines.sketchFull, color: this.fullColourNow() } : s.lines[kind];
+    return fullColourOf(this.host.getStyle(), this.options.colour);
   }
 
   private applyStyles(): void {
     const s = this.host.getStyle();
-    for (const [kind, layer] of this.curveLayers) layer.applyStyle(this.lineStyleOf(kind));
+    for (const [kind, layer] of this.curveLayers) layer.applyStyle(curveStyle(s, kind, this.options.colour));
     const uKind = this.frame ? axisKindOf(this.frame.u) : "axisX";
     const vKind = this.frame ? axisKindOf(this.frame.v) : "axisY";
     this.axisU.applyStyle(s.lines[uKind]);
     this.axisV.applyStyle(s.lines[vKind]);
     this.originCross.applyStyle(s.sketch.originCross);
     this.dimLines.applyStyle(s.lines.dimLine);
-    this.dimProblemLines.applyStyle({ ...s.lines.sketchOver, width: s.lines.dimLine.width });
-    const preview = s.sketch.preview;
-    this.previewSolid.applyStyle({ color: preview, width: s.lines.sketchUnder.width, dash: [] });
-    this.previewConstruction.applyStyle({ color: preview, width: s.lines.construction.width, dash: s.lines.construction.dash });
-    this.previewCentre.applyStyle({ color: preview, width: s.lines.centre.width, dash: s.lines.centre.dash });
-    this.previewGuides.applyStyle(s.sketch.guide);
-    this.previewExtensions.applyStyle(s.sketch.extension);
-    this.previewDimensionGuides.applyStyle(s.sketch.dimensionGuide);
-    this.removeGap.applyStyle({ color: s.background, width: s.sketch.haloWidthPx + 2, dash: [] });
-    this.removeMark.applyStyle({ color: s.sketch.liveInvalid, width: s.lines.sketchUnder.width, dash: s.lines.construction.dash });
-    this.previewHints.applyStyle(s.sketch.hint);
-    const liveColour: Record<LiveTone, string> = { active: s.sketch.preview, quiet: s.sketch.liveQuiet, invalid: s.sketch.liveInvalid };
+    this.dimProblemLines.applyStyle(dimensionProblemStyle(s));
+    const preview = previewStyles(s);
+    this.previewSolid.applyStyle(preview.solid);
+    this.previewConstruction.applyStyle(preview.construction);
+    this.previewCentre.applyStyle(preview.centre);
+    this.previewGuides.applyStyle(preview.guides);
+    this.previewExtensions.applyStyle(preview.extensions);
+    this.previewDimensionGuides.applyStyle(preview.dimensionGuides);
+    this.removeGap.applyStyle(preview.removeGap);
+    this.removeMark.applyStyle(preview.removeMark);
+    this.previewHints.applyStyle(preview.hints);
+    const liveColour = liveColours(s);
     for (const tone of Object.keys(liveColour) as LiveTone[]) {
       this.liveLines[tone].applyStyle({ color: liveColour[tone], width: s.lines.dimLine.width, dash: [] });
       this.liveArrows[tone].setColour(liveColour[tone]);
     }
     this.dimArrows.setColour(s.lines.dimLine.color);
-    this.previewArrows.setColour(preview);
+    this.previewArrows.setColour(s.sketch.preview);
     this.dimProblemArrows.setColour(s.lines.sketchOver.color);
     this.updateFillColour();
     this.regionSelected.setColour(s.lines.selection.color);
@@ -500,51 +479,30 @@ export class ThreeSketchLayer implements SketchLayer {
     }
   }
 
-  /** The ids that wake quiet points: the hovered one and the selected ones. */
-  private activeIds(): Set<string> {
-    const ids = new Set(this.selection);
-    const hover = this.hover === null ? null : hitId(this.hover);
-    if (hover !== null) ids.add(hover);
-    for (const id of this.related) ids.add(id);
-    return ids;
-  }
-
   /** Hover or selection changed: shows or hides the poles of fixed splines, and redraws the points when that changed anything. */
   private refreshShownPoints(): void {
     if (!this.view || this.scene.quietOwner.size === 0) return;
     const next = this.sceneToShow();
-    const old = this.shownScene.points;
-    if (next.points.length === old.length && next.points.every((p, i) => p === old[i])) return;
+    if (samePoints(next.points, this.shownScene.points)) return;
     this.shownScene = next;
     this.updatePointItems();
   }
 
-  /** The scene that is picked and snapped to and whose points are drawn: the points that are awake (see pointsToShow), without what the display leaves out. */
   private sceneToShow(): SketchScene {
-    return filterScene({ ...this.scene, points: pointsToShow(this.scene, this.activeIds()) }, this.hidden);
+    return sceneToShow(this.scene, this.hidden, activeIds(this.selection, this.hover, this.related));
   }
 
   private updatePointItems(): void {
-    const s = this.host.getStyle();
-    const outer = s.sketch.pointRadiusPx + s.sketch.pointStrokePx / 2;
-    const stroke = (state: string) => (state === "full" ? this.fullColourNow() : state === "over" ? s.lines.sketchOver.color : s.lines.sketchUnder.color);
-    // A point that is not fully determined is hollow (the colour of the view inside); determined and conflicting points are filled.
-    // A projected point is filled in the colour of the projected lines.
-    const colour = (p: { state: string; projected?: boolean }) => (p.projected ? s.lines.projected.color : stroke(p.state));
-    this.pointRings.set(this.shownScene.points.map((p) => ({ u: p.u, v: p.v, radiusPx: outer, color: colour(p) })));
-    this.pointDiscs.set(this.shownScene.points.map((p) => ({ u: p.u, v: p.v, radiusPx: outer, color: p.state === "under" && !p.projected ? s.background : colour(p) })));
-  }
-
-  /** The regions the highlight works on (none while a drag skips them); which loops or regions it marks is decided per mode. */
-  private shownProfiles(view: SketchView): SketchView["profiles"] {
-    return view.drag?.profilesSkipped ? [] : view.profiles;
+    const looks = pointLooks(this.shownScene.points, this.host.getStyle(), this.options.colour);
+    this.pointRings.set(looks.map((p) => ({ u: p.u, v: p.v, radiusPx: p.radiusPx, color: p.ring })));
+    this.pointDiscs.set(looks.map((p) => ({ u: p.u, v: p.v, radiusPx: p.radiusPx, color: p.fill })));
   }
 
   private updateFill(view: SketchView, frame: Frame3): void { // profile fill
     // profile fill: the lines below are all of it on this side.
-    this.fill.set(frame, this.options.highlight === "fill" && this.display.profile ? filledProfiles(this.shownProfiles(view)) : []);
+    this.fill.set(frame, this.options.highlight === "fill" && this.display.profile ? filledProfiles(shownProfiles(view)) : []);
     // The closed loops that are not fully constrained get the same fill in the colour of the under-constrained lines.
-    this.fillUnder.set(frame, this.options.highlight === "fill" && this.display.profile ? unfilledProfiles(this.shownProfiles(view)) : []);
+    this.fillUnder.set(frame, this.options.highlight === "fill" && this.display.profile ? unfilledProfiles(shownProfiles(view)) : []);
   }
 
   // --- content that depends on the scale -----------------------------------------------------------------------------------
@@ -619,10 +577,10 @@ export class ThreeSketchLayer implements SketchLayer {
 
     // The highlight of determined regions: the band is sized in pixels, the fill was built with the sketch.
     if (this.options.highlight === "band" && this.display.profile) {
-      const mesh = bandOfLoops(determinedLoops(this.shownProfiles(view)), s.sketch.bandWidthPx * mm);
+      const mesh = bandOfLoops(determinedLoops(shownProfiles(view)), s.sketch.bandWidthPx * mm);
       this.band.set(frame, mesh.positions, mesh.indices);
       // The closed loops that are not fully constrained: the same band in the colour of the under-constrained lines.
-      const under = bandOfLoops(underLoops(this.shownProfiles(view)), s.sketch.bandWidthPx * mm);
+      const under = bandOfLoops(underLoops(shownProfiles(view)), s.sketch.bandWidthPx * mm);
       this.bandUnder.set(frame, under.positions, under.indices);
     } else {
       this.band.clear();
@@ -649,21 +607,11 @@ export class ThreeSketchLayer implements SketchLayer {
     const p = this.preview;
     const lines = p ? previewPolylines(p, 1 / mm) : { solid: [], construction: [], centre: [], removing: [] };
     // The dimension that is being placed: the graphics of a real dimension, drawn in the preview colour.
-    const placing = p?.dimension
-      ? dimensionGraphic(
-          {
-            id: "preview", kind: p.dimension.kind, refs: p.dimension.refs, value: { value: 0, unit: p.dimension.kind === "angle" ? "deg" : "mm" },
-            driving: true, state: "ok", label: { x: p.dimension.label[0], y: p.dimension.label[1] },
-            ...(p.dimension.reverse ? { reverse: p.dimension.reverse } : {}),
-          },
-          this.scene,
-          mm,
-        )
-      : null;
+    const placing = placingGraphic(p, this.scene, mm);
     if (placing) for (const seg of placing.segments) lines.solid.push([seg[0], seg[1]]);
     this.setArrows(this.previewArrows, frame, placing ? [placing] : [], mm);
     // The values of the shape being drawn: the measuring graphics of a finished dimension, one colour per tone.
-    this.liveGraphics = (this.options.liveDimensions === false ? [] : (p?.live ?? [])).map((item) => ({ tone: item.tone, graphic: liveDimensionGraphic(item.id, item.dim, mm, item.tone === "invalid") }));
+    this.liveGraphics = liveGraphicsOf(p, this.options, mm);
     for (const tone of ["active", "quiet", "invalid"] as const) {
       const list = this.liveGraphics.filter((l) => l.tone === tone).map((l) => l.graphic);
       this.liveLines[tone].replaceGeometry(toLayerGeometry(frame, segPolylines(list.flatMap((g) => g.segments))));
@@ -678,10 +626,7 @@ export class ThreeSketchLayer implements SketchLayer {
     this.previewExtensions.replaceGeometry(toLayerGeometry(frame, (p?.extensions ?? []).map((g) => [g.a, g.b])));
     this.previewDimensionGuides.replaceGeometry(toLayerGeometry(frame, (p?.dimensionGuides ?? []).map((g) => [g.a, g.b])));
     this.previewHints.replaceGeometry(toLayerGeometry(frame, segPolylines(hintSegments(p?.hints ?? [], mm))));
-    const s = this.host.getStyle();
-    // The snap points of the curve under the pointer: small quiet dots in the preview colour, the one a click would take as big as a point.
-    const marks = (p?.marks ?? []).map((m) => ({ u: m.at[0], v: m.at[1], radiusPx: m.active ? s.sketch.pointRadiusPx : s.sketch.pointRadiusPx * SNAP_MARK_SCALE, color: s.sketch.preview }));
-    this.previewPoints.set([...(p?.points ?? []).map((q) => ({ u: q[0], v: q[1], radiusPx: s.sketch.pointRadiusPx, color: s.sketch.preview })), ...marks]);
+    this.previewPoints.set(previewDots(p, this.host.getStyle()));
   }
 
   // --- hover and selection --------------------------------------------------------------------------------------------------
@@ -754,28 +699,3 @@ export class ThreeSketchLayer implements SketchLayer {
     this.pointHalos.set(discs);
   }
 }
-
-/** The id a hit is highlighted by: the id of a point, curve or dimension, the key of a region, "@origin" and "@axisU/V". */
-export function hitId(hit: SketchHit): string | null {
-  switch (hit.kind) {
-    case "point": case "line": case "circle": case "arc": case "ellipse": case "ellipseArc": case "spline": case "conic": case "text": case "dimension": return hit.id;
-    case "region": return hit.key;
-    case "origin": return "@origin";
-    case "axis": return hit.axis === "u" ? "@axisU" : "@axisV";
-  }
-}
-
-/**
- * The ids drawn in the hover look: the hovered element plus the related ones (what a hovered symbol refers to), each once and without
- * the selected ones, which keep the selection look (the hover never covers the selection).
- */
-export function hoverGroupIds(hoverId: string | null, related: readonly string[], selection: ReadonlySet<string>): string[] {
-  const out: string[] = [];
-  for (const id of hoverId === null ? related : [hoverId, ...related]) if (!selection.has(id) && !out.includes(id)) out.push(id);
-  return out;
-}
-
-function hitKey(hit: SketchHit | null): string {
-  return hit === null ? "" : `${hit.kind}:${hitId(hit)}`;
-}
-

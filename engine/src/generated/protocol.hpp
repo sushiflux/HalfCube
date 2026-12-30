@@ -138,6 +138,14 @@ inline constexpr std::uint32_t kMaxDrawingHoleTables = 4u;
 inline constexpr std::uint32_t kMaxDrawingHoleRows = 100u;
 // Most signs of the table of changes on one sheet.
 inline constexpr std::uint32_t kMaxDrawingRevisionMarks = 200u;
+// Most sketches on one sheet of a drawing.
+inline constexpr std::uint32_t kMaxDrawingSketches = 20u;
+// Most points and curves of one sketch on a sheet; so few that a connected group of them stays below maxSolverGroupSize with the usual constraints. Very many constraints on the same curves can still pass it (limit_exceeded).
+inline constexpr std::uint32_t kMaxDrawingSketchGeometry = 400u;
+// Most constraints and dimensions of one sketch on a sheet.
+inline constexpr std::uint32_t kMaxDrawingSketchConstraints = 1000u;
+// Most edges and corners of its view one sketch on a sheet is tied to.
+inline constexpr std::uint32_t kMaxDrawingSketchRefs = 200u;
 // Most views one drawing.views calculates: the six sides and two pictorial ones.
 inline constexpr std::uint32_t kMaxDrawingViews = 8u;
 // Most faces of all bodies together (each counted once per place) a view of drawing.views is calculated for; with more the view has no lines and says so. The same number bounds the entries of the lists of bodies.
@@ -212,7 +220,7 @@ inline constexpr std::uint32_t kMaxProjectedReachMm = 1000000u;
 inline constexpr std::uint32_t kMaxPatternInstances = 500u;
 // Largest number of values all patterns of one sketch copy together: per pattern the values one place copies (the copiedValues* constants) times its places that are not suppressed (the place of the sources copies nothing). More is refused with limit_exceeded (patternValues) before the solver runs, in model.sync and in sketch.solve. Since 2026-12-13 a place whose copies nothing else holds (no constraint or dimension names a copy or one of its points, no other element uses such a point) is no longer handed to the solver: the engine solves the sketch without it and places its copies afterwards with the pattern's motion, so such copies cost the solver nothing; a place whose copies a constraint names stays with the solver and counts towards maxSolverGroupSize. The limit was 800 while every copy was an unknown of the solver (100 places of a rectangle took about 1 s, 300 places 25 s); it is now 25000, about the most values maxSketchGeometry points and curves can carry (an ellipse arc with its five points: 15 values for 6 elements), so in practice maxSketchGeometry and maxPatternInstances bind first.
 inline constexpr std::uint32_t kMaxPatternCopiedValues = 25000u;
-// Largest size of one connected group of a sketch as the solver sees it (pattern places whose copies are placed after the solve not counted, see maxPatternCopiedValues). The unknowns of the group are own points 2 each, an own circle 1, an own arc 3, an own ellipse 3, an own ellipse arc 5, a point on a spline or conic and the middle of an arc 1; a group is joined by the internal equations of curves, every driving constraint and dimension and every pattern place left with the solver. Its size is the values left after the solver merges what an equality ties together (coincident points, the ends of a horizontal or vertical line, concentric centres, equal radii: planegcs substitutes one for the other and solves the rest with dense decompositions) plus a quarter of all its unknowns (the diagnosis works on all of them), rounded up. A single solve cannot be interrupted and its time grows steeply with this size; measured 2026-12-13 (Release, fast desktop PC) with diagnosis: size 1002 took 1.6 s (a grid of rectangles, 1998 unknowns) and 2.1 s (rectangles tied to one source by distances, 798 unknowns), size 1496 4.5 s (the tied rectangles, 1198 unknowns), size 2002 12 s (the grid, 3998 unknowns) and 10.7 s (tied, 1598 unknowns). 1500 keeps a solve, and a drag step, within about 5 s. More is refused with limit_exceeded (solverGroup) before the solver runs, in model.sync and in sketch.solve.
+// Largest size of one connected group of a sketch as the solver sees it (pattern places whose copies are placed after the solve not counted, see maxPatternCopiedValues). The unknowns of the group are own points 2 each, an own circle 1, an own arc 3, an own ellipse 3, an own ellipse arc 5, a point on a spline or conic and the middle of an arc 1; a group is joined by the internal equations of curves, every driving constraint and dimension and every pattern place left with the solver. Its size is the values left after the solver merges what an equality ties together (coincident points, the ends of a horizontal or vertical line, concentric centres, equal radii: planegcs substitutes one for the other and solves the rest with dense decompositions) plus a quarter of all its unknowns (the diagnosis works on all of them), rounded up. A single solve cannot be interrupted and its time grows steeply with this size; measured 2026-12-13 (Release, fast desktop PC) with diagnosis: size 1002 took 1.6 s (a grid of rectangles, 1998 unknowns) and 2.1 s (rectangles tied to one source by distances, 798 unknowns), size 1496 4.5 s (the tied rectangles, 1198 unknowns), size 2002 12 s (the grid, 3998 unknowns) and 10.7 s (tied, 1598 unknowns). 1500 keeps the solve of such sketches, and a drag step, within about 5 s; one with very many constraints on the same few points can take longer. More is refused with limit_exceeded (solverGroup) before the solver runs, in model.sync and in sketch.solve.
 inline constexpr std::uint32_t kMaxSolverGroupSize = 1500u;
 // Most regions of one extrusion (profile and regions together): as many as a sketch can hold separate circles, each with its centre (maxSketchGeometry / 2). Separate regions cost under a millisecond each, so the time grows with their number only. More is refused with bad_document. For regions that touch each other see maxTouchingExtrudeRegions.
 inline constexpr std::uint32_t kMaxExtrudeRegions = 5000u;
@@ -2260,6 +2268,70 @@ struct DrawingSurfaceSymbol {
 // A symbol at the end of a line that points at a line of a view.
 using DrawingSymbol = std::variant<DrawingFrameSymbol, DrawingDatumSymbol, DrawingSurfaceSymbol>;
 
+// The edge or corner of the model a sketch on a view is tied to. One that is gone, or that was cut into several pieces, stays as it is and is shown as lost, like that of a dimension.
+using DrawingSketchAnchor = std::variant<DrawingEdgeAnchor, DrawingVertexAnchor>;
+
+// Where a corner lies in the picture of the view.
+struct DrawingSketchPointPlace {
+    std::string kind = "point";
+    DrawingViewPoint at;
+};
+
+// Where a straight edge lies in the picture of the view.
+struct DrawingSketchLinePlace {
+    std::string kind = "line";
+    DrawingViewPoint a;
+    // Another point than a (bad_document otherwise).
+    DrawingViewPoint b;
+};
+
+// Where a full circle lies in the picture of the view.
+struct DrawingSketchCirclePlace {
+    std::string kind = "circle";
+    DrawingViewPoint centre;
+    // In mm of the model; above 0 (bad_document otherwise).
+    double radius = 0.0;
+};
+
+// Where an arc lies in the picture of the view, counter-clockwise from start to end.
+struct DrawingSketchArcPlace {
+    std::string kind = "arc";
+    DrawingViewPoint centre;
+    // Another point than centre (bad_document otherwise).
+    DrawingViewPoint start;
+    DrawingViewPoint end;
+};
+
+// Where an edge or corner lies in the picture of a view.
+using DrawingSketchPlace = std::variant<DrawingSketchPointPlace, DrawingSketchLinePlace, DrawingSketchCirclePlace, DrawingSketchArcPlace>;
+
+// An edge or corner of the model a sketch on a view is tied to.
+struct DrawingSketchRef {
+    // What the constraints of the sketch call it: @edge:r1 for an edge, @vertex:r2 for a corner; r and a number, unique in the sketch (bad_document otherwise). The centre of a round edge is @center:r1.
+    std::string id;
+    DrawingSketchAnchor anchor;
+    // Where it lay when the sketch was last solved, every number at most maxProjectedReachMm in absolute value: a point for a corner, one of the others for an edge (bad_document otherwise). The sketch is solved again when it lies elsewhere now.
+    DrawingSketchPlace was;
+};
+
+// A sketch on the paper or on a view: lines, circles and arcs held by constraints and dimensions. It changes nothing in the model.
+struct DrawingSheetSketch {
+    // Id of the view of the same sheet it lies on, not the pictorial one (bad_document otherwise): its coordinates are mm of the model in the picture of the view (x to the right, y up), and it moves and grows with it. Absent: it lies on the paper, in mm of paper from the lower left corner, y up.
+    std::optional<std::string> view;
+    // At least one point, at most maxDrawingSketchGeometry points and curves and maxDrawingSketchConstraints constraints and dimensions. Only points, lines, circles, arcs and constraints: no other list, no running numbers and no formulas (bad_document otherwise). The ids are unique in the sketch only. A constraint may refer to @origin, @axisU, @axisV and to refs. Coordinates and radii on the paper are at most maxDrawingPaperMm.
+    SketchData sketch;
+    // Its dimensions belong to the finished drawing. Absent: they are only seen while the sketch is edited.
+    std::optional<bool> showDimensions;
+    // What it is tied to, not empty and at most maxDrawingSketchRefs, each used by a constraint or dimension, and only with view (bad_document otherwise). Absent: it is tied to nothing.
+    std::optional<std::vector<DrawingSketchRef>> refs;
+    // Kind letter z plus a number from the document counter nextId.
+    std::string id;
+    // As wide as a visible edge. Absent: thin.
+    std::optional<bool> wide;
+    // Absent: a full line.
+    std::optional<bool> dashed;
+};
+
 // A component with everything in it.
 struct DrawingComponentTarget {
     std::string kind = "component";
@@ -2300,7 +2372,7 @@ struct DrawingSheet {
     std::optional<std::string> name;
     // What this sheet shows. Absent: what the drawing shows.
     std::optional<DrawingTarget> target;
-    // This is the sheet of the parts list (Drawing.parts), with as many pages of paper as it takes. It has no views, dimensions, balloons, callouts, centres, shapes, pictures, symbols, hole tables, revision marks, scale and target, and a drawing has at most one (bad_document otherwise). Absent: a sheet with views.
+    // This is the sheet of the parts list (Drawing.parts), with as many pages of paper as it takes. It has no views, dimensions, balloons, callouts, centres, shapes, pictures, symbols, hole tables, revision marks, sketches, scale and target, and a drawing has at most one (bad_document otherwise). Absent: a sheet with views.
     std::optional<bool> list;
     // The numbers of the parts, not empty and at most maxDrawingBalloons. Absent: none.
     std::optional<std::vector<DrawingBalloon>> balloons;
@@ -2320,6 +2392,8 @@ struct DrawingSheet {
     std::optional<std::vector<DrawingHoleTable>> holeTables;
     // From the back to the front, not empty and at most maxDrawingRevisionMarks. Absent: none.
     std::optional<std::vector<DrawingRevisionMark>> revisionMarks;
+    // From the back to the front, not empty and at most maxDrawingSketches. Absent: none.
+    std::optional<std::vector<DrawingSheetSketch>> sketches;
 };
 
 // The true size of a part made of flat stock, however it lies in the model, in mm.
@@ -2374,14 +2448,14 @@ struct DrawingRevision {
 
 // A technical drawing of a component or a body. It holds no line and no number of the model but was (DrawingDimension); the lines come from drawing.views whenever it is shown.
 struct Drawing {
-    // Kind letter z plus a number from the document counter nextId (z12); unique in the whole document, never reused. So are the ids of its sheets, views, dimensions, balloons, callouts, centres, shapes, pictures, symbols, hole tables, revision marks, rows of the table of changes and parts.
+    // Kind letter z plus a number from the document counter nextId (z12); unique in the whole document, never reused. So are the ids of its sheets, views, dimensions, balloons, callouts, centres, shapes, pictures, symbols, hole tables, revision marks, sketches, rows of the table of changes and parts; what a sketch is made of has ids of its own.
     std::string id;
     // As the user sees it, on one line, not empty, at most 80 characters.
     std::string name;
     DrawingTarget target;
     // How the automatic dimensions are laid out: all from the same edge, one behind the other, or as a table of the openings.
     std::string way;
-    // From 1 to maxDrawingSheets, in the order they are counted in. The references of one sheet (every anchor, every entry of shown, omitted, sight and noGuide, every balloon, callout and symbol) are at most maxDrawingAnchors, those of the whole drawing, with whole and leftOut, at most maxDrawingReferences.
+    // From 1 to maxDrawingSheets, in the order they are counted in. The references of one sheet (every anchor, every entry of shown, omitted, sight and noGuide, every balloon, callout and symbol, every one of refs) are at most maxDrawingAnchors, those of the whole drawing, with whole and leftOut, at most maxDrawingReferences.
     std::vector<DrawingSheet> sheets;
     // The bodies no section of the drawing cuts, as the user chose them (dowels, screws, shafts), not empty; their ways count from what the drawing shows. A sheet that shows only such a body cuts it all the same. Absent: every body is cut.
     std::optional<std::vector<DrawingBodyRef>> whole;
@@ -7213,6 +7287,12 @@ inline Json toJsonValue(const DrawingSheetPicture& v);
 inline Json toJsonValue(const DrawingFrameSymbol& v);
 inline Json toJsonValue(const DrawingDatumSymbol& v);
 inline Json toJsonValue(const DrawingSurfaceSymbol& v);
+inline Json toJsonValue(const DrawingSketchPointPlace& v);
+inline Json toJsonValue(const DrawingSketchLinePlace& v);
+inline Json toJsonValue(const DrawingSketchCirclePlace& v);
+inline Json toJsonValue(const DrawingSketchArcPlace& v);
+inline Json toJsonValue(const DrawingSketchRef& v);
+inline Json toJsonValue(const DrawingSheetSketch& v);
 inline Json toJsonValue(const DrawingComponentTarget& v);
 inline Json toJsonValue(const DrawingBodyTarget& v);
 inline Json toJsonValue(const DrawingSheet& v);
@@ -9219,6 +9299,76 @@ inline Json toJsonValue(const DrawingSurfaceSymbol& v) {
     return j;
 }
 
+inline void writeFields(Json& j, const DrawingSketchPointPlace& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["at"] = toJsonValue(v.at);
+}
+inline Json toJsonValue(const DrawingSketchPointPlace& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingSketchLinePlace& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["a"] = toJsonValue(v.a);
+    j["b"] = toJsonValue(v.b);
+}
+inline Json toJsonValue(const DrawingSketchLinePlace& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingSketchCirclePlace& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["centre"] = toJsonValue(v.centre);
+    j["radius"] = toJsonValue(v.radius);
+}
+inline Json toJsonValue(const DrawingSketchCirclePlace& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingSketchArcPlace& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["centre"] = toJsonValue(v.centre);
+    j["start"] = toJsonValue(v.start);
+    j["end"] = toJsonValue(v.end);
+}
+inline Json toJsonValue(const DrawingSketchArcPlace& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingSketchRef& v) {
+    j["id"] = toJsonValue(v.id);
+    j["anchor"] = toJsonValue(v.anchor);
+    j["was"] = toJsonValue(v.was);
+}
+inline Json toJsonValue(const DrawingSketchRef& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingSheetSketch& v) {
+    if (v.view) j["view"] = toJsonValue(*v.view);
+    j["sketch"] = toJsonValue(v.sketch);
+    if (v.showDimensions) j["showDimensions"] = toJsonValue(*v.showDimensions);
+    if (v.refs) j["refs"] = toJsonValue(*v.refs);
+    j["id"] = toJsonValue(v.id);
+    if (v.wide) j["wide"] = toJsonValue(*v.wide);
+    if (v.dashed) j["dashed"] = toJsonValue(*v.dashed);
+}
+inline Json toJsonValue(const DrawingSheetSketch& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
 inline void writeFields(Json& j, const DrawingComponentTarget& v) {
     j["kind"] = toJsonValue(v.kind);
     j["component"] = toJsonValue(v.component);
@@ -9261,6 +9411,7 @@ inline void writeFields(Json& j, const DrawingSheet& v) {
     if (v.symbols) j["symbols"] = toJsonValue(*v.symbols);
     if (v.holeTables) j["holeTables"] = toJsonValue(*v.holeTables);
     if (v.revisionMarks) j["revisionMarks"] = toJsonValue(*v.revisionMarks);
+    if (v.sketches) j["sketches"] = toJsonValue(*v.sketches);
 }
 inline Json toJsonValue(const DrawingSheet& v) {
     Json j = Json::object();
@@ -13531,6 +13682,14 @@ inline void read(const Json& v, DrawingFrameSymbol& out, std::string_view cmd, c
 inline void read(const Json& v, DrawingDatumSymbol& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, DrawingSurfaceSymbol& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, DrawingSymbol& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingSketchAnchor& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingSketchPointPlace& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingSketchLinePlace& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingSketchCirclePlace& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingSketchArcPlace& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingSketchPlace& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingSketchRef& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingSheetSketch& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, DrawingComponentTarget& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, DrawingBodyTarget& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, DrawingTarget& out, std::string_view cmd, const std::string& path);
@@ -18320,6 +18479,197 @@ inline void read(const Json& v, DrawingSymbol& out, std::string_view cmd, const 
     }
 }
 
+inline void read(const Json& v, DrawingSketchAnchor& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    const Json* t = findField(v, "kind");
+    if (!t) throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    const std::string tag = readEnum(*t, cmd, path + ".kind", {"edge", "vertex"});
+    if (tag == "edge") {
+        DrawingEdgeAnchor x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "vertex") {
+        DrawingVertexAnchor x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+}
+
+inline void read(const Json& v, DrawingSketchPointPlace& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "at"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"point"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "at")) {
+        read((*p), out.at, cmd, path + ".at");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".at") + " is missing.", path + ".at");
+    }
+}
+
+inline void read(const Json& v, DrawingSketchLinePlace& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "a", "b"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"line"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "a")) {
+        read((*p), out.a, cmd, path + ".a");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".a") + " is missing.", path + ".a");
+    }
+    if (const Json* p = findField(v, "b")) {
+        read((*p), out.b, cmd, path + ".b");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".b") + " is missing.", path + ".b");
+    }
+}
+
+inline void read(const Json& v, DrawingSketchCirclePlace& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "centre", "radius"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"circle"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "centre")) {
+        read((*p), out.centre, cmd, path + ".centre");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".centre") + " is missing.", path + ".centre");
+    }
+    if (const Json* p = findField(v, "radius")) {
+        out.radius = readNumber((*p), cmd, path + ".radius");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".radius") + " is missing.", path + ".radius");
+    }
+}
+
+inline void read(const Json& v, DrawingSketchArcPlace& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "centre", "start", "end"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"arc"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "centre")) {
+        read((*p), out.centre, cmd, path + ".centre");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".centre") + " is missing.", path + ".centre");
+    }
+    if (const Json* p = findField(v, "start")) {
+        read((*p), out.start, cmd, path + ".start");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".start") + " is missing.", path + ".start");
+    }
+    if (const Json* p = findField(v, "end")) {
+        read((*p), out.end, cmd, path + ".end");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".end") + " is missing.", path + ".end");
+    }
+}
+
+inline void read(const Json& v, DrawingSketchPlace& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    const Json* t = findField(v, "kind");
+    if (!t) throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    const std::string tag = readEnum(*t, cmd, path + ".kind", {"point", "line", "circle", "arc"});
+    if (tag == "point") {
+        DrawingSketchPointPlace x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "line") {
+        DrawingSketchLinePlace x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "circle") {
+        DrawingSketchCirclePlace x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "arc") {
+        DrawingSketchArcPlace x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+}
+
+inline void read(const Json& v, DrawingSketchRef& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"id", "anchor", "was"});
+    if (const Json* p = findField(v, "id")) {
+        out.id = readString((*p), cmd, path + ".id");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".id") + " is missing.", path + ".id");
+    }
+    if (const Json* p = findField(v, "anchor")) {
+        read((*p), out.anchor, cmd, path + ".anchor");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".anchor") + " is missing.", path + ".anchor");
+    }
+    if (const Json* p = findField(v, "was")) {
+        read((*p), out.was, cmd, path + ".was");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".was") + " is missing.", path + ".was");
+    }
+}
+
+inline void read(const Json& v, DrawingSheetSketch& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"view", "sketch", "showDimensions", "refs", "id", "wide", "dashed"});
+    if (const Json* p = findField(v, "view")) {
+        out.view.emplace();
+        (*out.view) = readString((*p), cmd, path + ".view");
+    }
+    if (const Json* p = findField(v, "sketch")) {
+        read((*p), out.sketch, cmd, path + ".sketch");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".sketch") + " is missing.", path + ".sketch");
+    }
+    if (const Json* p = findField(v, "showDimensions")) {
+        out.showDimensions.emplace();
+        (*out.showDimensions) = readBoolConst((*p), cmd, path + ".showDimensions", true);
+    }
+    if (const Json* p = findField(v, "refs")) {
+        out.refs.emplace();
+        requireArray((*p), cmd, path + ".refs");
+        (*out.refs).clear();
+        (*out.refs).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.refs).emplace_back();
+            read((*p)[i0], e0, cmd, path + ".refs" + "[" + std::to_string(i0) + "]");
+        }
+    }
+    if (const Json* p = findField(v, "id")) {
+        out.id = readString((*p), cmd, path + ".id");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".id") + " is missing.", path + ".id");
+    }
+    if (const Json* p = findField(v, "wide")) {
+        out.wide.emplace();
+        (*out.wide) = readBoolConst((*p), cmd, path + ".wide", true);
+    }
+    if (const Json* p = findField(v, "dashed")) {
+        out.dashed.emplace();
+        (*out.dashed) = readBoolConst((*p), cmd, path + ".dashed", true);
+    }
+}
+
 inline void read(const Json& v, DrawingComponentTarget& out, std::string_view cmd, const std::string& path) {
     requireObject(v, cmd, path);
     rejectUnknownMembers(v, cmd, path, {"kind", "component"});
@@ -18371,7 +18721,7 @@ inline void read(const Json& v, DrawingTarget& out, std::string_view cmd, const 
 
 inline void read(const Json& v, DrawingSheet& out, std::string_view cmd, const std::string& path) {
     requireObject(v, cmd, path);
-    rejectUnknownMembers(v, cmd, path, {"id", "paper", "size", "landscape", "scale", "views", "dimensions", "title", "notes", "name", "target", "list", "balloons", "callouts", "zones", "centres", "shapes", "pictures", "symbols", "holeTables", "revisionMarks"});
+    rejectUnknownMembers(v, cmd, path, {"id", "paper", "size", "landscape", "scale", "views", "dimensions", "title", "notes", "name", "target", "list", "balloons", "callouts", "zones", "centres", "shapes", "pictures", "symbols", "holeTables", "revisionMarks", "sketches"});
     if (const Json* p = findField(v, "id")) {
         out.id = readString((*p), cmd, path + ".id");
     } else {
@@ -18527,6 +18877,16 @@ inline void read(const Json& v, DrawingSheet& out, std::string_view cmd, const s
         for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
             auto&& e0 = (*out.revisionMarks).emplace_back();
             read((*p)[i0], e0, cmd, path + ".revisionMarks" + "[" + std::to_string(i0) + "]");
+        }
+    }
+    if (const Json* p = findField(v, "sketches")) {
+        out.sketches.emplace();
+        requireArray((*p), cmd, path + ".sketches");
+        (*out.sketches).clear();
+        (*out.sketches).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.sketches).emplace_back();
+            read((*p)[i0], e0, cmd, path + ".sketches" + "[" + std::to_string(i0) + "]");
         }
     }
 }

@@ -31,11 +31,13 @@ import {
   MAX_DRAWING_SHAPES,
   MAX_DRAWING_SHEET_VIEWS,
   MAX_DRAWING_SHEETS,
+  MAX_DRAWING_SKETCHES,
   MAX_DRAWING_STRETCHES,
   MAX_DRAWING_SYMBOLS,
   MAX_DRAWING_TEXT_CHARS,
   MAX_DRAWINGS,
 } from "../engine/generated/protocol.ts";
+import { sheetSketchProblems } from "./drawing-sketch.ts";
 import { HIDDEN_CHARACTERS } from "./links.ts";
 import { outlineIssue } from "./outline.ts";
 import { MAX_SELECTION_SET_NAME_LENGTH, selectionSetNameIssue } from "./selection-sets.ts";
@@ -110,12 +112,13 @@ export const anchorsOfView = (v: DrawingView): DrawingAnchor[] => [
 /** Every anchor of a hole table: its origins, then its holes. */
 export const anchorsOfHoleTable = (t: DrawingHoleTable): DrawingAnchor[] => [t.originX, ...(t.originY ? [t.originY] : []), ...t.holes.map((h) => h.at)];
 
-/** Every anchor of a sheet, in the order they are stored: of its views, of its dimensions, of its centre lines, then of its hole tables. */
+/** Every anchor of a sheet, in the order they are stored: of its views, of its dimensions, of its centre lines, of its hole tables, then of its sketches. */
 export const anchorsOfSheet = (s: DrawingSheet): DrawingAnchor[] => [
   ...s.views.flatMap(anchorsOfView),
   ...s.dimensions.flatMap(anchorsOfDimension),
   ...(s.centres ?? []).flatMap((c) => [c.a, ...(c.b ? [c.b] : []), ...(c.more ?? [])]),
   ...(s.holeTables ?? []).flatMap(anchorsOfHoleTable),
+  ...(s.sketches ?? []).flatMap((x) => (x.refs ?? []).map((r) => r.anchor)),
 ];
 
 /** Every anchor of a drawing, sheet after sheet. */
@@ -486,10 +489,10 @@ function holeTableProblems(tables: readonly DrawingHoleTable[], path: string): s
   ];
 }
 
-/** What the user set and drew on a sheet by hand: centre lines, free shapes, pictures, symbols, tables of holes and signs of the table of changes. `revisions`: the ids of its rows. */
+/** What the user set and drew on a sheet by hand: centre lines, free shapes, pictures, symbols, tables of holes, signs of the table of changes and sketches. `revisions`: the ids of its rows. */
 function handProblems(s: DrawingSheet, path: string, views: ReadonlyMap<string, DrawingView>, revisions: ReadonlySet<string>): string[] {
   const out: string[] = [];
-  for (const [name, list] of [["centres", s.centres], ["shapes", s.shapes], ["pictures", s.pictures], ["symbols", s.symbols], ["holeTables", s.holeTables], ["revisionMarks", s.revisionMarks]] as const) if (list?.length === 0) out.push(`${path}.${name} must not be empty.`);
+  for (const [name, list] of [["centres", s.centres], ["shapes", s.shapes], ["pictures", s.pictures], ["symbols", s.symbols], ["holeTables", s.holeTables], ["revisionMarks", s.revisionMarks], ["sketches", s.sketches]] as const) if (list?.length === 0) out.push(`${path}.${name} must not be empty.`);
   const onView = (view: string, at: string): void => {
     if (!views.has(view)) out.push(`${at}.view names "${view}", which is no view of this sheet.`);
   };
@@ -536,6 +539,12 @@ function handProblems(s: DrawingSheet, path: string, views: ReadonlyMap<string, 
     if (m.view !== undefined) onView(m.view, at);
     out.push(...pointProblems(m.at, `${at}.at`));
   });
+  (s.sketches ?? []).forEach((x, i) => {
+    const at = `${path}.sketches[${i}]`;
+    if (x.view !== undefined) onView(x.view, at);
+    if (x.view !== undefined && views.get(x.view)?.kind === "pictorial") out.push(`${at}.view names a pictorial view; a sketch lies on one that is seen straight.`);
+    out.push(...sheetSketchProblems(x, at));
+  });
   return out;
 }
 
@@ -578,10 +587,11 @@ function sheetProblems(s: DrawingSheet, path: string, parts: ReadonlySet<string>
   if ((s.symbols?.length ?? 0) > MAX_DRAWING_SYMBOLS) out.push(`${path}.symbols holds ${s.symbols!.length} symbols; a sheet holds at most ${MAX_DRAWING_SYMBOLS}.`);
   if ((s.holeTables?.length ?? 0) > MAX_DRAWING_HOLE_TABLES) out.push(`${path}.holeTables holds ${s.holeTables!.length} tables; a sheet holds at most ${MAX_DRAWING_HOLE_TABLES}.`);
   if ((s.revisionMarks?.length ?? 0) > MAX_DRAWING_REVISION_MARKS) out.push(`${path}.revisionMarks holds ${s.revisionMarks!.length} signs; a sheet holds at most ${MAX_DRAWING_REVISION_MARKS}.`);
+  if ((s.sketches?.length ?? 0) > MAX_DRAWING_SKETCHES) out.push(`${path}.sketches holds ${s.sketches!.length} sketches; a sheet holds at most ${MAX_DRAWING_SKETCHES}.`);
   if (out.length > named) return out;
   if ((s.paper === "custom") !== (s.size !== undefined)) out.push(`${path}.size ${s.size ? "belongs to the paper custom only" : "is missing; the paper custom has one"}.`);
   if (s.size && (s.landscape ? s.size.width < s.size.height : s.size.width > s.size.height)) out.push(`${path}.landscape does not go with the size of the paper.`);
-  if (s.list && (s.views.length > 0 || s.dimensions.length > 0 || s.balloons || s.callouts || s.centres || s.shapes || s.pictures || s.symbols || s.holeTables || s.revisionMarks || s.scale || s.target)) out.push(`${path} is the sheet of the parts list and holds something else.`);
+  if (s.list && (s.views.length > 0 || s.dimensions.length > 0 || s.balloons || s.callouts || s.centres || s.shapes || s.pictures || s.symbols || s.holeTables || s.revisionMarks || s.sketches || s.scale || s.target)) out.push(`${path} is the sheet of the parts list and holds something else.`);
   const views = new Map(s.views.map((v) => [v.id, v]));
   const from = new Map(s.views.map((v) => [v.id, v.from]));
   const letters = twice(s.views.flatMap((v) => (v.letter === undefined ? [] : [v.letter])));

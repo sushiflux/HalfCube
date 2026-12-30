@@ -1,7 +1,7 @@
 // What the open sketch adds to the 3D view: the pointer and key input that drives the tools, the one-line prompt, the
 // palette at its home place (SketchColumn.tsx; docked or floating it is drawn by the panel frame instead) and the HTML overlay of dimensions and constraints. It sits inside the view's container (the element the
 // layer measures its coordinates in); the left button belongs to the tools unless a combination of the mouse view uses it (keys/mouse-input.ts), everything else still navigates; the right button cancels what is open.
-import { useCallback, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { DocumentSettings } from "../../document/types.ts";
 import { useI18n } from "../../i18n/runtime.ts";
 import { usesDecimalComma } from "../../i18n/registry.ts";
@@ -13,7 +13,7 @@ import { cx } from "../../ui/cx.ts";
 import { Glyph } from "../../ui/Glyph.tsx";
 import { keysBelongToTarget } from "../../ui/typing-target.ts";
 import type { SketchFullColour, SketchLayer, SketchLayerOptions } from "../../viewport/sketch/types.ts";
-import type { SketchShown, SketchShownKey } from "./display-model.ts";
+import type { ShownRow, SketchShown, SketchShownKey } from "./display-model.ts";
 import { noticeKey, noticeLines } from "./notice-text.ts";
 import { SketchCursor } from "./SketchCursor.tsx";
 import { SketchOverlay } from "./SketchOverlay.tsx";
@@ -144,7 +144,7 @@ function useColumnBottom(host: HTMLElement | null): number {
   useLayoutEffect(() => {
     if (!host) return;
     const area = host.closest("[data-view-area]") ?? host;
-    const nav = area.querySelector("[data-testid='navbar']");
+    const nav = area.querySelector("[data-testid='navbar'],[data-testid='sheet-navbar']");
     const measure = () => {
       if (!nav) return setBottom(COLUMN_BOTTOM_PX);
       const h = host.getBoundingClientRect();
@@ -183,9 +183,20 @@ export interface SketchModeProps {
   palette: { head: ReactNode } | null;
   /** This view holds the context badge: the palette then stays under the badge's lower edge (it wraps to many rows in a narrow view). */
   badgeHere?: boolean;
+  /** The sketch lies on a sheet of a drawing instead of in the 3D view. */
+  sheet?: SheetLook | undefined;
 }
 
-export function SketchMode({ session, layer, view, options, colour, fieldLook, settings, shown, onShow, onLineType, onFinish, finishing, palette, badgeHere }: SketchModeProps) {
+/** What is different on a sheet: there is no axis navigator, values are plain numbers, and what lies on the paper has the light colours in every theme. */
+export interface SheetLook {
+  /** The style around the texts, signs and fields on the paper. */
+  paper: CSSProperties;
+  /** Where the palette starts, in pixels from the upper edge. */
+  top: number;
+  rows: readonly ShownRow[];
+}
+
+export function SketchMode({ session, layer, view, options, colour, fieldLook, settings, shown, onShow, onLineType, onFinish, finishing, palette, badgeHere, sheet }: SketchModeProps) {
   const { t, language } = useI18n();
   const state = useSessionState(session);
   // The element the layer measures in is the parent of this component's root.
@@ -194,13 +205,20 @@ export function SketchMode({ session, layer, view, options, colour, fieldLook, s
   useSketchInput(host, session);
   const columnBottom = useColumnBottom(host);
   // Value fields wait for the first character: a letter would start a tool, so the line says how a formula begins. Once Tab chose a field the prompt says it itself.
-  const formulaHint = state.typed !== null && !state.typed.typing && !state.dimEdit && state.prompt !== "fieldPicked";
-  const waiting = `${t(`sketch.prompt.${state.waiting}`)} ${t("sketch.overlay.formulaHint")}`;
+  const formulaHint = !sheet && state.typed !== null && !state.typed.typing && !state.dimEdit && state.prompt !== "fieldPicked";
+  const waiting = `${t(`sketch.prompt.${state.waiting}`)}${sheet ? "" : ` ${t("sketch.overlay.formulaHint")}`}`;
+  // Before the overlay, so the value fields and texts of the sketch lie over it.
+  const onSketch = (
+    <>
+      <SketchCursor host={host} layer={layer} state={state} />
+      <SketchOverlay layer={layer} session={session} view={view} state={state} options={options} decimalComma={usesDecimalComma(language)} settings={settings} look={fieldLook} />
+    </>
+  );
   return (
     <div ref={rootRef} className="contents">
       {/* The hint line and, under it, the dialog of the text tool: one column, so the dialog always stands under the real height of the line (it
           wraps in a narrow window) and the two never cover each other. The column takes no pointer, only its two children do. */}
-      <div className="pointer-events-none absolute top-[var(--badge-clear,2.5rem)] left-3 z-[3] flex max-w-[calc(100%-176px)] flex-col items-start gap-2">
+      <div className="pointer-events-none absolute top-[var(--badge-clear,2.5rem)] left-3 z-[3] flex max-w-[calc(100%-176px)] flex-col items-start gap-2" style={sheet && palette ? { maxWidth: `calc(100% - ${COLUMN_WIDTH_PX + 2 * COLUMN_RIGHT_PX + 12}px)` } : undefined}>
         <div
           role="status"
           data-overlay=""
@@ -229,9 +247,7 @@ export function SketchMode({ session, layer, view, options, colour, fieldLook, s
         {/* The dialog of the text tool (nothing while another tool is active). */}
         <TextToolDialog session={session} settings={settings} />
       </div>
-      {/* Before the overlay, so the value fields and texts of the sketch lie over it. */}
-      <SketchCursor host={host} layer={layer} state={state} />
-      <SketchOverlay layer={layer} session={session} view={view} state={state} options={options} decimalComma={usesDecimalComma(language)} settings={settings} look={fieldLook} />
+      {sheet ? <div className="contents" style={sheet.paper}>{onSketch}</div> : onSketch}
       {/* One column under the axis navigator, from its top down to the bottom margin of the view (above the navigation bar where that reaches under it). */}
       {palette ? (
         <SketchColumn
@@ -241,11 +257,12 @@ export function SketchMode({ session, layer, view, options, colour, fieldLook, s
           settings={settings}
           shown={shown}
           onShow={onShow}
+          rows={sheet?.rows}
           onLineType={onLineType}
           onFinish={onFinish}
           finishing={finishing}
           head={palette.head}
-          placement={{ kind: "home", bottom: columnBottom, belowBadge: badgeHere }}
+          placement={{ kind: "home", bottom: columnBottom, belowBadge: badgeHere, top: sheet?.top }}
         />
       ) : null}
     </div>

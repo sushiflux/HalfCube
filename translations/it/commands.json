@@ -337,6 +337,12 @@
         "set": "Modifica forma",
         "delete": "Elimina forma"
       },
+      "sketch": {
+        "create": "Inizia schizzo sul foglio",
+        "edit": "Modifica schizzo sul foglio",
+        "set": "Modifica le linee dello schizzo",
+        "delete": "Elimina schizzo dal foglio"
+      },
       "picture": {
         "add": "Metti immagine sul foglio",
         "set": "Modifica immagine",

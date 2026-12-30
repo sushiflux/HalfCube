@@ -174,6 +174,8 @@ const texts: MainTexts<"drawing"> = {
       tooManyHoles: "At most {limit} holes at once.",
       tooManyRevisionMarks: "At most {limit} revision marks on one sheet.",
       noRevision: "Add an entry to the revision table first. The mark shows its letter.",
+      tooManySketches: "At most {limit} sketches on one sheet. Delete one first.",
+      sketchTool: "A sketch on a sheet does not have this tool.",
     },
   },
 };

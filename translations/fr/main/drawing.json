@@ -217,7 +217,9 @@
         "tooManyHoleTables": "Une feuille ne peut contenir plus de tableaux de perçage.",
         "tooManyHoles": "Au plus {limit} trous à la fois.",
         "tooManyRevisionMarks": "Au plus {limit} repères de révision sur une feuille.",
-        "noRevision": "Ajoutez d’abord une modification au tableau. Le repère montre sa lettre."
+        "noRevision": "Ajoutez d’abord une modification au tableau. Le repère montre sa lettre.",
+        "tooManySketches": "Au plus {limit} esquisses sur une feuille. Supprimez-en d’abord une.",
+        "sketchTool": "Une esquisse sur la feuille n’a pas cet outil."
       }
     }
   }

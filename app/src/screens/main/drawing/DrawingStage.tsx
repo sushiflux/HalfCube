@@ -45,6 +45,9 @@ import { SymbolsLayer } from "./symbols/SymbolsLayer.tsx";
 import type { SymbolsEdit } from "./symbols/use-symbols.ts";
 import { hiddenReason } from "./edit/lost-words.ts";
 import type { DrawingEdit } from "./edit/use-drawing-edit.ts";
+import { viewOnPaper } from "./edit/sheet-geometry.ts";
+import { SheetSketchMode, type SheetSketchDesk } from "./sketch/SheetSketchMode.tsx";
+import { onPaper, type OnPaper } from "../../../viewport/sketch/sheet-projector.ts";
 import { loadSheetPens, type SheetPens } from "./sheet-pens.ts";
 import { fitPlacement, panPlacement, zoomPlacement, type SheetPlacement, type Size } from "./sheet-view.ts";
 import { SheetSvg, SHEET_COLOURS } from "./SheetSvg.tsx";
@@ -59,6 +62,8 @@ export interface DrawingStageProps {
   /** What is drawn by hand on the sheet. */
   byHand: ByHand;
   symbols: SymbolsEdit;
+  /** The open sketch on a sheet; null while none is open. */
+  sketch: SheetSketchDesk | null;
   /** The bodies of the model as it is shown, to name their edges and to find their faces. */
   bodies: readonly BodyView[];
   doc: HalfCubeDocument;
@@ -199,7 +204,7 @@ export function DrawingStage(props: DrawingStageProps) {
   );
 }
 
-function Sheet({ t, drawing: controller, edit, parts, small, byHand, symbols, bodies: modelBodies, doc, picture, shade, inputDevice, wheelZoom }: DrawingStageProps) {
+function Sheet({ t, drawing: controller, edit, parts, small, byHand, symbols, sketch, bodies: modelBodies, doc, picture, shade, inputDevice, wheelZoom }: DrawingStageProps) {
   const { state, drawing, sheet, shownId, creating, failure } = controller;
   const shown = drawing !== undefined && state.drawing === drawing.id;
   // While a sheet is made, the one of another part that is still open does not stand in for it.
@@ -245,12 +250,29 @@ function Sheet({ t, drawing: controller, edit, parts, small, byHand, symbols, bo
   const zoomBy = useCallback((factor: number, at?: { x: number; y: number }) => move((now, room, sheetSize) => zoomPlacement(now, factor, at ?? { x: room.width / 2, y: room.height / 2 }, room, sheetSize)), [move]);
   const panBy = useCallback((dx: number, dy: number) => move((now, room, sheetSize) => panPlacement(now, dx, dy, room, sheetSize)), [move]);
   const fitAll = () => setZoomed(null);
+  const moveTo = useCallback((to: SheetPlacement | null) => setZoomed(to ? { key, place: to } : null), [key]);
+
+  // ---------------------------------------------------------------------------------------------- the open sketch
+  const open = sketch?.at && drawing?.id === sketch.at.drawing && sheet?.id === sketch.at.sheet ? sketch.at : null;
+  const sketching = open !== null;
+  // Where its origin lies: the lower left corner of the paper, or where its view has it. While the view is being drawn anew it stays where it was.
+  const [origin, setOrigin] = useState<{ readonly of: string; readonly at: OnPaper } | null>(null);
+  const originNow = ((): OnPaper | null => {
+    if (!open || !scene) return null;
+    if (open.view === undefined) return onPaper(paper);
+    const lies = state.input ? viewOnPaper(scene, state.input, open.view) : null;
+    return lies ? { ...lies.at(0, 0), factor: lies.factor } : null;
+  })();
+  if (open && originNow && (origin?.of !== open.id || origin.at.x !== originNow.x || origin.at.y !== originNow.y || origin.at.factor !== originNow.factor)) setOrigin({ of: open.id, at: originNow });
+  const sketchAt = open && origin?.of === open.id ? origin.at : null;
 
   // Wheel and touchpad like in the 3D view; a sheet has nothing to turn, so what would orbit there moves it.
   useEffect(() => {
     const element = table.current;
     if (!element) return;
     const onWheel = (e: WheelEvent) => {
+      // The palette of a sketch scrolls by itself.
+      if (e.target instanceof Element && e.target.closest('[data-testid="sketch-column"]')) return;
       e.preventDefault();
       const action = classifyWheel(inputDevice, { shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey });
       const height = element.clientHeight;
@@ -303,7 +325,7 @@ function Sheet({ t, drawing: controller, edit, parts, small, byHand, symbols, bo
   const endDrag = (event: PointerEvent<HTMLDivElement>) => {
     const at = bare.current;
     bare.current = null;
-    if (at && at.pointer === event.pointerId && event.type === "pointerup" && Math.hypot(event.clientX - at.x, event.clientY - at.y) <= CLICK_SLOP_PX && !edit.tool) letGo();
+    if (at && at.pointer === event.pointerId && event.type === "pointerup" && Math.hypot(event.clientX - at.x, event.clientY - at.y) <= CLICK_SLOP_PX && !edit.tool && !sketching) letGo();
     const d = drag.current;
     if (!d || d.pointer !== event.pointerId) return;
     drag.current = null;
@@ -321,13 +343,14 @@ function Sheet({ t, drawing: controller, edit, parts, small, byHand, symbols, bo
   };
 
   // Escape and Delete belong to the sheet while the focus is on it or nowhere. Escape is taken before the 3D view's own listener.
-  const latest = useRef({ edit, parts, small, symbols, mode });
+  const latest = useRef({ edit, parts, small, symbols, mode, sketching });
   useEffect(() => {
-    latest.current = { edit, parts, small, symbols, mode };
+    latest.current = { edit, parts, small, symbols, mode, sketching };
   });
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
-      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+      // The keys belong to an open sketch.
+      if (latest.current.sketching || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
       const escape = event.key === "Escape";
       if (!escape && event.key !== "Delete" && event.key !== "Backspace") return;
       // With a dialog on top and the focus on nothing in it, Delete or Esc would reach the sheet behind the dialog.
@@ -351,6 +374,8 @@ function Sheet({ t, drawing: controller, edit, parts, small, byHand, symbols, bo
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
+    // With an open sketch the arrows move its pointer, and what is typed into the palette is not for the sheet.
+    if (sketching && (event.target !== event.currentTarget || event.key.startsWith("Arrow"))) return;
     const step = event.shiftKey ? KEY_PAN_FAR : KEY_PAN;
     const run: (() => void) | null =
       event.key === "ArrowLeft" ? () => panBy(step, 0)
@@ -402,10 +427,11 @@ function Sheet({ t, drawing: controller, edit, parts, small, byHand, symbols, bo
     else if (chosen?.kind === "cutLine" || chosen?.kind === "detailCircle") keys.add(`${chosen.kind}:${chosen.id}`);
     else if (chosen?.kind === "view") keys.add(`facing:${chosen.id}`);
     else if (chosen?.kind === "hatch") keys.add(`hatch:${chosen.view}:${chosen.entry}`);
+    if (byHand.choice?.kind === "sketch") keys.add(`sheetSketch:${byHand.choice.id}`);
     if (symbols.chosen !== null) keys.add(`symbol:${symbols.chosen}`);
     if (edit.section.tool === "step" && edit.section.scene) for (const id of edit.section.pale) keys.add(`cutLine:${id}`);
     return keys;
-  }, [edit.selection, edit.placing, edit.section, symbols.chosen]);
+  }, [edit.selection, edit.placing, edit.section, symbols.chosen, byHand.choice]);
   // What the preview of a section shows pale lies over what the calculation left behind.
   const { pale } = edit.section, { pale: paleViews } = edit.views;
   const stale = useMemo(() => (pale.size + paleViews.size === 0 ? state.stale : new Set([...state.stale, ...pale, ...paleViews])), [state.stale, pale, paleViews]);
@@ -428,7 +454,7 @@ function Sheet({ t, drawing: controller, edit, parts, small, byHand, symbols, bo
   );
 
   const format = sheet ? t(sheet.landscape ? "main.drawingWorkspace.paper.landscape" : "main.drawingWorkspace.paper.portrait", { paper: sheet.paper }) : "";
-  const label = scene ? t("main.drawingWorkspace.sheet.label", { format, scale: `${scene.scale.paper}:${scene.scale.model}` }) : t("main.drawingWorkspace.sheet.table");
+  const label = sketching ? t("main.drawingSheetSketch.table") : scene ? t("main.drawingWorkspace.sheet.label", { format, scale: `${scene.scale.paper}:${scene.scale.model}` }) : t("main.drawingWorkspace.sheet.table");
 
   const problem = shown && state.problem ? drawingFailure(t, state.problem) : null;
   // Something long with a count of its own: the set of sheets of an assembly, a parts list, the sheets for a PDF.
@@ -570,6 +596,7 @@ function Sheet({ t, drawing: controller, edit, parts, small, byHand, symbols, bo
         aria-label={label}
         tabIndex={0}
         data-testid="drawing-table"
+        data-sketching={sketching ? "" : undefined}
         data-fitted={zoomed?.key === key ? "false" : "true"}
         onKeyDown={onKeyDown}
         onPointerDown={onPointerDown}
@@ -579,11 +606,12 @@ function Sheet({ t, drawing: controller, edit, parts, small, byHand, symbols, bo
         // A right click drops what is not confirmed yet, like Escape.
         onContextMenu={(e) => {
           e.preventDefault();
+          if (sketching) return;
           if (!parts.cancel(true) && !small.cancel(true) && !symbols.cancel(true) && !byHand.cancel(true)) edit.cancel(true);
         }}
         className={cx(
           "absolute inset-0 touch-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
-          dragging && mode !== "zoom" ? "cursor-grabbing" : mode === "pan" ? "cursor-grab" : mode === "zoom" ? "cursor-zoom-in" : edit.tool ? "cursor-crosshair" : "cursor-default",
+          dragging && mode !== "zoom" ? "cursor-grabbing" : mode === "pan" ? "cursor-grab" : mode === "zoom" ? "cursor-zoom-in" : edit.tool && !sketching ? "cursor-crosshair" : "cursor-default",
         )}
       >
         {drawn && pens && place ? (
@@ -605,9 +633,10 @@ function Sheet({ t, drawing: controller, edit, parts, small, byHand, symbols, bo
               dimensionNote={dimensionNote}
               picture={sheetPicture}
               shade={shade}
+              openSketch={open?.id}
               label={label}
             />
-            {edit.ready && sheet && state.input ? (
+            {edit.ready && !sketching && sheet && state.input ? (
               <>
                 {edit.tool === "dim" && edit.picked.size === 0 && !edit.placing && mode === null ? (
                   <FaceLayer t={t} small={small} scene={drawn} sheet={sheet} input={state.input} bodies={modelBodies} k={place.k} viewName={viewName} />
@@ -662,12 +691,13 @@ function Sheet({ t, drawing: controller, edit, parts, small, byHand, symbols, bo
               </div>
             ))
           : null}
+        {open && sketch && sketchAt && place && pens ? <SheetSketchMode key={open.id} t={t} desk={sketch} place={place} size={size} paper={paper} at={sketchAt} moveTo={moveTo} panBy={panBy} navigating={mode !== null} /> : null}
       </div>
 
       {/* The messages at the upper edge lie over the table. */}
-      <div className="pointer-events-none absolute inset-x-3 top-2 flex items-start justify-between gap-3">
+      <div className="pointer-events-none absolute inset-x-3 top-2 flex items-start justify-between gap-3" style={sketching ? { top: 88, right: 260 } : undefined}>
         <div className="flex min-w-0 flex-col items-start gap-2">
-          {badge || rowBadge || notNumbered || notices.length > 0 ? (
+          {!sketching && (badge || rowBadge || notNumbered || notices.length > 0) ? (
             <div className={cx(chip, "flex min-h-[30px] flex-wrap items-center gap-x-3 gap-y-1 py-1 pr-2 pl-3", (badge || rowBadge || errors.length > 0) && "border-l-[3px] border-l-warning")} data-testid="drawing-badge" role="status">
               {partChanged ? (
                 <>
@@ -726,7 +756,7 @@ function Sheet({ t, drawing: controller, edit, parts, small, byHand, symbols, bo
               ) : null}
             </div>
           ) : null}
-          {listOpen ? (
+          {listOpen && !sketching ? (
             <div className={cx(chip, "w-[420px] max-w-full p-3")} data-testid="drawing-notices" role="region" aria-label={t("main.drawingWorkspace.badge.noticesTitle")}>
               <ul className="m-0 flex max-h-[min(40vh,260px)] list-none flex-col gap-2 overflow-y-auto p-0">
                 {notices.map((notice) => (
@@ -844,7 +874,7 @@ function Sheet({ t, drawing: controller, edit, parts, small, byHand, symbols, bo
         {!scene && !middle ? problemNotice : null}
       </div>
 
-      {edit.ready && sheet && state.input && place && pens ? (
+      {edit.ready && !sketching && sheet && state.input && place && pens ? (
         <>
           <SheetEditBar onPreview={tolerance.preview} t={t} edit={edit} sheet={sheet} input={state.input} place={place} size={size} />
           {edit.text ? (

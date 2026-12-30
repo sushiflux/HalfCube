@@ -4087,6 +4087,195 @@
         }
       ]
     },
+    "DrawingSketchAnchor": {
+      "description": "The edge or corner of the model a sketch on a view is tied to. One that is gone, or that was cut into several pieces, stays as it is and is shown as lost, like that of a dimension.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/DrawingEdgeAnchor"
+        },
+        {
+          "$ref": "#/$defs/DrawingVertexAnchor"
+        }
+      ]
+    },
+    "DrawingSketchPointPlace": {
+      "description": "Where a corner lies in the picture of the view.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "at"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "point"
+        },
+        "at": {
+          "$ref": "#/$defs/DrawingViewPoint"
+        }
+      }
+    },
+    "DrawingSketchLinePlace": {
+      "description": "Where a straight edge lies in the picture of the view.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "a",
+        "b"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "line"
+        },
+        "a": {
+          "$ref": "#/$defs/DrawingViewPoint"
+        },
+        "b": {
+          "description": "Another point than a (bad_document otherwise).",
+          "$ref": "#/$defs/DrawingViewPoint"
+        }
+      }
+    },
+    "DrawingSketchCirclePlace": {
+      "description": "Where a full circle lies in the picture of the view.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "centre",
+        "radius"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "circle"
+        },
+        "centre": {
+          "$ref": "#/$defs/DrawingViewPoint"
+        },
+        "radius": {
+          "description": "In mm of the model; above 0 (bad_document otherwise).",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+        }
+      }
+    },
+    "DrawingSketchArcPlace": {
+      "description": "Where an arc lies in the picture of the view, counter-clockwise from start to end.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "centre",
+        "start",
+        "end"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "arc"
+        },
+        "centre": {
+          "$ref": "#/$defs/DrawingViewPoint"
+        },
+        "start": {
+          "description": "Another point than centre (bad_document otherwise).",
+          "$ref": "#/$defs/DrawingViewPoint"
+        },
+        "end": {
+          "$ref": "#/$defs/DrawingViewPoint"
+        }
+      }
+    },
+    "DrawingSketchPlace": {
+      "description": "Where an edge or corner lies in the picture of a view.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/DrawingSketchPointPlace"
+        },
+        {
+          "$ref": "#/$defs/DrawingSketchLinePlace"
+        },
+        {
+          "$ref": "#/$defs/DrawingSketchCirclePlace"
+        },
+        {
+          "$ref": "#/$defs/DrawingSketchArcPlace"
+        }
+      ]
+    },
+    "DrawingSketchRef": {
+      "description": "An edge or corner of the model a sketch on a view is tied to.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "anchor",
+        "was"
+      ],
+      "properties": {
+        "id": {
+          "description": "What the constraints of the sketch call it: @edge:r1 for an edge, @vertex:r2 for a corner; r and a number, unique in the sketch (bad_document otherwise). The centre of a round edge is @center:r1.",
+          "type": "string"
+        },
+        "anchor": {
+          "$ref": "#/$defs/DrawingSketchAnchor"
+        },
+        "was": {
+          "description": "Where it lay when the sketch was last solved, every number at most maxProjectedReachMm in absolute value: a point for a corner, one of the others for an edge (bad_document otherwise). The sketch is solved again when it lies elsewhere now.",
+          "$ref": "#/$defs/DrawingSketchPlace"
+        }
+      }
+    },
+    "DrawingSheetSketch": {
+      "description": "A sketch on the paper or on a view: lines, circles and arcs held by constraints and dimensions. It changes nothing in the model.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sketch",
+        "id"
+      ],
+      "properties": {
+        "view": {
+          "description": "Id of the view of the same sheet it lies on, not the pictorial one (bad_document otherwise): its coordinates are mm of the model in the picture of the view (x to the right, y up), and it moves and grows with it. Absent: it lies on the paper, in mm of paper from the lower left corner, y up.",
+          "type": "string"
+        },
+        "sketch": {
+          "description": "At least one point, at most maxDrawingSketchGeometry points and curves and maxDrawingSketchConstraints constraints and dimensions. Only points, lines, circles, arcs and constraints: no other list, no running numbers and no formulas (bad_document otherwise). The ids are unique in the sketch only. A constraint may refer to @origin, @axisU, @axisV and to refs. Coordinates and radii on the paper are at most maxDrawingPaperMm.",
+          "$ref": "#/$defs/SketchData"
+        },
+        "showDimensions": {
+          "description": "Its dimensions belong to the finished drawing. Absent: they are only seen while the sketch is edited.",
+          "type": "boolean",
+          "const": true
+        },
+        "refs": {
+          "description": "What it is tied to, not empty and at most maxDrawingSketchRefs, each used by a constraint or dimension, and only with view (bad_document otherwise). Absent: it is tied to nothing.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DrawingSketchRef"
+          }
+        },
+        "id": {
+          "description": "Kind letter z plus a number from the document counter nextId.",
+          "type": "string"
+        },
+        "wide": {
+          "description": "As wide as a visible edge. Absent: thin.",
+          "type": "boolean",
+          "const": true
+        },
+        "dashed": {
+          "description": "Absent: a full line.",
+          "type": "boolean",
+          "const": true
+        }
+      }
+    },
     "DrawingSheet": {
       "description": "One sheet of paper of a drawing.",
       "type": "object",
@@ -4175,7 +4364,7 @@
           "$ref": "#/$defs/DrawingTarget"
         },
         "list": {
-          "description": "This is the sheet of the parts list (Drawing.parts), with as many pages of paper as it takes. It has no views, dimensions, balloons, callouts, centres, shapes, pictures, symbols, hole tables, revision marks, scale and target, and a drawing has at most one (bad_document otherwise). Absent: a sheet with views.",
+          "description": "This is the sheet of the parts list (Drawing.parts), with as many pages of paper as it takes. It has no views, dimensions, balloons, callouts, centres, shapes, pictures, symbols, hole tables, revision marks, sketches, scale and target, and a drawing has at most one (bad_document otherwise). Absent: a sheet with views.",
           "type": "boolean",
           "const": true
         },
@@ -4238,6 +4427,13 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/DrawingRevisionMark"
+          }
+        },
+        "sketches": {
+          "description": "From the back to the front, not empty and at most maxDrawingSketches. Absent: none.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DrawingSheetSketch"
           }
         }
       }
@@ -4453,7 +4649,7 @@
       ],
       "properties": {
         "id": {
-          "description": "Kind letter z plus a number from the document counter nextId (z12); unique in the whole document, never reused. So are the ids of its sheets, views, dimensions, balloons, callouts, centres, shapes, pictures, symbols, hole tables, revision marks, rows of the table of changes and parts.",
+          "description": "Kind letter z plus a number from the document counter nextId (z12); unique in the whole document, never reused. So are the ids of its sheets, views, dimensions, balloons, callouts, centres, shapes, pictures, symbols, hole tables, revision marks, sketches, rows of the table of changes and parts; what a sketch is made of has ids of its own.",
           "type": "string"
         },
         "name": {
@@ -4473,7 +4669,7 @@
           ]
         },
         "sheets": {
-          "description": "From 1 to maxDrawingSheets, in the order they are counted in. The references of one sheet (every anchor, every entry of shown, omitted, sight and noGuide, every balloon, callout and symbol) are at most maxDrawingAnchors, those of the whole drawing, with whole and leftOut, at most maxDrawingReferences.",
+          "description": "From 1 to maxDrawingSheets, in the order they are counted in. The references of one sheet (every anchor, every entry of shown, omitted, sight and noGuide, every balloon, callout and symbol, every one of refs) are at most maxDrawingAnchors, those of the whole drawing, with whole and leftOut, at most maxDrawingReferences.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/DrawingSheet"

@@ -18,6 +18,8 @@ export interface WorkspaceSwitchOptions {
   sketchOpen: boolean;
   /** A command or a dialog is running, or a plane is being chosen: it has to be confirmed or cancelled first. */
   commandRunning: boolean;
+  /** Finishes what has to end before the workspace is left (an open sketch on a sheet), then goes on; at once when there is nothing. */
+  finishFirst: (then: () => void) => void;
   /** Closes what the workspace that is entered has no place for (a measurement, the bar of a connection, in the animation the exploded view too). */
   onEnter: (mode: Exclude<Workspace, "design">) => void;
   /** Lets go of what was chosen in the workspace that is left. */
@@ -30,7 +32,7 @@ export interface WorkspaceSwitch {
   change: (mode: Workspace) => void;
 }
 
-export function useWorkspaceSwitch({ workspace, store, mode, sketchOpen, commandRunning, onEnter, onLeave }: WorkspaceSwitchOptions): WorkspaceSwitch {
+export function useWorkspaceSwitch({ workspace, store, mode, sketchOpen, commandRunning, finishFirst, onEnter, onLeave }: WorkspaceSwitchOptions): WorkspaceSwitch {
   const t = useT();
   // A reload stays in the workspace it was in (the address remembers it); opening a document always starts in the design workspace.
   const [fromUrl] = useState(() => readUrlState().workspace);
@@ -44,7 +46,9 @@ export function useWorkspaceSwitch({ workspace, store, mode, sketchOpen, command
   const blocked = mode === "animation" ? null : sketchOpen ? t("main.workspace.lockedSketch") : commandRunning ? t("main.workspace.lockedCommand") : null;
 
   const change = (next: Workspace): void => {
-    if (next === mode || blocked !== null) return;
+    if (next !== mode && blocked === null) finishFirst(() => changeNow(next));
+  };
+  const changeNow = (next: Workspace): void => {
     if (next === "design") {
       if (mode !== "design") onLeave(mode);
       workspace.setMode("design");

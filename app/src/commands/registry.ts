@@ -18,6 +18,9 @@
 //     The UI does the same the other way round: it checks DocumentStore.grouping before it opens a group and ignores
 //     the input while a command's group is open.
 //     Commands are built so that a refused change commits nothing (the editors solve first, then commit).
+//   - A sketch on a sheet of a drawing keeps a group of the document open until it is finished (model/sheet-sketch.ts). While it is open the commands of the sketch
+//     work on its own document, and so do their undo groups and the question whether a group is open; what would change the document itself is unavailable
+//     (sketch_open), and a tool such a sketch does not have too (not_on_sheet).
 //   - While an interactive dialog owns the model preview (the extrude dialog, CommandWorkspace.dialog), commands answer
 //     "busy" too: the dialog's preview and its pending OK would otherwise be replaced or overtaken by a command's own
 //     preview and commit. The dialog is confirmed or cancelled first. Commands that end what is open themselves (the file
@@ -27,7 +30,7 @@
 // direct manipulation into editable script code is deliberately not part of this design.)
 import type { DocumentStore } from "../document/store.ts";
 import type { HalfCubeModel } from "../model/editors.ts";
-import { workspaceAllows } from "../screens/main/workspace-lock.ts";
+import { besideSheetSketch, workspaceAllows } from "../screens/main/workspace-lock.ts";
 import { documentScope } from "../document/expression-bindings.ts";
 import { LinkedPartLocked, linkedRefusalMessage, type LinkedRefusal } from "../document/link-lock.ts";
 import { linkedPolicy } from "./linked-policy.ts";
@@ -167,6 +170,8 @@ const ID = /^[a-z][a-zA-Z0-9]*(\.[a-z][a-zA-Z0-9]*)+$/;
 /** The answer for a change of a linked part. */
 const linkedError = (id: string, refusal: LinkedRefusal): CommandError => ({ code: "refused", message: `${id}: ${linkedRefusalMessage(refusal)}`, details: { reason: "linked", linked: refusal } });
 
+const sheetSketchIsOpen: Unavailable = { reason: "sketch_open", message: "A sketch on a sheet is open; finish it with sketch.finish first." };
+
 const errorText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 export class CommandRegistry {
@@ -229,7 +234,7 @@ export class CommandRegistry {
    * its reason (linkedText). The parameters are taken as they are, without the check of the schema.
    */
   linkedRefusal(id: string, params: unknown = {}): LinkedRefusal | null {
-    return linkedPolicy(this.base.store.getSnapshot(), id, params);
+    return linkedPolicy(this.base.workspace.sketchStore.getSnapshot(), id, params);
   }
 
   /** Runs a command. Never throws; see the rules at the top of this file. */
@@ -245,7 +250,9 @@ export class CommandRegistry {
       const e = this.entries.get(id);
       if (!e) return { ok: false, error: { code: "unknown_command", message: `There is no command "${id}".`, details: { id } } };
       if (e.inOtherDocument === "refuse" && this.base.store.getSnapshot().documentId !== askedIn) return { ok: false, error: { code: "unavailable", message: `${id}: Another document was opened before the command had its turn.`, details: { reason: "other_document" } } };
-      const env: ParseEnv = { settings: this.base.store.getSnapshot().settings, scope: () => documentScope(this.base.store.getSnapshot()) };
+      // Of an open sketch on a sheet: its own document, which has neither the parameters nor the ids of the model.
+      const store = this.base.workspace.sketchStore;
+      const env: ParseEnv = { settings: store.getSnapshot().settings, scope: () => documentScope(store.getSnapshot()) };
       const parsed = e.params.parse(params, env, "");
       if (!parsed.ok) {
         return { ok: false, error: { code: "invalid_params", message: `${id}: ${parsed.issues.map((i) => i.message).join(" ")}`, details: { issues: parsed.issues } } };
@@ -265,7 +272,6 @@ export class CommandRegistry {
           },
         };
       }
-      const store = this.base.store;
       // Checked on the command's turn, after the commands before it have closed their groups. Never join a foreign group.
       if (store.grouping && e.duringGesture === "busy") {
         return {
@@ -303,6 +309,11 @@ export class CommandRegistry {
     // The workspace decides first: what it does not list is not run, whatever the command itself would say.
     if (!workspaceAllows(this.base.workspace.mode, "command", e.id)) {
       return { available: false, reason: "workspace", message: `This works in the design workspace only; the window is in the ${this.base.workspace.mode} workspace.` };
+    }
+    if (this.base.workspace.sheetSketch) {
+      const beside = besideSheetSketch(e.id);
+      if (beside === "notOnSheet") return { available: false, reason: "not_on_sheet", message: "A sketch on a sheet of a drawing does not have this tool." };
+      if (beside === "finishFirst") return { available: false, ...sheetSketchIsOpen };
     }
     try {
       const a = e.available(this.base);

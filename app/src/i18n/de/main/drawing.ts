@@ -173,6 +173,8 @@ const texts = {
       tooManyHoles: "Höchstens {limit} Bohrungen auf einmal.",
       tooManyRevisionMarks: "Höchstens {limit} Änderungsmarken auf einem Blatt.",
       noRevision: "Trag zuerst eine Änderung in die Tabelle ein. Die Marke zeigt ihren Buchstaben.",
+      tooManySketches: "Höchstens {limit} Skizzen auf einem Blatt. Lösche zuerst eine.",
+      sketchTool: "Dieses Werkzeug gibt es in einer Skizze auf dem Blatt nicht.",
     },
   },
 };

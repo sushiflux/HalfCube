@@ -13,7 +13,7 @@ import { cx } from "../../ui/cx.ts";
 import { Glyph } from "../../ui/Glyph.tsx";
 import { Checkbox } from "../../ui/Checkbox.tsx";
 import { Segmented } from "../../ui/Segmented.tsx";
-import { SHOWN_ROWS, type SketchShown, type SketchShownKey } from "./display-model.ts";
+import { SHOWN_ROWS, type ShownRow, type SketchShown, type SketchShownKey } from "./display-model.ts";
 import { lineTypeChoice } from "./line-type-model.ts";
 import { sketchStatus, statusKinds, type StatusKind } from "./status-model.ts";
 
@@ -92,6 +92,8 @@ export interface SketchPaletteProps {
   /** Which display checkboxes are on (work switches of the window, nothing of the document). */
   shown: SketchShown;
   onShow: (key: SketchShownKey, on: boolean) => void;
+  /** Only of a sketch on a sheet of a drawing: the display checkboxes it has. Absent: a sketch in the 3D view, which has all. */
+  rows?: readonly ShownRow[] | undefined;
   /** What is selected in the sketch: the line type choice acts on the selected elements that have one. */
   selection: readonly string[];
   /** Sets the line type of elements (the command sketch.element.linetype). */
@@ -106,8 +108,8 @@ export interface SketchPaletteProps {
   frame?: "card" | "panel";
 }
 
-export function SketchPalette({ view, drawing, colour, shown, onShow, selection, onLineType, onFinish, finishing, missingChip, head, frame = "card" }: SketchPaletteProps) {
-  const t = useT();
+export function SketchPalette({ view, drawing, colour, shown, onShow, rows, selection, onLineType, onFinish, finishing, missingChip, head, frame = "card" }: SketchPaletteProps) {
+  const t = useT(), onSheet = rows !== undefined;
   const status = sketchStatus(view, drawing);
   const lineType = lineTypeChoice(view, selection);
   const section = "border-b border-line py-2 pr-3 pl-3.5";
@@ -150,7 +152,7 @@ export function SketchPalette({ view, drawing, colour, shown, onShow, selection,
             return (
               <p key={kind} aria-hidden={active ? undefined : true} className={cx("col-start-1 row-start-1", !active && "invisible")}>
                 {sub ? <b className="font-semibold text-fg">{sub}. </b> : null}
-                {t(whyKey[kind])}
+                {t(onSheet && kind === "full" ? "main.drawingSheetSketch.fullWhy" : whyKey[kind])}
               </p>
             );
           })}
@@ -158,7 +160,7 @@ export function SketchPalette({ view, drawing, colour, shown, onShow, selection,
       </div>
       <div className={section}>
         <div className={heading}>{t("sketch.palette.display")}</div>
-        {SHOWN_ROWS.map((row) => (
+        {(rows ?? SHOWN_ROWS).map((row) => (
           <Checkbox
             key={row.key}
             checked={shown[row.key]}

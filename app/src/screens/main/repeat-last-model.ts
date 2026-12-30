@@ -123,8 +123,8 @@ interface ElementLike {
 
 const isElementLike = (value: unknown): value is ElementLike => typeof value === "object" && value !== null && typeof (value as ElementLike).matches === "function";
 
-/** The elements of the 3D view that can have the focus: its canvas and the area around it (never the controls laid over it, which are buttons). */
-const VIEW_SELECTOR = "canvas,[data-view-area]";
+/** The elements of the 3D view that can have the focus: its canvas and the area around it, and the drawing table while a sketch is open on it (never the controls laid over it, which are buttons). */
+const VIEW_SELECTOR = "canvas,[data-view-area],[data-sketching]";
 
 /**
  * Where the focus is, from the target of a key event. Nothing focused (the key goes to the page body, the document element or the window) is

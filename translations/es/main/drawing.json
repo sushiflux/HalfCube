@@ -213,7 +213,9 @@
         "tooManyHoleTables": "No caben más tablas de agujeros en una hoja.",
         "tooManyHoles": "Como máximo {limit} agujeros a la vez.",
         "tooManyRevisionMarks": "Como máximo {limit} marcas de revisión en una hoja.",
-        "noRevision": "Anota primero un cambio en la tabla. La marca muestra su letra."
+        "noRevision": "Anota primero un cambio en la tabla. La marca muestra su letra.",
+        "tooManySketches": "Como máximo {limit} bocetos en una hoja. Elimina uno primero.",
+        "sketchTool": "Un boceto en la hoja no tiene esta herramienta."
       }
     }
   }

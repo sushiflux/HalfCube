@@ -83,6 +83,8 @@ const BALLOON_WORDS = [["hidden", "balloonHidden"], ["noRoom", "balloonNoRoom"],
 
 const MOTHER_OFF = { section: "motherOffSection", detail: "motherOffDetail", auxiliary: "motherOffAuxiliary" } as const;
 
+const SKETCH_WORDS = { sketchLost: "lost", sketchUnknown: "unknown", sketchUnsolved: "unsolved", sketchNoView: "noView" } as const;
+
 const NOT_SHADED = { tooMany: "notShadedTooMany", tooLong: "notShadedTooLong", failed: "notShadedFailed" } as const;
 const LEFT_OUT = { mesh: "leftOutMesh", notBuilt: "leftOutNotBuilt", failed: "leftOutFailed", cutFailed: "leftOutCut" } as const;
 
@@ -210,6 +212,15 @@ export function sheetNotices(t: Translate, scene: SheetScene, viewName: (view: s
       case "centreLost":
         centresLost += 1;
         break;
+      case "sketchLost":
+      case "sketchUnknown":
+      case "sketchUnsolved":
+      case "sketchNoView": {
+        // Several sketches of one view with the same trouble are one line.
+        const key = SKETCH_WORDS[warning.kind], id = `${key}Sketch:${warning.view}`;
+        if (!plain.some((x) => x.id === id)) plain.push({ id, tone: "error", text: t(`main.drawingSheetSketch.notices.${key}`, { view: viewName(warning.view) }) });
+        break;
+      }
       case "centreUnknown":
         centresUnknown += 1;
         break;

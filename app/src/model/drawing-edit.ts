@@ -19,6 +19,7 @@ import {
   MAX_DRAWING_SHAPES,
   MAX_DRAWING_SHEET_VIEWS,
   MAX_DRAWING_SHEETS,
+  MAX_DRAWING_SKETCHES,
   MAX_DRAWING_SYMBOLS,
   MAX_DRAWING_TEXT_CHARS,
 } from "../engine/generated/protocol.ts";
@@ -50,10 +51,10 @@ import type { Drawing, DrawingDimension, DrawingSheet, DrawingTarget, DrawingTit
  * - invalid: the change would break a rule of the document (the sentences of the document check).
  */
 export type DrawingRefusal =
-  | { reason: "not_found"; kind: "drawing" | "sheet" | "view" | "dimension" | "component" | "body" | "part" | "balloon" | "callout" | "centre" | "shape" | "picture" | "symbol" | "holeTable" | "revisionMark"; id: string }
+  | { reason: "not_found"; kind: "drawing" | "sheet" | "view" | "dimension" | "component" | "body" | "part" | "balloon" | "callout" | "centre" | "shape" | "picture" | "symbol" | "holeTable" | "revisionMark" | "sheetSketch"; id: string }
   | { reason: "name"; error: "empty" | "too_long" | "hidden"; limit: number }
   | { reason: "text"; error: "too_long" | "hidden"; field: string; limit: number }
-  | { reason: "too_many"; what: "drawings" | "sheets" | "views" | "dimensions" | "notes" | "balloons" | "callouts" | "centres" | "shapes" | "pictures" | "symbols" | "holeTables" | "holes" | "revisionMarks" | "brokenOuts" | "revisions" | "parts" | "references"; limit: number }
+  | { reason: "too_many"; what: "drawings" | "sheets" | "views" | "dimensions" | "notes" | "balloons" | "callouts" | "centres" | "shapes" | "pictures" | "symbols" | "holeTables" | "holes" | "revisionMarks" | "sketches" | "brokenOuts" | "revisions" | "parts" | "references"; limit: number }
   | { reason: "nothing_to_draw" }
   | { reason: "no_dimensions_here"; view: string }
   | { reason: "not_from_here"; view: string }
@@ -83,6 +84,7 @@ export const sheetOfCentre = sheetWith("centre", (s, id) => s.centres?.some((c) 
 export const sheetOfShape = sheetWith("shape", (s, id) => s.shapes?.some((x) => x.id === id) === true);
 export const sheetOfHoleTable = sheetWith("holeTable", (s, id) => s.holeTables?.some((t) => t.id === id) === true);
 export const sheetOfRevisionMark = sheetWith("revisionMark", (s, id) => s.revisionMarks?.some((m) => m.id === id) === true);
+export const sheetOfSketch = sheetWith("sheetSketch", (s, id) => s.sketches?.some((x) => x.id === id) === true);
 export const sheetOfPicture = sheetWith("picture", (s, id) => s.pictures?.some((p) => p.id === id) === true);
 
 /** The drawing with this sheet in the place of the one with the same id. */
@@ -103,7 +105,7 @@ export const replaceDimension = (sheet: DrawingSheet, next: DrawingDimension): D
 export const replaceView = (sheet: DrawingSheet, next: DrawingView): DrawingSheet => ({ ...sheet, views: sheet.views.map((v) => (v.id === next.id ? next : v)) });
 
 /**
- * A sheet without a view: its dimensions, numbers, notes, centre lines, symbols, tables of holes and signs at changed places go with it, and so do the sections, details
+ * A sheet without a view: its dimensions, numbers, notes, centre lines, symbols, tables of holes, signs at changed places and sketches on it go with it, and so do the sections, details
  * and auxiliary views taken from it. The views that stood beside it stand where its own reference view was, or by themselves.
  */
 export function withoutView(sheet: DrawingSheet, id: string): DrawingSheet {
@@ -118,9 +120,10 @@ export function withoutView(sheet: DrawingSheet, id: string): DrawingSheet {
       const { from: _from, ...rest } = v;
       return gone?.from !== undefined && gone.from !== v.id ? { ...rest, from: gone.from } : rest;
     });
-  const { balloons, callouts, centres, symbols, holeTables, ...rest } = withoutRevisionMarks(sheet, (m) => m.view !== undefined && away.has(m.view));
+  const { balloons, callouts, centres, symbols, holeTables, sketches, ...rest } = withoutRevisionMarks(sheet, (m) => m.view !== undefined && away.has(m.view));
   const stays = <T extends { readonly view: string }>(list: readonly T[] | undefined): T[] => (list ?? []).filter((x) => !away.has(x.view));
   const numbers = stays(balloons), notes = stays(callouts), axes = stays(centres), signs = stays(symbols), tables = stays(holeTables);
+  const drawn = (sketches ?? []).filter((x) => x.view === undefined || !away.has(x.view));
   return {
     ...rest,
     views,
@@ -130,6 +133,7 @@ export function withoutView(sheet: DrawingSheet, id: string): DrawingSheet {
     ...(axes.length ? { centres: axes } : {}),
     ...(signs.length ? { symbols: signs } : {}),
     ...(tables.length ? { holeTables: tables } : {}),
+    ...(drawn.length ? { sketches: drawn } : {}),
   };
 }
 
@@ -171,6 +175,7 @@ function limitRefusal(drawing: Drawing): DrawingRefusal | null {
       over("holeTables", sheet.holeTables?.length ?? 0, MAX_DRAWING_HOLE_TABLES) ??
       over("holes", Math.max(0, ...(sheet.holeTables ?? []).map((t) => t.holes.length)), MAX_DRAWING_HOLE_ROWS) ??
       over("revisionMarks", sheet.revisionMarks?.length ?? 0, MAX_DRAWING_REVISION_MARKS) ??
+      over("sketches", sheet.sketches?.length ?? 0, MAX_DRAWING_SKETCHES) ??
       over("brokenOuts", Math.max(0, ...sheet.views.map((v) => v.brokenOut?.length ?? 0)), MAX_DRAWING_BROKEN_OUTS) ??
       over("references", referenceCount(sheet), MAX_DRAWING_ANCHORS);
   }

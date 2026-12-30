@@ -38,6 +38,7 @@ import type { ModelEditorHost } from "./preview-host.ts";
 import type { AnalysisService } from "./analysis-service.ts";
 import type { DrawingService } from "../drawing/service.ts";
 import type { MaxValueService } from "./max-value.ts";
+import type { OpenSheetSketch, SheetSketchPlace } from "./sheet-sketch.ts";
 import type { SketchPlaneState } from "./sketch-frames.ts";
 import type { ForeignSource } from "./sketch-foreign.ts";
 import type { ProjectionTool } from "./sketch-projections.ts";
@@ -593,6 +594,8 @@ export interface HalfCubeModel {
   readonly render?: RenderSession;
   /** Makes films out of rendered pictures, and has those that are on the PC. Absent on a model without an engine side. */
   readonly films?: FilmStore;
+  /** Opens a sketch on a sheet of a drawing, or a new one (model/sheet-sketch.ts). Absent on a model without an engine side. */
+  openSheetSketch?(at: SheetSketchPlace): Promise<OpenSheetSketch | null>;
   /** The open technical drawing: what the engine is asked for it and the sheet built from it. Absent on a model without an engine side. */
   readonly drawings?: DrawingService;
   getModelView: () => ModelView;

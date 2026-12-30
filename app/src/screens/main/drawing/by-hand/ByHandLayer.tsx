@@ -25,6 +25,8 @@ import { sheetPath } from "../sheet-paths.ts";
 import type { SheetPens } from "../sheet-pens.ts";
 import { barButton, barSeparator, FloatBar } from "../small/FloatBar.tsx";
 import { fieldClass } from "../sheet-setup/Popover.tsx";
+import { CarrierLayer } from "../sketch/CarrierLayer.tsx";
+import { SketchThings } from "../sketch/SketchThings.tsx";
 import { chainPreview, handSnap, pointAhead, PREVIEW_TEXT_GAP, previewAxes, previewTextSize, type Snapped } from "./geometry.ts";
 import { MOST_CHAIN_POINTS, type ByHand, type HandPoint } from "./use-by-hand.ts";
 
@@ -356,6 +358,7 @@ export function ByHandLayer({ byHand, scene, sheet, input, bodies, pens, k, off,
   const centre = choice?.kind === "centre" ? sheet.centres?.find((c) => c.id === choice.id) : undefined;
   const name = shape ? t(`main.drawingSheetSetup.name.${shape.kind}`) : t(`main.drawingSheetSetup.name.${picture ? "picture" : centre?.more ? "pitch" : "centre"}`);
 
+  if (tool === "sketch") return <CarrierLayer byHand={byHand} scene={scene} sheet={sheet} k={k} off={off} />;
   return (
     <>
       <SheetThings byHand={byHand} scene={scene} sheet={sheet} k={k} off={off} />
@@ -494,6 +497,8 @@ export function ByHandLayer({ byHand, scene, sheet, input, bodies, pens, k, off,
           </>
         ) : null}
       </svg>
+
+      {tool ? null : <SketchThings byHand={byHand} scene={scene} sheet={sheet} input={input} k={k} off={off} />}
 
       {live && liveAt ? (
         <div data-testid="sheet-hand-live" role="status" className="pointer-events-none absolute z-10 rounded-ctl border border-line-strong bg-surface px-2 py-0.5 text-[12px] whitespace-nowrap text-fg tabular-nums" style={{ left: liveAt.x * k + 14, top: liveAt.y * k + 14 }}>

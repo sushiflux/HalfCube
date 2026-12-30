@@ -143,8 +143,9 @@ const pickedAt = (page: Page): Promise<string[]> => page.getByTestId("sheet-hand
 const startTool = async (page: Page, tool: string, down: number): Promise<void> => {
   await page.getByTestId("tool-drawingByHand").focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByTestId("drawing-hand-line")).toBeFocused();
-  for (let i = 0; i < down; i++) await page.keyboard.press("ArrowDown");
+  // The sketch is the first entry of the list, the line the second.
+  await expect(page.getByTestId("drawing-hand-sketch")).toBeFocused();
+  for (let i = 0; i <= down; i++) await page.keyboard.press("ArrowDown");
   await expect(page.getByTestId(`drawing-hand-${tool}`)).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("sheet-hand")).toBeFocused();

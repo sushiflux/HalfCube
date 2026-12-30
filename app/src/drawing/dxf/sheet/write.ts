@@ -64,6 +64,7 @@ const FONTS = [{ name: "Standard", file: "arial.ttf" }, { name: "BOLD", file: "a
 
 function layerOf(mark: SceneMark): SheetLayer {
   const { owner } = mark;
+  if (owner.kind === "sheetSketch") return owner.dimension !== undefined ? "DIMENSIONS" : mark.kind === "stroke" && mark.width > LINE_WIDTHS.thin ? "VISIBLE" : "NARROW";
   if (owner.kind === "dimension" || owner.kind === "symbol" || owner.kind === "revisionMark") return "DIMENSIONS";
   if (owner.kind === "centre") return "CENTER";
   if (mark.kind === "text") return "TEXT";

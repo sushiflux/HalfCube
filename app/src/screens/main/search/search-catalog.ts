@@ -47,6 +47,8 @@ export interface CatalogInput {
   drawingHand?: readonly { id: string; glyph: GlyphName; name: string; run: () => void }[];
   /** The open sketch's tools; null when no sketch is open or it is not ready. */
   session: { setTool: (id: ToolId) => void } | null;
+  /** The tools the open sketch has; absent: all. The others are not in the list. */
+  offers?: ((id: ToolId) => boolean) | undefined;
   /** Where a tool that opens a menu under its button opens it: a rectangle at the point the search stood. */
   anchorAt: (at: Point) => DOMRect;
   menu: {
@@ -91,6 +93,10 @@ const place = (t: Translate, tab: ToolbarTab, group: ToolbarGroupId): string => 
 export function buildCatalog(input: CatalogInput): SearchEntry[] {
   const { t, inSketch, session, anchorAt, menu } = input;
   const entries: SearchEntry[] = [];
+  // A sketch on a sheet of a drawing: the tools of the sheet wait for its end, those of the part for the design workspace.
+  const onSheet = input.offers !== undefined;
+  const sheetWaits = onSheet ? t("main.toolbar.finishFirst") : null;
+  const partWaits = onSheet ? (input.outsideDesign ?? null) : inSketch ? t("main.toolbar.finishFirst") : null;
 
   // A tool of the register: the call that starts it is the click of its own button (a repeatable one is remembered for the repeat key by that call).
   const toolEntry = (view: ToolView, id: string, tab: ToolbarTab, reason: string | null): SearchEntry => {
@@ -110,28 +116,29 @@ export function buildCatalog(input: CatalogInput): SearchEntry[] {
   // The tools of the animation, the render or the drawing workspace stand first while it is open.
   for (const view of input.animationViews ?? []) entries.push(toolEntry(view, view.id, "animation", null));
   for (const view of input.renderViews ?? []) entries.push(toolEntry(view, view.id, "render", null));
-  for (const view of input.drawingViews ?? []) entries.push(toolEntry(view, view.id, "drawing", null));
+  for (const view of input.drawingViews ?? []) entries.push(toolEntry(view, view.id, "drawing", sheetWaits));
   const byHand = input.drawingViews?.find((view) => view.id === "drawingByHand");
   if (byHand) {
     const where = `${place(t, "drawing", byHand.group)}${WHERE_SEPARATOR}${byHand.label}`;
-    for (const tool of input.drawingHand ?? []) entries.push({ ...toolEntry(byHand, tool.id, "drawing", null), glyph: tool.glyph, name: tool.name, where, run: () => tool.run() });
+    for (const tool of input.drawingHand ?? []) entries.push({ ...toolEntry(byHand, tool.id, "drawing", sheetWaits), glyph: tool.glyph, name: tool.name, where, run: () => tool.run() });
   }
 
   // The tools of the body tab. A tool the sketch tab has too under the same name (the parameter dialog) is one entry; inside a sketch it takes the sketch
   // tab's state, otherwise a body tool is not usable while a sketch is open (the body tab is not shown then).
   const sketchTwin = (view: ToolView): ToolView | undefined => input.sketchViews.find((other) => other.label === view.label);
   for (const view of input.bodyViews) {
-    const twin = inSketch ? sketchTwin(view) : undefined;
+    const twin = inSketch && !onSheet ? sketchTwin(view) : undefined;
     if (twin) entries.push(toolEntry(twin, view.id, "sketch", null));
-    else entries.push(toolEntry(view, view.id, "body", inSketch ? t("main.toolbar.finishFirst") : null));
+    else entries.push(toolEntry(view, view.id, "body", partWaits));
   }
   for (const view of input.sketchViews) {
     if (input.bodyViews.some((other) => other.label === view.label)) continue;
-    entries.push(toolEntry(view, view.id, "sketch", inSketch ? null : t("main.search.needsSketch")));
+    entries.push(toolEntry(view, view.id, "sketch", onSheet ? partWaits : inSketch ? null : t("main.search.needsSketch")));
   }
 
   // The sketch tools: chosen like their key or their button chooses them (the session remembers the last one for the repeat key).
   for (const module of drawTools) {
+    if (input.offers?.(module.id) === false) continue;
     const label = t(`sketch.tools.${module.id}`);
     entries.push({
       id: `tool:sketch-${module.id}`,
@@ -140,7 +147,7 @@ export function buildCatalog(input: CatalogInput): SearchEntry[] {
       name: label,
       where: place(t, "sketch", module.toolbar.group),
       keys: sketchToolKeyLabel(module.id) || undefined,
-      unavailable: lockedReason("sketchTool", module.id) ?? input.outsideDesign ?? (!inSketch ? t("main.search.needsSketch") : session === null ? t("main.toolbar.engineNotReady") : null),
+      unavailable: lockedReason("sketchTool", module.id) ?? (onSheet ? null : input.outsideDesign) ?? (!inSketch ? t("main.search.needsSketch") : session === null ? t("main.toolbar.engineNotReady") : null),
       run: () => session?.setTool(module.id),
     });
   }

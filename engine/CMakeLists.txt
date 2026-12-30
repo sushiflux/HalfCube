@@ -132,6 +132,7 @@ add_library(halfcube_engine_core STATIC
     src/model/occurrences.cpp
     src/model/animations.cpp
     src/model/drawings.cpp
+    src/model/drawing_sketches.cpp
     src/model/links.cpp
     src/model/joints.cpp
     src/model/placement.cpp

@@ -1,0 +1,44 @@
+{
+  "main": {
+    "drawingSheetSketch": {
+      "name": "Esquisse {number}",
+      "menu": "Esquisse",
+      "menuNote": "Cliquez sur une vue ou à côté",
+      "badge": "Esquisse en cours",
+      "place": {
+        "view": "sur : {view}",
+        "section": "sur : {view}",
+        "paper": "sur le papier",
+        "viewTag": "Sur : {view}",
+        "sectionTag": "Sur : {view}",
+        "paperTag": "Sur le papier"
+      },
+      "pick": {
+        "hint": "Cliquez sur une vue, ou à côté sur le papier",
+        "canvas": "Où va l’esquisse ? Les flèches choisissent une vue ou le papier, Entrée commence.",
+        "pictorial": "« {view} » montre la pièce en biais. L’esquisse va sur le papier.",
+        "exploded": "« {view} » montre les pièces écartées. L’esquisse va sur le papier.",
+        "shortened": "« {view} » omet un morceau. L’esquisse va sur le papier.",
+        "bent": "« {view} » suit une ligne de coupe brisée. L’esquisse va sur le papier."
+      },
+      "thing": "{name}. Entrée la sélectionne, Entrée à nouveau l’ouvre.",
+      "bar": {
+        "edit": "Modifier",
+        "wide": "Fort",
+        "dashed": "Interrompu",
+        "showDimensions": "Imprimer les cotes",
+        "delete": "Supprimer l’esquisse"
+      },
+      "undrawn": "Cotes sans longueur, non dessinées : {count}",
+      "fullWhy": "Toutes les lignes sont définies.",
+      "helpersOnly": "Seulement des lignes de construction ou des points, non imprimé",
+      "table": "Table à dessin avec une esquisse ouverte. Les flèches déplacent le pointeur, avec Maj plus loin, Entrée clique à cet endroit. Plus et moins zooment, 0 montre toute la feuille.",
+      "notices": {
+        "lost": "{view} : une arête à laquelle une esquisse est attachée n’existe plus. L’esquisse est rouge et n’est pas imprimée.",
+        "unknown": "{view} : le corps d’une esquisse n’est pas calculé pour le moment. L’esquisse n’est pas imprimée.",
+        "unsolved": "{view} : une esquisse ne correspond plus aux arêtes auxquelles elle est attachée. Elle est rouge et n’est pas imprimée.",
+        "noView": "{view} : cette vue ne peut plus porter d’esquisse. L’esquisse est toujours là, mais n’est pas dessinée."
+      }
+    }
+  }
+}

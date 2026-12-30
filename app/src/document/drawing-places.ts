@@ -168,6 +168,9 @@ function sheetFollowed(sheet: DrawingSheet, { follow, bodies }: Way, room: numbe
           })),
         }
       : {}),
+    ...(sheet.sketches
+      ? { sketches: sheet.sketches.map((x) => (x.refs ? { ...x, refs: x.refs.map((r) => ({ ...r, anchor: { ...r.anchor, at: follow(r.anchor.at) } })) } : x)) }
+      : {}),
   };
 }
 

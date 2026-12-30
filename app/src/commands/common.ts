@@ -1,9 +1,11 @@
 // Shared pieces of the built-in commands: availability checks, mapping editor outcomes to command errors, and the ids a
 // sketch edit added (what a command answers, so a caller can refer to the new elements in the next command).
 import { OPTIONAL_LISTS, type OptionalList } from "../document/sketch-elements.ts";
+import type { NoSketchReason } from "../drawing/types.ts";
 import type { BindingRefusal } from "../document/expression-bindings.ts";
 import type { SketchData } from "../document/types.ts";
 import { isRefused } from "../engine/errors.ts";
+import type { Problem } from "../engine/generated/protocol.ts";
 import { LinkedPartLocked, type LinkedRefusal } from "../document/link-lock.ts";
 import type { AnimationRefusal } from "../model/animation-edit.ts";
 import { someNames } from "../drawing/words.ts";
@@ -11,8 +13,10 @@ import { sketchFeature } from "../model/doc-edit.ts";
 import { linkedText } from "../model/linked-text.ts";
 import type { EditOutcome } from "../model/editors.ts";
 import type { Translate } from "../i18n/core.ts";
+import { usesDecimalComma } from "../i18n/registry.ts";
 import type { Messages } from "../i18n/types.ts";
-import { refusalText } from "../model/texts.ts";
+import { isSheetSketchProblem } from "../model/problem-variants.ts";
+import { problemText, refusalText } from "../model/texts.ts";
 import { INVALID_CODES, type InvalidCode } from "../model/sketch-shape.ts";
 import { fail, failParams, type AvailabilityContext, type CommandError, type Unavailable } from "./registry.ts";
 
@@ -66,6 +70,12 @@ export function commandErrorWords(t: Translate, error: CommandError): string | n
   if (error.code === "busy" && reason === "dialog_open") return t("main.toolbar.dialogOpen");
   if (error.code === "busy" && reason === "undo_group_open") return t("main.toolbar.changeRunning");
   if (error.code === "unavailable" && reason === "workspace") return t("main.workspace.locked");
+  if (error.code === "unavailable" && reason === "sketch_open") return t("main.workspace.lockedSketch");
+  if (error.code === "unavailable" && reason === "not_on_sheet") return t("main.drawing.refused.sketchTool");
+  const problem = error.details?.["problem"] as Problem | undefined;
+  if (error.code === "refused" && problem !== undefined && isSheetSketchProblem(problem)) return problemText(t, problem, undefined, { decimalComma: usesDecimalComma(t.language ?? "en") });
+  const noSketch = error.details?.["noSketch"];
+  if (reason === "drawing" && typeof noSketch === "string") return t(`model.problem.sheet_sketch_on_${noSketch as NoSketchReason}`);
   const drawing = error.details?.["drawing"];
   if (reason === "drawing" && typeof drawing === "string") return t(`main.drawing.refused.${drawing as DrawingWords}`, { limit: Number(error.details?.["limit"] ?? 0), names: someNames(t, (error.details?.["names"] ?? []) as string[]) });
   const animations = error.details?.["refusal"] as AnimationRefusal | undefined;
@@ -120,10 +130,10 @@ export function addedIds(before: SketchData | undefined, after: SketchData | und
   return out;
 }
 
-/** The data of the open sketch as the document holds it now. */
+/** The data of the open sketch as its document holds it now. */
 export function openSketchData(ctx: AvailabilityContext): SketchData | undefined {
   const editor = ctx.workspace.sketch;
-  return editor ? sketchFeature(ctx.store.getSnapshot(), editor.sketchId)?.sketch : undefined;
+  return editor ? sketchFeature(ctx.workspace.sketchStore.getSnapshot(), editor.sketchId)?.sketch : undefined;
 }
 
 /**

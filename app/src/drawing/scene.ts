@@ -12,6 +12,7 @@ import { centreDrawing, centreMarks, readCentre, withoutHoleCrosses, type Centre
 import { ordinateZeros, type ShownOrdinate } from "./by-hand/ordinate.ts";
 import { pictureMarks } from "./by-hand/picture.ts";
 import { shapeStroke } from "./by-hand/shapes.ts";
+import { canCarrySketch, onThePaper, placeOfSketch, sheetSketchMarks } from "./by-hand/sheet-sketch.ts";
 import { balloonMarks, type BalloonDrawing } from "./balloons.ts";
 import { calloutMarks, type CalloutDrawing } from "./callouts.ts";
 import { centreRuns, centreStrokes, clearOf, trimToRuns, type Run } from "./centre.ts";
@@ -1078,7 +1079,26 @@ export const buildScene: BuildScene = (whole) => {
   // Under everything else, so that no line of the hatching runs over an edge.
   const underneath: SceneMark[] = [];
   const room = hatchRoom();
-  const makeWay = [...letters, ...(callouts?.boxes.values() ?? []), ...(symbols?.boxes ?? []), ...changeBoxes, ...drawnDimensions.filter((d) => d.onPaper).map((d) => d.drawn.textBox)];
+  // The sketches on the sheet. The numbers of their dimensions are words of the sheet like all others: hatching and lines make way for them.
+  const sheetPaper = paperSize(sheet.paper, sheet.landscape, sheet.size);
+  const sketched = (sheet.sketches ?? []).flatMap((x) => {
+    const i = x.view === undefined ? undefined : index.get(x.view), frame = i === undefined ? undefined : frames[i];
+    if (x.view === undefined || !frame) return x.view === undefined ? [sheetSketchMarks(x, onThePaper(sheetPaper.height), input.format, measure)] : [];
+    if (frame.view.off) return [];
+    const carries = canCarrySketch(frame.view, everyView);
+    if (!carries.ok) {
+      warnings.push({ kind: "sketchNoView", sketch: x.id, view: x.view, reason: carries.reason });
+      return [];
+    }
+    const found = answers.sketches?.get(x.id), lost = found !== undefined && found.state !== "ok";
+    if (!frame.whole || !found) pending = true;
+    if (lost) warnings.push({ kind: found.state === "lost" ? "sketchLost" : found.state === "unknown" ? "sketchUnknown" : "sketchUnsolved", sketch: x.id, view: x.view });
+    // Without its lines a view has no outline, and so no place where anything of the part would lie.
+    const place = placeOfSketch(x, sheetPaper.height, () => (frame.whole?.box ? frame.papers.model : undefined), lost);
+    return place ? [sheetSketchMarks(found?.state === "ok" ? { ...x, sketch: found.sketch, refs: [...found.refs] } : x, place, input.format, measure)] : [];
+  });
+  const sketchNumbers = sketched.flatMap((s) => s.numbers);
+  const makeWay = [...letters, ...(callouts?.boxes.values() ?? []), ...(symbols?.boxes ?? []), ...changeBoxes, ...drawnDimensions.filter((d) => d.onPaper).map((d) => d.drawn.textBox), ...sketchNumbers];
   // The lines of the dimensions make way for the same texts, each except for its own.
   const counting = new Set(ordinates.map((o) => o.dimension.id)), withNames = counting.size ? [...makeWay, ...viewNames] : makeWay;
   const given = drawnDimensions.map((d) => makesWay(d.drawn, counting.has(d.id) ? withNames : makeWay));
@@ -1132,6 +1152,7 @@ export const buildScene: BuildScene = (whole) => {
     ...(callouts?.boxes.values() ?? []),
     ...(symbols?.boxes ?? []),
     ...changeBoxes,
+    ...sketchNumbers,
   ];
   // The centre lines the user set as they are now. In a section with a bend they belong to the part before it.
   const own = (sheet.centres ?? []).map((c) => {
@@ -1203,6 +1224,7 @@ export const buildScene: BuildScene = (whole) => {
   const unexplained = facts?.unexplained.reduce((n, u) => n + u.count - (chamfered.size ? u.faces.filter((f) => chamfered.has(f)).length : 0), 0) ?? 0;
   if (unexplained && words.unexplained) rows.push({ text: words.unexplained, screenOnly: true });
   marks.push(...(sheet.shapes ?? []).map((s) => shapeStroke({ kind: "shape", id: s.id }, s)));
+  marks.push(...sketched.flatMap((s) => s.marks));
   marks.push(...legend(result.room, rows, measure), ...noteTexts(result.room, sheet.notes, measure));
 
   const number = input.drawing.sheets.findIndex((s) => s.id === sheet.id);
@@ -1265,14 +1287,16 @@ export const buildScene: BuildScene = (whole) => {
   // The table of changes grows upwards, and views move with the scale: a table that lies on one of them now is told of as well.
   const fixed = [result.room.title, result.room.revisions, result.room.table, ...viewBoxes.values()].filter((b) => b !== undefined);
   const covered = printedRows.some((t, i) => t.printed.some((b) => [...fixed, ...printedRows.slice(i + 1).flatMap((o) => o.printed)].some((o) => boxesOverlap(b, o, 0))));
-  if (!arrangement.fits || !beside.fits || !title.fits || tooFar || covered || nameInTheWay || written.length < marks.length) warnings.push({ kind: "doesNotFit" });
+  // A sketch may lie in the margin like a free shape; a number that the edge of the paper cuts off would read as another one.
+  const sketchCut = sketched.some((s) => s.leftOut) || sketchNumbers.some((b) => b.x < 0 || b.y < 0 || b.x + b.width > sheetPaper.width || b.y + b.height > sheetPaper.height);
+  if (!arrangement.fits || !beside.fits || !title.fits || tooFar || covered || nameInTheWay || sketchCut || written.length < marks.length) warnings.push({ kind: "doesNotFit" });
   if (tooFine) warnings.push({ kind: "tooFine" });
   if (unexplained) warnings.push({ kind: "unexplained", faces: unexplained });
   for (const step of input.failedSteps ?? []) warnings.push({ kind: "stepFailed", step: step.step, name: step.name });
 
   const outlines = new Map(frames.flatMap(({ view, brokenOuts, papers: { model } }) => (view.off || !brokenOuts ? [] : [[view.id, brokenOuts.map(({ brokenOut }) => brokenOut.outline.map(({ u, v }) => model.at(u, v)))] as const])));
   const scene: SheetScene = {
-    ...paperSize(sheet.paper, sheet.landscape, sheet.size),
+    ...sheetPaper,
     scale: result.scale,
     marks: written,
     views: viewBoxes,

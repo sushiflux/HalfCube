@@ -10068,7 +10068,7 @@ Die Worte und das Ende des Strichs ziehst du getrennt. Das Ende bleibt auf seine
 
 ### 15.8.2 Von Hand zeichnen: Linien, Mittellinien und Bilder
 
-Unter **Zeichnen** ergänzt du das Blatt von Hand (Abbildung 270<!--abb:zeichnung-von-hand-->). Was du hier zeichnest, hängt nicht am Teil. Es ändert sich nicht mit, wenn du das Teil änderst.
+Unter **Zeichnen** ergänzt du das Blatt von Hand (Abbildung 270<!--abb:zeichnung-von-hand-->). Was du hier zeichnest, hängt nicht am Teil. Es ändert sich nicht mit, wenn du das Teil änderst. Soll eine Form genau sein oder dem Teil folgen, nimm eine Skizze auf dem Blatt (siehe Abschnitt 15.8.4).
 
 ![Linien und eine Mittellinie von Hand](bilder/zeichnung-von-hand.png)
 
@@ -10128,6 +10128,89 @@ Diese Zeichen sagen der Werkstatt, wie genau eine Fläche sein muss. Du brauchst
 - **Oberfläche:** Wähle das **Verfahren** (**beliebig**, **mit Abtrag** oder **ohne Abtrag**), bei **Angabe** **Ra**, **Rz** oder **freier Text** und die **Rauheit in µm**. Bei **Zeichenform** wählst du **ISO 21920-1** oder die **ältere Form**.
 
 Das Zeichen und das Ende seines Strichs kannst du ziehen. Ist die Linie verschwunden, klicke auf **Neu anhängen**. Bis dahin wird das Zeichen nicht gedruckt. Hat sich die Linie geändert, klicke nach dem Prüfen auf **Bestätigen**. Fehlt ein Bezug oder ist ein Buchstabe doppelt, meldet HalfCube das. Ein Blatt fasst höchstens 200 solche Zeichen.
+
+### 15.8.4 Auf dem Blatt skizzieren
+
+Eine **Skizze auf dem Blatt** ist eine kleine Skizze direkt auf der Zeichnung. Du zeichnest wie in jeder Skizze (siehe Kapitel 4 und 5): mit Fangpunkten, **Abhängigkeiten** (Regeln wie „waagerecht“ oder „parallel“) und Maßen. So ergänzt du zum Beispiel einen Beschlag, eine Schnittmarke oder eine Hilfsfigur. Am Teil ändert die Skizze nie etwas.
+
+**Linien von Hand oder Skizze?**
+
+- **Linie, Rechteck, Kreis** (siehe Abschnitt 15.8.2) sind für die schnelle Linie. Sie bleiben, wo du sie hinsetzt.
+- Die **Skizze** ist für Formen, die genau sein sollen. Sie hat Maße und Regeln, und an einer Ansicht folgt sie dem Teil.
+
+#### Eine Skizze beginnen
+
+1. Klicke auf **Zeichnen** und dann auf **Skizze**.
+2. Fahre mit der Maus über das Blatt. Ein Rahmen mit Namen zeigt, wohin die Skizze käme.
+3. Klicke auf eine Ansicht. Die Skizze hängt dann an dieser Ansicht.
+4. Oder klicke daneben. Die Skizze liegt dann auf dem Papier.
+
+Mit der Tastatur wählst du mit den Pfeiltasten die Ansicht oder das Papier und beginnst mit der Eingabetaste.
+
+| Wo die Skizze liegt | Was die Maße bedeuten | Was mit ihr geschieht |
+|---|---|---|
+| **An einer Ansicht** | Längen am Teil | Sie geht mit, wenn du die Ansicht verschiebst, und wächst mit dem Maßstab. |
+| **Auf dem Papier** | Längen auf dem Papier | Sie bleibt an ihrer Stelle auf dem Blatt. |
+
+Nicht jede Ansicht kann eine Skizze tragen. Dazu gehören Schrägbild und Explosion (auch eine Einzelheit davon), eine gekürzte Ansicht und ein abgeknickter Schnitt. Dort wäre eine Länge in der Skizze nicht die Länge am Teil. Klickst du dort, sagt HalfCube den Grund, und die Skizze kommt aufs Papier. Auf der Seite mit der Zuschnittliste gibt es keine Skizzen.
+
+#### Zeichnen
+
+Oben stehen die Reiter **Blatt** und **Skizze**, am Blatt schwebt die Skizzenpalette. Die Skizze ist immer hell dargestellt, auch im dunklen Design. Der Rest des Blatts ist blass und lässt sich nicht anklicken.
+
+Es gibt diese Werkzeuge:
+
+- **Linie**, **Mittellinie**, **Rechteck**, **Kreis**, **Bogen** (durch 3 Punkte oder um die Mitte) und **Punkt**
+- **Abrunden** und **Stutzen** (siehe Kapitel 6)
+- **Maß** und die **Abhängigkeiten**, auch „Abhängigkeiten automatisch setzen“
+
+Andere Werkzeuge, zum Beispiel Vielecke, Splines, Text, Muster oder Versatz, gibt es hier nicht. Werte sind einfache Zahlen. Formeln und Parameternamen gehen nicht.
+
+#### Kanten der Ansicht benutzen
+
+In einer Skizze an einer Ansicht kannst du dich auf deren gerade Kanten, Kreise, Bögen und Ecken beziehen. Klicke sie beim Setzen einer Abhängigkeit oder eines Maßes einfach an, oder fange sie beim Zeichnen. Nicht angeboten werden verdeckte Linien, Schnittkanten, Umrisse runder Flächen und Ellipsen. Hat die Ansicht mehr als 2000 Kanten und Ecken, werden keine neuen angeboten. HalfCube sagt das.
+
+#### Beenden und wieder öffnen
+
+1. Klicke auf **Skizze beenden**, oben rechts oder in der Palette.
+2. Ein Klick auf die fertige Skizze wählt sie. Eine kleine Leiste erscheint.
+3. Ein Doppelklick oder **Bearbeiten** öffnet sie wieder.
+
+Die automatischen Abhängigkeiten beim Beenden wirken wie in jeder Skizze, wenn du sie eingestellt hast. Wechselst du das Blatt, die Zeichnung oder den Arbeitsbereich, beendet HalfCube die Skizze vorher selbst.
+
+#### Aussehen und Maße auf dem Ausdruck
+
+In der Leiste der gewählten Skizze stehen drei Häkchen und der Papierkorb. Sie gelten immer für die ganze Skizze.
+
+| Eintrag | Wirkung | Am Anfang |
+|---|---|---|
+| **Breit** | Linien so breit wie eine sichtbare Kante | aus (schmal) |
+| **Gestrichelt** | Gestrichelte Linien | aus (durchgezogen) |
+| **Maße mitdrucken** | Die Maße der Skizze stehen auf dem Blatt und im Ausdruck | aus |
+
+Ein Maß in einer Skizze bestimmt nur die Skizze. Es ändert das Teil nicht und hat keine Toleranz. Für Maße am Teil nimm das Werkzeug **Maß** (siehe Abschnitt 15.6). Widerspricht ein Maß der Skizze, kannst du es wie in jeder Skizze als **Referenzmaß** anlegen (ein Maß in Klammern, das nur anzeigt).
+
+**Hilfslinien**, einzelne Punkte und die Zeichen der Abhängigkeiten werden nie gedruckt. Eine Skizze nur aus Hilfslinien oder Punkten siehst du blass am Bildschirm.
+
+#### Wenn sich das Teil ändert
+
+Eine Skizze an einer Ansicht bleibt am Teil. Hängt sie an einer Kante, rechnet HalfCube sie beim Anzeigen neu. Gibt es die Kante nicht mehr, wurde sie geteilt oder hat sie eine andere Form (aus einem Kreis wurde ein Bogen), dann:
+
+- wird die Skizze rot und bleibt, wo sie zuletzt lag,
+- wird sie nicht gedruckt,
+- hängt HalfCube sie **nie** still an eine andere Kante.
+
+Öffne die Skizze, lösche die betroffene Abhängigkeit oder das Maß und setze es neu. Kommt die Kante zurück, gilt die Skizze wieder. Eine Kante, die ein Schnitt verdeckt oder wegnimmt, gilt nicht als verloren.
+
+#### Löschen und Rückgängig
+
+- Zum Löschen wähle die Skizze und klicke auf den Papierkorb oder drücke **Entf**. Löschst du die Ansicht, geht ihre Skizze mit.
+- Solange die Skizze offen ist, nimmt **Rückgängig** Schritt für Schritt zurück, höchstens bis zum Öffnen.
+- Nach dem Beenden ist alles, was du in dieser Sitzung getan hast, **ein** Schritt.
+
+#### Grenzen
+
+Ein Blatt fasst höchstens 20 Skizzen. Eine Skizze fasst höchstens 400 Punkte, Linien, Kreise und Bögen zusammen, 1000 Abhängigkeiten und Maße und hängt an höchstens 200 Kanten und Ecken. Auf dem Papier reicht sie höchstens 2000 mm weit. Viele Bögen, die aneinanderhängen, rechnet HalfCube spürbar langsamer als Linien.
 
 ## 15.9 Schriftfeld, Name und Logo
 
@@ -10349,6 +10432,8 @@ Stimmt etwas am Blatt nicht ganz, steht oben „1 Hinweis“ oder „2 Hinweise�
 | Ein Ausbruch trifft nichts, überlappt oder hat keine Tiefe | Umfahre ihn neu oder ändere die Tiefe. |
 | Eine schräge Fläche oder eine Mittellinie hat ihre Stelle verloren | Lösche sie und setze sie neu. |
 | Ein Zeichen wird nicht gedruckt | Klicke darauf und hänge es neu an, oder setze das fehlende Maß (siehe Abschnitt 15.8.3). |
+| Eine Skizze ist rot oder wird nicht gedruckt | Öffne sie und setze den Bezug neu, oder baue den Körper im Modell wieder auf (siehe Abschnitt 15.8.4). |
+| Eine Ansicht kann keine Skizze mehr tragen | Zeige die Ansicht wieder ganz oder gerade. Die Skizze ist noch da. |
 | Fehlgeschlagene Schritte | Behebe den Fehler im Modell. |
 | Maße liegen übereinander | Wähle ein größeres Papier oder einen kleineren Maßstab, oder ziehe die Maße auseinander. |
 | Nicht alles passt auf das Blatt | Wähle ein größeres Papier oder einen kleineren Maßstab. |
@@ -10389,7 +10474,8 @@ Jede Änderung am Blatt ist ein Schritt für Rückgängig. Zeichnungen sind Teil
 - Spiegelbildliche Teile gelten als verschiedene Teile. Auch gleiche Formen, die verschieden aufgebaut sind, können getrennt stehen.
 - Welche Teile nicht geschnitten werden, wählst nur du. HalfCube erkennt keine Schrauben oder Dübel.
 - Die Dicke mit einem Klick geht nur auf einer ebenen Fläche, die flach von vorn zu sehen ist.
-- Von Hand Gezeichnetes folgt dem Teil nicht. Einen Pfeil gibt es nicht als Form.
+- Von Hand gezeichnete Linien, Rechtecke und Kreise folgen dem Teil nicht. Einen Pfeil gibt es nicht als Form.
+- Eine Skizze auf dem Blatt hat nur Linien, Kreise, Bögen und Punkte, keine Formeln, und ändert nie das Teil.
 - Ein Schnitt hat höchstens einen Knick, und ein gerader Schnitt lässt sich nicht nachträglich abknicken. Kein Maß geht über den Knick.
 - Am abgeknickten Schnitt gehen Halbschnitt, Stufe, Kürzen, Einzelheit und Lochtabelle nicht. Eigene Mittellinien gehen nur vor dem Knick.
 - Schattieren geht nur bei Schrägbild und Explosion. Durchsichtige Teile werden deckend gezeichnet, nur die Grundfarbe zählt, und in DXF fehlt die Füllung.

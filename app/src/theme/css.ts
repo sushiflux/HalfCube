@@ -25,16 +25,24 @@ export const weightVar = (name: string): string => `--w-${kebab(name)}`;
 export const dashVar = (name: string): string => `--d-${kebab(name)}`;
 export const opacityVar = (name: string): string => `--o-${kebab(name)}`;
 
-function declarations(theme: Theme, mode: Mode): string[] {
-  const lines: string[] = [`color-scheme: ${mode};`];
-  const tokens = theme.tokens[mode];
-  for (const name of colourTokenNames) lines.push(`${colourVar(name)}: ${tokens[name]};`);
+/** The values of one look: the colours, weights, dash patterns and opacities of one theme in one mode. */
+export type ThemeValues = Pick<Theme, "weights" | "dashes" | "opacity"> & { tokens: Theme["tokens"][Mode] };
+
+/** The custom properties of a look as pairs of name and value. */
+export function lookVars(look: ThemeValues): [string, string][] {
+  const out: [string, string][] = [];
+  for (const name of colourTokenNames) out.push([colourVar(name), look.tokens[name]]);
   for (const name of lineTypeNames) {
-    lines.push(`${weightVar(name)}: ${theme.weights[name]};`);
-    lines.push(`${dashVar(name)}: ${theme.dashes[name] === "" ? "none" : theme.dashes[name]};`);
+    out.push([weightVar(name), String(look.weights[name])]);
+    out.push([dashVar(name), look.dashes[name] === "" ? "none" : look.dashes[name]]);
   }
-  for (const name of opacityNames) lines.push(`${opacityVar(name)}: ${theme.opacity[name]};`);
-  return lines;
+  for (const name of opacityNames) out.push([opacityVar(name), String(look.opacity[name])]);
+  return out;
+}
+
+function declarations(theme: Theme, mode: Mode): string[] {
+  const { weights, dashes, opacity } = theme;
+  return [`color-scheme: ${mode};`, ...lookVars({ tokens: theme.tokens[mode], weights, dashes, opacity }).map(([name, value]) => `${name}: ${value};`)];
 }
 
 const block = (selector: string, lines: readonly string[], indent = ""): string =>

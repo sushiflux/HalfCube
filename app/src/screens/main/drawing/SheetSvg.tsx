@@ -40,6 +40,8 @@ export interface SheetSvgProps {
   label: string;
   /** What is chosen or being placed (accentKey): drawn in the accent colour. */
   accent?: ReadonlySet<string> | undefined;
+  /** The sketch on the sheet that is open: it is drawn over the sheet by its own layer, and everything else steps back. */
+  openSketch?: string | undefined;
 }
 
 /** Marks in a row that belong to the same thing. */
@@ -180,24 +182,29 @@ export function Mark({ mark, pens, picture, shade }: { mark: SceneMark; pens: Sh
   }
 }
 
+/** How much of the sheet is seen behind an open sketch. */
+const BEHIND = 0.5;
+
 /** Room around the number of a changed or lost dimension, or around such a sign, for its box, in mm. */
 const BOX_PAD = 0.6;
 
 type Content = Omit<SheetSvgProps, "width" | "height" | "label">;
 
 /** The marks. Kept apart from the size of the sheet, so zooming does not build them again. */
-const Marks = memo(function Marks({ scene, pens, stale, viewOfDimension, dimensionNote, picture, shade, accent }: Content) {
+const Marks = memo(function Marks({ scene, pens, stale, viewOfDimension, dimensionNote, picture, shade, accent, openSketch }: Content) {
   const check = pens.checkMark(scene);
   return (
-    <>
+    <g opacity={openSketch === undefined ? undefined : BEHIND}>
       {groupsOf([...scene.marks, ...check]).map((group, i) => {
         const { owner, marks } = group;
+        const sketch = owner.kind === "sheetSketch" ? owner : undefined;
+        if (sketch && sketch.id === openSketch) return null;
         // Dimensions and the tolerance and surface signs say the same way that their line changed or is gone.
         const found = owner.kind === "dimension" ? scene.dimensions.get(owner.id) : owner.kind === "symbol" ? scene.symbols?.get(owner.id) : undefined;
         const state = found?.state;
         const screenOnly = marks.some((m) => m.screenOnly);
         // A changed or lost dimension keeps its colour while it is chosen: the state says more than the choice.
-        const colour = state !== "changed" && state !== "lost" && accent?.has(accentKey(owner))
+        const colour = sketch?.lost ? SHEET_COLOURS.lost : state !== "changed" && state !== "lost" && accent?.has(accentKey(owner))
           ? SHEET_COLOURS.chosen
           : state === "changed" ? SHEET_COLOURS.changed : state === "lost" ? SHEET_COLOURS.lost : screenOnly || state === "unknown" ? SHEET_COLOURS.remark : SHEET_COLOURS.ink;
         const view = viewOf(owner, viewOfDimension);
@@ -211,7 +218,7 @@ const Marks = memo(function Marks({ scene, pens, stale, viewOfDimension, dimensi
             opacity={pale ? 0.45 : undefined}
             data-owner={owner.kind}
             data-id={owner.kind === "line" || owner.kind === "hatch" || owner.kind === "guide" ? owner.view : owner.kind === "frame" ? undefined : owner.id}
-            data-state={state}
+            data-state={sketch?.lost ? "lost" : state}
             data-pale={pale ? "" : undefined}
             role={note ? "img" : undefined}
             aria-label={note}
@@ -238,7 +245,7 @@ const Marks = memo(function Marks({ scene, pens, stale, viewOfDimension, dimensi
           </g>
         );
       })}
-    </>
+    </g>
   );
 });
 

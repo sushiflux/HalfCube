@@ -69,6 +69,12 @@ const texts = {
       set: "Form ändern",
       delete: "Form löschen",
     },
+    sketch: {
+      create: "Skizze auf dem Blatt beginnen",
+      edit: "Skizze auf dem Blatt bearbeiten",
+      set: "Linien der Skizze ändern",
+      delete: "Skizze auf dem Blatt löschen",
+    },
     picture: {
       add: "Bild auf das Blatt setzen",
       set: "Bild ändern",

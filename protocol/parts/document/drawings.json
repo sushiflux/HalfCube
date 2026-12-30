@@ -567,6 +567,64 @@
       "doc": "A symbol at the end of a line that points at a line of a view.",
       "union": { "tag": "kind", "variants": ["DrawingFrameSymbol", "DrawingDatumSymbol", "DrawingSurfaceSymbol"] }
     },
+    "DrawingSketchAnchor": {
+      "doc": "The edge or corner of the model a sketch on a view is tied to. One that is gone, or that was cut into several pieces, stays as it is and is shown as lost, like that of a dimension.",
+      "union": { "tag": "kind", "variants": ["DrawingEdgeAnchor", "DrawingVertexAnchor"] }
+    },
+    "DrawingSketchPointPlace": {
+      "doc": "Where a corner lies in the picture of the view.",
+      "fields": {
+        "kind": { "type": "string", "const": "point" },
+        "at": { "ref": "DrawingViewPoint" }
+      }
+    },
+    "DrawingSketchLinePlace": {
+      "doc": "Where a straight edge lies in the picture of the view.",
+      "fields": {
+        "kind": { "type": "string", "const": "line" },
+        "a": { "ref": "DrawingViewPoint" },
+        "b": { "ref": "DrawingViewPoint", "doc": "Another point than a (bad_document otherwise)." }
+      }
+    },
+    "DrawingSketchCirclePlace": {
+      "doc": "Where a full circle lies in the picture of the view.",
+      "fields": {
+        "kind": { "type": "string", "const": "circle" },
+        "centre": { "ref": "DrawingViewPoint" },
+        "radius": { "type": "number", "minimum": 0, "maximum": "maxProjectedReachMm", "doc": "In mm of the model; above 0 (bad_document otherwise)." }
+      }
+    },
+    "DrawingSketchArcPlace": {
+      "doc": "Where an arc lies in the picture of the view, counter-clockwise from start to end.",
+      "fields": {
+        "kind": { "type": "string", "const": "arc" },
+        "centre": { "ref": "DrawingViewPoint" },
+        "start": { "ref": "DrawingViewPoint", "doc": "Another point than centre (bad_document otherwise)." },
+        "end": { "ref": "DrawingViewPoint" }
+      }
+    },
+    "DrawingSketchPlace": {
+      "doc": "Where an edge or corner lies in the picture of a view.",
+      "union": { "tag": "kind", "variants": ["DrawingSketchPointPlace", "DrawingSketchLinePlace", "DrawingSketchCirclePlace", "DrawingSketchArcPlace"] }
+    },
+    "DrawingSketchRef": {
+      "doc": "An edge or corner of the model a sketch on a view is tied to.",
+      "fields": {
+        "id": { "type": "string", "doc": "What the constraints of the sketch call it: @edge:r1 for an edge, @vertex:r2 for a corner; r and a number, unique in the sketch (bad_document otherwise). The centre of a round edge is @center:r1." },
+        "anchor": { "ref": "DrawingSketchAnchor" },
+        "was": { "ref": "DrawingSketchPlace", "doc": "Where it lay when the sketch was last solved, every number at most maxProjectedReachMm in absolute value: a point for a corner, one of the others for an edge (bad_document otherwise). The sketch is solved again when it lies elsewhere now." }
+      }
+    },
+    "DrawingSheetSketch": {
+      "doc": "A sketch on the paper or on a view: lines, circles and arcs held by constraints and dimensions. It changes nothing in the model.",
+      "include": ["DrawingShapeFields"],
+      "fields": {
+        "view": { "type": "string", "optional": true, "doc": "Id of the view of the same sheet it lies on, not the pictorial one (bad_document otherwise): its coordinates are mm of the model in the picture of the view (x to the right, y up), and it moves and grows with it. Absent: it lies on the paper, in mm of paper from the lower left corner, y up." },
+        "sketch": { "ref": "SketchData", "doc": "At least one point, at most maxDrawingSketchGeometry points and curves and maxDrawingSketchConstraints constraints and dimensions. Only points, lines, circles, arcs and constraints: no other list, no running numbers and no formulas (bad_document otherwise). The ids are unique in the sketch only. A constraint may refer to @origin, @axisU, @axisV and to refs. Coordinates and radii on the paper are at most maxDrawingPaperMm." },
+        "showDimensions": { "type": "boolean", "const": true, "optional": true, "doc": "Its dimensions belong to the finished drawing. Absent: they are only seen while the sketch is edited." },
+        "refs": { "type": "array", "items": { "ref": "DrawingSketchRef" }, "optional": true, "doc": "What it is tied to, not empty and at most maxDrawingSketchRefs, each used by a constraint or dimension, and only with view (bad_document otherwise). Absent: it is tied to nothing." }
+      }
+    },
     "DrawingSheet": {
       "doc": "One sheet of paper of a drawing.",
       "fields": {
@@ -581,7 +639,7 @@
         "notes": { "type": "array", "items": { "type": "string" }, "doc": "Lines of text of the user above the title block, at most maxDrawingNotes of at most maxDrawingTextChars characters." },
         "name": { "type": "string", "optional": true, "doc": "What its tab says, like Drawing.name. Absent: the program names it after what it shows." },
         "target": { "ref": "DrawingTarget", "optional": true, "doc": "What this sheet shows. Absent: what the drawing shows." },
-        "list": { "type": "boolean", "const": true, "optional": true, "doc": "This is the sheet of the parts list (Drawing.parts), with as many pages of paper as it takes. It has no views, dimensions, balloons, callouts, centres, shapes, pictures, symbols, hole tables, revision marks, scale and target, and a drawing has at most one (bad_document otherwise). Absent: a sheet with views." },
+        "list": { "type": "boolean", "const": true, "optional": true, "doc": "This is the sheet of the parts list (Drawing.parts), with as many pages of paper as it takes. It has no views, dimensions, balloons, callouts, centres, shapes, pictures, symbols, hole tables, revision marks, sketches, scale and target, and a drawing has at most one (bad_document otherwise). Absent: a sheet with views." },
         "balloons": { "type": "array", "items": { "ref": "DrawingBalloon" }, "optional": true, "doc": "The numbers of the parts, not empty and at most maxDrawingBalloons. Absent: none." },
         "callouts": { "type": "array", "items": { "ref": "DrawingCallout" }, "optional": true, "doc": "Notes with a line to a place, not empty and at most maxDrawingCallouts. Absent: none." },
         "zones": { "type": "boolean", "const": true, "optional": true, "doc": "Fields with letters and numbers along the frame. Absent: none." },
@@ -590,7 +648,8 @@
         "pictures": { "type": "array", "items": { "ref": "DrawingSheetPicture" }, "optional": true, "doc": "From the back to the front, not empty and at most maxDrawingPictures. Absent: none." },
         "symbols": { "type": "array", "items": { "ref": "DrawingSymbol" }, "optional": true, "doc": "Not empty and at most maxDrawingSymbols. Absent: none." },
         "holeTables": { "type": "array", "items": { "ref": "DrawingHoleTable" }, "optional": true, "doc": "Tables of holes, not empty and at most maxDrawingHoleTables. Absent: none." },
-        "revisionMarks": { "type": "array", "items": { "ref": "DrawingRevisionMark" }, "optional": true, "doc": "From the back to the front, not empty and at most maxDrawingRevisionMarks. Absent: none." }
+        "revisionMarks": { "type": "array", "items": { "ref": "DrawingRevisionMark" }, "optional": true, "doc": "From the back to the front, not empty and at most maxDrawingRevisionMarks. Absent: none." },
+        "sketches": { "type": "array", "items": { "ref": "DrawingSheetSketch" }, "optional": true, "doc": "From the back to the front, not empty and at most maxDrawingSketches. Absent: none." }
       }
     },
     "DrawingComponentTarget": {
@@ -657,11 +716,11 @@
     "Drawing": {
       "doc": "A technical drawing of a component or a body. It holds no line and no number of the model but was (DrawingDimension); the lines come from drawing.views whenever it is shown.",
       "fields": {
-        "id": { "type": "string", "doc": "Kind letter z plus a number from the document counter nextId (z12); unique in the whole document, never reused. So are the ids of its sheets, views, dimensions, balloons, callouts, centres, shapes, pictures, symbols, hole tables, revision marks, rows of the table of changes and parts." },
+        "id": { "type": "string", "doc": "Kind letter z plus a number from the document counter nextId (z12); unique in the whole document, never reused. So are the ids of its sheets, views, dimensions, balloons, callouts, centres, shapes, pictures, symbols, hole tables, revision marks, sketches, rows of the table of changes and parts; what a sketch is made of has ids of its own." },
         "name": { "type": "string", "doc": "As the user sees it, on one line, not empty, at most 80 characters." },
         "target": { "ref": "DrawingTarget" },
         "way": { "type": "string", "enum": ["base", "chain", "table"], "doc": "How the automatic dimensions are laid out: all from the same edge, one behind the other, or as a table of the openings." },
-        "sheets": { "type": "array", "items": { "ref": "DrawingSheet" }, "doc": "From 1 to maxDrawingSheets, in the order they are counted in. The references of one sheet (every anchor, every entry of shown, omitted, sight and noGuide, every balloon, callout and symbol) are at most maxDrawingAnchors, those of the whole drawing, with whole and leftOut, at most maxDrawingReferences." },
+        "sheets": { "type": "array", "items": { "ref": "DrawingSheet" }, "doc": "From 1 to maxDrawingSheets, in the order they are counted in. The references of one sheet (every anchor, every entry of shown, omitted, sight and noGuide, every balloon, callout and symbol, every one of refs) are at most maxDrawingAnchors, those of the whole drawing, with whole and leftOut, at most maxDrawingReferences." },
         "whole": { "type": "array", "items": { "ref": "DrawingBodyRef" }, "optional": true, "doc": "The bodies no section of the drawing cuts, as the user chose them (dowels, screws, shafts), not empty; their ways count from what the drawing shows. A sheet that shows only such a body cuts it all the same. Absent: every body is cut." },
         "parts": { "type": "array", "items": { "ref": "DrawingPart" }, "optional": true, "doc": "The parts list, in the order of its rows, not empty and at most maxDrawingParts, with at most maxDrawingPartBodies bodies together. Absent: the drawing has none." },
         "leftOut": { "type": "array", "items": { "ref": "DrawingBodyRef" }, "optional": true, "doc": "The bodies the parts list leaves out, fixed when the list was made, may be empty; their ways count from what the drawing shows. Only a drawing with parts has it (bad_document otherwise). Absent: the list leaves out what every view of the first sheet with views of the whole drawing leaves out." },

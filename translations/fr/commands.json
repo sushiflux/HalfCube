@@ -333,6 +333,12 @@
         "set": "Modifier la forme",
         "delete": "Supprimer la forme"
       },
+      "sketch": {
+        "create": "Commencer une esquisse sur la feuille",
+        "edit": "Modifier l’esquisse sur la feuille",
+        "set": "Modifier les lignes de l’esquisse",
+        "delete": "Supprimer l’esquisse de la feuille"
+      },
       "picture": {
         "add": "Placer une image sur la feuille",
         "set": "Modifier l’image",

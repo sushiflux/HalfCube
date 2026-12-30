@@ -92,6 +92,51 @@ const RENDER_COMMANDS: ReadonlySet<string> = new Set([
   ...SHARED_COMMANDS,
 ]);
 
+/** The tools a sketch on a sheet of a drawing has. All of them need an open sketch, and in the drawing workspace that is always one on a sheet. */
+const SHEET_SKETCH_TOOLS: readonly string[] = [
+  "sketch.line.add",
+  "sketch.centerline.add",
+  "sketch.rectangle.add",
+  "sketch.circle.add",
+  "sketch.arc.add",
+  "sketch.point.add",
+  "sketch.trim.modify",
+  "sketch.fillet.modify",
+  "sketch.element.linetype",
+  "sketch.constraint.add",
+  "sketch.autoConstrain",
+  "sketch.dimension.add",
+  "sketch.dimension.set",
+  "sketch.remove",
+  "sketch.curveCuts",
+  "sketch.finish",
+];
+
+/** What else can be done while a sketch on a sheet is open: undo inside it, the files, and what changes nothing in the document. */
+const BESIDE_SHEET_SKETCH: ReadonlySet<string> = new Set([
+  "edit.undo",
+  "edit.redo",
+  "document.new",
+  "document.open",
+  "linkedPart.openFile",
+  "document.save",
+  "document.saveAs",
+  "export.open",
+  "export.run",
+  "view.recall",
+  "view.recallById",
+  "view.isolate",
+  "view.endIsolation",
+  "selectionSet.select",
+]);
+
+/**
+ * What a command is while a sketch on a sheet is open, in every workspace: allowed, a tool of the sketch such a sketch does not have, or something for which the sketch has to be
+ * finished first: it would change the document, and that would become part of the one undo step of the sketch.
+ */
+export const besideSheetSketch = (command: string): "allowed" | "notOnSheet" | "finishFirst" =>
+  SHEET_SKETCH_TOOLS.includes(command) || BESIDE_SHEET_SKETCH.has(command) ? "allowed" : /^sketch\..+\.(?:add|modify)$|^sketch\.(?:project|intersect)$|^sketch\.projection\./.test(command) ? "notOnSheet" : "finishFirst";
+
 /** The drawing workspace: the drawings themselves. */
 const DRAWING_COMMANDS: ReadonlySet<string> = new Set([
   "drawing.create",
@@ -168,6 +213,10 @@ const DRAWING_COMMANDS: ReadonlySet<string> = new Set([
   "drawing.shape.add",
   "drawing.shape.set",
   "drawing.shape.delete",
+  "drawing.sketch.create",
+  "drawing.sketch.edit",
+  "drawing.sketch.set",
+  "drawing.sketch.delete",
   "drawing.picture.add",
   "drawing.picture.set",
   "drawing.picture.delete",
@@ -175,6 +224,7 @@ const DRAWING_COMMANDS: ReadonlySet<string> = new Set([
   "drawing.revision.set",
   "drawing.revision.delete",
   "drawing.sheet.addExploded",
+  ...SHEET_SKETCH_TOOLS,
   ...SHARED_COMMANDS,
 ]);
 

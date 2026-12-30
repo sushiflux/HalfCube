@@ -107,7 +107,7 @@ async function edit(ctx: CommandContext, action: () => Promise<Parameters<typeof
 
 /** What reading a value needs from the document now: its unit and its names (editing: the dimension being set, so a loop is named). */
 function parseEnvOf(ctx: CommandContext, editing?: string): ParseEnv {
-  const doc = ctx.store.getSnapshot();
+  const doc = ctx.workspace.sketchStore.getSnapshot();
   const sketchId = ctx.workspace.sketch?.sketchId;
   return {
     settings: doc.settings,

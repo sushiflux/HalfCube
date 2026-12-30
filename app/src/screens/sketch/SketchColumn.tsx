@@ -12,7 +12,7 @@ import { useHostWindow } from "../../ui/host-window.tsx";
 import { ScrollArea } from "../../ui/ScrollArea.tsx";
 import { usePanelDragging } from "../main/panels/PanelDock.tsx";
 import type { SketchFullColour } from "../../viewport/sketch/types.ts";
-import type { SketchShown, SketchShownKey } from "./display-model.ts";
+import type { ShownRow, SketchShown, SketchShownKey } from "./display-model.ts";
 import { MISSING_LIST_ID, MissingChip, SketchMissing } from "./SketchMissing.tsx";
 import { SketchPalette } from "./SketchPalette.tsx";
 import { SketchPartlyFixed } from "./SketchPartlyFixed.tsx";
@@ -47,6 +47,8 @@ export interface SketchColumnProps {
   /** The display checkboxes of the palette: which are on, and the change of one. */
   shown: SketchShown;
   onShow: (key: SketchShownKey, on: boolean) => void;
+  /** The display checkboxes there are; absent: all. */
+  rows?: readonly ShownRow[] | undefined;
   onLineType: (ids: string[], type: LineType) => void;
   onFinish: () => void;
   finishing: boolean;
@@ -54,12 +56,12 @@ export interface SketchColumnProps {
   head: ReactNode;
   /**
    * "home": under the axis navigator, its bottom `bottom` px above the view's bottom edge; with `belowBadge` (the view holds the context badge) it never starts
-   * above the lower edge of a badge that wraps to many rows in a narrow view (--badge-clear). "panel": fills a panel body (the panel frame dims it while it is dragged).
+   * above the lower edge of a badge that wraps to many rows in a narrow view (--badge-clear). `top`: where it starts in a view without an axis navigator. "panel": fills a panel body (the panel frame dims it while it is dragged).
    */
-  placement: { kind: "home"; bottom: number; belowBadge?: boolean } | { kind: "panel" };
+  placement: { kind: "home"; bottom: number; belowBadge?: boolean | undefined; top?: number | undefined } | { kind: "panel" };
 }
 
-export function SketchColumn({ session, view, colour, settings, shown, onShow, onLineType, onFinish, finishing, head, placement }: SketchColumnProps) {
+export function SketchColumn({ session, view, colour, settings, shown, onShow, rows, onLineType, onFinish, finishing, head, placement }: SketchColumnProps) {
   const state = useSessionState(session);
   // At the home place the column is dimmed while the palette is dragged away (the panel frame does it elsewhere).
   const dimmed = usePanelDragging("palette") && placement.kind === "home";
@@ -92,6 +94,7 @@ export function SketchColumn({ session, view, colour, settings, shown, onShow, o
         colour={colour}
         shown={shown}
         onShow={onShow}
+        rows={rows}
         selection={state.selection}
         onLineType={onLineType}
         onFinish={onFinish}
@@ -117,7 +120,7 @@ export function SketchColumn({ session, view, colour, settings, shown, onShow, o
   return (
     <div
       className={cx("pointer-events-none absolute z-[3] flex flex-col transition-opacity", dimmed && "opacity-40")}
-      style={{ top: placement.belowBadge ? `max(${COLUMN_TOP_PX}px, var(--badge-clear, 0px))` : COLUMN_TOP_PX, right: COLUMN_RIGHT_PX, width: COLUMN_WIDTH_PX, bottom: placement.bottom }}
+      style={{ top: placement.belowBadge ? `max(${COLUMN_TOP_PX}px, var(--badge-clear, 0px))` : (placement.top ?? COLUMN_TOP_PX), right: COLUMN_RIGHT_PX, width: COLUMN_WIDTH_PX, bottom: placement.bottom }}
       data-testid="sketch-column"
       data-placement="home"
     >

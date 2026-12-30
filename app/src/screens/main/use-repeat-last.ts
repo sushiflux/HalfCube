@@ -7,6 +7,7 @@ import type { Translate } from "../../i18n/core.ts";
 import { descriptorOf } from "../../steps/registry.ts";
 import { menuIsOpen } from "../../ui/typing-target.ts";
 import type { SketchSession } from "../sketch/session.ts";
+import type { ToolId } from "../sketch/tool.ts";
 import { repeatableToolIds } from "../sketch/tools.ts";
 import { decideRepeat, focusZoneOf, isRepeatKey, peekOf, sketchIsBusy, type RepeatDecision, type RepeatMemory, type RepeatPeek, type RepeatTarget } from "./repeat-last-model.ts";
 import type { ToolbarWiring } from "./toolbar-types.ts";
@@ -26,6 +27,8 @@ export interface RepeatLastOptions {
   partBusy: boolean;
   /** The window is in a workspace without a repeat key (the animation): Space does nothing. */
   closed?: boolean | undefined;
+  /** The tools the open sketch has; absent: all. */
+  offers?: ((id: ToolId) => boolean) | undefined;
   /** The open sketch is being finished. */
   finishing: boolean;
   /** The kind of the command that is making a new step now (null: none): the last command of the part, when its kind is repeatable. */
@@ -109,7 +112,7 @@ function repeatInPart(o: RepeatLastOptions): boolean {
 /** What the repeat key decides in the open sketch now. */
 function planSketch(o: RepeatLastOptions, session: SketchSession): { decision: RepeatDecision; lastLabel: string | null } {
   const state = session.getState();
-  const targets = repeatableToolIds.map((id): RepeatTarget => ({ id, label: o.t(`sketch.tools.${id}`), unavailable: null }));
+  const targets = repeatableToolIds.filter((id) => o.offers?.(id) !== false).map((id): RepeatTarget => ({ id, label: o.t(`sketch.tools.${id}`), unavailable: null }));
   const last = o.memory.recall("sketch");
   return { decision: decideRepeat(last, sketchIsBusy(state, o.finishing), targets, state.tool), lastLabel: targets.find((target) => target.id === last)?.label ?? null };
 }

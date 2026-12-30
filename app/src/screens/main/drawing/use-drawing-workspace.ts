@@ -15,6 +15,7 @@ import { drawingRowId } from "../tree-model.ts";
 import { patchUrl, readUrlState } from "../url-state.ts";
 import type { StatusMessage } from "../use-status-line.ts";
 import type { DrawingsNodeProps } from "./drawings-node-props.ts";
+import { afterSheetSketch, finishSheetSketch } from "./sketch/finish-first.ts";
 import { drawingFailure, type DrawingFailure } from "./drawing-words.ts";
 import { focusLater } from "../../../ui/focus-later.ts";
 
@@ -127,13 +128,16 @@ export function useDrawingWorkspace({ t, model, doc, on, locked, confirm, show, 
     if (sheetId !== undefined || !on) patchUrl({ sheet: on ? sheetId! : null });
   }, [on, sheetId]);
 
+  const { workspace } = model.commands;
   const choose = useCallback(
-    (id: string | null) => {
-      setFailure(null);
-      setRemarks([]);
-      setAsked({ id, document: id === null ? null : model.document.getSnapshot().documentId });
-    },
-    [model, setRemarks],
+    (id: string | null) =>
+      // The drawing that is shown already stays with its open sketch.
+      (id !== null && workspace.sheetSketch?.place.drawing === id ? (then: () => void) => then() : (then: () => void) => afterSheetSketch(workspace, then))(() => {
+        setFailure(null);
+        setRemarks([]);
+        setAsked({ id, document: id === null ? null : model.document.getSnapshot().documentId });
+      }),
+    [model, workspace, setRemarks],
   );
 
   const words = useCallback(
@@ -147,12 +151,13 @@ export function useDrawingWorkspace({ t, model, doc, on, locked, confirm, show, 
   );
   const run = useCallback(
     async (id: string, params: Record<string, unknown>): Promise<Record<string, unknown> | null> => {
+      await finishSheetSketch(workspace);
       const answer: CommandResult = await model.commands.run(id, params, { source: "ui" });
       if (answer.ok) return (answer.result ?? {}) as Record<string, unknown>;
       show({ text: words(answer.error), tone: "warning" });
       return null;
     },
-    [model, show, words],
+    [model, workspace, show, words],
   );
 
   const creatingRef = useRef(false);
@@ -164,9 +169,9 @@ export function useDrawingWorkspace({ t, model, doc, on, locked, confirm, show, 
       setFailure(null);
       setRemarks([]);
       setPart(component);
-      void model.commands
+      void finishSheetSketch(workspace)
         // With more than one part it makes the whole set: the first sheet with numbers, the parts list and a sheet for every part.
-        .run("drawing.create", component === ROOT_COMPONENT ? { parts: true } : { component, parts: true }, { source: "ui" })
+        .then(() => model.commands.run("drawing.create", component === ROOT_COMPONENT ? { parts: true } : { component, parts: true }, { source: "ui" }))
         .then((answer: CommandResult) => {
           if (answer.ok) {
             const made = answer.result as { drawing: Drawing; tooManyParts?: boolean; numbersProblem?: string };
@@ -190,13 +195,17 @@ export function useDrawingWorkspace({ t, model, doc, on, locked, confirm, show, 
           setCreating(false);
         });
     },
-    [model, t, choose, setPart, setRemarks],
+    [model, workspace, t, choose, setPart, setRemarks],
   );
 
+  /** Another sheet waits until the open sketch of this one is finished. */
+  const showSheet = (id: string) => {
+    if (workspace.sheetSketch?.place.sheet !== id) afterSheetSketch(workspace, () => service?.showSheet(id));
+  };
   const listSheet = drawing?.sheets.find((s) => s.list === true);
   const partsList = () => {
     if (!service || !drawing) return;
-    if (listSheet) return service.showSheet(listSheet.id);
+    if (listSheet) return showSheet(listSheet.id);
     const id = drawing.id;
     void run("drawing.parts.make", { id }).then((result) => {
       if (!result) return;
@@ -325,7 +334,7 @@ export function useDrawingWorkspace({ t, model, doc, on, locked, confirm, show, 
     failure,
     remarks,
     closeRemarks: () => setRemarks([]),
-    showSheet: (id) => service?.showSheet(id),
+    showSheet,
     hasList: listSheet !== undefined,
     partsList,
     menu,

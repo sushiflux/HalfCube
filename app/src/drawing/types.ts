@@ -2,7 +2,7 @@
 // the PDF read the same scene, so they never show different things; neither measures, places or words anything itself.
 //
 // A scene is in mm of paper, x to the right and y down, from the upper left corner. It holds exact curves, not points along them.
-import type { Drawing, DrawingBodyRef, DrawingDimension, DrawingScale, DrawingSheet, DrawingTitle, DrawingView, Feature, SurfacePicture, Vec3 } from "../document/types.ts";
+import type { Drawing, DrawingBodyRef, DrawingDimension, DrawingScale, DrawingSheet, DrawingSketchRef, DrawingTitle, DrawingView, Feature, SketchData, SurfacePicture, Vec3 } from "../document/types.ts";
 import type { ProjectionMethod } from "../document/drawings.ts";
 import type { DrawingAnchorResult, DrawingFactsResult, DrawingShape, DrawingSpot, OccurrencePlace } from "../engine/generated/protocol.ts";
 import type { BalloonState, Unnumbered } from "./balloons.ts";
@@ -144,6 +144,23 @@ export type ShadeAnswer =
   | { readonly state: "ok"; readonly key: string; readonly columns: number; readonly rows: number }
   | { readonly state: "none"; readonly reason: "tooMany" | "tooLong" | "failed" };
 
+/** Why a view cannot carry a sketch: lengths in it are not those of the part, or not everywhere. */
+export type NoSketchReason = "pictorial" | "exploded" | "shortened" | "bent";
+
+/**
+ * A sketch on a view, on the part as it is. ok: it was solved with its edges and corners where they are, and holds. lost: one of them is gone, was cut into pieces or is of another form.
+ * unknown: the body of one was not built. unsolved: all are there, and the sketch cannot hold on to them where they are now.
+ */
+export interface SketchAnswer {
+  readonly state: "ok" | "lost" | "unknown" | "unsolved";
+  /** ok: solved for where the edges are now, and the stored one itself when that moves nothing. Else as it is stored. */
+  readonly sketch: SketchData;
+  /** Each where it is now; one in `gone` where it was last. */
+  readonly refs: readonly DrawingSketchRef[];
+  /** The ids of those that have no place now. */
+  readonly gone: ReadonlySet<string>;
+}
+
 /** The answers a sheet is drawn from. What is missing is still being calculated. */
 export interface SheetAnswers {
   readonly bodies: readonly ShownBody[];
@@ -176,6 +193,8 @@ export interface SheetAnswers {
   readonly holeTables?: ReadonlyMap<string, HoleTableAnswers>;
   /** Of the sections with a bend, by the id of the view; `views` has the lines of both parts together. */
   readonly bends?: ReadonlyMap<string, BentJoin>;
+  /** What the sketches on views are now, by their ids. One without an answer is still being calculated, and lies where it was last. */
+  readonly sketches?: ReadonlyMap<string, SketchAnswer>;
   /** Of the filled views, by their ids. One without an answer is drawn with its lines alone, as while those are old. */
   readonly shades?: ReadonlyMap<string, ShadeAnswer>;
 }
@@ -320,6 +339,11 @@ export type SceneOwner =
   | { readonly kind: "guide"; readonly view: string; readonly bodies: readonly DrawingBodyRef[] }
   /** What the user drew or put on the sheet: a centre line, a shape, a picture. */
   | { readonly kind: "centre" | "shape" | "picture"; readonly id: string }
+  /**
+   * A sketch on the sheet. `dimension`: the mark is of one of its dimensions, with its id within the sketch. `lost`: what it is tied to cannot be trusted any more, so it is
+   * seen on the screen where it lay last, and never on paper.
+   */
+  | { readonly kind: "sheetSketch"; readonly id: string; readonly dimension?: string; readonly lost?: true }
   /** A table of holes; `number`: of one row, or the number at its hole. */
   | { readonly kind: "holeTable"; readonly id: string; readonly number?: number }
   /** A sign at a place that was changed. */
@@ -432,6 +456,13 @@ export type SheetWarning =
   | { readonly kind: "notExploded"; readonly view: string }
   /** What a centre line belongs to is gone, or it has no centre line in this view any more (`refusal`), or its body is not built. */
   | { readonly kind: "centreLost" | "centreUnknown"; readonly centre: string; readonly refusal?: CentreRefusal }
+  /**
+   * A sketch on a view that is not on paper: something it is tied to is gone, was cut into pieces or has another form (sketchLost), its body is not built (sketchUnknown),
+   * or the sketch cannot be solved with the edges where they are now (sketchUnsolved). It is seen on the screen where it lay last.
+   */
+  | { readonly kind: "sketchLost" | "sketchUnknown" | "sketchUnsolved"; readonly sketch: string; readonly view: string }
+  /** The view was changed so that it cannot carry its sketch any more, which is not drawn at all. */
+  | { readonly kind: "sketchNoView"; readonly sketch: string; readonly view: string; readonly reason: NoSketchReason }
   /** Openings of the body that no dimension is attached to; with `missing`, one that is dimensioned but whose depth is said nowhere on the sheet. */
   | { readonly kind: "openingWithoutDimension"; readonly face: string; readonly edges: readonly string[]; readonly missing?: "depth" }
   /** Texts or lines of dimensions that lie on each other. One alone: the number of an ordinate dimension and the 0 of its set, which belongs to it. */

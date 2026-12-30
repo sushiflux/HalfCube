@@ -71,6 +71,12 @@ const texts: CommandTexts<"drawing"> = {
       set: "Change shape",
       delete: "Delete shape",
     },
+    sketch: {
+      create: "Start sketch on the sheet",
+      edit: "Edit sketch on the sheet",
+      set: "Change the lines of the sketch",
+      delete: "Delete sketch on the sheet",
+    },
     picture: {
       add: "Place picture on the sheet",
       set: "Change picture",

@@ -213,7 +213,9 @@
         "tooManyHoleTables": "Su un foglio non stanno altre tabelle fori.",
         "tooManyHoles": "Al massimo {limit} fori alla volta.",
         "tooManyRevisionMarks": "Al massimo {limit} simboli di revisione su un foglio.",
-        "noRevision": "Inserisci prima una voce nella tabella revisioni. Il simbolo mostra la sua lettera."
+        "noRevision": "Inserisci prima una voce nella tabella revisioni. Il simbolo mostra la sua lettera.",
+        "tooManySketches": "Al massimo {limit} schizzi su un foglio. Eliminane prima uno.",
+        "sketchTool": "Uno schizzo sul foglio non ha questo strumento."
       }
     }
   }

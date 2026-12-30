@@ -49,6 +49,7 @@ import { SurroundingsPictures } from "../surroundings/pictures.ts";
 import { ModelMeshes, projectSizeLimit } from "./meshes.ts";
 import { ModelSync } from "./model-sync.ts";
 import { isNamedBy } from "./reference-names.ts";
+import { openSheetSketch, type OpenSheetSketch, type SheetSketchPlace } from "./sheet-sketch.ts";
 import { SketchEditorImpl, type ProjectionHost } from "./sketch-editor.ts";
 import { SketchPlaneError, sketchNeedsEngineState, sketchPlaneState, solvePlaneOf, type SketchPlaneState, type SolvePlane } from "./sketch-frames.ts";
 import { solveSketchProfiles } from "./sketch-profiles.ts";
@@ -220,6 +221,17 @@ export class HalfCubeModelImpl implements HalfCubeModel {
   async editSketch(featureId: string): Promise<SketchEditor> {
     if (!sketchFeature(this.document.getSnapshot(), featureId)) throw new Error(`The document has no sketch "${featureId}".`);
     return this.openEditor(featureId);
+  }
+
+  async openSheetSketch(at: SheetSketchPlace): Promise<OpenSheetSketch | null> {
+    const doc = this.document.getSnapshot(), drawing = doc.drawings?.find((d) => d.id === at.drawing), sheet = drawing?.sheets.find((s) => s.id === at.sheet);
+    // A sheet gives its sketches no names; the notice of a long solve counts them like those of the timeline.
+    const sketches = sheet?.sketches ?? [], place = sketches.findIndex((x) => x.id === at.id), stored = sketches[place];
+    const name = this.opts.names.sketch((place < 0 ? sketches.length : place) + 1), view = stored ? stored.view : at.view;
+    if (view === undefined || !drawing || !sheet) return openSheetSketch(this.document, this.link, at, { name });
+    const ground = await this.drawings.measureSketchGround(drawing, sheet, view, stored);
+    // What was measured belongs to the document it was measured in.
+    return this.document.getSnapshot() === doc ? openSheetSketch(this.document, this.link, at, { name, ...ground }) : null;
   }
 
   setSketchPlane(featureId: string, plane: OriginPlane | SketchPlaneChoice): EditOutcome {

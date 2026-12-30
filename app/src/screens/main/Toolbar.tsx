@@ -339,18 +339,20 @@ export function Toolbar({ tab, wiring, onFinishSketch, finishing, sketchTools, o
   const workspace = wiring.workspace ?? "design";
   // The animation, the render and the drawing workspace have one tab each.
   const single = workspace === "design" ? null : workspace;
-  const own = single ? layoutGroups(single, toolViews(single, { ...wiring, t })) : sketching ? null : bodyGroups({ ...wiring, t });
+  // A sketch on a sheet: its tab stands beside the one of the sheet, as it stands beside "Körper" in the design workspace.
+  const sheetSketch = sketching && single === "drawing";
+  const own = sheetSketch ? null : single ? layoutGroups(single, toolViews(single, { ...wiring, t })) : sketching ? null : bodyGroups({ ...wiring, t });
   const groups = useToolbarFit(row, own, (group) => t(group.labelKey));
   // The other workspaces have their one tab; the design workspace the body tab and, while a sketch is open, the sketch tab.
-  const tabs: readonly ToolbarTab[] = single ? [single] : sketching ? ["body", "sketch"] : ["body"];
+  const tabs: readonly ToolbarTab[] = sheetSketch ? ["drawing", "sketch"] : single ? [single] : sketching ? ["body", "sketch"] : ["body"];
   const tabName: Record<ToolbarTab, string> = { body: t("main.toolbar.tabBody"), sketch: t("main.toolbar.tabSketch"), animation: t("main.workspace.tabMove"), render: t("main.render.tab"), drawing: t("main.drawingWorkspace.tab") };
   return (
     <section aria-label={t("main.toolbar.label")} className="flex-none bg-surface" data-testid="toolbar">
       <div className="flex h-7 items-stretch gap-2 px-3" data-testid="toolbar-tab-row">
         <div role="tablist" aria-label={t("main.toolbar.tabs")} className="flex min-w-0 items-stretch gap-0.5">
           {tabs.map((id) => {
-            const active = single !== null || tab === id;
-            const blocked = id === "body" && sketching;
+            const active = sheetSketch ? id === "sketch" : single !== null || tab === id;
+            const blocked = id !== "sketch" && sketching;
             return (
               <Tip key={id} label={blocked ? t("main.toolbar.finishFirst") : ""} align="start" fixed>
                 <button

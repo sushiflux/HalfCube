@@ -10068,7 +10068,7 @@ You drag the words and the end of the line separately. The end stays on its line
 
 ### 15.8.2 Drawing by hand: lines, centre lines and pictures
 
-Under **Draw** you add things to the sheet by hand (Figure 270<!--abb:zeichnung-von-hand-->). What you draw here does not hang on the part. It does not change when you change the part.
+Under **Draw** you add things to the sheet by hand (Figure 270<!--abb:zeichnung-von-hand-->). What you draw here does not hang on the part. It does not change when you change the part. If a shape has to be exact or follow the part, use a sketch on the sheet (see section 15.8.4).
 
 ![Lines and a centre line by hand](bilder/zeichnung-von-hand.png)
 
@@ -10128,6 +10128,89 @@ These signs tell the workshop how exact a face has to be. You only need them for
 - **Surface:** choose the **Process** (**any**, **material removed** or **no removal**), under **States** **Ra**, **Rz** or **free text**, and the **Roughness in µm**. Under **Form of the sign** choose **ISO 21920-1** or the **older form**.
 
 You can drag the sign and the end of its line. If the line is gone, click **Attach again**. Until then the sign is not printed. If the line has changed, check it and click **Confirm**. If a datum is missing or a letter is used twice, HalfCube says so. A sheet holds at most 200 such signs.
+
+### 15.8.4 Sketching on the sheet
+
+A **sketch on the sheet** is a small sketch right on the drawing. You draw as in any sketch (see chapters 4 and 5): with snap points, **constraints** (rules such as “horizontal” or “parallel”) and dimensions. Use it to add, for example, a fitting, a cutting mark or a helper figure. The sketch never changes the part.
+
+**Lines by hand or a sketch?**
+
+- **Line, rectangle, circle** (see section 15.8.2) are for the quick line. They stay where you put them.
+- The **sketch** is for shapes that have to be exact. It has dimensions and rules, and on a view it follows the part.
+
+#### Starting a sketch
+
+1. Click **Draw** and then **Sketch**.
+2. Move the mouse over the sheet. A frame with a name shows where the sketch would go.
+3. Click a view. The sketch is then attached to this view.
+4. Or click beside it. The sketch then lies on the paper.
+
+With the keyboard you choose the view or the paper with the arrow keys and begin with Enter.
+
+| Where the sketch lies | What the dimensions mean | What happens to it |
+|---|---|---|
+| **On a view** | Lengths on the part | It moves when you move the view, and grows with the scale. |
+| **On the paper** | Lengths on the paper | It stays at its place on the sheet. |
+
+Not every view can carry a sketch. These include the pictorial and the exploded view (also a detail of one), a shortened view and a section with a bend. There a length in the sketch would not be the length on the part. If you click there, HalfCube gives the reason and the sketch goes on the paper. The page with the cut list has no sketches.
+
+#### Drawing
+
+The tabs **Sheet** and **Sketch** are at the top, and the sketch palette floats at the sheet. The sketch is always shown light, also in the dark design. The rest of the sheet is pale and cannot be clicked.
+
+These tools are there:
+
+- **Line**, **Centre line**, **Rectangle**, **Circle**, **Arc** (by 3 points or around the centre) and **Point**
+- **Fillet** and **Trim** (see chapter 6)
+- **Dimension** and the **constraints**, also “Add constraints automatically”
+
+Other tools, for example polygons, splines, text, patterns or offset, are not available here. Values are plain numbers. Formulas and parameter names are not possible.
+
+#### Using the edges of the view
+
+In a sketch on a view you can refer to its straight edges, circles, arcs and corners. Simply click them when you set a constraint or a dimension, or snap to them while drawing. Hidden lines, cut edges, outlines of round faces and ellipses are not offered. If the view has more than 2000 edges and corners, no new ones are offered. HalfCube says so.
+
+#### Finishing and opening again
+
+1. Click **Finish sketch**, at the top right or in the palette.
+2. One click on the finished sketch selects it. A small bar appears.
+3. A double-click or **Edit** opens it again.
+
+Adding constraints automatically on finishing works as in any sketch, if you have switched it on. If you change the sheet, the drawing or the workspace, HalfCube finishes the sketch first.
+
+#### Look and printing the dimensions
+
+The bar of the selected sketch has three check boxes and the bin. They always apply to the whole sketch.
+
+| Entry | Effect | At the start |
+|---|---|---|
+| **Wide** | Lines as wide as a visible edge | off (thin) |
+| **Dashed** | Dashed lines | off (full) |
+| **Print dimensions** | The dimensions of the sketch stand on the sheet and in what is printed | off |
+
+A dimension in a sketch only determines the sketch. It does not change the part and has no tolerance. For dimensions of the part use the **Dimension** tool (see section 15.6). If a dimension contradicts the sketch, you can create it as a **reference dimension** as in any sketch (a dimension in brackets that only shows a value).
+
+**Construction lines**, single points and the signs of constraints are never printed. A sketch of construction lines or points only is shown pale on the screen.
+
+#### When the part changes
+
+A sketch on a view stays with the part. If it is attached to an edge, HalfCube calculates it again when the sheet is shown. If the edge is gone, was split or has another form (a circle became an arc), then:
+
+- the sketch turns red and stays where it was last,
+- it is not printed,
+- HalfCube **never** silently attaches it to another edge.
+
+Open the sketch, delete the constraint or dimension concerned and set it again. If the edge comes back, the sketch is valid again. An edge that a section hides or takes away does not count as lost.
+
+#### Deleting and Undo
+
+- To delete, select the sketch and click the bin or press **Del**. If you delete the view, its sketch goes with it.
+- While the sketch is open, **Undo** goes back step by step, at most to the moment you opened it.
+- After finishing, everything you did in that session is **one** step.
+
+#### Limits
+
+A sheet holds at most 20 sketches. A sketch holds at most 400 points, lines, circles and arcs together and 1000 constraints and dimensions, and is attached to at most 200 edges and corners. On the paper it reaches at most 2000 mm. Many arcs that are joined to each other are calculated noticeably slower than lines.
 
 ## 15.9 Title block, name and logo
 
@@ -10349,6 +10432,8 @@ If something on the sheet is not quite right, “1 note” or “2 notes” appe
 | A broken-out section hits nothing, overlaps or has no depth | Draw it again or change the depth. |
 | A slanted face or a centre line has lost its place | Delete it and set it again. |
 | A sign is not printed | Click it and attach it again, or set the missing dimension (see section 15.8.3). |
+| A sketch is red or is not printed | Open it and set the link again, or repair the body in the model (see section 15.8.4). |
+| A view can no longer carry a sketch | Show the view whole or straight again. The sketch is still there. |
 | Failed steps | Fix the error in the model. |
 | Dimensions lie on each other | Choose a larger paper or a smaller scale, or drag the dimensions apart. |
 | Not everything fits on the sheet | Choose a larger paper or a smaller scale. |
@@ -10389,7 +10474,8 @@ Every change on the sheet is one step for Undo. Drawings are part of the project
 - Mirrored parts count as different parts. Equal shapes that are built differently can also be listed apart.
 - Only you choose which parts are not cut. HalfCube does not recognise screws or dowels.
 - Thickness with one click works only on a flat face seen straight from the front.
-- What you draw by hand does not follow the part. There is no arrow shape.
+- Lines, rectangles and circles drawn by hand do not follow the part. There is no arrow shape.
+- A sketch on the sheet has only lines, circles, arcs and points, no formulas, and never changes the part.
 - A section has at most one bend, and a straight section cannot get one later. No dimension reaches over the bend.
 - At a section with a bend, half section, step, shortening, detail and hole table are not possible. Your own centre lines only go before the bend.
 - Shading works only for the pictorial and the exploded view. Transparent parts are drawn opaque, only the base colour counts, and DXF has no fill.

@@ -57,7 +57,7 @@ const REFUSED_TEXT = {
   nothing_to_shorten: "nothingToShorten",
   no_letter: "noLetter",
 } as const;
-const TOO_MANY_TEXT = { drawings: "tooManyDrawings", sheets: "tooManySheets", parts: "tooManyParts", brokenOuts: "tooManyBrokenOuts", revisions: "tooManyRevisions", holeTables: "tooManyHoleTables", holes: "tooManyHoles", revisionMarks: "tooManyRevisionMarks" } as const;
+const TOO_MANY_TEXT = { drawings: "tooManyDrawings", sheets: "tooManySheets", parts: "tooManyParts", brokenOuts: "tooManyBrokenOuts", revisions: "tooManyRevisions", holeTables: "tooManyHoleTables", holes: "tooManyHoles", revisionMarks: "tooManyRevisionMarks", sketches: "tooManySketches" } as const;
 
 const REFUSED_LOG = {
   last_sheet: "A drawing keeps at least one sheet.",
@@ -369,7 +369,7 @@ export function looksOf(sheet: DrawingSheet, id: string): MeasuredView {
  * `dimensions`: those that are to be measured on it.
  */
 export async function picturedView(service: DrawingService, drawing: Drawing, sheet: DrawingSheet, view: DrawingView, dimensions: DrawingDimension[] = []): Promise<{ frame: ViewFrame; scene: SheetScene; input: SheetInput }> {
-  const { balloons: _balloons, callouts: _callouts, centres: _centres, shapes: _shapes, pictures: _pictures, symbols: _symbols, holeTables: _holeTables, revisionMarks: _revisionMarks, ...rest } = sheet;
+  const { balloons: _balloons, callouts: _callouts, centres: _centres, shapes: _shapes, pictures: _pictures, symbols: _symbols, holeTables: _holeTables, revisionMarks: _revisionMarks, sketches: _sketches, ...rest } = sheet;
   const only: DrawingSheet = { ...rest, views: sheet.views.filter((v) => isPlainView(v) || v.id === view.id || v.id === view.from), dimensions };
   try {
     const { input, pages } = await service.sheetAhead(drawing, only);

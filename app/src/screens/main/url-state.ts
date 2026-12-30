@@ -1,5 +1,5 @@
 // What the URL remembers, so a reload (F5) keeps the user exactly where they were: past the welcome screen (`screen=main`),
-// the workspace (`workspace=animation|render|drawing`, the open drawing `drawing=z12` with its shown sheet `sheet=z13`) and in the render workspace the tab beside the model (`beside=surfaces|film`; absent: the light), what its button makes (`make=turntable|animation`; absent: a picture), where surfaces are looked for (`surfaces=net`; absent: on this computer; never what was searched for), the open sketch (`sketch=f1`), the open settings dialog with its tab (`settings=display|lines|view|graphics|navigation|sketch|keys|updates`, `lines` being the
+// the workspace (`workspace=animation|render|drawing`, the open drawing `drawing=z12` with its shown sheet `sheet=z13`) and in the render workspace the tab beside the model (`beside=surfaces|film`; absent: the light), what its button makes (`make=turntable|animation`; absent: a picture), where surfaces are looked for (`surfaces=net`; absent: on this computer; never what was searched for), the open sketch (`sketch=f1`; one on a sheet `sketch=z20`), the open settings dialog with its tab (`settings=display|lines|view|graphics|navigation|sketch|keys|updates`, `lines` being the
 // page "Darstellung → Linien", with the chosen line type `line=bodyEdge`) and the open "About
 // HalfCube" view with its tab and chosen component (`about=info|licenses`, `item=occt`), the update views (`update=window|restart|error`)
 // the parameter dialog (`parameters=1`), the manual panel beside the view with its section (`help=s-4-6`), "Was ist neu" (`news=1`), "Alle Änderungen" (`changes=app|update`), the feature overview "Was kann HalfCube?" with its chosen area (`features=sketch|body|view|ui|install|general`), and the open edit of a saved view in the tree
@@ -57,7 +57,7 @@ export interface UrlState {
   make?: "turntable" | "animation";
   /** The list of surfaces shows those from the net (absent: those on this computer). Nothing is searched for by itself. */
   surfaces?: "net";
-  /** Id of the sketch step being edited. */
+  /** Id of the sketch step being edited, or of the open sketch on a sheet. */
   sketch?: string;
   settings?: SettingsTab;
   /** The line type chosen on the page "Darstellung → Linien" (checked against the list of line types by the page); only meaningful with settings=lines. */
@@ -88,7 +88,7 @@ export interface UrlState {
 
 export type UrlPatch = { [K in keyof UrlState]?: UrlState[K] | null };
 
-const sketchIdPattern = /^f(?:[a-y]+z)*[1-9]\d*$/;
+const sketchIdPattern = /^[fz](?:[a-y]+z)*[1-9]\d*$/;
 const drawingIdPattern = /^z(?:[a-y]+z)*[1-9]\d*$/;
 const itemIdPattern = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const viewIdPattern = /^v[1-9]\d*$/;

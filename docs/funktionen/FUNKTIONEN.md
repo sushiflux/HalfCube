@@ -337,6 +337,7 @@ Körper erstellen, Konstruktion, Zeitleiste, Zeichnungen
   - Änderungsmarken – Ein Dreieck mit dem Buchstaben einer Zeile der Änderungstabelle neben die geänderte Stelle setzen, ziehen, auf eine andere Zeile umstellen oder löschen.
   - Vorlage für neue Zeichnungen – Im Menü „Papier“ das Blatt merken: Papier, Felder, Art der Bemaßung, Toleranz, Kanten, Masse und Notizen. Neue Zeichnungen beginnen damit; „Vorlage vergessen“ steht dort und in den Einstellungen.
   - Von Hand: Linien, Mittellinien, Bilder – Linie, Rechteck, Kreis, Mittellinie und Bild (Datei oder gerendertes Bild). Sie folgen dem Teil nicht.
+  - Skizze auf dem Blatt – Skizzieren mit Linie, Mittellinie, Rechteck, Kreis, Bogen, Punkt, Abrunden, Stutzen, Maßen und Abhängigkeiten, auf dem Papier oder an einer Ansicht mit ihren Kanten. Breit, gestrichelt und Maße mitdrucken je Skizze. Fehlt eine Kante, wird die Skizze rot und nicht gedruckt.
   - Form und Lage, Bezug, Oberfläche – Toleranzrahmen mit 14 Zeichen, Bezugsbuchstaben und Oberflächenzeichen mit Rauheit.
 - Zeitleiste – Merkt sich jeden Schritt, alles bleibt änderbar. Ändert sich eine Skizze, rechnet sich der Körper neu.
   - Schritte als Symbolreihe – Ein Plus an der Skizze zeigt die Schritte darin (Linien, Rechtecke, Kreise, Bögen, Polygone, Langlöcher, Ellipsen, Splines, Text, Spiegelungen, Anordnungen und die übrigen Formen, dazu Maße und Abhängigkeiten). Wahl in den Einstellungen unter „Darstellung“: nur Symbole oder Symbole mit Namen (Standard: nur Symbole).

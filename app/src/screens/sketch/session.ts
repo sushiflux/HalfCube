@@ -55,6 +55,12 @@ export interface SessionDeps {
   onLocked?: (reason: string) => void;
   /** The bodies of the 3D view for the projection tools (project/body-pick.ts); absent: they cannot pick. */
   bodies?: BodyPicker;
+  /** The tools this sketch has; absent: all. Another one is never started. */
+  offers?: (id: ToolId) => boolean;
+  /** A tool was asked for (by its key) that this sketch does not have. */
+  onNotOffered?: () => void;
+  /** False: values are numbers only, so nothing is said about how a formula begins and a letter never begins one. */
+  formulas?: boolean;
 }
 
 export interface TypedFieldState {
@@ -517,6 +523,10 @@ export class SketchSession {
     const locked = lockedReason("sketchTool", id);
     if (locked !== undefined) {
       this.deps.onLocked?.(locked);
+      return;
+    }
+    if (this.deps.offers?.(id) === false) {
+      this.deps.onNotOffered?.();
       return;
     }
     this.dropWaiting();
@@ -1000,7 +1010,7 @@ export class SketchSession {
     if (event.key === "Enter") return this.finishTool();
     if (startsTyping(event.key) && this.typeStart(event.key)) return true;
     if (event.key === "Tab" && !event.shift && this.selectNextField()) return true;
-    const formula = startsFormula(event.key);
+    const formula = this.deps.formulas !== false && startsFormula(event.key);
     if (formula && this.tool.typed?.picked && this.typeStart(event.key)) return true;
     if (this.toolKey(event)) return true;
     // A letter that does nothing here was surely meant for the value field: say how a formula begins instead of dropping it without a word.

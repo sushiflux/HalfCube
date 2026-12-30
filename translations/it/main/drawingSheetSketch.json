@@ -1,0 +1,44 @@
+{
+  "main": {
+    "drawingSheetSketch": {
+      "name": "Schizzo {number}",
+      "menu": "Schizzo",
+      "menuNote": "Fai clic su una vista o accanto",
+      "badge": "Schizzo in modifica",
+      "place": {
+        "view": "su: {view}",
+        "section": "su: {view}",
+        "paper": "sul foglio",
+        "viewTag": "Su: {view}",
+        "sectionTag": "Su: {view}",
+        "paperTag": "Sul foglio"
+      },
+      "pick": {
+        "hint": "Fai clic su una vista, o accanto sul foglio",
+        "canvas": "Dove va lo schizzo? Le frecce scelgono una vista o il foglio, Invio inizia.",
+        "pictorial": "«{view}» mostra la parte in obliquo. Lo schizzo va sul foglio.",
+        "exploded": "«{view}» mostra le parti separate. Lo schizzo va sul foglio.",
+        "shortened": "«{view}» tralascia un pezzo. Lo schizzo va sul foglio.",
+        "bent": "«{view}» segue una linea di sezione spezzata. Lo schizzo va sul foglio."
+      },
+      "thing": "{name}. Invio lo seleziona, di nuovo Invio lo apre.",
+      "bar": {
+        "edit": "Modifica",
+        "wide": "Spessa",
+        "dashed": "Tratteggiata",
+        "showDimensions": "Stampa le quote",
+        "delete": "Elimina schizzo"
+      },
+      "undrawn": "Quote senza lunghezza, non disegnate: {count}",
+      "fullWhy": "Tutte le linee sono definite.",
+      "helpersOnly": "Solo linee di costruzione o punti, non viene stampato",
+      "table": "Tavolo da disegno con uno schizzo aperto. Le frecce muovono il puntatore, con Maiusc più lontano, Invio fa clic lì. Più e meno fanno lo zoom, 0 mostra tutto il foglio.",
+      "notices": {
+        "lost": "{view}: uno spigolo a cui è agganciato uno schizzo non esiste più. Lo schizzo è rosso e non viene stampato.",
+        "unknown": "{view}: il corpo di uno schizzo al momento non è calcolato. Lo schizzo non viene stampato.",
+        "unsolved": "{view}: uno schizzo non corrisponde più agli spigoli a cui è agganciato. È rosso e non viene stampato.",
+        "noView": "{view}: questa vista non può più portare uno schizzo. Lo schizzo c'è ancora, ma non viene disegnato."
+      }
+    }
+  }
+}

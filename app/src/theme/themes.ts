@@ -275,6 +275,9 @@ export interface Theme {
   tokens: Record<Mode, ColourTokens>;
 }
 
+/** The paper of a drawing sheet on the screen: white in every theme, like the print. */
+export const paperColour = "#ffffff";
+
 /** Fixed brand colours of the wordmark: independent of the theme, they only follow light or dark. */
 export const wordmarkColours: Record<Mode, { half: string; cube: string }> = {
   light: { half: "#16476e", cube: "#1f75ae" },

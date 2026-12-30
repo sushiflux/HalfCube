@@ -65,6 +65,8 @@ const LENGTH_VALUES: Readonly<Partial<Record<Problem["code"], readonly string[]>
 /** Problem values that count things and are shown as whole numbers, per problem code (thread_too_long: the turns a modelled thread would have). */
 const COUNT_VALUES: Readonly<Partial<Record<Problem["code"], readonly string[]>>> = {
   thread_too_long: ["turns"],
+  // sketch_unsupported of a sketch on a sheet: what it would have and how much is allowed.
+  sketch_unsupported: ["sheetElements", "sheetConstraints", "allowed"],
   // kernel_failed of a mesh step: the triangles there would be and how many are allowed.
   kernel_failed: ["meshTriangles", "allowed"],
   // chamfer_chain_shared: the numbers of the two sets, as the dialog counts them.

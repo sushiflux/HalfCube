@@ -13,7 +13,7 @@
 import type { JointFrames } from "../assembly/joint-frames.ts";
 import { anchorsOfHoleTable, anchorsOfView, drawingById, isPlainView, projectionOf, targetOfSheet, type PlainViewKind } from "../document/drawings.ts";
 import type { DocumentStore } from "../document/store.ts";
-import type { Drawing, DrawingAnchor, DrawingBodyRef, DrawingDimension, DrawingExplode, DrawingSheet, DrawingTarget, HalfCubeDocument, Vec3 } from "../document/types.ts";
+import type { Drawing, DrawingAnchor, DrawingBodyRef, DrawingDimension, DrawingExplode, DrawingSheet, DrawingSheetSketch, DrawingSketchRef, DrawingTarget, HalfCubeDocument, SketchData, Vec3 } from "../document/types.ts";
 import type { CommandInput, Reply } from "../engine/client.ts";
 import { EngineCommandError, EngineCrashedError, EngineRefusedError, isCancelled, isUserCancelled } from "../engine/errors.ts";
 import { MAX_DRAWING_ANCHORS, MAX_DRAWING_BALLOONS, type DrawingAnchorRequest, type DrawingAnchorResult, type DrawingBox, type DrawingFactsResult, type DrawingRangeShape, type DrawingShape, type DrawingSpot } from "../engine/generated/protocol.ts";
@@ -21,9 +21,11 @@ import { catalogues, catalogueOf, formatMessage, loadCatalogue, lookup, type Tra
 import { offeredLanguages, type Language } from "../i18n/registry.ts";
 import { partTexts } from "../model/drawing-edit.ts";
 import type { AnalysisService } from "../model/analysis-service.ts";
-import { MODEL_STALL_TIMEOUT_MS, type EngineLink } from "../model/engine-link.ts";
+import { MODEL_STALL_TIMEOUT_MS, SKETCH_SOLVE_TIMEOUT_MS, type EngineLink } from "../model/engine-link.ts";
 import { sameModelInput, type ModelSync } from "../model/model-sync.ts";
 import type { ModelView } from "../model/editors.ts";
+import { applySolved } from "../model/sketch-view.ts";
+import { projectedOfRefs } from "../document/drawing-sketch.ts";
 import { boxOf } from "./auto.ts";
 import { isInArm, joinBent, linesOfArm } from "./bend.ts";
 import { cutFacesOf, linesAmong, readSection, readViews, type SectionLines, type ViewLines } from "./curves.ts";
@@ -38,7 +40,8 @@ import { sheetMass } from "./mass.ts";
 import type { HoleSource } from "./full-hole.ts";
 import { anchorKey, builtKey, describeBodies, extentFrom, factsKey, groupKey, holdAnswers, needsOf, partsAsk, shownIn, spotKey, targetNow, threadsShown, type ExplodedParts, type LineAsk, type PartsAsk, type SheetNeeds, type SpotAsk } from "./needs.ts";
 import { axisSpot, thicknessSpot } from "./face-spot.ts";
-import { pictureOf } from "./frames.ts";
+import { frameOf, pictureOf } from "./frames.ts";
+import { namedRefs, offeredRefs, solveKey, unlessMoved } from "./by-hand/sketch-refs.ts";
 import { isLeftOut, piecesOf } from "./shorten.ts";
 import { threadsOnSheet, type SheetThread } from "./threads.ts";
 import { equalBodies, listRows, type EqualBody, type PartBody } from "./parts.ts";
@@ -48,8 +51,8 @@ import { buildPages, omittedEntries, sheetScale } from "./scene.ts";
 import type { SectionRequest } from "./section.ts";
 import { planShades, type ShadePlanned, type ShadeViewInput } from "./shade/plan.ts";
 import { ShadeStore } from "./shade/store.ts";
-import { engineBodies, entriesAmong, placesAmong, shownEntries, singleBody, type ShownEntry } from "./shown.ts";
-import type { AnchorAnswers, BentJoin, HoleTableAnswers, MeasureText, ShadeAnswer, ShadePicture, SheetAnswers, SheetInput, SheetParts, SheetScene, SheetWords } from "./types.ts";
+import { engineBodies, entriesAmong, leftOutRefs, placesAmong, shownEntries, singleBody, type ShownEntry } from "./shown.ts";
+import type { AnchorAnswers, BentJoin, HoleTableAnswers, MeasureText, ShadeAnswer, ShadePicture, SheetAnswers, SheetInput, SheetParts, SheetScene, SheetWords, SketchAnswer } from "./types.ts";
 import { basisOfView } from "./view-basis.ts";
 import { basisOf, toView, type MeasuredView, type ThicknessRefusal, type ViewBasis, type ViewKind, type ViewPoint } from "./viewspace.ts";
 import { listWords, sheetWords } from "./words.ts";
@@ -74,6 +77,10 @@ export const MOST_FACTS = 100;
 export const MOST_HELD_SHADES = 512 * 1024 * 1024;
 /** Above this, failures of states that are not shown any more are forgotten. Those of the shown one stay, else they would be asked again and again. */
 const MOST_FAILURES = 1000;
+/** Solved sketches are kept, so many of them; a sheet has far fewer. */
+const MOST_SOLVED = 1000;
+/** A sketch on a view can hold on to so many edges and corners at most; in a view with more none are offered. */
+export const MOST_OFFERED_REFS = 2000;
 type SpottedDimension = Pick<DrawingDimension, "kind" | "view" | "a" | "b" | "arm">;
 /** So many places on faces are kept; above it they are looked for again. */
 const MOST_FACE_SPOTS = 1000;
@@ -154,6 +161,16 @@ export interface DrawingState {
   readonly problem: DrawingProblem | null;
 }
 
+/** A view as a sketch on it is opened. */
+export interface SketchGround {
+  /** The edges and corners of the view the sketch can hold on to, besides those it is tied to. */
+  readonly edges: readonly DrawingSketchRef[];
+  /** There are this many, too many to offer any. */
+  readonly edgesLeftOut?: number;
+  /** The sketch as it lies on the part now; absent for a new one. */
+  readonly now?: SketchAnswer;
+}
+
 export interface DrawingTexts {
   getState(): { readonly t: Translate; readonly language: Language; readonly decimalComma: boolean };
   subscribe(listener: () => void): () => void;
@@ -227,6 +244,7 @@ const MOST_EXPLODED = 12;
 
 const allKeys = (needs: SheetNeeds): string[] => [
   ...needs.anchors.keys(),
+  ...needs.solves.keys(),
   ...needs.built.keys(),
   ...(needs.facts ? [factsKey(needs.facts.meshKey)] : []),
   ...(needs.parts?.ids.length ? [needs.parts.key] : []),
@@ -287,6 +305,8 @@ export class DrawingService {
   private readonly facts = new Map<string, DrawingFactsResult | null>();
   private readonly parts = new Map<string, ReadonlyMap<string, EqualBody>>();
   private readonly spots = new Map<string, DrawingSpot>();
+  /** Sketches on views solved for where their edges are now, by solveKey. null: it cannot be. */
+  private readonly solved = new Map<string, SketchData | null>();
   /** The size at which a full cache is searched for old answers again (makeRoom). */
   private readonly faceSpots = new Map<string, ViewPoint | null>();
   /** The same for a thickness in a view that is cut open, whose place keeps off the cut faces: kept with these. */
@@ -303,6 +323,8 @@ export class DrawingService {
   private lastOf = "";
   private readonly lastLines = new Map<string, { readonly lines: ViewLines | SectionLines; readonly join: BentJoin | undefined }>();
   private readonly lastAnchors = new Map<string, DrawingAnchorResult>();
+  /** By the id of the sketch; `of`: the sketch as it was stored then. */
+  private readonly lastSketches = new Map<string, { readonly of: SketchData; readonly answer: SketchAnswer }>();
   private lastFacts: { body: string; facts: DrawingFactsResult } | null = null;
   private lastParts: ReadonlyMap<string, EqualBody> | null = null;
   private lastListed: Listed | null = null;
@@ -743,6 +765,30 @@ export class DrawingService {
     }
   }
 
+  /**
+   * What a sketch on a view can hold on to, and how one that is there lies on the part as it is now. Everything else on the sheet is left aside. Throws DrawingUnavailable,
+   * also when the view shows nothing.
+   */
+  async measureSketchGround(drawing: Drawing, sheet: DrawingSheet, id: string, stored?: DrawingSheetSketch): Promise<SketchGround> {
+    const own = sheet.views.find((v) => v.id === id);
+    // The view is measured also when it is off. The others stay, as all views together say which bodies the sheet shows, and those it does not need cost nothing while off.
+    const views = sheet.views.map((v) => {
+      if (v.id !== id) return isPlainView(v) || v.id === own?.from ? v : { ...v, off: true as const };
+      const { off: _off, ...on } = v;
+      return on;
+    });
+    const { id: sheetId, paper, landscape, size, scale, target, title } = sheet;
+    const only: DrawingSheet = { id: sheetId, paper, landscape, ...(size ? { size } : {}), ...(scale ? { scale } : {}), ...(target ? { target } : {}), title, notes: [], views, dimensions: [], ...(stored ? { sketches: [stored] } : {}) };
+    const { input, pages } = await this.sheetAhead(drawing, only);
+    const frame = frameOf(input, pages[0]!, id);
+    if (!frame) throw new DrawingUnavailable(NOTHING_SHOWN);
+    const now = input.answers.sketches?.get(stored?.id ?? ""), common = now ? { now } : {};
+    const offered = offeredRefs(pages[0]!.marks, id, input.answers.bodies, this.options.model.getView().bodies);
+    if (offered.length > MOST_OFFERED_REFS) return { ...common, edges: [], edgesLeftOut: offered.length };
+    const { results } = await this.measureAnchors(await this.targetOf(drawing, sheet), offered.map((o) => o.anchor), leftOutRefs(only));
+    return { ...common, edges: namedRefs(offered, results, frame.basis, frame.papers.model, stored?.refs ?? []) };
+  }
+
   /** The input of an output with its fillings, which are put into `held`. */
   private async filled(input: SheetInput, needs: SheetNeeds, held: Map<string, ShadePicture>, signal: AbortSignal | undefined): Promise<SheetInput> {
     const plans = this.shadePlans(input, needs), { shades } = this;
@@ -947,6 +993,7 @@ export class DrawingService {
     this.bodyStates.clear();
     this.anchors.clear();
     this.facts.clear();
+    this.solved.clear();
     this.explodedParts.clear();
     this.failures.clear();
     this.forgetLast();
@@ -955,6 +1002,7 @@ export class DrawingService {
   private forgetLast(): void {
     this.lastLines.clear();
     this.lastAnchors.clear();
+    this.lastSketches.clear();
     this.lastFacts = null;
     this.lastParts = null;
     this.lastListed = null;
@@ -1024,7 +1072,7 @@ export class DrawingService {
   }
 
   private has(key: string): boolean {
-    return this.anchors.has(key) || this.facts.has(key) || this.parts.has(key) || this.lines.has(key) || this.spots.has(key);
+    return this.anchors.has(key) || this.facts.has(key) || this.parts.has(key) || this.lines.has(key) || this.spots.has(key) || this.solved.has(key);
   }
 
   /** The keys of what is needed and neither there nor failed. */
@@ -1101,7 +1149,9 @@ export class DrawingService {
   private send<C extends CommandInput>(command: C, job: Job | null, onProgress?: (done: number, total: number) => void, signal?: AbortSignal): Promise<Reply<C["type"]>> {
     stopWhenAborted(signal);
     const { id, reply } = this.options.link.request(command, {
-      timeoutMs: MODEL_STALL_TIMEOUT_MS,
+      timeoutMs: command.type === "sketch.solve" ? SKETCH_SOLVE_TIMEOUT_MS : MODEL_STALL_TIMEOUT_MS,
+      // The solver cannot stop in the middle of a solve, so one that takes long is offered to the user to cancel, like the solve of an open sketch.
+      ...(command.type === "sketch.solve" ? { busy: { kind: "other" as const } } : {}),
       ...(onProgress
         ? {
             onProgress: (m) => {
@@ -1153,6 +1203,23 @@ export class DrawingService {
       } catch (error) {
         if (job.cancelled || over(error)) return;
         this.fail(keys, problemOf(error));
+      }
+      step();
+      if (job.cancelled) return;
+    }
+
+    for (const [key, { sketch, refs }] of needs.solves) {
+      if (this.solved.has(key) || this.failures.has(key)) continue;
+      try {
+        const { message } = await this.send({ type: "sketch.solve", sketch, plane: { kind: "originPlane", plane: "xy" }, projected: projectedOfRefs(refs), diagnose: true, profiles: false }, job);
+        if (job.cancelled) return;
+        const holds = message.status === "solved" && !Object.values(message.constraints).includes("lost");
+        this.keepSolved(key, holds ? unlessMoved(sketch, applySolved(sketch, message)) : null);
+      } catch (error) {
+        if (job.cancelled || over(error)) return;
+        // The engine says no to this one sketch: the rest of the sheet is drawn all the same.
+        if (error instanceof EngineCommandError && error.code !== "unsupported_command") this.keepSolved(key, null);
+        else this.fail([key], problemOf(error));
       }
       step();
       if (job.cancelled) return;
@@ -1291,6 +1358,15 @@ export class DrawingService {
     } catch (error) {
       this.fail([key], { code: "broken_answer", cause: error instanceof Error ? error.message : String(error) });
       return null;
+    }
+  }
+
+  private keepSolved(key: string, sketch: SketchData | null): void {
+    this.solved.delete(key);
+    this.solved.set(key, sketch);
+    for (const oldest of this.solved.keys()) {
+      if (this.solved.size <= MOST_SOLVED) break;
+      this.solved.delete(oldest);
     }
   }
 
@@ -1498,6 +1574,22 @@ export class DrawingService {
       const originX = answerTo(table.originX), originY = table.originY && answerTo(table.originY), rows = all(table.holes.map((h) => h.at));
       if (originX && (!table.originY || originY) && rows) holeTables.set(table.id, { originX, ...(originY ? { originY } : {}), holes: rows, ...linesOf(table.view, anchorsOfHoleTable(table)) });
     }
+    const sketches = new Map<string, SketchAnswer>();
+    for (const x of sheet.sketches ?? []) {
+      const followed = needs.sketches.get(x.id);
+      if (followed === undefined) continue;
+      x.refs?.forEach((r) => answerTo(r.anchor));
+      let answer: SketchAnswer | undefined;
+      if (followed?.state === "same" || followed?.state === "moved") {
+        const key = solveKey(x.sketch, followed.refs), now = this.solved.get(key);
+        failed(key);
+        if (now !== undefined) answer = { ...followed, state: now ? "ok" : "unsolved", sketch: now ?? x.sketch };
+      } else if (followed) answer = { ...followed, state: followed.state, sketch: x.sketch };
+      const last = live && !answer ? this.lastSketches.get(x.id) : undefined;
+      if (answer && live) this.lastSketches.set(x.id, { of: x.sketch, answer });
+      const shown = answer ?? (last?.of === x.sketch ? last.answer : undefined);
+      if (shown) sketches.set(x.id, shown);
+    }
     const shapeAt = (key: string): DrawingShape | undefined => {
       const result = this.anchors.get(key);
       return result?.state === "ok" ? result.shape : undefined;
@@ -1550,7 +1642,7 @@ export class DrawingService {
       // Whatever asks this sheet what it shows gets the body that stands for the part now.
       sheet: sheet.target?.kind === "body" && target.kind === "body" && target.body !== sheet.target.body ? { ...sheet, target } : sheet,
       projection: projectionOf(doc.settings),
-      answers: { bodies: entries, views, anchors, ...(ownDetails.size ? { ownDetails } : {}), ...(facts ? { facts } : {}), ...(holds.size ? { holds } : {}), ...(spots.size ? { spots } : {}), ...(extent ? { extent } : {}), ...(needs.facings.size ? { facings: needs.facings } : {}), ...(exploded.size ? { exploded } : {}), ...(threads.length ? { threads } : {}), ...(centres.size ? { centres } : {}), ...(holeTables.size ? { holeTables } : {}), ...(bends.size ? { bends } : {}) },
+      answers: { bodies: entries, views, anchors, ...(ownDetails.size ? { ownDetails } : {}), ...(facts ? { facts } : {}), ...(holds.size ? { holds } : {}), ...(spots.size ? { spots } : {}), ...(extent ? { extent } : {}), ...(needs.facings.size ? { facings: needs.facings } : {}), ...(exploded.size ? { exploded } : {}), ...(threads.length ? { threads } : {}), ...(centres.size ? { centres } : {}), ...(holeTables.size ? { holeTables } : {}), ...(bends.size ? { bends } : {}), ...(sketches.size ? { sketches } : {}) },
       defaults: named === undefined ? defaults : { ...defaults, title: named },
       failedSteps: failedSteps(doc, model3d, entries),
       words,

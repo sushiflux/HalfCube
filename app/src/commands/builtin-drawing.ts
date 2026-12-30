@@ -93,6 +93,7 @@ import {
 import { angleOf, defineDrawingMeasureCommands, newAngle } from "./builtin-drawing-measure.ts";
 import { makeAssemblyDrawing, defineDrawingSheetCommands } from "./builtin-drawing-sheets.ts";
 import { defineDrawingByHandCommands } from "./builtin-drawing-by-hand.ts";
+import { defineDrawingSketchCommands } from "./builtin-drawing-sketch.ts";
 import { defineDrawingCoordinateCommands } from "./builtin-drawing-coordinates.ts";
 import { defineDrawingSymbolCommands } from "./builtin-drawing-symbols.ts";
 import { defineDrawingDimensionCommands } from "./builtin-drawing-dimensions.ts";
@@ -838,6 +839,7 @@ export function defineDrawingCommands(registry: CommandRegistry): void {
   defineDrawingDimensionCommands(registry);
   defineDrawingCoordinateCommands(registry);
   defineDrawingByHandCommands(registry);
+  defineDrawingSketchCommands(registry);
   defineDrawingSymbolCommands(registry);
   defineDrawingSheetCommands(registry);
   defineDrawingMeasureCommands(registry);

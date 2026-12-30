@@ -46,13 +46,13 @@ describeUnless(skipUnlessNativeRelease, "drawings and the engine", () => {
     let seed = 20261227;
     const roll = () => ((seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) >>> 8) / 2 ** 24;
     const pick = <T>(list: readonly T[]): T => list[Math.floor(roll() * list.length)]!;
-    const values: readonly unknown[] = [null, true, false, 0, -1, 1, 0.5, 1e300, -1e300, 2000, 2001, 1e7, "", " ", "z30", "z32", "z33", "z36", "b5", "b1", "i1", "root", "edge", "face", "body", "row", "leader", "distance", "radius", "chamfer", "auxiliary", "custom", "H7", "A", 90, 100, "low", "a\u0000b", "a\u2028b", "x".repeat(201), [], {}, [[]], [""], { x: 1, y: 1 }];
+    const values: readonly unknown[] = [null, true, false, 0, -1, 1, 0.5, 1e300, -1e300, 2000, 2001, 1e7, "", " ", "z30", "z32", "z33", "z36", "b5", "b1", "i1", "root", "edge", "face", "body", "row", "leader", "distance", "radius", "chamfer", "auxiliary", "p1", "l1", "@origin", "@edge:r1", "coincident", "arc", "custom", "H7", "A", 90, 100, "low", "a\u0000b", "a\u2028b", "x".repeat(201), [], {}, [[]], [""], { x: 1, y: 1 }];
     const differing: string[] = [];
     let refused = 0;
     // By turns the document of the list and those that have everything a sheet can have.
-    const everything = ["one of everything views, dimensions and sheets can say of themselves", "one of everything that is filled, bent, counted and changed"].map((name) => DRAWING_CASES.find((c) => c.name === name)!);
-    for (let i = 0; i < 4500; i++) {
-      const doc = i % 3 ? drawingDocument(everything[(i % 3) - 1]!) : drawingBase();
+    const everything = ["one of everything views, dimensions and sheets can say of themselves", "one of everything that is filled, bent, counted and changed", "one of everything a sketch on a sheet can say"].map((name) => DRAWING_CASES.find((c) => c.name === name)!);
+    for (let i = 0; i < 6000; i++) {
+      const doc = i % 4 ? drawingDocument(everything[(i % 4) - 1]!) : drawingBase();
       const node = pick(nodesOf(doc.drawings)), key = pick(Object.keys(node).length > 0 ? Object.keys(node) : ["0"]);
       if (roll() < 0.2 && !Array.isArray(node)) delete node[key];
       else if (roll() < 0.1 && !Array.isArray(node)) node["extra"] = pick(values);
@@ -63,7 +63,7 @@ describeUnless(skipUnlessNativeRelease, "drawings and the engine", () => {
     }
     expect(differing).toEqual([]);
     expect(refused).toBeGreaterThan(900);
-    expect(refused).toBeLessThan(4500);
+    expect(refused).toBeLessThan(6000);
   }, 120_000);
 
   it("says the same as the application of outlines drawn at random", async () => {

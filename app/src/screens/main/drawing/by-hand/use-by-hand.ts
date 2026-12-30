@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DrawingAnchor } from "../../../../document/types.ts";
 import type { FlatPoint } from "../../../../drawing/curves.ts";
+import type { NoSketchReason } from "../../../../drawing/types.ts";
 import type { ViewPoint } from "../../../../drawing/viewspace.ts";
 import type { Translate } from "../../../../i18n/core.ts";
 import type { HalfCubeModelImpl } from "../../../../model/halfcube-model.ts";
@@ -16,10 +17,10 @@ import { isCoordinateTool, useCoordinateTools, type CoordinateTools } from "../c
 import { sheetRunner, type SheetRun } from "../sheet-setup/sheet-run.ts";
 import type { DrawingController } from "../use-drawing-workspace.ts";
 
-export const HAND_TOOLS = ["line", "rectangle", "circle", "centre", "pitch", "chain", "baseline", "ordinate", "mark"] as const;
+export const HAND_TOOLS = ["line", "rectangle", "circle", "centre", "pitch", "chain", "baseline", "ordinate", "mark", "sketch"] as const;
 export type HandTool = (typeof HAND_TOOLS)[number];
 export interface HandChoice {
-  readonly kind: "shape" | "picture" | "centre" | "holeTable" | "revisionMark";
+  readonly kind: "shape" | "picture" | "centre" | "holeTable" | "revisionMark" | "sketch";
   readonly id: string;
   /** Of a table of holes: the number of the chosen row. */
   readonly row?: number;
@@ -36,6 +37,11 @@ export interface HandPoint extends FlatPoint {
 /** The most points of one chain. */
 export const MOST_CHAIN_POINTS = 100;
 
+export interface RefusedView {
+  readonly view: string;
+  readonly reason: NoSketchReason;
+}
+
 export interface ByHand {
   /** False on the sheet of the parts list and while there is no sheet: nothing can be drawn. */
   readonly ready: boolean;
@@ -49,6 +55,13 @@ export interface ByHand {
   readonly choose: (choice: HandChoice | null) => void;
   readonly points: readonly HandPoint[];
   readonly setPoints: (points: readonly HandPoint[]) => void;
+  /** Begins a sketch on a view, or with null on the paper. The window goes into the sketch. */
+  readonly startSketch: (view: string | null) => void;
+  /** Opens a finished sketch again. */
+  readonly editSketch: (id: string) => void;
+  /** Of the tool for a sketch: the view under the pointer that cannot carry one, and why. */
+  readonly refused: RefusedView | null;
+  readonly setRefused: (refused: RefusedView | null) => void;
   /** The window for a picture is open. */
   readonly picking: boolean;
   readonly setPicking: (open: boolean) => void;
@@ -79,6 +92,8 @@ export interface ByHandOptions {
   drawing: DrawingController;
   edit: DrawingEdit;
   hold: SheetHold;
+  /** A sketch on the sheet is open: until it is finished, the sheet and its keys are the sketch's. */
+  sketching: boolean;
   show: (message: StatusMessage) => void;
 }
 
@@ -89,14 +104,15 @@ interface Work {
   points: readonly HandPoint[];
   picking: boolean;
   menuOpen: boolean;
+  refused: RefusedView | null;
 }
 
-const fresh = (key: string): Work => ({ key, tool: null, choice: null, points: [], picking: false, menuOpen: false });
+const fresh = (key: string): Work => ({ key, tool: null, choice: null, points: [], picking: false, menuOpen: false, refused: null });
 
 /** The sheet takes the keys: a button that had the focus may be gone, and the shortcuts of the window such as undo go on from here. */
 const focusSheet = (): void => document.querySelector<HTMLElement>('[data-testid="drawing-table"]')?.focus({ preventScroll: true });
 
-export function useByHand({ t, model, drawing: controller, edit, hold, show }: ByHandOptions): ByHand {
+export function useByHand({ t, model, drawing: controller, edit, hold, sketching, show }: ByHandOptions): ByHand {
   const { drawing, sheet } = controller;
   const key = `${drawing?.id ?? ""}:${sheet?.id ?? ""}`;
   const [work, setWork] = useState<Work>(() => fresh(key));
@@ -105,10 +121,10 @@ export function useByHand({ t, model, drawing: controller, edit, hold, show }: B
   const ready = sheet !== undefined && !sheet.list;
 
   // Another tool of the sheet or a chosen thing of another kind ends what is done by hand.
-  const other = !hold.held || edit.tool !== null || edit.text !== null || edit.selection !== null;
+  const other = sketching || !hold.held || edit.tool !== null || edit.text !== null || edit.selection !== null;
   if (other && (now.tool !== null || now.choice !== null || now.menuOpen)) patch({ tool: null, choice: null, points: [], menuOpen: false });
   const tool = ready && !other ? now.tool : null;
-  const lists = { shape: sheet?.shapes, picture: sheet?.pictures, centre: sheet?.centres, holeTable: sheet?.holeTables, revisionMark: sheet?.revisionMarks };
+  const lists = { shape: sheet?.shapes, picture: sheet?.pictures, centre: sheet?.centres, holeTable: sheet?.holeTables, revisionMark: sheet?.revisionMarks, sketch: sheet?.sketches };
   const there = now.choice && lists[now.choice.kind]?.some((x) => x.id === now.choice!.id);
   const choice = !other && there ? now.choice : null;
 
@@ -159,6 +175,18 @@ export function useByHand({ t, model, drawing: controller, edit, hold, show }: B
       focusSheet();
     },
   });
+  // A double click asks twice; the second one comes while the first is being answered.
+  const opening = useRef(false);
+  const openSketch = useCallback(
+    async (command: string, params: Record<string, unknown>) => {
+      if (opening.current) return;
+      opening.current = true;
+      if (await run(command, params)) patch({ tool: null, choice: null, refused: null });
+      opening.current = false;
+    },
+    [run, patch],
+  );
+
   const [templateNoticeClosed, setTemplateNoticeClosed] = useState(false);
 
   const addPicture = useCallback(
@@ -205,13 +233,13 @@ export function useByHand({ t, model, drawing: controller, edit, hold, show }: B
   );
 
   // Escape and Delete, while the sheet is shown and the focus is on it or nowhere.
-  const latest = useRef({ cancel, remove, coordinates });
+  const latest = useRef({ cancel, remove, coordinates, sketching });
   useEffect(() => {
-    latest.current = { cancel, remove, coordinates };
+    latest.current = { cancel, remove, coordinates, sketching };
   });
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (latest.current.sketching || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
       const escape = event.key === "Escape", enter = event.key === "Enter";
       if (!escape && !enter && event.key !== "Delete" && event.key !== "Backspace") return;
       const stage = document.querySelector('[data-testid="drawing-stage"]');
@@ -244,6 +272,12 @@ export function useByHand({ t, model, drawing: controller, edit, hold, show }: B
     choose,
     points: tool ? now.points : [],
     setPoints: (points) => patch({ points }),
+    startSketch: (view) => void openSketch("drawing.sketch.create", { sheet: sheet?.id, ...(view === null ? {} : { view }) }),
+    editSketch: (id) => void openSketch("drawing.sketch.edit", { sketch: id }),
+    refused: tool === "sketch" ? now.refused : null,
+    setRefused: (refused) => {
+      if (refused?.view !== now.refused?.view) patch({ refused });
+    },
     picking: ready && now.picking,
     setPicking: (picking) => patch({ picking, menuOpen: false }),
     sheetRun,

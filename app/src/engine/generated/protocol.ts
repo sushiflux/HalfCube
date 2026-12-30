@@ -117,6 +117,14 @@ export const MAX_DRAWING_HOLE_TABLES = 4;
 export const MAX_DRAWING_HOLE_ROWS = 100;
 /** Most signs of the table of changes on one sheet. */
 export const MAX_DRAWING_REVISION_MARKS = 200;
+/** Most sketches on one sheet of a drawing. */
+export const MAX_DRAWING_SKETCHES = 20;
+/** Most points and curves of one sketch on a sheet; so few that a connected group of them stays below maxSolverGroupSize with the usual constraints. Very many constraints on the same curves can still pass it (limit_exceeded). */
+export const MAX_DRAWING_SKETCH_GEOMETRY = 400;
+/** Most constraints and dimensions of one sketch on a sheet. */
+export const MAX_DRAWING_SKETCH_CONSTRAINTS = 1000;
+/** Most edges and corners of its view one sketch on a sheet is tied to. */
+export const MAX_DRAWING_SKETCH_REFS = 200;
 /** Most views one drawing.views calculates: the six sides and two pictorial ones. */
 export const MAX_DRAWING_VIEWS = 8;
 /** Most faces of all bodies together (each counted once per place) a view of drawing.views is calculated for; with more the view has no lines and says so. The same number bounds the entries of the lists of bodies. */
@@ -191,7 +199,7 @@ export const MAX_PROJECTED_REACH_MM = 1000000;
 export const MAX_PATTERN_INSTANCES = 500;
 /** Largest number of values all patterns of one sketch copy together: per pattern the values one place copies (the copiedValues* constants) times its places that are not suppressed (the place of the sources copies nothing). More is refused with limit_exceeded (patternValues) before the solver runs, in model.sync and in sketch.solve. Since 2026-12-13 a place whose copies nothing else holds (no constraint or dimension names a copy or one of its points, no other element uses such a point) is no longer handed to the solver: the engine solves the sketch without it and places its copies afterwards with the pattern's motion, so such copies cost the solver nothing; a place whose copies a constraint names stays with the solver and counts towards maxSolverGroupSize. The limit was 800 while every copy was an unknown of the solver (100 places of a rectangle took about 1 s, 300 places 25 s); it is now 25000, about the most values maxSketchGeometry points and curves can carry (an ellipse arc with its five points: 15 values for 6 elements), so in practice maxSketchGeometry and maxPatternInstances bind first. */
 export const MAX_PATTERN_COPIED_VALUES = 25000;
-/** Largest size of one connected group of a sketch as the solver sees it (pattern places whose copies are placed after the solve not counted, see maxPatternCopiedValues). The unknowns of the group are own points 2 each, an own circle 1, an own arc 3, an own ellipse 3, an own ellipse arc 5, a point on a spline or conic and the middle of an arc 1; a group is joined by the internal equations of curves, every driving constraint and dimension and every pattern place left with the solver. Its size is the values left after the solver merges what an equality ties together (coincident points, the ends of a horizontal or vertical line, concentric centres, equal radii: planegcs substitutes one for the other and solves the rest with dense decompositions) plus a quarter of all its unknowns (the diagnosis works on all of them), rounded up. A single solve cannot be interrupted and its time grows steeply with this size; measured 2026-12-13 (Release, fast desktop PC) with diagnosis: size 1002 took 1.6 s (a grid of rectangles, 1998 unknowns) and 2.1 s (rectangles tied to one source by distances, 798 unknowns), size 1496 4.5 s (the tied rectangles, 1198 unknowns), size 2002 12 s (the grid, 3998 unknowns) and 10.7 s (tied, 1598 unknowns). 1500 keeps a solve, and a drag step, within about 5 s. More is refused with limit_exceeded (solverGroup) before the solver runs, in model.sync and in sketch.solve. */
+/** Largest size of one connected group of a sketch as the solver sees it (pattern places whose copies are placed after the solve not counted, see maxPatternCopiedValues). The unknowns of the group are own points 2 each, an own circle 1, an own arc 3, an own ellipse 3, an own ellipse arc 5, a point on a spline or conic and the middle of an arc 1; a group is joined by the internal equations of curves, every driving constraint and dimension and every pattern place left with the solver. Its size is the values left after the solver merges what an equality ties together (coincident points, the ends of a horizontal or vertical line, concentric centres, equal radii: planegcs substitutes one for the other and solves the rest with dense decompositions) plus a quarter of all its unknowns (the diagnosis works on all of them), rounded up. A single solve cannot be interrupted and its time grows steeply with this size; measured 2026-12-13 (Release, fast desktop PC) with diagnosis: size 1002 took 1.6 s (a grid of rectangles, 1998 unknowns) and 2.1 s (rectangles tied to one source by distances, 798 unknowns), size 1496 4.5 s (the tied rectangles, 1198 unknowns), size 2002 12 s (the grid, 3998 unknowns) and 10.7 s (tied, 1598 unknowns). 1500 keeps the solve of such sketches, and a drag step, within about 5 s; one with very many constraints on the same few points can take longer. More is refused with limit_exceeded (solverGroup) before the solver runs, in model.sync and in sketch.solve. */
 export const MAX_SOLVER_GROUP_SIZE = 1500;
 /** Most regions of one extrusion (profile and regions together): as many as a sketch can hold separate circles, each with its centre (maxSketchGeometry / 2). Separate regions cost under a millisecond each, so the time grows with their number only. More is refused with bad_document. For regions that touch each other see maxTouchingExtrudeRegions. */
 export const MAX_EXTRUDE_REGIONS = 5000;
@@ -1734,6 +1742,70 @@ export interface DrawingSurfaceSymbol {
 /** A symbol at the end of a line that points at a line of a view. */
 export type DrawingSymbol = DrawingFrameSymbol | DrawingDatumSymbol | DrawingSurfaceSymbol;
 
+/** The edge or corner of the model a sketch on a view is tied to. One that is gone, or that was cut into several pieces, stays as it is and is shown as lost, like that of a dimension. */
+export type DrawingSketchAnchor = DrawingEdgeAnchor | DrawingVertexAnchor;
+
+/** Where a corner lies in the picture of the view. */
+export interface DrawingSketchPointPlace {
+  kind: "point";
+  at: DrawingViewPoint;
+}
+
+/** Where a straight edge lies in the picture of the view. */
+export interface DrawingSketchLinePlace {
+  kind: "line";
+  a: DrawingViewPoint;
+  /** Another point than a (bad_document otherwise). */
+  b: DrawingViewPoint;
+}
+
+/** Where a full circle lies in the picture of the view. */
+export interface DrawingSketchCirclePlace {
+  kind: "circle";
+  centre: DrawingViewPoint;
+  /** In mm of the model; above 0 (bad_document otherwise). */
+  radius: number;
+}
+
+/** Where an arc lies in the picture of the view, counter-clockwise from start to end. */
+export interface DrawingSketchArcPlace {
+  kind: "arc";
+  centre: DrawingViewPoint;
+  /** Another point than centre (bad_document otherwise). */
+  start: DrawingViewPoint;
+  end: DrawingViewPoint;
+}
+
+/** Where an edge or corner lies in the picture of a view. */
+export type DrawingSketchPlace = DrawingSketchPointPlace | DrawingSketchLinePlace | DrawingSketchCirclePlace | DrawingSketchArcPlace;
+
+/** An edge or corner of the model a sketch on a view is tied to. */
+export interface DrawingSketchRef {
+  /** What the constraints of the sketch call it: @edge:r1 for an edge, @vertex:r2 for a corner; r and a number, unique in the sketch (bad_document otherwise). The centre of a round edge is @center:r1. */
+  id: string;
+  anchor: DrawingSketchAnchor;
+  /** Where it lay when the sketch was last solved, every number at most maxProjectedReachMm in absolute value: a point for a corner, one of the others for an edge (bad_document otherwise). The sketch is solved again when it lies elsewhere now. */
+  was: DrawingSketchPlace;
+}
+
+/** A sketch on the paper or on a view: lines, circles and arcs held by constraints and dimensions. It changes nothing in the model. */
+export interface DrawingSheetSketch {
+  /** Id of the view of the same sheet it lies on, not the pictorial one (bad_document otherwise): its coordinates are mm of the model in the picture of the view (x to the right, y up), and it moves and grows with it. Absent: it lies on the paper, in mm of paper from the lower left corner, y up. */
+  view?: string;
+  /** At least one point, at most maxDrawingSketchGeometry points and curves and maxDrawingSketchConstraints constraints and dimensions. Only points, lines, circles, arcs and constraints: no other list, no running numbers and no formulas (bad_document otherwise). The ids are unique in the sketch only. A constraint may refer to @origin, @axisU, @axisV and to refs. Coordinates and radii on the paper are at most maxDrawingPaperMm. */
+  sketch: SketchData;
+  /** Its dimensions belong to the finished drawing. Absent: they are only seen while the sketch is edited. */
+  showDimensions?: true;
+  /** What it is tied to, not empty and at most maxDrawingSketchRefs, each used by a constraint or dimension, and only with view (bad_document otherwise). Absent: it is tied to nothing. */
+  refs?: DrawingSketchRef[];
+  /** Kind letter z plus a number from the document counter nextId. */
+  id: string;
+  /** As wide as a visible edge. Absent: thin. */
+  wide?: true;
+  /** Absent: a full line. */
+  dashed?: true;
+}
+
 /** One sheet of paper of a drawing. */
 export interface DrawingSheet {
   /** Kind letter z plus a number from the document counter nextId. */
@@ -1757,7 +1829,7 @@ export interface DrawingSheet {
   name?: string;
   /** What this sheet shows. Absent: what the drawing shows. */
   target?: DrawingTarget;
-  /** This is the sheet of the parts list (Drawing.parts), with as many pages of paper as it takes. It has no views, dimensions, balloons, callouts, centres, shapes, pictures, symbols, hole tables, revision marks, scale and target, and a drawing has at most one (bad_document otherwise). Absent: a sheet with views. */
+  /** This is the sheet of the parts list (Drawing.parts), with as many pages of paper as it takes. It has no views, dimensions, balloons, callouts, centres, shapes, pictures, symbols, hole tables, revision marks, sketches, scale and target, and a drawing has at most one (bad_document otherwise). Absent: a sheet with views. */
   list?: true;
   /** The numbers of the parts, not empty and at most maxDrawingBalloons. Absent: none. */
   balloons?: DrawingBalloon[];
@@ -1777,6 +1849,8 @@ export interface DrawingSheet {
   holeTables?: DrawingHoleTable[];
   /** From the back to the front, not empty and at most maxDrawingRevisionMarks. Absent: none. */
   revisionMarks?: DrawingRevisionMark[];
+  /** From the back to the front, not empty and at most maxDrawingSketches. Absent: none. */
+  sketches?: DrawingSheetSketch[];
 }
 
 /** A component with everything in it. */
@@ -1848,14 +1922,14 @@ export interface DrawingRevision {
 
 /** A technical drawing of a component or a body. It holds no line and no number of the model but was (DrawingDimension); the lines come from drawing.views whenever it is shown. */
 export interface Drawing {
-  /** Kind letter z plus a number from the document counter nextId (z12); unique in the whole document, never reused. So are the ids of its sheets, views, dimensions, balloons, callouts, centres, shapes, pictures, symbols, hole tables, revision marks, rows of the table of changes and parts. */
+  /** Kind letter z plus a number from the document counter nextId (z12); unique in the whole document, never reused. So are the ids of its sheets, views, dimensions, balloons, callouts, centres, shapes, pictures, symbols, hole tables, revision marks, sketches, rows of the table of changes and parts; what a sketch is made of has ids of its own. */
   id: string;
   /** As the user sees it, on one line, not empty, at most 80 characters. */
   name: string;
   target: DrawingTarget;
   /** How the automatic dimensions are laid out: all from the same edge, one behind the other, or as a table of the openings. */
   way: "base" | "chain" | "table";
-  /** From 1 to maxDrawingSheets, in the order they are counted in. The references of one sheet (every anchor, every entry of shown, omitted, sight and noGuide, every balloon, callout and symbol) are at most maxDrawingAnchors, those of the whole drawing, with whole and leftOut, at most maxDrawingReferences. */
+  /** From 1 to maxDrawingSheets, in the order they are counted in. The references of one sheet (every anchor, every entry of shown, omitted, sight and noGuide, every balloon, callout and symbol, every one of refs) are at most maxDrawingAnchors, those of the whole drawing, with whole and leftOut, at most maxDrawingReferences. */
   sheets: DrawingSheet[];
   /** The bodies no section of the drawing cuts, as the user chose them (dowels, screws, shafts), not empty; their ways count from what the drawing shows. A sheet that shows only such a body cuts it all the same. Absent: every body is cut. */
   whole?: DrawingBodyRef[];

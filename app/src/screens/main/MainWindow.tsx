@@ -104,7 +104,13 @@ import { DrawingMenus } from "./drawing/DrawingMenus.tsx";
 import { ByHandMenu } from "./drawing/by-hand/ByHandMenu.tsx";
 import { useByHand } from "./drawing/by-hand/use-by-hand.ts";
 import { DrawingStage } from "./drawing/DrawingStage.tsx";
+import type { LineType } from "../../model/sketch-linetype.ts";
 import { handSearchTools } from "./drawing/hand-search.ts";
+import { afterSheetSketch } from "./drawing/sketch/finish-first.ts";
+import type { SheetSketchDesk } from "./drawing/sketch/SheetSketchMode.tsx";
+import { placeWords, sketchName } from "./drawing/sketch/sketch-names.ts";
+import { useSheetSketch } from "./drawing/sketch/use-sheet-sketch.ts";
+import { offeredOnSheet, SHEET_SHOWN_ROWS } from "../sketch/sheet-tools.ts";
 import { OutputButton } from "./drawing/output/OutputButton.tsx";
 import { useParts } from "./drawing/parts/use-parts.ts";
 import { SheetTabs } from "./drawing/sheets/SheetTabs.tsx";
@@ -319,8 +325,10 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
   const viewSnap = useGroupSnapshot(scene, initialLayout);
   // Tests and diagnosis can force the WebGL2 fallback of the 3D view with ?renderer=webgl2 (read once, when the window opens).
   const [renderer] = useState<"auto" | "webgl2">(() => (new URLSearchParams(window.location.search).get("renderer") === "webgl2" ? "webgl2" : "auto"));
-  /** The sketch the command workspace has open, whoever opened it. */
-  const editor = useOpenSketch(workspace);
+  /** The sketch the command workspace has open, whoever opened it: one of the part, or one on a sheet of a drawing, which has nothing to do with the 3D view and the timeline. */
+  const openEditor = useOpenSketch(workspace);
+  const sheetSketchAt = workspaceState.sheetSketch ?? null;
+  const editor = sheetSketchAt ? null : openEditor;
   const sketchView = useSketchView(editor);
   // The open choice of a sketch plane (a new sketch, or another plane for an existing one); null: none. See use-sketch-plane-pick.ts.
   const [planePick, setPlanePick] = useState<PlanePick | null>(null);
@@ -668,7 +676,7 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
       const opened = workspace.sketch;
       if (opened === shown) return;
       shown = opened;
-      if (!opened) return;
+      if (!opened || workspace.sheetSketch) return;
       setSelectedStepId(opened.sketchId);
       setSelectedTreeId(`sketch:${opened.sketchId}`);
       setNavMode(null);
@@ -785,7 +793,7 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
   const sheetHolder = useSheetHolder();
   const sheetParts = useParts({ t, model, drawing: drafts, edit: sheetEdit, hold: sheetHolder.parts, show: saySheet });
   const sheetSmall = useSmall({ t, model, drawing: drafts, edit: sheetEdit, hold: sheetHolder.small, bodies: modelBodies, show: saySheet });
-  const sheetHand = useByHand({ t, model, drawing: drafts, edit: sheetEdit, hold: sheetHolder.hand, show: saySheet });
+  const sheetHand = useByHand({ t, model, drawing: drafts, edit: sheetEdit, hold: sheetHolder.hand, sketching: sheetSketchAt !== null, show: saySheet });
   const sheetSymbols = useSymbols({ t, model, drawing: drafts, edit: sheetEdit, hold: sheetHolder.symbols, show: saySheet });
   const showSurfacesTab = useCallback(() => {
     renderDesk.show(null);
@@ -1011,14 +1019,14 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
   );
 
   const finishSketch = useCallback(async () => {
-    if (!editor || finishing) return;
+    if (!openEditor || finishing) return;
     setFinishing(true);
     try {
       await runCommand("sketch.finish", {}, (error) => ({ title: t("main.errors.sketchFinishTitle"), code: "HC-MAIN-003", text: t("main.errors.sketchFinishText"), error }));
     } finally {
       setFinishing(false);
     }
-  }, [editor, finishing, runCommand, t]);
+  }, [openEditor, finishing, runCommand, t]);
 
   // ---- the parameter dialog shows a place of the model: a dimension in its sketch, the step of a field ----------------
 
@@ -1090,12 +1098,26 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
   // the address and the technical error under the details) and the page starts without the sketch.
   const [sketchFromUrl] = useState(() => readUrlState().sketch);
   const restoreStarted = useRef(false);
+  const sheetPhase = drafts.state.phase;
   const [restored, setRestored] = useState(sketchFromUrl === undefined);
   useEffect(() => {
     const id = sketchFromUrl;
     if (restored || restoreStarted.current || !id || !engineReady || !viewport) return;
+    const opened = model.document.getSnapshot();
+    const onSheet = drawingsOf(opened).find((d) => d.sheets.some((s) => s.sketches?.some((x) => x.id === id)));
+    // A sketch on a sheet is opened in the drawing workspace, which is entered first, and one on a view needs the edges of the view.
+    if (onSheet && sheetPhase !== "ready" && sheetPhase !== "failed") return;
     restoreStarted.current = true;
-    const feature = model.document.getSnapshot().timeline.find((f) => f.id === id);
+    if (onSheet || (workspace.mode === "drawing" && !workspace.sketch)) {
+      // A sketch on a sheet. One that was still empty is in no document, and nothing is lost with it.
+      const again = onSheet && !workspace.sketch ? model.commands.run("drawing.sketch.edit", { id: onSheet.id, sketch: id }) : null;
+      void Promise.resolve(again).then((answer) => {
+        setRestored(true);
+        if (answer && !answer.ok) showStatus({ text: commandErrorWords(t, answer.error) ?? answer.error.message, tone: "warning" });
+      });
+      return;
+    }
+    const feature = opened.timeline.find((f) => f.id === id);
     const opening: Promise<void> =
       workspace.sketch?.sketchId === id
         ? Promise.resolve() // still open in the workspace (the window was built again without a reload)
@@ -1116,7 +1138,29 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
         );
       },
     );
-  }, [restored, sketchFromUrl, engineReady, viewport, model, workspace, report, t]);
+  }, [restored, sketchFromUrl, engineReady, viewport, sheetPhase, model, workspace, report, showStatus, t]);
+
+  // The open sketch on a sheet: the same tools on another surface (drawing/sketch/). Its paper is white in every theme, so the light colours apply.
+  const sheetColour = resolveSketchColour(settings.sketchColour, themeKey, "light");
+  const sheetOptions = useMemo<SketchLayerOptions>(() => ({ ...layerOptions, colour: sheetColour, showProfile: true, showProjected: true }), [layerOptions, sheetColour]);
+  const sheetSketch = useSheetSketch({
+    workspace,
+    editor: sheetSketchAt ? openEditor : null,
+    at: sheetSketchAt,
+    options: sheetOptions,
+    decimalComma: usesDecimalComma(language),
+    reject: rejectSketch,
+    onTool: (id) => {
+      if (isRepeatableTool(id)) repeatMemory.note("sketch", id);
+    },
+    onNotOffered: () => showStatus({ text: t("main.drawing.refused.sketchTool"), tone: "warning" }),
+  });
+
+  // A view with too many edges offers none; the sketch opens all the same, so it has to be said.
+  const edgesLeftOut = sheetSketchAt?.edgesLeftOut;
+  useEffect(() => {
+    if (edgesLeftOut !== undefined) showStatus({ text: t("model.problem.sheet_sketch_edges_left_out", { count: edgesLeftOut }), tone: "warning" });
+  }, [edgesLeftOut, showStatus, t]);
 
   // The session of the open sketch: tools, selection, typed values and the messages of refused edits.
   useEffect(() => {
@@ -1160,22 +1204,22 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
   useEffect(() => {
     const hooks = (window as unknown as DevHooks).__halfcube;
     if (hooks) {
-      hooks.editor = editor;
-      hooks.session = sketchSession;
-      hooks.layer = layer;
+      hooks.editor = openEditor;
+      hooks.session = sheetSketchAt ? sheetSketch.session : sketchSession;
+      hooks.layer = sheetSketchAt ? sheetSketch.layer : layer;
       hooks.viewport = scene;
       hooks.documentView = viewport;
       hooks.prepareMove = prepareMove;
       hooks.explosion = explosion;
       hooks.animation = animation;
     }
-  }, [editor, sketchSession, layer, scene, viewport, prepareMove, explosion, animation]);
+  }, [openEditor, sheetSketchAt, sheetSketch.session, sheetSketch.layer, sketchSession, layer, scene, viewport, prepareMove, explosion, animation]);
 
   // ---- the address bar -----------------------------------------------------------------------------------------------
 
   useEffect(() => {
-    if (restored) patchUrl({ sketch: editor?.sketchId ?? null });
-  }, [restored, editor]);
+    if (restored) patchUrl({ sketch: openEditor?.sketchId ?? null });
+  }, [restored, openEditor]);
   useEffect(() => {
     // The chosen line type belongs to the page "Darstellung → Linien" only (that page writes it); elsewhere it leaves the address.
     patchUrl({ settings: settingsTab, ...(settingsTab === "lines" ? {} : { line: null }) });
@@ -1355,7 +1399,7 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
   // The keys of the key map re-render the window when they change (tooltips of the toolbar, the ring menu); the body tools' keys start their tools.
   useKeymap();
   useBodyToolKeys({
-    inSketch: editor !== null,
+    inSketch: openEditor !== null,
     views: () => {
       const views = toolViews("body", { ...toolbarWiring, t });
       // In the animation workspace the Move key still opens the value of a free part that is chosen: it makes a movement there.
@@ -1368,14 +1412,15 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
   // The Space bar starts the last command again, never while a command is under way (a function or a dialog that holds the window, a plane or a target being chosen, a toolbar menu).
   const repeatLast = useRepeatLast({
     memory: repeatMemory,
-    inSketch: editor !== null,
-    session: sketchSession,
+    inSketch: openEditor !== null,
+    session: sheetSketchAt ? sheetSketch.session : sketchSession,
+    offers: sheetSketchAt ? offeredOnSheet : undefined,
     wiring: toolbarWiring,
     t,
     partBusy: commandRunning || workspaceState.dialog !== null || pickingPlane || analysisPicking || analyses.menuAnchor !== null,
     finishing,
     creating: stepCommands.creating,
-    closed: outsideDesign !== null,
+    closed: outsideDesign !== null && sheetSketchAt === null,
     show: showStatus,
   });
   const selectionContent = useMemo(() => ({ modelView, doc }), [modelView, doc]);
@@ -1612,6 +1657,7 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
     mode: workspaceState.mode,
     sketchOpen: editor !== null,
     commandRunning: stepCommands.holds || workspaceState.dialog !== null || pickingPlane || finishing,
+    finishFirst: (then) => afterSheetSketch(workspace, then),
     onEnter: (mode) => {
       // A measurement, the choice of an analysis target and the bar of a connection end here; the exploded view stays for a picture of it.
       cancelCommand();
@@ -1641,6 +1687,7 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
     if (workspaceSwitch.blocked !== null) return showStatus({ text: workspaceSwitch.blocked, tone: "warning" });
     const from = workspaceState.mode;
     const part = model.document.activeComponent;
+    // Nothing has to be finished first on the way into the drawing workspace, so the change is made at once.
     workspaceSwitch.change("drawing");
     if (workspace.mode !== "drawing" || from === "drawing") return;
     if (from === "design" || drawingsOf(model.document.getSnapshot()).length === 0) drafts.openFor(part);
@@ -1973,12 +2020,12 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
   const canRedo = !stepCommands.holds && workspaceState.canRedo;
   const undo = useCallback(() => {
     if (isCommandHolding()) return; // a running function command is confirmed or cancelled first
-    if (workspace.undo()) sketchSession?.resetTool();
-  }, [workspace, sketchSession, isCommandHolding]);
+    if (workspace.undo()) (sheetSketch.session ?? sketchSession)?.resetTool();
+  }, [workspace, sheetSketch.session, sketchSession, isCommandHolding]);
   const redo = useCallback(() => {
     if (isCommandHolding()) return;
-    if (workspace.redo()) sketchSession?.resetTool();
-  }, [workspace, sketchSession, isCommandHolding]);
+    if (workspace.redo()) (sheetSketch.session ?? sketchSession)?.resetTool();
+  }, [workspace, sheetSketch.session, sketchSession, isCommandHolding]);
   const undoRef = useRef(undo);
   const redoRef = useRef(redo);
   useEffect(() => {
@@ -1998,7 +2045,7 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
   // The manual panel beside the view: what the reader is doing decides which section the book and F1 open (help/help-context.ts); the panel never follows it by itself.
   const helpDialogs = useHelpDialogs();
   const helpState = useHelpState(helpStore);
-  const sketchState = useSessionState(sketchSession);
+  const sketchState = useSessionState(sheetSketch.session ?? sketchSession);
   // A part from a file, chosen as its row, its step or in the view: the manual opens at its chapter.
   const fromFileChosen = [selectedTreeId === null ? null : (componentOfRowId(selectedTreeId) ?? /^body:([^@:]+)/.exec(selectedTreeId)?.[1] ?? null), selectedStepId, ...selected.map((ref) => ("bodyId" in ref ? ref.bodyId : null))].some(
     (id) => id !== null && linkedPartHolding(doc, id) !== null,
@@ -2010,8 +2057,8 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
     importing: helpDialogs.importing,
     exporting: helpDialogs.exporting,
     command: stepCommands.active?.type ?? null,
-    sketch: editor !== null,
-    sketchTool: editor !== null && sketchState.tool !== "select" ? sketchState.tool : null,
+    sketch: openEditor !== null,
+    sketchTool: openEditor !== null && sketchState.tool !== "select" ? sketchState.tool : null,
     exploded,
     animating,
     rendering,
@@ -2031,7 +2078,7 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
   const helperGate: HelperGate = {
     ready: helperReady,
     dialogOpen: settingsTab !== null || helpDialogs.parameters || helpDialogs.importing || helpDialogs.exporting || workspaceState.dialog !== null || components.window !== null,
-    busy: commandRunning || placingLamp || planeChoice.hint !== null,
+    busy: commandRunning || placingLamp || sheetSketchAt !== null || planeChoice.hint !== null,
   };
   const hintsWaiting = helperGate.dialogOpen || helperGate.busy;
   const showHints = useCallback(() => {
@@ -2052,7 +2099,8 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
   const buildSearch = () =>
     buildCatalog({
       t,
-      inSketch: editor !== null,
+      inSketch: openEditor !== null,
+      offers: sheetSketchAt ? offeredOnSheet : undefined,
       outsideDesign,
       bodyViews: toolViews("body", { ...toolbarWiring, t }),
       sketchViews: toolViews("sketch", { ...toolbarWiring, t }),
@@ -2060,7 +2108,7 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
       renderViews: rendering ? toolViews("render", { ...toolbarWiring, t }) : [],
       drawingViews: drafting ? toolViews("drawing", { ...toolbarWiring, t }) : [],
       drawingHand: handSearchTools(t, sheetHand),
-      session: sketchSession,
+      session: sheetSketchAt ? sheetSketch.session : sketchSession,
       anchorAt: (at) => new DOMRect(at.x, at.y, 0, 0),
       menu: {
         files: files !== null,
@@ -2068,7 +2116,7 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
         run: (key) => void files?.run(FILE_COMMAND[key]),
         canUndo,
         canRedo,
-        undoReason: editor ? t("main.title.undoAtSketchStart") : stepCommands.holds ? t("main.title.undoInCommand") : null,
+        undoReason: openEditor ? t("main.title.undoAtSketchStart") : stepCommands.holds ? t("main.title.undoInCommand") : null,
         redoReason: stepCommands.holds ? t("main.title.undoInCommand") : null,
         undo,
         redo,
@@ -2210,12 +2258,18 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
   const panelLayout = usePanelLayout(panelLayoutStore);
   const paletteHome = locatePanel(panelLayout, "palette").where === "home";
   const paletteReady = editor !== null && sketchView !== null && layer !== null && sketchSession !== null && sketchLabel !== null;
+  const sheetSketchName = sketchName(t, drafts.sheet, sheetSketchAt?.id ?? "");
+  const sheetSketchPlace = placeWords(t, drafts.sheet, sheetSketch.at?.view, drafts.state.scene);
+  const sheetPaletteReady = sheetSketch.view !== null && sheetSketch.session !== null;
+  const paletteTitle = sheetSketchAt ? sheetSketchName : sketchLabel?.name, paletteSub = sheetSketchAt ? sheetSketchPlace.short : sketchLabel?.planeLabel;
+  const setLineType = (ids: string[], type: LineType) => void runCommand("sketch.element.linetype", { ids, type }, (error) => ({ title: t("sketch.palette.lineTypeFailed"), code: "HC-MAIN-031", text: t("main.errors.lineTypeText"), error }));
   const paletteHead = (kind: "home" | "dock" | "float") =>
+    sheetSketchAt ? <PanelHead id="palette" kind={kind} title={sheetSketchName} sub={sheetSketchPlace.short} icon="pencil" titleTestId="sketch-palette-name" className="pl-2.5" /> :
     sketchLabel ? <PanelHead id="palette" kind={kind} title={sketchLabel.name} sub={sketchLabel.planeLabel} icon="pencil" titleTestId="sketch-palette-name" className="pl-2.5" /> : null;
   // A sketch that opens shows the palette's tab when the palette is a tab of a group.
   useEffect(() => {
-    if (editor) panelLayoutStore.update((l) => setActiveTab(l, "palette"));
-  }, [editor]);
+    if (openEditor) panelLayoutStore.update((l) => setActiveTab(l, "palette"));
+  }, [openEditor]);
 
   // What each view of the 3D view draws over its canvas: the tags of the origin axes (not where a sketch is open, the origin is not drawn
   // there) and, in the view the sketch was opened in, the sketch mode with its prompt, palette and input. The sketch mode measures in
@@ -2250,7 +2304,7 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
             settings={doc.settings}
             shown={sketchShown}
             onShow={showSketchPart}
-            onLineType={(ids, type) => void runCommand("sketch.element.linetype", { ids, type }, (error) => ({ title: t("sketch.palette.lineTypeFailed"), code: "HC-MAIN-031", text: t("main.errors.lineTypeText"), error }))}
+            onLineType={setLineType}
             onFinish={() => void finishSketch()}
             finishing={finishing}
             palette={paletteHome ? { head: paletteHead("home") } : null}
@@ -2260,6 +2314,23 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
       </>
     );
   };
+
+  const sheetDesk: SheetSketchDesk | null = sheetSketchAt
+    ? {
+        ...sheetSketch,
+        name: sheetSketchName,
+        phrase: sheetSketchPlace.phrase,
+        colour: sheetColour,
+        fieldLook: settings.fieldLook,
+        settings: doc.settings,
+        shown: sketchShown,
+        onShow: showSketchPart,
+        onLineType: setLineType,
+        onFinish: () => void finishSketch(),
+        finishing,
+        palette: paletteHome ? { head: paletteHead("home") } : null,
+      }
+    : null;
 
   const panels: Record<PanelId, PanelSpec> = {
     browser: {
@@ -2340,13 +2411,28 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
     },
     palette: {
       name: t("main.panels.palette"),
-      title: sketchLabel?.name ?? t("main.panels.palette"),
-      sub: sketchLabel?.planeLabel,
+      title: paletteTitle ?? t("main.panels.palette"),
+      sub: paletteSub,
       icon: "pencil",
       titleTestId: "sketch-palette-name",
-      present: paletteReady,
+      present: paletteReady || sheetPaletteReady,
       render: (head) =>
-        paletteReady && sketchSession && sketchView ? (
+        sheetSketch.view && sheetSketch.session ? (
+          <SketchColumn
+            session={sheetSketch.session}
+            view={sheetSketch.view}
+            colour={sheetColour}
+            settings={doc.settings}
+            shown={sketchShown}
+            onShow={showSketchPart}
+            rows={SHEET_SHOWN_ROWS}
+            onLineType={setLineType}
+            onFinish={() => void finishSketch()}
+            finishing={finishing}
+            head={head}
+            placement={{ kind: "panel" }}
+          />
+        ) : paletteReady && sketchSession && sketchView ? (
           <SketchColumn
             session={sketchSession}
             view={sketchView}
@@ -2354,7 +2440,7 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
             settings={doc.settings}
             shown={sketchShown}
             onShow={showSketchPart}
-            onLineType={(ids, type) => void runCommand("sketch.element.linetype", { ids, type }, (error) => ({ title: t("sketch.palette.lineTypeFailed"), code: "HC-MAIN-031", text: t("main.errors.lineTypeText"), error }))}
+            onLineType={setLineType}
             onFinish={() => void finishSketch()}
             finishing={finishing}
             head={head}
@@ -2385,7 +2471,7 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
         }
         canUndo={canUndo}
         canRedo={canRedo}
-        undoLimit={editor ? t("main.title.undoAtSketchStart") : stepCommands.holds ? t("main.title.undoInCommand") : undefined}
+        undoLimit={openEditor ? t("main.title.undoAtSketchStart") : stepCommands.holds ? t("main.title.undoInCommand") : undefined}
         onUndo={undo}
         onRedo={redo}
         onSettings={() => setSettingsTab((tab) => tab ?? "display")}
@@ -2397,11 +2483,11 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
       />
       <ToolHelpHost onHandle={setToolHelp} onOpenManual={openManualAt}>
         <Toolbar
-          tab={editor ? "sketch" : "body"}
+          tab={openEditor ? "sketch" : "body"}
           wiring={toolbarWiring}
           onFinishSketch={() => void finishSketch()}
           finishing={finishing}
-          sketchTools={<SketchToolbar session={sketchSession} wiring={toolbarWiring} />}
+          sketchTools={sheetSketchAt ? <SketchToolbar session={sheetSketch.session} offers={offeredOnSheet} /> : <SketchToolbar session={sketchSession} wiring={toolbarWiring} />}
           onWorkspace={changeWorkspace}
           workspaceBlocked={workspaceSwitch.blocked}
           tabRowEnd={
@@ -2436,7 +2522,7 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
               </>
             )
           }
-          rowEnd={rendering ? <RenderButton model={model} desk={render.desk} blocked={workspaceState.dialog !== null ? t("main.toolbar.commandRunning") : existingBodyIds(doc, modelView).length === 0 ? t("main.render.noBodies") : undefined} onStart={render.start} films={render.films} /> : drafting ? <OutputButton model={model} drawing={drafts} doc={doc} picture={sheetPicture} selectedView={sheetEdit.selection?.kind === "view" ? sheetEdit.selection.id : null} /> : undefined}
+          rowEnd={rendering ? <RenderButton model={model} desk={render.desk} blocked={workspaceState.dialog !== null ? t("main.toolbar.commandRunning") : existingBodyIds(doc, modelView).length === 0 ? t("main.render.noBodies") : undefined} onStart={render.start} films={render.films} /> : drafting && !sheetSketchAt ? <OutputButton model={model} drawing={drafts} doc={doc} picture={sheetPicture} selectedView={sheetEdit.selection?.kind === "view" ? sheetEdit.selection.id : null} /> : undefined}
         />
       </ToolHelpHost>
       {/* The manual panel is a column beside the dock: the view gets narrower, nothing lies over the model. */}
@@ -2579,7 +2665,7 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
               {analyses.legend && !drafting ? <AnalysisLegend legend={analyses.legend} decimalComma={usesDecimalComma(language)} /> : null}
               {session ? <EngineBusyNotice client={session.client} documentName={documentName} dirty={dirty} savingSince={savingSince} onRestarted={onEngineRestarted} /> : null}
               <ClipboardNotice notice={clipboard.notice} />
-              {drafting ? <DrawingStage t={t} drawing={drafts} edit={sheetEdit} parts={sheetParts} small={sheetSmall} byHand={sheetHand} symbols={sheetSymbols} bodies={modelBodies} doc={doc} picture={sheetPicture} shade={model.drawings?.shade} inputDevice={settings.inputDevice} wheelZoom={settings.wheelZoom} onBack={() => changeWorkspace("design")} /> : null}
+              {drafting ? <DrawingStage t={t} drawing={drafts} edit={sheetEdit} parts={sheetParts} small={sheetSmall} byHand={sheetHand} symbols={sheetSymbols} sketch={sheetDesk} bodies={modelBodies} doc={doc} picture={sheetPicture} shade={model.drawings?.shade} inputDevice={settings.inputDevice} wheelZoom={settings.wheelZoom} onBack={() => changeWorkspace("design")} /> : null}
               {render.covered || drafting ? null : <NavBar
                 plain={rendering}
                 mode={navMode}
@@ -2696,7 +2782,9 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
           </>
         }
         editing={
-          editingFeature
+          sheetSketchAt
+            ? t("main.status.sketchOpen", { name: sheetSketchName })
+            : editingFeature
             ? t("main.status.sketchOpen", { name: editingFeature.name })
             : stepCommands.editingName
               ? t("main.status.stepOpen", { name: stepCommands.editingName })

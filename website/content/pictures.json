@@ -430,7 +430,7 @@
    700,
    1500
   ],
-  "source": "f2e6d4c5d2fd0d4d8000bc0ab492854fc4e60dbf26f13317ea212aba79782293"
+  "source": "ec0d6a5ebed83d8f7232f5a9a60997ce27b95d110a7c866b9e6eeb415c10afc7"
  },
  "screen-analyse-schnitt-en": {
   "width": 1500,
@@ -439,43 +439,43 @@
    700,
    1500
   ],
-  "source": "4a331193cf513b1b519b62d4a093481d7a5e3080fec17df83c559e4cdf850da9"
+  "source": "8e8edba6027662c12bce322762e150b45c8308dd3a7fc0a56a925ef5f0459dee"
  },
  "screen-dialog-abrunden-de": {
   "width": 1400,
-  "height": 795,
+  "height": 832,
   "widths": [
    700,
    1400
   ],
-  "source": "329d823022313e1b63a5b418ea7dfedec4aa324e34d516850c94240b9c6a9a8d"
+  "source": "abead48cfe8a981d6e5aadb19fa4391750d25396945bf28269030e4d683cb3e6"
  },
  "screen-dialog-abrunden-en": {
   "width": 1400,
-  "height": 795,
+  "height": 832,
   "widths": [
    700,
    1400
   ],
-  "source": "c5a05611647296de55576b7d839b5201b601b4c9224c2eb166fa3394ca91c52d"
+  "source": "987f64b53d5a7f1ed7ea5a400410a47bfc1ec8a54ba5b94b67cf4275fa90e11a"
  },
  "screen-export-dialog-de": {
   "width": 1500,
-  "height": 1013,
+  "height": 1021,
   "widths": [
    700,
    1500
   ],
-  "source": "9b2426d7289e6480cf20edc056620e651048970134e8403448179e801a686ad8"
+  "source": "f65fb5b48f43f782127a93349480e28d8ace90b9cbf58e69aa9369468b2d9ef8"
  },
  "screen-export-dialog-en": {
   "width": 1500,
-  "height": 1013,
+  "height": 1021,
   "widths": [
    700,
    1500
   ],
-  "source": "bbac473d625c81833d4cf2144b34352c092b0e8022d6b7cf3e14e7c131251cf7"
+  "source": "e7e5c7386ac1f055f374fb742be0d2902784a96b043b69ca2492eb122ca27b45"
  },
  "screen-fenster-ueberblick-de": {
   "width": 2000,
@@ -484,7 +484,7 @@
    1000,
    2000
   ],
-  "source": "08248f3801b7b9bef9bc3eb65711e9ca0a95deebe8d0a67b3290c55938d2368e"
+  "source": "8a4cb277cc47c1ad473176db6e280dc061586292a9041c8d538015c58a1748ab"
  },
  "screen-fenster-ueberblick-en": {
   "width": 2000,
@@ -493,7 +493,7 @@
    1000,
    2000
   ],
-  "source": "61e81c927fc6ea1ddd6e7dec37107acd9457bf57dc5bab5f2f457f9146031e68"
+  "source": "09b769b1086ad3f785ff8ddfdf3054cc866fd9af44fbf738715b56d9c14dd9e2"
  },
  "screen-installation-willkommen-de": {
   "width": 1200,
@@ -538,7 +538,7 @@
    700,
    1500
   ],
-  "source": "606a7a656629411871f183bb5768bfbee7411cc173f02931673ae8cba9ab1bc8"
+  "source": "ed2d780df7478a85c63069de9bd55bc3f4cff40e5f14516c03c3b9c13d899404"
  },
  "screen-messen-bemassung-en": {
   "width": 1500,
@@ -547,24 +547,24 @@
    700,
    1500
   ],
-  "source": "b867728655b70c42d47bfc957b1a1e18670dae240734e6a6a9022b4c8aaf1619"
+  "source": "6b8ca9cbab9d23262b1231607ec4fea02bbe1bdfb5c8f5d0be3d67c7eddf562d"
  },
  "screen-stueckliste-de": {
   "width": 1500,
-  "height": 473,
+  "height": 482,
   "widths": [
    700,
    1500
   ],
-  "source": "fca925894045cf9dba2afc17e1a7a783b20576ae43c44fd1ad77979fad87677d"
+  "source": "3e9d44cde05f11fd94051e8aceec334aa7055326ddb2e08ea174f77db4d96842"
  },
  "screen-stueckliste-en": {
   "width": 1500,
-  "height": 473,
+  "height": 482,
   "widths": [
    700,
    1500
   ],
-  "source": "0c6499087f7c3c6ec61bdb1e215a56457ce79c6d6b463769ea3aca6bfa6c8132"
+  "source": "6234ffd8b82dd0bb3e68b37c67f53b42ef80d73e2c5eea83844370cd0f52168c"
  }
 }

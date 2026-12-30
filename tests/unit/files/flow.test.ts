@@ -501,6 +501,37 @@ describe("recovery", () => {
     expect(r.store.isDirty).toBe(true);
   });
 
+  it("a backup that had to be repaired is restored with a notice, again with every such backup", async () => {
+    const r = rig();
+    for (const again of [1, 2]) {
+      r.bridge.restoreResults.push({ kind: "restored", id: "a", displayName: "Unbenannt", bytes: new Uint8Array([again]), original: null, originalGone: true });
+      r.engine.unpacks.push({ doc: newDoc(), repaired: true });
+      expect(await r.flow.restoreEntry("a")).toBe("done");
+      expect(r.notices.getNotices().filter((n) => n.key === "repaired")).toHaveLength(1);
+      r.notices.dismiss("repaired");
+      r.store.markSaved();
+    }
+  });
+
+  it("a backup whose surfaces lost pictures is restored with a notice that names them; any other one without", async () => {
+    const r = rig(), lost = () => r.notices.getNotices().filter((n) => n.key === "lost-pictures");
+    const restore = async (lostSurfaces?: string[]): Promise<void> => {
+      r.bridge.restoreResults.push({ kind: "restored", id: "a", displayName: "Unbenannt", bytes: new Uint8Array([1]), original: null, originalGone: true });
+      r.engine.unpacks.push({ doc: newDoc(), ...(lostSurfaces ? { lostSurfaces } : {}) });
+      expect(await r.flow.restoreEntry("a")).toBe("done");
+      r.store.markSaved();
+    };
+    await restore();
+    expect(lost()).toEqual([]);
+    await restore(["Eiche", "Mein Foto"]);
+    expect(lost()).toMatchObject([{ code: "HC-FILE-021" }]);
+    expect(JSON.stringify(lost())).toContain("Eiche, Mein Foto");
+    r.notices.dismiss("lost-pictures");
+    await restore(Array.from({ length: 200 }, (_, i) => `Fläche ${i}`));
+    expect(JSON.stringify(lost())).toContain("Fläche 7, …");
+    expect(JSON.stringify(lost())).not.toContain("Fläche 8");
+  });
+
   it("a document without an original comes back as Unbenannt", async () => {
     const r = rig();
     r.bridge.restoreResults.push({ kind: "restored", id: "a", displayName: "Unbenannt", bytes: new Uint8Array([1]), original: null, originalGone: true });

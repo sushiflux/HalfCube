@@ -1,0 +1,250 @@
+{
+  "$same": [
+    "main.drawingEdit.name.note",
+    "main.drawingEdit.field.date",
+    "main.drawingEdit.edge.arc",
+    "main.drawingEdit.tool.note.label"
+  ],
+  "main": {
+    "drawingEdit": {
+      "groupMarks": "Repères",
+      "layer": "Modifier la feuille",
+      "draft": "Placer la cote : déplacez avec les flèches, validez avec Entrée",
+      "name": {
+        "dimension": "Cote {value}",
+        "note": "Note",
+        "noteText": "Note « {text} »"
+      },
+      "field": {
+        "title": "Titre",
+        "material": "Matériau",
+        "edges": "Chants",
+        "tolerance": "Tolérance",
+        "name": "Nom",
+        "date": "Date",
+        "change": "Modifier {name}"
+      },
+      "edge": {
+        "straight": "Arête droite {number}, {view}",
+        "circle": "Cercle {number}, {view}",
+        "arc": "Arc {number}, {view}",
+        "outline": "Contour {number}, {view}",
+        "cut": "Arête de coupe {number}, {view}",
+        "other": "Arête {number}, {view}"
+      },
+      "tool": {
+        "views": {
+          "label": "Vues",
+          "tip": "Vues de la feuille",
+          "note": "Sans la coche, la vue n’est pas sur la feuille. Ses cotes sont conservées."
+        },
+        "section": {
+          "label": "Coupe",
+          "tip": "Coupe : tracez une ligne à travers une vue"
+        },
+        "detail": {
+          "label": "Détail",
+          "tip": "Détail : montrer un endroit agrandi"
+        },
+        "dimension": {
+          "label": "Cote",
+          "tip": "Ajouter une cote : cliquez sur une ou deux arêtes"
+        },
+        "parts": {
+          "label": "Nomenclature",
+          "tip": "Nomenclature : ce qu’il faut débiter"
+        },
+        "sight": {
+          "label": "Chant visible",
+          "tip": "Marquer les chants qui resteront visibles"
+        },
+        "grain": {
+          "label": "Fil",
+          "tip": "Afficher le sens du fil"
+        },
+        "note": {
+          "label": "Note",
+          "tip": "Écrire une ligne au-dessus du cartouche"
+        }
+      },
+      "hint": {
+        "first": "Cliquez sur la première arête",
+        "second": "Cliquez sur la deuxième arête",
+        "placeOrSecond": "Cliquez à l’endroit de la cote, ou sur une deuxième arête",
+        "place": "Cliquez à l’endroit de la cote",
+        "sight": "Cliquez sur les chants qui resteront visibles",
+        "reattachOne": "Cliquez sur la nouvelle arête",
+        "reattachFirst": "Cliquez sur la première nouvelle arête",
+        "escape": "Échap : annuler"
+      },
+      "draftChoice": {
+        "label": "Ce qu’indique la cote",
+        "length": "Longueur {value}",
+        "chamfer": "Chanfrein {value}",
+        "chamferOff": "Chanfrein"
+      },
+      "bar": {
+        "label": "Modifier la sélection",
+        "delete": "Supprimer",
+        "remove": "Enlever",
+        "shaded": "Ombré",
+        "hidden": "Arêtes cachées",
+        "smooth": "Arêtes douces",
+        "turn": "Tourner",
+        "lost": "L’arête n’existe plus",
+        "notShown": "Cette vue ne montre plus l’endroit",
+        "comesBack": "La cote revient dès que la vue montre à nouveau l’endroit.",
+        "notShownNote": "Cote {value}, la vue ne montre plus l’endroit",
+        "reattach": "Rattacher",
+        "was": "avant {value}",
+        "confirm": "C’est bon",
+        "before": "Texte avant",
+        "after": "Texte après",
+        "bracket": "Entre parenthèses",
+        "more": "Plus d’options"
+      },
+      "section": {
+        "hint": {
+          "start": "Cliquez sur le début de la ligne de coupe, à côté d’une vue ou dessus",
+          "end": "Cliquez sur la fin de la ligne",
+          "more": "D’autres points, ou double-clic pour terminer la ligne",
+          "corner": "Cliquez là où la ligne change de direction",
+          "bendEnd": "Cliquez la fin de la ligne après l’angle",
+          "placeSection": "Cliquez à l’endroit de la coupe",
+          "centre": "Cliquez dans une vue sur le centre de la zone",
+          "radius": "Cliquez quand le cercle est assez grand",
+          "placeDetail": "Cliquez à l’endroit du détail",
+          "step": "Cliquez sur la ligne à l’endroit du décrochement",
+          "stepTo": "Cliquez là où la ligne continue"
+        },
+        "done": "Terminer la ligne",
+        "bend": "Avec angle",
+        "unbent": "L’angle est retiré.",
+        "unbentOne": "L’angle est retiré. 1 cote située derrière a disparu avec lui, Ctrl+Z rétablit les deux.",
+        "unbentMany": "L’angle est retiré. {count} cotes situées derrière ont disparu avec lui, Ctrl+Z rétablit tout.",
+        "keys": "{hint}. Déplacez avec les flèches, validez avec Entrée.",
+        "placed": {
+          "section": "La coupe est placée. Vous pouvez la déplacer à tout moment.",
+          "detail": "Le détail est placé. Vous pouvez le déplacer à tout moment."
+        },
+        "refused": {
+          "noView": "Commencez la ligne à côté d’une vue qui montre la pièce de face, ou dessus.",
+          "beside": "La ligne passe à côté de la pièce. Tracez-la à travers la vue.",
+          "noPlace": "Cliquez sur une vue. Un détail d’un détail n’est pas possible.",
+          "letter": "Utilisez une ou deux lettres de A à Z.",
+          "letterTaken": "La lettre {letter} est déjà utilisée sur cette feuille.",
+          "steps": "Une ligne de coupe ne peut pas avoir plus de décrochements."
+        },
+        "line": "Ligne de coupe {name}",
+        "piece": "Ligne de coupe {name}, segment {number}",
+        "circle": "Cercle {name}",
+        "face": "Surface coupée {name}, {view}",
+        "bar": {
+          "flip": "Inverser le sens",
+          "unbend": "Retirer l’angle",
+          "bentLocked": "Impossible sur une coupe à angle. Retirez d’abord l’angle.",
+          "bentNote": "Demi-coupe, décrochement, raccourci et détail sont impossibles sur une coupe à angle.",
+          "behind": "Ligne de coupe {name}, après l’angle",
+          "corner": "Angle de {name}",
+          "far": "Extrémité de {name}",
+          "letter": "Lettre",
+          "step": "Ajouter un décroché",
+          "release": "Détacher de l’arête",
+          "scale": "Échelle du détail",
+          "shorten": "Raccourcir",
+          "full": "Tout montrer",
+          "keep": "Ne pas couper",
+          "same": "Tous les n° {number}",
+          "kept": "Non coupé",
+          "keptNote": "Sans la coche, la pièce est de nouveau coupée."
+        },
+        "keptDone": "« {name} » n’est plus coupé. Pour revenir en arrière, cliquez sur la coupe."
+      },
+      "views": {
+        "menu": {
+          "here": "Sur cette feuille",
+          "special": "Vues spéciales",
+          "half": "Demi-coupe",
+          "halfNote": "Une moitié ouverte, l’autre vue de dehors",
+          "brokenOut": "Coupe locale",
+          "brokenOutNote": "Ouvrir un endroit et voir dedans",
+          "slanted": "Face inclinée",
+          "slantedNote": "Bien en face d’un côté incliné",
+          "breaks": "Raccourcir",
+          "breaksNote": "Raccourcir des pièces longues à un ou plusieurs endroits",
+          "explosion": "Éclaté",
+          "explosionNote": "Pièces écartées, pour l’assemblage"
+        },
+        "hint": {
+          "outline": "Entourez la zone bouton enfoncé, ou cliquez coin par coin",
+          "outlineNext": "Cliquez sur le coin suivant",
+          "outlineClose": "Cliquez d’autres coins, ou le premier point pour fermer",
+          "breakFrom": "Cliquez dans une vue où commence le morceau à retirer",
+          "breakTo": "Cliquez où le morceau se termine",
+          "depth": "Cliquez dans une vue sur l’arête jusqu’où elle doit aller",
+          "axis": "Cliquez sur une pièce ronde ou un trou : la coupe s’arrête en son milieu",
+          "slanted": "Cliquez sur une face inclinée, ou sur son arête vue de côté",
+          "placeSlanted": "Cliquez à l’endroit de la vue"
+        },
+        "done": "Terminer contour",
+        "placed": {
+          "brokenOut": "La coupe locale va jusqu’au milieu. Vous pouvez maintenant changer la profondeur.",
+          "auxiliary": "La vue est placée. Vous pouvez la déplacer à tout moment.",
+          "exploded": "La vue éclatée est sur une feuille à part."
+        },
+        "refused": {
+          "straight": "Une coupe locale n’est possible que dans une vue qui regarde la pièce de face.",
+          "noStraight": "Pour une coupe locale, la feuille a besoin d’une vue non raccourcie qui regarde la pièce de face.",
+          "flat": "Cliquez sur une vue. Une perspective ne peut pas être raccourcie.",
+          "ends": "Il doit rester quelque chose aux deux bouts. Marquez un morceau entre les deux.",
+          "breaks": "Une vue ne peut pas être raccourcie à plus de {limit} endroits.",
+          "noSlanted": "Pas de face inclinée ici. Cliquez-en une, ou son arête vue de côté.",
+          "nothingSlanted": "Aucune face plane inclinée n’est visible sur cette feuille.",
+          "number": "Ce n’est pas une longueur."
+        },
+        "scaleKept": "L’échelle de la feuille reste, car d’autres vues s’y trouvent. C’est trop juste pour l’éclaté : donnez-lui sa propre échelle sous « Autres données » ou placez-le sur une feuille à part.",
+        "brokenOut": "Coupe locale dans {view}",
+        "bar": {
+          "brokenOut": "Coupe locale",
+          "depth": "Profondeur",
+          "depthLabel": "Profondeur de la coupe locale, depuis l’avant",
+          "toEdge": "Jusqu’à une arête",
+          "otherEdge": "Autre arête",
+          "redraw": "Redessiner",
+          "otherHalf": "Montrer l’autre moitié",
+          "axis": "Finir sur un axe",
+          "breakOne": "1 brisure",
+          "breakMany": "{count} brisures",
+          "breakMore": "Encore une",
+          "explode": "Éclaté",
+          "amount": "Écartement des pièces",
+          "guides": "Traits guides",
+          "guidesOf": "Traits guides des pièces",
+          "scale": "Échelle",
+          "sheetScale": "Comme la feuille",
+          "threads": "Voir filetages",
+          "slanted": "Regarde la face inclinée"
+        }
+      },
+      "text": {
+        "count": "{count} sur {most} caractères",
+        "hidden": "Contient des caractères invisibles",
+        "cut": "Sera coupé sur la feuille",
+        "smaller": "Sera écrit plus petit sur la feuille",
+        "automatic": "De nouveau automatique"
+      },
+      "grain": {
+        "noView": "Le fil demande sur la feuille une vue de dessus, de face ou de côté."
+      },
+      "refused": {
+        "noCorners": "Cette arête ne finit pas en deux sommets. Choisissez une autre arête.",
+        "pictorial": "Une vue en perspective ne porte pas de cotes. Place la cote dans une autre vue."
+      },
+      "back": "Retour à la conception",
+      "tree": {
+        "hide": "Masquer {name}",
+        "show": "Afficher {name}"
+      }
+    }
+  }
+}

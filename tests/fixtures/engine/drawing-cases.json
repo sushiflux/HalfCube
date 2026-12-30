@@ -1,0 +1,984 @@
+{
+  "about": "Documents with drawings and what the check says of them: expected null is a valid document, a text is part of the sentence it is refused with, by the application (app/src/document/drawings.ts) and by the engine (engine/src/model/drawings.cpp) alike. Where each side has its own words, the case names only where the fault stands. Each case is the base document with its patch and its repeats, as in joint-cases.json. The base has the bodies and places of that list, a drawing that has one of everything and a small one of a body.",
+  "base": {
+    "format": 11,
+    "documentId": "drawing-cases",
+    "settings": {
+      "lengthUnit": "mm",
+      "projection": "third"
+    },
+    "nextId": 1000,
+    "parameters": [],
+    "components": [
+      {
+        "id": "root",
+        "name": "Dokument",
+        "bodies": [
+          {
+            "id": "b5",
+            "name": "b5",
+            "createdBy": "f5",
+            "visible": true
+          }
+        ]
+      },
+      {
+        "id": "h1",
+        "name": "Halter",
+        "bodies": [
+          {
+            "id": "b1",
+            "name": "b1",
+            "createdBy": "f1",
+            "visible": true
+          }
+        ]
+      },
+      {
+        "id": "h2",
+        "name": "Bohrung",
+        "parent": "h1",
+        "bodies": [
+          {
+            "id": "b2",
+            "name": "b2",
+            "createdBy": "f2",
+            "visible": true
+          }
+        ]
+      },
+      {
+        "id": "h3",
+        "name": "Baugruppe",
+        "bodies": []
+      },
+      {
+        "id": "h4",
+        "name": "Deckel",
+        "bodies": [
+          {
+            "id": "b4",
+            "name": "b4",
+            "createdBy": "f4",
+            "visible": true
+          }
+        ]
+      }
+    ],
+    "occurrences": [
+      {
+        "id": "i1",
+        "component": "h1",
+        "in": "root"
+      },
+      {
+        "id": "i2",
+        "component": "h1",
+        "in": "h3",
+        "place": {
+          "move": {
+            "x": 10,
+            "y": 0,
+            "z": -5
+          },
+          "turn": {
+            "x": 0,
+            "y": 0,
+            "z": 0.7071067811865476,
+            "w": 0.7071067811865476
+          }
+        },
+        "name": "Links",
+        "fixed": true
+      },
+      {
+        "id": "i3",
+        "component": "h3",
+        "in": "root"
+      },
+      {
+        "id": "i4",
+        "component": "h3",
+        "in": "root",
+        "place": {
+          "move": {
+            "x": 100,
+            "y": 0,
+            "z": 0
+          },
+          "turn": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        "hidden": true
+      }
+    ],
+    "timeline": [
+      {
+        "id": "f1",
+        "type": "box",
+        "name": "f1",
+        "component": "h1",
+        "plane": {
+          "kind": "originPlane",
+          "plane": "xy"
+        },
+        "center": {
+          "x": 0,
+          "y": 0
+        },
+        "width": {
+          "value": 10,
+          "unit": "mm"
+        },
+        "depth": {
+          "value": 20,
+          "unit": "mm"
+        },
+        "height": {
+          "value": 5,
+          "unit": "mm"
+        },
+        "operation": "newBody",
+        "body": "b1"
+      },
+      {
+        "id": "f2",
+        "type": "box",
+        "name": "f2",
+        "component": "h2",
+        "plane": {
+          "kind": "originPlane",
+          "plane": "xy"
+        },
+        "center": {
+          "x": 40,
+          "y": 0
+        },
+        "width": {
+          "value": 10,
+          "unit": "mm"
+        },
+        "depth": {
+          "value": 20,
+          "unit": "mm"
+        },
+        "height": {
+          "value": 5,
+          "unit": "mm"
+        },
+        "operation": "newBody",
+        "body": "b2"
+      },
+      {
+        "id": "f4",
+        "type": "box",
+        "name": "f4",
+        "component": "h4",
+        "plane": {
+          "kind": "originPlane",
+          "plane": "xy"
+        },
+        "center": {
+          "x": 0,
+          "y": 0
+        },
+        "width": {
+          "value": 10,
+          "unit": "mm"
+        },
+        "depth": {
+          "value": 20,
+          "unit": "mm"
+        },
+        "height": {
+          "value": 5,
+          "unit": "mm"
+        },
+        "operation": "newBody",
+        "body": "b4"
+      },
+      {
+        "id": "f5",
+        "type": "box",
+        "name": "f5",
+        "component": "root",
+        "plane": {
+          "kind": "originPlane",
+          "plane": "xy"
+        },
+        "center": {
+          "x": 80,
+          "y": 0
+        },
+        "width": {
+          "value": 10,
+          "unit": "mm"
+        },
+        "depth": {
+          "value": 20,
+          "unit": "mm"
+        },
+        "height": {
+          "value": 5,
+          "unit": "mm"
+        },
+        "operation": "newBody",
+        "body": "b5"
+      }
+    ],
+    "drawings": [
+      {
+        "id": "z30",
+        "name": "Halter für Tisch",
+        "target": {
+          "kind": "component",
+          "component": "root"
+        },
+        "way": "base",
+        "sheets": [
+          {
+            "id": "z31",
+            "paper": "A3",
+            "landscape": true,
+            "scale": {
+              "paper": 1,
+              "model": 10
+            },
+            "views": [
+              {
+                "id": "z32",
+                "kind": "top",
+                "place": {
+                  "x": 200.5,
+                  "y": 120
+                },
+                "shown": [
+                  {
+                    "kind": "edge",
+                    "at": {
+                      "body": "b1",
+                      "path": [
+                        "i1"
+                      ]
+                    },
+                    "edge": "f1:end:l1"
+                  }
+                ],
+                "omitted": [
+                  {
+                    "kind": "edge",
+                    "at": {
+                      "body": "b5"
+                    },
+                    "edge": "f5:end:l1"
+                  },
+                  {
+                    "kind": "outline",
+                    "at": {
+                      "body": "b4"
+                    },
+                    "face": "f4:side"
+                  },
+                  {
+                    "kind": "body",
+                    "at": {
+                      "body": "b1",
+                      "path": [
+                        "i3",
+                        "i2"
+                      ]
+                    }
+                  }
+                ],
+                "sight": [
+                  {
+                    "kind": "edge",
+                    "at": {
+                      "body": "b5"
+                    },
+                    "edge": "f5:end:l2"
+                  }
+                ],
+                "grain": "horizontal"
+              },
+              {
+                "id": "z33",
+                "kind": "front",
+                "from": "z32",
+                "hidden": true,
+                "shown": [],
+                "omitted": [],
+                "sight": []
+              },
+              {
+                "id": "z34",
+                "kind": "left",
+                "from": "z33",
+                "smooth": true,
+                "shown": [],
+                "omitted": [],
+                "sight": []
+              },
+              {
+                "id": "z35",
+                "kind": "pictorial",
+                "shown": [],
+                "omitted": [],
+                "sight": []
+              }
+            ],
+            "dimensions": [
+              {
+                "id": "z36",
+                "view": "z32",
+                "kind": "distance",
+                "a": {
+                  "kind": "edge",
+                  "at": {
+                    "body": "b5"
+                  },
+                  "edge": "f5:end:l4"
+                },
+                "b": {
+                  "kind": "edge",
+                  "at": {
+                    "body": "b5"
+                  },
+                  "edge": "f5:end:l2"
+                },
+                "axis": "horizontal",
+                "place": {
+                  "kind": "row",
+                  "side": "below",
+                  "row": 0
+                },
+                "automatic": true,
+                "was": 60
+              },
+              {
+                "id": "z37",
+                "view": "z32",
+                "kind": "distance",
+                "a": {
+                  "kind": "vertex",
+                  "at": {
+                    "body": "b1",
+                    "path": [
+                      "i1"
+                    ]
+                  },
+                  "vertex": "f1:end:p1"
+                },
+                "b": {
+                  "kind": "face",
+                  "at": {
+                    "body": "b1",
+                    "path": [
+                      "i1"
+                    ]
+                  },
+                  "face": "f1:side:l2",
+                  "side": "high"
+                },
+                "place": {
+                  "kind": "line",
+                  "side": "left",
+                  "offset": 12.5
+                },
+                "textAt": "a",
+                "was": 12.25,
+                "before": "ca. ",
+                "after": " ± 0,5",
+                "bracket": true
+              },
+              {
+                "id": "z38",
+                "view": "z32",
+                "kind": "radius",
+                "a": {
+                  "kind": "edge",
+                  "at": {
+                    "body": "b1",
+                    "path": [
+                      "i1"
+                    ]
+                  },
+                  "edge": "f1:end:c1"
+                },
+                "more": [
+                  {
+                    "kind": "edge",
+                    "at": {
+                      "body": "b1",
+                      "path": [
+                        "i1"
+                      ]
+                    },
+                    "edge": "f1:end:c2"
+                  },
+                  {
+                    "kind": "edge",
+                    "at": {
+                      "body": "b1",
+                      "path": [
+                        "i1"
+                      ]
+                    },
+                    "edge": "f1:end:c3"
+                  }
+                ],
+                "place": {
+                  "kind": "leader",
+                  "to": {
+                    "x": -6,
+                    "y": -6
+                  }
+                },
+                "was": 10
+              },
+              {
+                "id": "z39",
+                "view": "z33",
+                "kind": "distance",
+                "a": {
+                  "kind": "extent",
+                  "axis": "z",
+                  "end": "low"
+                },
+                "b": {
+                  "kind": "extent",
+                  "bodies": [
+                    {
+                      "body": "b5"
+                    },
+                    {
+                      "body": "b4"
+                    }
+                  ],
+                  "axis": "z",
+                  "end": "high"
+                },
+                "axis": "vertical",
+                "place": {
+                  "kind": "row",
+                  "side": "right",
+                  "row": 1
+                },
+                "was": 38
+              },
+              {
+                "id": "z40",
+                "view": "z32",
+                "kind": "thickness",
+                "a": {
+                  "kind": "face",
+                  "at": {
+                    "body": "b5"
+                  },
+                  "face": "f5:start"
+                },
+                "b": {
+                  "kind": "face",
+                  "at": {
+                    "body": "b5"
+                  },
+                  "face": "f5:end"
+                },
+                "place": {
+                  "kind": "leader",
+                  "to": {
+                    "x": -6,
+                    "y": -6
+                  }
+                },
+                "was": 5
+              },
+              {
+                "id": "z41",
+                "view": "z32",
+                "kind": "diameter",
+                "a": {
+                  "kind": "face",
+                  "at": {
+                    "body": "b2",
+                    "path": [
+                      "i1"
+                    ]
+                  },
+                  "face": "f2:side"
+                },
+                "place": {
+                  "kind": "leader",
+                  "to": {
+                    "x": -6,
+                    "y": -6
+                  }
+                },
+                "was": 8
+              }
+            ],
+            "title": {
+              "title": "Arbeitsplatte",
+              "material": "Spanplatte",
+              "edges": "",
+              "tolerance": "± 1 mm",
+              "name": "M. Muster",
+              "date": "27.12.2026",
+              "logo": {
+                "checksum": "abababababababababababababababababababababababababababababababab",
+                "type": "png",
+                "width": 400,
+                "height": 100,
+                "bytes": 1234
+              }
+            },
+            "notes": [
+              "Kanten gebrochen"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "z42",
+        "name": "Deckel",
+        "target": {
+          "kind": "body",
+          "body": "b4"
+        },
+        "way": "table",
+        "sheets": [
+          {
+            "id": "z43",
+            "paper": "A4",
+            "landscape": false,
+            "views": [],
+            "dimensions": [],
+            "title": {},
+            "notes": []
+          }
+        ]
+      }
+    ]
+  },
+  "cases": [
+    {"name":"the base document","expected":null},
+    {"name":"no drawings and no projection method in a document of format 5","expected":null,"patch":[{"op":"remove","path":"/drawings"},{"op":"remove","path":"/settings/projection"},{"op":"replace","path":"/format","value":5}]},
+    {"name":"drawings in a document of format 10","expected":"document.drawings belongs to the format version 11, but the document has the version 10.","patch":[{"op":"remove","path":"/settings/projection"},{"op":"replace","path":"/format","value":10}]},
+    {"name":"a projection method in a document of format 10","expected":"document.settings.projection belongs to the format version 11, but the document has the version 10.","patch":[{"op":"remove","path":"/drawings"},{"op":"replace","path":"/format","value":10}]},
+    {"name":"a projection method nobody knows","expected":"document.settings.projection","patch":[{"op":"replace","path":"/settings/projection","value":"second"}]},
+    {"name":"an empty list","expected":null,"patch":[{"op":"replace","path":"/drawings","value":[]}]},
+    {"name":"a component the document does not have","expected":null,"patch":[{"op":"replace","path":"/drawings/0/target/component","value":"h99"}]},
+    {"name":"a body the document does not have","expected":null,"patch":[{"op":"replace","path":"/drawings/1/target/body","value":"b99"}]},
+    {"name":"an edge that is gone","expected":null,"patch":[{"op":"replace","path":"/drawings/0/sheets/0/dimensions/0/a/edge","value":"f99:end:l1"}]},
+    {"name":"a body of an anchor that is gone","expected":null,"patch":[{"op":"replace","path":"/drawings/0/sheets/0/dimensions/0/a/at/body","value":"b99"}]},
+    {"name":"a way to a body that is gone","expected":null,"patch":[{"op":"replace","path":"/drawings/0/sheets/0/dimensions/1/a/at/path","value":["i99"]}]},
+    {"name":"an omitted body that is gone","expected":null,"patch":[{"op":"replace","path":"/drawings/0/sheets/0/views/0/omitted/2/at/body","value":"b99"}]},
+    {"name":"an anchor that names nothing","expected":null,"patch":[{"op":"replace","path":"/drawings/0/sheets/0/dimensions/0/a/edge","value":""}]},
+    {"name":"the same drawing name twice","expected":null,"patch":[{"op":"replace","path":"/drawings/1/name","value":"Halter für Tisch"}]},
+    {"name":"a view beside one that comes later","expected":null,"patch":[{"op":"replace","path":"/drawings/0/sheets/0/views/1/from","value":"z35"}]},
+    {"name":"a dimension of a view that is not there","expected":"document.drawings[0].sheets[0].dimensions[0].view names \"z99\", which is no view of this sheet.","patch":[{"op":"replace","path":"/drawings/0/sheets/0/dimensions/0/view","value":"z99"}]},
+    {"name":"a dimension of the view of nothing","expected":"document.drawings[0].sheets[0].dimensions[0].view names \"\", which is no view of this sheet.","patch":[{"op":"replace","path":"/drawings/0/sheets/0/dimensions/0/view","value":""}]},
+    {"name":"a view beside one that is not there","expected":"document.drawings[0].sheets[0].views[1].from names \"z99\", which is no view of this sheet.","patch":[{"op":"replace","path":"/drawings/0/sheets/0/views/1/from","value":"z99"}]},
+    {"name":"a view beside itself","expected":"document.drawings[0].sheets[0].views[1].from leads back to where it started.","patch":[{"op":"replace","path":"/drawings/0/sheets/0/views/1/from","value":"z33"}]},
+    {"name":"views beside each other in a circle","expected":"document.drawings[0].sheets[0].views[0].from leads back to where it started.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/0/from","value":"z34"}]},
+    {"name":"a view beside one of a circle it is not in","expected":"document.drawings[0].sheets[0].views[1].from leads back to where it started.","patch":[{"op":"replace","path":"/drawings/0/sheets/0/views/1/from","value":"z35"},{"op":"add","path":"/drawings/0/sheets/0/views/3/from","value":"z35"}]},
+    {"name":"two drawings with the same id","expected":"document.drawings[1] uses the id \"z30\", which is already used elsewhere in the document","patch":[{"op":"replace","path":"/drawings/1/id","value":"z30"}]},
+    {"name":"a sheet with the id of its drawing","expected":"document.drawings[0].sheets[0] uses the id \"z30\", which is already used elsewhere in the document","patch":[{"op":"replace","path":"/drawings/0/sheets/0/id","value":"z30"}]},
+    {"name":"two views with the same id","expected":"document.drawings[0].sheets[0].views[3] uses the id \"z32\", which is already used elsewhere in the document","patch":[{"op":"replace","path":"/drawings/0/sheets/0/views/3/id","value":"z32"}]},
+    {"name":"a dimension with the id of an occurrence","expected":"document.drawings[0].sheets[0].dimensions[0] uses the id \"i1\", which is already used elsewhere in the document","patch":[{"op":"replace","path":"/drawings/0/sheets/0/dimensions/0/id","value":"i1"}]},
+    {"name":"an empty name","expected":"document.drawings[0].name","patch":[{"op":"replace","path":"/drawings/0/name","value":""}]},
+    {"name":"a name of spaces","expected":"document.drawings[0].name","patch":[{"op":"replace","path":"/drawings/0/name","value":"  "}]},
+    {"name":"a name of 80 characters","expected":null,"patch":[{"op":"replace","path":"/drawings/0/name","value":"ääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää"}]},
+    {"name":"a name of 81 characters","expected":"document.drawings[0].name","patch":[{"op":"replace","path":"/drawings/0/name","value":"äääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää"}]},
+    {"name":"a name on two lines","expected":"document.drawings[0].name has a line break or another character that is not seen.","patch":[{"op":"replace","path":"/drawings/0/name","value":"a\nb"}]},
+    {"name":"a text of 200 characters","expected":null,"patch":[{"op":"replace","path":"/drawings/0/sheets/0/dimensions/1/before","value":"ääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää"}]},
+    {"name":"a text of 200 emoji","expected":null,"patch":[{"op":"replace","path":"/drawings/0/sheets/0/dimensions/1/before","value":"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"}]},
+    {"name":"a text of 201 characters","expected":"document.drawings[0].sheets[0].dimensions[1].before","patch":[{"op":"replace","path":"/drawings/0/sheets/0/dimensions/1/before","value":"äääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää"}]},
+    {"name":"a text that turns the direction of writing","expected":"document.drawings[0].sheets[0].dimensions[1].after has a line break or another character that is not seen.","patch":[{"op":"replace","path":"/drawings/0/sheets/0/dimensions/1/after","value":"‮12"}]},
+    {"name":"a title of 201 characters","expected":"document.drawings[0].sheets[0].title.title","patch":[{"op":"replace","path":"/drawings/0/sheets/0/title/title","value":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}]},
+    {"name":"a name in the title block on two lines","expected":"document.drawings[0].sheets[0].title.name has a line break or another character that is not seen.","patch":[{"op":"replace","path":"/drawings/0/sheets/0/title/name","value":"a\nb"}]},
+    {"name":"a note with a tab","expected":"document.drawings[0].sheets[0].notes[0] has a line break or another character that is not seen.","patch":[{"op":"replace","path":"/drawings/0/sheets/0/notes/0","value":"a\tb"}]},
+    {"name":"twenty notes","expected":null,"repeat":[{"list":"/drawings/0/sheets/0/notes","from":1,"to":19,"entry":"{n}"}]},
+    {"name":"twenty-one notes","expected":"document.drawings[0].sheets[0].notes","repeat":[{"list":"/drawings/0/sheets/0/notes","from":1,"to":20,"entry":"{n}"}]},
+    {"name":"a view at the edge of what a sheet can be","expected":null,"patch":[{"op":"replace","path":"/drawings/0/sheets/0/views/0/place","value":{"x":-2000,"y":2000}}]},
+    {"name":"a view beyond it","expected":"document.drawings[0].sheets[0].views[0].place","patch":[{"op":"replace","path":"/drawings/0/sheets/0/views/0/place/x","value":2000.5}]},
+    {"name":"a leader beyond it","expected":"document.drawings[0].sheets[0].dimensions[2].place.to","patch":[{"op":"replace","path":"/drawings/0/sheets/0/dimensions/2/place/to/y","value":-1e+300}]},
+    {"name":"a dimension line beyond it","expected":"document.drawings[0].sheets[0].dimensions[1].place.offset","patch":[{"op":"replace","path":"/drawings/0/sheets/0/dimensions/1/place/offset","value":1000000000.0}]},
+    {"name":"a dimension line in its view","expected":null,"patch":[{"op":"replace","path":"/drawings/0/sheets/0/dimensions/1/place/offset","value":-5}]},
+    {"name":"a row below 0","expected":"document.drawings[0].sheets[0].dimensions[0].place.row","patch":[{"op":"replace","path":"/drawings/0/sheets/0/dimensions/0/place/row","value":-1}]},
+    {"name":"a row that is no whole number","expected":"document.drawings[0].sheets[0].dimensions[0].place","patch":[{"op":"replace","path":"/drawings/0/sheets/0/dimensions/0/place/row","value":0.5}]},
+    {"name":"a value below 0","expected":"document.drawings[0].sheets[0].dimensions[0].was","patch":[{"op":"replace","path":"/drawings/0/sheets/0/dimensions/0/was","value":-1}]},
+    {"name":"a value beyond every model","expected":"document.drawings[0].sheets[0].dimensions[0].was","patch":[{"op":"replace","path":"/drawings/0/sheets/0/dimensions/0/was","value":100000000.0}]},
+    {"name":"a value that is no number","expected":"document.drawings[0].sheets[0].dimensions[0].was","patch":[{"op":"replace","path":"/drawings/0/sheets/0/dimensions/0/was","value":"60"}]},
+    {"name":"a scale of 0","expected":"document.drawings[0].sheets[0].scale.model","patch":[{"op":"replace","path":"/drawings/0/sheets/0/scale/model","value":0}]},
+    {"name":"a scale of a thousand and one","expected":"document.drawings[0].sheets[0].scale.paper","patch":[{"op":"replace","path":"/drawings/0/sheets/0/scale/paper","value":1001}]},
+    {"name":"a paper nobody knows","expected":"document.drawings[0].sheets[0].paper","patch":[{"op":"replace","path":"/drawings/0/sheets/0/paper","value":"B5"}]},
+    {"name":"a kind of view nobody knows","expected":"document.drawings[0].sheets[0].views[0].kind","patch":[{"op":"replace","path":"/drawings/0/sheets/0/views/0/kind","value":"overhead"}]},
+    {"name":"hidden edges that are off in so many words","expected":"document.drawings[0].sheets[0].views[0].hidden","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/0/hidden","value":false}]},
+    {"name":"a kind of dimension nobody knows","expected":"document.drawings[0].sheets[0].dimensions[0].kind","patch":[{"op":"replace","path":"/drawings/0/sheets/0/dimensions/0/kind","value":"slope"}]},
+    {"name":"a kind of anchor nobody knows","expected":"document.drawings[0].sheets[0].dimensions[0].a","patch":[{"op":"replace","path":"/drawings/0/sheets/0/dimensions/0/a/kind","value":"like"}]},
+    {"name":"an anchor without a body","expected":"document.drawings[0].sheets[0].dimensions[0].a","patch":[{"op":"remove","path":"/drawings/0/sheets/0/dimensions/0/a/at"}]},
+    {"name":"a drawing without a sheet","expected":"document.drawings[1].sheets","patch":[{"op":"replace","path":"/drawings/1/sheets","value":[]}]},
+    {"name":"two hundred sheets","expected":null,"repeat":[{"list":"/drawings/1/sheets","from":1,"to":199,"entry":{"id":"z{n}x","paper":"A4","landscape":false,"views":[],"dimensions":[],"title":{},"notes":[]}}]},
+    {"name":"more than two hundred sheets","expected":"document.drawings[1].sheets","repeat":[{"list":"/drawings/1/sheets","from":1,"to":200,"entry":{"id":"z{n}x","paper":"A4","landscape":false,"views":[],"dimensions":[],"title":{},"notes":[]}}]},
+    {"name":"a distance with one end","expected":"document.drawings[0].sheets[0].dimensions[0].b","patch":[{"op":"remove","path":"/drawings/0/sheets/0/dimensions/0/b"}]},
+    {"name":"a radius with two ends","expected":"document.drawings[0].sheets[0].dimensions[2].b","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/2/b","value":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c2"}}]},
+    {"name":"a radius along an axis","expected":"document.drawings[0].sheets[0].dimensions[2].axis","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/2/axis","value":"horizontal"}]},
+    {"name":"a distance that speaks for others","expected":"document.drawings[0].sheets[0].dimensions[0].more","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/0/more","value":[{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c2"}]}]},
+    {"name":"a radius that speaks for no others","expected":"document.drawings[0].sheets[0].dimensions[2].more","patch":[{"op":"replace","path":"/drawings/0/sheets/0/dimensions/2/more","value":[]}]},
+    {"name":"a distance at the end of a leader","expected":"document.drawings[0].sheets[0].dimensions[0].place","patch":[{"op":"replace","path":"/drawings/0/sheets/0/dimensions/0/place","value":{"kind":"leader","to":{"x":-6,"y":-6}}}]},
+    {"name":"a diameter in a row","expected":"document.drawings[0].sheets[0].dimensions[5].place","patch":[{"op":"replace","path":"/drawings/0/sheets/0/dimensions/5/place","value":{"kind":"row","side":"left","row":0}}]},
+    {"name":"a radius of a corner","expected":"document.drawings[0].sheets[0].dimensions[2]","patch":[{"op":"replace","path":"/drawings/0/sheets/0/dimensions/2/a","value":{"kind":"vertex","at":{"body":"b1","path":["i1"]},"vertex":"f1:end:p1"}}]},
+    {"name":"the extent of no bodies","expected":"document.drawings[0].sheets[0].dimensions[3]","patch":[{"op":"replace","path":"/drawings/0/sheets/0/dimensions/3/b/bodies","value":[]}]},
+    {"name":"a logo without a checksum","expected":"document.drawings[0].sheets[0].title.logo.checksum","patch":[{"op":"replace","path":"/drawings/0/sheets/0/title/logo/checksum","value":"../../logo"}]},
+    {"name":"a logo of 4 MiB and 4000 pixels","expected":null,"patch":[{"op":"replace","path":"/drawings/0/sheets/0/title/logo/bytes","value":4194304},{"op":"replace","path":"/drawings/0/sheets/0/title/logo/width","value":4000}]},
+    {"name":"a logo that is too long","expected":"document.drawings[0].sheets[0].title.logo","patch":[{"op":"replace","path":"/drawings/0/sheets/0/title/logo/bytes","value":4194305}]},
+    {"name":"a logo that is too high","expected":"document.drawings[0].sheets[0].title.logo","patch":[{"op":"replace","path":"/drawings/0/sheets/0/title/logo/height","value":4001}]},
+    {"name":"a logo of another type","expected":"document.drawings[0].sheets[0].title.logo.type","patch":[{"op":"replace","path":"/drawings/0/sheets/0/title/logo/type","value":"svg"}]},
+    {"name":"a hundred drawings","expected":null,"repeat":[{"list":"/drawings","from":1,"to":98,"entry":{"id":"z{n}x","name":"a{n}","target":{"kind":"component","component":"root"},"way":"chain","sheets":[{"id":"z{n}y","paper":"A4","landscape":true,"views":[],"dimensions":[],"title":{},"notes":[]}]}}]},
+    {"name":"more than a hundred drawings","expected":"document.drawings","repeat":[{"list":"/drawings","from":1,"to":99,"entry":{"id":"z{n}x","name":"a{n}","target":{"kind":"component","component":"root"},"way":"chain","sheets":[{"id":"z{n}y","paper":"A4","landscape":true,"views":[],"dimensions":[],"title":{},"notes":[]}]}}]},
+    {"name":"twelve views","expected":null,"repeat":[{"list":"/drawings/0/sheets/0/views","from":1,"to":8,"entry":{"id":"z{n}x","kind":"top","shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"thirteen views","expected":"document.drawings[0].sheets[0].views","repeat":[{"list":"/drawings/0/sheets/0/views","from":1,"to":9,"entry":{"id":"z{n}x","kind":"top","shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a thousand dimensions","expected":null,"repeat":[{"list":"/drawings/0/sheets/0/dimensions","from":1,"to":994,"entry":{"id":"z{n}x","view":"z32","kind":"distance","a":{"kind":"edge","at":{"body":"b5"},"edge":"f5:end:l4"},"b":{"kind":"extent","axis":"x","end":"high"},"place":{"kind":"row","side":"below","row":0},"was":1}}]},
+    {"name":"more than a thousand dimensions","expected":"document.drawings[0].sheets[0].dimensions","repeat":[{"list":"/drawings/0/sheets/0/dimensions","from":1,"to":995,"entry":{"id":"z{n}x","view":"z32","kind":"distance","a":{"kind":"edge","at":{"body":"b5"},"edge":"f5:end:l4"},"b":{"kind":"extent","axis":"x","end":"high"},"place":{"kind":"row","side":"below","row":0},"was":1}}]},
+    {"name":"four thousand references of a sheet","expected":null,"repeat":[{"list":"/drawings/0/sheets/0/views/0/sight","from":1,"to":3982,"entry":{"kind":"edge","at":{"body":"b5"},"edge":"f{n}:end:l1"}}]},
+    {"name":"more than four thousand references of a sheet","expected":"document.drawings[0].sheets[0] has","repeat":[{"list":"/drawings/0/sheets/0/views/0/sight","from":1,"to":3983,"entry":{"kind":"edge","at":{"body":"b5"},"edge":"f{n}:end:l1"}}]},
+    {"name":"a way of 32 occurrences","expected":null,"patch":[{"op":"replace","path":"/drawings/0/sheets/0/dimensions/1/a/at/path","value":["i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1"]}]},
+    {"name":"a way of 33 occurrences","expected":"document.drawings[0].sheets[0]: a way to a body has 33 occurrences; it has at most 32.","patch":[{"op":"replace","path":"/drawings/0/sheets/0/dimensions/1/a/at/path","value":["i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1"]}]},
+    {"name":"a view taken off the sheet keeps its dimensions","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/views/0/off","value":true}]},
+    {"name":"a view that is off in so many words","expected":"document.drawings[0].sheets[0].views[0].off","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/0/off","value":false}]},
+    {"name":"a section with a stepped line that hangs on an edge","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":-20,"to":10,"hold":{"anchor":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c1"},"u":0,"v":2.5}},{"at":-5.5,"to":30},{"at":-20}],"start":-5,"end":80,"flip":true},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a section along a slanted line","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":0.6,"v":-0.8},"legs":[{"at":-20}]},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a detail of a view and one of a section","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":-20}]},"shown":[],"omitted":[],"sight":[]}},{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z51","kind":"detail","from":"z33","letter":"Z","circle":{"u":10,"v":5,"radius":8},"scale":{"paper":2,"model":1},"shown":[],"omitted":[],"sight":[]}},{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z52","kind":"detail","from":"z50","letter":"Y","circle":{"u":10,"v":5,"radius":8,"hold":{"anchor":{"kind":"vertex","at":{"body":"b5"},"vertex":"f5:end:p1"},"u":1,"v":-1}},"scale":{"paper":2,"model":1},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a shortened view and a shortened section","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/views/1/shorten","value":{"axis":"horizontal","low":100,"high":150}},{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":-20}]},"shown":[],"omitted":[],"sight":[],"shorten":{"axis":"vertical","low":10,"high":10}}}]},
+    {"name":"a section without its line","expected":"document.drawings[0].sheets[0].views[4].cut is missing; a section has one.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a section without its letter","expected":"document.drawings[0].sheets[0].views[4].letter is missing; a section has one.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","cut":{"along":{"u":1,"v":0},"legs":[{"at":-20}]},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a section that is taken from nothing","expected":"document.drawings[0].sheets[0].views[4].from is missing; a section is taken from another view.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":-20}]},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a section of a pictorial view","expected":"document.drawings[0].sheets[0].views[4].from names a pictorial view; a section is taken from one of the six sides.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z35","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":-20}]},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a section of a section","expected":"document.drawings[0].sheets[0].views[5].from names a section view; a section is taken from one of the six sides.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":-20}]},"shown":[],"omitted":[],"sight":[]}},{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z52","kind":"section","from":"z50","letter":"B","cut":{"along":{"u":1,"v":0},"legs":[{"at":-20}]},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a detail of a detail","expected":"document.drawings[0].sheets[0].views[5].from names a detail; no detail is taken from another one.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z51","kind":"detail","from":"z33","letter":"Z","circle":{"u":10,"v":5,"radius":8},"scale":{"paper":2,"model":1},"shown":[],"omitted":[],"sight":[]}},{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z52","kind":"detail","from":"z51","letter":"Y","circle":{"u":10,"v":5,"radius":8},"scale":{"paper":2,"model":1},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a view beside a section","expected":"document.drawings[0].sheets[0].views[5].from names a section; only the other views are placed beside each other.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":-20}]},"shown":[],"omitted":[],"sight":[]}},{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z52","kind":"back","from":"z50","shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a detail without its circle","expected":"document.drawings[0].sheets[0].views[4].circle is missing; a detail has one.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z51","kind":"detail","from":"z33","letter":"Z","scale":{"paper":2,"model":1},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a detail without a scale","expected":"document.drawings[0].sheets[0].views[4].scale is missing; a detail has one.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z51","kind":"detail","from":"z33","letter":"Z","circle":{"u":10,"v":5,"radius":8},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a circle of no size","expected":"document.drawings[0].sheets[0].views[4].circle.radius is not above 0.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z51","kind":"detail","from":"z33","letter":"Z","circle":{"u":0,"v":0,"radius":0},"scale":{"paper":2,"model":1},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a circle that hangs on an extent","expected":"document.drawings[0].sheets[0].views[4].circle.hold hangs on an extent, which has no point.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z51","kind":"detail","from":"z33","letter":"Z","circle":{"u":0,"v":0,"radius":1,"hold":{"anchor":{"kind":"extent","axis":"x","end":"low"},"u":0,"v":0}},"scale":{"paper":2,"model":1},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a line at an ordinary view","expected":"document.drawings[0].sheets[0].views[0].cut belongs to a section only.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/0/cut","value":{"along":{"u":1,"v":0},"legs":[{"at":-20}]}}]},
+    {"name":"a scale at an ordinary view","expected":"document.drawings[0].sheets[0].views[0].scale belongs to a detail, an auxiliary or a pictorial view only.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/0/scale","value":{"paper":1,"model":5}}]},
+    {"name":"a letter at an ordinary view","expected":"document.drawings[0].sheets[0].views[0].letter belongs to a section, a detail or an auxiliary view only.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/0/letter","value":"A"}]},
+    {"name":"a section called by no letter","expected":"document.drawings[0].sheets[0].views[4].letter is not one or two letters from A to Z.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"","cut":{"along":{"u":1,"v":0},"legs":[{"at":-20}]},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a section called by a small letter","expected":"document.drawings[0].sheets[0].views[4].letter is not one or two letters from A to Z.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"a","cut":{"along":{"u":1,"v":0},"legs":[{"at":-20}]},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a section called by three letters","expected":"document.drawings[0].sheets[0].views[4].letter is not one or two letters from A to Z.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"ABC","cut":{"along":{"u":1,"v":0},"legs":[{"at":-20}]},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a section called by a letter with a mark","expected":"document.drawings[0].sheets[0].views[4].letter is not one or two letters from A to Z.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"Ä","cut":{"along":{"u":1,"v":0},"legs":[{"at":-20}]},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"two sections with the same letter","expected":"document.drawings[0].sheets[0].views uses the letter A twice.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":-20}]},"shown":[],"omitted":[],"sight":[]}},{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z52","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":-20}]},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a line without a direction","expected":"document.drawings[0].sheets[0].views[4].cut.along has not the length 1.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":0,"v":0},"legs":[{"at":-20}]},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a line whose direction is too long","expected":"document.drawings[0].sheets[0].views[4].cut.along has not the length 1.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":1},"legs":[{"at":-20}]},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a line without a piece","expected":"document.drawings[0].sheets[0].views[4].cut.legs holds 0 pieces; a cutting line has from 1 to 20.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[]},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a line of 20 pieces","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":0,"to":0},{"at":1,"to":1},{"at":0,"to":2},{"at":1,"to":3},{"at":0,"to":4},{"at":1,"to":5},{"at":0,"to":6},{"at":1,"to":7},{"at":0,"to":8},{"at":1,"to":9},{"at":0,"to":10},{"at":1,"to":11},{"at":0,"to":12},{"at":1,"to":13},{"at":0,"to":14},{"at":1,"to":15},{"at":0,"to":16},{"at":1,"to":17},{"at":0,"to":18},{"at":7}]},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a line of 21 pieces","expected":"document.drawings[0].sheets[0].views[4].cut.legs holds 21 pieces; a cutting line has from 1 to 20.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":0,"to":0},{"at":1,"to":1},{"at":0,"to":2},{"at":1,"to":3},{"at":0,"to":4},{"at":1,"to":5},{"at":0,"to":6},{"at":1,"to":7},{"at":0,"to":8},{"at":1,"to":9},{"at":0,"to":10},{"at":1,"to":11},{"at":0,"to":12},{"at":1,"to":13},{"at":0,"to":14},{"at":1,"to":15},{"at":0,"to":16},{"at":1,"to":17},{"at":0,"to":18},{"at":1,"to":19},{"at":7}]},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a piece without an end before the last one","expected":"document.drawings[0].sheets[0].views[4].cut.legs[0].to is missing; only the last piece has no end.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":0},{"at":1}]},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a last piece with an end","expected":"document.drawings[0].sheets[0].views[4].cut.legs[0].to belongs to the pieces before the last one only.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":0,"to":1}]},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a line that runs back","expected":"document.drawings[0].sheets[0].views[4].cut.legs[1].to does not lie behind the piece before.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":0,"to":5},{"at":1,"to":5},{"at":2}]},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a line that begins behind its first piece","expected":"document.drawings[0].sheets[0].views[4].cut.start does not lie before the end of the first piece.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":0,"to":5},{"at":1}],"start":5},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a line that ends before its last piece","expected":"document.drawings[0].sheets[0].views[4].cut.end does not lie behind the beginning of the last piece.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":0,"to":5},{"at":1}],"end":5},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a line that ends before it begins","expected":"document.drawings[0].sheets[0].views[4].cut.end does not lie behind the beginning of the last piece.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":-20}],"start":5,"end":4},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a line outside of every model","expected":"document.drawings[0].sheets[0].views[4].cut.legs[0].at","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":100000000.0}]},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a shortened pictorial view","expected":"document.drawings[0].sheets[0].views[3].shorten does not go with a pictorial view.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/3/shorten","value":{"axis":"horizontal","low":1,"high":1}}]},
+    {"name":"a shortened detail","expected":"document.drawings[0].sheets[0].views[4].shorten does not go with a detail view.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z51","kind":"detail","from":"z33","letter":"Z","circle":{"u":10,"v":5,"radius":8},"scale":{"paper":2,"model":1},"shorten":{"axis":"horizontal","low":1,"high":1},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a shortened view of which an end is gone","expected":"document.drawings[0].sheets[0].views[0].shorten leaves nothing of an end.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/0/shorten","value":{"axis":"horizontal","low":0,"high":1}}]},
+    {"name":"an angle","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/-","value":{"id":"z65","view":"z32","kind":"angle","a":{"kind":"edge","at":{"body":"b5"},"edge":"f5:end:l4"},"b":{"kind":"face","at":{"body":"b5"},"face":"f5:side:l1"},"place":{"kind":"arc","radius":20,"sector":2},"was":90}}]},
+    {"name":"an angle at the end of a leader","expected":"document.drawings[0].sheets[0].dimensions[6].place","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/-","value":{"id":"z65","view":"z32","kind":"angle","a":{"kind":"edge","at":{"body":"b5"},"edge":"f5:end:l4"},"b":{"kind":"face","at":{"body":"b5"},"face":"f5:side:l1"},"place":{"kind":"leader","to":{"x":1,"y":1}},"was":90}}]},
+    {"name":"a distance with an arc","expected":"document.drawings[0].sheets[0].dimensions[0].place","patch":[{"op":"replace","path":"/drawings/0/sheets/0/dimensions/0/place","value":{"kind":"arc","radius":20,"sector":2}}]},
+    {"name":"an angle with one end","expected":"document.drawings[0].sheets[0].dimensions[6].b is missing; a distance, a thickness and an angle have two ends.","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/-","value":{"id":"z65","view":"z32","kind":"angle","a":{"kind":"edge","at":{"body":"b5"},"edge":"f5:end:l4"},"place":{"kind":"arc","radius":20,"sector":2},"was":90}}]},
+    {"name":"an angle at a corner","expected":"document.drawings[0].sheets[0].dimensions[6]","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/-","value":{"id":"z65","view":"z32","kind":"angle","a":{"kind":"vertex","at":{"body":"b5"},"vertex":"f5:end:p1"},"b":{"kind":"face","at":{"body":"b5"},"face":"f5:side:l1"},"place":{"kind":"arc","radius":20,"sector":2},"was":90}}]},
+    {"name":"an angle of more than a full turn","expected":"document.drawings[0].sheets[0].dimensions[6].was is 361","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/-","value":{"id":"z65","view":"z32","kind":"angle","a":{"kind":"edge","at":{"body":"b5"},"edge":"f5:end:l4"},"b":{"kind":"face","at":{"body":"b5"},"face":"f5:side:l1"},"place":{"kind":"arc","radius":20,"sector":2},"was":361}}]},
+    {"name":"an arc of no size","expected":"document.drawings[0].sheets[0].dimensions[6].place.radius","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/-","value":{"id":"z65","view":"z32","kind":"angle","a":{"kind":"edge","at":{"body":"b5"},"edge":"f5:end:l4"},"b":{"kind":"face","at":{"body":"b5"},"face":"f5:side:l1"},"place":{"kind":"arc","radius":0,"sector":0},"was":90}}]},
+    {"name":"a fifth field of an angle","expected":"document.drawings[0].sheets[0].dimensions[6].place.sector","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/-","value":{"id":"z65","view":"z32","kind":"angle","a":{"kind":"edge","at":{"body":"b5"},"edge":"f5:end:l4"},"b":{"kind":"face","at":{"body":"b5"},"face":"f5:side:l1"},"place":{"kind":"arc","radius":5,"sector":4},"was":90}}]},
+    {"name":"a parts list with numbers and a note on the sheet","expected":null,"patch":[{"op":"add","path":"/drawings/0/parts","value":[{"id":"z60","number":1,"bodies":["b5"],"count":1,"size":{"kind":"board","length":60,"width":40,"thickness":5}},{"id":"z61","number":4,"bodies":["b1","b4"],"count":3,"size":{"kind":"round","length":30,"diameter":8},"name":"Dübel","off":true},{"id":"z62","number":2,"bodies":["b99"],"count":0}]},{"op":"add","path":"/drawings/0/sheets/0/balloons","value":[{"id":"z63","view":"z35","part":"z60","at":{"body":"b1","path":["i1"]},"tip":{"u":0.5,"v":1},"place":{"side":"above","offset":12,"shift":-30.5},"automatic":true}]},{"op":"add","path":"/drawings/0/sheets/0/callouts","value":[{"id":"z64","view":"z32","spot":{"kind":"edge","at":{"body":"b5"},"edge":"f5:end:l1"},"share":0.25,"text":"Kante anleimen","to":{"x":12,"y":-9}}]}]},
+    {"name":"numbers of a parts list the drawing does not have","expected":"document.drawings[0].sheets[0].balloons[0].part names \"z60\", which is no part of the drawing.","patch":[{"op":"add","path":"/drawings/0/sheets/0/balloons","value":[{"id":"z63","view":"z35","part":"z60","at":{"body":"b1","path":["i1"]},"tip":{"u":0.5,"v":1},"place":{"side":"above","offset":12,"shift":-30.5},"automatic":true}]}]},
+    {"name":"a number at a view that is not there","expected":"document.drawings[0].sheets[0].balloons[0].view names \"z99\", which is no view of this sheet.","patch":[{"op":"add","path":"/drawings/0/parts","value":[{"id":"z60","number":1,"bodies":["b5"],"count":1,"size":{"kind":"board","length":60,"width":40,"thickness":5}},{"id":"z61","number":4,"bodies":["b1","b4"],"count":3,"size":{"kind":"round","length":30,"diameter":8},"name":"Dübel","off":true},{"id":"z62","number":2,"bodies":["b99"],"count":0}]},{"op":"add","path":"/drawings/0/sheets/0/balloons","value":[{"id":"z63","view":"z99","part":"z60","at":{"body":"b1","path":["i1"]},"tip":{"u":0.5,"v":1},"place":{"side":"above","offset":12,"shift":-30.5},"automatic":true}]}]},
+    {"name":"a number at a section","expected":"document.drawings[0].sheets[0].balloons[0].view names a section, which has no numbers.","patch":[{"op":"add","path":"/drawings/0/parts","value":[{"id":"z60","number":1,"bodies":["b5"],"count":1,"size":{"kind":"board","length":60,"width":40,"thickness":5}},{"id":"z61","number":4,"bodies":["b1","b4"],"count":3,"size":{"kind":"round","length":30,"diameter":8},"name":"Dübel","off":true},{"id":"z62","number":2,"bodies":["b99"],"count":0}]},{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":-20}]},"shown":[],"omitted":[],"sight":[]}},{"op":"add","path":"/drawings/0/sheets/0/balloons","value":[{"id":"z63","view":"z50","part":"z60","at":{"body":"b1","path":["i1"]},"tip":{"u":0.5,"v":1},"place":{"side":"above","offset":12,"shift":-30.5},"automatic":true}]}]},
+    {"name":"a number that points beyond its body","expected":"document.drawings[0].sheets[0].balloons[0].tip lies outside of the body.","patch":[{"op":"add","path":"/drawings/0/parts","value":[{"id":"z60","number":1,"bodies":["b5"],"count":1,"size":{"kind":"board","length":60,"width":40,"thickness":5}},{"id":"z61","number":4,"bodies":["b1","b4"],"count":3,"size":{"kind":"round","length":30,"diameter":8},"name":"Dübel","off":true},{"id":"z62","number":2,"bodies":["b99"],"count":0}]},{"op":"add","path":"/drawings/0/sheets/0/balloons","value":[{"id":"z63","view":"z35","part":"z60","at":{"body":"b1","path":["i1"]},"tip":{"u":1.1,"v":0},"place":{"side":"above","offset":12,"shift":-30.5},"automatic":true}]}]},
+    {"name":"a number beyond every paper","expected":"document.drawings[0].sheets[0].balloons[0].place","patch":[{"op":"add","path":"/drawings/0/parts","value":[{"id":"z60","number":1,"bodies":["b5"],"count":1,"size":{"kind":"board","length":60,"width":40,"thickness":5}},{"id":"z61","number":4,"bodies":["b1","b4"],"count":3,"size":{"kind":"round","length":30,"diameter":8},"name":"Dübel","off":true},{"id":"z62","number":2,"bodies":["b99"],"count":0}]},{"op":"add","path":"/drawings/0/sheets/0/balloons","value":[{"id":"z63","view":"z35","part":"z60","at":{"body":"b1","path":["i1"]},"tip":{"u":0.5,"v":1},"place":{"side":"left","offset":2001,"shift":0},"automatic":true}]}]},
+    {"name":"an empty list of numbers","expected":"document.drawings[0].sheets[0].balloons must not be empty.","patch":[{"op":"add","path":"/drawings/0/parts","value":[{"id":"z60","number":1,"bodies":["b5"],"count":1,"size":{"kind":"board","length":60,"width":40,"thickness":5}},{"id":"z61","number":4,"bodies":["b1","b4"],"count":3,"size":{"kind":"round","length":30,"diameter":8},"name":"Dübel","off":true},{"id":"z62","number":2,"bodies":["b99"],"count":0}]},{"op":"add","path":"/drawings/0/sheets/0/balloons","value":[]}]},
+    {"name":"a number with the id of a view","expected":"document.drawings[0].sheets[0].balloons[0] uses the id \"z35\", which is already used elsewhere in the document","patch":[{"op":"add","path":"/drawings/0/parts","value":[{"id":"z60","number":1,"bodies":["b5"],"count":1,"size":{"kind":"board","length":60,"width":40,"thickness":5}},{"id":"z61","number":4,"bodies":["b1","b4"],"count":3,"size":{"kind":"round","length":30,"diameter":8},"name":"Dübel","off":true},{"id":"z62","number":2,"bodies":["b99"],"count":0}]},{"op":"add","path":"/drawings/0/sheets/0/balloons","value":[{"id":"z35","view":"z35","part":"z60","at":{"body":"b1","path":["i1"]},"tip":{"u":0.5,"v":1},"place":{"side":"above","offset":12,"shift":-30.5},"automatic":true}]}]},
+    {"name":"a note at the line of a cut face","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":-20}]},"shown":[],"omitted":[],"sight":[]}},{"op":"add","path":"/drawings/0/sheets/0/callouts","value":[{"id":"z64","view":"z50","spot":{"kind":"cut","at":{"body":"b5"},"face":"f5:end"},"share":0.25,"text":"Kante anleimen","to":{"x":12,"y":-9}}]}]},
+    {"name":"a note at a view that is not there","expected":"document.drawings[0].sheets[0].callouts[0].view names \"z99\", which is no view of this sheet.","patch":[{"op":"add","path":"/drawings/0/sheets/0/callouts","value":[{"id":"z64","view":"z99","spot":{"kind":"edge","at":{"body":"b5"},"edge":"f5:end:l1"},"share":0.25,"text":"Kante anleimen","to":{"x":12,"y":-9}}]}]},
+    {"name":"a note without a word","expected":"document.drawings[0].sheets[0].callouts[0].text must not be empty.","patch":[{"op":"add","path":"/drawings/0/sheets/0/callouts","value":[{"id":"z64","view":"z32","spot":{"kind":"edge","at":{"body":"b5"},"edge":"f5:end:l1"},"share":0.25,"text":"  ","to":{"x":12,"y":-9}}]}]},
+    {"name":"a note on two lines","expected":"document.drawings[0].sheets[0].callouts[0].text has a line break or another character that is not seen.","patch":[{"op":"add","path":"/drawings/0/sheets/0/callouts","value":[{"id":"z64","view":"z32","spot":{"kind":"edge","at":{"body":"b5"},"edge":"f5:end:l1"},"share":0.25,"text":"a\nb","to":{"x":12,"y":-9}}]}]},
+    {"name":"a note beyond the end of its line","expected":"document.drawings[0].sheets[0].callouts[0].share","patch":[{"op":"add","path":"/drawings/0/sheets/0/callouts","value":[{"id":"z64","view":"z32","spot":{"kind":"edge","at":{"body":"b5"},"edge":"f5:end:l1"},"share":1.01,"text":"Kante anleimen","to":{"x":12,"y":-9}}]}]},
+    {"name":"an empty list of notes","expected":"document.drawings[0].sheets[0].callouts must not be empty.","patch":[{"op":"add","path":"/drawings/0/sheets/0/callouts","value":[]}]},
+    {"name":"two rows with the same number","expected":"document.drawings[0].parts uses the number 1 twice.","patch":[{"op":"add","path":"/drawings/0/parts","value":[{"id":"z60","number":1,"bodies":["b5"],"count":1,"size":{"kind":"board","length":60,"width":40,"thickness":5}},{"id":"z61","number":4,"bodies":["b1","b4"],"count":3,"size":{"kind":"round","length":30,"diameter":8},"name":"Dübel","off":true},{"id":"z62","number":2,"bodies":["b99"],"count":0}]},{"op":"replace","path":"/drawings/0/parts/1/number","value":1}]},
+    {"name":"a body in two rows","expected":"document.drawings[0].parts names the body \"b1\" twice.","patch":[{"op":"add","path":"/drawings/0/parts","value":[{"id":"z60","number":1,"bodies":["b5"],"count":1,"size":{"kind":"board","length":60,"width":40,"thickness":5}},{"id":"z61","number":4,"bodies":["b1","b4"],"count":3,"size":{"kind":"round","length":30,"diameter":8},"name":"Dübel","off":true},{"id":"z62","number":2,"bodies":["b99"],"count":0}]},{"op":"replace","path":"/drawings/0/parts/0/bodies","value":["b1"]}]},
+    {"name":"a row without a body","expected":"document.drawings[0].parts[0].bodies must not be empty.","patch":[{"op":"add","path":"/drawings/0/parts","value":[{"id":"z60","number":1,"bodies":["b5"],"count":1,"size":{"kind":"board","length":60,"width":40,"thickness":5}},{"id":"z61","number":4,"bodies":["b1","b4"],"count":3,"size":{"kind":"round","length":30,"diameter":8},"name":"Dübel","off":true},{"id":"z62","number":2,"bodies":["b99"],"count":0}]},{"op":"replace","path":"/drawings/0/parts/0/bodies","value":[]}]},
+    {"name":"a row with an empty name","expected":"document.drawings[0].parts[0].name","patch":[{"op":"add","path":"/drawings/0/parts","value":[{"id":"z60","number":1,"bodies":["b5"],"count":1,"size":{"kind":"board","length":60,"width":40,"thickness":5}},{"id":"z61","number":4,"bodies":["b1","b4"],"count":3,"size":{"kind":"round","length":30,"diameter":8},"name":"Dübel","off":true},{"id":"z62","number":2,"bodies":["b99"],"count":0}]},{"op":"add","path":"/drawings/0/parts/0/name","value":" "}]},
+    {"name":"a row with the id of its drawing","expected":"document.drawings[0].parts[0] uses the id \"z30\", which is already used elsewhere in the document","patch":[{"op":"add","path":"/drawings/0/parts","value":[{"id":"z60","number":1,"bodies":["b5"],"count":1,"size":{"kind":"board","length":60,"width":40,"thickness":5}},{"id":"z61","number":4,"bodies":["b1","b4"],"count":3,"size":{"kind":"round","length":30,"diameter":8},"name":"Dübel","off":true},{"id":"z62","number":2,"bodies":["b99"],"count":0}]},{"op":"replace","path":"/drawings/0/parts/0/id","value":"z30"}]},
+    {"name":"an empty parts list","expected":"document.drawings[0].parts holds 0 rows","patch":[{"op":"add","path":"/drawings/0/parts","value":[]}]},
+    {"name":"the number 0","expected":"document.drawings[0].parts[0].number","patch":[{"op":"add","path":"/drawings/0/parts","value":[{"id":"z60","number":1,"bodies":["b5"],"count":1,"size":{"kind":"board","length":60,"width":40,"thickness":5}},{"id":"z61","number":4,"bodies":["b1","b4"],"count":3,"size":{"kind":"round","length":30,"diameter":8},"name":"Dübel","off":true},{"id":"z62","number":2,"bodies":["b99"],"count":0}]},{"op":"replace","path":"/drawings/0/parts/0/number","value":0}]},
+    {"name":"bodies that are never cut","expected":null,"patch":[{"op":"add","path":"/drawings/0/whole","value":[{"body":"b4"},{"body":"b1","path":["i1"]},{"body":"b99"}]}]},
+    {"name":"an empty list of bodies that are never cut","expected":"document.drawings[0].whole must not be empty.","patch":[{"op":"add","path":"/drawings/0/whole","value":[]}]},
+    {"name":"bodies the parts list leaves out","expected":null,"patch":[{"op":"add","path":"/drawings/0/parts","value":[{"id":"z60","number":1,"bodies":["b5"],"count":1,"size":{"kind":"board","length":60,"width":40,"thickness":5}},{"id":"z61","number":4,"bodies":["b1","b4"],"count":3,"size":{"kind":"round","length":30,"diameter":8},"name":"Dübel","off":true},{"id":"z62","number":2,"bodies":["b99"],"count":0}]},{"op":"add","path":"/drawings/0/leftOut","value":[{"body":"b1","path":["i3","i2"]},{"body":"b99"}]}]},
+    {"name":"a parts list that leaves nothing out","expected":null,"patch":[{"op":"add","path":"/drawings/0/parts","value":[{"id":"z60","number":1,"bodies":["b5"],"count":1,"size":{"kind":"board","length":60,"width":40,"thickness":5}},{"id":"z61","number":4,"bodies":["b1","b4"],"count":3,"size":{"kind":"round","length":30,"diameter":8},"name":"Dübel","off":true},{"id":"z62","number":2,"bodies":["b99"],"count":0}]},{"op":"add","path":"/drawings/0/leftOut","value":[]}]},
+    {"name":"bodies left out of a parts list the drawing does not have","expected":"document.drawings[0].leftOut belongs to a drawing with a parts list only.","patch":[{"op":"add","path":"/drawings/0/leftOut","value":[{"body":"b4"}]}]},
+    {"name":"several sheets: the list and one of a part","expected":null,"patch":[{"op":"add","path":"/drawings/0/parts","value":[{"id":"z60","number":1,"bodies":["b5"],"count":1,"size":{"kind":"board","length":60,"width":40,"thickness":5}},{"id":"z61","number":4,"bodies":["b1","b4"],"count":3,"size":{"kind":"round","length":30,"diameter":8},"name":"Dübel","off":true},{"id":"z62","number":2,"bodies":["b99"],"count":0}]},{"op":"add","path":"/drawings/0/sheets/-","value":{"id":"z70","paper":"A4","landscape":false,"views":[],"dimensions":[],"title":{},"notes":[],"name":"Stückliste","list":true}},{"op":"add","path":"/drawings/0/sheets/-","value":{"id":"z71","paper":"A4","landscape":true,"views":[{"id":"z72","kind":"top","shown":[],"omitted":[],"sight":[]}],"dimensions":[],"title":{},"notes":[],"target":{"kind":"body","body":"b1"}}}]},
+    {"name":"two sheets of the parts list","expected":"document.drawings[0] has more than one sheet of the parts list.","patch":[{"op":"add","path":"/drawings/0/sheets/-","value":{"id":"z70","paper":"A4","landscape":false,"views":[],"dimensions":[],"title":{},"notes":[],"name":"Stückliste","list":true}},{"op":"add","path":"/drawings/0/sheets/-","value":{"id":"z73","paper":"A4","landscape":false,"views":[],"dimensions":[],"title":{},"notes":[],"name":"Stückliste","list":true}}]},
+    {"name":"a sheet of the parts list with a view","expected":"document.drawings[0].sheets[1] is the sheet of the parts list and holds something else.","patch":[{"op":"add","path":"/drawings/0/sheets/-","value":{"id":"z70","paper":"A4","landscape":false,"views":[{"id":"z72","kind":"top","shown":[],"omitted":[],"sight":[]}],"dimensions":[],"title":{},"notes":[],"name":"Stückliste","list":true}}]},
+    {"name":"a sheet of the parts list with a scale","expected":"document.drawings[0].sheets[1] is the sheet of the parts list and holds something else.","patch":[{"op":"add","path":"/drawings/0/sheets/-","value":{"id":"z70","paper":"A4","landscape":false,"views":[],"dimensions":[],"title":{},"notes":[],"name":"Stückliste","list":true,"scale":{"paper":1,"model":1}}}]},
+    {"name":"a sheet with an empty name","expected":"document.drawings[0].sheets[1].name","patch":[{"op":"add","path":"/drawings/0/sheets/-","value":{"id":"z70","paper":"A4","landscape":false,"views":[],"dimensions":[],"title":{},"notes":[],"name":"","list":true}}]},
+    {"name":"a dimension of a view on another sheet","expected":"document.drawings[0].sheets[1].dimensions[0].view names \"z32\", which is no view of this sheet.","patch":[{"op":"add","path":"/drawings/0/sheets/-","value":{"id":"z71","paper":"A4","landscape":true,"views":[{"id":"z72","kind":"top","shown":[],"omitted":[],"sight":[]}],"dimensions":[{"id":"z65","view":"z32","kind":"angle","a":{"kind":"edge","at":{"body":"b5"},"edge":"f5:end:l4"},"b":{"kind":"face","at":{"body":"b5"},"face":"f5:side:l1"},"place":{"kind":"arc","radius":20,"sector":2},"was":90}],"title":{},"notes":[],"target":{"kind":"body","body":"b1"}}}]},
+    {"name":"one of everything a section, a parts list and several sheets have","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":-20,"to":10,"hold":{"anchor":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c1"},"u":0,"v":2.5}},{"at":-5.5,"to":30},{"at":-20}],"start":-5,"end":80,"flip":true},"shown":[],"omitted":[],"sight":[]}},{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z51","kind":"detail","from":"z33","letter":"Z","circle":{"u":10,"v":5,"radius":8},"scale":{"paper":2,"model":1},"shown":[],"omitted":[],"sight":[]}},{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z52","kind":"detail","from":"z50","letter":"Y","circle":{"u":10,"v":5,"radius":8,"hold":{"anchor":{"kind":"vertex","at":{"body":"b5"},"vertex":"f5:end:p1"},"u":1,"v":-1}},"scale":{"paper":2,"model":1},"shown":[],"omitted":[],"sight":[]}},{"op":"add","path":"/drawings/0/sheets/0/views/1/shorten","value":{"axis":"horizontal","low":100,"high":150}},{"op":"add","path":"/drawings/0/sheets/0/dimensions/-","value":{"id":"z65","view":"z32","kind":"angle","a":{"kind":"edge","at":{"body":"b5"},"edge":"f5:end:l4"},"b":{"kind":"face","at":{"body":"b5"},"face":"f5:side:l1"},"place":{"kind":"arc","radius":20,"sector":2},"was":90}},{"op":"add","path":"/drawings/0/parts","value":[{"id":"z60","number":1,"bodies":["b5"],"count":1,"size":{"kind":"board","length":60,"width":40,"thickness":5}},{"id":"z61","number":4,"bodies":["b1","b4"],"count":3,"size":{"kind":"round","length":30,"diameter":8},"name":"Dübel","off":true},{"id":"z62","number":2,"bodies":["b99"],"count":0}]},{"op":"add","path":"/drawings/0/sheets/0/balloons","value":[{"id":"z63","view":"z35","part":"z60","at":{"body":"b1","path":["i1"]},"tip":{"u":0.5,"v":1},"place":{"side":"above","offset":12,"shift":-30.5},"automatic":true}]},{"op":"add","path":"/drawings/0/sheets/0/callouts","value":[{"id":"z64","view":"z32","spot":{"kind":"edge","at":{"body":"b5"},"edge":"f5:end:l1"},"share":0.25,"text":"Kante anleimen","to":{"x":12,"y":-9}}]},{"op":"add","path":"/drawings/0/sheets/0/callouts/-","value":{"id":"z66","view":"z50","spot":{"kind":"cut","at":{"body":"b5"},"face":"f5:end"},"share":0.25,"text":"Kante anleimen","to":{"x":12,"y":-9}}},{"op":"add","path":"/drawings/0/whole","value":[{"body":"b4"},{"body":"b1","path":["i1"]},{"body":"b99"}]},{"op":"add","path":"/drawings/0/sheets/-","value":{"id":"z70","paper":"A4","landscape":false,"views":[],"dimensions":[],"title":{},"notes":[],"name":"Stückliste","list":true}},{"op":"add","path":"/drawings/0/sheets/-","value":{"id":"z71","paper":"A4","landscape":true,"views":[{"id":"z72","kind":"top","shown":[],"omitted":[],"sight":[]}],"dimensions":[],"title":{},"notes":[],"target":{"kind":"body","body":"b1"}}},{"op":"add","path":"/drawings/0/leftOut","value":[{"body":"b1","path":["i3","i2"]}]}]},
+    {"name":"a body that is never cut at a way of 33 occurrences","expected":"document.drawings[0]: a way to a body has 33 occurrences; it has at most 32.","patch":[{"op":"add","path":"/drawings/0/whole","value":[{"body":"b1","path":["i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1"]}]}]},
+    {"name":"fifty thousand references of a drawing","expected":null,"patch":[{"op":"add","path":"/drawings/0/whole","value":[{"body":"b4"}]}],"repeat":[{"list":"/drawings/0/whole","from":1,"to":49981,"entry":{"body":"b{n}"}}]},
+    {"name":"more than fifty thousand references of a drawing","expected":"document.drawings[0] has","patch":[{"op":"add","path":"/drawings/0/whole","value":[{"body":"b4"}]}],"repeat":[{"list":"/drawings/0/whole","from":1,"to":49982,"entry":{"body":"b{n}"}}]},
+    {"name":"one of everything views, dimensions and sheets can say of themselves","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/paper","value":"custom"},{"op":"add","path":"/drawings/0/sheets/0/size","value":{"width":900,"height":600}},{"op":"add","path":"/drawings/0/sheets/0/zones","value":true},{"op":"add","path":"/drawings/0/sheets/0/views/0/brokenOut","value":[{"outline":[{"u":0,"v":0},{"u":10,"v":0},{"u":10,"v":10},{"u":0,"v":10}],"depth":5,"hold":{"anchor":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:l1"},"u":0,"v":0},"depthHold":{"kind":"vertex","at":{"body":"b1","path":["i1"]},"vertex":"f1:end:p1"}}]},{"op":"add","path":"/drawings/0/sheets/0/views/0/noThreads","value":true},{"op":"add","path":"/drawings/0/sheets/0/views/2/shorten","value":{"axis":"horizontal","low":10,"high":12,"keep":[{"from":-5,"to":5},{"from":6,"to":8}]}},{"op":"add","path":"/drawings/0/sheets/0/views/3/explode","value":{"amount":0.5,"guides":true,"noGuide":[{"body":"b1","path":["i1"]}]}},{"op":"add","path":"/drawings/0/sheets/0/views/3/scale","value":{"paper":1,"model":5}},{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z80","kind":"section","from":"z32","letter":"B","cut":{"along":{"u":1,"v":0},"legs":[{"at":5}],"half":{"at":3,"keep":"before","hold":{"anchor":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:l1"},"u":0,"v":0}}},"shown":[],"omitted":[],"sight":[]}},{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z81","kind":"auxiliary","from":"z33","letter":"C","facing":{"face":{"kind":"face","at":{"body":"b1","path":["i1"]},"face":"f1:side:l2"},"last":{"x":0,"y":-0.6,"z":0.8}},"shown":[],"omitted":[],"sight":[],"scale":{"paper":1,"model":2}}},{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z82","kind":"detail","from":"z81","letter":"D","circle":{"u":1,"v":2,"radius":5},"scale":{"paper":5,"model":1},"shown":[],"omitted":[],"sight":[]}},{"op":"add","path":"/drawings/0/sheets/0/dimensions/0/decimals","value":2},{"op":"add","path":"/drawings/0/sheets/0/dimensions/0/tolerance","value":{"kind":"fit","code":"H7","show":"both","partner":"g6"}},{"op":"add","path":"/drawings/0/sheets/0/dimensions/2/tolerance","value":{"kind":"limits","upper":0.2,"lower":-0.1}},{"op":"add","path":"/drawings/0/sheets/0/dimensions/4/exact","value":true},{"op":"add","path":"/drawings/0/sheets/0/dimensions/5/tolerance","value":{"kind":"deviations","upper":-0.1,"lower":-0.3}},{"op":"add","path":"/drawings/0/sheets/0/dimensions/5/full","value":true},{"op":"add","path":"/drawings/0/sheets/0/dimensions/-","value":{"id":"z83","view":"z33","kind":"chamfer","a":{"kind":"face","at":{"body":"b5"},"face":"f6:e1"},"place":{"kind":"leader","to":{"x":5,"y":-5}},"was":2,"wasAngle":45,"tolerance":{"kind":"even","value":0.1}}},{"op":"add","path":"/drawings/0/sheets/0/centres","value":[{"id":"z84","view":"z32","a":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:l1"},"b":{"kind":"extent","axis":"x","end":"low"}},{"id":"z85","view":"z32","a":{"kind":"face","at":{"body":"b1","path":["i1"]},"face":"f1:side:l2"}}]},{"op":"add","path":"/drawings/0/sheets/0/shapes","value":[{"id":"z86","kind":"line","a":{"x":1,"y":1},"b":{"x":1,"y":9},"wide":true,"dashed":true},{"id":"z87","kind":"rectangle","a":{"x":1,"y":1},"b":{"x":5,"y":9},"wide":true,"dashed":true},{"id":"z88","kind":"circle","centre":{"x":5,"y":5},"radius":3}]},{"op":"add","path":"/drawings/0/sheets/0/pictures","value":[{"id":"z89","picture":{"checksum":"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd","type":"jpeg","width":300,"height":200,"bytes":999},"at":{"x":20,"y":20},"width":60,"made":"2026-12-28"}]},{"op":"add","path":"/drawings/0/sheets/0/symbols","value":[{"id":"z90","kind":"frame","view":"z32","spot":{"kind":"edge","at":{"body":"b5"},"edge":"f5:end:l1"},"share":0.5,"to":{"x":10,"y":-10},"sign":"position","value":0.1,"round":true,"datums":["A","B"],"axis":true,"was":12.5},{"id":"z91","kind":"datum","view":"z32","spot":{"kind":"edge","at":{"body":"b5"},"edge":"f5:end:l1"},"share":0.5,"to":{"x":10,"y":-10},"letter":"A","axis":true},{"id":"z92","kind":"surface","view":"z32","spot":{"kind":"outline","at":{"body":"b4"},"face":"f4:side"},"share":0.5,"to":{"x":10,"y":-10},"process":"removed","parameter":"Ra","value":3.2,"older":true},{"id":"z93","kind":"surface","view":"z32","spot":{"kind":"cut","at":{"body":"b5"},"face":"f5:end"},"share":0.5,"to":{"x":10,"y":-10},"process":"any","text":"geschliffen"}]},{"op":"remove","path":"/drawings/0/sheets/0/title/tolerance"},{"op":"add","path":"/drawings/0/sheets/0/title/number","value":"HC-0042"},{"op":"add","path":"/drawings/0/sheets/0/title/mass","value":true},{"op":"add","path":"/drawings/0/sheets/0/title/general","value":{"kind":"iso2768_1989","grade":"m"}},{"op":"add","path":"/drawings/0/revisions","value":[{"mark":"A","text":"Neu","date":"27.12.2026","name":"M. Muster"},{"mark":"B","text":""}]}]},
+    {"name":"every paper: the largest and one in inches","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/paper","value":"A0"},{"op":"add","path":"/drawings/1/sheets/0/paper","value":"archE1"}]},
+    {"name":"a size without the paper for it","expected":"document.drawings[0].sheets[0].size belongs to the paper custom only.","patch":[{"op":"add","path":"/drawings/0/sheets/0/size","value":{"width":300,"height":200}}]},
+    {"name":"a paper of its own without a size","expected":"document.drawings[0].sheets[0].size is missing; the paper custom has one.","patch":[{"op":"add","path":"/drawings/0/sheets/0/paper","value":"custom"}]},
+    {"name":"the largest and the smallest paper","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/paper","value":"custom"},{"op":"add","path":"/drawings/0/sheets/0/size","value":{"width":2000,"height":100}}]},
+    {"name":"a paper that is too wide","expected":"document.drawings[0].sheets[0].size.width","patch":[{"op":"add","path":"/drawings/0/sheets/0/paper","value":"custom"},{"op":"add","path":"/drawings/0/sheets/0/size","value":{"width":2000.5,"height":200}}]},
+    {"name":"a paper that is too low","expected":"document.drawings[0].sheets[0].size.height","patch":[{"op":"add","path":"/drawings/0/sheets/0/paper","value":"custom"},{"op":"add","path":"/drawings/0/sheets/0/size","value":{"width":300,"height":99.9}}]},
+    {"name":"an upright paper that is said to lie","expected":"document.drawings[0].sheets[0].landscape does not go with the size of the paper.","patch":[{"op":"add","path":"/drawings/0/sheets/0/paper","value":"custom"},{"op":"add","path":"/drawings/0/sheets/0/size","value":{"width":200,"height":300}}]},
+    {"name":"a lying paper that is said to stand","expected":"document.drawings[0].sheets[0].landscape does not go with the size of the paper.","patch":[{"op":"add","path":"/drawings/0/sheets/0/paper","value":"custom"},{"op":"add","path":"/drawings/0/sheets/0/landscape","value":false},{"op":"add","path":"/drawings/0/sheets/0/size","value":{"width":300,"height":200}}]},
+    {"name":"a square paper may stand","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/paper","value":"custom"},{"op":"add","path":"/drawings/0/sheets/0/landscape","value":false},{"op":"add","path":"/drawings/0/sheets/0/size","value":{"width":300,"height":300}}]},
+    {"name":"zones that are off in so many words","expected":"document.drawings[0].sheets[0].zones","patch":[{"op":"add","path":"/drawings/0/sheets/0/zones","value":false}]},
+    {"name":"no decimals and six","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/0/decimals","value":0},{"op":"add","path":"/drawings/0/sheets/0/dimensions/2/decimals","value":6}]},
+    {"name":"seven decimals","expected":"document.drawings[0].sheets[0].dimensions[0].decimals","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/0/decimals","value":7}]},
+    {"name":"a full text at a distance","expected":"document.drawings[0].sheets[0].dimensions[0].full belongs to a diameter only.","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/0/full","value":true}]},
+    {"name":"an exact size with a tolerance","expected":"document.drawings[0].sheets[0].dimensions[0].exact does not go with a tolerance or brackets.","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/0/exact","value":true},{"op":"add","path":"/drawings/0/sheets/0/dimensions/0/tolerance","value":{"kind":"even","value":1}}]},
+    {"name":"an exact size in brackets","expected":"document.drawings[0].sheets[0].dimensions[1].exact does not go with a tolerance or brackets.","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/1/exact","value":true}]},
+    {"name":"a tolerance in brackets","expected":"document.drawings[0].sheets[0].dimensions[1].tolerance does not go with brackets.","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/1/tolerance","value":{"kind":"even","value":1}}]},
+    {"name":"a tolerance of 0","expected":"document.drawings[0].sheets[0].dimensions[0].tolerance.value is not above 0.","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/0/tolerance","value":{"kind":"even","value":0}}]},
+    {"name":"a tolerance beyond every model","expected":"document.drawings[0].sheets[0].dimensions[0].tolerance","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/0/tolerance","value":{"kind":"even","value":100000000}}]},
+    {"name":"two limits that are the same","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/0/tolerance","value":{"kind":"limits","upper":0,"lower":0}}]},
+    {"name":"deviations the wrong way round","expected":"document.drawings[0].sheets[0].dimensions[0].tolerance.upper lies below lower.","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/0/tolerance","value":{"kind":"deviations","upper":-0.2,"lower":0.1}}]},
+    {"name":"an angle of 90 degrees and one half","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/-","value":{"id":"z83","view":"z32","kind":"angle","a":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:l1"},"b":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:l1"},"place":{"kind":"arc","radius":20,"sector":0},"was":90,"tolerance":{"kind":"even","value":0.5}}}]},
+    {"name":"an angle that is off by more than a turn","expected":"document.drawings[0].sheets[0].dimensions[6].tolerance is more than 360 degrees.","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/-","value":{"id":"z83","view":"z32","kind":"angle","a":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:l1"},"b":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:l1"},"place":{"kind":"arc","radius":20,"sector":0},"was":90,"tolerance":{"kind":"deviations","upper":0,"lower":-361}}}]},
+    {"name":"a fit of an angle","expected":"document.drawings[0].sheets[0].dimensions[6].tolerance.kind fit does not go with a angle.","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/-","value":{"id":"z83","view":"z32","kind":"angle","a":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:l1"},"b":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:l1"},"place":{"kind":"arc","radius":20,"sector":0},"was":90,"tolerance":{"kind":"fit","code":"H7","show":"code"}}}]},
+    {"name":"a fit of a radius","expected":"document.drawings[0].sheets[0].dimensions[2].tolerance.kind fit does not go with a radius.","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/2/tolerance","value":{"kind":"fit","code":"H7","show":"code"}}]},
+    {"name":"a fit nobody has values for","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/0/tolerance","value":{"kind":"fit","code":"QQ99","show":"code"}}]},
+    {"name":"a fit of a shaft in a hole","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/5/tolerance","value":{"kind":"fit","code":"js6","show":"code","partner":"JS7"}}]},
+    {"name":"a tolerance class without a grade","expected":"document.drawings[0].sheets[0].dimensions[0].tolerance.code is no tolerance class such as H7 or g6.","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/0/tolerance","value":{"kind":"fit","code":"H","show":"code"}}]},
+    {"name":"a tolerance class without a letter","expected":"document.drawings[0].sheets[0].dimensions[0].tolerance.code is no tolerance class such as H7 or g6.","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/0/tolerance","value":{"kind":"fit","code":"7","show":"code"}}]},
+    {"name":"a tolerance class with three letters","expected":"document.drawings[0].sheets[0].dimensions[0].tolerance.code is no tolerance class such as H7 or g6.","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/0/tolerance","value":{"kind":"fit","code":"HHH7","show":"code"}}]},
+    {"name":"a tolerance class with a grade of three digits","expected":"document.drawings[0].sheets[0].dimensions[0].tolerance.code is no tolerance class such as H7 or g6.","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/0/tolerance","value":{"kind":"fit","code":"H107","show":"code"}}]},
+    {"name":"a tolerance class in capitals and small letters","expected":"document.drawings[0].sheets[0].dimensions[0].tolerance.code is no tolerance class such as H7 or g6.","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/0/tolerance","value":{"kind":"fit","code":"Js7","show":"code"}}]},
+    {"name":"a tolerance class with a space","expected":"document.drawings[0].sheets[0].dimensions[0].tolerance.code is no tolerance class such as H7 or g6.","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/0/tolerance","value":{"kind":"fit","code":"H 7","show":"code"}}]},
+    {"name":"a tolerance class that is empty","expected":"document.drawings[0].sheets[0].dimensions[0].tolerance.code is no tolerance class such as H7 or g6.","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/0/tolerance","value":{"kind":"fit","code":"","show":"code"}}]},
+    {"name":"a partner that is no class","expected":"document.drawings[0].sheets[0].dimensions[0].tolerance.partner is no tolerance class such as H7 or g6.","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/0/tolerance","value":{"kind":"fit","code":"H7","show":"code","partner":"g"}}]},
+    {"name":"a hole in a hole","expected":"document.drawings[0].sheets[0].dimensions[0].tolerance.partner goes with a hole when code is one of a shaft, and the other way round.","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/0/tolerance","value":{"kind":"fit","code":"H7","show":"code","partner":"G6"}}]},
+    {"name":"a chamfer","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/-","value":{"id":"z83","view":"z33","kind":"chamfer","a":{"kind":"face","at":{"body":"b5"},"face":"f6:e1"},"place":{"kind":"leader","to":{"x":5,"y":-5}},"was":2,"wasAngle":45}}]},
+    {"name":"a chamfer with a side","expected":"document.drawings[0].sheets[0].dimensions[6]: a chamfer is attached to its face.","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/-","value":{"id":"z83","view":"z33","kind":"chamfer","a":{"kind":"face","at":{"body":"b5"},"face":"f6:e1","side":"low"},"place":{"kind":"leader","to":{"x":5,"y":-5}},"was":2,"wasAngle":45}}]},
+    {"name":"a chamfer of an edge","expected":"document.drawings[0].sheets[0].dimensions[6]: a chamfer is attached to its face.","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/-","value":{"id":"z83","view":"z33","kind":"chamfer","a":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:l1"},"place":{"kind":"leader","to":{"x":5,"y":-5}},"was":2,"wasAngle":45}}]},
+    {"name":"a chamfer with two ends","expected":"document.drawings[0].sheets[0].dimensions[6].b belongs","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/-","value":{"id":"z83","view":"z33","kind":"chamfer","a":{"kind":"face","at":{"body":"b5"},"face":"f6:e1"},"place":{"kind":"leader","to":{"x":5,"y":-5}},"was":2,"wasAngle":45,"b":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:l1"}}}]},
+    {"name":"a chamfer that speaks for something else than faces","expected":"document.drawings[0].sheets[0].dimensions[6]: a chamfer is attached to its face.","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/-","value":{"id":"z83","view":"z33","kind":"chamfer","a":{"kind":"face","at":{"body":"b5"},"face":"f6:e1"},"place":{"kind":"leader","to":{"x":5,"y":-5}},"was":2,"wasAngle":45,"more":[{"kind":"edge","at":{"body":"b5"},"edge":"f6:e2"}]}}]},
+    {"name":"a chamfer without an angle","expected":"document.drawings[0].sheets[0].dimensions[6].wasAngle is missing; a chamfer has an angle.","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/-","value":{"id":"z83","view":"z33","kind":"chamfer","a":{"kind":"face","at":{"body":"b5"},"face":"f6:e1"},"place":{"kind":"leader","to":{"x":5,"y":-5}},"was":2}}]},
+    {"name":"a chamfer of 91 degrees","expected":"document.drawings[0].sheets[0].dimensions[6].wasAngle","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/-","value":{"id":"z83","view":"z33","kind":"chamfer","a":{"kind":"face","at":{"body":"b5"},"face":"f6:e1"},"place":{"kind":"leader","to":{"x":5,"y":-5}},"was":2,"wasAngle":91}}]},
+    {"name":"the angle of a chamfer at a distance","expected":"document.drawings[0].sheets[0].dimensions[0].wasAngle belongs to a chamfer only.","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/0/wasAngle","value":45}]},
+    {"name":"a diameter whose hole said nothing","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/5/wasHole","value":{}}]},
+    {"name":"a diameter with the depth it said","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/5/wasHole","value":{"depth":20}}]},
+    {"name":"a diameter that said through","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/5/wasHole","value":{"through":true}}]},
+    {"name":"a diameter with everything its hole said","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/5/wasHole","value":{"whole":true,"diameter":8,"depth":24,"sink":{"diameter":15,"depth":9},"thread":{"size":"M8","pitch":1.25,"length":16,"fromFace":true}}}]},
+    {"name":"a diameter with a countersink and a thread all the way","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/5/wasHole","value":{"whole":true,"diameter":8,"through":true,"sink":{"diameter":12,"angle":90},"thread":{"size":"M8","pitch":1.25}}}]},
+    {"name":"what a hole said at a distance","expected":"document.drawings[0].sheets[0].dimensions[0].wasHole belongs to a diameter only.","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/0/wasHole","value":{"depth":20}}]},
+    {"name":"a hole that said through and a depth","expected":"document.drawings[0].sheets[0].dimensions[5].wasHole.depth does not go with through.","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/5/wasHole","value":{"through":true,"depth":20}}]},
+    {"name":"the whole text of a hole without its diameter","expected":"document.drawings[0].sheets[0].dimensions[5].wasHole.diameter is missing; the whole text of a hole has one.","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/5/wasHole","value":{"whole":true,"depth":20}}]},
+    {"name":"the diameter of a hole that said its depth only","expected":"document.drawings[0].sheets[0].dimensions[5].wasHole.diameter belongs to the whole text of a hole only.","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/5/wasHole","value":{"diameter":8}}]},
+    {"name":"a counterbore of a hole that said its depth only","expected":"document.drawings[0].sheets[0].dimensions[5].wasHole.sink belongs to the whole text of a hole only.","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/5/wasHole","value":{"depth":20,"sink":{"diameter":15,"depth":9}}}]},
+    {"name":"a thread of a hole that said its depth only","expected":"document.drawings[0].sheets[0].dimensions[5].wasHole.thread belongs to the whole text of a hole only.","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/5/wasHole","value":{"depth":20,"thread":{"size":"M8","pitch":1.25}}}]},
+    {"name":"a counterbore without a depth","expected":"document.drawings[0].sheets[0].dimensions[5].wasHole.sink has either a depth or an angle.","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/5/wasHole","value":{"whole":true,"diameter":8,"sink":{"diameter":15}}}]},
+    {"name":"a counterbore that is a countersink as well","expected":"document.drawings[0].sheets[0].dimensions[5].wasHole.sink has either a depth or an angle.","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/5/wasHole","value":{"whole":true,"diameter":8,"sink":{"diameter":15,"depth":9,"angle":90}}}]},
+    {"name":"a countersink of 181 degrees","expected":"document.drawings[0].sheets[0].dimensions[5].wasHole.sink.angle","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/5/wasHole","value":{"whole":true,"diameter":8,"sink":{"diameter":15,"angle":181}}}]},
+    {"name":"a hole of a negative depth","expected":"document.drawings[0].sheets[0].dimensions[5].wasHole.depth","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/5/wasHole","value":{"depth":-1}}]},
+    {"name":"a thread without a name","expected":"document.drawings[0].sheets[0].dimensions[5].wasHole.thread.size is empty.","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/5/wasHole","value":{"whole":true,"diameter":8,"thread":{"size":"","pitch":1.25}}}]},
+    {"name":"a thread whose name has a line break","expected":"document.drawings[0].sheets[0].dimensions[5].wasHole.thread.size has a line break","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/5/wasHole","value":{"whole":true,"diameter":8,"thread":{"size":"M8\n","pitch":1.25}}}]},
+    {"name":"a chamfer in a row","expected":"document.drawings[0].sheets[0].dimensions[6].place","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/-","value":{"id":"z83","view":"z33","kind":"chamfer","a":{"kind":"face","at":{"body":"b5"},"face":"f6:e1"},"place":{"kind":"row","side":"left","row":0},"was":2,"wasAngle":45}}]},
+    {"name":"an auxiliary view","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z81","kind":"auxiliary","from":"z33","letter":"C","facing":{"face":{"kind":"face","at":{"body":"b1","path":["i1"]},"face":"f1:side:l2"},"last":{"x":0,"y":-0.6,"z":0.8}},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"an auxiliary view of nothing","expected":"document.drawings[0].sheets[0].views[4].facing is missing; an auxiliary view has one.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z81","kind":"auxiliary","from":"z33","letter":"C","shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"an auxiliary view without a letter","expected":"document.drawings[0].sheets[0].views[4].letter is missing; an auxiliary view has one.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z81","kind":"auxiliary","from":"z33","facing":{"face":{"kind":"face","at":{"body":"b1","path":["i1"]},"face":"f1:side:l2"},"last":{"x":0,"y":-0.6,"z":0.8}},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"an auxiliary view of no other view","expected":"document.drawings[0].sheets[0].views[4].from is missing; an auxiliary view is taken from another view.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z81","kind":"auxiliary","letter":"C","facing":{"face":{"kind":"face","at":{"body":"b1","path":["i1"]},"face":"f1:side:l2"},"last":{"x":0,"y":-0.6,"z":0.8}},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"an auxiliary view of a pictorial one","expected":"document.drawings[0].sheets[0].views[4].from names a pictorial view; an auxiliary view is taken from one of the six sides.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z81","kind":"auxiliary","from":"z35","letter":"C","facing":{"face":{"kind":"face","at":{"body":"b1","path":["i1"]},"face":"f1:side:l2"},"last":{"x":0,"y":-0.6,"z":0.8}},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a section of an auxiliary view","expected":"document.drawings[0].sheets[0].views[5].from names","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z81","kind":"auxiliary","from":"z33","letter":"C","facing":{"face":{"kind":"face","at":{"body":"b1","path":["i1"]},"face":"f1:side:l2"},"last":{"x":0,"y":-0.6,"z":0.8}},"shown":[],"omitted":[],"sight":[]}},{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z80","kind":"section","from":"z81","letter":"B","cut":{"along":{"u":1,"v":0},"legs":[{"at":5}],"half":{"at":3,"keep":"before"}},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a view beside an auxiliary one","expected":"document.drawings[0].sheets[0].views[5].from names an auxiliary view; only the other views are placed beside each other.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z81","kind":"auxiliary","from":"z33","letter":"C","facing":{"face":{"kind":"face","at":{"body":"b1","path":["i1"]},"face":"f1:side:l2"},"last":{"x":0,"y":-0.6,"z":0.8}},"shown":[],"omitted":[],"sight":[]}},{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z82","kind":"right","from":"z81","shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a number of a part at an auxiliary view","expected":"document.drawings[0].sheets[0].balloons[0].view names an auxiliary view, which has no numbers.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z81","kind":"auxiliary","from":"z33","letter":"C","facing":{"face":{"kind":"face","at":{"body":"b1","path":["i1"]},"face":"f1:side:l2"},"last":{"x":0,"y":-0.6,"z":0.8}},"shown":[],"omitted":[],"sight":[]}},{"op":"add","path":"/drawings/0/parts","value":[{"id":"z60","number":1,"bodies":["b5"],"count":1}]},{"op":"add","path":"/drawings/0/sheets/0/balloons","value":[{"id":"z63","view":"z81","part":"z60","at":{"body":"b5"},"place":{"side":"above","offset":8,"shift":0}}]}]},
+    {"name":"a face to look at from an ordinary view","expected":"document.drawings[0].sheets[0].views[0].facing belongs to an auxiliary view only.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/0/facing","value":{"face":{"kind":"face","at":{"body":"b1","path":["i1"]},"face":"f1:side:l2"},"last":{"x":0,"y":-0.6,"z":0.8}}}]},
+    {"name":"a view at one side of a face","expected":"document.drawings[0].sheets[0].views[4].facing.face has a side; a view looks at the whole face.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z81","kind":"auxiliary","from":"z33","letter":"C","facing":{"face":{"kind":"face","at":{"body":"b1","path":["i1"]},"face":"f1:side:l2","side":"low"},"last":{"x":0,"y":-0.6,"z":0.8}},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a direction that is too long","expected":"document.drawings[0].sheets[0].views[4].facing.last has not the length 1.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z81","kind":"auxiliary","from":"z33","letter":"C","facing":{"face":{"kind":"face","at":{"body":"b1","path":["i1"]},"face":"f1:side:l2"},"last":{"x":0,"y":1,"z":1}},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a pictorial view with a scale of its own","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/views/3/scale","value":{"paper":1,"model":5}}]},
+    {"name":"a section up to the axis","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z80","kind":"section","from":"z32","letter":"B","cut":{"along":{"u":1,"v":0},"legs":[{"at":5}],"half":{"at":3,"keep":"before"}},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a stepped section up to the axis","expected":"document.drawings[0].sheets[0].views[4].cut.half goes with a line of one piece only.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z80","kind":"section","from":"z32","letter":"B","cut":{"along":{"u":1,"v":0},"legs":[{"at":1,"to":4},{"at":5}],"half":{"at":3,"keep":"before"}},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"an axis that hangs on an extent","expected":"document.drawings[0].sheets[0].views[4].cut.half.hold hangs on an extent, which has no point.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z80","kind":"section","from":"z32","letter":"B","cut":{"along":{"u":1,"v":0},"legs":[{"at":5}],"half":{"at":3,"keep":"before","hold":{"anchor":{"kind":"extent","axis":"x","end":"low"},"u":0,"v":0}}},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"an axis beyond every model","expected":"document.drawings[0].sheets[0].views[4].cut.half","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z80","kind":"section","from":"z32","letter":"B","cut":{"along":{"u":1,"v":0},"legs":[{"at":5}],"half":{"at":100000000,"keep":"after"}},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a broken-out place with a dent","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/views/0/brokenOut","value":[{"outline":[{"u":0,"v":0},{"u":10,"v":0},{"u":5,"v":3},{"u":10,"v":10},{"u":0,"v":10}],"depth":-5}]}]},
+    {"name":"sixty corners","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/views/0/brokenOut","value":[{"outline":[{"u":0,"v":0},{"u":1,"v":1},{"u":2,"v":4},{"u":3,"v":9},{"u":4,"v":16},{"u":5,"v":25},{"u":6,"v":36},{"u":7,"v":49},{"u":8,"v":64},{"u":9,"v":81},{"u":10,"v":100},{"u":11,"v":121},{"u":12,"v":144},{"u":13,"v":169},{"u":14,"v":196},{"u":15,"v":225},{"u":16,"v":256},{"u":17,"v":289},{"u":18,"v":324},{"u":19,"v":361},{"u":20,"v":400},{"u":21,"v":441},{"u":22,"v":484},{"u":23,"v":529},{"u":24,"v":576},{"u":25,"v":625},{"u":26,"v":676},{"u":27,"v":729},{"u":28,"v":784},{"u":29,"v":841},{"u":30,"v":900},{"u":31,"v":961},{"u":32,"v":1024},{"u":33,"v":1089},{"u":34,"v":1156},{"u":35,"v":1225},{"u":36,"v":1296},{"u":37,"v":1369},{"u":38,"v":1444},{"u":39,"v":1521},{"u":40,"v":1600},{"u":41,"v":1681},{"u":42,"v":1764},{"u":43,"v":1849},{"u":44,"v":1936},{"u":45,"v":2025},{"u":46,"v":2116},{"u":47,"v":2209},{"u":48,"v":2304},{"u":49,"v":2401},{"u":50,"v":2500},{"u":51,"v":2601},{"u":52,"v":2704},{"u":53,"v":2809},{"u":54,"v":2916},{"u":55,"v":3025},{"u":56,"v":3136},{"u":57,"v":3249},{"u":58,"v":3364},{"u":59,"v":3481}],"depth":5}]}]},
+    {"name":"sixty-one corners","expected":"document.drawings[0].sheets[0].views[0].brokenOut[0].outline has 61 corners; an outline has from 3 to 60.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/0/brokenOut","value":[{"outline":[{"u":0,"v":0},{"u":1,"v":1},{"u":2,"v":4},{"u":3,"v":9},{"u":4,"v":16},{"u":5,"v":25},{"u":6,"v":36},{"u":7,"v":49},{"u":8,"v":64},{"u":9,"v":81},{"u":10,"v":100},{"u":11,"v":121},{"u":12,"v":144},{"u":13,"v":169},{"u":14,"v":196},{"u":15,"v":225},{"u":16,"v":256},{"u":17,"v":289},{"u":18,"v":324},{"u":19,"v":361},{"u":20,"v":400},{"u":21,"v":441},{"u":22,"v":484},{"u":23,"v":529},{"u":24,"v":576},{"u":25,"v":625},{"u":26,"v":676},{"u":27,"v":729},{"u":28,"v":784},{"u":29,"v":841},{"u":30,"v":900},{"u":31,"v":961},{"u":32,"v":1024},{"u":33,"v":1089},{"u":34,"v":1156},{"u":35,"v":1225},{"u":36,"v":1296},{"u":37,"v":1369},{"u":38,"v":1444},{"u":39,"v":1521},{"u":40,"v":1600},{"u":41,"v":1681},{"u":42,"v":1764},{"u":43,"v":1849},{"u":44,"v":1936},{"u":45,"v":2025},{"u":46,"v":2116},{"u":47,"v":2209},{"u":48,"v":2304},{"u":49,"v":2401},{"u":50,"v":2500},{"u":51,"v":2601},{"u":52,"v":2704},{"u":53,"v":2809},{"u":54,"v":2916},{"u":55,"v":3025},{"u":56,"v":3136},{"u":57,"v":3249},{"u":58,"v":3364},{"u":59,"v":3481},{"u":60,"v":3600}],"depth":5}]}]},
+    {"name":"two corners","expected":"document.drawings[0].sheets[0].views[0].brokenOut[0].outline has 2 corners","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/0/brokenOut","value":[{"outline":[{"u":0,"v":0},{"u":10,"v":0}],"depth":5}]}]},
+    {"name":"an outline like an eight","expected":"document.drawings[0].sheets[0].views[0].brokenOut[0].outline crosses or touches itself.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/0/brokenOut","value":[{"outline":[{"u":0,"v":0},{"u":10,"v":10},{"u":10,"v":0},{"u":0,"v":10}],"depth":5}]}]},
+    {"name":"an outline that touches itself","expected":"document.drawings[0].sheets[0].views[0].brokenOut[0].outline crosses or touches itself.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/0/brokenOut","value":[{"outline":[{"u":0,"v":0},{"u":10,"v":0},{"u":10,"v":10},{"u":5,"v":0},{"u":0,"v":10}],"depth":5}]}]},
+    {"name":"an outline that runs back","expected":"document.drawings[0].sheets[0].views[0].brokenOut[0].outline crosses or touches itself.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/0/brokenOut","value":[{"outline":[{"u":0,"v":0},{"u":10,"v":0},{"u":5,"v":0},{"u":10,"v":10}],"depth":5}]}]},
+    {"name":"a corner twice","expected":"document.drawings[0].sheets[0].views[0].brokenOut[0].outline crosses or touches itself.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/0/brokenOut","value":[{"outline":[{"u":0,"v":0},{"u":10,"v":0},{"u":10,"v":0},{"u":10,"v":10}],"depth":5}]}]},
+    {"name":"an outline that is a line","expected":"document.drawings[0].sheets[0].views[0].brokenOut[0].outline encloses nothing.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/0/brokenOut","value":[{"outline":[{"u":0,"v":0},{"u":5,"v":5},{"u":9,"v":9}],"depth":5}]}]},
+    {"name":"an outline beyond every model","expected":"document.drawings[0].sheets[0].views[0].brokenOut","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/0/brokenOut","value":[{"outline":[{"u":0,"v":0},{"u":100000000,"v":0},{"u":10,"v":10}],"depth":5}]}]},
+    {"name":"a depth beyond every model","expected":"document.drawings[0].sheets[0].views[0].brokenOut[0].depth","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/0/brokenOut","value":[{"outline":[{"u":0,"v":0},{"u":10,"v":0},{"u":10,"v":10},{"u":0,"v":10}],"depth":100000000}]}]},
+    {"name":"an outline that hangs on an extent","expected":"document.drawings[0].sheets[0].views[0].brokenOut[0].hold hangs on an extent, which has no point.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/0/brokenOut","value":[{"outline":[{"u":0,"v":0},{"u":10,"v":0},{"u":10,"v":10},{"u":0,"v":10}],"depth":5,"hold":{"anchor":{"kind":"extent","axis":"x","end":"low"},"u":0,"v":0}}]}]},
+    {"name":"a depth that hangs on an extent","expected":"document.drawings[0].sheets[0].views[0].brokenOut[0].depthHold hangs on an extent, which has no point.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/0/brokenOut","value":[{"outline":[{"u":0,"v":0},{"u":10,"v":0},{"u":10,"v":10},{"u":0,"v":10}],"depth":5,"depthHold":{"kind":"extent","axis":"x","end":"low"}}]}]},
+    {"name":"no broken-out place","expected":"document.drawings[0].sheets[0].views[0].brokenOut holds 0 places","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/0/brokenOut","value":[]}]},
+    {"name":"eight broken-out places","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/views/0/brokenOut","value":[{"outline":[{"u":0,"v":0},{"u":10,"v":0},{"u":10,"v":10},{"u":0,"v":10}],"depth":5}]}],"repeat":[{"list":"/drawings/0/sheets/0/views/0/brokenOut","from":1,"to":7,"entry":{"outline":[{"u":0,"v":0},{"u":10,"v":0},{"u":10,"v":10},{"u":0,"v":10}],"depth":5}}]},
+    {"name":"nine broken-out places","expected":"document.drawings[0].sheets[0].views[0].brokenOut holds 9 places; a view is broken out at from 1 to 8.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/0/brokenOut","value":[{"outline":[{"u":0,"v":0},{"u":10,"v":0},{"u":10,"v":10},{"u":0,"v":10}],"depth":5}]}],"repeat":[{"list":"/drawings/0/sheets/0/views/0/brokenOut","from":1,"to":8,"entry":{"outline":[{"u":0,"v":0},{"u":10,"v":0},{"u":10,"v":10},{"u":0,"v":10}],"depth":5}}]},
+    {"name":"a broken-out pictorial view","expected":"document.drawings[0].sheets[0].views[3].brokenOut goes with one of the six sides only, and not with one that is shortened.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/3/brokenOut","value":[{"outline":[{"u":0,"v":0},{"u":10,"v":0},{"u":10,"v":10},{"u":0,"v":10}],"depth":5}]}]},
+    {"name":"a broken-out section","expected":"document.drawings[0].sheets[0].views[4].brokenOut goes with one of the six sides only, and not with one that is shortened.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z80","kind":"section","from":"z32","letter":"B","cut":{"along":{"u":1,"v":0},"legs":[{"at":5}],"half":{"at":3,"keep":"before"}},"shown":[],"omitted":[],"sight":[],"brokenOut":[{"outline":[{"u":0,"v":0},{"u":10,"v":0},{"u":10,"v":10},{"u":0,"v":10}],"depth":5}]}}]},
+    {"name":"a broken-out view that is shortened","expected":"document.drawings[0].sheets[0].views[0].brokenOut goes with one of the six sides only, and not with one that is shortened.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/0/brokenOut","value":[{"outline":[{"u":0,"v":0},{"u":10,"v":0},{"u":10,"v":10},{"u":0,"v":10}],"depth":5}]},{"op":"add","path":"/drawings/0/sheets/0/views/0/shorten","value":{"axis":"horizontal","low":10,"high":10}}]},
+    {"name":"four pieces in the middle","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/views/0/shorten","value":{"axis":"horizontal","low":10,"high":10,"keep":[{"from":0,"to":1},{"from":2,"to":3},{"from":4,"to":5},{"from":6,"to":7}]}}]},
+    {"name":"five pieces in the middle","expected":"document.drawings[0].sheets[0].views[0].shorten.keep holds 5 pieces; from 1 to 4 stay in the middle.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/0/shorten","value":{"axis":"horizontal","low":10,"high":10,"keep":[{"from":0,"to":1},{"from":2,"to":3},{"from":4,"to":5},{"from":6,"to":7},{"from":8,"to":9}]}}]},
+    {"name":"no piece in the middle","expected":"document.drawings[0].sheets[0].views[0].shorten.keep holds 0 pieces","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/0/shorten","value":{"axis":"horizontal","low":10,"high":10,"keep":[]}}]},
+    {"name":"a piece in the middle without a length","expected":"document.drawings[0].sheets[0].views[0].shorten.keep[0].to does not lie behind from.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/0/shorten","value":{"axis":"horizontal","low":10,"high":10,"keep":[{"from":1,"to":1}]}}]},
+    {"name":"two pieces that touch","expected":"document.drawings[0].sheets[0].views[0].shorten.keep[1].from does not lie behind the piece before.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/0/shorten","value":{"axis":"horizontal","low":10,"high":10,"keep":[{"from":0,"to":1},{"from":1,"to":2}]}}]},
+    {"name":"a piece beyond every model","expected":"document.drawings[0].sheets[0].views[0].shorten.keep","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/0/shorten","value":{"axis":"horizontal","low":10,"high":10,"keep":[{"from":0,"to":100000000}]}}]},
+    {"name":"parts drawn apart all the way","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/views/3/explode","value":{"amount":1}}]},
+    {"name":"parts drawn apart further than that","expected":"document.drawings[0].sheets[0].views[3].explode.amount","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/3/explode","value":{"amount":1.01}}]},
+    {"name":"parts drawn apart from above","expected":"document.drawings[0].sheets[0].views[0].explode belongs to a pictorial view only.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/0/explode","value":{"amount":1}}]},
+    {"name":"no part without a line","expected":"document.drawings[0].sheets[0].views[3].explode.noGuide must not be empty.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/3/explode","value":{"amount":1,"noGuide":[]}}]},
+    {"name":"threads that are drawn in so many words","expected":"document.drawings[0].sheets[0].views[0].noThreads","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/0/noThreads","value":false}]},
+    {"name":"a part without a line at a way of 33 occurrences","expected":"document.drawings[0].sheets[0]: a way to a body has 33 occurrences; it has at most 32.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/3/explode","value":{"amount":1,"noGuide":[{"body":"b1","path":["i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1","i1"]}]}}]},
+    {"name":"no centre line","expected":"document.drawings[0].sheets[0].centres must not be empty.","patch":[{"op":"add","path":"/drawings/0/sheets/0/centres","value":[]}]},
+    {"name":"a centre line of another sheet","expected":"document.drawings[0].sheets[0].centres[0].view names \"z99\", which is no view of this sheet.","patch":[{"op":"add","path":"/drawings/0/sheets/0/centres","value":[{"id":"z84","view":"z99","a":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:l1"},"b":{"kind":"extent","axis":"x","end":"low"}}]}]},
+    {"name":"a centre mark at a corner","expected":"document.drawings[0].sheets[0].centres[0].a: a centre mark is attached to a round edge or face, not to another thing.","patch":[{"op":"add","path":"/drawings/0/sheets/0/centres","value":[{"id":"z85","view":"z32","a":{"kind":"vertex","at":{"body":"b1","path":["i1"]},"vertex":"f1:end:p1"}}]}]},
+    {"name":"a centre line at the extent of no bodies","expected":"document.drawings[0].sheets[0].centres[0]","patch":[{"op":"add","path":"/drawings/0/sheets/0/centres","value":[{"id":"z84","view":"z32","a":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:l1"},"b":{"kind":"extent","axis":"x","end":"low","bodies":[]}}]}]},
+    {"name":"a centre line with the id of a view","expected":"document.drawings[0].sheets[0].centres[0] uses the id \"z32\", which is already used elsewhere in the document","patch":[{"op":"add","path":"/drawings/0/sheets/0/centres","value":[{"id":"z32","view":"z32","a":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:l1"},"b":{"kind":"extent","axis":"x","end":"low"}}]}]},
+    {"name":"two hundred centre lines","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/centres","value":[{"id":"z84","view":"z32","a":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:l1"},"b":{"kind":"extent","axis":"x","end":"low"}}]}],"repeat":[{"list":"/drawings/0/sheets/0/centres","from":1,"to":199,"entry":{"id":"z{n}x","view":"z32","a":{"kind":"face","at":{"body":"b1","path":["i1"]},"face":"f1:side:l2"}}}]},
+    {"name":"more than two hundred centre lines","expected":"document.drawings[0].sheets[0].centres","patch":[{"op":"add","path":"/drawings/0/sheets/0/centres","value":[{"id":"z84","view":"z32","a":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:l1"},"b":{"kind":"extent","axis":"x","end":"low"}}]}],"repeat":[{"list":"/drawings/0/sheets/0/centres","from":1,"to":200,"entry":{"id":"z{n}x","view":"z32","a":{"kind":"face","at":{"body":"b1","path":["i1"]},"face":"f1:side:l2"}}}]},
+    {"name":"no shape","expected":"document.drawings[0].sheets[0].shapes must not be empty.","patch":[{"op":"add","path":"/drawings/0/sheets/0/shapes","value":[]}]},
+    {"name":"a line without a length","expected":"document.drawings[0].sheets[0].shapes[0] has no size.","patch":[{"op":"add","path":"/drawings/0/sheets/0/shapes","value":[{"id":"z86","kind":"line","a":{"x":1,"y":1},"b":{"x":1,"y":1},"wide":true,"dashed":true}]}]},
+    {"name":"a rectangle without a width","expected":"document.drawings[0].sheets[0].shapes[0] has no size.","patch":[{"op":"add","path":"/drawings/0/sheets/0/shapes","value":[{"id":"z86","kind":"rectangle","a":{"x":1,"y":1},"b":{"x":1,"y":9},"wide":true,"dashed":true}]}]},
+    {"name":"a circle without a radius","expected":"document.drawings[0].sheets[0].shapes[0].radius is 0","patch":[{"op":"add","path":"/drawings/0/sheets/0/shapes","value":[{"id":"z88","kind":"circle","centre":{"x":5,"y":5},"radius":0}]}]},
+    {"name":"a circle larger than a sheet","expected":"document.drawings[0].sheets[0].shapes[0].radius is 2000.5; it is above 0 and at most 2000 mm.","patch":[{"op":"add","path":"/drawings/0/sheets/0/shapes","value":[{"id":"z88","kind":"circle","centre":{"x":5,"y":5},"radius":2000.5}]}]},
+    {"name":"a line beyond the sheet","expected":"document.drawings[0].sheets[0].shapes[0].b","patch":[{"op":"add","path":"/drawings/0/sheets/0/shapes","value":[{"id":"z86","kind":"line","a":{"x":1,"y":1},"b":{"x":3000,"y":1},"wide":true,"dashed":true}]}]},
+    {"name":"a circle with corners","expected":"document.drawings[0].sheets[0].shapes[0]","patch":[{"op":"add","path":"/drawings/0/sheets/0/shapes","value":[{"id":"z88","kind":"circle","centre":{"x":5,"y":5},"radius":3,"a":{"x":1,"y":1}}]}]},
+    {"name":"a shape with the id of another","expected":"document.drawings[0].sheets[0].shapes[1] uses the id \"z86\", which is already used elsewhere in the document","patch":[{"op":"add","path":"/drawings/0/sheets/0/shapes","value":[{"id":"z86","kind":"line","a":{"x":1,"y":1},"b":{"x":1,"y":9},"wide":true,"dashed":true},{"id":"z86","kind":"circle","centre":{"x":5,"y":5},"radius":3}]}]},
+    {"name":"five hundred shapes","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/shapes","value":[{"id":"z86","kind":"line","a":{"x":1,"y":1},"b":{"x":1,"y":9},"wide":true,"dashed":true}]}],"repeat":[{"list":"/drawings/0/sheets/0/shapes","from":1,"to":499,"entry":{"id":"z{n}x","kind":"circle","centre":{"x":5,"y":5},"radius":3}}]},
+    {"name":"more than five hundred shapes","expected":"document.drawings[0].sheets[0].shapes","patch":[{"op":"add","path":"/drawings/0/sheets/0/shapes","value":[{"id":"z86","kind":"line","a":{"x":1,"y":1},"b":{"x":1,"y":9},"wide":true,"dashed":true}]}],"repeat":[{"list":"/drawings/0/sheets/0/shapes","from":1,"to":500,"entry":{"id":"z{n}x","kind":"circle","centre":{"x":5,"y":5},"radius":3}}]},
+    {"name":"no picture","expected":"document.drawings[0].sheets[0].pictures must not be empty.","patch":[{"op":"add","path":"/drawings/0/sheets/0/pictures","value":[]}]},
+    {"name":"a picture without a checksum","expected":"document.drawings[0].sheets[0].pictures[0].picture.checksum is no checksum","patch":[{"op":"add","path":"/drawings/0/sheets/0/pictures","value":[{"id":"z89","picture":{"checksum":"x","type":"jpeg","width":300,"height":200,"bytes":999},"at":{"x":20,"y":20},"width":60,"made":"2026-12-28"}]}]},
+    {"name":"a picture that is too long","expected":"document.drawings[0].sheets[0].pictures[0].picture is 4194305 bytes long","patch":[{"op":"add","path":"/drawings/0/sheets/0/pictures","value":[{"id":"z89","picture":{"checksum":"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd","type":"jpeg","width":300,"height":200,"bytes":4194305},"at":{"x":20,"y":20},"width":60,"made":"2026-12-28"}]}]},
+    {"name":"a picture that is too wide","expected":"document.drawings[0].sheets[0].pictures[0].picture is 4001 x 200 pixels large","patch":[{"op":"add","path":"/drawings/0/sheets/0/pictures","value":[{"id":"z89","picture":{"checksum":"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd","type":"jpeg","width":4001,"height":200,"bytes":999},"at":{"x":20,"y":20},"width":60,"made":"2026-12-28"}]}]},
+    {"name":"a picture without a width on the paper","expected":"document.drawings[0].sheets[0].pictures[0].width is 0","patch":[{"op":"add","path":"/drawings/0/sheets/0/pictures","value":[{"id":"z89","picture":{"checksum":"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd","type":"jpeg","width":300,"height":200,"bytes":999},"at":{"x":20,"y":20},"width":0,"made":"2026-12-28"}]}]},
+    {"name":"a picture beyond the sheet","expected":"document.drawings[0].sheets[0].pictures[0].at","patch":[{"op":"add","path":"/drawings/0/sheets/0/pictures","value":[{"id":"z89","picture":{"checksum":"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd","type":"jpeg","width":300,"height":200,"bytes":999},"at":{"x":2001,"y":0},"width":60,"made":"2026-12-28"}]}]},
+    {"name":"a picture that was made at some time","expected":"document.drawings[0].sheets[0].pictures[0].made is no day such as 2026-12-31.","patch":[{"op":"add","path":"/drawings/0/sheets/0/pictures","value":[{"id":"z89","picture":{"checksum":"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd","type":"jpeg","width":300,"height":200,"bytes":999},"at":{"x":20,"y":20},"width":60,"made":"28.12.2026"}]}]},
+    {"name":"a picture with the id of its sheet","expected":"document.drawings[0].sheets[0].pictures[0] uses the id \"z31\", which is already used elsewhere in the document","patch":[{"op":"add","path":"/drawings/0/sheets/0/pictures","value":[{"id":"z31","picture":{"checksum":"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd","type":"jpeg","width":300,"height":200,"bytes":999},"at":{"x":20,"y":20},"width":60,"made":"2026-12-28"}]}]},
+    {"name":"twenty pictures","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/pictures","value":[{"id":"z89","picture":{"checksum":"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd","type":"jpeg","width":300,"height":200,"bytes":999},"at":{"x":20,"y":20},"width":60,"made":"2026-12-28"}]}],"repeat":[{"list":"/drawings/0/sheets/0/pictures","from":1,"to":19,"entry":{"id":"z{n}x","picture":{"checksum":"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd","type":"jpeg","width":300,"height":200,"bytes":999},"at":{"x":20,"y":20},"width":60,"made":"2026-12-28"}}]},
+    {"name":"more than twenty pictures","expected":"document.drawings[0].sheets[0].pictures","patch":[{"op":"add","path":"/drawings/0/sheets/0/pictures","value":[{"id":"z89","picture":{"checksum":"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd","type":"jpeg","width":300,"height":200,"bytes":999},"at":{"x":20,"y":20},"width":60,"made":"2026-12-28"}]}],"repeat":[{"list":"/drawings/0/sheets/0/pictures","from":1,"to":20,"entry":{"id":"z{n}x","picture":{"checksum":"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd","type":"jpeg","width":300,"height":200,"bytes":999},"at":{"x":20,"y":20},"width":60,"made":"2026-12-28"}}]},
+    {"name":"no symbol","expected":"document.drawings[0].sheets[0].symbols must not be empty.","patch":[{"op":"add","path":"/drawings/0/sheets/0/symbols","value":[]}]},
+    {"name":"a symbol of another sheet","expected":"document.drawings[0].sheets[0].symbols[0].view names \"z99\", which is no view of this sheet.","patch":[{"op":"add","path":"/drawings/0/sheets/0/symbols","value":[{"id":"z90","kind":"frame","view":"z99","spot":{"kind":"edge","at":{"body":"b5"},"edge":"f5:end:l1"},"share":0.5,"to":{"x":10,"y":-10},"sign":"position","value":0.1,"round":true,"datums":["A","B"],"axis":true}]}]},
+    {"name":"a symbol behind the end of its line","expected":"document.drawings[0].sheets[0].symbols[0].share","patch":[{"op":"add","path":"/drawings/0/sheets/0/symbols","value":[{"id":"z90","kind":"frame","view":"z32","spot":{"kind":"edge","at":{"body":"b5"},"edge":"f5:end:l1"},"share":1.5,"to":{"x":10,"y":-10},"sign":"position","value":0.1,"round":true,"datums":["A","B"],"axis":true}]}]},
+    {"name":"a symbol beyond the sheet","expected":"document.drawings[0].sheets[0].symbols[0].to","patch":[{"op":"add","path":"/drawings/0/sheets/0/symbols","value":[{"id":"z90","kind":"frame","view":"z32","spot":{"kind":"edge","at":{"body":"b5"},"edge":"f5:end:l1"},"share":0.5,"to":{"x":0,"y":2001},"sign":"position","value":0.1,"round":true,"datums":["A","B"],"axis":true}]}]},
+    {"name":"a frame with a tolerance of 0","expected":"document.drawings[0].sheets[0].symbols[0].value is not above 0.","patch":[{"op":"add","path":"/drawings/0/sheets/0/symbols","value":[{"id":"z90","kind":"frame","view":"z32","spot":{"kind":"edge","at":{"body":"b5"},"edge":"f5:end:l1"},"share":0.5,"to":{"x":10,"y":-10},"sign":"position","value":0,"round":true,"datums":["A","B"],"axis":true}]}]},
+    {"name":"a symbol whose line reached nowhere","expected":"document.drawings[0].sheets[0].symbols[0].was is not above 0.","patch":[{"op":"add","path":"/drawings/0/sheets/0/symbols","value":[{"id":"z90","kind":"frame","view":"z32","spot":{"kind":"edge","at":{"body":"b5"},"edge":"f5:end:l1"},"share":0.5,"to":{"x":10,"y":-10},"sign":"position","value":0.1,"was":0,"round":true,"datums":["A","B"],"axis":true}]}]},
+    {"name":"a frame with four datums","expected":"document.drawings[0].sheets[0].symbols[0].datums are not from 1 to 3 times one or two letters from A to Z.","patch":[{"op":"add","path":"/drawings/0/sheets/0/symbols","value":[{"id":"z90","kind":"frame","view":"z32","spot":{"kind":"edge","at":{"body":"b5"},"edge":"f5:end:l1"},"share":0.5,"to":{"x":10,"y":-10},"sign":"position","value":0.1,"round":true,"datums":["A","B","C","D"],"axis":true}]}]},
+    {"name":"a frame with a datum nobody can read","expected":"document.drawings[0].sheets[0].symbols[0].datums are not from 1 to 3 times one or two letters from A to Z.","patch":[{"op":"add","path":"/drawings/0/sheets/0/symbols","value":[{"id":"z90","kind":"frame","view":"z32","spot":{"kind":"edge","at":{"body":"b5"},"edge":"f5:end:l1"},"share":0.5,"to":{"x":10,"y":-10},"sign":"position","value":0.1,"round":true,"datums":["a"],"axis":true}]}]},
+    {"name":"a frame with an empty list of datums","expected":"document.drawings[0].sheets[0].symbols[0].datums are not from 1 to 3 times one or two letters from A to Z.","patch":[{"op":"add","path":"/drawings/0/sheets/0/symbols","value":[{"id":"z90","kind":"frame","view":"z32","spot":{"kind":"edge","at":{"body":"b5"},"edge":"f5:end:l1"},"share":0.5,"to":{"x":10,"y":-10},"sign":"position","value":0.1,"round":true,"datums":[],"axis":true}]}]},
+    {"name":"a frame with a sign nobody knows","expected":"document.drawings[0].sheets[0].symbols[0]","patch":[{"op":"add","path":"/drawings/0/sheets/0/symbols","value":[{"id":"z90","kind":"frame","view":"z32","spot":{"kind":"edge","at":{"body":"b5"},"edge":"f5:end:l1"},"share":0.5,"to":{"x":10,"y":-10},"sign":"beauty","value":0.1,"round":true,"datums":["A","B"],"axis":true}]}]},
+    {"name":"a datum with three letters","expected":"document.drawings[0].sheets[0].symbols[0].letter is not one or two letters from A to Z.","patch":[{"op":"add","path":"/drawings/0/sheets/0/symbols","value":[{"id":"z91","kind":"datum","view":"z32","spot":{"kind":"edge","at":{"body":"b5"},"edge":"f5:end:l1"},"share":0.5,"to":{"x":10,"y":-10},"letter":"ABC","axis":true}]}]},
+    {"name":"a surface with a parameter without a value","expected":"document.drawings[0].sheets[0].symbols[0].parameter and value go together.","patch":[{"op":"add","path":"/drawings/0/sheets/0/symbols","value":[{"id":"z92","kind":"surface","view":"z32","spot":{"kind":"outline","at":{"body":"b4"},"face":"f4:side"},"share":0.5,"to":{"x":10,"y":-10},"process":"removed","parameter":"Ra"}]}]},
+    {"name":"a surface with a value and a text","expected":"document.drawings[0].sheets[0].symbols[0] has either a parameter with its value or a text.","patch":[{"op":"add","path":"/drawings/0/sheets/0/symbols","value":[{"id":"z92","kind":"surface","view":"z32","spot":{"kind":"outline","at":{"body":"b4"},"face":"f4:side"},"share":0.5,"to":{"x":10,"y":-10},"process":"removed","parameter":"Ra","value":3.2,"text":"glatt"}]}]},
+    {"name":"a surface that says nothing","expected":"document.drawings[0].sheets[0].symbols[0] has either a parameter with its value or a text.","patch":[{"op":"add","path":"/drawings/0/sheets/0/symbols","value":[{"id":"z93","kind":"surface","view":"z32","spot":{"kind":"cut","at":{"body":"b5"},"face":"f5:end"},"share":0.5,"to":{"x":10,"y":-10},"process":"any"}]}]},
+    {"name":"a surface with an empty text","expected":"document.drawings[0].sheets[0].symbols[0].text must not be empty.","patch":[{"op":"add","path":"/drawings/0/sheets/0/symbols","value":[{"id":"z93","kind":"surface","view":"z32","spot":{"kind":"cut","at":{"body":"b5"},"face":"f5:end"},"share":0.5,"to":{"x":10,"y":-10},"process":"any","text":" "}]}]},
+    {"name":"a surface with a text on two lines","expected":"document.drawings[0].sheets[0].symbols[0].text has a line break or another character that is not seen.","patch":[{"op":"add","path":"/drawings/0/sheets/0/symbols","value":[{"id":"z93","kind":"surface","view":"z32","spot":{"kind":"cut","at":{"body":"b5"},"face":"f5:end"},"share":0.5,"to":{"x":10,"y":-10},"process":"any","text":"a\nb"}]}]},
+    {"name":"a surface of 0","expected":"document.drawings[0].sheets[0].symbols[0].value is not above 0.","patch":[{"op":"add","path":"/drawings/0/sheets/0/symbols","value":[{"id":"z92","kind":"surface","view":"z32","spot":{"kind":"outline","at":{"body":"b4"},"face":"f4:side"},"share":0.5,"to":{"x":10,"y":-10},"process":"removed","parameter":"Ra","value":0}]}]},
+    {"name":"a symbol with the id of a dimension","expected":"document.drawings[0].sheets[0].symbols[0] uses the id \"z36\", which is already used elsewhere in the document","patch":[{"op":"add","path":"/drawings/0/sheets/0/symbols","value":[{"id":"z36","kind":"datum","view":"z32","spot":{"kind":"edge","at":{"body":"b5"},"edge":"f5:end:l1"},"share":0.5,"to":{"x":10,"y":-10},"letter":"A","axis":true}]}]},
+    {"name":"two hundred symbols","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/symbols","value":[{"id":"z90","kind":"frame","view":"z32","spot":{"kind":"edge","at":{"body":"b5"},"edge":"f5:end:l1"},"share":0.5,"to":{"x":10,"y":-10},"sign":"position","value":0.1,"round":true,"datums":["A","B"],"axis":true}]}],"repeat":[{"list":"/drawings/0/sheets/0/symbols","from":1,"to":199,"entry":{"id":"z{n}x","kind":"datum","view":"z32","spot":{"kind":"edge","at":{"body":"b5"},"edge":"f5:end:l1"},"share":0.5,"to":{"x":10,"y":-10},"letter":"A","axis":true}}]},
+    {"name":"more than two hundred symbols","expected":"document.drawings[0].sheets[0].symbols","patch":[{"op":"add","path":"/drawings/0/sheets/0/symbols","value":[{"id":"z90","kind":"frame","view":"z32","spot":{"kind":"edge","at":{"body":"b5"},"edge":"f5:end:l1"},"share":0.5,"to":{"x":10,"y":-10},"sign":"position","value":0.1,"round":true,"datums":["A","B"],"axis":true}]}],"repeat":[{"list":"/drawings/0/sheets/0/symbols","from":1,"to":200,"entry":{"id":"z{n}x","kind":"datum","view":"z32","spot":{"kind":"edge","at":{"body":"b5"},"edge":"f5:end:l1"},"share":0.5,"to":{"x":10,"y":-10},"letter":"A","axis":true}}]},
+    {"name":"a general tolerance beside one in words","expected":"document.drawings[0].sheets[0].title.general does not go with a tolerance in words.","patch":[{"op":"add","path":"/drawings/0/sheets/0/title/general","value":{"kind":"value","value":0.1}}]},
+    {"name":"a general tolerance","expected":null,"patch":[{"op":"remove","path":"/drawings/0/sheets/0/title/tolerance"},{"op":"add","path":"/drawings/0/sheets/0/title/general","value":{"kind":"value","value":0.1}}]},
+    {"name":"a general tolerance of 0","expected":"document.drawings[0].sheets[0].title.general.value is not above 0.","patch":[{"op":"remove","path":"/drawings/0/sheets/0/title/tolerance"},{"op":"add","path":"/drawings/0/sheets/0/title/general","value":{"kind":"value","value":0}}]},
+    {"name":"a general tolerance nobody knows","expected":"document.drawings[0].sheets[0].title.general","patch":[{"op":"remove","path":"/drawings/0/sheets/0/title/tolerance"},{"op":"add","path":"/drawings/0/sheets/0/title/general","value":{"kind":"iso2768_1989","grade":"x"}}]},
+    {"name":"a number of a drawing on two lines","expected":"document.drawings[0].sheets[0].title.number has a line break or another character that is not seen.","patch":[{"op":"add","path":"/drawings/0/sheets/0/title/number","value":"1\n2"}]},
+    {"name":"a state without a table of changes","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/title/revision","value":"C"}]},
+    {"name":"a state beside a table of changes","expected":"document.drawings[0].sheets[0].title.revision does not go with a table of changes.","patch":[{"op":"add","path":"/drawings/0/sheets/0/title/revision","value":"C"},{"op":"add","path":"/drawings/0/revisions","value":[{"mark":"A","text":"Neu"}]}]},
+    {"name":"an empty table of changes","expected":"document.drawings[0].revisions holds 0 rows","patch":[{"op":"add","path":"/drawings/0/revisions","value":[]}]},
+    {"name":"a change without a mark","expected":"document.drawings[0].revisions[0].mark must not be empty.","patch":[{"op":"add","path":"/drawings/0/revisions","value":[{"mark":"","text":"Neu"}]}]},
+    {"name":"a change on two lines","expected":"document.drawings[0].revisions[0].text has a line break or another character that is not seen.","patch":[{"op":"add","path":"/drawings/0/revisions","value":[{"mark":"A","text":"a\nb"}]}]},
+    {"name":"a name in the table of changes that turns the direction of writing","expected":"document.drawings[0].revisions[0].name has a line break or another character that is not seen.","patch":[{"op":"add","path":"/drawings/0/revisions","value":[{"mark":"A","text":"Neu","name":"‮12"}]}]},
+    {"name":"fifty changes","expected":null,"patch":[{"op":"add","path":"/drawings/0/revisions","value":[{"mark":"A","text":"Neu"}]}],"repeat":[{"list":"/drawings/0/revisions","from":1,"to":49,"entry":{"mark":"{n}","text":""}}]},
+    {"name":"fifty-one changes","expected":"document.drawings[0].revisions holds 51 rows; a table of changes has from 1 to 50.","patch":[{"op":"add","path":"/drawings/0/revisions","value":[{"mark":"A","text":"Neu"}]}],"repeat":[{"list":"/drawings/0/revisions","from":1,"to":50,"entry":{"mark":"{n}","text":""}}]},
+    {"name":"a sheet of the parts list with a shape","expected":"document.drawings[0].sheets[1] is the sheet of the parts list and holds something else.","patch":[{"op":"add","path":"/drawings/0/sheets/-","value":{"id":"z70","paper":"A4","landscape":false,"views":[],"dimensions":[],"title":{},"notes":[],"list":true,"shapes":[{"id":"z86","kind":"line","a":{"x":1,"y":1},"b":{"x":1,"y":9},"wide":true,"dashed":true}]}}]},
+    {"name":"a sheet of the parts list with a picture","expected":"document.drawings[0].sheets[1] is the sheet of the parts list and holds something else.","patch":[{"op":"add","path":"/drawings/0/sheets/-","value":{"id":"z70","paper":"A4","landscape":false,"views":[],"dimensions":[],"title":{},"notes":[],"list":true,"pictures":[{"id":"z89","picture":{"checksum":"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd","type":"jpeg","width":300,"height":200,"bytes":999},"at":{"x":20,"y":20},"width":60,"made":"2026-12-28"}]}}]},
+    {"name":"a sheet of the parts list with fields along its frame","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/-","value":{"id":"z70","paper":"ansiB","landscape":true,"views":[],"dimensions":[],"title":{},"notes":[],"list":true,"zones":true}}]},
+    {"name":"a filled pictorial view","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/views/3/shaded","value":true}]},
+    {"name":"a filled pictorial view with its parts drawn apart","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/views/3/shaded","value":true},{"op":"add","path":"/drawings/0/sheets/0/views/3/explode","value":{"amount":0.5}}]},
+    {"name":"a filled front view","expected":"document.drawings[0].sheets[0].views[1].shaded belongs to a pictorial view only.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/1/shaded","value":true}]},
+    {"name":"a dimension of a coordinate","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/0/ordinate","value":true}]},
+    {"name":"a dimension of a coordinate without a direction","expected":"document.drawings[0].sheets[0].dimensions[1].ordinate goes with a distance along an axis only, and not with textAt.","patch":[{"op":"remove","path":"/drawings/0/sheets/0/dimensions/1/textAt"},{"op":"add","path":"/drawings/0/sheets/0/dimensions/1/ordinate","value":true}]},
+    {"name":"a dimension of a coordinate with a place for its text","expected":"document.drawings[0].sheets[0].dimensions[0].ordinate goes with a distance along an axis only, and not with textAt.","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/0/ordinate","value":true},{"op":"add","path":"/drawings/0/sheets/0/dimensions/0/textAt","value":"a"}]},
+    {"name":"a radius as a coordinate","expected":"document.drawings[0].sheets[0].dimensions[2].ordinate goes with a distance along an axis only, and not with textAt.","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/2/ordinate","value":true}]},
+    {"name":"a section with a bend","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":0}],"bend":{"at":0,"to":{"u":40,"v":30}}},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a section with a bend that has everything","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":0.6,"v":-0.8},"legs":[{"at":-3,"hold":{"anchor":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c1"},"u":0,"v":0}}],"start":-20,"flip":true,"bend":{"at":5,"hold":{"anchor":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c1"},"u":0,"v":0},"to":{"u":40,"v":-30},"toHold":{"anchor":{"kind":"face","at":{"body":"b1","path":["i1"]},"face":"f1:side:l2"},"u":1,"v":-2},"end":60}},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a bend of one degree","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":0}],"bend":{"at":0,"to":{"u":99.98476951563913,"v":1.7452406437283512}}},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a bend of 179 degrees to the other side","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":0}],"bend":{"at":0,"to":{"u":-99.98476951563913,"v":-1.7452406437283439}}},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a bend of less than one degree","expected":"document.drawings[0].sheets[0].views[4].cut.bend.to: the line turns off by less than 1 or more than 179 degrees.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":0}],"bend":{"at":0,"to":{"u":99.98507259473718,"v":1.727789982936457}}},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a bend of more than 179 degrees","expected":"document.drawings[0].sheets[0].views[4].cut.bend.to: the line turns off by less than 1 or more than 179 degrees.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":0}],"bend":{"at":0,"to":{"u":-99.98507259473718,"v":-1.7277899829364947}}},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a bend straight on","expected":"document.drawings[0].sheets[0].views[4].cut.bend.to: the line turns off by less than 1 or more than 179 degrees.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":2}],"bend":{"at":10,"to":{"u":40,"v":2}}},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a bend whose point lies on it","expected":"document.drawings[0].sheets[0].views[4].cut.bend.to lies at the bend itself.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":2}],"bend":{"at":10,"to":{"u":10,"v":2.0005}}},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a bend whose point lies near it","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":2}],"bend":{"at":10,"to":{"u":10,"v":2.002}}},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a bend that lies farther away than any model","expected":"document.drawings[0].sheets[0].views[4].cut.bend.at","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":0}],"bend":{"at":100000000,"to":{"u":40,"v":30}}},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a bend through a point farther away than any model","expected":"document.drawings[0].sheets[0].views[4].cut.bend.to.v","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":0}],"bend":{"at":0,"to":{"u":40,"v":-100000000}}},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a bend behind a step","expected":"document.drawings[0].sheets[0].views[4].cut.bend goes with a line of one piece only, and not with half.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":0,"to":10},{"at":5}],"bend":{"at":20,"to":{"u":40,"v":30}}},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a bend with a section up to the axis","expected":"document.drawings[0].sheets[0].views[4].cut.bend goes with a line of one piece only, and not with half.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":0}],"half":{"at":3,"keep":"before"},"bend":{"at":20,"to":{"u":40,"v":30}}},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a bend before the start of the line","expected":"document.drawings[0].sheets[0].views[4].cut.bend does not lie behind the start of the line.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":0}],"start":0,"bend":{"at":0,"to":{"u":40,"v":30}}},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a bend with the end of a straight line","expected":"document.drawings[0].sheets[0].views[4].cut.bend does not go with end of the line; it has its own.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":0}],"end":50,"bend":{"at":0,"to":{"u":40,"v":30}}},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a bend with nothing behind it","expected":"document.drawings[0].sheets[0].views[4].cut.bend.end is not above 0.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":0}],"bend":{"at":0,"to":{"u":40,"v":30},"end":0}},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a bend held at an extent","expected":"document.drawings[0].sheets[0].views[4].cut.bend.hold hangs on an extent, which has no point.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":0}],"bend":{"at":0,"hold":{"anchor":{"kind":"extent","axis":"x","end":"low"},"u":0,"v":0},"to":{"u":40,"v":30}}},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a bend whose second part is held at an extent","expected":"document.drawings[0].sheets[0].views[4].cut.bend.toHold hangs on an extent, which has no point.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":0}],"bend":{"at":0,"to":{"u":40,"v":30},"toHold":{"anchor":{"kind":"extent","axis":"x","end":"low"},"u":0,"v":0}}},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a bend in a section that is shortened","expected":"document.drawings[0].sheets[0].views[4].shorten does not go with a section that has a bend.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":0}],"bend":{"at":0,"to":{"u":40,"v":30}}},"shown":[],"omitted":[],"sight":[],"shorten":{"axis":"horizontal","low":10,"high":10}}}]},
+    {"name":"a detail of a section with a bend","expected":"document.drawings[0].sheets[0].views[5].from names a section with a bend; no detail is taken from it.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":0}],"bend":{"at":0,"to":{"u":40,"v":30}}},"shown":[],"omitted":[],"sight":[]}},{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z51","kind":"detail","from":"z50","letter":"Z","circle":{"u":10,"v":5,"radius":8},"scale":{"paper":2,"model":1},"shown":[],"omitted":[],"sight":[]}}]},
+    {"name":"a dimension behind a bend","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":0}],"bend":{"at":0,"to":{"u":40,"v":30}}},"shown":[],"omitted":[],"sight":[]}},{"op":"add","path":"/drawings/0/sheets/0/dimensions/-","value":{"id":"z52","view":"z50","kind":"distance","a":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:l1"},"b":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:l3"},"place":{"kind":"row","side":"below","row":0},"was":4,"arm":"second"}}]},
+    {"name":"a dimension behind a bend that is not there","expected":"document.drawings[0].sheets[0].dimensions[6].arm goes with a section that has a bend only.","patch":[{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":0}]},"shown":[],"omitted":[],"sight":[]}},{"op":"add","path":"/drawings/0/sheets/0/dimensions/-","value":{"id":"z52","view":"z50","kind":"distance","a":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:l1"},"b":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:l3"},"place":{"kind":"row","side":"below","row":0},"was":4,"arm":"second"}}]},
+    {"name":"a dimension of a top view behind a bend","expected":"document.drawings[0].sheets[0].dimensions[0].arm goes with a section that has a bend only.","patch":[{"op":"add","path":"/drawings/0/sheets/0/dimensions/0/arm","value":"second"}]},
+    {"name":"a pitch circle through three holes","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/centres","value":[{"id":"z84","view":"z32","a":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c1"},"more":[{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c2"},{"kind":"face","at":{"body":"b1","path":["i1"]},"face":"f1:side:c3"}]}]}]},
+    {"name":"a pitch circle through a hundred holes","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/centres","value":[{"id":"z84","view":"z32","a":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c1"},"more":[{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c2"}]}]}],"repeat":[{"list":"/drawings/0/sheets/0/centres/0/more","from":1,"to":98,"entry":{"kind":"edge","at":{"body":"b5"},"edge":"f{n}:end:l1"}}]},
+    {"name":"a pitch circle through more than a hundred holes","expected":"document.drawings[0].sheets[0].centres[0] is a pitch circle through 101 holes; it has from 3 to 100.","patch":[{"op":"add","path":"/drawings/0/sheets/0/centres","value":[{"id":"z84","view":"z32","a":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c1"},"more":[{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c2"}]}]}],"repeat":[{"list":"/drawings/0/sheets/0/centres/0/more","from":1,"to":99,"entry":{"kind":"edge","at":{"body":"b5"},"edge":"f{n}:end:l1"}}]},
+    {"name":"a pitch circle through two holes","expected":"document.drawings[0].sheets[0].centres[0] is a pitch circle through 2 holes; it has from 3 to 100.","patch":[{"op":"add","path":"/drawings/0/sheets/0/centres","value":[{"id":"z84","view":"z32","a":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c1"},"more":[{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c2"}]}]}]},
+    {"name":"a pitch circle through no other holes","expected":"document.drawings[0].sheets[0].centres[0] is a pitch circle through 1 holes; it has from 3 to 100.","patch":[{"op":"add","path":"/drawings/0/sheets/0/centres","value":[{"id":"z84","view":"z32","a":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c1"},"more":[]}]}]},
+    {"name":"a pitch circle with a second thing","expected":"document.drawings[0].sheets[0].centres[0].more does not go with b.","patch":[{"op":"add","path":"/drawings/0/sheets/0/centres","value":[{"id":"z84","view":"z32","a":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c1"},"more":[{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c2"},{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c3"}],"b":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:l1"}}]}]},
+    {"name":"a pitch circle through a corner","expected":"document.drawings[0].sheets[0].centres[0].more","patch":[{"op":"add","path":"/drawings/0/sheets/0/centres","value":[{"id":"z84","view":"z32","a":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c1"},"more":[{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c2"},{"kind":"vertex","at":{"body":"b1","path":["i1"]},"vertex":"f1:end:p1"}]}]}]},
+    {"name":"a pitch circle through a hole twice","expected":"document.drawings[0].sheets[0].centres[0].more","patch":[{"op":"add","path":"/drawings/0/sheets/0/centres","value":[{"id":"z84","view":"z32","a":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c1"},"more":[{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c2"},{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c1"}]}]}]},
+    {"name":"a pitch circle through the same edge of two places","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/centres","value":[{"id":"z84","view":"z32","a":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c1"},"more":[{"kind":"edge","at":{"body":"b1","path":["i3","i2"]},"edge":"f1:end:c1"},{"kind":"edge","at":{"body":"b1","path":["i4","i2"]},"edge":"f1:end:c1"}]}]}]},
+    {"name":"a pitch circle through both sides of a face","expected":"document.drawings[0].sheets[0].centres[0].more","patch":[{"op":"add","path":"/drawings/0/sheets/0/centres","value":[{"id":"z84","view":"z32","a":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c1"},"more":[{"kind":"face","at":{"body":"b1","path":["i1"]},"face":"f1:side:c3","side":"low"},{"kind":"face","at":{"body":"b1","path":["i1"]},"face":"f1:side:c3","side":"high"}]}]}]},
+    {"name":"a table of holes","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/holeTables","value":[{"id":"z85","view":"z32","originX":{"kind":"vertex","at":{"body":"b1","path":["i1"]},"vertex":"f1:end:p1"},"holes":[{"number":1,"at":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c1"},"was":{"x":10,"y":-5.5}}],"place":{"x":30,"y":30}}]}]},
+    {"name":"a table of holes that has everything","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/holeTables","value":[{"id":"z85","view":"z32","originX":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:l1"},"holes":[{"number":3,"at":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c1"},"was":{"x":10,"y":-5.5},"wasHole":{"whole":true,"diameter":5,"through":true,"thread":{"size":"M6","pitch":1,"length":10},"sink":{"diameter":11,"depth":3}}},{"number":9999,"at":{"kind":"face","at":{"body":"b1","path":["i1"]},"face":"f1:side:c2"},"was":{"x":10,"y":-5.5},"wasHole":{}}],"place":{"x":30,"y":30},"originY":{"kind":"face","at":{"body":"b1","path":["i1"]},"face":"f1:side:l2"}}]}]},
+    {"name":"no table of holes","expected":"document.drawings[0].sheets[0].holeTables must not be empty.","patch":[{"op":"add","path":"/drawings/0/sheets/0/holeTables","value":[]}]},
+    {"name":"five tables of holes","expected":"document.drawings[0].sheets[0].holeTables","patch":[{"op":"add","path":"/drawings/0/sheets/0/holeTables","value":[{"id":"z85","view":"z32","originX":{"kind":"vertex","at":{"body":"b1","path":["i1"]},"vertex":"f1:end:p1"},"holes":[{"number":1,"at":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c1"},"was":{"x":10,"y":-5.5}}],"place":{"x":30,"y":30}}]}],"repeat":[{"list":"/drawings/0/sheets/0/holeTables","from":1,"to":4,"entry":{"id":"z{n}x","view":"z32","originX":{"kind":"vertex","at":{"body":"b1","path":["i1"]},"vertex":"f1:end:p1"},"holes":[{"number":1,"at":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c1"},"was":{"x":10,"y":-5.5}}],"place":{"x":30,"y":30}}}]},
+    {"name":"two tables of holes for a view","expected":"document.drawings[0].sheets[0].holeTables has two tables for the view \"z32\".","patch":[{"op":"add","path":"/drawings/0/sheets/0/holeTables","value":[{"id":"z85","view":"z32","originX":{"kind":"vertex","at":{"body":"b1","path":["i1"]},"vertex":"f1:end:p1"},"holes":[{"number":1,"at":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c1"},"was":{"x":10,"y":-5.5}}],"place":{"x":30,"y":30}},{"id":"z86","view":"z32","originX":{"kind":"vertex","at":{"body":"b1","path":["i1"]},"vertex":"f1:end:p1"},"holes":[{"number":1,"at":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c1"},"was":{"x":10,"y":-5.5}}],"place":{"x":30,"y":30}}]}]},
+    {"name":"two tables of holes for two views","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/holeTables","value":[{"id":"z85","view":"z32","originX":{"kind":"vertex","at":{"body":"b1","path":["i1"]},"vertex":"f1:end:p1"},"holes":[{"number":1,"at":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c1"},"was":{"x":10,"y":-5.5}}],"place":{"x":30,"y":30}},{"id":"z86","view":"z33","originX":{"kind":"vertex","at":{"body":"b1","path":["i1"]},"vertex":"f1:end:p1"},"holes":[{"number":1,"at":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c1"},"was":{"x":10,"y":-5.5}}],"place":{"x":30,"y":30}}]}]},
+    {"name":"a table of holes for a view of another sheet","expected":"document.drawings[0].sheets[0].holeTables[0].view names \"z99\", which is no view of this sheet.","patch":[{"op":"add","path":"/drawings/0/sheets/0/holeTables","value":[{"id":"z85","view":"z99","originX":{"kind":"vertex","at":{"body":"b1","path":["i1"]},"vertex":"f1:end:p1"},"holes":[{"number":1,"at":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c1"},"was":{"x":10,"y":-5.5}}],"place":{"x":30,"y":30}}]}]},
+    {"name":"a table without holes","expected":"document.drawings[0].sheets[0].holeTables[0].holes holds 0 holes; a table has from 1 to 100.","patch":[{"op":"add","path":"/drawings/0/sheets/0/holeTables","value":[{"id":"z85","view":"z32","originX":{"kind":"vertex","at":{"body":"b1","path":["i1"]},"vertex":"f1:end:p1"},"holes":[],"place":{"x":30,"y":30}}]}]},
+    {"name":"a table of more than a hundred holes","expected":"document.drawings[0].sheets[0].holeTables[0].holes holds 101 holes; a table has from 1 to 100.","patch":[{"op":"add","path":"/drawings/0/sheets/0/holeTables","value":[{"id":"z85","view":"z32","originX":{"kind":"vertex","at":{"body":"b1","path":["i1"]},"vertex":"f1:end:p1"},"holes":[{"number":1,"at":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c1"},"was":{"x":10,"y":-5.5}}],"place":{"x":30,"y":30}}]}],"repeat":[{"list":"/drawings/0/sheets/0/holeTables/0/holes","from":1,"to":100,"entry":{"number":2,"at":{"kind":"edge","at":{"body":"b5"},"edge":"f{n}:end:c1"},"was":{"x":10,"y":-5.5}}}]},
+    {"name":"a table with a number twice","expected":"document.drawings[0].sheets[0].holeTables[0].holes uses the number 7 twice.","patch":[{"op":"add","path":"/drawings/0/sheets/0/holeTables","value":[{"id":"z85","view":"z32","originX":{"kind":"vertex","at":{"body":"b1","path":["i1"]},"vertex":"f1:end:p1"},"holes":[{"number":7,"at":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c1"},"was":{"x":10,"y":-5.5}},{"number":7,"at":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c2"},"was":{"x":10,"y":-5.5}}],"place":{"x":30,"y":30}}]}]},
+    {"name":"a table with the number zero","expected":"document.drawings[0].sheets[0].holeTables[0].holes[0].number","patch":[{"op":"add","path":"/drawings/0/sheets/0/holeTables","value":[{"id":"z85","view":"z32","originX":{"kind":"vertex","at":{"body":"b1","path":["i1"]},"vertex":"f1:end:p1"},"holes":[{"number":0,"at":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c1"},"was":{"x":10,"y":-5.5}}],"place":{"x":30,"y":30}}]}]},
+    {"name":"a table with a number above 9999","expected":"document.drawings[0].sheets[0].holeTables[0].holes[0].number","patch":[{"op":"add","path":"/drawings/0/sheets/0/holeTables","value":[{"id":"z85","view":"z32","originX":{"kind":"vertex","at":{"body":"b1","path":["i1"]},"vertex":"f1:end:p1"},"holes":[{"number":10000,"at":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c1"},"was":{"x":10,"y":-5.5}}],"place":{"x":30,"y":30}}]}]},
+    {"name":"a table with a corner as a hole","expected":"document.drawings[0].sheets[0].holeTables[0].holes[0].at is no round edge or face.","patch":[{"op":"add","path":"/drawings/0/sheets/0/holeTables","value":[{"id":"z85","view":"z32","originX":{"kind":"vertex","at":{"body":"b1","path":["i1"]},"vertex":"f1:end:p1"},"holes":[{"number":1,"at":{"kind":"vertex","at":{"body":"b1","path":["i1"]},"vertex":"f1:end:p1"},"was":{"x":10,"y":-5.5}}],"place":{"x":30,"y":30}}]}]},
+    {"name":"a table counted from an extent","expected":"document.drawings[0].sheets[0].holeTables[0]","patch":[{"op":"add","path":"/drawings/0/sheets/0/holeTables","value":[{"id":"z85","view":"z32","originX":{"kind":"vertex","at":{"body":"b1","path":["i1"]},"vertex":"f1:end:p1"},"holes":[{"number":1,"at":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c1"},"was":{"x":10,"y":-5.5}}],"place":{"x":30,"y":30},"originY":{"kind":"extent","axis":"x","end":"low"}}]}]},
+    {"name":"a table with a hole farther away than any model","expected":"document.drawings[0].sheets[0].holeTables[0].holes[0].was.x","patch":[{"op":"add","path":"/drawings/0/sheets/0/holeTables","value":[{"id":"z85","view":"z32","originX":{"kind":"vertex","at":{"body":"b1","path":["i1"]},"vertex":"f1:end:p1"},"holes":[{"number":1,"at":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c1"},"was":{"x":-100000000,"y":0}}],"place":{"x":30,"y":30}}]}]},
+    {"name":"a table with a hole that is through and has a depth","expected":"document.drawings[0].sheets[0].holeTables[0].holes[0].wasHole.depth does not go with through.","patch":[{"op":"add","path":"/drawings/0/sheets/0/holeTables","value":[{"id":"z85","view":"z32","originX":{"kind":"vertex","at":{"body":"b1","path":["i1"]},"vertex":"f1:end:p1"},"holes":[{"number":1,"at":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c1"},"was":{"x":10,"y":-5.5},"wasHole":{"through":true,"depth":4}}],"place":{"x":30,"y":30}}]}]},
+    {"name":"a table beside every paper","expected":"document.drawings[0].sheets[0].holeTables[0].place","patch":[{"op":"add","path":"/drawings/0/sheets/0/holeTables","value":[{"id":"z85","view":"z32","originX":{"kind":"vertex","at":{"body":"b1","path":["i1"]},"vertex":"f1:end:p1"},"holes":[{"number":1,"at":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c1"},"was":{"x":10,"y":-5.5}}],"place":{"x":2001,"y":0}}]}]},
+    {"name":"a table with the id of a view","expected":"z32","patch":[{"op":"add","path":"/drawings/0/sheets/0/holeTables","value":[{"id":"z32","view":"z32","originX":{"kind":"vertex","at":{"body":"b1","path":["i1"]},"vertex":"f1:end:p1"},"holes":[{"number":1,"at":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c1"},"was":{"x":10,"y":-5.5}}],"place":{"x":30,"y":30}}]}]},
+    {"name":"a table of holes that is one reference too many","expected":"references to the model","patch":[{"op":"add","path":"/drawings/0/sheets/0/holeTables","value":[{"id":"z85","view":"z32","originX":{"kind":"vertex","at":{"body":"b1","path":["i1"]},"vertex":"f1:end:p1"},"holes":[{"number":1,"at":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c1"},"was":{"x":10,"y":-5.5}}],"place":{"x":30,"y":30}}]}],"repeat":[{"list":"/drawings/0/sheets/0/views/0/sight","from":1,"to":3981,"entry":{"kind":"edge","at":{"body":"b5"},"edge":"f{n}:end:l1"}}]},
+    {"name":"a sign of a change on a view and one on the paper","expected":null,"patch":[{"op":"add","path":"/drawings/0/revisions","value":[{"mark":"A","text":"Bohrung"},{"mark":"B","text":"Bohrung","id":"z88"}]},{"op":"add","path":"/drawings/0/sheets/0/revisionMarks","value":[{"id":"z87","revision":"z88","at":{"x":12,"y":-4},"view":"z33"},{"id":"z89","revision":"z88","at":{"x":12,"y":-4}}]}]},
+    {"name":"a row of changes with an id and no sign","expected":null,"patch":[{"op":"add","path":"/drawings/0/revisions","value":[{"mark":"A","text":"Bohrung","id":"z88"}]}]},
+    {"name":"no sign of a change","expected":"document.drawings[0].sheets[0].revisionMarks must not be empty.","patch":[{"op":"add","path":"/drawings/0/revisions","value":[{"mark":"A","text":"Bohrung","id":"z88"}]},{"op":"add","path":"/drawings/0/sheets/0/revisionMarks","value":[]}]},
+    {"name":"a sign of a change without a table of changes","expected":"document.drawings[0].sheets[0].revisionMarks[0].revision names \"z88\", which is no row of the table of changes.","patch":[{"op":"add","path":"/drawings/0/sheets/0/revisionMarks","value":[{"id":"z87","revision":"z88","at":{"x":12,"y":-4}}]}]},
+    {"name":"a sign of a change of no row","expected":"document.drawings[0].sheets[0].revisionMarks[0].revision names \"A\", which is no row of the table of changes.","patch":[{"op":"add","path":"/drawings/0/revisions","value":[{"mark":"A","text":"Bohrung","id":"z88"}]},{"op":"add","path":"/drawings/0/sheets/0/revisionMarks","value":[{"id":"z87","revision":"A","at":{"x":12,"y":-4}}]}]},
+    {"name":"a sign of a change on no view","expected":"document.drawings[0].sheets[0].revisionMarks[0].view names \"z99\", which is no view of this sheet.","patch":[{"op":"add","path":"/drawings/0/revisions","value":[{"mark":"A","text":"Bohrung","id":"z88"}]},{"op":"add","path":"/drawings/0/sheets/0/revisionMarks","value":[{"id":"z87","revision":"z88","at":{"x":12,"y":-4},"view":"z99"}]}]},
+    {"name":"a sign of a change beside every paper","expected":"document.drawings[0].sheets[0].revisionMarks[0].at","patch":[{"op":"add","path":"/drawings/0/revisions","value":[{"mark":"A","text":"Bohrung","id":"z88"}]},{"op":"add","path":"/drawings/0/sheets/0/revisionMarks","value":[{"id":"z87","revision":"z88","at":{"x":0,"y":-2001}}]}]},
+    {"name":"two hundred signs of a change","expected":null,"patch":[{"op":"add","path":"/drawings/0/revisions","value":[{"mark":"A","text":"Bohrung","id":"z88"}]},{"op":"add","path":"/drawings/0/sheets/0/revisionMarks","value":[{"id":"z87","revision":"z88","at":{"x":12,"y":-4}}]}],"repeat":[{"list":"/drawings/0/sheets/0/revisionMarks","from":1,"to":199,"entry":{"id":"z{n}x","revision":"z88","at":{"x":12,"y":-4}}}]},
+    {"name":"more than two hundred signs of a change","expected":"document.drawings[0].sheets[0].revisionMarks","patch":[{"op":"add","path":"/drawings/0/revisions","value":[{"mark":"A","text":"Bohrung","id":"z88"}]},{"op":"add","path":"/drawings/0/sheets/0/revisionMarks","value":[{"id":"z87","revision":"z88","at":{"x":12,"y":-4}}]}],"repeat":[{"list":"/drawings/0/sheets/0/revisionMarks","from":1,"to":200,"entry":{"id":"z{n}x","revision":"z88","at":{"x":12,"y":-4}}}]},
+    {"name":"two rows of changes with one id","expected":"z88","patch":[{"op":"add","path":"/drawings/0/revisions","value":[{"mark":"A","text":"Bohrung","id":"z88"},{"mark":"B","text":"Bohrung","id":"z88"}]}]},
+    {"name":"a row of changes with the id of a sheet","expected":"z31","patch":[{"op":"add","path":"/drawings/0/revisions","value":[{"mark":"A","text":"Bohrung","id":"z31"}]}]},
+    {"name":"a sheet of the parts list with a sign of a change","expected":"document.drawings[0].sheets[1] is the sheet of the parts list and holds something else.","patch":[{"op":"add","path":"/drawings/0/revisions","value":[{"mark":"A","text":"Bohrung","id":"z88"}]},{"op":"add","path":"/drawings/0/sheets/-","value":{"id":"z70","paper":"A4","landscape":false,"views":[],"dimensions":[],"title":{},"notes":[],"list":true,"revisionMarks":[{"id":"z87","revision":"z88","at":{"x":12,"y":-4}}]}}]},
+    {"name":"a sheet of the parts list with a table of holes","expected":"document.drawings[0].sheets[1]","patch":[{"op":"add","path":"/drawings/0/sheets/-","value":{"id":"z70","paper":"A4","landscape":false,"views":[],"dimensions":[],"title":{},"notes":[],"list":true,"holeTables":[{"id":"z85","view":"z32","originX":{"kind":"vertex","at":{"body":"b1","path":["i1"]},"vertex":"f1:end:p1"},"holes":[{"number":1,"at":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c1"},"was":{"x":10,"y":-5.5}}],"place":{"x":30,"y":30}}]}}]},
+    {"name":"a dimension with an empty id","expected":"document.drawings[0].sheets[0].dimensions[0] has an empty id.","patch":[{"op":"replace","path":"/drawings/0/sheets/0/dimensions/0/id","value":""}]},
+    {"name":"a line of the changes with an empty id","expected":"document.drawings[0].revisions[0] has an empty id.","patch":[{"op":"add","path":"/drawings/0/revisions","value":[{"mark":"A","text":"Bohrung","id":""}]}]},
+    {"name":"one of everything that is filled, bent, counted and changed","expected":null,"patch":[{"op":"add","path":"/drawings/0/sheets/0/views/3/shaded","value":true},{"op":"add","path":"/drawings/0/sheets/0/dimensions/0/ordinate","value":true},{"op":"add","path":"/drawings/0/sheets/0/views/-","value":{"id":"z50","kind":"section","from":"z32","letter":"A","cut":{"along":{"u":1,"v":0},"legs":[{"at":0}],"start":-20,"bend":{"at":5,"hold":{"anchor":{"kind":"edge","at":{"body":"b1","path":["i3","i2"]},"edge":"f1:end:c1"},"u":1,"v":2},"to":{"u":40,"v":30},"toHold":{"anchor":{"kind":"edge","at":{"body":"b1","path":["i3","i2"]},"edge":"f1:end:c2"},"u":0,"v":0},"end":60}},"shown":[],"omitted":[],"sight":[]}},{"op":"add","path":"/drawings/0/sheets/0/dimensions/-","value":{"id":"z52","view":"z50","kind":"distance","a":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:l1"},"b":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:l3"},"place":{"kind":"row","side":"below","row":0},"was":4,"arm":"second","axis":"vertical","ordinate":true}},{"op":"add","path":"/drawings/0/sheets/0/centres","value":[{"id":"z84","view":"z32","a":{"kind":"edge","at":{"body":"b1","path":["i1"]},"edge":"f1:end:c1"},"more":[{"kind":"edge","at":{"body":"b1","path":["i3","i2"]},"edge":"f1:end:c2"},{"kind":"edge","at":{"body":"b1","path":["i3","i2"]},"edge":"f1:end:c3"},{"kind":"face","at":{"body":"b1","path":["i1"]},"face":"f1:side:c4"}]}]},{"op":"add","path":"/drawings/0/sheets/0/holeTables","value":[{"id":"z85","view":"z32","originX":{"kind":"edge","at":{"body":"b1","path":["i3","i2"]},"edge":"f1:end:l1"},"holes":[{"number":1,"at":{"kind":"edge","at":{"body":"b1","path":["i3","i2"]},"edge":"f1:end:c1"},"was":{"x":10,"y":-5.5},"wasHole":{"whole":true,"diameter":5,"through":true}},{"number":4,"at":{"kind":"face","at":{"body":"b1","path":["i1"]},"face":"f1:side:c2"},"was":{"x":10,"y":-5.5}}],"place":{"x":30,"y":30},"originY":{"kind":"vertex","at":{"body":"b1","path":["i1"]},"vertex":"f1:end:p1"}}]},{"op":"add","path":"/drawings/0/revisions","value":[{"mark":"A","text":"Bohrung"},{"mark":"B","text":"Bohrung","id":"z88"}]},{"op":"add","path":"/drawings/0/sheets/0/revisionMarks","value":[{"id":"z87","revision":"z88","at":{"x":12,"y":-4},"view":"z50"},{"id":"z89","revision":"z88","at":{"x":12,"y":-4}}]}]}
+  ]
+}

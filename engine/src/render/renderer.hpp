@@ -6,6 +6,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -49,6 +50,13 @@ struct Finished {
     std::string device;  // RenderDevice::name
 };
 
+// Where everything is in one picture: as the scene has it, or as the job says. Checked like the scene itself.
+struct View {
+    std::span<const RenderInstance> instances;
+    const RenderCamera& camera;
+    std::span<const RenderOwnLamp> lamps;
+};
+
 class Renderer {
 public:
     virtual ~Renderer() = default;
@@ -56,8 +64,8 @@ public:
     virtual ReadyMessage describe() = 0;
     // Takes over the scene. It stays the same object until the next one.
     virtual void setScene(std::shared_ptr<const Scene> scene) = 0;
-    // Calculates the picture of the scene. After progress.cancelled() turned true it returns soon; what it returns then is not looked at.
-    virtual Finished render(const RenderMessage& job, Progress& progress) = 0;
+    // Calculates a picture of the scene as `view` shows it, not as the scene has its own places and camera. After progress.cancelled() turned true it returns soon; what it returns then is not looked at.
+    virtual Finished render(const RenderMessage& job, const View& view, Progress& progress) = 0;
 };
 
 } // namespace hc::render

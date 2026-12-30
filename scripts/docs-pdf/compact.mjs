@@ -7,7 +7,8 @@
 //   - streams with the same content are kept once
 //   - the points of drawn lines and boxes keep three decimals (well below a thousandth of a millimetre)
 //
-// No picture is encoded again with loss, no text, tag, link or bookmark changes. The input must have one classic
+// No text, tag, link or bookmark changes, and no picture is encoded again with loss unless the caller asks for it: with `pictureColors` the large opaque
+// pictures (the screenshots) get a palette of that many colours. The most frequent colours are kept exactly, so flat areas and letters stay as they are. The input must have one classic
 // cross-reference table (what Chromium writes); anything else is an error, never a silently damaged file.
 import { createHash } from "node:crypto";
 import { deflateSync, inflateSync } from "node:zlib";
@@ -155,8 +156,109 @@ function roundPaths(raw) {
   return Buffer.from(lines.map((line) => (/^[-\d. ]+ (?:c|l|m|re)$/.test(line) ? line.replace(/-?\d*\.\d{4,}/g, short) : line)).join("\n"), "latin1");
 }
 
+/** Below this many pixels a picture stays as it is: there is little to gain, and logos and glows need their soft steps. */
+const PALETTE_FROM = 60_000;
+/** A picture whose most frequent colours cover less than this share of its pixels stays as it is: rendered pictures with soft shading would show steps. */
+const PALETTE_COVERAGE = 0.85;
+
+/** The share of the pixels that have one of the `count` most frequent colours. */
+function coverage(raw, count) {
+  const counts = new Map();
+  for (let i = 0; i < raw.length; i += 3) {
+    const key = (raw[i] << 16) | (raw[i + 1] << 8) | raw[i + 2];
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  const top = [...counts.values()].sort((x, y) => y - x).slice(0, count);
+  return top.reduce((sum, n) => sum + n, 0) / (raw.length / 3);
+}
+
+/** A palette of at most `limit` colours for RGB pixels: { table, indexes }. The most frequent colours exactly, the rest by median cut. */
+export function paletteOf(raw, limit) {
+  const pixels = raw.length / 3;
+  const counts = new Map();
+  for (let i = 0; i < raw.length; i += 3) {
+    const key = (raw[i] << 16) | (raw[i + 1] << 8) | raw[i + 2];
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  const colors = [...counts].sort((a, b) => b[1] - a[1]);
+  const channel = (key, c) => (key >> (16 - 8 * c)) & 255;
+  let chosen = colors.map(([key]) => key);
+  if (colors.length > limit) {
+    chosen = colors.slice(0, limit / 2).filter(([, n]) => n > pixels / 2000).map(([key]) => key);
+    const measure = (list) => {
+      let spread = 0, by = 0, total = 0;
+      for (const [, n] of list) total += n;
+      for (let c = 0; c < 3; c += 1) {
+        let low = 255, high = 0;
+        for (const [key] of list) {
+          const v = channel(key, c);
+          if (v < low) low = v;
+          if (v > high) high = v;
+        }
+        if (high - low > spread) [spread, by] = [high - low, c];
+      }
+      return { list, by, weight: list.length > 1 ? spread * Math.sqrt(total) : 0 };
+    };
+    const boxes = [measure(colors.slice(chosen.length))];
+    while (chosen.length + boxes.length < limit) {
+      let at = 0;
+      for (let i = 1; i < boxes.length; i += 1) if (boxes[i].weight > boxes[at].weight) at = i;
+      const { list, by, weight } = boxes[at];
+      if (weight === 0) break;
+      list.sort((a, b) => channel(a[0], by) - channel(b[0], by));
+      let half = list.reduce((sum, [, n]) => sum + n, 0) / 2, cut = 0;
+      while (cut < list.length - 1 && half > 0) half -= list[cut++][1];
+      boxes.splice(at, 1, measure(list.slice(0, cut)), measure(list.slice(cut)));
+    }
+    for (const { list } of boxes) {
+      const sum = [0, 0, 0];
+      let total = 0;
+      for (const [key, n] of list) {
+        for (let c = 0; c < 3; c += 1) sum[c] += channel(key, c) * n;
+        total += n;
+      }
+      chosen.push((Math.round(sum[0] / total) << 16) | (Math.round(sum[1] / total) << 8) | Math.round(sum[2] / total));
+    }
+  }
+  const table = Buffer.from(chosen.flatMap((key) => [key >> 16, (key >> 8) & 255, key & 255]));
+  const nearest = new Map();
+  for (const [key] of colors) {
+    let best = 0, distance = Infinity;
+    for (let i = 0; i < chosen.length && distance > 0; i += 1) {
+      const r = table[i * 3] - (key >> 16), g = table[i * 3 + 1] - ((key >> 8) & 255), b = table[i * 3 + 2] - (key & 255);
+      const d = r * r + g * g + b * b;
+      if (d < distance) [best, distance] = [i, d];
+    }
+    nearest.set(key, best);
+  }
+  const indexes = Buffer.alloc(pixels);
+  for (let i = 0; i < pixels; i += 1) indexes[i] = nearest.get((raw[i * 3] << 16) | (raw[i * 3 + 1] << 8) | raw[i * 3 + 2]);
+  return { table, indexes };
+}
+
+/** The palette of an RGB picture by the rule above, or null when the picture has to keep its colours. */
+export function paletteOrNull(raw, limit) {
+  return coverage(raw, limit) < PALETTE_COVERAGE ? null : paletteOf(raw, limit);
+}
+
+/** A large opaque RGB picture as a picture with a palette, when that is smaller. */
+function toPalette(object, raw, limit) {
+  if (/\/(SMask|Mask|DecodeParms)\b/.test(object.value)) return false;
+  const space = /\/ColorSpace\s*(\[[^\]]*\]|\d+ 0 R|\/DeviceRGB)/.exec(object.value);
+  const pixels = numberOf(object.value, "Width") * numberOf(object.value, "Height");
+  if (!space || pixels < PALETTE_FROM || raw.length !== pixels * 3) return false;
+  const palette = paletteOrNull(raw, limit);
+  if (!palette) return false;
+  const { table, indexes } = palette;
+  const data = deflateSync(indexes, LEVEL);
+  if (data.length >= object.data.length) return false;
+  object.data = data;
+  object.value = object.value.replace(space[0], () => `/ColorSpace [/Indexed ${space[1]} ${table.length / 3 - 1} <${table.toString("hex")}>]`);
+  return true;
+}
+
 /** Compresses a Flate stream again; keeps the old data when that is not smaller. Other filters (JPEG) are never touched. */
-function recompress(object) {
+function recompress(object, pictureColors) {
   if (!/\/Filter\s*\/FlateDecode\b/.test(object.value) || /\/DecodeParms\b/.test(object.value)) return;
   let raw = inflateSync(object.data);
   // Only a page's content stream has nothing in its dictionary but the length and the filter, and starts with the page's scale.
@@ -164,6 +266,7 @@ function recompress(object) {
   const plain = deflateSync(raw, LEVEL);
   if (plain.length < object.data.length) object.data = plain;
   if (!/\/Subtype\s*\/Image\b/.test(object.value) || numberOf(object.value, "BitsPerComponent") !== 8) return;
+  if (pictureColors && toPalette(object, raw, pictureColors)) return;
   const colors = /\/ColorSpace\s*\/DeviceRGB\b/.test(object.value) ? 3 : /\/ColorSpace\s*\/DeviceGray\b/.test(object.value) ? 1 : 0;
   const columns = numberOf(object.value, "Width");
   if (colors === 0 || raw.length !== columns * colors * numberOf(object.value, "Height")) return;
@@ -192,11 +295,15 @@ function mergeEqualStreams(objects) {
   }
 }
 
-/** @param {Uint8Array} input a PDF as Chromium prints it @returns {Buffer} the same document in a smaller file */
-export function compactPdf(input) {
+/**
+ * @param {Uint8Array} input a PDF as Chromium prints it
+ * @param {{ pictureColors?: number }} [options] an even number up to 256; without it no pixel changes
+ * @returns {Buffer} the same document in a smaller file
+ */
+export function compactPdf(input, { pictureColors } = {}) {
   const bytes = Buffer.from(input);
   const { objects, trailer } = readObjects(bytes, bytes.toString("latin1"));
-  for (const object of objects.values()) if (object.data) recompress(object);
+  for (const object of objects.values()) if (object.data) recompress(object, pictureColors);
   mergeEqualStreams(objects);
 
   const parts = [Buffer.from("%PDF-1.5\n%\xd3\xeb\xe9\xe1\n", "latin1")];

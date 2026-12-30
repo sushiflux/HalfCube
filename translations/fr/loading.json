@@ -10,7 +10,7 @@
       "kernelDone": "Noyau géométrique prêt",
       "solverActive": "Vérification du solveur d’esquisse",
       "solverDone": "Solveur d’esquisse prêt",
-      "engineSlow": "Cela prend plus de temps que d’habitude. Après un redémarrage du PC ou une mise à jour, Windows vérifie souvent d’abord les fichiers du programme ; la suite se fait toute seule.",
+      "engineSlow": "Cela prend plus de temps que d’habitude. Après un redémarrage du PC ou une mise à jour, Windows vérifie souvent d’abord les fichiers du programme ; la suite se fait toute seule.",
       "slow": "Cela prend plus de temps que d’habitude."
     },
     "panel": {

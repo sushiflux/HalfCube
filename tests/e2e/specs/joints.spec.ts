@@ -12,6 +12,7 @@ import { expect, test } from "../support/files.ts";
 import { look, openScene, renderers, type Renderer, type V3 } from "../support/inspect.ts";
 import { NIGHTSTAND_BODIES, NIGHTSTAND_DOOR_AWAY, nightstand } from "../support/manual-device.ts";
 import { openTool } from "../support/tools.ts";
+import { closeWindowWithEsc, openWindowWithoutFocus } from "../support/window-on-top.ts";
 
 const SHOTS = process.env.HALFCUBE_JOINT_SHOTS;
 type XY = { x: number; y: number };
@@ -170,6 +171,13 @@ test.describe("connections", () => {
         await expect(page.getByTestId("joint-as-built")).toHaveAttribute("aria-pressed", "true");
         await expect(page.getByTestId("joint-create")).toBeEnabled({ timeout: 20_000 });
         await shot(page, `${renderer}-5-drawer`);
+        // Behind another window Enter connects nothing.
+        await openWindowWithoutFocus(page);
+        await page.keyboard.press("Enter");
+        await page.waitForTimeout(300);
+        expect((await snapshot(page)).joints ?? []).toEqual([]);
+        await closeWindowWithEsc(page);
+        await expect(page.getByTestId("joint-create")).toBeEnabled({ timeout: 20_000 });
         await page.keyboard.press("Enter");
         await expect(page.getByTestId("joint-window")).toHaveCount(0);
         const doc = await snapshot(page);

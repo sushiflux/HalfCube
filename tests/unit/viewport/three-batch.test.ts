@@ -2,7 +2,8 @@
 // the real program (tests/e2e/specs/viewport-batch.spec.ts).
 import { describe, expect, it } from "vitest";
 import { lights, uniform } from "three/tsl";
-import type * as THREE from "three/webgpu";
+import * as THREE from "three/webgpu";
+import type { SurfaceMaps } from "../../../app/src/viewport/three-surface.ts";
 import type { Vec3 } from "../../../app/src/viewport/math.ts";
 import { BodyBatches, type BatchWish } from "../../../app/src/viewport/three-batch.ts";
 import { BodyMaterial, type ToneUniforms } from "../../../app/src/viewport/three-body-material.ts";
@@ -91,6 +92,36 @@ describe("bodies in chunks", () => {
     expect(batches.pending).toBe(false);
     batches.dispose();
     expect(batches.group.children.length + batches.cutGroup.children.length).toBe(0);
+  });
+
+  it("bodies with pictures share a chunk with those of the same pictures only, and it alone knows where on the body it draws", () => {
+    const batches = make(), texture = new THREE.DataTexture(new Uint8Array(4), 1, 1);
+    const maps = (across: number, color = texture): SurfaceMaps => ({ color, roughness: null, slope: null, tiling: { cos: 1, sin: 0, across, up: 1 }, relief: 0, strength: 1 });
+    const wishes = bodies.map((b) => wishOf(b, [b.id * 2, 0, 0]));
+    // 0 to 3 one picture in two sizes, 4 to 6 another one, 7 to 9 none.
+    const other = new THREE.DataTexture(new Uint8Array(4), 1, 1);
+    wishes.forEach((w, i) => i < 7 && w.mesh!.materials[0]!.setSurface(i < 4 ? maps(i < 2 ? 1 : 2) : maps(1, other), 0, null));
+    batches.want(wishes);
+    batches.build(Infinity);
+    expect(all(batches)).toEqual(bodies.map((b) => b.id));
+    const chunks = meshes(batches.group);
+    expect(chunks.map((m) => rowsOf(m).size).sort((a, b) => a - b)).toEqual([3, 3, 4]);
+    expect(chunks.filter((m) => m.geometry.getAttribute("hcBodyPoint") !== undefined).map((m) => rowsOf(m).size).sort((a, b) => a - b)).toEqual([3, 4]);
+
+    // Another size, turn or strength is another row of the table, so a slider does not take a body out of its chunk.
+    const before = chunks[0]!.geometry;
+    wishes[0]!.mesh!.materials[0]!.setSurface({ ...maps(5), relief: 0.2, strength: 0.4 }, 0, null);
+    batches.want(wishes);
+    expect(all(batches)).toEqual(bodies.map((b) => b.id));
+    expect(meshes(batches.group)[0]!.geometry).toBe(before);
+    // Without the other picture nothing holds on to its material.
+    let freed = 0;
+    for (const m of chunks) (m.material as THREE.Material).addEventListener("dispose", () => freed++);
+    for (const w of wishes.slice(4, 7)) w.mesh!.materials[0]!.setSurface(null, 0, null);
+    batches.want(wishes);
+    batches.build(Infinity);
+    expect(freed).toBe(1);
+    batches.dispose();
   });
 
   it("say where the faces of a body are in the buffers of its chunk", () => {

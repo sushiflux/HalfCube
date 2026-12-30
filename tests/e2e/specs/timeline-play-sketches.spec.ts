@@ -5,6 +5,7 @@ import type { Page } from "@playwright/test";
 import type { Feature, HalfCubeDocument } from "../../../app/src/document/types.ts";
 import { expect, test } from "../support/fixtures.ts";
 import { openWithDocument, timelineDocument } from "../support/timeline-document.ts";
+import { closeWindowWithEsc, openWindowWithoutFocus } from "../support/window-on-top.ts";
 
 interface Hooks {
   __halfcube: {
@@ -136,6 +137,10 @@ test("playing: the sketches show on the way, the run leaves the eyes and the und
   await page.evaluate(() => ((window as unknown as { __seen: string[][] }).__seen.length = 0));
   await press(page, "toggle");
   await page.waitForFunction(() => (window as unknown as { __seen: string[][] }).__seen.some((s) => s.length > 0), undefined, { timeout: 30_000 });
+  // With a window on top the first Esc closes only the window.
+  await openWindowWithoutFocus(page);
+  await closeWindowWithEsc(page);
+  await expect(page.getByTestId("timeline-transport")).toHaveAttribute("data-playing");
   await page.keyboard.press("Escape");
   await expect.poll(() => marker(page)).toBeNull();
   await expect.poll(() => sketches(page)).toEqual([]);

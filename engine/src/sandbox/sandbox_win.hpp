@@ -69,6 +69,10 @@ struct Launched {
  * levels from `strongest` down when CreateProcess refuses one (the engine has not run then). `afterProbe`: the real start
  * after probe() runs at exactly `strongest` or not at all, and does not set up the AppContainer profile and the folder rule
  * again (the probe just did). The handles must be valid; they are made inheritable. Never throws.
+ *
+ * Failures of CreateProcess that pass by themselves are waited out at the same level for about a second: the AppContainer
+ * profile is missing (another process deleted it; it is created again), and another process has the program file open without
+ * sharing it. A program file that is held for longer or is missing ends the launch: no weaker level is tried for it.
  */
 Launched launch(const std::wstring& exe, const LaunchOptions& options, const StdHandles& handles, Level strongest = Level::Lpac,
                 bool afterProbe = false);
@@ -105,8 +109,8 @@ std::optional<Level> weakerLevel(Level level);
 bool isLoaderFailure(DWORD exitCode);
 
 /**
- * Creates the AppContainer profile `name` when it does not exist (tried a few times: the profile API fails now and then while
- * other processes use the same profile). Returns an empty string on success, else the cause.
+ * Creates the AppContainer profile `name` when it does not exist (one launcher at a time, and tried a few times: the profile API
+ * fails now and then while other processes use the same profile). Returns an empty string on success, else the cause.
  */
 std::string ensureProfile(const std::string& name);
 
@@ -134,7 +138,7 @@ PSID containerSid(const std::string& name, std::string& error);
  */
 DWORD64 mitigationFlags(Program program);
 
-/** Text of a Win32 error code: "<number> <system text>". */
+/** A Win32 error code or HRESULT in words: "<number> <symbol>", with the English text of Windows behind it where the computer has it. */
 std::string describeError(DWORD code);
 
 /** UTF-8 of a wide string. */

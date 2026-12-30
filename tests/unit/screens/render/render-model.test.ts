@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_RENDER_SETUP, RENDER_ASPECTS } from "../../../../app/src/document/render-setup.ts";
 import { catalogues, formatMessage, lookup, type Translate } from "../../../../app/src/i18n/core.ts";
-import { boxOfRatio, FOCAL_LENGTH, frameBox, LENSES, lensOf, LIGHT_RESET, LIGHT_SLIDERS, lightChanged, lightText, needsPerspective, percentOf, progressText, ratioOf, ratioText, timeText, valueAt, valueOfKey } from "../../../../app/src/screens/main/render/render-model.ts";
+import { boxOfRatio, FOCAL_LENGTH, frameBox, LENSES, lensOf, LIGHT_RESET, LIGHT_SLIDERS, lightChanged, lightText, needsPerspective, percentOf, photoBrightnessText, progressText, ratioOf, ratioText, timeText, valueAt, valueOfKey } from "../../../../app/src/screens/main/render/render-model.ts";
 
 const de: Translate = (key, params) => formatMessage(lookup(catalogues.de, key), params);
 
@@ -62,12 +62,20 @@ describe("the sliders", () => {
     expect([-100, 0, 100].map((v) => lightText(de, "de", "warmth", v))).toEqual(["kühl", "neutral", "warm"]);
   });
 
+  it("with a picture of the user the brightness is a factor on its light", () => {
+    expect([-100, -50, 0, 50, 100].map((v) => photoBrightnessText("de", v))).toEqual(["× 0,031", "× 0,42", "× 1", "× 2,4", "× 32"]);
+  });
+
   it("reset leads to a light that counts as unchanged", () => {
     expect(lightChanged(DEFAULT_RENDER_SETUP)).toBe(false);
     expect(lightChanged({ ...DEFAULT_RENDER_SETUP, mood: "dark" })).toBe(false);
     expect(lightChanged({ ...DEFAULT_RENDER_SETUP, warmth: 5 })).toBe(true);
     expect(lightChanged({ ...DEFAULT_RENDER_SETUP, mirror: true })).toBe(true);
     expect(lightChanged({ ...DEFAULT_RENDER_SETUP, ...LIGHT_RESET })).toBe(false);
+    // With a picture of the user as light, what has no effect is no change of the light.
+    const surroundings = { name: "Hof", checksum: "a".repeat(64), width: 512, height: 256, bytes: 1 };
+    expect(lightChanged({ ...DEFAULT_RENDER_SETUP, surroundings, warmth: 5, shadow: 90, mirror: true })).toBe(false);
+    for (const patch of [{ direction: 5 }, { brightness: 5 }, { transparent: true }]) expect(lightChanged({ ...DEFAULT_RENDER_SETUP, surroundings, ...patch })).toBe(true);
   });
 
   it("a lens or a blur needs a perspective view", () => {

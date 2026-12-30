@@ -1,13 +1,13 @@
 // Writes the container of a .hcube file without the engine, for the automatic backup of a document that is not large: the engine works off its commands one by
 // one, so a backup it packs would wait for a long computation, and there would be none at all while the engine is restarted. The container is the one
-// the engine writes (engine/src/file/project_file.cpp: manifest.json, history.json, the mesh and shape files), only not compressed, and it reads it like its own.
+// the engine writes (engine/src/file/project_file.cpp: manifest.json, history.json, the mesh files, shape files and pictures of surfaces), only not compressed, and it reads it like its own.
 // A project the user saves is always packed and checked by the engine.
 import { branding } from "../branding.ts";
 import { withCurrentFormat } from "../document/create.ts";
 import type { HalfCubeDocument } from "../document/types.ts";
 import { serializeDocument } from "../document/validate.ts";
 import { DOCUMENT_FORMAT_ID, HISTORY_DIGEST_CONTEXT } from "../engine/generated/protocol.ts";
-import { keepsFile, meshesNamedBy } from "../model/meshes.ts";
+import { meshesNamedBy, type KeptFormat } from "../model/meshes.ts";
 import { MeshFileMissing, type MeshFileSource } from "./pack.ts";
 
 /** The largest document that is packed here (history and mesh files together): its checksums take the page a few hundredths of a second. */
@@ -30,11 +30,20 @@ export async function sha256Hex(bytes: Uint8Array<ArrayBuffer>): Promise<string>
   return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/** The digest of the text of a history: it covers the context, one zero byte and the text (engine/src/file/checksum.hpp). */
+export function historyDigestOf(history: Uint8Array): Promise<string> {
+  const context = new TextEncoder().encode(HISTORY_DIGEST_CONTEXT);
+  const digested = new Uint8Array(context.length + 1 + history.length);
+  digested.set(context);
+  digested.set(history, context.length + 1);
+  return sha256Hex(digested);
+}
+
 const VERSION = 20;
 const FIXED_DATE = (1 << 5) | 1; // 1980-01-01: the same document gives the same bytes
 
 /** A ZIP container with every entry stored as it is. The names are plain ASCII. */
-function storedZip(entries: readonly { name: string; data: Uint8Array }[]): Uint8Array<ArrayBuffer> {
+export function storedZip(entries: readonly { name: string; data: Uint8Array }[]): Uint8Array<ArrayBuffer> {
   const all = entries.map((e) => ({ ...e, nameBytes: new TextEncoder().encode(e.name), crc: crc32(e.data) }));
   const size = all.reduce((n, e) => n + 30 + 46 + 2 * e.nameBytes.length + e.data.length, 22);
   const out = new Uint8Array(size);
@@ -71,6 +80,14 @@ function storedZip(entries: readonly { name: string; data: Uint8Array }[]): Uint
   return out;
 }
 
+/** The name under which the reader looks for a file (meshEntry, shapeEntry, textureEntry and surroundingsEntry in project_file.cpp). */
+function entryOf(checksum: string, format: KeptFormat): string {
+  if (format === "brep") return `shapes/${checksum}.brep`;
+  if (format === "png") return `textures/${checksum}.png`;
+  if (format === "hdr") return `surroundings/${checksum}.hdr`;
+  return format === "jpeg" ? `textures/${checksum}.jpg` : `meshes/${checksum}.bin`;
+}
+
 /**
  * The container of the document, or null when it is too large for the page (MAX_PLAIN_BYTES). The document is read before the first await. Throws
  * MeshFileMissing like packDocument when a mesh file is not there. `writtenBy` is the version of the program.
@@ -78,27 +95,19 @@ function storedZip(entries: readonly { name: string; data: Uint8Array }[]): Uint
 export async function packPlain(doc: HalfCubeDocument, writtenBy: string, meshFile: MeshFileSource = () => undefined): Promise<Uint8Array<ArrayBuffer> | null> {
   const written = withCurrentFormat(doc);
   const history = new TextEncoder().encode(serializeDocument(written));
-  // Each file once, under the name the reader looks for: the shapes of a STEP or IGES file have a folder of their own (shapeEntry in project_file.cpp).
-  const entries = new Map<string, string>();
-  for (const { checksum, format } of meshesNamedBy(doc)) {
-    if (!entries.has(checksum)) entries.set(checksum, format === "brep" ? `shapes/${checksum}.brep` : `meshes/${checksum}.bin`);
-  }
-  const meshes = Array.from(entries, ([checksum, name]) => ({ checksum, name, data: meshFile(checksum) }));
+  // Each entry once. A file that is a mesh and a picture at the same time (a binary STL file may start with anything) has two, as the reader asks for both.
+  const entries = new Map(meshesNamedBy(doc).map(({ checksum, format }) => [entryOf(checksum, format), checksum]));
+  const meshes = Array.from(entries, ([name, checksum]) => ({ checksum, name, data: meshFile(checksum) }));
   const missing = new Set(meshes.filter((m) => m.data === undefined).map((m) => m.checksum));
-  if (missing.size > 0) throw new MeshFileMissing(doc.timeline.flatMap((f) => (keepsFile(f) && missing.has(f.checksum) ? [f.name] : [])));
+  if (missing.size > 0) throw MeshFileMissing.of(doc, missing);
   if (history.length + meshes.reduce((n, m) => n + m.data!.length, 0) > MAX_PLAIN_BYTES) return null;
 
-  // The digest covers the context, one zero byte and the text (engine/src/file/checksum.hpp).
-  const context = new TextEncoder().encode(HISTORY_DIGEST_CONTEXT);
-  const digested = new Uint8Array(context.length + 1 + history.length);
-  digested.set(context);
-  digested.set(history, context.length + 1);
   const manifest = {
     format: DOCUMENT_FORMAT_ID,
     formatVersion: written.format,
     generator: { name: branding.name, version: writtenBy },
     documentId: doc.documentId,
-    historyDigest: await sha256Hex(digested),
+    historyDigest: await historyDigestOf(history),
   };
   return storedZip([
     { name: "manifest.json", data: new TextEncoder().encode(`${JSON.stringify(manifest, null, 2)}\n`) },

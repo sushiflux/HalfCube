@@ -31,6 +31,10 @@
       "whatSketch": "lors de la résolution de l’esquisse « {sketch} »",
       "whatSketchUnnamed": "lors de la résolution de l’esquisse"
     },
+    "unreadable": {
+      "headline": "Modèle non affiché : le moteur n’a pas pu lire le document",
+      "text": "Il n’a pas été calculé, la vue 3D montre encore l’état précédent. Inchangés : votre document avec toutes les étapes ; rien n’a été enregistré. Remède : annulez la dernière modification (Ctrl+Z) et signalez l’erreur."
+    },
     "tooLarge": {
       "headline": "Modèle non affiché : il est trop grand",
       "answerText": "Le moteur a calculé le modèle, mais la liste de ses faces, arêtes et sommets est trop grande pour l’affichage avec {actual} ; {allowed} sont autorisés. La vue 3D montre donc encore l’état précédent. Inchangés : votre document avec toutes les étapes ; rien n’a été enregistré. Remède : annulez la dernière modification (Ctrl+Z) ou réduisez le nombre de faces, par exemple avec moins de copies dans une répétition ou moins de corps.",

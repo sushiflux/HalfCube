@@ -106,7 +106,7 @@ internal static class SessionCleanup
         return new SessionRemoval(removed, notRemoved);
     }
 
-    private static bool DeleteFile(string path, string name, List<string> notRemoved)
+    internal static bool DeleteFile(string path, string name, List<string> notRemoved)
     {
         try
         {
@@ -130,7 +130,7 @@ internal static class SessionCleanup
 
     private static bool IsLink(string path) => new FileInfo(path).Attributes.HasFlag(FileAttributes.ReparsePoint);
 
-    private static void TryDeleteEmptyFolder(string folder)
+    internal static void TryDeleteEmptyFolder(string folder)
     {
         try
         {

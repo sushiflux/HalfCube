@@ -1,53 +1,115 @@
 {
+  "$same": [
+    "steps.appearance.glow.kelvin",
+    "steps.appearance.glow.degrees",
+    "steps.appearance.glow.percent"
+  ],
   "steps": {
     "appearance": {
       "title": "Aspetto",
       "ariaLabel": "Finestra Aspetto",
       "close": "Chiudi Aspetto",
-      "toolTip": "Imposta colore, metallicità e rugosità di corpi, componenti o singole facce",
+      "toolTip": "Scegli colore, materiale e motivo di corpi, componenti o singole facce",
       "field": {
         "target": "Corpo",
-        "targetFaces": "Facce",
-        "search": "Cerca"
+        "targetFaces": "Facce"
       },
       "pick": {
         "empty": "Nulla selezionato"
       },
       "facesOne": "1 faccia · {name}",
       "facesMany": "{count} facce · {name}",
-      "list": {
-        "rows": "Aspetti"
+      "none": "Nessuno proprio",
+      "searchPlaceholder": "Cerca",
+      "clearSearch": "Cancella ricerca",
+      "kind": "Tipo",
+      "allKinds": "Tutti i tipi",
+      "project": "Nel progetto",
+      "ownPicture": "Immagine propria…",
+      "ownPictureTip": "Usa un PNG o JPG del tuo computer come motivo",
+      "pickHere": "Fai clic su una parte",
+      "faceHint": "Un altro clic sulla parte prende solo una faccia",
+      "bodiesMany": "{count} corpi",
+      "failed": {
+        "headline": "L’aspetto non è stato modificato",
+        "text": "La tua parte è come prima. Riprova. Se non riesce ancora, copia questo messaggio e segnala l’errore."
       },
-      "previewHead": "Anteprima",
-      "previewFrom": {
-        "nothing": "Scegli un aspetto dall'elenco",
-        "document": "Nel documento",
-        "own": "Nel documento · propri",
-        "library": "Libreria · copiato all'assegnazione",
-        "none": "Nessun aspetto proprio"
+      "pattern": {
+        "head": "Motivo",
+        "size": "Dimensione",
+        "sizeTip": "Larghezza fino a ripetersi",
+        "rotation": "Rotazione",
+        "rotationTip": "Ruota il motivo sulla parte",
+        "strength": "Intensità",
+        "strengthTip": "Quanto si vede il motivo",
+        "seamless": "Senza bordi",
+        "seamlessTip": "Sfuma i bordi dell’immagine",
+        "reset": "Ripristina",
+        "smooth": "Questa superficie è liscia",
+        "mixed": "diversi",
+        "range": "{name}: da {min} a {max} {unit}",
+        "field": "{name} in {unit}"
       },
-      "searchPlaceholder": "Cerca aspetto",
-      "searchAria": "Cerca aspetto",
-      "none": "Nessun aspetto proprio",
+      "net": {
+        "where": "Dove cercare",
+        "here": "Su questo PC",
+        "there": "Dalla rete",
+        "ask": "Sfoglia Poly Haven",
+        "askFor": "Cerca «{query}» su Poly Haven",
+        "before": "La ricerca va su Internet solo quando fai clic qui. Poly Haven vede allora il tuo indirizzo Internet, come ogni sito web. Le superfici lì sono gratuite.",
+        "searching": "Ricerca in corso",
+        "searchingFor": "Ricerca di «{query}»",
+        "nothing": "Nessun risultato per «{query}»",
+        "nothingHint": "Prova una parola semplice come legno, pelle o cemento.",
+        "found": "Risultati di Poly Haven per «{query}»",
+        "popular": "Scaricate spesso da Poly Haven",
+        "more": "Mostra altro",
+        "retry": "Riprova",
+        "size": "{size} MB",
+        "loading": "{done} di {size} MB",
+        "inProject": "nel progetto",
+        "cancelLoad": "Interrompi lo scaricamento di {name}",
+        "wait": "La superficie è ancora in fase di scaricamento.",
+        "source": "Immagini di Poly Haven (polyhaven.com), libere per ogni uso (CC0). Poly Haven non fa parte di {product}.",
+        "remove": "Togli {name} dal progetto",
+        "removeTip": "Togli dal progetto. Nessun pezzo la usa."
+      },
+      "glow": {
+        "check": "Fa luce",
+        "on": "La luce viene da questo corpo",
+        "onFaces": "La luce viene da queste facce",
+        "some": "Fanno luce solo alcune facce",
+        "off": "non fa luce",
+        "glass": "Finché fa luce, non è vetro",
+        "brightness": "Luminosità",
+        "darker": "più debole",
+        "brighter": "più forte",
+        "colour": "Colore luce",
+        "warm": "calda",
+        "cold": "fredda",
+        "kelvin": "{value} K",
+        "white": "Bianco",
+        "colourful": "Colore",
+        "warmth": "Tono di bianco",
+        "hue": "Tinta",
+        "saturation": "Saturazione",
+        "pale": "tenue",
+        "vivid": "intensa",
+        "degrees": "{value}°",
+        "percent": "{value} %",
+        "mixed": "misto",
+        "name": {
+          "red": "Rosso",
+          "orange": "Arancione",
+          "green": "Verde",
+          "turquoise": "Turchese",
+          "blue": "Blu",
+          "violet": "Viola"
+        }
+      },
       "noneNoteBody": "Il corpo viene disegnato con l'aspetto del suo materiale, altrimenti nel colore del tema.",
       "noneNoteFaces": "La faccia segue di nuovo il corpo.",
-      "emptyDocument": "Il documento non ha ancora nessun aspetto.",
-      "emptyMatches": "Nessun risultato.",
       "emptyAll": "Nessun risultato per «{query}». Controlla l'ortografia o cerca per materiale.",
-      "preview": {
-        "empty": "Nulla selezionato",
-        "none": "Anteprima senza aspetto",
-        "of": "Anteprima di {name}",
-        "onLight": "{name} su sfondo chiaro",
-        "onDark": "{name} su sfondo scuro",
-        "light": "Chiaro",
-        "dark": "Scuro"
-      },
-      "value": {
-        "color": "Colore di base",
-        "metalness": "Metallico",
-        "roughness": "Rugosità"
-      },
       "hintNothing": "Scegli prima un corpo o delle facce.",
       "hintMixed": "I corpi hanno aspetti diversi.",
       "hintFaces": "Lo ottengono solo le facce scelte.",

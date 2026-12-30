@@ -1,6 +1,7 @@
 // The node "Animationen" of the browser tree as the window runs it: which animation is shown, the name being typed, the context menu, and the actions with their
 // commands, one undo step each.
 import { useMemo, useState } from "react";
+import { commandErrorWords } from "../../../commands/common.ts";
 import type { CommandResult } from "../../../commands/registry.ts";
 import { animationById, animationsOf, lostMoves, moveTargets } from "../../../document/animations.ts";
 import type { Animation, HalfCubeDocument } from "../../../document/types.ts";
@@ -10,6 +11,7 @@ import type { ConfirmOptions } from "../../../ui/Confirm.tsx";
 import type { AnimationsNodeProps } from "../animations-node-props.ts";
 import { animationRowId } from "../tree-model.ts";
 import type { StatusMessage } from "../use-status-line.ts";
+import { focusLater } from "../../../ui/focus-later.ts";
 
 export interface AnimationsNodeOptions {
   t: Translate;
@@ -27,7 +29,7 @@ export interface AnimationsNodeOptions {
 }
 
 const focusRow = (id: string): void => {
-  requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(animationRowId(id))}"]`)?.focus());
+  focusLater(() => document.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(animationRowId(id))}"]`));
 };
 
 export function useAnimationsNode({ t, doc, commands, confirm, animating, shown, choose, enter, show }: AnimationsNodeOptions): AnimationsNodeProps {
@@ -43,7 +45,9 @@ export function useAnimationsNode({ t, doc, commands, confirm, animating, shown,
   const run = async (id: string, params: Record<string, unknown>): Promise<unknown> => {
     const answer = await commands.run(id, params, { source: "ui" });
     if (!answer.ok) {
-      show({ text: answer.error.message, tone: "warning" });
+      const text = commandErrorWords(t, answer.error);
+      if (text === null) console.warn(answer.error.message);
+      show({ text: text ?? t("main.animationTimeline.notSaved"), tone: "warning" });
       return null;
     }
     return answer.result;

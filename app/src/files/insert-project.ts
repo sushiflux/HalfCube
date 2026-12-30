@@ -26,7 +26,9 @@ import { MAX_PARAMETER_NAME_LENGTH } from "../document/parameters.ts";
 import { highestParameterNumber, nextParameterOf } from "../document/parameter-names.ts";
 import { renumberDocument } from "../document/renumber.ts";
 import { MAX_SELECTION_SETS, MAX_SELECTION_SET_NAME_LENGTH, selectionSetsOf } from "../document/selection-sets.ts";
+import { freeLightName, lampsOf, lightGroupsOf, MAX_LAMPS, MAX_LIGHT_GROUPS } from "../document/lights.ts";
 import { groupNameKey, groupsOf, groupSpan, settleStepGroups } from "../document/step-groups.ts";
+import { shortened } from "../document/text.ts";
 import { isDimension, type Appearance, type Component, type FileLink, type HalfCubeDocument, type PhysicalMaterial, type TimelineGroup } from "../document/types.ts";
 import { lengthUnitOf } from "../document/units.ts";
 import { documentProblems, serializeDocument } from "../document/validate.ts";
@@ -34,6 +36,7 @@ import { MAX_HISTORY_BYTES, MAX_PROJECT_ENTRIES, type LimitDetail } from "../eng
 import { ownAppearancesOf, ownMaterialsOf } from "../materials/own-look.ts";
 import { componentNameError } from "../model/component-edit.ts";
 import { insertionIndex } from "../model/doc-edit.ts";
+import { surfaceLimit, surfacePicturesOf } from "../document/surface.ts";
 import { MAX_DOCUMENT_MESH_BYTES, meshesNamedBy } from "../model/meshes.ts";
 import { MAX_NAME_LENGTH, normalizeName, withSuppressed, type NameError } from "../model/timeline-edit.ts";
 
@@ -43,7 +46,7 @@ export type InsertRefusal =
   | { reason: "name"; error: NameError; name: string }
   /** The components would lie deeper than the document allows. */
   | { reason: "depth"; actual: number; allowed: number }
-  | { reason: "materials" | "appearances"; actual: number; allowed: number }
+  | { reason: "materials" | "appearances" | "lamps" | "lightGroups"; actual: number; allowed: number }
   /** The document would be too large for a project file. */
   | { reason: "limit"; limit: LimitDetail }
   /** The document check, the formulas or the engine do not accept the result. */
@@ -77,6 +80,8 @@ export interface InsertFacts {
   analyses: number;
   /** Animations of the file, which stay behind. */
   animations: number;
+  /** Drawings of the file, which stay behind. */
+  drawings: number;
   /** The selection sets were left out because the document would have too many. */
   setsLeftOut: boolean;
 }
@@ -94,7 +99,7 @@ function numberStem(name: string, separator: string): { stem: string; number: nu
   return numbered ? { stem: numbered[1]!, number: Number(numbered[2]) } : { stem: `${name}${separator}`, number: null };
 }
 
-const numberedName = ({ stem }: { stem: string }, limit: number, digits: string): string => stem.slice(0, limit - digits.length) + digits;
+const numberedName = ({ stem }: { stem: string }, limit: number, digits: string): string => shortened(stem, limit - digits.length) + digits;
 
 /** Gives names that are free: one that is taken gets the next free number behind it ("Breite" to "Breite_2", "Extrusion4" to "Extrusion9"). */
 export class FreeNames {
@@ -293,7 +298,7 @@ export function embedProject(doc: HalfCubeDocument, file: HalfCubeDocument, how:
   const dimensions = former ? formerNumbers(file, mark, former.dimensions, nextParameter) : dimensionNumbers(file, nextParameter);
 
   const used = (list: readonly { id: string }[], wanted: ReadonlySet<string>) => list.filter((e) => wanted.has(e.id));
-  const { views: _views, analyses: _analyses, animations: _animations, render: _render, materials: _materials, appearances: _appearances, ...rest } = !how.linked && lengthUnitOf(file.settings) === lengthUnitOf(doc.settings) ? file : withUnitsWritten(file);
+  const { views: _views, analyses: _analyses, animations: _animations, render: _render, drawings: _drawings, materials: _materials, appearances: _appearances, ...rest } = !how.linked && lengthUnitOf(file.settings) === lengthUnitOf(doc.settings) ? file : withUnitsWritten(file);
   if (how.linked) delete rest.selectionSets;
   const part = renumberDocument(
     {
@@ -340,6 +345,10 @@ export function embedProject(doc: HalfCubeDocument, file: HalfCubeDocument, how:
   const setNames = new FreeNames(" ", MAX_SELECTION_SET_NAME_LENGTH, [...selectionSetsOf(doc), ...sets].map((s) => s.name));
   const hereSets = new Set(selectionSetsOf(doc).map((s) => groupNameKey(s.name)));
 
+  // A linked part keeps the names of its file.
+  const named = <T extends { name: string }>(here: readonly T[], coming: readonly T[]): T[] =>
+    coming.reduce<T[]>((all, x) => [...all, how.linked ? x : { ...x, name: freeLightName(all, x.name) }], [...here]);
+
   const listed = <K extends string, T>(key: K, list: readonly T[]): Partial<Record<K, T[]>> => (list.length > 0 ? ({ [key]: [...list] } as Record<K, T[]>) : {});
   const joined: HalfCubeDocument = withCurrentFormat({
     ...doc,
@@ -354,6 +363,8 @@ export function embedProject(doc: HalfCubeDocument, file: HalfCubeDocument, how:
     // A folder of a link is told from the folder of the file it stands in, so it says nothing here; the name is looked for next to this project.
     ...listed("links", [...linksOf(doc), ...linksOf(part).map(({ folder: _folder, ...link }): FileLink => link)]),
     ...listed("stepGroups", groups),
+    ...listed("lamps", named(lampsOf(doc), lampsOf(part))),
+    ...listed("lightGroups", named(lightGroupsOf(doc), lightGroupsOf(part))),
     ...listed("materials", [...materialsOf(doc), ...materialsOf(part)]),
     ...listed("appearances", [...appearancesOf(doc), ...appearancesOf(part)]),
     ...(setsFit ? listed("selectionSets", [...selectionSetsOf(doc), ...sets.map((s) => (hereSets.has(groupNameKey(s.name)) ? { ...s, name: setNames.like(s.name) } : s))]) : {}),
@@ -370,6 +381,7 @@ export function embedProject(doc: HalfCubeDocument, file: HalfCubeDocument, how:
       rolledBack: behind.length,
       analyses: file.analyses?.length ?? 0,
       animations: file.animations?.length ?? 0,
+      drawings: file.drawings?.length ?? 0,
       setsLeftOut: !setsFit,
     },
   };
@@ -380,6 +392,15 @@ export function settledPlan(joined: HalfCubeDocument, before: HalfCubeDocument, 
   const settled = settleExpressions(withCurrentFormat(joined));
   if (!settled.ok) return refused({ reason: "invalid", problems: [refusalMessage({ kind: "invalid", problems: settled.problems })] });
   const doc = settleLinks(settleJoints(settleBodyPlaces(settleStepGroups(settled.doc), before)));
+  // Asked before the check of the document, which knows these limits too but only as a sentence.
+  for (const [reason, actual, allowed] of [
+    ["lamps", lampsOf(doc).length, MAX_LAMPS],
+    ["lightGroups", lightGroupsOf(doc).length, MAX_LIGHT_GROUPS],
+  ] as const) {
+    if (actual > allowed) return refused({ reason, actual, allowed });
+  }
+  const pictures = surfaceLimit(surfacePicturesOf(doc));
+  if (pictures) return refused({ reason: "limit", limit: pictures });
   const problems = documentProblems(doc);
   if (problems.length > 0) return refused({ reason: "invalid", problems });
   const limit = tooLarge(doc, fileBytes ?? (() => undefined));
@@ -429,7 +450,7 @@ export function hasMark(doc: HalfCubeDocument, mark: string): boolean {
   return found;
 }
 
-/** The entries every project file has besides its meshes and shapes: the manifest, the history and the picture. */
+/** The entries every project file has besides the files it names: the manifest, the history and the picture. */
 const OWN_ENTRIES = 3;
 
 /** The limit of a project file the document would break, or null. Found now, because a document that cannot be saved must never come to be. */

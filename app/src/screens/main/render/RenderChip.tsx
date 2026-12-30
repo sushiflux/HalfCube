@@ -9,7 +9,7 @@ import { percentOf, percentText } from "./render-model.ts";
 export function RenderChip({ model, onOpen }: { model: HalfCubeModelImpl; onOpen: () => void }) {
   const { t, language } = useI18n();
   const { job, phase } = useRenderSession(model);
-  if (!job) return null;
+  if (!job || job.trial) return null;
   const percent = percentOf(phase, job);
   return (
     <Tip label={t("main.render.toPicture")} side="top" align="end" fixed>

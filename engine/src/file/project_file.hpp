@@ -8,6 +8,7 @@
 //   meshes/<checksum>.bin    the mesh files the meshImport steps of the history name, unchanged, each once, named by the SHA-256 of
 //                            its bytes; deflated
 //   shapes/<checksum>.brep   the shape files the cadImport steps name (exchange/cad_import.hpp), the same way
+//   textures/<checksum>.png  the pictures of surfaces the appearances name (.jpg for a JPEG), stored, each once
 //   pictures/<checksum>.png  the rendered pictures, stored; manifest.json lists them in their order with what is known about each. They are no part
 //                            of the history: its digest does not change with them
 //
@@ -30,12 +31,14 @@ inline constexpr const char* kManifestEntry = "manifest.json";
 inline constexpr const char* kHistoryEntry = "history.json";
 inline constexpr const char* kThumbnailEntry = "thumbnails/preview.png";
 
-// The entry of a mesh file, and of a shape file.
+// The entries of the files by their checksum.
 std::string meshEntry(const std::string& checksum);
 std::string shapeEntry(const std::string& checksum);
 std::string pictureEntry(const std::string& checksum);
+std::string textureEntry(const protocol::SurfacePicture& picture);
+std::string surroundingsEntry(const std::string& checksum);
 
-// A mesh file or a shape file to be packed (the history says which it is). The bytes must stay alive as long as packProject runs.
+// A mesh file, a shape file, a picture of a surface or the one of the surroundings to be packed (the history says which it is). The bytes must stay alive as long as packProject runs.
 struct MeshFile {
     std::string checksum;  // SHA-256 of the bytes, 64 lowercase hex characters
     std::span<const std::uint8_t> data;
@@ -61,7 +64,7 @@ struct UnpackedProject {
     std::string historyDigest;
     std::vector<std::uint8_t> history;
     std::optional<std::vector<std::uint8_t>> thumbnail;
-    // checksum and bytes of every mesh file and shape file the history names, in the order the timeline first names them
+    // checksum and bytes of every file the history names: the mesh files and shape files in the order the timeline first names them, then the pictures of surfaces
     std::vector<std::pair<std::string, std::vector<std::uint8_t>>> meshes;
     // the pictures the manifest lists, in its order; facts.data is empty
     std::vector<std::pair<protocol::ProjectPicture, std::vector<std::uint8_t>>> pictures;
@@ -71,8 +74,8 @@ struct UnpackedProject {
 std::string historyDigest(std::span<const std::uint8_t> history);
 
 // Builds the container. The history must be a JSON object of the current document format with a documentId; the
-// thumbnail must be a PNG within the limits. Of the meshes those go into the container that a meshImport step of the history names; one
-// that is missing is bad_document, so no file is ever written that has lost its mesh. Errors: limit_exceeded, bad_document,
+// thumbnail must be a PNG within the limits. Of the meshes those go into the container that a step or an appearance of the history names; one
+// that is missing is bad_document, so no file is ever written that has lost its mesh or its picture. Errors: limit_exceeded, bad_document,
 // unsupported_document, bad_message.
 PackedProject packProject(std::span<const std::uint8_t> history, std::optional<std::span<const std::uint8_t>> thumbnail, const std::vector<MeshFile>& meshes = {},
                            const std::vector<PictureFile>& pictures = {});

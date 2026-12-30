@@ -1,0 +1,101 @@
+{
+  "$same": [
+    "main.lights.escape"
+  ],
+  "main": {
+    "lights": {
+      "title": "Luci",
+      "add": "Luce",
+      "addTip": "Mette una luce sul tuo modello. Le sue ombre le vedi solo nell’immagine finita.",
+      "kind": {
+        "spot": "Faretto",
+        "bulb": "Lampadina",
+        "panel": "Pannello luminoso",
+        "strip": "Striscia LED"
+      },
+      "kindHint": {
+        "spot": "Un cono di luce da orientare",
+        "bulb": "Illumina in tutte le direzioni",
+        "panel": "Luce morbida da un rettangolo",
+        "strip": "Illumina lungo uno spigolo"
+      },
+      "empty": "Ancora nessuna luce. Mettine una sul modello o fai luce con una parte in Aspetto.",
+      "partGlows": "fa luce da sola",
+      "faceGlows": "una faccia fa luce",
+      "sitsOn": "è su: {body}",
+      "missing": {
+        "body": "Manca la sua parte",
+        "face": "Manca la sua faccia",
+        "edge": "Manca il suo spigolo"
+      },
+      "missingText": {
+        "body": "La parte su cui stava questa luce non c’è più. Mettila su un’altra parte o toglila.",
+        "face": "La faccia su cui stava questa luce non c’è più. Mettila su un’altra faccia o toglila.",
+        "edge": "Lo spigolo su cui stava questa striscia LED non c’è più. Mettila su un altro spigolo o toglila."
+      },
+      "linkedInGroup": "In un gruppo puoi comunque accenderla insieme alle altre.",
+      "onOff": "Accendi {name}",
+      "more": "Altro su {name}",
+      "showRest": "Mostrane altre {count}",
+      "onlyBrightest": "Sul modello fanno luce solo le più forti. Nell’immagine finita fanno luce tutte.",
+      "chosen": "{count} scelte",
+      "cone": "Cono di luce",
+      "narrow": "stretto",
+      "wide": "largo",
+      "size": "Diametro",
+      "width": "Larghezza",
+      "height": "Altezza",
+      "turn": "Rotazione",
+      "lift": "Distanza",
+      "range": "{name}: da {min} a {max} {unit}",
+      "moveTo": "Riposiziona",
+      "straight": "Illumina di nuovo dritto",
+      "rename": "Rinomina",
+      "remove": "Togli",
+      "removeMany": "Togli {count} luci",
+      "renameLabel": "Nuovo nome per {name}",
+      "menu": "Luce",
+      "group": "Gruppo",
+      "makeGroup": "Crea gruppo",
+      "intoGroup": "Metti in un gruppo",
+      "leaveGroup": "Togli dal gruppo",
+      "dissolve": "Sciogli gruppo",
+      "groupCount": "{count} luci",
+      "groupOne": "1 luce",
+      "groupEmpty": "vuoto",
+      "groupBrightness": "Luminosità del gruppo",
+      "groupColour": "Dai a tutte questo colore",
+      "groupLook": "Colore del gruppo",
+      "noGradient": "Nessuna",
+      "gradient": "Sfumatura",
+      "gradientColours": "Colori della sfumatura",
+      "gradientReverse": "Inverti",
+      "gradientNote": "La sfumatura decide i colori. Con «Nessuna» ogni luce torna al proprio.",
+      "gradientFew": "Una sfumatura richiede almeno 2 colori.",
+      "gradientSets": "Il colore viene dalla sfumatura del gruppo.",
+      "unfold": "Apri {name}",
+      "fold": "Chiudi {name}",
+      "place": {
+        "spot": "Fai clic dove va il faretto",
+        "bulb": "Fai clic dove va la lampadina",
+        "panel": "Fai clic dove va il pannello luminoso",
+        "strip": "Fai clic sullo spigolo per la striscia LED"
+      },
+      "onlyHere": "Solo in questo punto",
+      "onlyHereTip": "Questa parte c’è più volte. Con la spunta, la luce va solo nel punto su cui fai clic.",
+      "aim": "Trascina l’anello dove deve puntare la luce",
+      "escape": "Esc",
+      "fixed": "Questa luce c’è più volte. Perciò il suo bersaglio non segue la parte su cui hai fatto clic quando la sposti.",
+      "skipped": "{count} luci vengono da un altro file e tengono il loro colore.",
+      "skippedOne": "1 luce viene da un altro file e tiene il suo colore.",
+      "removed": "«{name}» è stata tolta.",
+      "failed": "Con le luci non ha funzionato",
+      "failedText": "Non è cambiato nulla. Puoi riprovare.",
+      "nodeLabel": "Luci, {count}",
+      "turnOn": "Accendi {name}",
+      "turnOff": "Spegni {name}",
+      "renameAction": "Rinomina {name}",
+      "deleteAction": "Togli {name}"
+    }
+  }
+}

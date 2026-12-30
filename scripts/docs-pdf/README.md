@@ -51,6 +51,8 @@ Markdown files.
 - Figures: an image alone in its paragraph, `![Caption title](images/x.png)`. It is numbered ("Abbildung 1:" /
   "Figure 1:") and shown at half its pixel width (screenshots are taken at device scale 2); the title `"1x"` marks an
   image taken at scale 1. A missing image stops the build.
+  In the PDF a screenshot is stored without loss at about 200 dpi of its printed width, with a palette of 256 colours. A rendered picture with soft
+  shading keeps all its colours. Pictures have no shadow in print (each shadow would be stored as a picture of its own).
 
 ## Look
 
@@ -73,6 +75,6 @@ file in `fonts/` and its entry in `theme.json`.
 | `build.mjs`, `build-docs.mjs` | command line, version and date, HTML assembly, starting Electron |
 | `render.mjs` | Markdown to HTML and the style sheet |
 | `print.cjs` | Electron job: load the page, draw the diagrams, print twice (the second time with page numbers) |
-| `compact.mjs` | last step: rewrites the file container (packed objects, better compression, every picture once); pictures, texts, tags, links and bookmarks stay as printed |
+| `compact.mjs` | last step: rewrites the file container (packed objects, better compression, every picture once) and gives the screenshots a palette (`PICTURE_COLORS` in `build.mjs`); texts, tags, links and bookmarks stay as printed |
 | `pdfjs-host.cjs`, `pdf-to-png.cjs`, `preview.mjs` | read a PDF with pdf.js (page of every heading, pages as PNG) |
 | `bootstrap.cjs`, `run-electron.mjs` | start Electron without any error dialog, wait for it, end it when it hangs |

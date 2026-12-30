@@ -14,6 +14,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import { createServer } from "vite";
+import { cutTexts, groupPlaces, placeLine } from "./text-room-measure.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const args = process.argv.slice(2);
@@ -48,54 +49,6 @@ function pages(dialogs) {
     ...["crossing", "warning", "tree"].map((scene) => [`construction-${scene}`, `demo=block6&scene=${scene}`]),
     ...dialogs.map(([id, variant]) => [`dialog-${id}-${variant}`, `demo=block4&dialog=${id}&variant=${encodeURIComponent(variant)}`]),
   ];
-}
-
-/** Runs in the page: every text that lies outside the box of an ancestor that hides what sticks out. */
-function cutTexts() {
-  const found = [];
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  const SLACK = 1.5;
-  // Behind an open dialog stands the main window, which is a page of its own here.
-  const modal = [...document.querySelectorAll("dialog[open], [role=dialog][aria-modal=true], [role=alertdialog]")].at(-1);
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    const text = (node.textContent ?? "").trim();
-    const parent = node.parentElement;
-    if (text === "" || !parent || parent.closest("script,style,[aria-hidden=true],.sr-only")) continue;
-    if (modal && !modal.contains(parent)) continue;
-    if (!parent.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
-    const range = document.createRange();
-    range.selectNodeContents(node);
-    const rects = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
-    if (rects.length === 0) continue;
-    const box = { left: Math.min(...rects.map((r) => r.left)), right: Math.max(...rects.map((r) => r.right)), top: Math.min(...rects.map((r) => r.top)), bottom: Math.max(...rects.map((r) => r.bottom)) };
-    let reason = null;
-    for (let el = parent; el && el !== document.documentElement && !reason; el = el.parentElement) {
-      const style = getComputedStyle(el);
-      if (style.display === "inline" || style.display === "contents") continue;
-      const r = el.getBoundingClientRect();
-      // A 1 px box is the usual way to hide a text from the eye and keep it for a screen reader.
-      if (r.width <= 1.5 || r.height <= 1.5) break;
-      const hides = (value) => value === "hidden" || value === "clip";
-      const scrolls = (value) => value === "auto" || value === "scroll";
-      if (hides(style.overflowX) && (box.right > r.right + SLACK || box.left < r.left - SLACK)) reason = style.textOverflow === "ellipsis" ? "ellipsis" : "cut sideways";
-      // Half a line may stick out of a tight box without anything of the letters being lost.
-      else if (hides(style.overflowY) && (box.bottom > r.bottom + 5 || box.top < r.top - 5)) reason = "cut below";
-      if (scrolls(style.overflowX) && box.right > r.right + SLACK) reason = "needs sideways scrolling";
-      // What scrolls out of view in a list is not cut off.
-      if (scrolls(style.overflowY) || scrolls(style.overflowX)) break;
-      if (style.position === "fixed") {
-        if (!reason && (box.right > innerWidth + SLACK || box.left < -SLACK)) reason = "outside the window";
-        break;
-      }
-    }
-    if (!reason) continue;
-    const path = [];
-    for (let el = parent; el && path.length < 3; el = el.parentElement) if (el.dataset.testid) path.push(el.dataset.testid);
-    // The place, not the words: it has to be the same in both languages.
-    const index = [...(parent.parentElement?.children ?? [])].indexOf(parent);
-    found.push({ reason, place: `${path.join(" < ") || "?"} ${parent.tagName.toLowerCase()}:${index}`, text: text.slice(0, 90) });
-  }
-  return found;
 }
 
 const server = await createServer({
@@ -154,15 +107,8 @@ try {
   await server.close();
 }
 
-// The same place comes back on many pages (the head of every dialog); it is named once, with the pages it was seen on.
-const places = new Map();
-for (const f of results.sort((a, b) => a.order - b.order)) {
-  const id = `${f.width} ${f.reason} ${f.place} ${f.text}`;
-  const same = places.get(id);
-  if (same) same.pages.push(f.name);
-  else places.set(id, { ...f, pages: [f.name] });
-}
-const lines = [...places.values()].map((f) => `${f.width} px  ${f.pages[0]}${f.pages.length > 1 ? ` and ${f.pages.length - 1} more` : ""}: ${f.reason}: "${f.text}" [${f.place}]`);
+const places = groupPlaces(results);
+const lines = places.map(placeLine);
 writeFileSync(join(out, "report.txt"), `${[...failed, ...lines].join("\n")}\n`);
 for (const line of [...failed, ...lines]) console.log(line);
 console.log(`\n${looked} pages looked at in "${language}", ${lines.length} places without enough room, ${failed.length} pages not opened. Report: _build/i18n/text-room/report.txt`);

@@ -1,6 +1,7 @@
 // The commands of the appearance: which colour, metalness and roughness bodies, components or single faces are drawn with (from the document's list or
-// copied from the library, one undo step), and the opening of the dialog "Darstellung". The dialog runs the first one when it is confirmed; the later AI
+// copied from the library, one undo step), and the opening of the dialog "Erscheinungsbild". The dialog runs the first one when it is confirmed; the later AI
 // interface calls the same ones. The work is in materials/assign-appearance.ts and document/materials.ts.
+import { languages } from "../i18n/registry.ts";
 import { branding } from "../branding.ts";
 import { applyAppearance, type AppearanceChoice, type AppearanceTarget } from "../materials/assign-appearance.ts";
 import { shippedLibrary } from "../materials/shipped.ts";
@@ -8,13 +9,13 @@ import { askForDialog, type DialogAnswer, type DialogRequest } from "./dialog-re
 import { fail, failParams, type CommandRegistry } from "./registry.ts";
 import { array, object, oneOf, optional, string } from "./params.ts";
 
-/** The main window listens for this and opens the dialog "Darstellung" (the toolbar entry, the context menu of a body and the command appearance.open send it). */
+/** The main window listens for this and opens the dialog "Erscheinungsbild" (the toolbar entry, the context menu of a body and the command appearance.open send it). */
 export const OPEN_APPEARANCE_EVENT = `${branding.slug}:open-appearance`;
 
 /** What travels with the event: the window sets handled when it opened the dialog, or refused when it cannot (and says why). */
 export type OpenAppearanceRequest = DialogRequest;
 
-/** Asks the main window to open the dialog "Darstellung". ok: false says why none opened (no window listens, or a dialog, a function or a sketch holds the window). */
+/** Asks the main window to open the dialog "Erscheinungsbild". ok: false says why none opened (no window listens, or a dialog, a function or a sketch holds the window). */
 export function requestAppearanceDialog(): DialogAnswer {
   return askForDialog<OpenAppearanceRequest>(OPEN_APPEARANCE_EVENT, { handled: false });
 }
@@ -23,13 +24,14 @@ export function defineAppearanceCommands(registry: CommandRegistry): void {
   registry.define({
     id: "body.setAppearance",
     title: "commands.body.setAppearance",
+    inOtherDocument: "refuse",
     params: object({
       bodies: optional(array(string(), { description: "Ids of the bodies to draw. With faces: exactly one body." })),
       components: optional(array(string(), { description: "Ids of components: every body in each and below it is drawn. Not together with faces." })),
       faces: optional(array(string({ minLength: 1 }), { description: "Names of faces of the one body in bodies (as the engine names them): only these faces are drawn with the appearance; the others keep the body's." })),
       appearance: optional(string({ minLength: 1, description: "The id of an appearance of the document. Name this or library, or neither to take the own appearance away (the body is drawn with its material's, else the theme's colour)." })),
       library: optional(string({ minLength: 1, description: "The key of an entry of the material library (\"brass\"): it is copied into the document, once, and the target is drawn with the copy." })),
-      language: optional(oneOf(["de", "en"] as const, { description: "The language of the name the copy of a library entry gets in the document. Default en." })),
+      language: optional(oneOf(languages, { description: "The language of the name the copy of a library entry gets in the document. Default en." })),
     }),
     run: (ctx, p) => {
       const bodies = p.bodies ?? [];

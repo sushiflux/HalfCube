@@ -42,9 +42,9 @@
       "openTitle": "Apri progetto",
       "saveTitle": "Salva progetto",
       "filterName": "Progetto {product}",
+      "partTitle": "Parte da un file: scegli il file",
       "importFilterName": "STEP, IGES, 3MF, STL, OBJ",
-      "importProjectFilterName": "Progetto {product}, STEP, IGES, 3MF, STL, OBJ",
-      "partTitle": "Parte da un file: scegli il file"
+      "importProjectFilterName": "Progetto {product}, STEP, IGES, 3MF, STL, OBJ"
     },
     "import": {
       "bodyName": "Corpo {n}",
@@ -124,6 +124,10 @@
       "commandBusyText": "{action} non è stato eseguito perché è ancora in corso una modifica, ad esempio un campo quota aperto. Concludi l'inserimento con Invio o Esc e riprova. Il documento è invariato.",
       "commandFailedTitle": "{action} non eseguito",
       "commandFailedText": "Impossibile eseguire {action}. Il documento è invariato. Il messaggio sotto indica il motivo.",
+      "repairedTitle": "Alcuni caratteri dei nomi sono stati sostituiti",
+      "repairedText": "Il backup conteneva caratteri speciali danneggiati, per esempio mezza emoji. Al loro posto ora c’è «�». Tutto il resto è invariato. Se vuoi, cambia i nomi.",
+      "lostPicturesTitle": "Mancano alcune immagini",
+      "lostPicturesText": "Queste immagini non esistevano già più quando è stato scritto il backup. Interessato: {appearances}. Tutto il resto è ripristinato. Scegli di nuovo l'immagine o la superficie se la vuoi riavere.",
       "restoreOriginalTitle": "Impossibile collegare il file salvato",
       "restoreOriginalText": "Il documento è ripristinato, ma non appartiene più a nessun file. Salvalo con «Salva con nome…»."
     },
@@ -210,9 +214,15 @@
         "textLimit": "Con il contenuto del file il documento supererebbe un limite: {what}, poi {actual}, consentito {allowed}. Non è stato modificato nulla.",
         "textDepth": "I componenti si troverebbero a {actual} livelli di profondità, consentiti {allowed}. Scegli un componente più in alto. Non è stato modificato nulla.",
         "textMaterials": "Il documento avrebbe {actual} materiali, consentiti {allowed}. Non è stato modificato nulla.",
-        "textAppearances": "Il documento avrebbe {actual} aspetti, consentiti {allowed}. Non è stato modificato nulla."
+        "textAppearances": "Il documento avrebbe {actual} aspetti, consentiti {allowed}. Non è stato modificato nulla.",
+        "textLamps": "Il documento avrebbe {actual} luci, consentiti {allowed}. Non è stato modificato nulla.",
+        "textLightGroups": "Il documento avrebbe {actual} gruppi di luci, consentiti {allowed}. Non è stato modificato nulla."
       },
       "e015": {
+        "headlinePicture": "Impossibile salvare {name}: manca un'immagine",
+        "textPicture": "Un'immagine dell'aspetto {appearances} non è più nel programma; senza di essa l'immagine andrebbe persa nel file salvato. Non è stato scritto nulla. Scegli di nuovo l'immagine nell'aspetto oppure rimuovila, poi salva di nuovo.",
+        "headlineSurroundings": "Impossibile salvare {name}: manca la luce propria",
+        "textSurroundings": "L'immagine a 360° «{picture}» non è più nel programma; senza di essa andrebbe persa nel file salvato. Non è stato scritto nulla. Caricala di nuovo nel rendering o scegli una delle atmosfere, poi salva ancora.",
         "headlineMesh": "Impossibile salvare {name}: manca un file mesh",
         "textMesh": "Il file mesh di {steps} non è più nel programma; senza di esso la mesh andrebbe persa nel file salvato. Non è stato scritto nulla. Apri il passaggio e scegli di nuovo il file oppure elimina il passaggio, poi salva di nuovo.",
         "headlineLimit": "Impossibile salvare {name}: il documento è troppo grande",
@@ -238,6 +248,92 @@
         "text": "Gli altri che aprono contemporaneamente questo file non vengono avvisati."
       }
     },
+    "netSurface": {
+      "e005": {
+        "headline": "Nessuna connessione a Poly Haven",
+        "text": "Controlla la connessione a Internet e riprova. Tutto ciò che è sul tuo PC funziona come sempre."
+      },
+      "e006": {
+        "headline": "Poly Haven non risponde come previsto",
+        "text": "Il servizio è sovraccarico o non raggiungibile in questo momento. Riprova più tardi. Tutto ciò che hai già scaricato resta nel progetto."
+      },
+      "e007": {
+        "headline": "Poly Haven risponde in una forma sconosciuta",
+        "text": "Il servizio è cambiato e questa versione di {product} non lo capisce più. Cerca un aggiornamento. Tutto ciò che hai già scaricato resta nel progetto."
+      },
+      "e008": {
+        "headline": "Un'immagine è arrivata danneggiata",
+        "text": "La somma di controllo non corrisponde. Non è stato modificato nulla. Fai di nuovo clic sulla superficie."
+      },
+      "e009": {
+        "headline": "La risposta di Poly Haven è troppo grande",
+        "text": "{product} ha interrotto il download. Non è stato modificato nulla. Scegli un'altra superficie."
+      },
+      "e010": {
+        "headline": "Non ha funzionato",
+        "text": "Si è verificato un errore in {product}. Non è stato modificato nulla. Copia il messaggio e segnala l'errore."
+      },
+      "e011": {
+        "headline": "Sono state appena inviate moltissime richieste",
+        "text": "{product} fa una breve pausa per non sovraccaricare Poly Haven. Non è stato modificato nulla. Riprova tra un minuto."
+      }
+    },
+    "surfacePicture": {
+      "e001": {
+        "headline": "{name} non è un'immagine utilizzabile",
+        "text": "Le superfici accettano immagini in formato PNG e JPEG. Non è stato modificato nulla. Salva l'immagine in uno di questi formati e sceglila di nuovo."
+      },
+      "e002": {
+        "headline": "{name} è troppo grande",
+        "text": "L'immagine supera un limite: {what} ({actual}, consentiti {allowed}). Non è stato modificato nulla. Riduci l'immagine e sceglila di nuovo, oppure rimuovi immagini che non servono più."
+      },
+      "e003": {
+        "headline": "{name} è danneggiata",
+        "text": "L'immagine non può essere letta. Non è stato modificato nulla. Aprila in un programma di grafica, salvala di nuovo e sceglila ancora una volta."
+      },
+      "projectFull": {
+        "headline": "{name} non entra più nel progetto",
+        "text": "I file del progetto occuperebbero {actual} in totale, consentiti {allowed}. Non è stato modificato nulla. Usa un'immagine più piccola oppure rimuovi parti importate, mesh, superfici o immagini renderizzate che non servono più."
+      }
+    },
+    "lightPicture": {
+      "e001": {
+        "headline": "{name} non è un'immagine a 360°",
+        "text": "Come luce vanno bene le foto a 360° con estensione .hdr o .exr. Per estensione o contenuto, questo file non lo è. Non è stato cambiato nulla."
+      },
+      "e002": {
+        "headline": "{name} non si può leggere così",
+        "text": "{reason} Non è stato cambiato nulla. Salva di nuovo l'immagine in un editor di immagini, come .hdr o come .exr semplice con ZIP, e sceglila ancora."
+      },
+      "why": {
+        "deep": "Il file contiene valori a più profondità (Deep EXR).",
+        "parts": "Il file contiene più immagini.",
+        "channels": "Rosso, verde e blu non sono salvati nel modo che serve per la luce.",
+        "compression": "Il file è compresso in un modo che {product} non legge (DWA).",
+        "colors": "I colori del file non sono salvati come rosso, verde e blu.",
+        "layout": "La struttura del file non è supportata.",
+        "cube": "Il file contiene le sei facce di un cubo invece di un'immagine a 360°."
+      },
+      "e003": {
+        "headline": "{name} è troppo grande",
+        "textBytes": "Il file è di {actual}, sono consentiti {allowed}. Non è stato cambiato nulla. Salva l'immagine più piccola: con 4096 pixel di larghezza la luce è uguale.",
+        "textPixels": "L'immagine è larga {actual} pixel, ne sono consentiti {allowed}. Non è stato cambiato nulla. Salva l'immagine più piccola: con 4096 pixel di larghezza la luce è uguale.",
+        "headlineSmall": "{name} è troppo piccola",
+        "textSmall": "L'immagine è larga solo {actual} pixel, ne servono almeno {allowed}. Non è stato cambiato nulla. Usa un'immagine più grande."
+      },
+      "e004": {
+        "headline": "{name} non ha la forma di un'immagine a 360°",
+        "text": "L'immagine è di {width} × {height} pixel. Un'immagine a 360° mostra tutto ciò che circonda la fotocamera ed è larga il doppio della sua altezza. Non è stato cambiato nulla. Usa un'immagine con questa forma."
+      },
+      "e005": {
+        "headline": "{name} è danneggiato",
+        "text": "L'immagine non si può leggere. Non è stato cambiato nulla. Scarica o copia di nuovo il file e sceglilo ancora."
+      },
+      "e006": {
+        "headline": "Impossibile leggere {name}",
+        "text": "La lettura è durata troppo o si è interrotta. Non è stato cambiato nulla. Chiudi altri programmi pesanti e riprova, oppure usa un'immagine più piccola."
+      }
+    },
     "limit": {
       "fileBytes": "dimensione del file",
       "entries": "numero di voci nel contenitore",
@@ -245,6 +341,15 @@
       "historyBytes": "dimensione del file della cronologia",
       "thumbnailBytes": "dimensione dell'anteprima",
       "thumbnailPixels": "larghezza o altezza dell'anteprima",
+      "pictureCount": "numero di immagini renderizzate",
+      "pictureBytes": "dimensione di un'immagine renderizzata",
+      "picturesBytes": "dimensione totale delle immagini renderizzate",
+      "picturePixels": "larghezza o altezza di un'immagine renderizzata",
+      "surfacePictures": "numero di immagini diverse sulle superfici",
+      "surfacePictureBytes": "dimensione del file di un'immagine di una superficie",
+      "surfacePicturesBytes": "dimensione totale delle immagini delle superfici",
+      "surfacePictureSide": "larghezza o altezza di un'immagine di una superficie",
+      "surfacePixels": "pixel totali delle immagini delle superfici",
       "unpackedBytes": "dimensione totale dopo la decompressione",
       "compressionRatio": "rapporto di compressione di una voce",
       "jsonDepth": "profondità di annidamento dei testi JSON",
@@ -269,11 +374,7 @@
       "assemblyDepth": "profondità di annidamento degli assiemi di un file importato",
       "solverGroupHint": "Un gruppo connesso così grande verrebbe risolto dal risolutore molto lentamente. Dividi lo schizzo oppure rimuovi i vincoli che collegano tra loro le sue parti (ad esempio vincoli sulle copie di una matrice).",
       "patternValuesNone": "Con questa sorgente nello schizzo non c'è più posto per una copia (ogni posizione copia {perPlace} valori, al massimo {max} per schizzo).",
-      "patternValuesPlaces": "Le matrici di questo schizzo copiano troppi valori: con questa sorgente sono possibili al massimo {places} posizioni (ogni posizione copia {perPlace} valori, al massimo {max} per schizzo). Riduci la matrice oppure distribuiscila su più schizzi.",
-      "pictureCount": "numero di immagini renderizzate",
-      "pictureBytes": "dimensione di un'immagine renderizzata",
-      "picturesBytes": "dimensione totale delle immagini renderizzate",
-      "picturePixels": "larghezza o altezza di un'immagine renderizzata"
+      "patternValuesPlaces": "Le matrici di questo schizzo copiano troppi valori: con questa sorgente sono possibili al massimo {places} posizioni (ogni posizione copia {perPlace} valori, al massimo {max} per schizzo). Riduci la matrice oppure distribuiscila su più schizzi."
     },
     "units": {
       "mm": "Millimetri",

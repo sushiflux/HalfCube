@@ -48,10 +48,15 @@ const renderTexts = {
     e011: {
       headline: "Im Projekt ist kein Platz für weitere Bilder",
       text: "Die Bilder kämen auf {actual}, erlaubt sind {allowed}. Lösche Bilder, die du nicht mehr brauchst.",
+      textFiles: "Alle Dateien im Projekt zusammen kämen auf {actual}, erlaubt sind {allowed}. Lösche gerenderte Bilder, importierte Teile, Netze oder Oberflächen, die du nicht mehr brauchst, oder rendere kleiner.",
     },
     e012: {
       headline: "Rendern geht nur im Programm",
       text: "In der Demo im Browser gibt es kein Rendern. Lade {product} herunter, um Bilder zu rendern.",
+    },
+    e013: {
+      headline: "Das eigene Licht fehlt",
+      text: "Das Rundum-Foto dieses Projekts ist nicht da oder lässt sich nicht lesen. Dein Modell ist unverändert. Lade es noch einmal oder wähle eine der Stimmungen, und rendere dann noch einmal.",
     },
   },
 } as const;

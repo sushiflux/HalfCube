@@ -15,6 +15,7 @@ import { modelValues, setModelValue, type ModelValueKind } from "../../document/
 import { addParameter, commentLength, MAX_PARAMETER_NAME_LENGTH, parameterNameError, setParameterValue, type ParameterNameError } from "../../document/parameters.ts";
 import { parseQuantity, type QuantityParse } from "../../document/quantity.ts";
 import { DocumentStore } from "../../document/store.ts";
+import { shortened } from "../../document/text.ts";
 import type { HalfCubeDocument } from "../../document/types.ts";
 import { MAX_PARAMETER_COMMENT_CHARS } from "../../engine/generated/protocol.ts";
 import type { Translate } from "../../i18n/core.ts";
@@ -169,7 +170,7 @@ export const rowSource = (t: Translate, row: Pick<ParameterRow, "kind" | "owner"
 export function freeCopyName(doc: HalfCubeDocument, name: string): string {
   for (let n = 2; n < 10_000; n++) {
     const suffix = `_${n}`;
-    const candidate = `${Array.from(name).slice(0, MAX_PARAMETER_NAME_LENGTH - suffix.length).join("")}${suffix}`;
+    const candidate = `${shortened(name, MAX_PARAMETER_NAME_LENGTH - suffix.length)}${suffix}`;
     if (parameterNameError(doc, candidate) === null) return candidate;
   }
   return name;

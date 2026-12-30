@@ -44,7 +44,7 @@ import { fieldAsksForPlanes, fieldTakesPlanes, nextReveal, pickableItems, splitC
 import { crossingScreenMarks, sameCrossingMarks, type CrossingMarks } from "./crossing-marks.ts";
 import { ConstructionView } from "./three-construction.ts";
 import { ThreadView } from "./three-thread.ts";
-import type { CosmeticThread } from "./thread-cosmetic.ts";
+import { threadsOnBodies, type CosmeticThread } from "./thread-cosmetic.ts";
 import { sketchPointBuffer, sketchPointCandidate, sketchPointWorld, type SketchPointBuffer } from "./sketch-point.ts";
 import { selectInScene, type SelectScene } from "./region-targets.ts";
 import type { Region } from "./region-select.ts";
@@ -68,12 +68,17 @@ import { accumulationWeight, jitterNdc, REST_DELAY_MS, RestAccumulator, restJitt
 import { NOTHING_PALE, paleLine, paleOpacity, samePale, type PaleContent } from "./pale.ts";
 import { PREPASS_LAYER, REFLECT_PROPERTY, RestPipeline } from "./three-quality.ts";
 import { rebase, xyzFrom, type XyzArray } from "./render-origin.ts";
+import { ViewLightsNode } from "./three-view-lights.ts";
+import type { ViewLight } from "./view-lights.ts";
+import { PhotoSurroundings, photoTurn } from "./three-surroundings.ts";
 import { BodyMaterial, makeToneUniforms, type ToneUniforms } from "./three-body-material.ts";
+import { SurfaceTextures } from "./three-surface.ts";
 import { groupsFor, lookSlots, LookEnvironment, paintMaterial, setGroups, type LookDefaults, type LookSlots } from "./three-appearance.ts";
 import { chooseRims, type Rim } from "./selection-rim.ts";
 import { blendOver, chooseTint, TINT_RULES } from "./selection-tint.ts";
 import { triangleOutline } from "./highlight-lines.ts";
-import { hasAppearance, sameViewLook, type AppearanceLook, type BodyViewLook } from "../materials/appearance.ts";
+import { hasAppearance, hasPicture, sameViewLook, type AppearanceLook, type BodyViewLook } from "../materials/appearance.ts";
+import type { SurfacePixelSource } from "../materials/surface-pixels.ts";
 import { CLEAR_OPACITY, type GlassKind } from "../materials/glass.ts";
 import { GLASS, glassShadow, roomOf, type GlassShadow } from "./glass.ts";
 import { disposeGlassShadowLight, makeGlassShadowLight, setGlassCaster } from "./three-glass-shadow.ts";
@@ -628,12 +633,16 @@ class ThreeViewport implements PictureViewport {
   private squares: THREE.DataTexture | null = null;
   /** The lights of bodies and previews: sky and key light only (the ground-shadow light never lights a body). */
   private readonly bodyLights: THREE.LightsNode;
+  /** The lamps of the user among the lights of the bodies; null: there are none. */
+  private viewLights: ViewLightsNode | null = null;
   private readonly tone: ToneUniforms = makeToneUniforms();
   /** The room every body of glass mirrors: its place in the world (updateGround) and, per frame, relative to the eye. */
   private readonly glassRoom = makeRoomUniforms();
   private roomPlace = roomOf(emptyBounds());
   /** The environment the metallic looks reflect (three-appearance.ts); made the first time one is needed. */
   private readonly lookEnvironment = new LookEnvironment();
+  /** The pictures on surfaces. One that was not there yet is put on when it comes. */
+  private readonly surfaceTextures = new SurfaceTextures(() => this.repaintPictures());
   /** The looks the host gave the bodies by body id (setBodyLooks), kept so a body that is made later starts with its look. */
   private bodyLooks: ReadonlyMap<string, BodyViewLook> = new Map();
 
@@ -650,6 +659,8 @@ class ThreeViewport implements PictureViewport {
   /** Shadow maps rendered so far (tests: the map is rendered when the bodies change, not while the camera moves). */
   private shadowRenders = 0;
   private environmentTarget: THREE.RenderTarget | null = null;
+  /** The picture that gives the light instead (PictureLook.photo), and the pixels it was made of. */
+  private photo: { readonly data: object; readonly surroundings: PhotoSurroundings } | null = null;
   /** The ground as the reflections see it: depth and an upward normal in the prepass layer only (it draws nothing on the screen). */
   private readonly groundProxy: THREE.Mesh;
   private readonly groundProxyMaterial: THREE.MeshBasicNodeMaterial;
@@ -730,6 +741,8 @@ class ThreeViewport implements PictureViewport {
   /** The selection filters (setSelectFilter) and "Durch auswählen" (setSelectThrough). */
   private selectFilter: SelectFilter = ALL_SELECT_FILTERS;
   private selectThrough = false;
+  /** Whether hovered and selected faces and bodies are filled as well (setMarkFill). */
+  private markFill = true;
   /** The hits under the pointer while "Durch auswählen" is on, the one that is shown, and where the pointer is (CSS px inside the canvas). */
   private hitList: HitEntry[] = [];
   private hitIndex = 0;
@@ -1142,6 +1155,7 @@ class ThreeViewport implements PictureViewport {
     }
     if (!changed) return;
     if (cameOrWent) {
+      this.shareThreads();
       this.updateGround();
       this.clearHits();
     }
@@ -1182,6 +1196,8 @@ class ThreeViewport implements PictureViewport {
    * look, the translucency of the body, and the paleness of inactive components all work on the material this sets up.
    */
   setBodyLooks(looks: ReadonlyMap<string, BodyViewLook>): void {
+    // Which pictures are shown only changes with a look that has one, before or after.
+    const pictures = this.bodies.some((b) => hasPicture(b.look));
     this.bodyLooks = looks;
     let changed = false;
     this.bodies.forEach((b, i) => {
@@ -1191,7 +1207,21 @@ class ThreeViewport implements PictureViewport {
       changed = true;
     });
     if (!changed) return;
+    if (pictures) this.repaintPictures();
     this.highlightDirty = true;
+    this.requestRender();
+  }
+
+  setSurfacePictures(source: SurfacePixelSource | null): void {
+    this.surfaceTextures.setSource(source);
+  }
+
+  /** Puts the pictures that are there now on every body that shows one. */
+  private repaintPictures(): void {
+    if (this.disposed) return;
+    this.surfaceTextures.begin();
+    for (const b of this.bodies) if (hasPicture(b.look)) this.paintBody(b);
+    this.surfaceTextures.end();
     this.requestRender();
   }
 
@@ -1248,7 +1278,9 @@ class ThreeViewport implements PictureViewport {
     // The theme's reflection strength is made for its own body surface; an appearance says itself how smooth it is.
     const reflect = this.style.lighting.reflectionBody;
     const paint = (m: BodyMaterial, look: AppearanceLook | null, share: number): void => {
-      paintMaterial(m, look, defaults, this.lookEnvironment, renderer);
+      // Without a renderer it gets no surroundings of its own, so what mirrors has the picture like everything else.
+      paintMaterial(m, look, defaults, this.lookEnvironment, this.photo ? null : renderer, this.surfaceTextures);
+      m.setAnchor(b.share.anchor);
       setReflect(m, reflect * share);
     };
     paint(b.material, own, b.look?.body ? reflectionShare(b.look.body.roughness) : 1);
@@ -1371,7 +1403,8 @@ class ThreeViewport implements PictureViewport {
     }
     this.placeKeyLight();
     // The light of the room would come on top of that of the picture.
-    this.scene.environmentIntensity = look ? 0 : l.environment;
+    this.scene.environmentIntensity = look ? (look.photo?.strength ?? 0) : l.environment;
+    this.applyPhoto();
     this.tone.enabled.value = look || this.graphics.toneMapping ? 1 : 0;
     this.tone.exposure.value = look?.exposure ?? l.exposure;
     this.applyBackground();
@@ -1394,6 +1427,29 @@ class ThreeViewport implements PictureViewport {
     this.squares?.dispose();
     this.squares = seeThrough ? makeSquares(this.style.background, this.lens) : null;
     this.scene.background = this.squares ?? new THREE.Color(this.background());
+    this.scene.backgroundNode = this.photo && this.pictureLook?.photo?.shown ? this.photo.surroundings.background : null;
+  }
+
+  private lookAtPhoto({ x, y, z, w }: THREE.Quaternion): void {
+    const half = tanHalfFov(this.lens);
+    this.photo?.surroundings.look([x, y, z, w], (half * this.lens.width) / this.lens.height, half);
+  }
+
+  /** Makes the picture that gives the light when there is one, and takes it away when there is none. */
+  private applyPhoto(): void {
+    const wanted = this.pictureLook?.photo;
+    if (this.photo && this.photo.data !== wanted?.data) {
+      this.scene.backgroundNode = null;
+      this.photo.surroundings.dispose();
+      this.photo = null;
+    }
+    if (wanted) {
+      this.photo ??= { data: wanted.data, surroundings: new PhotoSurroundings(wanted) };
+      this.photo.surroundings.set(wanted.strength, photoTurn(wanted.rotation, this.sky));
+    }
+    const light = this.photo ? (this.graphicsState === "ok" ? this.photo.surroundings.environment(this.renderer) : null) : (this.environmentTarget?.texture ?? null);
+    if (this.scene.environment !== light) this.scene.environment = light;
+    this.turnSky();
   }
 
   /** The lamp of the view travels with the camera; that of a picture stands in the room, so its direction shows while the camera turns. */
@@ -1408,6 +1464,24 @@ class ThreeViewport implements PictureViewport {
       this.keyLight.position.set(-0.5, 0.35, 1); // in camera space: from the upper left
       this.keyLight.target.position.set(0, 0, -1);
     }
+  }
+
+  setLights(given: readonly ViewLight[]): void {
+    const had = this.viewLights !== null;
+    if (!had && given.length === 0) return;
+    if (given.length > 0) (this.viewLights ??= new ViewLightsNode(() => ({ x: -this.world.position.x, y: -this.world.position.y, z: -this.world.position.z }))).set(given);
+    else this.viewLights = null;
+    if (had !== (this.viewLights !== null)) {
+      // The materials get another shader, or the one back they had without lamps.
+      this.bodyLights.setLights([this.hemisphere, this.keyLight, ...(this.viewLights ? [this.viewLights as unknown as THREE.Light] : [])]);
+      this.bodyLights.needsUpdate = true;
+      this.scene.traverse((o) => {
+        const { material } = o as THREE.Mesh;
+        for (const m of Array.isArray(material) ? material : material ? [material] : []) if (m instanceof BodyMaterial) m.needsUpdate = true;
+      });
+    }
+    this.rest.invalidate();
+    this.requestRender();
   }
 
   setPictureLook(look: PictureLook | null): void {
@@ -1432,13 +1506,13 @@ class ThreeViewport implements PictureViewport {
   private updateEnvironment(): void {
     this.environmentTarget?.dispose();
     this.environmentTarget = null;
-    this.scene.environment = null;
+    if (!this.photo) this.scene.environment = null;
     if (!this.graphics.environment || this.graphicsState !== "ok") return;
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     const room = new RoomEnvironment();
     try {
       this.environmentTarget = pmrem.fromScene(room, 0.04);
-      this.scene.environment = this.environmentTarget.texture;
+      if (!this.photo) this.scene.environment = this.environmentTarget.texture;
       this.turnSky();
     } catch (error) {
       console.warn(`3D view: the environment light could not be made (${error instanceof Error ? error.message : String(error)}); the view stays without it.`);
@@ -1450,7 +1524,7 @@ class ThreeViewport implements PictureViewport {
 
   setSky(turn: Quat): void {
     this.sky = turn;
-    this.turnSky();
+    this.applyPhoto();
     this.requestRender();
   }
 
@@ -1458,7 +1532,7 @@ class ThreeViewport implements PictureViewport {
   private turnSky(): void {
     this.hemisphere.position.set(...quatRotate(this.sky, SKY_DIRECTION));
     // The room is built Y-up, the document is Z-up: its ceiling lights come from above.
-    const [x, y, z, w] = quatMultiply(this.sky, quatAxisAngle([1, 0, 0], Math.PI / 2));
+    const [x, y, z, w] = this.photo && this.pictureLook?.photo ? photoTurn(this.pictureLook.photo.rotation, this.sky) : quatMultiply(this.sky, quatAxisAngle([1, 0, 0], Math.PI / 2));
     this.scene.environmentRotation.setFromQuaternion(new THREE.Quaternion(x, y, z, w));
   }
 
@@ -1661,12 +1735,15 @@ class ThreeViewport implements PictureViewport {
     // A body that comes with the arrays it had keeps its buffers: a change of one body beside a large mesh does not touch the mesh.
     const kept = keptBodies(this.bodies, bodies);
     const stays = new Set(kept);
-    this.disposeBodies(this.bodies.filter((b) => !stays.has(b)));
+    const gone = this.bodies.filter((b) => !stays.has(b));
+    this.disposeBodies(gone);
     this.bodies = this.bodies.filter((b) => stays.has(b));
     this.bodies = bodies.map((data, i) => {
       const known = kept[i];
       return known ? this.keepBody(known, data, i) : this.makeBody(data, this.bodyGroup, false, i);
     });
+    // The pictures nobody shows any more are freed.
+    if (gone.some((b) => hasPicture(b.look))) this.repaintPictures();
     this.batchesStale = true;
     this.askForTrees(this.bodies.filter((b) => !stays.has(b)));
     this.analysis.refreshDepthSlots();
@@ -1841,11 +1918,13 @@ class ThreeViewport implements PictureViewport {
     const whole = look.faces !== "shaded" || (b.mesh.visible && b.mesh.geometry === b.geometry);
     const lines = solid && b.linesWanted && !this.pale.bodies.has(b.data.id);
     const slots = b.slots;
+    // The see-through look draws a body out of the buffers of its chunk with the body's own material, which reads the place of a picture from the body's own points.
+    const pictures = look.faces === "ghost" && this.materialsOf(b).some((m) => m.hasPictures);
     return {
       body: b,
       bounds: b.bounds,
       at: b.at,
-      mesh: solid && whole ? { positions: b.data.positions, normals: b.data.normals, indices: b.data.indices, materials: this.materialsOf(b), slotOf: slots && ((t) => slots.slotOfFace.get(b.data.faceIds[t]!) ?? 0), shape: slots ? [b.geometry, slots, b.data.faceIds] : [b.geometry], cut } : null,
+      mesh: solid && whole && !pictures ? { positions: b.data.positions, normals: b.data.normals, indices: b.data.indices, materials: this.materialsOf(b), slotOf: slots && ((t) => slots.slotOfFace.get(b.data.faceIds[t]!) ?? 0), shape: slots ? [b.geometry, slots, b.data.faceIds] : [b.geometry], cut } : null,
       edges: lines && b.edges && b.edgeLayer && !b.edgeLayer.dashed ? { positions: b.edges.positions, cut, dash: { center: b.edgeLayer.center, phase: () => b.edges! } } : null,
       outlines: lines && b.silhouetteCandidates && b.silhouetteLayer && !b.silhouetteLayer.dashed ? { candidates: b.silhouetteCandidates, cut, dash: { center: b.silhouetteLayer.center, phase: b.silhouetteDash ? null : () => silhouetteDashPhase(b.silhouetteCandidates!.positions) } } : null,
     };
@@ -1995,12 +2074,7 @@ class ThreeViewport implements PictureViewport {
 
   /** The cosmetic threads by whether the section cuts their body. */
   private shareThreads(): void {
-    const moving = new Map(this.bodies.filter((b) => b.live).map((b) => [b.data.id, b]));
-    // A thread moves with its body: from where the body belongs to where it is now.
-    const items = moving.size === 0 ? this.cosmeticThreads : this.cosmeticThreads.map((t) => {
-      const b = t.bodyId === undefined ? undefined : moving.get(t.bodyId);
-      return b ? { ...t, origin: pointOut(b.at, pointIn(b.rest, t.origin)), direction: directionOut(b.at, directionIn(b.rest, t.direction)) } : t;
-    });
+    const items = threadsOnBodies(this.cosmeticThreads, new Map(this.bodies.filter((b) => b.live || b.fade === 0).map((b) => [b.data.id, b])));
     const cut = items.filter((t) => t.bodyId !== undefined && this.cutsBody(t.bodyId));
     this.sharedThreads = cut.length === 0 ? { whole: items, cut } : { whole: items.filter((t) => !cut.includes(t)), cut };
   }
@@ -2236,6 +2310,8 @@ class ThreeViewport implements PictureViewport {
     layer.setWritesDepth(b.faceMode === "translucent");
     this.applyDisplayTo(b);
     this.styleOutline(b);
+    // A mark that is made of lines alone goes along the outline too.
+    if (!this.markFill) this.highlightDirty = true;
   }
 
   /** The body as another record of it says: only what can differ while its buffers are the same (geometry.ts, sameBodyShape). */
@@ -2904,6 +2980,13 @@ class ThreeViewport implements PictureViewport {
 
   getSelectThrough(): boolean {
     return this.selectThrough;
+  }
+
+  setMarkFill(on: boolean): void {
+    if (this.markFill === on) return;
+    this.markFill = on;
+    this.highlightDirty = true;
+    this.requestRender();
   }
 
   private componentOf(bodyId: string): string | null {
@@ -3692,6 +3775,8 @@ class ThreeViewport implements PictureViewport {
   private settled(): boolean {
     // An outline still being found will change the picture when it comes (silhouette-jobs.ts).
     if (this.pendingSilhouettes > 0) return false;
+    // So will the pictures of a surface that are still being made ready (three-surface.ts).
+    if (this.surfaceTextures.busy) return false;
     if (this.gestureActive()) return true;
     if (this.batchTimer !== null) return false;
     if (!this.pipeline) return true;
@@ -3705,7 +3790,8 @@ class ThreeViewport implements PictureViewport {
     });
   }
 
-  capture(maxSide: number): Promise<Uint8Array | null> {
+  async capture(maxSide: number): Promise<Uint8Array | null> {
+    if (!this.surfaceTextures.complete) await this.surfaceTextures.settled();
     return new Promise((resolve) => {
       if (this.disposed) {
         resolve(null);
@@ -3723,6 +3809,7 @@ class ThreeViewport implements PictureViewport {
   }
 
   async whenComplete(): Promise<void> {
+    await this.surfaceTextures.settled();
     while (this.pendingSilhouettes > 0 && !this.disposed && !this.pictureFailure) await new Promise<void>((resolve) => this.completeWaiters.push(resolve));
     this.checkPicture();
   }
@@ -3942,6 +4029,7 @@ class ThreeViewport implements PictureViewport {
     this.cameraRig.position.set(0, 0, 0);
     this.cameraRig.quaternion.copy(orientation);
     this.cameraRig.updateMatrixWorld(true);
+    this.lookAtPhoto(orientation);
 
     placeRoom(this.glassRoom, this.roomPlace, eye);
     this.updateSection(eye, content);
@@ -4517,6 +4605,7 @@ class ThreeViewport implements PictureViewport {
         for (const [body, tris] of this.trianglesOfRef(ref)) {
           // The fill is strengthened (or darkened) where the plain tint would hardly show on this body's colour (selection-tint.ts).
           const faceId = ref.kind === "face" ? ref.faceId : undefined;
+          if (!this.markFill && !body.preview && this.markOutline(body, faceId === undefined ? null : tris, kind, this.markedColour(body, faceId), onTop)) continue;
           // A preview is seen as its translucent fill over the view colour, not as a lit body; a place left out of a pattern has no fill, the view colour shows.
           const tint = body.preview
             ? chooseTint(style.color, this.style.opacity[kind], (this.outlineIds.has(body.data.id) ? this.style.background : blendOver(this.style.background, this.style.preview.fill, this.style.preview.fillOpacity)), 0, TINT_RULES[kind], true)
@@ -4599,14 +4688,28 @@ class ThreeViewport implements PictureViewport {
   }
 
   /**
+   * Marks a body (or the face of these triangles) with lines alone: its edges, and the outline of its curved faces as it is seen from here. A face that is closed in
+   * itself (a sphere) has no edge of its own, so it gets the outline. False when there is nothing to draw.
+   */
+  private markOutline(body: BodyView, face: Uint32Array | null, kind: "selection" | "hover", colour: string, onTop: boolean): boolean {
+    const group = this.isCut(body) ? this.cutHighlightGroup : this.highlightGroup;
+    const edges = face ? this.faceOutline(body, face) : (body.edges?.positions ?? null);
+    const drawn = edges !== null && edges.length > 0;
+    if (drawn) this.markLines(edges, kind, colour, body, group, onTop);
+    if (!body.silhouetteLayer || (face && drawn)) return drawn;
+    this.markLines(body.silhouetteLayer, kind, colour, body, group, onTop);
+    return true;
+  }
+
+  /**
    * Draws the segments in the hover or selection line style over a body, each with its rim: the rings (one, or two where one cannot keep the line
    * readable, see chooseRims) first and widest, the line on top. They lie where the edges of the body lie, so they take the same depth rules as the line.
    */
-  private markLines(positions: XyzArray, kind: "selection" | "hover", bodyColour: string, body: BodyView | undefined, group: THREE.Group, onTop: boolean): void {
+  private markLines(segments: XyzArray | LineLayer, kind: "selection" | "hover", bodyColour: string, body: BodyView | undefined, group: THREE.Group, onTop: boolean): void {
     const style = this.style.lines[kind];
     const rims: readonly Rim[] = chooseRims(style.color, bodyColour).rims;
     const draw = (lineStyle: { color: string; width: number; dash: readonly number[] }, renderOrder: number): void => {
-      const layer = new LineLayer({ positions }, { renderOrder, onTop });
+      const layer = segments instanceof LineLayer ? LineLayer.sharing(segments, { renderOrder, onTop, silhouette: true }) : new LineLayer({ positions: segments }, { renderOrder, onTop });
       layer.applyStyle(lineStyle);
       this.follow(() => layer.place(body?.at ?? null));
       group.add(layer.group);
@@ -5336,6 +5439,7 @@ class ThreeViewport implements PictureViewport {
       // GPU-side results of the old device: the environment map and the shadow map are made again on the new one.
       this.environmentTarget = null;
       this.lookEnvironment.reset(false);
+      this.photo?.surroundings.forgetDevice();
       if (this.graphics.environment) this.updateEnvironment();
       this.applyLighting();
       this.shadowLight.shadow.map = null;
@@ -5460,6 +5564,8 @@ class ThreeViewport implements PictureViewport {
     this.environmentTarget?.dispose();
     this.environmentTarget = null;
     this.lookEnvironment.dispose();
+    this.photo?.surroundings.dispose();
+    this.surfaceTextures.dispose();
     this.shadowLight.shadow.dispose();
     this.dropGlassShadow();
     this.ground.geometry.dispose();

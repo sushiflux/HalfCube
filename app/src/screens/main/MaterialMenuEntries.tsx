@@ -1,4 +1,4 @@
-// The two entries "Physisches Material…" and "Darstellung…" at the end of the context menu of a body or component (tree and view). They only ask for the dialogs;
+// The two entries "Physisches Material…" and "Erscheinungsbild…" at the end of the context menu of a body or component (tree and view). They only ask for the dialogs;
 // what the dialogs work on is what is selected, which the menu's host makes the menu's target first. The look is the one of the editing entries of a body row.
 import { useT } from "../../i18n/runtime.ts";
 import { lockedReason } from "../../platform-limits.ts";

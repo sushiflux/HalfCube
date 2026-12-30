@@ -1,0 +1,68 @@
+{
+  "steps": {
+    "film": {
+      "error": {
+        "pictureLabel": "Imagen",
+        "causeLabel": "Causa",
+        "systemLabel": "Mensaje",
+        "e001": {
+          "headline": "No hay espacio suficiente en el disco para el vídeo",
+          "text": "El vídeo está en pausa. Todas las imágenes terminadas siguen ahí. Libera espacio en la unidad y reanúdalo después.",
+          "textBefore": "El vídeo necesita unos {needed} y hay {free} libres. No se ha empezado nada. Libera espacio o elige un tamaño menor o una duración más corta."
+        },
+        "e002": {
+          "headline": "No se pudo guardar el vídeo en el PC",
+          "text": "El sistema rechazó la lectura o la escritura. Las imágenes terminadas siguen ahí. Inténtalo de nuevo; quizá otro programa tiene los archivos ocupados, por ejemplo un antivirus."
+        },
+        "e003": {
+          "headline": "El modelo es demasiado grande para un vídeo",
+          "text": "Tiene demasiadas caras o piezas, o el vídeo tiene demasiadas imágenes. Oculta las piezas que no hace falta ver o elige una duración más corta."
+        },
+        "e004": {
+          "headline": "Este vídeo no se puede continuar",
+          "text": "Sus imágenes proceden de otra versión de {product}. Las nuevas se verían algo distintas de las terminadas, por eso {product} no las mezcla. Puedes guardar la parte terminada como vídeo o empezar de nuevo."
+        },
+        "e005": {
+          "headline": "La película está dañada",
+          "text": "Los datos guardados de la película ya no se pueden leer, por eso no se puede seguir calculando. Si todavía muestra imágenes, puedes guardarlas como vídeo. Después empieza la película de nuevo."
+        },
+        "e006": {
+          "headline": "Otra ventana de {product} está trabajando en este vídeo",
+          "text": "Un vídeo pertenece siempre a una sola ventana. Continúa allí o cierra la otra ventana."
+        },
+        "e007": {
+          "headline": "Este vídeo ya no existe",
+          "text": "Se ha eliminado entretanto, quizá en otra ventana de {product}."
+        },
+        "e008": {
+          "headline": "El vídeo está en pausa: no se pudo calcular la imagen {picture}",
+          "text": "{product} lo intentó varias veces. Todas las imágenes terminadas siguen ahí. Reanuda el vídeo para intentarlo otra vez. Si no ayuda, empieza de nuevo con un tamaño menor."
+        },
+        "e009": {
+          "headline": "La imagen {picture} del vídeo ya no se puede leer",
+          "text": "El archivo se modificó o está dañado. Reanuda el vídeo y {product} volverá a calcular la imagen."
+        },
+        "e010": {
+          "headline": "No se pudo calcular el movimiento",
+          "text": "No hubo respuesta para las piezas unidas. No se ha empezado nada. Reproduce la animación una vez y vuelve a iniciar el vídeo."
+        },
+        "e011": {
+          "headline": "En esta animación no se mueve nada",
+          "text": "Elige una animación con al menos un movimiento."
+        },
+        "e012": {
+          "headline": "Se produjo un error con el vídeo",
+          "text": "Esto no debería ocurrir. Tu proyecto no ha cambiado y las imágenes terminadas siguen ahí. Inténtalo de nuevo; si no ayuda, informa del error."
+        },
+        "e013": {
+          "headline": "Vídeos renderizados: solo en el programa",
+          "text": "La demo del navegador no puede renderizar. Descarga {product} para hacer vídeos."
+        },
+        "e014": {
+          "headline": "Falta el patrón de una superficie",
+          "text": "La imagen del patrón ya no estaba. No se ha empezado nada. Vuelve a poner la superficie en la pieza o elige otra y después empieza el vídeo de nuevo."
+        }
+      }
+    }
+  }
+}

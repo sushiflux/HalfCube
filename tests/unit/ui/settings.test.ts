@@ -51,6 +51,8 @@ describe("settings store", () => {
       renderQuality: "standard",
       renderSize: "fullHd",
       renderDevice: "auto",
+      filmSeconds: "8",
+      filmDirection: "left",
       // The graphics tab: level High, and the own set starts equal to it.
       graphicsQuality: "high",
       graphicsBase: "high",

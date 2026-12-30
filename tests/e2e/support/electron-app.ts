@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { _electron, expect, type ElectronApplication, type Page } from "@playwright/test";
 import { DatabaseSync } from "node:sqlite";
 import { SettingsDb, settingsFileIn } from "../../../desktop/src/settings/settings-db.ts";
@@ -32,7 +33,7 @@ export interface ElectronOptions {
 }
 
 /** The value of the "help.seen" setting that marks the introduction and the hints of every view as seen (app/src/help/live-helper-model.ts). */
-export const HELP_ALL_SEEN = "intro,main,sketch,render";
+export const HELP_ALL_SEEN = "intro,main,sketch,render,drawing";
 
 /**
  * Stores "help.seen" in the settings file before the program starts, unless the file has a value for it already: the introduction and the
@@ -125,8 +126,16 @@ export async function sizeWindow(app: ElectronApplication, page: Page, width: nu
   await resizeWindow(app, width, height);
   const content = pageSizeOf(width, height);
   const excess = (): Promise<number> => page.evaluate((asked) => (asked.content ? window.innerWidth - asked.content.width : window.outerWidth - asked.width), { width, content });
-  await expect.poll(excess).toBeGreaterThanOrEqual(0);
-  await expect.poll(excess).toBeLessThanOrEqual(content ? 0 : 2);
+  try {
+    await expect.poll(excess).toBeGreaterThanOrEqual(0);
+    await expect.poll(excess).toBeLessThanOrEqual(content ? 0 : 2);
+  } catch (error) {
+    // Seen now and then under load, never on request: say what the windows are, as the test is told and as they really are.
+    const windows = await app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows().map((w) => ({ visible: w.isVisible(), told: w.getContentSize(), real: BrowserWindow.prototype.getContentSize.call(w) })),
+    );
+    throw new Error(`The page did not take the size ${width} x ${height}. Windows: ${JSON.stringify(windows)}\n${(error as Error).message}`, { cause: error });
+  }
   return page.evaluate(() => window.innerWidth);
 }
 
@@ -236,6 +245,12 @@ export function processAlive(pid: number): boolean {
 
 /** The folder "3D drucken" looks for slicers in during a test (as if it were Program Files); empty unless a test puts fake programs there. */
 export const printProgramsFolder = (userData: string): string => join(userData, "print-programs");
+/**
+ * What printing a drawing writes instead of opening the system's print dialog (which never happens in a test): the PDF of the pages. The program reads the
+ * path once at its start, so a test asks the program for it (`printedSheetsPath`); a folder put in that place makes printing fail.
+ */
+export const printedSheets = (userData: string): string => join(userData, "printed-sheets.pdf");
+export const printedSheetsPath = (app: ElectronApplication): Promise<string> => app.evaluate(() => process.env.HALFCUBE_SHEET_PRINT_FILE ?? "");
 /** The file a test's "3D drucken" writes its program starts to, one JSON line each, instead of starting anything. */
 export const printSpawnLog = (userData: string): string => join(userData, "print-spawn.log");
 
@@ -244,6 +259,9 @@ export const printSpawnLog = (userData: string): string => join(userData, "print
  * monitor. Beside _build/e2e, which may be deleted.
  */
 export const windowPlaceFolder = join(repoRoot, "_build", "e2e-window");
+
+/** Holds the program's "ready" until Playwright is attached: without it a start hangs now and then (the file says why). */
+const attachFirst = fileURLToPath(new URL("./attach-first-main.cjs", import.meta.url));
 
 /** How long the start of the program may take until its page is there. */
 const START_MS = 55_000;
@@ -273,11 +291,15 @@ export async function launchElectron(options: ElectronOptions = {}): Promise<Lau
     HALFCUBE_ENGINE_EXE: engineExecutable(),
     // Always the stand-in for tests, also where a build has the real picture program: it is quick and the same on every computer.
     HALFCUBE_RENDER_EXE: join(dirname(dirname(engineExecutable())), "render-standin-tests", "halfcube-render.exe"),
+    // Whole films in a test: quick pictures, not good ones.
+    HALFCUBE_TEST_FILM_SAMPLES: "1",
     HALFCUBE_SETUP_CHOICES_FILE: choices,
     // "3D drucken" never finds or starts a real slicer in a test: it looks only in this folder (absent unless a test puts stand-in programs there),
     // and a start is only written to the log.
     HALFCUBE_PRINT_PROGRAMS_DIR: printProgramsFolder(userData),
     HALFCUBE_PRINT_SPAWN_LOG: printSpawnLog(userData),
+    // Printing a drawing writes the pages into a file of this program's own folder.
+    HALFCUBE_SHEET_PRINT_FILE: printedSheets(userData),
     // The owner may move and resize the windows by hand; the next one opens where he left the last (owner-window-main.cjs).
     HALFCUBE_E2E_WINDOW_FOLDER: process.env.HALFCUBE_E2E_WINDOW_FOLDER ?? windowPlaceFolder,
     ...options.env,
@@ -288,7 +310,7 @@ export async function launchElectron(options: ElectronOptions = {}): Promise<Lau
   // Every step of the start has the same deadline, a little before the one of the tests (60 s): a start that hangs names the step and shows what the program wrote.
   const deadline = Date.now() + START_MS;
   const left = (): number => Math.max(1, deadline - Date.now());
-  const app = await _electron.launch({ executablePath: electronExe, args: [...switches, ...(options.args ?? []), "-r", mainProcessHalf, mainFile], env, timeout: START_MS });
+  const app = await _electron.launch({ executablePath: electronExe, args: [...switches, ...(options.args ?? []), "-r", attachFirst, "-r", mainProcessHalf, mainFile], env, timeout: START_MS });
   let written = "";
   for (const stream of [app.process().stdout, app.process().stderr]) stream?.on("data", (chunk: Buffer) => (written = (written + chunk.toString("utf8")).slice(-8000)));
   const step = async <T>(name: string, work: Promise<T>): Promise<T> => {
@@ -308,6 +330,14 @@ export async function launchElectron(options: ElectronOptions = {}): Promise<Lau
   // app.process() is the process Playwright started; the main process (parent of the engine) is what the program reports.
   const launcherPid = app.process().pid;
   const pid = await step("the main process answers", app.evaluate(() => process.pid));
+  // An end the test did not ask for is named with its exit code, also in the middle of a test: the program itself writes a line before every
+  // exit(1) of its own, so a 1 without one comes from outside (a forced "taskkill /F" gives 1).
+  // The handle is kept: app.process() throws once the program has been closed.
+  const child = app.process();
+  let ending = false;
+  child.once("exit", (code) => {
+    if (!ending && code !== 0) console.log(`[e2e] the program (pid ${pid}) ended with exit code ${code} without close() or kill(). The end of what it wrote:\n${written.slice(-600)}`);
+  });
   const page = await step("the first window", app.firstWindow({ timeout: START_MS + 5000 }));
   await step("the windows can be moved by hand", letOwnerMoveWindows(app));
   // A test window that could be activated could take the foreground from whatever the owner is doing (a fullscreen
@@ -334,12 +364,17 @@ export async function launchElectron(options: ElectronOptions = {}): Promise<Lau
     output: () => written,
     async kill() {
       // /T takes the engine process with it; the program gets no chance to remove its locks or its markers.
+      ending = true;
       spawnSync("taskkill", ["/PID", String(pid), "/T", "/F"]);
       const deadline = Date.now() + 10_000;
       while (processAlive(pid) && Date.now() < deadline) await new Promise((r) => setTimeout(r, 100));
       if (processAlive(pid)) throw new Error(`The program (pid ${pid}) did not end after taskkill.`);
     },
     async close() {
+      // A program that is already gone ended without this call, and a test notices that before the operating system has reported the exit
+      // code: wait for the report, so the line above is written.
+      if (child.exitCode === null && !processAlive(pid)) await Promise.race([new Promise((r) => child.once("exit", r)), new Promise((r) => setTimeout(r, 2000))]);
+      ending = true;
       let found: ReturnType<typeof engineProcesses>;
       let own: ProcessIdentity[];
       try {

@@ -41,6 +41,10 @@ export interface CatalogInput {
   animationViews?: readonly ToolView[];
   /** The same for the render workspace. */
   renderViews?: readonly ToolView[];
+  /** The same for the drawing workspace. */
+  drawingViews?: readonly ToolView[];
+  /** What is drawn by hand on a sheet and has no button of its own, found by its own name; usable as the button of its menu is. */
+  drawingHand?: readonly { id: string; glyph: GlyphName; name: string; run: () => void }[];
   /** The open sketch's tools; null when no sketch is open or it is not ready. */
   session: { setTool: (id: ToolId) => void } | null;
   /** Where a tool that opens a menu under its button opens it: a rectangle at the point the search stood. */
@@ -76,7 +80,7 @@ const groupLabel = (tab: ToolbarTab, group: ToolbarGroupId): MessageKey | undefi
 
 const place = (t: Translate, tab: ToolbarTab, group: ToolbarGroupId): string => {
   const label = groupLabel(tab, group);
-  const tabName = t(({ body: "main.toolbar.tabBody", sketch: "main.toolbar.tabSketch", animation: "main.workspace.tabMove", render: "main.render.tab" } as const)[tab]);
+  const tabName = t(({ body: "main.toolbar.tabBody", sketch: "main.toolbar.tabSketch", animation: "main.workspace.tabMove", render: "main.render.tab", drawing: "main.drawingWorkspace.tab" } as const)[tab]);
   return label ? `${tabName}${WHERE_SEPARATOR}${t(label)}` : tabName;
 };
 
@@ -103,9 +107,15 @@ export function buildCatalog(input: CatalogInput): SearchEntry[] {
     };
   };
 
-  // The tools of the animation or the render workspace stand first while it is open.
+  // The tools of the animation, the render or the drawing workspace stand first while it is open.
   for (const view of input.animationViews ?? []) entries.push(toolEntry(view, view.id, "animation", null));
   for (const view of input.renderViews ?? []) entries.push(toolEntry(view, view.id, "render", null));
+  for (const view of input.drawingViews ?? []) entries.push(toolEntry(view, view.id, "drawing", null));
+  const byHand = input.drawingViews?.find((view) => view.id === "drawingByHand");
+  if (byHand) {
+    const where = `${place(t, "drawing", byHand.group)}${WHERE_SEPARATOR}${byHand.label}`;
+    for (const tool of input.drawingHand ?? []) entries.push({ ...toolEntry(byHand, tool.id, "drawing", null), glyph: tool.glyph, name: tool.name, where, run: () => tool.run() });
+  }
 
   // The tools of the body tab. A tool the sketch tab has too under the same name (the parameter dialog) is one entry; inside a sketch it takes the sketch
   // tab's state, otherwise a body tool is not usable while a sketch is open (the body tab is not shown then).

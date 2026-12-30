@@ -5,6 +5,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { _electron, type CDPSession, type Page } from "@playwright/test";
 import { branding } from "../../app/src/branding.ts";
 import { defaultThemeKey } from "../../app/src/theme/themes.ts";
@@ -43,6 +44,9 @@ export interface ViewPhotos { whole: GroundPair; bare: GroundPair }
 
 const DENSITY = 2;
 
+/** Holds the program's "ready" until Playwright is attached: without it a start hangs now and then (the file says why). */
+const attachFirst = fileURLToPath(new URL("../../tests/e2e/support/attach-first-main.cjs", import.meta.url));
+
 export async function photographView(job: ViewJob): Promise<ViewPhotos> {
   const userData = mkdtempSync(join(tmpdir(), `${branding.slug}-welcome-picture-`));
   const choices = join(userData, "setup-choices.json");
@@ -54,7 +58,7 @@ export async function photographView(job: ViewJob): Promise<ViewPhotos> {
   });
   const app = await _electron.launch({
     executablePath: createRequire(import.meta.url)("electron") as string,
-    args: ["--force-device-scale-factor=1", join(job.bundle, "desktop", "main.cjs")], env, timeout: 60_000,
+    args: ["--force-device-scale-factor=1", "-r", attachFirst, join(job.bundle, "desktop", "main.cjs")], env, timeout: 60_000,
   });
   try {
     const page = await app.firstWindow({ timeout: 60_000 });

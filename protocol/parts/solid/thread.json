@@ -76,11 +76,11 @@
       }
     },
     "ThreadGeometry": {
-      "doc": "Where a thread lies at this point of the timeline, worked out by its step (a thread step; later the cosmetic thread of a hole): the result the view needs to draw a cosmetic thread and the dialogs need to show it, in model coordinates (mm). Not stored in the document.",
+      "doc": "Where a thread lies at this point of the timeline, worked out by its step (a thread step, a hole with a cosmetic thread, a step that copies them): the result the view needs to draw a cosmetic thread and the dialogs need to show it, in model coordinates (mm). Not stored in the document.",
       "fields": {
         "face": {
           "ref": "BodyFaceRef",
-          "doc": "The body and the name the face has now (a piece name when the stored name found its only piece)."
+          "doc": "The body and the name the face has now (a piece name when the stored name found its only piece). The wall of a hole that is in several pieces has one thread over all of them, by the name they have in common without their numbers."
         },
         "origin": {
           "ref": "Vec3",
@@ -103,7 +103,7 @@
         "majorDiameter": {
           "type": "number",
           "minimum": 0,
-          "doc": "The nominal (major) diameter of the thread (ThreadFeature.diameter or worked out from the face)."
+          "doc": "The nominal (major) diameter of the thread (ThreadFeature.diameter or CosmeticThread.diameter; without it worked out from the face)."
         },
         "minorDiameter": {
           "type": "number",

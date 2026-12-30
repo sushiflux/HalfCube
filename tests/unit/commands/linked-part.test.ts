@@ -94,6 +94,10 @@ describe("the answer before the command", () => {
     expect(ask("something.new", { target: l.id("f99") })).toBeNull();
   });
 
+  it("does not take the number of a drawing for a component that is called the same", () => {
+    expect(ask("drawing.setTitle", { id: "z1", number: l.part })).toBeNull();
+  });
+
   it("is no question in a document without linked parts", () => {
     const s = setup();
     expect(s.commands.linkedRefusal("body.delete", { bodies: ["bbpz1"] })).toBeNull();

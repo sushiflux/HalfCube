@@ -2,7 +2,7 @@
 // testable. The components are nested: each has its own row and, when it is open, what belongs to it and the components in it. Origin planes and axes are fixed (they are always there); only whether they are shown is stored in the document
 // (OriginHidden), and a row says so with its eye.
 import type { EndedBody, StepStatus } from "../../engine/generated/protocol.ts";
-import type { Analysis, Body, Component, Feature, HalfCubeDocument, Joint, NamedView, Animation, Occurrence, OriginPlane, SelectionSet } from "../../document/types.ts";
+import type { Analysis, Body, Component, Feature, HalfCubeDocument, Joint, NamedView, Animation, Occurrence, OriginPlane, SelectionSet, Drawing, DrawingView } from "../../document/types.ts";
 import type { JointState } from "../../assembly/apply-joints.ts";
 import { jointsOfComponent } from "../../document/joints.ts";
 import type { PartFile } from "../../files/link-watch.ts";
@@ -23,7 +23,7 @@ import { CURVE3D_GLYPH } from "../../steps/curve3d/glyph.ts";
 import { COORDINATE_SYSTEM_PARTS, coordinateSystemPartId, type CoordinateSystemPart } from "../../viewport/construction-pick.ts";
 import type { EntityRef, FitTarget } from "../../viewport/types.ts";
 
-export type TreeRowKind = "component" | "origin" | "plane" | "axis" | "folder" | "datum" | "sketch" | "body" | "joint" | "settings" | "units" | "massUnits" | "views" | "view" | "animations" | "animation" | "analyses" | "analysis" | "selectionSets" | "selectionSet";
+export type TreeRowKind = "component" | "origin" | "plane" | "axis" | "folder" | "datum" | "sketch" | "body" | "joint" | "settings" | "units" | "massUnits" | "projection" | "views" | "view" | "animations" | "animation" | "lamps" | "lamp" | "drawings" | "drawing" | "drawingView" | "analyses" | "analysis" | "selectionSets" | "selectionSet";
 export type StepState = StepStatus["state"];
 
 /**
@@ -79,11 +79,18 @@ export interface TreeRow {
   reason?: string;
   /** On a sketch row whose step is switched off or lies behind the rollback marker (and on no other row): how it is shown differently. */
   look?: StepLook;
-  /** The saved view behind a "view" row. */
+  /** The saved view behind a "view" row, or the view of the sheet behind a "drawingView" row. */
   viewId?: string;
   /** The animation behind an "animation" row; `lost` when one of its movements has lost what it moves. */
   animationId?: string;
   lost?: true;
+  /** The lamp behind a "lamp" row. */
+  lampId?: string;
+  /** The drawing behind a "drawing" or "drawingView" row, and for the latter the kind of the view. */
+  drawingId?: string;
+  viewKind?: DrawingView["kind"];
+  /** The view is taken off the sheet: its eye is shut. */
+  viewOff?: boolean;
   /** The number of views, on the "views" node, of analysis entries, on the "analyses" node, or of bodies, on a folded folder "Körper" of an assembly. */
   count?: number;
   /** The selection set behind a "selectionSet" row (absent on the row that is the name field of a set that is about to be made). */
@@ -270,16 +277,18 @@ function partRows(featureId: string, words: Readonly<Record<CoordinateSystemPart
 export const SETTINGS_ROW_ID = "settings";
 export const UNITS_ROW_ID = "units";
 export const MASS_UNITS_ROW_ID = "massUnits";
+export const PROJECTION_ROW_ID = "projection";
 
 /**
  * The node "Dokumenteinstellungen" with its rows "Einheiten" and "Masseneinheit": the document units are chosen here, in the tree, and not only in the
  * settings dialog (a deliberate exception). Open or closed, the node is the first row of the tree.
  */
-export function settingsRows(expanded: boolean, text: { documentSettings: string; units: string; massUnit: string }): TreeRow[] {
+export function settingsRows(expanded: boolean, text: { documentSettings: string; units: string; massUnit: string; projection: string }): TreeRow[] {
   const rows: TreeRow[] = [{ id: SETTINGS_ROW_ID, kind: "settings", label: text.documentSettings, depth: 0, hasChildren: true, expanded }];
   if (expanded) {
     rows.push({ id: UNITS_ROW_ID, kind: "units", label: text.units, depth: 1, hasChildren: false, expanded: false });
     rows.push({ id: MASS_UNITS_ROW_ID, kind: "massUnits", label: text.massUnit, depth: 1, hasChildren: false, expanded: false });
+    rows.push({ id: PROJECTION_ROW_ID, kind: "projection", label: text.projection, depth: 1, hasChildren: false, expanded: false });
   }
   return rows;
 }
@@ -298,6 +307,16 @@ export function viewRows(views: readonly NamedView[], expanded: boolean, text: {
   return rows;
 }
 
+/** The row ids of the node "Leuchten" (the lamps of the document) and of one lamp in it. */
+export const LAMPS_ROW_ID = "lamps";
+export const lampRowId = (id: string): string => `lamp:${id}`;
+
+/** The node "Leuchten" and, when it is open, one row per lamp in the order they were made. Like the views it belongs to the document. */
+export function lampRows(lamps: readonly { readonly id: string; readonly name: string }[], expanded: boolean, text: { lamps: string }): TreeRow[] {
+  const node: TreeRow = { id: LAMPS_ROW_ID, kind: "lamps", label: text.lamps, depth: 0, hasChildren: true, expanded, count: lamps.length };
+  return [node, ...(expanded ? lamps.map((l): TreeRow => ({ id: lampRowId(l.id), kind: "lamp", label: l.name, depth: 1, hasChildren: false, expanded: false, lampId: l.id })) : [])];
+}
+
 /** The row ids of the node "Animationen" (the animations of the document) and of one animation in it. */
 export const ANIMATIONS_ROW_ID = "animations";
 export const animationRowId = (id: string): string => `animation:${id}`;
@@ -310,6 +329,28 @@ export function animationRows(animations: readonly Animation[], lost: ReadonlySe
   const rows: TreeRow[] = [{ id: ANIMATIONS_ROW_ID, kind: "animations", label: text.animations, depth: 0, hasChildren: true, expanded, count: animations.length }];
   if (expanded) {
     for (const a of animations) rows.push({ id: animationRowId(a.id), kind: "animation", label: a.name, depth: 1, hasChildren: false, expanded: false, animationId: a.id, ...(lost.has(a.id) ? { lost: true as const } : {}) });
+  }
+  return rows;
+}
+
+/** The row ids of the node "Zeichnungen" (the drawings of the document), of one drawing in it and of a view of one. */
+export const DRAWINGS_ROW_ID = "drawings";
+export const drawingRowId = (id: string): string => `drawing:${id}`;
+
+/**
+ * The node "Zeichnungen": a top-level node like the animations, only there while the document has drawings. Under each drawing the views of one sheet,
+ * unless it is folded: the shown sheet (`sheet`) where the drawing has it, else the first one.
+ */
+export function drawingRows(drawings: readonly Drawing[], expanded: boolean, folded: ReadonlySet<string>, text: { drawings: string; view: (view: DrawingView) => string }, sheet?: string): TreeRow[] {
+  if (drawings.length === 0) return [];
+  const rows: TreeRow[] = [{ id: DRAWINGS_ROW_ID, kind: "drawings", label: text.drawings, depth: 0, hasChildren: true, expanded, count: drawings.length }];
+  if (!expanded) return rows;
+  for (const d of drawings) {
+    const views = (d.sheets.find((s) => s.id === sheet) ?? d.sheets[0])?.views ?? [];
+    const open = !folded.has(d.id);
+    rows.push({ id: drawingRowId(d.id), kind: "drawing", label: d.name, depth: 1, hasChildren: views.length > 0, expanded: open, drawingId: d.id });
+    if (!open) continue;
+    for (const view of views) rows.push({ id: `${drawingRowId(d.id)}:${view.id}`, kind: "drawingView", label: text.view(view), depth: 2, hasChildren: false, expanded: false, drawingId: d.id, viewKind: view.kind, viewId: view.id, viewOff: view.off === true });
   }
   return rows;
 }

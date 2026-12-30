@@ -1,7 +1,9 @@
 #include "cycles_renderer.h"
 
+#include "box_projection.h"
 #include "memory_need.h"
 #include "render_job.h"
+#include "surroundings.h"
 
 #include "scene/background.h"
 #include "scene/camera.h"
@@ -23,6 +25,7 @@
 #include <limits>
 #include <map>
 #include <string>
+#include <tuple>
 #include <vector>
 
 // The Windows headers behind Cycles' make macros of these names, which are fields of the camera.
@@ -85,16 +88,24 @@ ccl::Transform columns(float3 x, float3 y, float3 z, float3 at)
 // made for scenes of a few units, and a part of 5 mm must come out like one of 5 m. Light does not change with the scale.
 class SceneBuilder {
  public:
-  SceneBuilder(ccl::Scene &out, const msg::Scene &in, double radius) : out_(out), in_(in), scale_(1.0 / radius) {}
+  SceneBuilder(ccl::Scene &out, const msg::Scene &in, const msg::View &view, double radius, int seed, const RenderSettings &settings)
+      : out_(out), in_(in), view_(view), scale_(1.0 / radius), seed_(seed), settings_(settings), images_(*out.image_manager, in.textures)
+  {
+  }
 
   void build()
   {
     integrator();
-    sky();
+    if (in_.surroundings) {
+      around();
+    }
+    else {
+      sky();
+    }
     lamps();
     bodies();
     // From below there is no ground in the way.
-    if (in_.camera.eye.z > in_.ground.z) {
+    if (view_.camera.eye.z > in_.ground.z) {
       ground();
     }
     camera();
@@ -113,6 +124,7 @@ class SceneBuilder {
   void integrator()
   {
     ccl::Integrator &to = *out_.integrator;
+    to.set_seed(seed_);
     to.set_max_bounce(12);
     to.set_max_diffuse_bounce(4);
     to.set_max_glossy_bounce(6);
@@ -159,6 +171,21 @@ class SceneBuilder {
     out_.default_background->tag_update(&out_);
   }
 
+  void around()
+  {
+    const msg::RenderCamera &camera = view_.camera;
+    if (camera.projection == "perspective") {
+      surround(out_, *in_.surroundings, nullptr);
+      return;
+    }
+    const float3 forward = vector(camera.forward), up = vector(camera.up);
+    // To the edge of what is calculated, not of the picture.
+    const float per_pixel = 2.0f * std::tan(float(camera.fovY) / 2.0f) / float(settings_.height);
+    const float half_width = float(settings_.width) / 2.0f + float(settings_.margin()), half_height = float(settings_.height) / 2.0f + float(settings_.margin());
+    const Window window{forward, up * (per_pixel * half_height), ccl::cross(forward, up) * (per_pixel * half_width)};
+    surround(out_, *in_.surroundings, &window);
+  }
+
   void lamps()
   {
     auto graph = ccl::make_unique<ccl::ShaderGraph>();
@@ -175,23 +202,63 @@ class SceneBuilder {
       // Without the division by the area the strength is pi times the radiance.
       light->set_normalize(false);
       light->set_strength(color(lamp.radiance) * M_PI_F);
-      light->set_use_mis(true);
-      ccl::array<ccl::Node *> shaders;
-      shaders.push_back_slow(shining);
-      light->set_used_shaders(shaders);
-
-      ccl::Object *object = out_.create_node<ccl::Object>();
-      const float3 right = vector(lamp.right), up = vector(lamp.up);
-      // Cycles' lamps shine against their Z axis too.
-      object->set_tfm(columns(right, up, ccl::cross(right, up), scaled(lamp.center)));
-      object->set_visibility(ccl::PATH_RAY_VISIBILITY_ALL & ~ccl::PATH_RAY_VISIBILITY_CAMERA);
-      // Without this the shadow this lamp throws on a shadow catcher is lost.
-      object->set_is_shadow_catcher(true);
-      object->set_geometry(light);
+      place(light, lamp, shining, ccl::PATH_RAY_VISIBILITY_ALL & ~ccl::PATH_RAY_VISIBILITY_CAMERA);
+    }
+    for (const msg::RenderOwnLamp &lamp : view_.lamps) {
+      own_lamp(lamp, shining);
     }
   }
 
-  ccl::Shader *surface(const msg::RenderLook &look)
+  // A lamp the user put into the scene. Its brightness is given whatever its size is, so Cycles divides by the area.
+  void own_lamp(const msg::RenderOwnLamp &lamp, ccl::Shader *shining)
+  {
+    // How far the light of a spot fades towards the edge of its cone; the 3D view takes the same part (app/src/viewport/view-lights.ts).
+    constexpr float kSpotFade = 0.35f;
+    ccl::Light *light = nullptr;
+    if (lamp.kind == "area") {
+      ccl::AreaLight *area = out_.create_node<ccl::AreaLight>();
+      area->set_sizeu(scaled(lamp.width));
+      area->set_sizev(scaled(lamp.height));
+      light = area;
+    }
+    else if (lamp.kind == "spot") {
+      ccl::SpotLight *spot = out_.create_node<ccl::SpotLight>();
+      spot->set_radius(scaled(lamp.width) / 2.0f);
+      spot->set_angle(float(lamp.angle.value_or(1.0)));
+      spot->set_smooth(kSpotFade);
+      light = spot;
+    }
+    else {
+      ccl::PointLight *ball = out_.create_node<ccl::PointLight>();
+      ball->set_radius(scaled(lamp.width) / 2.0f);
+      light = ball;
+    }
+    // Normalized, the strength of a rectangle is pi times radiance times area, that of a ball the power it gives off to all sides: 4 pi times its intensity.
+    const double to = scale_ * scale_ * double(M_PI_F) * (lamp.kind == "area" ? 1.0 : 4.0);
+    light->set_normalize(true);
+    light->set_strength(make_float3(float(lamp.intensity.r * to), float(lamp.intensity.g * to), float(lamp.intensity.b * to)));
+    place(light, lamp, shining, ccl::PATH_RAY_VISIBILITY_ALL & ~ccl::PATH_RAY_VISIBILITY_CAMERA & ~ccl::PATH_RAY_VISIBILITY_TRANSMIT);
+  }
+
+  template<class Lamp> void place(ccl::Light *light, const Lamp &lamp, ccl::Shader *shining, unsigned int visibility)
+  {
+    light->set_use_mis(true);
+    ccl::array<ccl::Node *> shaders;
+    shaders.push_back_slow(shining);
+    light->set_used_shaders(shaders);
+
+    ccl::Object *object = out_.create_node<ccl::Object>();
+    const float3 right = vector(lamp.right), up = vector(lamp.up);
+    // Cycles' lamps shine against their Z axis too.
+    object->set_tfm(columns(right, up, ccl::cross(right, up), scaled(lamp.center)));
+    object->set_visibility(visibility);
+    // Without this the shadow this lamp throws on a shadow catcher is lost.
+    object->set_is_shadow_catcher(true);
+    object->set_geometry(light);
+  }
+
+  // `origin`: where the mesh lies in the coordinates of its body, which the pictures of the surface follow.
+  ccl::Shader *surface(const msg::RenderLook &look, const msg::RenderVec3 &origin)
   {
     if (look.transmission > 0.5) {
       return glass(look);
@@ -204,8 +271,51 @@ class SceneBuilder {
     node->set_transmission_weight(float(look.transmission));
     node->set_ior(float(look.ior));
     node->set_alpha(float(look.opacity));
+    if (look.fades.value_or(false)) {
+      ccl::ObjectInfoNode *body = graph->create_node<ccl::ObjectInfoNode>();
+      ccl::MathNode *there = graph->create_node<ccl::MathNode>();
+      there->set_math_type(ccl::NODE_MATH_MULTIPLY);
+      there->set_value2(float(look.opacity));
+      graph->connect(body->output("Alpha"), there->input("Value1"));
+      graph->connect(there->output("Value"), node->input("Alpha"));
+    }
+    if (look.surface) {
+      texture_surface(*graph, *node, *look.surface, origin, scale_, images_);
+    }
+    if (look.coat) {
+      node->set_coat_weight(float(look.coat->weight));
+      node->set_coat_roughness(float(look.coat->roughness));
+    }
+    if (look.glow) {
+      node->set_emission_color(color(*look.glow));
+      node->set_emission_strength(1.0f);
+      limit_seen_glow(*graph, *node, color(*look.glow));
+    }
     graph->connect(node->output("BSDF"), graph->output()->input("Surface"));
     return shader(std::move(graph));
+  }
+
+  // A strong light would be white in the picture, whatever its colour. What the camera sees of the surface itself, straight or through glass, is therefore held at
+  // kGlowSeen; everything the surface lights gets all of it.
+  static void limit_seen_glow(ccl::ShaderGraph &graph, ccl::PrincipledBsdfNode &node, const float3 &glow)
+  {
+    constexpr float kGlowSeen = 1.5f;
+    const float peak = std::max({glow.x, glow.y, glow.z});
+    if (peak <= kGlowSeen) {
+      return;
+    }
+    ccl::LightPathNode *path = graph.create_node<ccl::LightPathNode>();
+    ccl::MathNode *seen = graph.create_node<ccl::MathNode>();
+    seen->set_math_type(ccl::NODE_MATH_MAXIMUM);
+    graph.connect(path->output("Is Camera Ray"), seen->input("Value1"));
+    graph.connect(path->output("Is Transmission Ray"), seen->input("Value2"));
+    // 1 for every other ray, less for those.
+    ccl::MathNode *strength = graph.create_node<ccl::MathNode>();
+    strength->set_math_type(ccl::NODE_MATH_MULTIPLY_ADD);
+    graph.connect(seen->output("Value"), strength->input("Value1"));
+    strength->set_value2(kGlowSeen / peak - 1.0f);
+    strength->set_value3(1.0f);
+    graph.connect(strength->output("Value"), node.input("Emission Strength"));
   }
 
   // Glass. What the camera sees through it or in it is bent and mirrored as it is, with one exception: at a narrow bend between two flat panes real glass shows
@@ -313,7 +423,18 @@ class SceneBuilder {
     graph->connect(as_sheet->output("Value"), all->input("Fac"));
     graph->connect(seen->output("Closure"), all->input("Closure1"));
     graph->connect(thin->output("Closure"), all->input("Closure2"));
-    graph->connect(all->output("Closure"), graph->output()->input("Surface"));
+    if (look.fades.value_or(false)) {
+      ccl::TransparentBsdfNode *nothing = graph->create_node<ccl::TransparentBsdfNode>();
+      nothing->set_color(ccl::one_float3());
+      ccl::MixClosureNode *there = graph->create_node<ccl::MixClosureNode>();
+      graph->connect(body->output("Alpha"), there->input("Fac"));
+      graph->connect(nothing->output("BSDF"), there->input("Closure1"));
+      graph->connect(all->output("Closure"), there->input("Closure2"));
+      graph->connect(there->output("Closure"), graph->output()->input("Surface"));
+    }
+    else {
+      graph->connect(all->output("Closure"), graph->output()->input("Surface"));
+    }
     return shader(std::move(graph));
   }
 
@@ -444,6 +565,19 @@ class SceneBuilder {
     }
   }
 
+  // The shader of a look on a mesh. One with pictures knows where the mesh lies in its body, so it is made for each such place.
+  ccl::Shader *look_on(std::uint32_t look, const msg::Mesh &mesh)
+  {
+    using Key = std::tuple<std::uint32_t, double, double, double>;
+    const bool lies = in_.looks[look].surface.has_value();
+    const Key key = lies ? Key{look, mesh.origin.x, mesh.origin.y, mesh.origin.z} : Key{look, 0.0, 0.0, 0.0};
+    ccl::Shader *&made = looks_[key];
+    if (!made) {
+      made = surface(in_.looks[look], mesh.origin);
+    }
+    return made;
+  }
+
   // The parts of a mesh are given as 32 bit numbers; Cycles counts in int, which the limits of the protocol stay below.
   ccl::Mesh *mesh(const msg::Mesh &from, float thickness)
   {
@@ -462,7 +596,7 @@ class SceneBuilder {
 
     ccl::array<ccl::Node *> shaders;
     if (from.triangleLooks.empty()) {
-      shaders.push_back_slow(looks_[from.look]);
+      shaders.push_back_slow(look_on(from.look, from));
       std::fill_n(to->get_shader().data(), triangles, 0);
     }
     else {
@@ -471,7 +605,7 @@ class SceneBuilder {
       for (size_t i = 0; i < triangles; ++i) {
         const auto [place, fresh] = used.try_emplace(from.triangleLooks[i], int(used.size()));
         if (fresh) {
-          shaders.push_back_slow(looks_[place->first]);
+          shaders.push_back_slow(look_on(place->first, from));
         }
         of[i] = place->second;
       }
@@ -492,20 +626,18 @@ class SceneBuilder {
 
   void bodies()
   {
-    for (const msg::RenderLook &look : in_.looks) {
-      looks_.push_back(surface(look));
-    }
     std::vector<ccl::Mesh *> meshes;
     std::vector<float3> sheets;
     for (const msg::Mesh &from : in_.meshes) {
       sheets.push_back(sheet_of(from));
       meshes.push_back(mesh(from, sheets.back().x));
     }
-    for (const msg::RenderInstance &from : in_.instances) {
+    for (const msg::RenderInstance &from : view_.instances) {
       const auto &m = from.matrix;
       ccl::Object *object = out_.create_node<ccl::Object>();
       object->set_geometry(meshes[size_t(from.mesh)]);
       object->set_color(sheets[size_t(from.mesh)]);
+      object->set_alpha(float(from.opacity.value_or(1.0)));
       object->set_tfm(ccl::make_transform(float(m[0]), float(m[1]), float(m[2]), scaled(m[3]), float(m[4]), float(m[5]), float(m[6]),
                                           scaled(m[7]), float(m[8]), float(m[9]), float(m[10]), scaled(m[11])));
     }
@@ -527,7 +659,8 @@ class SceneBuilder {
       // Calm under the lamps, and nothing in it that could be taken for a mirror image.
       node->set_specular_ior_level(0.1f);
     }
-    if (!from.transparent) {
+    const bool only_shadow = from.transparent || in_.surroundings;
+    if (!only_shadow) {
       ccl::GeometryNode *here = graph->create_node<ccl::GeometryNode>();
       ccl::VectorMathNode *flat = graph->create_node<ccl::VectorMathNode>();
       flat->set_math_type(ccl::NODE_VECTOR_MATH_MULTIPLY);
@@ -553,7 +686,7 @@ class SceneBuilder {
     shaders.push_back_slow(shader(std::move(graph)));
     plane->set_used_shaders(shaders);
     plane->resize_mesh(4, 2);
-    const float reach = from.transparent ? kShadowReach : kFadeTo;
+    const float reach = only_shadow ? kShadowReach : kFadeTo;
     // A hair below the bodies that stand on it, so that no face lies in the other.
     const float z = scaled(from.z) - 2e-4f;
     ccl::packed_float3 *points = plane->get_position_for_write();
@@ -570,12 +703,16 @@ class SceneBuilder {
     ccl::Object *object = out_.create_node<ccl::Object>();
     object->set_geometry(plane);
     object->set_tfm(ccl::transform_identity());
-    object->set_is_shadow_catcher(from.transparent);
+    object->set_is_shadow_catcher(only_shadow);
+    if (in_.surroundings) {
+      // The picture has a ground of its own, which lights the bodies from below and is mirrored in them.
+      object->set_visibility(ccl::PATH_RAY_VISIBILITY_CAMERA);
+    }
   }
 
   void camera()
   {
-    const msg::RenderCamera &from = in_.camera;
+    const msg::RenderCamera &from = view_.camera;
     ccl::Camera &to = *out_.camera;
     const float3 forward = vector(from.forward), up = vector(from.up);
     to.set_matrix(columns(ccl::cross(forward, up), up, forward, scaled(from.eye)));
@@ -590,8 +727,12 @@ class SceneBuilder {
 
   ccl::Scene &out_;
   const msg::Scene &in_;
+  const msg::View &view_;
   const double scale_;
-  std::vector<ccl::Shader *> looks_;
+  const int seed_;
+  const RenderSettings &settings_;
+  Images images_;
+  std::map<std::tuple<std::uint32_t, double, double, double>, ccl::Shader *> looks_;
 };
 
 // Bright light fades into white instead of being cut off, and dark tones keep some depth; colours stay what they are. This is the neutral
@@ -678,6 +819,7 @@ msg::ReadyMessage CyclesRenderer::describe()
   msg::ReadyMessage out;
   out.program = "cycles";
   out.version = CYCLES_VERSION_STRING;
+  out.revision = HC_RENDER_REVISION;
   msg::RenderDevice device;
   device.id = kProcessor;
   device.kind = "cpu";
@@ -689,11 +831,11 @@ msg::ReadyMessage CyclesRenderer::describe()
 
 void CyclesRenderer::setScene(std::shared_ptr<const msg::Scene> scene)
 {
-  radius_ = radius_of(*scene);
+  radius_ = scene->radius ? std::max(*scene->radius, 1e-6) : radius_of(*scene);
   scene_ = std::move(scene);
 }
 
-msg::Finished CyclesRenderer::render(const msg::RenderMessage &message, msg::Progress &progress)
+msg::Finished CyclesRenderer::render(const msg::RenderMessage &message, const msg::View &view, msg::Progress &progress)
 {
   if (message.device && *message.device != kProcessor) {
     throw msg::RenderFailure("device_failed", "This device is not there.", *message.device);
@@ -707,11 +849,17 @@ msg::Finished CyclesRenderer::render(const msg::RenderMessage &message, msg::Pro
     need.triangles += std::int64_t(mesh.indices.size() / 3);
     need.vertices += std::int64_t(mesh.positions.size() / 3);
   }
+  for (const msg::Texture &texture : scene_->textures) {
+    need.texture_bytes += std::int64_t(texture.pixels.size());
+  }
+  if (scene_->surroundings) {
+    need.surroundings_bytes = std::int64_t(scene_->surroundings->pixels.size()) + surroundings_memory(*scene_->surroundings);
+  }
   if (const std::int64_t least = least_memory(need); !can_have_memory(least)) {
     throw msg::RenderFailure("out_of_memory", "There is not enough memory for a picture of this size.", "It needs at least " + std::to_string(least / 1048576) + " MB.");
   }
   progress.report("preparing", 0, 0.0);
-  const msg::RenderCamera &camera = scene_->camera;
+  const msg::RenderCamera &camera = view.camera;
   RenderSettings settings;
   settings.width = int(message.size.width);
   settings.height = int(message.size.height);
@@ -721,11 +869,12 @@ msg::Finished CyclesRenderer::render(const msg::RenderMessage &message, msg::Pro
   settings.time_limit = message.seconds;
   settings.preview_interval = 0.001;  // when the next one is due is up to the shell
   settings.transparent = scene_->ground.transparent;
+  settings.shadow_only = scene_->surroundings.has_value();
   settings.exposure = float(scene_->light.exposure);
   settings.half_height = camera.projection == "perspective" ? 1.0f : float(camera.height / 2.0 / radius_);
 
   RenderJob job(settings);
-  SceneBuilder(job.scene(), *scene_, radius_).build();
+  SceneBuilder(job.scene(), *scene_, view, radius_, int(message.seed.value_or(0)), settings).build();
 
   job.on_progress([&](const RenderProgress &now) {
     const bool last = now.sample >= settings.samples;

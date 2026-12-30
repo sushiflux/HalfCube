@@ -52,6 +52,16 @@ function Test-OcctInstallMoved([string]$Install, [string]$EngineDir) {
     return $false
 }
 
+# Deletes a build folder. A link (junction or symbolic link) is refused: what it leads to belongs to another folder, and
+# without the link this script would go on to build into a new empty folder in its place.
+function Remove-BuildFolder([string]$Dir) {
+    $item = Get-Item -LiteralPath $Dir -Force
+    if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+        throw "$Dir is a link to $($item.Target); it is neither deleted nor rebuilt. Use an OCCT installation from elsewhere with -OcctDir, or remove the link yourself."
+    }
+    Remove-Item -LiteralPath $Dir -Recurse -Force
+}
+
 # OCCT configure options. Same modules and switches as the Linux build; DataExchange is kept for
 # the STEP, IGES and STL work of later phases.
 $occtOptions = @(
@@ -83,10 +93,10 @@ if ($OcctDir) {
         Write-Host "reusing $occtInstall (same OCCT sources and options)"
     } else {
         Write-Host "building OCCT from $src (about 10 minutes) ..."
-        if (Test-Path $occtInstall) { Remove-Item -Recurse -Force $occtInstall }
+        if (Test-Path $occtInstall) { Remove-BuildFolder $occtInstall }
         if ((Test-Path $occtBuild) -and ($occtMoved -or (Test-CacheMoved $occtBuild $src))) {
             Write-Host "removing the OCCT build folder $occtBuild (it holds paths of the old project folder)"
-            Remove-Item -Recurse -Force $occtBuild
+            Remove-BuildFolder $occtBuild
         }
         cmake -S $src -B $occtBuild -G Ninja "-DINSTALL_DIR=$occtInstall" @occtOptions
         if ($LASTEXITCODE -ne 0) { throw "OCCT configure failed ($LASTEXITCODE)." }
@@ -104,10 +114,10 @@ $name = if ($BuildName) { $BuildName } elseif ($TestCommands) { 'windows-release
 # A plain folder name only: -Clean deletes the build folder, which must stay inside engine/_build.
 if ($name -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$') { throw "-BuildName must be a plain folder name (letters, digits, . _ -), got '$name'." }
 $build = Join-Path $buildRoot $name
-if ($Clean -and (Test-Path $build)) { Remove-Item -Recurse -Force $build }
+if ($Clean -and (Test-Path $build)) { Remove-BuildFolder $build }
 if ((Test-Path $build) -and (Test-CacheMoved $build $engine)) {
     Write-Host "removing the engine build folder $build (its CMake cache was created in another project folder)"
-    Remove-Item -Recurse -Force $build
+    Remove-BuildFolder $build
 }
 $t0 = $sw.Elapsed.TotalSeconds
 cmake -S $engine -B $build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DOpenCASCADE_DIR=$occtConfig" `

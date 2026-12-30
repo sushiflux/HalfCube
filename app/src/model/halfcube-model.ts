@@ -6,7 +6,9 @@
 // the model is asked once more before the sketch opens (ModelSync.waitPlaneSteps). That happens before the sketch holds the rebuilds
 // back: while a sketch is open, nothing sends a model.sync.
 import { AnalysisService } from "./analysis-service.ts";
+import { DrawingService, type DrawingServiceOptions } from "../drawing/service.ts";
 import { MaxValueService } from "./max-value.ts";
+import type { DrawingDefaults } from "./drawing-edit.ts";
 import { createCommands } from "../commands/index.ts";
 import type { DisplayAccuracySource } from "./display-accuracy.ts";
 import type { CommandRegistry } from "../commands/registry.ts";
@@ -32,8 +34,19 @@ import { EXTRUDE_DEFAULT_LENGTH } from "../steps/extrude/defaults.ts";
 import { editExtrudeEditor, startExtrudeEditor, startFaceExtrudeEditor, type ExtrudeStartContext } from "../steps/extrude/start.ts";
 import { desktopRenderConnect } from "../render/connection.ts";
 import { RenderSession } from "../render/session.ts";
+import { PictureTimes } from "../render/times.ts";
+import { DesktopFilmStore } from "../film/film-store.ts";
+import type { FilmStore } from "../film/types.ts";
 import { ProjectPictures } from "../render/pictures.ts";
-import { ModelMeshes } from "./meshes.ts";
+import type { BodyView } from "./editors.ts";
+import { LightEditor } from "../lights/light-editor.ts";
+import { SurfaceEditor } from "../materials/surface-editor.ts";
+import { NetSurfaces } from "../net-surfaces/net-surfaces.ts";
+import { getDesktopBridge } from "../platform.ts";
+import { SurfacePictures } from "../materials/surface-pictures.ts";
+import { OwnLight } from "../surroundings/own-light.ts";
+import { SurroundingsPictures } from "../surroundings/pictures.ts";
+import { ModelMeshes, projectSizeLimit } from "./meshes.ts";
 import { ModelSync } from "./model-sync.ts";
 import { isNamedBy } from "./reference-names.ts";
 import { SketchEditorImpl, type ProjectionHost } from "./sketch-editor.ts";
@@ -56,6 +69,10 @@ export interface HalfCubeModelOptions {
   defaultDistance?: Quantity;
   /** The display accuracy (settings choice); default "normal". See ModelSyncOptions. */
   displayAccuracy?: DisplayAccuracySource;
+  /** The language of the words on a drawing sheet and the measure of its font (drawing/service.ts). */
+  drawings?: Pick<DrawingServiceOptions, "texts" | "measure">;
+  /** What the settings of the user give a new drawing (model/drawing-edit.ts). */
+  drawingDefaults?: () => Promise<DrawingDefaults>;
 }
 
 export class HalfCubeModelImpl implements HalfCubeModel {
@@ -63,10 +80,27 @@ export class HalfCubeModelImpl implements HalfCubeModel {
   readonly sync: ModelSync;
   /** The mesh files of the document. */
   readonly meshes: ModelMeshes;
+  /** The pictures on the surfaces of the document. */
+  readonly surfacePictures: SurfacePictures;
+  /** The pictures of the user that give the light of a rendered picture. */
+  readonly surroundings: SurroundingsPictures;
+  /** The one the document has, for a panel. */
+  readonly ownLight: OwnLight;
+  /** The live preview of a surface and the step at its end, for a panel. */
+  readonly surfaceEditor: SurfaceEditor;
+  /** The live preview of a lamp, a light or a light group and the step at its end, for a panel. */
+  readonly lightEditor: LightEditor;
+  /** Surfaces from the net: searching, what was found, and putting one on a part. */
+  readonly netSurfaces: NetSurfaces;
   /** The rendered pictures of the project. */
   readonly pictures = new ProjectPictures();
   /** Makes rendered pictures of the document. */
   readonly render: RenderSession;
+  /** The open technical drawing. */
+  readonly drawings: DrawingService;
+  readonly drawingDefaults: (() => Promise<DrawingDefaults>) | undefined;
+  /** Makes films out of rendered pictures, and has those that are on the PC. */
+  readonly films: FilmStore;
   /** Asks the engine for the meshes and comb samples of the analysis displays. */
   readonly analysis: AnalysisService;
   /** Asks the engine for the largest value of a step's number while its dialog is open (model.maxValue). */
@@ -84,19 +118,52 @@ export class HalfCubeModelImpl implements HalfCubeModel {
     this.document = document instanceof DocumentStore ? document : new DocumentStore(document);
     // Before ModelSync: after a restart of the engine it must forget what the old one had before the state is sent again.
     this.meshes = new ModelMeshes(link, this.document, { log: (line) => console.warn(line) });
+    this.surfacePictures = new SurfacePictures(this.meshes, { log: (line) => console.warn(line) });
+    this.surroundings = new SurroundingsPictures(this.meshes, { log: (line) => console.warn(line) });
+    this.ownLight = new OwnLight({ store: this.document, pictures: this.surroundings, bridge: getDesktopBridge()?.light });
+    this.surfaceEditor = new SurfaceEditor(this.document, this.surfacePictures, (id, params) => this.commands.run(id, params));
+    let known: { from: readonly BodyView[]; byId: ReadonlyMap<string, BodyView> } | null = null;
+    const shownBodies = (): ReadonlyMap<string, BodyView> => {
+      const { bodies } = this.sync.getView();
+      if (known?.from !== bodies) known = { from: bodies, byId: new Map(bodies.map((b) => [b.id, b])) };
+      return known.byId;
+    };
+    this.lightEditor = new LightEditor(this.document, shownBodies, (id, params) => this.commands.run(id, params));
+    this.netSurfaces = new NetSurfaces({ bridge: getDesktopBridge()?.netSurfaces, store: this.document, pictures: this.surfacePictures, run: (id, params) => this.commands.run(id, params) });
     this.sync = new ModelSync(link, this.document, {
       meshes: this.meshes,
       ...(options.clock ? { clock: options.clock } : {}),
       ...(options.displayAccuracy ? { displayAccuracy: options.displayAccuracy } : {}),
     });
+    // After the model's own subscriptions: a change has started its rebuild before the drawing looks at it.
+    this.drawingDefaults = options.drawingDefaults;
+    this.drawings = new DrawingService({ link, document: this.document, model: this.sync, analysis: this.analysis, ...options.drawings });
+    const times = new PictureTimes();
     this.render = new RenderSession({
+      times,
+      occupied: () => films.occupied,
       store: this.document,
       view: () => this.sync.getView(),
       analysis: this.analysis,
       pictures: this.pictures,
+      fileLimit: (bytes) => projectSizeLimit(this.meshes.bytesIn(this.document.getSnapshot()), [...this.pictures.list().map((p) => p.bytes.byteLength), bytes]),
+      surfaces: this.surfacePictures,
+      surroundings: this.surroundings,
       connect: desktopRenderConnect(),
       log: (line) => console.warn(line),
     });
+    const films = new DesktopFilmStore({
+      bridge: getDesktopBridge()?.films,
+      document: this.document,
+      view: () => this.sync.getView(),
+      analysis: this.analysis,
+      surfaces: this.surfacePictures,
+      surroundings: this.surroundings,
+      render: this.render,
+      times,
+      log: (line) => console.warn(line),
+    });
+    this.films = films;
     this.maxValues = new MaxValueService(link, { document: () => this.sync.shownDocument(), accuracy: () => this.sync.displayAccuracy }, options.clock);
   }
 
@@ -209,8 +276,14 @@ export class HalfCubeModelImpl implements HalfCubeModel {
 
   dispose(): void {
     this.commandRegistry?.dispose();
+    this.films.dispose();
+    this.drawings.dispose();
     this.maxValues.dispose();
     this.sync.dispose();
+    this.netSurfaces.dispose();
+    this.surfacePictures.dispose();
+    this.ownLight.dispose();
+    this.surroundings.dispose();
     this.meshes.dispose();
   }
 

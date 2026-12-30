@@ -43,6 +43,18 @@ namespace hc::features {
 
 // ------------------------------------------------------------------------------------------------ what a step leaves
 
+// A thread a step made or copied, for the steps that copy its face (features/thread_copies.hpp).
+struct FaceThread {
+    std::string face;  // the name of the face, without the numbers of its pieces when the thread covers all of them
+    double radius = 0.0;  // of the face, mm
+    double majorDiameter = 0.0, minorDiameter = 0.0, pitch = 0.0;
+    bool internal = false;
+    double from = 0.0;  // where it starts, along the axis of the surface of the face from the location of the surface
+    bool back = false;  // it runs against that axis
+    std::optional<double> length;  // absent: over the whole face
+    bool modelled = false;         // its groove is in the body: nothing to report, but no other thread lies there
+};
+
 // Data a step kind publishes for later steps besides bodies, e.g. a sketch's solved geometry, plane and regions. Each
 // kind derives its own type; later kinds read it with StepContext::data<T>().
 struct StepData {
@@ -52,6 +64,7 @@ struct StepData {
     // reference to one of them, or to the role as one face, would point at another face after a change. Single references to
     // such a role are refused with reference_unsuitable (features/geom_ref.hpp setOnlyReference), never guessed.
     virtual bool setOnlyRole(const std::string& /*role*/) const { return false; }
+    std::vector<FaceThread> threads;
 };
 
 // What key() resolved and build() can reuse (a sketch's plane). Each kind derives its own type.

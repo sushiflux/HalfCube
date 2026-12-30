@@ -30,8 +30,11 @@
 //                        logged and ignored. For local update tests across skipped versions.
 //   HALFCUBE_PRINT_PROGRAMS_DIR  "3D drucken" looks for the slicers only in this folder, never in the registry (unpackaged only; tests)
 //   HALFCUBE_PRINT_SPAWN_LOG  "3D drucken" starts no program and appends the command line to this file instead (unpackaged only; tests)
+//   HALFCUBE_SHEET_PRINT_FILE  printing a drawing opens no dialog and writes what would be printed as a PDF into this file (unpackaged only; tests)
 //   HALFCUBE_REPORT_URL  bug reports go to this local relay, http://127.0.0.1:<port>/..., instead of the address of the build (unpackaged only; tests)
-import { app, BrowserWindow, ipcMain, protocol, screen, session } from "electron";
+//   HALFCUBE_TEST_FILM_SAMPLES  every picture of a film is made with so many samples, whatever its quality (unpackaged only; tests)
+//   HALFCUBE_NET_SURFACES_URL  surfaces from the net come from this local stand-in, http://127.0.0.1:<port>/, instead of the service (unpackaged only; tests)
+import { app, BrowserWindow, ipcMain, powerSaveBlocker, protocol, screen, session } from "electron";
 import { existsSync, statSync } from "node:fs";
 import { readdir, readFile, realpath, stat } from "node:fs/promises";
 import { totalmem } from "node:os";
@@ -43,14 +46,21 @@ import { addressWithRenderer, parseRendererChoice, type RendererChoice } from ".
 import { chooseDisplay, parseDisplayTarget, sameRect, windowRectOn, type DisplayInfo, type DisplayTarget, type Rect } from "./display-choice.ts";
 import { IPC_START_STEP } from "../../app/src/engine/bridge.ts";
 import { installEngineIpc } from "./engine-ipc.ts";
+import { installFilms } from "./films/films-main.ts";
 import { installRenderIpc } from "./render-ipc.ts";
+import { StayAwake } from "./stay-awake.ts";
 import { resolveRenderProgram } from "./render-path.ts";
 import { StartLog } from "./start-log.ts";
 import { installExport } from "./files/export-main.ts";
 import { installSavedSteps } from "./steps/steps-main.ts";
 import { installPrint } from "./print/print-main.ts";
+import { installLight } from "./files/light-main.ts";
+import { installPdf } from "./files/pdf-main.ts";
+import { installSheetPrint } from "./files/sheet-print.ts";
+import { installDrawingLogo } from "./files/drawing-logo.ts";
 import { installTables } from "./files/table-main.ts";
 import { installVideo } from "./files/video-main.ts";
+import { installNetSurfaces } from "./net-surfaces/net-surfaces-main.ts";
 import { installReports } from "./report/report-main.ts";
 import { installFiles } from "./files/files-main.ts";
 import { installRecovery } from "./recovery/recovery-main.ts";
@@ -61,7 +71,7 @@ import { INTERFACE_SCALE_KEY } from "../../app/src/prefs/interface-scale.ts";
 import { installExternalIpc } from "./external-ipc.ts";
 import { resolveManualFolder, type ManualLanguage, type ManualPathResult } from "./manual-path.ts";
 import { CLIPS_INDEX, clipsIndexOf, isInsideFolder, MANUAL_PREFIX, manualContentType, manualFilePath, parseByteRange, parseManualRequest, type ManualRequest } from "./manual-serve.ts";
-import { resolveEngineExecutable, sessionDataDir, setupChoicesPath } from "./engine-path.ts";
+import { localDataDir, resolveEngineExecutable, sessionDataDir, setupChoicesPath } from "./engine-path.ts";
 import { showMinimizedNoActivate } from "./native-window.ts";
 import { readSetupChoices } from "./setup-choices-file.ts";
 import { channelFileOf, fileChannelStore, followedChannel } from "./updates/channel-choice.ts";
@@ -129,6 +139,8 @@ if (process.env.HALFCUBE_USER_DATA) app.setPath("userData", resolve(process.env.
 // Chromium caches go to the local HalfCube folder (see sessionDataDir), not to the roaming profile.
 const sessionDir = sessionDataDir({ packaged: app.isPackaged, platform: process.platform, env: process.env, productName: branding.name });
 if (sessionDir) app.setPath("sessionData", sessionDir);
+// The films lie beside the program folder, which an installation over the top replaces (see localDataDir).
+const dataDir = localDataDir({ packaged: app.isPackaged, platform: process.platform, env: process.env, productName: branding.name });
 
 protocol.registerSchemesAsPrivileged([
   // "stream": without it a video element can only play files of up to 64 KiB from this scheme (a larger one ends in a format error).
@@ -136,6 +148,8 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 app.enableSandbox();
+// Chromium would send reports about its connections to any address a server names in its headers (Report-To, NEL), past the filters for requests of every session.
+app.commandLine.appendSwitch("disable-features", "NetworkErrorLogging,Reporting");
 
 const mimeTypes: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -145,6 +159,8 @@ const mimeTypes: Record<string, string> = {
   ".json": "application/json; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".webp": "image/webp",
   ".ico": "image/x-icon",
   ".woff2": "font/woff2",
   ".txt": "text/plain; charset=utf-8",
@@ -436,22 +452,44 @@ if (!app.requestSingleInstanceLock({ background: windowMode !== "normal" })) {
     app.on("before-quit", () => engines.killAll());
 
     // The picture program: a process of its own, started only while the page has pictures to make.
+    const locatePictureProgram = () =>
+      resolveRenderProgram({
+        packaged: app.isPackaged,
+        resourcesPath: process.resourcesPath,
+        repoRoot: resolve(buildDir, "../.."),
+        platform: process.platform,
+        env: process.env,
+        exists: existsSync,
+        totalMemory: totalmem(),
+      });
+    const awake = new StayAwake(powerSaveBlocker);
     const pictures = installRenderIpc({
-      locate: () =>
-        resolveRenderProgram({
-          packaged: app.isPackaged,
-          resourcesPath: process.resourcesPath,
-          repoRoot: resolve(buildDir, "../.."),
-          platform: process.platform,
-          env: process.env,
-          exists: existsSync,
-          totalMemory: totalmem(),
-        }),
+      locate: locatePictureProgram,
       packaged: app.isPackaged,
+      isTrustedFrame: (frame) => frame !== null && frame.parent === null && isOwnUrl(frame.url),
+      awake,
+      // A film and a picture are never calculated at the same time.
+      occupied: () => films.running,
+      log,
+    });
+    // The films out of such pictures: calculated and kept by this process, so they go on whatever the page does.
+    const films = installFilms({
+      locate: locatePictureProgram,
+      packaged: app.isPackaged,
+      dataFolder: dataDir ?? app.getPath("sessionData"),
+      env: process.env,
+      rendering: () => pictures.rendering(),
+      awake,
+      send: (channel, payload) => {
+        if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) mainWindow.webContents.send(channel, payload);
+      },
       isTrustedFrame: (frame) => frame !== null && frame.parent === null && isOwnUrl(frame.url),
       log,
     });
-    app.on("before-quit", () => pictures.killAll());
+    app.on("before-quit", () => {
+      pictures.killAll();
+      films.kill();
+    });
 
     // Links to outside addresses open in the system browser, never inside the window; the Chromium licence file sits next
     // to the Electron executable.
@@ -499,11 +537,35 @@ if (!app.requestSingleInstanceLock({ background: windowMode !== "normal" })) {
     installPrint({ dataFolder: app.getPath("userData"), packaged: app.isPackaged, isTrustedFrame: (frame) => frame !== null && frame.parent === null && isOwnUrl(frame.url), log });
     // Table files (the parameter table as CSV): saved and read through the system's own dialogs, never a path from the page.
     installTables({ isTrustedFrame: (frame) => frame !== null && frame.parent === null && isOwnUrl(frame.url), log });
+    // The PDF of a drawing: the page hands over the bytes, the system's save dialog picks the target.
+    installPdf({ isTrustedFrame: (frame) => frame !== null && frame.parent === null && isOwnUrl(frame.url), log });
+    // Printing the sheets of a drawing: the page hands over checked SVG pages, the system's print dialog does the rest; never while the program runs in the background.
+    installSheetPrint({
+      isTrustedFrame: (frame) => frame !== null && frame.parent === null && isOwnUrl(frame.url),
+      background: () => backgroundWindow,
+      standInFile: app.isPackaged ? undefined : process.env.HALFCUBE_SHEET_PRINT_FILE || undefined,
+      log,
+    });
+    // The own logo of the drawings, kept in the data folder.
+    installDrawingLogo({ dataFolder: app.getPath("userData"), isTrustedFrame: (frame) => frame !== null && frame.parent === null && isOwnUrl(frame.url), log });
+    // Pictures that give the light of a rendered picture: read through the system's own dialog, never a path from the page.
+    installLight({ isTrustedFrame: (frame) => frame !== null && frame.parent === null && isOwnUrl(frame.url), log });
     // Video files: written piece by piece while the page makes the video. An unfinished one is removed when its page goes or the program ends.
     const video = installVideo({ isTrustedFrame: (frame) => frame !== null && frame.parent === null && isOwnUrl(frame.url), log });
     app.on("will-quit", () => video.onWillQuit());
     // Bug reports: sent to the one address of the build, never to one the page names.
     installReports({ packaged: app.isPackaged, isTrustedFrame: (frame) => frame !== null && frame.parent === null && isOwnUrl(frame.url), log });
+    // Surfaces from the net: from the one service there is, and only when the user searches or clicks a find.
+    const netSurfaces = installNetSurfaces({
+      packaged: app.isPackaged,
+      version: currentVersion().id.replace(/^v/, ""),
+      send: (channel, payload) => {
+        if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) mainWindow.webContents.send(channel, payload);
+      },
+      isTrustedFrame: (frame) => frame !== null && frame.parent === null && isOwnUrl(frame.url),
+      log,
+    });
+    app.on("will-quit", () => netSurfaces.dispose());
 
     // Autosave entries and the offer after a crash. A clean end removes this instance's entries.
     const recovery = installRecovery({

@@ -1,14 +1,21 @@
 {
   "$comment": "Messages between the desktop program and the picture program (halfcube-render), the separate process that calculates photorealistic pictures. The stream has the frames of the engine protocol (u32 magic \"HCE1\", u32 header bytes, u32 payload bytes, u32 0, header as UTF-8 JSON, payload), with smaller limits. Every number, length and list has a limit here and the generated readers of both sides hold it; an unknown field or message is refused. Run node protocol/generate-render.mjs after a change.",
   "constants": [
-    { "name": "renderProtocolVersion", "value": 1, "doc": "Raised with every change of the messages. Both programs come from one build, so another version is an error, never something to adapt to." },
+    { "name": "renderProtocolVersion", "value": 5, "doc": "Raised with every change of the messages. Both programs come from one build, so another version is an error, never something to adapt to." },
     { "name": "maxRenderHeaderBytes", "value": 33554432, "doc": "Largest header of a frame." },
     { "name": "maxRenderPayloadBytes", "value": 1073741824, "doc": "Largest payload of a frame." },
     { "name": "renderPayloadAlignment", "value": 16, "doc": "Every buffer in a payload starts at a multiple of this." },
     { "name": "maxRenderMeshes", "value": 20000, "doc": "Meshes of a scene." },
     { "name": "maxRenderInstances", "value": 50000, "doc": "Places at which meshes stand in a scene." },
     { "name": "maxRenderLooks", "value": 10000, "doc": "Different surfaces of a scene." },
-    { "name": "maxRenderLamps", "value": 16, "doc": "Lamps of a scene." },
+    { "name": "maxRenderTextures", "value": 512, "doc": "Pictures on the surfaces of a scene (a picture used as a colour and as a height counts twice)." },
+    { "name": "maxRenderTextureSide", "value": 4096, "doc": "Largest width and height of such a picture in pixels." },
+    { "name": "maxRenderTexturePixels", "value": 134217728, "doc": "Pixels of these pictures, all together." },
+    { "name": "boxBlendPercent", "value": 15, "doc": "Width of the band in which the pictures of two sides of a body are blended, in percent of the largest part of the normal (app/src/materials/box-projection.ts, render/src/box_projection.cpp)." },
+    { "name": "maxRenderSurroundingsWidth", "value": 4096, "doc": "Largest width of a picture of the surroundings in pixels." },
+    { "name": "maxRenderSurroundingsExponent", "value": 148, "doc": "Largest exponent of its pixels: it holds no light brighter than about a million times a white sheet." },
+    { "name": "maxRenderLamps", "value": 16, "doc": "Lamps of the surroundings of a scene." },
+    { "name": "maxRenderOwnLamps", "value": 50000, "doc": "Lamps the user put into a scene, each counted at every place it stands at." },
     { "name": "maxRenderVertices", "value": 60000000, "doc": "Mesh points of a scene, all meshes together." },
     { "name": "maxRenderTriangles", "value": 20000000, "doc": "Triangles of a scene, all meshes together, each mesh counted once." },
     { "name": "maxRenderExtent", "value": 100000, "doc": "Largest coordinate or length in a scene, in metres from its middle." },
@@ -42,10 +49,29 @@
       "normals": { "buffer": true, "doc": "Float32 x, y, z per point: the normal of the surface itself, for smooth shading." },
       "indices": { "buffer": true, "doc": "Uint32, three per triangle." },
       "look": { "type": "integer", "min": 0, "max": "maxRenderLooks", "doc": "Index into looks: the surface of every triangle without another one." },
-      "triangleLooks": { "buffer": true, "optional": true, "doc": "Uint32 per triangle, index into looks. Absent: all have look." } } },
+      "triangleLooks": { "buffer": true, "optional": true, "doc": "Uint32 per triangle, index into looks. Absent: all have look." },
+      "origin": { "ref": "RenderVec3", "optional": true, "doc": "Where the origin of the positions lies in the coordinates of the body, in which textures lie. Needed when a look of the mesh has a texture." } } },
+    "RenderTexture": { "doc": "A decoded picture: raw pixels, the uppermost row first, without gaps. Never a file and never a path.", "fields": {
+      "width": { "type": "integer", "min": 1, "max": "maxRenderTextureSide" },
+      "height": { "type": "integer", "min": 1, "max": "maxRenderTextureSide" },
+      "kind": { "type": "string", "enum": ["color", "value"], "doc": "color: 4 bytes per pixel, red, green, blue in sRGB and one unused; value: 1 byte per pixel, 0 to 255 for 0 to 1." },
+      "pixels": { "buffer": true } } },
+    "RenderSurface": { "doc": "The pictures on a surface and how they lie (app/src/materials/box-projection.ts).", "fields": {
+      "color": { "type": "integer", "min": 0, "max": "maxRenderTextures", "optional": true, "doc": "Index into textures (kind color): laid over the colour." },
+      "roughness": { "type": "integer", "min": 0, "max": "maxRenderTextures", "optional": true, "doc": "Index into textures (kind value): laid over the roughness." },
+      "height": { "type": "integer", "min": 0, "max": "maxRenderTextures", "optional": true, "doc": "Index into textures (kind value): tilts the normal, the shape stays." },
+      "tileWidth": { "type": "number", "min": 1e-6, "max": "maxRenderExtent", "doc": "Of one picture, in metres." },
+      "tileHeight": { "type": "number", "min": 1e-6, "max": "maxRenderExtent" },
+      "rotation": { "type": "number", "min": -360, "max": 360, "doc": "Degrees, counter-clockwise seen from outside." },
+      "relief": { "type": "number", "min": 0, "max": 1, "doc": "From the lowest to the highest value of height, in metres; 0 without one." },
+      "strength": { "type": "number", "min": 0, "max": 1, "doc": "The share of the pictures color and roughness; the colour and the roughness of the look make up the rest. relief has it in it already." } } },
+    "RenderCoat": { "doc": "A thin clear coat over a surface.", "fields": {
+      "weight": { "type": "number", "min": 0, "max": 1 },
+      "roughness": { "type": "number", "min": 0, "max": 1 } } },
     "RenderInstance": { "doc": "A mesh at a place.", "fields": {
       "mesh": { "type": "integer", "min": 0, "max": "maxRenderMeshes", "doc": "Index into meshes." },
-      "matrix": { "array": { "type": "number", "min": "-maxRenderExtent", "max": "maxRenderExtent" }, "length": 12, "doc": "Three rows of four numbers: turn and shift, in metres. Never scales or mirrors." } } },
+      "matrix": { "array": { "type": "number", "min": "-maxRenderExtent", "max": "maxRenderExtent" }, "length": 12, "doc": "Three rows of four numbers: turn and shift, in metres. Never scales or mirrors." },
+      "opacity": { "type": "number", "min": 0, "max": 1, "optional": true, "doc": "How much of the mesh is there, on top of the opacity of its looks; only looks with fades follow it. Absent: 1." } } },
     "RenderLook": { "doc": "The values of a surface, the ones the 3D view uses too. Colours are linear (Rec. 709 primaries).", "fields": {
       "color": { "ref": "RenderColor" },
       "metalness": { "type": "number", "min": 0, "max": 1 },
@@ -53,7 +79,11 @@
       "transmission": { "type": "number", "min": 0, "max": 1, "doc": "How much light goes through like through glass." },
       "ior": { "type": "number", "min": 1, "max": 3, "doc": "Index of refraction." },
       "depth": { "type": "number", "min": 0, "max": "maxRenderExtent", "optional": true, "doc": "Of glass: how far light has gone through it when it has the colour (metres). Absent or 0: light has it after one body, however thick." },
-      "opacity": { "type": "number", "min": 0, "max": 1, "doc": "Below 1 the surface is partly not there (a body made see-through that is not glass)." } } },
+      "opacity": { "type": "number", "min": 0, "max": 1, "doc": "Below 1 the surface is partly not there (a body made see-through that is not glass)." },
+      "fades": { "type": "boolean", "optional": true, "doc": "true: the opacity of the instance counts too. Said only where it is needed: such a surface takes longer to calculate." },
+      "surface": { "ref": "RenderSurface", "optional": true },
+      "coat": { "ref": "RenderCoat", "optional": true },
+      "glow": { "ref": "RenderRadiance", "optional": true, "doc": "Light the surface gives off by itself." } } },
     "RenderColor": { "doc": "Linear colour of a surface.", "fields": {
       "r": { "type": "number", "min": 0, "max": 1 }, "g": { "type": "number", "min": 0, "max": 1 }, "b": { "type": "number", "min": 0, "max": 1 } } },
     "RenderRadiance": { "doc": "Linear light; 1 is as bright as a white sheet in even daylight.", "fields": {
@@ -67,10 +97,28 @@
       "width": { "type": "number", "min": 1e-9, "max": "maxRenderExtent" },
       "height": { "type": "number", "min": 1e-9, "max": "maxRenderExtent" },
       "radiance": { "ref": "RenderRadiance", "doc": "Of its surface." } } },
-    "RenderLight": { "doc": "The light of the scene: an even sky and lamps. There is no picture of surroundings.", "fields": {
+    "RenderIntensity": { "doc": "Linear light in one direction: the brightness of a surface times its area as seen from there, in square metres.", "fields": {
+      "r": { "type": "number", "min": 0, "max": 1e13 }, "g": { "type": "number", "min": 0, "max": 1e13 }, "b": { "type": "number", "min": 0, "max": 1e13 } } },
+    "RenderOwnLamp": { "doc": "A lamp the user put into the scene. The camera never sees it, neither straight nor through glass. ball: shines in all directions; spot: a ball that shines in a cone; area: a flat rectangle like RenderLamp. What has a direction shines along -cross(right, up).", "fields": {
+      "kind": { "type": "string", "enum": ["ball", "spot", "area"] },
+      "center": { "ref": "RenderVec3" },
+      "right": { "ref": "RenderVec3", "doc": "Unit vector along its width." },
+      "up": { "ref": "RenderVec3", "doc": "Unit vector along its height, square to right." },
+      "width": { "type": "number", "min": 1e-9, "max": "maxRenderExtent", "doc": "Of a ball or a spot: its diameter." },
+      "height": { "type": "number", "min": 1e-9, "max": "maxRenderExtent", "doc": "As width for a ball or a spot." },
+      "angle": { "type": "number", "min": 0.001, "max": 3.141, "optional": true, "doc": "Whole angle of the cone of a spot in radians. Towards its edge the light fades." },
+      "intensity": { "ref": "RenderIntensity", "doc": "Straight ahead; of a ball in every direction." } } },
+    "RenderSurroundings": { "doc": "A decoded picture of everything around the scene, 360 degrees wide and 180 high (equirectangular): raw pixels, the uppermost row first, without gaps. Never a file and never a path. It gives light and is seen behind the bodies, in an orthographic view as a perspective camera with the angle fovY would see it.", "fields": {
+      "width": { "type": "integer", "min": 2, "max": "maxRenderSurroundingsWidth" },
+      "height": { "type": "integer", "min": 1, "max": "maxRenderSurroundingsWidth" },
+      "pixels": { "buffer": true, "doc": "4 bytes per pixel: red, green, blue and the exponent they share. The light is byte * 2^(exponent - 136); exponent 0: none. No exponent above maxRenderSurroundingsExponent." },
+      "rotation": { "type": "number", "min": -360, "max": 360, "doc": "Degrees the picture is turned about the vertical, counter-clockwise seen from above. 0: its middle lies towards +Y, its right half towards +X." },
+      "strength": { "type": "number", "min": 0, "max": 1000, "doc": "Factor on its light." } } },
+    "RenderLight": { "doc": "The light of the scene: an even sky and lamps, or a picture of the surroundings instead of the sky.", "fields": {
       "zenith": { "ref": "RenderRadiance", "doc": "The sky straight above." },
       "horizon": { "ref": "RenderRadiance", "doc": "The sky at the horizon and below. In between it goes evenly with the sine of the height." },
       "lamps": { "array": { "ref": "RenderLamp" }, "maxItems": "maxRenderLamps" },
+      "surroundings": { "ref": "RenderSurroundings", "optional": true, "doc": "Gives the light of the sky; zenith, horizon, the background of the ground and its colour count for nothing, and the ground only keeps the shadow of the bodies. Absent: none." },
       "exposure": { "type": "number", "min": 0.001, "max": 1000, "doc": "Factor on all light before it becomes a picture." } } },
     "RenderGround": { "doc": "The level ground under the bodies.", "fields": {
       "z": { "type": "number", "min": "-maxRenderExtent", "max": "maxRenderExtent" },
@@ -102,9 +150,12 @@
       "meshes": { "array": { "ref": "RenderMesh" }, "minItems": 1, "maxItems": "maxRenderMeshes" },
       "instances": { "array": { "ref": "RenderInstance" }, "minItems": 1, "maxItems": "maxRenderInstances" },
       "looks": { "array": { "ref": "RenderLook" }, "minItems": 1, "maxItems": "maxRenderLooks" },
+      "textures": { "array": { "ref": "RenderTexture" }, "maxItems": "maxRenderTextures", "doc": "What the surfaces of the looks name; each picture once." },
       "light": { "ref": "RenderLight" },
       "ground": { "ref": "RenderGround" },
-      "camera": { "ref": "RenderCamera" } } },
+      "camera": { "ref": "RenderCamera" },
+      "lamps": { "array": { "ref": "RenderOwnLamp" }, "maxItems": "maxRenderOwnLamps", "optional": true, "doc": "The lamps of the user. Absent: none." },
+      "radius": { "type": "number", "min": 1e-9, "max": "maxRenderExtent", "optional": true, "doc": "Of the ball about the middle in which the bodies stay in every picture, in metres; what the ground fades by. Absent: that of the instances. Given for a film, so that nothing of the surroundings changes from picture to picture." } } },
     "render": { "doc": "Calculates a picture of the scene. One at a time. Answers: progress and preview while it runs, then exactly one of result, cancelled and error.", "fields": {
       "job": { "type": "integer", "min": 1, "max": "maxRenderId" },
       "scene": { "type": "integer", "min": 1, "max": "maxRenderId", "doc": "The scene that is meant; another one is an error." },
@@ -113,7 +164,11 @@
       "noiseThreshold": { "type": "number", "min": 0, "max": 1, "doc": "A pixel is done when its noise is below this; 0: every pixel gets all samples." },
       "seconds": { "type": "number", "min": 0, "max": "maxRenderSeconds", "doc": "Time limit; what is there then is the result. 0: none." },
       "denoise": { "type": "boolean" },
-      "device": { "type": "string", "maxLength": 200, "optional": true, "doc": "RenderDevice.id. Absent: the best usable one." } } },
+      "device": { "type": "string", "maxLength": 200, "optional": true, "doc": "RenderDevice.id. Absent: the best usable one." },
+      "seed": { "type": "integer", "min": 0, "max": "maxRenderId", "optional": true, "doc": "Which noise the picture gets. The same numbers give the same picture. Absent: 0." },
+      "instances": { "array": { "ref": "RenderInstance" }, "maxItems": "maxRenderInstances", "optional": true, "doc": "Where the meshes stand in this picture, in place of the instances of the scene; the scene stays as it is. May be empty." },
+      "camera": { "ref": "RenderCamera", "optional": true, "doc": "The camera of this picture in place of the one of the scene." },
+      "lamps": { "array": { "ref": "RenderOwnLamp" }, "maxItems": "maxRenderOwnLamps", "optional": true, "doc": "The lamps of the user in this picture, in place of those of the scene. May be empty." } } },
     "cancel": { "doc": "Stops the picture. Answer: cancelled with the last whole picture, or the result when it was done already. A job that is not running is ignored.", "fields": {
       "job": { "type": "integer", "min": 1, "max": "maxRenderId" } } },
     "ping": { "doc": "Answered at once with pong, also while a picture is calculated.", "fields": {
@@ -124,6 +179,7 @@
       "protocolVersion": { "type": "integer", "min": 1, "max": 1000000 },
       "program": { "type": "string", "enum": ["cycles", "stand-in"], "doc": "What calculates. stand-in: the simple one for tests and development, which an installed program refuses." },
       "version": { "type": "string", "maxLength": 200 },
+      "revision": { "type": "string", "maxLength": 64, "doc": "Of everything a picture depends on inside the program. Two programs with the same program, version and revision calculate the same picture from the same scene." },
       "devices": { "array": { "ref": "RenderDevice" }, "maxItems": "maxRenderDevices" } } },
     "sceneReady": { "doc": "The scene is taken over.", "fields": {
       "scene": { "type": "integer", "min": 1, "max": "maxRenderId" } } },

@@ -10,6 +10,7 @@
 #include "features/hole_ops.hpp"
 #include "features/kind_stub.hpp"
 #include "features/sketch.hpp"
+#include "features/thread_copies.hpp"
 #include "features/thread_ops.hpp"
 #include "model/document.hpp"
 #include "model/geometry.hpp"
@@ -18,6 +19,7 @@
 
 #include <TopoDS.hxx>
 
+#include <algorithm>
 #include <cmath>
 #include <memory>
 #include <set>
@@ -331,45 +333,56 @@ public:
         data->operation = "cut";
         data->tool = std::move(tools.front());
         for (std::size_t i = 1; i < tools.size(); ++i) data->moreTools.push_back(std::move(tools[i]));
+        if (f.thread) out.status.threads = threadsOf(f, sites, out.bodies.front().second, ctx.cancelled(), data->threads);
         out.data = std::move(data);
-        if (f.thread) out.status.threads = threadsOf(f, sites, out.bodies.front().second, ctx.cancelled());
         return out;
     }
 
 private:
     // Where the cosmetic thread of each hole lies (StepStatus.threads, in the order of the holes), for the view that draws it: on the wall
     // <step>:hole:<point>:wall of the finished body, an inner thread from the mouth of the hole into it, over thread.length or the whole
-    // wall. A wall that is not one cylinder any more (cut in pieces by another hole of the step) gets no thread drawn; the hole stays built.
-    static std::vector<protocol::ThreadGeometry> threadsOf(const protocol::HoleFeature& f, const Sites& sites, const model::BodyShape& body, const CancelCheck& cancelled) {
+    // wall. A wall in pieces, because the hole goes through something open, has one thread from the first piece to the last, by the name the pieces
+    // have in common: a tap goes through all of them. onFaces: the same for the steps that copy the holes.
+    static std::vector<protocol::ThreadGeometry> threadsOf(const protocol::HoleFeature& f, const Sites& sites, const model::BodyShape& body, const CancelCheck& cancelled,
+                                                           std::vector<FaceThread>& onFaces) {
         std::vector<protocol::ThreadGeometry> out;
         const naming::NameIndex faces(body.faces);
         for (const hole::Site& site : sites.sites) {
             const std::string wall = f.id + ":hole:" + site.name + ":wall";
-            const naming::Resolution found = faces.resolve(wall, naming::RefUse::Single);
-            const model::Named* named = found.part();
-            if (!named) continue;
-            const TopoDS_Face face = model::detail::faceInSolid(body, *named);
+            const naming::Resolution found = faces.resolve(wall, naming::RefUse::Set);
+            if (!found.found() || found.parts.empty()) continue;
+            const bool pieces = found.parts.size() > 1;
+            // Faces that took the wall up (another one went on in it) are no pieces of it: which part of them is the hole is not known.
+            if (pieces && !std::all_of(found.parts.begin(), found.parts.end(), [&](const model::Named* n) { return naming::isPieceOf(n->name, wall); })) continue;
+            const TopoDS_Face face = model::detail::faceInSolid(body, *found.parts.front());
+            std::vector<thread::CylinderFace> cylinders;
+            for (const model::Named* n : found.parts)
+                if (const auto c = thread::cylinderFace(model::detail::faceInSolid(body, *n))) cylinders.push_back(*c);
+            if (cylinders.size() != found.parts.size()) continue;
+            const thread::CylinderFace cylinder = thread::spanOf(cylinders);
             thread::ThreadInput in;
             in.what = "Hole " + f.id;
             in.step = f.id;
             in.body = f.body;
             in.face = wall;
-            in.found = named->name;
+            in.found = pieces ? wall : found.parts.front()->name;
             in.pitch = f.thread->pitch.value;
+            if (f.thread->diameter) in.diameter = f.thread->diameter->value;
             in.internal = true;
             in.cancelled = cancelled;
             if (f.thread->length) {
                 // The thread starts at the mouth: the end of the wall nearer the entry of the hole.
-                const std::optional<thread::CylinderFace> cylinder = thread::cylinderFace(face);
-                if (!cylinder) continue;
-                const double startDepth = gp_Vec(site.origin, cylinder->start).Dot(gp_Vec(site.direction));
-                const gp_Pnt otherEnd = cylinder->start.Translated(gp_Vec(cylinder->direction) * cylinder->length);
+                const double startDepth = gp_Vec(site.origin, cylinder.start).Dot(gp_Vec(site.direction));
+                const gp_Pnt otherEnd = cylinder.start.Translated(gp_Vec(cylinder.direction) * cylinder.length);
                 in.full = false;
                 in.length = f.thread->length->value;
                 in.reversed = gp_Vec(site.origin, otherEnd).Dot(gp_Vec(site.direction)) < startDepth;
             }
-            thread::ThreadOutcome placed = thread::placeThread(face, in);
-            if (placed.geometry) out.push_back(std::move(*placed.geometry));
+            thread::ThreadOutcome placed = thread::placeOn(cylinder, in);
+            if (!placed.geometry) continue;
+            const std::optional<double> length = f.thread->length ? std::optional<double>(f.thread->length->value) : std::nullopt;
+            onFaces.push_back(thread::faceThreadOf(wall, face, *placed.geometry, length));
+            out.push_back(std::move(*placed.geometry));
         }
         return out;
     }

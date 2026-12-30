@@ -1,4 +1,4 @@
-// German texts of the workspaces (design, animation and render): the button at the start of the toolbar and its menu, the locks, the animation's
+// German texts of the workspaces (design, animation, render and drawing): the button at the start of the toolbar and its menu, the locks, the animation's
 // tab, timeline and keys; put into main.* of the catalogue (core.ts). English has to match this shape exactly.
 const texts = {
   workspace: {
@@ -10,6 +10,8 @@ const texts = {
     animationHint: "Teile in Bewegung zeigen",
     render: "Rendern",
     renderHint: "Ein Bild wie ein Foto machen",
+    drawing: "Zeichnung",
+    drawingHint: "Ein Blatt mit Maßen zum Weitergeben",
     // Why something cannot be done in the animation workspace: tooltips, menu entries, the status line.
     locked: "Geht in der Konstruktion",
     // Why the workspace cannot be changed now.

@@ -75,6 +75,10 @@
   max-width: var(--hc-tip-max, 260px);
   transform: translate(var(--hc-tip-tx, 0), var(--hc-tip-ty, 0));
 }
+.hc-tip[data-fixed]:not([data-placed])::after {
+  opacity: 0;
+  transition: none;
+}
 /* A tooltip box that holds a Tip of its own shows only the inner one while the pointer is over it. */
 .hc-tipbox:has(.hc-tip:hover)::after {
   opacity: 0;

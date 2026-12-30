@@ -1,0 +1,77 @@
+{
+  "$comment": "The commands behind the drawings of the document: the lines of views and sections, where the references of dimensions lie, what of a body can be measured, which bodies are equal, where a body is seen, and how thick it is at a place. Their answers are in protocol/engine-protocol.json (types and messages). A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "commands": {
+    "drawing.views": {
+      "doc": "The lines of bodies of the last model.sync in parallel projection, with every edge cut where another face hides it. Calculated from the exact faces and edges, never from the display mesh. Each view says whether its lines can be relied on (DrawingViewResult.trust); a body that cannot be drawn is left out and named there, never silently.",
+      "fields": {
+        "bodies": { "type": "array", "items": { "type": "string" }, "doc": "Ids of bodies, not empty and at most maxDrawingFaces; once each unless at is given (otherwise bad_message). A body the last model.sync did not build and a mesh body are left out (DrawingLeftOut)." },
+        "at": { "type": "array", "items": { "ref": "OccurrencePlace" }, "optional": true, "doc": "Where each entry of bodies lies, as in inspect.interference. Absent: every body lies where it was built." },
+        "views": { "type": "array", "items": { "ref": "DrawingViewRequest" }, "doc": "From 1 to maxDrawingViews (otherwise bad_message)." },
+        "timeLimitMs": { "type": "integer", "minimum": 1, "maximum": "maxDrawingMs", "optional": true, "doc": "How long one view may take. It is looked at between two faces, so a single hard face can take longer. Absent: maxDrawingMs." }
+      },
+      "reply": "drawingViewsResult"
+    },
+    "drawing.anchors": {
+      "doc": "Where the references of dimensions lie on the bodies of the last model.sync, exactly and in the coordinates after at. A reference is found by its name only (the rules of a single reference of a step); one that is not found is answered as lost or split and never replaced by something alike.",
+      "fields": {
+        "bodies": { "type": "array", "items": { "type": "string" }, "doc": "Ids of bodies the anchors name by their place in this list; at most maxDrawingFaces (otherwise bad_message). A body the last model.sync did not build is no error: what names it is answered as notBuilt." },
+        "at": { "type": "array", "items": { "ref": "OccurrencePlace" }, "optional": true, "doc": "As in drawing.views." },
+        "anchors": { "type": "array", "items": { "ref": "DrawingAnchorRequest" }, "doc": "At most maxDrawingAnchors (otherwise bad_message)." }
+      },
+      "reply": "drawingAnchorsResult"
+    },
+    "drawing.facts": {
+      "doc": "What of one body can be measured for automatic dimensions, read from its faces and not from the steps, so it works for imported bodies too: its size, the flat faces across each axis, the openings of flat faces, round holes and pins, rounded corners, and the faces none of this explains. In the coordinates of the body.",
+      "fields": {
+        "body": { "type": "string", "doc": "Id of a body the last model.sync built (otherwise unknown_body), no mesh body (otherwise unsuitable_body)." }
+      },
+      "reply": "drawingFactsResult"
+    },
+    "drawing.section": {
+      "doc": "The lines of bodies of the last model.sync as drawing.views gives them, after everything in front of a stepped cut has been taken away, with the borders of the cut faces. A copy of each body the cut meets is cut for this answer and thrown away with it; the bodies of the model are not changed.",
+      "fields": {
+        "bodies": { "type": "array", "items": { "type": "string" }, "doc": "As in drawing.views." },
+        "at": { "type": "array", "items": { "ref": "OccurrencePlace" }, "optional": true, "doc": "As in drawing.views." },
+        "view": { "ref": "DrawingViewRequest", "doc": "How the section is looked at, across the cut." },
+        "along": { "ref": "Vec3", "doc": "Which way the cut runs: the direction the ranges of legs are counted in. Across towards; not the zero vector (bad_message otherwise). It has no meaning with pockets." },
+        "legs": { "type": "array", "items": { "ref": "DrawingSectionLeg" }, "doc": "From 1 to maxDrawingCutLegs, and none with pockets (otherwise bad_message)." },
+        "pockets": { "type": "array", "items": { "ref": "DrawingPocket" }, "optional": true, "doc": "The bodies are opened at these places only, instead of being cut right through: from 1 to maxDrawingBrokenOuts, no two of which overlap or touch (otherwise bad_message). What legs says of a body in front of the cut does not apply: it is only opened. Absent: legs says where the cut runs." },
+        "whole": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "optional": true, "doc": "The bodies that are not cut, by their place in the list bodies; one beyond it or named twice is bad_message. One that lies wholly in front of the cut is taken away all the same, but not with pockets. Absent: every body is cut." },
+        "timeLimitMs": { "type": "integer", "minimum": 1, "maximum": "maxDrawingMs", "optional": true, "doc": "As in drawing.views; it is looked at between two bodies and two faces." }
+      },
+      "reply": "drawingSectionResult"
+    },
+    "drawing.parts": {
+      "doc": "Which of the bodies are equal, and the true size of each, for a parts list. Read from the exact shapes, wherever they lie and however they are turned.",
+      "fields": {
+        "bodies": { "type": "array", "items": { "type": "string" }, "doc": "Ids of bodies, each once, not empty and at most maxDrawingPartBodies (otherwise bad_message). A body the last model.sync did not build and a mesh body are not in the answer." }
+      },
+      "reply": "drawingPartsResult"
+    },
+    "drawing.spots": {
+      "doc": "Where bodies are seen in a view, for the lines from the numbers of a parts list. Each place is proved with exact rays against every body of the list.",
+      "fields": {
+        "bodies": { "type": "array", "items": { "type": "string" }, "doc": "As in drawing.views: everything that can hide something." },
+        "at": { "type": "array", "items": { "ref": "OccurrencePlace" }, "optional": true, "doc": "As in drawing.views." },
+        "towards": { "ref": "Vec3", "doc": "As in DrawingViewRequest." },
+        "up": { "ref": "Vec3", "doc": "As in DrawingViewRequest." },
+        "of": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "doc": "The bodies asked for, by their place in the list bodies; at most maxDrawingBalloons, one beyond the list is bad_message." }
+      },
+      "reply": "drawingSpotsResult"
+    },
+    "drawing.thickness": {
+      "doc": "How thick a body of the last model.sync is at one place of a flat face the view shows without slant: a straight line goes from that place along the view into the material, and the first face it leaves the material through is the other side. Read from the exact faces, never from the display mesh, and never answered with a face beside the line; where a border is too near to tell, that is the answer.",
+      "fields": {
+        "bodies": { "type": "array", "items": { "type": "string" }, "doc": "As in drawing.anchors; one body is enough, as the others do not matter." },
+        "at": { "type": "array", "items": { "ref": "OccurrencePlace" }, "optional": true, "doc": "As in drawing.views." },
+        "entry": { "type": "integer", "minimum": 0, "doc": "The body, by its place in the list bodies; one beyond it is bad_message." },
+        "face": { "type": "string", "doc": "The name of the face, found by the rules of a single reference of a step. It may look towards the eye or away from it." },
+        "towards": { "ref": "Vec3", "doc": "As in DrawingViewRequest." },
+        "up": { "ref": "Vec3", "doc": "As in DrawingViewRequest." },
+        "u": { "type": "number", "doc": "The place in the view, in mm of the model as in DrawingViewRequest." },
+        "v": { "type": "number" }
+      },
+      "reply": "drawingThicknessResult"
+    }
+  }
+}

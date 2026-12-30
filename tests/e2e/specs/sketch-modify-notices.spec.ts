@@ -202,6 +202,14 @@ for (const lang of ["de", "en"] as const satisfies readonly Lang[]) {
     const stepId = await page.evaluate(() => (window as unknown as { __halfcube: { model: { document: { getSnapshot(): { timeline: { id: string }[] } } } } }).__halfcube.model.document.getSnapshot().timeline[0]!.id);
     await command(page, "timeline.rename", { step: stepId, name });
     await expect(page.getByTestId("status-editing")).toHaveAttribute("title", new RegExp(name));
+    const places = () =>
+      page.evaluate(() =>
+        ["status-left", "status-editing", "status-view", "status-selection"].map((id) => {
+          const { left, right, top, bottom } = document.querySelector(`[data-testid=${id}]`)!.getBoundingClientRect();
+          return { left, right, top, bottom };
+        }),
+      );
+    const before = await places();
     // A key without a saved view says so in the message column, while the long name is in its place.
     await page.keyboard.press("7");
     const message = page.getByTestId("status-message");
@@ -209,9 +217,14 @@ for (const lang of ["de", "en"] as const satisfies readonly Lang[]) {
     await expect(message).toBeVisible();
     const box = await message.boundingBox();
     expect(box?.width ?? 0, "the message keeps its minimum width and is not squeezed to nothing").toBeGreaterThanOrEqual(150);
-    const editing = await page.getByTestId("status-editing").boundingBox();
-    const bar = await page.getByTestId("status-bar").boundingBox();
-    expect((editing?.width ?? 0) / (bar?.width ?? 1), "a name takes at most 30 % of the bar").toBeLessThanOrEqual(0.301);
+    expect(await places(), "the message moves nothing").toEqual(before);
+    // The name takes only room that is free: whatever stands on its line comes after it, and everything stays inside the left side.
+    const [side, editing, ...others] = before;
+    for (const other of others) {
+      const sameLine = other.top < editing!.bottom && other.bottom > editing!.top;
+      if (sameLine) expect(other.left, "the name covers nothing beside it").toBeGreaterThanOrEqual(editing!.right);
+      expect(other.right, "nothing is pushed out of the left side").toBeLessThanOrEqual(side!.right + 0.5);
+    }
     await expectNoHorizontalOverflow(page, `status line with message ${lang}`);
     await expect(page.getByTestId("status-unit")).toBeVisible();
     await expect(page.getByTestId("version")).toBeVisible();

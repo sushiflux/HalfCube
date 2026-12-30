@@ -5,13 +5,14 @@ import { basename, join } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, fileMenu, openMain, saveAs, test, type FilesHarness } from "../support/files.ts";
 import { importDialog, openImport, runImport } from "../support/import.ts";
-import { bodiesBuilt } from "../support/inspect.ts";
+import { bodiesBuilt, boxOn } from "../support/inspect.ts";
 import { sizeWindow } from "../support/electron-app.ts";
 import { expectNotTruncated } from "../support/layout.ts";
-import { documentOf, run } from "../support/materials.ts";
+import { documentOf, run, undoByKey } from "../support/materials.ts";
 import { repoRoot } from "../support/paths.ts";
 import { colourDistance, decodePng, pixelAt, type Image } from "../support/png.ts";
 import { projectEntryBytes } from "../support/project-file.ts";
+import { namesAt } from "../support/shelf.ts";
 
 const SHOTS = "_build/screens/linked-part";
 /** A round side table: 4 bodies, 19 steps, the parameters Durchmesser and Höhe. */
@@ -395,5 +396,102 @@ for (const value of ["light", "dark"] as const) {
     expect(await window_.boundingBox()).toEqual(before);
     await expect(page.getByTestId("take-over-accept")).toBeInViewport();
     await shot("14-long-list");
+  });
+}
+
+/** The words of the two rows about lamps, as the list of a new state shows them. */
+const LAMP_ROWS = {
+  de: { seat: "Leuchte „Oben“ verliert ihre Stelle", target: "Leuchte „Zielt“ verliert ihr Ziel", gone: "Ihre Fläche fehlt" },
+  en: { seat: "Light “Oben” loses its place", target: "Light “Zielt” loses its target", gone: "Its face is gone" },
+} as const;
+
+for (const lang of ["de", "en"] as const) {
+  test(`lamps that lose their place or their target are named by a newer state (${lang})`, async ({ app, files }) => {
+    test.setTimeout(300_000);
+    const { page } = app;
+    mkdirSync(SHOTS, { recursive: true });
+    await openMain(app, lang);
+    await sizeWindow(app.electron, page, 1440, 900);
+
+    // A part of its own: a base with a raised block joined to it, and a post beside them.
+    await page.evaluate(
+      (timeline) =>
+        (window as unknown as { __halfcube: { model: { document: { commit(next: (now: { components: object[] }) => object): void } } } }).__halfcube.model.document.commit((now) => ({
+          ...now,
+          nextId: 1000,
+          timeline,
+          components: now.components.map((c) => ({ ...c, bodies: [{ id: "b1", name: "Sockel", createdBy: "f1", visible: true }, { id: "b2", name: "Pfosten", createdBy: "f3", visible: true }] })),
+        })),
+      [boxOn("f1", "Base", [0, 0], [400, 200, 50], { body: "b1" }), boxOn("f2", "Block", [100, 0], [80, 80, 150], { body: "b1", operation: "join" }), boxOn("f3", "Post", [400, 0], [60, 60, 200], { body: "b2" })],
+    );
+    await bodiesBuilt(page, 2);
+    const part = files.path("Gestell.hcube");
+    const host = files.path("Zimmer.hcube");
+    await saveAs(page, files, part);
+    await fileMenu(page, "new");
+    await bodiesBuilt(page, 0);
+    await openImport(page, files, part);
+    await page.getByTestId("import-target-linked").click();
+    await runImport(page);
+    await bodiesBuilt(page, 2);
+
+    const doc = await documentOf(page);
+    const component = (doc as unknown as { links: { component: string }[] }).links[0]!.component;
+    const bodyNamed = (name: string): string => doc.components.flatMap((c) => c.bodies).find((b) => b.name === name)!.id;
+    const base = bodyNamed("Sockel");
+    const onBase = async (x: number, z: number) => ({ body: base, face: (await namesAt(page, base, [x, 0, z])).face, point: { x, y: 0, z } });
+    await run(page, "lamp.create", { kind: "bulb", name: "Oben", seat: await onBase(100, 150), lift: 40 });
+    await run(page, "lamp.create", { kind: "bulb", name: "Bleibt", seat: await onBase(-150, 50), lift: 40 });
+    await run(page, "lamp.create", { kind: "spot", name: "Zielt", seat: await onBase(-60, 50), target: { body: bodyNamed("Pfosten"), point: { x: 400, y: 0, z: 200 } } });
+    await saveAs(page, files, host);
+
+    /** What the list of lights says about the three: what each has lost ("" nothing). */
+    const lost = async (expected: [string, string, string]): Promise<void> => {
+      await page.getByTestId("workspace-button").click();
+      await page.getByTestId("workspace-render").click();
+      const rows = page.getByTestId("lights-list").getByRole("listitem");
+      await expect(rows).toHaveCount(3);
+      for (const [i, name] of ["Oben", "Bleibt", "Zielt"].entries()) await expect(rows.filter({ hasText: name })).toHaveAttribute("data-missing", expected[i]!);
+      if (expected[0] !== "") await expect(rows.filter({ hasText: "Oben" })).toContainText(LAMP_ROWS[lang].gone);
+      await page.screenshot({ path: `${SHOTS}/16-lamps-list-${lang}-${expected[0] || "whole"}.png` });
+      await page.getByTestId("workspace-button").click();
+      await page.getByTestId("workspace-design").click();
+    };
+    await lost(["", "", ""]);
+
+    // The new state of the file has neither the block nor the post.
+    await openProject(page, files, part, 2);
+    await run(page, "timeline.delete", { steps: ["f2", "f3"] });
+    await bodiesBuilt(page, 1);
+    await page.keyboard.press("Control+s");
+    await expect(page.getByTestId("document-tab")).toHaveAttribute("data-unsaved", "false");
+    await openProject(page, files, host, 2);
+    await expect(page.getByTestId(`tree-linked-component:${component}`)).toHaveAttribute("data-linked-state", "newer", { timeout: 20_000 });
+    await page.getByTestId(`tree-row-component:${component}`).click({ button: "right" });
+    await page.getByTestId("component-menu-takeOver").click();
+    await expect(page.getByTestId("take-over-accept")).toBeVisible({ timeout: 60_000 });
+
+    const seatRow = page.getByTestId("linked-row-lampSeat");
+    const targetRow = page.getByTestId("linked-row-lampTarget");
+    await expect(seatRow).toContainText(LAMP_ROWS[lang].seat);
+    await expect(targetRow).toContainText(LAMP_ROWS[lang].target);
+    await expect(page.getByTestId("take-over-window")).not.toContainText("Bleibt");
+    for (const width of [1440, 960]) {
+      await sizeWindow(app.electron, page, width, 900);
+      await expectNotTruncated(seatRow, "linked-row-lampSeat");
+      await expectNotTruncated(targetRow, "linked-row-lampTarget");
+      // Windows and dialogs fade in: the picture is taken when they stand.
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: `${SHOTS}/15-lamps-${lang}-${width}.png` });
+    }
+    await sizeWindow(app.electron, page, 1440, 900);
+    await page.getByTestId("take-over-accept").click();
+    await expect(page.getByTestId("take-over-window")).toHaveCount(0);
+    await bodiesBuilt(page, 1);
+    await lost(["face", "", ""]);
+
+    await undoByKey(page);
+    await bodiesBuilt(page, 2);
+    await lost(["", "", ""]);
   });
 }

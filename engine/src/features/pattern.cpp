@@ -11,6 +11,7 @@
 #include "features/kind_stub.hpp"
 #include "features/pattern_ops.hpp"
 #include "features/replicate.hpp"
+#include "features/thread_copies.hpp"
 
 #include <Standard_Failure.hxx>
 #include <TopoDS_Shape.hxx>
@@ -33,6 +34,7 @@ namespace {
 struct PatternResolved final : Resolved {
     std::optional<ResolvedGeom> direction1, direction2, axis;
     std::optional<ResolvedChain> path;
+    thread::ThreadsBefore threads;
 };
 
 // The smallest size of a copy in percent of the source (decided 2026-12-03: below 1 % is an error of the field, never clamped).
@@ -223,6 +225,7 @@ public:
         k.text += "\nprogression " + orDash(f.sizeStart) + " " + orDash(f.sizeEnd) + " " + orDash(f.spacingEnd) + " " + orDash(f.radiusStart) + " " + orDash(f.radiusEnd);
         k.text += "\n" + f.id + "\n" + bodyOperationKey(bodyOperationOf(f), ctx);
         if (f.operation == "newBody") k.text += "\nbodies " + joined(createdBodies(bodyOperationOf(f), ctx, f.id));
+        k.reportOnly = resolved->threads.key();
         k.resolved = std::move(resolved);
         return k;
     }
@@ -370,6 +373,9 @@ public:
         StepOutcome out = applyReplicas(std::move(replicas), sources->sources.size(), places, op, ctx, {f.id, what, "the copies"}, detached);
         if (circular && centre && (out.status.state == "ok" || out.status.state == "warning"))
             out.status.sourceRadius = radialPlaceOf(*refs.axis->axis, *centre).distance;
+        std::vector<std::string> words;
+        for (const ReplicaPlace& p : places) words.push_back(p.word);
+        thread::reportCopies(out, refs.threads, words, ctx);
         return out;
     }
 
@@ -381,6 +387,7 @@ private:
         if (f.direction2) r.direction2 = resolveGeom(*f.direction2, GeomWant::Axis, ctx, {what, f.id, "direction2"});
         if (f.axis) r.axis = resolveGeom(*f.axis, GeomWant::Axis, ctx, {what, f.id, "axis"});
         if (f.path) r.path = resolveChain(*f.path, ctx, {what, f.id, "path"});
+        r.threads = thread::threadsBefore(f.source, f.objects, thread::targetsOf(f), ctx);
         return r;
     }
 };

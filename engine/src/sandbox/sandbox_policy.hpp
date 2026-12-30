@@ -70,6 +70,8 @@ struct LaunchOptions {
      * runs. Only the installed program passes --installed, so its uninstall never deletes a profile a test run is using.
      */
     bool installed = false;
+    /** The AppContainer profile to use in place of containerName(installed, program); for the unit tests only, never an argument. */
+    std::string container;
 };
 
 struct ParseResult {

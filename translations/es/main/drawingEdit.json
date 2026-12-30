@@ -1,0 +1,247 @@
+{
+  "$same": [
+    "main.drawingEdit.field.material"
+  ],
+  "main": {
+    "drawingEdit": {
+      "groupMarks": "Signos",
+      "layer": "Editar la hoja",
+      "draft": "Colocar la cota: muévela con las flechas y fíjala con Intro",
+      "name": {
+        "dimension": "Cota {value}",
+        "note": "Nota",
+        "noteText": "Nota «{text}»"
+      },
+      "field": {
+        "title": "Título",
+        "material": "Material",
+        "edges": "Cantos",
+        "tolerance": "Tolerancia",
+        "name": "Nombre",
+        "date": "Fecha",
+        "change": "Cambiar {name}"
+      },
+      "edge": {
+        "straight": "Canto recto {number}, {view}",
+        "circle": "Círculo {number}, {view}",
+        "arc": "Arco {number}, {view}",
+        "outline": "Contorno {number}, {view}",
+        "cut": "Canto de corte {number}, {view}",
+        "other": "Canto {number}, {view}"
+      },
+      "tool": {
+        "views": {
+          "label": "Vistas",
+          "tip": "Vistas de la hoja",
+          "note": "Sin la marca, la vista no está en la hoja. Sus cotas se conservan."
+        },
+        "section": {
+          "label": "Sección",
+          "tip": "Sección: traza una línea a través de una vista"
+        },
+        "detail": {
+          "label": "Detalle",
+          "tip": "Detalle: mostrar una zona ampliada"
+        },
+        "dimension": {
+          "label": "Cota",
+          "tip": "Poner una cota: haz clic en uno o dos cantos"
+        },
+        "parts": {
+          "label": "Lista de piezas",
+          "tip": "Lista de piezas: lo que hay que cortar"
+        },
+        "sight": {
+          "label": "Canto visto",
+          "tip": "Marcar los cantos que luego se ven"
+        },
+        "grain": {
+          "label": "Veta",
+          "tip": "Mostrar la dirección de la veta"
+        },
+        "note": {
+          "label": "Nota",
+          "tip": "Escribir una línea sobre el cajetín"
+        }
+      },
+      "hint": {
+        "first": "Haz clic en el primer canto",
+        "second": "Haz clic en el segundo canto",
+        "placeOrSecond": "Haz clic donde va la cota, o en un segundo canto",
+        "place": "Haz clic donde va la cota",
+        "sight": "Haz clic en los cantos que luego se ven",
+        "reattachOne": "Haz clic en el canto nuevo",
+        "reattachFirst": "Haz clic en el primer canto nuevo",
+        "escape": "Esc: cancelar"
+      },
+      "draftChoice": {
+        "label": "Qué indica la cota",
+        "length": "Longitud {value}",
+        "chamfer": "Chaflán {value}",
+        "chamferOff": "Chaflán"
+      },
+      "bar": {
+        "label": "Cambiar lo seleccionado",
+        "delete": "Eliminar",
+        "remove": "Quitar",
+        "shaded": "Sombreado",
+        "hidden": "Cantos ocultos",
+        "smooth": "Cantos suaves",
+        "turn": "Girar",
+        "lost": "El canto ya no existe",
+        "notShown": "Esta vista ya no muestra ese punto",
+        "comesBack": "La cota vuelve en cuanto la vista muestre de nuevo el punto.",
+        "notShownNote": "Cota {value}, la vista ya no muestra el punto",
+        "reattach": "Volver a enlazar",
+        "was": "antes {value}",
+        "confirm": "Así está bien",
+        "before": "Texto delante",
+        "after": "Texto detrás",
+        "bracket": "Entre paréntesis",
+        "more": "Más opciones"
+      },
+      "section": {
+        "hint": {
+          "start": "Haz clic en el inicio de la línea de corte, junto a una vista o sobre ella",
+          "end": "Haz clic en el final de la línea",
+          "more": "Más puntos, o doble clic para terminar la línea",
+          "corner": "Haz clic donde la línea cambia de dirección",
+          "bendEnd": "Haz clic en el final de la línea tras el ángulo",
+          "placeSection": "Haz clic donde va la sección",
+          "centre": "Haz clic en el centro de la zona en una vista",
+          "radius": "Haz clic cuando el círculo sea lo bastante grande",
+          "placeDetail": "Haz clic donde va el detalle",
+          "step": "Haz clic en la línea donde va el quiebro",
+          "stepTo": "Haz clic donde debe seguir la línea"
+        },
+        "done": "Terminar línea",
+        "bend": "Con ángulo",
+        "unbent": "Se ha quitado el ángulo.",
+        "unbentOne": "Se ha quitado el ángulo. 1 cota de detrás también ha desaparecido; Ctrl+Z recupera las dos cosas.",
+        "unbentMany": "Se ha quitado el ángulo. {count} cotas de detrás también han desaparecido; Ctrl+Z lo recupera todo.",
+        "keys": "{hint}. Muévelo con las flechas y fíjalo con Intro.",
+        "placed": {
+          "section": "La sección está colocada. Puedes moverla cuando quieras.",
+          "detail": "El detalle está colocado. Puedes moverlo cuando quieras."
+        },
+        "refused": {
+          "noView": "Empieza la línea junto a una vista que mire de frente la pieza, o sobre ella.",
+          "beside": "La línea no toca la pieza. Trázala a través de la vista.",
+          "noPlace": "Haz clic en una vista. No se puede hacer un detalle de un detalle.",
+          "letter": "Usa una o dos letras de la A a la Z.",
+          "letterTaken": "La letra {letter} ya se usa en esta hoja.",
+          "steps": "Una línea de corte no admite más quiebros."
+        },
+        "line": "Línea de corte {name}",
+        "piece": "Línea de corte {name}, tramo {number}",
+        "circle": "Círculo {name}",
+        "face": "Superficie de corte {name}, {view}",
+        "bar": {
+          "flip": "Invertir sentido",
+          "unbend": "Quitar el ángulo",
+          "bentLocked": "No es posible en un corte con ángulo. Quita primero el ángulo.",
+          "bentNote": "Semicorte, quiebro, acortar y detalle no son posibles en un corte con ángulo.",
+          "behind": "Línea de corte {name}, tras el ángulo",
+          "corner": "Ángulo de {name}",
+          "far": "Extremo de {name}",
+          "letter": "Letra",
+          "step": "Añadir quiebro",
+          "release": "Soltar del canto",
+          "scale": "Escala del detalle",
+          "shorten": "Acortar",
+          "full": "Mostrar entera",
+          "keep": "No cortar",
+          "same": "Todas con el n.º {number}",
+          "kept": "Sin cortar",
+          "keptNote": "Sin la marca, la pieza se vuelve a cortar."
+        },
+        "keptDone": "«{name}» ya no se corta. Para deshacerlo más tarde, haz clic en la sección."
+      },
+      "views": {
+        "menu": {
+          "here": "En esta hoja",
+          "special": "Vistas especiales",
+          "half": "Semicorte",
+          "halfNote": "Una mitad abierta, la otra por fuera",
+          "brokenOut": "Corte parcial",
+          "brokenOutNote": "Abrir un punto y mirar dentro",
+          "slanted": "Cara inclinada",
+          "slantedNote": "De frente a un lado inclinado",
+          "breaks": "Acortar",
+          "breaksNote": "Acortar piezas largas en uno o varios puntos",
+          "explosion": "Explosión",
+          "explosionNote": "Piezas separadas, para el montaje"
+        },
+        "hint": {
+          "outline": "Rodea la zona con el botón pulsado, o haz clic esquina a esquina",
+          "outlineNext": "Haz clic en la siguiente esquina",
+          "outlineClose": "Haz clic en más esquinas, o en el primer punto para cerrar",
+          "breakFrom": "Haz clic en una vista donde empieza el trozo que se quita",
+          "breakTo": "Haz clic donde termina el trozo",
+          "depth": "Haz clic en una vista en la arista hasta la que debe llegar",
+          "axis": "Haz clic en una pieza redonda o un agujero: el corte acaba en su centro",
+          "slanted": "Haz clic en una cara inclinada o en su arista vista de lado",
+          "placeSlanted": "Haz clic donde va la vista"
+        },
+        "done": "Cerrar contorno",
+        "placed": {
+          "brokenOut": "El corte parcial llega hasta el centro. Ahora puedes cambiar la profundidad.",
+          "auxiliary": "La vista está colocada. Puedes moverla cuando quieras.",
+          "exploded": "La vista explosionada está en una hoja propia."
+        },
+        "refused": {
+          "straight": "Un corte parcial solo se puede hacer en una vista que mire de frente a la pieza.",
+          "noStraight": "Para un corte parcial, la hoja necesita una vista sin acortar que mire de frente a la pieza.",
+          "flat": "Haz clic en una vista. Una perspectiva no se puede acortar.",
+          "ends": "Debe quedar algo en los dos extremos. Marca un trozo entre ellos.",
+          "breaks": "Una vista no se puede acortar en más de {limit} sitios.",
+          "noSlanted": "Aquí no hay ninguna cara inclinada. Haz clic en una o en su arista vista de lado.",
+          "nothingSlanted": "En esta hoja no se ve ninguna cara plana inclinada.",
+          "number": "Esto no es una longitud."
+        },
+        "scaleKept": "La escala de la hoja se mantiene porque aquí hay más vistas. Para la explosión queda justo: dale una escala propia en «Más datos» o ponla en una hoja propia.",
+        "brokenOut": "Corte parcial en {view}",
+        "bar": {
+          "brokenOut": "Corte parcial",
+          "depth": "Profundidad",
+          "depthLabel": "Profundidad del corte parcial, desde delante",
+          "toEdge": "Hasta una arista",
+          "otherEdge": "Otra arista",
+          "redraw": "Redibujar",
+          "otherHalf": "Mostrar la otra mitad",
+          "axis": "Acabar en un eje",
+          "breakOne": "1 rotura",
+          "breakMany": "{count} roturas",
+          "breakMore": "Otra más",
+          "explode": "Explosión",
+          "amount": "Cuánto se separan las piezas",
+          "guides": "Líneas guía",
+          "guidesOf": "Líneas guía de las piezas",
+          "scale": "Escala",
+          "sheetScale": "Como la hoja",
+          "threads": "Mostrar roscas",
+          "slanted": "Mira la cara inclinada"
+        }
+      },
+      "text": {
+        "count": "{count} de {most} caracteres",
+        "hidden": "Contiene caracteres que no se ven",
+        "cut": "Se cortará en la hoja",
+        "smaller": "Se escribirá más pequeño en la hoja",
+        "automatic": "Automático otra vez"
+      },
+      "grain": {
+        "noView": "La veta necesita en la hoja una vista desde arriba, de frente o de lado."
+      },
+      "refused": {
+        "noCorners": "Esta arista no termina en dos vértices. Elige otra arista.",
+        "pictorial": "Una vista en perspectiva no lleva cotas. Pon la cota en otra vista."
+      },
+      "back": "Volver a Diseño",
+      "tree": {
+        "hide": "Ocultar {name}",
+        "show": "Mostrar {name}"
+      }
+    }
+  }
+}

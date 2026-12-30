@@ -1,7 +1,7 @@
 // Fixtures of the suite. Every spec runs against the real Electron program (the native engine process behind the preload
 // bridge): window inactive, own user data folder, one program per worker.
 // `app` is the page under test plus a few helpers around the program.
-import { mkdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test as base, type CDPSession, type ElectronApplication, type Page } from "@playwright/test";
 import { engineChildren, HELP_ALL_SEEN, launchElectron, resizeWindow, sizeWindow, type LaunchedElectron } from "./electron-app.ts";
@@ -126,6 +126,21 @@ export const test = base.extend<{ app: AppUnderTest }, { electronHandle: Launche
     await clearMediaOverrides();
     const origin = "app://halfcube";
     const settingsFile = settingsFileOf(electronHandle.userData);
+    const recoveryFolder = join(electronHandle.userData, "data", "recovery");
+    /**
+     * Discards the automatic backups the tests before this one left behind. They leave their documents by loading the page again, never by closing
+     * them, so one program would collect a backup per test and refuse the next one at its limit; its notice then lies over the timeline.
+     */
+    const discardOldBackups = async () => {
+      const ids = existsSync(recoveryFolder) ? readdirSync(recoveryFolder).filter((n) => n.endsWith(".json")).map((n) => n.slice(0, -".json".length)) : [];
+      if (ids.length === 0) return;
+      await page.evaluate(async (all) => {
+        // A test may have put a stand-in bridge into the pages of this program: without recovery there are no backups to collect either.
+        const recovery = (window as unknown as { desktopBridge?: { recovery?: { discard(id: string): Promise<unknown> } } }).desktopBridge?.recovery;
+        if (recovery) for (const id of all) await recovery.discard(id);
+      }, ids);
+    };
+    let openedOnce = false;
     const handle: AppUnderTest = {
       page,
       electron,
@@ -154,6 +169,8 @@ export const test = base.extend<{ app: AppUnderTest }, { electronHandle: Launche
         }, session);
         // One turn of the main process first, so a write the page before still had on its way is stored before the file is emptied.
         await electron.evaluate(() => undefined);
+        if (!openedOnce) await discardOldBackups();
+        openedOnce = true;
         clearSettings(settingsFile);
         // The introduction and the hints stay closed unless the test brings its own "help.seen".
         writeSettings(settingsFile, { "help.seen": HELP_ALL_SEEN, ...settings });

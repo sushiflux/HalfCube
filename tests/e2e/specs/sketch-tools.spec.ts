@@ -12,6 +12,7 @@ import { serializeDocument } from "../../../app/src/document/validate.ts";
 import { document as sampleDocument, rectangle } from "../../fixtures/engine/cases.ts";
 import { sessionState } from "../support/sketch-drive.ts";
 import { reopenWithStored } from "../support/stored-document.ts";
+import { closeWindowWithEsc, openWindowWithoutFocus } from "../support/window-on-top.ts";
 
 interface PlainView {
   points: { id: string; x: number; y: number }[];
@@ -1237,6 +1238,57 @@ test("Ctrl+Z and Ctrl+Y work after a palette checkbox was clicked; a text field 
   expect((await readView(page)).dimensions).toHaveLength(1);
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("settings-dialog")).toHaveCount(0);
+  expect(app.errors).toEqual([]);
+});
+
+test("with a window open and the keyboard on nothing in it, Ctrl+Z, Delete and Esc do not reach the model behind it", async ({ app }) => {
+  const page = await openSketch(app);
+  const model = () => page.evaluate(() => JSON.stringify((window as unknown as { __halfcube: { model: { document: { getSnapshot(): unknown } } } }).__halfcube.model.document.getSnapshot()));
+  await page.getByTestId("tool-line").click();
+  const o = await at(page, 0, 0);
+  await click(page, { x: o.x + 30, y: o.y - 20 });
+  await click(page, { x: o.x + 220, y: o.y - 120 });
+  await expect.poll(async () => (await readView(page)).lines.length).toBe(1);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("tool-line")).toHaveAttribute("aria-pressed", "false");
+  await click(page, await at(page, 0, 0, 125, -70));
+  const selection = (await sessionState(page)).selection;
+  expect(selection).toHaveLength(1);
+
+  // In the open sketch: the chosen line stays, and stays chosen.
+  await openWindowWithoutFocus(page);
+  await page.keyboard.press("Delete");
+  await page.keyboard.press("Control+z");
+  await page.waitForTimeout(300);
+  expect((await readView(page)).lines).toHaveLength(1);
+  await closeWindowWithEsc(page);
+  expect((await sessionState(page)).selection).toEqual(selection);
+  // The window is gone: the same keys work again.
+  await page.keyboard.press("Delete");
+  await expect.poll(async () => (await readView(page)).lines.length).toBe(0);
+  await page.keyboard.press("Control+z");
+  await expect.poll(async () => (await readView(page)).lines.length).toBe(1);
+
+  // Esc closes the window and leaves the tool on; the next Esc ends the tool.
+  await page.getByTestId("tool-line").click();
+  await openWindowWithoutFocus(page);
+  await closeWindowWithEsc(page);
+  await expect(page.getByTestId("tool-line")).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("tool-line")).toHaveAttribute("aria-pressed", "false");
+
+  // Outside the sketch: the finished sketch is not undone behind the window.
+  await page.getByTestId("finish-sketch").click();
+  await expect(page.getByTestId("sketch-palette")).toHaveCount(0);
+  const made = await model();
+  await openWindowWithoutFocus(page);
+  await page.keyboard.press("Control+z");
+  await page.waitForTimeout(300);
+  expect(await model()).toBe(made);
+  await closeWindowWithEsc(page);
+  await page.keyboard.press("Control+z");
+  await expect.poll(model).not.toBe(made);
   expect(app.errors).toEqual([]);
 });
 

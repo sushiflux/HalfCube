@@ -1,10 +1,12 @@
 // Changing the document settings (units and decimals) as one undo step. Stored quantities stay in mm and degrees, so
 // nothing but what is shown changes; the engine does not read the settings.
+import { withCurrentFormat } from "./create.ts";
+import { DEFAULT_PROJECTION, PROJECTION_METHODS, projectionOf } from "./drawings.ts";
 import type { DocumentStore } from "./store.ts";
 import type { DocumentSettings } from "./types.ts";
 import { MAX_DECIMALS, isLengthUnit } from "./units.ts";
 
-export type SettingsPatch = Partial<Pick<DocumentSettings, "lengthUnit" | "lengthDecimals" | "angleDecimals" | "massUnit">>;
+export type SettingsPatch = Partial<Pick<DocumentSettings, "lengthUnit" | "lengthDecimals" | "angleDecimals" | "massUnit" | "projection">>;
 
 export type MassUnit = NonNullable<DocumentSettings["massUnit"]>;
 export const MASS_UNITS: readonly MassUnit[] = ["g", "kg", "lb"];
@@ -27,6 +29,7 @@ export function changeDocumentSettings(store: DocumentStore, patch: SettingsPatc
   if (patch.lengthDecimals !== undefined && !validDecimals(patch.lengthDecimals)) return { ok: false, field: "lengthDecimals", error: "invalid" };
   if (patch.angleDecimals !== undefined && !validDecimals(patch.angleDecimals)) return { ok: false, field: "angleDecimals", error: "invalid" };
   if (patch.massUnit !== undefined && !isMassUnit(patch.massUnit)) return { ok: false, field: "massUnit", error: "invalid" };
+  if (patch.projection !== undefined && !PROJECTION_METHODS.includes(patch.projection)) return { ok: false, field: "projection", error: "invalid" };
   const current = store.getSnapshot().settings;
   const next: DocumentSettings = { ...current };
   for (const k of FIELDS) {
@@ -38,7 +41,12 @@ export function changeDocumentSettings(store: DocumentStore, patch: SettingsPatc
     if (patch.massUnit === DEFAULT_MASS_UNIT) delete next.massUnit;
     else next.massUnit = patch.massUnit;
   }
-  if (FIELDS.every((k) => next[k] === current[k]) && massUnitOf(next) === massUnitOf(current)) return { ok: true, settings: current };
-  store.commit((d) => ({ ...d, settings: next }));
+  if (patch.projection !== undefined) {
+    if (patch.projection === DEFAULT_PROJECTION) delete next.projection;
+    else next.projection = patch.projection;
+  }
+  if (FIELDS.every((k) => next[k] === current[k]) && massUnitOf(next) === massUnitOf(current) && projectionOf(next) === projectionOf(current)) return { ok: true, settings: current };
+  // Only the projection method decides about the format version (create.ts).
+  store.commit((d) => (next.projection === current.projection ? { ...d, settings: next } : withCurrentFormat({ ...d, settings: next })));
   return { ok: true, settings: next };
 }

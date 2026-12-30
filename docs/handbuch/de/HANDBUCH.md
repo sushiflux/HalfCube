@@ -52,22 +52,23 @@ Die Kapitel folgen deiner Arbeit: erst starten, dann skizzieren, dann Körper ba
 | 11 Mehrere und gespeicherte Ansichten | Bis zu vier Fenster und Ansichten auf Tastendruck |
 | 12 Auswählen | Fenster, Freihand, Malen, Filter |
 | 13 Prüfen: Messen und Analysen | Messen, Schnitt, Überlappung finden, Schwerpunkt, Zebra, Krümmung, Formschräge, Mindestradius, Isokurven, Umgebungskarte, Zugänglichkeit, Netzflächengruppen |
-| 14 Material, Darstellung, Stückliste und Export | Material zuweisen, Darstellungen, Materialien verwalten, Masse, Stückliste, Export als Tabelle |
-| 15 Einstellungen | Alle Einstellungen mit Wahl und Standardwert |
-| 16 Grafikqualität | Qualitätsstufen und ihre Einzeloptionen |
-| 17 Installation und Deinstallation | Das Setup von der ersten bis zur letzten Seite |
-| 18 Updates und „Was ist neu“ | HalfCube aktuell halten |
-| 19 Dateien: speichern, öffnen, wiederherstellen | Projektdateien und Sicherungen |
-| 20 Wenn etwas nicht klappt | Meldungen verstehen, häufige Fragen, Fehler melden |
-| 21 Lizenz und mitgelieferte Bausteine | Unter welcher Lizenz HalfCube steht |
-| 22 Anhang: Tastenkürzel | Alle Tasten auf einen Blick |
+| 14 Material, Erscheinungsbild, Stückliste und Export | Material zuweisen, Erscheinungsbild und Muster, Materialien verwalten, Masse, Stückliste, Export als Tabelle |
+| 15 Zeichnungen | Ein Blatt mit Ansichten und Maßen aus dem Teil, als Datei speichern und drucken |
+| 16 Einstellungen | Alle Einstellungen mit Wahl und Standardwert |
+| 17 Grafikqualität | Qualitätsstufen und ihre Einzeloptionen |
+| 18 Installation und Deinstallation | Das Setup von der ersten bis zur letzten Seite |
+| 19 Updates und „Was ist neu“ | HalfCube aktuell halten |
+| 20 Dateien: speichern, öffnen, wiederherstellen | Projektdateien und Sicherungen |
+| 21 Wenn etwas nicht klappt | Meldungen verstehen, häufige Fragen, Fehler melden |
+| 22 Lizenz und mitgelieferte Bausteine | Unter welcher Lizenz HalfCube steht |
+| 23 Anhang: Tastenkürzel | Alle Tasten auf einen Blick |
 
 **Wo du anfängst:**
 
-- Du hast HalfCube noch nicht? Beginne mit Kapitel 17.
+- Du hast HalfCube noch nicht? Beginne mit Kapitel 18.
 - Du willst gleich loslegen? Beginne mit Kapitel 2. Es führt dich in wenigen Minuten zum ersten Körper.
 - Du suchst den Namen eines Bereichs im Fenster? Schlage Kapitel 3 auf.
-- Du suchst eine bestimmte Funktion? Die Kapitel 4 bis 16 sind nach Aufgaben geordnet.
+- Du suchst eine bestimmte Funktion? Die Kapitel 4 bis 17 sind nach Aufgaben geordnet.
 
 **So sind die Texte geschrieben:**
 
@@ -77,8 +78,8 @@ Die Kapitel folgen deiner Arbeit: erst starten, dann skizzieren, dann Körper ba
 - Namen von Ordnern und Dateien stehen in `Schreibmaschinenschrift`.
 - Eine Zeile mit **Hinweis**, **Tipp** oder **Warnung** hebt etwas hervor, das du beachten solltest.
 - Jedes Bild hat eine Nummer und eine Unterschrift. Im Text steht „siehe Abbildung …“. Orangefarbene Rahmen und Nummern im Bild zeigen auf das, was der Text erklärt.
-- Die Bilder zeigen das Farbthema **Präzision** in hell. Dein Programm sieht anders aus, wenn du ein anderes Farbthema wählst (siehe Abschnitt 15.2).
-- Das deutsche Handbuch zeigt das Programm auf Deutsch. Die Sprache stellst du in den Einstellungen ein (siehe Abschnitt 15.4). Das Handbuch gibt es auf Deutsch und auf Englisch. Wählst du eine andere Sprache, öffnet sich das englische.
+- Die Bilder zeigen das Farbthema **Präzision** in hell. Dein Programm sieht anders aus, wenn du ein anderes Farbthema wählst (siehe Abschnitt 16.2).
+- Das deutsche Handbuch zeigt das Programm auf Deutsch. Die Sprache stellst du in den Einstellungen ein (siehe Abschnitt 16.4). Das Handbuch gibt es auf Deutsch und auf Englisch. Wählst du eine andere Sprache, öffnet sich das englische.
 
 ## 1.3 Eine frühe Version: Das Handbuch beschreibt nur, was diese Version kann
 
@@ -90,7 +91,7 @@ Manche Knöpfe in der Werkzeugleiste sind grau. Ausgegraute Knöpfe lassen sich 
 
 Was deine Version kann, siehst du jederzeit im Programm. Öffne dazu das Fenster **Was kann HalfCube?** (siehe Abschnitt 3.6). Es listet alle Funktionen und Einstellungen dieser Version auf.
 
-Wenn dir etwas fehlt oder etwas nicht stimmt, sieh in Abschnitt 20.6 nach, wie du es meldest.
+Wenn dir etwas fehlt oder etwas nicht stimmt, sieh in Abschnitt 21.6 nach, wie du es meldest.
 
 # 2 Erste Schritte
 
@@ -104,13 +105,13 @@ In diesem Kapitel baust du dein erstes Teil: eine Platte von 60 mm Länge, 40 mm
 2. Warte einen Moment. Zuerst erscheint der Ladebildschirm mit dem Logo. In dieser Zeit startet HalfCube seine **Engine**. Das ist das Rechenprogramm im Hintergrund: Es löst deine Skizzen und berechnet die Körper. Nach einem Neustart des PCs oder einem Update kann das bis zu einer Minute dauern, weil Windows oft erst die Programmdateien prüft. Der Ladebildschirm sagt dir das, und danach geht es von selbst weiter.
 3. Danach öffnet sich der Willkommen-Bildschirm.
 
-Beim allerersten Start übernimmt HalfCube die Sprache und die Wahl zwischen hell und dunkel aus dem Setup (siehe Abschnitt 17.1). Beides kannst du später in den Einstellungen ändern (siehe Kapitel 15).
+Beim allerersten Start übernimmt HalfCube die Sprache und die Wahl zwischen hell und dunkel aus dem Setup (siehe Abschnitt 18.1). Beides kannst du später in den Einstellungen ändern (siehe Kapitel 16).
 
 **Der Willkommen-Bildschirm** hat drei Seiten. Links siehst du, auf welcher Seite du bist (siehe Abbildung 1<!--abb:start-willkommen-->). Unten links steht das Kästchen **Beim nächsten Start nicht mehr anzeigen**. Es ist am Anfang nicht angehakt.
 
 | Seite | Was sie zeigt |
 |---|---|
-| 1 **Das ist HalfCube** | Ein Bild eines PC-Gehäuses, das in HalfCube gebaut wurde: links der schrägen Linie so, wie es die 3D-Ansicht zeigt, rechts fertig gerendert. Daneben den Leitspruch „Sketch first, then build.“ (zuerst skizzieren, dann bauen), die Zeile „Kostenlos, quelloffen, ohne Konto“ und den Hinweis zur Frühphase. |
+| 1 **Das ist HalfCube** | Oben den Leitspruch „Sketch first, then build.“ (zuerst skizzieren, dann bauen). In der Mitte ein Bild eines PC-Gehäuses, das in HalfCube gebaut wurde: links der schrägen Linie so, wie es die 3D-Ansicht zeigt, rechts fertig gerendert. Darunter den Hinweis zur Frühphase. |
 | 2 **Das kann diese Version** | Sechs Karten, eine für jeden Funktionsbereich, mit einer Kurzbeschreibung. Ein Klick auf eine Karte öffnet das Fenster **Was kann HalfCube?** (siehe Abschnitt 3.6). Der Link **Alle Funktionen anzeigen** öffnet es auf allen Bereichen. |
 | 3 **Los geht’s** | Die Frage **Womit möchtest du anfangen?** und drei Karten: **Neues Projekt**, **Öffnen oder importieren** und **Kurze Tour**. |
 
@@ -239,7 +240,7 @@ Das gilt für das Eingabegerät **Maus**. Für ein Touchpad stellst du die Navig
 2. Wähle im Windows-Fenster einen Ordner und einen Namen.
 3. Speichere. HalfCube legt eine Datei mit der Endung `.hcube` an.
 
-Der Name steht danach oben im Reiter des Dokuments. Solange der Reiter einen Punkt zeigt, gibt es Änderungen, die in keiner Datei stehen. Alles zum Speichern, Öffnen und Wiederherstellen steht in Kapitel 19.
+Der Name steht danach oben im Reiter des Dokuments. Solange der Reiter einen Punkt zeigt, gibt es Änderungen, die in keiner Datei stehen. Alles zum Speichern, Öffnen und Wiederherstellen steht in Kapitel 20.
 
 **Wie es weitergeht:**
 
@@ -250,7 +251,7 @@ Der Name steht danach oben im Reiter des Dokuments. Solange der Reiter einen Pun
 | auf eine Fläche des Körpers weiter skizzieren | Kapitel 8 |
 | Körper verbinden, die Dicke ändern, ein Teil durchsichtig machen | Kapitel 9 |
 | die Ansicht besser beherrschen | Kapitel 10 bis 12 |
-| Dateien speichern und wiederherstellen | Kapitel 19 |
+| Dateien speichern und wiederherstellen | Kapitel 20 |
 
 # 3 Das Hauptfenster
 
@@ -291,14 +292,14 @@ Die Titelleiste ist die schmale Leiste ganz oben im Fenster. Von links nach rech
 | Element | Was es tut |
 |---|---|
 | Logo und Name **HalfCube** | Zeigt, welches Programm läuft. |
-| Menü **Datei** | **Neu** („Strg + N“), **Öffnen…** („Strg + O“), **Speichern** („Strg + S“) und **Speichern unter…** („Strg + Umschalt + S“). Alles dazu steht in Abschnitt 19.2. |
-| Reiter des Dokuments | Zeigt den Namen des Dokuments, zum Beispiel **Halter.hcube**, oder **Unbenannt**, solange es keine Datei hat. Ein Punkt hinter dem Namen heißt: Es gibt Änderungen, die in keiner Datei stehen (siehe Abschnitt 19.3). |
+| Menü **Datei** | **Neu** („Strg + N“), **Öffnen…** („Strg + O“), **Speichern** („Strg + S“) und **Speichern unter…** („Strg + Umschalt + S“). Alles dazu steht in Abschnitt 20.2. |
+| Reiter des Dokuments | Zeigt den Namen des Dokuments, zum Beispiel **Halter.hcube**, oder **Unbenannt**, solange es keine Datei hat. Ein Punkt hinter dem Namen heißt: Es gibt Änderungen, die in keiner Datei stehen (siehe Abschnitt 20.3). |
 | **Rückgängig** | Nimmt den letzten Schritt zurück. Tastenkürzel: „Strg + Z“. |
 | **Wiederholen** | Macht einen zurückgenommenen Schritt wieder. Tastenkürzel: „Strg + Y“ oder „Strg + Umschalt + Z“. |
 | Buch (**Handbuch**) | Öffnet das Handbuch rechts neben der Ansicht, an der Stelle, die zu dem passt, was du gerade tust. Tastenkürzel: „F1“ (siehe Abschnitt 3.9). |
 | Fragezeichen (**Hinweise zeigen**) | Zeigt kleine Karten zu den wichtigsten Stellen der Ansicht (siehe Abschnitt 3.9). |
-| „i“ (**Über HalfCube**) | Öffnet das Fenster **Über HalfCube** (siehe Abschnitt 3.7). Ein Punkt oder Ring am „i“ meldet etwas zu Updates (siehe Abschnitt 18.2). |
-| Zahnrad (**Einstellungen**) | Öffnet die Einstellungen (siehe Kapitel 15). |
+| „i“ (**Über HalfCube**) | Öffnet das Fenster **Über HalfCube** (siehe Abschnitt 3.7). Ein Punkt oder Ring am „i“ meldet etwas zu Updates (siehe Abschnitt 19.2). |
+| Zahnrad (**Einstellungen**) | Öffnet die Einstellungen (siehe Kapitel 16). |
 
 **Rückgängig** und **Wiederholen** sind grau, wenn es nichts zurückzunehmen oder zu wiederholen gibt. Zwei Fälle sind besonders:
 
@@ -318,8 +319,9 @@ Die Reiter wechseln von selbst, du klickst sie nicht an:
 - Beendest du die Skizze, wechselt die Leiste zurück zu **Körper**.
 - Im Arbeitsbereich **Animation** zeigt die Leiste den Reiter **Bewegen** (siehe Abschnitt 9.56).
 - Im Arbeitsbereich **Rendern** zeigt sie den Reiter **Bild** (siehe Abschnitt 9.62).
+- Im Arbeitsbereich **Zeichnung** zeigt sie den Reiter **Blatt** (siehe Kapitel 15). In der Konstruktion steht ganz rechts in der Reiterzeile der Knopf **Zeichnung**.
 
-Ganz links in der Leiste steht der Knopf des **Arbeitsbereichs**. Mit ihm wechselst du zwischen **Konstruktion**, **Animation** (siehe Abschnitt 9.56) und **Rendern** (siehe Abschnitt 9.62).
+Ganz links in der Leiste steht der Knopf des **Arbeitsbereichs**. Mit ihm wechselst du zwischen **Konstruktion**, **Animation** (siehe Abschnitt 9.56), **Rendern** (siehe Abschnitt 9.62) und **Zeichnung** (siehe Kapitel 15).
 
 **Reiter „Körper“:**
 
@@ -405,15 +407,16 @@ Die Zahlen im Bild bedeuten: 1 das Auge, 2 der Pfeil zum Auf- und Zuklappen, 3 d
 
 | Zeile | Bedeutung |
 |---|---|
-| **Dokumenteinstellungen** | Einstellungen, die nur für dieses Dokument gelten. In dieser Version stehen dort zwei Zeilen: **Einheiten** legt fest, in welcher Einheit HalfCube Längen zeigt (siehe Abschnitt 19.4). **Masseneinheit** legt die Einheit für Massen fest (siehe Abschnitt 14.6). Zugeklappt zeigt die Zeile beide Einheiten als Kürzel. |
+| **Dokumenteinstellungen** | Einstellungen, die nur für dieses Dokument gelten. In dieser Version stehen dort drei Zeilen: **Einheiten** legt fest, in welcher Einheit HalfCube Längen zeigt (siehe Abschnitt 20.4). **Masseneinheit** legt die Einheit für Massen fest (siehe Abschnitt 14.6). **Projektion** legt fest, wie die Ansichten einer Zeichnung liegen (siehe Abschnitt 15.12). Zugeklappt zeigt die Zeile beide Einheiten als Kürzel. |
 | **Teil** | Die oberste Komponente (siehe Abschnitt 3.1). Alles darunter gehört zu ihr. Weitere Komponenten stehen unter ihr, jede mit eigenen Skizzen und Körpern (siehe Abschnitt 9.52). |
 | **Ursprung** | Die Ebenen **Oben (XY)**, **Vorne (XZ)** und **Rechts (YZ)** und die Achsen **X-Achse**, **Y-Achse** und **Z-Achse**. Zu Beginn ist die Zeile zugeklappt. Sie hat ein Auge (siehe Abschnitt 10.11). |
 | **Skizzen** | Alle Skizzen des Dokuments, zum Beispiel **Skizze1**. Die Zeile erscheint, sobald es eine Skizze gibt. Jede Skizze hat ein Auge. |
 | **Konstruktion** | Deine Hilfsebenen, Hilfsachsen, Hilfspunkte und Koordinatensysteme (siehe Abschnitt 9.30). Die Zeile erscheint, sobald es eine gibt. Sie hat ein Auge, jede Zeile darunter auch. Ein Koordinatensystem lässt sich aufklappen und zeigt seine sieben Teile. |
 | **3D-Kurven** | Deine 3D-Kurven (siehe „Eine 3D-Kurve anlegen“ in Abschnitt 9.30). Die Zeile erscheint, sobald es eine gibt. Sie hat ein Auge, jede Zeile darunter auch. |
-| **Körper** | Alle Körper, zum Beispiel **Körper1**. Die Zeile erscheint, sobald es einen Körper gibt. Hat ein Schritt einen Körper aus dem Ergebnis genommen, bleibt seine Zeile stehen. Sie ist blasser und trägt den Zusatz **verbraucht von …** (ein Werkzeugkörper von **Kombinieren**) oder **entfernt von …** (ein Körper, den **Entfernen** abgenommen hat). Siehe Abschnitte 9.39 und 9.47. Hat ein Körper eine Darstellung, steht vor seinem Namen ein kleiner Farbpunkt (siehe Abschnitt 14.6). Jeder Körper hat ein Auge, das ihn ein- und ausblendet (siehe Abschnitt 9.13). |
+| **Körper** | Alle Körper, zum Beispiel **Körper1**. Die Zeile erscheint, sobald es einen Körper gibt. Hat ein Schritt einen Körper aus dem Ergebnis genommen, bleibt seine Zeile stehen. Sie ist blasser und trägt den Zusatz **verbraucht von …** (ein Werkzeugkörper von **Kombinieren**) oder **entfernt von …** (ein Körper, den **Entfernen** abgenommen hat). Siehe Abschnitte 9.39 und 9.47. Hat ein Körper ein Erscheinungsbild, steht vor seinem Namen ein kleiner Farbpunkt (siehe Abschnitt 14.6). Jeder Körper hat ein Auge, das ihn ein- und ausblendet (siehe Abschnitt 9.13). |
 | **Ansichten** | Deine gespeicherten Ansichten (siehe Abschnitt 11.2). |
 | **Animationen** | Deine Animationen (siehe Abschnitt 9.59). In der Konstruktion erscheint die Zeile, sobald es eine gibt. |
+| **Zeichnungen** | Deine Zeichnungsblätter mit ihren Ansichten (siehe Abschnitt 15.14). |
 | **Analysen** | Deine Analysen, zum Beispiel Zebra (siehe Abschnitt 13.1). Unter dem Browser stehen die Eigenschaften der gewählten Analyse. |
 | **Auswahlsätze** | Deine benannten Gruppen von Dingen, die du mit einem Klick wieder wählst (siehe unten **Auswahlsätze**). Die Zeile steht am Ende des Browsers. |
 
@@ -461,12 +464,13 @@ Die Statusleiste ist die schmale Zeile ganz unten. Von links nach rechts zeigt s
 | **Auswahl: …** oder **Nichts gewählt** | Was du gerade gewählt hast. |
 | hervorgehobener Text | Erscheint nur, wenn die Auswahl vom Anfangszustand abweicht: etwa **Auswählbar: …**, **Durch auswählen** oder die Größe des Pinsels (siehe Kapitel 12). |
 | **… defekte Bezüge** | Erscheint nur, wenn mindestens ein Schritt einen verlorenen oder mehrdeutigen Bezug hat, zum Beispiel „1 defekter Bezug“ oder „2 defekte Bezüge“. Ein Klick darauf öffnet die Liste aller defekten Bezüge (siehe Abschnitt 9.9). |
-| **… Probleme in der Zeitleiste** | Erscheint nur, wenn ein Schritt fehlgeschlagen ist oder eine Warnung hat. Bei einem Schritt steht „1 Problem in der Zeitleiste“. Ein Klick darauf öffnet eine Meldung mit den Gründen (siehe Abschnitt 20.1). |
+| **… Probleme in der Zeitleiste** | Erscheint nur, wenn ein Schritt fehlgeschlagen ist oder eine Warnung hat. Bei einem Schritt steht „1 Problem in der Zeitleiste“. Ein Klick darauf öffnet eine Meldung mit den Gründen (siehe Abschnitt 21.1). |
 | Meldung | Bestätigt eine Aktion oder sagt, warum etwas nicht ging. Sie bleibt einige Sekunden stehen, zum Beispiel nach dem Speichern einer Ansicht auf einer Taste oder „Wiederholt: Extrudieren“ nach der Leertaste (siehe Abschnitt 3.3). Mehr dazu unter der Tabelle. |
 | **… Teile haben einen neuen Stand**, **… nicht gefunden** | Erscheint nur bei Teilen aus Dateien, deren Datei sich geändert hat oder fehlt. Ein Klick zeigt die Liste oder die Eigenschaften (siehe Abschnitt 9.61). |
-| **Einheit mm** | Die Einheit des Dokuments (siehe Abschnitt 19.4). |
+| **Drehteller** oder **Video** mit Balken | Erscheint in den anderen Arbeitsbereichen, solange ein Film rechnet. Ein Klick führt zum Film (siehe Abschnitt 9.68). |
+| **Einheit mm** | Die Einheit des Dokuments (siehe Abschnitt 20.4). |
 | **Weniger Schutz** | Erscheint nur, wenn Windows den Geometriekern nicht in seinem abgeschotteten Bereich starten konnte. Ein Klick öffnet das Fenster **Über HalfCube** mit der Erklärung (siehe Abschnitt 3.7). |
-| **HalfCube v…** | Die Version. Das Zeichen in Klammern nennt den Kanal: (α) für Nightly, (β) für Beta. Eine Release-Version hat kein Zeichen (siehe Abschnitt 18.4). |
+| **HalfCube v…** | Die Version. Das Zeichen in Klammern nennt den Kanal: (α) für Nightly, (β) für Beta. Eine Release-Version hat kein Zeichen (siehe Abschnitt 19.4). |
 | **Frühphase** | Ein Klick öffnet das Fenster **Über HalfCube**. |
 
 Abbildung 7<!--abb:statusleiste-weniger-schutz--> zeigt den Hinweis **Weniger Schutz** am rechten Ende der Statusleiste.
@@ -501,7 +505,7 @@ Das Fenster **Was kann HalfCube?** zeigt, was deine Version kann. Es ist die Üb
 
 **Suchen:** Das Suchfeld **Funktionen durchsuchen** hat beim Öffnen die Eingabemarke. Tippe ein Wort. Die Treffer sind in den Einträgen markiert. Neben dem Suchfeld steht die Zahl der Treffer, zum Beispiel **3 Treffer**. Links zeigt jeder Bereich die Zahl seiner Treffer. Bereiche ohne Treffer sind grau. Mit dem Knopf **Suche leeren** löschst du die Eingabe.
 
-Unten im Fenster steht der Link **Alle Änderungen anzeigen** (siehe Abschnitt 18.9). Das Fenster schließt du mit Esc oder mit dem roten Kreuz oben rechts.
+Unten im Fenster steht der Link **Alle Änderungen anzeigen** (siehe Abschnitt 19.9). Das Fenster schließt du mit Esc oder mit dem roten Kreuz oben rechts.
 
 ## 3.7 „Über HalfCube“
 
@@ -515,10 +519,10 @@ Das Fenster **Über HalfCube** zeigt die Version, die Lizenz und die Bausteine v
 
 **Reiter „Info“:**
 
-- **Updates:** Die Karte zum Suchen nach Updates (siehe Abschnitt 18.3). Darunter stehen drei Links. Der Link **Was kann HalfCube?** öffnet die Funktionsübersicht (siehe Abschnitt 3.6). Der Link **Was ist neu anzeigen** öffnet die Neuerungen (siehe Abschnitt 18.9). Der Link **Einstellungen für Updates** öffnet die Einstellungen auf dem Reiter **Updates**.
+- **Updates:** Die Karte zum Suchen nach Updates (siehe Abschnitt 19.3). Darunter stehen drei Links. Der Link **Was kann HalfCube?** öffnet die Funktionsübersicht (siehe Abschnitt 3.6). Der Link **Was ist neu anzeigen** öffnet die Neuerungen (siehe Abschnitt 19.9). Der Link **Einstellungen für Updates** öffnet die Einstellungen auf dem Reiter **Updates**.
 - Ein Hinweis zur Frühphase: Es fehlen Funktionen, das Dateiformat kann sich noch ändern, und Updates kommen häufig.
-- **Lizenz:** Eine Zusammenfassung der Lizenz (siehe Kapitel 21). Der Knopf **Lizenztext anzeigen** und der Link **NOTICE-Datei ansehen** öffnen die Texte. Der Link **Quelltext auf GitHub** öffnet die Seite mit dem Quelltext im Webbrowser. Daneben öffnet **Fehler melden** das Fenster für einen Fehlerbericht (siehe Abschnitt 20.6).
-- **Technische Angaben:** Die Version von Electron und die Version des Geometriekerns. Der Geometriekern ist der Baustein, der die Körper berechnet. Die Zeile **Abschottung des Kerns** sagt, wie streng Windows ihn von deinen Dateien trennt (unten). Der Knopf **Version kopieren** legt die Version in die Zwischenablage, mit der Abschottung. In einem Fehlerbericht steht beides schon von selbst (siehe Abschnitt 20.6).
+- **Lizenz:** Eine Zusammenfassung der Lizenz (siehe Kapitel 22). Der Knopf **Lizenztext anzeigen** und der Link **NOTICE-Datei ansehen** öffnen die Texte. Der Link **Quelltext auf GitHub** öffnet die Seite mit dem Quelltext im Webbrowser. Daneben öffnet **Fehler melden** das Fenster für einen Fehlerbericht (siehe Abschnitt 21.6).
+- **Technische Angaben:** Die Version von Electron und die Version des Geometriekerns. Der Geometriekern ist der Baustein, der die Körper berechnet. Die Zeile **Abschottung des Kerns** sagt, wie streng Windows ihn von deinen Dateien trennt (unten). Der Knopf **Version kopieren** legt die Version in die Zwischenablage, mit der Abschottung. In einem Fehlerbericht steht beides schon von selbst (siehe Abschnitt 21.6).
 
 **Wenn „Der Geometriekern läuft mit weniger Schutz“ erscheint:** Der Geometriekern liest die Dateien, die du öffnest. Damit eine präparierte Datei über eine Lücke im Kern nicht an deine übrigen Dateien kommt, startet HalfCube ihn unter Windows in einem abgeschotteten Bereich (AppContainer). Dort kann er deine Dateien weder lesen noch ändern, keine Programme starten und nicht ins Netz. Gelingt das nicht, startet HalfCube ihn mit weniger Schutz und zeigt es dir: in der Statusleiste den Hinweis **Weniger Schutz** und im Reiter **Info** einen Kasten mit der Erklärung. Bei **Eingeschränkt: niedrige Integrität** kann der Kern deine Dateien nicht ändern, aber lesen. Bei **Eingeschränkt: nur Speichergrenze** könnte er sie lesen und ändern. Das zählt nur, wenn eine präparierte Datei eine Lücke im Kern ausnutzt; du kannst normal weiterarbeiten.
 
@@ -530,9 +534,9 @@ So gehst du vor:
 
 1. Öffne bis dahin nur Dateien aus Quellen, denen du vertraust.
 2. Installiere HalfCube neu und starte Windows neu.
-3. Bleibt der Hinweis, klicke darunter auf **Fehler melden** (siehe Abschnitt 20.6).
+3. Bleibt der Hinweis, klicke darunter auf **Fehler melden** (siehe Abschnitt 21.6).
 
-**Reiter „Lizenzen“:** Eine Liste aller Bausteine, die in HalfCube stecken, mit ihrer Lizenz. Ein Klick auf einen Baustein zeigt Lizenz, Urheberrechtshinweis, Quelle und den vollen Lizenztext. Mit dem Suchfeld **Bausteine durchsuchen** findest du einen Baustein, und **Alle Bausteine** führt zurück zur Liste (siehe Abschnitt 21.2).
+**Reiter „Lizenzen“:** Eine Liste aller Bausteine, die in HalfCube stecken, mit ihrer Lizenz. Ein Klick auf einen Baustein zeigt Lizenz, Urheberrechtshinweis, Quelle und den vollen Lizenztext. Mit dem Suchfeld **Bausteine durchsuchen** findest du einen Baustein, und **Alle Bausteine** führt zurück zur Liste (siehe Abschnitt 22.2).
 
 Das Fenster schließt du mit Esc, mit dem roten Kreuz oben rechts oder mit einem Klick neben das Fenster.
 
@@ -599,7 +603,7 @@ Tastenkürzel wie Strg + Z wirken nur, wenn das Programmfenster aktiv ist. Klick
 
 **Die Skizzen-Palette** hat einen eigenen Platz: Zu Beginn steht sie in der Ansicht unter dem Achsen-Navigator. Im Menü heißt dieser Platz **Standardplatz unter dem Achsen-Navigator**. Die Palette erscheint nur, solange eine Skizze offen ist. Das gilt auch, wenn du sie angedockt hast: Ihre Spalte erscheint mit der Skizze und verschwindet, wenn du die Skizze beendest. Die nächste Skizze zeigt die Palette wieder am selben Platz. Liegt sie als Tab neben dem Browser, zeigt eine neue Skizze ihren Tab.
 
-HalfCube merkt sich die Anordnung und zeigt sie beim nächsten Start wieder. Zur Anordnung von Anfang kommst du in den Einstellungen mit **Anordnung zurücksetzen** zurück (siehe Abschnitt 15.7).
+HalfCube merkt sich die Anordnung und zeigt sie beim nächsten Start wieder. Zur Anordnung von Anfang kommst du in den Einstellungen mit **Anordnung zurücksetzen** zurück (siehe Abschnitt 16.7).
 
 ## 3.9 Hilfe im Programm
 
@@ -620,7 +624,7 @@ Die Karte wächst nur nach unten, und nichts sonst im Fenster bewegt sich. Ein W
 
 **Werkzeuge in den Gruppenmenüs und der Knopf 3D drucken.** Jedes Werkzeug der Werkzeugleiste hat eine Karte, auch die, die nur im Menü unter dem Namen einer Gruppe stehen, zum Beispiel **Quader** im Menü der Gruppe **Erstellen** oder **Verschmelzkurve** in der Skizze (Reiter **Skizze**). Dazu kommt der Knopf **3D drucken**. Zeige im geöffneten Menü auf einen Eintrag, oder gehe mit den Pfeiltasten dorthin: Die Karte erscheint neben dem Menü, auf der Höhe des Eintrags. Sie deckt weder den Eintrag noch seine Nachbarn zu, und das Menü arbeitet mit Maus und Tastatur weiter wie sonst. Esc schließt das Menü und die Karte mit einem Druck. Der Link **Mehr im Handbuch** öffnet die Leiste beim Abschnitt des Werkzeugs und schließt dabei das Menü. Hat das Werkzeug einen Clip, klappt er nach dem Text auf, sonst bleibt es bei Text und Link. Ein Eintrag, der gerade nicht benutzt werden kann, zeigt keine Karte, den Grund nennt das Menü selbst.
 
-Beides schaltest du in den Einstellungen ab (siehe Abschnitt 15.14): Die Karten an den Werkzeugen lassen sich ganz abschalten, und du kannst nur die Clips abschalten, dann zeigen die Karten nur Text. Das Handbuch selbst bleibt immer erreichbar.
+Beides schaltest du in den Einstellungen ab (siehe Abschnitt 16.14): Die Karten an den Werkzeugen lassen sich ganz abschalten, und du kannst nur die Clips abschalten, dann zeigen die Karten nur Text. Das Handbuch selbst bleibt immer erreichbar.
 
 **Die Einführung.** Beim ersten Start öffnet sich ein kleines Fenster **HalfCube kennenlernen**. Es zeigt in sechs Schritten, was HalfCube ist und wie du anfängst: eine Skizze anlegen, einen Körper erzeugen, die Ansicht bewegen und Hilfe finden. Unten steht, bei welchem Schritt du bist („Schritt 2 von 6“). Mit **Weiter** und **Zurück** gehst du durch die Schritte, mit den Pfeiltasten auch. **Überspringen** oder Esc schließt das Fenster. Im letzten Schritt bietet der Knopf **Hinweise zeigen** die Hinweise zur Ansicht an. Sie beginnen nie von selbst, nachdem du die Einführung gesehen hast. Die Einführung erscheint einmal. Mit dem Willkommensfenster liegt sie nie übereinander: Sie öffnet sich erst, wenn das Willkommensfenster zu ist. Dessen Knopf **Kurze Tour** öffnet sie jederzeit.
 
@@ -630,7 +634,7 @@ Beides schaltest du in den Einstellungen ab (siehe Abschnitt 15.14): Die Karten 
 - Eine Stelle, die gerade nicht zu sehen ist, überspringt der Rundgang. Der Rahmen folgt der Stelle, wenn du das Fenster oder eine Spalte in der Breite änderst.
 - Die Skizze hat ihre eigenen Hinweise. Sie erscheinen beim ersten Besuch einer Skizze von selbst, einmal.
 - Die Einführung und die Hinweise warten, solange ein Fenster (zum Beispiel Einstellungen, Importieren oder „Was ist neu“) oder ein laufender Befehl den Bildschirm braucht. Das Fragezeichen ist dann grau, und sein Hinweis sagt, worauf es wartet.
-- Was du gesehen hast, merkt sich HalfCube. In den Einstellungen unter **Hilfe** startet **Neu starten** die Einführung und alle Hinweise von vorn (siehe Abschnitt 15.14).
+- Was du gesehen hast, merkt sich HalfCube. In den Einstellungen unter **Hilfe** startet **Neu starten** die Einführung und alle Hinweise von vorn (siehe Abschnitt 16.14).
 - Hast du in deinem System eingestellt, dass Bewegungen reduziert werden, bewegt sich nichts von selbst: Der Rahmen springt von Stelle zu Stelle, und der Clip der Einführung startet mit dem Knopf **Clip abspielen**.
 
 # 4 Skizzen anlegen und zeichnen
@@ -783,13 +787,13 @@ Ein Feld, in das du getippt hast, behält seinen Wert. Die anderen Felder folgen
 
 Was du tippst, wird zu einem **Maß** der Form (siehe Kapitel 5). **Ein Maß entsteht nur aus einem Wert, den du getippt hast.** Zeigst du den Wert nur mit der Maus, legt HalfCube Form und Größe fest, aber kein Maß an. Die Ausnahme ist der Kreis (siehe Abschnitt 4.8). Wie das bei jedem Werkzeug aussieht, steht in den folgenden Abschnitten.
 
-**Einheiten:** Eine Länge ohne Einheit gilt in der Einheit des Dokuments. Die ist am Anfang mm (siehe Abschnitt 19.4). Du kannst eine Einheit hinter die Zahl schreiben, zum Beispiel „4 cm“ oder „1,5 in“. Erlaubt sind mm, cm, m und in (auch als ") sowie ft (auch als '). Einen Winkel schreibst du mit °, deg oder rad, zum Beispiel „30°“. Als Dezimalzeichen gelten Komma und Punkt.
+**Einheiten:** Eine Länge ohne Einheit gilt in der Einheit des Dokuments. Die ist am Anfang mm (siehe Abschnitt 20.4). Du kannst eine Einheit hinter die Zahl schreiben, zum Beispiel „4 cm“ oder „1,5 in“. Erlaubt sind mm, cm, m und in (auch als ") sowie ft (auch als '). Einen Winkel schreibst du mit °, deg oder rad, zum Beispiel „30°“. Als Dezimalzeichen gelten Komma und Punkt.
 
 **Formeln:** Statt einer Zahl darfst du eine Formel tippen, zum Beispiel „d0 / 2“ oder „2 * 15 mm“. Das Maß folgt dann der Formel. Wie Formeln aufgebaut sind, steht in Abschnitt 5.10.
 
 **Fehlertexte:** Passt ein Wert nicht, steht unter dem Feld ein roter Text. Er sagt, was nicht stimmt, zum Beispiel: *„abc“ ist keine Zahl. Beispiele: 40, 12,5 mm, 4 cm, 30°.* Enter und ein Klick tun dann nichts, bis der Wert stimmt. Längen von Linien, Seiten und Durchmessern müssen größer als 0 sein.
 
-Wie die Felder aussehen, stellst du in den Einstellungen ein: **Eingabefelder** im Reiter **Skizze** (siehe Abschnitt 15.11). Am Anfang sitzt der Wert auf einer Maßlinie.
+Wie die Felder aussehen, stellst du in den Einstellungen ein: **Eingabefelder** im Reiter **Skizze** (siehe Abschnitt 16.11). Am Anfang sitzt der Wert auf einer Maßlinie.
 
 ## 4.6 Linie
 
@@ -1506,7 +1510,7 @@ Eine Hilfslinie oder Mittellinie bleibt in der Skizze und lässt sich bemaßen u
 - Ist nichts gewählt, oder hat nichts Gewähltes eine Linienart, sind die drei Wahlmöglichkeiten grau.
 - **Mittellinie** ist grau, sobald unter dem Gewählten etwas anderes als eine Linie ist. Ein Hinweis sagt: „Nur Linien können Mittellinien sein.“
 - Eine Quelle und ihre Kopien aus **Spiegeln** oder einer **Anordnung** haben immer dieselbe Linienart. Änderst du sie an einem Element, ändert sie sich an der Quelle und an allen Kopien.
-- Klappt das Ändern nicht, erscheint die Meldung „Linienart nicht geändert“ (`HC-MAIN-031`, siehe Abschnitt 20.4).
+- Klappt das Ändern nicht, erscheint die Meldung „Linienart nicht geändert“ (`HC-MAIN-031`, siehe Abschnitt 21.4).
 
 **Was HalfCube selbst als Hilfslinie oder Mittellinie anlegt:**
 
@@ -1959,7 +1963,7 @@ Die Abbildung zeigt das Ergebnis an vier lose gezeichneten Linien. Die vier Ecke
 - Bei einer sehr großen Skizze reicht die Zeit unter Umständen nicht für alle Prüfungen. Dann sagt der Hinweis zusätzlich „Nicht alle geprüft, führe den Befehl erneut aus.“ Führe ihn dann noch einmal aus.
 - Die **Leertaste** wiederholt den Befehl, wenn er dein letztes Werkzeug war.
 
-**Beim Beenden automatisch:** Du kannst HalfCube den Befehl auch beim Beenden jeder Skizze ausführen lassen. Das schaltest du in den Einstellungen ein (siehe Abschnitt 15.11). Am Anfang ist es aus.
+**Beim Beenden automatisch:** Du kannst HalfCube den Befehl auch beim Beenden jeder Skizze ausführen lassen. Das schaltest du in den Einstellungen ein (siehe Abschnitt 16.11). Am Anfang ist es aus.
 
 ### Was nicht geht
 
@@ -1998,7 +2002,7 @@ Der Status hat sechs Zustände:
 
 „Überbestimmt“ und „Nicht lösbar“ siehst du nur kurz, während du in einem Wertfeld tippst. Mit **Enter** öffnet sich dann die Meldung (siehe Abschnitt 5.8), mit **Esc** kommt der alte Wert zurück.
 
-Die Linien in der Skizze haben dieselben Farben wie das Muster. Sie gelten für jedes Element einzeln: Eine Linie, die schon festliegt, ist grün, auch wenn eine andere Linie noch beweglich ist. Die Farbtöne hängen vom Farbthema ab (siehe Abschnitt 15.2). Die Angaben oben beschreiben das Standardthema „Präzision“.
+Die Linien in der Skizze haben dieselben Farben wie das Muster. Sie gelten für jedes Element einzeln: Eine Linie, die schon festliegt, ist grün, auch wenn eine andere Linie noch beweglich ist. Die Farbtöne hängen vom Farbthema ab (siehe Abschnitt 16.2). Die Angaben oben beschreiben das Standardthema „Präzision“.
 
 **Die Anzeige umschalten:** Die sechs Kästchen unter **Anzeige** sind Schalter für deine Arbeit. Sie ändern nur, was du siehst: Die Skizze selbst bleibt, wie sie ist, nichts wird gespeichert, und es entsteht kein Schritt für **Rückgängig**. Die Kästchen gelten für das ganze Fenster. Bei der nächsten Skizze stehen sie noch so, und beim nächsten Start des Programms sind alle wieder an. Die ersten beiden blenden die Symbole der Abhängigkeiten und die Maße aus (siehe Abschnitte 5.2 und 5.5). Die anderen vier:
 
@@ -2135,7 +2139,7 @@ Bei den meisten Ablehnungen steht der Grund hinter „Diese Änderung ist nicht 
 - Die **Details** nennen die beteiligten Elemente in den Namen, die du aus der Skizze kennst, zum Beispiel „Rechteck 1“, „d3 · 40 mm“ oder „Fixiert: Linie 1“. Kommt derselbe Name mehrmals vor, steht er einmal mit der Anzahl, zum Beispiel „Fixiert: Linie 1 (2×)“ für die beiden festen Enden einer Linie. „Widerspricht:“ nennt die Abhängigkeiten und Maße, die zusammen mit der neuen nicht zugleich gelten können. „Schon festgelegt durch:“ nennt die, die dasselbe schon festlegen. HalfCube sucht dafür die kleinste Gruppe, die den Konflikt ergibt. Die neue Abhängigkeit selbst heißt „diese Abhängigkeit“. Bei einer sehr großen Skizze dauert die Suche zu lange und wird nach einer Sekunde abgebrochen. Dann stehen dort nur die Angaben, die die Engine selbst gemeldet hat.
 - Mit **Kopieren** legst du die ganze Meldung in die Zwischenablage, zum Beispiel für einen Fehlerbericht. In der Kopie steht außerdem der englische Satz der Engine, der im Dialog selbst nicht angezeigt wird.
 
-**Was du tun kannst:** Lösche eins der genannten Maße oder eine der genannten Abhängigkeiten. Oder lege den neuen Wert als Referenzmaß an. Eine allgemeine Erklärung der Meldungen steht in Abschnitt 20.1.
+**Was du tun kannst:** Lösche eins der genannten Maße oder eine der genannten Abhängigkeiten. Oder lege den neuen Wert als Referenzmaß an. Eine allgemeine Erklärung der Meldungen steht in Abschnitt 21.1.
 
 ## 5.9 Geschlossene Flächen und Bereiche
 
@@ -2147,7 +2151,7 @@ Eine Folge von Linien, die sich zu einem Ring schließt, ist eine **geschlossene
 
 HalfCube hebt geschlossene Flächen in der Skizze hervor. Das Kästchen **Profil** in der Skizzen-Palette blendet die Hervorhebung ein und aus (siehe Abschnitt 5.6):
 
-- Eine Fläche, deren Umriss **vollständig bestimmt** ist, bekommt die Farbe des bestimmten Zustands, am Anfang Grün (im hellen Farbthema **Farbsicher** Blau, siehe Abschnitt 15.11).
+- Eine Fläche, deren Umriss **vollständig bestimmt** ist, bekommt die Farbe des bestimmten Zustands, am Anfang Grün (im hellen Farbthema **Farbsicher** Blau, siehe Abschnitt 16.11).
 - Eine geschlossene Fläche, in der noch etwas beweglich ist, bekommt dieselbe Hervorhebung im Ton der unterbestimmten Linien (gedämpftes Rot). Sie lässt sich trotzdem extrudieren.
 - Eine offene Linienkette bekommt keine Hervorhebung.
 - Löcher: Ein Loch ist der Umriss der Fläche in seinem Inneren, und diese Fläche ist ein Bereich für sich. Ein Loch, das noch beweglich ist, nimmt der Fläche außen die Hervorhebung nicht weg.
@@ -2155,7 +2159,7 @@ HalfCube hebt geschlossene Flächen in der Skizze hervor. Das Kästchen **Profil
 
 ![Ein Text als Bereiche (fertige Skizze, Ansicht von oben): Der Zeiger steht auf dem „o“, sein Ring ist hervorgehoben, das Loch darin ist ein eigener Bereich](bilder/skizze-text-bereiche.png)
 
-Was die Hervorhebung zeigt und welche Farbe sie hat, stellst du in den Einstellungen ein, im Reiter **Skizze** (siehe Abschnitt 15.11). Die Einstellungen gelten für das Skizzieren, sobald eine Skizze offen ist.
+Was die Hervorhebung zeigt und welche Farbe sie hat, stellst du in den Einstellungen ein, im Reiter **Skizze** (siehe Abschnitt 16.11). Die Einstellungen gelten für das Skizzieren, sobald eine Skizze offen ist.
 
 | Einstellung | Wahl | Standard |
 |---|---|---|
@@ -2279,7 +2283,7 @@ Ein Anzahlfeld nimmt jede Formel, die eine ganze Zahl ergibt. So bekommt ein bre
 
 ### Einheiten und Größen
 
-- Die Einheiten sind die aus Abschnitt 19.4: `mm`, `cm`, `m`, `in` oder `"`, `ft` oder `'` für Längen und `°`, `deg` oder `rad` für Winkel. Eine Einheit steht **direkt hinter einer Zahl**. „(1 + 2) mm“ geht nicht. Schreibe `(1 + 2) * 1 mm`.
+- Die Einheiten sind die aus Abschnitt 20.4: `mm`, `cm`, `m`, `in` oder `"`, `ft` oder `'` für Längen und `°`, `deg` oder `rad` für Winkel. Eine Einheit steht **direkt hinter einer Zahl**. „(1 + 2) mm“ geht nicht. Schreibe `(1 + 2) * 1 mm`.
 - Du darfst Einheiten mischen: `10 mm + 1 in` ergibt 35,4 mm.
 - Länge und Winkel lassen sich nicht addieren oder abziehen. Das Feld sagt dann zum Beispiel „Länge + Winkel geht nicht.“
 - Eine Zahl ohne Einheit neben einer Länge gilt in der Einheit des Dokuments. In einem Dokument mit Millimetern heißt „d0 + 5“ also „d0 plus 5 mm“. HalfCube schreibt die Einheit dann selbst dazu und speichert „d0 + 5 mm“. Dadurch behält die Formel ihre Bedeutung, wenn du später die Einheit des Dokuments änderst.
@@ -2305,7 +2309,7 @@ Beim Öffnen rechnet HalfCube jede Formel noch einmal. Weicht die gespeicherte Z
 
 Öffnest du danach eine Skizze, zeigt HalfCube sie in ihrem berechneten Zustand. Hat sich ein Parameter geändert, dem ein Maß oder eine Anordnung folgt, stehen die Punkte sofort an den richtigen Stellen.
 
-Die Datei auf dem Datenträger bleibt, wie sie ist, bis du speicherst. Lässt sich eine Formel in einer Datei gar nicht berechnen, behandelt HalfCube die Datei als beschädigt (`HC-FILE-004`, siehe Abschnitt 19.8).
+Die Datei auf dem Datenträger bleibt, wie sie ist, bis du speicherst. Lässt sich eine Formel in einer Datei gar nicht berechnen, behandelt HalfCube die Datei als beschädigt (`HC-FILE-004`, siehe Abschnitt 20.8).
 
 ### Häufige Meldungen in Formeln
 
@@ -3749,7 +3753,7 @@ Hat die Skizze noch keinen geschlossenen Bereich, bleibt sie offen. Die Statusze
 Ist **Extrudieren** grau, sagt der Hinweistext den Grund:
 
 - „Zum Extrudieren braucht es eine fertige Skizze mit mindestens einer geschlossenen Fläche oder einen Körper mit einer ebenen Fläche.“
-- „Die Engine ist gerade nicht bereit.“ Die **Engine** ist das Rechenprogramm im Hintergrund, das die Körper berechnet. Warte einen Moment (siehe Abschnitt 20.2).
+- „Die Engine ist gerade nicht bereit.“ Die **Engine** ist das Rechenprogramm im Hintergrund, das die Körper berechnet. Warte einen Moment (siehe Abschnitt 21.2).
 
 In der Gruppe **Erstellen** stehen außerdem **Drehen**, **Bohrung** und im Gruppenmenü weitere Funktionen (siehe Abschnitt 9.14). In der Gruppe **Ändern** stehen die Werkzeuge, die einen vorhandenen Körper ändern, zum Beispiel **Abrunden** (siehe Abschnitt 9.32). In deren Gruppenmenü steht auch **Parameter ändern** (siehe Kapitel 7).
 
@@ -3793,7 +3797,7 @@ Unter dem Feld **Abstand** erklärt eine Zeile deine Wahl: „Die Fläche wird a
 
 Das Feld **Abstand** legt fest, wie hoch der Körper wird. Bei **Symmetrisch** heißt es **Gesamtdicke**.
 
-- **Der Startwert ist 10 mm.** Er steht in der Einheit deines Dokuments (siehe Abschnitt 19.4). Er ist beim Öffnen des Dialogs **markiert**: Du tippst einfach die Zahl, sie ersetzt den Startwert sofort.
+- **Der Startwert ist 10 mm.** Er steht in der Einheit deines Dokuments (siehe Abschnitt 20.4). Er ist beim Öffnen des Dialogs **markiert**: Du tippst einfach die Zahl, sie ersetzt den Startwert sofort.
 - **Die Vorschau folgt jeder Eingabe.** Der neue Körper erscheint in der Ansicht, leicht durchsichtig.
 - **Du kannst eine Einheit dahinter schreiben,** zum Beispiel `4 cm`. Ohne Einheit gilt die Einheit des Dokuments. Dezimalzahlen schreibst du mit Komma oder mit Punkt.
 - **Du kannst eine Formel tippen,** zum Beispiel `d0 / 4` (siehe Abschnitt 5.10). Das Feld zeigt dann hinter der Formel das Ergebnis, zum Beispiel „= 15 mm“. Ändert sich das Maß d0, folgt der Abstand von selbst. Öffnest du den Schritt später wieder, steht die Formel im Feld. Das gilt auch, wenn du die Richtung umgekehrt hast.
@@ -3833,7 +3837,7 @@ Zwei Fälle kann HalfCube nicht berechnen. Dann steht unter dem Dialog ein Kaste
 - **Das Teil berührt den Körper nicht.** Der Grund lautet: „Der neue Teil, oder ein Stück davon, berührt den Körper nicht, mit dem er verbunden werden soll. Es würde ein getrenntes Teil im Körper entstehen.“ Wähle **Neuer Körper** oder ändere den Abstand.
 - **Das Teil liegt ganz im Körper.** Der Grund lautet: „Der neue Teil liegt ganz im Körper, mit dem er verbunden werden soll. Das Verbinden fügt nichts hinzu.“ Das passiert zum Beispiel, wenn du eine Körperfläche mit **Richtung umkehren** in den eigenen Körper hineinziehst. Kehre die Richtung wieder um.
 
-Jede dieser Meldungen trägt einen Code, zum Beispiel `HC-EXTRUDE-JOIN_DISJOINT`. Die Überschrift und der Code stehen immer da. Den Grund und weitere Einzelheiten siehst du mit **Details anzeigen**. Mit **Kopieren** nimmst du den ganzen Text mit (siehe Abschnitte 9.6 und 20.1).
+Jede dieser Meldungen trägt einen Code, zum Beispiel `HC-EXTRUDE-JOIN_DISJOINT`. Die Überschrift und der Code stehen immer da. Den Grund und weitere Einzelheiten siehst du mit **Details anzeigen**. Mit **Kopieren** nimmst du den ganzen Text mit (siehe Abschnitte 9.6 und 21.1).
 
 ## 9.6 Bestätigen oder abbrechen
 
@@ -3863,7 +3867,7 @@ Unter dem Dialog erscheint dann ein Kasten. Er zeigt eine kurze **Überschrift**
 
 - **Vorschau nicht möglich:** Hinter dem Pfeil steht erst der Grund, dann: „Mit diesen Werten gibt es keinen Körper. Ändere den Abstand oder wähle eine andere Fläche.“
 - **Extrusion nicht übernommen:** Hinter dem Pfeil steht erst der Grund, dann: „Die Extrusion wurde nicht übernommen, das Dokument bleibt unverändert.“
-- **Die Engine hat die Vorschau nicht berechnet:** Diese Überschrift hat keinen eigenen Grund. Hinter dem Pfeil steht: „Die Engine ist abgestürzt oder hat nicht geantwortet. Sie wird neu gestartet, die Vorschau kommt danach von selbst zurück. Deine Eingaben bleiben erhalten.“ Du musst nichts tun (siehe Abschnitt 20.2).
+- **Die Engine hat die Vorschau nicht berechnet:** Diese Überschrift hat keinen eigenen Grund. Hinter dem Pfeil steht: „Die Engine ist abgestürzt oder hat nicht geantwortet. Sie wird neu gestartet, die Vorschau kommt danach von selbst zurück. Deine Eingaben bleiben erhalten.“ Du musst nichts tun (siehe Abschnitt 21.2).
 
 ## 9.7 Die benutzte Skizze wird ausgeblendet
 
@@ -3977,9 +3981,9 @@ Abbildung 86<!--abb:koerper-zeitleiste--> zeigt die Zeitleiste eines Teils mit v
 
 Ist eine Skizze oder Extrusion ausgewählt, beginnt **E** mit ihr (siehe Abschnitt 9.1).
 
-**Nur Symbole oder mit Namen:** Standardmäßig zeigt die Zeitleiste nur Symbole. Wenn du die Namen daneben sehen willst: **Einstellungen** > Reiter **Darstellung** > **Zeitleiste** > **Mit Namen**. Die Wahl heißt **Nur Symbole** oder **Mit Namen**, Standard ist **Nur Symbole**, und sie gilt sofort (siehe Abschnitt 15.5).
+**Nur Symbole oder mit Namen:** Standardmäßig zeigt die Zeitleiste nur Symbole. Wenn du die Namen daneben sehen willst: **Einstellungen** > Reiter **Darstellung** > **Zeitleiste** > **Mit Namen**. Die Wahl heißt **Nur Symbole** oder **Mit Namen**, Standard ist **Nur Symbole**, und sie gilt sofort (siehe Abschnitt 16.5).
 
-**Gruppen:** Standardmäßig stehen alle Schritte **einzeln** in einer Reihe. Gruppierte Schritte (siehe Abschnitt 9.11, „Schritte gruppieren“) erscheinen erst als Streifen, wenn du **Einstellungen** > Reiter **Darstellung** > **Gruppen in der Zeitleiste anzeigen** einschaltest (siehe Abschnitt 15.5). Die Gruppen bleiben im Dokument erhalten, auch wenn die Anzeige aus ist.
+**Gruppen:** Standardmäßig stehen alle Schritte **einzeln** in einer Reihe. Gruppierte Schritte (siehe Abschnitt 9.11, „Schritte gruppieren“) erscheinen erst als Streifen, wenn du **Einstellungen** > Reiter **Darstellung** > **Gruppen in der Zeitleiste anzeigen** einschaltest (siehe Abschnitt 16.5). Die Gruppen bleiben im Dokument erhalten, auch wenn die Anzeige aus ist.
 
 Ein Teil aus Datei steht mit allen seinen Schritten als **ein Zeichen** in der Zeitleiste (siehe Abschnitt 9.61).
 
@@ -4218,7 +4222,7 @@ Abbildung 94<!--abb:koerper-aktion-nicht-moeglich--> zeigt es bei einer offenen 
 
 Beende die Skizze oder bestätige oder beende den Dialog und versuche es dann noch einmal. Das Dokument bleibt dabei, wie es war.
 
-Eine Meldung mit einem Code von `HC-MAIN-027` bis `HC-MAIN-030` oder von `HC-MAIN-032` bis `HC-MAIN-035` erscheint nur, wenn eine Aktion wirklich scheitert. Auch dann bleibt das Dokument unverändert. Abschnitt 20.4 erklärt die Meldungen.
+Eine Meldung mit einem Code von `HC-MAIN-027` bis `HC-MAIN-030` oder von `HC-MAIN-032` bis `HC-MAIN-035` erscheint nur, wenn eine Aktion wirklich scheitert. Auch dann bleibt das Dokument unverändert. Abschnitt 21.4 erklärt die Meldungen.
 
 ## 9.12 Fehlgeschlagene Schritte
 
@@ -4247,10 +4251,10 @@ Die Statusleiste zählt Fehler und **Warnungen** zusammen. Ein Schritt mit Warnu
 | Dieser Schritt baut auf einem Schritt auf, der fehlgeschlagen ist. | Ein früherer Schritt ist die Ursache. | Repariere den Schritt, der als Ursache genannt wird. |
 | Dieser Schritt wurde nicht berechnet: Beim letzten Versuch ist die Engine dabei abgestürzt. Ändere seine Werte oder unterdrücke ihn; geänderte Werte werden wieder berechnet. „Alle berechnen“ in der Gruppe „Ändern“ versucht ihn mit den alten Werten noch einmal. (`HC-STEP-STEP_CRASHED`) | Die Engine ist beim Berechnen dieses Schritts abgestürzt. HalfCube hat ihn beim Neuaufbau ausgelassen. | Ändere seine Werte, unterdrücke ihn oder wähle **Alle berechnen** (siehe Abschnitt 9.50). |
 | Der neue Teil berührt den Körper nicht … / liegt ganz im Körper … | siehe Abschnitt 9.5 | Ergebnis oder Richtung ändern. |
-| Der Geometriekern konnte diesen Schritt nicht berechnen. / Das Ergebnis dieses Schritts ist geometrisch ungültig und wurde nicht übernommen. | Das Ergebnis ist kein gültiger Körper. | Ändere Abstand oder Form der Skizze. Hilft das nicht, melde den Fehler (Abschnitt 20.6). |
+| Der Geometriekern konnte diesen Schritt nicht berechnen. / Das Ergebnis dieses Schritts ist geometrisch ungültig und wurde nicht übernommen. | Das Ergebnis ist kein gültiger Körper. | Ändere Abstand oder Form der Skizze. Hilft das nicht, melde den Fehler (Abschnitt 21.6). |
 | Das Ergebnis dieses Schritts passt nicht zur Skizze … | HalfCube prüft jedes Ergebnis. Dieses stimmt nicht mit der Skizze überein. | wie oben |
 
-Alle Meldungen findest du mit mehr Hilfe in Abschnitt 20.4.
+Alle Meldungen findest du mit mehr Hilfe in Abschnitt 21.4.
 
 Hast du den Grund behoben, rechnet HalfCube alle Schritte neu. Die Markierung verschwindet von selbst.
 
@@ -4284,7 +4288,7 @@ Mit **Esc** verwirfst du den Wert. Dann kommt der alte Wert zurück. Solange das
 - Die Änderung ist **ein Schritt** für Rückgängig. Stellst du denselben Wert noch einmal ein, passiert nichts.
 - Der Wert wird **im Projekt gespeichert**.
 - Im Browser zeigt ein **Tropfen** mit der Prozentzahl vor dem Auge, dass ein Körper durchsichtig ist. Eine zugeklappte Zeile, die durchsichtige Körper enthält, zeigt nur den Tropfen. Der Hinweistext lautet „Enthält durchsichtige Körper“.
-- Ein Körper mit einer **glatten, nicht metallischen Darstellung** (Metallisch höchstens 5 %, Rauheit höchstens 20 %) sieht durchsichtig wie **Glas** aus: Er spiegelt, und seine Schnittkanten sind zu sehen. Jeder andere Körper wird gleichmäßig durchscheinend (siehe Abschnitt 14.4).
+- Ein Körper mit einem **glatten, nicht metallischen Erscheinungsbild** (Metallisch höchstens 5 %, Rauheit höchstens 20 %) sieht durchsichtig wie **Glas** aus: Er spiegelt, und seine Schnittkanten sind zu sehen. Jeder andere Körper wird gleichmäßig durchscheinend (siehe Abschnitt 14.4).
 - **Die Durchsichtigkeit ändert nie, was du auswählen kannst.** Ein Klick trifft einen durchsichtigen Körper genauso wie einen undurchsichtigen (siehe Abschnitt 12.6).
 - Willst du nur kurz durch alle Körper sehen, brauchst du keine Durchsichtigkeit. Halte die rechte Alt-Taste (siehe Abschnitt 10.8).
 - Läuft gerade eine andere Änderung oder ein Dialog, steht in der Statuszeile: „Nicht ausgeführt: Es läuft gerade eine andere Änderung oder ein Dialog · gleich noch einmal versuchen“.
@@ -4344,7 +4348,7 @@ Jede Funktion öffnet ein kleines Fenster in der Ansicht, den **Dialog**. Er sie
 
 **Die Vorschau.** Der neue Körper erscheint sofort in der Ansicht und folgt jeder Eingabe. Geht es mit den Werten nicht, steht unter dem Dialog ein Kasten mit der kurzen Überschrift **Vorschau nicht möglich** und einem Code. Den Grund siehst du hinter **Details anzeigen**. Ändere dann die Werte oder die Auswahl.
 
-**Die Meldung unter dem Dialog.** Der Kasten hat vier Teile: eine kurze **Überschrift**, die sagt, was nicht geklappt hat, den **Code** dahinter, den Pfeil **Details anzeigen** und den Knopf **Kopieren**. Der **Grund** steht im ersten Absatz hinter dem Pfeil. **Kopieren** nimmt die ganze Meldung mit, auch wenn die Details zugeklappt sind (siehe Abschnitt 20.1). Der Platz für den Kasten bleibt unter dem Dialog von Anfang an frei. Darum springt nichts, wenn eine Meldung kommt oder geht.
+**Die Meldung unter dem Dialog.** Der Kasten hat vier Teile: eine kurze **Überschrift**, die sagt, was nicht geklappt hat, den **Code** dahinter, den Pfeil **Details anzeigen** und den Knopf **Kopieren**. Der **Grund** steht im ersten Absatz hinter dem Pfeil. **Kopieren** nimmt die ganze Meldung mit, auch wenn die Details zugeklappt sind (siehe Abschnitt 21.1). Der Platz für den Kasten bleibt unter dem Dialog von Anfang an frei. Darum springt nichts, wenn eine Meldung kommt oder geht.
 
 **Ist das Fenster niedrig?** Der Dialog wird nie höher als die Ansicht. Reicht der Platz nicht, scrollen die Zeilen in der Mitte. Der Titel mit dem roten Schließen-Knopf oben und die Knöpfe **OK** und **Abbrechen** unten bleiben stehen. Die Bildlaufleiste liegt über den Zeilen am rechten Rand des Dialogs. Sie nimmt keinen Platz weg, darum verschiebt sich nichts. Klappst du die Details einer Meldung auf, und sie reichen über den unteren Rand der Ansicht, wächst der Kasten nach oben über den unteren Teil des Dialogs. Seine Details scrollen dann in ihm.
 
@@ -5038,10 +5042,10 @@ Jede Funktion rechnet mit dem Geometriekern. Manchmal gibt es mit deinen Werten 
 
 | Du siehst | Das tust du |
 |---|---|
-| **Vorschau nicht möglich** | Ändere die Werte, die Auswahl oder die Seite. Der Kasten zeigt nur die Überschrift und einen Code. Den Grund siehst du hinter **Details anzeigen** (siehe Abschnitt 20.1). |
+| **Vorschau nicht möglich** | Ändere die Werte, die Auswahl oder die Seite. Der Kasten zeigt nur die Überschrift und einen Code. Den Grund siehst du hinter **Details anzeigen** (siehe Abschnitt 21.1). |
 | **Bezug verloren** | Wähle den Bezug mit **Neu wählen** neu (siehe Abschnitt 9.15). |
 | Ein Schritt ist rot | Ein früherer Schritt hat den Körper verändert, den dieser Schritt braucht. Siehe Abschnitt 9.12. Ist die Engine bei dem Schritt abgestürzt, siehe Abschnitt 9.50. |
-| **Die Engine hat die Vorschau nicht berechnet** | Du musst nichts tun. Die Engine startet neu, die Vorschau kommt von selbst zurück (siehe Abschnitt 20.2). |
+| **Die Engine hat die Vorschau nicht berechnet** | Du musst nichts tun. Die Engine startet neu, die Vorschau kommt von selbst zurück (siehe Abschnitt 21.2). |
 | **OK** ist aus | Eine Zeile im Dialog sagt, was fehlt: eine Fläche, eine Achse, ein Zielkörper oder ein gültiger Wert. |
 
 ## 9.32 Körper ändern: die Gruppe „Ändern“ im Überblick
@@ -5050,7 +5054,7 @@ Jede Funktion rechnet mit dem Geometriekern. Manchmal gibt es mit deinen Werten 
 
 Diese Werkzeuge stehen im Reiter **Körper** in der Gruppe **Ändern**. Vier Werkzeuge haben einen eigenen Knopf: **Drücken/Ziehen**, **Abrunden**, **Fase** und **Schale**. Alle anderen stehen im **Gruppenmenü**. Das ist der kleine Pfeil unter dem Namen der Gruppe (siehe Abschnitt 3.3). Die Gruppe schließt mit vier Einträgen für Material und Darstellung. Sie stehen unten im Menü und sind keine Schritte der Zeitleiste (siehe Kapitel 14).
 
-Abbildung 121<!--abb:aendern-menue--> zeigt die vier Knöpfe der Gruppe und den oberen Teil des geöffneten Gruppenmenüs. Das Menü ist länger als das Fenster und läuft nach unten weiter: Du scrollst im Menü mit dem Mausrad. Sein Ende mit den Einträgen für Material und Darstellung zeigt Abbildung 220<!--abb:material-menue--> in Kapitel 14.
+Abbildung 121<!--abb:aendern-menue--> zeigt die vier Knöpfe der Gruppe und den oberen Teil des geöffneten Gruppenmenüs. Das Menü ist länger als das Fenster und läuft nach unten weiter: Du scrollst im Menü mit dem Mausrad. Sein Ende mit den Einträgen für Material und Darstellung zeigt Abbildung 223<!--abb:material-menue--> in Kapitel 14.
 
 ![Der obere Teil des Gruppenmenüs „Ändern“](bilder/aendern-menue.png)
 
@@ -5075,8 +5079,8 @@ Abbildung 121<!--abb:aendern-menue--> zeigt die vier Knöpfe der Gruppe und den 
 | **Alle berechnen** | Baut das ganze Teil von Grund auf neu auf. | 9.49 |
 | **Parameter ändern** | Öffnet das Fenster für die Parameter (siehe Kapitel 7). | 7 |
 | **Physisches Material** | Legt fest, woraus Körper bestehen, und zeigt ihre Masse. | 14.2 |
-| **Darstellung** | Legt Farbe, Metallanteil und Rauheit fest. | 14.4 |
-| **Materialien** | Verwaltet die Darstellungen und Materialien des Dokuments. | 14.5 |
+| **Erscheinungsbild** | Legt Farbe, Muster und Glanz fest. | 14.4 |
+| **Materialien** | Verwaltet die Erscheinungsbilder und Materialien des Dokuments. | 14.5 |
 | **Stückliste** | Listet alle Körper mit Material, Volumen und Masse. | 14.7 |
 
 Wenn ein Schritt die Berechnung zum Absturz bringt, hilft Abschnitt 9.50.
@@ -5120,7 +5124,7 @@ Tippst du mehr, als geht, sagt der Dialog es sofort, etwa „Zu groß: 18 mm, h�
 
 **Wenn ein früherer Schritt den Körper beendet hat:** Ein früherer Schritt kann einen Körper aus dem Ergebnis genommen haben: **Entfernen** hat ihn entfernt, oder **Kombinieren** hat ihn als Werkzeug verbraucht. Dann gibt es den Körper an dieser Stelle der Zeitleiste nicht mehr. Das Feld im Dialog sagt zum Beispiel „Der Körper „Körper2“ wurde durch Entfernen1 entfernt und ist an dieser Stelle der Zeitleiste nicht mehr da. Wähle neu oder ändere den früheren Schritt.“ Bei **Kombinieren** heißt es „… wurde von Kombinieren1 verbraucht …“. Die Zeitleiste bietet bei dem Schritt **Neu wählen** an. Wähle einen anderen Körper oder ändere den früheren Schritt.
 
-**Meldungen:** Geht es mit den Werten nicht, steht unter dem Dialog ein Kasten mit der Überschrift **Vorschau nicht möglich**. Den Grund zeigt **Details anzeigen** (siehe Abschnitt 9.6). Beim Bestätigen kann die Überschrift **… nicht übernommen** lauten, zum Beispiel **Abrunden nicht übernommen**. Dann bleibt das Dokument unverändert. **Die Engine hat die Vorschau nicht berechnet** brauchst du nicht zu beachten: Die Engine startet neu, und die Vorschau kommt von selbst zurück (siehe Abschnitt 20.2). Die Meldungen der einzelnen Werkzeuge stehen in deren Abschnitten.
+**Meldungen:** Geht es mit den Werten nicht, steht unter dem Dialog ein Kasten mit der Überschrift **Vorschau nicht möglich**. Den Grund zeigt **Details anzeigen** (siehe Abschnitt 9.6). Beim Bestätigen kann die Überschrift **… nicht übernommen** lauten, zum Beispiel **Abrunden nicht übernommen**. Dann bleibt das Dokument unverändert. **Die Engine hat die Vorschau nicht berechnet** brauchst du nicht zu beachten: Die Engine startet neu, und die Vorschau kommt von selbst zurück (siehe Abschnitt 21.2). Die Meldungen der einzelnen Werkzeuge stehen in deren Abschnitten.
 
 ## 9.33 Drücken/Ziehen
 
@@ -5852,7 +5856,7 @@ HalfCube merkt sich berechnete Schritte und rechnet nur neu, was sich ändert. *
 
 1. Beende offene Funktionen. Solange ein Dialog offen ist, ist der Knopf grau („Bestätige oder beende zuerst die offene Funktion.“).
 2. Klicke im Reiter **Körper** in der Gruppe **Ändern** im Gruppenmenü auf **Alle berechnen**.
-3. Die Statusleiste sagt „Alle Schritte werden neu berechnet …“. Der Hinweis über der Ansicht zählt die Sekunden mit, wenn es länger dauert (siehe Abschnitt 20.2).
+3. Die Statusleiste sagt „Alle Schritte werden neu berechnet …“. Der Hinweis über der Ansicht zählt die Sekunden mit, wenn es länger dauert (siehe Abschnitt 21.2).
 4. Danach sagt die Statusleiste, wie viele Schritte neu berechnet wurden:
 
 | Ergebnis | Meldung in der Statusleiste |
@@ -5870,7 +5874,7 @@ Die Schritte mit Fehler sind wie sonst markiert (siehe Abschnitt 9.12).
 | Meldung | Was sie bedeutet und was du tust |
 |---|---|
 | Es gibt noch keinen Schritt, den man neu berechnen kann. | Der Knopf ist grau, weil die Zeitleiste leer ist. |
-| Die Engine ist gerade nicht bereit. | Warte, bis die Engine wieder läuft (siehe Abschnitt 20.2). |
+| Die Engine ist gerade nicht bereit. | Warte, bis die Engine wieder läuft (siehe Abschnitt 21.2). |
 | Neu berechnen nicht möglich: Die Engine hat nicht geantwortet. Das Dokument ist unverändert. Versuche es noch einmal, wenn die Engine wieder bereit ist. | Warte und versuche es noch einmal. |
 
 Die Leertaste startet **Alle berechnen** nicht noch einmal. Das Neuberechnen hat keinen Schritt in der Zeitleiste und nichts, was du mit **Strg + Z** zurücknimmst.
@@ -5886,7 +5890,7 @@ Abbildung 140<!--abb:engine-neustart-absturz--> zeigt das Fenster, nachdem ein n
 ![Das Fenster „Engine wird neu gestartet“ nach einem Absturz](bilder/engine-neustart-absturz.png)
 
 2. **Das Dokument bleibt offen.** HalfCube schickt der Engine dein Dokument noch einmal, ohne diesen Schritt. Alles andere wird wie gewohnt aufgebaut. Der Schritt steht in der Zeitleiste und im Browser als **fehlgeschlagen** (siehe Abschnitt 9.12). Der Grund lautet: „Dieser Schritt wurde nicht berechnet: Beim letzten Versuch ist die Engine dabei abgestürzt. Ändere seine Werte oder unterdrücke ihn; geänderte Werte werden wieder berechnet. „Alle berechnen“ in der Gruppe „Ändern“ versucht ihn mit den alten Werten noch einmal.“ Der Code der Meldung ist `HC-STEP-STEP_CRASHED`. Schritte, die auf ihm aufbauen, melden „Dieser Schritt baut auf einem Schritt auf, der fehlgeschlagen ist.“
-3. **Dieser Neustart zählt nicht** zu den drei Neustarts in einer Minute aus Abschnitt 20.2, wenn die Engine den Schritt nennen konnte.
+3. **Dieser Neustart zählt nicht** zu den drei Neustarts in einer Minute aus Abschnitt 21.2, wenn die Engine den Schritt nennen konnte.
 
 **Was du tun kannst:**
 
@@ -5899,7 +5903,7 @@ Abbildung 140<!--abb:engine-neustart-absturz--> zeigt das Fenster, nachdem ein n
 
 **Wie lange HalfCube sich den Schritt merkt:** Nur solange das Programm läuft. Die Datei enthält davon nichts. Öffnest du ein Dokument oder startest du HalfCube neu, beginnt HalfCube ohne diese Liste, und der Schritt wird noch einmal berechnet. Ändert, unterdrückst oder löschst du den Schritt, vergisst HalfCube ihn ebenfalls.
 
-Tritt der Absturz bei Werten auf, die dir völlig normal vorkommen, melde ihn (siehe Abschnitt 20.6).
+Tritt der Absturz bei Werten auf, die dir völlig normal vorkommen, melde ihn (siehe Abschnitt 21.6).
 
 ## 9.51 Netzkörper aus STL- und OBJ-Dateien
 
@@ -5947,7 +5951,7 @@ Doppelklicke den Schritt in der Zeitleiste oder im Browser. Der Dialog heißt da
 
 ### Was beim Speichern passiert
 
-Eine eingefügte Netzdatei wird **im Projekt gespeichert** (siehe Abschnitt 19.9). Die Projektdatei wird dadurch größer. Alle Netze eines Dokuments zusammen dürfen höchstens 240 MiB und 10 Millionen Dreiecke haben. Fehlt eine Netzdatei beim Speichern, schreibt HalfCube nichts und sagt es (siehe Abschnitt 19.8). Automatische Sicherungen wiederholen sich nach einem Dokument mit großen Netzen seltener (siehe Abschnitt 19.7).
+Eine eingefügte Netzdatei wird **im Projekt gespeichert** (siehe Abschnitt 20.9). Die Projektdatei wird dadurch größer. Alle Netze eines Dokuments zusammen dürfen höchstens 240 MiB und 10 Millionen Dreiecke haben. Fehlt eine Netzdatei beim Speichern, schreibt HalfCube nichts und sagt es (siehe Abschnitt 20.8). Automatische Sicherungen wiederholen sich nach einem Dokument mit großen Netzen seltener (siehe Abschnitt 20.7).
 
 ### Wenn eine Datei nicht eingefügt wird
 
@@ -5968,7 +5972,7 @@ HalfCube prüft die Datei, bevor es sie übernimmt. Das Fenster **Importieren** 
 | Alle Netze des Modells hätten zusammen … Dreiecke, erlaubt sind … | Die Summe aller Netze im Dokument ist zu groß (10 Millionen Dreiecke). | Entferne oder unterdrücke ein anderes Netz, oder vereinfache dieses. |
 | Die Netzdatei dieses Schritts ist nicht mehr da. | Die Datei im Projekt fehlt. | Öffne den Schritt und wähle die Datei neu; Einheit und Lage bleiben erhalten. |
 
-Passt die Endung nicht zum Inhalt (eine `.step`-Datei, die ein STL ist), liest HalfCube, was die Datei ist, und sagt es im Fenster (siehe Abschnitt 14.9). Nur beim Wechseln der Datei in **Netz bearbeiten** gilt eine Netzdatei als Voraussetzung: Eine andere Endung zeigt `HC-FILE-008` (siehe Abschnitt 19.8).
+Passt die Endung nicht zum Inhalt (eine `.step`-Datei, die ein STL ist), liest HalfCube, was die Datei ist, und sagt es im Fenster (siehe Abschnitt 14.9). Nur beim Wechseln der Datei in **Netz bearbeiten** gilt eine Netzdatei als Voraussetzung: Eine andere Endung zeigt `HC-FILE-008` (siehe Abschnitt 20.8).
 
 ## 9.52 Komponenten: ein Gerät aus mehreren Bauteilen
 
@@ -6099,7 +6103,7 @@ Abbildung 149<!--abb:teile-an-der-stelle--> zeigt einen Halter, der an seiner St
 
 Ein Teil kann auch aus einer anderen Projektdatei kommen und mit ihr verbunden bleiben (siehe Abschnitt 9.61).
 
-Wie das Band im Browser aussieht, stellst du in den Einstellungen ein (siehe Abschnitt 15.5).
+Wie das Band im Browser aussieht, stellst du in den Einstellungen ein (siehe Abschnitt 16.5).
 
 ## 9.53 Verbindungen: Teile beweglich zusammensetzen
 
@@ -6468,7 +6472,7 @@ Animationen werden mit dem Dokument gespeichert. Eine ältere HalfCube-Version, 
 
 | Taste | Was passiert |
 |---|---|
-| P | Abspielen oder anhalten. Die Taste lässt sich ändern (siehe Abschnitt 15.13). |
+| P | Abspielen oder anhalten. Die Taste lässt sich ändern (siehe Abschnitt 16.13). |
 | Pfeil nach links oder rechts | Schiebt den gewählten Balken um 0,1 Sekunden. Ohne gewählten Balken den Abspielkopf. |
 | Bild auf oder Bild ab | Abspielkopf um 1 Sekunde vor oder zurück, wenn er den Fokus hat. Pos1 und Ende gehen an Anfang und Ende. |
 | Entf | Löscht den gewählten Balken. |
@@ -6478,7 +6482,7 @@ Animationen werden mit dem Dokument gespeichert. Eine ältere HalfCube-Version, 
 
 ## 9.60 Video ausgeben
 
-Aus einer Animation machst du ein **Video** und schickst es weiter oder zeigst es ohne HalfCube. Das Video ist eine MP4-Datei (H.264, ein Format, das fast jedes Gerät abspielt) ohne Ton.
+Aus einer Animation machst du ein **Video** und schickst es weiter oder zeigst es ohne HalfCube. Soll es aussehen wie ein Foto, rendere stattdessen einen Film (siehe Abschnitt 9.67). Das Video ist eine MP4-Datei (H.264, ein Format, das fast jedes Gerät abspielt) ohne Ton.
 
 **Ein Video ausgeben:**
 
@@ -6506,7 +6510,7 @@ Abbildung 164<!--abb:animation-video-fenster--> zeigt das Fenster.
 
 - Das Bild ist immer im Format **16:9**. Von oben nach unten siehst du so viel wie in der Ansicht im Fenster. Links und rechts ergibt sich der Ausschnitt aus 16:9. Halte also etwas Abstand zum Rand.
 - Bewegt keine **Ansicht** und kein **Drehteller** die Kamera, gilt die Kamera so, wie sie beim Klick steht.
-- Zu sehen sind die Teile mit ihrem Aussehen, die **Darstellung**, Ausblendungen und Texte. Auch Skizzen, deren Auge offen ist, sind zu sehen. Schließe ihr Auge in der Konstruktion, wenn du sie nicht willst.
+- Zu sehen sind die Teile mit ihrem Aussehen, die **Darstellungsart**, Ausblendungen und Texte. Auch Skizzen, deren Auge offen ist, sind zu sehen. Schließe ihr Auge in der Konstruktion, wenn du sie nicht willst.
 - **Nicht** im Video: Raster, Ursprung, Auswahl, Pfeile und Griffe, Ebenen und Achsen der Konstruktion, Analysen und die Bewegungsspur.
 
 **Während das Video entsteht:** Das Fenster zeigt, wie weit es ist, und nach kurzer Zeit auch, wie lange es noch dauert. HalfCube ist so lange gesperrt (Abbildung 165<!--abb:animation-video-laeuft-->). Das Fenster von HalfCube darfst du verkleinern. Gerechnet wird Bild für Bild: Auf einem langsamen Computer dauert es länger, das Video wird genauso flüssig.
@@ -6515,7 +6519,7 @@ Abbildung 164<!--abb:animation-video-fenster--> zeigt das Fenster.
 
 **Abbrechen:** Klicke auf **Abbrechen**. Drückst du Esc oder klickst auf das Kreuz, fragt HalfCube zuerst. Nach dem Abbruch bleibt keine halbe Datei zurück. Hatte es schon eine Datei mit diesem Namen, bleibt sie, wie sie war. Sie wird erst ersetzt, wenn das neue Video fertig ist.
 
-**Fertig:** Das Fenster nennt Namen und Größe der Datei (Abbildung 166<!--abb:animation-video-gespeichert-->). Mit **Im Ordner zeigen** findest du sie, mit **Schließen** bist du fertig. Klappt etwas nicht, nennt das Fenster den Grund und einen Code (siehe Abschnitt 19.8). Mit **Noch einmal** wählst du neu.
+**Fertig:** Das Fenster nennt Namen und Größe der Datei (Abbildung 166<!--abb:animation-video-gespeichert-->). Mit **Im Ordner zeigen** findest du sie, mit **Schließen** bist du fertig. Klappt etwas nicht, nennt das Fenster den Grund und einen Code (siehe Abschnitt 20.8). Mit **Noch einmal** wählst du neu.
 
 ![Das Video ist gespeichert](bilder/animation-video-gespeichert.png)
 
@@ -6572,7 +6576,7 @@ Das Teil gehört seiner Datei. Würdest du es hier ändern, gingen deine Änderu
 | Das Teil umbenennen, ihm eine Farbe geben, es ausblenden, durchsichtig machen | Seine Skizzen, Schritte, Körper und Parameter ändern, löschen oder umsortieren |
 | Es bewegen, festhalten und mit Strg + C und Strg + V noch einmal platzieren | Etwas hineinlegen oder darin eine neue Komponente anlegen |
 | Verbindungen, Animationen, Auswahlsätze und Analysen mit dem Teil | Seine Parameter und Maße in deinen Formeln verwenden. Nimm einen eigenen Parameter. |
-| Exportieren und drucken | Sein Material oder seine Darstellung ändern. Wählst du eines davon für einen anderen Körper, legt HalfCube eine eigene Kopie an. |
+| Exportieren und drucken | Sein Material oder sein Erscheinungsbild ändern. Wählst du eines davon für einen anderen Körper, legt HalfCube eine eigene Kopie an. |
 | Das Teil als Ganzes löschen | Die Zurückroll-Marke zwischen seine Schritte setzen |
 | Eine **Unabhängige Kopie** machen: Sie ist frei änderbar und nicht mit der Datei verbunden | |
 
@@ -6595,7 +6599,7 @@ Solange die Liste offen ist, kannst du nichts anderes ändern. Nach **Übernehme
 
 - **Körper geändert, neu, weg:** Was sich am Teil ändert, mit den Namen.
 - **An den Körpern ändert sich nichts Messbares:** Zum Beispiel nur Namen oder Parameter sind anders.
-- **Verluste** (mit Warndreieck): Eine Verbindung verliert ihre Fläche, wird gelöscht oder folgt keiner anderen mehr. Eine Animation verliert Bewegungen. Ein Auswahlsatz oder eine Analyse verliert ihr Ziel. Verliert eine Verbindung etwas, bleibt das Teil, wo es ist. Du verbindest es danach neu.
+- **Verluste** (mit Warndreieck): Eine Verbindung verliert ihre Fläche, wird gelöscht oder folgt keiner anderen mehr. Eine Animation verliert Bewegungen. Ein Auswahlsatz oder eine Analyse verliert ihr Ziel. Eine Leuchte verliert ihre Stelle oder ihr Ziel; ohne ihre Stelle gibt sie kein Licht mehr, bis du sie mit **Neu setzen** wieder an ein Teil setzt. Verliert eine Verbindung etwas, bleibt das Teil, wo es ist. Du verbindest es danach neu.
 - **Schritte schlagen fehl, wie in der Datei:** Der Fehler steckt schon in der Datei. Behebe ihn dort.
 - **Alle Verbindungen halten:** Nichts an deinen Verbindungen geht verloren.
 - **Bitte prüfen:** Diese Bezüge bleiben, zeigen aber vielleicht auf etwas anderes, zum Beispiel „zeigte auf ‚Zapfen‘, jetzt auf ‚Deckel‘“. Sieh sie dir nach dem Übernehmen an.
@@ -6658,7 +6662,7 @@ Findet HalfCube die Datei nicht, zeigt **Neuen Stand holen** eine Meldung (Abbil
 
 ### Datei öffnen
 
-**Datei öffnen** wechselt in die Datei des Teils, um es zu ändern. HalfCube fragt vorher nach ungespeicherten Änderungen (siehe Abschnitt 19.5). Nach dem Speichern öffnest du dein Projekt wieder und holst den neuen Stand. Fehlt die Datei, ist der Eintrag grau.
+**Datei öffnen** wechselt in die Datei des Teils, um es zu ändern. HalfCube fragt vorher nach ungespeicherten Änderungen (siehe Abschnitt 20.5). Nach dem Speichern öffnest du dein Projekt wieder und holst den neuen Stand. Fehlt die Datei, ist der Eintrag grau.
 
 ### Von der Datei trennen
 
@@ -6675,7 +6679,7 @@ Gibst du dein Projekt weiter, stecken darin:
 
 Ein voller Pfad steht nie darin. Der Ordner wird weggelassen, wenn er deinen Benutzer- oder Rechnernamen verraten würde, zu weit vom Projekt weg liegt oder auf einem anderen Laufwerk ist. Vor dem Verbinden sagt dir das Importfenster, was hineinkommt.
 
-Den vollen Ort der Datei merkt sich nur **dein Computer** (siehe Abschnitt 19.9). Jede Deinstallation löscht diese Orte (siehe Abschnitt 17.4).
+Den vollen Ort der Datei merkt sich nur **dein Computer** (siehe Abschnitt 20.9). Jede Deinstallation löscht diese Orte (siehe Abschnitt 18.4).
 
 ### Grenzen
 
@@ -6693,6 +6697,8 @@ Den vollen Ort der Datei merkt sich nur **dein Computer** (siehe Abschnitt 19.9)
 
 1. Wechsle in **Rendern**.
 2. Klicke auf **Bild rendern**.
+
+Du kannst auch einen Film rendern, also ein Video (siehe Abschnitt 9.67).
 
 **In das Rendern wechseln:**
 
@@ -6715,9 +6721,9 @@ Abbildung 175<!--abb:rendern-fenster--> zeigt das Fenster im Arbeitsbereich Rend
 
 1. Der Reiter **Bild** mit den Gruppen **Kamera** und **Aussehen**.
 2. Der **Bildrahmen** in der Ansicht. Was darin liegt, kommt aufs Bild.
-3. Die Leiste **Licht** (siehe Abschnitt 9.64).
+3. Die Leiste mit den Reitern **Licht** (siehe Abschnitt 9.64) und **Erscheinungsbild** (siehe Abschnitt 14.4).
 4. Der Knopf **Bild rendern** mit der Wahl von Qualität und Größe (siehe Abschnitt 9.65).
-5. Der **Bilderstreifen** mit dem Modell und deinen Bildern (siehe Abschnitt 9.66).
+5. Der **Bilderstreifen** mit dem Modell, deinen Filmen und deinen Bildern (siehe Abschnitte 9.66 und 9.68).
 
 **Was das Bild zeigt:** Es zeigt das Modell so, wie du es gerade siehst. Ausgeblendete Körper fehlen. Hast du vorher Teile **isoliert** oder die **Explosion** eingeschaltet, zeigt das Bild genau das. Skizzen, Raster und Ursprung sind nie im Bild.
 
@@ -6763,11 +6769,17 @@ Die Unschärfe siehst du erst im fertigen Bild, nicht am Modell. Mit **Weit**, *
 
 ![Blickwinkel und Unschärfe einstellen](bilder/rendern-objektiv.png)
 
-**Farbe und Oberfläche ändern:** Klicke im Modell auf einen Körper und dann in der Gruppe **Aussehen** auf **Erscheinungsbild** (siehe Kapitel 14).
+**Farbe und Oberfläche ändern:**
+
+1. Klicke rechts oben in der Leiste auf den Reiter **Erscheinungsbild**. Auch der Knopf **Erscheinungsbild** in der Gruppe **Aussehen** führt dorthin.
+2. Klicke im Modell auf einen Körper.
+3. Klicke auf eine Kachel, zum Beispiel **Eiche natur**.
+
+Alles Weitere, auch Muster und eigene Bilder, steht in Abschnitt 14.4.
 
 ## 9.64 Licht und Untergrund
 
-Rechts steht die Leiste **Licht**. Du wählst zuerst eine **Stimmung**, also ein fertiges Licht. Dafür reicht ein Klick.
+Rechts neben dem Modell steht eine Leiste mit zwei **Reitern** (Seiten, die du oben über ihren Namen wählst): **Licht** und **Erscheinungsbild**. Hier geht es um **Licht**. Du wählst zuerst eine **Stimmung**, also ein fertiges Licht. Dafür reicht ein Klick.
 
 | Stimmung | So wirkt sie |
 |---|---|
@@ -6781,6 +6793,8 @@ Abbildung 177<!--abb:rendern-stimmungen--> zeigt dasselbe Modell in allen vier S
 ![Dasselbe Modell in den vier Stimmungen](bilder/rendern-stimmungen.png)
 
 Das Modell in der Ansicht zeigt dir schon ungefähr, woher das Licht kommt. Wie es wirklich aussieht, zeigt erst das Bild.
+
+Unter den Stimmungen kannst du auch ein **eigenes Rundum-Foto** als Licht nehmen (siehe unten). Darunter steht der Abschnitt **Leuchten** (siehe Abschnitt 14.4).
 
 **Das Licht feiner einstellen:**
 
@@ -6798,9 +6812,10 @@ Wie hart oder weich der Schatten ist, siehst du erst im Bild.
 
 ![Die Leiste „Licht“ mit aufgeklappten Reglern](bilder/rendern-licht.png)
 
-1. Die vier Stimmungen.
+1. Die vier Stimmungen, darunter **Eigenes Licht…** für ein eigenes Rundum-Foto.
 2. **Feiner einstellen** mit den vier Reglern.
-3. Der **Untergrund**.
+
+Weiter unten in der Leiste folgen die **Leuchten** (siehe Abschnitt 14.4) und der **Untergrund**. Lichter in einer Gruppe können dort auch einen **Farbverlauf** bekommen.
 
 **Den Untergrund wählen:**
 
@@ -6811,7 +6826,56 @@ Wie hart oder weich der Schatten ist, siehst du erst im Bild.
 
 Beide sind zuerst aus. Mit **Ohne Hintergrund** gibt es keinen Boden. Deshalb ist **Boden spiegelt** dann grau.
 
-**Zurücksetzen:** Oben in der Leiste setzt **Zurücksetzen** die vier Regler und den Untergrund auf die Voreinstellung zurück. Die Stimmung bleibt. Jede Änderung am Licht, am Untergrund und an der Kamera kannst du auch mit **Rückgängig** zurücknehmen. Diese Einstellungen werden mit dem Projekt gespeichert.
+**Zurücksetzen:** Oben im Reiter **Licht** setzt **Zurücksetzen** die vier Regler und den Untergrund auf die Voreinstellung zurück. Die Stimmung bleibt. Jede Änderung am Licht, am Untergrund und an der Kamera kannst du auch mit **Rückgängig** zurücknehmen. Diese Einstellungen werden mit dem Projekt gespeichert.
+
+### Ein eigenes Rundum-Foto als Licht
+
+**Dein Ziel:** Du willst, dass dein Modell so beleuchtet ist wie in einem bestimmten Raum oder draußen. Dafür nimmst du statt einer Stimmung ein **Rundum-Foto**. Das ist ein Bild, das alles um die Kamera herum zeigt und Licht mit großem Helligkeitsumfang speichert.
+
+1. Klicke unter den vier Stimmungen auf **Eigenes Licht…**.
+2. Wähle eine Datei und klicke auf **Öffnen**. Das Lesen dauert einige Sekunden.
+
+Das Foto steht jetzt unter den Stimmungen mit kleinem Vorschaubild und Namen (Abbildung 179<!--abb:rendern-eigenes-licht-->). Es ist zugleich der Hintergrund.
+
+![Ein eigenes Rundum-Foto als Licht](bilder/rendern-eigenes-licht.png)
+
+1. Das eigene Foto. Rechts daneben: **Anderes Foto nehmen** und **Eigenes Licht entfernen**.
+2. **Helligkeit** als Faktor.
+3. **Schatten** ist grau, weil die Schatten aus dem Foto kommen.
+
+**Das Foto muss passen:**
+
+- Format **.hdr** oder **.exr**.
+- Doppelt so breit wie hoch.
+- Mindestens 32 und höchstens 16.384 Bildpunkte breit.
+- Höchstens 256 MiB (etwa 268 Megabyte) groß.
+
+Größere Fotos verkleinert HalfCube auf 4096 Bildpunkte Breite. Das Licht sieht damit genauso aus. Das Foto wird **im Projekt gespeichert** und belegt dort höchstens etwa 36 Megabyte. Die Datei auf deinem Computer brauchst du dann nicht mehr. Ort, Zeit, Kameradaten und andere Angaben der Datei speichert HalfCube nicht, wohl aber den Namen der Datei.
+
+**Was du damit einstellen kannst:**
+
+- **Richtung** dreht das Foto um das Modell.
+- **Helligkeit** ist ein Faktor, voreingestellt **× 1**. Der Regler reicht von 1/32 bis zum 32-Fachen, weil Fotos sehr verschieden hell sind.
+- **Ohne Hintergrund:** Das Foto gibt nur noch Licht. Zu sehen sind dein Modell und sein Schatten.
+
+**Was mit einem Foto nicht geht:** **Schatten**, **Lichtfarbe** und **Boden spiegelt** sind grau. Der Boden kommt vom Foto und spiegelt nicht.
+
+**Zurück zur Stimmung:** Es gilt immer nur eines, Foto oder Stimmung. Klicke auf eine Stimmung, und das Foto ist weg. **Rückgängig** holt es zurück. **Zurücksetzen** stellt nur die Regler und den Untergrund zurück, das Foto bleibt.
+
+Die Ansicht zeigt das Licht nur ungefähr und ohne harte Schatten einer Sonne. Wie es wirklich aussieht, zeigt das Bild. In der Demo im Browser gibt es das nicht. Ein Projekt mit eigenem Foto lässt sich mit älteren HalfCube-Versionen nicht öffnen.
+
+**Wenn eine Datei abgelehnt wird,** nennt HalfCube den Grund, und nichts ändert sich:
+
+| Code | Bedeutung | Was hilft |
+|---|---|---|
+| HC-LIGHT-001 | Die Datei ist kein Rundum-Foto. | Eine Datei mit .hdr oder .exr wählen. |
+| HC-LIGHT-002 | Diese Art von Datei wird nicht gelesen. | Im Bildprogramm neu als .hdr oder einfaches .exr mit ZIP speichern. |
+| HC-LIGHT-003 | Zu groß oder zu klein, oder das Projekt wäre damit zu groß. | Ein passendes Foto nehmen oder Überflüssiges aus dem Projekt entfernen. |
+| HC-LIGHT-004 | Nicht doppelt so breit wie hoch. | Ein Rundum-Foto nehmen. |
+| HC-LIGHT-005 | Die Datei ist beschädigt. | Noch einmal laden oder kopieren. |
+| HC-LIGHT-006 | Das Lesen hat zu lange gedauert oder ist abgebrochen. | Andere Programme schließen oder ein kleineres Foto nehmen. |
+
+Fehlt das Foto eines Projekts oder lässt es sich nicht lesen, steht in der Zeile **Fehlt. Warum?**. Beim Rendern meldet HalfCube **Das eigene Licht fehlt** (HC-RENDER-013). Wähle das Foto neu oder eine Stimmung.
 
 ## 9.65 Bild rendern: Größe und Qualität
 
@@ -6820,8 +6884,9 @@ Der Knopf **Bild rendern** steht oben rechts. Er besteht aus zwei Hälften. Die 
 **Qualität und Größe wählen:**
 
 1. Klicke auf die rechte Hälfte des Knopfes.
-2. Wähle eine Zeile unter **Qualität** und eine unter **Größe**. Das Menü bleibt offen.
-3. Schließe es mit **Esc** oder einem Klick daneben.
+2. Lass ganz oben **Bild** gewählt. **Drehteller** und **Video** sind für Filme (siehe Abschnitt 9.67).
+3. Wähle eine Zeile unter **Qualität** und eine unter **Größe**. Das Menü bleibt offen.
+4. Schließe es mit **Esc** oder einem Klick daneben.
 
 HalfCube merkt sich deine Wahl.
 
@@ -6884,11 +6949,11 @@ Das Bild bleibt so, wie es bis dahin war, und heißt **Abgebrochen**. War noch n
 
 ## 9.66 Deine Bilder
 
-Unter der Ansicht liegt der **Bilderstreifen**. Links steht immer **Modell**. Daneben liegen alle Bilder des Projekts, das neueste zuerst. Ein Klick zeigt ein Bild groß. Mit den Pfeiltasten wechselst du im Streifen.
+Unter der Ansicht liegt der **Bilderstreifen**. Links steht immer **Modell**. Daneben liegen zuerst die Filme dieses PCs (siehe Abschnitt 9.68), dann alle Bilder des Projekts, das neueste zuerst. Ein Klick zeigt ein Bild groß. Mit den Pfeiltasten wechselst du im Streifen.
 
 **Zurück zum Modell:** Klicke auf **Modell**, drücke **Esc**, oder drehe oder zoome über dem Bild. Auch ein neues Licht oder ein anderes Format zeigt wieder das Modell.
 
-Unter dem großen Bild steht eine Leiste mit Stimmung, Qualität und Größe (Abbildung 181<!--abb:rendern-fertig-->).
+Unter dem großen Bild steht eine Leiste mit Stimmung, Qualität und Größe (Abbildung 182<!--abb:rendern-fertig-->).
 
 ![Ein fertiges Bild mit dem Bilderstreifen](bilder/rendern-fertig.png)
 
@@ -6913,20 +6978,188 @@ Löschen lässt sich nicht rückgängig machen. Dein Modell bleibt, wie es ist.
 > [!HINWEIS]
 > Neue Bilder sind erst in der Projektdatei, wenn du das Projekt **speicherst** (Strg+S). Die automatische Sicherung enthält sie nicht. Stürzt HalfCube vorher ab, sind sie weg. Solange Bilder noch nicht gespeichert sind, steht rechts neben dem Streifen ein Hinweis.
 
-**Platz im Projekt:** Ein Projekt fasst höchstens 100 Bilder mit zusammen höchstens 128 MiB (etwa 134 Megabyte). Ist es voll, erscheint **Im Projekt ist kein Platz für weitere Bilder** (HC-RENDER-011). Speichere Bilder, die du behalten willst, als Datei und lösche sie aus dem Projekt.
+**Platz im Projekt:** Ein Projekt fasst höchstens 100 Bilder mit zusammen höchstens 128 MiB (etwa 134 Megabyte). Auch alle Dateien im Projekt zusammen, also gerenderte Bilder, importierte Teile, Netze und Oberflächen, haben eine Obergrenze. Ist eine Grenze erreicht, erscheint **Im Projekt ist kein Platz für weitere Bilder** (HC-RENDER-011), und die Meldung nennt die Zahlen. Speichere Bilder, die du behalten willst, als Datei und lösche sie aus dem Projekt, entferne, was du sonst nicht mehr brauchst, oder rendere kleiner.
 
 **Wenn kein Bild entsteht:** Im Streifen erscheint **Kein Bild**, und die Meldung nennt den Grund mit einem Code. Dein Projekt ist dabei unverändert.
 
 | Code | Bedeutung | Was hilft |
 |---|---|---|
 | HC-RENDER-001 | Der Teil zum Rendern startet nicht. | HalfCube neu starten, sonst noch einmal installieren. |
-| HC-RENDER-002, -004, -010 | Das Rendern ist abgestürzt, hing oder hatte einen Fehler. | Noch einmal versuchen, sonst den Fehler melden (siehe Abschnitt 20.6). |
+| HC-RENDER-002, -004, -010 | Das Rendern ist abgestürzt, hing oder hatte einen Fehler. | Noch einmal versuchen, sonst den Fehler melden (siehe Abschnitt 21.6). |
 | HC-RENDER-003 | Zu wenig Speicher. | Kleinere Größe wählen. |
 | HC-RENDER-005, -006 | Modell oder Bild zu groß. | Teile ausblenden, näher herangehen oder kleinere Größe wählen. |
 | HC-RENDER-007 | Kein Körper sichtbar. | In der Konstruktion einen Körper einblenden. |
 | HC-RENDER-008 | Das Modell ließ sich nicht vorbereiten. | Warten, bis alles berechnet ist, und noch einmal versuchen. |
 | HC-RENDER-009 | Das Gerät zum Rendern meldet einen Fehler. | Noch einmal versuchen. Hilft das nicht, den Fehler melden. |
-| HC-RENDER-011 | Kein Platz im Projekt. | Bilder löschen. |
+| HC-RENDER-011 | Kein Platz im Projekt. | Bilder oder anderes, was du nicht mehr brauchst, löschen, oder kleiner rendern. |
+
+## 9.67 Filme: Drehteller und Video
+
+Statt eines einzelnen Bilds kann HalfCube auch einen **Film** rendern. Ein Film ist eine Reihe von Bildern wie Fotos, 30 Bilder für jede Sekunde. Am Ende speicherst du ihn als **MP4-Video** (eine Videodatei, die fast jedes Gerät abspielt) ohne Ton.
+
+Es gibt zwei Arten:
+
+| Art | Was du siehst |
+|---|---|
+| **Drehteller** | Das Modell dreht sich einmal um seine senkrechte Achse. Kamera, Licht und Boden stehen still. Am Ende geht es ohne Sprung wieder von vorn los. |
+| **Video** | Eine **Animation**, die du schon angelegt hast (siehe Abschnitt 9.56), mit Licht und Oberflächen wie beim Bild. |
+
+Das ist etwas anderes als **Video ausgeben** in der Animation (siehe Abschnitt 9.60). Dort entsteht das Video schnell und sieht aus wie die 3D-Ansicht. Ein gerenderter Film sieht aus wie ein Foto und braucht viel länger.
+
+> [!WARNUNG]
+> Ein Film kann **viele Stunden** dauern. Jedes einzelne Bild wird gerechnet. Ein Beispiel: zwei einfache Quader, Qualität **Standard**, auf einem sehr schnellen Prozessor mit 16 Kernen. In **Full HD** dauerte ein Bild etwa 13 Sekunden. 8 Sekunden Film sind 240 Bilder, also rund 50 Minuten. In **4K** dauerte ein Bild etwa 60 Sekunden, derselbe Film also rund 4 Stunden. Auf einem langsameren Computer oder mit einem größeren Modell dauert es länger.
+
+**Bild, Drehteller oder Video wählen:**
+
+1. Wechsle in **Rendern**.
+2. Klicke auf die rechte Hälfte des Knopfes **Bild rendern**.
+3. Wähle ganz oben im Menü **Bild**, **Drehteller** oder **Video**.
+
+Der Knopf heißt danach **Drehteller rendern** oder **Video rendern**. Rechts neben dem Modell erscheint ein Reiter **Drehteller** oder **Video**. Daneben bleiben **Licht** und **Erscheinungsbild**. Abbildung 183<!--abb:rendern-film-drehteller--> zeigt den Reiter **Drehteller**.
+
+![Den Drehteller einstellen](bilder/rendern-film-drehteller.png)
+
+1. Die **Dauer**.
+2. Die **Richtung**.
+3. Die **Vorschau**.
+4. Die **Rechenzeit** und der Platz.
+
+**Den Drehteller einstellen:**
+
+| Einstellung | Auswahl |
+|---|---|
+| **Dauer** | Ganze Zahl von 3 bis 30 Sekunden, voreingestellt 8. So lange dauert eine ganze Drehung. Ziehe den Regler oder tippe die Zahl. Passt die Zahl nicht, sagt ein roter Text die Regel. |
+| **Richtung** | **Links** (voreingestellt) oder **Rechts**. Bei **Links** wandert das, was vorn ist, nach links. |
+
+Der Film beginnt mit der Ansicht, die du gerade siehst. Drehe das Modell also vorher so, wie der Anfang aussehen soll.
+
+**Die Animation für ein Video wählen:**
+
+1. Lege zuerst in der **Animation** eine Animation an, in der sich etwas bewegt (siehe Abschnitt 9.57).
+2. Wähle in **Rendern** im Menü des Knopfes **Video**.
+3. Klicke im Reiter **Video** oder im Menü auf eine Animation. Daneben steht ihre Dauer.
+
+Gibt es keine Animation mit Bewegung, ist der Knopf grau. Der Reiter sagt dir dann, was fehlt.
+
+Im Video siehst du:
+
+- die Bewegungen, die Ausblendungen und die Fahrten der Kamera aus der Animation. Fährt keine **Ansicht** und kein **Drehteller** der Animation die Kamera, bleibt sie, wie sie beim Klick steht.
+- die Texte der Animation, über die Bilder gelegt.
+- **nicht**: Skizzen, Raster und Ursprung, auch wenn sie in der Ansicht sichtbar sind.
+
+**Die Vorschau ansehen:**
+
+1. Klicke im Reiter auf **Vorschau**. Beim Drehteller dreht sich das Modell in der 3D-Ansicht, beim Video läuft die Animation.
+2. Klicke auf **Anhalten**, drücke **Esc** oder drehe die Ansicht, um aufzuhören. Beim Video endet die Vorschau auch von selbst.
+
+Die Vorschau rechnet nichts und speichert nichts. Sie zeigt das Modell wie in der Ansicht, noch nicht wie im Foto.
+
+**Was aus dem Rendern mitgilt:** Licht, **Boden spiegelt**, **Ansicht**, **Objektiv** und die Oberflächen gelten auch für den Film. Zwei Dinge sind anders:
+
+- Ein Film hat immer das Format **16 : 9**. Sobald oben **Drehteller** oder **Video** gewählt ist, hat der Bildrahmen dieses Format, und am Rahmen steht **Was im Rahmen liegt, kommt in den Film**. Der Knopf **Format** ist dann grau. Zeigst du mit der Maus darauf, liest du den Grund: **Ein Film ist immer 16 : 9. Das Format gilt nur für Bilder.**
+- Ein Film hat keinen durchsichtigen Hintergrund. **Ohne Hintergrund** gilt nur für Bilder; der Film bekommt den Hintergrund des Lichts.
+
+Beim Drehteller siehst du die Teile so wie in der Ansicht, auch isoliert oder auseinandergezogen. Beim Video gelten **Isolieren** und **Explosion** nicht: Es zeigt alle sichtbaren Teile, so wie die Animation sie bewegt. Ist gerade etwas isoliert oder auseinandergezogen, steht im Reiter **Video** der Hinweis **Isolieren und Explosionsansicht gelten nicht im Video.**
+
+**Qualität und Größe:** Für Filme gibt es **HD** (1280 × 720), **Full HD** (1920 × 1080, voreingestellt) und **4K** (3840 × 2160). Hast du für Bilder **WQHD** gewählt, nimmt der Film **Full HD**. Die fünf Stufen der **Qualität** sind dieselben wie beim Bild (siehe Abschnitt 9.65). Deine Wahl gilt für Bilder und Filme. HalfCube merkt sie sich, ebenso **Dauer** und **Richtung** des Drehtellers. Die gewählte Animation gilt nur, bis du HalfCube beendest.
+
+**Die Rechenzeit schätzen:** Im Menü steht rechts neben jeder Qualität die **Rechenzeit**. Unten im Reiter und im Menü steht ein Kasten:
+
+- **etwa … Rechenzeit**, die Zahl der Bilder, die Zeit für ein Bild und wann der Film fertig wäre, wenn du jetzt startest.
+- wie viel Platz der Film auf dem PC höchstens braucht. 8 Sekunden in Full HD brauchen bis zu rund ein halbes Gigabyte.
+
+HalfCube schätzt nur aus Bildern, die dein PC schon in genau dieser Qualität und Größe gerechnet hat. Vorher steht dort **Dauer noch unbekannt**. Im Menü steht in der Spalte ein Strich, und am Knopf steht **Dauer unbekannt**.
+
+**Ein Bild zur Probe rechnen:**
+
+1. Klicke im Kasten auf **Ein Bild zur Probe rechnen**.
+2. Warte, bis das Bild gerechnet ist. **Abbrechen** beendet die Probe.
+3. Lies im Kasten die neue Schätzung.
+
+Das Probebild wird nicht aufgehoben. Die Schätzung ist grob: Manche Bilder dauern länger als andere.
+
+Reicht der Platz nicht, sagt der Kasten **Dafür reicht der Platz nicht**. HalfCube lässt außerdem immer 512 MiB (etwa 540 MB) auf dem Laufwerk frei. Nimm dann eine kleinere Größe oder eine kürzere Dauer, oder schaffe Platz.
+
+**Den Film starten:**
+
+1. Klicke auf **Drehteller rendern** oder **Video rendern**.
+2. Warte, solange unten **Der Film wird vorbereitet** steht. **Abbrechen** beendet das, dann bleibt nichts übrig.
+3. Danach rechnet HalfCube ein Bild nach dem anderen.
+
+HalfCube nimmt den Stand in dem Moment, in dem du klickst. Was du danach änderst, kommt nicht mehr in den Film. Ändere am Modell aber erst etwas, wenn die Vorbereitung vorbei ist, sonst startet der Film vielleicht nicht. Danach kannst in der **Konstruktion** weiterarbeiten und auch ein anderes Dokument öffnen. Ein Video kann höchstens 10 Minuten lang sein, so lang wie eine Animation.
+
+## 9.68 Während der Film rechnet
+
+**Nur eine Rechnung zur Zeit:** Solange ein Film rechnet, sind der Knopf für Bilder und der für Filme grau, mit dem Hinweis **Es rechnet schon ein Film**. Solange ein Bild entsteht, startet kein Film. Klickst du auf **Weiterrechnen** oder auf **Ein Bild zur Probe rechnen**, während schon etwas anderes rechnet, passiert nichts. Die Statusleiste sagt dann: **Es rechnet schon ein Bild oder ein Film. Warte, bis es fertig ist, oder halte es an.**
+
+**Der Computer bleibt wach:** Solange ein Film rechnet, geht der Computer nicht von selbst in den Ruhezustand. Der Bildschirm darf ausgehen.
+
+**Der Film im Bilderstreifen:** Jeder Film hat im Bilderstreifen eine Kachel. Sie zeigt ein kleines Bild, die Art, den Fortschritt in Prozent und einen Balken. Ein angehaltener Film trägt ein Pause-Zeichen. Ein Klick zeigt den Film groß. Darunter liegt die Leiste des Films (Abbildung 184<!--abb:rendern-film-halb-->).
+
+![Ein halb fertiger Film mit seiner Leiste](bilder/rendern-film-halb.png)
+
+1. Die Kachel im Bilderstreifen.
+2. **Abspielen** und die Stelle im Film.
+3. Der Fortschritt: Prozent, fertige Bilder und die Restzeit.
+4. **Anhalten**.
+
+**Den fertigen Teil ansehen:**
+
+1. Klicke in der Leiste links auf das Dreieck (**Fertigen Teil abspielen**). Die fertigen Bilder laufen immer wieder durch, auch während weitergerechnet wird.
+2. Ziehe den Punkt auf der Linie, um eine **Stelle** im Film zu wählen.
+
+**Anhalten und weiterrechnen:**
+
+1. Klicke auf **Anhalten**.
+2. Klicke später auf **Weiterrechnen**.
+
+Beim Anhalten geht nur das Bild verloren, das gerade entsteht. Alle fertigen Bilder bleiben.
+
+**HalfCube beenden:** Beendest du HalfCube, hält der Film an. Er rechnet beim nächsten Start **nie von selbst** weiter. Die Leiste sagt dann: **HalfCube war zu. Die fertigen Bilder sind noch da.** Klicke auf **Weiterrechnen**.
+
+> [!HINWEIS]
+> Mach lange Filme fertig, bevor du HalfCube aktualisierst. Nach einem Update kann ein angefangener Film nicht weitergerechnet werden (HC-FILM-004). Den fertigen Teil kannst du trotzdem speichern.
+
+**In anderen Arbeitsbereichen:** Wechselst du in die Konstruktion, zeigt die Statusleiste unten die Art des Films, einen Balken, die Prozentzahl und, bei genug Platz, die Restzeit. Ein Klick darauf führt zum Film. Ist er fertig oder angehalten, sagt dir die Statusleiste Bescheid.
+
+**Den Film als Video speichern:**
+
+1. Ist der Film noch nicht fertig, klicke zuerst auf **Anhalten**.
+2. Klicke bei einem fertigen Film auf **Speichern unter…**. Bei einem angehaltenen Film klicke auf **Bis hier speichern**.
+3. Wähle Ordner und Namen und klicke auf **Speichern**. Als Name ist der des Projekts vorgeschlagen, aus dem der Film stammt, und dahinter die Art, zum Beispiel „Schrank-Drehteller“. War das Projekt noch nicht gespeichert, steht nur die Art da, zum Beispiel „Video“.
+4. Warte, solange **Video wird geschrieben** dasteht. **Abbrechen** beendet das Speichern.
+
+**Bis hier speichern** schreibt die fertigen Bilder vom Anfang an. Das Video ist dann entsprechend kürzer. Der Film selbst bleibt, und du kannst ihn weiterrechnen.
+
+**Einen Film löschen:**
+
+1. Klicke in der Leiste auf das Papierkorb-Zeichen, oder wähle die Kachel und drücke **Entf**.
+2. Bestätige mit **Löschen**. **Behalten** bricht ab.
+
+Ein Film ohne gespeichertes Video ist danach weg. Videos, die du schon gespeichert hast, bleiben.
+
+**Wo die Filme liegen:** Filme liegen auf diesem PC im Ordner `%LOCALAPPDATA%\HalfCube Data\films`, **nicht in der Projektdatei**. Du siehst sie deshalb in jedem Projekt. Sie belegen Platz, bis du sie löschst. Der Ordner liegt neben dem Programmordner: Ein Update und ein neues Setup über die bestehende Installation lassen die Filme stehen. Deinstallierst du über das Setup, werden sie gelöscht, nachdem die Seite ihre Zahl und Größe genannt hat. Nach einer Deinstallation ohne diese Seite bleiben sie liegen (siehe Abschnitt 18.4). Speichere, was du behalten willst, als Video.
+
+**Wenn etwas nicht klappt:** Über der Ansicht oder beim Film erscheint eine Meldung mit einem Code. Dein Projekt ist dabei unverändert.
+
+| Code | Bedeutung | Was hilft |
+|---|---|---|
+| HC-FILM-001 | Zu wenig Speicherplatz. Vor dem Start wurde nichts angefangen; während des Rechnens hält der Film an. | Platz auf dem Laufwerk schaffen, dann weiterrechnen. Vor dem Start auch: kleinere Größe oder kürzere Dauer. |
+| HC-FILM-002 | Das System hat das Lesen oder Schreiben abgelehnt. | Noch einmal versuchen. Vielleicht hält ein anderes Programm die Dateien fest, zum Beispiel ein Virenscanner. |
+| HC-FILM-003 | Das Modell ist zu groß für einen Film, oder der Film hat zu viele Bilder. | Teile ausblenden, die nicht zu sehen sein müssen, oder eine kürzere Dauer wählen. |
+| HC-FILM-004 | Die fertigen Bilder stammen aus einer anderen Version. Der Film geht nicht weiter. | Den fertigen Teil speichern oder den Film neu starten. |
+| HC-FILM-005 | Gespeicherte Daten des Films sind nicht mehr lesbar, er kann nicht weitergerechnet werden. Lässt er sich gar nicht mehr lesen, heißt seine Kachel **Defekt**. | Zeigt er noch Bilder, diese als Video speichern. Dann löschen und neu starten. |
+| HC-FILM-006 | Ein anderes Fenster von HalfCube rechnet an diesem Film. | Dort weitermachen oder das andere Fenster schließen. |
+| HC-FILM-007 | Den Film gibt es nicht mehr, vielleicht in einem anderen Fenster gelöscht. | Nichts zu tun. Starte den Film bei Bedarf neu. |
+| HC-FILM-008 | Ein Bild ließ sich auch nach mehreren Versuchen nicht rechnen. Der Film ist angehalten. | **Weiterrechnen**. Hilft das nicht, mit kleinerer Größe neu starten. |
+| HC-FILM-009 | Ein gespeichertes Bild fehlt oder ist beschädigt. | **Weiterrechnen**, dann wird es neu gerechnet. |
+| HC-FILM-010 | Die Bewegung ließ sich nicht berechnen. Es wurde nichts angefangen. | Die Animation einmal abspielen und den Film neu starten. |
+| HC-FILM-011 | In der Animation bewegt sich nichts. | Eine Animation mit mindestens einer Bewegung wählen. |
+| HC-FILM-012 | Ein Fehler im Programm. Fertige Bilder sind noch da. | Noch einmal versuchen. Hilft das nicht, den Fehler melden (siehe Abschnitt 21.6). |
+| HC-FILM-013 | Die Demo im Browser kann nicht rendern. | Das Programm herunterladen. |
+| HC-FILM-014 | Das Bild des Musters auf einer Oberfläche war nicht mehr da. Es wurde nichts angefangen. | Dem Teil die Oberfläche neu geben oder eine andere wählen, dann den Film noch einmal starten. |
+
+Auch Codes, die du vom Bild kennst (HC-RENDER, siehe Abschnitt 9.66), oder vom Speichern eines Videos (HC-VIDEO, siehe Abschnitt 20.8), können erscheinen.
 
 # 10 Die Ansicht bewegen und einstellen
 
@@ -6946,7 +7179,7 @@ Stell dir vor, eine **Kamera** schaut auf dein Teil. Wenn du die Ansicht bewegst
 
 ## 10.1 Mit der Maus
 
-Das ist die Voreinstellung. Sie gilt, wenn in den Einstellungen das Eingabegerät **Maus** gewählt ist (siehe Abschnitt 15.10).
+Das ist die Voreinstellung. Sie gilt, wenn in den Einstellungen das Eingabegerät **Maus** gewählt ist (siehe Abschnitt 16.10).
 
 | Du willst | Du machst |
 |---|---|
@@ -6969,7 +7202,7 @@ Das gilt bis 6° neben einer geraden Ansicht. Willst du knapp daneben stehen ble
 
 **Zurück zur vorherigen Ansicht:** Drücke **Alt + Pfeil links** oder die Zurück-Taste an der Seite deiner Maus. Die Ansicht geht dorthin zurück, wo sie vor der letzten Bewegung war. **Alt + Pfeil rechts** oder die Vor-Taste der Maus geht wieder vorwärts. HalfCube merkt sich bis zu 50 Ansichten, für jedes Teilfenster eigene. Das ändert nichts an deinem Teil und hat nichts mit **Rückgängig** zu tun.
 
-**Andere Maustasten nehmen:** Mit welcher Taste du drehst, verschiebst und das Ringmenü öffnest, stellst du selbst ein (siehe Abschnitt 15.10). Dieses Handbuch nennt immer die Voreinstellung.
+**Andere Maustasten nehmen:** Mit welcher Taste du drehst, verschiebst und das Ringmenü öffnest, stellst du selbst ein (siehe Abschnitt 16.10). Dieses Handbuch nennt immer die Voreinstellung.
 
 **Ohne mittlere Maustaste:** Hat deine Maus keine mittlere Taste, geht es auch mit Alt.
 
@@ -7010,7 +7243,7 @@ Die Zoomrichtung des Mausrads betrifft das Touchpad nicht. Zusammenziehen und Sp
 
 ## 10.3 Die Ansichtsleiste unten
 
-Die **Ansichtsleiste** liegt unten in der Mitte der Ansicht. Abbildung 182<!--abb:ansicht-leiste--> zeigt sie. Die Nummern im Bild entsprechen der Tabelle.
+Die **Ansichtsleiste** liegt unten in der Mitte der Ansicht. Abbildung 185<!--abb:ansicht-leiste--> zeigt sie. Die Nummern im Bild entsprechen der Tabelle.
 
 ![Die Ansichtsleiste unten in der Ansicht](bilder/ansicht-leiste.png)
 
@@ -7051,7 +7284,7 @@ Der Modus bleibt an, bis du ihn beendest. Du kannst also mehrmals hintereinander
 **Mit der Tastatur:** Mit Tab erreichst du jeden Knopf. Enter, Leertaste oder Pfeil nach oben oder unten öffnet ein Menü. Mit den Pfeiltasten gehst du durch das Menü, Enter wählt den Eintrag. Esc oder Tab schließt das Menü.
 
 > [!HINWEIS]
-> Die Knöpfe der Ansichtsleiste schalten nur das **offene Fenster** um. Ein Fenster zeigt ein Dokument. Welche Darstellung, Projektion, Art des Drehens und welches Raster ein **neues** Fenster hat, legst du in den Einstellungen fest (siehe Abschnitte 15.9 und 15.10).
+> Die Knöpfe der Ansichtsleiste schalten nur das **offene Fenster** um. Ein Fenster zeigt ein Dokument. Welche Darstellung, Projektion, Art des Drehens und welches Raster ein **neues** Fenster hat, legst du in den Einstellungen fest (siehe Abschnitte 16.9 und 16.10).
 
 ## 10.4 Die Art des Drehens
 
@@ -7066,7 +7299,7 @@ Die **Hochachse** ist die Achse Z. Sie zeigt im Modell nach oben.
 
 **So wechselst du die Art:**
 
-1. Klicke in der Ansichtsleiste auf den kleinen Pfeil neben **Drehen**. Das Menü „Drehen“ öffnet sich. Abbildung 183<!--abb:ansicht-menues--> zeigt es links.
+1. Klicke in der Ansichtsleiste auf den kleinen Pfeil neben **Drehen**. Das Menü „Drehen“ öffnet sich. Abbildung 186<!--abb:ansicht-menues--> zeigt es links.
 2. Wähle **Frei drehen** oder **Drehen mit fester Hochachse**. Der Haken zeigt die aktuelle Art.
 
 Das Symbol auf dem Knopf **Drehen** zeigt, welche Art gerade gilt. Wechselst du zur festen Hochachse, richtet HalfCube eine schiefe Ansicht wieder auf.
@@ -7080,13 +7313,13 @@ Das Symbol auf dem Knopf **Drehen** zeigt, welche Art gerade gilt. Wechselst du 
 | **Art des Drehens** | Frei drehen · Drehen mit fester Hochachse | Drehen mit fester Hochachse | Startwert für neue Fenster |
 | **Drehpunkt** | Passt sich an · Unter der Maus · Mitte der Ansicht | Passt sich an | gilt sofort |
 
-Was die drei Möglichkeiten beim Drehpunkt bedeuten, steht in Abschnitt 15.10.
+Was die drei Möglichkeiten beim Drehpunkt bedeuten, steht in Abschnitt 16.10.
 
 Nach dem freien Drehen kann die Ansicht schief stehen. Drehst du danach mit fester Hochachse, richtet sie sich auf dem ersten Stück von selbst wieder auf. Beim freien Drehen rückt nichts von selbst gerade.
 
 ## 10.5 Der Achsen-Navigator und die Gegenseite
 
-Der **Achsen-Navigator** sitzt oben rechts in jeder Ansicht. Er zeigt dir, wie die Ansicht gerade liegt. Du richtest die Ansicht mit ihm auf eine Seite des Teils aus. Abbildung 184<!--abb:ansicht-navigator--> zeigt ihn.
+Der **Achsen-Navigator** sitzt oben rechts in jeder Ansicht. Er zeigt dir, wie die Ansicht gerade liegt. Du richtest die Ansicht mit ihm auf eine Seite des Teils aus. Abbildung 187<!--abb:ansicht-navigator--> zeigt ihn.
 
 ![Der Achsen-Navigator: gefüllte Scheiben mit Buchstaben, hohle Ringe für die Gegenseite](bilder/ansicht-navigator.png)
 
@@ -7101,7 +7334,7 @@ Er hat sechs Enden, für jede Seite eines. Drei Enden sind **gefüllte Scheiben*
 | Vorne (Achse −Y) | hohler Ring | V, nur unter dem Zeiger | Grün |
 | Unten (Achse −Z) | hohler Ring | U, nur unter dem Zeiger | Blau |
 
-Nur die gefüllten Scheiben tragen Buchstaben. Die Buchstaben der Ringe erscheinen erst, wenn du mit der Maus auf einen Ring zeigst. Die Buchstaben sind die Anfangsbuchstaben der Ansichten („Oben“, „Hinten“, „Rechts“ und so weiter). Willst du X, Y und Z sehen, stelle **Beschriftung der Achsen** in den Einstellungen um (siehe Abschnitt 15.6).
+Nur die gefüllten Scheiben tragen Buchstaben. Die Buchstaben der Ringe erscheinen erst, wenn du mit der Maus auf einen Ring zeigst. Die Buchstaben sind die Anfangsbuchstaben der Ansichten („Oben“, „Hinten“, „Rechts“ und so weiter). Willst du X, Y und Z sehen, stelle **Beschriftung der Achsen** in den Einstellungen um (siehe Abschnitt 16.6).
 
 **So benutzt du den Navigator:**
 
@@ -7128,7 +7361,7 @@ In der Ansicht von oben oder unten drehen die gebogenen Pfeile das Bild auf dem 
 
 Der Knopf **Gegenseite** steht direkt unter dem Knopf **Startansicht**, links neben dem Achsen-Navigator. Sein Symbol zeigt zwei Dreiecke, die an einer senkrechten Linie gespiegelt sind. Bei mehreren Ansichten hat jede Ansicht ihren eigenen Knopf.
 
-Abbildung 185<!--abb:ansicht-navigator-gegenseite--> zeigt ihn. Die Nummern im Bild: 1 Startansicht, 2 Gegenseite, 3 Achsen-Navigator.
+Abbildung 188<!--abb:ansicht-navigator-gegenseite--> zeigt ihn. Die Nummern im Bild: 1 Startansicht, 2 Gegenseite, 3 Achsen-Navigator.
 
 ![Der Knopf „Gegenseite“ unter der Startansicht, links vom Achsen-Navigator](bilder/ansicht-navigator-gegenseite.png)
 
@@ -7161,13 +7394,13 @@ Wie die Ansicht „Oben“ auf dem Bildschirm liegt, hängt davon ab, woher du k
 
 **Gegenseite** behält, was im Bild oben liegt. Nur rechts und links im Bild tauschen die Seiten. So sieht es aus, wenn du ein Blatt Papier um seine senkrechte Kante umdrehst. Die Standardansicht „Unten“ hält das Bild anders herum: Rechts im Bild liegt dasselbe wie in der Ansicht „Oben“ davor, dafür liegt oben im Bild die andere Seite. Beide Bilder sind gegeneinander um 180° gedreht. Nimm den Weg, der für deine Arbeit besser passt.
 
-Abbildung 186<!--abb:ansicht-gegenseite-vorher-nachher--> zeigt es aus der Ansicht „Vorne“ kommend: links die Ansicht „Oben“, rechts das Bild nach einem Klick auf **Gegenseite**. Hinten bleibt oben, Rechts liegt jetzt links. Der Zapfen sitzt auf der Oberseite und ist von unten nicht zu sehen.
+Abbildung 189<!--abb:ansicht-gegenseite-vorher-nachher--> zeigt es aus der Ansicht „Vorne“ kommend: links die Ansicht „Oben“, rechts das Bild nach einem Klick auf **Gegenseite**. Hinten bleibt oben, Rechts liegt jetzt links. Der Zapfen sitzt auf der Oberseite und ist von unten nicht zu sehen.
 
 ![Dasselbe Teil von oben (links) und nach einem Klick auf „Gegenseite“ (rechts)](bilder/ansicht-gegenseite-vorher-nachher.png)
 
 **Gekoppelte Ansichten:** In einer gekoppelten Ansicht (siehe Abschnitt 11.1) bleibt die Blickrichtung fest. Der Knopf **Gegenseite** ist dort abgeblendet und bewirkt nichts. Der Hinweistext nennt den Grund: „Gegenseite. Blickrichtung ist festgehalten. Oben, Vorne und Rechts sind gekoppelt. Zum Drehen die Kopplung ausschalten.“ Der Knopf **Startansicht** fehlt in einer gekoppelten Ansicht, **Gegenseite** steht dann allein an seinem Platz.
 
-Abbildung 187<!--abb:mehrfach-gekoppelt-gegenseite--> zeigt eine gekoppelte Ansicht. Die Nummern im Bild: 1 „gekoppelt“ in der Kopfzeile, 2 der Navigator mit Schloss, 3 der abgeblendete Knopf **Gegenseite** mit seinem Hinweistext.
+Abbildung 190<!--abb:mehrfach-gekoppelt-gegenseite--> zeigt eine gekoppelte Ansicht. Die Nummern im Bild: 1 „gekoppelt“ in der Kopfzeile, 2 der Navigator mit Schloss, 3 der abgeblendete Knopf **Gegenseite** mit seinem Hinweistext.
 
 ![In einer gekoppelten Ansicht ist „Gegenseite“ abgeblendet und der Hinweistext nennt den Grund](bilder/mehrfach-gekoppelt-gegenseite.png)
 
@@ -7186,7 +7419,7 @@ Die Ansicht dreht sich zur Startansicht und passt alles ein. Bei mehreren Ansich
 **So legst du eine eigene Startansicht fest:**
 
 1. Drehe die Ansicht, bis du das Teil so siehst, wie du es als Ausgang haben willst.
-2. Klicke mit der rechten Maustaste auf den Knopf **Startansicht**. Du kannst auch auf den kleinen Pfeil rechts daneben klicken. Das Menü „Startansicht“ öffnet sich. Abbildung 183<!--abb:ansicht-menues--> zeigt es rechts.
+2. Klicke mit der rechten Maustaste auf den Knopf **Startansicht**. Du kannst auch auf den kleinen Pfeil rechts daneben klicken. Das Menü „Startansicht“ öffnet sich. Abbildung 186<!--abb:ansicht-menues--> zeigt es rechts.
 3. Wähle **Aktuelle Ansicht als Startansicht festlegen**.
 
 HalfCube merkt sich nur die **Blickrichtung**, nicht den Zoom. Die Startansicht gehört zum Dokument. Sie gilt für alle Ansichten und wird mit der Datei gespeichert. Das Festlegen ist ein Schritt, den du mit **Rückgängig** zurücknehmen kannst. Beim Öffnen einer Datei und bei **Neu** zeigt HalfCube das Teil aus der Startansicht.
@@ -7209,13 +7442,13 @@ Mit der **Darstellung** bestimmst du, wie HalfCube dein Teil zeichnet. Drei Ding
 - das **Raster**: ein Linienraster als Orientierung (siehe Abschnitt 10.9),
 - die **Projektion**: wie Tiefe wirkt, perspektivisch oder orthografisch (siehe Abschnitt 10.10).
 
-Du stellst sie in der Ansichtsleiste um. Darstellungsart und Projektion liegen im Menü **Darstellung** (Nr. 6 in Abbildung 182<!--abb:ansicht-leiste-->), das Raster hat einen eigenen Knopf (Nr. 7). Ihre Wahl gilt nur für das offene Fenster. Womit ein **neues** Fenster beginnt, legst du auf dem Reiter **3D-Ansicht** der Einstellungen fest (siehe Abschnitt 15.9).
+Du stellst sie in der Ansichtsleiste um. Darstellungsart und Projektion liegen im Menü **Darstellung** (Nr. 6 in Abbildung 185<!--abb:ansicht-leiste-->), das Raster hat einen eigenen Knopf (Nr. 7). Ihre Wahl gilt nur für das offene Fenster. Womit ein **neues** Fenster beginnt, legst du auf dem Reiter **3D-Ansicht** der Einstellungen fest (siehe Abschnitt 16.9).
 
 Bei mehreren Ansichten (siehe Kapitel 11) gelten Darstellungsart und Raster für alle Ansichten gemeinsam. Die Projektion gehört zu jeder Ansicht einzeln.
 
 ## 10.8 Darstellungsarten
 
-Es gibt sechs Darstellungsarten. Abbildung 188<!--abb:ansicht-darstellungsarten--> zeigt dasselbe Teil in allen sechs.
+Es gibt sechs Darstellungsarten. Abbildung 191<!--abb:ansicht-darstellungsarten--> zeigt dasselbe Teil in allen sechs.
 
 ![Die sechs Darstellungsarten desselben Teils](bilder/ansicht-darstellungsarten.png)
 
@@ -7232,7 +7465,7 @@ Zu den Kanten zählen auch die Umrisse gewölbter Flächen.
 
 **So wählst du eine Darstellungsart:**
 
-1. Klicke in der Ansichtsleiste auf den Knopf **Darstellung**. Das Menü öffnet sich. Abbildung 183<!--abb:ansicht-menues--> zeigt es in der Mitte.
+1. Klicke in der Ansichtsleiste auf den Knopf **Darstellung**. Das Menü öffnet sich. Abbildung 186<!--abb:ansicht-menues--> zeigt es in der Mitte.
 2. Wähle unter **Darstellung** eine der sechs Möglichkeiten. Der Haken zeigt die aktuelle.
 
 Das Symbol auf dem Knopf zeigt die gewählte Art. Der Hinweistext nennt Art und Projektion, zum Beispiel „Darstellung · Schattiert mit sichtbaren Kanten, Orthografisch“.
@@ -7254,7 +7487,7 @@ Ganz unten im Menü steht der Eintrag **Alle undurchsichtig**. Er gehört nicht 
 2. Die Ansicht zeigt alle Körper durchsichtig, solange du die Taste hältst.
 3. Lass die Taste los. Die Ansicht sieht wieder so aus wie vorher.
 
-Abbildung 189<!--abb:ansicht-durchsicht--> zeigt dasselbe Teil normal und bei gehaltener Taste.
+Abbildung 192<!--abb:ansicht-durchsicht--> zeigt dasselbe Teil normal und bei gehaltener Taste.
 
 ![Dasselbe Teil normal (links) und bei gehaltener rechter Alt-Taste (rechts)](bilder/ansicht-durchsicht.png)
 
@@ -7263,7 +7496,7 @@ Abbildung 189<!--abb:ansicht-durchsicht--> zeigt dasselbe Teil normal und bei ge
 - Jeder Körper ist zu etwa **75 %** durchsichtig. Ist ein Körper schon durchsichtiger (siehe Abschnitt 9.13), bleibt sein eigener Wert.
 - Sichtbare Kanten sind durchgezogen, verdeckte gestrichelt. Die Umrisse gewölbter Flächen sind zu sehen. Das gilt in jeder Darstellungsart.
 - Raster, Achsen und Skizzen scheinen durch die Körper hindurch.
-- Bodenschatten, Umgebungsverdeckung und Spiegelungen ruhen (siehe Kapitel 16). Die Farbflächen von **Zebra** und **Krümmungskarte** sind ausgeblendet. Ein Krümmungskamm bleibt sichtbar (siehe Kapitel 13).
+- Bodenschatten, Umgebungsverdeckung und Spiegelungen ruhen (siehe Kapitel 17). Die Farbflächen von **Zebra** und **Krümmungskarte** sind ausgeblendet. Ein Krümmungskamm bleibt sichtbar (siehe Kapitel 13).
 
 **Was gleich bleibt:**
 
@@ -7308,7 +7541,7 @@ Die **Projektion** bestimmt, wie HalfCube Tiefe zeichnet:
 
 **So wechselst du die Projektion:**
 
-1. Klicke in der Ansichtsleiste auf **Darstellung**. Das Menü öffnet sich (Abbildung 183<!--abb:ansicht-menues--> in der Mitte).
+1. Klicke in der Ansichtsleiste auf **Darstellung**. Das Menü öffnet sich (Abbildung 186<!--abb:ansicht-menues--> in der Mitte).
 2. Wähle unter **Projektion** die Möglichkeit **Orthografisch** oder **Perspektivisch**.
 
 Beim Wechsel bleibt die Größe des Teils auf dem Bildschirm erhalten.
@@ -7327,7 +7560,7 @@ Der **Ursprung** ist der Punkt, von dem aus HalfCube alles misst. In der Ansicht
 - **drei Ursprungsebenen**: Oben (XY), Vorne (XZ) und Rechts (YZ). Sie bilden eine kleine offene Ecke. Ihre Größe auf dem Bildschirm bleibt beim Zoomen gleich.
 - **drei Achsen**: X, Y und Z. Der positive Teil ist bis zum Rand der Ebenen durchgezogen. Danach ist er gestrichelt und verblasst. Der negative Teil ist gestrichelt und blasser.
 
-Am Ende jeder Achse steht eine kleine Beschriftung. Sie liegt nie auf einem Körper: Läge sie dort, rückt sie an der Achse nach außen, bis sie frei steht. Ist dort kein freier Platz mehr, fehlt die Beschriftung dieser Achse. Voreingestellt lauten sie „Rechts“, „Hinten“ und „Oben“. Du kannst X, Y und Z einstellen (siehe Abschnitt 15.6). Zeigst du mit der Maus auf eine Ebene oder Achse, erscheint ein Hinweis wie „XY-Ebene · Oben“ oder „X-Achse · zeigt nach rechts“.
+Am Ende jeder Achse steht eine kleine Beschriftung. Sie liegt nie auf einem Körper: Läge sie dort, rückt sie an der Achse nach außen, bis sie frei steht. Ist dort kein freier Platz mehr, fehlt die Beschriftung dieser Achse. Voreingestellt lauten sie „Rechts“, „Hinten“ und „Oben“. Du kannst X, Y und Z einstellen (siehe Abschnitt 16.6). Zeigst du mit der Maus auf eine Ebene oder Achse, erscheint ein Hinweis wie „XY-Ebene · Oben“ oder „X-Achse · zeigt nach rechts“.
 
 Der Ursprung dient auch dazu, eine Skizze anzulegen: Du klickst eine Ebene in der Ansicht an (siehe Abschnitt 4.1).
 
@@ -7337,7 +7570,7 @@ Der Ursprung dient auch dazu, eine Skizze anzulegen: Du klickst eine Ebene in de
 2. Klicke auf das **Auge** am rechten Rand der Zeile. Das Auge der Zeile **Ursprung** blendet den ganzen Ursprung aus. Das Auge einer Ebene oder Achse blendet nur sie aus.
 3. Klicke noch einmal auf das Auge, um wieder einzublenden.
 
-Abbildung 190<!--abb:ansicht-ursprung--> zeigt den Ursprung mit dem geöffneten Eintrag im Browser.
+Abbildung 193<!--abb:ansicht-ursprung--> zeigt den Ursprung mit dem geöffneten Eintrag im Browser.
 
 ![Der Ursprung: Punkt, drei Ebenen und drei Achsen, einzeln ausblendbar](bilder/ansicht-ursprung.png)
 
@@ -7358,9 +7591,9 @@ Was du ausgeblendet hast, gehört zum Dokument. Es wird mit der Datei gespeicher
 
 ## 10.12 Das Ringmenü
 
-Das **Ringmenü** legt die wichtigsten Werkzeuge im Kreis um den Mauszeiger. Du öffnest es mit der rechten Maustaste, mitten in der Ansicht, ohne in die Werkzeugleiste zu fahren. In den Einstellungen kannst du eine andere Maustaste dafür wählen (siehe Abschnitt 15.10).
+Das **Ringmenü** legt die wichtigsten Werkzeuge im Kreis um den Mauszeiger. Du öffnest es mit der rechten Maustaste, mitten in der Ansicht, ohne in die Werkzeugleiste zu fahren. In den Einstellungen kannst du eine andere Maustaste dafür wählen (siehe Abschnitt 16.10).
 
-**Öffnen:** Halte die rechte Maustaste gedrückt, etwa eine Drittelsekunde lang, und lass sie dann noch gedrückt. Der Ring erscheint um die Stelle, an der du gedrückt hast (siehe Abbildung 191<!--abb:ansicht-ringmenue-->).
+**Öffnen:** Halte die rechte Maustaste gedrückt, etwa eine Drittelsekunde lang, und lass sie dann noch gedrückt. Der Ring erscheint um die Stelle, an der du gedrückt hast (siehe Abbildung 194<!--abb:ansicht-ringmenue-->).
 
 ![Das Ringmenü: sechs Werkzeuge im Ring (1), „Letzte Aktion wiederholen“ in der Mitte (2), die Liste zum Körper darunter (3)](bilder/ansicht-ringmenue.png)
 
@@ -7368,7 +7601,7 @@ Der Ring hat drei Teile:
 
 1. **Sechs Felder** mit je einem Werkzeug, in der Ansicht eines Körpers **Extrudieren**, **Skizze**, **Drücken/Ziehen**, **Abrunden**, **Bohrung** und **Messen**. In einer offenen Skizze sind es **Linie**, **Rechteck**, **Kreis**, **Maß**, **Stutzen** und **Koinzident**. Der Name des Felds unter dem Zeiger steht unter dem Ring.
 2. **Die Mitte** ist **Letzte Aktion wiederholen**. Sie tut dasselbe wie die Leertaste (siehe Abschnitt 3.3).
-3. **Eine Liste** unter dem Ring. Zeigst du beim Öffnen auf einen Körper oder ein Bauteil, steht dort sein Name mit **Durchsichtigkeit**, **Physisches Material …** und **Darstellung …**, also dasselbe wie im Menü des Rechtsklicks (siehe Abschnitt 9.13). In einer Skizze stehen dort **Skizze beenden**, **Hilfslinie**, **Auf Skizze ausrichten** und **Rückgängig**. Zeigst du ins Leere, steht in der Liste nur **Alle Befehle suchen**. Dieser Eintrag steht am Ende jeder Liste und öffnet die Befehlssuche (siehe Abschnitt 10.13).
+3. **Eine Liste** unter dem Ring. Zeigst du beim Öffnen auf einen Körper oder ein Bauteil, steht dort sein Name mit **Durchsichtigkeit**, **Physisches Material …** und **Erscheinungsbild …**, also dasselbe wie im Menü des Rechtsklicks (siehe Abschnitt 9.13). In einer Skizze stehen dort **Skizze beenden**, **Hilfslinie**, **Auf Skizze ausrichten** und **Rückgängig**. Zeigst du ins Leere, steht in der Liste nur **Alle Befehle suchen**. Dieser Eintrag steht am Ende jeder Liste und öffnet die Befehlssuche (siehe Abschnitt 10.13).
 
 **Auswählen:** Es gibt drei Wege.
 
@@ -7405,7 +7638,7 @@ Die Taste S öffnet die Liste nicht, solange du in ein Feld tippst, ein Dialog o
 
 ![Die Befehlssuche mit dem Text „ma“: die Eingabezeile (1), ein Eintrag mit Symbol, Name, Ort, Taste und, grau, dem Grund (2), der Name einer Gruppe (3)](bilder/ansicht-befehlssuche.png)
 
-**Suchen:** Tippe den Anfang eines Worts, zum Beispiel „abr“ für **Abrunden**. Mehrere Wörter findest du in beliebiger Reihenfolge: „mat phys“ findet **Physisches Material**. Groß- und Kleinschreibung und Akzente zählen nicht. Gesucht wird nur im Namen in der Sprache der Oberfläche, nur am Anfang eines Worts. Der Teil, der zum Text passt, ist im Namen fett und unterstrichen (siehe Abbildung 192<!--abb:ansicht-befehlssuche-->).
+**Suchen:** Tippe den Anfang eines Worts, zum Beispiel „abr“ für **Abrunden**. Mehrere Wörter findest du in beliebiger Reihenfolge: „mat phys“ findet **Physisches Material**. Groß- und Kleinschreibung und Akzente zählen nicht. Gesucht wird nur im Namen in der Sprache der Oberfläche, nur am Anfang eines Worts. Der Teil, der zum Text passt, ist im Namen fett und unterstrichen (siehe Abbildung 195<!--abb:ansicht-befehlssuche-->).
 
 Jeder Eintrag zeigt ein Symbol, den Namen, in kleiner Schrift den **Ort** und rechts die **Taste**, wenn er eine hat. Der Ort sagt, wo du den Befehl sonst findest, zum Beispiel „Körper › Ändern“, „Skizze › Erstellen“, „Datei“ oder „Einstellungen › Navigation“. Die Liste hat drei Gruppen in dieser Reihenfolge:
 
@@ -7436,8 +7669,8 @@ Die Aufteilung ist ein Hilfsmittel für die Arbeit. Sie gehört nicht zum Dokume
 
 ### Die Aufteilung wählen
 
-1. Klicke am rechten Ende der Ansichtsleiste auf den Knopf **Aufteilung** (Nr. 11 in Abbildung 182<!--abb:ansicht-leiste-->). Sein Symbol zeigt die aktuelle Aufteilung.
-2. Die Liste **Aufteilung** öffnet sich. Abbildung 193<!--abb:mehrfach-aufteilung--> zeigt sie.
+1. Klicke am rechten Ende der Ansichtsleiste auf den Knopf **Aufteilung** (Nr. 11 in Abbildung 185<!--abb:ansicht-leiste-->). Sein Symbol zeigt die aktuelle Aufteilung.
+2. Die Liste **Aufteilung** öffnet sich. Abbildung 196<!--abb:mehrfach-aufteilung--> zeigt sie.
 3. Wähle eine der fünf Aufteilungen. Der Haken zeigt die aktuelle.
 
 ![Die Aufteilung der Ansicht wählen](bilder/mehrfach-aufteilung.png)
@@ -7458,7 +7691,7 @@ Im Symbol des Knopfes ist die **aktive Ansicht** ausgefüllt. Solange du eine An
 
 ### Die Kopfzeile jeder Ansicht
 
-Sobald es mehr als eine Ansicht gibt, hat jede Ansicht oben eine **Kopfzeile**. Abbildung 194<!--abb:mehrfach-vier--> zeigt vier Ansichten. Die Nummern im Bild gehören zu dieser Aufzählung:
+Sobald es mehr als eine Ansicht gibt, hat jede Ansicht oben eine **Kopfzeile**. Abbildung 197<!--abb:mehrfach-vier--> zeigt vier Ansichten. Die Nummern im Bild gehören zu dieser Aufzählung:
 
 1. **Der Name** der Ansicht steht in der Kopfzeile und ist zugleich ein Menü. Darunter steht, ob die Ansicht perspektivisch oder orthografisch ist.
 2. **„gekoppelt“** mit einem Kettenglied erscheint, wenn die Ansicht gekoppelt ist (siehe unten).
@@ -7537,7 +7770,7 @@ Eine gespeicherte Ansicht merkt sich:
 
 Sie merkt sich **nicht** die Darstellungsart und nicht das Raster.
 
-Gespeicherte Ansichten gehören zum Dokument. Sie stehen in der Datei, und du findest sie im **Browser** unter **Ansichten**. Abbildung 195<!--abb:mehrfach-gespeichert--> zeigt den Eintrag mit drei Ansichten.
+Gespeicherte Ansichten gehören zum Dokument. Sie stehen in der Datei, und du findest sie im **Browser** unter **Ansichten**. Abbildung 198<!--abb:mehrfach-gespeichert--> zeigt den Eintrag mit drei Ansichten.
 
 ![Gespeicherte Ansichten im Browser: Die Tastenkappe zeigt die Taste](bilder/mehrfach-gespeichert.png)
 
@@ -7677,13 +7910,13 @@ Mit einem Klick wählst du ein Ding. Willst du viele auf einmal, ziehst du mit d
 **So wechselst du die Art**
 
 - Klicke auf den Knopf **Auswahlart**. Jeder Klick springt zur nächsten Art: Fenster, Freihand, Malen, wieder Fenster. Die Taste **W** macht dasselbe.
-- Oder klicke auf den kleinen Pfeil daneben („Auswahlart wählen“). Das Menü zeigt die drei Arten mit einer Erklärung (siehe Abbildung 196<!--abb:auswahl-menues-->, links).
+- Oder klicke auf den kleinen Pfeil daneben („Auswahlart wählen“). Das Menü zeigt die drei Arten mit einer Erklärung (siehe Abbildung 199<!--abb:auswahl-menues-->, links).
 
 ![Die Menüs für Auswahlart und Auswahlfilter](bilder/auswahl-menues.png)
 
 **Was du beim Ziehen siehst**
 
-Abbildung 197<!--abb:auswahl-arten--> zeigt die Arten mitten im Ziehen.
+Abbildung 200<!--abb:auswahl-arten--> zeigt die Arten mitten im Ziehen.
 
 ![Die Auswahlarten beim Ziehen: Fenster (zwei Richtungen), Freihand und Malen](bilder/auswahl-arten.png)
 
@@ -7722,7 +7955,7 @@ Standard: **alle fünf sind an.**
 
 **So änderst du den Filter**
 
-1. Klicke auf den Knopf **Auswahlfilter**, oder drücke **Umschalt + F**. Ein Menü mit der Überschrift „Auswählbar“ öffnet sich (siehe Abbildung 196<!--abb:auswahl-menues-->, rechts).
+1. Klicke auf den Knopf **Auswahlfilter**, oder drücke **Umschalt + F**. Ein Menü mit der Überschrift „Auswählbar“ öffnet sich (siehe Abbildung 199<!--abb:auswahl-menues-->, rechts).
 2. Setze oder entferne den Haken vor einem Filter.
 3. Mit **Alle Filter einschalten** stellst du den Ausgangszustand wieder her.
 
@@ -7739,7 +7972,7 @@ Der Knopf **Auswahlfilter** zeigt im Hinweistext, welche Arten an sind: „Auswa
 
 Ein **Bereich** ist eine geschlossene Fläche in einer Skizze, zum Beispiel das Innere eines Kreises. Du wählst ihn, um ihn zu extrudieren (siehe Abschnitt 9.1) oder um eine neue Skizze auf seiner Ebene zu beginnen (siehe Abschnitt 8.2).
 
-1. Zeige mit der Maus in den Bereich. Er wird hervorgehoben. Eine dauerhafte Füllung gibt es nicht. Abbildung 198<!--abb:auswahl-bereich--> zeigt den Bereich unter dem Zeiger.
+1. Zeige mit der Maus in den Bereich. Er wird hervorgehoben. Eine dauerhafte Füllung gibt es nicht. Abbildung 201<!--abb:auswahl-bereich--> zeigt den Bereich unter dem Zeiger.
 2. Klicke. Der Bereich ist ausgewählt und bleibt hervorgehoben.
 
 ![Ein Bereich einer Skizze wird unter dem Zeiger hervorgehoben](bilder/auswahl-bereich.png)
@@ -7781,7 +8014,7 @@ Die **Durchsicht auf Tastendruck** (rechte Alt-Taste, siehe Abschnitt 10.8) änd
 
 ## 12.6 Verdeckte Treffer durchblättern
 
-Ist **Durch auswählen** an, zeigt ein Schild neben dem Zeiger, was unter ihm liegt (siehe Abbildung 199<!--abb:auswahl-treffer-->). Es hat diese Teile:
+Ist **Durch auswählen** an, zeigt ein Schild neben dem Zeiger, was unter ihm liegt (siehe Abbildung 202<!--abb:auswahl-treffer-->). Es hat diese Teile:
 
 - den Titel, zum Beispiel „Treffer 2 von 3“,
 - darunter den Namen des Treffers, zum Beispiel „Fläche · Körper1 · verdeckt“,
@@ -7836,7 +8069,7 @@ Die **Krümmung** sagt, wie stark sich eine Kurve oder Fläche an einer Stelle b
 2. Klicke in der Gruppe **Prüfen** auf den Knopf **Analyse**. Ein Menü öffnet sich. Du kannst auch im Browser am Eintrag **Analysen** auf das **Plus** klicken. Es öffnet dasselbe Menü.
 3. Wähle eine Analyse. Unter jedem Namen steht eine kurze Erklärung. Das Menü ordnet die Analysen unter drei Überschriften: **Flächen** (Zebra, Krümmungskarte, Umgebungskarte, Formschräge, Mindestradius, Zugänglichkeit), **Körper** (Schnitt, Überlappung finden, Schwerpunkt, Netzflächengruppen) und **Kurven** (Krümmungskamm, Isokurven). Ist das Fenster zu niedrig, steht das Menü in zwei Spalten.
 
-Abbildung 200<!--abb:analyse-menue--> zeigt das Menü mit seinen drei Gruppen.
+Abbildung 203<!--abb:analyse-menue--> zeigt das Menü mit seinen drei Gruppen.
 
 ![Das Menü „Analyse“ mit den Gruppen Flächen, Körper und Kurven](bilder/analyse-menue.png)
 
@@ -7855,7 +8088,7 @@ Im **Browser** steht der Eintrag **Analysen** mit der Zahl der Analysen. Darunte
 
 Eine **Komponente** ist ein Teil des Dokuments mit eigenen Skizzen und Körpern. Hast du nur ein einzelnes Teil, gibt es eine Komponente. Sie heißt voreingestellt „Teil“.
 
-Klicke auf eine Zeile, um die Analyse zu wählen. Darunter erscheint das Feld **Eigenschaften** mit den Einstellungen der Analyse. Abbildung 201<!--abb:analyse-eigenschaften--> zeigt es. Die Nummern gehören zu dieser Aufzählung:
+Klicke auf eine Zeile, um die Analyse zu wählen. Darunter erscheint das Feld **Eigenschaften** mit den Einstellungen der Analyse. Abbildung 204<!--abb:analyse-eigenschaften--> zeigt es. Die Nummern gehören zu dieser Aufzählung:
 
 1. Der **Eintrag** der Analyse mit dem Auge.
 2. Das Feld **Eigenschaften**. Oben steht das Symbol, der Name und das Wort „Eigenschaften“ (oder „ausgeblendet“).
@@ -7892,16 +8125,16 @@ Die Analysen verhalten sich auf drei Arten:
 - **Ein Körper des Ziels wird gerade nicht berechnet.** Sein Schritt ist unterdrückt, liegt hinter der Zurückroll-Marke oder ist fehlgeschlagen (siehe Abschnitte 9.11 und 9.12). Dann hat der Körper keine Fläche und keine Kante, auf die die Analyse wirken könnte. Der Hinweis in den Eigenschaften nennt den Fall, zum Beispiel „Der Körper „Körper1“ ist gerade nicht berechnet: Sein Schritt „Extrusion1“ ist unterdrückt.“ Bei mehreren Körpern steht dort zum Beispiel „2 Körper sind gerade nicht berechnet: Ihre Schritte sind unterdrückt.“ Entsprechend heißt es „… liegen hinter der Zurückroll-Marke.“ oder „… sind fehlgeschlagen.“ Sind die Gründe verschieden, lautet der Hinweis „2 Körper sind gerade nicht berechnet (Schritt unterdrückt, zurückgerollt oder fehlgeschlagen).“ Das gilt auch für einen Krümmungskamm an den Kanten eines solchen Körpers. Wird der Körper wieder berechnet, zeigt die Analyse ihn wieder.
 - **Die Berechnung ist fehlgeschlagen.** In der Zeile steht ein Warnzeichen. Der Hinweis nennt den Fehlercode und die Meldung der Engine. Die **Engine** ist der Teil von HalfCube, der das Teil berechnet.
 
-Abbildung 202<!--abb:analyse-nicht-berechnet--> zeigt den Hinweis in den Eigenschaften einer Zebra-Analyse, deren Körper nicht berechnet wird.
+Abbildung 205<!--abb:analyse-nicht-berechnet--> zeigt den Hinweis in den Eigenschaften einer Zebra-Analyse, deren Körper nicht berechnet wird.
 
 ![Die Eigenschaften einer Analyse nennen, warum nichts gezeichnet wird](bilder/analyse-nicht-berechnet.png)
 
 > [!HINWEIS]
-> Die Farben und Streifen der Analysen hängen nicht vom Licht ab. Die Einstellungen der Grafikqualität (siehe Kapitel 16) ändern sie nicht. Sie sehen beim Drehen und im Stillstand gleich aus.
+> Die Farben und Streifen der Analysen hängen nicht vom Licht ab. Die Einstellungen der Grafikqualität (siehe Kapitel 17) ändern sie nicht. Sie sehen beim Drehen und im Stillstand gleich aus.
 
 ## 13.2 Zebra
 
-Das **Zebra** legt Streifen über dein Teil, als spiegele sich darin eine gestreifte Umgebung. Du siehst, wie glatt Flächen ineinander übergehen. Abbildung 203<!--abb:analyse-zebra--> zeigt ein Beispiel.
+Das **Zebra** legt Streifen über dein Teil, als spiegele sich darin eine gestreifte Umgebung. Du siehst, wie glatt Flächen ineinander übergehen. Abbildung 206<!--abb:analyse-zebra--> zeigt ein Beispiel.
 
 ![Zebra: Die Streifen zeigen, wie glatt die Flächen ineinander übergehen](bilder/analyse-zebra.png)
 
@@ -7936,7 +8169,7 @@ Alle Eigenschaften gelten sofort. Du siehst sie am Zebra, während du sie änder
 
 ## 13.3 Krümmungskarte
 
-Die **Krümmungskarte** färbt die Flächen nach ihrer Krümmung. So erkennst du auf einen Blick, wo eine Fläche nach außen oder nach innen gewölbt ist und wo sie eben bleibt. Abbildung 204<!--abb:analyse-kruemmungskarte--> zeigt ein Beispiel mit der Farbleiste.
+Die **Krümmungskarte** färbt die Flächen nach ihrer Krümmung. So erkennst du auf einen Blick, wo eine Fläche nach außen oder nach innen gewölbt ist und wo sie eben bleibt. Abbildung 207<!--abb:analyse-kruemmungskarte--> zeigt ein Beispiel mit der Farbleiste.
 
 ![Krümmungskarte mit Farbleiste](bilder/analyse-kruemmungskarte.png)
 
@@ -7994,7 +8227,7 @@ Wechselst du die **Art**, achtet HalfCube auf den Bereich:
 
 ## 13.4 Krümmungskamm
 
-Der **Krümmungskamm** legt **Zähne** an Kanten und Skizzenkurven. Die Länge eines Zahns folgt der Krümmung an dieser Stelle: Wo sich die Kurve stark biegt, ist der Zahn lang. Wo sie gerade ist, gibt es keinen Zahn. Abbildung 205<!--abb:analyse-kamm--> zeigt den Kamm an der runden Kante eines Zapfens.
+Der **Krümmungskamm** legt **Zähne** an Kanten und Skizzenkurven. Die Länge eines Zahns folgt der Krümmung an dieser Stelle: Wo sich die Kurve stark biegt, ist der Zahn lang. Wo sie gerade ist, gibt es keinen Zahn. Abbildung 208<!--abb:analyse-kamm--> zeigt den Kamm an der runden Kante eines Zapfens.
 
 ![Krümmungskamm an der Kante des Zapfens](bilder/analyse-kamm.png)
 
@@ -8053,7 +8286,7 @@ Das erste Ding zeigt seine Werte schon, bevor du ein zweites wählst. Du musst a
 | **Skizzenkreis**, **Skizzenbogen** | Radius, Durchmesser, Umfang oder Bogenlänge, Mittelpunkt |
 | **Ebene**, **Gerade** | Normale oder Richtung |
 
-Die **Masse** steht nur bei einem ganzen Körper. Sie ist Volumen mal Dichte des Materials, in der Masseneinheit des Dokuments (siehe Abschnitt 14.6). Hat der Körper kein Material, steht „–“, und der Hinweis lautet „Kein Material zugewiesen“. HalfCube nimmt nie eine Dichte an. Abbildung 206<!--abb:messen-masse--> zeigt die Karte für eine Platte aus Aluminium.
+Die **Masse** steht nur bei einem ganzen Körper. Sie ist Volumen mal Dichte des Materials, in der Masseneinheit des Dokuments (siehe Abschnitt 14.6). Hat der Körper kein Material, steht „–“, und der Hinweis lautet „Kein Material zugewiesen“. HalfCube nimmt nie eine Dichte an. Abbildung 209<!--abb:messen-masse--> zeigt die Karte für eine Platte aus Aluminium.
 
 ![Messen eines ganzen Körpers: Volumen, Masse und Oberfläche](bilder/messen-masse.png)
 
@@ -8069,7 +8302,7 @@ In der Ansicht zeichnet HalfCube mit: die beiden **Fußpunkte** des kürzesten A
 
 ### Das Ergebnis lesen und weitergeben
 
-- Die Werte stehen in der Einheit des Dokuments (siehe Abschnitt 19.4). Das Dezimalzeichen folgt der Sprache.
+- Die Werte stehen in der Einheit des Dokuments (siehe Abschnitt 20.4). Das Dezimalzeichen folgt der Sprache.
 - **Kopieren** legt alle Werte als Text in die Zwischenablage.
 - **Neu wählen** löscht die Auswahl, ohne das Werkzeug zu verlassen.
 - **Esc** löscht beim ersten Drücken die Auswahl und beendet beim zweiten das Werkzeug. Ein **Rechtsklick** löscht die Auswahl. Ist nichts gewählt, tut er nichts.
@@ -8077,7 +8310,7 @@ In der Ansicht zeichnet HalfCube mit: die beiden **Fußpunkte** des kürzesten A
 
 ### Wie das Ergebnis aussieht
 
-Wie das Werkzeug sein Ergebnis zeigt, stellst du in den Einstellungen ein, auf dem Reiter **3D-Ansicht**, in der Zeile **Messen: Darstellung** (siehe Abschnitt 15.9). Die Einstellung gilt sofort.
+Wie das Werkzeug sein Ergebnis zeigt, stellst du in den Einstellungen ein, auf dem Reiter **3D-Ansicht**, in der Zeile **Messen: Darstellung** (siehe Abschnitt 16.9). Die Einstellung gilt sofort.
 
 | Darstellung | So sieht sie aus |
 |---|---|
@@ -8085,7 +8318,7 @@ Wie das Werkzeug sein Ergebnis zeigt, stellst du in den Einstellungen ein, auf d
 | **Maßlinie** | Ein schmaler Streifen über der Navigationsleiste. Er zeigt dieselben Angaben in einer Zeile. Er erscheint erst, wenn du etwas gewählt hast. |
 | **Karte mit Leitlinie** | Eine Karte neben der gemessenen Stelle, mit einer Linie dorthin. Sie erscheint erst nach dem ersten Klick und sucht sich freien Platz in der Ansicht. |
 
-Die drei Abbildungen zeigen dieselben zwei Wahlen, eine Fläche des Pfostens und eine Fläche des Würfels, 40 mm voneinander entfernt. Abbildung 207<!--abb:messen-lineal--> zeigt das Maßband, Abbildung 208<!--abb:messen-bemassung--> die Maßlinie und Abbildung 209<!--abb:messen-karte--> die Karte.
+Die drei Abbildungen zeigen dieselben zwei Wahlen, eine Fläche des Pfostens und eine Fläche des Würfels, 40 mm voneinander entfernt. Abbildung 210<!--abb:messen-lineal--> zeigt das Maßband, Abbildung 211<!--abb:messen-bemassung--> die Maßlinie und Abbildung 212<!--abb:messen-karte--> die Karte.
 
 ![Messen in der Darstellung „Maßband“: Palette oben rechts mit zwei Wahlen](bilder/messen-lineal.png)
 
@@ -8141,7 +8374,7 @@ Das Feld mit dem Abstand steht nur, solange du einen Pfeil benutzt: Es erscheint
 
 Esc oder ein Rechtsklick während des Ziehens stellt die Ebene zurück. Dann entsteht kein Schritt. Schaust du genau entlang der Ebenennormalen, haben die Pfeile auf dem Bildschirm keine Richtung zur Seite. Dann sind sie zwei Kreise nebeneinander: ein Punkt für den Pfeil zu dir hin, ein Kreuz für den Pfeil von dir weg. Beim hohlen Pfeil ist das Zeichen in dem Kreis gestrichelt.
 
-Abbildung 210<!--abb:analyse-schnitt--> zeigt einen Schnitt durch drei Körper: Die Schnittflächen sind schraffiert, der Rahmen der Ebene trägt den vollen und den hohlen Pfeil, und an der Spitze des hohlen Pfeils, auf dem der Zeiger steht, steht das Feld mit dem Abstand.
+Abbildung 213<!--abb:analyse-schnitt--> zeigt einen Schnitt durch drei Körper: Die Schnittflächen sind schraffiert, der Rahmen der Ebene trägt den vollen und den hohlen Pfeil, und an der Spitze des hohlen Pfeils, auf dem der Zeiger steht, steht das Feld mit dem Abstand.
 
 ![Ein Schnitt mit dem Rahmen der Ebene, ihrem vollen und ihrem hohlen Pfeil, dem Feld für den Abstand und den schraffierten Schnittflächen](bilder/analyse-schnitt.png)
 
@@ -8175,7 +8408,7 @@ Abbildung 210<!--abb:analyse-schnitt--> zeigt einen Schnitt durch drei Körper: 
 1. Klicke auf eine Zeile.
 2. In der Ansicht erscheint die Stelle **schraffiert**. Daneben steht ein Etikett mit dem Volumen, mit einer Linie zur Stelle.
 
-Abbildung 211<!--abb:analyse-ueberlappung--> zeigt die Liste mit dem gewählten Paar und in der Ansicht die schraffierte Stelle mit ihrem Etikett.
+Abbildung 214<!--abb:analyse-ueberlappung--> zeigt die Liste mit dem gewählten Paar und in der Ansicht die schraffierte Stelle mit ihrem Etikett.
 
 ![Überlappung finden: die Liste im Browser und die schraffierte Stelle des gewählten Paars](bilder/analyse-ueberlappung.png)
 
@@ -8200,7 +8433,7 @@ Die Analyse **Schwerpunkt** setzt eine Marke an den Schwerpunkt der Körper: den
 
 Ausgeblendete Körper zählen nicht mit.
 
-**So legst du die Analyse an:** Wähle im Menü **Analyse** den Eintrag **Schwerpunkt** (siehe Abschnitt 13.1). Abbildung 212<!--abb:analyse-schwerpunkt--> zeigt zwei Körper ohne Material: Jeder hat seine eigene Marke, und die Karte an der Marke für alle zusammen nennt ihre Koordinaten und das Volumen. Abbildung 213<!--abb:analyse-schwerpunkt-masse--> zeigt dasselbe Teil mit Material an allen drei Körpern: Die Karte heißt „Massenschwerpunkt gesamt · 3 Körper“ und nennt zusätzlich die Masse.
+**So legst du die Analyse an:** Wähle im Menü **Analyse** den Eintrag **Schwerpunkt** (siehe Abschnitt 13.1). Abbildung 215<!--abb:analyse-schwerpunkt--> zeigt zwei Körper ohne Material: Jeder hat seine eigene Marke, und die Karte an der Marke für alle zusammen nennt ihre Koordinaten und das Volumen. Abbildung 216<!--abb:analyse-schwerpunkt-masse--> zeigt dasselbe Teil mit Material an allen drei Körpern: Die Karte heißt „Massenschwerpunkt gesamt · 3 Körper“ und nennt zusätzlich die Masse.
 
 ![Schwerpunkt zweier Körper: eine Marke je Körper und eine Karte mit den Werten für beide zusammen](bilder/analyse-schwerpunkt.png)
 
@@ -8246,7 +8479,7 @@ Die Analyse **Formschräge** zeigt, ob sich ein Teil in einer Richtung aus seine
 | **Genauigkeit** | Fein · Sehr fein | Fein | Wie fein HalfCube die Flächen für die Analyse berechnet. |
 | **Kanten zeigen** | Ein · Aus (Kästchen) | Ein | Ob die Kanten über der Färbung gezeichnet werden. |
 
-In der Ansicht zeigt ein **Pfeil**, wohin das Teil herausgezogen wird. Die Farbleiste unten links hat drei Stufen: **Genug Schräge**, **Zu wenig Schräge** und **Hinterschnitt**, mit ihren Winkelbereichen („… bis …“). Die Beschriftung nennt die Grenze: „Schräge ab … reicht“. Abbildung 214<!--abb:analyse-formschraege--> zeigt eine Halterung, die nach oben herausgezogen wird. Die Farbleiste ist orange umrahmt.
+In der Ansicht zeigt ein **Pfeil**, wohin das Teil herausgezogen wird. Die Farbleiste unten links hat drei Stufen: **Genug Schräge**, **Zu wenig Schräge** und **Hinterschnitt**, mit ihren Winkelbereichen („… bis …“). Die Beschriftung nennt die Grenze: „Schräge ab … reicht“. Abbildung 217<!--abb:analyse-formschraege--> zeigt eine Halterung, die nach oben herausgezogen wird. Die Farbleiste ist orange umrahmt.
 
 ![Formschräge einer Halterung mit dem Pfeil der Zugrichtung und der Farbleiste](bilder/analyse-formschraege.png)
 
@@ -8270,7 +8503,7 @@ Die Analyse **Mindestradius** zeigt, wo eine Rundung so eng ist, dass ein Fräse
 
 Unter den Einstellungen steht der **Kleinste Radius** mit dem Wert, mit der Art der Rundung („gewölbt“ oder „hohl“) und mit einem Satz, ob er enger ist als die Grenze („Das ist enger als die Grenze von …“ oder „Nichts ist enger als die Grenze von …“). Dazu steht, ob er „aus der Fläche berechnet“ ist oder auf einer Freiformfläche „zwischen den Netzpunkten gesucht und verfeinert“ wurde. Gibt es auf der gewählten Seite keine Rundung, steht dort „Auf der gewählten Seite gibt es hier keine Rundung.“
 
-In der Ansicht markiert ein **Ring** die Stelle des kleinsten Radius. Der Knopf **Stelle zeigen** holt sie in die Mitte der Ansicht. Die Farbleiste unterscheidet **enger** und **weit genug**. Abbildung 215<!--abb:analyse-mindestradius--> zeigt eine Kugel, einen Ring und einen Pfosten: Nur der Ring hat einen Röhrenradius von 6 mm, der enger ist als die Grenze von 10 mm, deshalb ist er gefärbt und trägt die Ringmarke.
+In der Ansicht markiert ein **Ring** die Stelle des kleinsten Radius. Der Knopf **Stelle zeigen** holt sie in die Mitte der Ansicht. Die Farbleiste unterscheidet **enger** und **weit genug**. Abbildung 218<!--abb:analyse-mindestradius--> zeigt eine Kugel, einen Ring und einen Pfosten: Nur der Ring hat einen Röhrenradius von 6 mm, der enger ist als die Grenze von 10 mm, deshalb ist er gefärbt und trägt die Ringmarke.
 
 ![Mindestradius: Der eng gerundete Ring ist gefärbt und trägt am kleinsten Radius die Ringmarke](bilder/analyse-mindestradius.png)
 
@@ -8288,7 +8521,7 @@ In der Ansicht markiert ein **Ring** die Stelle des kleinsten Radius. Der Knopf 
 | **Linien je Richtung** | 1 bis 100 | 10 | Wie viele Linien auf jeder Fläche in jeder Richtung liegen. |
 | **Richtungen** | (nur Anzeige) | | Zeigt, welche Farbe zu welcher Richtung gehört: **Erste** und **Zweite**. |
 
-Die Farben und Strichstärken der beiden Richtungen hängen vom Farbthema ab. Sie heben sich von den Körpern deutlich ab (mindestens 3:1 im Kontrast). Abbildung 216<!--abb:analyse-isokurven--> zeigt Isokurven auf einer Kugel, einem Ring und einem Pfosten.
+Die Farben und Strichstärken der beiden Richtungen hängen vom Farbthema ab. Sie heben sich von den Körpern deutlich ab (mindestens 3:1 im Kontrast). Abbildung 219<!--abb:analyse-isokurven--> zeigt Isokurven auf einer Kugel, einem Ring und einem Pfosten.
 
 ![Isokurven in zwei Farben auf einer Kugel, einem Ring und einem Pfosten](bilder/analyse-isokurven.png)
 
@@ -8305,11 +8538,11 @@ Die **Umgebungskarte** lässt die Flächen einen **Raum spiegeln**, der im Raum 
 | Eigenschaft | Möglichkeiten | Voreinstellung | Was sie bewirkt |
 |---|---|---|---|
 | **Ziele** | der Name der Komponente · **Alle** · **Fläche** | die Komponente | Wie beim Zebra. |
-| **Umgebung** | **Raum** (nur Anzeige) | Raum | Der gespiegelte Raum. Es ist derselbe Raum wie beim Umgebungslicht der Grafik-Einstellungen (siehe Abschnitt 16.2). Die Option **Umgebungslicht** selbst wirkt nicht auf die Umgebungskarte. |
+| **Umgebung** | **Raum** (nur Anzeige) | Raum | Der gespiegelte Raum. Es ist derselbe Raum wie beim Umgebungslicht der Grafik-Einstellungen (siehe Abschnitt 17.2). Die Option **Umgebungslicht** selbst wirkt nicht auf die Umgebungskarte. |
 | **Genauigkeit** | Fein · Sehr fein | Fein | Wie fein die Flächen berechnet werden. |
 | **Kanten zeigen** | Ein · Aus (Kästchen) | Ein | Ob die Kanten über dem Bild gezeichnet werden. |
 
-Der Raum wird beim ersten Mal in einer Sitzung eingelesen. Das dauert einen Augenblick. Abbildung 217<!--abb:analyse-umgebungskarte--> zeigt dieselben drei Körper wie bei den Isokurven, nun mit dem gespiegelten Raum.
+Der Raum wird beim ersten Mal in einer Sitzung eingelesen. Das dauert einen Augenblick. Abbildung 220<!--abb:analyse-umgebungskarte--> zeigt dieselben drei Körper wie bei den Isokurven, nun mit dem gespiegelten Raum.
 
 ![Umgebungskarte: Kugel, Ring und Pfosten spiegeln einen Raum](bilder/analyse-umgebungskarte.png)
 
@@ -8333,7 +8566,7 @@ Gerechnet sind nur **gerade Linien**. Die Dicke des Werkzeugs zählt nicht.
 
 Ein **Pfeil** in der Ansicht zeigt die Richtung. Die Farbleiste nennt mit Worten und als **Anteil der Fläche**, wie viel erreichbar und wie viel verdeckt ist („… erreichbar, … verdeckt“). Die Grenze zwischen beiden Farben liegt dort, wo die gerade Linie wirklich endet. Auf ebenen Flächen weicht sie höchstens etwa 0,0002 mm ab, auf gekrümmten Flächen und an gekrümmten Hindernissen einige hundertstel Millimeter.
 
-Abbildung 218<!--abb:analyse-zugaenglichkeit--> zeigt die Halterung von oben. Das Dach verdeckt die Platte darunter und die Innenseite der Wand: Sie sind **Verdeckt** gefärbt. Die Farbleiste ist orange umrahmt.
+Abbildung 221<!--abb:analyse-zugaenglichkeit--> zeigt die Halterung von oben. Das Dach verdeckt die Platte darunter und die Innenseite der Wand: Sie sind **Verdeckt** gefärbt. Die Farbleiste ist orange umrahmt.
 
 ![Zugänglichkeit von oben: erreichbare und verdeckte Stellen, der Pfeil der Richtung und die Farbleiste](bilder/analyse-zugaenglichkeit.png)
 
@@ -8352,36 +8585,36 @@ Die Analyse **Netzflächengruppen** färbt die Flächen eines **Netzkörpers** (
 | **Ziele** | der Name der Komponente · **Alle** · **Körper** | die Komponente | Welche Netzkörper gefärbt werden. Andere Körper des Ziels bleiben ungefärbt. Wählst du einen Körper, der kein Netzkörper ist, steht dort: „Das ist kein Netzkörper. Nur Netzkörper haben Flächengruppen.“ |
 | **Knickwinkel** | 0° bis 180° | 30° | Treffen sich zwei Dreiecke in einem größeren Winkel, gehören sie zu verschiedenen Gruppen. |
 
-Die Liste **Gruppen** nennt für jede Gruppe ihre Nummer in der Gruppenfarbe, bei mehreren Netzkörpern den Körper und die **Fläche** der Gruppe. Bei sehr vielen Gruppen zeigt sie die größten („200 größte von …“). In der Ansicht tragen die größten 100 Gruppen ihre Nummer. Abbildung 219<!--abb:analyse-netzgruppen--> zeigt zwei Netzkörper: Der Quader hat für jede seiner sechs Flächen eine Gruppe, die glatte Seite der Rolle ist eine Gruppe.
+Die Liste **Gruppen** nennt für jede Gruppe ihre Nummer in der Gruppenfarbe, bei mehreren Netzkörpern den Körper und die **Fläche** der Gruppe. Bei sehr vielen Gruppen zeigt sie die größten („200 größte von …“). In der Ansicht tragen die größten 100 Gruppen ihre Nummer. Abbildung 222<!--abb:analyse-netzgruppen--> zeigt zwei Netzkörper: Der Quader hat für jede seiner sechs Flächen eine Gruppe, die glatte Seite der Rolle ist eine Gruppe.
 
 ![Netzflächengruppen: Jede Gruppe hat ihre eigene Farbe und trägt ihre Nummer](bilder/analyse-netzgruppen.png)
 
 Sehr große Netze zeigen weniger Detail: Über 1,5 Millionen Dreiecke zeichnet die Ansicht keine Dreieckslinien mehr.
 
-# 14 Material, Darstellung, Stückliste und Export
+# 14 Material, Erscheinungsbild, Stückliste und Export
 
 In diesem Kapitel sagst du HalfCube, **woraus** ein Körper besteht und **wie er aussieht**. Daraus rechnet HalfCube seine **Masse**, listet alle Körper in einer **Stückliste** und gibt diese Liste als Tabelle weiter.
 
 ## 14.1 Das Wichtigste in Kürze
 
-**Dein Ziel:** Du willst wissen, wie schwer dein Teil wird, oder du willst Körper in Farbe und Metallglanz zeigen.
+**Dein Ziel:** Du willst wissen, wie schwer dein Teil wird, oder du willst Körper in Farbe, Metallglanz oder mit einem Muster wie Holz zeigen.
 
 HalfCube trennt zwei Dinge, die oft verwechselt werden:
 
 - Das **physische Material** sagt, aus welchem Werkstoff ein Körper besteht, zum Beispiel PLA oder Aluminium. Es hat eine **Dichte**: wie schwer ein Würfel von einem Kubikzentimeter ist. Aus Dichte und Volumen rechnet HalfCube die Masse.
-- Die **Darstellung** sagt, wie ein Körper in der 3D-Ansicht aussieht: seine Farbe, wie metallisch er wirkt und wie rau die Oberfläche ist. Die Darstellung ändert nichts an der Masse.
+- Das **Erscheinungsbild** sagt, wie ein Körper aussieht: seine Farbe, wie metallisch er wirkt, wie rau die Oberfläche ist und ob ein **Muster** darauf liegt (ein Bild, das sich wiederholt, zum Beispiel Holzmaserung). Das Erscheinungsbild ändert nichts an der Masse und nichts an der Form.
 
-Ein Material kann eine passende Darstellung mitbringen. Weist du ein Material aus der Bibliothek zu, bekommt der Körper beides.
+Ein Material kann ein passendes Erscheinungsbild mitbringen. Weist du ein Material aus der Bibliothek zu, bekommt der Körper beides.
 
-Die vier Werkzeuge dieses Kapitels stehen im Reiter **Körper**, in der Gruppe **Ändern**. Sie haben keinen eigenen Knopf. Du findest sie im **Gruppenmenü**, dem kleinen Pfeil unter dem Namen der Gruppe (siehe Abschnitt 3.3). Abbildung 220<!--abb:material-menue--> zeigt das Ende des Menüs mit den vier Einträgen.
+Die vier Werkzeuge dieses Kapitels stehen im Reiter **Körper**, in der Gruppe **Ändern**. Sie haben keinen eigenen Knopf. Du findest sie im **Gruppenmenü**, dem kleinen Pfeil unter dem Namen der Gruppe (siehe Abschnitt 3.3). Abbildung 223<!--abb:material-menue--> zeigt das Ende des Menüs mit den vier Einträgen.
 
-![Das Ende des Gruppenmenüs „Ändern“ mit den vier Einträgen für Material und Darstellung](bilder/material-menue.png)
+![Das Ende des Gruppenmenüs „Ändern“ mit den vier Einträgen für Material und Erscheinungsbild](bilder/material-menue.png)
 
 | Eintrag | Das macht er | Abschnitt |
 |---|---|---|
 | **Physisches Material** | Legt fest, aus welchem Werkstoff Körper bestehen, und zeigt ihre Masse. | 14.2 |
-| **Darstellung** | Legt Farbe, Metallanteil und Rauheit von Körpern, Komponenten oder einzelnen Flächen fest. | 14.4 |
-| **Materialien** | Öffnet das Fenster „Materialien verwalten“: Darstellungen und Materialien des Dokuments ansehen, anlegen und ändern. | 14.5 |
+| **Erscheinungsbild** | Legt Farbe, Muster und Glanz von Körpern, Komponenten oder einzelnen Flächen fest. | 14.4 |
+| **Materialien** | Öffnet das Fenster „Materialien verwalten“: Erscheinungsbilder und Materialien des Dokuments ansehen, anlegen und ändern. | 14.5 |
 | **Stückliste** | Listet alle Körper mit Material, Volumen und Masse. | 14.7 |
 
 **Das gilt für alle vier:**
@@ -8390,7 +8623,7 @@ Die vier Werkzeuge dieses Kapitels stehen im Reiter **Körper**, in der Gruppe *
 - Jede bestätigte Änderung ist **ein** Schritt für **Rückgängig** (Strg+Z). Mit **Esc** oder **Abbrechen** schließt du ein Fenster, ohne etwas zu ändern.
 - Solange eines dieser Fenster offen ist, sind die übrigen Werkzeuge grau. Der Hinweis am Werkzeug lautet: „Ein Dialog ist offen. Bestätige oder schließe ihn zuerst.“ Auch **Rückgängig** wartet, bis du das Fenster schließt.
 - Eine **Komponente** (siehe Abschnitt 3.1) als Ziel gilt für alle ihre Körper.
-- **Physisches Material** und **Darstellung** öffnest du mit der **Leertaste** noch einmal, wenn du sie gerade benutzt hast.
+- **Physisches Material** und **Erscheinungsbild** öffnest du mit der **Leertaste** noch einmal, wenn du sie gerade benutzt hast.
 
 ## 14.2 Physisches Material zuweisen
 
@@ -8400,9 +8633,9 @@ Die vier Werkzeuge dieses Kapitels stehen im Reiter **Körper**, in der Gruppe *
 2. Öffne in der Gruppe **Ändern** das Gruppenmenü und wähle **Physisches Material**.
 3. Wähle in der Ansicht oder im Browser den Körper oder die Komponente. Das Feld **Körper** zeigt den Namen. **Leeren** nimmt die Wahl zurück. Du darfst auch wählen, solange der Dialog offen ist: HalfCube liest die Auswahl laufend. Hattest du schon etwas gewählt, steht es gleich im Feld.
 4. Wähle bei **Liste** die Liste, aus der du das Material nehmen willst: **Im Dokument** (Materialien, die dein Dokument schon hat) oder **Bibliothek** (die mitgelieferten Materialien aus Abschnitt 14.3). Hat dein Dokument noch kein Material, beginnt HalfCube mit **Bibliothek**.
-5. Suche bei Bedarf ein Material im Feld **Suche**. Abbildung 221<!--abb:material-liste--> zeigt die geöffnete Liste.
+5. Suche bei Bedarf ein Material im Feld **Suche**. Abbildung 224<!--abb:material-liste--> zeigt die geöffnete Liste.
 6. Öffne die Liste **Material** und wähle einen Eintrag. In der Liste **Im Dokument** steht oben außerdem **Kein Material**: Damit nimmst du einem Körper sein Material wieder weg.
-7. Prüfe **Dichte** und **Masse**. Abbildung 222<!--abb:material-dialog--> zeigt den Dialog für eine Platte aus Aluminium.
+7. Prüfe **Dichte** und **Masse**. Abbildung 225<!--abb:material-dialog--> zeigt den Dialog für eine Platte aus Aluminium.
 8. Bestätige mit **OK**.
 
 ![Die Liste „Material“ im Dialog „Physisches Material“](bilder/material-liste.png)
@@ -8425,11 +8658,11 @@ Die vier Werkzeuge dieses Kapitels stehen im Reiter **Körper**, in der Gruppe *
 
 **Wann es keine Masse gibt:** Ohne Material zeigt HalfCube „–“. Es nimmt **nie** eine Dichte an. Dasselbe gilt für einen Körper ohne Volumen (zum Beispiel ein Netzkörper ohne geschlossene Oberfläche). Haben die gewählten Körper verschiedene Materialien, sagt der Dialog es. Das Material, das du jetzt wählst, gilt dann für alle.
 
-**Wenn du ein Material aus der Bibliothek zuweist,** kopiert HalfCube es mit seiner Darstellung ins Dokument. Dein Dokument rechnet also auch ohne die Bibliothek gleich. Hast du dasselbe Bibliotheksmaterial schon einmal zugewiesen und nicht geändert, verwendet HalfCube die vorhandene Kopie.
+**Wenn du ein Material aus der Bibliothek zuweist,** kopiert HalfCube es mit seinem Erscheinungsbild ins Dokument. Dein Dokument rechnet also auch ohne die Bibliothek gleich. Hast du dasselbe Bibliotheksmaterial schon einmal zugewiesen und nicht geändert, verwendet HalfCube die vorhandene Kopie.
 
 ## 14.3 Die Materialbibliothek
 
-Die Bibliothek bringt 20 Werkstoffe mit. Jeder hat eine Dichte und eine Quellenangabe. Die Dichten stammen aus Datenblättern von Herstellern, die Darstellungen aus der frei nutzbaren Sammlung Physically Based (CC0). Die Quelle eines Eintrags siehst du im Fenster „Materialien verwalten“ (siehe Abschnitt 14.5).
+Die Bibliothek bringt 20 Werkstoffe mit. Jeder hat eine Dichte und eine Quellenangabe. Die Dichten stammen aus Datenblättern von Herstellern, die Erscheinungsbilder aus der frei nutzbaren Sammlung Physically Based (CC0). Die Quelle eines Eintrags siehst du im Fenster „Materialien verwalten“ (siehe Abschnitt 14.5).
 
 | Gruppe | Materialien (Dichte in g/cm³) |
 |---|---|
@@ -8441,61 +8674,372 @@ Die Bibliothek bringt 20 Werkstoffe mit. Jeder hat eine Dichte und eine Quellena
 
 Die Werte sind Richtwerte für einen vollen Werkstoff. Die echte Dichte deines Werkstoffs kann abweichen, zum Beispiel bei einem anderen Hersteller. In dem Fall legst du ein **eigenes Material** an (siehe Abschnitt 14.5).
 
-Die Bibliothek bringt außerdem 17 Darstellungen mit (siehe Abschnitt 14.4). Die Bibliothek selbst lässt sich nicht ändern. Du kannst aber jeden Eintrag ins Dokument kopieren und die Kopie ändern.
+Die Bibliothek bringt außerdem 17 einfarbige Erscheinungsbilder mit, und HalfCube hat 36 Oberflächen mit Muster (siehe Abschnitt 14.4). Die Bibliothek selbst lässt sich nicht ändern. Du kannst aber jeden Eintrag ins Dokument kopieren und die Kopie ändern.
 
-## 14.4 Darstellung festlegen
+## 14.4 Erscheinungsbild festlegen
 
-**Dein Ziel:** Du willst, dass ein Körper in einer bestimmten Farbe oder mit Metallglanz erscheint.
+**Dein Ziel:** Du willst, dass ein Körper in einer bestimmten Farbe, mit Metallglanz oder mit einem Muster wie Holz, Leder oder Beton erscheint.
 
-Eine Darstellung besteht aus genau drei Werten:
+Du wählst ein **Erscheinungsbild** als **Kachel**: ein kleines Feld mit einer Kugel, die das Aussehen zeigt, und dem Namen darunter. Wo die Kacheln stehen, hängt vom Arbeitsbereich ab:
 
-| Wert | Bedeutung |
-|---|---|
-| **Grundfarbe** | Die Farbe des Körpers als Hexwert, zum Beispiel #4A7FB5. |
-| **Metallisch** | 0 bis 100 %. Bei 0 % wirkt der Körper wie Kunststoff, bei 100 % wie blankes Metall. |
-| **Rauheit** | 0 bis 100 %. Bei kleinen Werten spiegelt die Oberfläche scharf, bei großen wirkt sie matt. |
+- In der **Konstruktion** öffnet sich ein Fenster mit **OK** und **Abbrechen**.
+- Im **Rendern** stehen die Kacheln rechts neben dem Modell, und jede Wahl gilt sofort.
 
 Die **Durchsichtigkeit** gehört nicht dazu. Sie stellst du wie bisher ein (siehe Abschnitt 9.13).
 
-**So legst du eine Darstellung für Körper fest:**
+### In der Konstruktion
 
-1. Öffne im Gruppenmenü **Ändern** den Eintrag **Darstellung**.
-2. Wähle Körper oder Komponenten in der Ansicht oder im Browser.
-3. Wähle in der Liste eine Darstellung. Die Liste hat oben **Keine eigene Darstellung**, dann die Gruppen **Im Dokument** und **Bibliothek**. Jede Zeile zeigt eine kleine Kugel, den Namen, die Werte „Metallisch … % · Rauheit … %“ und, bei eigenen Einträgen, die Marke **Eigene**.
-4. Sieh dir die Vorschau an. Sie zeigt die Darstellung als Kugel auf hellem und auf dunklem Grund. Darunter stehen **Grundfarbe**, **Metallisch** und **Rauheit**. Abbildung 223<!--abb:darstellung-dialog--> zeigt den Dialog.
-5. Die Ansicht zeigt deine Wahl schon jetzt. Das Dokument ändert sich erst mit **OK**.
-6. Eine kurze Meldung steht unten im Dialog, links neben den Knöpfen. Sie sagt zum Beispiel „Erst einen Körper oder Flächen wählen.“ Ist alles in Ordnung, bleibt die Zeile leer.
+1. Öffne im Gruppenmenü **Ändern** den Eintrag **Erscheinungsbild**.
+2. Wähle Körper oder Komponenten in der Ansicht oder im Browser. Mit gedrückter Strg- oder Umschalttaste nimmst du im Browser weitere dazu oder wieder weg.
+3. Klicke auf eine Kachel. Das Modell zeigt deine Wahl sofort. Abbildung 226<!--abb:darstellung-dialog--> zeigt das Fenster.
+4. Stelle bei Bedarf das Muster ein (siehe unten).
+5. Bestätige mit **OK**. Erst jetzt ändert sich das Dokument. Mit **Abbrechen** oder **Esc** bleibt alles, wie es war.
 
-![Der Dialog „Darstellung“ für eine Platte: Liste, Vorschau und die drei Werte](bilder/darstellung-dialog.png)
+Unten im Fenster steht bei Bedarf eine kurze Meldung, zum Beispiel „Erst einen Körper oder Flächen wählen.“
 
-**Nur einzelne Flächen:** Wählst du in der Ansicht **Flächen** eines Körpers statt des Körpers, heißt die erste Zeile des Dialogs **Flächen**. Sie zeigt zum Beispiel „1 Fläche · Würfel“. Die Darstellung gilt dann nur für diese Flächen. Abbildung 224<!--abb:darstellung-flaeche--> zeigt eine blaue Deckfläche. Mit **Keine eigene Darstellung** folgt eine Fläche wieder ihrem Körper. HalfCube merkt sich die Flächen über ihren Namen. Gibt es eine Fläche nach einer Änderung am Teil nicht mehr, rät HalfCube nicht, welche gemeint war.
+![Das Fenster „Erscheinungsbild“](bilder/darstellung-dialog.png)
 
-![Die Darstellung gilt nur für die gewählte Fläche des Würfels](bilder/darstellung-flaeche.png)
+### Im Rendern neben dem Modell
+
+1. Wechsle in **Rendern** (siehe Abschnitt 9.62).
+2. Klicke rechts oben auf den Reiter **Erscheinungsbild**.
+3. Klicke im Modell oder im Browser auf einen Körper. Über den Kacheln steht sein Name. Mehrere Körper wählst du im Browser mit gedrückter Strg- oder Umschalttaste. Ein weiterer Klick so auf denselben Körper nimmt ihn wieder weg.
+4. Willst du nur eine einzelne Fläche, klicke noch einmal auf diese Fläche. Mit gedrückter Umschalttaste oder Strg nimmst du weitere Flächen dazu. Hast du den Körper vorher im Browser gewählt, ist er schon gewählt: Dann nimmt bereits der erste Klick auf ihn die Fläche.
+5. Klicke auf eine Kachel. Die Wahl gilt sofort.
+
+Gefällt dir die Wahl nicht, nimm sie mit **Rückgängig** (Strg+Z) zurück. Solange nichts gewählt ist, steht über den Kacheln **Klick ein Teil an**. Abbildung 227<!--abb:rendern-erscheinungsbild--> zeigt die Leiste.
+
+![Erscheinungsbild neben dem Modell](bilder/rendern-erscheinungsbild.png)
+
+1. Der Reiter **Erscheinungsbild**.
+2. Was gewählt ist.
+3. **Suchen**, **Art** und der Umschalter **Auf dem PC** / **Aus dem Netz**, darunter die Kacheln.
+4. Der Abschnitt **Muster**.
+
+### Die richtige Kachel finden
+
+| Was du siehst | Wozu es dient |
+|---|---|
+| **Suchen** | Findet ein Erscheinungsbild nach Namen oder Werkstoff, zum Beispiel „Eiche“. |
+| **Art** | Zeigt nur eine Gruppe: **Holz**, **Leder und Stoff**, **Metall**, **Stein und Beton** oder **Weitere**. Am Anfang steht **Alle Arten**. |
+| **Im Projekt** | Alles, was dein Projekt schon verwendet. Du siehst diesen Abschnitt nur bei **Alle Arten**. |
+| **Keine eigene** | Nimmt das eigene Erscheinungsbild weg. Ein Körper sieht dann wieder aus wie sein Material, sonst hat er die Farbe des Farbthemas. Eine Fläche folgt wieder ihrem Körper. |
+| **Eigenes Bild…** | Nimmt ein Bild von deinem Computer als Muster. |
+
+HalfCube bringt 36 Oberflächen mit Muster mit:
+
+| Art | Oberflächen mit Muster |
+|---|---|
+| **Holz** | Eiche natur, hell, geräuchert und schwarz, Nussbaum, Palisander, Sperrholz |
+| **Leder und Stoff** | Leder in Cognac, Dunkelbraun, Schwarz und Weiß, Wollstoff in Grau, Blau und Anthrazit, Leinen natur und salbeigrün, Cord sand und rostrot |
+| **Metall** | Edelstahl, Aluminium, schwarzes Metall und Messing gebürstet, Aluminium gestrahlt, Stahl gerändelt |
+| **Stein und Beton** | Beton hell und dunkel, Putz weiß, Terrazzo hell, Marmor weiß und schwarz |
+| **Weitere** | Carbon glänzend und matt, Kunststoff genarbt schwarz und hellgrau, Kork, Gummi gelocht |
+
+Dazu kommen in denselben Gruppen die einfarbigen Erscheinungsbilder der Bibliothek.
+
+Eine verwendete Oberfläche wird mit ihren Bildern in dein Projekt kopiert. So sieht es auf jedem Computer gleich aus.
+
+### Oberflächen aus dem Netz
+
+HalfCube holt dir auf Wunsch weitere Oberflächen von **Poly Haven** (polyhaven.com), einer Sammlung im Internet. Die Bilder dort sind **CC0**: Du darfst sie kostenlos und für alles verwenden. Poly Haven gehört nicht zu HalfCube.
+
+Unter der Suche steht ein Umschalter mit **Auf dem PC** und **Aus dem Netz**. Es gibt ihn im Fenster der Konstruktion und neben dem Modell im Rendern.
+
+1. Wähle den Körper oder die Fläche.
+2. Klicke auf **Aus dem Netz**.
+3. Tippe, was du suchst, zum Beispiel „Eiche“, in das Feld **Suchen**. Du kannst auch nur eine **Art** wählen oder beides leer lassen, um zu stöbern.
+4. Klicke auf den Knopf **Bei Poly Haven nach „…“ suchen** oder, wenn du nichts getippt hast, auf **Bei Poly Haven stöbern**. Erst dieser Klick geht ins Internet. Die Taste **Enter** im Suchfeld tut das nicht.
+5. Klicke auf eine Kugel. HalfCube lädt die Oberfläche und legt sie auf das Teil.
+
+Jede Kugel zeigt darunter den Namen und die Größe des Ladens in **MB** (Megabyte). Die Namen sind englisch. Du darfst auf Deutsch suchen: HalfCube übersetzt gebräuchliche Wörter selbst, auf deinem Computer. Ohne Suchwort stehen oben die oft geladenen Oberflächen. **Mehr zeigen** holt weitere.
+
+- **Im Rendern** gilt die Wahl sofort, auch für das Teil, das du beim Klick gewählt hattest. Mit **Rückgängig** (Strg+Z) nimmst du sie zurück.
+- **Im Fenster der Konstruktion** siehst du zuerst nur eine Vorschau. Das Dokument ändert sich erst mit **OK**.
+- **Abbrechen:** Während des Ladens zeigt die Kugel einen Balken und oben rechts ein **X**. Klicke darauf, drücke in der Liste **Esc** oder klicke auf eine andere Oberfläche. Die Suche brichst du mit **Abbrechen** ab.
+
+HalfCube übernimmt Farbe, Rauheit und Relief (die Vertiefungen). Wie **metallisch** die Oberfläche ist, fasst HalfCube zu **einem** Wert für die ganze Fläche zusammen: Stellen mit und ohne Metall werden nicht getrennt dargestellt. Das Muster hat gleich seine **echte Größe**, so breit wie in der Wirklichkeit. Du kannst sie wie jede Größe ändern, und **Zurücksetzen** stellt sie wieder auf die echte Größe. Sehr große Aufnahmen mit mehr als 10 Metern Breite zeigt HalfCube nicht.
+
+Eine geladene Oberfläche steht danach im Projekt und unter **Im Projekt**, mit dem Zusatz **im Projekt** an ihrem Fund. Du brauchst dafür kein Internet mehr, auch nicht auf einem anderen Computer. Nach einem Neustart fehlt der Zusatz am Fund: Klickst du dort, lädt HalfCube noch einmal. Unter **Im Projekt** geht es ohne Laden. Jede zählt mit ihren Bildern zu den Grenzen unten.
+
+> [!HINWEIS]
+> Beim Suchen und Laden sieht Poly Haven die Internetadresse deines Anschlusses und den Namen und die Version des Programms, außerdem, welche Oberflächen abgerufen werden. Deine Suchwörter bleiben auf deinem Computer. HalfCube fragt nur an, wenn du auf den Suchknopf, auf **Mehr zeigen** oder auf eine Oberfläche klickst.
+
+Abbildung 228<!--abb:rendern-netz--> zeigt die Ansicht **Aus dem Netz** mit Funden.
+
+![Oberflächen aus dem Netz](bilder/rendern-netz.png)
+
+1. Der Umschalter auf **Aus dem Netz**.
+2. Die Zeile über den Funden sagt, was du siehst.
+3. Die geladene Oberfläche mit dem Zusatz **im Projekt**.
+4. Die **Größe** im Abschnitt **Muster**, hier die echte Größe.
+
+In der Demo im Browser gibt es **Aus dem Netz** nicht.
+
+### Oberflächen wieder aus dem Projekt nehmen
+
+Im Rendern kannst du unter **Im Projekt** eigene und geladene Oberflächen entfernen, die kein Teil mehr benutzt. An ihrer Kachel steht dann ein **Papierkorb**.
+
+1. Klicke auf den Papierkorb. Oder wähle die Kachel mit der Tastatur und drücke **Entf**.
+2. Falls du es dir anders überlegst: **Rückgängig** (Strg+Z) holt sie zurück.
+
+Oberflächen, die ein Teil oder ein Material benutzt, haben keinen Papierkorb. Im Fenster der Konstruktion gibt es ihn nicht; dort löschst du im Fenster **Materialien verwalten** (siehe Abschnitt 14.5).
+
+### Das Muster einstellen
+
+Unter den Kacheln steht der Abschnitt **Muster**. Bei einer Oberfläche ohne Muster ist er grau.
+
+| Regler | Was er tut |
+|---|---|
+| **Größe** | So breit ist das Muster auf dem Teil, bis es sich wiederholt, in der Einheit des Dokuments (zum Beispiel Millimeter). |
+| **Drehung** | Dreht das Muster, in Grad. |
+| **Stärke** | Wie deutlich Farbe und Vertiefungen des Musters zu sehen sind. Bei 0 % bleibt nur eine glatte Farbe. |
+
+Zeigst du mit der Maus auf einen Regler oder auf **Ohne Kanten**, steht oben in der Zeile **Muster** eine kurze Erklärung.
+
+Du kannst jeden Regler ziehen oder die Zahl daneben eintippen und mit **Enter** bestätigen. Ist ein Wert nicht möglich, nennt HalfCube oben im Abschnitt den erlaubten Bereich.
+
+- **Ohne Kanten:** Hake das Kästchen an, wenn man sieht, wo sich das Bild wiederholt. HalfCube blendet die Ränder dann ineinander.
+- **Zurücksetzen:** Stellt das Muster wieder so ein, wie es am Anfang war. Der Knopf erscheint, sobald du etwas geändert hast.
+
+Sind mehrere Körper mit unterschiedlichen Werten gewählt, steht beim Regler **verschieden**. Änderst du den Wert, gilt er für alle. Andere Teile mit demselben Erscheinungsbild, die du nicht gewählt hast, ändern sich nicht.
+
+**Direkt am Teil (nur im Rendern):** Ist der Reiter **Erscheinungsbild** offen, liegt ein Rahmen auf dem gewählten Teil. Er zeigt, wie groß das Muster ist. Abbildung 229<!--abb:rendern-muster-rahmen--> zeigt den Rahmen.
+
+![Der Rahmen für das Muster auf dem Teil](bilder/rendern-muster-rahmen.png)
+
+1. **Größe:** Ziehe das kleine Quadrat an der Ecke des Rahmens. Oder klicke auf die Zahl unter dem Rahmen, tippe den Wert ein und drücke **Enter**.
+2. **Drehung:** Ziehe den runden Knopf über dem Rahmen. Bei 45-Grad-Schritten rastet er leicht ein.
+3. **Abbrechen:** Drücke beim Ziehen **Esc**.
+
+Ist das Muster sehr fein, rahmt der Kasten mehrere Wiederholungen ein. Ist es für das Teil sehr groß, rahmt er nur einen Teil davon ein. Neben der Zahl steht dann zum Beispiel **4 ×** oder **1/2 ×**. Wo der Rahmen über das Teil hinausragt, ist er blass und gestrichelt.
+
+### Ein eigenes Bild als Muster
+
+1. Wähle den Körper oder die Fläche.
+2. Klicke unter **Im Projekt** auf **Eigenes Bild…**.
+3. Wähle ein Bild im Format **PNG** oder **JPG** und klicke auf **Öffnen**.
+4. Stelle **Größe** und **Drehung** ein. Am Anfang ist das Muster 100 Millimeter breit.
+
+Das Bild heißt wie die Datei. Es wird **im Projekt gespeichert**, die Datei auf deinem Computer brauchst du dafür nicht mehr. HalfCube behält nur das Bild selbst und sein **Farbprofil** (die Angabe, wie die Farben gemeint sind). Ort, Zeit, Kameradaten und alles andere, was Kamera oder Programme dazuschreiben, werden nicht gespeichert. Ein Foto, das die Kamera gedreht oder gespiegelt ablegt, dreht HalfCube beim Übernehmen richtig herum. Aus einem bewegten PNG wird ein Standbild. Durchsichtige Stellen werden weiß.
+
+Die Grenzen:
+
+- Eine Bilddatei darf höchstens 16 MiB (etwa 16,8 Megabyte) groß und höchstens 4096 Bildpunkte breit oder hoch sein.
+- Ein Projekt fasst höchstens 256 verschiedene Bilder auf Oberflächen, zusammen höchstens 128 MiB und etwa 134 Millionen Bildpunkte.
+
+### Ein Teil leuchten lassen
+
+Du hast eine Lampe selbst gebaut, eine Stehlampe zum Beispiel, und willst, dass sie Licht gibt. Dafür machst du ein Teil oder einzelne Flächen davon zu **leuchtenden** Flächen. Das geht **im Rendern** neben dem Modell.
+
+1. Wechsle in **Rendern** und klicke auf den Reiter **Erscheinungsbild**.
+2. Wähle, was leuchten soll: einen Körper (die Glühbirne) oder, mit einem zweiten Klick, eine einzelne Fläche (die Innenseite eines Schirms). Viele Teile wählst du im Browser mit gedrückter Strg- oder Umschalttaste oder mit einem Klick auf einen **Auswahlsatz**.
+3. Hake **Leuchtet** an. Darunter erscheinen die Regler.
+
+| Was du siehst | Was es tut |
+|---|---|
+| **Helligkeit** | Von **dunkler** nach **heller**, 0,5 bis 100. Am Anfang 50. |
+| **Lichtfarbe: Weiß** | Der Regler **Weißton** geht von **warm** (1.900 K) nach **kalt** (6.500 K). Am Anfang 2.700 K, wie eine warme Lampe zu Hause. |
+| **Lichtfarbe: Bunt** | **Farbton** und **Sättigung** geben jede Farbe. Darunter stehen Rot, Orange, Grün, Türkis, Blau und Violett zum Anklicken. |
+
+Beim Ziehen siehst du die Änderung sofort. Jede abgeschlossene Änderung ist ein Schritt für **Rückgängig**.
+
+**Viele Teile auf einmal** (zum Beispiel die Dioden eines LED-Streifens): Häkchen und Regler gelten für alle gewählten Teile, in einem Schritt. Sind die Werte verschieden, steht dort **gemischt**. Änderst du nur die Helligkeit, behält jedes Teil seine Farbe. Änderst du die Farbe, gilt sie für alle. Jeder Körper einer Anordnung kann seine eigene Farbe haben. Ein Bauteil, das mehrmals in der Baugruppe steht, sieht an jeder Stelle gleich aus.
+
+**Im Bild:** Nur das gerenderte Bild zeigt, wie das Licht auf die Umgebung fällt. In der 3D-Ansicht ist das Teil selbst hell, beleuchtet aber nichts. Kleine leuchtende Teile, die dicht beieinanderliegen (eine Birne, die Dioden eines Streifens), zählen zusammen als eine Lampe, damit auch eine kleine Lampe ihre Umgebung sichtbar erhellt.
+
+**Gut zu wissen:**
+
+- Solange ein Teil leuchtet, ist es **kein Glas**. Licht aus einem Teil **innerhalb** einer Glaskugel kommt durch das Glas.
+- Ist das Teil in einer Gruppe mit **Farbverlauf** (siehe unten), steht statt der **Lichtfarbe** dort **Die Farbe kommt vom Farbverlauf der Gruppe.** **Helligkeit** und **Leuchtet** bleiben. Wählst du zusätzlich leuchtende Teile ohne Verlauf, ist die **Lichtfarbe** wieder da.
+- Wählst du danach eine Kachel oder **Keine eigene**, leuchtet das Teil nicht mehr.
+- Ein **Teil aus Datei** behält sein Aussehen. Du änderst es in seiner Datei.
+- Ein Projekt mit leuchtenden Teilen lässt sich mit älteren HalfCube-Versionen nicht öffnen.
+
+### Leuchten setzen
+
+**Dein Ziel:** Du willst Licht in dein Modell stellen, zum Beispiel eine Lampe unter ein Regalbrett. Dafür brauchst du kein Teil zu bauen. Eine **Leuchte** ist eine Lichtquelle, die du an ein Teil setzt. Sie ändert an der Form nichts und ist im Bild selbst nicht zu sehen, nur ihr Licht.
+
+| Art | Wie sie leuchtet | Wo du klickst |
+|---|---|---|
+| **Strahler** | Ein Lichtkegel, den du ausrichtest | auf eine Fläche |
+| **Glühbirne** | In alle Richtungen | auf eine Fläche |
+| **Leuchtfläche** | Weiches Licht aus einem Rechteck, das du ausrichtest | auf eine Fläche |
+| **LED-Streifen** | An einer Kante entlang | auf eine Kante |
+
+1. Wechsle in **Rendern** und bleib im Reiter **Licht**. Unter den Stimmungen steht der Abschnitt **Leuchten**.
+2. Klicke auf **Leuchte** und wähle eine Art (Abbildung 230<!--abb:rendern-leuchten-menue-->).
+3. Fahre über das Modell. Die Leuchte zeigt dir schon, wo sie sitzen würde.
+4. Klicke auf die Stelle. Fertig. Mit **Esc** oder der rechten Maustaste brichst du ab.
+
+![Eine Leuchte hinzufügen](bilder/rendern-leuchten-menue.png)
+
+1. Der Knopf **Leuchte** mit den vier Arten.
+
+**Ein Teil gibt es mehrmals:** Gibt es ein Teil an mehreren Stellen, steht oben über dem Modell das Häkchen **Nur an dieser Stelle**. Ohne Häkchen kommt die Leuchte an jede Stelle dieses Teils. Mit Häkchen kommt sie nur an die Stelle, die du anklickst.
+
+### Leuchten ausrichten und versetzen
+
+Nach dem Setzen eines **Strahlers** oder einer **Leuchtfläche** erscheint ein **Ring**. Er zeigt, wohin das Licht zielt (Abbildung 231<!--abb:rendern-leuchten-ring-->).
+
+1. Ziehe den Ring mit der Maus dorthin, wohin das Licht zeigen soll.
+2. Lass los. Liegt der Ring auf einem Teil, folgt das Licht diesem Teil, auch wenn du es später verschiebst. Neben dem Modell bleibt er als fester Punkt in der Luft.
+
+![Ein Strahler mit seinem Ring](bilder/rendern-leuchten-ring.png)
+
+1. Das Zeichen der Leuchte.
+2. Der **Ring**: dorthin zeigt das Licht.
+
+- **Wieder gerade:** Öffne mit der rechten Maustaste das Menü der Leuchte in der Liste und wähle **Wieder geradeaus leuchten**.
+- **An eine andere Stelle:** Ziehe das Zeichen der Leuchte auf eine andere Fläche oder Kante. Oder wähle die Leuchte, klicke auf **Neu setzen** und dann auf die neue Stelle.
+- **Abbrechen:** Drücke beim Ziehen **Esc**.
+
+Gibt es das Teil der Leuchte mehrmals und liegt das Ziel außerhalb davon, folgt das Ziel dem angeklickten Teil nicht. HalfCube sagt das unten in der Statusleiste.
+
+### Die Liste „Leuchten“ und die Werte
+
+In der Liste stehen alle Leuchten und auch die Teile und Flächen, die selbst leuchten (**leuchtet selbst** oder **eine Fläche leuchtet**). Bei einer Leuchte steht darunter **sitzt auf:** und der Name des Teils.
+
+1. Klicke auf eine Zeile (oder auf das Zeichen der Leuchte am Modell). Darunter klappen ihre Werte auf (Abbildung 232<!--abb:rendern-leuchten-liste-->).
+2. Stelle die Werte ein. Jede abgeschlossene Änderung ist ein Schritt für **Rückgängig**.
+
+![Die Liste mit den Werten eines Strahlers](bilder/rendern-leuchten-liste.png)
+
+1. **Leuchte** hinzufügen.
+2. Das Häkchen schaltet ein und aus.
+3. **Helligkeit**.
+4. **Lichtkegel** beim Strahler.
+5. **Neu setzen**.
+
+| Wert | Gilt für | Bedeutung und Bereich |
+|---|---|---|
+| **Helligkeit** | alle | von **dunkler** nach **heller**, 0,5 bis 100, am Anfang 50 |
+| **Lichtfarbe** | alle | **Weiß** mit **Weißton** von warm (1.900 K) bis kalt (6.500 K), am Anfang 2.700 K, oder **Bunt** mit **Farbton** und **Sättigung** |
+| **Lichtkegel** | Strahler | wie weit der Kegel ist, 5° bis 170°, am Anfang 45° |
+| **Durchmesser** | Glühbirne | je größer, desto weicher die Schatten |
+| **Breite**, **Höhe**, **Drehung** | Leuchtfläche | Größe des Rechtecks und seine Drehung (−360° bis 360°) |
+| **Abstand** | Strahler, Glühbirne, Leuchtfläche | wie weit sie vor der Fläche hängt |
+
+Längen gelten in der Einheit des Dokuments, zum Beispiel Millimeter. Die Anfangsgrößen passen sich an die Größe deines Modells an. Passt eine getippte Zahl nicht, nennt HalfCube den erlaubten Bereich.
+
+**Ein- und ausschalten:** Setze oder entferne das Häkchen vor der Zeile. Im Browser links gibt es den Ordner **Leuchten** mit einem **Auge** je Leuchte. Ein Doppelklick dort öffnet das Rendern.
+
+**Umbenennen und entfernen:** Wähle die Leuchte und drücke **F2** oder **Entf**. Du findest beides auch im Menü (rechte Maustaste oder die drei Punkte am Zeilenende) und im Browser.
+
+**Wenn das Teil weg ist:** Löschst du das Teil, die Fläche oder die Kante, auf der eine Leuchte saß, bleibt die Leuchte in der Liste. Sie bekommt ein Warnzeichen, heißt zum Beispiel **Ihr Teil fehlt** und gibt kein Licht. Wähle sie und klicke auf **Neu setzen** oder **Entfernen**. **Rückgängig** holt das Teil und die Leuchte zusammen zurück. Ist ein Körper nur ausgeblendet, sind auch die Leuchten darauf aus.
+
+**Teile aus Dateien:** Leuchten aus einem **Teil aus Datei** zeigen ein Schloss. Ändern kannst du sie nur in ihrer Datei. In eine Gruppe darfst du sie trotzdem legen und so schalten oder dunkler und heller machen.
+
+**Kopien:** Die Leuchten eines Teils leuchten auch auf den Kopien, die **Muster** oder **Spiegeln** als neue Körper machen, jede an der gleichen Stelle ihrer Kopie. In der Liste bleibt es **eine** Leuchte: Was du an ihr einstellst, gilt für alle. Leuchtende Körper leuchten auch als Kopie. Einzelne leuchtende Flächen gehen dabei nicht mit. Kopierst du mit **Verschieben** oder **Ausrichten**, kommen die Leuchten mit.
+
+**Gut zu wissen:**
+
+- Leuchten werden mit dem Projekt gespeichert. Sie wandern auch in der Explosion, in Animationen und in Filmen mit ihrem Teil.
+- Ein Projekt fasst höchstens 200 Leuchten.
+- Ein Projekt mit Leuchten lässt sich mit älteren HalfCube-Versionen nicht öffnen.
+- Meldet HalfCube **Das hat bei den Leuchten nicht geklappt** (HC-LAMP-001), wurde nichts geändert. Versuche es noch einmal.
+
+### Was die Ansicht zeigt und was das Bild
+
+Die 3D-Ansicht zeigt das Licht nur ungefähr:
+
+- Es gibt dort **keine Schatten** von Leuchten.
+- Leuchten werfen dort **kein Licht auf den Boden**.
+- Sie zeigt höchstens 32 Lichter zugleich. Ein LED-Streifen zählt dabei mehrfach. Sind es mehr, leuchten nur die hellsten, und HalfCube sagt es unter der Liste.
+
+Das **gerenderte Bild** rechnet alle Leuchten mit, mit Schatten und Spiegelungen. In der Demo im Browser gibt es kein Rendern und damit keine Liste der Leuchten.
+
+### Leuchtengruppen
+
+Mit einer **Gruppe** schaltest und dimmst du mehrere Lichter zusammen, zum Beispiel alle Lichter in der Küche.
+
+1. Wähle mehrere Zeilen in der Liste: mit gedrückter **Strg**-Taste einzeln, mit **Umschalt** von-bis, mit **Strg+A** alle.
+2. Klicke oben auf **Gruppe bilden**.
+3. Tippe einen Namen und drücke **Enter**.
+
+Die Gruppe steht oben in der Liste. Der Pfeil klappt sie auf und zu (Abbildung 233<!--abb:rendern-leuchten-gruppe-->).
+
+![Eine Gruppe mit zwölf kleinen Lichtern](bilder/rendern-leuchten-gruppe.png)
+
+1. Das Häkchen der Gruppe schaltet alle zusammen.
+2. **Helligkeit der Gruppe**.
+3. **Farbe der Gruppe**: **Ohne** oder **Farbverlauf** (siehe unten). Auf dem Bild ist der Farbverlauf gewählt.
+
+- **Helligkeit der Gruppe** ist ein Faktor: 1 % bis 400 %, am Anfang 100 %. Jedes Licht behält seine eigene Helligkeit.
+- **Allen diese Farbe geben** steht da, solange bei **Farbe der Gruppe** **Ohne** gewählt ist. Es setzt bei jedem Licht der Gruppe dieselbe Farbe als seine eigene: **Weiß** oder **Bunt**.
+- **Ausschalten:** Das Häkchen der Gruppe schaltet alle aus. Die Häkchen der einzelnen Lichter bleiben, wie sie sind.
+- Jedes Licht ist höchstens in einer Gruppe.
+- Im Menü einer Zeile findest du auch **In eine Gruppe legen** und **Aus der Gruppe nehmen**.
+- **Gruppe auflösen** (Menü der Gruppe) entfernt nur die Gruppe. Die Lichter bleiben.
+- Lichter aus Dateien behalten beim Färben ihre Farbe. HalfCube sagt, wie viele es sind.
+- Ein Projekt fasst höchstens 100 Gruppen.
+
+### Farbverlauf
+
+Mit einem **Farbverlauf** bekommt jedes Licht einer Gruppe seine eigene Farbe zwischen den Farben, die du wählst. Das Bild steht still: Nichts läuft oder blinkt.
+
+1. Klicke in der Liste auf die Gruppe.
+2. Klicke bei **Farbe der Gruppe** auf **Farbverlauf**.
+3. Wähle unter **Farben im Verlauf** die Farben. Es sind mindestens 2 und höchstens 6. Die Reihenfolge, in der du sie anklickst, ist die Reihenfolge im Verlauf. Am Anfang sind Orange, Violett und Blau gewählt.
+4. Soll der Verlauf andersherum laufen, klicke auf **Umkehren**.
+
+- HalfCube findet die Reihe selbst: Sie beginnt an einem Ende und geht immer zum nächsten Licht. Bilden mindestens 6 Lichter einen geschlossenen Ring, schließt sich auch der Verlauf ringsum.
+- 3D-Ansicht, gerendertes Bild und Film zeigen dieselben Farben.
+- Die eigenen Farben der Lichter bleiben gespeichert. Mit **Ohne** sind sie wieder da.
+- Die Helligkeit der Lichter und der Gruppe wirkt wie sonst. Ausgeschaltete und ausgeblendete Lichter behalten ihren Platz im Verlauf, die anderen ändern ihre Farbe also nicht.
+- Lichter aus Dateien bekommen in deiner Gruppe ebenfalls die Farbe des Verlaufs. Ihre Datei bleibt, wie sie ist.
+- Ein leuchtender Körper eines Teils, das mehrmals eingefügt ist, hat an allen Stellen dieselbe Farbe: die seiner ersten Stelle. Leuchten und ihre Kopien aus **Muster** und **Spiegeln** bekommen an jeder Stelle ihre eigene Farbe.
+- Ein **LED-Streifen** zählt als ein Licht und hat eine Farbe.
+
+### Einen LED-Streifen aus einzelnen Lämpchen bauen
+
+Der **LED-Streifen** hat eine Farbe. Soll jedes Lämpchen seine eigene Farbe haben, baust du den Streifen aus kleinen Körpern:
+
+1. Zeichne in der **Konstruktion** ein kleines Lämpchen, zum Beispiel einen flachen Quader, als eigenen Körper.
+2. Mache mit **Muster** eine Reihe daraus. Wähle bei **Kopieren** **Körper** und bei **Ergebnis** **Neuer Körper** (siehe Abschnitt 9.24).
+3. Wechsle in **Rendern**, Reiter **Erscheinungsbild**. Wähle im Browser alle Lämpchen und hake **Leuchtet** an.
+4. Wähle einzelne Lämpchen und stelle bei **Lichtfarbe** ihre Farbe ein.
+5. Wechsle in den Reiter **Licht**, wähle alle Lämpchen in der Liste und klicke auf **Gruppe bilden**.
+
+Jetzt schaltest und dimmst du den ganzen Streifen mit einem Klick. Für einen Farbverlauf kannst du Schritt 4 weglassen: Wähle bei der Gruppe **Farbverlauf**.
+
+### Ansicht und fertiges Bild
+
+Die Ansicht und das gerenderte Bild zeigen dasselbe Muster an derselben Stelle. Schatten und Spiegelungen können im gerenderten Bild weicher oder dunkler ausfallen. Auf sehr großen Flächen sieht man, dass sich ein Muster wiederholt. Dann hilft eine größere **Größe**.
+
+Beim Exportieren und beim 3D-Drucken kommt nur eine Farbe je Körper mit, nicht das Muster.
+
+> [!HINWEIS]
+> Ein Projekt mit Mustern lässt sich mit älteren HalfCube-Versionen nicht öffnen. Sie melden, dass die Datei aus einer neueren Version stammt.
+
+**Nur einzelne Flächen:** Auch im Fenster der Konstruktion kannst du einzelne **Flächen** wählen. Die erste Zeile heißt dann **Flächen** und zeigt zum Beispiel „1 Fläche · Würfel“. Abbildung 234<!--abb:darstellung-flaeche--> zeigt eine schwarze Deckfläche. HalfCube merkt sich die Flächen über ihren Namen. Gibt es eine Fläche nach einer Änderung am Teil nicht mehr, rät HalfCube nicht, welche gemeint war.
+
+![Das Erscheinungsbild gilt nur für die gewählte Fläche des Würfels](bilder/darstellung-flaeche.png)
 
 **Was gilt, wenn mehrere Angaben zusammenkommen:** HalfCube nimmt die erste, die es findet:
 
-1. die Darstellung der **Fläche**,
-2. die Darstellung des **Körpers**,
-3. die Darstellung seines **Materials**,
+1. das Erscheinungsbild der **Fläche**,
+2. das Erscheinungsbild des **Körpers**,
+3. das Erscheinungsbild seines **Materials**,
 4. die Farbe des **Farbthemas**.
 
-Ein Körper mit Darstellung sieht in allen Farbthemen gleich aus, hell und dunkel. **Auswahl**, **Überfahren**, **Analysen**, **Durchsichtigkeit** und die blasse Anzeige **inaktiver Komponenten** liegen über der Darstellung. Auswahl und Überfahren zeichnen ihre Linien mit einem schmalen schwarzen oder weißen Saum, je nach Farbe des Körpers. Auch die Tönung der gewählten Fläche passt sich an: Auf einem hellen oder metallischen Körper ist sie kräftiger, auf einem dunklen bleibt sie zart. So bleiben Auswahl und Überfahren auf jeder Farbe gut zu sehen.
+Ein Körper mit Erscheinungsbild sieht in allen Farbthemen gleich aus, hell und dunkel. **Auswahl**, **Überfahren**, **Analysen**, **Durchsichtigkeit** und die blasse Anzeige **inaktiver Komponenten** liegen über dem Erscheinungsbild. Auswahl und Überfahren zeichnen ihre Linien mit einem schmalen schwarzen oder weißen Saum, je nach Farbe des Körpers. Auch die Tönung der gewählten Fläche passt sich an: Auf einem hellen oder metallischen Körper ist sie kräftiger, auf einem dunklen bleibt sie zart. So bleiben Auswahl und Überfahren auf jeder Farbe gut zu sehen.
 
 > [!HINWEIS]
-> Metallische Darstellungen spiegeln eine feste, künstlich erzeugte Umgebung, die in jedem Dokument gleich aussieht. Sie hängt nicht von der Umgebung ab, die du für Spiegelungen in den Grafikoptionen wählst (siehe Kapitel 16). Körper ohne Darstellung bleiben davon unberührt.
+> Metallische Erscheinungsbilder spiegeln eine feste, künstlich erzeugte Umgebung, die in jedem Dokument gleich aussieht. Sie hängt nicht von der Umgebung ab, die du für Spiegelungen in den Grafikoptionen wählst (siehe Kapitel 17). Körper ohne Erscheinungsbild bleiben davon unberührt.
 
-**Glas und Acryl:** Die Darstellungen **Glas** und **Acrylglas klar** der Bibliothek sind von selbst klar. Du musst keine Durchsichtigkeit einstellen. So erkennst du sie:
+**Glas und Acryl:** Die Erscheinungsbilder **Glas** und **Acrylglas klar** der Bibliothek sind von selbst klar. Du musst keine Durchsichtigkeit einstellen. So erkennst du sie:
 
 - Schaust du gerade auf eine Scheibe, siehst du fast ungehindert hindurch. Schaust du flach darauf, spiegelt sie deutlich mehr. Was dahinter liegt, bleibt immer zu sehen.
 - Helle Lichtstreifen wandern über die Scheibe und um Rundungen, wenn du die Ansicht drehst.
 - Die Schnittkanten von Glas sind grünlich und dunkler, die von Acryl hell und klar.
 - Auf den Boden fällt nur ein leichter Schatten. Unter getöntem oder mattem Glas ist er dunkler.
 
-Das Material **PMMA (Acryl)** bringt die Darstellung **Acrylglas klar** mit. Hat dein Dokument schon eine ältere Kopie dieses Materials, behält sie ihr bisheriges Aussehen.
+Das Material **PMMA (Acryl)** bringt das Erscheinungsbild **Acrylglas klar** mit. Hat dein Dokument schon eine ältere Kopie dieses Materials, behält sie ihr bisheriges Aussehen.
 
 - **Getöntes Glas:** Kopiere **Glas** ins Dokument und ändere die **Grundfarbe** der Kopie. Mit der Durchsichtigkeit machst du es noch klarer.
 - **Milchglas:** Kopiere **Glas** ins Dokument und stelle die **Rauheit** der Kopie auf 60 % oder mehr. Die Scheibe wird matt und milchig. Was dahinter liegt, wird verdeckt, aber nicht unscharf.
-- **Eigenes Glas:** Auch eine eigene Darstellung wird zu Glas, wenn sie glatt und nicht metallisch ist und der Körper durchsichtig ist (siehe Abschnitt 9.13). Hat der Körper ein Material mit einer Dichte unter 1,8 g/cm³, zeigt HalfCube die hellen Kanten von Acryl, sonst die grünlichen von Glas.
+- **Eigenes Glas:** Auch ein eigenes Erscheinungsbild wird zu Glas, wenn es glatt und nicht metallisch ist und der Körper durchsichtig ist (siehe Abschnitt 9.13). Hat der Körper ein Material mit einer Dichte unter 1,8 g/cm³, zeigt HalfCube die hellen Kanten von Acryl, sonst die grünlichen von Glas.
 
 Die Kugeln in den Listen, in der Vorschau und im Browser zeigen Glas ebenfalls als Glas. Auf der Grafikstufe **Standard** spiegelt Glas etwas einfacher.
 
@@ -8504,14 +9048,14 @@ Die Kugeln in den Listen, in der Vorschau und im Browser zeigen Glas ebenfalls a
 **Dein Ziel:** Du willst eine eigene Farbe oder ein eigenes Material anlegen, ein Bibliothekselement ändern oder aufräumen.
 
 1. Öffne im Gruppenmenü **Ändern** den Eintrag **Materialien**. Das Fenster heißt **Materialien verwalten**.
-2. Wähle oben den Reiter **Darstellung** oder **Physisch**.
+2. Wähle oben den Reiter **Erscheinungsbild** oder **Physisch**.
 3. Grenze die Liste ein: mit dem Filter **Alle**, **Im Dokument**, **Bibliothek** oder **Eigene** und mit der Suche.
 4. Wähle links einen Eintrag. Rechts stehen seine Werte.
 5. Schließe das Fenster mit dem roten Kreuz oben rechts.
 
-Die Liste hat zwei Gruppen: **Im Dokument** (was dein Dokument enthält) und **Bibliothek** (was HalfCube mitbringt). Abbildung 225<!--abb:verwalten-darstellung--> zeigt den Reiter **Darstellung** mit einem Bibliothekseintrag, Abbildung 226<!--abb:verwalten-physisch--> den Reiter **Physisch** mit einem eigenen Material.
+Die Liste hat zwei Gruppen: **Im Dokument** (was dein Dokument enthält) und **Bibliothek** (was HalfCube mitbringt). Abbildung 235<!--abb:verwalten-darstellung--> zeigt den Reiter **Erscheinungsbild** mit einem Bibliothekseintrag, Abbildung 236<!--abb:verwalten-physisch--> den Reiter **Physisch** mit einem eigenen Material.
 
-![Das Fenster „Materialien verwalten“, Reiter „Darstellung“, mit einem Eintrag der Bibliothek](bilder/verwalten-darstellung.png)
+![Das Fenster „Materialien verwalten“, Reiter „Erscheinungsbild“, mit einem Eintrag der Bibliothek](bilder/verwalten-darstellung.png)
 
 ![Das Fenster „Materialien verwalten“, Reiter „Physisch“, mit einem neuen eigenen Material](bilder/verwalten-physisch.png)
 
@@ -8519,33 +9063,41 @@ Die Liste hat zwei Gruppen: **Im Dokument** (was dein Dokument enthält) und **B
 
 | Knopf | Was er tut |
 |---|---|
-| **Hinzufügen** | Legt einen neuen Eintrag im Dokument an. Eine neue Darstellung ist grau (#8A9099) mit Metallisch 0 % und Rauheit 50 %, heißt „Neue Darstellung“ und lässt sich sofort ändern. Ein neues Material heißt „Neues Material“ und hat die Dichte 1 g/cm³. |
+| **Hinzufügen** | Legt einen neuen Eintrag im Dokument an. Ein neues Erscheinungsbild ist grau (#8A9099) mit Metallisch 0 % und Rauheit 50 %, heißt „Neues Erscheinungsbild“ und lässt sich sofort ändern. Ein neues Material heißt „Neues Material“ und hat die Dichte 1 g/cm³. |
 | **Kopieren** | Kopiert den gewählten Eintrag ins Dokument. Die Kopie lässt sich ändern. |
-| **Löschen** | Löscht den gewählten Eintrag aus dem Dokument. Zuerst fragt HalfCube und sagt, wie viele Körper den Eintrag nutzen. Diese Körper bekommen danach die Darstellung ihres Materials, sonst die Farbe des Themas, oder sie haben kein Material mehr. **Rückgängig** bringt den Eintrag zurück. Einträge der Bibliothek lassen sich nicht löschen, nur kopieren. |
+| **Löschen** | Löscht den gewählten Eintrag aus dem Dokument. Zuerst fragt HalfCube und sagt, wie viele Körper den Eintrag nutzen. Diese Körper bekommen danach das Erscheinungsbild ihres Materials, sonst die Farbe des Themas, oder sie haben kein Material mehr. **Rückgängig** bringt den Eintrag zurück. Einträge der Bibliothek lassen sich nicht löschen, nur kopieren. |
 
-**Eine Darstellung ändern:** Rechts stehen zwei große Kugeln (**Hell** und **Dunkel**), der **Name**, die Farbwahl und die Regler. Die Farbwahl hat **Farbton**, **Sättigung**, **Helligkeit** und den **Hex**-Wert. Mit **Metallisch** und **Rauheit** stellst du die Oberfläche ein. Einträge der Bibliothek zeigen ihre Werte nur. Kopiere sie zuerst.
+**Die Werte eines Erscheinungsbilds:**
+
+| Wert | Bedeutung |
+|---|---|
+| **Grundfarbe** | Die Farbe des Körpers als Hexwert (eine Schreibweise für Farben), zum Beispiel #4A7FB5. |
+| **Metallisch** | 0 bis 100 %. Bei 0 % wirkt der Körper wie Kunststoff, bei 100 % wie blankes Metall. |
+| **Rauheit** | 0 bis 100 %. Bei kleinen Werten spiegelt die Oberfläche scharf, bei großen wirkt sie matt. |
+
+**Ein Erscheinungsbild ändern:** Rechts stehen zwei große Kugeln (**Hell** und **Dunkel**), der **Name**, die Farbwahl und die Regler. Die Farbwahl hat **Farbton**, **Sättigung**, **Helligkeit** und den **Hex**-Wert. Mit **Metallisch** und **Rauheit** stellst du die Oberfläche ein. Einträge der Bibliothek zeigen ihre Werte nur. Kopiere sie zuerst. Bei einem Muster mit eigenem Farbbild (zum Beispiel Holz oder ein eigenes Bild) wirkt die Farbwahl erst, wenn die **Stärke** des Musters unter 100 % liegt.
 
 **Ein Material ändern:** Rechts stehen **Name**, **Dichte**, **Quelle** und **Nutzung** (wie viele Körper daraus bestehen).
 
 **Regeln für Namen und Werte:**
 
-- Ein Name darf höchstens 200 Zeichen haben. Er muss in seiner Art (Darstellungen oder Materialien) eindeutig sein.
+- Ein Name darf höchstens 200 Zeichen haben. Er muss in seiner Art (Erscheinungsbilder oder Materialien) eindeutig sein.
 - Die Dichte muss größer als 0 sein und darf höchstens 25 g/cm³ betragen. Gibst du einen falschen Wert ein, nennt das Feld den Grund, zum Beispiel „Zu groß: … erlaubt sind höchstens 25 g/cm³“.
-- Ein Dokument fasst bis zu 4096 Darstellungen und bis zu 4096 Materialien.
+- Ein Dokument fasst bis zu 4096 Erscheinungsbilder und bis zu 4096 Materialien.
 
-Jede fertige Änderung ist ein Schritt für **Rückgängig**. Ändern sich Dichte oder Darstellung eines Eintrags, ändern sich alle Körper, die ihn nutzen. Die Masse rechnet HalfCube neu.
+Jede fertige Änderung ist ein Schritt für **Rückgängig**. Ändern sich Dichte oder Erscheinungsbild eines Eintrags, ändern sich alle Körper, die ihn nutzen. Die Masse rechnet HalfCube neu.
 
 ## 14.6 Farbpunkt, Kontextmenü, Masseneinheit und Erben
 
-**Der Farbpunkt im Browser.** Hat ein Körper eine Darstellung, steht vor seinem Namen ein kleiner Punkt in dieser Darstellung. Abbildung 227<!--abb:baum-farbpunkte--> zeigt drei Körper: eine Platte aus Aluminium, einen Würfel und einen Stift aus Messing. Zeige mit der Maus auf die Zeile: Der Hinweis nennt das Material mit seiner Dichte, die Darstellung und die Durchsichtigkeit.
+**Der Farbpunkt im Browser.** Hat ein Körper ein Erscheinungsbild, steht vor seinem Namen ein kleiner Punkt in dessen Farbe. Abbildung 237<!--abb:baum-farbpunkte--> zeigt drei Körper: eine Platte aus Aluminium, einen Würfel und einen Stift aus Messing. Zeige mit der Maus auf die Zeile: Der Hinweis nennt das Material mit seiner Dichte, das Erscheinungsbild und die Durchsichtigkeit.
 
 ![Der Browser mit Farbpunkten vor den Körpernamen und der Zeile „Masseneinheit“](bilder/baum-farbpunkte.png)
 
-**Das Kontextmenü.** Ein Rechtsklick auf einen Körper oder eine Komponente, im Browser oder in der Ansicht, öffnet das Menü. Es hat jetzt die Einträge **Physisches Material…** und **Darstellung…**. Sie öffnen nur die beiden Dialoge, die du schon kennst. Abbildung 228<!--abb:kontextmenue-koerper--> zeigt das Menü.
+**Das Kontextmenü.** Ein Rechtsklick auf einen Körper oder eine Komponente, im Browser oder in der Ansicht, öffnet das Menü. Es hat jetzt die Einträge **Physisches Material…** und **Erscheinungsbild…**. Sie öffnen dasselbe wie die Einträge im Gruppenmenü. Abbildung 238<!--abb:kontextmenue-koerper--> zeigt das Menü.
 
-![Das Kontextmenü eines Körpers mit „Physisches Material…“ und „Darstellung…“](bilder/kontextmenue-koerper.png)
+![Das Kontextmenü eines Körpers mit „Physisches Material…“ und „Erscheinungsbild…“](bilder/kontextmenue-koerper.png)
 
-**Die Masseneinheit.** Massen zeigt HalfCube in der **Masseneinheit** des Dokuments. Sie steht im Browser unter **Dokumenteinstellungen**, in der Zeile **Masseneinheit** unter der Zeile **Einheiten**. Abbildung 229<!--abb:baum-masseneinheit--> zeigt die geöffnete Liste.
+**Die Masseneinheit.** Massen zeigt HalfCube in der **Masseneinheit** des Dokuments. Sie steht im Browser unter **Dokumenteinstellungen**, in der Zeile **Masseneinheit** unter der Zeile **Einheiten**. Abbildung 239<!--abb:baum-masseneinheit--> zeigt die geöffnete Liste.
 
 1. Öffne im **Browser** links den Eintrag **Dokumenteinstellungen**, falls er geschlossen ist.
 2. Klicke in der Zeile **Masseneinheit** auf das Auswahlfeld.
@@ -8555,14 +9107,14 @@ Jede fertige Änderung ist ein Schritt für **Rückgängig**. Ändern sich Dicht
 
 Die Einheit gilt für die Masse im Dialog **Physisches Material**, in der **Stückliste** und ihrer Tabelle, beim **Messen** und im **Schwerpunkt** (siehe Abschnitte 13.5 und 13.8). Die Trägheit im Schwerpunkt steht in g·mm², kg·m² oder lb·in², je nach Masseneinheit. Die Änderung ist ein Schritt für **Rückgängig**, sie zählt als Änderung des Dokuments und wird mit ihm gespeichert. Zugeklappt zeigt der Knoten **Dokumenteinstellungen** beide Einheiten als kleine Kürzel.
 
-**Neue Körper erben.** Entsteht ein Körper aus einem anderen, übernimmt er dessen Material und Darstellung. Das gilt für **Anordnung** und **Spiegeln**, wenn sie neue Körper anlegen, für **Verschieben/Kopieren** und **Ausrichten** mit Kopie und für **Körper teilen**. Die Darstellung einzelner Flächen erbt ein neuer Körper nicht. Bestehende Körper behalten ihre Werte.
+**Neue Körper erben.** Entsteht ein Körper aus einem anderen, übernimmt er dessen Material und Erscheinungsbild. Das gilt für **Anordnung** und **Spiegeln**, wenn sie neue Körper anlegen, für **Verschieben/Kopieren** und **Ausrichten** mit Kopie und für **Körper teilen**. Das Erscheinungsbild einzelner Flächen erbt ein neuer Körper nicht. Bestehende Körper behalten ihre Werte.
 
 ## 14.7 Stückliste
 
 **Dein Ziel:** Du willst alle Körper deines Teils mit Material, Volumen und Masse auf einen Blick sehen.
 
 1. Öffne im Gruppenmenü **Ändern** den Eintrag **Stückliste**.
-2. Lies die Tabelle. Abbildung 230<!--abb:stueckliste--> zeigt sie für drei Körper.
+2. Lies die Tabelle. Abbildung 240<!--abb:stueckliste--> zeigt sie für drei Körper.
 3. Schließe das Fenster mit **Schließen**.
 
 ![Die Stückliste mit drei Körpern, einer davon ausgeblendet](bilder/stueckliste.png)
@@ -8589,7 +9141,7 @@ Die Liste zeigt alle Körper des Teils, auch ausgeblendete. Ein Körper, den ein
 - Ein **Doppelklick** auf eine Zeile (oder Enter) wählt den Körper in der Ansicht und im Browser und schließt das Fenster.
 - **Exportieren…** öffnet den Export mit der Stückliste als Tabelle (siehe Abschnitt 14.8).
 
-**Wenn eine Summe fehlt:** Hat auch nur ein Körper kein Material oder kein Volumen, bleibt die Summe leer. HalfCube sagt, wie viele Körper fehlen. So liest sich eine unvollständige Summe nie wie eine vollständige. Abbildung 231<!--abb:stueckliste-ohne-material--> zeigt die Liste, in der der ausgeblendete Stift kein Material hat. „1 Körper ohne Material“ steht in der Summenzeile.
+**Wenn eine Summe fehlt:** Hat auch nur ein Körper kein Material oder kein Volumen, bleibt die Summe leer. HalfCube sagt, wie viele Körper fehlen. So liest sich eine unvollständige Summe nie wie eine vollständige. Abbildung 241<!--abb:stueckliste-ohne-material--> zeigt die Liste, in der der ausgeblendete Stift kein Material hat. „1 Körper ohne Material“ steht in der Summenzeile.
 
 ![Die Stückliste ohne Summe, weil ein Körper kein Material hat](bilder/stueckliste-ohne-material.png)
 
@@ -8618,14 +9170,14 @@ Ein **Dreiecksnetz** beschreibt die Oberfläche eines Körpers durch viele klein
 
 **So exportierst du Körper:**
 
-1. Wähle **Datei › Exportieren…** (siehe Abbildung 261<!--abb:datei-menue-->).
+1. Wähle **Datei › Exportieren…** (siehe Abbildung 307<!--abb:datei-menue-->).
 2. Wähle unter **Format** das Format, zum Beispiel **3MF**. Vorgewählt ist das Format, mit dem du zuletzt erfolgreich eine Datei geschrieben hast; beim allerersten Export ist es **3MF**. Geht das Format im aktuellen Dokument nicht, zum Beispiel **DXF (Skizze)** ohne Skizze, ist ebenfalls **3MF** vorgewählt.
 3. Wähle rechts unter **Körper und Komponenten**, welche Körper in die Datei kommen. **Alle** und **Keine** setzen alle Kästchen auf einmal. Die Komponenten stehen eingerückt wie im Browser. Ein Kästchen an einer Komponente gilt für alle Körper in ihr und in den Komponenten darunter. Zu Beginn sind die eingeblendeten Körper gewählt; ein ausgeblendeter Körper steht mit „ausgeblendet“ in der Liste, und du kannst ihn dazunehmen. Sind alle Körper ausgeblendet, sind alle gewählt. Ist keiner gewählt, bleibt der Knopf **Exportieren…** aus.
-4. Stelle unter **Optionen für 3MF** die **Netzqualität** ein (siehe unten). Abbildung 232<!--abb:export-dialog--> zeigt den Dialog.
+4. Stelle unter **Optionen für 3MF** die **Netzqualität** ein (siehe unten). Abbildung 242<!--abb:export-dialog--> zeigt den Dialog.
 5. Prüfe den **Vorschlag für den Dateinamen**. Er lautet zum Beispiel „Teil-3D-Druck.3mf“.
 6. Klicke auf **Exportieren…**. Das Speichern-Fenster des Systems öffnet sich.
 7. Wähle dort Ordner und Namen und bestätige.
-8. Im Dialog steht „Gespeichert: Teil-3D-Druck.3mf“ (siehe Abbildung 233<!--abb:export-gespeichert-->).
+8. Im Dialog steht „Gespeichert: Teil-3D-Druck.3mf“ (siehe Abbildung 243<!--abb:export-gespeichert-->).
 
 ![Der Dialog „Exportieren“ mit Format, Körperwahl und Optionen](bilder/export-dialog.png)
 
@@ -8641,7 +9193,7 @@ Ein **Dreiecksnetz** beschreibt die Oberfläche eines Körpers durch viele klein
 
 Die **Abweichung** sagt, wie weit ein Dreieck höchstens von der echten Fläche entfernt ist (in Millimetern), und wie stark zwei benachbarte Dreiecke höchstens gegeneinander geknickt sind (in Grad). Die Einheit der Datei ist immer Millimeter, auch wenn dein Dokument eine andere Längeneinheit zeigt.
 
-**Komponenten in der Datei:** Hat dein Dokument mehrere Komponenten (siehe Abschnitt 9.52), behalten **STEP** und **3MF** ihre Namen und ihre Gliederung, so tief sie verschachtelt ist. **OBJ** kennt keine Verschachtelung: Dort bekommt jeder Körper den Weg seiner Komponente als Gruppe. **STL** und **IGES** enthalten nur die Körper. Komponenten ohne gewählte Körper fehlen in der Datei. Ein **Teil an mehreren Stellen** (siehe Abschnitt 9.52) steht in STEP und 3MF einmal, mit allen seinen Stellen; in OBJ, STL und IGES steht jeder seiner Körper an jeder Stelle für sich. Abbildung 234<!--abb:export-komponenten--> zeigt den Dialog für ein Gerät aus mehreren Komponenten.
+**Komponenten in der Datei:** Hat dein Dokument mehrere Komponenten (siehe Abschnitt 9.52), behalten **STEP** und **3MF** ihre Namen und ihre Gliederung, so tief sie verschachtelt ist. **OBJ** kennt keine Verschachtelung: Dort bekommt jeder Körper den Weg seiner Komponente als Gruppe. **STL** und **IGES** enthalten nur die Körper. Komponenten ohne gewählte Körper fehlen in der Datei. Ein **Teil an mehreren Stellen** (siehe Abschnitt 9.52) steht in STEP und 3MF einmal, mit allen seinen Stellen; in OBJ, STL und IGES steht jeder seiner Körper an jeder Stelle für sich. Abbildung 244<!--abb:export-komponenten--> zeigt den Dialog für ein Gerät aus mehreren Komponenten.
 
 ![Der Dialog „Exportieren“ mit den Komponenten eines Geräts](bilder/export-komponenten.png)
 
@@ -8679,7 +9231,7 @@ Die Datei ist ein DXF in der Version R12, das fast jedes Laser-, Fräs- und Zeic
 
 **Wohin die Datei kommt:** HalfCube schreibt **nur** an den Ort, den du im Speichern-Fenster wählst, und hängt die Endung des Formats an. Es schickt die Datei nirgendwohin. Das Schreiben ist sicher: Eine bisherige Datei wird erst ersetzt, wenn die neue vollständig ist. Eine Geometriedatei darf höchstens 256 MiB groß sein, eine Stückliste 16 MiB. Die Dateien nennen HalfCube als Programm, aber weder deinen Benutzernamen noch deinen Rechner.
 
-**Wenn das Exportieren fehlschlägt:** Eine Meldung nennt die Datei, die Meldung des Systems und einen Code `HC-EXPORT-001` bis `-007`. Mit **Kopieren** übernimmst du die ganze Meldung samt Details. Es wird nie eine Datei halb geschrieben. Die Codes stehen mit Abhilfe in Abschnitt 19.8.
+**Wenn das Exportieren fehlschlägt:** Eine Meldung nennt die Datei, die Meldung des Systems und einen Code `HC-EXPORT-001` bis `-007`. Mit **Kopieren** übernimmst du die ganze Meldung samt Details. Es wird nie eine Datei halb geschrieben. Die Codes stehen mit Abhilfe in Abschnitt 20.8.
 
 ## 14.9 Importieren (STEP, IGES, 3MF, STL, OBJ)
 
@@ -8720,11 +9272,11 @@ Was die Datei ist, erkennt HalfCube an ihrem **Inhalt**, nicht an der Endung. Pa
 | **3MF** | Je Körper der Datei ein Schritt **Netz einfügen** (siehe Abschnitt 9.51), zusammen in einer Gruppe der Zeitleiste. Jeder wird ein Netzkörper mit seinem Namen und seiner Farbe. |
 | **STL** und **OBJ** | Ein Schritt **Netz einfügen** mit einem **Netzkörper**, benannt nach der Datei (siehe Abschnitt 9.51). Ein Netz bleibt ein Netz: HalfCube macht daraus keine exakten Flächen. |
 
-Die Farben werden zu **Darstellungen** des Dokuments, je Farbe eine (siehe Abschnitt 14.4).
+Die Farben werden zu **Erscheinungsbildern** des Dokuments, je Farbe eine (siehe Abschnitt 14.4).
 
 **Der Basisschritt:** Seine Körper sind genau das, was in der Datei steht. Sie haben **keinen Verlauf**: HalfCube erkennt darin keine Bohrungen, Extrusionen oder Rundungen und baut keine Schritte nach. Du kannst die Körper aber wie andere Körper weiterverwenden: mit späteren Schritten ändern, eine Skizze auf eine ihrer Flächen legen, vermessen und exportieren. Das Projekt speichert die Körper selbst mit, du brauchst die ursprüngliche Datei danach nicht mehr.
 
-**Baugruppen:** Viele STEP- und 3MF-Dateien enthalten Baugruppen aus benannten Teilen. Unter **Aufbau** wählst du, was daraus wird. Abbildung 235<!--abb:import-baugruppe--> zeigt das Fenster mit einer STEP-Datei, die eine Baugruppe enthält.
+**Baugruppen:** Viele STEP- und 3MF-Dateien enthalten Baugruppen aus benannten Teilen. Unter **Aufbau** wählst du, was daraus wird. Abbildung 245<!--abb:import-baugruppe--> zeigt das Fenster mit einer STEP-Datei, die eine Baugruppe enthält.
 
 ![Das Fenster „Importieren“ mit einer Baugruppe aus einer STEP-Datei](bilder/import-baugruppe.png)
 
@@ -8770,7 +9322,7 @@ Ein fertiges Teil, das du schon als Projekt gespeichert hast (zum Beispiel einen
 3. Gib unter **Neue Komponente** einen **Namen** ein (vorgeschlagen ist der Name der Datei) und wähle bei **Gehört zu** die Komponente, in der das Teil liegen soll (vorgeschlagen ist die aktive).
 4. Klicke auf **Importieren**. Einmal **Rückgängig** nimmt alles zusammen wieder heraus.
 
-**Was du als Kopie bekommst:** Eine neue Komponente mit allem, was in der Datei steht: ihre Komponenten, Skizzen, Schritte, Körper, Materialien, Darstellungen, Auswahlsätze und Parameter. Das Teil bleibt parametrisch: Du änderst seine Parameter und Schritte wie deine eigenen. Es ist eine **eigenständige Kopie**. Änderst du später die Datei, ändert sich das Teil hier nicht, und umgekehrt. Du kannst dieselbe Datei mehrmals einfügen, auch ein Projekt in sich selbst (als Kopie).
+**Was du als Kopie bekommst:** Eine neue Komponente mit allem, was in der Datei steht: ihre Komponenten, Skizzen, Schritte, Körper, Materialien, Erscheinungsbilder, Auswahlsätze und Parameter. Das Teil bleibt parametrisch: Du änderst seine Parameter und Schritte wie deine eigenen. Es ist eine **eigenständige Kopie**. Änderst du später die Datei, ändert sich das Teil hier nicht, und umgekehrt. Du kannst dieselbe Datei mehrmals einfügen, auch ein Projekt in sich selbst (als Kopie).
 
 **Was anders heißt oder fehlt**, sagt die Liste **Beim Lesen gefunden** vor dem Importieren:
 
@@ -8825,7 +9377,7 @@ Ab dann fragt der Klick nicht mehr: Er schickt die eingeblendeten Körper in den
 
 HalfCube sucht unter Windows nach **Bambu Studio**, **OrcaSlicer** und **PrusaSlicer**: in den Einträgen der installierten Programme und in den üblichen Programmordnern. Unter Linux und macOS sucht es noch nicht selbst; dort wählst du das Programm mit **Programm wählen…**. Installierst du später einen Slicer, findet ihn der nächste Klick, solange noch keiner gemerkt ist. Sonst klicke in den Einstellungen auf **Erneut suchen**.
 
-**Farben in Bambu Studio:** Die Datei trägt für jeden Körper seine Farbe (die Darstellung oder die Farbe seines Materials, siehe Abschnitt 14.4). Bambu Studio fragt beim Öffnen, welches Filament zu welcher Farbe gehört. Die Meldung nach dem Senden erinnert daran. Welches Filament und welche Düse ein Körper bekommt, legst du im Slicer fest.
+**Farben in Bambu Studio:** Die Datei trägt für jeden Körper seine Farbe (die Farbe seines Erscheinungsbilds oder seines Materials, siehe Abschnitt 14.4). Bambu Studio fragt beim Öffnen, welches Filament zu welcher Farbe gehört. Die Meldung nach dem Senden erinnert daran. Welches Filament und welche Düse ein Körper bekommt, legst du im Slicer fest.
 
 **Der Reiter „Drucken“ in den Einstellungen:**
 
@@ -8840,15 +9392,1023 @@ HalfCube sucht unter Windows nach **Bambu Studio**, **OrcaSlicer** und **PrusaSl
 > [!HINWEIS]
 > HalfCube startet nur ein Programm, das es selbst gefunden hat oder das du im Dateifenster gewählt hast. Es übergibt ihm nur die 3MF-Datei und wartet nicht auf das Programm. Unter Windows nimmt es nur Programmdateien mit der Endung `.exe`.
 
-**Wenn etwas fehlschlägt:** Eine Meldung nennt die Datei oder das Programm, die Meldung des Systems und einen Code `HC-PRINT-001` bis `-008`. Mit **Kopieren** übernimmst du sie samt Details. Startet der Slicer nicht (`HC-PRINT-006`), ist die Datei trotzdem fertig: **Datei im Ordner zeigen** zeigt sie, **Anderen Slicer wählen…** öffnet die Einstellungen. Die Codes stehen mit Abhilfe in Abschnitt 19.8.
+**Wenn etwas fehlschlägt:** Eine Meldung nennt die Datei oder das Programm, die Meldung des Systems und einen Code `HC-PRINT-001` bis `-008`. Mit **Kopieren** übernimmst du sie samt Details. Startet der Slicer nicht (`HC-PRINT-006`), ist die Datei trotzdem fertig: **Datei im Ordner zeigen** zeigt sie, **Anderen Slicer wählen…** öffnet die Einstellungen. Die Codes stehen mit Abhilfe in Abschnitt 20.8.
 
-# 15 Einstellungen
+# 15 Zeichnungen
+
+Eine **Zeichnung** ist ein Blatt mit Ansichten deines Teils und mit Maßen. Du gibst es weiter, zum Beispiel an eine Werkstatt, oder legst es beim Bauen neben dich. HalfCube macht das Blatt aus deinem Modell. Du änderst es danach, wie du es brauchst, und speicherst oder druckst es.
+
+Ein paar Wörter, die in diesem Kapitel vorkommen:
+
+- **Blatt:** die weiße Seite mit den Ansichten und Maßen.
+- **Ansicht:** das Teil, gesehen aus einer Richtung, zum Beispiel von oben.
+- **Maß:** eine Zahl mit Linien und Pfeilen, die sagt, wie lang etwas ist.
+- **Schriftfeld:** der Kasten unten rechts mit Titel, Material, Name, Datum und mehr.
+- **Maßstab:** wie stark verkleinert oder vergrößert gezeichnet wird. Bei 1:5 ist 1 mm auf dem Papier 5 mm am Teil.
+
+## 15.1 Das Wichtigste in Kürze
+
+1. Baue in der Konstruktion einen Körper.
+2. Klicke oben rechts in der Reiterzeile auf **Zeichnung**. Das Blatt ist fertig, mit Ansichten und Maßen. Besteht dein Modell aus mehreren verschiedenen Teilen, entstehen gleich mehrere Blätter.
+3. Prüfe das Blatt. Ziehe Maße dorthin, wo du sie haben willst, und setze fehlende Maße selbst.
+4. Klicke rechts in der Werkzeugleiste auf **Ausgeben**, wähle **PDF** und speichere (siehe Abschnitt 15.11).
+5. Drucke in „Tatsächlicher Größe“ (100 %).
+
+## 15.2 Dein erstes Blatt
+
+**So machst du ein Blatt:**
+
+1. Baue in der Konstruktion mindestens einen Körper.
+2. Mache die Komponente aktiv, die du zeichnen willst (siehe Abschnitt 9.52). Ist die oberste Komponente aktiv, kommt das ganze Dokument aufs Blatt.
+3. Klicke ganz rechts in der Reiterzeile auf **Zeichnung** (Abbildung 246<!--abb:zeichnung-knopf-->).
+4. HalfCube rechnet kurz und zeigt das Blatt. Bei mehreren verschiedenen Teilen entsteht ein ganzer Satz Blätter (siehe Abschnitt 15.2.1).
+
+![Der Knopf „Zeichnung“](bilder/zeichnung-knopf.png)
+
+Ohne Körper ist der Knopf grau. Der Hinweistext sagt: „Baue in der Konstruktion zuerst einen Körper.“
+
+Du kommst auch über den Arbeitsbereich-Knopf ganz links dorthin: Wähle **Zeichnung**. Gibt es zu dem Teil schon ein Blatt, öffnet der Knopf dieses Blatt und legt kein zweites an. Ein weiteres Blatt fügst du unten an den Reitern hinzu (siehe Abschnitt 15.2.1). Eine zweite Zeichnung desselben Teils legst du im Browser an (siehe Abschnitt 15.14).
+
+**Was du siehst** (Abbildung 247<!--abb:zeichnung-fenster-->):
+
+![Das Fenster im Arbeitsbereich Zeichnung](bilder/zeichnung-fenster.png)
+
+1. **Werkzeugleiste** mit dem Reiter **Blatt**: Papier, Maßstab, Ansicht, Schnitt, Einzelheit, Maß, Automatisch, Stückliste, Sichtkante, Dekor, Notiz, Zeichnen.
+2. **Ausgeben:** speichert die Zeichnung als Datei oder druckt sie (siehe Abschnitt 15.11).
+3. **Zeichnungen** im Browser: alle Zeichnungen des Dokuments.
+4. **Ansichtsleiste:** Verschieben, Zoomen und „Alles zeigen“.
+
+Unter dem Zeichentisch liegen die **Reiter** der Blätter.
+
+**Was HalfCube von selbst auf das Blatt setzt** (Abbildung 248<!--abb:zeichnung-blatt-->):
+
+- Die Ansichten, die man zum Verstehen braucht. Meist sind das Draufsicht, Vorderansicht und Ansicht von links. Flache Bretter und Drehteile bekommen weniger.
+- Die Außenmaße, Lage und Größe der Ausschnitte und Bohrungen, Radien, Durchmesser, Stufen und Tiefen (siehe Abschnitt 15.4).
+- Verdeckte Kanten in der Vorderansicht als gestrichelte Linien.
+- Mittellinien an runden Löchern.
+- Das Papier A3 quer, bei sehr großen Teilen A2, und einen passenden Maßstab. Ab A3 bekommt ein neues Blatt **Felder am Rand** (siehe Abschnitt 15.3).
+- Das Schriftfeld mit Titel, Material und Datum.
+
+![Ein fertiges Blatt](bilder/zeichnung-blatt.png)
+
+Maße stehen in der Längeneinheit des Dokuments (siehe Abschnitt 20.4), mit so vielen Nachkommastellen wie dort. Die Einheit steht im Schriftfeld, zum Beispiel „Maße: in mm“.
+
+**Das Blatt ansehen:** Es liegt auf einem Zeichentisch und ist in jedem Farbthema weiß.
+
+- Zoomen und Verschieben gehen mit Mausrad, mittlerer Taste und Touchpad wie in der 3D-Ansicht. Drehen kannst du das Blatt nicht.
+- Unten in der Ansicht stehen **Verschieben**, **Zoom** und **Alles zeigen**.
+- Auf der Tastatur: Pfeiltasten verschieben, Plus und Minus zoomen, 0 oder Pos 1 zeigt das ganze Blatt.
+
+### 15.2.1 Mehrere Blätter
+
+Eine Zeichnung kann mehrere Blätter haben. Jedes Blatt hat unten einen **Reiter** (einen kleinen Knopf mit Nummer und Namen). Ein Klick zeigt das Blatt (Abbildung 249<!--abb:zeichnung-blaetter-->).
+
+![Die Reiter der Blätter](bilder/zeichnung-blaetter.png)
+
+**Was ein Klick bei einer Baugruppe anlegt:** Sind mindestens zwei verschiedene Teile da, entstehen mit **Zeichnung** auf einen Schlag:
+
+1. Blatt 1 mit dem ganzen Modell und Nummern an den Teilen.
+2. Blatt 2 mit der **Zuschnittliste** (siehe Abschnitt 15.2.2).
+3. Danach je ein Blatt für jedes verschiedene Teil.
+
+Die Linien eines Blatts rechnet HalfCube erst, wenn du es ansiehst. Während die Blätter entstehen, steht „Die Blätter werden erstellt …“. Mit **Abbrechen** hörst du auf, dann wird nichts angelegt. Bei mehr als 198 verschiedenen Teilen entstehen nur das erste Blatt und die Zuschnittliste. Das wird dir gesagt.
+
+**Ein Blatt hinzufügen:**
+
+1. Klicke neben den Reitern auf das **Plus** (**Ein weiteres Blatt anlegen**).
+2. Wähle **Leeres Blatt** (Ansichten setzt du dann selbst über **Ansicht**) oder unter **Blatt für ein Teil** ein Teil.
+
+**Ein Blatt ändern:** Klicke mit der rechten Maustaste auf den Reiter.
+
+| Was du willst | So geht es |
+|---|---|
+| Umbenennen | **Umbenennen**, **F2** oder Doppelklick auf den Reiter |
+| Reihenfolge ändern | **Nach links** oder **Nach rechts**, den Reiter ziehen, oder **Strg + Umschalt + Pfeiltaste** |
+| Löschen | **Löschen** oder **Entf**. HalfCube fragt vorher. |
+
+Mit den Pfeiltasten wanderst du von Reiter zu Reiter, die Eingabetaste zeigt das Blatt. Passen nicht alle Reiter nebeneinander, blätterst du mit den Pfeilen am Rand oder mit dem Mausrad. Das letzte Blatt bleibt immer. Eine ganze Zeichnung löschst du links im Browser.
+
+### 15.2.2 Zuschnittliste und Nummern
+
+Die **Zuschnittliste** ist eine Tabelle aller Teile, die du zusägen musst. Sie liegt auf einem eigenen Blatt im Format A4 hoch.
+
+**So legst du sie an:**
+
+1. Klicke in der Werkzeugleiste auf **Stückliste**.
+2. HalfCube legt die Liste als zweites Blatt an und setzt Nummern an die Teile auf dem ersten Blatt.
+
+Gibt es die Liste schon, zeigt der Knopf sie. Beim Anlegen einer Baugruppe entsteht sie von selbst (Abbildung 250<!--abb:zeichnung-stueckliste-->).
+
+![Die Zuschnittliste](bilder/zeichnung-stueckliste.png)
+
+| Spalte | Inhalt |
+|---|---|
+| **Nr.** | Die Nummer des Teils, wie am Bild |
+| **Teil** | Name |
+| **Anz.** | Stückzahl |
+| **Material** | Material des Teils |
+| **Länge**, **Breite**, **Dicke** | Fertigmaß. Bei runden Teilen stehen Länge und Durchmesser (⌀). |
+| **fertig** | Ein Kästchen zum Abhaken auf dem Ausdruck |
+
+- **Gleiche Teile** stehen in einer Zeile. Gleich heißt: Man kann eines so drehen und verschieben, dass es das andere genau deckt, und das Material ist dasselbe. Spiegelbildliche Teile sind verschiedene Teile.
+- Die Liste ist nach Material und dann von groß nach klein geordnet.
+- Bei manchen Formen, zum Beispiel Winkeln oder frei geformten Teilen, lässt sich kein Maß bestimmen. Dann steht „–“.
+- Ein neues Teil bekommt „neu“. Ist eine Liste lang, läuft sie über mehrere Seiten.
+
+**So änderst du eine Zeile:**
+
+1. Klicke auf die Zeile. Darüber erscheint eine Leiste.
+2. Tippe einen anderen Namen, oder klicke auf **Weglassen**.
+
+Weggelassene Teile stehen unter **Nicht in der Liste:**. Mit **Wieder aufnehmen** kommen sie zurück.
+
+**Ein Teil ohne eigenes Blatt:** Hat die Zeichnung Blätter für einzelne Teile und fehlt eines davon, sagt das Blatt der Liste zum Beispiel „Teil 5 hat kein eigenes Blatt.“ Klicke in diesem Hinweis auf **Blatt anlegen**. Fehlen mehr als vier, nimm das Plus neben den Reitern.
+
+**Die Nummern am Bild** (Abbildung 251<!--abb:zeichnung-nummern-->) stehen in Kreisen, mit einem Strich zum Teil.
+
+![Nummern am Bild](bilder/zeichnung-nummern.png)
+
+- Ziehe eine Nummer, um sie zu verschieben. Mit den Pfeiltasten geht es in Schritten von 1 mm, mit Umschalt in Schritten von 10 mm. Die anderen Nummern bleiben, wo sie sind.
+- Ein Klick zeigt Name und Stückzahl. Der Papierkorb nimmt die Nummer weg.
+- Fehlt eine Nummer, klicke oben am Blatt auf **Fehlende Nummern setzen**.
+- Ein Teil, das in keiner Ansicht zu sehen ist (zum Beispiel ein verdeckter Dübel), steht in der Liste, bekommt aber keine Nummer am Bild. Das wird dir gesagt.
+- Ein Teil behält seine Nummer, auch wenn vorn neue Teile dazukommen.
+
+**Wenn sich das Teil ändert:** Ändert sich die Stückzahl oder ein Maß, ist die Zeile gelb. Ein neues Teil ist ebenfalls gelb, ein verschwundenes rot. Prüfe die Zeile und klicke auf **Passt so**, an der Zeile oder oben für alle.
+
+## 15.3 Papier und Maßstab
+
+**So wählst du das Papier** (Abbildung 252<!--abb:zeichnung-papier-massstab-->):
+
+1. Klicke in der Werkzeugleiste auf **Papier**.
+2. Wähle unter **Papier** ein Format: **A0** bis **A5**, **Letter** oder **Tabloid**.
+3. Unter **Weitere Formate** findest du **ANSI C**, **ANSI D**, **ANSI E**, **Legal** und **Arch A** bis **Arch E1**.
+4. Für die Lage des Blatts wähle im selben Menü **Querformat** oder **Hochformat**.
+
+Ein Format, auf das das Schriftfeld nicht passt, ist grau. Der Hinweis lautet: „Auf dieses Papier passt das Schriftfeld nicht. Nimm ein größeres.“
+
+**Eigene Größe:**
+
+1. Trage im Menü **Papier** unter **Eigene Größe** die **Breite** und die **Höhe** ein, jeweils 100 bis 2000 mm.
+2. Klicke auf **Übernehmen**.
+
+Im selben Menü stehen zwei Häkchen:
+
+- **Felder am Rand:** teilt den Rand in Felder mit Buchstaben und Zahlen. So kann man eine Stelle benennen, zum Beispiel „B3“. Bei neuen Blättern ab A3 ist der Haken gesetzt.
+- **Nummer, Masse und Stand im Schriftfeld:** blendet diese Zeile im Schriftfeld ein oder aus (siehe Abschnitt 15.9). Solange das Blatt eine Änderungstabelle hat, braucht sie die Zeile. Dann lässt sich der Haken nicht entfernen.
+
+Ein neues Blatt liegt quer.
+
+**So wählst du den Maßstab:**
+
+1. Klicke auf **Maßstab**.
+2. Wähle einen Maßstab aus der Liste.
+
+Neben dem größten Maßstab, der auf das Blatt passt, steht „Größter, der passt“. Wählst du ihn, sucht HalfCube den Maßstab wieder selbst, auch wenn du danach das Papier wechselst. Zu große Maßstäbe sind grau, mit dem Hinweis „Passt nicht auf A3 quer“.
+
+**Eigener Maßstab:**
+
+1. Trage unter **Eigener Maßstab** zwei Zahlen ein, zum Beispiel 1 : 2,5. Die erste gilt für das Papier, die zweite für das Teil.
+2. Klicke auf **Übernehmen**.
+
+Möglich ist alles zwischen 1000 : 1 und 1 : 1000.
+
+![Die Menüs „Papier“ und „Maßstab“](bilder/zeichnung-papier-massstab.png)
+
+### Vorlage für neue Zeichnungen
+
+Hast du ein Blatt so eingerichtet, wie du es immer willst? Dann merkt sich HalfCube das für deine neuen Zeichnungen (Abbildung 253<!--abb:zeichnung-vorlage-->).
+
+1. Richte das Blatt ein.
+2. Klicke auf **Papier**.
+3. Klicke unten im Menü auf **Als Vorlage für neue Zeichnungen merken**.
+
+![Die Vorlage im Menü „Papier“](bilder/zeichnung-vorlage.png)
+
+Unter **Vorlage vergessen** steht, was gemerkt ist, zum Beispiel „Gemerkt: A3 quer, mit Feldern“. Ein Häkchen oben zeigt, dass das Blatt genau der Vorlage entspricht.
+
+| In der Vorlage | Nicht in der Vorlage |
+|---|---|
+| Papier und Ausrichtung, **Felder am Rand** | Ansichten, Maße und Maßstab |
+| Art der Bemaßung (siehe Abschnitt 15.4) | Titel, Material, Nummer, Stand und Datum |
+| Toleranz, Kanten und Masse im Schriftfeld | Name und Logo (siehe Abschnitt 16.15) |
+| Notizen | |
+
+- Die Vorlage gilt für **neue** Zeichnungen. Fügst du einer vorhandenen Zeichnung ein Blatt hinzu, gilt sie dort nicht.
+- Es gibt eine Vorlage. Merkst du ein anderes Blatt, ersetzt es die alte.
+- Die Vorlage bleibt auf diesem Computer.
+- Die Zuschnittliste kann keine Vorlage sein.
+- Steht in der Vorlage eine Toleranz, gilt sie statt der Toleranz aus den Einstellungen.
+- **Vorlage vergessen** löscht sie. Das geht auch in den Einstellungen.
+- Ist die gemerkte Vorlage beschädigt, sagt das ein Hinweis über dem Blatt. Neue Zeichnungen beginnen dann ohne sie.
+
+## 15.4 Wie das Blatt bemaßt wird
+
+Klicke auf **Automatisch** (Abbildung 254<!--abb:zeichnung-anordnung-->). Unter **Anordnung** gibt es drei Arten:
+
+| Art | Was sie macht | Gut für |
+|---|---|---|
+| **Ab einer Kante** (Voreinstellung) | Jede Lage wird von links und von vorn gemessen. | Zuschnitt und Anreißen, weil Fehler sich nicht addieren |
+| **Als Kette** | Ein Maß schließt an das nächste an. Das letzte Maß der Kette steht in Klammern, weil es sich aus den anderen ergibt. | Teile mit vielen Abständen hintereinander |
+| **Mit Tabelle** | Ausschnitte in der Draufsicht bekommen Nummern in Kreisen. Ihre Lage, Größe, Tiefe und Ecken stehen in einer Tabelle (höchstens 20 Zeilen). | Platten mit vielen Ausschnitten, zum Beispiel Arbeitsplatten |
+
+![Das Menü „Automatisch“](bilder/zeichnung-anordnung.png)
+
+**Automatische Maße neu erzeugen** steht im selben Menü. Deine eigenen Maße bleiben dabei.
+
+- Als deine eigenen Maße zählen alle, die du selbst gesetzt, verschoben oder mit Text versehen hast.
+- Ein automatisches Maß, das du gelöscht hast, kommt mit „neu erzeugen“ oder mit einer anderen Art zurück. Ein anderes Papier oder ein anderer Maßstab bringt es nicht zurück.
+
+Wann HalfCube nicht alles bemaßt:
+
+- Bei einer Baugruppe oder mehreren Körpern stehen nur die Außenmaße da. Den Rest setzt du selbst.
+- Bei sehr feinen Teilen (mehr als 40 Maße in einer Ansicht) stehen nur die Außenmaße da. Auf dem Blatt steht dann: „Für alle Maße ist das Teil zu fein. Das Wichtigste steht da.“
+- Schräge und gewölbte Flächen bekommen manchmal kein Maß. Am Bildschirm steht dann ein Hinweis, dass du diese selbst setzt.
+
+### Bohrungen und Ausschnitte: Anzahl und Tiefe
+
+Ein **Ausschnitt** ist hier jede Öffnung im Teil: eine Bohrung, eine Tasche, ein Schlitz oder ein Durchbruch.
+
+| Auf dem Blatt | Bedeutung |
+|---|---|
+| **2× ⌀8 × 5 tief** | Zwei Bohrungen mit 8 Durchmesser, jede 5 tief |
+| **⌀8 durch** | Eine Bohrung mit 8 Durchmesser, ganz durch das Teil |
+| **Ausschnitte gehen ganz durch.** | Alle Ausschnitte gehen durch. Dann steht die Tiefe nicht bei jedem einzelnen. |
+| **Tiefe offen** | HalfCube kann die Tiefe nicht sicher bestimmen. |
+
+- Bohrungen werden nur dann zusammengezählt, wenn Durchmesser und Tiefe gleich sind.
+- Ein automatisches Durchmessermaß sagt alles über seine Bohrung, auch Senkung und Gewinde (siehe Abschnitt 15.7.2).
+- Bei Taschen und Schlitzen steht die Tiefe in der Öffnung oder mit einer Hinweislinie daneben.
+- In der Tabelle stehen die Spalten **Nr.**, **Ausschnitt**, **ab links**, **ab vorn**, **Größe**, **Tiefe** und **Ecken**.
+- Fehlt irgendwo die Angabe zur Tiefe, meldet HalfCube das am Blatt und noch einmal vor dem Ausgeben. Schreibe die Tiefe dann als Notiz auf das Blatt (siehe Abschnitt 15.8).
+
+## 15.5 Ansichten
+
+**So wählst du die Ansichten** (Abbildung 255<!--abb:zeichnung-ansichten-->):
+
+1. Klicke in der Werkzeugleiste auf **Ansicht**.
+2. Unter **Auf diesem Blatt** setzt oder entfernst du die Häkchen. Zur Wahl stehen Vorderansicht, Draufsicht, Ansicht von links, Ansicht von rechts, Rückansicht, Untersicht und Schrägbild.
+
+Ohne Haken steht die Ansicht nicht auf dem Blatt. Ihre Maße bleiben erhalten und sind wieder da, wenn du den Haken setzt. Das **Schrägbild** ist eine räumliche Darstellung und steht nicht von selbst auf dem Blatt. Es bekommt keine Maße. Du kannst es farbig füllen (siehe Abschnitt 15.5.8).
+
+Eine Sackbohrung (eine Bohrung, die nicht durchgeht) oder eine Tasche kann nur von unten, von rechts oder von hinten zu sehen sein. Dann nimmt HalfCube diese Ansicht von selbst auf das Blatt.
+
+![Das Menü „Ansicht“](bilder/zeichnung-ansichten.png)
+
+Unter **Besondere Ansichten** stehen im selben Menü:
+
+| Eintrag | Was du bekommst |
+|---|---|
+| **Halbschnitt** | Eine Hälfte offen, die andere von außen (siehe Abschnitt 15.5.4) |
+| **Ausbruch** | Eine Stelle aufgebrochen, zum Hineinsehen (siehe Abschnitt 15.5.5) |
+| **Schräge Fläche** | Genau von vorn auf eine schräge Seite (siehe Abschnitt 15.5.6) |
+| **Kürzen** | Ein langes Teil an einer oder mehreren Stellen verkürzt (siehe Abschnitt 15.5.3) |
+| **Explosion** | Die Teile auseinandergezogen, für den Zusammenbau (siehe Abschnitt 15.5.7) |
+
+**So änderst du eine Ansicht** (Abbildung 256<!--abb:zeichnung-ansicht-leiste-->):
+
+1. Klicke auf die Ansicht. Darüber erscheint eine kleine Leiste.
+2. Setze bei Bedarf **Verdeckte Kanten** (Kanten hinter dem Material, gestrichelt) oder **Weiche Kanten** (Übergänge zwischen Flächen ohne Knick).
+3. Der Papierkorb nimmt die Ansicht mit ihren Maßen vom Blatt. Mit Rückgängig holst du sie zurück.
+
+![Die Leiste an einer Ansicht](bilder/zeichnung-ansicht-leiste.png)
+
+**So verschiebst du eine Ansicht:** Ziehe sie mit der Maus. Ansichten, die zusammengehören, bleiben in einer Linie. Die Draufsicht lässt sich zum Beispiel nur nach oben und unten ziehen, die Ansicht von links nur zur Seite. Verschiebst du die Vorderansicht, wandern die anderen mit. Mit den Pfeiltasten geht es in Schritten von 1 mm, mit Umschalt in Schritten von 10 mm.
+
+### 15.5.1 Schnitt: ins Innere schauen
+
+Ein **Schnitt** zeigt, wie das Teil innen aussieht, als hättest du es an einer Linie durchgesägt. Die Linie heißt **Schnittlinie**, die angeschnittenen Flächen sind schraffiert (mit schrägen Strichen gefüllt). Das Modell selbst bleibt ganz.
+
+**So legst du einen Schnitt an** (Abbildung 257<!--abb:zeichnung-schnitt-->):
+
+1. Klicke in der Werkzeugleiste auf **Schnitt**.
+2. Klicke den Anfang der Schnittlinie neben oder auf eine gerade Ansicht (nicht im Schrägbild).
+3. Klicke das Ende der Linie. Du kannst auch mit gedrückter Maustaste vom Anfang zum Ende ziehen.
+4. Für eine gestufte Linie klicke weitere Punkte. Beende die Linie mit **Linie fertig**, mit Doppelklick oder mit der Eingabetaste.
+5. Klicke dorthin, wo der Schnitt liegen soll.
+
+![Ein Schnitt durch das Teil](bilder/zeichnung-schnitt.png)
+
+Der Schnitt heißt zum Beispiel „Schnitt A–A“. Im Bild läuft die Linie durch einen Dübel. Er ist ganz gelassen (siehe unten, „Teile ganz lassen“). Die Buchstaben an der Linie und über dem Schnitt gehören zusammen. Klickst du auf die Mitte einer Bohrung, bleibt die Linie auch nach Änderungen in deren Mitte.
+
+**So änderst du die Schnittlinie:** Klicke auf die Linie. Ziehe ein Stück mit der Maus oder den Pfeiltasten. In der Leiste stehen:
+
+- **Blickrichtung umdrehen:** schaut von der anderen Seite.
+- **…**, darin **Buchstabe** (ein oder zwei Buchstaben von A bis Z), **Stufe dazu** und, wenn die Linie an einer Kante hängt, **Von der Kante lösen**.
+
+Für eine neue Stufe klicke zuerst auf die Linie, wo sie sein soll, dann dorthin, wo die Linie weitergeht. Ist die Stelle weg, an der die Linie hing, wird sie rot. Sie bleibt, wo sie zuletzt war.
+
+**Schnitt mit Knick:** Die Schnittlinie darf an einer Stelle abbiegen. So zeigt ein Schnitt zum Beispiel bei einem runden Flansch die Mitte und eine schräg versetzte Bohrung (Abbildung 258<!--abb:zeichnung-knick-->).
+
+1. Klicke auf **Schnitt**.
+2. Setze oben im Hinweis den Haken **Abknicken**.
+3. Klicke den Anfang der Linie an, am Rand des Teils.
+4. Klicke die Stelle an, an der die Linie abknickt, zum Beispiel die Mitte.
+5. Klicke das Ende der Linie, zum Beispiel die Mitte der versetzten Bohrung.
+6. Klicke dorthin, wo der Schnitt liegen soll.
+
+![Ein Schnitt mit Knick](bilder/zeichnung-knick.png)
+
+Der Schnitt zeigt beide Stücke nebeneinander, jedes in wahrer Länge. Am Knick steht keine Linie.
+
+- Liegt der dritte Punkt zu nah am Knick oder geradeaus, nimmt HalfCube ihn nicht und sagt warum.
+- Zum Ändern klicke auf die Schnittlinie. Ziehe den Knick oder den Endpunkt, mit der Maus oder den Pfeiltasten.
+- **…** und dann **Knick herausnehmen** macht die Linie wieder gerade. Maße im Stück hinter dem Knick fallen dabei weg. **Strg + Z** holt alles zurück.
+- Einen Schnitt, der schon gerade liegt, kannst du nicht nachträglich abknicken. Lösche ihn und lege ihn neu an.
+- **Halbschnitt**, **Stufe dazu**, **Kürzen**, eine Einzelheit und eine Lochtabelle gehen an einem abgeknickten Schnitt nicht.
+- Kein Maß geht über den Knick, denn es wäre am Teil falsch. Miss jedes Stück für sich. Nur der Durchmesser einer Bohrung genau am Knick geht.
+- Eigene Mittellinien kannst du nur im Stück vor dem Knick setzen.
+- Was hinter der Schnittfläche liegt, kann am Knick abbrechen oder doppelt erscheinen. Prüfe den Schnitt.
+- Ändert sich das Teil so, dass die Linie nicht mehr abknickt, fehlt der Schnitt. Ein Hinweis sagt es. Zeichne die Linie dann neu.
+
+**Wenn ein Schnitt eine Stelle nicht mehr zeigt:** Verschiebst du die Schnittlinie oder änderst du das Teil, kann die Stelle eines Maßes aus dem Schnitt verschwinden. Das Maß wird rot und fehlt in der Ausgabe. Die Karte sagt: „Diese Ansicht zeigt die Stelle nicht mehr“. Zeigt der Schnitt die Stelle wieder, kommt das Maß von selbst zurück. Das gilt für jeden Schnitt.
+
+**Teile ganz lassen:** Dübel, Schrauben oder Bolzen schneidet man in Zeichnungen oft nicht. HalfCube rät das nicht. Du wählst es selbst:
+
+1. Klicke im Schnitt auf die schraffierte Fläche des Teils.
+2. Klicke auf **Nicht schneiden**. Mit dem Haken **Alle mit Nummer …** gilt es für alle gleichen Teile aus der Zuschnittliste.
+
+Zurück geht es so: Klicke auf den Schnitt, dann auf **Nicht geschnitten**, und entferne den Haken. Die Wahl gilt in allen Schnitten der Zeichnung.
+
+> [!HINWEIS]
+> Netzkörper (STL, 3MF, OBJ) werden nicht geschnitten. Ist das Blatt nur für einen einzigen Körper, wird dieser immer geschnitten.
+
+**Maße im Schnitt:** Du setzt sie wie gewohnt (siehe Abschnitt 15.6), auch an die Schnittlinien, also an die Ränder der schraffierten Flächen. Wählst du die kurze Linie am Ende eines geschnittenen Bretts, zeigt das Maß seine Dicke. HalfCube bietet nur Linien an, an denen die Zahl zum Bild passt. Eine Bohrung, die neben ihrer Mitte angeschnitten ist, bekommt dort zum Beispiel kein Maß. Auch eine Notiz mit Strich kannst du an eine Schnittlinie hängen (siehe Abschnitt 15.8.1).
+
+### 15.5.2 Einzelheit: eine Stelle vergrößern
+
+Eine **Einzelheit** zeigt eine kleine Stelle größer. Ein Kreis markiert sie in der Ansicht.
+
+**So legst du sie an** (Abbildung 259<!--abb:zeichnung-einzelheit-->):
+
+1. Klicke auf **Einzelheit**.
+2. Klicke in einer Ansicht auf die Mitte der Stelle.
+3. Ziehe oder klicke, bis der Kreis groß genug ist.
+4. Klicke dorthin, wo die Einzelheit liegen soll.
+
+![Eine Einzelheit](bilder/zeichnung-einzelheit.png)
+
+Die Überschrift heißt zum Beispiel „Einzelheit Z, 2 : 1“. Die Buchstaben gehen bei Einzelheiten von Z rückwärts. Maße in der Einzelheit zeigen die wahre Größe. Eine Einzelheit von einer Einzelheit geht nicht.
+
+Klicke auf den Kreis oder die Einzelheit, um den **Maßstab der Einzelheit** zu ändern. Den **Buchstaben** änderst du beim Kreis unter **…**. Den Kreis kannst du verschieben und in der Größe ändern.
+
+### 15.5.3 Lange Teile kürzen
+
+Ein langes Teil, zum Beispiel eine Leiste, passt oft nur sehr klein aufs Blatt. Beim **Kürzen** fällt ein Stück weg. Bruchlinien zeigen die Stelle. Die Maße zeigen weiter die wahre Länge.
+
+**So lässt du HalfCube kürzen:**
+
+1. Klicke auf die Ansicht.
+2. Klicke in der Leiste auf **Kürzen**.
+
+HalfCube schlägt dann ein Stück vor, in dem sich nichts ändert. So geht keine Bohrung verloren, auch keine gestrichelt gezeigte. Gibt es kein solches Stück, sagt HalfCube „Hier gibt es kein gleichbleibendes Stück zum Kürzen.“
+
+**So bestimmst du das Stück selbst:**
+
+1. Klicke auf **Ansicht** und dann auf **Kürzen**.
+2. Klicke in einer Ansicht dorthin, wo das Stück anfängt, das wegfallen soll.
+3. Klicke dorthin, wo das Stück aufhört.
+
+An beiden Enden muss etwas stehen bleiben. Eine Ansicht lässt sich an höchstens 5 Stellen kürzen. In der Leiste steht dann, wie viele Kürzungen es sind. **Noch eine** fügt eine hinzu, **Wieder ganz zeigen** nimmt sie zurück.
+
+- Liegt in einem selbst gewählten Stück etwas, meldet HalfCube das als Hinweis.
+- Nimmt eine Kürzung nichts mehr weg, zum Beispiel nach einem anderen Maßstab, ist die Ansicht ganz zu sehen. Ein Hinweis sagt das.
+- Schrägbild, Einzelheit und Ansichten mit Ausbruch lassen sich nicht kürzen.
+
+Entfernst du eine Ansicht, von der ein Schnitt oder eine Einzelheit stammt, gehen diese mit. Rückgängig holt alles zurück. Nimmst du nur ihren Haken im Menü **Ansicht** weg, bleiben Schnitt und Einzelheit stehen. Ihre Linie oder ihr Kreis fehlt dann, und ein Hinweis nennt das.
+
+### 15.5.4 Halbschnitt
+
+Ein **Halbschnitt** zeigt eine Hälfte eines Teils aufgeschnitten und die andere von außen. Er passt zu Teilen, die auf beiden Seiten gleich aussehen (Abbildung 260<!--abb:zeichnung-halbschnitt-->).
+
+1. Lege, wenn möglich, zuerst einen geraden Schnitt ohne Stufen an (siehe Abschnitt 15.5.1).
+2. Klicke auf **Ansicht** und dann auf **Halbschnitt**.
+3. Gibt es noch keinen passenden Schnitt, ziehst du jetzt die Schnittlinie. HalfCube macht daraus den Halbschnitt.
+
+Du kannst auch bei einem gewählten geraden Schnitt in der Leiste den Haken **Halbschnitt** setzen.
+
+![Ein Halbschnitt](bilder/zeichnung-halbschnitt.png)
+
+Unter **…** (**Weitere Angaben**) stellst du ein:
+
+- **Andere Hälfte zeigen:** schneidet die andere Seite auf.
+- **An einer Achse enden lassen:** Klicke danach ein rundes Teil oder eine Bohrung an. Der Schnitt endet an ihrer Mitte. Ohne diese Wahl endet er in der Mitte des Teils.
+- **Blickrichtung umdrehen:** schaut von der anderen Seite.
+
+Geht der Schnitt durch die Mitte, heißt er nur „Halbschnitt“. Liegt er daneben, heißt er „Halbschnitt A–A“, und die Schnittlinie steht in der anderen Ansicht. Verdeckte Linien zeigt ein Halbschnitt nicht. Ist das Teil an dieser Stelle nicht auf beiden Seiten gleich, warnt HalfCube: „Das Teil ist hier nicht symmetrisch, ein Halbschnitt kann täuschen.“
+
+### 15.5.5 Ausbruch: eine Stelle aufbrechen
+
+Beim **Ausbruch** brichst du nur eine kleine Stelle auf, um hineinzusehen (Abbildung 261<!--abb:zeichnung-ausbruch-->). Er braucht eine Ansicht, die gerade auf das Teil schaut und nicht gekürzt ist.
+
+1. Klicke auf **Ansicht** und dann auf **Ausbruch**.
+2. Umfahre die Stelle mit gedrückter Maustaste, oder klicke sie Ecke für Ecke ab.
+3. Schließe den Umriss: Klicke auf den ersten Punkt, doppelklicke, drücke die Eingabetaste oder klicke auf **Umriss fertig**.
+
+![Ein Ausbruch](bilder/zeichnung-ausbruch.png)
+
+Rechtsklick oder Esc nimmt beim Zeichnen den letzten Punkt weg. Der Ausbruch geht zuerst bis zur Mitte des Teils. Klicke auf ihn, um die Leiste zu sehen:
+
+- **Tiefe:** wie tief es von vorn hineingeht.
+- **Bis zu einer Kante** (später **Andere Kante**): Klicke danach in einer Ansicht die Kante an, bis zu der es hineingehen soll.
+- **Neu umfahren:** zeichnet den Umriss neu.
+- Der Papierkorb oder **Entf** nimmt den Ausbruch weg.
+
+Den Umriss kannst du ziehen oder mit den Pfeiltasten verschieben. Eine Ansicht fasst höchstens 8 Ausbrüche. Trifft ein Ausbruch kein Teil oder hat er keine Tiefe, sagt HalfCube das.
+
+### 15.5.6 Schräge Fläche
+
+Eine schräge Seite sieht in den normalen Ansichten verkürzt aus. Die **Hilfsansicht** schaut genau von vorn darauf, also in wahrer Form (Abbildung 262<!--abb:zeichnung-schraege-->).
+
+1. Klicke auf **Ansicht** und dann auf **Schräge Fläche**.
+2. Klicke eine schräge, ebene Fläche an, oder ihre Kante von der Seite.
+3. Klicke dorthin, wo die Ansicht liegen soll.
+
+![Eine Ansicht auf eine schräge Fläche](bilder/zeichnung-schraege.png)
+
+An der Ausgangsansicht zeigt ein Pfeil mit Buchstaben die Blickrichtung. Die neue Ansicht heißt „Hilfsansicht“. Unter **…** gibst du ihr bei Bedarf einen eigenen **Maßstab**. Ist keine ebene schräge Fläche zu sehen, sagt HalfCube das.
+
+### 15.5.7 Explosion: die Teile auseinanderziehen
+
+Eine **Explosionsansicht** zeigt die Teile auseinandergezogen. So sieht man, wie etwas zusammengebaut wird (Abbildung 263<!--abb:zeichnung-explosion-->). Sie braucht mindestens zwei Teile.
+
+1. Klicke auf **Ansicht** und dann auf **Explosion**.
+2. HalfCube legt die Ansicht mit Nummern auf ein eigenes Blatt. Gibt es sie schon, wird sie gezeigt.
+
+![Eine Explosionsansicht](bilder/zeichnung-explosion.png)
+
+Klicke auf die Ansicht. In der Leiste stellst du ein:
+
+- **Explosion:** schaltet das Auseinanderziehen an und aus. Den Haken findest du auch bei einem Schrägbild mit mehreren Teilen.
+- Der Regler **Wie weit die Teile auseinander stehen:** 0 bis 100 %.
+- **Wegelinien:** Linien, die zeigen, wohin jedes Teil gehört.
+- Unter **…:** der **Maßstab** (**Wie das Blatt** oder ein eigener), **Gewinde zeigen** und, wenn die Wegelinien an sind, **Wegelinien der Teile**.
+
+Passt die Ansicht nicht gut auf ein Blatt mit anderen Ansichten, gib ihr einen eigenen Maßstab.
+
+### 15.5.8 Schattiertes Schrägbild
+
+Ein schattiertes Schrägbild ist mit den Farben deines Teils gefüllt. So erkennt man die Form auf einen Blick (Abbildung 264<!--abb:zeichnung-schattiert-->).
+
+1. Setze das Schrägbild auf das Blatt (**Ansicht**, Haken bei **Schrägbild**).
+2. Klicke auf das Schrägbild.
+3. Setze in der Leiste den Haken **Schattiert**.
+
+![Ein schattiertes Schrägbild](bilder/zeichnung-schattiert.png)
+
+Den Haken gibt es auch bei der Explosionsansicht. Die Linien bleiben, wie sie sind.
+
+- Gefüllt wird mit der Grundfarbe der Körper und einzelner Flächen. Muster wie eine Holzmaserung erscheinen nicht.
+- Durchsichtige Teile werden deckend gezeichnet.
+- Die Füllung steht in PDF, SVG, PNG und im Ausdruck, aber nicht in einer DXF-Datei.
+- Bei sehr großen Modellen kann das Füllen ausbleiben. Dann stehen nur die Linien da, und ein Hinweis sagt es.
+
+## 15.6 Maße selbst setzen
+
+1. Klicke in der Werkzeugleiste auf **Maß**.
+2. Klicke auf eine Kante. Ein Kreis bekommt seinen Durchmesser, ein Bogen seinen Radius, eine gerade Kante ihre Länge. Bei einer runden Fläche, von der Seite gesehen, wählst du jede der beiden Seitenlinien einzeln.
+3. Willst du den Abstand zwischen zwei Kanten messen, klicke auf die zweite Kante. Laufen die beiden geraden Kanten nicht gleich, entsteht ein Winkelmaß (siehe Abschnitt 15.6.1).
+4. Klicke dorthin, wo das Maß stehen soll (Abbildung 265<!--abb:zeichnung-mass-setzen-->).
+
+![Ein Maß setzen](bilder/zeichnung-mass-setzen.png)
+
+Ein Text unten im Blatt sagt dir, was als Nächstes kommt. Das Werkzeug bleibt an, damit du das nächste Maß setzen kannst. Beide Kanten müssen in derselben Ansicht liegen.
+
+- **Rechtsklick** verwirft die begonnene Wahl.
+- **Esc** bricht Schritt für Schritt ab: erst die begonnene Wahl, dann das Werkzeug.
+- **Mit der Tastatur:** Tab springt zu den Kanten, die Pfeiltasten gehen von Kante zu Kante, die Eingabetaste wählt. Danach verschiebst du das Maß mit den Pfeiltasten und setzt es mit der Eingabetaste.
+
+Manchmal geht an einer Stelle kein Maß. Dann sagt HalfCube, warum:
+
+| Meldung | Was du tust |
+|---|---|
+| „An diesen Stellen lässt sich kein Maß messen. Wähle andere.“ | Wähle andere Kanten. |
+| „Diese Kante endet nicht in zwei Ecken. Wähle eine andere Kante.“ | Wähle eine andere Kante. |
+| „Im Schrägbild gibt es keine Maße. Setze das Maß in einer anderen Ansicht.“ | Nimm zum Beispiel die Draufsicht. |
+
+### 15.6.1 Winkel
+
+1. Klicke auf **Maß**.
+2. Klicke nacheinander auf zwei gerade Kanten, die nicht in dieselbe Richtung laufen.
+3. Bewege die Maus. So wählst du, welchen der vier Winkel du misst und wie weit der Bogen außen liegt.
+4. Klicke, um das Maß zu setzen.
+
+Liegt eine der Kanten schräg zum Blatt, lehnt HalfCube ab: „Das liegt schräg zum Blatt. Miss den Winkel in einer Ansicht, die es gerade zeigt.“ Gleichlaufende Kanten ergeben keinen Winkel, sondern den Abstand. Einen Bogen kannst du später wie jedes Maß ziehen.
+
+### 15.6.2 Dicke mit einem Klick
+
+1. Klicke auf **Maß**.
+2. Klicke auf eine ebene Fläche, die die Ansicht flach von vorn zeigt. Noch darf keine Kante gewählt sein.
+
+Im Schnitt reicht ein Klick auf die kurze Schnittlinie am Ende eines Bretts. Danach setzt du das Maß (siehe Abschnitt 15.5.1).
+
+Auf dem Blatt steht zum Beispiel „t = 19“. Gemessen wird bis zur Gegenfläche dahinter. Ist sie nicht sicher bestimmbar, sagt HalfCube das und rät zu einer Seitenansicht. Mit Tab erreichst du auch die Flächen.
+
+### 15.6.3 Kettenmaß und Bezugsmaß
+
+Mit diesen beiden setzt du viele Maße auf einmal (Abbildung 266<!--abb:zeichnung-masskette-->):
+
+- **Kettenmaß:** ein Maß schließt an das nächste an.
+- **Bezugsmaß:** alle Maße beginnen am ersten Punkt.
+
+1. Klicke in der Werkzeugleiste auf **Zeichnen** und dann auf **Kettenmaß** oder **Bezugsmaß**.
+2. Klicke nacheinander Ecken oder Kreismitten an, alle in derselben Ansicht. Ein zweiter Klick auf einen Punkt nimmt ihn wieder weg.
+3. Ab zwei Punkten klickst du neben die Ansicht. Dort liegen dann die Maße. Ob sie waagerecht oder senkrecht messen, hängt davon ab, wo der Mauszeiger steht.
+
+![Ein Bezugsmaß setzen](bilder/zeichnung-masskette.png)
+
+Esc verwirft. Höchstens 100 Punkte sind möglich. Danach sind es gewöhnliche Maße, die du einzeln verschieben, ändern und löschen kannst.
+
+### 15.6.4 Koordinatenmaße und Lochtabelle
+
+Ein **Koordinatenmaß** misst jede Bohrung von derselben Stelle aus, dem **Nullpunkt**. Jede Bohrung bekommt zwei Zahlen: eine waagerecht, eine senkrecht. Die Zahl steht am Ende einer Linie (Abbildung 267<!--abb:zeichnung-koordinaten-->).
+
+1. Klicke auf **Zeichnen** und dann auf **Koordinatenmaß**.
+2. Klicke den Nullpunkt an: eine Ecke oder einen Kreis. Ist die Ecke rund, klicke stattdessen eine senkrechte und eine waagerechte Kante an.
+3. Klicke jede Bohrung an, die ein Maß bekommen soll, in derselben Ansicht. Ein zweiter Klick wählt sie wieder ab.
+4. Setze bei Bedarf die Haken (siehe unten).
+5. Klicke auf **Fertig** oder drücke die Eingabetaste.
+
+![Koordinatenmaße mit Lochtabelle](bilder/zeichnung-koordinaten.png)
+
+| Haken | Wirkung |
+|---|---|
+| **Tabelle dazu** | Die Bohrungen bekommen Nummern. Eine Tabelle nennt zu jeder Nummer **X** (waagerecht), **Y** (senkrecht) und **Größe**. |
+| **Doppelte Maße weglassen** | Automatische Maße, die dasselbe sagen, fallen weg. Der Haken ist gesetzt und erscheint nur, wenn die Ansicht automatische Maße hat. |
+
+Nach **Fertig** sagt dir HalfCube unten, wie viele doppelte Maße es weggelassen hat. **Automatische Maße neu erzeugen** bringt sie zurück (siehe Abschnitt 15.4).
+
+**Ändern und löschen:**
+
+- Ein einzelnes Maß löschst du mit **Entf**.
+- Alle auf einmal: Klicke auf eines davon, dann auf **…** und auf **Alle Maße ab diesem Nullpunkt löschen**. Die Tabelle bleibt stehen.
+- Die Richtung eines Koordinatenmaßes bleibt fest. Willst du eine andere, lösche es und setze ein neues.
+
+**Die Lochtabelle:**
+
+- Ziehe sie an ihren Platz. Mit den Pfeiltasten geht es in Schritten von 1 mm, mit Umschalt von 10 mm.
+- Klicke auf eine Zeile oder eine Nummer. Mit **Zeile entfernen** oder **Entf** nimmst du die Zeile weg.
+- **Gelbe Zeile:** Die Bohrung hat sich geändert. Prüfe sie und klicke auf **Passt so**.
+- **Rote Zeile:** Die Bohrung fehlt. Auf dem Papier steht sie nicht. Klicke auf **Zeile entfernen**.
+- Meldet die Karte **Der Nullpunkt fehlt**, lösche die Tabelle und lege sie neu an.
+- Der Papierkorb in der Karte löscht die ganze Tabelle.
+
+Eine Ansicht hat höchstens eine Lochtabelle. Hat sie schon die Tabelle mit den nummerierten Ausschnitten (Anordnung **Mit Tabelle**), geht keine Lochtabelle. Ein Blatt fasst höchstens 4 Lochtabellen mit je bis zu 100 Bohrungen.
+
+## 15.7 Maße verschieben, beschriften und löschen
+
+**So verschiebst du ein Maß:** Ziehe es. Die Maßlinie rastet in Reihen ein, die erste Reihe liegt 10 mm neben der Ansicht. Passt der Text nicht zwischen die Pfeile, folgt er dem Mauszeiger zum näheren Ende. Mit den Pfeiltasten verschiebst du ein gewähltes Maß von Reihe zu Reihe.
+
+**So ergänzt du Text** (Abbildung 268<!--abb:zeichnung-mass-leiste-->):
+
+1. Klicke auf das Maß. Darüber erscheint eine Karte.
+2. Tippe in das Feld **Text dahinter** und drücke die Eingabetaste.
+3. Klicke auf **…** (**Weitere Angaben**) für **Text davor**, **Nachkommastellen**, **In Klammern** oder **Genaues Maß (im Rahmen)**.
+
+Die Zahl selbst kommt immer aus dem Modell. Du kannst sie nicht überschreiben. Willst du ein anderes Maß, ändere das Teil.
+
+![Die Karte an einem Maß](bilder/zeichnung-mass-leiste.png)
+
+**So löschst du ein Maß:** Wähle es und drücke **Entf**, oder klicke in der Karte auf den Papierkorb.
+
+### 15.7.1 Toleranzen und Passungen
+
+Eine **Toleranz** sagt, wie weit das fertige Teil vom Maß abweichen darf. Eine **Passung** ist eine genormte Toleranz für Teile, die ineinander gehören, zum Beispiel Welle und Bohrung.
+
+**So gibst du eine Toleranz an:**
+
+1. Klicke auf das Maß.
+2. Wähle in der Karte die Art:
+
+| Art | Was du einträgst |
+|---|---|
+| **Keine** | Nichts. Es gilt die Toleranz aus dem Schriftfeld. |
+| **±** | **Abweichung nach oben und unten** |
+| **Zwei Werte** | **Nach oben** und **Nach unten** |
+| **Grenzen** | **Größtes** und **Kleinstes** Maß |
+| **Passung** | eine **Klasse**, zum Beispiel H7 oder g6 |
+
+3. Drücke die Eingabetaste oder klicke aus dem Feld. Esc oder Rechtsklick verwirft. Das Blatt zeigt die Änderung schon beim Tippen.
+
+**Passungen:** Es gibt sie nur für Abstände, Dicken und Durchmesser. Großbuchstaben (H7) stehen für eine Bohrung, Kleinbuchstaben (g6) für eine Welle. Die Auswahl ordnet die Klassen nach ihrer Bedeutung, zum Beispiel „Nie kleiner als“. Werte über 500 mm gibt es nicht.
+
+- **Gegenstück** kannst du zusätzlich wählen. Dann nennt die Karte Spiel (Luft zwischen beiden Teilen), Übergang oder Übermaß (das eine ist etwas größer als das andere). Das ist nur zur Auskunft. Am anderen Teil wird nichts geändert.
+- Unter **Auf dem Blatt** wählst du, ob **Kürzel**, **Abmaße** (die Abweichungen als Zahlen) oder beides erscheinen.
+
+**Wenn das Runden täuscht:** Das Blatt rundet das Maß. Passt dein Teil dadurch nicht mehr zur gedruckten Zahl, warnt HalfCube: „Dein Teil misst …, das Blatt rundet auf …“. Klicke auf **… zeigen**, um mehr Nachkommastellen zu drucken.
+
+**Eine Toleranz auf andere Maße übertragen:**
+
+1. Klicke auf **…** und dann auf **Toleranz auf andere Maße übertragen**.
+2. Klicke die anderen Maße nacheinander an.
+3. Klicke auf **Fertig**.
+
+Toleranz, **Genaues Maß** und **In Klammern** ersetzen einander. Es gilt das zuletzt Gewählte.
+
+### 15.7.2 Gewinde, Bohrungen und Senkungen
+
+Die Texte dazu schreibt HalfCube aus dem Modell. Eine **Senkung** ist die Erweiterung am Anfang einer Bohrung, damit ein Schraubenkopf versinkt.
+
+| Auf dem Blatt | Bedeutung |
+|---|---|
+| **⌀9 durch, Senkung ⌀15 × 9 tief** | Bohrung mit zylindrischer Senkung |
+| **⌀5 durch, Kegel 90° auf ⌀10** | Bohrung mit kegelförmiger Senkung |
+| **M8 – 16 tief** | Gewinde M8, 16 tief. Danach kann das Kernloch stehen (die Bohrung, in die das Gewinde geschnitten wird). |
+
+Bei einem Durchmessermaß, das du selbst gesetzt hast, schaltest du das unter **…** mit **Ganze Lochangabe** ein. Passt ein Text nicht mehr sicher zum Teil, steht ein Hinweis da. Sind gleich große Bohrungen verschieden aufgebaut, schreibt HalfCube nur den Durchmesser.
+
+**Eine Fase bemaßen:** Eine Fase steht als Länge und Winkel auf dem Blatt, zum Beispiel **2 × 45°**.
+
+1. Klicke auf **Maß** und dann auf den schrägen Strich der Fase. Nimm eine Ansicht, die sie von der Seite zeigt.
+2. Oben steht die Wahl **Länge** oder **Fase**, beide mit ihrem Wert. Klicke auf **Fase**. Bei runden Fasen an Bohrungen und Bolzen entfällt die Wahl, das Maß ist gleich eine Fase.
+3. Klicke dorthin, wo der Text stehen soll.
+
+Mit der Tastatur: Kante mit Enter wählen, mit Tab zur Wahl gehen, mit den Pfeiltasten auf **Fase** wechseln und das Maß mit Enter setzen.
+
+Hat derselbe Schritt mehrere gleich große Fasen, steht die Anzahl davor: **4× 2 × 45°**. HalfCube misst dafür jede Fase am Teil. Lässt sich auch nur eine davon nicht sicher messen, steht keine Anzahl da. Möchtest du sie weglassen, nimm unter **…** den Haken bei **Gleiche Fasen mitzählen** weg. Ist **Fase** abgeblendet, stehen die Flächen daneben nicht rechtwinklig. Miss dann Länge und Winkel einzeln.
+
+**Gewindelinien:** Gerade Ansichten und Schnitte zeichnen die Gewinde von Gewindebohrungen von selbst. Abschalten kannst du sie bei der Ansicht unter **…** mit dem Haken **Gewinde zeigen**. Schräg liegende Gewinde bekommen keine Linien.
+
+## 15.8 Sichtkanten, Dekor und Notizen
+
+In der Gruppe **Zeichen** stehen **Sichtkante**, **Dekor**, **Notiz** und **Zeichnen** (Abbildung 269<!--abb:zeichnung-zeichen-->).
+
+![Sichtkanten, Dekor und eine Notiz](bilder/zeichnung-zeichen.png)
+
+**Sichtkante** markiert Kanten, die man am fertigen Teil sieht, zum Beispiel weil dort ein Umleimer (ein Band, das die Schnittkante einer Platte abdeckt) hinkommt.
+
+1. Klicke auf **Sichtkante**.
+2. Klicke die Kanten an. Ein zweiter Klick nimmt die Markierung wieder weg.
+3. Drücke Esc.
+
+Die Kanten bekommen eine eigene Linie, und eine Legende erklärt sie. Im Schriftfeld steht unter **Kanten** von selbst, welche Seiten bekantet sind, zum Beispiel „vorn und links bekantet, sonst roh“.
+
+**Dekor** zeigt die Laufrichtung einer Maserung oder eines Musters mit einem Pfeil.
+
+1. Klicke auf **Dekor**. Der Pfeil erscheint auf der Draufsicht, längs zur längeren Seite.
+2. Um ihn zu drehen, klicke auf den Pfeil und dann auf **Drehen**.
+3. Mit dem Papierkorb entfernst du ihn.
+
+**Notiz** schreibt eine Zeile über das Schriftfeld, zum Beispiel „Kanten leicht brechen“.
+
+1. Klicke auf **Notiz**.
+2. Tippe den Text und drücke die Eingabetaste.
+
+Klicke auf eine Notiz, um sie zu ändern. Leerst du den Text, verschwindet sie.
+
+### 15.8.1 Notiz mit Strich
+
+Eine Notiz kann auf eine bestimmte Stelle zeigen.
+
+1. Klicke auf **Notiz** und tippe den Text.
+2. Klicke unter dem Feld auf **An eine Linie hängen** (oder **Strg + Eingabetaste**).
+3. Klicke auf die Linie, auf die der Strich zeigen soll.
+
+Die Worte und das Ende des Strichs ziehst du getrennt. Das Ende bleibt auf seiner Linie. Klicke auf die Notiz, um den Text zu ändern oder sie mit dem Papierkorb zu löschen. Ein Blatt fasst höchstens 200 solche Notizen. Verschwindet die Linie, meldet HalfCube das.
+
+### 15.8.2 Von Hand zeichnen: Linien, Mittellinien und Bilder
+
+Unter **Zeichnen** ergänzt du das Blatt von Hand (Abbildung 270<!--abb:zeichnung-von-hand-->). Was du hier zeichnest, hängt nicht am Teil. Es ändert sich nicht mit, wenn du das Teil änderst.
+
+![Linien und eine Mittellinie von Hand](bilder/zeichnung-von-hand.png)
+
+**Linie, Rechteck, Kreis:**
+
+1. Klicke auf **Zeichnen** und wähle die Form.
+2. Klicke zwei Punkte: Anfang und Ende der Linie, zwei gegenüberliegende Ecken, oder Mitte und Rand des Kreises.
+
+Die Punkte rasten an Ecken und Mitten ein. Beim Zeichnen siehst du das Maß auf dem Papier in Millimetern. Mit der Tastatur bewegst du den Zeiger mit den Pfeiltasten und setzt den Punkt mit der Eingabetaste.
+
+Klicke auf eine Form, um sie zu ändern. In der Leiste wählst du **Dünn** oder **Breit**, **Gestrichelt** oder den Papierkorb. Du ziehst die Form, änderst ihre Größe an den Griffen oder verschiebst sie mit den Pfeiltasten (1 mm, mit Umschalt 10 mm). Pfeile gibt es als Form nicht.
+
+**Mittellinie:**
+
+1. Klicke auf **Zeichnen** und dann auf **Mittellinie**.
+2. Klicke einen Kreis an, oder nacheinander zwei parallele Kanten.
+
+Eine Mittellinie löschst du, indem du sie anklickst und **Entf** drückst.
+
+**Lochkreis:**
+
+Ein **Lochkreis** ist der gedachte Kreis, auf dem mehrere Bohrungen liegen. Er wird als Mittellinie gezeichnet (Abbildung 271<!--abb:zeichnung-lochkreis-->).
+
+1. Klicke auf **Zeichnen** und dann auf **Lochkreis**.
+2. Klicke drei oder mehr Bohrungen an, in einer Ansicht, die sie als Kreise zeigt.
+3. Klicke auf **Fertig** oder drücke die Eingabetaste.
+
+![Ein Lochkreis](bilder/zeichnung-lochkreis.png)
+
+Liegen die Bohrungen nicht auf einem gemeinsamen Kreis, steht das sofort oben, und **Fertig** ist grau. Zum Löschen klicke den Kreis an und drücke **Entf**.
+
+**Bild:**
+
+1. Klicke auf **Zeichnen** und dann auf **Bild**.
+2. Klicke auf **Datei wählen** (PNG oder JPEG), oder wähle unter **Gerenderte Bilder des Projekts** eines aus.
+
+Ein zu großes Bild wird verkleinert. Ein gerendertes Bild zeigt den Tag, an dem es entstand, und folgt dem Modell nicht. Du ziehst das Bild an seinen Platz. Die Größe änderst du an der Ecke oder mit **Breite in mm** (mindestens 5 mm). Ein Blatt fasst höchstens 20 Bilder.
+
+### 15.8.3 Form und Lage, Bezug und Oberfläche
+
+Diese Zeichen sagen der Werkstatt, wie genau eine Fläche sein muss. Du brauchst sie nur für Teile, bei denen das wichtig ist (Abbildung 272<!--abb:zeichnung-form-lage-->).
+
+| Eintrag unter **Zeichnen** | Was er setzt |
+|---|---|
+| **Form und Lage** | Einen Rahmen mit Pfeil. Er begrenzt zum Beispiel, wie uneben oder schief etwas sein darf. |
+| **Bezug** | Einen Buchstaben mit Dreieck. Er benennt die Fläche, von der aus gemessen wird. |
+| **Oberfläche** | Ein Zeichen mit der Rauheit (wie glatt die Fläche sein soll). |
+
+1. Klicke auf **Zeichnen** und wähle den Eintrag.
+2. Klicke in einer Ansicht die Linie an, auf die das Zeichen zeigen soll.
+3. Fülle die Karte aus.
+
+![Ein Toleranzrahmen und ein Bezug](bilder/zeichnung-form-lage.png)
+
+- **Bezug:** Er erscheint sofort mit dem nächsten freien Buchstaben. Du kannst ihn ändern.
+- **Form und Lage:** Wähle unter **Zeichen** eines von 14 Zeichen, zum Beispiel Ebenheit, Rechtwinkligkeit oder Position. Trage den **Wert** in der Einheit des Dokuments ein. Bei Bedarf setzt du **Runde Zone (⌀)** und bis zu drei **Bezüge**. Unter **Pfeil zeigt auf** wählst du **Fläche** oder **Achse oder Mitte**. Für eine Achse muss dort ein Maß stehen, sonst wird das Zeichen nicht gedruckt. Der Rahmen erscheint, sobald Zeichen und Wert angegeben sind.
+- **Oberfläche:** Wähle das **Verfahren** (**beliebig**, **mit Abtrag** oder **ohne Abtrag**), bei **Angabe** **Ra**, **Rz** oder **freier Text** und die **Rauheit in µm**. Bei **Zeichenform** wählst du **ISO 21920-1** oder die **ältere Form**.
+
+Das Zeichen und das Ende seines Strichs kannst du ziehen. Ist die Linie verschwunden, klicke auf **Neu anhängen**. Bis dahin wird das Zeichen nicht gedruckt. Hat sich die Linie geändert, klicke nach dem Prüfen auf **Bestätigen**. Fehlt ein Bezug oder ist ein Buchstabe doppelt, meldet HalfCube das. Ein Blatt fasst höchstens 200 solche Zeichen.
+
+## 15.9 Schriftfeld, Name und Logo
+
+Klicke auf ein Feld im Schriftfeld, um es zu ändern (Abbildung 273<!--abb:zeichnung-schriftfeld-->). Ändern kannst du **Titel**, **Material**, **Kanten**, **Toleranz**, **Gezeichnet** und **Datum**.
+
+1. Klicke auf das Feld.
+2. Tippe den neuen Text (höchstens 200 Zeichen).
+3. Drücke die Eingabetaste. Tab springt ins nächste Feld, Esc verwirft.
+
+![Das Schriftfeld beim Ändern](bilder/zeichnung-schriftfeld.png)
+
+- HalfCube füllt den Titel mit dem Namen des Teils und das Material mit dem Material der Körper (siehe Kapitel 14). Beides ändert sich mit dem Teil, bis du selbst etwas hineinschreibst.
+- Datum, Name, Toleranz und Logo nimmt das Blatt beim Anlegen. Sie bleiben, bis du sie änderst.
+- **Wieder automatisch** stellt den Wert her, den HalfCube selbst eingesetzt hätte.
+- Ist ein Text zu lang, sagt HalfCube, ob er abgeschnitten oder kleiner geschrieben wird.
+- **Maßstab**, **Maße**, **Format** und **Blatt** setzt HalfCube selbst.
+- Die **Toleranz** im Schriftfeld gilt, wo nichts anderes am Maß steht. Ohne Eintrag bleibt das Feld leer.
+
+**Toleranz im Schriftfeld:** Klicke auf das Feld und wähle eine von drei Arten:
+
+- **Eigener Text:** ein Satz von dir.
+- **Plus und minus:** eine Zahl in der Einheit des Dokuments, zum Beispiel ± 0,5.
+- **ISO 2768-1:1989:** eine genormte Stufe: **f** (fein), **m** (mittel), **c** (grob) oder **v** (sehr grob).
+
+**Nummer, Masse und Stand** stehen in einer eigenen Zeile. Du schaltest sie im Menü **Papier** ein oder aus (siehe Abschnitt 15.3).
+
+- **Zeichnungsnummer:** ein eigener Text.
+- **Masse:** Setze den Haken **Masse aus den Materialien zeigen**. Fehlt bei einem Teil das Material oder das Volumen, bleibt das Feld leer, und HalfCube sagt das.
+- **Stand:** der Änderungsstand, zum Beispiel „A“.
+
+**Änderungstabelle** (Abbildung 274<!--abb:zeichnung-aenderungen-->):
+
+1. Klicke auf das Feld **Stand** und dann auf **Erste Änderung eintragen**.
+2. Fülle **Stand**, **Änderung**, **Datum** und **Name** aus. Den nächsten Buchstaben schlägt HalfCube vor.
+3. **Zeile hinzufügen** legt die nächste Änderung an. Klicke am Ende auf **Schließen**.
+
+![Die Tabelle der Änderungen](bilder/zeichnung-aenderungen.png)
+
+Der Stand im Schriftfeld kommt dann aus der letzten Zeile. Die Tabelle gilt für alle Blätter der Zeichnung. Sie fasst höchstens 50 Zeilen. Auf dem Blatt stehen die letzten 8. Dort steht dann „Ältere Änderungen stehen in der Datei.“
+
+**Änderungsmarke:** Ein kleines Dreieck mit dem Buchstaben einer Änderung zeigt auf dem Blatt, wo sich etwas geändert hat (Abbildung 275<!--abb:zeichnung-aenderungsmarke-->).
+
+1. Klicke auf **Zeichnen** und dann auf **Änderungsmarke**.
+2. Gibt es noch keine Änderung in der Tabelle, klicke auf **Erste Änderung eintragen**.
+3. Wähle bei **Zeile** den Buchstaben. Voreingestellt ist die letzte Zeile.
+4. Klicke neben die geänderte Stelle.
+
+![Eine Änderungsmarke auf dem Blatt](bilder/zeichnung-aenderungsmarke.png)
+
+Eine Marke auf einer Ansicht wandert mit der Ansicht mit. Du ziehst sie oder verschiebst sie mit den Pfeiltasten. Klicke sie an, um eine andere Zeile zu wählen oder sie mit dem Papierkorb oder **Entf** zu löschen. Löschst du eine Zeile der Tabelle, verschwinden ihre Marken mit. Ein Blatt fasst höchstens 200 Marken.
+
+**Name, Logo und Toleranz für alle neuen Zeichnungen** legst du in den Einstellungen fest (siehe Abschnitt 16.15).
+
+**Logo nur für eine Zeichnung:**
+
+1. Klicke im Browser mit der rechten Maustaste auf die Zeichnung und wähle **Logo ändern…**, oder klicke auf das Logo auf dem Blatt.
+2. Wähle im Fenster **Bild wählen…** eine PNG- oder JPEG-Datei.
+
+Dieses Logo liegt in der Projektdatei. Es darf höchstens 4 MB groß sein und höchstens 4000 Pixel je Seite haben.
+
+## 15.10 Gelb und Rot: wenn sich das Teil ändert
+
+Du kannst das Teil jederzeit in der Konstruktion ändern. Die Zeichnung folgt: Ansichten und Zahlen stimmen wieder, sobald du zur Zeichnung wechselst. Damit du nichts übersiehst, markiert HalfCube die Stellen (Abbildung 276<!--abb:zeichnung-geaendert-->).
+
+![Geänderte Maße auf dem Blatt](bilder/zeichnung-geaendert.png)
+
+| Farbe | Bedeutung | Was du tust |
+|---|---|---|
+| **Gelb** | Die Zahl hat sich geändert. Bei einer Bohrung auch: Tiefe, Gewinde, Kernloch oder Senkung sind anders. | Prüfe sie. Klicke am Maß auf **Passt so**, oder oben auf **Neue Maße passen so** für alle. |
+| **Rot**, gestrichelt | Das Maß hat seine Kante verloren: Die Kante gibt es nicht mehr, oder sie wurde geteilt. | Klicke auf das Maß, dann auf **Neu anhängen** und auf die neue Kante. Oder lösche das Maß. |
+| **Rot**, „Diese Ansicht zeigt die Stelle nicht mehr“ | Ein Schnitt zeigt die Stelle des Maßes nicht mehr (siehe Abschnitt 15.5.1). Das Maß fehlt in der Ausgabe. | Zeige die Stelle wieder, dann kommt das Maß zurück. Oder lösche es. |
+
+Oben steht zum Beispiel „Das Teil hat sich geändert · 2 Maße neu“. Zeigt nur eine Ansicht die Stelle eines Maßes nicht mehr, steht dort „1 Maß zeigt auf eine Stelle, die hier nicht zu sehen ist“. Der Hinweistext eines gelben Maßes nennt den alten Wert („vorher …“). HalfCube hängt ein verlorenes Maß nie von selbst an eine andere Kante, weil das falsch sein könnte.
+
+Löschst du eine Stelle, an der ein Teil steht (zum Beispiel eine von mehreren gleichen Komponenten), sind die Maße dort rot. Sie springen nicht auf eine andere Stelle.
+
+**Teil aus Datei:** Holst du einen neuen Stand (siehe Abschnitt 9.61), folgt die Zeichnung genauso. Umbenennen und zusätzliche Arbeitsschritte in der Datei stören die Maße nicht. Geänderte Zahlen sind gelb, verlorene Maße rot.
+
+**Ein Arbeitsschritt schlägt fehl:** Dann zeigt das Blatt das Teil ohne diesen Schritt. Auf dem Blatt steht „Unvollständig: fehlgeschlagene Schritte: …“, und HalfCube warnt vor dem Ausgeben noch einmal. Behebe zuerst den Fehler im Modell.
+
+Für die Zuschnittliste gilt dasselbe in Gelb und Rot (siehe Abschnitt 15.2.2).
+
+Kommen neue Ausschnitte oder Bohrungen dazu, haben sie noch kein Maß. Ein Hinweis sagt es dir. Wähle **Automatisch › Automatische Maße neu erzeugen**.
+
+## 15.11 Ausgeben und drucken
+
+Alles, was das Blatt verlässt, geht über ein einziges Fenster (Abbildung 277<!--abb:zeichnung-ausgeben-->).
+
+1. Klicke rechts in der Werkzeugleiste auf **Ausgeben**.
+2. Wähle links, was du brauchst.
+3. Sieh dir rechts die Vorschau an und lies die Hinweise.
+4. Klicke auf **Speichern…** oder auf **Drucken…**.
+
+| Wahl | Wofür |
+|---|---|
+| **PDF** | Zum Ansehen, Verschicken und Drucken |
+| **DXF, ganzes Blatt** | Mit Maßen, zum Weiterzeichnen in einem anderen CAD-Programm |
+| **DXF, nur Kontur** | Eine Ansicht in echter Größe, für Laser und Fräse |
+| **SVG** | Für Grafikprogramme und Webseiten |
+| **PNG** | Als Bild, zum Beispiel für eine Nachricht |
+| **Drucken** | Auf Papier |
+
+![Das Fenster „Ausgeben“](bilder/zeichnung-ausgeben.png)
+
+Bei **PDF** heißen die Knöpfe nach dem Speichern **Öffnen**, **Ordner zeigen** und **Fertig**. Ändert sich die Zeichnung, während das Fenster offen ist, rechnet HalfCube neu.
+
+Die PDF hat jede Seite in der Größe ihres Papiers, mit scharfen Linien bei jeder Vergrößerung.
+
+**So druckst du eine PDF maßstabsgetreu:**
+
+1. Öffne die PDF in deinem PDF-Programm und wähle **Drucken**.
+2. Stelle die Größe auf **Tatsächliche Größe** (100 %). Nicht „An Seite anpassen“.
+3. Miss nach dem Druck den Kontrollstrich. Er muss genau 50 mm lang sein. Dann stimmt der Maßstab.
+
+Der Strich steht unten links. Hat das Blatt **Felder am Rand**, steht er hochkant im linken Rand.
+
+> [!HINWEIS]
+> In der PDF stehen als Angaben zur Datei nur der Titel, der Name aus dem Schriftfeld und HalfCube. Sie enthält keine Pfade und kein Datum der Datei. Was im Schriftfeld steht, sieht jeder, der die PDF bekommt.
+
+### 15.11.1 Alle Blätter auf einmal
+
+Hat die Zeichnung mehrere Blätter, steht im Fenster der Haken **Alle … Blätter**. Bei **PDF** und **Drucken** ist er gesetzt, bei **DXF, ganzes Blatt**, **SVG** und **PNG** nicht. HalfCube rechnet ein Blatt nach dem anderen. In der Vorschau blätterst du mit **Vorherige Seite** und **Nächste Seite**.
+
+Eine PDF bleibt eine einzige Datei. Bei DXF, SVG und PNG entsteht je Blatt eine Datei:
+
+1. Wähle einmal einen Ordner. Die Dateien heißen nach dem Blatt, zum Beispiel „… Blatt 2“.
+2. Liegt eine Datei schon dort, fragt HalfCube. Klicke auf **Ersetzen**, wenn die alte weg darf.
+
+Mit **Stoppen** brichst du ab. Das Fenster sagt dann, wie viele Dateien schon gespeichert sind. Lässt sich eine Datei nicht speichern, wird sie mit Namen genannt.
+
+Ließ sich ein Blatt nicht berechnen, steht es mit Grund im Fenster und **fehlt in der Ausgabe**. Das gilt auch für ein Blatt, dessen Teil gelöscht oder ausgeblendet ist. Lies diese Hinweise vor dem Speichern.
+
+### 15.11.2 DXF, nur Kontur (für Laser oder Fräse)
+
+Ein abgeknickter Schnitt lässt sich nicht als Kontur speichern. Nimm eine andere Ansicht.
+
+**DXF** ist ein verbreitetes Dateiformat für Linien, das Laser und Fräsen lesen. Mit **DXF, nur Kontur** speicherst du immer **eine** Ansicht in echter Größe (Abbildung 278<!--abb:zeichnung-kontur-->).
+
+1. Zeige das Blatt mit der Ansicht. Klicke sie bei Bedarf an.
+2. Klicke auf **Ausgeben** und wähle **DXF, nur Kontur**.
+3. Wähle unter **Ansicht** die richtige.
+4. Lies Größe und Hinweise.
+5. Klicke auf **Speichern…**.
+
+![Eine Kontur ausgeben](bilder/zeichnung-kontur.png)
+
+- Die Zahlen sind **Millimeter** („Einheit: mm“). Das Format selbst kennt keine Einheit, stelle beim Einlesen mm ein.
+- In der Datei stehen **kein Rahmen, keine Maße**, keine Schraffur und keine Mittellinien.
+- **Verdeckte Linien mitschreiben** und **Weiche Kanten mitschreiben** sind erst aus. Schalte die weichen Kanten ein, wenn Löcher mit gerundetem Rand fehlen.
+- Eine gekürzte Ansicht wird **ungekürzt** ausgegeben. Eine Einzelheit wird am Kreis abgeschnitten.
+- Ellipsen und freie Kurven werden zu vielen kurzen geraden Stücken (Abweichung höchstens 0,01 mm).
+- Die Stückliste lässt sich so nicht speichern.
+
+> [!WARNUNG]
+> Prüfe jede Datei in deinem Maschinenprogramm, bevor du schneidest. Achte besonders auf Größe und offene Konturen.
+
+### 15.11.3 DXF, ganzes Blatt
+
+Die Füllung eines schattierten Schrägbilds ist nicht in der Datei.
+
+Diese Datei enthält das Blatt, wie es aussieht, zum Weiterzeichnen in einem anderen CAD-Programm.
+
+- Maße sind echte Maße. Jede Linienart liegt auf einem eigenen Layer (einer Ebene, die man ein- und ausblenden kann).
+- **Nur Linien und Text:** Maße und Schraffur werden zu einfachen Linien. Das hilft bei Programmen, die Maße weglassen.
+- Bilder, auch das Logo, stehen nicht in der Datei.
+
+### 15.11.4 SVG und PNG
+
+- **SVG** ist eine Zeichnung aus Linien, die bei jeder Größe scharf bleibt.
+- **PNG** ist ein Bild aus Punkten. Wähle die **Auflösung**: 150, 300 oder 600 dpi (Punkte je Zoll). Je höher, desto schärfer und größer. Eine zu große Wahl ist grau.
+
+### 15.11.5 Drucken
+
+1. Klicke auf **Ausgeben** und wähle **Drucken**.
+2. Ist das Blatt größer als dein Druckerpapier, wähle unter **Papier** **A4** oder **Letter** und dann unter **Seiten** eine Art:
+
+| Seiten | Was passiert |
+|---|---|
+| **Echte Größe** | Jedes Blatt geht auf Papier seiner eigenen Größe. Lass im Druckfenster 100 % stehen. |
+| **Verteilt** | Das Blatt wird in echter Größe auf mehrere Seiten verteilt, mit 10 mm zum Kleben. Die Seiten heißen zum Beispiel A1 und A2. Leere Seiten entfallen. |
+| **Verkleinert** | Das Blatt passt auf eine Seite. Der Maßstab stimmt dann nicht mehr. Das steht auch am Fuß der Seite. |
+
+3. Klicke auf **Drucken…**.
+4. Prüfe bei **Verteilt** den Strich unten auf jeder Seite. Er muss 100 mm lang sein.
+
+![Ein großes Blatt drucken](bilder/zeichnung-drucken.png)
+
+Klappt das Drucken nicht, klicke auf **Als PDF speichern und öffnen** und drucke die PDF.
+
+## 15.12 Projektion: Europa oder USA
+
+Wo die Draufsicht im Verhältnis zur Vorderansicht liegt, ist in verschiedenen Ländern unterschiedlich. Die **Projektion** legt das fest. Ein kleines Zeichen im Schriftfeld zeigt, welche gilt.
+
+| Wahl | Bedeutung |
+|---|---|
+| **Europa** (Voreinstellung) | Methode 1: Die Draufsicht liegt unter der Vorderansicht. |
+| **USA** | Methode 3: Die Draufsicht liegt über der Vorderansicht. |
+
+**So änderst du sie** (Abbildung 280<!--abb:zeichnung-projektion-->):
+
+1. Öffne im Browser **Dokumenteinstellungen**.
+2. Wähle in der Zeile **Projektion** den Eintrag **Europa** oder **USA**.
+
+Die Wahl gilt für alle Zeichnungen des Dokuments und wird in der Projektdatei gespeichert. Mit Rückgängig holst du die alte zurück.
+
+![Die Projektion in den Dokumenteinstellungen](bilder/zeichnung-projektion.png)
+
+## 15.13 Hinweise und Fehlermeldungen
+
+Stimmt etwas am Blatt nicht ganz, steht oben „1 Hinweis“ oder „2 Hinweise“. Klicke darauf, um die Liste zu lesen.
+
+| Hinweis | Was du tust |
+|---|---|
+| Ein Ausschnitt hat keine Angabe, wie tief er ist | Schreibe die Tiefe als Notiz auf das Blatt. |
+| Eine Toleranz oder Passung passt nicht zum Maß, oder das Runden täuscht | Klicke auf das Maß und prüfe die Toleranz (siehe Abschnitt 15.7.1). |
+| Ein Lochtext oder ein Gewinde passt nicht sicher zum Teil | Vergleiche den Text mit dem Teil (siehe Abschnitt 15.7.2). |
+| Für die Masse fehlt ein Material oder Volumen | Weise das Material zu (siehe Kapitel 14). |
+| Ein Halbschnitt ist nicht symmetrisch | Nimm einen ganzen Schnitt, wenn die Hälften verschieden sind. |
+| Ein Ausbruch trifft nichts, überlappt oder hat keine Tiefe | Umfahre ihn neu oder ändere die Tiefe. |
+| Eine schräge Fläche oder eine Mittellinie hat ihre Stelle verloren | Lösche sie und setze sie neu. |
+| Ein Zeichen wird nicht gedruckt | Klicke darauf und hänge es neu an, oder setze das fehlende Maß (siehe Abschnitt 15.8.3). |
+| Fehlgeschlagene Schritte | Behebe den Fehler im Modell. |
+| Maße liegen übereinander | Wähle ein größeres Papier oder einen kleineren Maßstab, oder ziehe die Maße auseinander. |
+| Nicht alles passt auf das Blatt | Wähle ein größeres Papier oder einen kleineren Maßstab. |
+| Netze aus STL oder 3MF fehlen | Netzkörper haben keine genauen Kanten und werden nicht gezeichnet. |
+| Kurze Linienstücke können falsch sein oder fehlen | Vergleiche diese Stellen mit dem Teil. |
+| Das Rechnen dauerte zu lange oder es sind zu viele Flächen | Zeichne nur eine Komponente, oder blende Körper aus und lege eine neue Zeichnung an. |
+| Ein Teil fehlt im Schnitt, weil sich seine Form an der Linie nicht schneiden ließ | Verschiebe die Schnittlinie ein kleines Stück. |
+| Eine Schnittfläche konnte nicht schraffiert werden | Prüfe diese Stelle, oder verschiebe die Linie. Ein Blatt fasst nur eine bestimmte Menge an Schraffur: Bei sehr vielen Flächen zeichne nur eine Komponente. |
+| Die Ansicht, aus der ein Schnitt oder eine Einzelheit stammt, ist nicht auf dem Blatt | Setze den Haken dieser Ansicht im Menü **Ansicht**. |
+| Ein Teil hat kein eigenes Blatt | Klicke auf **Blatt anlegen** (siehe Abschnitt 15.2.2). |
+| Für einen Buchstaben ist kein freier Platz | Verschiebe die Ansicht oder ändere den Buchstaben. |
+| Die Stelle, an der Linie oder Kreis hing, gibt es nicht mehr | Prüfe den Schnitt oder die Einzelheit. |
+| Im weggelassenen Stück einer gekürzten Ansicht liegt etwas | Zeige die Ansicht wieder ganz. |
+| Kein Platz für eine Nummer, oder ein Teil ist in keiner Ansicht zu sehen | Ziehe andere Nummern weg, nimm ein größeres Papier, oder lass das Teil ohne Nummer. |
+| Nummern liegen übereinander oder außerhalb des Blatts | Ziehe sie an freie Stellen. |
+
+Eine Fehlermeldung hat einen Knopf **Kopieren** und einen Code, der mit `HC-DRAWING-` beginnt (siehe Abschnitt 21.6 zum Melden). Während HalfCube rechnet, zeigt eine Karte den Fortschritt. Mit **Abbrechen** stoppst du.
+
+Lässt sich das Blatt selbst nicht darstellen, erscheint an seiner Stelle eine Karte mit dem Code `HC-DRAWING-INTERNAL`. Das übrige Programm läuft weiter, und deine Arbeit bleibt erhalten. Klicke auf **Erneut versuchen** oder auf **Zurück zur Konstruktion**.
+
+## 15.14 Zeichnungen im Browser
+
+Im Browser steht der Knoten **Zeichnungen** mit der Anzahl.
+
+- Ein Klick auf eine Zeichnung öffnet sie.
+- Das **Plus** am Knoten legt eine neue Zeichnung des aktiven Teils an.
+- **F2** benennt um, **Entf** löscht. Vor dem Löschen fragt HalfCube.
+- Mit der rechten Maustaste: **Öffnen**, **Umbenennen**, **Logo ändern…**, **Löschen**.
+- Unter jeder Zeichnung stehen ihre Ansichten. Das **Auge** blendet eine Ansicht aus oder ein (Taste V). Entf auf einer Ansicht entfernt sie vom Blatt, bei Maßen fragt HalfCube zuerst.
+
+Jede Änderung am Blatt ist ein Schritt für Rückgängig. Zeichnungen sind Teil der Projektdatei (siehe Kapitel 20). Wenn du Teile aus einer anderen Datei einfügst, kommen ihre Zeichnungen nicht mit.
+
+## 15.15 Was die Zeichnung noch nicht kann
+
+- Nicht jedes Teil wird vollständig automatisch bemaßt. Prüfe das Blatt, bevor du es weitergibst.
+- Schnitte und Einzelheiten bekommen keine automatischen Maße und keine Mittellinien. Mittellinien kannst du selbst setzen.
+- Verdeckte Teile bekommen keine Nummer am Bild. Nummern stehen nur an gewöhnlichen Ansichten und am Schrägbild.
+- Spiegelbildliche Teile gelten als verschiedene Teile. Auch gleiche Formen, die verschieden aufgebaut sind, können getrennt stehen.
+- Welche Teile nicht geschnitten werden, wählst nur du. HalfCube erkennt keine Schrauben oder Dübel.
+- Die Dicke mit einem Klick geht nur auf einer ebenen Fläche, die flach von vorn zu sehen ist.
+- Von Hand Gezeichnetes folgt dem Teil nicht. Einen Pfeil gibt es nicht als Form.
+- Ein Schnitt hat höchstens einen Knick, und ein gerader Schnitt lässt sich nicht nachträglich abknicken. Kein Maß geht über den Knick.
+- Am abgeknickten Schnitt gehen Halbschnitt, Stufe, Kürzen, Einzelheit und Lochtabelle nicht. Eigene Mittellinien gehen nur vor dem Knick.
+- Schattieren geht nur bei Schrägbild und Explosion. Durchsichtige Teile werden deckend gezeichnet, nur die Grundfarbe zählt, und in DXF fehlt die Füllung.
+- Es gibt nur eine Vorlage. Sie gilt nicht für Blätter, die du einer vorhandenen Zeichnung hinzufügst.
+- **DXF, nur Kontur** speichert eine Ansicht ohne Rahmen und Maße. Bilder fehlen in jeder DXF-Datei.
+- Bei frei geformten Flächen können kurze Linienstücke falsch sein oder fehlen.
+- Sehr große oder verwinkelte Modelle brauchen lange. Pro Ansicht rechnet HalfCube höchstens 60 Sekunden und hört dann mit einer Meldung auf.
+- Netzkörper (STL, 3MF, OBJ) werden nicht gezeichnet und nicht geschnitten.
+- Körper, die beim Anlegen ausgeblendet waren, fehlen auf diesem Blatt dauerhaft. Blende sie ein und lege eine neue Zeichnung an.
+- Ein Dokument fasst höchstens 100 Zeichnungen, eine Zeichnung höchstens 200 Blätter. Ein Blatt fasst höchstens 12 Ansichten, 1000 Maße und 20 Notizen.
+- Zeichnungen gibt es nur im Programm, nicht in der Demo im Browser.
+
+# 16 Einstellungen
 
 In den **Einstellungen** passt du HalfCube an dich und an deinen Rechner an: Farben, Sprache, Bedienung der 3D-Ansicht, Aussehen der Skizze, Grafikqualität und Updates. Alle diese Einstellungen stehen nur hier. Im Arbeitsbereich gibt es keine Einstellungen, dort arbeitest du nur.
 
 Dieses Kapitel geht das Fenster Reiter für Reiter durch. Zu jeder Einstellung steht, was sie macht, welche Möglichkeiten es gibt, wie sie vorbelegt ist (die **Voreinstellung**) und wann sie wirkt.
 
-## 15.1 Die Einstellungen öffnen und wie sie gelten
+## 16.1 Die Einstellungen öffnen und wie sie gelten
 
 **So öffnest du die Einstellungen:**
 
@@ -8866,18 +10426,20 @@ Der Reiter **Darstellung** hat zwei Seiten, **Farbthema** und **Linien**, die du
 
 Solange das Fenster offen ist, kannst du das Hauptfenster dahinter nicht bedienen.
 
-Das Fenster hat acht Reiter:
+Das Fenster hat zehn Reiter:
 
 | Reiter | Wofür er da ist | Abschnitt |
 |---|---|---|
-| **Darstellung** | Zwei Seiten: **Farbthema** (Farbthema, hell oder dunkel, Sprache, Zeitleiste, Beschriftung der Achsen, Anordnung der Bereiche) und **Linien** (Farbe, Stärke und Strichart jeder Linienart) | 15.2 bis 15.8 |
-| **3D-Ansicht** | Startwerte für Darstellung der Körper, Projektion und Raster | 15.9 |
-| **Grafik** | Qualitätsstufe, Licht und Schatten, Glättung, Darstellungsgenauigkeit | Kapitel 16 |
-| **Navigation** | Eingabegerät, Maustasten, Drehpunkt, Art des Drehens, Zoomrichtung | 15.10 |
-| **Skizze** | Hervorhebung geschlossener Flächen, Farbe, Eingabefelder | 15.11 |
-| **Tastatur** | Welche Taste welchen Befehl startet, Vorlage „HalfCube“ oder „Fusion-ähnlich“ | 15.13 |
+| **Darstellung** | Zwei Seiten: **Farbthema** (Farbthema, hell oder dunkel, Sprache, Zeitleiste, Beschriftung der Achsen, Anordnung der Bereiche) und **Linien** (Farbe, Stärke und Strichart jeder Linienart) | 16.2 bis 16.8 |
+| **3D-Ansicht** | Startwerte für Darstellung der Körper, Projektion und Raster | 16.9 |
+| **Grafik** | Qualitätsstufe, Licht und Schatten, Glättung, Darstellungsgenauigkeit | Kapitel 17 |
+| **Navigation** | Eingabegerät, Maustasten, Drehpunkt, Art des Drehens, Zoomrichtung | 16.10 |
+| **Skizze** | Hervorhebung geschlossener Flächen, Farbe, Eingabefelder | 16.11 |
+| **Zeichnungen** | Name, Logo und Toleranz für das Schriftfeld neuer Zeichnungen | 16.15 |
+| **Tastatur** | Welche Taste welchen Befehl startet, Vorlage „HalfCube“ oder „Fusion-ähnlich“ | 16.13 |
 | **Drucken** | Slicer, Netzqualität und Zwischenspeicher für **3D drucken** | Abschnitt 14.10 |
-| **Updates** | Wie oft HalfCube nach Updates sucht, Kanal und Version | Abschnitt 18.4 |
+| **Hilfe** | Karten und Clips an den Werkzeugen, Einführung neu starten | 16.14 |
+| **Updates** | Wie oft HalfCube nach Updates sucht, Kanal und Version | Abschnitt 19.4 |
 
 **Wann eine Einstellung wirkt:**
 
@@ -8886,11 +10448,11 @@ Das Fenster hat acht Reiter:
 - Eine Ausnahme sind die **Startwerte**. Sie legen fest, womit ein neues Fenster beginnt, zum Beispiel beim nächsten Start von HalfCube. Das Fenster, das du gerade offen hast, ändern sie nicht. Das Fenster schaltest du mit der Ansichtsleiste unten in der Ansicht um (siehe Abschnitt 10.3). Startwerte gibt es auf den Reitern „3D-Ansicht“ und „Navigation“. Bei jeder Einstellung dieses Kapitels steht, ob sie sofort wirkt oder ein Startwert ist.
 
 > [!HINWEIS]
-> Die Einstellungen gehören zu deinem HalfCube auf diesem Rechner. Sie stehen nicht in deinen Dokumenten. Eine Projektdatei, die du weitergibst, trägt sie nicht mit. Zum Dokument gehören nur die Längeneinheit (siehe Abschnitt 19.4) und die Masseneinheit (siehe Abschnitt 14.6).
+> Die Einstellungen gehören zu deinem HalfCube auf diesem Rechner. Sie stehen nicht in deinen Dokumenten. Eine Projektdatei, die du weitergibst, trägt sie nicht mit. Zum Dokument gehören nur die Längeneinheit (siehe Abschnitt 20.4) und die Masseneinheit (siehe Abschnitt 14.6).
 >
-> HalfCube speichert die Einstellungen in der Datei `settings.sqlite` im Datenordner `%APPDATA%\HalfCube`. Sie bleiben bei Updates erhalten und auch beim Deinstallieren, solange du dort das Kästchen **Einstellungen auch entfernen** nicht ankreuzt (siehe Abschnitt 17.4). Installierst du HalfCube neu, sind sie dann wieder da (siehe Abschnitt 19.9).
+> HalfCube speichert die Einstellungen in der Datei `settings.sqlite` im Datenordner `%APPDATA%\HalfCube`. Sie bleiben bei Updates erhalten und auch beim Deinstallieren, solange du dort das Kästchen **Einstellungen auch entfernen** nicht ankreuzt (siehe Abschnitt 18.4). Installierst du HalfCube neu, sind sie dann wieder da (siehe Abschnitt 20.9).
 
-## 15.2 Darstellung: Farbthema
+## 16.2 Darstellung: Farbthema
 
 Ein **Farbthema** legt die Farben des ganzen Programms fest: Oberfläche, Ansicht, Skizze und Linien. Das Layout und die Schrift bleiben bei jedem Thema gleich.
 
@@ -8900,11 +10462,11 @@ Ein **Farbthema** legt die Farben des ganzen Programms fest: Oberfläche, Ansich
 2. Klicke in der Zeile **Farbthema** auf einen Namen in der Liste.
 3. Das ganze Programm wechselt sofort die Farben.
 
-Abbildung 236<!--abb:einstellungen-darstellung--> zeigt den Reiter mit der Liste der Farbthemen.
+Abbildung 281<!--abb:einstellungen-darstellung--> zeigt den Reiter mit der Liste der Farbthemen.
 
 ![Einstellungen, Reiter „Darstellung“: Das Farbthema wählen](bilder/einstellungen-darstellung.png)
 
-Vor jedem Namen stehen drei kleine Farbfelder. Sie zeigen, wie das Thema aussieht: Hintergrund, Hauptfarbe und eine Akzentfarbe. Die Felder passen sich an, ob du gerade hell oder dunkel gewählt hast (siehe Abschnitt 15.3).
+Vor jedem Namen stehen drei kleine Farbfelder. Sie zeigen, wie das Thema aussieht: Hintergrund, Hauptfarbe und eine Akzentfarbe. Die Felder passen sich an, ob du gerade hell oder dunkel gewählt hast (siehe Abschnitt 16.3).
 
 - **Wahl:** Präzision, Skizze → Körper, Graphit, Blaupause, Hoher Kontrast, Farbsicher, Dämmerung.
 - **Voreinstellung:** Präzision.
@@ -8915,7 +10477,7 @@ Jedes Thema gibt es in einer hellen und einer dunklen Fassung.
 > [!TIPP]
 > **Hoher Kontrast** ist für besonders gute Lesbarkeit gedacht, **Farbsicher** für Menschen, die manche Farben schlecht unterscheiden. Probiere sie aus: Du siehst die Wirkung sofort und kannst jederzeit zurückwechseln.
 
-## 15.3 Darstellung: Hell oder dunkel
+## 16.3 Darstellung: Hell oder dunkel
 
 Hier wählst du, ob HalfCube mit hellem oder dunklem Hintergrund arbeitet. Die Wahl gilt für das gewählte Farbthema.
 
@@ -8928,7 +10490,7 @@ Hier wählst du, ob HalfCube mit hellem oder dunklem Hintergrund arbeitet. Die W
 - **Voreinstellung:** Beim ersten Start gilt die Wahl, die du im Installationsprogramm getroffen hast. Hat das Setup keine Wahl hinterlassen, gilt die Einstellung deines Systems (heller oder dunkler Modus von Windows).
 - **Wirkung:** gilt sofort.
 
-## 15.4 Darstellung: Sprache
+## 16.4 Darstellung: Sprache
 
 HalfCube gibt es auf Deutsch, Englisch, Spanisch, Französisch, Italienisch und Russisch. Die Sprache gilt für alle Texte im Programm.
 
@@ -8941,7 +10503,7 @@ HalfCube gibt es auf Deutsch, Englisch, Spanisch, Französisch, Italienisch und 
 - **Voreinstellung:** Beim ersten Start gilt die Sprache aus dem Installationsprogramm. Sonst gilt die erste Sprache deines Systems, wenn HalfCube sie anbietet. Bietet HalfCube sie nicht an, gilt Englisch.
 - **Wirkung:** gilt sofort. Du musst HalfCube nicht neu starten.
 
-Jede Sprache steht in der Liste unter ihrem eigenen Namen, zum Beispiel „Español“ und „Русский“. Abbildung 237<!--abb:einstellungen-sprache--> zeigt die Zeile mit allen sechs Sprachen.
+Jede Sprache steht in der Liste unter ihrem eigenen Namen, zum Beispiel „Español“ und „Русский“. Abbildung 282<!--abb:einstellungen-sprache--> zeigt die Zeile mit allen sechs Sprachen.
 
 ![Die Zeile „Sprache“ mit den sechs Sprachen](bilder/einstellungen-sprache.png)
 
@@ -8971,7 +10533,7 @@ Alles wächst gemeinsam: Text, Symbole, Knöpfe, Abstände, Dialoge, Menüs, Hin
 > [!HINWEIS]
 > Die Tasten **Strg + Plus**, **Strg + Minus** und **Strg + Mausrad** ändern die Größe nicht. Der Fensterrahmen mit den Knöpfen oben rechts wird von Windows gezeichnet und folgt nur der Skalierung von Windows. Alles darunter, auch die Titelzeile von HalfCube, folgt dieser Einstellung.
 
-## 15.5 Darstellung: Zeitleiste
+## 16.5 Darstellung: Zeitleiste
 
 Die **Zeitleiste** zeigt unten im Fenster die Schritte deines Modells (siehe Abschnitt 9.10). Hier legst du fest, ob die Schritte nur ein Symbol tragen oder auch ihren Namen und ob gruppierte Schritte als Streifen erscheinen.
 
@@ -9008,7 +10570,7 @@ Bei **Aus** stehen alle Schritte einzeln in einer Reihe, auch die gruppierten. B
 
 Das Band ist der Hintergrund der aktiven Komponente im Browser (siehe Abschnitt 9.52). **In ihrer Farbe** tönt es leicht in der Farbe der Komponente. **Einheitlich** zeigt für jede Komponente denselben Hintergrund. Die Linie links hat immer die Farbe der Komponente.
 
-## 15.6 Darstellung: Beschriftung der Achsen
+## 16.6 Darstellung: Beschriftung der Achsen
 
 Die **Achsen** sind die drei Richtungen X, Y und Z, nach denen sich HalfCube im Raum richtet. Zwei Stellen beschriften sie: der **Achsen-Navigator** in der Ansicht (siehe Abschnitt 10.5) und die **Ursprungsachsen**, die vom Ursprung ausgehen (siehe Abschnitt 10.11). Diese Einstellung gilt für beide.
 
@@ -9030,7 +10592,7 @@ Was du bei jeder Wahl siehst:
 
 In der englischen Fassung heißen die Ansichtsbuchstaben T (Top), Bk (Back) und R (Right), die Richtungswörter Right, Back und Top.
 
-## 15.7 Darstellung: Anordnung der Bereiche
+## 16.7 Darstellung: Anordnung der Bereiche
 
 Wo der Browser und die Skizzen-Palette stehen, legst du im Fenster selbst fest, indem du sie verschiebst (siehe Abschnitt 3.8). In den Einstellungen setzt du diese Anordnung nur zurück.
 
@@ -9044,7 +10606,7 @@ Danach steht der Browser wieder links in seiner Breite von Anfang, und die Skizz
 - **Voreinstellung:** Browser links, Skizzen-Palette unter dem Achsen-Navigator.
 - **Wirkung:** gilt sofort.
 
-## 15.8 Darstellung: Linien
+## 16.8 Darstellung: Linien
 
 Auf der Seite **Linien** stellst du jede Linienart der 3D-Ansicht und der Skizze selbst ein: ihre **Farbe**, ihre **Stärke** und, wo das erlaubt ist, ihre **Strichart**. Was du einstellst, gilt für das Farbthema, das gerade gewählt ist, und für **Hell** und **Dunkel** getrennt. Die anderen Farbthemen behalten ihre Werte.
 
@@ -9053,13 +10615,13 @@ Auf der Seite **Linien** stellst du jede Linienart der 3D-Ansicht und der Skizze
 1. Öffne die Einstellungen, Reiter **Darstellung**.
 2. Unter der Reiterzeile stehen zwei Unterreiter: **Farbthema** und **Linien**. Klicke auf **Linien**.
 
-Abbildung 238<!--abb:einstellungen-linien--> zeigt die Seite mit der gewählten Linienart „Körperkanten“.
+Abbildung 283<!--abb:einstellungen-linien--> zeigt die Seite mit der gewählten Linienart „Körperkanten“.
 
 ![Einstellungen, Reiter „Darstellung“, Seite „Linien“: links die Liste der Linienarten, rechts die gewählte Linienart mit Vorschau, Hell und Dunkel, Farbe und Linie](bilder/einstellungen-linien.png)
 
 **Was auf der Seite steht:**
 
-- **Oben** steht, was du bearbeitest, zum Beispiel „Du bearbeitest Präzision · Hell“. Daneben wählst du, ob du die Werte für **Hell** oder **Dunkel** bearbeitest. Das Programmfenster selbst bleibt dabei so, wie du es in Abschnitt 15.3 gewählt hast. Rechts steht, ob alle Linienarten genug Kontrast haben, und der Knopf **Alle zurücksetzen**.
+- **Oben** steht, was du bearbeitest, zum Beispiel „Du bearbeitest Präzision · Hell“. Daneben wählst du, ob du die Werte für **Hell** oder **Dunkel** bearbeitest. Das Programmfenster selbst bleibt dabei so, wie du es in Abschnitt 16.3 gewählt hast. Rechts steht, ob alle Linienarten genug Kontrast haben, und der Knopf **Alle zurücksetzen**.
 - **Links** steht die Liste der Linienarten in fünf Gruppen. Vor jedem Namen zeigt ein kleines Feld die Farbe. Hast du eine Linienart geändert, steht dahinter **angepasst**. Hat sie zu wenig Kontrast, steht dahinter ein Warnzeichen. Mit den Pfeiltasten nach oben und unten gehst du durch die Liste.
 - **Rechts** steht alles zur gewählten Linienart: eine kleine Beispielszene und eine Beispielskizze, in denen die gewählte Linienart kräftig und alle anderen blass gezeichnet sind, die Werte für **Hell** und **Dunkel** nebeneinander, die Farbe, die Linie und ein Hinweis zum Kontrast.
 
@@ -9107,12 +10669,12 @@ Eine Linie braucht mindestens einen Kontrast von **3 : 1** zum Hintergrund der A
 - **Wirkung:** gilt sofort.
 
 > [!HINWEIS]
-> Eine eigene Farbe für **Skizzenlinie, vollständig bestimmt** gilt für beide Wahlen der Einstellung **Farbe für vollständig bestimmt** (siehe Abschnitt 15.11), für Grün und für Blau. Das Band oder die Fläche einer geschlossenen Fläche nimmt die Farbe ihrer Skizzenlinie.
+> Eine eigene Farbe für **Skizzenlinie, vollständig bestimmt** gilt für beide Wahlen der Einstellung **Farbe für vollständig bestimmt** (siehe Abschnitt 16.11), für Grün und für Blau. Das Band oder die Fläche einer geschlossenen Fläche nimmt die Farbe ihrer Skizzenlinie.
 
 > [!TIPP]
 > In der Befehlssuche (siehe Abschnitt 10.13) findest du jede Linienart über ihren Namen und über Wörter wie „Linie“, „Kante“ oder „Raster“. Ein Klick öffnet diese Seite mit der Linienart.
 
-## 15.9 Reiter „3D-Ansicht“ (Darstellung der Körper, Projektion, Raster)
+## 16.9 Reiter „3D-Ansicht“ (Darstellung der Körper, Projektion, Raster)
 
 Auf diesem Reiter stellst du ein, wie die 3D-Ansicht **beginnt**. Die ersten drei Einstellungen sind **Startwerte**: Sie gelten für neue Fenster und für den nächsten Start. Die vierte, **Messen: Darstellung**, gilt sofort. Das Fenster, das du gerade offen hast, ändern sie nicht. Das schaltest du mit der Ansichtsleiste unten in der Ansicht um (siehe Abschnitte 10.7 bis 10.10). Unter den Einstellungen erinnert dich ein Hinweis daran.
 
@@ -9159,13 +10721,13 @@ Hier legst du fest, wie das Werkzeug **Messen** sein Ergebnis in der 3D-Ansicht 
 - **Voreinstellung:** Maßband.
 - **Wirkung:** Gilt sofort.
 
-Abbildung 239<!--abb:einstellungen-3d-ansicht--> zeigt den Reiter, bis zu seiner letzten Zeile gescrollt. Die Zeile **Messen: Darstellung** ist orange umrahmt.
+Abbildung 284<!--abb:einstellungen-3d-ansicht--> zeigt den Reiter, bis zu seiner letzten Zeile gescrollt. Die Zeile **Messen: Darstellung** ist orange umrahmt.
 
 ![Einstellungen, Reiter „3D-Ansicht“, bis zur Zeile „Messen: Darstellung“ gescrollt, mit ihren drei Möglichkeiten](bilder/einstellungen-3d-ansicht.png)
 
-## 15.10 Reiter „Navigation“ (Eingabegerät, Maustasten, Drehpunkt, Art des Drehens, Zoomrichtung)
+## 16.10 Reiter „Navigation“ (Eingabegerät, Maustasten, Drehpunkt, Art des Drehens, Zoomrichtung)
 
-**Navigieren** heißt, die Ansicht zu bewegen: drehen, verschieben und zoomen. Auf diesem Reiter stellst du ein, wie das mit deinem Gerät geht. Abbildung 240<!--abb:einstellungen-navigation--> zeigt den Reiter.
+**Navigieren** heißt, die Ansicht zu bewegen: drehen, verschieben und zoomen. Auf diesem Reiter stellst du ein, wie das mit deinem Gerät geht. Abbildung 285<!--abb:einstellungen-navigation--> zeigt den Reiter.
 
 ![Einstellungen, Reiter „Navigation“](bilder/einstellungen-navigation.png)
 
@@ -9252,7 +10814,7 @@ Hier wählst du, wie sich die Ansicht beim Drehen verhält. Das Menü am Pfeil n
 
 Unter den Einstellungen steht der Hinweis: „Eingabegerät, Maustasten und Drehpunkt gelten sofort. Die Art des Drehens gilt für neue Fenster; die Ansichtsleiste schaltet nur das offene Fenster um.“
 
-## 15.11 Reiter „Skizze“ (Flächen hervorheben, Farbe, Eingabefelder, Abhängigkeiten)
+## 16.11 Reiter „Skizze“ (Flächen hervorheben, Farbe, Eingabefelder, Abhängigkeiten)
 
 Diese vier Einstellungen ändern, wie Skizzen aussehen, wie du Werte in der Skizze eingibst und ob HalfCube beim Beenden Abhängigkeiten setzt. Sie wirken, sobald eine Skizze offen ist, und gelten **sofort**.
 
@@ -9293,7 +10855,7 @@ Wenn du beim Zeichnen oder Bemaßen einen Wert tippst, erscheint er in einem Fel
 
 **Beim Beenden Abhängigkeiten automatisch setzen**
 
-Ist diese Einstellung an, führt HalfCube beim Beenden jeder Skizze den Befehl **Abhängigkeiten automatisch setzen** aus (siehe Abschnitt 5.5 und Abbildung 241<!--abb:skizze-abhaengigkeit-automatisch-einstellung-->). Die Zeile ist dort orange umrandet.
+Ist diese Einstellung an, führt HalfCube beim Beenden jeder Skizze den Befehl **Abhängigkeiten automatisch setzen** aus (siehe Abschnitt 5.5 und Abbildung 286<!--abb:skizze-abhaengigkeit-automatisch-einstellung-->). Die Zeile ist dort orange umrandet.
 
 1. Klicke in der Zeile **Beim Beenden Abhängigkeiten automatisch setzen** auf den Schalter. Er zeigt **Aus** oder **Ein**.
 
@@ -9306,19 +10868,19 @@ Ist diese Einstellung an, führt HalfCube beim Beenden jeder Skizze den Befehl *
 
 Unter den Einstellungen steht der Hinweis: „Gilt für das Skizzieren, sobald eine Skizze offen ist.“
 
-## 15.12 Die Reiter „Grafik“ und „Updates“
+## 16.12 Die Reiter „Grafik“ und „Updates“
 
 Zwei Reiter haben ein eigenes Kapitel:
 
-- Der Reiter **Grafik** bestimmt, wie schön und wie schnell die 3D-Ansicht gezeichnet wird. Er steht in Kapitel 16.
-- Der Reiter **Updates** bestimmt, wie oft HalfCube nach neuen Versionen sucht. Er steht in Abschnitt 18.4.
-- Auf dem Reiter **Grafik** steht auch die Zeile **Gemerkte Berechnungen**. Sie zeigt, wie viel Platz sich HalfCube für schnelleres Öffnen merkt, und löscht es mit **Leeren**. Sie steht in Abschnitt 16.6.
+- Der Reiter **Grafik** bestimmt, wie schön und wie schnell die 3D-Ansicht gezeichnet wird. Er steht in Kapitel 17.
+- Der Reiter **Updates** bestimmt, wie oft HalfCube nach neuen Versionen sucht. Er steht in Abschnitt 19.4.
+- Auf dem Reiter **Grafik** steht auch die Zeile **Gemerkte Berechnungen**. Sie zeigt, wie viel Platz sich HalfCube für schnelleres Öffnen merkt, und löscht es mit **Leeren**. Sie steht in Abschnitt 17.6.
 
-## 15.13 Reiter „Tastatur“ (Tasten für Befehle, Vorlage)
+## 16.13 Reiter „Tastatur“ (Tasten für Befehle, Vorlage)
 
 Auf diesem Reiter legst du fest, welche Taste welchen Befehl startet. Jeder Befehl der Werkzeugleiste kann eine eigene Taste bekommen, im Reiter **Körper** wie in der Skizze, dazu die Tasten der Auswahl und der Befehlssuche. Für die Animation gibt es die Gruppe **Animation** mit **Abspielen oder anhalten** (Taste P). Eine Änderung gilt **sofort** und wird gespeichert, auch über einen Neustart hinweg.
 
-Abbildung 242<!--abb:einstellungen-tastatur--> zeigt den Reiter mit der Vorlage **Fusion-ähnlich**. Unter **Bohrung** steht die Frage, die erscheint, wenn die gewünschte Taste schon einem anderen Befehl gehört.
+Abbildung 287<!--abb:einstellungen-tastatur--> zeigt den Reiter mit der Vorlage **Fusion-ähnlich**. Unter **Bohrung** steht die Frage, die erscheint, wenn die gewünschte Taste schon einem anderen Befehl gehört.
 
 ![Der Reiter „Tastatur“ mit der Vorlage „Fusion-ähnlich“ und der Frage bei einer belegten Taste](bilder/einstellungen-tastatur.png)
 
@@ -9326,7 +10888,7 @@ Abbildung 242<!--abb:einstellungen-tastatur--> zeigt den Reiter mit der Vorlage 
 
 Oben wählst du eine von zwei Vorlagen:
 
-- **HalfCube** (Voreinstellung): zum Beispiel E für **Extrudieren**, S für die Befehlssuche und in einer offenen Skizze die Buchstaben L, R, C, D, A, P, B, T, O, M, F und J für die meistgenutzten Zeichen- und Änderungswerkzeuge (die Liste steht in Abschnitt 22.1). Alle anderen Befehle haben keine Taste; du kannst sie hier selbst belegen.
+- **HalfCube** (Voreinstellung): zum Beispiel E für **Extrudieren**, S für die Befehlssuche und in einer offenen Skizze die Buchstaben L, R, C, D, A, P, B, T, O, M, F und J für die meistgenutzten Zeichen- und Änderungswerkzeuge (die Liste steht in Abschnitt 23.1). Alle anderen Befehle haben keine Taste; du kannst sie hier selbst belegen.
 - **Fusion-ähnlich:** dieselben Tasten und zusätzlich Tasten, wie sie Nutzer von Autodesk Fusion kennen, für die Befehle, die HalfCube hat:
 
 | Taste | Befehl | Wo |
@@ -9380,7 +10942,7 @@ Am Ende der Liste stehen mit einem Schloss die Tasten, die du nicht umbelegen ka
 - die Ziffern **0 bis 9** und **Strg + Ziffer** (gespeicherte Ansichten, siehe Abschnitt 11.2),
 - **Strg + N, O, S, Umschalt + S, Z, Y, C, V** (Datei, Rückgängig, Kopieren und Einfügen),
 - **Esc**, **Enter**, **Tab**, **Entf**, **Rücktaste**, **F2** und **F1** (das Handbuch, siehe Abschnitt 3.9),
-- eine Taste, die du für die Maus hältst (siehe Abschnitt 15.10),
+- eine Taste, die du für die Maus hältst (siehe Abschnitt 16.10),
 - jede Taste mit **Alt**, weil Alt zur Maus gehört und **Alt Gr** gehalten die Durchsicht zeigt (siehe Abschnitt 10.8).
 
 Die Ziffern und die Strg-Kürzel bleiben fest.
@@ -9393,7 +10955,7 @@ Die Ziffern und die Strg-Kürzel bleiben fest.
 - **Voreinstellung:** Vorlage **HalfCube**, keine eigenen Änderungen.
 - **Wirkung:** gilt sofort, in den Hinweisen an den Knöpfen, im Ringmenü und in der Befehlssuche steht gleich die neue Taste.
 
-## 15.14 Reiter „Hilfe“ (Karten und Clips an den Werkzeugen)
+## 16.14 Reiter „Hilfe“ (Karten und Clips an den Werkzeugen)
 
 Der Reiter **Hilfe** steuert die kleine Hilfe an den Werkzeugen der Werkzeugleiste und startet die Einführung und die Hinweise neu (siehe Abschnitt 3.9). Eine Änderung gilt **sofort** und wird gespeichert.
 
@@ -9406,11 +10968,27 @@ Der Reiter **Hilfe** steuert die kleine Hilfe an den Werkzeugen der Werkzeugleis
 - **Voreinstellung:** Karten und Clips eingeschaltet.
 - **Wirkung:** gilt sofort. Das Handbuch neben der Ansicht (Taste F1) hängt von den Karten und Clips nicht ab. **Neu starten** ist keine Einstellung zum Ein- und Ausschalten, sondern löscht nur, was du schon gesehen hast.
 
-# 16 Grafikqualität
+## 16.15 Reiter „Zeichnungen“ (Name, Logo, Toleranz, Vorlage)
+
+Hier legst du fest, was in jeder **neuen** Zeichnung im Schriftfeld steht (siehe Abschnitt 15.9). Zeichnungen, die es schon gibt, bleiben, wie sie sind (Abbildung 288<!--abb:zeichnung-einstellungen-->).
+
+![Der Reiter „Zeichnungen“ in den Einstellungen](bilder/zeichnung-einstellungen.png)
+
+| Einstellung | Was sie tut |
+|---|---|
+| **Dein Name** | Steht unter „Gezeichnet“. Er bleibt auf diesem Computer. Erst eine neue Zeichnung schreibt ihn ins Projekt, und wer die Datei bekommt, sieht ihn. |
+| **Dein Logo** | Ein PNG- oder JPEG-Bild links neben dem Titel. **Bild wählen…** nimmt eine Datei, **Entfernen** nimmt das Logo weg. Zu große Bilder werden verkleinert. |
+| **Toleranz** | Ein kurzer Satz, zum Beispiel „± 1 mm“. Er gilt, wo nichts anderes steht. Leer heißt: nichts. |
+| **Vorlage für neue Zeichnungen** | Zeigt, was deine Vorlage enthält. **Vorlage vergessen** löscht sie. Gemerkt wird eine Vorlage im Menü **Papier** (siehe Abschnitt 15.3). |
+
+- **Voreinstellung:** alles leer, keine Vorlage.
+- **Wirkung:** gilt für jede Zeichnung, die du danach anlegst. Eine Toleranz in der Vorlage geht der Toleranz hier vor.
+
+# 17 Grafikqualität
 
 Die 3D-Ansicht kann schlichter oder aufwendiger gezeichnet werden. Aufwendiger heißt: glattere Kanten, weiche Schatten, mehr Tiefe. Dafür muss deine **Grafikkarte** mehr rechnen. Die Grafikkarte ist der Teil deines Rechners, der das Bild zeichnet. In diesem Kapitel stellst du ein, wie viel HalfCube ihr abverlangt.
 
-Alle Einstellungen dieses Kapitels stehen auf dem Reiter **Grafik** der Einstellungen (siehe Abschnitt 15.1). Sie wirken **sofort** auf die offene 3D-Ansicht. Du musst nichts bestätigen und kein neues Fenster öffnen.
+Alle Einstellungen dieses Kapitels stehen auf dem Reiter **Grafik** der Einstellungen (siehe Abschnitt 16.1). Sie wirken **sofort** auf die offene 3D-Ansicht. Du musst nichts bestätigen und kein neues Fenster öffnen.
 
 Zwei Begriffe brauchst du für dieses Kapitel:
 
@@ -9418,9 +10996,9 @@ Zwei Begriffe brauchst du für dieses Kapitel:
 - **Ruhebild:** So sieht die Ansicht aus, wenn die Kamera und das Modell stillstehen. Nach einem kurzen Moment verbessert HalfCube das Bild. Die Kanten werden glatter, und manche Effekte erscheinen. Danach zeichnet HalfCube nichts mehr, bis du wieder etwas änderst.
 
 > [!TIPP]
-> Ruckelt die Ansicht beim Drehen, wähle die Stufe **Standard** (siehe Abschnitt 16.1). Die Glättung im Ruhebild, die Umgebungsverdeckung und die Spiegelungen wirken nur im Ruhebild und belasten das Drehen nicht. Am meisten kostet beim Drehen die Render-Auflösung (siehe Abschnitt 16.3).
+> Ruckelt die Ansicht beim Drehen, wähle die Stufe **Standard** (siehe Abschnitt 17.1). Die Glättung im Ruhebild, die Umgebungsverdeckung und die Spiegelungen wirken nur im Ruhebild und belasten das Drehen nicht. Am meisten kostet beim Drehen die Render-Auflösung (siehe Abschnitt 17.3).
 
-## 16.1 Die Qualitätsstufen
+## 17.1 Die Qualitätsstufen
 
 Eine **Qualitätsstufe** ist eine fertige Zusammenstellung aller Grafikoptionen. Du wählst eine Stufe, und HalfCube setzt alle Optionen passend. Es gibt drei Stufen und eine eigene Auswahl.
 
@@ -9429,11 +11007,11 @@ Eine **Qualitätsstufe** ist eine fertige Zusammenstellung aller Grafikoptionen.
 1. Öffne die Einstellungen und wechsle auf den Reiter **Grafik**.
 2. Klicke in der Zeile **Qualitätsstufe** auf **Standard**, **Hoch**, **Maximal** oder **Benutzerdefiniert**.
 
-Abbildung 243<!--abb:grafik-einstellungen--> zeigt den Reiter mit der Stufe „Hoch“.
+Abbildung 289<!--abb:grafik-einstellungen--> zeigt den Reiter mit der Stufe „Hoch“.
 
 ![Einstellungen, Reiter „Grafik“: Die Qualitätsstufe wählen](bilder/grafik-einstellungen.png)
 
-Unter der Wahl steht ein Satz zur gewählten Stufe. Darunter folgen der Knopf **Auf Stufe zurücksetzen** und die Zeile **Darstellungsgenauigkeit** (siehe Abschnitt 16.5). Ganz unten steht der Abschnitt **Einzeln einstellen**. Er ist zugeklappt. Seine Zeilen zeigen, welche Werte die Stufe setzt.
+Unter der Wahl steht ein Satz zur gewählten Stufe. Darunter folgen der Knopf **Auf Stufe zurücksetzen** und die Zeile **Darstellungsgenauigkeit** (siehe Abschnitt 17.5). Ganz unten steht der Abschnitt **Einzeln einstellen**. Er ist zugeklappt. Seine Zeilen zeigen, welche Werte die Stufe setzt.
 
 - **Wahl:** Standard, Hoch, Maximal, Benutzerdefiniert.
 - **Voreinstellung:** Hoch.
@@ -9441,7 +11019,7 @@ Unter der Wahl steht ein Satz zur gewählten Stufe. Darunter folgen der Knopf **
 
 **So öffnest du die Einzelschalter:**
 
-1. Klicke ganz unten auf **Einzeln einstellen**. Der Abschnitt klappt auf und zeigt die Einzelschalter (Abbildung 244<!--abb:grafik-einzeln-->).
+1. Klicke ganz unten auf **Einzeln einstellen**. Der Abschnitt klappt auf und zeigt die Einzelschalter (Abbildung 290<!--abb:grafik-einzeln-->).
 2. Mit einem zweiten Klick klappst du ihn wieder zu.
 
 ![Der aufgeklappte Abschnitt „Einzeln einstellen“ mit den ersten Einzelschaltern](bilder/grafik-einzeln.png)
@@ -9467,13 +11045,13 @@ Was du von den Stufen erwarten kannst:
 - **Hoch:** Wie Standard, dazu Umgebungslicht, ein schärferer Schatten und die Umgebungsverdeckung. Der Aufwand ist gering.
 - **Maximal:** Wie Hoch, dazu die doppelte Render-Auflösung und der schärfste Schatten. Das ist etwa die vierfache Zeichenarbeit je Bild. Auf schwächeren Grafikkarten kann das Drehen ruckeln.
 
-Die Angaben zum Aufwand sind zum Teil Schätzungen des Programms. Abbildung 245<!--abb:grafik-vergleich--> zeigt dasselbe Teil in den drei Stufen.
+Die Angaben zum Aufwand sind zum Teil Schätzungen des Programms. Abbildung 291<!--abb:grafik-vergleich--> zeigt dasselbe Teil in den drei Stufen.
 
 ![Dasselbe Teil in den drei Qualitätsstufen](bilder/grafik-vergleich.png)
 
 **Eine eigene Auswahl treffen:**
 
-1. Ändere eine einzelne Option im Abschnitt **Einzeln einstellen** (siehe die Abschnitte 16.2 bis 16.4).
+1. Ändere eine einzelne Option im Abschnitt **Einzeln einstellen** (siehe die Abschnitte 17.2 bis 17.4).
 2. Die Qualitätsstufe springt auf **Benutzerdefiniert**. Alle anderen Optionen behalten die Werte, die du eben gesehen hast. Deine Auswahl geht also von der bisherigen Stufe aus.
 3. Der Satz unter der Wahl nennt diese Ausgangsstufe, zum Beispiel: „Deine eigene Auswahl der Optionen unten, ausgegangen von der Stufe „Hoch“. Die Stufen oben ändern sie nicht.“
 
@@ -9481,9 +11059,9 @@ Deine eigene Auswahl bleibt erhalten, auch wenn du zwischendurch eine Stufe wäh
 
 **Zur Ausgangsstufe zurückkehren:** Klicke unter der Wahl auf den Knopf **Auf Stufe zurücksetzen**. Die Qualitätsstufe geht zurück auf die Ausgangsstufe, und deine eigene Auswahl wird durch deren Werte ersetzt. Der Knopf ist nur bei der Wahl „Benutzerdefiniert“ benutzbar. Sonst ist er grau und der Hinweis lautet „Nur bei benutzerdefinierter Auswahl“.
 
-## 16.2 Licht und Schatten: Tonkurve, Umgebungslicht, Bodenschatten, Schärfe des Schattens
+## 17.2 Licht und Schatten: Tonkurve, Umgebungslicht, Bodenschatten, Schärfe des Schattens
 
-Diese vier Optionen bestimmen, wie die Körper beleuchtet sind und wie ihr Schatten fällt. Du findest sie im Abschnitt **Einzeln einstellen** (siehe Abschnitt 16.1).
+Diese vier Optionen bestimmen, wie die Körper beleuchtet sind und wie ihr Schatten fällt. Du findest sie im Abschnitt **Einzeln einstellen** (siehe Abschnitt 17.1).
 
 ### Tonkurve für Lichter
 
@@ -9523,9 +11101,9 @@ Der Schatten wird als kleines Bild berechnet, die **Schattenkarte**. Je größer
 - **Wirkung:** gilt sofort. Die Wahl wirkt nur mit eingeschaltetem Bodenschatten. Ist er aus, sind die drei Knöpfe grau, und der Hinweis lautet „Nur mit eingeschaltetem Bodenschatten“.
 - **Aufwand:** Zeichenzeit und Grafikspeicher wachsen mit dem Quadrat der Größe. Jede Stufe kostet etwa das Vierfache der vorigen.
 
-## 16.3 Auflösung und Glättung
+## 17.3 Auflösung und Glättung
 
-Schräge und gekrümmte Kanten sind auf dem Bildschirm Treppen aus Pixeln. Glättung macht diese Treppen weniger sichtbar. HalfCube hat dafür zwei Wege: die Render-Auflösung und die Glättung im Ruhebild. Beide stehen im Abschnitt **Einzeln einstellen** (siehe Abschnitt 16.1).
+Schräge und gekrümmte Kanten sind auf dem Bildschirm Treppen aus Pixeln. Glättung macht diese Treppen weniger sichtbar. HalfCube hat dafür zwei Wege: die Render-Auflösung und die Glättung im Ruhebild. Beide stehen im Abschnitt **Einzeln einstellen** (siehe Abschnitt 17.1).
 
 ### Render-Auflösung
 
@@ -9551,9 +11129,9 @@ Steht die Ansicht still, werden die Kanten nach einem kurzen Moment glatter. Hal
 
 Bei **Aus** bleibt es bei dem einfachen Verfahren des Bewegungsbilds. Die Kanten werden im Ruhebild dann nicht weiter geglättet.
 
-## 16.4 Was nur im Ruhebild wirkt: Umgebungsverdeckung und Spiegelungen
+## 17.4 Was nur im Ruhebild wirkt: Umgebungsverdeckung und Spiegelungen
 
-Zwei Effekte kosten viel Rechenzeit. HalfCube zeichnet sie deshalb nur im Ruhebild. Du stellst sie im Abschnitt **Einzeln einstellen** ein (siehe Abschnitt 16.1). Beim Drehen sind sie aus. Wenn die Kamera stehen bleibt, sind sie nach einem kurzen Moment da. Beim Drehen kosten sie nichts.
+Zwei Effekte kosten viel Rechenzeit. HalfCube zeichnet sie deshalb nur im Ruhebild. Du stellst sie im Abschnitt **Einzeln einstellen** ein (siehe Abschnitt 17.1). Beim Drehen sind sie aus. Wenn die Kamera stehen bleibt, sind sie nach einem kurzen Moment da. Beim Drehen kosten sie nichts.
 
 ### Umgebungsverdeckung
 
@@ -9566,14 +11144,14 @@ In Ecken, Rillen und Löchern kommt weniger Licht an. Die **Umgebungsverdeckung*
 
 ### Spiegelungen
 
-Glatte Flächen und der Boden spiegeln die Körper. Der Effekt ist dezent. Wie stark eine Fläche spiegelt, hängt von der **Rauheit** ihrer Darstellung ab (siehe Abschnitt 14.4): Bis 30 % spiegelt sie voll, darüber wird die Spiegelung schwächer, ab 60 % spiegelt sie gar nicht. Die Darstellungen „Gummi schwarz“ (60 %) und „Holz Buche“ (70 %) der Bibliothek spiegeln deshalb nicht.
+Glatte Flächen und der Boden spiegeln die Körper. Der Effekt ist dezent. Wie stark eine Fläche spiegelt, hängt von der **Rauheit** ihres Erscheinungsbilds ab (siehe Abschnitt 14.5): Bis 30 % spiegelt sie voll, darüber wird die Spiegelung schwächer, ab 60 % spiegelt sie gar nicht. Die Darstellungen „Gummi schwarz“ (60 %) und „Holz Buche“ (70 %) der Bibliothek spiegeln deshalb nicht.
 
 - **Wahl:** Ein, Aus.
 - **Voreinstellung:** Aus (in allen drei Stufen).
 - **Wirkung:** gilt sofort, sobald die Ansicht stillsteht.
 - **Aufwand:** beim Drehen keiner, im Ruhebild gering.
 
-## 16.5 Darstellungsgenauigkeit
+## 17.5 Darstellungsgenauigkeit
 
 HalfCube zeigt gekrümmte Flächen und Kanten als viele kleine, ebene **Dreiecke** und kurze gerade Stücke. Die **Darstellungsgenauigkeit** bestimmt, wie fein diese Zerlegung ist. Bei feinerer Zerlegung wirken zum Beispiel kleine Bohrungen beim Hineinzoomen runder.
 
@@ -9586,7 +11164,7 @@ Diese Einstellung ändert nur die Anzeige. Das Modell selbst, seine Prüfung und
 3. Klicke auf **Normal**, **Fein** oder **Sehr fein**.
 4. HalfCube rechnet das Modell sofort neu.
 
-Abbildung 246<!--abb:grafik-genauigkeit--> zeigt eine kleine Kreiskante in den Stufen „Normal“ und „Sehr fein“.
+Abbildung 292<!--abb:grafik-genauigkeit--> zeigt eine kleine Kreiskante in den Stufen „Normal“ und „Sehr fein“.
 
 ![Darstellungsgenauigkeit: links Normal, rechts Sehr fein](bilder/grafik-genauigkeit.png)
 
@@ -9598,7 +11176,7 @@ Abbildung 246<!--abb:grafik-genauigkeit--> zeigt eine kleine Kreiskante in den S
 > [!HINWEIS]
 > Wähle **Fein** oder **Sehr fein** nur, wenn du runde Formen aus der Nähe prüfen willst. Für die tägliche Arbeit reicht **Normal**.
 
-## 16.6 Gemerkte Berechnungen (schnelleres Öffnen)
+## 17.6 Gemerkte Berechnungen (schnelleres Öffnen)
 
 Ein großes Dokument braucht beim ersten Öffnen Zeit, denn HalfCube berechnet jeden Schritt der Zeitleiste. Damit es beim nächsten Mal schneller geht, merkt sich HalfCube die Ergebnisse auf deinem PC.
 
@@ -9608,7 +11186,7 @@ So arbeitet es:
 - HalfCube merkt sich die Ergebnisse erst, wenn das Rechnen zusammen etwa anderthalb Sekunden gedauert hat und die Berechnung danach drei Sekunden lang ruhig war. Kleine Dokumente werden also nicht gemerkt.
 - Beim **nächsten Öffnen** desselben Dokuments übernimmt HalfCube jeden Schritt, der sich nicht geändert hat. Das geht viel schneller. Hast du etwas geändert, rechnet HalfCube nur das neu, was davon abhängt.
 - **Importierte Teile** (Netze, STEP, IGES) und alles, was auf ihnen aufbaut, rechnet HalfCube immer neu. Skizzen ebenso, das geht schnell.
-- Die Ergebnisse gelten für eine **Darstellungsgenauigkeit** (siehe Abschnitt 16.5). Wechselst du sie, rechnet HalfCube beim ersten Öffnen wieder neu.
+- Die Ergebnisse gelten für eine **Darstellungsgenauigkeit** (siehe Abschnitt 17.5). Wechselst du sie, rechnet HalfCube beim ersten Öffnen wieder neu.
 
 **Wo und wie sicher?** Die Ergebnisse liegen nur auf deinem PC, im lokalen Ordner von HalfCube (`%LOCALAPPDATA%\HalfCube\session\saved-steps`). Sie stehen **nie in der Projektdatei**. Die Dateien sind verschlüsselt, und ihre Namen verraten nichts über deine Dokumente. Eine Datei, die beschädigt oder verändert ist oder von einer anderen HalfCube-Version stammt, wird gelöscht. HalfCube rechnet das Dokument dann wie sonst.
 
@@ -9621,7 +11199,7 @@ So arbeitet es:
 3. Klicke auf **Leeren**.
 4. Die Zeile zeigt „Geleert.“
 
-Abbildung 247<!--abb:grafik-gemerkte-berechnungen--> zeigt die Zeile. Die Nummern im Bild: 1 der Knopf **Leeren**, 2 die Zeile mit dem Stand. Hier steht „Es ist nichts gemerkt.“ Sonst steht dort der belegte Platz.
+Abbildung 293<!--abb:grafik-gemerkte-berechnungen--> zeigt die Zeile. Die Nummern im Bild: 1 der Knopf **Leeren**, 2 die Zeile mit dem Stand. Hier steht „Es ist nichts gemerkt.“ Sonst steht dort der belegte Platz.
 
 ![Die Zeile „Gemerkte Berechnungen“ auf dem Reiter „Grafik“: der Knopf „Leeren“ (1) und die Zeile mit dem Stand (2)](bilder/grafik-gemerkte-berechnungen.png)
 
@@ -9629,25 +11207,25 @@ Das Leeren ist **sicher**. Es löscht keine Dokumente. Die Dokumente öffnen dan
 
 Kann HalfCube nicht alles löschen, erscheint die Meldung „Die gemerkten Berechnungen konnten nicht ganz gelöscht werden“ (HC-STEPS-001). Mindestens eine Datei ist dann noch in Benutzung oder geschützt. Versuche es gleich noch einmal.
 
-# 17 Installation und Deinstallation
+# 18 Installation und Deinstallation
 
 HalfCube bringt ein eigenes **Setup** mit. Das ist ein Installationsprogramm in einer einzigen Datei. Es führt dich in fünf Schritten durch die Installation: Willkommen, Lizenz, Ort, Installieren, Fertig.
 
 Das Setup installiert HalfCube nur für dein Windows-Benutzerkonto. Du brauchst dafür keine Administratorrechte. Das Setup gibt es auf Deutsch, Englisch, Spanisch, Französisch, Italienisch und Russisch, und du kannst es hell oder dunkel anzeigen lassen.
 
-## 17.1 Das Setup starten, Sprache und Hell/Dunkel wählen
+## 18.1 Das Setup starten, Sprache und Hell/Dunkel wählen
 
 **Das Setup holen:**
 
 1. Öffne die Seite mit den Veröffentlichungen von HalfCube: `github.com/sushiflux/HalfCube/releases`.
-2. Lade die Datei herunter, die mit `HalfCube-Setup-` beginnt. Der Name nennt die Version und den Kanal, zum Beispiel `-nightly` oder `-beta`. Eine Datei ohne Kanal im Namen ist eine Release-Version. Welche Kanäle es gibt und was sie bedeuten, steht in Abschnitt 18.4.
+2. Lade die Datei herunter, die mit `HalfCube-Setup-` beginnt. Der Name nennt die Version und den Kanal, zum Beispiel `-nightly` oder `-beta`. Eine Datei ohne Kanal im Namen ist eine Release-Version. Welche Kanäle es gibt und was sie bedeuten, steht in Abschnitt 19.4.
 
 **Das Setup starten:**
 
 1. Doppelklicke die heruntergeladene Datei. Starte sie normal, nicht mit **Als Administrator ausführen**. Als Administrator würden Programm und Einstellungen womöglich im Konto des Administrators landen statt in deinem. Das Setup meldet das mit dem Code HC-SETUP-001.
 2. Windows kann beim Start eine Warnung zeigen, weil das Setup noch nicht digital signiert ist. Lade das Setup deshalb nur von der Seite oben.
 
-Das Setup hat kein Windows-Fenster mit dem gewohnten Rand, sondern sein eigenes Fenster. Du ziehst es an der oberen Leiste. Oben rechts in der Leiste stehen drei Knöpfe (siehe Abbildung 248<!--abb:installation-willkommen-->):
+Das Setup hat kein Windows-Fenster mit dem gewohnten Rand, sondern sein eigenes Fenster. Du ziehst es an der oberen Leiste. Oben rechts in der Leiste stehen drei Knöpfe (siehe Abbildung 294<!--abb:installation-willkommen-->):
 
 - die **Sonne** oder der **Mond**: Der Knopf schaltet zwischen dem hellen und dem dunklen Design um. Beim Start folgt das Setup der Einstellung deines Windows für Apps.
 - **Minimieren**,
@@ -9663,20 +11241,20 @@ Links zeigt eine dunkle Seitenleiste das Logo, die Schritte und die Version des 
 2. Wähle bei Bedarf hell oder dunkel mit dem Knopf Sonne/Mond.
 3. Klicke auf **Weiter**.
 
-Beides, die Sprache und hell oder dunkel, übernimmt HalfCube beim ersten Start. Du kannst es später in den Einstellungen ändern (siehe Abschnitte 15.3 und 15.4).
+Beides, die Sprache und hell oder dunkel, übernimmt HalfCube beim ersten Start. Du kannst es später in den Einstellungen ändern (siehe Abschnitte 16.3 und 16.4).
 
-Unter den Sprachkarten stehen drei kurze Zeilen darüber, was HalfCube ist: Skizzen mit Abhängigkeiten und Maßen, eine Zeitleiste, in der jeder Schritt änderbar bleibt, und die Aussage „Kostenlos nutzbar, quelloffen, ohne Konto“. Mit **Abbrechen** oder der Taste Esc fragt das Setup, ob du wirklich abbrechen willst (siehe Abschnitt 17.3). Die Taste Enter wirkt wie **Weiter**.
+Unter den Sprachkarten stehen drei kurze Zeilen darüber, was HalfCube ist: Skizzen mit Abhängigkeiten und Maßen, eine Zeitleiste, in der jeder Schritt änderbar bleibt, und die Aussage „Kostenlos nutzbar, quelloffen, ohne Konto“. Mit **Abbrechen** oder der Taste Esc fragt das Setup, ob du wirklich abbrechen willst (siehe Abschnitt 18.3). Die Taste Enter wirkt wie **Weiter**.
 
 > [!HINWEIS]
-> **Ist HalfCube schon installiert?** Dann heißt die Seite **HalfCube aktualisieren**. Sie nennt die installierte Version und sagt, dass sie ersetzt wird. Deine Projekte und Einstellungen bleiben erhalten. Links neben **Abbrechen** steht der Knopf **Deinstallieren** (siehe Abschnitt 17.4). Der Ordner lässt sich bei einer Aktualisierung nicht ändern. Alles andere läuft wie bei einer neuen Installation. Updates, die HalfCube selbst findet, brauchen dieses Setup nicht (siehe Kapitel 18).
+> **Ist HalfCube schon installiert?** Dann heißt die Seite **HalfCube aktualisieren**. Sie nennt die installierte Version und sagt, dass sie ersetzt wird. Deine Projekte, Einstellungen und berechneten Filme bleiben erhalten. Links neben **Abbrechen** steht der Knopf **Deinstallieren** (siehe Abschnitt 18.4). Der Ordner lässt sich bei einer Aktualisierung nicht ändern. Alles andere läuft wie bei einer neuen Installation. Updates, die HalfCube selbst findet, brauchen dieses Setup nicht (siehe Kapitel 19).
 
-## 17.2 Lizenz bestätigen und den Ort wählen
+## 18.2 Lizenz bestätigen und den Ort wählen
 
 **Die Seite „Lizenz“:**
 
-Hier steht, unter welcher Lizenz HalfCube steht. Die Kurzfassung lautet: HalfCube wird unter der PolyForm Shield License 1.0.0 bereitgestellt. Sie erlaubt die kostenlose Nutzung, privat und geschäftlich, sowie Änderungen für den eigenen Gebrauch. Ausgenommen ist das Anbieten von Produkten, die mit HalfCube im Wettbewerb stehen. Ohne Gewährleistung. Mehr dazu steht in Kapitel 21.
+Hier steht, unter welcher Lizenz HalfCube steht. Die Kurzfassung lautet: HalfCube wird unter der PolyForm Shield License 1.0.0 bereitgestellt. Sie erlaubt die kostenlose Nutzung, privat und geschäftlich, sowie Änderungen für den eigenen Gebrauch. Ausgenommen ist das Anbieten von Produkten, die mit HalfCube im Wettbewerb stehen. Ohne Gewährleistung. Mehr dazu steht in Kapitel 22.
 
-Die Seite zeigt (siehe Abbildung 249<!--abb:installation-lizenz-->):
+Die Seite zeigt (siehe Abbildung 295<!--abb:installation-lizenz-->):
 
 - ein Feld mit dem **vollen Lizenztext**. Es lässt sich scrollen. Der Text ist das englische Original. Darunter folgen unter der Überschrift **Hinweise (Datei NOTICE, englisches Original)** die Pflichthinweise,
 - eine Zeile mit dem Hinweis auf den Quellcode von HalfCube,
@@ -9695,13 +11273,13 @@ Solange der Haken fehlt, ist **Weiter** grau, und unter dem Kästchen steht **Bi
 
 **Die Seite „Ort“:**
 
-Hier legst du fest, wohin HalfCube kommt (siehe Abbildung 250<!--abb:installation-ort-->). Die Seite heißt **Wohin kommt HalfCube?** und sagt: Nur für dich installiert, ohne Administratorrechte.
+Hier legst du fest, wohin HalfCube kommt (siehe Abbildung 296<!--abb:installation-ort-->). Die Seite heißt **Wohin kommt HalfCube?** und sagt: Nur für dich installiert, ohne Administratorrechte.
 
 ![Das Setup: Der Ordner für HalfCube](bilder/installation-ort.png)
 
 Die Seite hat diese Teile:
 
-- **Programmordner:** Der Ordner, in den HalfCube installiert wird. Beim Start ist das der Ordner `HalfCube` im lokalen Anwendungsdatenordner deines Kontos (`%LOCALAPPDATA%\HalfCube`). Warum das so ist, steht in Abschnitt 18.1.
+- **Programmordner:** Der Ordner, in den HalfCube installiert wird. Beim Start ist das der Ordner `HalfCube` im lokalen Anwendungsdatenordner deines Kontos (`%LOCALAPPDATA%\HalfCube`). Warum das so ist, steht in Abschnitt 19.1.
 - **Ändern …:** Öffnet das Windows-Fenster zur Ordnerwahl. Wählst du dort einen Ordner, der nicht `HalfCube` heißt, hängt das Setup den Unterordner `HalfCube` an. So landet HalfCube nie mitten in deinen Dokumenten.
 - Eine Zeile mit dem **Platzbedarf**, zum Beispiel „Benötigt etwa … MB, frei sind … GB“, und ein kleiner Balken dazu. Ist der Ordner nicht möglich, steht an dieser Stelle der Grund in Rot.
 - **Eintrag im Startmenü:** Ein Schalter. Er ist beim Start an.
@@ -9718,7 +11296,7 @@ In diesen Fällen ist die Schaltfläche **Installieren** grau, und die Meldung n
 
 Klicke auf **Installieren**, wenn alles stimmt. Bei einer Aktualisierung heißt der Knopf **Aktualisieren**.
 
-## 17.3 Installieren und Fertig
+## 18.3 Installieren und Fertig
 
 **Die Seite „Installieren“:**
 
@@ -9763,7 +11341,7 @@ Unten stehen zwei Knöpfe:
 
 Windows führt HalfCube jetzt in der Liste der installierten Apps. Hast du es nicht abgewählt, gibt es auch einen Eintrag im Startmenü und eine Verknüpfung auf dem Desktop.
 
-## 17.4 HalfCube deinstallieren
+## 18.4 HalfCube deinstallieren
 
 Zum Deinstallieren benutzt du dasselbe Setup:
 
@@ -9771,13 +11349,15 @@ Zum Deinstallieren benutzt du dasselbe Setup:
 2. Starte das Setup noch einmal.
 3. Klicke auf der ersten Seite auf **Deinstallieren**. Der Knopf steht links neben **Abbrechen**.
 
-Alternativ führt Windows HalfCube in der Liste der installierten Apps. Der Weg über das Setup ist hier beschrieben. Deinstallierst du über die Liste der Apps, entfernt Windows nur das Programm. Deine Projekte und Einstellungen bleiben dann immer erhalten, denn dort gibt es das Kästchen **Einstellungen auch entfernen** nicht.
+Alternativ führt Windows HalfCube in der Liste der installierten Apps. Der Weg über das Setup ist hier beschrieben. Deinstallierst du über die Liste der Apps, wird das Programm ohne eine Seite vorher entfernt. Deine Projekte, Einstellungen und berechneten Filme bleiben dann immer erhalten: Dort gibt es das Kästchen **Einstellungen auch entfernen** nicht, und Filme löscht das Deinstallieren nur, wenn es sie dir vorher genannt hat.
+
+**Berechnete Filme** (siehe Abschnitt 9.68) werden gelöscht, wenn du über das Setup deinstallierst, auch wenn HalfCube in einem eigenen Ordner installiert ist. Die Seite nennt vorher ihre Zahl und Größe. Speichere Filme, die du behalten willst, vorher als Video. Gespeicherte Videos bleiben erhalten. Nach einer Deinstallation über die Liste der Apps liegen die Filme weiter im Ordner `%LOCALAPPDATA%\HalfCube Data\films`. Brauchst du sie nicht mehr, kannst du den Ordner `%LOCALAPPDATA%\HalfCube Data` von Hand löschen. Installierst du HalfCube neu, zeigt es sie wieder an.
 
 Beide Wege löschen außerdem, was HalfCube sich an diesem Computer über die Orte von Dateien gemerkt hat (**Teil aus Datei**, siehe Abschnitt 9.61), und die gemerkten Berechnungen.
 
-**Die Seite „HalfCube deinstallieren?“** zeigt zwei Karten (siehe Abbildung 251<!--abb:installation-deinstallieren-->):
+**Die Seite „HalfCube deinstallieren?“** zeigt zwei Karten (siehe Abbildung 297<!--abb:installation-deinstallieren-->):
 
-- **Wird entfernt:** Das Programm mit seiner Größe, der Eintrag im Startmenü und die Verknüpfung auf dem Desktop.
+- **Wird entfernt:** Das Programm mit seiner Größe, der Eintrag im Startmenü und die Verknüpfung auf dem Desktop. Gibt es berechnete Filme, steht darunter ihre Zahl und Größe, zum Beispiel „2 berechnete Filme (1,3 GB). Als Video gespeicherte Filme bleiben erhalten.“
 - **Bleibt erhalten:** Deine Projekte (`.hcube`) und deine Einstellungen. Das Setup berührt die Projektdateien nicht. Sie liegen dort, wo du sie gespeichert hast.
 
 Unter den Karten steht das Kästchen **Einstellungen auch entfernen**. Es ist nicht angekreuzt, die Einstellungen bleiben also, wenn du nichts tust. Kreuzt du es an, wechseln die Karten ihren Text: Die Einstellungen stehen dann bei **Wird entfernt**.
@@ -9787,15 +11367,15 @@ Unter den Karten steht das Kästchen **Einstellungen auch entfernen**. Es ist ni
 > [!HINWEIS]
 > Die Einstellungen des Programms, zum Beispiel Farbthema und Sprache, liegen im Datenordner `%APPDATA%\HalfCube` in der Datei `settings.sqlite`. Ohne Häkchen bleiben sie erhalten, nach einer Neuinstallation sind sie wieder da. Mit dem Häkchen löscht das Setup nach dem Entfernen des Programms die Einstellungsdatei samt ihrer Zusatzdateien (`-wal`, `-shm`) und der Kopien beschädigter Dateien (`settings.damaged-…`) sowie die Datei `setup-choices.json`, in der das Setup deine Sprach- und Farbwahl für den ersten Start ablegt. Außerdem entfernt es, was sich **3D drucken** merkt: die Datei `print-slicer.json` mit den gefundenen Slicern und deiner Wahl und die 3MF-Dateien im Ordner `print-cache`.
 >
-> **Nicht gespeicherte Arbeit bleibt erhalten:** Die automatischen Sicherungen im Ordner `recovery` (siehe Abschnitt 19.9) löscht das Setup nicht, solange sie Arbeit aus einem Absturz enthalten. HalfCube bietet sie dir nach einer Neuinstallation zur Wiederherstellung an. Das Setup löscht nur genau diese Dateien, keinen Ordner samt Inhalt. Willst du den Datenordner ganz entfernen, lösche ihn nach dem Deinstallieren selbst.
+> **Nicht gespeicherte Arbeit bleibt erhalten:** Die automatischen Sicherungen im Ordner `recovery` (siehe Abschnitt 20.9) löscht das Setup nicht, solange sie Arbeit aus einem Absturz enthalten. HalfCube bietet sie dir nach einer Neuinstallation zur Wiederherstellung an. Das Setup löscht nur genau diese Dateien, keinen Ordner samt Inhalt. Willst du den Datenordner ganz entfernen, lösche ihn nach dem Deinstallieren selbst.
 >
-> **Gemerkte Berechnungen:** Was sich HalfCube für schnelleres Öffnen merkt (siehe Abschnitt 16.6), liegt nicht im Datenordner, sondern im lokalen Ordner `%LOCALAPPDATA%\HalfCube\session\saved-steps`. Es sind nur Zwischenstände, keine Dokumente. Beim Deinstallieren werden sie immer mit gelöscht, auch ohne das Häkchen bei den Einstellungen.
+> **Gemerkte Berechnungen:** Was sich HalfCube für schnelleres Öffnen merkt (siehe Abschnitt 17.6), liegt nicht im Datenordner, sondern im lokalen Ordner `%LOCALAPPDATA%\HalfCube\session\saved-steps`. Es sind nur Zwischenstände, keine Dokumente. Beim Deinstallieren werden sie immer mit gelöscht, auch ohne das Häkchen bei den Einstellungen.
 
 Die Schaltfläche **Abbrechen** ist vorgewählt. Mit der Taste Enter brichst du also ab, ohne etwas zu löschen. Um zu löschen, klicke auf die rote Schaltfläche **Deinstallieren**.
 
 **Das Entfernen:** Das Setup zeigt wieder eine Prozentzahl und einen Balken mit drei Schritten: **HalfCube wird beendet**, **Programmdateien werden entfernt** und **Verknüpfungen werden entfernt**. Läuft HalfCube noch, schließt das Setup es im ersten Schritt selbst. Währenddessen lässt sich das Fenster nicht schließen.
 
-**Die Seite „HalfCube wurde entfernt“:** Sie dankt dir und zeigt noch einmal, was erhalten bleibt (**Noch da**): deine Projekte und deine Einstellungen. Nach einer neuen Installation sind die Einstellungen wieder da. Hast du **Einstellungen auch entfernen** angekreuzt, steht bei **Noch da** nur noch, was geblieben ist (deine Projekte und gegebenenfalls nicht gespeicherte Arbeit aus einem Absturz), und eine zweite Karte sagt, dass die Einstellungen entfernt wurden. Ließ sich eine Datei nicht löschen, zum Beispiel weil ein anderes Programm sie festhält, nennt die zweite Karte sie. Lösche sie dann von Hand im Ordner `%APPDATA%\HalfCube`. Die Deinstallation gilt trotzdem als gelungen. Klicke auf **Schließen**.
+**Die Seite „HalfCube wurde entfernt“:** Sie dankt dir und zeigt noch einmal, was erhalten bleibt (**Noch da**): deine Projekte und deine Einstellungen. Nach einer neuen Installation sind die Einstellungen wieder da. Hast du **Einstellungen auch entfernen** angekreuzt, steht bei **Noch da** nur noch, was geblieben ist (deine Projekte und gegebenenfalls nicht gespeicherte Arbeit aus einem Absturz), und eine zweite Karte sagt, dass die Einstellungen entfernt wurden. Ließ sich eine Datei nicht löschen, zum Beispiel weil ein anderes Programm sie festhält, nennt die zweite Karte sie. Lösche sie dann von Hand im Ordner `%APPDATA%\HalfCube`. Ließ sich ein berechneter Film nicht löschen, zum Beispiel weil ein laufendes HalfCube an ihm arbeitet oder ein anderes Programm eine Datei festhält, sagt das eine weitere Karte. Lösche den Rest dann von Hand im Ordner `%LOCALAPPDATA%\HalfCube Data\films`. Die Deinstallation gilt trotzdem als gelungen. Klicke auf **Schließen**.
 
 **Wenn das Entfernen nicht klappt:** Dann heißt die Seite **Deinstallation unterbrochen**. Der Grund steht darunter, mit einem Code und der Schaltfläche **Kopieren**.
 
@@ -9806,17 +11386,17 @@ Die Schaltfläche **Abbrechen** ist vorgewählt. Mit der Taste Enter brichst du 
 | HC-UNINST-003 | HalfCube konnte nicht vollständig entfernt werden | Der Programmordner kann zum Teil noch vorhanden sein. Beende HalfCube und versuche es erneut. Deine Projekte sind nicht betroffen. |
 | HC-UNINST-004 | Der Programmordner ist noch vorhanden | Vermutlich hält ihn ein anderes Programm fest. Nach einem Neustart lässt er sich von Hand löschen. Deine Projekte sind nicht betroffen. |
 
-# 18 Updates und „Was ist neu“
+# 19 Updates und „Was ist neu“
 
 Ein **Update** ist eine neuere Version von HalfCube. Das Windows-Programm findet Updates selbst, lädt sie im Hintergrund herunter und installiert sie nach deinem Klick. Du musst keine Installationsdatei suchen.
 
-## 18.1 Wo HalfCube installiert wird
+## 19.1 Wo HalfCube installiert wird
 
 Das Setup installiert HalfCube nur für dein Benutzerkonto, in den Ordner `%LOCALAPPDATA%\HalfCube`. Du brauchst dafür keine Administratorrechte. Updates brauchen sie ebenfalls nicht.
 
-## 18.2 Der Punkt am „i“
+## 19.2 Der Punkt am „i“
 
-In der Titelleiste von HalfCube steht rechts ein „i“. Es öffnet das Fenster „Über HalfCube“. Wenn es etwas zu Updates zu sagen gibt, zeigt das „i“ ein kleines Zeichen an seiner oberen rechten Ecke. Das „i“ selbst bleibt gleich groß. Der Hinweistext erscheint, wenn du mit der Maus auf das „i“ zeigst. Abbildung 252<!--abb:update-info-punkt--> zeigt das „i“ mit dem Punkt für „Update verfügbar“.
+In der Titelleiste von HalfCube steht rechts ein „i“. Es öffnet das Fenster „Über HalfCube“. Wenn es etwas zu Updates zu sagen gibt, zeigt das „i“ ein kleines Zeichen an seiner oberen rechten Ecke. Das „i“ selbst bleibt gleich groß. Der Hinweistext erscheint, wenn du mit der Maus auf das „i“ zeigst. Abbildung 298<!--abb:update-info-punkt--> zeigt das „i“ mit dem Punkt für „Update verfügbar“.
 
 ![Der Punkt am „i“ in der Titelleiste](bilder/update-info-punkt.png)
 
@@ -9829,15 +11409,15 @@ In der Titelleiste von HalfCube steht rechts ein „i“. Es öffnet das Fenster
 | Leerer Ring | Das Update wird installiert, wenn du HalfCube beendest. | Info · Update wird beim Beenden installiert |
 | Warndreieck | Die Suche von Hand oder der Download ist fehlgeschlagen. | Info · Update-Suche fehlgeschlagen oder Info · Update fehlgeschlagen |
 
-Abbildung 253<!--abb:update-info-zustaende--> zeigt die Zeichen von links nach rechts in der Reihenfolge der Tabelle: Punkt, Ring mit Punkt, Ring mit Haken, leerer Ring, Warndreieck.
+Abbildung 299<!--abb:update-info-zustaende--> zeigt die Zeichen von links nach rechts in der Reihenfolge der Tabelle: Punkt, Ring mit Punkt, Ring mit Haken, leerer Ring, Warndreieck.
 
 ![Die Zeichen am „i“ in allen Zuständen](bilder/update-info-zustaende.png)
 
 Das Warndreieck bleibt, bis eine Suche oder ein Download gelingt. Schlägt eine Suche fehl, die HalfCube von selbst gestartet hat, zum Beispiel weil du kein Internet hast, zeigt HalfCube nichts an.
 
-## 18.3 So suchst du nach Updates
+## 19.3 So suchst du nach Updates
 
-HalfCube sucht auch von selbst (siehe Abschnitt 18.4). Du kannst jederzeit selbst suchen:
+HalfCube sucht auch von selbst (siehe Abschnitt 19.4). Du kannst jederzeit selbst suchen:
 
 1. Klicke in der Titelleiste auf das „i“. Das Fenster „Über HalfCube“ öffnet sich auf dem Reiter „Info“.
 2. Oben steht die Karte „Updates“. Klicke dort auf **Nach Updates suchen**. Der Knopf ist immer da.
@@ -9846,14 +11426,14 @@ HalfCube sucht auch von selbst (siehe Abschnitt 18.4). Du kannst jederzeit selbs
 Die Karte zeigt danach, was HalfCube gefunden hat:
 
 - **HalfCube ist aktuell:** Du hast die neueste Version. Darunter steht, wann zuletzt geprüft wurde.
-- **Update verfügbar:** Es gibt eine neuere Version. Der Download startet von allein (siehe Abschnitt 18.5).
-- **Update-Suche fehlgeschlagen:** Siehe Abschnitt 18.8.
+- **Update verfügbar:** Es gibt eine neuere Version. Der Download startet von allein (siehe Abschnitt 19.5).
+- **Update-Suche fehlgeschlagen:** Siehe Abschnitt 19.8.
 
-Unter der Karte stehen drei Links: **Was ist neu anzeigen**, **Was kann HalfCube?** und **Einstellungen für Updates**. Abbildung 254<!--abb:update-karte-zustaende--> zeigt die Karte in vier Zuständen: Update verfügbar, Update wird geladen, Update bereit und fehlgeschlagen.
+Unter der Karte stehen drei Links: **Was ist neu anzeigen**, **Was kann HalfCube?** und **Einstellungen für Updates**. Abbildung 300<!--abb:update-karte-zustaende--> zeigt die Karte in vier Zuständen: Update verfügbar, Update wird geladen, Update bereit und fehlgeschlagen.
 
 ![Die Karte „Updates“ in „Über HalfCube“](bilder/update-karte-zustaende.png)
 
-## 18.4 Wie oft HalfCube nach Updates sucht
+## 19.4 Wie oft HalfCube nach Updates sucht
 
 Standardmäßig sucht HalfCube bei jedem Start. So änderst du das:
 
@@ -9868,7 +11448,7 @@ Standardmäßig sucht HalfCube bei jedem Start. So änderst du das:
 | Einmal pro Woche | Prüft beim Start, aber höchstens einmal pro Woche. |
 | Nur von Hand | Prüft nie von selbst. |
 
-Abbildung 255<!--abb:update-einstellungen--> zeigt den Reiter mit der Voreinstellung.
+Abbildung 301<!--abb:update-einstellungen--> zeigt den Reiter mit der Voreinstellung.
 
 ![Einstellungen, Reiter „Updates“](bilder/update-einstellungen.png)
 
@@ -9897,9 +11477,12 @@ So wechselst du den Kanal:
 > HalfCube installiert nie eine ältere Version. Wechselst du zum Beispiel von „Nightly“ zu „Release“, behältst du deine Version, bis eine neuere fertige Version erscheint. Ein schon geladenes Update, das nicht zum neuen Kanal gehört, bietet HalfCube nicht mehr an. Während ein Update geladen wird, lässt sich der Kanal nicht wechseln. Führst du später ein Installationsprogramm aus, gilt wieder dessen Kanal.
 
 > [!HINWEIS]
+> Außer für Updates und Fehlerberichte geht HalfCube nur ins Internet, wenn du Oberflächen von Poly Haven suchst oder lädst (siehe Abschnitt 14.4).
+
+> [!HINWEIS]
 > Bei der Suche fragt HalfCube den Update-Server auf GitHub nach der Liste der Versionen. HalfCube sendet dabei weder deine Entwürfe noch persönliche Angaben. Das ist eine allgemeine Eigenschaft jedes Internetabrufs: Der Server, der die Anfrage beantwortet, sieht die Internetadresse deines Anschlusses. Auf deinem Rechner speichert HalfCube nur die Einstellung und den Zeitpunkt der letzten Suche.
 
-## 18.5 Was passiert, wenn ein Update gefunden wird
+## 19.5 Was passiert, wenn ein Update gefunden wird
 
 Wenn eine Suche ein Update findet, lädt HalfCube es **sofort im Hintergrund** herunter. Du arbeitest währenddessen normal weiter. Du musst nichts anklicken.
 
@@ -9912,9 +11495,9 @@ Du siehst den Fortschritt am Ring um das „i“ und in der Karte „Updates“.
 - links deine **installierte** Version, rechts die **neue**, jeweils mit dem Kanal,
 - die Größe des Downloads,
 - unter der Überschrift „Das ist neu in …“ mit der Versionsnummer die **Neuerungen der neuen Version** als Liste zum Blättern, nach Bereichen geordnet,
-- darunter den Link **Alle Änderungen anzeigen** (siehe Abschnitt 18.9).
+- darunter den Link **Alle Änderungen anzeigen** (siehe Abschnitt 19.9).
 
-Abbildung 256<!--abb:update-fenster--> zeigt das Fenster, wenn das Update bereit ist.
+Abbildung 302<!--abb:update-fenster--> zeigt das Fenster, wenn das Update bereit ist.
 
 ![Das Fenster „Update“](bilder/update-fenster.png)
 
@@ -9923,15 +11506,15 @@ Mit **Später** schließt du das Fenster. Der Download läuft weiter.
 > [!HINWEIS]
 > Ein geladenes Update wird **nie von allein** installiert, auch nicht beim nächsten Start. Es wartet, bis du es selbst auslöst.
 
-## 18.6 Das Update installieren
+## 19.6 Das Update installieren
 
 Wenn das „i“ den Ring mit Haken zeigt, ist das Update bereit. Dir bleiben zwei Wege.
 
 **Jetzt neu starten:**
 
 1. Klicke in der Karte „Updates“ auf **Jetzt neu starten**. Du findest den Knopf auch im Fenster „Update“.
-2. Hat das offene Dokument ungespeicherte Änderungen, erscheint eine Warnung. HalfCube startet beim Update ohne Rückfrage neu, die Änderungen gingen verloren. Die Warnung nennt das Dokument und die Zahl der Schritte in der Zeitleiste. Speichere zuerst (siehe Kapitel 19), wenn du sie behalten willst.
-3. Wähle in der Warnung (siehe Abbildung 257<!--abb:update-neustart-warnung-->):
+2. Hat das offene Dokument ungespeicherte Änderungen, erscheint eine Warnung. HalfCube startet beim Update ohne Rückfrage neu, die Änderungen gingen verloren. Die Warnung nennt das Dokument und die Zahl der Schritte in der Zeitleiste. Speichere zuerst (siehe Kapitel 20), wenn du sie behalten willst.
+3. Wähle in der Warnung (siehe Abbildung 303<!--abb:update-neustart-warnung-->):
    - **Verwerfen und neu starten:** HalfCube schließt sich, installiert das Update und startet neu. Die ungespeicherten Änderungen sind weg.
    - **Beim Beenden installieren:** Du arbeitest weiter. Das Update wird installiert, sobald du HalfCube beendest.
    - **Abbrechen:** Nichts passiert. Du arbeitest weiter.
@@ -9950,13 +11533,13 @@ Du kannst es dir anders überlegen: Klicke in der Karte „Updates“ auf **Vorm
 > [!TIPP]
 > Speichere dein Dokument, bevor du neu startest. Oder entscheide dich für „Beim Beenden installieren“: Beim Beenden fragt HalfCube dich, ob du speichern willst.
 
-## 18.7 Wenn du länger nicht aktualisiert hast
+## 19.7 Wenn du länger nicht aktualisiert hast
 
 Hast du HalfCube länger nicht aktualisiert, ist das kein Problem. Du bekommst direkt die neueste Version, nicht eine Version nach der anderen. Das Fenster „Update“ zeigt, was in dieser neuesten Version neu ist. Was früher dazukam, siehst du über den Link **Alle Änderungen anzeigen**.
 
-## 18.8 Wenn etwas schiefgeht
+## 19.8 Wenn etwas schiefgeht
 
-Bei einem Fehler zeigt HalfCube eine Meldung mit einem Fehlercode. Die installierte Version bleibt unverändert und arbeitet weiter. Klicke in der Karte auf **Details**, um die vollständige Meldung zu sehen. Mit **Kopieren** übernimmst du sie in die Zwischenablage, zum Beispiel für eine Fehlermeldung an die Entwickler. Abbildung 258<!--abb:update-fehler-details--> zeigt die Meldung nach einem Prüfsummenfehler.
+Bei einem Fehler zeigt HalfCube eine Meldung mit einem Fehlercode. Die installierte Version bleibt unverändert und arbeitet weiter. Klicke in der Karte auf **Details**, um die vollständige Meldung zu sehen. Mit **Kopieren** übernimmst du sie in die Zwischenablage, zum Beispiel für eine Fehlermeldung an die Entwickler. Abbildung 304<!--abb:update-fehler-details--> zeigt die Meldung nach einem Prüfsummenfehler.
 
 ![Die vollständige Fehlermeldung mit Details](bilder/update-fehler-details.png)
 
@@ -9996,11 +11579,11 @@ In diesen Fällen sucht HalfCube nicht. Der Reiter „Updates“ der Einstellung
 - **Nicht aus der Installation gestartet:** „HalfCube läuft hier nicht aus der Installation und sucht deshalb nicht nach Updates.“ Installiere HalfCube mit dem Setup.
 - **Portable Kopie:** „Eine portable Kopie sucht nicht nach Updates.“
 
-## 18.9 „Was ist neu“ und „Alle Änderungen“
+## 19.9 „Was ist neu“ und „Alle Änderungen“
 
 Das Fenster „Was ist neu“ zeigt, was in der Version neu ist, die du gerade benutzt. Es zeigt nur diese eine Version. Oben stehen die Versionsnummer, eine Marke für den Kanal (Nightly oder Beta; eine Release-Version hat keine Marke) und das Datum des Eintrags, zum Beispiel 27.11.2026. Darunter sind die Änderungen nach Bereichen geordnet, zum Beispiel „Skizze“ oder „Körper“. Eine farbige Marke vor jeder Zeile nennt die Art der Änderung: Neu, Geändert, Behoben, Sicherheit, Entfernt oder Veraltet. Ist der Eintrag lang, blätterst du im Fenster.
 
-**Von selbst:** Nach einem Update öffnet sich das Fenster beim ersten Start der neuen Version (siehe Abbildung 259<!--abb:update-was-ist-neu-->).
+**Von selbst:** Nach einem Update öffnet sich das Fenster beim ersten Start der neuen Version (siehe Abbildung 305<!--abb:update-was-ist-neu-->).
 
 ![Das Fenster „Was ist neu“](bilder/update-was-ist-neu.png)
 
@@ -10022,17 +11605,17 @@ Die Einträge erscheinen in deiner Sprache. Sie sind in HalfCube eingebaut und b
 1. Öffne das Fenster „Was ist neu“ oder das Fenster „Update“.
 2. Klicke auf den Link **Alle Änderungen anzeigen**.
 
-Oben nennt das Fenster, wie viele Versionen es enthält. Darunter steht jede Version, die **neueste zuerst**. Jede hat ihre Versionsnummer, das Datum und ihre Änderungen, nach Bereichen geordnet und mit den farbigen Marken. Abbildung 260<!--abb:update-alle-aenderungen--> zeigt es. Du blätterst im Fenster. Das Schließen-Kreuz, die Taste Esc oder ein Klick neben das Fenster schließt es.
+Oben nennt das Fenster, wie viele Versionen es enthält. Darunter steht jede Version, die **neueste zuerst**. Jede hat ihre Versionsnummer, das Datum und ihre Änderungen, nach Bereichen geordnet und mit den farbigen Marken. Abbildung 306<!--abb:update-alle-aenderungen--> zeigt es. Du blätterst im Fenster. Das Schließen-Kreuz, die Taste Esc oder ein Klick neben das Fenster schließt es.
 
 ![Das Fenster „Alle Änderungen“](bilder/update-alle-aenderungen.png)
 
 Öffnest du das Fenster aus „Was ist neu“, zeigt es alle Versionen deines Kanals, die in HalfCube eingebaut sind. Dafür braucht es keine Internetverbindung. Öffnest du es aus dem Fenster „Update“, zeigt es die Versionen aus der Beschreibung des neuen Updates.
 
-# 19 Dateien: speichern, öffnen, wiederherstellen
+# 20 Dateien: speichern, öffnen, wiederherstellen
 
 Ein **Dokument** ist das, woran du in HalfCube arbeitest: Skizzen, Körper, Maße und die Einheit. Du speicherst es in einer **Projektdatei**. Sie hat die Endung `.hcube`. Dieses Kapitel zeigt, wie du Projektdateien speicherst und öffnest, was nach einem Absturz mit deiner Arbeit passiert und was die Meldungen bedeuten.
 
-## 19.1 Das Wichtigste in Kürze
+## 20.1 Das Wichtigste in Kürze
 
 - Alle Dateibefehle stehen im Menü **Datei** links in der Titelleiste.
 - Ein Punkt am Dokument-Tab zeigt, dass es **ungespeicherte Änderungen** gibt.
@@ -10040,9 +11623,9 @@ Ein **Dokument** ist das, woran du in HalfCube arbeitest: Skizzen, Körper, Maß
 - Öffnet jemand anderes dieselbe Datei, warnt HalfCube dich.
 - Eine Datei aus einer neueren HalfCube-Version öffnet HalfCube nicht. Es zeigt dann eine Meldung mit Fehlercode.
 
-## 19.2 Das Menü „Datei“
+## 20.2 Das Menü „Datei“
 
-Klicke in der Titelleiste auf **Datei**, rechts neben dem Namen HalfCube. Abbildung 261<!--abb:datei-menue--> zeigt das Menü.
+Klicke in der Titelleiste auf **Datei**, rechts neben dem Namen HalfCube. Abbildung 307<!--abb:datei-menue--> zeigt das Menü.
 
 ![Das Menü „Datei“](bilder/datei-menue.png)
 
@@ -10073,20 +11656,20 @@ HalfCube erkennt seine Dateien am Inhalt, nicht an der Endung. Eine umbenannte D
 > [!HINWEIS]
 > HalfCube speichert **sicher**: Es schreibt zuerst eine neue Fassung neben die Datei und ersetzt die alte erst, wenn die neue vollständig ist. Bricht das Speichern ab, bleibt die bisherige Datei heil.
 
-## 19.3 Der Punkt am Dokument-Tab
+## 20.3 Der Punkt am Dokument-Tab
 
-Im Dokument-Tab steht der Dateiname. Ein Dokument ohne Datei heißt „Unbenannt“. Hinter dem Namen erscheint ein **Punkt**, sobald du etwas geändert hast, das noch nicht gespeichert ist. Nach dem Speichern verschwindet er. Abbildung 262<!--abb:datei-tab-punkt--> zeigt den Tab mit Punkt. Zeigst du mit der Maus darauf, liest du „Ungespeicherte Änderungen“.
+Im Dokument-Tab steht der Dateiname. Ein Dokument ohne Datei heißt „Unbenannt“. Hinter dem Namen erscheint ein **Punkt**, sobald du etwas geändert hast, das noch nicht gespeichert ist. Nach dem Speichern verschwindet er. Abbildung 308<!--abb:datei-tab-punkt--> zeigt den Tab mit Punkt. Zeigst du mit der Maus darauf, liest du „Ungespeicherte Änderungen“.
 
 ![Der Dokument-Tab mit dem Punkt für ungespeicherte Änderungen](bilder/datei-tab-punkt.png)
 
-## 19.4 Die Einheit des Dokuments
+## 20.4 Die Einheit des Dokuments
 
 Jedes Dokument hat eine **Längeneinheit**: Millimeter, Zentimeter, Meter, Zoll oder Fuß. Sie bestimmt, in welcher Einheit du Längen siehst und eingibst. Die Einheit gehört zum Dokument und wird mit ihm gespeichert. Neue Dokumente beginnen mit Millimetern.
 
 So änderst du sie:
 
 1. Öffne im **Browser** links den Eintrag **Dokumenteinstellungen**, falls er geschlossen ist.
-2. Klicke in der Zeile **Einheiten** auf das Auswahlfeld. Abbildung 263<!--abb:datei-einheiten--> zeigt die geöffnete Liste.
+2. Klicke in der Zeile **Einheiten** auf das Auswahlfeld. Abbildung 309<!--abb:datei-einheiten--> zeigt die geöffnete Liste.
 3. Wähle eine Einheit. Der Haken zeigt die gewählte.
 
 ![Die Einheit des Dokuments im Browser](bilder/datei-einheiten.png)
@@ -10105,16 +11688,16 @@ Die Maße deines Körpers ändern sich dadurch nicht. Nur Anzeige und Eingabe we
 | Winkel | Grad | `°` oder `deg` (ohne Einheit gilt Grad) | `30°`, `30 deg` |
 | Winkel | Bogenmaß | `rad` | `0,5 rad` |
 
-Du kannst Komma oder Punkt als Dezimalzeichen schreiben. Groß- und Kleinschreibung der Einheit spielt keine Rolle. Auch Formeln wie „2 * 15 mm“ oder „d0 / 2“ sind möglich (siehe Abschnitt 5.10). In einer Formel gelten dieselben Einheiten. Winkel gehen bis 3600°, das sind zehn volle Umdrehungen. Kennt HalfCube die Einheit nicht, oder passt sie nicht zum Wert (zum Beispiel „mm“ bei einem Winkel), sagt dir das Feld das. Die Meldungen stehen in Abschnitt 20.4.
+Du kannst Komma oder Punkt als Dezimalzeichen schreiben. Groß- und Kleinschreibung der Einheit spielt keine Rolle. Auch Formeln wie „2 * 15 mm“ oder „d0 / 2“ sind möglich (siehe Abschnitt 5.10). In einer Formel gelten dieselben Einheiten. Winkel gehen bis 3600°, das sind zehn volle Umdrehungen. Kennt HalfCube die Einheit nicht, oder passt sie nicht zum Wert (zum Beispiel „mm“ bei einem Winkel), sagt dir das Feld das. Die Meldungen stehen in Abschnitt 21.4.
 
 Längen und Koordinaten gehen bis 500 Meter. Gibst du einen größeren Wert ein, sagt dir das Feld, wie groß er höchstens sein darf, in der Einheit des Dokuments. Eine Datei, die diese Grenze (oder eine andere Größengrenze) überschreitet, öffnet HalfCube nicht. Du siehst dann `HC-FILE-006`, und die Meldung nennt die überschrittene Grenze.
 
 > [!HINWEIS]
 > Die Längeneinheit und die Masseneinheit (siehe Abschnitt 14.6) sind die beiden Einstellungen, die du im Browser statt in den Einstellungen findest. Sie gehören zum Dokument und nicht zum Programm.
 
-## 19.5 „Änderungen speichern?“
+## 20.5 „Änderungen speichern?“
 
-HalfCube fragt nach, bevor ungespeicherte Änderungen verloren gehen könnten: bei **Neu**, bei **Öffnen…** und wenn du das Fenster schließt. Abbildung 264<!--abb:datei-speichern-fragen--> zeigt die Frage.
+HalfCube fragt nach, bevor ungespeicherte Änderungen verloren gehen könnten: bei **Neu**, bei **Öffnen…** und wenn du das Fenster schließt. Abbildung 310<!--abb:datei-speichern-fragen--> zeigt die Frage.
 
 ![Die Frage „Änderungen speichern?“](bilder/datei-speichern-fragen.png)
 
@@ -10124,11 +11707,11 @@ Die Frage nennt das Dokument und sagt, was danach passiert: ein neues Dokument, 
 - **Nicht speichern:** Die Änderungen gehen verloren. Das lässt sich nicht rückgängig machen.
 - **Abbrechen:** Nichts passiert. Die Taste Esc macht dasselbe.
 
-## 19.6 „Datei ist bereits geöffnet“
+## 20.6 „Datei ist bereits geöffnet“
 
 Wenn du eine Datei öffnest, legt HalfCube daneben eine kleine, versteckte **Sperrdatei** an. Sie heißt wie die Projektdatei, mit `~$` davor und `.lock` dahinter. Sie sagt anderen HalfCube-Sitzungen: Diese Datei ist gerade geöffnet. Beim Schließen entfernt HalfCube sie wieder.
 
-Die Sperre **verhindert nichts**. Sie warnt nur. Willst du eine Datei öffnen, die jemand anderes geöffnet hat, siehst du die Meldung aus Abbildung 265<!--abb:datei-bereits-geoeffnet-->. Sie nennt die Datei, wer sie geöffnet hat und seit wann.
+Die Sperre **verhindert nichts**. Sie warnt nur. Willst du eine Datei öffnen, die jemand anderes geöffnet hat, siehst du die Meldung aus Abbildung 311<!--abb:datei-bereits-geoeffnet-->. Sie nennt die Datei, wer sie geöffnet hat und seit wann.
 
 Die Sperrdatei verrät keine Namen. Darum sagt die Meldung nur, ob es **du selbst** bist (in einem anderen HalfCube-Programm auf diesem Rechner) oder **jemand anderes oder ein anderer Rechner**. Sperrdateien älterer HalfCube-Versionen enthalten noch Benutzer und Rechner; dann nennt die Meldung beide.
 
@@ -10145,7 +11728,7 @@ Dieselbe Warnung erscheint beim Speichern, wenn die Datei inzwischen woanders ge
 
 Kann HalfCube keine Sperrdatei anlegen, zum Beispiel in einem schreibgeschützten Ordner oder auf einer Netzfreigabe, erscheint ein Hinweis mit dem Code HC-FILE-030. Du kannst weiterarbeiten und speichern. Andere, die die Datei gleichzeitig öffnen, werden dann aber nicht gewarnt.
 
-## 19.7 Nach einem Absturz: Wiederherstellen
+## 20.7 Nach einem Absturz: Wiederherstellen
 
 Während du arbeitest, sichert HalfCube dein Dokument **automatisch**:
 
@@ -10154,7 +11737,7 @@ Während du arbeitest, sichert HalfCube dein Dokument **automatisch**:
 - Deine Projektdatei bleibt dabei unberührt. Die Sicherung liegt im Datenordner von HalfCube auf deinem Rechner.
 - Speicherst du oder verwirfst du die Änderungen, löscht HalfCube die Sicherung.
 
-Beendest du HalfCube normal, bleibt keine Sicherung zurück. Stürzt HalfCube ab oder wird es hart beendet, zum Beispiel durch einen Stromausfall, zeigt es beim nächsten Start das Fenster aus Abbildung 266<!--abb:datei-wiederherstellung-->.
+Beendest du HalfCube normal, bleibt keine Sicherung zurück. Stürzt HalfCube ab oder wird es hart beendet, zum Beispiel durch einen Stromausfall, zeigt es beim nächsten Start das Fenster aus Abbildung 312<!--abb:datei-wiederherstellung-->.
 
 ![Das Fenster „HalfCube wurde nicht ordnungsgemäß beendet“](bilder/datei-wiederherstellung.png)
 
@@ -10179,9 +11762,9 @@ Kann HalfCube nicht sichern, etwa weil der Speicherplatz fehlt, erscheint der Hi
 
 Ist das Dokument zu groß, erscheint stattdessen der Hinweis „Das Dokument ist zu groß zum Speichern“ (ebenfalls HC-FILE-020). Die Skizzen und Schritte brauchen dann mehr Platz, als in eine Projektdatei passen (höchstens 12 MiB). Die Meldung nennt beide Größen. Die letzten Änderungen sind weder gesichert, noch lassen sie sich speichern. Es wurde nichts geschrieben, und die bisherige Datei bleibt, wie sie ist. Lösche Schritte, die du nicht mehr brauchst, oder mache die letzten Änderungen rückgängig. HalfCube versucht die Sicherung später erneut.
 
-## 19.8 Fehlermeldungen beim Speichern, Öffnen und Exportieren
+## 20.8 Fehlermeldungen beim Speichern, Öffnen und Exportieren
 
-Jede Meldung nennt die Datei und einen Fehlercode. Mit **Kopieren** legst du den ganzen Text in die Zwischenablage, um ihn weiterzugeben. Bei einem Fehler wird **nie** eine Datei halb überschrieben: Die bisherige Datei bleibt unverändert, und deine Änderungen bleiben im Programm. Abbildung 267<!--abb:datei-fehler-neuere-version--> zeigt als Beispiel die Meldung zu einer Datei aus einer neueren Version.
+Jede Meldung nennt die Datei und einen Fehlercode. Mit **Kopieren** legst du den ganzen Text in die Zwischenablage, um ihn weiterzugeben. Bei einem Fehler wird **nie** eine Datei halb überschrieben: Die bisherige Datei bleibt unverändert, und deine Änderungen bleiben im Programm. Abbildung 313<!--abb:datei-fehler-neuere-version--> zeigt als Beispiel die Meldung zu einer Datei aus einer neueren Version.
 
 ![Meldung bei einer Datei aus einer neueren HalfCube-Version](bilder/datei-fehler-neuere-version.png)
 
@@ -10195,13 +11778,13 @@ Jede Meldung nennt die Datei und einen Fehlercode. Mit **Kopieren** legst du den
 | HC-FILE-004 | Die Datei ist beschädigt: abgeschnitten, verändert, oder die Prüfsumme stimmt nicht. | Stelle sie aus einer Sicherung wieder her. |
 | HC-FILE-005 | Die Datei stammt aus einer neueren HalfCube-Version. | Aktualisiere HalfCube. Die Meldung nennt das Dateiformat der Datei, das höchste lesbare Format und, wenn bekannt, die Version, die sie schrieb. |
 | HC-FILE-006 | HalfCube hat die Datei abgelehnt, weil ihr Aufbau oder eine Größe nicht den Regeln entspricht. | Öffne nur Dateien aus Quellen, denen du vertraust. Die Meldung nennt die überschrittene Grenze. Dazu gehören die Größe einer Netzdatei (erlaubt sind 256 MiB), die Zahl ihrer Dreiecke (erlaubt sind 5 Millionen) und die Zahl der Körperpaare, die sich überlappen könnten (erlaubt sind 2000). Hat eine Skizze eine zu große zusammenhängende Gruppe, steht dort „Größe der größten zusammenhängenden Gruppe einer Skizze für den Löser“ mit der gefundenen und der erlaubten Zahl (erlaubt sind 1500), dazu der Rat, die Skizze aufzuteilen oder Abhängigkeiten zu entfernen, die ihre Teile verbinden. Bei Anordnungen, die mehr als 25 000 Werte kopieren, steht dort „Anzahl der Werte, die die Anordnungen einer Skizze kopieren“ und danach, wie viele Plätze eine solche Anordnung haben dürfte (siehe Abschnitt 4.27). |
-| HC-FILE-007 | Die Engine ist an dieser Datei zweimal hängen geblieben oder abgestürzt. HalfCube öffnet genau diesen Stand in dieser Sitzung nicht mehr. Es gibt drei Varianten: Die Datei wurde nicht geöffnet. Oder sie war schon geöffnet und wurde wieder geschlossen. Oder ein Dokument aus einer Sicherung bleibt offen, zeigt aber keine Körper. | Öffne eine ältere Sicherung der Datei. Hat eine Skizze sehr viele miteinander verbundene Abhängigkeiten, teile sie in mehrere Skizzen auf. Das Dokument aus einer Sicherung sicherst du mit **Speichern unter…**. Mehr steht in Abschnitt 20.2. |
+| HC-FILE-007 | Die Engine ist an dieser Datei zweimal hängen geblieben oder abgestürzt. HalfCube öffnet genau diesen Stand in dieser Sitzung nicht mehr. Es gibt drei Varianten: Die Datei wurde nicht geöffnet. Oder sie war schon geöffnet und wurde wieder geschlossen. Oder ein Dokument aus einer Sicherung bleibt offen, zeigt aber keine Körper. | Öffne eine ältere Sicherung der Datei. Hat eine Skizze sehr viele miteinander verbundene Abhängigkeiten, teile sie in mehrere Skizzen auf. Das Dokument aus einer Sicherung sicherst du mit **Speichern unter…**. Mehr steht in Abschnitt 21.2. |
 | HC-FILE-008 | Du wolltest eine Datei wählen, die weder die Endung `.stl` noch `.obj` hat, wo eine Netzdatei gebraucht wird (zum Beispiel beim Ändern eines Netzschritts). Die Datei wurde nicht gelesen, es wurde nichts geändert. | Wähle eine STL- oder OBJ-Datei (siehe Abschnitt 9.51). |
 | HC-FILE-009 | Die Datei, die du importieren wolltest, ist nach ihrem Inhalt weder STEP, IGES, 3MF, STL oder OBJ noch ein HalfCube-Projekt, egal was ihre Endung sagt. Es wurde nichts geändert. | Prüfe, ob es die richtige Datei ist (siehe Abschnitt 14.9). |
 | HC-FILE-016 | Die Berechnungseinheit von HalfCube (die „Engine“) hat die Datei nicht gelesen. | Warte einen Moment und öffne die Datei erneut. |
 | HC-FILE-017 | Die Engine konnte die Datei, die du importieren wolltest, nicht lesen: Sie ist beschädigt, leer, enthält keinen Körper oder überschreitet eine Grenze. Es wurde nichts geändert. | Die Meldung nennt unter **Technische Details** den Grund oder die Grenze. Exportiere die Datei im anderen Programm neu, wenn möglich als STEP (siehe Abschnitt 14.9). |
 | HC-FILE-018 | Das Fenster **Importieren** nimmt die Datei nicht auf: Zusammen mit den Netzdateien des Dokuments würde die Projektdatei zu groß. Es wurde nichts übernommen. | Entferne ein anderes Netz oder vereinfache dieses (siehe Abschnitt 14.9). |
-| HC-FILE-019 | Das HalfCube-Projekt, das du importieren wolltest, wurde nicht eingefügt: Dein Dokument würde damit eine Grenze überschreiten (Größe, Zahl der Materialien oder Darstellungen, Tiefe der Komponenten), oder es ließe sich nicht berechnen. Dein Dokument ist unverändert. | Die Meldung nennt die Grenze oder unter **Technische Details** den Grund. Wähle bei zu großer Tiefe unter **Gehört zu** eine Komponente, die höher liegt. Sonst öffne das Projekt selbst und vereinfache es (siehe Abschnitt 14.9). |
+| HC-FILE-019 | Das HalfCube-Projekt, das du importieren wolltest, wurde nicht eingefügt: Dein Dokument würde damit eine Grenze überschreiten (Größe, Zahl der Materialien oder Erscheinungsbilder, Tiefe der Komponenten), oder es ließe sich nicht berechnen. Dein Dokument ist unverändert. | Die Meldung nennt die Grenze oder unter **Technische Details** den Grund. Wähle bei zu großer Tiefe unter **Gehört zu** eine Komponente, die höher liegt. Sonst öffne das Projekt selbst und vereinfache es (siehe Abschnitt 14.9). |
 
 In jedem dieser Fälle bleibt die Datei auf dem Datenträger unverändert. Bis auf die dritte Variante von HC-FILE-007 wird sie nicht geöffnet.
 
@@ -10214,9 +11797,10 @@ In jedem dieser Fälle bleibt die Datei auf dem Datenträger unverändert. Bis a
 | HC-FILE-012 | Dateiname oder Pfad sind ungültig oder zu lang, oder der Ordner ist nicht mehr da. | Wähle **Speichern unter…** mit einem anderen Namen oder Ort. |
 | HC-FILE-013 | Ein anderes Programm benutzt die Datei, auch nach mehreren Versuchen. | Schließe das andere Programm und speichere erneut. |
 | HC-FILE-014 | Das System hat das Schreiben aus einem anderen Grund abgelehnt. | Versuche es erneut oder wähle einen anderen Ort. Die Meldung nennt den Systemcode. |
-| HC-FILE-015 | Die Engine konnte das Dokument nicht verpacken. Es wurde nichts geschrieben. | Versuche es erneut. Hilft das nicht, starte HalfCube neu und melde den Fehler (siehe Abschnitt 20.6). |
+| HC-FILE-015 | Die Engine konnte das Dokument nicht verpacken. Es wurde nichts geschrieben. | Versuche es erneut. Hilft das nicht, starte HalfCube neu und melde den Fehler (siehe Abschnitt 21.6). |
 | HC-FILE-015 (Dokument zu groß) | Die Überschrift lautet „… konnte nicht gespeichert werden: Das Dokument ist zu groß“. Die Skizzen und Schritte des Dokuments brauchen mehr Platz, als in eine Projektdatei passen (höchstens 12 MiB). Eine größere Datei könnte HalfCube nicht wieder öffnen. Die Meldung nennt die Größe und die erlaubte Größe. Es wurde nichts geschrieben: Die bisherige Datei bleibt unverändert, und deine Änderungen sind noch im Programm. | Lösche Schritte, die du nicht mehr brauchst, oder mache die letzten Änderungen rückgängig, und speichere dann erneut. Überschreitet das Dokument eine andere Grenze, nennt die Meldung sie. Verkleinere dann das Dokument. |
 | HC-FILE-015 (Netzdatei fehlt) | Die Überschrift lautet „… konnte nicht gespeichert werden: Eine Netzdatei fehlt“. Die Netzdatei eines Schritts ist nicht mehr im Programm. Ohne sie ginge das Netz in der gespeicherten Datei verloren. Die Meldung nennt die Schritte. Es wurde nichts geschrieben. | Öffne den Schritt und wähle die Datei noch einmal, oder lösche den Schritt, und speichere dann erneut (siehe Abschnitt 9.51). |
+| HC-FILE-015 (Bild fehlt) | Die Überschrift lautet „… konnte nicht gespeichert werden: Ein Bild fehlt“. Ein Bild eines Erscheinungsbilds ist nicht mehr im Programm. Ohne es ginge das Bild in der gespeicherten Datei verloren. Es wurde nichts geschrieben. | Wähle das Bild im Erscheinungsbild neu oder nimm es heraus und speichere noch einmal (siehe Abschnitt 14.4). |
 
 **Beim Exportieren**
 
@@ -10268,19 +11852,22 @@ Bei jedem dieser Fehler bleibt keine halbe Datei zurück, und eine ältere Datei
 
 | Code | Bedeutung |
 |---|---|
-| HC-FILE-020 | Die automatische Sicherung ist fehlgeschlagen, oder das Dokument ist zu groß zum Speichern (siehe Abschnitt 19.7). |
-| HC-FILE-021 | Eine Sicherung ließ sich nicht lesen, wiederherstellen oder löschen. Sie bleibt, soweit möglich, erhalten. |
+| HC-FILE-020 | Die automatische Sicherung ist fehlgeschlagen, oder das Dokument ist zu groß zum Speichern (siehe Abschnitt 20.7). |
+| HC-FILE-021 | Eine Sicherung ließ sich nicht lesen, wiederherstellen oder löschen. Sie bleibt, soweit möglich, erhalten. Als Hinweis **Einige Zeichen in Namen wurden ersetzt** heißt es: In der Sicherung waren Sonderzeichen beschädigt, zum Beispiel ein halbes Emoji. An ihrer Stelle steht jetzt „�“, alles andere ist unverändert. Als Hinweis **Einige Bilder von Oberflächen fehlen** heißt es: Die Bilder der genannten Oberflächen gab es schon nicht mehr, als die Sicherung geschrieben wurde. Alles andere ist wiederhergestellt; wähle das Bild oder die Oberfläche neu. |
 | HC-FILE-022 | Ein Teil aus Datei wurde nicht verbunden, nicht mit dem neuen Stand versehen oder nicht getrennt. Die Meldung nennt den Grund (siehe Abschnitt 9.61). Dein Dokument ist unverändert. |
-| HC-FILE-030 | Die Sperrdatei konnte nicht angelegt werden (siehe Abschnitt 19.6). |
+| HC-FILE-030 | Die Sperrdatei konnte nicht angelegt werden (siehe Abschnitt 20.6). |
 | HC-FILE-040 | Ein Dateibefehl wurde nicht ausgeführt, weil noch eine Änderung läuft, zum Beispiel ein offenes Maßfeld. Schließe die Eingabe mit Enter oder Esc ab und versuche es erneut. Das Dokument ist unverändert. |
 
 > [!HINWEIS]
 > Neben einer Projektdatei kann eine Datei liegen, deren Name mit `~` beginnt und auf `.tmp` endet. Sie bleibt zurück, wenn HalfCube beim Speichern hart beendet wurde. Deine eigentliche Datei ist davon nicht betroffen. Du kannst die `.tmp`-Datei löschen.
 
-## 19.9 Was wo gespeichert wird
+## 20.9 Was wo gespeichert wird
 
 - **Projektdateien** liegen dort, wo du sie speicherst, auch auf einem Netzlaufwerk. HalfCube legt sie nirgends sonst ab und sendet sie nirgendwohin.
 - **Gerenderte Bilder** (siehe Abschnitt 9.66) stehen in der Projektdatei, erst nachdem du gespeichert hast. Wer das Projekt bekommt, bekommt sie mit. Sie werden auf deinem Computer gerechnet.
+- **Zeichnungen** (siehe Kapitel 15) stehen in der Projektdatei, mit ihren Maßen, Texten und einem eigenen Logo. Ein Name oder Logo aus den Einstellungen wird beim Anlegen einer Zeichnung in das Projekt kopiert. Wer das Projekt oder die PDF bekommt, sieht, was im Schriftfeld steht. Eine gemerkte Vorlage für neue Zeichnungen bleibt auf diesem Computer. Ihr Inhalt, auch ihre Notizen, steht in jeder Zeichnung, die du damit anlegst.
+- **Filme** (siehe Abschnitt 9.68) stehen nicht in der Projektdatei, sondern im lokalen Ordner `%LOCALAPPDATA%\HalfCube Data\films`. Dort liegen die fertigen Bilder und eine Kopie dessen, was zu rechnen ist: Form und Oberflächen des Modells, die Bewegung, die Texte und der Name des Projekts. Nichts davon verlässt deinen Computer. Mit **Löschen** verschwindet ein Film.
+- **Bilder, die du als Muster verwendest** (siehe Abschnitt 14.4), stehen in der Projektdatei. Wer das Projekt bekommt, bekommt sie mit. Gespeichert werden nur das Bild und sein Farbprofil: Ort, Zeit und Kameradaten aus einem Foto sind nicht dabei.
 - Ein **Teil aus Datei** (siehe Abschnitt 9.61) steckt vollständig im Projekt, dazu der Dateiname und manchmal der Ordner vom Projekt aus gesehen. Wer das Projekt bekommt, sieht das.
 - Wo die Dateien solcher Teile auf deinem Computer liegen, merkt sich HalfCube in der Datei `linked-files.json` im lokalen Ordner `%LOCALAPPDATA%\HalfCube\session`. Sie enthält volle Pfade, verlässt deinen Computer nicht, und jede Deinstallation löscht sie.
 - Eine importierte STL- oder OBJ-Datei wird **in der Projektdatei mitgespeichert**. Das Original wird danach nicht mehr gebraucht. Ihr früherer Name und Ort werden nicht gespeichert.
@@ -10289,18 +11876,19 @@ Bei jedem dieser Fehler bleibt keine halbe Datei zurück, und eine ältere Datei
 - Den Schlüssel für die Prüfmarke legt HalfCube beim ersten Öffnen einer Datei als `lock-key` im Datenordner an (`%APPDATA%\HalfCube`). Er verlässt deinen Rechner nicht. Löschst du ihn, legt HalfCube einen neuen an; eine nach einem Absturz liegengebliebene Sperre erkennt HalfCube dann einmal nicht mehr als deine und fragt.
 - Die Engine läuft abgeschottet: Sie kann deine Dateien nicht lesen oder ändern, keine Programme starten und nicht ins Netz. Dafür legt Windows beim ersten Start den Ordner `%LOCALAPPDATA%\Packages\halfcube.engine` an. Das Deinstallieren entfernt ihn.
 - Die **automatischen Sicherungen** liegen im Datenordner von HalfCube auf deinem Rechner (`%APPDATA%\HalfCube\recovery`) und verlassen ihn nicht.
-- Die **Einstellungen** liegen in der Datei `settings.sqlite` im selben Datenordner (`%APPDATA%\HalfCube`). Updates lassen sie stehen, das Deinstallieren ebenso, solange du dort **Einstellungen auch entfernen** nicht ankreuzt (siehe Abschnitt 17.4). Um alle Einstellungen auf die Voreinstellungen zurückzusetzen, beende HalfCube und lösche die Datei.
+- Die **Einstellungen** liegen in der Datei `settings.sqlite` im selben Datenordner (`%APPDATA%\HalfCube`). Updates lassen sie stehen, das Deinstallieren ebenso, solange du dort **Einstellungen auch entfernen** nicht ankreuzt (siehe Abschnitt 18.4). Um alle Einstellungen auf die Voreinstellungen zurückzusetzen, beende HalfCube und lösche die Datei.
 - Ist die Datei mit den Einstellungen beschädigt, legt HalfCube sie unter dem Namen `settings.damaged-<Datum>-<Uhrzeit>.sqlite` im selben Ordner beiseite und beginnt mit den Voreinstellungen. Nichts wird gelöscht. Du siehst dazu nach dem Start einmal den Hinweis „Die Einstellungen ließen sich nicht lesen“ (HC-SETTINGS-001).
 - Kann HalfCube die Datei nicht öffnen oder nicht beschreiben, zum Beispiel weil der Speicherplatz fehlt, erscheint der Hinweis „Einstellungen werden nicht gespeichert“ (HC-SETTINGS-002). Deine Einstellungen gelten dann bis zum Beenden. Änderungen danach sind verloren. Schaffe Platz oder prüfe, ob du in den Ordner schreiben darfst, und starte HalfCube neu.
-- Die Dateien für **3D drucken** liegen im Zwischenspeicher `%APPDATA%\HalfCube\print-cache`, eine je Dokument; HalfCube löscht sie nach 30 Tagen (siehe Abschnitt 14.10). Welche Slicer es gefunden hat und welchen du gewählt hast, merkt es sich in der Datei `print-slicer.json` im selben Datenordner. Beides entfernt das Setup beim Deinstallieren nur, wenn du **Einstellungen auch entfernen** ankreuzt (siehe Abschnitt 17.4).
-- Die **gemerkten Berechnungen** für schnelleres Öffnen liegen im lokalen Ordner `%LOCALAPPDATA%\HalfCube\session\saved-steps`, nicht im Datenordner und nie in der Projektdatei. Sie sind verschlüsselt, belegen höchstens 2 GB und lassen sich in den Einstellungen auf dem Reiter **Grafik** mit **Leeren** löschen (siehe Abschnitt 16.6).
-- HalfCube schickt keine Dokumente ins Internet. Auch ein Fehlerbericht enthält keine, und er geht nur ab, wenn du auf **Senden** klickst (siehe Abschnitt 20.6).
+- Die Dateien für **3D drucken** liegen im Zwischenspeicher `%APPDATA%\HalfCube\print-cache`, eine je Dokument; HalfCube löscht sie nach 30 Tagen (siehe Abschnitt 14.10). Welche Slicer es gefunden hat und welchen du gewählt hast, merkt es sich in der Datei `print-slicer.json` im selben Datenordner. Beides entfernt das Setup beim Deinstallieren nur, wenn du **Einstellungen auch entfernen** ankreuzt (siehe Abschnitt 18.4).
+- Die **gemerkten Berechnungen** für schnelleres Öffnen liegen im lokalen Ordner `%LOCALAPPDATA%\HalfCube\session\saved-steps`, nicht im Datenordner und nie in der Projektdatei. Sie sind verschlüsselt, belegen höchstens 2 GB und lassen sich in den Einstellungen auf dem Reiter **Grafik** mit **Leeren** löschen (siehe Abschnitt 17.6).
+- **Oberflächen aus dem Netz** (siehe Abschnitt 14.4): Erst wenn du auf den Suchknopf klickst, fragt HalfCube bei Poly Haven an. Poly Haven sieht dann die Internetadresse deines Anschlusses, den Namen und die Version des Programms und welche Oberflächen abgerufen werden. Deine Suchwörter bleiben auf deinem Computer. Die Liste der Funde merkt sich HalfCube nur, bis du es beendest; nur was du auf ein Teil legst, steht in der Projektdatei.
+- HalfCube schickt keine Dokumente ins Internet. Auch ein Fehlerbericht enthält keine, und er geht nur ab, wenn du auf **Senden** klickst (siehe Abschnitt 21.6).
 
-# 20 Wenn etwas nicht klappt
+# 21 Wenn etwas nicht klappt
 
 Dieses Kapitel hilft dir, wenn HalfCube eine Meldung zeigt oder etwas nicht so geht, wie du es erwartest. Es erklärt, wie eine Meldung aufgebaut ist, was HalfCube von selbst repariert, was bei Problemen mit der 3D-Ansicht hilft, was die häufigsten Meldungen bedeuten und wie du einen Fehler meldest.
 
-## 20.1 Meldungen im Programm verstehen
+## 21.1 Meldungen im Programm verstehen
 
 HalfCube sagt dir bei einem Problem, was passiert ist. Jede Meldung ist gleich aufgebaut:
 
@@ -10308,35 +11896,39 @@ HalfCube sagt dir bei einem Problem, was passiert ist. Jede Meldung ist gleich a
 2. **Erklärender Text.** Er nennt den Grund in einfachen Worten und sagt, was **unverändert** blieb. Meist steht dort: „Das Dokument bleibt, wie es war.“ Oft steht auch, was du tun kannst, zum Beispiel nach „Das hilft:“.
 3. **Details.** Klicke auf den Pfeil **Details anzeigen**, um die technische Beschreibung zu lesen. Mit **Details ausblenden** klappst du sie wieder zu. Die Details sind für Fehlermeldungen gedacht. Du brauchst sie nicht, um weiterzuarbeiten.
 4. **Kopieren.** Der Knopf **Kopieren** legt die ganze Meldung in die Zwischenablage, auch die zugeklappten Details. Dazu kommt eine Zeile mit dem Fehlercode, der HalfCube-Version, dem Betriebssystem und der Uhrzeit. Danach steht auf dem Knopf kurz **Kopiert**. Klappt das Kopieren nicht, steht dort **Nicht kopiert**.
-5. **Fehler melden.** Der Knopf mit dem Käfer öffnet das Fenster für einen Fehlerbericht. Die Meldung steht dann schon darin, ohne Datei- und Ordnernamen (siehe Abschnitt 20.6). In schmalen Dialogen zeigt der Knopf nur den Käfer. Ruhige Hinweise haben ihn nicht.
+5. **Fehler melden.** Der Knopf mit dem Käfer öffnet das Fenster für einen Fehlerbericht. Die Meldung steht dann schon darin, ohne Datei- und Ordnernamen (siehe Abschnitt 21.6). In schmalen Dialogen zeigt der Knopf nur den Käfer. Ruhige Hinweise haben ihn nicht.
 
 Manche Meldungen haben weitere Knöpfe, zum Beispiel **Erneut versuchen**.
 
-Abbildung 258<!--abb:update-fehler-details--> zeigt als Beispiel eine Meldung mit aufgeklappten Details.
+Abbildung 304<!--abb:update-fehler-details--> zeigt als Beispiel eine Meldung mit aufgeklappten Details.
 
 Es gibt zwei Arten von Meldungen:
 
 - **Fehlermeldungen** haben einen roten Streifen am linken Rand. Sie erscheinen in einem Fenster, das du mit **Schließen** beendest, oder an der Stelle, an der etwas nicht geklappt hat.
-- **Ruhige Hinweise** haben einen Streifen in der Farbe des Themas und ein Info-Zeichen. Sie liegen über der Arbeitsfläche, blockieren aber nichts. Du kannst sie schließen. Ein Beispiel ist der Hinweis „Automatische Sicherung nicht möglich“ (siehe Abschnitt 19.7).
+- **Ruhige Hinweise** haben einen Streifen in der Farbe des Themas und ein Info-Zeichen. Sie liegen über der Arbeitsfläche, blockieren aber nichts. Du kannst sie schließen. Ein Beispiel ist der Hinweis „Automatische Sicherung nicht möglich“ (siehe Abschnitt 20.7).
 
 Der Anfang des Fehlercodes sagt, wo das Problem liegt:
 
 | Der Code beginnt mit | Es geht um | Mehr dazu |
 |---|---|---|
-| `HC-FILE-` | Speichern, Öffnen, Sicherung, Sperrdatei | Abschnitt 19.8 |
-| `HC-PRINT-` | 3D drucken: die Datei für den Slicer schreiben, den Slicer starten | Abschnitt 19.8 |
-| `HC-UPDATE-` | Suchen und Laden von Updates, Wechsel des Kanals | Abschnitt 18.8 |
-| `HC-VIEW-` | Die 3D-Ansicht | Abschnitt 20.3 |
-| `HC-SKETCH-` | Eine Änderung in einer Skizze, die abgelehnt wurde | Abschnitt 20.4 |
-| `HC-EXTRUDE-` | Der Dialog „Extrudieren“ | Abschnitt 20.4 |
+| `HC-FILE-` | Speichern, Öffnen, Sicherung, Sperrdatei | Abschnitt 20.8 |
+| `HC-PRINT-` | 3D drucken: die Datei für den Slicer schreiben, den Slicer starten | Abschnitt 20.8 |
+| `HC-UPDATE-` | Suchen und Laden von Updates, Wechsel des Kanals | Abschnitt 19.8 |
+| `HC-VIEW-` | Die 3D-Ansicht | Abschnitt 21.3 |
+| `HC-RENDER-` | Ein Bild rendern | Abschnitt 9.66 |
+| `HC-LAMP-` | Leuchten | Abschnitt 14.4 |
+| `HC-LIGHT-` | Eigenes Rundum-Foto als Licht | Abschnitt 9.64 |
+| `HC-FILM-` | Einen Film rendern | Abschnitt 9.68 |
+| `HC-SKETCH-` | Eine Änderung in einer Skizze, die abgelehnt wurde | Abschnitt 21.4 |
+| `HC-EXTRUDE-` | Der Dialog „Extrudieren“ | Abschnitt 21.4 |
 
 | `HC-REVOLVE-`, `HC-SWEEP-`, `HC-LOFT-`, `HC-PRIMITIVE-`, `HC-HOLE-`, `HC-COIL-`, `HC-PIPE-`, `HC-PATTERN-`, `HC-MIRROR-`, `HC-WALL-`, `HC-EMBOSS-`, `HC-THREAD-`, `HC-THICKEN-`, `HC-CONSTRUCT-` | Der Dialog der Funktion: **Drehen**, **Entlang Pfad**, **Erhebung**, **Quader**, **Zylinder**, **Kugel** und **Torus**, **Bohrung**, **Spirale**, **Leitung**, **Muster**, **Spiegeln**, **Rippe** und **Steg**, **Prägen**, **Gewinde**, **Verdicken** und die Konstruktionsgeometrie | Abschnitt 9.31 |
-| `HC-REPORT-` | Das Senden und Speichern eines Fehlerberichts | Abschnitt 20.6 |
-| `HC-STEP-` | Ein fehlgeschlagener Schritt in der Zeitleiste | Abschnitt 20.4 |
-| `HC-MAIN-` | Eine Aktion im Hauptfenster, zum Beispiel eine Ansicht speichern oder einen Schritt löschen | Abschnitt 20.4 |
-| `engine_…` (klein geschrieben) | Die Engine, also die Berechnung | Abschnitt 20.2 |
+| `HC-REPORT-` | Das Senden und Speichern eines Fehlerberichts | Abschnitt 21.6 |
+| `HC-STEP-` | Ein fehlgeschlagener Schritt in der Zeitleiste | Abschnitt 21.4 |
+| `HC-MAIN-` | Eine Aktion im Hauptfenster, zum Beispiel eine Ansicht speichern oder einen Schritt löschen | Abschnitt 21.4 |
+| `engine_…` (klein geschrieben) | Die Engine, also die Berechnung | Abschnitt 21.2 |
 
-## 20.2 Die Berechnung startet von selbst neu
+## 21.2 Die Berechnung startet von selbst neu
 
 Die **Engine** ist der Programmteil, der rechnet. Sie berechnet die Körper und löst die Skizzen mit ihren Maßen und Abhängigkeiten. Sie läuft getrennt vom Rest von HalfCube. Fällt sie aus, bleibt HalfCube selbst offen, und dein Dokument bleibt im Programm erhalten.
 
@@ -10350,7 +11942,7 @@ Die **Engine** ist der Programmteil, der rechnet. Sie berechnet die Körper und 
 
 - Eine Änderung, die genau in diesem Moment lief, kann verloren gehen. Dann sagt eine Meldung, dass die Skizze oder das Dokument unverändert ist. Für eine Skizze lautet sie „Die Engine hat die Skizze nicht berechnet“ (`HC-SKETCH-ENGINE`). Wiederhole die Eingabe.
 - Im Dialog „Extrudieren“ lautet die Meldung „Die Engine hat die Vorschau nicht berechnet“ (`HC-EXTRUDE-ENGINE`). Die Vorschau kommt nach dem Neustart von selbst zurück. Deine Eingaben bleiben erhalten.
-- Solange die Engine fehlt, sind Knöpfe, die sie brauchen, ausgegraut. Der Hinweis am Knopf lautet „Die Engine ist gerade nicht bereit.“ Auch Speichern und Öffnen brauchen die Engine. Erscheint währenddessen eine Meldung dazu, warte, bis der Neustart fertig ist, und versuche es noch einmal (siehe Abschnitt 19.8).
+- Solange die Engine fehlt, sind Knöpfe, die sie brauchen, ausgegraut. Der Hinweis am Knopf lautet „Die Engine ist gerade nicht bereit.“ Auch Speichern und Öffnen brauchen die Engine. Erscheint währenddessen eine Meldung dazu, warte, bis der Neustart fertig ist, und versuche es noch einmal (siehe Abschnitt 20.8).
 
 **Wenn es nicht mehr hilft**
 
@@ -10358,13 +11950,15 @@ Hat HalfCube die Engine innerhalb einer Minute dreimal neu gestartet und sie fä
 
 1. Klicke auf **Erneut versuchen**. HalfCube startet die Engine noch einmal.
 2. Hilft das nicht, beende HalfCube und starte es neu.
-3. Tritt das Problem weiter auf, klicke in der Meldung auf **Fehler melden** (siehe Abschnitt 20.6).
+3. Tritt das Problem weiter auf, klicke in der Meldung auf **Fehler melden** (siehe Abschnitt 21.6).
 
 Weitere Meldungen dieser Art sind „Engine konnte nicht gestartet werden“ (`engine_start_failed`), „Engine hat die Verbindung abgelehnt“ (`engine_refused`), „Selbsttest des Geometriekerns fehlgeschlagen“ (`kernel_selftest_failed`) und „Selbsttest des Skizzen-Solvers fehlgeschlagen“ (`solver_selftest_failed`). Der **Geometriekern** berechnet die Körper, der **Skizzen-Solver** löst die Skizzen. Beim Start prüft HalfCube beide mit einem kleinen Test. Auch bei diesen Meldungen gibst du **Erneut versuchen** eine Chance und meldest das Problem, wenn es bleibt.
 
+Nur die Browser-Demo lädt ihre Engine aus dem Netz. Kommen 45 Sekunden lang keine Daten an, steht dort „Die Engine kommt nicht an: Es werden keine Daten mehr übertragen“ (`engine_download_stalled`); eine langsame Leitung lädt zu Ende. Wird der Browser nach dem Laden nicht fertig, steht dort „Der Browser wird mit dem Einrichten der Engine nicht fertig“ (`engine_compile_stalled`). **Erneut versuchen** lädt von vorn.
+
 **Wenn eine Berechnung lange dauert**
 
-Die meisten Berechnungen sind in einem Augenblick fertig. Dauert eine länger als 2 Sekunden, erscheint unten über der Navigationsleiste der 3D-Ansicht ein Hinweis. Er zählt die Sekunden mit und hat den Knopf **Abbrechen**. Eine zweite Zeile sagt, was **Abbrechen** tut. Abbildung 268<!--abb:engine-beschaeftigt--> zeigt den Hinweis bei der Berechnung des Modells. Er sagt, was gerade läuft:
+Die meisten Berechnungen sind in einem Augenblick fertig. Dauert eine länger als 2 Sekunden, erscheint unten über der Navigationsleiste der 3D-Ansicht ein Hinweis. Er zählt die Sekunden mit und hat den Knopf **Abbrechen**. Eine zweite Zeile sagt, was **Abbrechen** tut. Abbildung 314<!--abb:engine-beschaeftigt--> zeigt den Hinweis bei der Berechnung des Modells. Er sagt, was gerade läuft:
 
 ![Der Hinweis bei einer langen Berechnung](bilder/engine-beschaeftigt.png)
 
@@ -10374,7 +11968,7 @@ Die meisten Berechnungen sind in einem Augenblick fertig. Dauert eine länger al
 | Das Modell wird berechnet … 3 s, mit dem Zusatz „Abbrechen hält die Berechnung an. Das Dokument bleibt, wie es ist, und wird nicht neu berechnet.“ | Du hast eine Berechnung abgebrochen. HalfCube hat danach den Stand davor zurückgeholt. Auch dessen Berechnung dauert lange. | Es hält die Berechnung an. Das Dokument bleibt, wie es ist. HalfCube berechnet diesen Stand nicht von selbst neu. |
 | Die Skizze wird gelöst … 3 s | Die Engine löst eine Skizze mit ihren Maßen und Abhängigkeiten. | Es verwirft die letzte Änderung an der Skizze. |
 | *Dateiname* wird berechnet … 3 s | Ein Dokument, das du gerade geöffnet hast, wird berechnet. | Es schließt das Dokument wieder. Die Datei bleibt unverändert. |
-| *Dateiname* wird berechnet … 3 s, mit dem Zusatz „Abbrechen hält die Berechnung an; das wiederhergestellte Dokument bleibt offen.“ | Ein Dokument aus einer Sicherung wird berechnet (siehe Abschnitt 19.7). | Es hält die Berechnung an. Das Dokument bleibt offen, damit nichts verloren geht. |
+| *Dateiname* wird berechnet … 3 s, mit dem Zusatz „Abbrechen hält die Berechnung an; das wiederhergestellte Dokument bleibt offen.“ | Ein Dokument aus einer Sicherung wird berechnet (siehe Abschnitt 20.7). | Es hält die Berechnung an. Das Dokument bleibt offen, damit nichts verloren geht. |
 | Die Engine rechnet … 3 s | Eine andere Berechnung läuft. | Es bricht sie ab. |
 
 Hinter den Sekunden steht, wie weit die Berechnung ist, sobald die Engine es meldet, zum Beispiel „Schritt 212 von 545“. Gezählt werden die Schritte der Zeitleiste. Danach folgen die Dreiecke für die Anzeige („Körper 12 von 315“). Beim Prüfen auf Überschneidungen zählt der Hinweis Paare von Körpern („Körperpaar 12 von 240“). Ein großes Dokument darf beliebig lange rechnen, solange es weitergeht. Bleibt die Zahl länger stehen, arbeitet die Engine an einem schweren Schritt. Selten springt die Zahl der Schritte noch einmal zurück: Dann geht HalfCube die Zeitleiste ein zweites Mal durch, um Flächen und Kanten eindeutig zuzuordnen.
@@ -10398,8 +11992,8 @@ Ist die Engine bei genau demselben Stand deines Dokuments zweimal hängen geblie
 | Code | Überschrift der Meldung | Was passiert ist | Was du tun kannst |
 |---|---|---|---|
 | `HC-MAIN-026` | Änderung nicht berechnet: Die Berechnung wird nicht fertig | An einer Änderung an Modell oder Skizze ist die Engine zweimal hängen geblieben oder abgestürzt. Die Meldung nennt, ob es beim Berechnen des Modells oder beim Lösen einer Skizze war. Gespeichert wurde nichts. Bei einer Änderung am Modell ist dein Dokument mit allen Schritten davor unverändert. Bei einer Änderung an einer Skizze wurde die Änderung nicht übernommen, die Skizze ist unverändert. | Bei einer Änderung am Modell: Mache die letzte Änderung rückgängig (Strg + Z) oder ändere sie. Bei einer Änderung an einer Skizze: Versuche die Änderung anders, zum Beispiel mit anderen Werten. Rückgängig ist hier nicht nötig, denn die Änderung wurde nicht übernommen. Hat die Skizze sehr viele miteinander verbundene Abhängigkeiten (ab etwa 2.000 wird es sehr langsam), verteile sie auf mehrere Skizzen. |
-| `HC-MAIN-026` | Skizze nicht geöffnet: Die Berechnung wird nicht fertig | Du wolltest eine Skizze zum Bearbeiten öffnen. Die Engine ist an genau diesem Stand der Skizze zweimal hängen geblieben oder abgestürzt. HalfCube öffnet diesen Stand der Skizze nicht mehr. Dein Dokument ist unverändert. Gespeichert wurde nichts. | Mache die letzten Änderungen an der Skizze rückgängig (Strg + Z) oder öffne eine ältere Sicherung der Datei. Hat die Skizze sehr viele miteinander verbundene Abhängigkeiten (ab etwa 2.000 wird es sehr langsam), verteile sie auf mehrere Skizzen. Ist es eine gewöhnliche Skizze, melde den Fehler (siehe Abschnitt 20.6). |
-| `HC-FILE-007` | *Dateiname* wurde nicht geöffnet: Die Berechnung wird nicht fertig | Beim Öffnen einer Datei ist die Engine zweimal hängen geblieben oder abgestürzt. Das Dokument, das vorher offen war, bleibt offen. | Öffne eine ältere Sicherung der Datei. Hat eine Skizze sehr viele miteinander verbundene Abhängigkeiten (ab etwa 2.000 wird es sehr langsam), teile sie in mehrere Skizzen auf. Ist es eine gewöhnliche Datei, melde den Fehler (siehe Abschnitt 20.6). |
+| `HC-MAIN-026` | Skizze nicht geöffnet: Die Berechnung wird nicht fertig | Du wolltest eine Skizze zum Bearbeiten öffnen. Die Engine ist an genau diesem Stand der Skizze zweimal hängen geblieben oder abgestürzt. HalfCube öffnet diesen Stand der Skizze nicht mehr. Dein Dokument ist unverändert. Gespeichert wurde nichts. | Mache die letzten Änderungen an der Skizze rückgängig (Strg + Z) oder öffne eine ältere Sicherung der Datei. Hat die Skizze sehr viele miteinander verbundene Abhängigkeiten (ab etwa 2.000 wird es sehr langsam), verteile sie auf mehrere Skizzen. Ist es eine gewöhnliche Skizze, melde den Fehler (siehe Abschnitt 21.6). |
+| `HC-FILE-007` | *Dateiname* wurde nicht geöffnet: Die Berechnung wird nicht fertig | Beim Öffnen einer Datei ist die Engine zweimal hängen geblieben oder abgestürzt. Das Dokument, das vorher offen war, bleibt offen. | Öffne eine ältere Sicherung der Datei. Hat eine Skizze sehr viele miteinander verbundene Abhängigkeiten (ab etwa 2.000 wird es sehr langsam), teile sie in mehrere Skizzen auf. Ist es eine gewöhnliche Datei, melde den Fehler (siehe Abschnitt 21.6). |
 | `HC-FILE-007` | *Dateiname* wurde nicht geöffnet: Die Berechnung wird nicht fertig (mit dem Zusatz, dass das Dokument wieder geschlossen wurde) | Das Dokument war schon geöffnet und wurde wieder geschlossen. | Wie im Fall davor. |
 | `HC-FILE-007` | *Dateiname* wird nicht berechnet: Die Berechnung wird nicht fertig | Ein Dokument aus einer Sicherung mit ungespeicherter Arbeit wird nicht berechnet. Es bleibt offen, damit nichts verloren geht, zeigt aber keine Körper. | Sichere es mit **Speichern unter…**. Dann hilft derselbe Rat wie oben. |
 
@@ -10407,9 +12001,9 @@ Wenn du eine Berechnung selbst mit **Abbrechen** anhältst, zählt das nicht mit
 
 Einen Stand, den du selbst abgebrochen hast, berechnet HalfCube nicht von selbst neu. Das gilt, bis du das Programm beendest. Es gilt nach einem Neustart der Engine und auch mit **Rückgängig** und **Wiederholen**. Der Stand bleibt, wie er ist, bis du etwas änderst. Erst ein anderer Stand wird wieder berechnet.
 
-Mit **Details anzeigen** siehst du die Meldung der Engine auf Englisch. Mit **Fehler melden** nimmst du sie in deinen Bericht mit (siehe Abschnitt 20.6).
+Mit **Details anzeigen** siehst du die Meldung der Engine auf Englisch. Mit **Fehler melden** nimmst du sie in deinen Bericht mit (siehe Abschnitt 21.6).
 
-## 20.3 Die 3D-Ansicht startet nicht oder fällt aus
+## 21.3 Die 3D-Ansicht startet nicht oder fällt aus
 
 Die 3D-Ansicht zeichnet HalfCube mit der Grafikkarte deines Computers. Dafür gibt es zwei Wege, die **Grafikschnittstellen** heißen: **WebGPU** und **WebGL 2**. HalfCube braucht mindestens einen davon. Ob sie bei dir zur Verfügung stehen, sagt dir die Meldung in einer Zeile wie „WebGPU: verfügbar · WebGL 2: nicht verfügbar“.
 
@@ -10422,7 +12016,7 @@ Zu diesen Meldungen gehören vier Fehlercodes:
 | `HC-HELP-001` | Das Handbuch konnte nicht angezeigt werden: Seine Dateien fehlen | Der Ordner mit dem Handbuch der gewählten Sprache ist in dieser Installation nicht vorhanden oder nicht lesbar. | Installiere HalfCube neu oder aktualisiere es. |
 | `HC-HELP-002` | Das Handbuch konnte nicht im Browser geöffnet werden | Das System hat den Aufruf an den Standardbrowser abgelehnt. | Prüfe, ob in Windows ein Standardbrowser eingestellt ist, und versuche es noch einmal. Das Handbuch im Programm ist davon nicht betroffen. |
 | `HC-VIEW-003` | Die 3D-Ansicht ist ausgefallen: Die Verbindung zur Grafikkarte ging verloren und ließ sich nicht wiederherstellen | Die Grafikkarte oder ihr Treiber hat die 3D-Ansicht beendet, zum Beispiel nach einem Treiber-Update, einem Treiberabsturz oder bei zu wenig Grafikspeicher. HalfCube hat die Ansicht einmal von selbst neu gestartet. Das hat nicht geklappt. Das Modell ist nicht betroffen, nur die Anzeige fehlt. | Klicke auf **3D-Ansicht neu starten**. Fällt sie wieder aus, aktualisiere den Grafiktreiber und starte HalfCube neu. |
-| `HC-VIEW-004` | Die 3D-Ansicht konnte nicht geladen werden: Ein Programmteil ließ sich nicht laden | Der Programmteil, der die 3D-Ansicht zeichnet, ließ sich nicht laden. Das liegt nicht an der Grafikkarte. Das Modell ist nicht betroffen, nur die Anzeige fehlt. | Klicke auf **Neu laden**. Tritt der Fehler weiter auf, starte HalfCube neu. Bei einer installierten Version hilft sonst eine Neuinstallation (siehe Kapitel 17). |
+| `HC-VIEW-004` | Die 3D-Ansicht konnte nicht geladen werden: Ein Programmteil ließ sich nicht laden | Der Programmteil, der die 3D-Ansicht zeichnet, ließ sich nicht laden. Das liegt nicht an der Grafikkarte. Das Modell ist nicht betroffen, nur die Anzeige fehlt. | Klicke auf **Neu laden**. Tritt der Fehler weiter auf, starte HalfCube neu. Bei einer installierten Version hilft sonst eine Neuinstallation (siehe Kapitel 18). |
 
 Die Erklärungen der Begriffe:
 
@@ -10432,9 +12026,9 @@ Die Erklärungen der Begriffe:
 Bei `HC-VIEW-003` bleibt die Aufteilung der Ansichten (siehe Kapitel 11) beim Neustart der Ansicht erhalten.
 
 > [!TIPP]
-> Ruckelt die 3D-Ansicht nur beim Drehen, ist das kein Fehler. Wähle in den Einstellungen auf dem Reiter **Grafik** eine niedrigere **Qualitätsstufe** (siehe Abschnitt 16.1).
+> Ruckelt die 3D-Ansicht nur beim Drehen, ist das kein Fehler. Wähle in den Einstellungen auf dem Reiter **Grafik** eine niedrigere **Qualitätsstufe** (siehe Abschnitt 17.1).
 
-## 20.4 Meldungen bei Skizzen, Extrusionen und Dateien
+## 21.4 Meldungen bei Skizzen, Extrusionen und Dateien
 
 Diese Tabellen zeigen die häufigsten Meldungen mit ihren Worten in HalfCube. In der Meldung stehen die Namen deiner Teile, zum Beispiel „Skizze1“ oder „Rechteck 1“. In den Tabellen sind sie durch drei Punkte „…“ ersetzt.
 
@@ -10450,7 +12044,7 @@ Wird eine Änderung in der Skizze abgelehnt, bleibt die Skizze unverändert. Abb
 | Keine passenden Abhängigkeiten gefunden. | Der Menüeintrag **Abhängigkeiten automatisch setzen** hat in der Skizze nichts gefunden, das passt (siehe Abschnitt 5.5). | Du musst nichts tun. Setze die Abhängigkeiten selbst. |
 | Die Skizze ist mit diesen Maßen und Abhängigkeiten nicht lösbar (`HC-SKETCH-UNSOLVABLE`) | Die Skizze lässt sich mit diesem Wert nicht lösen. Die Skizzen-Palette zeigt „Nicht lösbar“. Bei einer Ellipse kann es daran liegen, dass ihre beiden Radien bis auf wenige Millionstel Millimeter gleich werden. Die Meldung nennt dann die Ellipse. | Drücke Esc. Dann kommt der alte Wert zurück. Tippe danach einen anderen Wert. |
 | Überbestimmt (Status in der Skizzen-Palette) | Der Wert im offenen Feld widerspricht der Skizze. | Enter öffnet die Meldung. Esc stellt den alten Wert wieder her. |
-| Die Engine hat die Skizze nicht berechnet (`HC-SKETCH-ENGINE`) | Die Engine hat nicht geantwortet, zum Beispiel wegen eines Neustarts. Die Skizze ist unverändert. | Versuche es noch einmal (siehe Abschnitt 20.2). |
+| Die Engine hat die Skizze nicht berechnet (`HC-SKETCH-ENGINE`) | Die Engine hat nicht geantwortet, zum Beispiel wegen eines Neustarts. Die Skizze ist unverändert. | Versuche es noch einmal (siehe Abschnitt 21.2). |
 | Die Skizze wäre für den Löser zu groß (`HC-SKETCH-SOLVER-GROUP`) | Mit dieser Änderung würden so viele Teile der Skizze zusammenhängen, dass der Löser sie nicht mehr in sinnvoller Zeit lösen kann. Die Meldung nennt die Größe und die erlaubte Größe. Die Skizze ist unverändert. | Teile die Skizze auf mehrere Skizzen auf, oder entferne Abhängigkeiten, die ihre Teile miteinander verbinden, etwa Abhängigkeiten an Kopien einer Anordnung. |
 | Diese Änderung ist nicht möglich (`HC-SKETCH-INVALID`) | HalfCube lehnt die Änderung ab. Die Meldung nennt den Grund. Beispiele: Du wolltest ein Maß löschen, das eine Formel noch benutzt. Du wolltest einen Text oder die Kopie einer Anordnung spiegeln, eine Kopie einer Anordnung noch einmal anordnen, einen Kreis über drei Punkte auf einer Linie zeichnen oder eine Ellipse mit gleichen Radien. Du hast eine Anordnung mit zu vielen Plätzen oder Werten angelegt („Mit dieser Quelle gehen höchstens … Plätze …“) oder mehr als 360° für eine runde Anordnung getippt. Auch wenn nichts zum Spiegeln übrig bleibt, weil alles auf der Spiegellinie liegt, kommt diese Meldung (siehe Abschnitte 4.17, 4.21, 4.26 und 4.27). Der Titel nennt, was du gemacht hast, zum Beispiel „Ellipse nicht übernommen“ oder „Spiegeln nicht möglich“. | Lies den Grund in der Meldung. Bei einer Formel ändere oder entferne zuerst die Formeln, die die Meldung nennt (siehe Abschnitt 5.10). |
 | Die Skizze lässt sich so nicht lösen (`HC-SKETCH-UNSUPPORTED`) | Eine Abhängigkeit oder Anordnung verlangt etwas, das HalfCube so nicht rechnet, zum Beispiel „Tangential“ zwischen zwei Linien. Die Meldung nennt unter „Beteiligt sind:“ die Elemente. Die Änderung wurde nicht übernommen. In einer geöffneten Datei scheitert nur dieser Skizzenschritt (siehe Abschnitt 9.12). | Entferne oder ändere die genannten Abhängigkeiten oder Anordnungen. |
@@ -10481,7 +12075,7 @@ Unter dem Dialog „Extrudieren“ steht bei einem Problem ein Kasten mit der Ü
 | Wähle den Körper, auf den die Extrusion wirkt. | Bei „Verbinden“ fehlt der Körper, mit dem verbunden wird. | Wähle ihn im Dialog in der Zeile **Körper, mit dem verbunden wird**. |
 | Diese Fläche gehört zu einem Körper, den dieser oder ein späterer Schritt erst herstellt. | Eine Extrusion kann nur Flächen von Körpern aus früheren Schritten nehmen. | Wähle eine Fläche eines Körpers aus einem früheren Schritt. |
 | Während der Vorschau des Verbindens lässt sich der Körper nicht anklicken. | Beim Ergebnis „Verbinden“ ist der Körper in der Vorschau nicht wählbar. | Stelle das **Ergebnis** kurz auf **Neuer Körper**, wähle die Fläche und stelle es zurück. |
-| Die Engine hat die Vorschau nicht berechnet (`HC-EXTRUDE-ENGINE`) | Die Engine wurde neu gestartet. | Warte kurz. Die Vorschau kommt von selbst zurück (siehe Abschnitt 20.2). |
+| Die Engine hat die Vorschau nicht berechnet (`HC-EXTRUDE-ENGINE`) | Die Engine wurde neu gestartet. | Warte kurz. Die Vorschau kommt von selbst zurück (siehe Abschnitt 21.2). |
 | Diese Extrusion ist nicht möglich (`HC-EXTRUDE-INVALID`) | HalfCube lehnt die Eingabe ab. Die Meldung nennt den Grund. | Lies den Grund in der Meldung. |
 
 Ein Schritt in der Zeitleiste kann fehlschlagen, wenn sich weiter vorn etwas geändert hat. Er ist dann in der **Zeitleiste** und im **Browser** markiert. Zeigst du mit der Maus auf die Markierung, siehst du den Grund. Unten in der Statusleiste steht zum Beispiel „2 Probleme in der Zeitleiste“. Die Zahl zählt auch Schritte mit Warnung. Ein Klick darauf öffnet die Liste aller betroffenen Schritte. Ihre Fehlercodes beginnen mit `HC-STEP-`. Abschnitt 9.12 beschreibt das genauer.
@@ -10503,13 +12097,13 @@ Ein Schritt in der Zeitleiste kann fehlschlagen, wenn sich weiter vorn etwas ge�
 
 ### Eingabefelder: Zahlen und Einheiten
 
-Diese Meldungen erscheinen an einem Feld, in das du einen Wert tippst. Abschnitt 19.4 erklärt, welche Einheiten HalfCube kennt. Die Meldungen zu Formeln stehen in Abschnitt 5.10. Ein einzelnes Wort, das keine Zahl ist und kein bekannter Name, zum Beispiel „abc“, meldet HalfCube als „keine Zahl“.
+Diese Meldungen erscheinen an einem Feld, in das du einen Wert tippst. Abschnitt 20.4 erklärt, welche Einheiten HalfCube kennt. Die Meldungen zu Formeln stehen in Abschnitt 5.10. Ein einzelnes Wort, das keine Zahl ist und kein bekannter Name, zum Beispiel „abc“, meldet HalfCube als „keine Zahl“.
 
 | Meldung | Was du tun kannst |
 |---|---|
 | Bitte einen Wert eingeben. | Tippe eine Zahl. |
 | „…“ ist keine Zahl. Beispiele: 40, 12,5 mm, 4 cm, 30°. | Tippe eine Zahl, mit oder ohne Einheit. |
-| Die Einheit „…“ kennt HalfCube nicht. Längen: mm, cm, m, in ("), ft ('). Winkel: °, deg, rad. | Schreibe eine der genannten Einheiten oder lass sie weg (siehe Abschnitt 19.4). |
+| Die Einheit „…“ kennt HalfCube nicht. Längen: mm, cm, m, in ("), ft ('). Winkel: °, deg, rad. | Schreibe eine der genannten Einheiten oder lass sie weg (siehe Abschnitt 20.4). |
 | Hier wird eine Länge erwartet (mm, cm, m, in ("), ft (')), nicht „…“. Oder: Hier wird ein Winkel erwartet (°, deg, rad), nicht „…“. | Nimm eine Längeneinheit für Längen und eine Winkeleinheit für Winkel. |
 | Der Wert muss größer als 0 sein. | Tippe einen Wert über 0. |
 | Der Wert darf nicht 0 sein. | Tippe einen Wert ungleich 0. |
@@ -10521,15 +12115,15 @@ Die Fehlercodes `HC-FILE-001` bis `HC-FILE-040`, `HC-EXPORT-001` bis `HC-EXPORT-
 
 | Wobei die Meldung erscheint | Wo du mehr findest |
 |---|---|
-| Eine Datei lässt sich nicht öffnen (`HC-FILE-001` bis `-007`, `-016`), zum Beispiel, weil sie aus einer neueren Version stammt (Abbildung 267<!--abb:datei-fehler-neuere-version-->) | Abschnitt 19.8 |
-| Eine Datei lässt sich nicht importieren (`HC-FILE-009`, `HC-FILE-017`, `HC-FILE-018`, `HC-FILE-019`, Meldungen des Fensters „Importieren“) | Abschnitte 19.8 und 14.9 |
-| Das Speichern schlägt fehl (`HC-FILE-010` bis `-015`), auch weil eine Netzdatei fehlt | Abschnitt 19.8 |
-| Das Exportieren schlägt fehl (`HC-EXPORT-001` bis `-006`) | Abschnitt 19.8 |
-| Hinweise im Hintergrund: Sicherung, Sperrdatei, Dateibefehl (`HC-FILE-020`, `-021`, `-030`, `-040`) | Abschnitt 19.8 |
-| Die Einstellungen ließen sich nicht lesen oder werden nicht gespeichert (`HC-SETTINGS-001`, `-002`) | Abschnitt 19.9 |
-| „Datei ist bereits geöffnet“ | Abschnitt 19.6 |
-| „HalfCube wurde nicht ordnungsgemäß beendet“ | Abschnitt 19.7 |
-| Das Suchen oder Laden eines Updates oder der Wechsel des Kanals schlägt fehl (`HC-UPDATE-001` bis `-005`) | Abschnitt 18.8 |
+| Eine Datei lässt sich nicht öffnen (`HC-FILE-001` bis `-007`, `-016`), zum Beispiel, weil sie aus einer neueren Version stammt (Abbildung 313<!--abb:datei-fehler-neuere-version-->) | Abschnitt 20.8 |
+| Eine Datei lässt sich nicht importieren (`HC-FILE-009`, `HC-FILE-017`, `HC-FILE-018`, `HC-FILE-019`, Meldungen des Fensters „Importieren“) | Abschnitte 20.8 und 14.9 |
+| Das Speichern schlägt fehl (`HC-FILE-010` bis `-015`), auch weil eine Netzdatei fehlt | Abschnitt 20.8 |
+| Das Exportieren schlägt fehl (`HC-EXPORT-001` bis `-006`) | Abschnitt 20.8 |
+| Hinweise im Hintergrund: Sicherung, Sperrdatei, Dateibefehl (`HC-FILE-020`, `-021`, `-030`, `-040`) | Abschnitt 20.8 |
+| Die Einstellungen ließen sich nicht lesen oder werden nicht gespeichert (`HC-SETTINGS-001`, `-002`) | Abschnitt 20.9 |
+| „Datei ist bereits geöffnet“ | Abschnitt 20.6 |
+| „HalfCube wurde nicht ordnungsgemäß beendet“ | Abschnitt 20.7 |
+| Das Suchen oder Laden eines Updates oder der Wechsel des Kanals schlägt fehl (`HC-UPDATE-001` bis `-005`) | Abschnitt 19.8 |
 
 ### Aktionen im Hauptfenster
 
@@ -10547,8 +12141,8 @@ Zehn Meldungen dieser Gruppe haben eine feste Ursache:
 | Die Extrusion konnte nicht geöffnet werden (`HC-MAIN-005`) | Die Extrusion ist unverändert. Wähle sie in der Zeitleiste noch einmal aus und öffne sie erneut. |
 | Die Analyse konnte nicht berechnet werden (`HC-MAIN-022`) | Die Engine hat die Analyse nicht berechnet, das Dokument ist unverändert. Die Meldung steht unter den Eigenschaften der Analyse. Die Analyse wird von selbst neu angefragt, sobald sich das Modell ändert. Hilft das nicht, lege die Analyse neu an. Der Hinweis „Die Engine kennt den Körper noch nicht“ ist kein Fehler: Die Analyse läuft von selbst weiter, sobald das Modell fertig ist. |
 | Linienart nicht geändert (`HC-MAIN-031`) | Die Linienart der gewählten Elemente ließ sich nicht ändern. Die Skizze ist unverändert, die Details nennen den Grund. Warte einen Moment und wähle die Linienart noch einmal (siehe Abschnitt 4.28). |
-| Änderung nicht berechnet: Die Berechnung wird nicht fertig (`HC-MAIN-026`) | Die Engine ist an diesem Stand zweimal hängen geblieben oder abgestürzt. Bei einer Änderung am Modell mache die letzte Änderung rückgängig oder ändere sie. Bei einer Änderung an einer Skizze versuche sie anders; sie wurde nicht übernommen (siehe Abschnitt 20.2). |
-| Skizze nicht geöffnet: Die Berechnung wird nicht fertig (`HC-MAIN-026`) | Die Engine ist an diesem Stand der Skizze zweimal hängen geblieben oder abgestürzt. Mache die letzten Änderungen an der Skizze rückgängig oder öffne eine ältere Sicherung der Datei (siehe Abschnitt 20.2). |
+| Änderung nicht berechnet: Die Berechnung wird nicht fertig (`HC-MAIN-026`) | Die Engine ist an diesem Stand zweimal hängen geblieben oder abgestürzt. Bei einer Änderung am Modell mache die letzte Änderung rückgängig oder ändere sie. Bei einer Änderung an einer Skizze versuche sie anders; sie wurde nicht übernommen (siehe Abschnitt 21.2). |
+| Skizze nicht geöffnet: Die Berechnung wird nicht fertig (`HC-MAIN-026`) | Die Engine ist an diesem Stand der Skizze zweimal hängen geblieben oder abgestürzt. Mache die letzten Änderungen an der Skizze rückgängig oder öffne eine ältere Sicherung der Datei (siehe Abschnitt 21.2). |
 
 Jeder andere Fehler beim Öffnen einer Skizze heißt „Skizze konnte nicht geöffnet werden“ (`HC-MAIN-002`). Die Meldung sagt, dass die Skizze nicht geöffnet wurde und das Dokument unverändert ist: Warte einen Moment, bis die Engine bereit ist, und öffne die Skizze mit Doppelklick in der Zeitleiste erneut.
 
@@ -10586,11 +12180,30 @@ Läuft gerade noch eine andere Änderung, zeigt die Statuszeile statt einer Meld
 |---|---|---|
 | `HC-MAIN-051` | Die Engine hat das Modell berechnet, aber die Liste seiner Flächen, Kanten und Ecken ist zu groß für die Anzeige. | Mache die letzte Änderung rückgängig (Strg+Z) oder verringere die Zahl der Flächen, zum Beispiel mit weniger Kopien in einem Muster oder weniger Körpern. |
 | `HC-MAIN-051` | Das Dokument ist zu groß für die Engine. Es wurde nicht berechnet. | Mache die letzte Änderung rückgängig (Strg+Z) oder teile das Dokument auf mehrere Dateien auf. |
+| `HC-MAIN-055` | Die Engine konnte das Dokument nicht lesen. Es wurde nicht berechnet, die 3D-Ansicht zeigt noch den Stand davor. | Mache die letzte Änderung rückgängig (Strg+Z) und klicke auf **Fehler melden**. |
 
-## 20.5 Häufige Fragen
+### Erscheinungsbild und Muster
+
+Bei diesen Meldungen bleibt dein Teil, wie es war.
+
+| Code | Meldung | Was du tun kannst |
+|---|---|---|
+| `HC-SURFACE-001` | „… ist kein Bild, das sich verwenden lässt“ | Speichere das Bild in einem Bildprogramm als PNG oder JPG und wähle es noch einmal. |
+| `HC-SURFACE-002` | „… ist zu groß“. Die Meldung nennt die Grenze (siehe Abschnitt 14.4). | Verkleinere das Bild, oder lösche im Fenster **Materialien verwalten** Erscheinungsbilder mit Bildern, die du nicht mehr brauchst. |
+| `HC-SURFACE-003` | „… ist beschädigt“ | Öffne das Bild in einem Bildprogramm, speichere es neu und wähle es noch einmal. |
+| `HC-SURFACE-004` | „Das Erscheinungsbild wurde nicht geändert“ | Versuche es noch einmal. Klappt es wieder nicht, kopiere die Meldung und melde den Fehler (siehe Abschnitt 21.6). |
+| `HC-SURFACE-005` | „Keine Verbindung zu Poly Haven“ | Prüfe die Internetverbindung und versuche es noch einmal. Alles auf deinem Computer geht wie immer. |
+| `HC-SURFACE-006` | „Poly Haven antwortet nicht wie erwartet“ | Der Dienst ist überlastet oder nicht erreichbar. Versuche es später noch einmal. |
+| `HC-SURFACE-007` | „Poly Haven antwortet in einer unbekannten Form“ | Der Dienst hat sich geändert. Suche nach einem Update (siehe Abschnitt 19.3). |
+| `HC-SURFACE-008` | „Ein Bild kam beschädigt an“ | Klicke die Oberfläche noch einmal an. |
+| `HC-SURFACE-009` | „Die Antwort von Poly Haven ist zu groß“ | Wähle eine andere Oberfläche. |
+| `HC-SURFACE-010` | „Das hat nicht geklappt“ | Kopiere die Meldung und melde den Fehler (siehe Abschnitt 21.6). |
+| `HC-SURFACE-011` | „Gerade wurde sehr viel abgefragt“ | Warte eine Minute und versuche es noch einmal. |
+
+## 21.5 Häufige Fragen
 
 **Warum sind einige Knöpfe der Werkzeugleiste grau?**
-Ein Knopf ist grau, solange sein Werkzeug gerade nichts tun kann. Der Hinweis am Knopf nennt den Grund, zum Beispiel eine offene Funktion wie das Extrudieren oder eine Engine, die noch nicht bereit ist (siehe Abschnitt 20.2).
+Ein Knopf ist grau, solange sein Werkzeug gerade nichts tun kann. Der Hinweis am Knopf nennt den Grund, zum Beispiel eine offene Funktion wie das Extrudieren oder eine Engine, die noch nicht bereit ist (siehe Abschnitt 21.2).
 
 **Ich will einen Schritt vorübergehend aus dem Modell nehmen, ohne ihn zu löschen.**
 Unterdrücke ihn: Rechtsklick auf den Schritt in der Zeitleiste, dann **Unterdrücken**. Mit **Unterdrückung aufheben** kommt er zurück (siehe Abschnitt 9.11). Willst du nur einen Teil der Zeitleiste ausblenden, ziehe die Zurückroll-Marke davor.
@@ -10602,7 +12215,7 @@ Solange eine Skizze offen ist oder ein Dialog wie **Extrudieren** läuft, änder
 Die Meldung unter dem Feld nennt den Grund. Die häufigsten stehen in Abschnitt 5.10.
 
 **Ich kann meine Skizze nicht extrudieren. Woran liegt das?**
-Eine Skizze lässt sich nur extrudieren, wenn sie mindestens eine geschlossene Fläche hat. Die Linien müssen eine Form umschließen. Der Hinweis am Knopf **Extrudieren** und die Meldung im Dialog sagen dir, was fehlt (siehe Abschnitt 20.4).
+Eine Skizze lässt sich nur extrudieren, wenn sie mindestens eine geschlossene Fläche hat. Die Linien müssen eine Form umschließen. Der Hinweis am Knopf **Extrudieren** und die Meldung im Dialog sagen dir, was fehlt (siehe Abschnitt 21.4).
 
 **Ein Maß wird nicht übernommen. Warum?**
 Der Wert widerspricht der Skizze. Das Maß wird nicht übernommen, die Skizze bleibt, wie sie war. Du kannst es als **Referenzmaß** anlegen (siehe Abschnitt 5.4 und 5.8).
@@ -10611,7 +12224,7 @@ Der Wert widerspricht der Skizze. Das Maß wird nicht übernommen, die Skizze bl
 In einer offenen Skizze geht Rückgängig nur so weit zurück, wie du in dieser Skizze gearbeitet hast. Klicke auf **Skizze beenden**. Während der Dialog „Extrudieren“ offen ist, bestätigst du ihn zuerst mit **OK** oder brichst ihn ab. Tippst du gerade in ein Feld, gehört Strg + Z dem Feld.
 
 **HalfCube ist abgestürzt. Ist meine Arbeit weg?**
-Nein, meistens nicht. HalfCube sichert deine Arbeit automatisch. Beim nächsten Start bietet es an, sie wiederherzustellen (siehe Abschnitt 19.7).
+Nein, meistens nicht. HalfCube sichert deine Arbeit automatisch. Beim nächsten Start bietet es an, sie wiederherzustellen (siehe Abschnitt 20.7).
 
 **Ich finde meine Skizze nach dem Extrudieren nicht mehr.**
 Eine Extrusion aus Bereichen einer Skizze blendet diese Skizze aus. Das Auge im **Browser** holt sie zurück (siehe Abschnitt 9.7). Auch Strg + Z zeigt sie wieder, nimmt aber die Extrusion mit zurück.
@@ -10629,13 +12242,16 @@ Klicke auf **Gegenseite**, den Knopf direkt unter dem Knopf **Startansicht**. Ei
 Drücke die **Leertaste**, zum Beispiel nach einem Klick in die Ansicht. Sie wiederholt den Befehl, den du zuletzt gestartet hast, im Reiter **Körper** und in der Skizze je für sich. Passiert nichts, läuft noch ein Befehl, oder der Fokus liegt in einem Feld, einem Menü, einem Dialog oder auf einem Knopf (siehe Abschnitt 3.3).
 
 **Die Zahl, die ich tippe, ergibt eine andere Länge als erwartet.**
-Ohne Einheit gilt die Einheit des Dokuments. Schau im **Browser** unter **Dokumenteinstellungen** nach, welche Einheit eingestellt ist. Oder tippe die Einheit hinter die Zahl, zum Beispiel `40 mm` (siehe Abschnitt 19.4).
+Ohne Einheit gilt die Einheit des Dokuments. Schau im **Browser** unter **Dokumenteinstellungen** nach, welche Einheit eingestellt ist. Oder tippe die Einheit hinter die Zahl, zum Beispiel `40 mm` (siehe Abschnitt 20.4).
 
 **Kann ich Dateien anderer Programme öffnen, zum Beispiel STEP oder STL?**
 In dieser Version öffnet und speichert HalfCube nur seine eigenen Projektdateien mit der Endung `.hcube`. Dateien aus anderen Programmen holst du mit **Datei › Importieren…** in ein Dokument (STEP, IGES, 3MF, STL und OBJ, siehe Abschnitt 14.9). Sie werden dort Körper, die du weiterverwenden kannst. Auf demselben Weg fügst du ein anderes HalfCube-Projekt als Komponente ein, als Kopie oder mit der Datei verbunden (siehe Abschnitt 9.61).
 
+**Mein Film dauert sehr lange. Ist das normal?**
+Ja. Jedes Bild wird einzeln gerechnet, ein Film kann viele Stunden dauern. Nimm eine kleinere Größe, eine niedrigere Qualität oder eine kürzere Dauer. Du kannst jederzeit **Anhalten** und später weiterrechnen (siehe Abschnitte 9.67 und 9.68).
+
 **HalfCube sucht keine Updates.**
-Das hat einen der Gründe, die der Reiter **Updates** der Einstellungen nennt, zum Beispiel eine Entwicklungsversion, eine nicht installierte Kopie oder die Wahl **Nur von Hand** (siehe Abschnitt 18.4 und 18.8).
+Das hat einen der Gründe, die der Reiter **Updates** der Einstellungen nennt, zum Beispiel eine Entwicklungsversion, eine nicht installierte Kopie oder die Wahl **Nur von Hand** (siehe Abschnitt 19.4 und 19.8).
 
 **Windows zeigt beim Installieren eine Warnung.**
 Der Installer von HalfCube ist noch nicht signiert. Darum kann Windows beim Start eine Warnung zeigen.
@@ -10649,7 +12265,7 @@ Im Gruppenmenü der Gruppe **Erstellen** im Reiter **Skizze** (siehe Abschnitt 4
 **Warum nimmt der Dialog „Text einfügen“ mein Zeichen nicht?**
 Die Schrift hat dieses Zeichen nicht. Der rote Satz im Dialog nennt es. Entferne es oder wähle die andere Schrift (siehe Abschnitt 4.25).
 
-## 20.6 Einen Fehler melden
+## 21.6 Einen Fehler melden
 
 Findest du einen Fehler oder fehlt dir etwas, melde es direkt aus dem Programm. Du brauchst dafür kein Konto.
 
@@ -10659,7 +12275,7 @@ Findest du einen Fehler oder fehlt dir etwas, melde es direkt aus dem Programm. 
 - **Ohne Fehlermeldung** in „Über HalfCube“ (das „i“ in der Titelleiste) mit dem Link **Fehler melden**.
 - **Auf der Absturzseite** mit **Report this error**. Diese Seite erscheint, wenn die Oberfläche von HalfCube selbst ausfällt. Sie und ihr Fenster sind immer englisch, damit sie auch dann funktionieren, wenn sonst nichts mehr geht.
 
-Abbildung 269<!--abb:fehler-melden-fenster--> zeigt das Fenster mit einem Beispieltext.
+Abbildung 315<!--abb:fehler-melden-fenster--> zeigt das Fenster mit einem Beispieltext.
 
 ![Das Fenster „Fehler melden“ mit einem Beispieltext](bilder/fehler-melden-fenster.png)
 
@@ -10697,11 +12313,11 @@ Danach zeigt das Fenster die **Berichtsnummer**, zum Beispiel `R-20261218-7K3QF`
 > [!HINWEIS]
 > HalfCube nimmt zurzeit keine Code-Beiträge von außen an. Fehlermeldungen und Ideen sind willkommen.
 
-# 21 Lizenz und mitgelieferte Bausteine
+# 22 Lizenz und mitgelieferte Bausteine
 
 HalfCube besteht nicht nur aus eigenem Code. Es enthält **Bausteine** anderer Projekte, zum Beispiel für die Geometrie. Jeder Baustein hat seine eigene **Lizenz**. Eine Lizenz ist die Erlaubnis des Urhebers, ein Werk unter bestimmten Bedingungen zu benutzen. Dieses Kapitel sagt dir, unter welcher Lizenz HalfCube steht, welche Bausteine dazugehören und wo du die vollständigen Texte findest.
 
-## 21.1 Die Lizenz von HalfCube
+## 22.1 Die Lizenz von HalfCube
 
 HalfCube steht unter der **PolyForm Shield License 1.0.0**. Die Lizenz erlaubt die kostenlose Nutzung, privat und geschäftlich, sowie Änderungen für den eigenen Gebrauch. Du kannst zum Beispiel Teile verkaufen, die du mit HalfCube entworfen hast. Ausgenommen ist das Anbieten von Produkten, die mit HalfCube im Wettbewerb stehen. Es gibt keine Gewährleistung.
 
@@ -10710,13 +12326,13 @@ Der Quelltext von HalfCube ist öffentlich. Trotzdem nennt HalfCube sich nicht �
 > [!HINWEIS]
 > Das ist eine einfache Zusammenfassung, keine Rechtsberatung. Maßgeblich ist der Lizenztext.
 
-## 21.2 Wo du die Texte findest
+## 22.2 Wo du die Texte findest
 
 Alle Lizenzen liegen in HalfCube selbst. Du brauchst dafür keine Internetverbindung.
 
 1. Klicke in der Titelleiste auf das „i“. Das Fenster „Über HalfCube“ öffnet sich auf dem Reiter **Info**.
 2. Im Abschnitt **Lizenz** steht die Zusammenfassung. Klicke auf **Lizenztext anzeigen**, um den vollständigen Text der PolyForm Shield License zu lesen.
-3. Klicke auf **NOTICE-Datei ansehen**, um die Datei `NOTICE` zu lesen. Sie enthält die Pflichthinweise, die Zusatzerlaubnis für die mitgelieferten Bibliotheken (siehe Abschnitt 21.3) und den Hinweis zu den früheren Versionen unter der GPL.
+3. Klicke auf **NOTICE-Datei ansehen**, um die Datei `NOTICE` zu lesen. Sie enthält die Pflichthinweise, die Zusatzerlaubnis für die mitgelieferten Bibliotheken (siehe Abschnitt 22.3) und den Hinweis zu den früheren Versionen unter der GPL.
 4. Klicke auf **Quelltext auf GitHub**, um den öffentlichen Quelltext zu öffnen.
 
 Alle Bausteine stehen auf dem Reiter **Lizenzen**:
@@ -10728,13 +12344,16 @@ Alle Bausteine stehen auf dem Reiter **Lizenzen**:
 
 Die Liste zeigt nur die Bausteine, die in der Version enthalten sind, die du benutzt.
 
-## 21.3 Die wichtigsten Bausteine
+## 22.3 Die wichtigsten Bausteine
 
 | Baustein | Wofür HalfCube ihn braucht | Lizenz |
 |---|---|---|
 | Open CASCADE Technology (OCCT) | Der Geometriekern. Er berechnet die Körper. | LGPL-2.1 mit der Ausnahme von Open CASCADE |
 | planegcs | Der Skizzen-Löser. Er hält Maße und Abhängigkeiten in der Skizze ein. | LGPL-2.1 |
 | Eigen | Rechenbibliothek für den Skizzen-Löser. | MPL-2.0 |
+| Blender Cycles | Rechnet die fotorealistischen Bilder und die Filme. | Apache-2.0, Teile unter BSD-3-Clause, MIT und Zlib |
+| Embree, Open Image Denoise, oneTBB | Helfen beim Rechnen der Bilder: Lichtstrahlen verfolgen, Rauschen entfernen, alle Prozessorkerne nutzen. | Apache-2.0 |
+| OpenImageIO, OpenColorIO, OpenEXR, libpng, libjpeg-turbo und weitere | Bilddateien und Farben im Bildprogramm. | meist BSD-3-Clause, MIT und ähnliche |
 | React, three.js und weitere | Oberfläche und 3D-Ansicht. | meist MIT |
 | Geist und Geist Mono | Die Schriften von HalfCube. | SIL Open Font License 1.1 |
 | fontkit | Liest die Umrisse der Buchstaben für das Werkzeug **Text**. | MIT |
@@ -10742,28 +12361,34 @@ Die Liste zeigt nur die Bausteine, die in der Version enthalten sind, die du ben
 
 Die vollständige Liste mit den genauen Lizenzen steht auf dem Reiter „Lizenzen“.
 
+### Hinweis zum Bildprogramm
+
+Bilder und Filme rechnet ein eigenes Programm, `halfcube-render.exe`. Es liegt neben der Engine von HalfCube und enthält **Blender Cycles**, den Bildrechner von Blender, ohne dessen Teile unter der GPL. HalfCube ist kein Produkt der Blender Foundation und wird nicht von ihr unterstützt.
+
+Für JPEG-Bilder gilt dieser Hinweis: Diese Software beruht zum Teil auf der Arbeit der Independent JPEG Group (“This software is based in part on the work of the Independent JPEG Group.”).
+
 ### Hinweis zu Open CASCADE Technology
 
 HalfCube benutzt und basiert auf Funktionen der Software **Open CASCADE Technology** (OCCT, https://dev.opencascade.org). OCCT steht unter der GNU Lesser General Public License, Version 2.1 (LGPL-2.1), mit der Open-CASCADE-Ausnahme (Version 1.0). Diese Ausnahme verlangt, dass die Begleitdokumentation darauf hinweist. Das ist dieser Hinweis. Der Lizenztext von OCCT steht auf dem Reiter „Lizenzen“ unter dem Baustein „Open CASCADE Technology (OCCT)“.
 
 Die LGPL erlaubt es dir, die mitgelieferten Bibliotheken zu ändern und HalfCube mit der geänderten Fassung zu benutzen. Dafür gibt die Datei `NOTICE` eine Zusatzerlaubnis: Du darfst HalfCube für den eigenen Gebrauch ändern und es zurückentwickeln, soweit das zur Fehlersuche an solchen Änderungen nötig ist. Den Quelltext findest du über **Quelltext auf GitHub**.
 
-## 21.4 Name und Logo
+## 22.4 Name und Logo
 
-Der Name „HalfCube“ und das Logo gehören nicht zur Lizenz des Codes. Wie du sie verwenden darfst, steht in der Datei `TRADEMARKS.md` im öffentlichen Quelltext (siehe Abschnitt 21.2, Schritt 4).
+Der Name „HalfCube“ und das Logo gehören nicht zur Lizenz des Codes. Wie du sie verwenden darfst, steht in der Datei `TRADEMARKS.md` im öffentlichen Quelltext (siehe Abschnitt 22.2, Schritt 4).
 
-# 22 Anhang: Tastenkürzel
+# 23 Anhang: Tastenkürzel
 
 Dieser Anhang listet alle Tastenkürzel von HalfCube, nach Aufgaben geordnet. Er enthält nur Tasten, die das Programm in dieser Version kennt.
 
-## 22.1 Tastenkürzel nach Aufgabe geordnet
+## 23.1 Tastenkürzel nach Aufgabe geordnet
 
 So liest du die Tabellen:
 
 - **Strg** ist die Steuerungstaste, **Umschalt** die Taste für Großbuchstaben, **Entf** die Löschtaste und **Rücktaste** die Taste über der Eingabetaste, die rückwärts löscht. Ein Plus zwischen den Tasten heißt: Halte die erste Taste gedrückt und drücke die zweite.
 - Die Buchstaben- und Zifferntasten gelten nur, wenn ein Eingabefeld, ein Dialog oder ein Menü die Tastatur nicht schon benutzt. Wenn du in ein Feld tippst, gehören die Tasten dem Feld.
 - Die Tastenkürzel stehen auch im Fenster „Was kann HalfCube?“ (siehe Abschnitt 3.6) und in den Hinweisen an den Knöpfen.
-- Die Tasten für Befehle (Skizze, Körper, Befehlssuche, Auswählen) sind die der Vorlage **HalfCube**. Auf dem Reiter **Tastatur** der Einstellungen kannst du sie ändern und jedem Befehl der Werkzeugleiste eine eigene Taste geben (siehe Abschnitt 15.13). Die festen Tasten (Leertaste, Ziffern, Strg-Kürzel, Esc, Enter, Tab, Entf, F2 und Alt) bleiben immer gleich.
+- Die Tasten für Befehle (Skizze, Körper, Befehlssuche, Auswählen) sind die der Vorlage **HalfCube**. Auf dem Reiter **Tastatur** der Einstellungen kannst du sie ändern und jedem Befehl der Werkzeugleiste eine eigene Taste geben (siehe Abschnitt 16.13). Die festen Tasten (Leertaste, Ziffern, Strg-Kürzel, Esc, Enter, Tab, Entf, F2 und Alt) bleiben immer gleich.
 
 ### Dateien
 
@@ -10774,7 +12399,7 @@ So liest du die Tabellen:
 | Strg + S | **Speichern**: speichert das Dokument. | Geht auch beim Tippen in ein Feld. |
 | Strg + Umschalt + S | **Speichern unter…**: speichert unter neuem Namen oder an neuem Ort. | Geht auch beim Tippen in ein Feld. |
 
-Mehr dazu steht in Abschnitt 19.2. Liegt ein Dialog über dem Fenster, behält er seine Tasten.
+Mehr dazu steht in Abschnitt 20.2. Liegt ein Dialog über dem Fenster, behält er seine Tasten.
 
 ### Hilfe
 
@@ -10814,8 +12439,8 @@ Diese Tasten gelten, solange eine Skizze offen ist.
 | O | Wählt das Werkzeug **Versatz**. | Wie L. |
 | M | Wählt das Werkzeug **Spiegeln**. | Wie L. |
 | F | Wählt das Werkzeug **Abrunden**. | Wie L. |
-| J | Wählt das Werkzeug **Projizieren**. | Wie L. Außerhalb einer Skizze starten diese Buchstaben nichts. Für Punkt, Langloch und die übrigen Werkzeuge vergibst du bei Bedarf selbst eine Taste (Abschnitt 15.13). |
-| Ziffer, Komma, Punkt, Plus oder Minus | Beginnt, einen Wert zu tippen, wenn ein Zeichenwerkzeug auf den nächsten Punkt wartet. | Danach schreibst du die Zahl und gegebenenfalls die Einheit (siehe Abschnitt 19.4). |
+| J | Wählt das Werkzeug **Projizieren**. | Wie L. Außerhalb einer Skizze starten diese Buchstaben nichts. Für Punkt, Langloch und die übrigen Werkzeuge vergibst du bei Bedarf selbst eine Taste (Abschnitt 16.13). |
+| Ziffer, Komma, Punkt, Plus oder Minus | Beginnt, einen Wert zu tippen, wenn ein Zeichenwerkzeug auf den nächsten Punkt wartet. | Danach schreibst du die Zahl und gegebenenfalls die Einheit (siehe Abschnitt 20.4). |
 | = | Beginnt eine Formel im selben Feld. | Nach Tab reicht der erste Buchstabe der Formel (siehe Abschnitt 5.10). |
 | Tab | Wechselt zum nächsten Feld, zum Beispiel von **Länge** zu **Winkel**. | Beim Zeichnen einer Linie oder eines Rechtecks. |
 | Enter | Übernimmt den getippten Wert. | Im Maßfeld und in den Feldern beim Zeichnen. |
@@ -10872,7 +12497,7 @@ Diese Tasten gelten, solange eine Skizze offen ist.
 
 | Taste | Was passiert | Hinweis |
 |---|---|---|
-| Rechte Maustaste halten | Öffnet das Ringmenü an der Stelle des Zeigers. | Nur in der 3D-Ansicht und nur mit der Maus (siehe Abschnitt 10.12). Ein kurzer Klick öffnet es nicht. Die Maustaste lässt sich ändern (siehe Abschnitt 15.10). |
+| Rechte Maustaste halten | Öffnet das Ringmenü an der Stelle des Zeigers. | Nur in der 3D-Ansicht und nur mit der Maus (siehe Abschnitt 10.12). Ein kurzer Klick öffnet es nicht. Die Maustaste lässt sich ändern (siehe Abschnitt 16.10). |
 | Pfeiltasten | Gehen durch die sechs Felder, die Mitte und die Liste des Ringmenüs. | Nur, solange das Ringmenü offen ist. |
 | Pos1 oder Ende | Springt zum ersten oder zum letzten Eintrag. | Nur im offenen Ringmenü. |
 | Enter oder Leertaste | Wählt den markierten Eintrag. | Nur im offenen Ringmenü. Die Leertaste wiederholt dann nicht die letzte Aktion. |
@@ -10892,7 +12517,7 @@ Diese Tasten gelten, solange keine Skizze und kein Dialog „Extrudieren“ offe
 
 ### Zusätzliche Tasten der Vorlage „Fusion-ähnlich“
 
-Diese Tasten gelten nur, wenn du auf dem Reiter **Tastatur** die Vorlage **Fusion-ähnlich** gewählt hast (siehe Abschnitt 15.13).
+Diese Tasten gelten nur, wenn du auf dem Reiter **Tastatur** die Vorlage **Fusion-ähnlich** gewählt hast (siehe Abschnitt 16.13).
 
 | Taste | Was passiert | Hinweis |
 |---|---|---|
@@ -10941,6 +12566,20 @@ Diese Tasten gelten, wenn ein Schritt in der **Zeitleiste** oder die Zurückroll
 | Pfeil nach links oder rechts (auch oben oder unten) | Schiebt die Marke um einen Schritt. | Die Marke muss den Fokus haben. Jeder Tastendruck ist ein Schritt für Rückgängig. Solange eine Skizze offen ist oder ein Dialog läuft, bewegt sich die Marke nicht. Die Statusleiste nennt den Grund. |
 | Pos1 oder Ende | Schiebt die Marke an den Anfang oder ans Ende. | Wie die Pfeiltasten. |
 | Esc | Bricht das Ziehen der Marke mit der Maus ab. | Die Marke bleibt, wo sie war. |
+
+### Zeichnung
+
+Diese Tasten gelten im Arbeitsbereich **Zeichnung** (siehe Kapitel 15).
+
+| Taste | Was passiert | Hinweis |
+|---|---|---|
+| Pfeiltasten | Verschieben das Blatt. Ist eine Ansicht oder ein Maß gewählt, verschieben sie diese. | Mit Umschalt in größeren Schritten. |
+| Plus oder Minus | Zoomen hinein oder heraus. | |
+| 0 oder Pos1 | Zeigt das ganze Blatt. | |
+| Tab | Geht zu den Kanten, Maßen und Feldern. | Beim Werkzeug **Maß** und beim Schriftfeld. |
+| Enter | Wählt eine Kante, setzt ein Maß oder übernimmt einen Text. | |
+| Entf oder Rücktaste | Löscht das Gewählte. | |
+| Esc | Bricht Schritt für Schritt ab: erst den Text, dann die begonnene Wahl, dann das Werkzeug, dann die Auswahl. | |
 
 ### Animation
 

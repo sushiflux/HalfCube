@@ -50,6 +50,11 @@ describe("the section for the moment", () => {
     expect(helpTopicFor({ ...all, settings: false, parameters: false, importing: false, exporting: false, command: null })).toBe("line");
   });
 
+  it("opens the drawing chapter in the drawing workspace", () => {
+    expect(helpTopicFor(at({ technicalDrawing: true }))).toBe("technicalDrawing");
+    expect(helpTopicFor(at({ technicalDrawing: true, settings: true }))).toBe("settings");
+  });
+
   it("the answer is always an id the manual has", () => {
     for (const context of [idle, at({ settings: true }), at({ sketch: true, sketchTool: "circle" }), at({ command: "hole" })]) expect(helpAnchorFor(context)).toMatch(/^s-\d+(-\d+)*$/);
   });

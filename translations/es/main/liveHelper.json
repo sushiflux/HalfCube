@@ -130,19 +130,41 @@
           },
           "renderLight": {
             "title": "La luz",
-            "text": "Cuatro ambientes para elegir. En «Ajustar con detalle» giras la luz y la haces más clara, suave o cálida."
+            "text": "Cuatro ambientes para elegir, o usa tu propia imagen de 360° como luz. En «Ajustar con detalle» giras la luz y la haces más clara, suave o cálida."
+          },
+          "renderLamps": {
+            "title": "Luces",
+            "text": "Pon focos, bombillas, paneles de luz o tiras LED en tu modelo. Sus sombras solo las ves en la imagen terminada."
           },
           "renderStart": {
-            "title": "Renderizar imagen",
-            "text": "Empieza enseguida. Al lado eliges calidad y tamaño. Puedes seguir construyendo mientras se crea la imagen."
+            "title": "Renderizar",
+            "text": "Empieza enseguida: una imagen, un plato giratorio o un vídeo. Al lado eliges qué se crea, la calidad y el tamaño. Mientras tanto puedes seguir construyendo."
           },
           "renderStrip": {
-            "title": "Tus imágenes",
-            "text": "Aquí están el modelo y todas las imágenes. Un clic cambia entre ellos. Una imagen lista se guarda o se copia debajo de la imagen grande."
+            "title": "Tus imágenes y películas",
+            "text": "Aquí están el modelo, todas las imágenes y las películas. Un clic cambia entre ellos. Puedes guardar debajo de la vista grande."
           },
           "help": {
             "title": "Ayuda",
             "text": "El libro abre el manual en el lugar en el que estás. Con la interrogación vuelves a ver estas sugerencias."
+          }
+        },
+        "drawing": {
+          "drawingSheet": {
+            "title": "Tu hoja",
+            "text": "La hoja terminada con vistas y cotas. Haz zoom con la rueda; el botón que mueve la vista mueve también la hoja."
+          },
+          "tools": {
+            "title": "Papel y cotas",
+            "text": "Aquí eliges el tamaño del papel, la escala y la disposición de las cotas automáticas."
+          },
+          "browser": {
+            "title": "Tus planos",
+            "text": "En «Planos» están todas las hojas. Un clic abre una; con F2 le cambias el nombre."
+          },
+          "help": {
+            "title": "Ayuda",
+            "text": "El libro abre el manual donde estás. Con el signo de interrogación vuelves a ver estas indicaciones."
           }
         }
       },

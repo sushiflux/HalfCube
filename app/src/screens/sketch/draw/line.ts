@@ -62,6 +62,9 @@ export class LineTool extends TwoPointTool {
   /** The reference line of perpendicular and parallel: the line the pointer was over last. It outlives a chain (Esc) and goes with the tool. */
   private reference: string | null = null;
 
+  /** Counts the resets, so a segment still being made when the chain is ended (Esc, right-click) cannot bring the chain back. */
+  private resets = 0;
+
   prompt(): PromptId {
     return this.start ? "lineEnd" : "lineStart";
   }
@@ -69,6 +72,7 @@ export class LineTool extends TwoPointTool {
   override reset(): void {
     super.reset();
     this.armed = null;
+    this.resets += 1;
   }
 
   override hover(pointer: Pointer): void {
@@ -132,9 +136,12 @@ export class LineTool extends TwoPointTool {
     if (!start) return;
     const shape = tangentArcShape(start.at, end.at, arc);
     const [first, second] = shape.startsAt === "first" ? [start.input, end.input] : [end.input, start.input];
+    const resets = this.resets;
     const outcome = await this.ctx.run({ kind: "arcTangent" }, () =>
       this.ctx.editor.addShape("arc", { center: { x: arc.center[0], y: arc.center[1] }, start: first, end: second, tangentTo: source.id }),
     );
+    // The chain was ended while the engine was at work: the segment stays, nothing goes on from it.
+    if (this.resets !== resets) return;
     this.typed.close();
     if (!outcome.ok) {
       this.reset();
@@ -249,7 +256,10 @@ export class LineTool extends TwoPointTool {
     const auto = end.auto;
     const draw = () => this.ctx.run({ kind: "line" }, () => this.ctx.editor.addLine(start.input, end.anchor.input, opts));
     // The line and its constraint are ONE undo step. Without a constraint it stays the plain call.
+    const resets = this.resets;
     const outcome = auto ? await this.ctx.editor.group(() => this.drawWithAuto(draw, auto)) : await draw();
+    // The chain was ended while the engine was at work: the segment stays, nothing goes on from it.
+    if (this.resets !== resets) return;
     this.typed.close();
     if (!outcome.ok) {
       this.reset();

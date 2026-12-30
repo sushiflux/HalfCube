@@ -15,8 +15,8 @@ export const MAX_HEADER_BYTES = 268435456;
 export const MAX_PAYLOAD_BYTES = 1073741824;
 /** Every buffer inside a payload starts at a multiple of this many bytes from the payload start. */
 export const PAYLOAD_ALIGNMENT = 16;
-/** Newest format version of the HalfCube document (history.json, the document of model.sync) this engine knows; it reads this one and every older one. A document is written with the smallest version that covers what it holds: documentFormatRender with the setup of its pictures (render), documentFormatLinks with links and without it, documentFormatAnimations with animations and without links, documentFormatExplode with an offset of the exploded view and without both, documentFormatJoints with joints and without the three, documentFormatOccurrences with occurrences and without the four, documentFormatPlain with none of them, so a program that does not know one of these still opens every file without it. It changes only when the stored format changes incompatibly; the protocol version changes with every change of the messages. 1: up to the first Nightly (sketches on origin planes only; regions left out curves that cross). 2: also sketches on body faces (BodyFacePlaneRef), regions split where curves cross. 3: everything stored that came after 2 (raised once for the Nightly that follows the first one, so that a program reading only 1 or 2 calls such a file newer, not damaged): formulas (Quantity.expression, the type Scalar) and the comment and favorite of a parameter; suppressed steps (suppressed of every step kind) and the rollback marker (rollbackBefore); in sketches the curves arcs, ellipses, ellipse arcs, splines, conics, texts and patterns, centre lines (SketchLine.role), the constraint kinds tangent, midpoint, concentric, collinear, symmetric, curvature and polygon, the dimension kinds arcLength, majorRadius, minorRadius and offset, the new kinds of the recorded sketch steps (SketchStep.kind: centerline, arc, polygon, slot, ellipse, spline, conic, point, text, mirror, pattern, trim, extend, break, fillet, chamfer, blend, offset, copy, ellipseArc) and the projections of a sketch (SketchFeature.projections); the extended extrusion (regions, taper, distance2, taper2, startOffset, toObject, moreTargets, the extents twoSides and toObject, the operations cut and intersect); the body-building and construction step kinds (revolve, sweep, loft, rib, web, emboss, hole, thread, box, cylinder, sphere, torus, coil, pipe, pattern, mirror, thicken, constructionPlane, constructionAxis, constructionPoint) with GeomRef and BodyOperation; the body-modifying step kinds (fillet, chamfer, shell, draft, scale, combine, offsetFace, replaceFace, splitFace, splitBody, splitSilhouette, move, align, remove); sketches on construction planes (ConstructionPlaneRef); the further construction definitions (planes tangent, tangentAngle, normalToCurve, twoLines, alongPath; axes normalToFace, twoPlanes; points at, twoCurves, threePlanes, curvePlane, alongPath, with PathPosition), the step kind coordinateSystem with the references to its parts (CoordinateSystemGeomRef) and sketches on its planes (CoordinateSystemPlaneRef), and a spherical or toroidal body face as a point (its centre); the analysis kinds section, centerOfMass, interference, draft, minRadius, environmentMap, isocurves, accessibility and meshFaceGroups; the step kind meshImport and the mesh files it names inside the container (meshes/<checksum>.bin); physical materials and appearances (the lists materials and appearances, Body.material, Body.appearance, Body.faceAppearances) and the mass unit (DocumentSettings.massUnit); groups of timeline steps (HalfCubeDocument.stepGroups, TimelineGroup); the selection sets of the browser (HalfCubeDocument.selectionSets, SelectionSet); the step kind curve3d (3D curves: intersection, projection onto faces, a chain of edges, through points) and the reference to a whole 3D curve (Curve3dGeomRef). Also in 3: the step kind cadImport (the base step of an imported STEP or IGES file) and the shape files it names inside the container (shapes/<checksum>.brep), and 3MF files in meshImport (format 3mf, the field part). 4: the tree of components (Component.parent, Component.color, Component.hidden) and the place of a body among the bodies of its step (Body.place), which is needed as soon as these bodies lie in several components. Also in 4: the nominal diameter of the thread of a hole (CosmeticThread.diameter); in formulas the conditions (if, and, or, not and the comparisons); counts as formulas (SketchPattern.count1Expression and count2Expression, GeometricConstraint.sidesExpression), a count of 1 of the step kind pattern when a formula gives it, and parameters that are plain numbers (ParameterValue.unit number). 5: occurrences, one component at several places (HalfCubeDocument.occurrences); a document has this version exactly when it has the field and nothing of a newer one. 6: joints between the parts of an assembly (HalfCubeDocument.joints, Joint); a document has this version exactly when it has the field and nothing of a newer one. 7: offsets of the exploded view set by hand (Occurrence.explode, Body.explode); a document has this version exactly when it has at least one of them and nothing of a newer one. 8: animations (HalfCubeDocument.animations, Animation); a document has this version exactly when it has the field and nothing of a newer one. 9: links, components that stay the part of another project file (HalfCubeDocument.links, FileLink); a document has this version exactly when it has the field. Every one of them is optional or a new kind, so a document of 1, 2 or 3 is also one of 4 and needs no conversion. The fields explain and proposals of sketch.solve are messages only and not part of the format. manifest.json (formatVersion) and history.json (format) carry the same number, and a program refuses a file with a higher one as written by a newer version (newer_format), so a program that reads an older version does not call a newer file damaged. A document of an older version is upgraded when it is opened (its format set to the smallest sufficient one, never below documentFormatPlain) and written so. 10: the setup of the pictures (render), and rendered pictures in the project file. */
-export const DOCUMENT_FORMAT = 10;
+/** Newest format version of the HalfCube document (history.json, the document of model.sync) this engine knows; it reads this one and every older one. A document is written with the smallest version that covers what it holds: documentFormatSurfaces with an appearance that has pictures, a clear coat or a glow, with lamps, with light groups, with a picture of the surroundings, with drawings or with a projection method of its own, documentFormatRender with the setup of its pictures (render) and without all of these, documentFormatLinks with links and without it, documentFormatAnimations with animations and without links, documentFormatExplode with an offset of the exploded view and without both, documentFormatJoints with joints and without the three, documentFormatOccurrences with occurrences and without the four, documentFormatPlain with none of them, so a program that does not know one of these still opens every file without it. It changes only when the stored format changes incompatibly; the protocol version changes with every change of the messages. 1: up to the first Nightly (sketches on origin planes only; regions left out curves that cross). 2: also sketches on body faces (BodyFacePlaneRef), regions split where curves cross. 3: everything stored that came after 2 (raised once for the Nightly that follows the first one, so that a program reading only 1 or 2 calls such a file newer, not damaged): formulas (Quantity.expression, the type Scalar) and the comment and favorite of a parameter; suppressed steps (suppressed of every step kind) and the rollback marker (rollbackBefore); in sketches the curves arcs, ellipses, ellipse arcs, splines, conics, texts and patterns, centre lines (SketchLine.role), the constraint kinds tangent, midpoint, concentric, collinear, symmetric, curvature and polygon, the dimension kinds arcLength, majorRadius, minorRadius and offset, the new kinds of the recorded sketch steps (SketchStep.kind: centerline, arc, polygon, slot, ellipse, spline, conic, point, text, mirror, pattern, trim, extend, break, fillet, chamfer, blend, offset, copy, ellipseArc) and the projections of a sketch (SketchFeature.projections); the extended extrusion (regions, taper, distance2, taper2, startOffset, toObject, moreTargets, the extents twoSides and toObject, the operations cut and intersect); the body-building and construction step kinds (revolve, sweep, loft, rib, web, emboss, hole, thread, box, cylinder, sphere, torus, coil, pipe, pattern, mirror, thicken, constructionPlane, constructionAxis, constructionPoint) with GeomRef and BodyOperation; the body-modifying step kinds (fillet, chamfer, shell, draft, scale, combine, offsetFace, replaceFace, splitFace, splitBody, splitSilhouette, move, align, remove); sketches on construction planes (ConstructionPlaneRef); the further construction definitions (planes tangent, tangentAngle, normalToCurve, twoLines, alongPath; axes normalToFace, twoPlanes; points at, twoCurves, threePlanes, curvePlane, alongPath, with PathPosition), the step kind coordinateSystem with the references to its parts (CoordinateSystemGeomRef) and sketches on its planes (CoordinateSystemPlaneRef), and a spherical or toroidal body face as a point (its centre); the analysis kinds section, centerOfMass, interference, draft, minRadius, environmentMap, isocurves, accessibility and meshFaceGroups; the step kind meshImport and the mesh files it names inside the container (meshes/<checksum>.bin); physical materials and appearances (the lists materials and appearances, Body.material, Body.appearance, Body.faceAppearances) and the mass unit (DocumentSettings.massUnit); groups of timeline steps (HalfCubeDocument.stepGroups, TimelineGroup); the selection sets of the browser (HalfCubeDocument.selectionSets, SelectionSet); the step kind curve3d (3D curves: intersection, projection onto faces, a chain of edges, through points) and the reference to a whole 3D curve (Curve3dGeomRef). Also in 3: the step kind cadImport (the base step of an imported STEP or IGES file) and the shape files it names inside the container (shapes/<checksum>.brep), and 3MF files in meshImport (format 3mf, the field part). 4: the tree of components (Component.parent, Component.color, Component.hidden) and the place of a body among the bodies of its step (Body.place), which is needed as soon as these bodies lie in several components. Also in 4: the nominal diameter of the thread of a hole (CosmeticThread.diameter); in formulas the conditions (if, and, or, not and the comparisons); counts as formulas (SketchPattern.count1Expression and count2Expression, GeometricConstraint.sidesExpression), a count of 1 of the step kind pattern when a formula gives it, and parameters that are plain numbers (ParameterValue.unit number). 5: occurrences, one component at several places (HalfCubeDocument.occurrences); a document has this version exactly when it has the field and nothing of a newer one. 6: joints between the parts of an assembly (HalfCubeDocument.joints, Joint); a document has this version exactly when it has the field and nothing of a newer one. 7: offsets of the exploded view set by hand (Occurrence.explode, Body.explode); a document has this version exactly when it has at least one of them and nothing of a newer one. 8: animations (HalfCubeDocument.animations, Animation); a document has this version exactly when it has the field and nothing of a newer one. 9: links, components that stay the part of another project file (HalfCubeDocument.links, FileLink); a document has this version exactly when it has the field. Every one of them is optional or a new kind, so a document of 1, 2 or 3 is also one of 4 and needs no conversion. The fields explain and proposals of sketch.solve are messages only and not part of the format. manifest.json (formatVersion) and history.json (format) carry the same number, and a program refuses a file with a higher one as written by a newer version (newer_format), so a program that reads an older version does not call a newer file damaged. A document of an older version is upgraded when it is opened (its format set to the smallest sufficient one, never below documentFormatPlain) and written so. 10: the setup of the pictures (render), and rendered pictures in the project file. 11: appearances with pictures of the surface (Appearance.texture) and the files of these pictures inside the container (textures/<checksum>.png and .jpg), with a clear coat (Appearance.clearcoat) or a glow (Appearance.glow), lamps (lamps) and light groups (lightGroups), and a picture of the surroundings as the light of the pictures (RenderSetup.surroundings) with its file inside the container (surroundings/<checksum>.hdr), drawings (HalfCubeDocument.drawings) and the projection method they use (DocumentSettings.projection); a document has this version exactly when it has one of these. */
+export const DOCUMENT_FORMAT = 11;
 /** Format version a document without occurrences, joints, offsets of the exploded view, animations and links is written with, in manifest.json and history.json alike (see documentFormat). */
 export const DOCUMENT_FORMAT_PLAIN = 4;
 /** Format version a document with occurrences and without joints, offsets of the exploded view, animations and links is written with, in manifest.json and history.json alike (see documentFormat); the oldest one that may hold occurrences. */
@@ -31,6 +31,102 @@ export const DOCUMENT_FORMAT_ANIMATIONS = 8;
 export const DOCUMENT_FORMAT_LINKS = 9;
 /** Format version a document with the setup of its pictures (HalfCubeDocument.render) is written with, in manifest.json and history.json alike. A project file with rendered pictures (ProjectPicture) has it in manifest.json as well; its history.json keeps the version it needs by itself, so a picture never changes the history or its digest. */
 export const DOCUMENT_FORMAT_RENDER = 10;
+/** Format version a document is written with that has an appearance with pictures of the surface, a clear coat or a glow (Appearance.texture, clearcoat, glow), lamps, light groups, a picture of the surroundings (RenderSetup.surroundings), drawings or a projection method (DocumentSettings.projection), in manifest.json and history.json alike (see documentFormat); the oldest one that may hold them. A project file with a rendered picture of the mood own has it in manifest.json as well. */
+export const DOCUMENT_FORMAT_SURFACES = 11;
+/** Largest file of a picture of the surroundings as it is kept (34 MiB: more than the largest one takes when nothing in it repeats). */
+export const MAX_SURROUNDINGS_BYTES = 35651584;
+/** Largest width of a picture of the surroundings as it is kept, in pixels; a larger one is made smaller when it is loaded. */
+export const MAX_SURROUNDINGS_WIDTH = 4096;
+/** Longest name of a picture of the surroundings. */
+export const MAX_SURROUNDINGS_NAME_CHARS = 120;
+/** Most different pictures all appearances of a document name together (SurfacePicture, counted by checksum). */
+export const MAX_SURFACE_PICTURES = 256;
+/** Largest file of a picture of a surface (16 MiB). */
+export const MAX_SURFACE_PICTURE_BYTES = 16777216;
+/** Largest sum of the files of all different pictures of the surfaces of a document (128 MiB). */
+export const MAX_SURFACE_PICTURES_BYTES = 134217728;
+/** Largest width and largest height of a picture of a surface in pixels. */
+export const MAX_SURFACE_PICTURE_SIDE = 4096;
+/** Largest sum of the pixels of all different pictures of the surfaces of a document (2^27, as many as eight of the largest ones). It bounds the memory they take unpacked, in the 3D view and in a rendered picture. */
+export const MAX_SURFACE_PIXELS = 134217728;
+/** Largest width and height a picture of a surface covers on the body before it repeats, in mm (SurfaceTexture.tileWidth, tileHeight); the smallest is 0.1 mm. */
+export const MAX_TEXTURE_TILE_MM = 10000;
+/** Largest height difference between black and white of a height picture, in mm (SurfaceTexture.relief). */
+export const MAX_TEXTURE_RELIEF_MM = 10;
+/** Largest strength of a glow (SurfaceGlow.strength). */
+export const MAX_GLOW_STRENGTH = 100;
+/** Most lamps a document may have (HalfCubeDocument.lamps). */
+export const MAX_LAMPS = 200;
+/** Most light groups a document may have (HalfCubeDocument.lightGroups). */
+export const MAX_LIGHT_GROUPS = 100;
+/** Most members of one light group (LightGroup.members). */
+export const MAX_LIGHT_GROUP_MEMBERS = 10000;
+/** Most drawings a document may have (HalfCubeDocument.drawings). */
+export const MAX_DRAWINGS = 100;
+/** Most sheets of one drawing. */
+export const MAX_DRAWING_SHEETS = 200;
+/** Most views on one sheet. */
+export const MAX_DRAWING_SHEET_VIEWS = 12;
+/** Most dimensions on one sheet. */
+export const MAX_DRAWING_DIMENSIONS = 1000;
+/** Most references of one sheet of a drawing, and most one drawing.anchors asks for, so that one command answers for a whole sheet. */
+export const MAX_DRAWING_ANCHORS = 4000;
+/** Most references of one drawing, all its sheets together. */
+export const MAX_DRAWING_REFERENCES = 50000;
+/** Most straight pieces of one cutting line. */
+export const MAX_DRAWING_CUT_LEGS = 20;
+/** Most numbers of parts on one sheet. */
+export const MAX_DRAWING_BALLOONS = 500;
+/** Most notes with a line on one sheet. */
+export const MAX_DRAWING_CALLOUTS = 200;
+/** Most rows of the parts list of a drawing. */
+export const MAX_DRAWING_PARTS = 2000;
+/** Most bodies in all rows of a parts list together, and most one drawing.parts asks for. */
+export const MAX_DRAWING_PART_BODIES = 10000;
+/** Most lines of text above the title block of a sheet. */
+export const MAX_DRAWING_NOTES = 20;
+/** Longest text of a dimension, a note or a field of the title block, in characters (Unicode code points). */
+export const MAX_DRAWING_TEXT_CHARS = 200;
+/** Largest coordinate and largest way on a sheet of a drawing, in mm of paper. */
+export const MAX_DRAWING_PAPER_MM = 2000;
+/** Largest file of a logo in a title block or of another picture on a sheet (4 MiB). */
+export const MAX_DRAWING_LOGO_BYTES = 4194304;
+/** Largest width and largest height of a logo in a title block or of another picture on a sheet, in pixels. */
+export const MAX_DRAWING_LOGO_PIXELS = 4000;
+/** Smallest width and smallest height of a sheet with a size of its own, in mm; the largest is maxDrawingPaperMm. */
+export const MIN_DRAWING_PAPER_MM = 100;
+/** Most places where one view is broken out, and most pockets of one drawing.section. */
+export const MAX_DRAWING_BROKEN_OUTS = 8;
+/** Most corners of the outline of one broken-out place; at a freeform face the time grows with their number. */
+export const MAX_DRAWING_OUTLINE_POINTS = 60;
+/** Most pieces that stay in the middle of a shortened view. */
+export const MAX_DRAWING_STRETCHES = 4;
+/** Most centre lines and centre marks the user set on one sheet. */
+export const MAX_DRAWING_CENTRES = 200;
+/** Most lines, rectangles and circles drawn freely on one sheet. */
+export const MAX_DRAWING_SHAPES = 500;
+/** Most pictures on one sheet, the logo not counted. */
+export const MAX_DRAWING_PICTURES = 20;
+/** Most tolerance frames, datum letters and surface symbols on one sheet. */
+export const MAX_DRAWING_SYMBOLS = 200;
+/** Most rows of the table of changes of one drawing. */
+export const MAX_DRAWING_REVISIONS = 50;
+/** Most tables of holes on one sheet. */
+export const MAX_DRAWING_HOLE_TABLES = 4;
+/** Most holes of one table, and most of one pitch circle. */
+export const MAX_DRAWING_HOLE_ROWS = 100;
+/** Most signs of the table of changes on one sheet. */
+export const MAX_DRAWING_REVISION_MARKS = 200;
+/** Most views one drawing.views calculates: the six sides and two pictorial ones. */
+export const MAX_DRAWING_VIEWS = 8;
+/** Most faces of all bodies together (each counted once per place) a view of drawing.views is calculated for; with more the view has no lines and says so. The same number bounds the entries of the lists of bodies. */
+export const MAX_DRAWING_FACES = 50000;
+/** Most curves of one view; with more the view has no lines and says so. */
+export const MAX_DRAWING_CURVES = 100000;
+/** Longest time one view of drawing.views may take, in milliseconds; after it the view has no lines and says so. */
+export const MAX_DRAWING_MS = 60000;
+/** Most entries of each list of drawingFactsResult, and of the names and edges of one entry; what is beyond is left out and complete is false. */
+export const MAX_DRAWING_FACTS = 2000;
 /** Most rendered pictures of a project file. */
 export const MAX_PROJECT_PICTURES = 100;
 /** Largest PNG of a rendered picture (96 MiB). */
@@ -931,6 +1027,846 @@ export interface Animation {
   moves: AnimationMove[];
 }
 
+/** A place on the sheet or a way on it, in mm of paper: x to the right, y down. As a place it is counted from the upper left corner of the paper. Each number at most maxDrawingPaperMm in absolute value (bad_document otherwise). */
+export interface DrawingPoint {
+  x: number;
+  y: number;
+}
+
+/** A body a drawing shows, at one of its places. */
+export interface DrawingBodyRef {
+  /** Id of the body. */
+  body: string;
+  /** The occurrences on the way from the space of the drawing (Drawing.target) to the one the body lies in, from the outside in; at most maxComponentDepth. Absent: the first of its places in the drawing, in the order the occurrences were made. An occurrence that is not there any more is a lost reference. */
+  path?: string[];
+}
+
+/** Exactly this edge of a body. */
+export interface DrawingEdgeAnchor {
+  kind: "edge";
+  at: DrawingBodyRef;
+  /** Persistent edge name (BodyEdge.name). */
+  edge: string;
+}
+
+/** Exactly this corner of a body. */
+export interface DrawingVertexAnchor {
+  kind: "vertex";
+  at: DrawingBodyRef;
+  /** Persistent vertex name (BodyVertex.name). */
+  vertex: string;
+}
+
+/** Exactly this face of a body: a flat one by its plane, a round one by its axis, or by its outline with side. */
+export interface DrawingFaceAnchor {
+  kind: "face";
+  at: DrawingBodyRef;
+  /** Persistent face name (BodyFace.name). */
+  face: string;
+  /** The outline of a round face seen from the side: the one at the lower or at the higher value in the direction that is measured. Absent: the axis of a round face, the plane of a flat one. */
+  side?: "low" | "high";
+}
+
+/** The outermost end of bodies along an axis of the space of the drawing, for an overall size without a straight edge there. */
+export interface DrawingExtentAnchor {
+  kind: "extent";
+  /** The bodies that count, not empty. Absent: every body the drawing shows. */
+  bodies?: DrawingBodyRef[];
+  axis: "x" | "y" | "z";
+  end: "low" | "high";
+}
+
+/** What a dimension is attached to. A reference that is not there any more, or that was cut into several pieces, stays as it is and is shown as lost: nothing else is ever taken in its place. That is no error of the document. */
+export type DrawingAnchor = DrawingEdgeAnchor | DrawingVertexAnchor | DrawingFaceAnchor | DrawingExtentAnchor;
+
+/** A dimension line in one of the fixed rows beside its view. */
+export interface DrawingRowPlace {
+  kind: "row";
+  /** On which side of the view. */
+  side: "above" | "below" | "left" | "right";
+  /** 0: the row next to the view. */
+  row: number;
+}
+
+/** A dimension line at a distance of its own beside its view. */
+export interface DrawingLinePlace {
+  kind: "line";
+  /** On which side of the view. */
+  side: "above" | "below" | "left" | "right";
+  /** From the outline of the view in mm of paper; below 0 the line lies in the view. At most maxDrawingPaperMm in absolute value (bad_document otherwise). */
+  offset: number;
+}
+
+/** A text at the end of a line that points at what is measured. */
+export interface DrawingLeaderPlace {
+  kind: "leader";
+  /** From the point the line touches to where the text begins, as a way on the paper. A scale changes nothing about it. */
+  to: DrawingPoint;
+}
+
+/** The arc of an angle around the point where its two lines meet, which may lie beyond them. */
+export interface DrawingArcPlace {
+  kind: "arc";
+  /** Of the arc in mm of paper; above 0 and at most maxDrawingPaperMm (bad_document otherwise). */
+  radius: number;
+  /** Which of the four fields between the two lines is measured, counter-clockwise from the one between the direction of a and the direction of b. */
+  sector: number;
+}
+
+/** Where a dimension stands. The dimension moves with its view and its anchors; nothing moves it because of another dimension. */
+export type DrawingDimensionPlace = DrawingRowPlace | DrawingLinePlace | DrawingLeaderPlace | DrawingArcPlace;
+
+/** The same tolerance to both sides (±0.1). */
+export interface DrawingToleranceEven {
+  kind: "even";
+  /** Above 0 (bad_document otherwise). */
+  value: number;
+}
+
+/** A deviation up and one down. */
+export interface DrawingToleranceRange {
+  /** deviations: the two stand behind the number. limits: the largest and the smallest size stand in its place. */
+  kind: "deviations" | "limits";
+  /** Not below lower (bad_document otherwise). */
+  upper: number;
+  lower: number;
+}
+
+/** A tolerance class of ISO 286. The deviations follow from it and the size and are never stored. */
+export interface DrawingToleranceFit {
+  kind: "fit";
+  /** One or two letters and one or two digits, in capitals for a hole (H7) and in small letters for a shaft (g6); anything else is bad_document. A class nobody has values for is no error. */
+  code: string;
+  /** What stands behind the number. */
+  show: "code" | "deviations" | "both";
+  /** The class of the part that goes with it, written like code: of a shaft with a hole, of a hole with a shaft (bad_document otherwise). It is only used to say how the two fit. Absent: not known. */
+  partner?: string;
+}
+
+/** How far a size may be off, in mm, for an angle in degrees and at most 360. */
+export type DrawingTolerance = DrawingToleranceEven | DrawingToleranceRange | DrawingToleranceFit;
+
+/** The wider mouth of a hole: with depth a counterbore, with angle a countersink; exactly one of the two (bad_document otherwise). */
+export interface DrawingHoleSink {
+  diameter: number;
+  depth?: number;
+  /** Of the whole cone, in degrees. */
+  angle?: number;
+}
+
+/** The thread of a hole or bolt as the text of a dimension says it. */
+export interface DrawingHoleThread {
+  /** Its name (M8), not empty (bad_document otherwise). */
+  size: string;
+  pitch: number;
+  /** Absent: it goes all the way through, so the text gives no length. */
+  length?: number;
+  /** The length counts from the face the hole goes into. */
+  fromFace?: true;
+}
+
+/** What the text of a diameter says about its hole beyond the measured number, as the user last accepted it. Lengths in mm. Without any field: the text said nothing about it. */
+export interface DrawingHoleNumbers {
+  /** The text said everything about the hole (DrawingDimension.full). Absent: only how deep it is. */
+  whole?: true;
+  /** It goes through; not with depth (bad_document). */
+  through?: true;
+  depth?: number;
+  /** Of the hole itself, also where the dimension hangs on its counterbore. With whole, and only there (bad_document otherwise). */
+  diameter?: number;
+  /** With whole only (bad_document otherwise). */
+  sink?: DrawingHoleSink;
+  /** With whole only (bad_document otherwise). */
+  thread?: DrawingHoleThread;
+}
+
+/** A dimension of a sheet. Its number is measured on the model whenever the sheet is shown. Whether it changed or lost what it is attached to follows from was and drawing.anchors and is never stored. */
+export interface DrawingDimension {
+  /** Kind letter z plus a number from the document counter nextId. */
+  id: string;
+  /** Id of the view of the same sheet it belongs to. An unknown id is bad_document. */
+  view: string;
+  /** distance: from a to b on the paper of the view. thickness: from a to b along the direction of sight, for a view that cannot show it. diameter, radius: of the round edge or face a, without b. angle: between the straight edges or flat faces a and b, both seen as lines in the view. chamfer: of the chamfer whose face is a, without side and without b, as a length and an angle. */
+  kind: "distance" | "diameter" | "radius" | "thickness" | "angle" | "chamfer";
+  a: DrawingAnchor;
+  /** With distance, thickness and angle, and only there (bad_document otherwise). */
+  b?: DrawingAnchor;
+  /** distance only (bad_document otherwise): only this direction of the view counts. Absent: the shortest distance in the view. */
+  axis?: "horizontal" | "vertical";
+  /** A distance has a row or a line, an angle an arc, the others have a leader (bad_document otherwise). */
+  place: DrawingDimensionPlace;
+  /** The end the text goes to when it does not fit between the arrows. Absent: b. */
+  textAt?: "a" | "b";
+  /** It was made by the program: making the automatic dimensions again throws it away. Absent: the user made it or changed it, so it stays. */
+  automatic?: true;
+  /** The value the user last saw and accepted, in mm, for an angle in degrees and at most 360, for a chamfer its length. A different one is shown as changed. */
+  was: number;
+  /** With chamfer, and only there (bad_document otherwise): its angle in degrees, accepted like was. */
+  wasAngle?: number;
+  /** diameter only (bad_document otherwise): what the text said about the hole, accepted like was. Absent: never compared, so nothing about the hole is shown as changed. */
+  wasHole?: DrawingHoleNumbers;
+  /** diameter, radius and chamfer only (bad_document otherwise): the other round edges or faces of the same size, of a chamfer the other faces of the same step, each without side, with the same length and angle; not empty, so that the text says how many there are (4x) and every one of them is checked. Absent: only a. */
+  more?: DrawingAnchor[];
+  /** Text in front of the number, on one line, at most maxDrawingTextChars characters. */
+  before?: string;
+  /** Text behind the number, like before. */
+  after?: string;
+  /** In brackets: a size that follows from others. Absent: without. */
+  bracket?: true;
+  /** How many decimals the number is rounded to. Absent: as everywhere in the drawing. */
+  decimals?: number;
+  /** A theoretically exact size, in a frame; not with tolerance and bracket (bad_document). Absent: an ordinary one. */
+  exact?: true;
+  /** Not with bracket (bad_document). A fit only with distance, thickness and diameter (bad_document otherwise); of a chamfer it is about the length. Absent: what the title block says about tolerances applies. */
+  tolerance?: DrawingTolerance;
+  /** diameter only (bad_document otherwise): the text says everything about the hole, its depth, countersink and thread as well. Absent: the diameter alone. */
+  full?: true;
+  /** A distance with an axis and without textAt only (bad_document otherwise): only its value is written, at the end of the line of b, counted from a, the origin it shares with others. Absent: a line with two arrows. */
+  ordinate?: true;
+  /** Only in a section whose line is bent (DrawingCut.bend), bad_document otherwise: it is measured in the part behind the bend. Absent: in the part before it, or in a view without a bend. */
+  arm?: "second";
+}
+
+/** The line of an edge in a view. */
+export interface DrawingEdgeLine {
+  kind: "edge";
+  at: DrawingBodyRef;
+  /** Persistent edge name (BodyEdge.name). */
+  edge: string;
+}
+
+/** The outline of a curved face in a view. */
+export interface DrawingOutlineLine {
+  kind: "outline";
+  at: DrawingBodyRef;
+  /** Persistent face name (BodyFace.name). */
+  face: string;
+}
+
+/** Every line of a body in a view. */
+export interface DrawingBodyLines {
+  kind: "body";
+  at: DrawingBodyRef;
+}
+
+/** Lines of a view the user chose. What is not there any more has no effect. */
+export type DrawingLines = DrawingEdgeLine | DrawingOutlineLine | DrawingBodyLines;
+
+/** A direction in the picture of a view, of length 1 (bad_document when it is not, by more than 0.000001). */
+export interface DrawingDirection {
+  /** To the right. */
+  u: number;
+  /** Up. */
+  v: number;
+}
+
+/** A place in the picture of a view, in mm of the model. */
+export interface DrawingViewPoint {
+  /** To the right. */
+  u: number;
+  /** Up. */
+  v: number;
+}
+
+/** What a cutting line, the circle of a detail or a broken-out place hangs on, so that it moves along with the model: the held point is the point of the anchor in the picture plus u and v. When the anchor is lost, what it holds stays where the document says and is shown as lost. */
+export interface DrawingHold {
+  /** A corner, an edge or a face; an extent has no point (bad_document). Of a round edge or face the centre counts, of a straight edge its middle. */
+  anchor: DrawingAnchor;
+  /** mm of the model, to the right in the picture of the view the line or circle lies on. */
+  u: number;
+  /** mm of the model, up in that picture. */
+  v: number;
+}
+
+/** A straight piece of a cutting line, along DrawingCut.along. */
+export interface DrawingCutLeg {
+  /** Where it lies across the line: the distance from the origin of the picture to the left of along, in mm of the model. With hold the place it had last. */
+  at: number;
+  /** Where it ends and the next one begins, along the line from the origin of the picture, in mm of the model; larger than that of the piece before. Absent for the last piece, and only there (bad_document otherwise). */
+  to?: number;
+  /** The piece passes through the held point. Absent: it lies at at. */
+  hold?: DrawingHold;
+}
+
+/** A section reaches only up to the axis of the part; on the other side of it the view is as if nothing were cut. */
+export interface DrawingHalf {
+  /** Where the axis lies along the cutting line, from the origin of the picture, in mm of the model. With hold the place it had last. */
+  at: number;
+  /** The axis passes through the held point. Absent: it lies at at. */
+  hold?: DrawingHold;
+  /** Which side of the axis is not cut, in the direction the line runs. */
+  keep: "before" | "after";
+}
+
+/** A cutting line turns off once and runs on in another direction. The section shows both parts beside each other, each seen straight and in its true length. */
+export interface DrawingBend {
+  /** Where the line turns off, along DrawingCut.along from the origin of the picture, in mm of the model. With hold the place it had last. */
+  at: number;
+  /** The bend lies at the foot of the held point on the first part of the line. Absent: it lies at at. */
+  hold?: DrawingHold;
+  /** The second part runs from the bend through this point; at least 0.001 mm away from it and between 1 and 179 degrees off along, to either side (bad_document otherwise). With toHold the place it had last. */
+  to: DrawingViewPoint;
+  /** The second part runs through the held point. Absent: through to. */
+  toHold?: DrawingHold;
+  /** How far the drawn line runs on behind the bend, in mm of the model; above 0 (bad_document otherwise). Absent: a little outside of what the view shows. */
+  end?: number;
+}
+
+/** The line a section cuts along, in the picture of the view DrawingView.from. Every piece runs in the same direction; from one to the next the line steps across it. The cut always goes through everything the drawing shows, whatever the drawn ends say. */
+export interface DrawingCut {
+  /** Which way the line runs. The section looks to the left of it. */
+  along: DrawingDirection;
+  /** The section looks to the right of along. Absent: to the left. */
+  flip?: true;
+  /** From 1 to maxDrawingCutLegs, in the order along the line. */
+  legs: DrawingCutLeg[];
+  /** Where the drawn line begins, along it from the origin of the picture, in mm of the model; before the end of the first piece. Absent: a little outside of what the view shows, so it grows with the part. */
+  start?: number;
+  /** Where it ends, like start: behind start and behind the beginning of the last piece. */
+  end?: number;
+  /** Only with a line of one piece (bad_document otherwise). Absent: everything is cut. */
+  half?: DrawingHalf;
+  /** Only with a line of one piece, without half and without end, and behind start (bad_document otherwise). Such a section is not shortened, and no detail is taken from it (bad_document). Absent: every piece runs along along. */
+  bend?: DrawingBend;
+}
+
+/** The circle a detail shows enlarged, in the picture of the view DrawingView.from, in mm of the model. */
+export interface DrawingCircle {
+  /** The centre. With hold the place it had last. */
+  u: number;
+  v: number;
+  /** Above 0 (bad_document otherwise). */
+  radius: number;
+  /** The centre is the held point. Absent: it lies at u and v. */
+  hold?: DrawingHold;
+}
+
+/** A place where a view shows what lies behind: everything in the outline is opened from the eye down to a depth. */
+export interface DrawingBrokenOut {
+  /** The corners, from 3 to maxDrawingOutlinePoints, joined by straight lines and the last one with the first. The outline does not cross or touch itself and encloses something (bad_document otherwise). With hold the place it had last. */
+  outline: DrawingViewPoint[];
+  /** The first corner is the held point, and the others move with it. Absent: the outline lies where it is. */
+  hold?: DrawingHold;
+  /** Where the bottom lies along the direction of sight, from the origin of the model towards the eye, in mm of the model. With depthHold the place it had last. */
+  depth: number;
+  /** The bottom goes through the point of this corner, edge or face, as in DrawingHold; an extent has none (bad_document). Absent: it lies at depth. */
+  depthHold?: DrawingAnchor;
+}
+
+/** A piece of a view along the direction in which it is shortened, from the origin of the picture, in mm of the model. */
+export interface DrawingStretch {
+  from: number;
+  /** Larger than from (bad_document otherwise). */
+  to: number;
+}
+
+/** The middle of a long view is left out between two break lines. Only the picture gets shorter: every dimension keeps its true length. When nothing would be left out the view is shown whole. */
+export interface DrawingShorten {
+  /** Which way of the picture gets shorter. */
+  axis: "horizontal" | "vertical";
+  /** How much stays at the left or lower end, in mm of the model; above 0 (bad_document otherwise). */
+  low: number;
+  /** How much stays at the right or upper end, like low. */
+  high: number;
+  /** Pieces in the middle that stay, so that there are several breaks; from 1 to maxDrawingStretches, each beginning behind the end of the one before (bad_document otherwise). Absent: everything between the two ends is left out. */
+  keep?: DrawingStretch[];
+}
+
+/** The flat face an auxiliary view looks straight at. */
+export interface DrawingFacing {
+  /** Without side (bad_document otherwise). The direction follows the face; when it is lost or not flat any more, last counts and the view is shown as lost. */
+  face: DrawingFaceAnchor;
+  /** From the face to the eye when it was last known, in the space of what the sheet shows, of length 1 (bad_document when it is not, by more than 0.000001). */
+  last: Vec3;
+}
+
+/** The parts of an assembly are drawn apart, each moved the way the exploded view of the document moves it. */
+export interface DrawingExplode {
+  /** How far: 0 together, 1 all the way. */
+  amount: number;
+  /** Thin lines show the ways of the parts. Absent: none do. */
+  guides?: true;
+  /** The bodies without such a line, not empty. Absent: every part that is moved has one. */
+  noGuide?: DrawingBodyRef[];
+}
+
+/** A view on a sheet. Its direction and its scale follow from its kind and the sheet; those of a section, a detail and an auxiliary view from the view they were taken from. */
+export interface DrawingView {
+  /** Kind letter z plus a number from the document counter nextId. */
+  id: string;
+  /** What it shows of the model, whose z points up and whose front looks towards -y. pictorial: from the front, the right and above, all three axes equally shortened. section: what is left when everything in front of the line cut is taken away. detail: what lies in circle, enlarged. auxiliary: straight at a slanted face (facing), with that up which is up in the view from, or where the face looks that way what is on its right. */
+  kind: "top" | "front" | "left" | "right" | "back" | "bottom" | "pictorial" | "section" | "detail" | "auxiliary";
+  /** Id of the view of the same sheet it is placed beside, in the order of the projection method (DocumentSettings.projection); no section, no detail and no auxiliary view. Absent: it stands by itself. A section, a detail and an auxiliary view always have it: the view their line, circle or arrow lies on. That of a section and of an auxiliary view is one of the six sides, that of a detail any view but a detail. An unknown id, its own, and views that name each other in a circle are bad_document. */
+  from?: string;
+  /** Where the middle of its outline lies on the sheet. Absent: where the rules of the sheet put it. */
+  place?: DrawingPoint;
+  /** The view is taken off the sheet (its eye): neither it nor its dimensions are drawn, and they are kept. Its place in the arrangement stays, so nothing else moves. Absent: it is on the sheet. */
+  off?: true;
+  /** Hidden edges are shown as dashed lines. Absent: they are left out. */
+  hidden?: true;
+  /** Edges where two faces run into each other without a corner are shown as thin lines. Absent: only those in shown. */
+  smooth?: true;
+  /** Single smooth edges that are shown all the same. */
+  shown: DrawingEdgeLine[];
+  /** Lines and bodies that are left out of this view. */
+  omitted: DrawingLines[];
+  /** Edges marked as visible when the part is built in (a dash-dotted line beside them). */
+  sight: DrawingEdgeLine[];
+  /** Which way the grain or the pattern of the material runs in this view. Absent: not marked. */
+  grain?: "horizontal" | "vertical";
+  /** With section, detail and auxiliary, and only there (bad_document otherwise): what the line, circle or arrow and the view are called, one or two letters from A to Z, once on a sheet. */
+  letter?: string;
+  /** With section, and only there (bad_document otherwise). */
+  cut?: DrawingCut;
+  /** With detail, and only there (bad_document otherwise). */
+  circle?: DrawingCircle;
+  /** A scale of its own. A detail always has one; else only an auxiliary and a pictorial view may (bad_document otherwise). Absent: that of the sheet. */
+  scale?: DrawingScale;
+  /** Absent: the view is shown whole. Not with pictorial and detail (bad_document). */
+  shorten?: DrawingShorten;
+  /** From 1 to maxDrawingBrokenOuts, only with one of the six sides and not with shorten (bad_document otherwise). Absent: nothing is opened. */
+  brokenOut?: DrawingBrokenOut[];
+  /** With auxiliary, and only there (bad_document otherwise). */
+  facing?: DrawingFacing;
+  /** With pictorial only (bad_document otherwise). Absent: the parts lie where they belong. */
+  explode?: DrawingExplode;
+  /** The lines of threads are left out. Absent: they are drawn. */
+  noThreads?: true;
+  /** With pictorial only (bad_document otherwise): the faces are filled with the colours of the bodies, under the lines. Absent: lines only. */
+  shaded?: true;
+}
+
+/** paper : model, so 1 : 10 or 2 : 1. */
+export interface DrawingScale {
+  paper: number;
+  model: number;
+}
+
+/** The same tolerance for every size without one of its own. */
+export interface DrawingGeneralValue {
+  kind: "value";
+  /** To both sides, in mm; above 0 (bad_document otherwise). */
+  value: number;
+}
+
+/** The tolerances of ISO 2768-1 in its edition of 1989. */
+export interface DrawingGeneralStandard {
+  kind: "iso2768_1989";
+  /** Fine, medium, coarse, very coarse. */
+  grade: "f" | "m" | "c" | "v";
+}
+
+/** The tolerance of every size without one of its own. */
+export type DrawingGeneral = DrawingGeneralValue | DrawingGeneralStandard;
+
+/** The title block. A field that is absent is filled in by the program; an empty text stays empty. Every text is one line of at most maxDrawingTextChars characters. */
+export interface DrawingTitle {
+  /** Absent: the name of what is drawn. */
+  title?: string;
+  /** Absent: the material of the body. */
+  material?: string;
+  /** What is said about the edges. Absent: worded from the marked edges (DrawingView.sight). */
+  edges?: string;
+  /** The tolerance where none is given, in the user's own words. Absent: general, or none. */
+  tolerance?: string;
+  /** Who made the drawing. Absent: nobody is named. */
+  name?: string;
+  /** As it is written on the sheet. Absent: no date. */
+  date?: string;
+  /** A picture in the title block. Its file lies in the project file like a picture of a surface; at most maxDrawingLogoBytes long and maxDrawingLogoPixels wide and high (bad_document otherwise). Absent: none. */
+  logo?: SurfacePicture;
+  /** The number of the drawing. Absent: none. */
+  number?: string;
+  /** What state the drawing is in. Not when the drawing has a table of changes (bad_document): then its last row says it. Absent: that row, or nothing. */
+  revision?: string;
+  /** The mass of what the sheet shows is given; it is worked out whenever the sheet is shown. Absent: it is not. */
+  mass?: true;
+  /** The tolerance where none is given. Not with tolerance (bad_document). Absent: tolerance, or none. */
+  general?: DrawingGeneral;
+}
+
+/** A place inside a rectangle as parts of its width and height, each from 0 to 1 (bad_document otherwise). */
+export interface DrawingShare {
+  /** From the left. */
+  u: number;
+  /** From below. */
+  v: number;
+}
+
+/** Where the number of a part stands: beside its view, with which it moves. */
+export interface DrawingBalloonPlace {
+  /** On which side of the view. */
+  side: "above" | "below" | "left" | "right";
+  /** From the outline of the view to the middle of the number, in mm of paper; below 0 it lies in the view. At most maxDrawingPaperMm in absolute value (bad_document otherwise), like shift. */
+  offset: number;
+  /** Along that side from the middle of the view, to the right or down, in mm of paper. */
+  shift: number;
+}
+
+/** The number of a part (DrawingPart.number) in a circle beside a view, with a line to the part. */
+export interface DrawingBalloon {
+  /** Kind letter z plus a number from the document counter nextId. */
+  id: string;
+  /** Id of a view of the same sheet, no section and no detail (bad_document otherwise). */
+  view: string;
+  /** Id of the part (Drawing.parts). An unknown id is bad_document. */
+  part: string;
+  /** The body the line points at. One that is gone, or is not of the part any more, is shown as lost. */
+  at: DrawingBodyRef;
+  /** Where on the body the line ends, inside the outline of the body in the view. Absent: at a place of it that is seen (drawing.spots). */
+  tip?: DrawingShare;
+  place: DrawingBalloonPlace;
+  /** It was set by the program: setting the numbers again throws it away. Absent: the user set or moved it, so it stays. */
+  automatic?: true;
+}
+
+/** The line of a face where a section cuts it. */
+export interface DrawingCutLine {
+  kind: "cut";
+  at: DrawingBodyRef;
+  /** Persistent face name (BodyFace.name). */
+  face: string;
+}
+
+/** The line of a view a note points at. One that is gone is shown as lost. */
+export type DrawingCalloutSpot = DrawingEdgeLine | DrawingOutlineLine | DrawingCutLine;
+
+/** A note at the end of a line that points at a place of a view. */
+export interface DrawingCallout {
+  /** Kind letter z plus a number from the document counter nextId. */
+  id: string;
+  /** Id of a view of the same sheet. An unknown id is bad_document. */
+  view: string;
+  spot: DrawingCalloutSpot;
+  /** Where along the line it points: 0 at its beginning, 1 at its end. */
+  share: number;
+  /** One line, not empty, at most maxDrawingTextChars characters. */
+  text: string;
+  /** From the point the line touches to where the text begins, as a way on the paper. */
+  to: DrawingPoint;
+}
+
+/** The size of a sheet as it lies, in mm. */
+export interface DrawingPaperSize {
+  width: number;
+  height: number;
+}
+
+/** A centre line between two things, or a centre mark at one. It moves with them; one that is gone is shown as lost. */
+export interface DrawingCentre {
+  /** Kind letter z plus a number from the document counter nextId. */
+  id: string;
+  /** Id of a view of the same sheet. An unknown id is bad_document. */
+  view: string;
+  /** Without b a round edge or face; another kind of reference is bad_document. */
+  a: DrawingAnchor;
+  /** The line lies in the middle between a and b. Absent: a mark at a. */
+  b?: DrawingAnchor;
+  /** Without b only: the other round edges or faces of a pitch circle, a circle through the centres of a and all of these. At least 2, with a at most maxDrawingHoleRows, and none of them twice (bad_document otherwise). Absent: no pitch circle. */
+  more?: DrawingAnchor[];
+}
+
+/** The place of a hole, counted from the origin of its table, in mm of the model. */
+export interface DrawingCoordinates {
+  /** To the right. */
+  x: number;
+  /** Up. */
+  y: number;
+}
+
+/** A row of a table of holes. */
+export interface DrawingHoleRow {
+  /** Written at the hole and in the table, once in a table (bad_document otherwise). It stays when other rows go. */
+  number: number;
+  /** A round edge or face; another kind of reference is bad_document. */
+  at: DrawingAnchor;
+  /** Where the hole lay when the user last accepted it. Another place is shown as changed. */
+  was: DrawingCoordinates;
+  /** What the table said about the size of the hole, accepted like was. Absent: never compared. */
+  wasHole?: DrawingHoleNumbers;
+}
+
+/** Holes of a view with a number each, and a table of their places and sizes on the sheet. */
+export interface DrawingHoleTable {
+  /** Kind letter z plus a number from the document counter nextId. */
+  id: string;
+  /** Id of a view of the same sheet; a view has at most one table. An unknown id is bad_document. */
+  view: string;
+  /** Where the places are counted from: a corner, an edge or a face; an extent is bad_document. */
+  originX: DrawingAnchor;
+  /** The same for the places upwards. Absent: originX gives both. */
+  originY?: DrawingAnchor;
+  /** In the order of the rows, from 1 to maxDrawingHoleRows. */
+  holes: DrawingHoleRow[];
+  /** The upper left corner of the table on the paper. */
+  place: DrawingPoint;
+}
+
+/** A sign on a sheet at a place that was changed. It says what the row of the table of changes is called. */
+export interface DrawingRevisionMark {
+  /** Kind letter z plus a number from the document counter nextId. */
+  id: string;
+  /** Id of a row of the table of changes (DrawingRevision.id). An unknown id is bad_document. */
+  revision: string;
+  /** Id of the view of the same sheet it moves along with. An unknown id is bad_document. Absent: it lies on the paper. */
+  view?: string;
+  /** Its middle, counted from the upper left corner of the outline of the view, or of the paper without one. */
+  at: DrawingPoint;
+}
+
+/** A line or a rectangle on the paper that belongs to nothing on it. */
+export interface DrawingSheetLine {
+  kind: "line" | "rectangle";
+  /** An end of the line, a corner of the rectangle. */
+  a: DrawingPoint;
+  /** The other end, the opposite corner. A line without a length and a rectangle without a width or height are bad_document. */
+  b: DrawingPoint;
+  /** Kind letter z plus a number from the document counter nextId. */
+  id: string;
+  /** As wide as a visible edge. Absent: thin. */
+  wide?: true;
+  /** Absent: a full line. */
+  dashed?: true;
+}
+
+/** A circle on the paper that belongs to nothing on it. */
+export interface DrawingSheetCircle {
+  kind: "circle";
+  centre: DrawingPoint;
+  /** In mm of paper; above 0 and at most maxDrawingPaperMm (bad_document otherwise). */
+  radius: number;
+  /** Kind letter z plus a number from the document counter nextId. */
+  id: string;
+  /** As wide as a visible edge. Absent: thin. */
+  wide?: true;
+  /** Absent: a full line. */
+  dashed?: true;
+}
+
+/** Something drawn freely on the paper. It follows no part. */
+export type DrawingSheetShape = DrawingSheetLine | DrawingSheetCircle;
+
+/** A picture on the paper. It does not follow the model. */
+export interface DrawingSheetPicture {
+  /** Kind letter z plus a number from the document counter nextId. */
+  id: string;
+  /** Its file lies in the project file, within the limits of a logo (DrawingTitle.logo). */
+  picture: SurfacePicture;
+  /** Its upper left corner. */
+  at: DrawingPoint;
+  /** In mm of paper; above 0 and at most maxDrawingPaperMm (bad_document otherwise). The height follows from the picture. */
+  width: number;
+  /** Of a picture that was rendered of the model: the day, as 2026-12-31 (bad_document otherwise). Absent: it comes from a file. */
+  made?: string;
+}
+
+/** A geometrical tolerance in its frame. The user fills it in; nothing about it is worked out from the shape. */
+export interface DrawingFrameSymbol {
+  kind: "frame";
+  sign: "straightness" | "flatness" | "roundness" | "cylindricity" | "lineProfile" | "surfaceProfile" | "parallelism" | "perpendicularity" | "angularity" | "position" | "concentricity" | "symmetry" | "runout" | "totalRunout";
+  /** In mm; above 0 (bad_document otherwise). */
+  value: number;
+  /** The zone is round: the sign for a diameter stands before the value. Absent: it is not. */
+  round?: true;
+  /** From 1 to 3 letters of datums in the order they count, each like DrawingDatumSymbol.letter (bad_document otherwise). Absent: none. */
+  datums?: string[];
+  /** It is about the axis or the middle plane. Absent: about the surface. */
+  axis?: true;
+  /** Kind letter z plus a number from the document counter nextId. */
+  id: string;
+  /** Id of a view of the same sheet. An unknown id is bad_document. */
+  view: string;
+  spot: DrawingCalloutSpot;
+  /** Where along the line it points: 0 at its beginning, 1 at its end. */
+  share: number;
+  /** From the point the line touches to where the symbol begins, as a way on the paper. */
+  to: DrawingPoint;
+  /** How far the line it points at reaches in its view, in mm of the model, when the symbol was put there or last confirmed; above 0 (bad_document otherwise). A line that reaches another way now is shown as changed. Absent: never compared. */
+  was?: number;
+}
+
+/** The letter of a datum in its box. */
+export interface DrawingDatumSymbol {
+  kind: "datum";
+  /** One or two letters from A to Z (bad_document otherwise). */
+  letter: string;
+  /** As in DrawingFrameSymbol. */
+  axis?: true;
+  /** Kind letter z plus a number from the document counter nextId. */
+  id: string;
+  /** Id of a view of the same sheet. An unknown id is bad_document. */
+  view: string;
+  spot: DrawingCalloutSpot;
+  /** Where along the line it points: 0 at its beginning, 1 at its end. */
+  share: number;
+  /** From the point the line touches to where the symbol begins, as a way on the paper. */
+  to: DrawingPoint;
+  /** How far the line it points at reaches in its view, in mm of the model, when the symbol was put there or last confirmed; above 0 (bad_document otherwise). A line that reaches another way now is shown as changed. Absent: never compared. */
+  was?: number;
+}
+
+/** How smooth a surface has to be. It has a parameter with its value or a text, and not both (bad_document otherwise). */
+export interface DrawingSurfaceSymbol {
+  kind: "surface";
+  /** removed: material has to be taken off. kept: none may be. */
+  process: "any" | "removed" | "kept";
+  /** With value, and only there (bad_document otherwise). */
+  parameter?: "Ra" | "Rz";
+  /** In thousandths of a mm; above 0 (bad_document otherwise). */
+  value?: number;
+  /** One line, not empty, at most maxDrawingTextChars characters. */
+  text?: string;
+  /** The sign without the bar, as ISO 1302 had it. Absent: the sign of ISO 21920-1. */
+  older?: true;
+  /** Kind letter z plus a number from the document counter nextId. */
+  id: string;
+  /** Id of a view of the same sheet. An unknown id is bad_document. */
+  view: string;
+  spot: DrawingCalloutSpot;
+  /** Where along the line it points: 0 at its beginning, 1 at its end. */
+  share: number;
+  /** From the point the line touches to where the symbol begins, as a way on the paper. */
+  to: DrawingPoint;
+  /** How far the line it points at reaches in its view, in mm of the model, when the symbol was put there or last confirmed; above 0 (bad_document otherwise). A line that reaches another way now is shown as changed. Absent: never compared. */
+  was?: number;
+}
+
+/** A symbol at the end of a line that points at a line of a view. */
+export type DrawingSymbol = DrawingFrameSymbol | DrawingDatumSymbol | DrawingSurfaceSymbol;
+
+/** One sheet of paper of a drawing. */
+export interface DrawingSheet {
+  /** Kind letter z plus a number from the document counter nextId. */
+  id: string;
+  /** ansiA is Letter, ansiB Tabloid. custom: size says it. */
+  paper: "A0" | "A1" | "A2" | "A3" | "A4" | "A5" | "ansiA" | "ansiB" | "ansiC" | "ansiD" | "ansiE" | "legal" | "archA" | "archB" | "archC" | "archD" | "archE" | "archE1" | "custom";
+  /** With custom, and only there (bad_document otherwise). */
+  size?: DrawingPaperSize;
+  /** The long side lies at the bottom. With custom it has to go with size (bad_document otherwise); a square may have either. */
+  landscape: boolean;
+  /** The scale of every view. Absent: the largest usual one everything fits with. */
+  scale?: DrawingScale;
+  /** At most maxDrawingSheetViews. */
+  views: DrawingView[];
+  /** At most maxDrawingDimensions. */
+  dimensions: DrawingDimension[];
+  title: DrawingTitle;
+  /** Lines of text of the user above the title block, at most maxDrawingNotes of at most maxDrawingTextChars characters. */
+  notes: string[];
+  /** What its tab says, like Drawing.name. Absent: the program names it after what it shows. */
+  name?: string;
+  /** What this sheet shows. Absent: what the drawing shows. */
+  target?: DrawingTarget;
+  /** This is the sheet of the parts list (Drawing.parts), with as many pages of paper as it takes. It has no views, dimensions, balloons, callouts, centres, shapes, pictures, symbols, hole tables, revision marks, scale and target, and a drawing has at most one (bad_document otherwise). Absent: a sheet with views. */
+  list?: true;
+  /** The numbers of the parts, not empty and at most maxDrawingBalloons. Absent: none. */
+  balloons?: DrawingBalloon[];
+  /** Notes with a line to a place, not empty and at most maxDrawingCallouts. Absent: none. */
+  callouts?: DrawingCallout[];
+  /** Fields with letters and numbers along the frame. Absent: none. */
+  zones?: true;
+  /** Centre lines and marks the user set, not empty and at most maxDrawingCentres. Absent: only those the program draws. */
+  centres?: DrawingCentre[];
+  /** From the back to the front, not empty and at most maxDrawingShapes. Absent: none. */
+  shapes?: DrawingSheetShape[];
+  /** From the back to the front, not empty and at most maxDrawingPictures. Absent: none. */
+  pictures?: DrawingSheetPicture[];
+  /** Not empty and at most maxDrawingSymbols. Absent: none. */
+  symbols?: DrawingSymbol[];
+  /** Tables of holes, not empty and at most maxDrawingHoleTables. Absent: none. */
+  holeTables?: DrawingHoleTable[];
+  /** From the back to the front, not empty and at most maxDrawingRevisionMarks. Absent: none. */
+  revisionMarks?: DrawingRevisionMark[];
+}
+
+/** A component with everything in it. */
+export interface DrawingComponentTarget {
+  kind: "component";
+  /** Id of the component (root: the whole document). */
+  component: string;
+}
+
+/** A single body, as it was built. */
+export interface DrawingBodyTarget {
+  kind: "body";
+  /** Id of the body. */
+  body: string;
+}
+
+/** What a drawing shows. When it is gone the drawing stays and is shown as lost. */
+export type DrawingTarget = DrawingComponentTarget | DrawingBodyTarget;
+
+/** The true size of a part made of flat stock, however it lies in the model, in mm. */
+export interface DrawingBoardSize {
+  kind: "board";
+  length: number;
+  width: number;
+  thickness: number;
+}
+
+/** The true size of a round part, in mm. */
+export interface DrawingRoundSize {
+  kind: "round";
+  length: number;
+  diameter: number;
+}
+
+/** The size of a part as it is cut to. */
+export type DrawingPartSize = DrawingBoardSize | DrawingRoundSize;
+
+/** A row of the parts list: equal bodies of the same material, under one number. The number belongs to it for good; what changed or went away since the user last accepted the row follows from bodies, count and size and is never stored. */
+export interface DrawingPart {
+  /** Kind letter z plus a number from the document counter nextId. */
+  id: string;
+  /** Once in the list (bad_document otherwise). */
+  number: number;
+  /** Ids of the bodies the user accepted as this part, not empty, each in one part only (bad_document otherwise). One that is gone stays and is no error. */
+  bodies: string[];
+  /** How many there were when the row was last accepted, every place of every body counted. */
+  count: number;
+  /** The size when the row was last accepted. Absent: none could be told. */
+  size?: DrawingPartSize;
+  /** What the list calls it, like Drawing.name. Absent: the name of the first body. */
+  name?: string;
+  /** The row is left out of the list, and its number of the sheets. Absent: it is in it. */
+  off?: true;
+}
+
+/** A row of the table of changes of a drawing. Every text is one line of at most maxDrawingTextChars characters. */
+export interface DrawingRevision {
+  /** What the state is called, such as A or 2; not empty. */
+  mark: string;
+  /** What was changed. */
+  text: string;
+  /** As it is written on the sheet. Absent: no date. */
+  date?: string;
+  /** Who changed it. Absent: nobody is named. */
+  name?: string;
+  /** Kind letter z plus a number from the document counter nextId. Absent: no sign on a sheet names this row. */
+  id?: string;
+}
+
+/** A technical drawing of a component or a body. It holds no line and no number of the model but was (DrawingDimension); the lines come from drawing.views whenever it is shown. */
+export interface Drawing {
+  /** Kind letter z plus a number from the document counter nextId (z12); unique in the whole document, never reused. So are the ids of its sheets, views, dimensions, balloons, callouts, centres, shapes, pictures, symbols, hole tables, revision marks, rows of the table of changes and parts. */
+  id: string;
+  /** As the user sees it, on one line, not empty, at most 80 characters. */
+  name: string;
+  target: DrawingTarget;
+  /** How the automatic dimensions are laid out: all from the same edge, one behind the other, or as a table of the openings. */
+  way: "base" | "chain" | "table";
+  /** From 1 to maxDrawingSheets, in the order they are counted in. The references of one sheet (every anchor, every entry of shown, omitted, sight and noGuide, every balloon, callout and symbol) are at most maxDrawingAnchors, those of the whole drawing, with whole and leftOut, at most maxDrawingReferences. */
+  sheets: DrawingSheet[];
+  /** The bodies no section of the drawing cuts, as the user chose them (dowels, screws, shafts), not empty; their ways count from what the drawing shows. A sheet that shows only such a body cuts it all the same. Absent: every body is cut. */
+  whole?: DrawingBodyRef[];
+  /** The parts list, in the order of its rows, not empty and at most maxDrawingParts, with at most maxDrawingPartBodies bodies together. Absent: the drawing has none. */
+  parts?: DrawingPart[];
+  /** The bodies the parts list leaves out, fixed when the list was made, may be empty; their ways count from what the drawing shows. Only a drawing with parts has it (bad_document otherwise). Absent: the list leaves out what every view of the first sheet with views of the whole drawing leaves out. */
+  leftOut?: DrawingBodyRef[];
+  /** The table of changes, the oldest first, not empty and at most maxDrawingRevisions. Absent: the drawing has none. */
+  revisions?: DrawingRevision[];
+}
+
 /** One side of a joint: a part and the geometry of it the joint stands on. The geometry gives a frame (a point, the axis Z and the direction X) in the coordinates of that part; the application works it out from the last rebuild, never from the part's first position. */
 export interface JointSide {
   /** The occurrences on the way from the space of the joint to the part this side lies on, from the outside in: the first one lies in the space of Joint.in and is the part the joint moves or holds; each further one lies in the space of the component of the one before (bad_document otherwise). Empty: the geometry of the space of the joint itself, which stays where it is. An occurrence the document does not have is bad_document. */
@@ -995,6 +1931,183 @@ export interface Joint {
   link?: JointLink;
 }
 
+/** A corner of the body a lamp or its target stands on, and where it was when that place was stored. Three of them say how the body was moved or turned by a step since then. */
+export interface LampMark {
+  /** Persistent vertex name (BodyVertex.name). */
+  vertex: string;
+  /** Where the corner was, in the coordinates of the body, in mm. */
+  at: Vec3;
+}
+
+/** Where a lamp sits: on a face of a body, by its persistent name. The numbers are in the coordinates of the body. When the face, the body or the way to it is gone, the lamp stays in the document and is shown as missing. */
+export interface LampSeat {
+  /** The occurrences on the way from the space of the lamp (its field in) to the one the body lies in, from the outside in. Empty: the body lies in the space of the lamp. */
+  path: string[];
+  /** Id of the body. */
+  body: string;
+  /** Persistent face name (BodyFace.name). */
+  face: string;
+  /** The point of the face the lamp sits on, in mm. */
+  at: Vec3;
+  /** The direction out of the body at that point when it was stored; not the zero vector. */
+  normal: Vec3;
+  /** The middle of the face when the point was stored, in mm: the point keeps its place beside it when the face moves and marks do not say how. */
+  middle: Vec3;
+  /** Three corners of the body that do not lie on one line. Absent: it has none. */
+  marks?: LampMark[];
+}
+
+/** The edge of a body a strip runs along, by its persistent name. */
+export interface LampEdge {
+  /** Like LampSeat.path. */
+  path: string[];
+  /** Id of the body. */
+  body: string;
+  /** Persistent edge name (BodyEdge.name). */
+  edge: string;
+}
+
+/** The point a lamp shines at. With a body it is a point of that body and follows it; without one it stands still in the space the path leads to. */
+export interface LampTarget {
+  /** The occurrences on the way from the space of the lamp (its field in) to the one the point lies in, from the outside in. */
+  path: string[];
+  /** Id of the body the point belongs to. */
+  body?: string;
+  /** The point, in the coordinates of that space, in mm. */
+  at: Vec3;
+  /** With body: like LampSeat.marks. */
+  marks?: LampMark[];
+}
+
+/** A spotlight: a cone of light from one point, soft at its edge. */
+export interface SpotLamp {
+  kind: "spot";
+  /** The whole angle of the cone in degrees. */
+  cone: number;
+  /** Kind letter z plus a number from the document counter nextId (z12); unique, never reused. */
+  id: string;
+  /** As the user sees it (not empty, at most 80 characters). */
+  name: string;
+  /** Id of the component the lamp belongs to (root: the top one). When that component is at several places, the lamp is at each of them. */
+  in: string;
+  /** The lamp is switched off. Absent: it is on. */
+  off?: true;
+  /** sRGB colour of the light as #rrggbb. */
+  color: string;
+  /** How bright it is, on the scale of SurfaceGlow.strength: it lights a scene like a small glowing part of the same strength, whatever the size of the model. */
+  strength: number;
+  seat: LampSeat;
+  /** How far the lamp hangs off the face, in mm. Absent: 0. */
+  lift?: number;
+  /** What it shines at. Absent: straight away from the face. */
+  target?: LampTarget;
+}
+
+/** A bulb: light in all directions from a small ball. */
+export interface BulbLamp {
+  kind: "bulb";
+  /** The diameter of the ball in mm: the larger, the softer the shadows. */
+  size: number;
+  /** Kind letter z plus a number from the document counter nextId (z12); unique, never reused. */
+  id: string;
+  /** As the user sees it (not empty, at most 80 characters). */
+  name: string;
+  /** Id of the component the lamp belongs to (root: the top one). When that component is at several places, the lamp is at each of them. */
+  in: string;
+  /** The lamp is switched off. Absent: it is on. */
+  off?: true;
+  /** sRGB colour of the light as #rrggbb. */
+  color: string;
+  /** How bright it is, on the scale of SurfaceGlow.strength: it lights a scene like a small glowing part of the same strength, whatever the size of the model. */
+  strength: number;
+  seat: LampSeat;
+  /** How far the lamp hangs off the face, in mm. Absent: 0. */
+  lift?: number;
+}
+
+/** A flat rectangle that gives off light to one side. */
+export interface PanelLamp {
+  kind: "panel";
+  /** In mm. */
+  width: number;
+  /** In mm. */
+  height: number;
+  /** Degrees it is turned about the direction it shines in. Absent: 0, its width lies level. */
+  turn?: number;
+  /** Kind letter z plus a number from the document counter nextId (z12); unique, never reused. */
+  id: string;
+  /** As the user sees it (not empty, at most 80 characters). */
+  name: string;
+  /** Id of the component the lamp belongs to (root: the top one). When that component is at several places, the lamp is at each of them. */
+  in: string;
+  /** The lamp is switched off. Absent: it is on. */
+  off?: true;
+  /** sRGB colour of the light as #rrggbb. */
+  color: string;
+  /** How bright it is, on the scale of SurfaceGlow.strength: it lights a scene like a small glowing part of the same strength, whatever the size of the model. */
+  strength: number;
+  seat: LampSeat;
+  /** How far the lamp hangs off the face, in mm. Absent: 0. */
+  lift?: number;
+  /** What it shines at. Absent: straight away from the face. */
+  target?: LampTarget;
+}
+
+/** A strip of light along one edge of a body. It shines away from the two faces that meet there. */
+export interface StripLamp {
+  kind: "strip";
+  edge: LampEdge;
+  /** Kind letter z plus a number from the document counter nextId (z12); unique, never reused. */
+  id: string;
+  /** As the user sees it (not empty, at most 80 characters). */
+  name: string;
+  /** Id of the component the lamp belongs to (root: the top one). When that component is at several places, the lamp is at each of them. */
+  in: string;
+  /** The lamp is switched off. Absent: it is on. */
+  off?: true;
+  /** sRGB colour of the light as #rrggbb. */
+  color: string;
+  /** How bright it is, on the scale of SurfaceGlow.strength: it lights a scene like a small glowing part of the same strength, whatever the size of the model. */
+  strength: number;
+}
+
+/** A light that stands in the model, told apart by kind. It is a plain shape (a point with a cone, a ball, a rectangle, a line) and changes no geometry. A picture shows its light, never the lamp itself. */
+export type Lamp = SpotLamp | BulbLamp | PanelLamp | StripLamp;
+
+/** A lamp in a light group. */
+export interface LightGroupLamp {
+  kind: "lamp";
+  /** Id of the lamp. */
+  lamp: string;
+}
+
+/** One thing in a light group: a body or a component with everything in it that gives off light, a single face, or a lamp. */
+export type LightGroupMember = SelectionSetBody | SelectionSetComponent | SelectionSetFace | LightGroupLamp;
+
+/** A still colour gradient along the lights of a group. It is worked out from where the lights stand and is stored for no light: every light keeps its own colour, which shows again without it. */
+export interface LightGradient {
+  /** Two to six sRGB colours as #rrggbb, from one end of the row to the other. */
+  colors: string[];
+  /** The row runs the other way. Absent: it starts at its first end. */
+  reversed?: true;
+}
+
+/** Lights that are switched and dimmed together. Every member keeps its own colour and strength. A thing is in one group at most; where groups overlap, the closest one counts: that of the face before that of its body, that before the one of its component, an inner component before the outer one. */
+export interface LightGroup {
+  /** Kind letter z plus a number from the document counter nextId (z12); unique, never reused. */
+  id: string;
+  /** As the user sees it (not empty, at most 80 characters). */
+  name: string;
+  /** The group is switched off. Absent: it is on. */
+  off?: true;
+  /** Factor on the strength of every member. Absent: 1. */
+  brightness?: number;
+  /** Each thing once, at most maxLightGroupMembers. May be empty. */
+  members: LightGroupMember[];
+  /** The colours of the gradient over the group. Absent: every light shines in its own colour. */
+  gradient?: LightGradient;
+}
+
 /** A component that is the part of another project file. Everything of that file is embedded, so the document needs the file for nothing: it opens, computes and exports without it. What belongs to the part carries the mark of the component in its ids (component h1 and its mark bz: fbz3, bbz57; see HalfCubeDocument), and the part as a whole changes only when a newer state of the file is taken over or the link is removed. The component has a space of its own, holds nothing that does not belong to the part, and nothing of the part lies outside it (bad_document otherwise). A link whose component belongs to another linked part came in with that part. */
 export interface FileLink {
   /** Id of the component that holds the part (h12); never root, and at most one link per component. An unknown id is bad_document. */
@@ -1027,7 +2140,7 @@ export interface PhysicalMaterial {
   appearance?: string;
 }
 
-/** How a body or a face is drawn in the 3D view: a base colour, how metallic and how rough the surface is. Nothing else (no opacity: that is Body.transparency; no clear coat, no texture). The same values in every theme. The engine checks the values and computes nothing from them. */
+/** How a body or a face is drawn in the 3D view: a base colour, how metallic and how rough the surface is, and when wanted pictures laid over it, a clear coat and a glow (no opacity: that is Body.transparency). The same values in every theme. An appearance with a texture, a clear coat or a glow needs documentFormatSurfaces and is never drawn as glass. The engine checks the values and computes nothing from them. */
 export interface Appearance {
   /** Kind letter y plus a number from the document counter nextId. */
   id: string;
@@ -1043,6 +2156,58 @@ export interface Appearance {
   source: "library" | "custom";
   /** Key of the library entry the values were copied from. Absent: not from the library. */
   libraryId?: string;
+  /** Pictures laid over the surface. Absent: none. */
+  texture?: SurfaceTexture;
+  /** How strong the smooth clear coat over the surface is: 0 none, 1 a full coat of lacquer. Absent: none. */
+  clearcoat?: number;
+  /** Light the surface gives off by itself. Absent: none. */
+  glow?: SurfaceGlow;
+}
+
+/** A picture file an appearance names. The bytes are not in the document: they lie in the project file (ProjectMesh), once however many appearances name them. All fields are facts about these bytes, so every limit can be checked with the document alone; the engine checks the facts against the bytes whenever it packs or unpacks a project file. The same checksum always has the same facts (bad_document). */
+export interface SurfacePicture {
+  /** SHA-256 of the file, 64 lowercase hex characters. */
+  checksum: string;
+  /** What the file is, from its first bytes. */
+  type: "png" | "jpeg";
+  /** In pixels, from the header of the file, at most maxSurfacePictureSide. A turn noted in the file (EXIF) is not looked at, neither here nor when the picture is shown. */
+  width: number;
+  /** In pixels, like width. */
+  height: number;
+  /** Length of the file, at most maxSurfacePictureBytes. (Broken limits are limit_exceeded when a project file is packed or read, not a broken field.) */
+  bytes: number;
+}
+
+/** Pictures laid over the surface of a body, at least one of the three. They are projected from the six sides of a box in the coordinates of the body as the engine builds it, so the pattern stays with the part wherever it is placed. Seen from outside, every side shows the picture unmirrored: on the four upright sides its upper edge points up (+Z), on the top and the bottom towards +Y. The pattern starts at the origin; where the sides meet they blend into each other. All three pictures share size and rotation. */
+export interface SurfaceTexture {
+  /** The colour of the surface (sRGB); baseColor stands in while it cannot be shown. Transparent parts count as white. Absent: baseColor. */
+  color?: SurfacePicture;
+  /** The roughness by the brightness of the picture, black 0 and white 1. Absent: Appearance.roughness. */
+  roughness?: SurfacePicture;
+  /** The relief by the brightness of the picture, brighter is higher. It only bends the light: the shape of the body stays as it is. Needs relief. */
+  height?: SurfacePicture;
+  /** How wide one picture is on the body, in mm; it repeats beyond. */
+  tileWidth: number;
+  /** How high one picture is on the body, in mm. */
+  tileHeight: number;
+  /** Degrees the pictures are turned on every side, counter-clockwise seen from outside, about the origin. */
+  rotation: number;
+  /** Height difference between black and white of the height picture at full strength, in mm. Exactly with height. */
+  relief?: number;
+  /** How much of the pictures shows, for all three together: 1 all of it, 0 only baseColor and roughness on an even surface, between them evenly mixed (colours in linear light). Absent: 1. */
+  strength?: number;
+  /** The pictures are drawn so that no edge shows where they repeat: near their edges they fade into themselves, moved by half a picture. The files stay as they are. Absent: false. */
+  seamless?: boolean;
+}
+
+/** Light a surface gives off by itself, the same in all directions. In a rendered picture it lights what is around it, in the 3D view it does not. */
+export interface SurfaceGlow {
+  /** sRGB colour as #rrggbb. */
+  color: string;
+  /** How bright the surface is: the linear colour times this, where 1 is a white sheet in even daylight. A picture treats a small glowing surface as brighter than that, so that a little lamp lights its surroundings too. */
+  strength: number;
+  /** The light is switched off; colour and strength are kept. Absent: it is on. */
+  off?: true;
 }
 
 /** One face of a body drawn with an own appearance (Body.faceAppearances). */
@@ -1094,7 +2259,7 @@ export interface RenderSetup {
   mood: "studio" | "window" | "evening" | "dark";
   /** Degrees the whole light is turned about the vertical, on top of the mood. */
   direction: number;
-  /** 0: as the mood has it. */
+  /** 0: as the mood or the picture of the user (surroundings) has it. */
   brightness: number;
   /** 0: hard shadows, 100: very soft ones, 50: as the mood has them. */
   shadow: number;
@@ -1104,12 +2269,28 @@ export interface RenderSetup {
   mirror: boolean;
   /** No background and no ground, only the shadow. */
   transparent: boolean;
+  /** A picture of the user that gives the light instead of the mood and is seen behind the bodies (not when transparent). direction turns it as it turns the lamps of a mood, brightness makes it 32 times darker (-100) to 32 times brighter (100); shadow, warmth and mood have no effect while it is there. Absent: the mood gives the light. */
+  surroundings?: Surroundings;
   /** Shape of the picture: 16:9, 4:3, 1:1, 4:5. */
   aspect: "wide" | "classic" | "square" | "portrait";
   /** Lens in mm for a picture 24 mm high. The camera moves nearer or farther, so what it looks at keeps its size. Absent: the lens of the 3D view. No effect in an orthographic view. */
   focalLength?: number;
   /** How blurred everything gets that is nearer or farther than what the camera looks at; 0: all is sharp. No effect in an orthographic view. */
   blur: number;
+}
+
+/** A picture of everything around the bodies, 360 degrees wide and 180 high (equirectangular). Its middle is behind the bodies seen from the front (+Y), its right half on their right side. The bytes are not in the document: they lie in the project file (ProjectMesh) in the one form every picture is kept in: Radiance RGBE with run-length coded rows from the top, the header "#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y <height> +X <width>\n" and nothing else. All fields but the name are facts about these bytes; the engine checks them whenever it packs or unpacks a project file. */
+export interface Surroundings {
+  /** As the user sees it (not empty, at most maxSurroundingsNameChars characters). */
+  name: string;
+  /** SHA-256 of the file, 64 lowercase hex characters. */
+  checksum: string;
+  /** In pixels, about twice the height. */
+  width: number;
+  /** In pixels. */
+  height: number;
+  /** Length of the file. */
+  bytes: number;
 }
 
 /** A whole body in a selection set. */
@@ -1879,7 +3060,7 @@ export interface CosmeticThread {
   size: string;
   /** mm, greater than 0, and fine enough to leave the thread a core of a tenth of its nominal diameter (thread_size_mismatch with values.allowed). */
   pitch: Quantity;
-  /** mm, greater than 0: the nominal (major) diameter of the size, which the largest pitch is measured by. Absent: the diameter of the hole plus 2 x 5/8 H. */
+  /** mm, greater than 0: the nominal (major) diameter of the size, which the largest pitch is measured by and the thread is reported with (ThreadGeometry.majorDiameter). Absent: the diameter of the hole plus 2 x 5/8 H. */
   diameter?: Quantity;
   /** For example 6H. */
   fit: string;
@@ -2589,9 +3770,9 @@ export interface ThreadFeature {
   suppressed?: true;
 }
 
-/** Where a thread lies at this point of the timeline, worked out by its step (a thread step; later the cosmetic thread of a hole): the result the view needs to draw a cosmetic thread and the dialogs need to show it, in model coordinates (mm). Not stored in the document. */
+/** Where a thread lies at this point of the timeline, worked out by its step (a thread step, a hole with a cosmetic thread, a step that copies them): the result the view needs to draw a cosmetic thread and the dialogs need to show it, in model coordinates (mm). Not stored in the document. */
 export interface ThreadGeometry {
-  /** The body and the name the face has now (a piece name when the stored name found its only piece). */
+  /** The body and the name the face has now (a piece name when the stored name found its only piece). The wall of a hole that is in several pieces has one thread over all of them, by the name they have in common without their numbers. */
   face: BodyFaceRef;
   /** The point on the axis of the face where the thread starts. */
   origin: Vec3;
@@ -2601,7 +3782,7 @@ export interface ThreadGeometry {
   length: number;
   /** The diameter of the cylindrical face. */
   faceDiameter: number;
-  /** The nominal (major) diameter of the thread (ThreadFeature.diameter or worked out from the face). */
+  /** The nominal (major) diameter of the thread (ThreadFeature.diameter or CosmeticThread.diameter; without it worked out from the face). */
   majorDiameter: number;
   /** majorDiameter - 2 x 5/8 H of the basic profile (H = sqrt(3)/2 x pitch). */
   minorDiameter: number;
@@ -2682,6 +3863,8 @@ export interface DocumentSettings {
   angleDecimals?: number;
   /** Unit masses are shown in (grams, kilograms, pounds). Absent: g. Display only: a mass is always worked out in g from the volume in mm^3 and the density in g/cm^3. */
   massUnit?: "g" | "kg" | "lb";
+  /** How the views of a drawing are placed beside each other: first angle (the view from the left lies on the right) or third angle (it lies on the left). Absent: first. A document with this field has the format version 11. */
+  projection?: "first" | "third";
 }
 
 /** A point or direction in model coordinates (mm), right-handed, Z up. */
@@ -2869,7 +4052,7 @@ export type Analysis = ZebraAnalysis | CurvatureMapAnalysis | CurvatureCombAnaly
 
 /** A HalfCube document: the timeline with its sketches and extrusions plus the components with their bodies. */
 export interface HalfCubeDocument {
-  /** Document format version (constant documentFormat, which says what each version brought). model.sync reads every version up to documentFormat; document.pack takes only the smallest version that covers the document (10 when it has the field render, otherwise 9 when it has the field links, otherwise 8 when it has the field animations, otherwise 7 when an occurrence or a body has the field explode, otherwise 6 when it has the field joints, otherwise 5 when it has the field occurrences, otherwise documentFormatPlain), so an opened older document is upgraded first. */
+  /** Document format version (constant documentFormat, which says what each version brought). model.sync reads every version up to documentFormat; document.pack takes only the smallest version that covers the document (11 when an appearance has pictures, a clear coat or a glow, or it has one of the fields lamps, lightGroups, drawings, render.surroundings and settings.projection, otherwise 10 when it has the field render, otherwise 9 when it has the field links, otherwise 8 when it has the field animations, otherwise 7 when an occurrence or a body has the field explode, otherwise 6 when it has the field joints, otherwise 5 when it has the field occurrences, otherwise documentFormatPlain), so an opened older document is upgraded first. */
   format: number;
   documentId: string;
   settings: DocumentSettings;
@@ -2908,6 +4091,12 @@ export interface HalfCubeDocument {
   startView?: StartView;
   /** The selection sets of the browser folder Auswahlsätze (SelectionSet), in the order they were made. At most 100; the names are not unique-checked, the ids are. Absent: none. Optional, so a document of this format version without it stays valid and a program that does not know the field only fails on reading it, not on the rest. The engine does not read them. */
   selectionSets?: SelectionSet[];
+  /** The lamps of the document (Lamp), in the order they were made. Absent: none. A document with this field has the format version 11. At most maxLamps. The engine does not look at them; the application leaves them out of model.sync. */
+  lamps?: Lamp[];
+  /** The light groups of the document (LightGroup), in the order they were made. Absent: none. A document with this field has the format version 11. At most maxLightGroups. The engine does not look at them; the application leaves them out of model.sync. */
+  lightGroups?: LightGroup[];
+  /** The technical drawings of the document (Drawing), in the order they were made. Absent: none. A document with this field has the format version 11. At most maxDrawings. The engine checks the list and computes nothing from it; the application leaves it out of model.sync, so a change of a sheet builds nothing again. */
+  drawings?: Drawing[];
 }
 
 // ---------------------------------------------------------------- shared types
@@ -2967,8 +4156,8 @@ export interface Limits {
 
 /** Which size limit was exceeded (error code limit_exceeded): one of a project file, or one of the model. The UI builds the translated text from these three values. */
 export interface LimitDetail {
-  /** Which limit: the size of the whole file, the number of entries, the unpacked size of manifest.json, history.json or the thumbnail, the thumbnail's width or height in pixels, the number of rendered pictures, the size of one or of all of them, the width or height of one in pixels, the total unpacked size, the compression ratio of an entry, the nesting depth of a JSON text, the length of an entry name; the absolute value of a length or coordinate in mm (maxModelExtentMm), the number of constraints and dimensions of a sketch, the number of points, lines and circles of a sketch (its own), the number of projected points, lines, circles and arcs sent with sketch.solve, the number of places of one pattern of a sketch (maxPatternInstances), the values all patterns of a sketch copy into the solver (maxPatternCopiedValues; pattern, perPlace and maxPlaces then say how many places the named pattern may have), the size of the largest connected group of a sketch the solver would get (maxSolverGroupSize), the places the answer of sketch.curveOps op cuts would list (maxCurveCuts), the size and the triangles of a mesh file (maxMeshBytes, maxMeshTriangles), the pairs inspect.interference would compare (maxInterferencePairs), the size of an exported file (maxExportBytes). */
-  what: "fileBytes" | "entries" | "manifestBytes" | "historyBytes" | "thumbnailBytes" | "thumbnailPixels" | "pictureCount" | "pictureBytes" | "picturesBytes" | "picturePixels" | "unpackedBytes" | "compressionRatio" | "jsonDepth" | "entryNameBytes" | "modelExtent" | "sketchConstraints" | "sketchGeometry" | "projectedGeometry" | "patternInstances" | "patternValues" | "solverGroup" | "curveCuts" | "meshBytes" | "meshTriangles" | "interferencePairs" | "exportBytes" | "cadBytes" | "shapeBytes" | "importBodies" | "importFaces" | "importComponents" | "assemblyDepth";
+  /** Which limit: the size of the whole file, the number of entries, the unpacked size of manifest.json, history.json or the thumbnail, the thumbnail's width or height in pixels, the number of rendered pictures, the size of one or of all of them, the width or height of one in pixels, the number of different pictures of the surfaces, the size of the file of one or of all of them, the width or height of one in pixels, the pixels of all of them together, the total unpacked size, the compression ratio of an entry, the nesting depth of a JSON text, the length of an entry name; the absolute value of a length or coordinate in mm (maxModelExtentMm), the number of constraints and dimensions of a sketch, the number of points, lines and circles of a sketch (its own), the number of projected points, lines, circles and arcs sent with sketch.solve, the number of places of one pattern of a sketch (maxPatternInstances), the values all patterns of a sketch copy into the solver (maxPatternCopiedValues; pattern, perPlace and maxPlaces then say how many places the named pattern may have), the size of the largest connected group of a sketch the solver would get (maxSolverGroupSize), the places the answer of sketch.curveOps op cuts would list (maxCurveCuts), the size and the triangles of a mesh file (maxMeshBytes, maxMeshTriangles), the pairs inspect.interference would compare (maxInterferencePairs), the size of an exported file (maxExportBytes). */
+  what: "fileBytes" | "entries" | "manifestBytes" | "historyBytes" | "thumbnailBytes" | "thumbnailPixels" | "pictureCount" | "pictureBytes" | "picturesBytes" | "picturePixels" | "surfacePictures" | "surfacePictureBytes" | "surfacePicturesBytes" | "surfacePictureSide" | "surfacePixels" | "unpackedBytes" | "compressionRatio" | "jsonDepth" | "entryNameBytes" | "modelExtent" | "sketchConstraints" | "sketchGeometry" | "projectedGeometry" | "patternInstances" | "patternValues" | "solverGroup" | "curveCuts" | "meshBytes" | "meshTriangles" | "interferencePairs" | "exportBytes" | "cadBytes" | "shapeBytes" | "importBodies" | "importFaces" | "importComponents" | "assemblyDepth";
   /** What was found (bytes, pixels, a count, a ratio, a depth or mm, as what says; for modelExtent the absolute value). When the engine stopped at the limit without reading further, the first value past it. */
   actual: number;
   /** The limit (the matching constant). */
@@ -3347,8 +4536,10 @@ export interface StepStatus {
   curve?: Curve3dShape;
   /** A construction step that worked: the plane, axis or point it makes, for the view and the dialogs. Absent for every other step and for a construction step that failed. */
   datum?: Datum;
-  /** A step that made threads (a thread step, cosmetic or modelled; a hole with a cosmetic thread: one per hole, in the order of the holes) and built (state ok or warning): where each thread lies, in the order of the step's threads, for the view (the cosmetic thread is drawn from it) and the dialogs. Absent for every other step and for a step that failed. */
+  /** A step that made threads (a thread step, cosmetic or modelled; a hole with a cosmetic thread: one per hole, in the order of the holes; a pattern, a mirror, a move or an align with copy that copied faces with a cosmetic thread: one per copy, body by body) and built (state ok or warning): where each thread lies, in the order of the step's threads, for the view (the cosmetic thread is drawn from it) and the dialogs. Every thread is reported by the step that made its face or put it there: a copying step reports its copies only, and none where the body already had a thread. A copy whose face has another diameter or is no longer there has none. Absent for every other step and for a step that failed. */
   threads?: ThreadGeometry[];
+  /** Where the cosmetic threads of this step lie on the bodies of this answer, when that is not (for all of them) where threads says: threads tells what the step made at its place in the timeline, for the dialogs; the view draws this. A later step can move, turn or align the body, put it into another one, cut a part of the hole away, or put another thread on the face. Threads that are gone are left out, so the list can be empty; a thread whose face was scaled to another diameter is none of its size any more and is gone, and so is one over a part of a face that became one with another face, because where on it the thread lies is not known. Absent: threads holds. Never for modelled threads. It depends on the steps after this one and is worked out for every answer. */
+  threadsNow?: ThreadGeometry[];
   /** A circular pattern that built (state ok or warning): the distance in mm of the centre of what it copies (the centre of mass of the sources together, the point PatternFeature.radiusStart and radiusEnd move) from its axis, as the sources lie before the step. An absent radiusStart means this distance, so the dialog can show it. Absent for every other step, for a step that failed and when the kernel could not find the centre. */
   sourceRadius?: number;
 }
@@ -3570,9 +4761,9 @@ export interface CombSamples {
   curvature: BufferRef;
 }
 
-/** A file a step of the document names by its checksum, inside a .hcube container: a mesh file of a meshImport step, unchanged as it was inserted (entry meshes/<checksum>.bin), or the shape file of a cadImport step (entry shapes/<checksum>.brep). Both travel in the same lists; the engine knows from the step which entry a checksum belongs to. */
+/** A file the document names by its checksum, inside a .hcube container: a mesh file of a meshImport step, unchanged as it was inserted (entry meshes/<checksum>.bin), the shape file of a cadImport step (entry shapes/<checksum>.brep), a picture of the surface of an appearance or the logo or another picture of a drawing (SurfacePicture, entry textures/<checksum>.png or .jpg), or the picture of the surroundings (Surroundings, entry surroundings/<checksum>.hdr). All travel in the same lists; the engine knows from the document which entry a checksum belongs to. */
 export interface ProjectMesh {
-  /** SHA-256 of the bytes, 64 lowercase hex characters (MeshImportFeature.checksum, CadImportFeature.checksum). */
+  /** SHA-256 of the bytes, 64 lowercase hex characters (MeshImportFeature.checksum, CadImportFeature.checksum, SurfacePicture.checksum, Surroundings.checksum). */
   checksum: string;
   /** The bytes inside the payload. */
   data: BufferRef;
@@ -3586,8 +4777,8 @@ export interface ProjectPicture {
   height: number;
   /** When it was finished, UTC, ISO 8601; at most 40 characters. */
   createdAt: string;
-  /** RenderSetup.mood it was made with. */
-  mood: "studio" | "window" | "evening" | "dark";
+  /** RenderSetup.mood it was made with; own: with a picture of the surroundings (RenderSetup.surroundings). */
+  mood: "studio" | "window" | "evening" | "dark" | "own";
   quality: "draft" | "standard" | "fine" | "veryFine" | "ultra";
   /** Calculated per pixel. */
   samples: number;
@@ -4061,6 +5252,336 @@ export interface AccessibilityMesh {
   free: BufferRef;
 }
 
+/** A direction bodies are looked at from. The view has its own flat coordinates in mm of the model: v grows with up, u to the right of who looks; the origin is the origin of the model. */
+export interface DrawingViewRequest {
+  /** From the model to the eye; not the zero vector (bad_message). */
+  towards: Vec3;
+  /** What is up in the view; its part across towards counts, which must not be zero (bad_message). */
+  up: Vec3;
+  /** Also the hidden pieces of lines. One that lies exactly under a visible one is left out. */
+  hidden: boolean;
+  /** Also the edges where two faces run into each other without a corner, as the modelling step recorded it. */
+  smooth: boolean;
+}
+
+/** A flat piece of the cut of drawing.section, across the direction of sight. */
+export interface DrawingSectionLeg {
+  /** Where it lies along towards, from the origin of the model, in mm: of what lies in its range, everything nearer to the eye is taken away. */
+  at: number;
+  /** Where its range ends along along, from the origin of the model, in mm; larger than that of the piece before. Absent for the last piece, and only there (bad_message otherwise). The first range begins and the last one ends beyond every body. */
+  to?: number;
+}
+
+/** A place where drawing.section opens the bodies from the eye down to a depth and leaves everything around it. */
+export interface DrawingPocket {
+  /** The corners in the coordinates of the view, from 3 to maxDrawingOutlinePoints, joined by straight lines and the last one with the first. The outline does not cross or touch itself and encloses something (bad_message otherwise). */
+  outline: DrawingViewPoint[];
+  /** Where the bottom lies along towards, from the origin of the model, in mm, like DrawingSectionLeg.at. */
+  at: number;
+}
+
+/** The border of a flat area of a view: curves that together enclose it, in no order. What lies inside is told by the even-odd rule. */
+export interface DrawingArea {
+  /** The body it belongs to, by its place in the list bodies of the command. */
+  entry: number;
+  /** Its first curve, as row of drawingSectionResult.borders. */
+  from: number;
+  /** How many rows. */
+  count: number;
+}
+
+/** What drawing.parts says of one body. */
+export interface DrawingEqualBody {
+  body: string;
+  /** meshKey of the body, which says which state of it was read. */
+  meshKey: string;
+  /** The first body of the request that is equal to it, by its place there; its own place when there is none. Equal: turning and moving brings one onto the other, exactly to 0.0001 mm; a mirrored body is another one. Whatever cannot be proved equal is different. */
+  same: number;
+  /** The true size, however the body lies in the model. Absent: it is neither flat stock nor round, and no box is given in its place. */
+  size?: DrawingPartSize;
+}
+
+/** A place of a body that is seen in the view. */
+export interface DrawingSeenSpot {
+  state: "seen";
+  /** mm of the model, as in DrawingViewRequest; inside a face of the body and away from its edges as far as the picture allows. */
+  u: number;
+  v: number;
+}
+
+/** Nothing of the body is seen: other bodies cover it. */
+export interface DrawingHiddenSpot {
+  state: "hidden";
+}
+
+/** The last model.sync did not build the body, or it is a mesh. */
+export interface DrawingMissingSpot {
+  state: "notBuilt";
+}
+
+/** Where a line to a body can end. */
+export type DrawingSpot = DrawingSeenSpot | DrawingHiddenSpot | DrawingMissingSpot;
+
+/** The face on the other side of the material. */
+export interface DrawingThicknessFound {
+  state: "ok";
+  /** Its name, the shortest one a reference can store. */
+  face: string;
+  /** mm along the line through the material. */
+  distance: number;
+  /** Whether it is a flat face. */
+  flat: boolean;
+  /** Whether it is flat and parallel to the face asked about. Only then is distance the thickness between the two faces, not just the length at this one place. */
+  parallel: boolean;
+}
+
+/** There is no answer that is sure. notFlat: the face asked about is not flat, or the view shows it slanted. beside: the place is not on that face. border: the place is on the border of that face, or the line runs along an edge or through one before it has left the material. grazes: the line touches a face without going through it. notUnique: the face on the other side has no name that means it alone. noOpposite: the line does not leave the material, as in a body that is not closed. */
+export interface DrawingThicknessUnclear {
+  state: "unclear";
+  reason: "notFlat" | "beside" | "border" | "grazes" | "notUnique" | "noOpposite";
+}
+
+/** What drawing.thickness says. DrawingAnchorSplit and DrawingAnchorGone are about the face asked about. */
+export type DrawingThickness = DrawingThicknessFound | DrawingThicknessUnclear | DrawingAnchorSplit | DrawingAnchorGone;
+
+/** The outline of curves as a rectangle in the coordinates of the view. */
+export interface DrawingBox {
+  minU: number;
+  minV: number;
+  maxU: number;
+  maxV: number;
+}
+
+/** A body that is not in a view although it was asked for. */
+export interface DrawingLeftOut {
+  /** Its place in the list bodies of the command. */
+  entry: number;
+  /** notBuilt: the last model.sync did not build it. mesh: it is a mesh without exact edges. failed: the kernel could not read it for this view. cutFailed (drawing.section only): it could not be cut to something that holds. */
+  reason: "notBuilt" | "mesh" | "failed" | "cutFailed";
+}
+
+/** Why the lines of a view cannot be relied on completely. */
+export interface DrawingDoubt {
+  /** bodyLeftOut: DrawingViewResult.leftOut names bodies; what they show or hide is missing. freeformOutline: outlines of freeform faces are in the view; short pieces of them can be shown although they are hidden, or be missing. lineLost: pieces of edges could not be projected and are missing. timeLimit, faceLimit (maxDrawingFaces), curveLimit (maxDrawingCurves): the view was given up. failed: the kernel gave up. */
+  reason: "bodyLeftOut" | "freeformOutline" | "lineLost" | "timeLimit" | "faceLimit" | "curveLimit" | "failed";
+  /** How many bodies, outlines or pieces it is about; for a limit the number that was reached (milliseconds, faces, curves); 1 for failed. */
+  count: number;
+  /** The bodies it is about, by their place in the list bodies of the command, ascending; empty when it is about the whole view. */
+  entries: number[];
+}
+
+/** The lines of one view. Curves are in the payload: every curve has seven numbers in table and its coordinates in numbers. Coordinates are mm of the model, u to the right and v up. */
+export interface DrawingViewResult {
+  /** exact: every line of every body that was asked for, and doubts is empty. doubtful: the lines are there, but some can be missing or wrong as doubts says. none: the view has no lines (doubts says why), which never means that there is nothing to see. A sheet with a view that is not exact has to say so before it is given to anybody. */
+  trust: "exact" | "doubtful" | "none";
+  /** One entry per reason, in the order of the reasons. */
+  doubts: DrawingDoubt[];
+  /** In the order of entry. */
+  leftOut: DrawingLeftOut[];
+  /** Around every curve of the view. Absent: it has none. */
+  box?: DrawingBox;
+  /** How many curves. */
+  count: number;
+  /** Uint32, seven per curve. 0: the kind (0 point, 1 line, 2 circle, 3 arc, 4 ellipse, 5 elliptical arc, 6 spline). 1: the class (0 sharp edge, 1 smooth edge, 2 outline of a curved face, 3 where a section cuts a face, 4 where a face of a body breaks off at the wall of a pocket, only with pockets). 2: 1 visible, 0 hidden. 3: the entry of bodies it belongs to. 4: its name, as index into names of the answer; an edge name for the classes 0 and 1, a face name for 2, 3 and 4. 5: where its coordinates begin in numbers, counted in numbers. 6: how many they are. */
+  table: BufferRef;
+  /** Float64. point: u, v. line: start, end. circle: centre, radius. arc: centre, radius, start, end, counter-clockwise from start to end. ellipse: centre, direction of the long axis (length 1), long radius, short radius. elliptical arc: the same, then start, end, counter-clockwise. spline: degree, 1 when periodic or else 0, number of poles, number of knots, the poles (two each), a weight per pole (all 1 when it is not rational), the distinct knots, their multiplicities. */
+  numbers: BufferRef;
+  timeMs: number;
+}
+
+/** Where an edge lies. */
+export interface DrawingEdgeRequest {
+  kind: "edge";
+  /** The body, by its place in the list bodies of the command; one beyond it is bad_message. */
+  entry: number;
+  /** As DrawingEdgeAnchor.edge. */
+  edge: string;
+}
+
+/** Where a corner lies. */
+export interface DrawingVertexRequest {
+  kind: "vertex";
+  /** As DrawingEdgeRequest.entry. */
+  entry: number;
+  /** As DrawingVertexAnchor.vertex. */
+  vertex: string;
+}
+
+/** Where a face lies. */
+export interface DrawingFaceRequest {
+  kind: "face";
+  /** As DrawingEdgeRequest.entry. */
+  entry: number;
+  /** As DrawingFaceAnchor.face. */
+  face: string;
+}
+
+/** How far bodies reach along an axis. */
+export interface DrawingExtentRequest {
+  kind: "extent";
+  /** The bodies, as DrawingEdgeRequest.entry, not empty. Absent: every entry. */
+  entries?: number[];
+  axis: "x" | "y" | "z";
+}
+
+/** What drawing.anchors looks for. */
+export type DrawingAnchorRequest = DrawingEdgeRequest | DrawingVertexRequest | DrawingFaceRequest | DrawingExtentRequest;
+
+/** A point. */
+export interface DrawingPointShape {
+  kind: "point";
+  at: Vec3;
+}
+
+/** A straight edge. */
+export interface DrawingLineShape {
+  kind: "line";
+  start: Vec3;
+  end: Vec3;
+}
+
+/** A whole circle or an arc of one. */
+export interface DrawingCircleShape {
+  kind: "circle";
+  center: Vec3;
+  /** Length 1, across the plane of the circle. */
+  axis: Vec3;
+  radius: number;
+  /** Of an arc, which runs counter-clockwise about axis to end. Absent, like end: the whole circle. */
+  start?: Vec3;
+  end?: Vec3;
+}
+
+/** A flat face. */
+export interface DrawingPlaneShape {
+  kind: "plane";
+  /** A point of the plane. */
+  at: Vec3;
+  /** Length 1, out of the body. */
+  normal: Vec3;
+}
+
+/** A cylindrical face. */
+export interface DrawingCylinderShape {
+  kind: "cylinder";
+  /** A point of the axis. */
+  at: Vec3;
+  /** Length 1. */
+  axis: Vec3;
+  radius: number;
+}
+
+/** How far bodies reach. */
+export interface DrawingRangeShape {
+  kind: "range";
+  low: number;
+  high: number;
+}
+
+/** An edge or a face that is there but has none of these forms, so no dimension can be exact on it. */
+export interface DrawingOtherShape {
+  kind: "other";
+}
+
+/** Where a reference lies, exactly. */
+export type DrawingShape = DrawingPointShape | DrawingLineShape | DrawingCircleShape | DrawingPlaneShape | DrawingCylinderShape | DrawingRangeShape | DrawingOtherShape;
+
+/** The reference is there. */
+export interface DrawingAnchorFound {
+  state: "ok";
+  shape: DrawingShape;
+}
+
+/** What carried the name was cut into several pieces, or went into several parts; it counts as lost. */
+export interface DrawingAnchorSplit {
+  state: "split";
+  /** The names of the pieces. */
+  pieces: string[];
+}
+
+/** lost: no part of the body carries the name any more. notBuilt: the last model.sync did not build the body (or, for an extent, one of the bodies), so nobody can say; the reference may be all right. */
+export interface DrawingAnchorGone {
+  state: "lost" | "notBuilt";
+}
+
+/** What drawing.anchors says to one request. */
+export type DrawingAnchorResult = DrawingAnchorFound | DrawingAnchorSplit | DrawingAnchorGone;
+
+/** An edge a dimension can be attached to. */
+export interface DrawingFactEdge {
+  /** Persistent edge name (BodyEdge.name). */
+  edge: string;
+  /** A line, a circle or an arc, or other. */
+  shape: DrawingShape;
+}
+
+/** Where flat faces lie across an axis, and the ends of the body. */
+export interface DrawingLevel {
+  axis: "x" | "y" | "z";
+  /** In mm along the axis. */
+  at: number;
+  /** The flat faces there. Empty: an end of the body without a flat face. */
+  faces: string[];
+  /** The straight edges of these faces, parallel to one of the other two axes. */
+  edges: DrawingFactEdge[];
+}
+
+/** A hole in a flat face that looks along an axis: a border inside its outer one. */
+export interface DrawingOpening {
+  /** The flat face. */
+  face: string;
+  /** The axis across the face. */
+  axis: "x" | "y" | "z";
+  /** Which way the face looks along the axis. */
+  looks: "low" | "high";
+  /** rectangle: four straight sides along the axes, with or without four round corners of the same radius. slot: two straight sides and two half circles. */
+  form: "circle" | "rectangle" | "slot" | "other";
+  /** The box around the border. */
+  min: Vec3;
+  max: Vec3;
+  /** Of the circle, the round corners or the ends of the slot. Absent: it has no round part, or the form is other. */
+  radius?: number;
+  /** How deep it is straight behind its middle. Absent: it goes through the whole body. */
+  depth?: number;
+  /** The border, one edge behind the other. */
+  edges: DrawingFactEdge[];
+}
+
+/** A round hole or pin whose axis lies along one of the axes, more than half of the way around. */
+export interface DrawingRound {
+  axis: "x" | "y" | "z";
+  /** The lower end of the axis of the cylinder. */
+  center: Vec3;
+  length: number;
+  radius: number;
+  /** true: a hole. false: a pin or a shaft. */
+  inside: boolean;
+  faces: string[];
+  /** Its circles. */
+  edges: DrawingFactEdge[];
+}
+
+/** A rounded corner along one of the axes: a part of a cylinder of at most half a turn that belongs to no opening named above. */
+export interface DrawingCorner {
+  axis: "x" | "y" | "z";
+  /** The lower end of the axis of the cylinder. */
+  center: Vec3;
+  radius: number;
+  /** true: hollow. */
+  inside: boolean;
+  face: string;
+  /** Its arcs. */
+  edges: DrawingFactEdge[];
+}
+
+/** Faces none of the lists explains. */
+export interface DrawingUnexplained {
+  /** plane and cylinder: not along an axis. */
+  surface: "plane" | "cylinder" | "cone" | "sphere" | "torus" | "freeform";
+  count: number;
+  faces: string[];
+}
+
 /** What sets the largest value of model.maxValue: the problem the step reported at the smallest value found failing, and, where it can be told, the one place that fails (an edge or face of the body the step reads). A place is found from the problem itself (a face it names) or by trying the step with each entry of the request's isolate list alone at that value; the first entry that fails alone is the place. Nothing of place, element and point when no single place fails alone (several places together set the limit). */
 export interface MaxValueLimit {
   /** The problem code of the step at the failing value. */
@@ -4207,13 +5728,13 @@ export interface DocumentPackCommand {
   history: BufferRef;
   /** A PNG thumbnail inside the payload; at most maxThumbnailBytes and maxThumbnailPixels wide and high. Absent: the container has none. */
   thumbnail?: BufferRef;
-  /** The mesh files and the shape files of the document, each checksum once (otherwise bad_message), each at most maxMeshBytes (a shape file maxShapeBytes), all entries of the container together at most maxUnpackedBytes. Every checksum a meshImport or cadImport step of the history names must be among them (otherwise bad_document: the file would lose its mesh), and the bytes must match their checksum (bad_message). Files no step names are left out of the container, so the application can send all it has. Absent: none. */
+  /** The mesh files, the shape files, the pictures of the surfaces, the picture of the surroundings and the pictures of the drawings of the document, each checksum once (otherwise bad_message), each at most maxMeshBytes (a shape file maxShapeBytes, a picture maxSurfacePictureBytes, that of the surroundings maxSurroundingsBytes, a picture of a drawing maxDrawingLogoBytes), all entries of the container together at most maxUnpackedBytes. Every checksum a meshImport or cadImport step, an appearance, the setup of the pictures or a drawing of the history names must be among them (otherwise bad_document: the file would lose it), and the bytes must match their checksum and, for a picture, what the document says about it (bad_message). Files nothing names are left out of the container, so the application can send all it has. Absent: none. */
   meshes?: ProjectMesh[];
   /** The rendered pictures of the project in their order, each checksum once; at most maxProjectPictures, each at most maxPictureBytes, together at most maxPicturesBytes. The bytes must be a PNG of that size and match the checksum (bad_message). Absent: none. */
   pictures?: ProjectPicture[];
 }
 
-/** Reads a .hcube container and returns what is in it: the manifest facts, the history.json text, the thumbnail and the mesh files and shape files its meshImport and cadImport steps name. It checks the container structure and every limit (maxProjectFileBytes ... maxEntryNameBytes) before it decompresses, verifies the history digest and the checksum of every mesh file and shape file (a missing or different one is damaged_project_file) and refuses files of a newer format. It only works on bytes: where they came from is not the engine's business. Carries a binary payload (send it with the request): The .hcube file bytes, as named by file. */
+/** Reads a .hcube container and returns what is in it: the manifest facts, the history.json text, the thumbnail and the mesh files, shape files and pictures of surfaces its steps and appearances name. It checks the container structure and every limit (maxProjectFileBytes ... maxEntryNameBytes) before it decompresses, verifies the history digest and the checksum of every mesh file, shape file and picture of a surface (a missing or different one is damaged_project_file) and refuses files of a newer format. It only works on bytes: where they came from is not the engine's business. Carries a binary payload (send it with the request): The .hcube file bytes, as named by file. */
 export interface DocumentUnpackCommand {
   type: "document.unpack";
   /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */
@@ -4353,6 +5874,114 @@ export interface InspectSectionPropertiesCommand {
   /** Where each entry of bodies lies, one place per entry (another number of them is bad_message); a body can then be named once per place. A point p of the body is at move + turn * p; the limits are those of inspect.measure. Absent: every body lies where it was built. */
   at?: OccurrencePlace[];
   plane: InspectPlane;
+}
+
+/** The lines of bodies of the last model.sync in parallel projection, with every edge cut where another face hides it. Calculated from the exact faces and edges, never from the display mesh. Each view says whether its lines can be relied on (DrawingViewResult.trust); a body that cannot be drawn is left out and named there, never silently. */
+export interface DrawingViewsCommand {
+  type: "drawing.views";
+  /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */
+  id: number;
+  /** Ids of bodies, not empty and at most maxDrawingFaces; once each unless at is given (otherwise bad_message). A body the last model.sync did not build and a mesh body are left out (DrawingLeftOut). */
+  bodies: string[];
+  /** Where each entry of bodies lies, as in inspect.interference. Absent: every body lies where it was built. */
+  at?: OccurrencePlace[];
+  /** From 1 to maxDrawingViews (otherwise bad_message). */
+  views: DrawingViewRequest[];
+  /** How long one view may take. It is looked at between two faces, so a single hard face can take longer. Absent: maxDrawingMs. */
+  timeLimitMs?: number;
+}
+
+/** Where the references of dimensions lie on the bodies of the last model.sync, exactly and in the coordinates after at. A reference is found by its name only (the rules of a single reference of a step); one that is not found is answered as lost or split and never replaced by something alike. */
+export interface DrawingAnchorsCommand {
+  type: "drawing.anchors";
+  /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */
+  id: number;
+  /** Ids of bodies the anchors name by their place in this list; at most maxDrawingFaces (otherwise bad_message). A body the last model.sync did not build is no error: what names it is answered as notBuilt. */
+  bodies: string[];
+  /** As in drawing.views. */
+  at?: OccurrencePlace[];
+  /** At most maxDrawingAnchors (otherwise bad_message). */
+  anchors: DrawingAnchorRequest[];
+}
+
+/** What of one body can be measured for automatic dimensions, read from its faces and not from the steps, so it works for imported bodies too: its size, the flat faces across each axis, the openings of flat faces, round holes and pins, rounded corners, and the faces none of this explains. In the coordinates of the body. */
+export interface DrawingFactsCommand {
+  type: "drawing.facts";
+  /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */
+  id: number;
+  /** Id of a body the last model.sync built (otherwise unknown_body), no mesh body (otherwise unsuitable_body). */
+  body: string;
+}
+
+/** The lines of bodies of the last model.sync as drawing.views gives them, after everything in front of a stepped cut has been taken away, with the borders of the cut faces. A copy of each body the cut meets is cut for this answer and thrown away with it; the bodies of the model are not changed. */
+export interface DrawingSectionCommand {
+  type: "drawing.section";
+  /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */
+  id: number;
+  /** As in drawing.views. */
+  bodies: string[];
+  /** As in drawing.views. */
+  at?: OccurrencePlace[];
+  /** How the section is looked at, across the cut. */
+  view: DrawingViewRequest;
+  /** Which way the cut runs: the direction the ranges of legs are counted in. Across towards; not the zero vector (bad_message otherwise). It has no meaning with pockets. */
+  along: Vec3;
+  /** From 1 to maxDrawingCutLegs, and none with pockets (otherwise bad_message). */
+  legs: DrawingSectionLeg[];
+  /** The bodies are opened at these places only, instead of being cut right through: from 1 to maxDrawingBrokenOuts, no two of which overlap or touch (otherwise bad_message). What legs says of a body in front of the cut does not apply: it is only opened. Absent: legs says where the cut runs. */
+  pockets?: DrawingPocket[];
+  /** The bodies that are not cut, by their place in the list bodies; one beyond it or named twice is bad_message. One that lies wholly in front of the cut is taken away all the same, but not with pockets. Absent: every body is cut. */
+  whole?: number[];
+  /** As in drawing.views; it is looked at between two bodies and two faces. */
+  timeLimitMs?: number;
+}
+
+/** Which of the bodies are equal, and the true size of each, for a parts list. Read from the exact shapes, wherever they lie and however they are turned. */
+export interface DrawingPartsCommand {
+  type: "drawing.parts";
+  /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */
+  id: number;
+  /** Ids of bodies, each once, not empty and at most maxDrawingPartBodies (otherwise bad_message). A body the last model.sync did not build and a mesh body are not in the answer. */
+  bodies: string[];
+}
+
+/** Where bodies are seen in a view, for the lines from the numbers of a parts list. Each place is proved with exact rays against every body of the list. */
+export interface DrawingSpotsCommand {
+  type: "drawing.spots";
+  /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */
+  id: number;
+  /** As in drawing.views: everything that can hide something. */
+  bodies: string[];
+  /** As in drawing.views. */
+  at?: OccurrencePlace[];
+  /** As in DrawingViewRequest. */
+  towards: Vec3;
+  /** As in DrawingViewRequest. */
+  up: Vec3;
+  /** The bodies asked for, by their place in the list bodies; at most maxDrawingBalloons, one beyond the list is bad_message. */
+  of: number[];
+}
+
+/** How thick a body of the last model.sync is at one place of a flat face the view shows without slant: a straight line goes from that place along the view into the material, and the first face it leaves the material through is the other side. Read from the exact faces, never from the display mesh, and never answered with a face beside the line; where a border is too near to tell, that is the answer. */
+export interface DrawingThicknessCommand {
+  type: "drawing.thickness";
+  /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */
+  id: number;
+  /** As in drawing.anchors; one body is enough, as the others do not matter. */
+  bodies: string[];
+  /** As in drawing.views. */
+  at?: OccurrencePlace[];
+  /** The body, by its place in the list bodies; one beyond it is bad_message. */
+  entry: number;
+  /** The name of the face, found by the rules of a single reference of a step. It may look towards the eye or away from it. */
+  face: string;
+  /** As in DrawingViewRequest. */
+  towards: Vec3;
+  /** As in DrawingViewRequest. */
+  up: Vec3;
+  /** The place in the view, in mm of the model as in DrawingViewRequest. */
+  u: number;
+  v: number;
 }
 
 /** Measures one item, or two items and how they lie to each other, on the bodies of the last model.sync: lengths, areas, volumes, radii and places of each, and for two the shortest distance with its end points, the angle when both are straight or flat, and the distance of their centres when both have one. A distance of 0 means they touch or cross; it never says that bodies overlap (inspect.interference does). Nothing is kept. */
@@ -4517,6 +6146,13 @@ export type Command =
   | AnalysisMeshFaceGroupsCommand
   | InspectMinRadiusCommand
   | InspectSectionPropertiesCommand
+  | DrawingViewsCommand
+  | DrawingAnchorsCommand
+  | DrawingFactsCommand
+  | DrawingSectionCommand
+  | DrawingPartsCommand
+  | DrawingSpotsCommand
+  | DrawingThicknessCommand
   | InspectMeasureCommand
   | MeshLoadCommand
   | RenderMeshCommand
@@ -4552,6 +6188,13 @@ export const COMMAND_TYPES = [
   "analysis.meshFaceGroups",
   "inspect.minRadius",
   "inspect.sectionProperties",
+  "drawing.views",
+  "drawing.anchors",
+  "drawing.facts",
+  "drawing.section",
+  "drawing.parts",
+  "drawing.spots",
+  "drawing.thickness",
   "inspect.measure",
   "mesh.load",
   "render.mesh",
@@ -4614,12 +6257,12 @@ export interface Pong {
   queued: number;
 }
 
-/** Interim message of a running command (model.sync, inspect.interference, export.bodies): the engine is about to start the next piece of its work. The answer, or an error, to the same request still follows; every other message is final. Sent before each piece that has to be computed (a step that comes from the cache and a body that is meshed already send none), from progressAfterMs after the start of the command on, always before the answer. The same message comes again while a step with several tool bodies, copies or holes goes on to the next of them. A message says that the pieces before it are finished, so a client can tell slow work from work that hangs. done can go back: model.sync walks the timeline a second time when names ask for it, and a new phase counts from 0. */
+/** Interim message of a running command (model.sync, inspect.interference, export.bodies, drawing.views, drawing.section, drawing.parts): the engine is about to start the next piece of its work. The answer, or an error, to the same request still follows; every other message is final. Sent before each piece that has to be computed (a step that comes from the cache and a body that is meshed already send none), from progressAfterMs after the start of the command on, always before the answer. The same message comes again while a step with several tool bodies, copies or holes goes on to the next of them. A message says that the pieces before it are finished, so a client can tell slow work from work that hangs. done can go back: model.sync walks the timeline a second time when names ask for it, and a new phase counts from 0. */
 export interface Progress {
   type: "progress";
   /** Id of the command this answers; null only for errors about unreadable messages. */
   replyTo: number | null;
-  /** What is counted: steps = timeline steps of model.sync (a step that is not built counts too, steps from the rollback marker on do not), bodies = bodies that are cut into triangles (model.sync after its steps, export.bodies), pairs = pairs of bodies inspect.interference compares. */
+  /** What is counted: steps = timeline steps of model.sync (a step that is not built counts too, steps from the rollback marker on do not), bodies = bodies that are cut into triangles (model.sync after its steps, export.bodies) , whose lines are computed (drawing.views, drawing.section) or that are compared (drawing.parts), pairs = pairs of bodies inspect.interference compares. */
   phase: "steps" | "bodies" | "pairs";
   /** Pieces that are finished; the one that starts now is number done + 1. Always less than total. */
   done: number;
@@ -4800,7 +6443,7 @@ export interface DocumentUnpackResult {
   history: BufferRef;
   /** The thumbnail PNG inside the payload; absent when the file has none. */
   thumbnail?: BufferRef;
-  /** The mesh files the meshImport steps and the shape files the cadImport steps of the history name, each once, in the order the timeline first names them; absent when it names none. They are checked against their checksum but not read: send them with mesh.load and shape.load. */
+  /** The mesh files the meshImport steps and the shape files the cadImport steps of the history name, each once, in the order the timeline first names them, then the pictures the appearances name, in their order, that of the surroundings and the pictures of the drawings; absent when it names none. They are checked against their checksum, a picture also against the type and size the document says, but not read: send the mesh files with mesh.load and the shape files with shape.load. */
   meshes?: ProjectMesh[];
   /** The rendered pictures of the project in their order, checked against their size and checksum; absent when it has none. */
   pictures?: ProjectPicture[];
@@ -5046,6 +6689,117 @@ export interface AccessibilityResult {
   timeMs: number;
 }
 
+/** Answer to drawing.views. The curves are in the payload. */
+export interface DrawingViewsResult {
+  type: "drawingViewsResult";
+  /** Id of the command this answers; null only for errors about unreadable messages. */
+  replyTo: number | null;
+  /** The model.sync revision whose bodies were read. */
+  revision: number;
+  /** The entries of the request that were built, in its order; meshKey says which state of them the lines show. */
+  bodies: BodyStamp[];
+  /** The names the tables of the views point into. */
+  names: string[];
+  /** In the order of the request. */
+  views: DrawingViewResult[];
+  timeMs: number;
+}
+
+/** Answer to drawing.section. The curves are in the payload. The cut bodies are gone when it is sent: nothing of them is kept, and every name is one of the whole body. */
+export interface DrawingSectionResult {
+  type: "drawingSectionResult";
+  /** Id of the command this answers; null only for errors about unreadable messages. */
+  replyTo: number | null;
+  /** The model.sync revision whose bodies were read. */
+  revision: number;
+  /** As in drawingViewsResult. */
+  bodies: BodyStamp[];
+  /** The names the tables point into. */
+  names: string[];
+  /** The lines behind the cut and on it. A body that lies wholly in front of the cut is in no line and in no list; no line is given where the cut steps. With pockets: the lines of everything that is left, with the bottom of each pocket and the lines where the faces break off. */
+  view: DrawingViewResult;
+  /** The borders of areas and covers, Uint32, laid out like DrawingViewResult.table; the coordinates are in view.numbers. Class 3, always visible. */
+  borders: BufferRef;
+  /** The cut faces, for the hatching: each lies in the plane of the cut or at the bottom of a pocket, so only covers hide it. */
+  areas: DrawingArea[];
+  /** What bodies that were left whole hide of the cut faces: the outline of their part in front of the cut. */
+  covers: DrawingArea[];
+  timeMs: number;
+}
+
+/** Answer to drawing.parts. */
+export interface DrawingPartsResult {
+  type: "drawingPartsResult";
+  /** Id of the command this answers; null only for errors about unreadable messages. */
+  replyTo: number | null;
+  /** The model.sync revision whose bodies were read. */
+  revision: number;
+  /** One per body of the request that was built and is no mesh, in its order. same counts places of the request, not of this list. */
+  bodies: DrawingEqualBody[];
+  timeMs: number;
+}
+
+/** Answer to drawing.thickness. */
+export interface DrawingThicknessResult {
+  type: "drawingThicknessResult";
+  /** Id of the command this answers; null only for errors about unreadable messages. */
+  replyTo: number | null;
+  /** The model.sync revision whose bodies were read. */
+  revision: number;
+  thickness: DrawingThickness;
+  timeMs: number;
+}
+
+/** Answer to drawing.spots. */
+export interface DrawingSpotsResult {
+  type: "drawingSpotsResult";
+  /** Id of the command this answers; null only for errors about unreadable messages. */
+  replyTo: number | null;
+  /** The model.sync revision whose bodies were read. */
+  revision: number;
+  /** One per entry of of, in its order. */
+  spots: DrawingSpot[];
+  timeMs: number;
+}
+
+/** Answer to drawing.anchors. */
+export interface DrawingAnchorsResult {
+  type: "drawingAnchorsResult";
+  /** Id of the command this answers; null only for errors about unreadable messages. */
+  replyTo: number | null;
+  /** The model.sync revision whose bodies were read. */
+  revision: number;
+  /** One per request, in its order. */
+  anchors: DrawingAnchorResult[];
+  timeMs: number;
+}
+
+/** Answer to drawing.facts. The lists follow the axes and then the position, so the same body always gives the same answer. */
+export interface DrawingFactsResult {
+  type: "drawingFactsResult";
+  /** Id of the command this answers; null only for errors about unreadable messages. */
+  replyTo: number | null;
+  body: string;
+  /** meshKey of the body; when it differs from the body the UI shows, the answer is out of date. */
+  meshKey: string;
+  /** The model.sync revision whose body was read. */
+  revision: number;
+  /** The box around the exact body. */
+  min: Vec3;
+  max: Vec3;
+  /** All faces of the body, so the unexplained ones can be set against them. */
+  faceCount: number;
+  levels: DrawingLevel[];
+  openings: DrawingOpening[];
+  rounds: DrawingRound[];
+  corners: DrawingCorner[];
+  /** Empty: every face is explained. */
+  unexplained: DrawingUnexplained[];
+  /** false: the body has more of something than maxDrawingFacts, or more faces than maxDrawingFaces, and the rest was left out. */
+  complete: boolean;
+  timeMs: number;
+}
+
 /** Answer to mesh.load. */
 export interface MeshLoadResult {
   type: "meshLoadResult";
@@ -5225,6 +6979,13 @@ export type EngineMessage =
   | IsocurvesResult
   | RenderMeshResult
   | AccessibilityResult
+  | DrawingViewsResult
+  | DrawingSectionResult
+  | DrawingPartsResult
+  | DrawingThicknessResult
+  | DrawingSpotsResult
+  | DrawingAnchorsResult
+  | DrawingFactsResult
   | MeshLoadResult
   | CadReadResult
   | ShapeLoadResult
@@ -5258,6 +7019,13 @@ export interface CommandReplies {
   "analysis.meshFaceGroups": MeshFaceGroupsResult;
   "inspect.minRadius": MinRadiusResult;
   "inspect.sectionProperties": SectionPropertiesResult;
+  "drawing.views": DrawingViewsResult;
+  "drawing.anchors": DrawingAnchorsResult;
+  "drawing.facts": DrawingFactsResult;
+  "drawing.section": DrawingSectionResult;
+  "drawing.parts": DrawingPartsResult;
+  "drawing.spots": DrawingSpotsResult;
+  "drawing.thickness": DrawingThicknessResult;
   "inspect.measure": MeasureResult;
   "mesh.load": MeshLoadResult;
   "render.mesh": RenderMeshResult;
@@ -5294,6 +7062,13 @@ export const REPLY_TYPES = {
   "analysis.meshFaceGroups": "meshFaceGroupsResult",
   "inspect.minRadius": "minRadiusResult",
   "inspect.sectionProperties": "sectionPropertiesResult",
+  "drawing.views": "drawingViewsResult",
+  "drawing.anchors": "drawingAnchorsResult",
+  "drawing.facts": "drawingFactsResult",
+  "drawing.section": "drawingSectionResult",
+  "drawing.parts": "drawingPartsResult",
+  "drawing.spots": "drawingSpotsResult",
+  "drawing.thickness": "drawingThicknessResult",
   "inspect.measure": "measureResult",
   "mesh.load": "meshLoadResult",
   "render.mesh": "renderMeshResult",

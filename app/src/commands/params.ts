@@ -11,6 +11,7 @@
 // Sketch coordinates (points, label positions) are plain numbers in mm, like everywhere in the model layer.
 import { isPlainValueText, parseScalarInput, parseValueInput, type NameScope } from "../document/expression-input.ts";
 import type { ParseOptions, QuantityErrorCode, QuantityKind } from "../document/quantity.ts";
+import { withoutHalves } from "../document/text.ts";
 import type { DocumentSettings, LengthUnit, Quantity, Scalar, Vec2 } from "../document/types.ts";
 import { MAX_MODEL_EXTENT_MM } from "../document/model-limits.ts";
 import { LENGTH_UNITS } from "../document/units.ts";
@@ -80,8 +81,9 @@ export function string(opts: { description?: string; minLength?: number; maxLeng
   return {
     schema: withDescription({ type: "string", ...(min > 0 ? { minLength: min } : {}), ...(opts.maxLength !== undefined ? { maxLength: opts.maxLength } : {}) }, opts.description),
     optional: false,
-    parse(input, _env, path) {
-      if (typeof input !== "string") return issue(path, `${label(path)} must be a string, not ${typeName(input)}.`);
+    parse(given, _env, path) {
+      if (typeof given !== "string") return issue(path, `${label(path)} must be a string, not ${typeName(given)}.`);
+      const input = withoutHalves(given);
       if (input.length < min) return issue(path, `${label(path)} must not be empty.`);
       if (opts.maxLength !== undefined && input.length > opts.maxLength) return issue(path, `${label(path)} must have at most ${opts.maxLength} characters.`);
       return ok(input);

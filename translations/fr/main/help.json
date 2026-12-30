@@ -14,7 +14,7 @@
       "resize": "Modifier la largeur du panneau du manuel",
       "loading": "Chargement du manuel.",
       "missingTitle": "Le manuel est introuvable",
-      "missingText": "Les pages du manuel (en anglais) sont absentes : {address} ne répond pas. Elles font partie du programme. Réinstallez {product} pour retrouver le manuel. Vos projets sont conservés.",
+      "missingText": "Les pages du manuel (en anglais) sont absentes : {address} ne répond pas. Elles font partie du programme. Réinstallez {product} pour retrouver le manuel. Vos projets sont conservés.",
       "searchName": "Ouvrir le manuel",
       "searchAlias": "aide guide documentation livre F1 manuel",
       "more": "Plus dans le manuel",

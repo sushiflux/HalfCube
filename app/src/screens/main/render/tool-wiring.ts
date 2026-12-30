@@ -10,7 +10,9 @@ export interface RenderToolWiring {
   toggle: (menu: RenderMenu) => void;
   /** The document has a saved view. */
   hasViews: boolean;
-  /** Opens the dialog that changes how the selected bodies look. */
+  /** A film is chosen: it has its own shape, so the format of the pictures cannot be chosen. */
+  filmChosen: boolean;
+  /** Shows the tab beside the model that changes how the selected bodies look. */
   appearance: () => void;
   appearanceOpen: boolean;
 }

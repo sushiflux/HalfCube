@@ -58,7 +58,7 @@
       "distance2": "Distance inverse",
       "taper": "Conicité",
       "taper2": "Conicité inverse",
-      "startOffset": "Décalage de départ",
+      "startOffset": "Décalage",
       "columnSide1": "Côté 1",
       "columnSide2": "Côté 2",
       "angleLabel": "{name} (unité : degrés)",

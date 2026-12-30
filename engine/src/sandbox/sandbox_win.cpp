@@ -2,6 +2,8 @@
 #include "sandbox/sandbox_policy.hpp"
 #include "sandbox/sandbox_win.hpp"
 
+#include "generated/branding.hpp"
+
 #ifdef _WIN32
 
 #include <aclapi.h>
@@ -54,11 +56,42 @@ std::wstring wide(const std::string& text) {
     return out;
 }
 
+/**
+ * One launcher at a time (of this Windows session) changes what all launchers share: the AppContainer profile and the folder rule.
+ * Without it two first starts at once harm each other: when CreateAppContainerProfile fails because another process is creating the
+ * same profile, the profile that the other one was told it has is gone again (observed, Windows 11 build 26300), and every start in
+ * the AppContainer fails until somebody creates it anew. The wait is limited and a launcher that does not get the lock goes on
+ * without it: the lock only spares launchers trouble, launch() below copes with a missing profile by itself.
+ */
+class SetupLock {
+public:
+    SetupLock() : mutex_(CreateMutexW(nullptr, FALSE, (L"Local\\" + wide(std::string(hc::branding::kName)) + L".Sandbox.Setup").c_str())) {
+        if (!mutex_) return;
+        const DWORD rc = WaitForSingleObject(mutex_.get(), 5000);
+        held_ = rc == WAIT_OBJECT_0 || rc == WAIT_ABANDONED;
+    }
+    ~SetupLock() {
+        if (held_) ReleaseMutex(mutex_.get());
+    }
+    SetupLock(const SetupLock&) = delete;
+    SetupLock& operator=(const SetupLock&) = delete;
+
+private:
+    UniqueHandle mutex_;
+    bool held_ = false;
+};
+
 /** "0xC0000135" for an exit code. */
 std::string hexCode(DWORD code) {
     char text[16];
     std::snprintf(text, sizeof text, "0x%08lX", static_cast<unsigned long>(code));
     return text;
+}
+
+/** The last part of a path. The launcher's lines go into problem reports, so they never carry a whole path. */
+std::string fileNameOf(const std::wstring& path) {
+    const std::size_t slash = path.find_last_of(L"\\/");
+    return narrow(slash == std::wstring::npos ? path : path.substr(slash + 1));
 }
 
 std::wstring folderOf(const std::wstring& path) {
@@ -258,13 +291,91 @@ DWORD createProcess(const Attempt& attempt, Program program, const std::wstring&
     return ok ? 0 : GetLastError();
 }
 
+/** What a failed CreateProcess says about the next step. */
+enum class StartFailure {
+    /** Windows refuses this level: the next weaker one may work. */
+    Level,
+    /**
+     * The profile of the AppContainer is missing or just being created or deleted by another process. Windows answers with
+     * ERROR_FILE_NOT_FOUND when it is missing, and now and then with ERROR_GEN_FAILURE while it changes (both observed).
+     */
+    Profile,
+    /** Another process has the program file open without sharing it (while writing or checking it). No level helps, waiting does. */
+    FileHeld,
+    /**
+     * ERROR_ACCESS_DENIED: mostly this level is refused for good, but it also comes once in a while in the moment another process takes or
+     * gives back the program file (observed). So it is tried again, but only for a moment before the level counts as refused.
+     */
+    Denied,
+    /** The program file is not there. Neither helps. */
+    FileMissing
+};
+
+StartFailure whatFailed(DWORD error, bool inContainer, const std::wstring& exe) {
+    if (error == ERROR_SHARING_VIOLATION) return StartFailure::FileHeld;
+    if (error == ERROR_ACCESS_DENIED) return StartFailure::Denied;
+    if (error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND) {
+        const bool missing = GetFileAttributesW(exe.c_str()) == INVALID_FILE_ATTRIBUTES &&
+                             (GetLastError() == ERROR_FILE_NOT_FOUND || GetLastError() == ERROR_PATH_NOT_FOUND);
+        if (missing) return StartFailure::FileMissing;
+        return inContainer && error == ERROR_FILE_NOT_FOUND ? StartFailure::Profile : StartFailure::Level;
+    }
+    return inContainer && error == ERROR_GEN_FAILURE ? StartFailure::Profile : StartFailure::Level;
+}
+
+/** Further tries of one start after a failure that passes, and the pause before the first of them; each pause is that much longer (1.1 s together). */
+constexpr int kMoreTries = 10;
+/** How many of them may follow ERROR_ACCESS_DENIED (0.1 s together). */
+constexpr int kMoreTriesDenied = 3;
+constexpr DWORD kPauseMs = 20;
+
+/** Symbol of an error the launcher meets; the text of Windows is there in the language of the computer only. */
+const char* errorName(DWORD code) {
+    switch (code) {
+    case ERROR_FILE_NOT_FOUND:
+        return "ERROR_FILE_NOT_FOUND";
+    case ERROR_PATH_NOT_FOUND:
+        return "ERROR_PATH_NOT_FOUND";
+    case ERROR_ACCESS_DENIED:
+        return "ERROR_ACCESS_DENIED";
+    case ERROR_INVALID_HANDLE:
+        return "ERROR_INVALID_HANDLE";
+    case ERROR_NOT_ENOUGH_MEMORY:
+        return "ERROR_NOT_ENOUGH_MEMORY";
+    case ERROR_GEN_FAILURE:
+        return "ERROR_GEN_FAILURE";
+    case ERROR_SHARING_VIOLATION:
+        return "ERROR_SHARING_VIOLATION";
+    case ERROR_NOT_SUPPORTED:
+        return "ERROR_NOT_SUPPORTED";
+    case ERROR_INVALID_PARAMETER:
+        return "ERROR_INVALID_PARAMETER";
+    case ERROR_BAD_EXE_FORMAT:
+        return "ERROR_BAD_EXE_FORMAT";
+    case ERROR_NOT_ENOUGH_QUOTA:
+        return "ERROR_NOT_ENOUGH_QUOTA";
+    case ERROR_NO_SYSTEM_RESOURCES:
+        return "ERROR_NO_SYSTEM_RESOURCES";
+    case ERROR_COMMITMENT_LIMIT:
+        return "ERROR_COMMITMENT_LIMIT";
+    case ERROR_ACCESS_DISABLED_BY_POLICY:
+        return "ERROR_ACCESS_DISABLED_BY_POLICY";
+    case ERROR_VIRUS_INFECTED:
+        return "ERROR_VIRUS_INFECTED";
+    default:
+        return nullptr;
+    }
+}
+
 } // namespace
 
 std::string describeError(DWORD code) {
     wchar_t* text = nullptr;
     const DWORD n = FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, nullptr, code,
                                    MAKELANGID(LANG_ENGLISH, SUBLANG_DEFAULT), reinterpret_cast<wchar_t*>(&text), 0, nullptr);
-    std::string out = std::to_string(code);
+    // An HRESULT is known by its hexadecimal form; one that wraps a Win32 error is named by that error.
+    std::string out = (code & 0x80000000u) != 0 ? hexCode(code) : std::to_string(code);
+    if (const char* name = errorName((code & 0xFFFF0000u) == 0x80070000u ? code & 0xFFFFu : code)) out += std::string(" ") + name;
     if (n > 0 && text) {
         std::wstring message(text, n);
         while (!message.empty() && (message.back() == L'\n' || message.back() == L'\r' || message.back() == L' ')) message.pop_back();
@@ -326,12 +437,14 @@ PSID containerSid(const std::string& name, std::string& error) {
 
 std::string ensureProfile(const std::string& name) {
     if (!validContainerName(name)) return "the AppContainer name \"" + name + "\" is not valid";
+    const SetupLock lock;
     if (profileExists(name)) return {};
     const std::wstring w = wide(name);
     // CreateAppContainerProfile fails now and then with unrelated codes (E_UNEXPECTED, ERROR_BAD_ENVIRONMENT,
     // ERROR_PATH_NOT_FOUND) while other processes create or open the same profile, also when it exists already (observed
-    // with 16 launchers starting at once, Windows 11 build 26300). What counts is whether the profile is there afterwards,
-    // so a failure is checked against profileExists and tried again a few times before the AppContainer levels are given up.
+    // with 16 launchers starting at once, Windows 11 build 26300). The lock keeps other launchers out, not other programs. What
+    // counts is whether the profile is there afterwards, so a failure is checked against profileExists and tried again a few
+    // times before the AppContainer levels are given up.
     HRESULT hr = S_OK;
     for (int attempt = 0; attempt < 5; ++attempt) {
         PSID sid = nullptr;
@@ -346,6 +459,7 @@ std::string ensureProfile(const std::string& name) {
 
 std::string deleteProfile(const std::string& name) {
     if (!validContainerName(name)) return "the AppContainer name \"" + name + "\" is not valid";
+    const SetupLock lock;
     const HRESULT hr = DeleteAppContainerProfile(wide(name).c_str());
     if (SUCCEEDED(hr) || hr == HRESULT_FROM_WIN32(ERROR_NOT_FOUND) || hr == HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND)) return {};
     return "DeleteAppContainerProfile failed: " + describeError(static_cast<DWORD>(hr));
@@ -384,13 +498,14 @@ bool folderAccessGranted(const std::wstring& folder) {
 }
 
 std::string grantFolderAccess(const std::wstring& folder) {
+    const SetupLock lock;
     if (folderAccessGranted(folder)) return {};
     UniqueSid packages = restrictedPackagesSid();
     if (!packages) return "building the SID of ALL RESTRICTED APPLICATION PACKAGES failed: " + describeError(GetLastError());
     PACL dacl = nullptr;
     PSECURITY_DESCRIPTOR descriptor = nullptr;
     DWORD rc = GetNamedSecurityInfoW(folder.c_str(), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION, nullptr, nullptr, &dacl, nullptr, &descriptor);
-    if (rc != ERROR_SUCCESS) return "reading the access rules of " + narrow(folder) + " failed: " + describeError(rc);
+    if (rc != ERROR_SUCCESS) return "reading the access rules of the program's folder failed: " + describeError(rc);
     std::unique_ptr<void, LocalFreer> hold(descriptor);
     PACL updated = dacl;  // the folder has the ACE already: writing the same DACL again pushes it down to files that lack it
     std::unique_ptr<void, LocalFreer> holdUpdated;
@@ -408,7 +523,7 @@ std::string grantFolderAccess(const std::wstring& folder) {
     }
     // Not PROTECTED_DACL: the folder keeps what it inherits, and the ACE flows down to the files in it.
     rc = SetNamedSecurityInfoW(const_cast<LPWSTR>(folder.c_str()), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION, nullptr, nullptr, updated, nullptr);
-    if (rc != ERROR_SUCCESS) return "granting read access to " + narrow(folder) + " failed: " + describeError(rc);
+    if (rc != ERROR_SUCCESS) return "granting read access to the program's folder failed: " + describeError(rc);
     // A file whose DACL was written as a whole (without the auto-inherit marks, as a tool that rewrites a file in place leaves
     // it) does not take the folder's ACEs by propagation; writing its own DACL back as unprotected makes it inherit again,
     // its explicit ACEs stay.
@@ -431,7 +546,7 @@ std::string grantFolderAccess(const std::wstring& folder) {
         FindClose(find);
     }
     if (!folderAccessGranted(folder))
-        return "the access rule on " + narrow(folder) + " did not reach every file (a file with protected access rules, or a file system without them)";
+        return "the access rule on the program's folder did not reach every file (a file with protected access rules, or a file system without them)";
     return {};
 }
 
@@ -478,33 +593,68 @@ Launched launch(const std::wstring& exe, const LaunchOptions& options, const Std
         return afterProbe ? level == strongest : static_cast<int>(level) >= static_cast<int>(strongest);
     };
 
+    const std::string container = options.container.empty() ? containerName(options.installed, options.program) : options.container;
+    // The start at one level: returns 0 or the error of the last try. A failure that passes is waited out at this very level, because a weaker one
+    // would give away protection for something that is over in a moment. The program has not run when CreateProcess fails, so unlike a
+    // start after its end this gives a taken-over engine nothing.
+    std::string cause;
+    StartFailure failure = StartFailure::Level;
+    auto start = [&](const Attempt& attempt) {
+        const std::string name(levelName(attempt.level));
+        int denied = 0;
+        for (int more = 0;; ++more) {
+            const DWORD rc = createProcess(attempt, options.program, exe, handles, inherit, job.get(), pi);
+            if (rc == 0) {
+                if (more > 0) r.notes.push_back(name + " started after " + std::to_string(more) + (more == 1 ? " more try" : " more tries") + ", before that " + cause);
+                return rc;
+            }
+            cause = std::string(attempt.token ? "CreateProcessAsUser" : "CreateProcess") + " failed: " + describeError(rc);
+            failure = whatFailed(rc, attempt.containerSid != nullptr, exe);
+            if (failure == StartFailure::Level || failure == StartFailure::FileMissing) return rc;
+            if (more >= kMoreTries || (failure == StartFailure::Denied && ++denied > kMoreTriesDenied)) return rc;
+            Sleep(kPauseMs * static_cast<DWORD>(more + 1));
+            if (failure == StartFailure::Profile) {
+                const std::string problem = ensureProfile(container);
+                if (!problem.empty()) cause += "; " + problem;
+            }
+        }
+    };
+    // True when the last failure has nothing to do with the level: then no weaker one is tried.
+    auto notTheLevel = [&] { return failure == StartFailure::FileHeld || failure == StartFailure::FileMissing; };
+    auto giveUp = [&](Level level) {
+        r.error = "the program could not be started (" + fileNameOf(exe) + ") at level " + std::string(levelName(level)) + ": " +
+                  (failure == StartFailure::FileMissing ? "the program file is missing" : cause);
+        return r;
+    };
+
     // The two AppContainer levels share the profile, the SID and the folder rule. After the probe they are in place already:
-    // the real start only derives the SID (a pure computation), so it does not meet the profile API's failures under load.
+    // the real start only derives the SID (a pure computation), so it does not meet the profile API's failures under load. A
+    // profile that was deleted in between (an uninstall, a test run) is created again by start().
     if (options.appContainer && (wanted(Level::Lpac) || wanted(Level::AppContainer))) {
-        const std::string name = containerName(options.installed, options.program);
-        std::string error = afterProbe ? std::string() : ensureProfile(name);
+        std::string error = afterProbe ? std::string() : ensureProfile(container);
         UniqueSid sid;
-        if (error.empty()) sid.reset(containerSid(name, error));
+        if (error.empty()) sid.reset(containerSid(container, error));
         if (sid && !afterProbe) error = grantFolderAccess(folderOf(exe));
         if (sid && error.empty()) {
             if (wanted(Level::Lpac)) {
                 CapabilitySids capabilities(kLpacCapability);
                 if (capabilities.attributes().empty()) {
-                    r.notes.push_back("lpac not used: the capability registryRead could not be derived");
+                    cause = "the capability registryRead could not be derived";
+                    r.notes.push_back("lpac not used: " + cause);
                 } else {
-                    const DWORD rc =
-                        createProcess({Level::Lpac, sid.get(), &capabilities.attributes(), nullptr}, options.program, exe, handles, inherit, job.get(), pi);
-                    if (rc == 0) return started(Level::Lpac);
-                    r.notes.push_back("lpac not used: CreateProcess failed: " + describeError(rc));
+                    if (start({Level::Lpac, sid.get(), &capabilities.attributes(), nullptr}) == 0) return started(Level::Lpac);
+                    if (notTheLevel()) return giveUp(Level::Lpac);
+                    r.notes.push_back("lpac not used: " + cause);
                 }
             }
             if (wanted(Level::AppContainer)) {
-                const DWORD rc = createProcess({Level::AppContainer, sid.get(), nullptr, nullptr}, options.program, exe, handles, inherit, job.get(), pi);
-                if (rc == 0) return started(Level::AppContainer);
-                r.notes.push_back("appcontainer not used: CreateProcess failed: " + describeError(rc));
+                if (start({Level::AppContainer, sid.get(), nullptr, nullptr}) == 0) return started(Level::AppContainer);
+                if (notTheLevel()) return giveUp(Level::AppContainer);
+                r.notes.push_back("appcontainer not used: " + cause);
             }
         } else {
-            r.notes.push_back("lpac and appcontainer not used: " + error);
+            cause = error;
+            r.notes.push_back("lpac and appcontainer not used: " + cause);
         }
     } else if (!options.appContainer && !afterProbe) {
         r.notes.push_back("lpac and appcontainer not used: turned off by --no-appcontainer");
@@ -514,22 +664,23 @@ Launched launch(const std::wstring& exe, const LaunchOptions& options, const Std
         std::string error;
         UniqueHandle token(lowIntegrityToken(error));
         if (token) {
-            const DWORD rc = createProcess({Level::LowIntegrity, nullptr, nullptr, token.get()}, options.program, exe, handles, inherit, job.get(), pi);
-            if (rc == 0) return started(Level::LowIntegrity);
-            error = "CreateProcessAsUser at low integrity failed: " + describeError(rc);
+            if (start({Level::LowIntegrity, nullptr, nullptr, token.get()}) == 0) return started(Level::LowIntegrity);
+            if (notTheLevel()) return giveUp(Level::LowIntegrity);
+        } else {
+            cause = error;
         }
-        r.notes.push_back("low-integrity not used: " + error);
+        r.notes.push_back("low-integrity not used: " + cause);
     }
 
     // Last resort: the job alone, still with the child process policy and the mitigations. There is deliberately no
     // attempt without them: a Windows that refuses the mitigation list is older than the supported Windows 10.
     if (wanted(Level::JobOnly)) {
-        const DWORD rc = createProcess({Level::JobOnly, nullptr, nullptr, nullptr}, options.program, exe, handles, inherit, job.get(), pi);
-        if (rc == 0) return started(Level::JobOnly);
-        r.notes.push_back("job-only not used: CreateProcess failed: " + describeError(rc));
+        if (start({Level::JobOnly, nullptr, nullptr, nullptr}) == 0) return started(Level::JobOnly);
+        if (notTheLevel()) return giveUp(Level::JobOnly);
+        r.notes.push_back("job-only not used: " + cause);
     }
-    r.error = "the engine could not be started (" + narrow(exe) + ") at level " + std::string(levelName(strongest)) +
-              (afterProbe ? "" : " or weaker");
+    r.error = "the program could not be started (" + fileNameOf(exe) + ") at level " + std::string(levelName(strongest)) +
+              (afterProbe ? ": " : " or weaker: ") + cause;
     return r;
 }
 

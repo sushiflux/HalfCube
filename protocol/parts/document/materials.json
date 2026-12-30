@@ -13,7 +13,7 @@
       }
     },
     "Appearance": {
-      "doc": "How a body or a face is drawn in the 3D view: a base colour, how metallic and how rough the surface is. Nothing else (no opacity: that is Body.transparency; no clear coat, no texture). The same values in every theme. The engine checks the values and computes nothing from them.",
+      "doc": "How a body or a face is drawn in the 3D view: a base colour, how metallic and how rough the surface is, and when wanted pictures laid over it, a clear coat and a glow (no opacity: that is Body.transparency). The same values in every theme. An appearance with a texture, a clear coat or a glow needs documentFormatSurfaces and is never drawn as glass. The engine checks the values and computes nothing from them.",
       "fields": {
         "id": { "type": "string", "doc": "Kind letter y plus a number from the document counter nextId." },
         "name": { "type": "string", "doc": "As the user sees it (not empty, at most maxMaterialNameChars characters; the engine refuses a longer one with bad_document naming the path)." },
@@ -21,7 +21,42 @@
         "metalness": { "type": "number", "minimum": 0, "maximum": 1, "doc": "0 (not metallic) to 1 (metal)." },
         "roughness": { "type": "number", "minimum": 0, "maximum": 1, "doc": "0 (mirror smooth) to 1 (fully rough)." },
         "source": { "type": "string", "enum": ["library", "custom"], "doc": "library: copied from the shipped library; custom: made by the user." },
-        "libraryId": { "type": "string", "optional": true, "doc": "Key of the library entry the values were copied from. Absent: not from the library." }
+        "libraryId": { "type": "string", "optional": true, "doc": "Key of the library entry the values were copied from. Absent: not from the library." },
+        "texture": { "ref": "SurfaceTexture", "optional": true, "doc": "Pictures laid over the surface. Absent: none." },
+        "clearcoat": { "type": "number", "minimum": 0, "maximum": 1, "optional": true, "doc": "How strong the smooth clear coat over the surface is: 0 none, 1 a full coat of lacquer. Absent: none." },
+        "glow": { "ref": "SurfaceGlow", "optional": true, "doc": "Light the surface gives off by itself. Absent: none." }
+      }
+    },
+    "SurfacePicture": {
+      "doc": "A picture file an appearance names. The bytes are not in the document: they lie in the project file (ProjectMesh), once however many appearances name them. All fields are facts about these bytes, so every limit can be checked with the document alone; the engine checks the facts against the bytes whenever it packs or unpacks a project file. The same checksum always has the same facts (bad_document).",
+      "fields": {
+        "checksum": { "type": "string", "doc": "SHA-256 of the file, 64 lowercase hex characters." },
+        "type": { "type": "string", "enum": ["png", "jpeg"], "doc": "What the file is, from its first bytes." },
+        "width": { "type": "integer", "minimum": 1, "doc": "In pixels, from the header of the file, at most maxSurfacePictureSide. A turn noted in the file (EXIF) is not looked at, neither here nor when the picture is shown." },
+        "height": { "type": "integer", "minimum": 1, "doc": "In pixels, like width." },
+        "bytes": { "type": "integer", "minimum": 1, "doc": "Length of the file, at most maxSurfacePictureBytes. (Broken limits are limit_exceeded when a project file is packed or read, not a broken field.)" }
+      }
+    },
+    "SurfaceTexture": {
+      "doc": "Pictures laid over the surface of a body, at least one of the three. They are projected from the six sides of a box in the coordinates of the body as the engine builds it, so the pattern stays with the part wherever it is placed. Seen from outside, every side shows the picture unmirrored: on the four upright sides its upper edge points up (+Z), on the top and the bottom towards +Y. The pattern starts at the origin; where the sides meet they blend into each other. All three pictures share size and rotation.",
+      "fields": {
+        "color": { "ref": "SurfacePicture", "optional": true, "doc": "The colour of the surface (sRGB); baseColor stands in while it cannot be shown. Transparent parts count as white. Absent: baseColor." },
+        "roughness": { "ref": "SurfacePicture", "optional": true, "doc": "The roughness by the brightness of the picture, black 0 and white 1. Absent: Appearance.roughness." },
+        "height": { "ref": "SurfacePicture", "optional": true, "doc": "The relief by the brightness of the picture, brighter is higher. It only bends the light: the shape of the body stays as it is. Needs relief." },
+        "tileWidth": { "type": "number", "minimum": 0.1, "maximum": "maxTextureTileMm", "doc": "How wide one picture is on the body, in mm; it repeats beyond." },
+        "tileHeight": { "type": "number", "minimum": 0.1, "maximum": "maxTextureTileMm", "doc": "How high one picture is on the body, in mm." },
+        "rotation": { "type": "number", "minimum": -360, "maximum": 360, "doc": "Degrees the pictures are turned on every side, counter-clockwise seen from outside, about the origin." },
+        "relief": { "type": "number", "minimum": 0, "maximum": "maxTextureReliefMm", "optional": true, "doc": "Height difference between black and white of the height picture at full strength, in mm. Exactly with height." },
+        "strength": { "type": "number", "minimum": 0, "maximum": 1, "optional": true, "doc": "How much of the pictures shows, for all three together: 1 all of it, 0 only baseColor and roughness on an even surface, between them evenly mixed (colours in linear light). Absent: 1." },
+        "seamless": { "type": "boolean", "optional": true, "doc": "The pictures are drawn so that no edge shows where they repeat: near their edges they fade into themselves, moved by half a picture. The files stay as they are. Absent: false." }
+      }
+    },
+    "SurfaceGlow": {
+      "doc": "Light a surface gives off by itself, the same in all directions. In a rendered picture it lights what is around it, in the 3D view it does not.",
+      "fields": {
+        "color": { "type": "string", "doc": "sRGB colour as #rrggbb." },
+        "strength": { "type": "number", "minimum": 0, "maximum": "maxGlowStrength", "doc": "How bright the surface is: the linear colour times this, where 1 is a white sheet in even daylight. A picture treats a small glowing surface as brighter than that, so that a little lamp lights its surroundings too." },
+        "off": { "type": "boolean", "const": true, "optional": true, "doc": "The light is switched off; colour and strength are kept. Absent: it is on." }
       }
     },
     "FaceAppearance": {

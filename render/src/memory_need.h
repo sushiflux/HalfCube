@@ -13,6 +13,10 @@ struct MemoryNeed {
   // Of all meshes, each counted once.
   std::int64_t triangles = 0;
   std::int64_t vertices = 0;
+  // Of all pictures on surfaces, each counted once.
+  std::int64_t texture_bytes = 0;
+  // Of a picture of the surroundings, everything that is made of it.
+  std::int64_t surroundings_bytes = 0;
 };
 
 // What the whole program has at least committed at its peak while it makes this picture, in bytes. Deliberately a little too low (by 5 to 25 percent

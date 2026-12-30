@@ -11,6 +11,7 @@ import * as THREE from "three/webgpu";
 import { lookKey, type AppearanceLook, type BodyViewLook } from "../materials/appearance.ts";
 import { lookEnvironmentPixels } from "../materials/look-environment.ts";
 import type { BodyMaterial } from "./three-body-material.ts";
+import type { SurfaceTextures } from "./three-surface.ts";
 
 /** A run of triangles drawn with one material: the start and the count are in index entries (three per triangle), as BufferGeometry.addGroup wants. */
 export interface FaceGroup {
@@ -150,14 +151,18 @@ export class LookEnvironment {
 
 /**
  * Gives a body material the values of a look (null: the theme's colour, the theme's roughness, not metallic). Only values change; the environment is
- * switched on for a metallic look (and off again for a look that is not), which is the one change that makes the shader of that material again.
+ * switched on for a metallic or coated look (and off again for a look that is neither). That, and a kind of picture or a coat that comes or goes, makes the
+ * shader of that material again.
  */
-export function paintMaterial(material: BodyMaterial, look: AppearanceLook | null, defaults: LookDefaults, environment: LookEnvironment, renderer: THREE.WebGPURenderer | null): void {
+export function paintMaterial(material: BodyMaterial, look: AppearanceLook | null, defaults: LookDefaults, environment: LookEnvironment, renderer: THREE.WebGPURenderer | null, textures: SurfaceTextures): void {
   const metalness = look?.metalness ?? 0;
   material.color.set(look?.color ?? defaults.color);
   material.metalness = metalness;
   material.roughness = look?.roughness ?? defaults.roughness;
-  const wantEnvironment = metalness > 0 && renderer !== null;
+  const coat = look?.clearcoat ?? 0;
+  material.setSurface(look?.texture ? textures.mapsOf(look.texture) : null, coat, look?.glow ?? null);
+  // A clear coat has to mirror something too.
+  const wantEnvironment = (metalness > 0 || coat > 0) && renderer !== null;
   const texture = wantEnvironment ? environment.texture(renderer) : null;
   if (texture) {
     material.envMapIntensity = environmentStrength(metalness, defaults.environment);

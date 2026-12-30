@@ -184,11 +184,12 @@ export function useTimelinePlay({ model, doc, filter, steps, blocked, t, show, m
     });
   }, [on, model]);
 
-  // Esc cancels the run wherever the focus is, and nothing else reacts to that Esc.
+  // Esc cancels the run wherever the focus is, and nothing else reacts to that Esc; a dialog on top keeps its own Esc.
   useEffect(() => {
     if (!on) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
+      if (document.getElementById("root")?.hasAttribute("inert")) return;
       event.preventDefault();
       event.stopPropagation();
       finish("cancel");

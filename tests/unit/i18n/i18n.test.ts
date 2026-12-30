@@ -63,6 +63,10 @@ describe("catalogue parity (the type system already rejects a missing key; this 
     const allowed = new Set([
       // Only the sign and the number ("×4").
       "steps.occurrence.times",
+      // The name of a value and its unit ("{name} in {unit}"): the word "in" is the same in both.
+      "steps.appearance.pattern.field",
+      // A number and its unit ("{size} MB").
+      "steps.appearance.net.size",
       // A place and the assemblies around it ("{place} in {around}"): the word "in" is the same in both.
       "steps.occurrence.placeIn",
       // The word "Animation" is the same in both.
@@ -83,6 +87,14 @@ describe("catalogue parity (the type system already rejects a missing key; this 
       "steps.bom.colMaterial",
       // The field "Material" of the material dialog reads the same in both.
       "steps.material.field.material",
+      // The fields "Material" and "Format" of the title block of a drawing read the same in both.
+      "main.drawing.sheet.title.material",
+      "main.drawing.sheet.title.format",
+      // The column "Name" of the revision table reads the same in both.
+      "main.drawing.sheet.stamp.name",
+      // The same two words where those fields are named for editing on the sheet.
+      "main.drawingEdit.field.material",
+      "main.drawingEdit.field.name",
       "main.timeline.constraints.horizontal",
       "main.timeline.constraints.parallel",
       "welcome.openProjectHint",
@@ -251,6 +263,25 @@ describe("catalogue parity (the type system already rejects a missing key; this 
       "main.render.mood.studio",
       "main.render.warmthWords.middle",
       "main.render.warmthWords.high",
+      // Films: "Video", "Animation" and "Film" are the same words in both languages, and the facts of a finished film are a time and a size.
+      "main.film.kind.animation",
+      "main.film.animation",
+      "main.film.bar.label",
+      "main.film.bar.facts",
+      // The light of a glowing part: "warm" and "Orange" are the same words, and the other three are only a number and its unit.
+      "steps.appearance.glow.warm",
+      "steps.appearance.glow.kelvin",
+      "steps.appearance.glow.degrees",
+      "steps.appearance.glow.percent",
+      "steps.appearance.glow.name.orange",
+      // Drawings: a paper size is numbers and a unit, and a warning is the views and the reason.
+      "main.drawing.sheet.list.material",
+      "main.drawingWorkspace.paper.size",
+      "main.drawingWorkspace.notices.viewDoubtful",
+      // The number of decimals of a dimension: "Auto" is the same word in both languages.
+      "main.drawingTolerance.more.auto",
+      // The name of this sign of a geometrical tolerance is the same word.
+      "main.drawingSymbols.sign.position",
     ]);
     const unexpected = same.map(([key]) => key).filter((key) => !allowed.has(key));
     expect(unexpected).toEqual([]);

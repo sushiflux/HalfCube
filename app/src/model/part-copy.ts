@@ -6,20 +6,23 @@
 // The copy of a linked part (document/links.ts), and of anything a linked part lies in, is an ordinary part: no link is copied, and the parameters, materials and
 // appearances that belong to the linked part are copied with it instead of being shared, so the copy can be changed and stays when the part changes with its file.
 import { withCurrentFormat } from "../document/create.ts";
-import { nextComponentColor, parentOf, settleBodyPlaces } from "../document/components.ts";
+import { componentOfBody, nextComponentColor, parentOf, settleBodyPlaces } from "../document/components.ts";
+import { drawingsOverToCopy, passesThrough } from "../document/drawing-places.ts";
+import { drawingsOf, withDrawingList } from "../document/drawings.ts";
 import { settleExpressions, refusalMessage } from "../document/expression-bindings.ts";
 import { nameKey } from "../document/expressions.ts";
 import { idNumber, markedId, markOf } from "../document/id-number.ts";
 import { appearancesOf, materialsOf } from "../document/materials.ts";
 import { holderOfRef, jointsOf, withoutLostLinks } from "../document/joints.ts";
 import { formulaWords } from "../document/link-lock.ts";
+import { freeLightName, lampsOf, lightGroupsOf, placeOfLamp, targetOfLamp, withJoined, withLampList } from "../document/lights.ts";
 import { linkedParts } from "../document/links.ts";
 import { hasOwnSpace, occurrencesOf } from "../document/occurrences.ts";
 import { nextParameterOf } from "../document/parameter-names.ts";
 import { MAX_PARAMETER_NAME_LENGTH } from "../document/parameters.ts";
 import { renumberDocument } from "../document/renumber.ts";
 import { groupsOf, groupSpan, settleStepGroups } from "../document/step-groups.ts";
-import { isDimension, type Appearance, type Component, type Feature, type HalfCubeDocument, type JointSide, type Parameter, type PhysicalMaterial } from "../document/types.ts";
+import { isDimension, type Appearance, type Component, type Feature, type HalfCubeDocument, type JointSide, type Lamp, type LightGroupMember, type Parameter, type PhysicalMaterial } from "../document/types.ts";
 import { documentProblems } from "../document/validate.ts";
 import { FreeNames, hasMark } from "../files/insert-project.ts";
 import { insertionIndex } from "./doc-edit.ts";
@@ -50,10 +53,12 @@ export interface PartCopyOptions {
   newId: () => string;
   /** The counter of the automatic names, which may be ahead of the document. */
   nextParameter: number;
+  /** The occurrence that will show the copy instead of the original: the lamps that belong to something around it and stand on it go over to the copy, and so does what drawings name behind it. */
+  through?: string;
 }
 
 /** The document with the copy in it, not placed anywhere yet and so not checked yet (settledCopy does that once it is). */
-export function withPartCopy(doc: HalfCubeDocument, component: string, { name, newId, nextParameter }: PartCopyOptions): PartCopy {
+export function withPartCopy(doc: HalfCubeDocument, component: string, { name, newId, nextParameter, through }: PartCopyOptions): PartCopy {
   const inside = contentOf(doc, component);
   let mark = "";
   do mark = markOf(idNumber(newId())!);
@@ -78,6 +83,11 @@ export function withPartCopy(doc: HalfCubeDocument, component: string, { name, n
   };
   // A link to a joint that is not copied goes: the copy moves on its own.
   const joints = withoutLostLinks(jointsOf(doc).filter((j) => inside.has(j.in) && onCopy(j.a) && onCopy(j.b)));
+  const lamps = lampsOf(doc).filter((l) => inside.has(l.in));
+  const passing = through === undefined ? [] : lampsOf(doc).filter((l) => placeOfLamp(l).path.includes(through) || targetOfLamp(l)?.path.includes(through));
+  const copiedLight = (m: LightGroupMember): boolean => (m.kind === "lamp" ? lamps.some((l) => l.id === m.lamp) : inside.has(m.kind === "component" ? m.component : (componentOfBody(doc, m.body)?.id ?? "")));
+  const drawn = through === undefined ? [] : drawingsOf(doc).filter((d) => passesThrough(d, through));
+  const lightGroups = lightGroupsOf(doc).map((g) => ({ ...g, members: g.members.filter(copiedLight) })).filter((g) => g.members.length > 0);
   const linked = linkedOwn(doc, steps, inside);
   const parameterNames = new FreeNames("_", MAX_PARAMETER_NAME_LENGTH, doc.parameters.map((p) => p.name));
   const part = renumberDocument(
@@ -94,6 +104,9 @@ export function withPartCopy(doc: HalfCubeDocument, component: string, { name, n
       ...(groups.length > 0 ? { stepGroups: groups } : {}),
       ...(placed.length > 0 ? { occurrences: placed } : {}),
       ...(joints.length > 0 ? { joints } : {}),
+      ...(lamps.length + passing.length > 0 ? { lamps: [...lamps, ...passing.filter((l) => !inside.has(l.in))] } : {}),
+      ...(lightGroups.length > 0 ? { lightGroups } : {}),
+      ...(drawn.length > 0 ? { drawings: drawn } : {}),
     },
     {
       mark,
@@ -117,10 +130,23 @@ export function withPartCopy(doc: HalfCubeDocument, component: string, { name, n
   const top = markedId(component, mark);
   const list = [...occurrencesOf(doc), ...occurrencesOf(part)];
   const jointList = [...jointsOf(doc), ...jointsOf(part)];
+  const copies = new Map(lampsOf(part).map((l) => [l.id, l]));
+  // A copy joins the group its original is in.
+  const joining = new Map((part.lightGroups ?? []).map((g, i) => [lightGroups[i]!.id, g.members]));
+  const lampList = lampsOf(doc).map((l) => (passing.includes(l) && !inside.has(l.in) ? overToCopy(l, copies.get(markedId(l.id, mark))!, through!) : l));
+  for (const l of lamps) {
+    const copy = copies.get(markedId(l.id, mark))!;
+    lampList.push({ ...copy, name: freeLightName(lampList, l.name) });
+  }
+  const twins = new Map(drawn.map((d, i) => [d, part.drawings![i]!]));
+  const drawings = drawingsOf(doc).map((d) => {
+    const twin = twins.get(d);
+    return twin ? drawingsOverToCopy(d, twin, through!) : d;
+  });
   return {
     component: top,
-    doc: {
-      ...doc,
+    doc: withJoined(withLampList({
+      ...withDrawingList(doc, drawings),
       ...(renumbered.size > 0 ? { nextParameter: first + renumbered.size } : {}),
       components: [...doc.components, ...part.components.map((c) => (c.id === top ? { ...c, name, color: nextComponentColor(doc) } : c))],
       timeline,
@@ -130,8 +156,22 @@ export function withPartCopy(doc: HalfCubeDocument, component: string, { name, n
       ...(stepGroups.length > 0 ? { stepGroups: [...stepGroups] } : {}),
       ...(list.length > 0 ? { occurrences: list } : {}),
       ...(jointList.length > 0 ? { joints: jointList } : {}),
-    },
+    }, lampList), joining, () => `z${idNumber(newId())!}`),
   };
+}
+
+
+/** The lamp with what lies behind the occurrence `through` taken from its renumbered twin: that is the copy from now on. */
+function overToCopy(lamp: Lamp, twin: Lamp, through: string): Lamp {
+  const over = <T extends { path: string[] }>(x: T, to: T): T => {
+    const at = x.path.indexOf(through);
+    return at < 0 ? x : { ...to, path: [...x.path.slice(0, at + 1), ...to.path.slice(at + 1)] };
+  };
+  if (lamp.kind === "strip") return twin.kind === "strip" ? { ...lamp, edge: over(lamp.edge, twin.edge) } : lamp;
+  if (twin.kind !== lamp.kind) return lamp;
+  const seated = { ...lamp, seat: over(lamp.seat, twin.seat) };
+  const aim = targetOfLamp(twin);
+  return seated.kind !== "bulb" && seated.target && aim ? { ...seated, target: over(seated.target, aim) } : seated;
 }
 
 interface LinkedOwn {

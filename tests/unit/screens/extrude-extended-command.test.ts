@@ -199,7 +199,12 @@ describe("several areas", () => {
   it("says so when the most areas one extrusion takes are chosen, and one can still be taken out", () => {
     const { command, editor } = started();
     editor.view = { ...editor.view, profiles: [...Array.from({ length: MAX_EXTRUDE_REGIONS }, (_, i) => area(`r${i + 1}`)), area("one more")] };
-    for (let i = 2; i <= MAX_EXTRUDE_REGIONS; i++) expect(command.toggleRegion(ref(`r${i}`))).toBe("added");
+    // All but the last free place are filled through the editor in one go: thousands of single toggles take seconds (each one
+    // looks through all areas), and only the two toggles around the limit say anything about it.
+    editor.set({ regions: Array.from({ length: MAX_EXTRUDE_REGIONS - 2 }, (_, i) => `r${i + 2}`) });
+    expect(command.getState().regions).toHaveLength(MAX_EXTRUDE_REGIONS - 2);
+    // The primary area plus the further ones reach the limit exactly with this one; the next is refused.
+    expect(command.toggleRegion(ref(`r${MAX_EXTRUDE_REGIONS}`))).toBe("added");
     expect(command.toggleRegion(ref("one more"))).toBe("tooMany");
     expect(command.getState().regions).toHaveLength(MAX_EXTRUDE_REGIONS - 1);
     expect(command.toggleRegion(ref("r2"))).toBe("removed");

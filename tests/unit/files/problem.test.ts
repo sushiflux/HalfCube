@@ -1,7 +1,7 @@
 // The words of every file failure: a specific headline with the file name and the code, sentences that say what it means, the
 // cause under the details, complete in German and English (the type system already guarantees the same keys in both).
 import { describe, expect, it } from "vitest";
-import { catalogues, formatMessage, lookup, makeState } from "../../../app/src/i18n/core.ts";
+import { catalogues, formatMessage, loadCatalogue, lookup, makeState } from "../../../app/src/i18n/core.ts";
 import type { Language } from "../../../app/src/i18n/types.ts";
 import { buildErrorText } from "../../../app/src/ui/errorText.ts";
 import { limitValue, problemFromBridge, problemFromImport, problemFromInsert, problemFromPack, problemFromUnpack, problemText, type FileProblem } from "../../../app/src/files/problem.ts";
@@ -249,12 +249,18 @@ describe("times and sizes in the dialogs", () => {
 });
 
 describe("a project that is not inserted", () => {
-  it("says which limit of the document is in the way, with both numbers", () => {
+  // Reading the texts of the other languages for the first time takes a while.
+  it("says which limit of the document is in the way, with both numbers", { timeout: 60_000 }, async () => {
     const depth = text("de", problemFromInsert({ reason: "depth", actual: 33, allowed: 32 }, "Regal.hcube"));
     expect(depth).toMatchObject({ headline: "Regal.hcube wurde nicht eingefügt", code: "HC-FILE-019" });
     expect(depth.text).toContain("33 Ebenen tief, erlaubt sind 32");
     expect(text("de", problemFromInsert({ reason: "materials", actual: 4100, allowed: 4096 }, "a")).text).toContain("Materialien");
     expect(text("en", problemFromInsert({ reason: "appearances", actual: 4100, allowed: 4096 }, "a")).text).toContain("appearances");
+    for (const [language, lamps, groups] of [["de", "Leuchten", "Lichtgruppen"], ["en", "lamps", "light groups"], ["es", "luces", "grupos de luces"], ["fr", "lumières", "groupes de lumières"], ["it", "luci", "gruppi di luci"], ["ru", "Светильников", "Групп света"]] as const) {
+      await loadCatalogue(language);
+      const said = [text(language, problemFromInsert({ reason: "lamps", actual: 201, allowed: 200 }, "a")).text, text(language, problemFromInsert({ reason: "lightGroups", actual: 101, allowed: 100 }, "a")).text];
+      expect([[lamps, "201", "200"].every((w) => said[0]!.includes(w)), [groups, "101", "100"].every((w) => said[1]!.includes(w)), language]).toEqual([true, true, language]);
+    }
     const size = text("de", problemFromInsert({ reason: "limit", limit: { what: "historyBytes", actual: 14_000_000, allowed: 12_582_912 } }, "a")).text;
     expect(size).toContain("eine Grenze überschreiten");
     expect(size).not.toContain("{");

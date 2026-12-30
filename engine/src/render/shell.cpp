@@ -204,12 +204,12 @@ void Shell::work(Work item) {
             if (ready.devices.size() > static_cast<std::size_t>(kMaxRenderDevices)) ready.devices.resize(static_cast<std::size_t>(kMaxRenderDevices));
             send(ready);
         } else if (const auto* m = std::get_if<SceneMessage>(&item.message)) {
-            scene_ = 0;
+            scene_ = nullptr;
             auto read = std::make_shared<Scene>(readScene(*m, item.payload));
             // The scene has its own copy; the message's bytes need not stay while the renderer builds its own.
             item.payload = {};
-            renderer_.setScene(std::move(read));
-            scene_ = m->scene;
+            renderer_.setScene(read);
+            scene_ = std::move(read);
             send(SceneReadyMessage{m->scene});
         } else if (const auto* r = std::get_if<RenderMessage>(&item.message)) {
             render(*r);
@@ -227,11 +227,15 @@ void Shell::work(Work item) {
 }
 
 void Shell::render(const RenderMessage& job) {
-    if (scene_ == 0 || job.scene != scene_) throw ProtocolError("render.scene", "is not the scene that is there");
+    if (!scene_ || job.scene != scene_->id) throw ProtocolError("render.scene", "is not the scene that is there");
+    if (job.instances) checkInstances(*job.instances, scene_->meshes.size(), "render");
+    if (job.camera) checkCamera(*job.camera, "render");
+    if (job.lamps) checkOwnLamps(*job.lamps, "render");
+    const View view{job.instances ? *job.instances : scene_->instances, job.camera ? *job.camera : scene_->camera, job.lamps ? *job.lamps : scene_->lamps};
     const auto begin = Clock::now();
     JobProgress progress(*this, job);
     if (!cancel_) {
-        Finished done = renderer_.render(job, progress);
+        Finished done = renderer_.render(job, view, progress);
         if (!cancel_) {
             if (!whole(done.picture, job.size)) throw RenderFailure("internal", "The picture does not have the size that was asked for.");
             ResultMessage out;

@@ -112,6 +112,7 @@ TEST_CASE("sandbox names: container names from the product name, one for the ins
 #include <ws2tcpip.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cstdio>
 #include <filesystem>
 #include <random>
@@ -609,6 +610,122 @@ TEST_CASE("sandbox (Windows): a level whose probe start dies while loading is sk
     CHECK(count(run.err, "halfcube-engine-sandbox: level ") == 1);
     CHECK(has(run.err, "halfcube-engine-sandbox: level low-integrity pid "));
     CHECK(has(run.out, "fake-engine appcontainer=no lpac=no bytes=5"));
+}
+
+namespace {
+
+/** One start of the probe program with every handle on NUL, waited for: the level it ran at, or why it did not start. */
+std::string startOnNul(const LaunchOptions& options, bool afterProbe, std::string* notes = nullptr) {
+    const HANDLE nul = CreateFileW(L"NUL", GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
+    Launched l = launch(testFolder() + L"\\halfcube-sandbox-probe-tests.exe", options, {nul, nul, nul}, Level::Lpac, afterProbe);
+    CloseHandle(nul);
+    if (notes)
+        for (const std::string& note : l.notes) *notes += note + "\n";
+    if (!l.ok) return l.error;
+    const bool ended = WaitForSingleObject(l.process, 10000) == WAIT_OBJECT_0;
+    DWORD code = 1;
+    GetExitCodeProcess(l.process, &code);
+    CloseHandle(l.process);
+    CloseHandle(l.job);
+    return ended && code == 0 ? std::string(levelName(l.level)) : "ended with " + std::to_string(code);
+}
+
+/** Another program that has a file open without sharing it (a virus scanner, a copy still being written), until close(). */
+struct HeldFile {
+    HANDLE h;
+    explicit HeldFile(const std::filesystem::path& file)
+        : h(CreateFileW(file.wstring().c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr)) {
+        REQUIRE(h != INVALID_HANDLE_VALUE);
+    }
+    ~HeldFile() { close(); }
+    void close() {
+        if (h != INVALID_HANDLE_VALUE) CloseHandle(h);
+        h = INVALID_HANDLE_VALUE;
+    }
+};
+
+} // namespace
+
+// The tests below use a profile of their own, so they never take away the one other test runs on this computer are using.
+
+TEST_CASE("sandbox (Windows): a profile that is deleted between the probe and the real start is created again, the level stays") {
+    LaunchOptions options;
+    options.container = "HalfCube.Engine.UnitTest.Gone";
+    for (const bool afterProbe : {true, false}) {
+        CAPTURE(afterProbe);
+        REQUIRE(ensureProfile(options.container).empty());
+        CHECK(startOnNul(options, afterProbe) == "lpac");
+        REQUIRE(deleteProfile(options.container).empty());
+        std::string notes;
+        CHECK(startOnNul(options, afterProbe, &notes) == "lpac");
+        // The real start says what it met: the call, the error and that it worked in the end.
+        if (afterProbe) CHECK(has(notes, "lpac started after 1 more try, before that CreateProcess failed: 2 ERROR_FILE_NOT_FOUND"));
+    }
+    CHECK(deleteProfile(options.container).empty());
+}
+
+TEST_CASE("sandbox (Windows): many starts at once while the profile comes and goes all run at the strongest level") {
+    LaunchOptions options;
+    options.container = "HalfCube.Engine.UnitTest.Busy";
+    std::vector<std::string> results[4];
+    std::atomic<bool> done{false};
+    std::thread deleter([&] {
+        while (!done) {
+            deleteProfile(options.container);
+            Sleep(40);
+        }
+    });
+    std::vector<std::thread> starters;
+    for (std::vector<std::string>& mine : results)
+        starters.emplace_back([&mine, &options] {
+            for (int i = 0; i < 25; ++i) mine.push_back(startOnNul(options, i % 2 == 0));
+        });
+    for (std::thread& t : starters) t.join();
+    done = true;
+    deleter.join();
+    for (const std::vector<std::string>& mine : results) {
+        CHECK(mine.size() == 25);
+        for (const std::string& result : mine) CHECK(result == "lpac");
+    }
+    CHECK(deleteProfile(options.container).empty());
+}
+
+TEST_CASE("sandbox (Windows): a program file that another process holds is waited for, and never answered with a weaker level") {
+    FakeInstall fake;
+    const std::filesystem::path engine = fake.dir / L"halfcube-engine.exe";
+    CHECK(runLauncher(fake.launcher, L"").code == 0);
+    {
+        HeldFile held(engine);
+        std::thread release([&] {
+            Sleep(250);
+            held.close();
+        });
+        const LauncherRun run = runLauncher(fake.launcher, L"");
+        release.join();
+        CAPTURE(run.err);
+        CHECK(run.code == 0);
+        CHECK(has(run.err, "halfcube-engine-sandbox: level lpac pid "));
+        CHECK(has(run.err, "before that CreateProcess failed: 32 ERROR_SHARING_VIOLATION"));
+    }
+    std::string failed;
+    {
+        HeldFile held(engine);
+        const LauncherRun run = runLauncher(fake.launcher, L"");
+        CHECK(run.code == static_cast<DWORD>(kExitStartFailed));
+        CHECK(has(run.err, "the program could not be started (halfcube-engine.exe) at level lpac: CreateProcess failed: 32 ERROR_SHARING_VIOLATION"));
+        failed = run.err;
+    }
+    std::filesystem::remove(engine);
+    const LauncherRun missing = runLauncher(fake.launcher, L"");
+    CHECK(missing.code == static_cast<DWORD>(kExitStartFailed));
+    CHECK(has(missing.err, "the program could not be started (halfcube-engine.exe) at level lpac: the program file is missing"));
+    failed += missing.err;
+    CAPTURE(failed);
+    // No other level was tried, and the lines, which go into problem reports, name no folder.
+    for (const char* never : {"appcontainer", "low-integrity", "job-only", "halfcube-sandbox-test-", ":\\"}) {
+        CAPTURE(never);
+        CHECK_FALSE(has(failed, never));
+    }
 }
 
 TEST_CASE("sandbox (Windows): the real engine reads an IGES file at every level (the reader opens the engine's own pipe)") {

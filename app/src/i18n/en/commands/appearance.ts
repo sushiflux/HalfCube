@@ -4,9 +4,12 @@ import type { CommandTexts } from "../../types.ts";
 const texts: CommandTexts<"appearance"> = {
   body: {
     setAppearance: "Set the appearance of bodies or faces",
+    setSurface: "Set a surface with a pattern",
+    setGlow: "Let a part glow",
   },
   appearance: {
     open: "Open the appearance dialog",
+    delete: "Remove an appearance from the project",
   },
 };
 

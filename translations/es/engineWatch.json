@@ -31,6 +31,10 @@
       "whatSketch": "al resolver el boceto «{sketch}»",
       "whatSketchUnnamed": "al resolver el boceto"
     },
+    "unreadable": {
+      "headline": "Modelo no mostrado: el motor no pudo leer el documento",
+      "text": "No se calculó y la vista 3D sigue mostrando el estado anterior. Sin cambios: tu documento con todos los pasos; no se guardó nada. Qué hacer: deshaz el último cambio (Ctrl+Z) e informa del error."
+    },
     "tooLarge": {
       "headline": "Modelo no mostrado: es demasiado grande",
       "answerText": "El motor ha calculado el modelo, pero la lista de sus caras, aristas y vértices es demasiado grande para mostrarla, con {actual}; el máximo permitido es {allowed}. Por eso la vista 3D sigue mostrando el estado anterior. Sin cambios: tu documento con todos los pasos; no se guardó nada. Qué hacer: deshaz el último cambio (Ctrl+Z) o reduce el número de caras, por ejemplo con menos copias en un patrón o menos cuerpos.",

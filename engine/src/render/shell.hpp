@@ -63,7 +63,7 @@ private:
     bool stopped_ = false;
     std::atomic<std::int64_t> job_{0};  // the picture that waits or runs; 0: none
     std::atomic<bool> cancel_{false};
-    std::int64_t scene_ = 0;
+    std::shared_ptr<const Scene> scene_;
 };
 
 // main() of a picture program: frames on stdin and stdout, everything else on stderr. Takes no arguments.

@@ -41,7 +41,7 @@
         },
         "e009": {
           "headline": "L’appareil chargé du rendu a signalé une erreur",
-          "text": "Il n’a pas terminé l’image. Votre projet est inchangé. Réessayez ; si cela n’aide pas, signalez l’erreur."
+          "text": "Il n’a pas terminé l’image. Votre projet est inchangé. Réessayez ; si cela n’aide pas, signalez l’erreur."
         },
         "e010": {
           "headline": "L’image n’a pas pu être rendue",
@@ -49,11 +49,16 @@
         },
         "e011": {
           "headline": "Il n’y a plus de place pour d’autres images dans le projet",
-          "text": "Les images atteindraient {actual}, la limite est de {allowed}. Supprimez les images dont vous n’avez plus besoin."
+          "text": "Les images atteindraient {actual}, la limite est de {allowed}. Supprimez les images dont vous n’avez plus besoin.",
+          "textFiles": "Tous les fichiers du projet réunis atteindraient {actual}, {allowed} sont autorisés. Supprimez des images rendues, des pièces importées, des maillages ou des surfaces dont vous n’avez plus besoin, ou choisissez une taille de rendu plus petite."
         },
         "e012": {
           "headline": "Le rendu n’existe que dans le programme",
           "text": "La démo dans le navigateur ne propose pas de rendu. Téléchargez {product} pour rendre des images."
+        },
+        "e013": {
+          "headline": "Votre propre lumière manque",
+          "text": "L’image à 360° de ce projet est absente ou illisible. Votre modèle est inchangé. Chargez-la à nouveau ou choisissez une des ambiances, puis relancez le rendu."
         }
       }
     }

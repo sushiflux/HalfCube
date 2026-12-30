@@ -31,7 +31,8 @@ export interface MenuAt {
 
 /** What a row can do; the tree keeps one object and its functions read the newest state when they are called. */
 export interface RowActions {
-  activate: (row: TreeRow) => void;
+  /** `add`: with Ctrl or Shift. */
+  activate: (row: TreeRow, add: boolean) => void;
   select: (row: TreeRow) => void;
   open: (row: TreeRow) => void;
   toggle: (row: TreeRow) => void;
@@ -231,7 +232,7 @@ export const DocumentRow = memo(function DocumentRow(props: DocumentRowProps) {
       data-isolated={isolated ? "true" : undefined}
       data-band={assembly ? String(inBand) : undefined}
       data-drop={drop ? "true" : undefined}
-      onClick={() => actions.activate(row)}
+      onClick={(e) => actions.activate(row, e.ctrlKey || e.metaKey || e.shiftKey)}
       onDoubleClick={() => actions.open(row)}
       onKeyDown={(e) => actions.keyDown(e, row)}
       onPointerDown={(e) => actions.pointerDown(e, row)}

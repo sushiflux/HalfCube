@@ -12,6 +12,7 @@
 #include "features/kind_stub.hpp"
 #include "features/mirror_ops.hpp"
 #include "features/replicate.hpp"
+#include "features/thread_copies.hpp"
 
 #include <algorithm>
 #include <memory>
@@ -25,6 +26,7 @@ namespace {
 // What key() resolved and build() reuses: the plane as the steps before left it.
 struct MirrorResolved final : Resolved {
     ResolvedGeom plane;
+    thread::ThreadsBefore threads;
 };
 
 StepOutcome failed(protocol::Problem problem, std::optional<protocol::StepCheck> check = std::nullopt) {
@@ -79,9 +81,11 @@ public:
         const auto& f = as<protocol::MirrorFeature>(feature);
         auto resolved = std::make_unique<MirrorResolved>();
         resolved->plane = mirrorPlane(f, ctx);
+        resolved->threads = threadsOf(f, ctx);
         StepKey k;
         k.text = "mirror\n" + replicaSourcesKey(f.source, f.objects, ctx) + "\nplane " + resolved->plane.key + "\n" + f.id + "\n" + bodyOperationKey(bodyOperationOf(f), ctx);
         if (f.operation == "newBody") k.text += "\nbodies " + joined(createdBodies(bodyOperationOf(f), ctx, f.id));
+        k.reportOnly = resolved->threads.key();
         k.resolved = std::move(resolved);
         return k;
     }
@@ -114,10 +118,15 @@ public:
             p.values = join.values;
             return p;
         };
-        return applyReplicas(std::move(replicas), sources.sources.size(), places, op, ctx, {f.id, what, "the mirror images"}, detached);
+        StepOutcome out = applyReplicas(std::move(replicas), sources.sources.size(), places, op, ctx, {f.id, what, "the mirror images"}, detached);
+        thread::reportCopies(out, given ? given->threads : threadsOf(f, ctx), {places.front().word}, ctx);
+        return out;
     }
 
 private:
+    static thread::ThreadsBefore threadsOf(const protocol::MirrorFeature& f, const StepContext& ctx) {
+        return thread::threadsBefore(f.source, f.objects, thread::targetsOf(f), ctx);
+    }
     // The mirror plane is a GeomRef (any plane, no up direction), so it goes through resolveGeom, not resolvePlane (geom_ref.hpp),
     // which places a step on a PlaneRef with a sketch frame.
     static ResolvedGeom mirrorPlane(const protocol::MirrorFeature& f, const StepContext& ctx) {

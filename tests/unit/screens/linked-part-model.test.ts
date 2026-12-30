@@ -46,6 +46,17 @@ describe("the list of a newer state", () => {
     expect(keys(report(), false)).toEqual(["changed"]);
   });
 
+  it("names the lamps that lose their place or their target, one by name and several by count", () => {
+    const lamp = (kind: "lampSeat" | "lampTarget", id: string, name: string): TakeOverLoss => ({ kind, lamp: id, name });
+    const rows = reportRows(t, report({ losses: [lamp("lampSeat", "z1", "Unten"), lamp("lampTarget", "z2", "Oben"), lamp("lampTarget", "z3", "Seite")] }), { joints: true });
+    expect(rows.slice(1).map((r) => [r.key, r.title, r.sub])).toEqual([
+      ["lampSeat", "Leuchte „Unten“ verliert ihre Stelle", undefined],
+      ["lampTarget", "2 Leuchten verlieren ihr Ziel", "Oben, Seite"],
+      // Lamps are no connections: all of those still hold.
+      ["holds", "Alle Verbindungen halten", undefined],
+    ]);
+  });
+
   it.each(["jointReference", "jointDeleted", "jointLink"] as const)("names a connection that loses something (%s) and does not say that all hold", (kind) => {
     const loss = { kind, joint: "j1", name: "Halter", ...(kind === "jointReference" ? { side: "a" } : {}) } as TakeOverLoss;
     const rows = reportRows(t, report({ losses: [loss] }), { joints: true });

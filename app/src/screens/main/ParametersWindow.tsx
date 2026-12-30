@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type 
 import { useI18n } from "../../i18n/runtime.ts";
 import { chordOf } from "../../keys/chord.ts";
 import { FIXED_CHORD } from "../../keys/keymap-schema.ts";
+import { UNAPPLIED } from "../../ui/typing-target.ts";
 import { preferences } from "../../prefs/preferences.ts";
 import { PARAMETERS_WINDOW_KEY } from "../../prefs/setting-keys.ts";
 import { CornerTabFrame, CornerTabHeader } from "../../ui/CornerTabFrame.tsx";
@@ -30,8 +31,6 @@ export interface ParametersWindowProps {
 
 /** Pixels one press of an arrow key moves the window; with Shift ten times as far. */
 const KEY_STEP = 10;
-/** A field with a typed text that is not applied keeps Ctrl+Z for its own text. */
-export const UNAPPLIED = "data-unapplied";
 
 export function ParametersWindow({ title, aside, viewport, fit, onClose, onUndo, onRedo, children }: ParametersWindowProps) {
   const { t } = useI18n();

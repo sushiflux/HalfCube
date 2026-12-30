@@ -13,7 +13,7 @@
         "measure": "Relève des valeurs sur votre pièce : longueur, aire, volume, distance et angle. Le modèle ne change pas.",
         "analysis": "Vérifie votre pièce avec une analyse, par exemple les zébrures ou la courbure. Un menu montre celles qui existent.",
         "newComponent": "Crée un nouveau composant, une pièce avec ses propres esquisses et corps. C’est ainsi que vous organisez un appareil composé de plusieurs pièces.",
-        "joint": "Assemble deux pièces en un point de chacune et définit comment elles peuvent bouger : fixe, en tournant comme une porte ou en glissant comme un tiroir.",
+        "joint": "Assemble deux pièces en un point de chacune et définit comment elles peuvent bouger : fixe, en tournant comme une porte ou en glissant comme un tiroir.",
         "pattern": "Copie des corps ou le travail d’une étape plusieurs fois : en rangées, autour d’un axe ou le long d’une courbe.",
         "mirror": "Reflète des corps ou le travail d’une étape par rapport à un plan. Vous dessinez ainsi une moitié et obtenez l’autre.",
         "sweep": "Fait glisser des zones fermées d’une esquisse le long d’un chemin, par exemple un profil le long d’une main courante. Le chemin se compose de courbes d’esquisse, d’arêtes ou d’une courbe 3D.",
@@ -80,7 +80,7 @@
         "animFade": "Fait disparaître ou réapparaître les pièces choisies.",
         "video": "Transforme l’animation en un fichier vidéo MP4. Vous choisissez la taille, les images par seconde et si toutes les animations se suivent.",
         "renderView": "Prend une vue enregistrée pour l’image. Enregistrez d’abord une vue dans le navigateur.",
-        "renderFormat": "La forme de l’image : large, classique, carrée ou haute. Le cadre dans la vue la montre aussitôt.",
+        "renderFormat": "La forme de l’image : large, classique, carrée ou haute. Le cadre dans la vue la montre aussitôt.",
         "renderLens": "L’angle de vue, large ou éloigné, et le flou de l’arrière-plan. Le flou n’est visible que sur l’image.",
         "renderAppearance": "Change la couleur et la surface des corps choisis. Cliquez d’abord sur un corps."
       },

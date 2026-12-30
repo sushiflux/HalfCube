@@ -10,7 +10,7 @@ namespace HalfCube.Setup;
 /// fits its fixed box, every control lies inside its parent and the frame (primary button, content area, close button) never moves
 /// between states.
 /// </summary>
-internal static class SetupLayoutCheck
+internal static partial class SetupLayoutCheck
 {
     public static int Run(SetupState template, string folder)
     {
@@ -25,6 +25,9 @@ internal static class SetupLayoutCheck
         failures += CheckSettingsCleanup(report);
         failures += CheckSessionCleanup(report);
         failures += CheckLinkedFilesCleanup(report);
+        failures += CheckFilmsCleanup(report);
+        failures += CheckFilmsOwnership(report);
+        failures += CheckFilmsInWindow(template, report);
         failures += CheckFolderGoneWait(report);
         failures += CheckRemoveSettingsBox(template, report);
         failures += CheckLicenceText(template, folder, report);
@@ -733,8 +736,8 @@ internal static class SetupLayoutCheck
                 report.AppendLine($"FAIL {tag}-{name}: the copy status moved or resized a control");
             }
             // Ticking "Also remove settings" (the cards change their words) must not move or resize anything on the confirm page
-            if (name == "confirm") confirmPage = Descendants(window).Select(c => (c.Name, c.Bounds)).ToList();
-            else if (name == "confirm-ticked" && confirmPage is not null && !Descendants(window).Select(c => (c.Name, c.Bounds)).SequenceEqual(confirmPage))
+            if (name is "confirm" or "confirm-films") confirmPage = Descendants(window).Select(c => (c.Name, c.Bounds)).ToList();
+            else if (name is "confirm-ticked" or "confirm-films-ticked" && confirmPage is not null && !Descendants(window).Select(c => (c.Name, c.Bounds)).SequenceEqual(confirmPage))
             {
                 failures++;
                 report.AppendLine($"FAIL {tag}-{name}: the box \"Also remove settings\" moved or resized a control");

@@ -49,7 +49,7 @@ function square(id: number, side: number, over: { light?: Partial<RenderLight>; 
     type: "scene", scene: id,
     meshes: [{ vertexCount: 4, triangleCount: 2, positions: { offset: 0, byteLength: 48 }, normals: { offset: 48, byteLength: 48 }, indices: { offset: 96, byteLength: 24 }, look: 0 }],
     instances: [{ mesh: 0, matrix: [1, 0, 0, x, 0, 1, 0, y, 0, 0, 1, 0] }],
-    looks: [{ ...MATTE, ...over.look }],
+    looks: [{ ...MATTE, ...over.look }], textures: [],
     light: { zenith: NO_LIGHT, horizon: NO_LIGHT, lamps: [], exposure: 1, ...over.light },
     ground: { ...GROUND, ...over.ground },
     camera: { ...DOWN, ...over.camera },
@@ -210,6 +210,20 @@ describeUnless(skip, "the picture program with Cycles", () => {
     expect(Math.abs(r! - byteOf(wanted))).toBeLessThanOrEqual(6);
     const [behind] = middle(await picture({ light: { lamps: [{ ...lamp, up: { x: 0, y: -1, z: 0 } }] } }));
     expect(behind).toBe(0);
+  }, 60_000);
+
+  it("a body that comes or goes in a film is there by as much as the picture says", async () => {
+    for (const opacity of [0.25, 0.5, 0.75]) {
+      const { message, payload } = square(++scenes, 0.2, { light: { zenith: grey(0.6), horizon: grey(0.6) }, look: { fades: true } });
+      await take({ message: { ...message, instances: message.instances.map((i) => ({ ...i, opacity })) }, payload });
+      const done = next("result", "error");
+      ask({ samples: 1024 });
+      // Over the whole picture: every ray goes through or not, so a single pixel says little.
+      const { pixels } = await done;
+      let sum = 0;
+      for (let i = 3; i < pixels.length; i += 4) sum += pixels[i]!;
+      expect(Math.abs(sum / (SIZE * SIZE) - 255 * opacity), `${opacity}`).toBeLessThan(3);
+    }
   }, 60_000);
 
   it("light goes through a pane onto what lies behind it, and a thick piece of the same glass takes more of it", async () => {

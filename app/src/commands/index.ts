@@ -11,7 +11,9 @@ import { defineClipboardCommands } from "./builtin-clipboard.ts";
 import { defineComponentCommands } from "./builtin-component.ts";
 import { defineConstructionCommands } from "./builtin-construction.ts";
 import { defineDocumentCommands } from "./builtin-document.ts";
+import { defineDrawingCommands } from "./builtin-drawing.ts";
 import { defineExplodeCommands } from "./builtin-explode.ts";
+import { defineFilmCommands } from "./builtin-film.ts";
 import { defineExportCommands } from "./builtin-export.ts";
 import { definePrintCommands } from "./builtin-print.ts";
 import { defineLinkCommands } from "./builtin-link.ts";
@@ -21,8 +23,10 @@ import { defineOccurrenceCommands } from "./builtin-occurrence.ts";
 import { defineOriginCommands } from "./builtin-origin.ts";
 import { defineParameterTableCommands } from "./builtin-parameter-table.ts";
 import { defineParameterCommands } from "./builtin-parameters.ts";
+import { defineLightCommands } from "./builtin-light.ts";
 import { defineSelectionSetCommands } from "./builtin-selection-set.ts";
 import { defineRenderCommands } from "./builtin-render.ts";
+import { defineSurfaceCommands } from "./builtin-surface.ts";
 import { defineTimelineCommands } from "./builtin-timeline.ts";
 import { defineViewCommands } from "./builtin-view.ts";
 import { allSteps } from "../steps/registry.ts";
@@ -55,12 +59,16 @@ export function createCommands(model: HalfCubeModel): CommandRegistry {
   defineJointMotionCommands(registry);
   defineExplodeCommands(registry);
   defineSelectionSetCommands(registry);
+  defineLightCommands(registry);
   defineAnimationCommands(registry);
   defineMaterialCommands(registry);
   defineAppearanceCommands(registry);
+  defineSurfaceCommands(registry);
   defineClipboardCommands(registry);
   defineTimelineCommands(registry);
   defineRenderCommands(registry);
+  defineFilmCommands(registry);
+  defineDrawingCommands(registry);
   return registry;
 }
 

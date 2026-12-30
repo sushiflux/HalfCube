@@ -81,4 +81,4 @@ export const OPEN_SKETCH_TOOLS: ReadonlySet<string> = new Set([
 export const OPEN_FILE_ENTRIES: ReadonlySet<string> = new Set(["new", "open", "saveAs"]);
 
 /** Areas of the settings dialog that have nothing to set here, and the size of the interface (the browser has its own zoom). */
-export const LOCKED_SETTINGS: ReadonlySet<string> = new Set(["print", "updates", "interfaceScale"]);
+export const LOCKED_SETTINGS: ReadonlySet<string> = new Set(["print", "updates", "drawings", "interfaceScale"]);

@@ -11,8 +11,9 @@
 // components no list says it any more, so each of them stores its `place`. Always ask bodiesOfStep for the bodies of a step, never the lists: an
 // order taken from the lists would hand the geometry of one body to another. The store keeps the places complete (settleBodyPlaces).
 //
-// Pure functions without imports from the rest of the document layer, so everything there can use them; run in Node.
+// Pure functions that import nothing of the document layer but surface.ts (which imports nothing of it), so everything there can use them; run in Node.
 import { DOCUMENT_FORMAT_PLAIN, MAX_COMPONENT_DEPTH } from "../engine/generated/protocol.ts";
+import { hasRichSurfaces, plainAppearance } from "./surface.ts";
 import type { Body, Component, Feature, HalfCubeDocument } from "./types.ts";
 
 export { MAX_COMPONENT_DEPTH };
@@ -424,7 +425,7 @@ export function nextComponentColor(doc: Components): number {
  * it, and no occurrences, joints and animations. Components change nothing about the geometry, so the engine is not told about them: naming, nesting, colouring, placing and hiding a
  * component or moving bodies and steps between them gives the engine the same input, and nothing is built again. The same object when the document is so already.
  */
-export function withoutComponents<D extends Components & Pick<HalfCubeDocument, "timeline" | "format">>(doc: D): D {
+export function withoutComponents<D extends Components & Pick<HalfCubeDocument, "timeline" | "format" | "appearances">>(doc: D): D {
   const known = FLAT.get(doc);
   if (known) return known as D;
   const bodies = flatBodies(doc);
@@ -438,15 +439,27 @@ export function withoutComponents<D extends Components & Pick<HalfCubeDocument, 
   return flat;
 }
 
-/** The document without its occurrences, joints, animations, links and the setup of its pictures and with the format version it has then, so placing, joining or animating something for the first time is no other input either. */
-function withoutOccurrences<D extends Components & Pick<HalfCubeDocument, "format" | "joints" | "animations" | "links" | "render">>(doc: D): D {
-  if (doc.occurrences === undefined && doc.joints === undefined && doc.animations === undefined && doc.links === undefined && doc.render === undefined && doc.format <= DOCUMENT_FORMAT_PLAIN) return doc;
+/**
+ * The document without its occurrences, joints, animations, links, the setup of its pictures, its lamps, light groups and drawings, the projection method of these and the pictures, coats and glows of its appearances, and with the format
+ * version it has then, so placing, joining, animating or covering something for the first time is no other input either.
+ */
+function withoutOccurrences<D extends Components & Pick<HalfCubeDocument, "format" | "joints" | "animations" | "links" | "render" | "appearances" | "lamps" | "lightGroups" | "drawings"> & { settings?: HalfCubeDocument["settings"] }>(doc: D): D {
+  const rich = hasRichSurfaces(doc);
+  if (doc.occurrences === undefined && doc.joints === undefined && doc.animations === undefined && doc.links === undefined && doc.render === undefined && doc.lamps === undefined && doc.lightGroups === undefined && doc.drawings === undefined && doc.settings?.projection === undefined && !rich && doc.format <= DOCUMENT_FORMAT_PLAIN) return doc;
   const out: D = { ...doc, format: Math.min(doc.format, DOCUMENT_FORMAT_PLAIN) };
   delete out.occurrences;
   delete out.joints;
   delete out.animations;
   delete out.links;
   delete out.render;
+  delete out.lamps;
+  delete out.lightGroups;
+  delete out.drawings;
+  if (doc.settings?.projection !== undefined) {
+    const { projection: _projection, ...settings } = doc.settings;
+    out.settings = settings;
+  }
+  if (rich) out.appearances = doc.appearances!.map(plainAppearance);
   return out;
 }
 

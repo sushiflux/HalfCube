@@ -16,6 +16,7 @@ namespace HalfCube.Setup;
 /// the installation (projects and settings stay) and offers the uninstaller.
 /// Options for the build and for tests: <c>--append-payload &lt;exe&gt; &lt;zip&gt;</c> (build script), <c>--payload &lt;zip&gt;</c>,
 /// <c>--install-dir &lt;folder&gt;</c>, <c>--appdata &lt;folder&gt;</c> (where %APPDATA% is taken from, tests never touch the real one),
+/// <c>--localappdata &lt;folder&gt;</c> (where the setup looks for the session folder and the data folder with the films; tests of an uninstall always set it),
 /// <c>--lang de|en</c>, <c>--light</c> / <c>--dark</c>, <c>--uninstall</c> (the uninstall window), <c>--remove-settings</c> (with a headless or self-test removal: the box "Also remove settings" is ticked), <c>--headless</c> (do it with the given
 /// choices, no window; with <c>--log &lt;file&gt;</c> the lines also go to a file), <c>--no-start-menu</c>, <c>--no-desktop</c>,
 /// <c>--test-layout &lt;folder&gt;</c> (offscreen pictures of every page, nothing is shown or installed), <c>--selftest-gui &lt;folder&gt;</c> (the
@@ -66,7 +67,7 @@ internal static class Program
             return 1;
         }
         ErrorReport.AppVersion = info.DisplayVersion;
-        var layout = new SetupLayout(info.PackId, info.Title, Arg("--appdata"));
+        var layout = new SetupLayout(info.PackId, info.Title, Arg("--appdata"), Arg("--localappdata"));
         var installed = layout.FindInstalled();
         var state = new SetupState
         {
@@ -95,7 +96,7 @@ internal static class Program
         {
             AttachConsole(-1);
             if (!Has("--uninstall")) return GuiSelfTest.RunInstall(state, engine, shots);
-            var selfState = new UninstallState { DisplayVersion = info.DisplayVersion, SizeText = InstallEngine.Size(InstallEngine.FolderSize(installed?.Folder ?? string.Empty)) };
+            var selfState = UninstallState.For(layout, info.DisplayVersion, installed?.Folder ?? string.Empty);
             return GuiSelfTest.RunUninstall(selfState, remover, shots, Has("--remove-settings"));
         }
 
@@ -112,8 +113,13 @@ internal static class Program
                     Dialogs.Error(null, UninstallTexts.ErrNotFound());
                     return 1;
                 }
-                var uninstallState = new UninstallState { DisplayVersion = info.DisplayVersion, SizeText = InstallEngine.Size(InstallEngine.FolderSize(installed.Folder)) };
-                using var removeWindow = new UninstallWindow(uninstallState, (removeSettings, progress) => remover.RunAsync(progress, CancellationToken.None, removeSettings));
+                var uninstallState = UninstallState.For(layout, info.DisplayVersion, installed.Folder);
+                using var removeWindow = new UninstallWindow(uninstallState, async (removeSettings, progress) =>
+                {
+                    var settings = await remover.RunAsync(progress, CancellationToken.None, removeSettings, uninstallState.Films);
+                    uninstallState.FilmsLeft = remover.Films is { Complete: false };
+                    return settings;
+                });
                 Application.Run(removeWindow);
                 return uninstallState.Succeeded ? 0 : 1;
             }

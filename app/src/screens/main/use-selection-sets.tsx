@@ -17,6 +17,7 @@ import type { SelectionSetsNodeProps, SetInfo, SetMenuState, SetOpen } from "./s
 import { selectionSetRowId } from "./tree-model.ts";
 import type { StatusMessage } from "./use-status-line.ts";
 import type { ActionOutcome } from "./use-view-actions.ts";
+import { focusLater } from "../../ui/focus-later.ts";
 
 export interface SelectionSetsOptions {
   model: HalfCubeModelImpl;
@@ -43,7 +44,7 @@ export interface SelectionSetsApi {
 
 /** Gives the focus back to the row of a set in the browser tree once the control that had it (a name field, a menu, a question) is gone. */
 function focusSetRow(id: string): void {
-  requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(selectionSetRowId(id))}"]`)?.focus());
+  focusLater(() => document.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(selectionSetRowId(id))}"]`));
 }
 
 export function useSelectionSets({ model, doc, bodies, selection, select, selectEnabled, selectedRow, isolation, show, report }: SelectionSetsOptions): SelectionSetsApi {

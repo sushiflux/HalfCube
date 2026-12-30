@@ -7,13 +7,15 @@
 import { lookUpSide } from "../assembly/joint-frames.ts";
 import { animationsOf, lostMoves } from "../document/animations.ts";
 import { sketchStepOf } from "../document/analysis-resolve.ts";
-import { jointsOf } from "../document/joints.ts";
+import { jointsOf, spaceLookup } from "../document/joints.ts";
+import { lampsOf, settleLights } from "../document/lights.ts";
 import { alike, FREE } from "../document/link-lock.ts";
 import { linksOf, partMark } from "../document/links.ts";
 import { appearancesOf, materialsOf } from "../document/materials.ts";
 import { occurrencesOf } from "../document/occurrences.ts";
 import { selectionSetsOf } from "../document/selection-sets.ts";
 import type { Analysis, Body, HalfCubeDocument, Occurrence, SelectionSetMember } from "../document/types.ts";
+import { aimsAtBody, lampFault } from "../lights/light-list.ts";
 import type { BodyView, ModelView } from "../model/editors.ts";
 import { doubtsBetween, idsNamedIn } from "./link-identity.ts";
 import { counted } from "./link-project.ts";
@@ -269,6 +271,32 @@ function lossesBetween(before: Built, after: Built, part: string, other: (id: st
   for (const analysis of before.doc.analyses ?? []) {
     const deleted = !analyses.has(analysis.id);
     if (deleted || thingsOf(analysis).some((ref) => held.thing(ref) && !(still(ref) && holds.thing(ref)))) out.push({ kind: "analysis", analysis: analysis.id, name: analysis.name, ...(deleted ? { deleted: true as const } : {}) });
+  }
+  out.push(...lampLosses(before, after, inside));
+  return out;
+}
+
+/**
+ * The lamps of the document that had their place or their target before and have not after, judged as the list of lights does it. Those inside the part come from the
+ * file like the rest of it. A lamp that loses its place is named for that only: it gives no light, wherever it was aimed.
+ */
+function lampLosses(before: Built, after: Built, inside: (id: string) => boolean): TakeOverLoss[] {
+  if (lampsOf(before.doc).length === 0) return [];
+  // As the commit will leave them: the way of a lamp follows a component that got a space of its own, which the planned document does not have in it yet. Only
+  // copied bodies would need the two last arguments, and none count as copies here.
+  const planned = settleLights(after.doc, before.doc, () => undefined, () => "");
+  const bodiesOf = ({ view }: Built): Map<string, BodyView> => new Map(view.bodies.filter((b) => !b.preview).map((b) => [b.id, b]));
+  const was = bodiesOf(before);
+  const is = bodiesOf(after);
+  const spaceBefore = spaceLookup(before.doc);
+  const spaceAfter = spaceLookup(planned);
+  const now = new Map(lampsOf(planned).map((l) => [l.id, l]));
+  const out: TakeOverLoss[] = [];
+  for (const lamp of lampsOf(before.doc)) {
+    const next = now.get(lamp.id);
+    if (inside(lamp.id) || next === undefined || lampFault(before.doc, was, lamp, spaceBefore) !== null) continue;
+    if (lampFault(planned, is, next, spaceAfter) !== null) out.push({ kind: "lampSeat", lamp: lamp.id, name: lamp.name });
+    else if (aimsAtBody(before.doc, was, lamp, spaceBefore) && !aimsAtBody(planned, is, next, spaceAfter)) out.push({ kind: "lampTarget", lamp: lamp.id, name: lamp.name });
   }
   return out;
 }

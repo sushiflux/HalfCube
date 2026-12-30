@@ -5,6 +5,7 @@ import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { deviation, END, keepDrawn, openVideoScene, programPicture } from "../support/animation-video.ts";
 import { snapshot } from "../support/connected-cabinet.ts";
+import { launchElectron, type LaunchedElectron } from "../support/electron-app.ts";
 import { expect, test, type FilesHarness } from "../support/files.ts";
 import { backendLabel, command, look, openScene, renderers } from "../support/inspect.ts";
 import { NIGHTSTAND_BODIES, nightstand } from "../support/manual-device.ts";
@@ -104,6 +105,37 @@ for (const renderer of renderers) {
       expect(m.flatMax, JSON.stringify(m)).toBeLessThanOrEqual(24);
       expect(m.flatMean, JSON.stringify(m)).toBeLessThan(2);
       expect(m.far, JSON.stringify(m)).toBeLessThan(0.01);
+    }
+    expect(app.errors).toEqual([]);
+  });
+}
+
+// Without the graphics card the browser engine keeps canvases in main memory, and its encoders make other pictures of those: too bright ones from the graphics card,
+// and none that can be used from the processor.
+for (const [encoder, switches] of [["hardware", []], ["software", ["--disable-accelerated-video-encode"]]] as const) {
+  const slow = test.extend<object, { electronHandle: LaunchedElectron }>({
+    electronHandle: [
+      // eslint-disable-next-line no-empty-pattern
+      async ({}, provide) => {
+        const launched = await launchElectron({ language: "en", colorMode: "light", args: ["--disable-accelerated-2d-canvas", ...switches] });
+        await provide(launched);
+        await launched.close();
+      },
+      { scope: "worker" },
+    ],
+  });
+  slow(`the video has the colours of the program where canvases are not on the graphics card (${encoder} encoder)`, async ({ app, files }) => {
+    slow.setTimeout(240_000);
+    const { page } = await openVideoScene(app);
+    await openWindow(page);
+    const video = readMp4(await make(page, files, "Auf.mp4"));
+    await page.getByTestId("video-done").click();
+    const { images } = await decodeVideo(page, video, [0, PICTURES - 1]);
+    for (const index of [0, PICTURES - 1]) {
+      const measured = deviation(await programPicture(page, (index * 1000) / 30), images.get(index)!);
+      console.log(encoder, index, JSON.stringify(measured));
+      expect(measured.flatMean, JSON.stringify(measured)).toBeLessThan(3);
+      expect(measured.far, JSON.stringify(measured)).toBeLessThan(0.01);
     }
     expect(app.errors).toEqual([]);
   });

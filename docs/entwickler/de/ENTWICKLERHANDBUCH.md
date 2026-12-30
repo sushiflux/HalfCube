@@ -54,8 +54,9 @@ HalfCube befindet sich in früher Entwicklung. Dieses Handbuch wächst mit dem C
 - die Browser-Demo: die Engine als WebAssembly-Modul, die Liste der offenen Werkzeuge, das Ausliefern und der Austausch der Bibliotheken (Kapitel 65),
 - „Fehler melden“: der Bericht, das Entfernen von Namen und Pfaden, das Senden aus dem Hauptprozess und der Vermittler zum Discord-Forum (Kapitel 66),
 - Bilder rendern: Nachrichten, Szene, Licht, Kamera, Ablage der Bilder, Prozess, Fehlercodes und Befehle (Kapitel 67).
+- Zeichnungen: was im Dokument steht, die Nachrichten der Engine, die Rechnung des Blatts, die PDF und die Testdaten (Kapitel 68).
 
-Die Protokollversion, von der dieses Handbuch ausgeht, ist 10, das Dokumentformat 7 (4, 5 oder 6, wenn das Dokument nicht mehr braucht, 3.14).
+Die Protokollversion, von der dieses Handbuch ausgeht, ist 10, das Dokumentformat 11 (4 bis 10, wenn das Dokument nicht mehr braucht, 3.14).
 
 Dieses Handbuch beschreibt, was im Code steht. Wo eine Stelle nicht geprüft werden konnte, steht das an dieser Stelle.
 
@@ -189,12 +190,14 @@ Der Bericht jedes Laufs (Startwert, je Durchlauf Art, Dauer und Speicherwerte) h
 
 Der Release besteht aus drei Jobs in `.github/workflows/ci.yml`. Sie laufen nur für ein Tag `v*`, nach allen anderen Jobs (`windows`, `web`, `ci-ok`). Die Jobs `linux` und `engine-wasm` laufen seit 2026-12-14 nur auf manuellen Start (`workflow_dispatch`); der Job `linux` (Kompilierprüfung der Engine unter Linux und `npm run check:notices`) gehört damit nicht mehr zu jedem Lauf, weil vorerst nur für Windows gebaut wird; die Drittanbieter-Hinweise prüft man vor einem Nightly, Beta oder Release deshalb lokal mit `npm run check:notices`. Der Aufbau trennt, wer Fremdcode ausführt, von dem, der schreiben darf: Der Job, der `npm ci` und die Projektskripte ausführt, hat nur Leserechte. Von den beiden Jobs mit Schreibrecht führt `release-publish` nichts aus dem Repository aus und `update-feeds` genau ein Skript ohne Abhängigkeiten.
 
+**Das Bildprogramm im Job `windows`:** Nach der Engine lädt der Job die Quellen der Gruppe `render` (Commit und SHA-256 geprüft, in jedem Lauf), baut Cycles mit `render/scripts/build-windows.ps1 -Install`, das am Ende die Lizenzen des wirklich Gelinkten prüft, und lässt das Programm im Sandbox-Starter ein Bild mit 64 × 64 Punkten rechnen. Die gebauten Bibliotheken (`render/_build/prefix`, `stamps`, `inputs`) liegen im Cache. Der Schlüssel (`scripts/ci/render-key.mjs`) folgt den gepinnten Quellen, den Bauskripten und der Fassung des Compilers; ein Pull Request liest den Cache, schreibt aber keinen. Tests: `tests/unit/ci/render-build.test.ts`.
+
 **Job `release-build`** (Windows, `contents: read`, 60 Minuten):
 
 1. Checkout ohne gespeicherte Zugangsdaten. Das annotierte Tag wird mit dem Lese-Token noch einmal ausdrücklich geholt, weil die Plattformzeile im Tag-Objekt steht.
 2. `npm ci`, dann `scripts/ci/release.ts info`: prüft das Tag gegen `version.txt`, liest Kanal und Plattformzeile. Nur `windows-desktop` und `all` werden gebaut; bei anderen Zielen endet der Job ohne Veröffentlichung. Ausgaben: Kanal, Titel (die lesbare Version), Vorabversion, Windows ja/nein.
 3. `release.ts body` schreibt den Release-Text (nur der Eintrag dieser Version, Englisch, dann Deutsch; ohne Eintrag ein neutraler Text mit Hinweiszeile im Log; ein Eintrag nur in einer Sprache lässt den Job scheitern). `release.ts excerpt` schreibt Velopacks Release-Hinweise (siehe unten).
-4. Die Engine kommt als Artefakt aus dem Job `windows`. `scripts/build-installer.ps1 -Ci` baut das Paket, immer als Vollpaket ohne Delta. Der Schritt bekommt kein Token. Das Skript legt in `<OutDir>\release` bereit, was veröffentlicht wird: das eigene Setup, das Paket, eine schlanke `releases.<Kanal>.json` (ohne HTML) und `build-result.json`.
+4. Engine und Bildprogramm kommen als Artefakt aus dem Job `windows`. `scripts/build-installer.ps1 -Ci` baut das Paket, immer als Vollpaket ohne Delta. Der Schritt bekommt kein Token. Das Skript legt in `<OutDir>\release` bereit, was veröffentlicht wird: das eigene Setup, das Paket, eine schlanke `releases.<Kanal>.json` (ohne HTML) und `build-result.json`.
 5. Hochgeladen werden zwei Artefakte: `release-files` (der Ordner `release`) und `release-text` (nur `body.md`), Aufbewahrung drei Tage.
 
 **Job `release-publish`** (Ubuntu, `contents: write`, 15 Minuten, kein Checkout, kein npm, kein Projektskript):
@@ -250,7 +253,7 @@ Alle Anzeigen lesen Kunden-Changelogs derselben Form (Parser `app/src/updates/ch
 
 # 3 Projektdatei .hcube
 
-Eine HalfCube-Projektdatei (`.hcube`) ist ein ZIP-Container mit dem Dokument als Text. Dieses Kapitel beschreibt das Dateiformat so, wie es im Code steht, für das heutige Dokumentformat 7 (geschrieben wird die kleinste Version, die reicht, ab 4) und die älteren Versionen, die der Leser noch liest (3.14): Aufbau des Containers (3.2), Manifest, Prüfsumme, Lese- und Schreibregeln, Grenzen, Fehlercodes, atomares Speichern, Sperrdatei, Pfad-Token, Schließschutz, automatische Sicherung mit Wiederherstellung und die Dateibefehle im Befehlsregister. Der Inhalt von `history.json` (Komponenten, Formeln, Bedingungen und Formeln für Anzahlen eingeschlossen) steht in 3.18. Quelle der Wahrheit sind der Code der Engine (`engine/src/file/`), die Protokolldateien unter `protocol/` und die Regeln der App (`app/src/document/`), nicht andere Dokumente.
+Eine HalfCube-Projektdatei (`.hcube`) ist ein ZIP-Container mit dem Dokument als Text. Dieses Kapitel beschreibt das Dateiformat so, wie es im Code steht, für das heutige Dokumentformat 11 (geschrieben wird die kleinste Version, die reicht, ab 4) und die älteren Versionen, die der Leser noch liest (3.14): Aufbau des Containers (3.2), Manifest, Prüfsumme, Lese- und Schreibregeln, Grenzen, Fehlercodes, atomares Speichern, Sperrdatei, Pfad-Token, Schließschutz, automatische Sicherung mit Wiederherstellung und die Dateibefehle im Befehlsregister. Der Inhalt von `history.json` (Komponenten, Formeln, Bedingungen und Formeln für Anzahlen eingeschlossen) steht in 3.18. Quelle der Wahrheit sind der Code der Engine (`engine/src/file/`), die Protokolldateien unter `protocol/` und die Regeln der App (`app/src/document/`), nicht andere Dokumente.
 
 ## 3.1 Überblick
 
@@ -298,6 +301,8 @@ flowchart TB
   Z --> C["thumbnails/preview.png<br/>stored, nur mit Vorschaubild"]
   Z --> M["meshes/Prüfsumme.bin<br/>deflate Stufe 1, je Netzdatei"]
   Z --> S["shapes/Prüfsumme.brep<br/>deflate Stufe 1, je Formdatei"]
+  Z --> T["textures/Prüfsumme.png oder .jpg<br/>stored, je Bild einer Oberfläche"]
+  Z --> U["surroundings/Prüfsumme.hdr<br/>stored, das Rundum-Foto als Licht"]
   Z -.-> D["cache/<br/>nicht geschrieben"]
 ```
 
@@ -310,6 +315,8 @@ flowchart TB
 | `thumbnails/preview.png` | stored (PNG ist schon komprimiert) | Vorschaubild; nur wenn die Seite eines mitgeschickt hat. |
 | `meshes/<Prüfsumme>.bin` | deflate, Stufe 1 | Die Netzdatei eines Schritts `meshImport`, unverändert wie eingefügt, je Prüfsumme einmal. Die Prüfsumme im Namen ist SHA-256 über die Bytes der Datei (64 Kleinbuchstaben-Hexzeichen). Seit Dokumentformat 3 (`engine/src/file/project_file.hpp`). |
 | `shapes/<Prüfsumme>.brep` | deflate, Stufe 1 | Die Formdatei eines Schritts `cadImport` (Kapitel 50), genauso benannt. Seit Dokumentformat 3. |
+| `textures/<Prüfsumme>.png`, `.jpg` | stored (schon komprimiert) | Ein Bild, das eine Darstellung auf eine Oberfläche legt (`SurfacePicture`, 67.11), je Prüfsumme einmal, egal wie viele Darstellungen es nennen. Seit Dokumentformat 11. |
+| `surroundings/<Prüfsumme>.hdr` | stored | Das Rundum-Foto des Benutzers, das den gerenderten Bildern Licht gibt (`RenderSetup.surroundings`, 67.4): eine Radiance-Datei in genau einer Form, höchstens 4096 × 2048 Punkte. Seit Dokumentformat 11. |
 | `cache/` | – | Reserviert für berechnete Geometrie. Die Engine schreibt **keinen** Eintrag dafür (auch keinen leeren Ordner). Sein Format ist nicht entschieden; der Verlauf mit den Netz- und Formdateien allein genügt immer. Der Leser liest nur die oben genannten Einträge, zählt unbekannte aber für die Grenzen mit. |
 
 Es gibt keine ZIP-Kommentare, keine Extra-Felder und keine Verschlüsselung.
@@ -332,7 +339,7 @@ Der Text hat feste Schlüsselreihenfolge, zwei Leerzeichen Einrückung und einen
 | Feld | Typ | Bedeutung |
 |---|---|---|
 | `format` | Text | **Formatkennung.** Daran erkennt HalfCube seine Dateien am Inhalt statt an der Endung. Der Wert ist die Protokollkonstante `documentFormatId` (`protocol/engine-protocol.json`). Fehlt das Feld oder weicht der Wert ab, ist die Datei keine HalfCube-Datei (`not_a_project_file`, `HC-FILE-003`). Die Konstante darf nach einer veröffentlichten Version nie geändert werden, sonst würden ältere Dateien nicht mehr erkannt. |
-| `formatVersion` | ganze Zahl ≥ 1 | Formatversion der Datei. Gleich dem Feld `format` in `history.json`; nur mit gerenderten Bildern (`pictures`) ist sie `10` und darf größer sein als dort. Geschrieben wird die kleinste Version, die reicht: `10` mit Bildern oder ihren Einstellungen (`documentFormatRender`), sonst `9` mit Teilen aus Dateien (`documentFormatLinks`), sonst `8` mit Animationen (`documentFormatAnimations`), sonst `7` mit Handversatz der Explosionsansicht (`documentFormatExplode`), sonst `6` mit Verbindungen, sonst `5` mit Vorkommen, sonst `4` (`documentFormatPlain`), 3.14. |
+| `formatVersion` | ganze Zahl ≥ 1 | Formatversion der Datei. Gleich dem Feld `format` in `history.json`; nur mit gerenderten Bildern (`pictures`) ist sie mindestens `10` und darf größer sein als dort. Geschrieben wird die kleinste Version, die reicht: `11` mit Bildern, Klarlack oder Leuchten einer Darstellung, mit Leuchten, Lichtgruppen oder einem Rundum-Foto (`documentFormatSurfaces`), sonst `10` mit Bildern oder ihren Einstellungen (`documentFormatRender`), sonst `9` mit Teilen aus Dateien (`documentFormatLinks`), sonst `8` mit Animationen (`documentFormatAnimations`), sonst `7` mit Handversatz der Explosionsansicht (`documentFormatExplode`), sonst `6` mit Verbindungen, sonst `5` mit Vorkommen, sonst `4` (`documentFormatPlain`), 3.14. |
 | `generator.name` | Text | Programmname des Schreibers (Markenname). |
 | `generator.version` | Text | Version des schreibenden Programms. Der Leser meldet sie als `writtenBy`, damit Meldungen sie nennen können. Fehlt sie, bleibt `writtenBy` leer. |
 | `documentId` | Text | Id des Dokuments; muss gleich dem Feld `documentId` in `history.json` sein. Der Schreiber verlangt einen nicht leeren Text. |
@@ -372,7 +379,7 @@ Die Engine prüft nur, was sie für den Container braucht: gültiges UTF-8-JSON 
 3. Strenges JSON-Lesen von `history.json` (Fehler: `bad_document`), Objekt, ganzzahliges `format`.
 4. `format` größer als `documentFormat`: `unsupported_document`. Sonst eine andere als die kleinste, die reicht (3.14): `bad_document`.
 5. `documentId` ist ein nicht leerer Text.
-6. Netz- und Formdateien (`meshesToPack`): Jede gesendete Prüfsumme besteht aus 64 Kleinbuchstaben-Hexzeichen und kommt nur einmal vor (sonst `bad_message`). Jede Prüfsumme, die ein Schritt `meshImport` oder `cadImport` nennt, muss unter den gesendeten sein (sonst `bad_document`: Die Datei würde das Netz verlieren); jede Datei hat höchstens `maxMeshBytes` (`limit_exceeded`, `meshBytes`), und ihre Bytes müssen zur Prüfsumme passen (sonst `bad_message`). Gesendete Dateien, die kein Schritt nennt, bleiben aus dem Container weg; die Seite darf also alles schicken, was sie hat.
+6. Netz- und Formdateien (`meshesToPack`): Jede gesendete Prüfsumme besteht aus 64 Kleinbuchstaben-Hexzeichen und kommt nur einmal vor (sonst `bad_message`). Jede Prüfsumme, die ein Schritt `meshImport` oder `cadImport` nennt, muss unter den gesendeten sein (sonst `bad_document`: Die Datei würde das Netz verlieren); jede Datei hat höchstens `maxMeshBytes` (`limit_exceeded`, `meshBytes`), und ihre Bytes müssen zur Prüfsumme passen (sonst `bad_message`). Gesendete Dateien, die nichts nennt, bleiben aus dem Container weg; die Seite darf also alles schicken, was sie hat. Die Bilder der Oberflächen reisen in derselben Liste: Fehlt eines, das eine Darstellung nennt, ist es `bad_document`; passen Prüfsumme, Länge, Art oder Größe laut Dateikopf nicht zu dem, was das Dokument sagt, `bad_message`.
 7. Anzahl der Einträge höchstens `maxProjectEntries`, Summe der Größen höchstens `maxUnpackedBytes`, Manifest höchstens `maxManifestBytes`; fertige Datei höchstens `maxProjectFileBytes`.
 
 **Deterministisch:** Dieselbe Historie und dasselbe Vorschaubild ergeben dieselben Bytes (für denselben Engine-Build). Dafür gilt:
@@ -443,6 +450,11 @@ Alle Werte sind Protokollkonstanten (`protocol/engine-protocol.json`) und stehen
 | `pictureBytes` | `maxPictureBytes` | 100 663 296 (96 MiB) | Ein gerendertes Bild. |
 | `picturesBytes` | `maxPicturesBytes` | 134 217 728 (128 MiB) | Alle gerenderten Bilder zusammen. |
 | `picturePixels` | `maxPicturePixels` | 8192 | Breite und Höhe eines gerenderten Bilds, je einzeln. |
+| `surfacePictures` | `maxSurfacePictures` | 256 | Verschiedene Bilder auf den Oberflächen eines Dokuments (67.11). |
+| `surfacePictureBytes` | `maxSurfacePictureBytes` | 16 777 216 (16 MiB) | Die Datei eines solchen Bilds. |
+| `surfacePicturesBytes` | `maxSurfacePicturesBytes` | 134 217 728 (128 MiB) | Alle verschiedenen zusammen. |
+| `surfacePictureSide` | `maxSurfacePictureSide` | 4096 | Breite und Höhe eines solchen Bilds, je einzeln, aus dem Dateikopf. |
+| `surfacePixels` | `maxSurfacePixels` | 134 217 728 (2^27) | Bildpunkte aller verschiedenen zusammen; begrenzt den Speicher, den sie entpackt brauchen. |
 | `meshBytes` | `maxMeshBytes` | 268 435 456 (256 MiB) | Eine Netzdatei oder Formdatei im Container (beim Packen und beim Lesen; `maxShapeBytes` hat denselben Wert und gilt für `shape.load` und `cad.read`). |
 | `unpackedBytes` | `maxUnpackedBytes` | 536 870 912 (512 MiB) | Summe der angegebenen Größen aller Einträge. |
 | `compressionRatio` | `maxCompressionRatio` | 1000 | Verhältnis entpackt zu gepackt je Deflate-Eintrag; mehr gilt als Dekompressionsbombe. Gespeicherte Einträge müssen gleiche Größen angeben. |
@@ -627,7 +639,7 @@ Wenn das Fenster geschlossen ist, gibt `closed` alle Token und Sperren des Fenst
 
 ## 3.14 Formatversionen und neuere Dateien
 
-Es gibt zwei getrennte Zahlen. Die **Protokollversion** ändert sich mit jeder Änderung der Nachrichten. Die **Dokumentformatversion** (`documentFormat`, heute `10`) ändert sich nur, wenn sich das gespeicherte Format unvereinbar ändert. Sie steht im Manifest (`formatVersion`), in `history.json` (`format`) und in `helloResult.documentFormat`.
+Es gibt zwei getrennte Zahlen. Die **Protokollversion** ändert sich mit jeder Änderung der Nachrichten. Die **Dokumentformatversion** (`documentFormat`, heute `11`) ändert sich nur, wenn sich das gespeicherte Format unvereinbar ändert. Sie steht im Manifest (`formatVersion`), in `history.json` (`format`) und in `helloResult.documentFormat`.
 
 | Version | Inhalt |
 |---|---|
@@ -641,8 +653,9 @@ Es gibt zwei getrennte Zahlen. Die **Protokollversion** ändert sich mit jeder �
 | 8 | Animationen (`HalfCubeDocument.animations`), 52.14. Nur Dokumente mit diesem Feld haben die Version 8. |
 | 9 | Teile aus Dateien (`HalfCubeDocument.links`), 52.17. Nur Dokumente mit diesem Feld haben die Version 9. |
 | 10 | Einstellungen der gerenderten Bilder (`HalfCubeDocument.render`) und die Bilder selbst (`pictures` im Manifest), Kapitel 67. Nur Dokumente mit diesem Feld und Dateien mit Bildern haben die Version 10. |
+| 11 | Bilder auf Oberflächen, Klarlack und Leuchten einer Darstellung (`Appearance.texture`, `clearcoat`, `glow`), 67.11; Leuchten und Lichtgruppen (`HalfCubeDocument.lamps`, `lightGroups`), 67.14; das Rundum-Foto (`RenderSetup.surroundings`), 67.4. Nur Dokumente mit einem dieser Felder haben die Version 11. |
 
-- **Geschrieben wird die kleinste Version, die reicht:** `10` genau dann, wenn das Dokument `render` hat (`documentFormatRender`), sonst `9`, wenn das Dokument `links` hat (`documentFormatLinks`), sonst `8`, wenn es `animations` hat (`documentFormatAnimations`), sonst `7`, wenn ein Vorkommen oder Körper `explode` hat (`documentFormatExplode`), sonst `6`, wenn es `joints` hat (`documentFormatJoints`), sonst `5`, wenn es `occurrences` hat (`documentFormatOccurrences`), sonst `4` (`documentFormatPlain`), gleich in Manifest und `history.json`; mit Bildern steht im Manifest `10`, in `history.json` bleibt die Version, die das Dokument für sich braucht. So öffnet ein älteres Programm weiter jede Datei ohne Vorkommen. Die Regel steht zweimal: `sufficientFormat` in `app/src/document/create.ts` (für `pack.ts` und `plain-pack.ts`) und in `project_file.cpp`; `packProject` lehnt jede andere Zahl mit `bad_document` ab. Eine Datei, die `4` oder weniger nennt und Vorkommen hat, `5` oder weniger und Verbindungen, `6` oder weniger und `explode`, `7` oder weniger und Animationen oder `8` oder weniger und Links, ist beschädigt.
+- **Geschrieben wird die kleinste Version, die reicht:** `11` genau dann, wenn eine Darstellung `texture`, `clearcoat` oder `glow` hat oder das Dokument `lamps`, `lightGroups` oder `render.surroundings` (`documentFormatSurfaces`), sonst `10`, wenn das Dokument `render` hat (`documentFormatRender`), sonst `9`, wenn das Dokument `links` hat (`documentFormatLinks`), sonst `8`, wenn es `animations` hat (`documentFormatAnimations`), sonst `7`, wenn ein Vorkommen oder Körper `explode` hat (`documentFormatExplode`), sonst `6`, wenn es `joints` hat (`documentFormatJoints`), sonst `5`, wenn es `occurrences` hat (`documentFormatOccurrences`), sonst `4` (`documentFormatPlain`), gleich in Manifest und `history.json`; mit gerenderten Bildern steht im Manifest mindestens `10`, in `history.json` bleibt die Version, die das Dokument für sich braucht. So öffnet ein älteres Programm weiter jede Datei ohne Vorkommen. Die Regel steht zweimal: `sufficientFormat` in `app/src/document/create.ts` (für `pack.ts` und `plain-pack.ts`) und in `project_file.cpp`; `packProject` lehnt jede andere Zahl mit `bad_document` ab. Eine Datei, die `4` oder weniger nennt und Vorkommen hat, `5` oder weniger und Verbindungen, `6` oder weniger und `explode`, `7` oder weniger und Animationen, `8` oder weniger und Links oder `10` oder weniger und eine solche Darstellung, ist beschädigt.
 - Der Leser liest alle Versionen von 1 bis `documentFormat`; eine Null oder eine negative Zahl gilt als beschädigt. Die Versionen 1 bis 3 brauchen keinen Umwandler: Jedes ihrer Dokumente ist auch eines der Version 4, denn alles Spätere ist ein optionales Feld oder eine neue Art. Die App setzt beim Öffnen und vor dem Packen nur `format` auf die kleinste Version, die reicht, und nimmt eine leere Liste `occurrences`, `joints`, `animations` oder `links` weg (`withCurrentFormat` in `app/src/document/create.ts`, benutzt in `file-engine.ts`, `pack.ts` und `plain-pack.ts`); so wird ein Dokument nie unspeicherbar. `model.sync` nimmt jede Version bis `documentFormat`.
 - **Warum Version 2.** Ein Programm, das nur Version 1 liest, lehnt eine Datei der Version 2 mit `newer_format` ab („stammt aus einer neueren Version“, `HC-FILE-005`), weil es die `formatVersion` des Manifests mit seinem `documentFormat` vergleicht. Bliebe die Version 1, läse es die Datei und meldete eine Flächenskizze als beschädigt (`HC-FILE-004`): Sein Dokumentschema kennt `BodyFacePlaneRef` nicht. Auch die Bereichsschlüssel geteilter Kurven kennt es nicht.
 - **Warum Version 3.** Die Engine liest keine unbekannten Felder und Arten: Ein Programm, das nur Version 1 oder 2 liest, würde eine Formel, einen unterdrückten Schritt, eine neue Kurven-, Schritt- oder Analyseart oder ein Material als beschädigt melden. Mit Version 3 lehnt es die Datei vorher mit `newer_format` ab (die Prüfung der `formatVersion` kommt gleich nach dem Erkennen der Datei, vor Prüfsumme und Inhalt, 3.7), und `model.sync` lehnt ein Dokument mit höherer Version mit `unsupported_document` ab, bevor ein Feld gelesen wird. Die erste Nightly liest nur Version 1 und lehnte deshalb schon Dateien der Version 2 als zu neu ab; Version 3 trennt die nach Version 2 gespeicherten Arten von denen der Version 2. Die Protokollversion blieb bei diesem Sprung 9: Keine Nachricht änderte ihre Form, nur der Wert der Konstante und damit `helloResult.documentFormat`.
@@ -653,8 +666,9 @@ Es gibt zwei getrennte Zahlen. Die **Protokollversion** ändert sich mit jeder �
 - **Warum Version 8.** Ein Programm bis Version 7 kennt `animations` nicht und meldete die Datei als beschädigt. Mit der letzten Animation geht auch die Version 8 wieder; eine Datei ohne Animation bleibt Byte für Byte, wie sie war. Die App schickt der Engine zum Rechnen keine Animationen (`withoutComponents`); bekommt `model.sync` trotzdem welche, prüft die Engine sie wie die App. Die Protokollversion bleibt.
 - **Warum Version 9.** Ein Programm bis Version 8 kennt `links` nicht und meldete die Datei als beschädigt; ließe es das Feld weg, könnte man ein Teil aus einer Datei ändern, und der nächste Stand der Datei würfe die Änderung weg. Mit dem letzten Link geht auch die Version 9 wieder; eine Datei ohne Links bleibt Byte für Byte, wie sie war. Zum Rechnen bekommt die Engine keine Links (`withoutComponents`). Die Protokollversion bleibt.
 - **Warum Version 10.** Ein Programm bis Version 9 kennt `render` nicht und meldete die Datei als beschädigt; eine Datei mit Bildern öffnete es und würfe sie beim nächsten Speichern weg. Stehen die Einstellungen wieder auf den Vorgaben und ist kein Bild mehr da, wird wieder die kleinere Version geschrieben. Zum Rechnen bekommt die Engine das Feld nicht. Die Protokollversion bleibt.
+- **Warum Version 11.** Ein Programm bis Version 10 kennt die drei Felder einer Darstellung nicht und meldete die Datei als beschädigt; ließe es sie weg, wären die Bilder nach dem nächsten Speichern verloren. Mit der letzten solchen Darstellung geht auch die Version 11 wieder.
 - **Dateien mit Vorkommen öffnet die App wie jede andere.** `createFileEngine(…).unpack` lehnt nur ab, was neuer ist als das Format, das die Engine im Handschlag nennt (`supportedFormat()` = `hello.documentFormat`). Eine Engine aus einem anderen Build, die das Format der App nicht lesen kann, weist schon `protocolRefusal` (`engine/client.ts`) beim Handschlag ab, mit dem Hinweis, neu zu installieren. Der Import wiederholter Teile als Vorkommen hängt an keinem Schalter (52.6).
-- **Belege:** die aufbewahrten Dateien `tests/fixtures/files/format-1-box.hcube`, `format-2-face-sketch.hcube` und `format-3-pattern.hcube` (gepackt von Engines der Version 2 und 3), `format-11-newer.hcube` (eine Version, die es noch nicht gibt), `format-5-newer.hcube` bis `format-10-newer.hcube` (nennen 5 bis 10 und haben ein Feld, das diese Version nicht kennt: beschädigt), gelesen von `engine/tests/unit/project_file_test.cpp` und `tests/unit/engine/format-files-engine.test.ts`. `tests/fixtures/files/make-files.ts` schreibt sie.
+- **Belege:** die aufbewahrten Dateien `tests/fixtures/files/format-1-box.hcube`, `format-2-face-sketch.hcube` und `format-3-pattern.hcube` (gepackt von Engines der Version 2 und 3), `format-12-newer.hcube` (eine Version, die es noch nicht gibt), `format-5-newer.hcube` bis `format-10-newer.hcube` (nennen 5 bis 10 und haben ein Feld, das diese Version nicht kennt: beschädigt), gelesen von `engine/tests/unit/project_file_test.cpp` und `tests/unit/engine/format-files-engine.test.ts`. `tests/fixtures/files/make-files.ts` schreibt sie.
 - **Neuere Datei:** Nennt das Manifest eine höhere Version, wird die Datei mit `newer_format` (`HC-FILE-005`) abgelehnt. Es gibt keinen Nur-Lesen-Modus und kein Manifestfeld „kleinste lesende Version“. Die Engine-Meldung nennt die Version der Datei, die lesbare Version, die schreibende Programmversion (falls bekannt) und den Hinweis, das Programm zu aktualisieren. Die Prüfung läuft nach dem Erkennen der Datei und vor der Prüfsumme (3.7).
 - `documentFormatId` und `historyDigestContext` bleiben nach einer veröffentlichten Version unverändert.
 
@@ -690,7 +704,8 @@ Ein Eintrag besteht aus zwei Dateien, und ein Absturz dazwischen darf kein ungle
 - **Wiederherstellen** (`restore`): Gehörte der Eintrag zu einer Datei, hängt `files.attach` sie wie beim Öffnen wieder an (mit Sperrdatei; bei fremder Sperre antwortet der Dienst `locked`, und die Seite fragt, danach folgt `force`). Fehlt die Datei, antwortet er `originalGone`, und das Dokument kommt unbenannt zurück. Hat sich die Datei nach der Sicherung um mehr als 2 s verändert, zeigt der Dialog den Hinweis „Datei verändert“. Der Eintrag wird mit `hold: "restored"` übernommen: Erst der erste Schreibvorgang der Seite, die den Container lesen konnte, hebt das auf. Scheitert das Entpacken, bleibt der Eintrag erhalten. Bekannter Rest: Schließt der Nutzer in weniger als 3 s nach dem Wiederherstellen mit „Nicht speichern“, bleibt der Eintrag und wird beim nächsten Start noch einmal angeboten.
 - **Kein Weg zur Originaldatei ohne Klick:** Die Liste entsteht beim Start. Ihre Zeit fragt `describe` darum über `files.glance` ab, das nur auf eigene Laufwerke und durch keinen Link geht (52.18). Eine Datei auf einem Netzlaufwerk gilt als vorhanden, mit der Zeit der Sicherung; ob es sie noch gibt, zeigt das Wiederherstellen. Die Seite erfährt von einer so geöffneten Datei nur den Namen (`displayPath`), auch bei fremder Sperre und beim späteren Speichern.
 - **Ende eines Fensters:** `releaseOwner` löscht die Einträge eines geschlossenen Fensters, deren Dokumente entschieden sind (kein `hold`). `shutdownSync` tut das beim sauberen Programmende synchron und entfernt die eigene Marke; gehaltene Einträge bleiben, und weil die Marke verschwindet, werden sie beim nächsten Start angeboten.
-- **Packen der Sicherung** (`backup-pack.ts`, `plain-pack.ts`): Ein Dokument, dessen Verlauf und Netzdateien zusammen höchstens `MAX_PLAIN_BYTES` (8 MiB) haben, packt die Seite selbst (`packPlain`), damit die Sicherung auch entsteht, während die Engine rechnet oder neu startet. Der Container hat dann Manifest, `history.json` und die Netz- und Formdateien, alle unkomprimiert („stored“), ohne Vorschaubild, mit derselben Prüfsumme und dem festen Zeitstempel des Schreibers der Engine; die Engine liest ihn wie jeden anderen. Ein größeres Dokument packt die Engine (`packDocument`). Fehlt der Seite eine Netzdatei, sucht `createBackupPacker` sie zuerst in der letzten Sicherung und in der Projektdatei; bis das geklärt ist, wird keine Sicherung geschrieben (`MeshFilesPending`), damit sie nicht die eine Sicherung ersetzt, die die Datei noch hat. Nur eine Datei, die nirgends ist, wird durch einen Platzhalter ersetzt (`mesh-placeholder.ts`). Eine Datei, die der Benutzer speichert, packt und prüft immer die Engine.
+- **Packen der Sicherung** (`backup-pack.ts`, `plain-pack.ts`): Ein Dokument, dessen Verlauf und Netzdateien zusammen höchstens `MAX_PLAIN_BYTES` (8 MiB) haben, packt die Seite selbst (`packPlain`), damit die Sicherung auch entsteht, während die Engine rechnet oder neu startet. Der Container hat dann Manifest, `history.json` und die Netz- und Formdateien, alle unkomprimiert („stored“), ohne Vorschaubild, mit derselben Prüfsumme und dem festen Zeitstempel des Schreibers der Engine; die Engine liest ihn wie jeden anderen. Ein größeres Dokument packt die Engine (`packDocument`). Fehlt der Seite eine Netzdatei, sucht `createBackupPacker` sie zuerst in der letzten Sicherung und in der Projektdatei; bis das geklärt ist, wird keine Sicherung geschrieben (`MeshFilesPending`), damit sie nicht die eine Sicherung ersetzt, die die Datei noch hat. Nur eine Datei, die nirgends ist, wird durch einen Platzhalter ersetzt (`mesh-placeholder.ts`). Für das Bild einer Oberfläche ist das ein PNG mit einem Bildpunkt, das die Prüfsumme des Originals als Kommentar trägt; beim Lesen fällt das Bild weg, die Oberfläche behält ihre einfachen Werte, und `UnpackedDocument.lostSurfaces` nennt sie für den Hinweis `files.notice.lostPicturesTitle` nach der Wiederherstellung. Eine Datei, die der Benutzer speichert, packt und prüft immer die Engine.
+- **Halbe Zeichen in alten Sicherungen** (`repair-halves.ts`): Sicherungen älterer Versionen können in einem Namen die Hälfte eines Emojis enthalten, woran die Engine die ganze Datei ablehnt. Erst nach dieser Ablehnung (`damaged_project_file`) liest `unpack` den Container ein zweites Mal selbst: nur einen von `packPlain`, nur mit richtigen Prüfsummen. Jede Hälfte wird zu U+FFFD, dann prüft die Engine ihn neu. `UnpackedDocument.repaired` löst den Hinweis `files.notice.repairedTitle` aus. Jeder andere Schaden bleibt abgelehnt.
 - **Fehler:** Schreiben und Löschen eigener Einträge ergeben `HC-FILE-020`; Auflisten, Wiederherstellen und Löschen eines fremden Eintrags ergeben `HC-FILE-021`.
 - **Zu großes Dokument:** Ist der Verlauf größer als `maxHistoryBytes`, wirft `packDocument` `HistoryTooLong`. `AutosaveHost.guardedWrite` macht daraus `HC-FILE-020` mit `size` und `maxSize`, ohne das „gleich noch einmal“, das für eine fehlende Engine gilt (`NOT_YET_CODE`). Der Hinweis heißt dann „Das Dokument ist zu groß zum Speichern“ und nennt beide Größen (`files.notice.autosaveTooLongTitle`, `autosaveTooLongText`); er sagt, dass die letzten Änderungen weder gesichert noch gespeichert werden können. Das Speichern meldet denselben Fall als `HC-FILE-015` (3.16). Beide schreiben nichts.
 
@@ -731,13 +746,14 @@ Regeln des Registers (`app/src/commands/registry.ts`):
 - Die Parameter werden vor jeder Ausführung gegen das Schema geprüft.
 - Befehle laufen nacheinander. Die Verfügbarkeit wird geprüft, wenn der Befehl an der Reihe ist.
 - Ein Befehl ist ein Rückgängig-Schritt: Alles, was er festschreibt, kommt in eine Gruppe des Dokumentspeichers. Gruppen schachteln nicht. Deshalb antwortet ein Befehl `busy` und ändert nichts, solange die Gruppe einer Bedienung offen ist (`duringGesture`, Vorgabe `busy`), oder solange ein Dialog die Modellvorschau hält (`duringDialog`, heute der Extrudieren-Dialog).
+- Befehle laufen nacheinander. Mit `inOtherDocument: "refuse"` antwortet ein Befehl `unavailable` (`details.reason`: `other_document`), wenn inzwischen ein anderes Dokument offen ist, etwa weil ein Befehl davor lange geladen hat. Das gilt für `body.setSurface`, `body.setAppearance` und `appearance.delete`; `body.setSurface` prüft es nach dem Laden seiner Bilder noch einmal.
 - Die Dateibefehle laufen trotz offenem Dialog (`duringDialog: "run"`): Ihr Ablauf beendet ihn, bevor ein anderes Dokument das offene ersetzt (`FileHost.prepareReplace`). `document.save` und `document.saveAs` laufen auch bei offener Bedienung (`duringGesture: "run"`, etwa Strg+S bei offenem Maßfeld): Es wird der festgeschriebene Stand gespeichert, die Bedienung geht weiter. `document.new` und `document.open` antworten dort `busy`.
 - `runFileCommand` (`app/src/files/host.ts`) wiederholt ein `busy` kurz und zeigt danach den Hinweis `HC-FILE-040` mit dem Text des Registers.
 - Das Register führt kein Protokoll der Befehle. Ein Journal, das Bedienung in bearbeitbaren Skriptcode verwandelt, gehört bewusst nicht zum Entwurf.
 
 **Besitz des offenen Dokuments** (`CommandWorkspace`, `app/src/commands/workspace.ts`): Der Arbeitsbereich ist der alleinige Besitzer der offenen Skizze. Die Oberfläche öffnet und beendet Skizzen über die Skizzenbefehle und liest den offenen Editor von dort. Eine von einem Befehl, Kürzel oder Test geöffnete Skizze ist die, die die Oberfläche zeigt; es gibt nie zwei Editoren auf demselben Dokument. Rückgängig innerhalb einer offenen Skizze reicht nur so weit zurück wie die Schritte in der Skizze. Der Arbeitsbereich verwaltet auch, welcher Dialog die Modellvorschau hält (`claimDialog`).
 
-## 3.18 Inhalt von history.json (Dokumentformat 7)
+## 3.18 Inhalt von history.json (Dokumentformat 11)
 
 `history.json` ist das Dokument als ein JSON-Objekt. 3.2 bis 3.17 beschreiben den Container um diesen Text; dieser Abschnitt beschreibt den Text selbst. Er nennt nur, was im Code und im Schema steht.
 
@@ -1232,6 +1248,8 @@ Eine Nachricht zwischen Seite und Engine besteht aus einem JSON-Kopf und, wenn n
 - **Antwort zu groß (Engine).** `Engine::sendJson` (`engine/src/core/engine.cpp`) prüft Kopf und Payload, bevor etwas gesendet wird. Ist ein Teil größer, geht nichts hinaus: Der Befehl ist ausgeführt, die Engine läuft weiter, und die Antwort ist der Fehler `answer_too_large`. Er trägt das Feld `answer` (Typ `AnswerSize`): `part` (`header` oder `payload`), `bytes` (die Größe) und `allowed` (die Grenze). Die App liest es in `EngineCommandError.answer` (`app/src/engine/errors.ts`).
 - **Anfrage zu groß (App).** `checkFrameSize` (`app/src/engine/frame.ts`) lehnt ab, bevor etwas gesendet wird (`EngineRequestTooLargeError`); die Engine sieht nichts davon.
 - **Anzeige.** `tooLargeForMessage` macht aus beidem `{ direction, bytes, allowed }`. `ModelSync.onTooLarge` meldet es höchstens einmal je Dokumentstand. Das Hauptfenster zeigt es als `HC-MAIN-051` mit der Überschrift „Modell nicht angezeigt: Es ist zu groß“ (Texte `engineWatch.tooLarge.answerText` und `requestText`). Die 3D-Ansicht behält den Stand davor, das Dokument bleibt unverändert, gespeichert wird nichts.
+- **Nicht lesbar.** Eine Nachricht, die kein gültiges JSON ist, beantwortet die Engine mit `bad_message`. Der Client schreibt die `id` als letztes Feld; steht sie am Ende der Nachricht, nennt die Antwort sie in `replyTo`, und die wartende Anfrage endet mit diesem Fehler. `ModelSync.onUnreadable` meldet `bad_message` und `bad_document` höchstens einmal je Dokumentstand, das Hauptfenster zeigt es als `HC-MAIN-055`.
+- **Halbe Zeichen.** Ein JavaScript-Text kann die Hälfte eines Zeichens enthalten (ein einzelnes Surrogat), JSON für die Engine nicht. Texte werden deshalb nur mit `shortened` gekürzt (`document/text.ts`, ganze Zeichen), Befehle nehmen halbe Zeichen heraus, `documentProblems` lehnt sie ab. Als letztes Netz ersetzen `DocumentStore.commit`, `serializeDocument` und der Client sie durch U+FFFD.
 
 ## 6.8 Gemerkte Schritte: `model.saveSteps` und `model.loadSteps`
 
@@ -3018,7 +3036,7 @@ Die Ids folgen den dauerhaften Namen (Kopf von `sketch_project.hpp`). Ändert ei
 
 ## 29.5 documentFormat
 
-Die Körperschritte kamen mit `documentFormat` **3** (seit 2026-12-11). Heute ist `documentFormat` **8**; geschrieben wird immer die kleinste Version, die reicht, mindestens **4** (3.14). Die Beschreibung der Konstante in `protocol/engine-protocol.json` zählt auf, was jede Version gegenüber der vorigen bringt, darunter alle Arten der Körperschritte in Version 3. Ein Programm, das nur eine ältere Version liest, lehnt eine Datei einer neueren als zu neu ab (`newer_format`, `HC-FILE-005`), nicht als beschädigt; Dateien älterer Versionen öffnen weiter und werden mit der kleinsten gespeichert, die reicht (3.14).
+Die Körperschritte kamen mit `documentFormat` **3** (seit 2026-12-11). Heute ist `documentFormat` **11**; geschrieben wird immer die kleinste Version, die reicht, mindestens **4** (3.14). Die Beschreibung der Konstante in `protocol/engine-protocol.json` zählt auf, was jede Version gegenüber der vorigen bringt, darunter alle Arten der Körperschritte in Version 3. Ein Programm, das nur eine ältere Version liest, lehnt eine Datei einer neueren als zu neu ab (`newer_format`, `HC-FILE-005`), nicht als beschädigt; Dateien älterer Versionen öffnen weiter und werden mit der kleinsten gespeichert, die reicht (3.14).
 
 # 30 Engine: Körperschritte
 
@@ -3383,7 +3401,7 @@ Die Teile liegen in `protocol/parts/document/materials.json`; die Konstanten ste
 | Typ oder Feld | Inhalt |
 |---|---|
 | `PhysicalMaterial` | `id` (Buchstabe `x`), `name`, `density` (g/cm³, größer als 0, höchstens `maxMaterialDensity` = 25), `source` (`library` oder `custom`), `libraryId?`, `appearance?` (Verweis auf eine `Appearance`). |
-| `Appearance` | `id` (Buchstabe `y`), `name`, `baseColor` (`#rrggbb`), `metalness` (0 bis 1), `roughness` (0 bis 1), `source`, `libraryId?`. Es gibt bewusst keine Deckkraft (die Durchsichtigkeit bleibt `Body.transparency`), keinen Klarlack und keine Textur. Ob ein Körper wie Glas aussieht, folgt aus diesen Werten (Abschnitt 35.5). |
+| `Appearance` | `id` (Buchstabe `y`), `name`, `baseColor` (`#rrggbb`), `metalness` (0 bis 1), `roughness` (0 bis 1), `source`, `libraryId?`, `texture?`, `clearcoat?`, `glow?` (Bilder, Klarlack und Leuchten, 67.11). Es gibt bewusst keine Deckkraft (die Durchsichtigkeit bleibt `Body.transparency`). Ob ein Körper wie Glas aussieht, folgt aus diesen Werten (Abschnitt 35.5). |
 | `HalfCubeDocument.materials`, `.appearances` | Zwei optionale Listen mit höchstens `maxMaterialEntries` (4096) Einträgen je Liste. |
 | `Body.material`, `Body.appearance` | Optionale Verweise auf eine `id`. |
 | `Body.faceAppearances` | Optionale Liste `{face, appearance}`. `face` ist der Flächenname (siehe Kapitel 29 und 34). Ein Name, den der Körper nicht mehr hat, wird nie geraten: Der Eintrag bleibt stehen und wirkt nicht. |
@@ -3482,6 +3500,8 @@ Der Hauptprozess öffnet das Speichern-Fenster des Systems, hängt die Endung de
 |---|---|
 | `body.setMaterial` | `{bodies?, components?, material?` oder `library?, language?}`: weist ein Dokumentmaterial oder ein Bibliotheksmaterial (samt Darstellung) zu. Ohne `material` und `library` nimmt er es weg. Ein Schritt für Rückgängig. |
 | `body.setAppearance` | `{bodies/components` oder `bodies + faces, appearance?` oder `library?}`. |
+| `body.setSurface` | Eine Oberfläche mit Muster oder nur ihre Größe, Drehung und Stärke (67.11). |
+| `appearance.delete` | `{appearance}`: nimmt eine Darstellung aus dem Dokument und von allem, was sie zeigt (67.12). |
 | `document.setMassUnit` | `{unit}`. |
 | `material.open`, `appearance.open`, `export.open`, `export.run` | Öffnen der beiden Dialoge, Öffnen des Exports und Ausführen des Exports. |
 
@@ -3565,8 +3585,19 @@ Entscheidung des Besitzers (2026-12-11): Das Deinstallationsfenster des Setups (
 - **Reihenfolge und Fehler:** `UninstallEngine.RunAsync(…, removeSettings)` räumt erst, nachdem Velopacks `Update.exe --uninstall --silent` mit Code 0 geendet hat und der Programmordner weg ist. Scheitert Velopack, bleiben die Einstellungen liegen. Eine Datei, die sich nicht löschen lässt (gesperrt, schreibgeschützt ohne Recht), kommt in `SettingsRemoval.NotRemoved`; die Fertig-Seite nennt sie in einer zweiten Karte, die Deinstallation gilt trotzdem als gelungen (Exitcode 0).
 - **Links:** Eine Verknüpfung oder Junction an der Stelle von `recovery\`, `instances\`, `print-cache\` oder einer der Dateien wird nicht betreten und nicht gelöscht, sondern gemeldet. Ist der Datenordner selbst eine Junction (der Nutzer hat ihn umgelegt), werden darin nur die bekannten Namen gelöscht und die Junction bleibt.
 - **Deinstallieren über „Apps“ in Windows:** Velopack trägt `UninstallString` = `"<Programmordner>\Update.exe" --uninstall` und `QuietUninstallString` = `… --uninstall --silent` ein (Velopack 1.2.161, `src/bins/src/windows/registry.rs`, `commands/uninstall.rs`). Dieser Weg führt direkt in Velopack, nicht durch unser Fenster: Velopacks eigener Systemdialog, kein Kästchen, die Einstellungen bleiben immer. Das steht im Handbuch (Abschnitt 17.4).
-- **Prüfung:** `HalfCube-Setup.exe --test-layout <Ordner>` prüft das Kästchen (Standard aus, Tastatur, Farben, jede Sprache mit Setup-Texten, hell und dunkel, 100/150/200 %), das Entfernen an echten Dateien in einem Temp-Ordner (bekannte Namen, `recovery` mit und ohne Eintrag, `print-cache` mit Unterordner, gesperrte Datei, Junction) und das Zusammenspiel mit dem Fenster (Wert geht an die Engine, ein Rest macht die Deinstallation nicht zum Fehler). `--selftest-gui <Ordner> --uninstall --remove-settings` fährt dieselbe Strecke mit der echten Engine und macht Bilder; `--headless --uninstall --remove-settings` ohne Fenster.
+- **Prüfung:** `HalfCube-Setup.exe --test-layout <Ordner>` prüft das Kästchen (Standard aus, Tastatur, Farben, jede Sprache mit Setup-Texten, hell und dunkel, 100/150/200 %), das Entfernen an echten Dateien in einem Temp-Ordner (bekannte Namen, `recovery` mit und ohne Eintrag, `print-cache` mit Unterordner, gesperrte Datei, Junction) und das Zusammenspiel mit dem Fenster (Wert geht an die Engine, ein Rest macht die Deinstallation nicht zum Fehler). `--selftest-gui <Ordner> --uninstall --remove-settings` fährt dieselbe Strecke mit der echten Engine und macht Bilder; `--headless --uninstall --remove-settings` ohne Fenster. Ein Lauf, der wirklich deinstalliert, bekommt zusätzlich `--localappdata <Ordner>`, sonst räumt er die Sitzungsdaten des Rechners, und `--selftest-gui` zählt und löscht dessen Filme.
 - **Mehrere Fenster:** Bereiche in eigenen Fenstern (Kapitel 37.5) laufen in derselben Seite und demselben Renderer wie das Hauptfenster (React-Portal), ohne eigenen Preload. Ein zweiter Stand der Einstellungen entsteht nicht, eine Änderungsmeldung an andere Fenster ist nicht nötig.
+
+## 36.8 Berechnete Filme: außerhalb des Programmordners, beim Deinstallieren erst nennen, dann entfernen
+
+Filme (Kapitel 67.13) sind Nutzerdaten, die Stunden gekostet haben können. Installiert liegen sie in `%LOCALAPPDATA%\HalfCube Data\films`, **neben** dem Programmordner (`localDataDir` in `desktop/src/engine-path.ts`, `SetupLayout.DataDir`; Entwicklung und Tests: `films` unter den Sitzungsdaten). Im Programmordner dürfen sie nicht liegen: Velopack 1.2.161 ersetzt ihn beim Setup über eine Installation als Ganzes (`src/bins/src/commands/install.rs`) und leert ihn beim Deinstallieren (`commands/uninstall.rs`). Ein Update durch das Programm tauscht nur `current`.
+
+- **Installieren, Update, Reparatur:** fassen den Datenordner nicht an. Das Setup lässt ihn und alles darin auch nicht als Programmordner zu (`SetupLayout.IsSafeProgramFolder`).
+- **Entfernen nur nach Nennung:** `UninstallEngine.RunAsync(…, namedFilms)` entfernt Filme nur, wenn die Seite davor Zahl und Größe gezeigt hat. Ohne Seite (`--headless`, Liste „Apps“ in Windows, die Velopacks `Update.exe --uninstall` direkt startet) bleiben sie. Der Deinstallations-Hook fasst sie nicht an.
+- **Nur unter der eigenen App-Kennung** (`SetupLayout.OwnsFilms`): Eine Testinstallation mit anderer Pack-ID nutzt denselben Datenordner und zählt und löscht darin nichts. Ein Release muss deshalb unter dem Produktnamen als Pack-ID gebaut werden (Standard in `scripts/build-installer.ps1`).
+- **Was entfernt wird** (`installer/setup/FilmCleanup.cs`): nur Ordner mit 32 Hex-Zeichen (auch `.gone`), darin nur die Dateinamen aus `film-disk.ts`; ein Ordner geht erst, wenn er leer ist, der Datenordner ebenso. Keiner Verknüpfung wird gefolgt. Ein Film, dessen Named Pipe (`film-lock.ts`) ein laufendes Programm hält, bleibt ganz.
+- **Seite vor dem Deinstallieren:** Gezählt wird wie in der Liste des Programms (`film.json` oder mindestens ein fertiges Bild). Gibt es Filme, nennt die Karte „Wird entfernt“ Zahl und Größe. Was nicht ging, sagt die letzte Seite.
+- **Prüfung:** `--test-layout` (Temp-Ordner) und `tests/unit/installer/films-folder.test.ts`. Nicht mit einer echten Installation geprüft.
 
 # 37 App: Bereiche verschieben und andocken
 
@@ -3917,6 +3948,7 @@ Jeder Zeichenaufruf kostet Prozessorzeit, egal wie klein der Körper ist, und ei
 
 - **Nur das Zeichnen kennt die Blöcke.** Klicken, Hervorheben, Schnitt und Analysen arbeiten weiter mit den Körpern. Ein Körper in einem Block behält sein eigenes Netz; es hängt so lange in `restingGroup` und wird nicht gezeichnet.
 - **Gleicher Shader, Werte aus einer Tabelle.** Farbe, Rauheit, Metallanteil, Spiegelstärke und Tiefenschicht stehen in einer kleinen Textur mit einer Zeile je Material (`MaterialTable`); jeder Eckpunkt trägt die Nummer seiner Zeile. Eine neue Farbe ändert nur die Zeile.
+- **Körper mit Bildern** (67.11) stehen in eigenen Blöcken, einer je Zusammenstellung von Bildern und Lage des Musters. Nur diese Blöcke tragen zusätzlich die Lage jedes Eckpunkts im Körper (`hcBodyPoint`); die Drehung des Körpers steht in der Tabelle. Shader und Puffer der übrigen Blöcke bleiben, wie sie sind. Körper, von deren Flächen nur einige ein Bild haben, werden einzeln gezeichnet, in der Durchsicht alle mit Bild.
 - **Was einzeln bleibt:** Glas und andere durchsichtige Körper, Vorschauen, Körper, deren Flächen verschiedene Umgebungen spiegeln, sichtbare Kanten mit Strichmuster und blasse Linien, Körper mit einer deckenden Analyse. Körper im Schnitt haben eigene Blöcke unter der Schnittebene.
 - **Verlassen sofort, beitreten später.** Passt ein Körper nicht mehr, wird sein Block im selben Bild ohne ihn neu gemacht. Einzelne neue Körper werden zuerst allein gezeichnet und kommen nach kurzer Ruhe in Scheiben dazu (`buildBatches`), nie während des Drehens. `whenIdle` wartet darauf. Kommen viele auf einmal (ab `BATCH_FROM_BODIES`: eine Datei wird geöffnet, eine Ansicht kommt dazu), werden sie zusammengelegt, bevor sie zum ersten Mal gezeichnet werden; ihre Umrisse, die nach und nach fertig werden, warten auf dieselbe Ruhe.
 - **Genauigkeit:** Ein Block umfasst nur Körper aus einer Zelle von `BATCH_CELL_MM` und hat seinen eigenen Ankerpunkt, wie ein einzelner Körper fern vom Ursprung.
@@ -3960,7 +3992,7 @@ flowchart LR
 
 ## 43.2 Stufen
 
-Die Stufe bestimmt allein der Probestart. Er beginnt mit der stärksten Stufe und geht nur eine Stufe tiefer, wenn Windows die Engine dort nicht anlegen kann (`CreateProcess` scheitert) oder die Probe beim Laden stirbt (`0xC0000022`, `0xC0000135`, `0xC0000142`); jede verworfene Stufe steht mit Grund auf stderr. Jedes andere Ende der Probe (0 oder ein anderer Code) heißt: Windows hat die Engine in dieser Stufe geladen. Für alle Stufen zusammen wartet der Starter 60 s (`kProbeTimeoutMs`), denn beim ersten Start nach einem Neustart prüft Windows jede DLL, und das Laden dauerte gemessen bis zu 43 s; eine abgebrochene Probe würde diese Arbeit wegwerfen. Läuft die Probe dann noch, ist offen, ob die Engine dort lädt; der Starter nimmt diese Stufe, nie eine schwächere. Von den 120 s, die das Programm bis zum Handshake wartet (`ENGINE_START_LIMIT_MS`), bleibt so mindestens die Hälfte für den echten Start. Stirbt die Probe in jeder Stufe beim Laden, endet der Starter mit Code 70.
+Die Stufe bestimmt allein der Probestart. Er beginnt mit der stärksten Stufe und geht nur eine Stufe tiefer, wenn Windows die Engine dort nicht anlegen kann (`CreateProcess` scheitert, und nicht nur vorübergehend, 43.4) oder die Probe beim Laden stirbt (`0xC0000022`, `0xC0000135`, `0xC0000142`); jede verworfene Stufe steht mit Grund auf stderr. Jedes andere Ende der Probe (0 oder ein anderer Code) heißt: Windows hat die Engine in dieser Stufe geladen. Für alle Stufen zusammen wartet der Starter 60 s (`kProbeTimeoutMs`), denn beim ersten Start nach einem Neustart prüft Windows jede DLL, und das Laden dauerte gemessen bis zu 43 s; eine abgebrochene Probe würde diese Arbeit wegwerfen. Läuft die Probe dann noch, ist offen, ob die Engine dort lädt; der Starter nimmt diese Stufe, nie eine schwächere. Von den 120 s, die das Programm bis zum Handshake wartet (`ENGINE_START_LIMIT_MS`), bleibt so mindestens die Hälfte für den echten Start. Stirbt die Probe in jeder Stufe beim Laden, endet der Starter mit Code 70.
 
 **Warum ein Probestart:** Vorher startete der Starter die echte Engine eine Stufe schwächer neu, wenn sie binnen 5 s mit einem Ladefehler endete, mit denselben Pipes. Eine Engine, die eine präparierte Datei übernommen hat, konnte das selbst auslösen: eine Zeile von stdin lesen, mit `0xC0000135` enden, und die nächste Engine las den Rest des Datenstroms eine Stufe schwächer; nach drei Runden lief sie als `job-only` mit den Rechten des Benutzers. Jetzt gilt:
 
@@ -4009,7 +4041,8 @@ Alle Stufen laufen in einem Job mit denselben Grenzen. In allen Stufen gelten di
 
 - **Leserecht auf den Engine-Ordner:** Ein AppContainer liest nur, was ihm freigegeben ist. Der Starter gibt dem Engine-Ordner einmal das vererbte Recht „Lesen, Ausführen“ für „ALL RESTRICTED APPLICATION PACKAGES“ (`S-1-15-2-2`), wie es die DLLs in `System32` tragen. Ein Recht für die SID des Containers selbst reicht nicht: Ein Prozess mit niedriger Integrität (die Ausweichstufe) kann einen Ordner, dessen DACL eine Paket-SID nennt, ohne einen dieser beiden Einträge nicht lesen (gemessen, Build 26300). Dateien, die eigene Einträge ohne Vererbung tragen (ein Werkzeug, das eine Datei an Ort und Stelle neu schreibt, hinterlässt das), werden wieder auf Vererbung gestellt. Gilt das Recht schon, ändert der Starter nichts (`folderAccessGranted`).
 - **Profil:** `CreateProcess` in einen AppContainer scheitert mit Fehler 2, solange das Profil nicht angelegt ist. Der Starter legt es beim ersten Start an (ein Registry-Eintrag und ein Ordner unter `%LOCALAPPDATA%\Packages`). Es gibt **zwei Profile**: Das installierte Programm übergibt `--installed` (`resolveEngineSandbox` bei `packaged`) und nutzt `HalfCube.Engine`; Entwicklung, Vitest, doctest und E2E übergeben nichts und nutzen `HalfCube.Engine.Dev` (`containerName(installed)`). Beim Deinstallieren löscht `installer/app/entry.cjs` im Velopack-Hook `onBeforeUninstallFastCallback` mit `halfcube-engine-sandbox.exe --delete-profile --installed` nur das Profil des installierten Programms; ein Testlauf auf demselben Konto behält seins. Das Ordnerrecht (oben) nennt keinen Container und gilt für beide Profile; das Setup selbst (`installer/setup/`) fasst weder Profil noch Ordnerrecht an.
-- **`CreateAppContainerProfile` unter Last:** Starten viele Starter gleichzeitig (16 parallel nachgestellt), liefert die Funktion ab und zu fremde Fehler (`0x8007000A`, `0x80070003`, `0x8000FFFF`), auch wenn das Profil längst da ist. `ensureProfile` prüft deshalb zuerst, ob es das Profil gibt (`profileExists`), und versucht das Anlegen sonst bis zu fünfmal; der echte Start nach der Probe legt Profil und Ordnerrecht gar nicht mehr an, er leitet nur die SID ab.
+- **`CreateAppContainerProfile` unter Last:** Starten viele Starter gleichzeitig (16 parallel nachgestellt), liefert die Funktion ab und zu fremde Fehler (`0x8007000A`, `0x80070003`, `0x8000FFFF`), auch wenn das Profil längst da ist. `ensureProfile` prüft deshalb zuerst, ob es das Profil gibt (`profileExists`), und versucht das Anlegen sonst bis zu fünfmal; der echte Start nach der Probe legt Profil und Ordnerrecht nicht an, er leitet nur die SID ab. Schlägt das Anlegen fehl, weil ein anderer Prozess gerade dasselbe Profil anlegt, nimmt Windows dabei auch dessen gerade gemeldetes Profil wieder weg (gemessen: zwei gleichzeitig, 66 von 80 Runden). Deshalb ändert immer nur ein Starter Profil und Ordnerrecht (`SetupLock`, ein benannter Mutex der Sitzung, höchstens 5 s Warten).
+- **Vorübergehende Fehler von `CreateProcess`** (`whatFailed`, `launch`): Der Starter wartet sie **auf derselben Stufe** ab, höchstens zehn weitere Versuche in zusammen 1,1 s. Das betrifft ein fehlendes Profil (Fehler 2, beim Anlegen oder Löschen auch 31; es wird neu angelegt), eine Programmdatei, die ein anderer Prozess ohne Freigabe offen hält (Fehler 32), und kurz auch Fehler 5 (drei Versuche). Eine gesperrte oder fehlende Programmdatei führt nie zu einer schwächeren Stufe, sondern zu Code 70. Das Programm lief bei einem solchen Fehler noch nicht, deshalb öffnet der neue Versuch den Weg von H1 (43.7) nicht. stderr nennt Aufruf, Fehlernummer und Namen, aber keinen Ordner.
 - Installiert (Velopack, `%LOCALAPPDATA%\HalfCube\current\resources\engine`) gehört der Ordner dem Benutzer, das Setzen des Rechts braucht keine Administratorrechte. Nach einem Update setzt der erste Start es im neuen Ordner.
 
 **Gemerkte Schritte und die Sandbox.** Die Engine hat keinen Dateizugriff darauf: Den Ordner `saved-steps` liest und schreibt allein der Hauptprozess (`desktop/src/steps/steps-store.ts`), die Engine bekommt und gibt nur Bytes über `model.loadSteps` und `model.saveSteps` (6.8). Eine Datei, die ein Programm des Benutzers dort ablegt, prüft die Engine darum wie jede Eingabe von außen (7.3.1).
@@ -4024,7 +4057,7 @@ Alle Stufen laufen in einem Job mit denselben Grenzen. In allen Stufen gelten di
 | `--memory-mb=<MiB>`, `--no-appcontainer`, `--installed`, `--delete-profile` | Argumente des Starters; alles andere endet mit Code 64 und einer Zeile auf stderr. `--delete-profile` nur allein (Entwicklungsprofil) oder mit `--installed` |
 | `HC_ENGINE_NO_SANDBOX=1` | Vitest: Engine-Tests ohne Starter |
 
-Fehlt der Starter im installierten Programm, startet die Engine nicht; die Meldung nennt den erwarteten Pfad und rät zur Neuinstallation. In der Entwicklung startet eine Engine ohne Starter daneben direkt (Grund im Protokoll). Kann der Starter die Engine in keiner Stufe starten, endet er mit Code 70.
+Fehlt der Starter im installierten Programm, startet die Engine nicht; die Meldung nennt den erwarteten Pfad und rät zur Neuinstallation. In der Entwicklung startet eine Engine ohne Starter daneben direkt (Grund im Protokoll). Kann der Starter die Engine nicht starten, endet er mit Code 70; seine letzte Zeile nennt den Grund, und die Meldung des Programms übernimmt ihn (`describeEnd`). Beim ersten Start sieht der Nutzer dann die Fehlerseite mit „Erneut versuchen“, nach einem Absturz startet das Programm von selbst neu (höchstens dreimal je Minute).
 
 **Schwächere Stufe sichtbar:** Läuft die Engine schwächer als in einem AppContainer (`low-integrity`, `job-only` oder ein unbekannter Name), steht das im Protokoll des Hauptprozesses als Warnung, und das Fenster zeigt es: in der Statusleiste neben der Version der Chip „Weniger Schutz“ (`status-sandbox`, öffnet „Über HalfCube“), dort unter dem Frühphasen-Hinweis eine Erklärung, was das für die Dateien heißt und was zu tun ist (`about-sandbox-notice`), und in den technischen Angaben die Zeile „Abschottung des Kerns“ (`about-sandbox`). „Version kopieren“ nimmt die Stufe mit (`sandbox <Stufe>`). Weg: `EngineHost` → `{ kind: "sandbox", level }` auf dem Engine-Port (`app/src/engine/bridge.ts`) → `DesktopTransport` → `sandboxLevelStore` (`app/src/engine/sandbox-level.ts`, hält die schwächste Stufe des Programmlaufs: die Engine teilt stderr mit dem Starter und könnte eine stärkere Zeile nachschieben) → `app/src/about/sandbox-view.ts`. Das gilt auch in der Entwicklung (`HALFCUBE_ENGINE_SANDBOX=low` zeigt den Hinweis).
 
@@ -4036,6 +4069,7 @@ Noch nicht umgesetzt (`TODO(sandbox-linux)` in `sandbox_policy.hpp` und `engine/
 
 - doctest `engine/tests/unit/sandbox_test.cpp`: Argumente (auch `--installed`), Speichergrenze, beide Containernamen, Stufenfolge, Ladefehler; unter Windows mit dem Prüfprogramm `halfcube-sandbox-probe-tests.exe` jede Stufe (LPAC: Lesen, Schreiben, Starten, Verbinden verweigert; AppContainer liest nur „ALL APPLICATION PACKAGES“; niedrige Integrität schreibt und startet nicht), Job-Grenzen, Ordnerrecht, Profil anlegen und löschen, der Probestart auf `NUL`, der Starter mit der echten Engine (genau eine `level`-Zeile mit `probe-ms`).
 - doctest mit der Ersatz-Engine `halfcube-sandbox-fake-engine-tests.exe` (`engine/tests/sandbox_fake_engine_main.cpp`), die der Test als `halfcube-engine.exe` neben eine Kopie des echten Starters legt: **H1** (`read-then-loader`: liest ein Byte, endet mit `0xC0000135`) ergibt genau einen Start in `lpac`, den Exit-Code `0xC0000135`, keinen zweiten Start und keinen Leser mehr für den Rest von stdin, mit `--no-appcontainer` genau einen Start in `low-integrity` und kein `job-only`; eine Stufe, deren **Probe** beim Laden stirbt (`loader-in-lpac`, `loader-in-appcontainer`), wird beim Proben übersprungen, und die echte Engine bekommt die nächste Stufe und die ganze Eingabe.
+- doctest für vorübergehende Fehler, mit eigenen Profilen (`LaunchOptions::container`, nur für Tests): Profil zwischen Probe und echtem Start gelöscht, 100 Starts aus vier Threads, während ein fünfter das Profil immer wieder löscht (alle in `lpac`), Programmdatei kurz und dauerhaft gesperrt, Programmdatei fehlt.
 - Vitest `tests/unit/engine/sandbox-native.test.ts`: Stufe `lpac` und Prüfzeile mit der echten Engine, Absturzcodes durch den Starter, Beenden des Starters beendet die Engine, Code 64. Alle anderen Engine-Tests laufen durch den Starter, wenn er neben der Engine liegt (`launcherFor`). `engine-host.test.ts`: die Stufe erreicht die Seite; `sandbox-level.test.ts`, `desktop-transport.test.ts`: die schwächste Stufe bleibt; `engine-path.test.ts`: `--installed` nur im installierten Programm.
 - E2E `tests/e2e/specs/engine-sandbox.spec.ts`: im echten Programm Prüfzeile in einem Ordner im Benutzerverzeichnis, neue Engine nach Absturz wieder in der Sandbox, kein Hinweis bei `lpac`, Hinweis in Statusleiste und „Über“ mit `HALFCUBE_ENGINE_SANDBOX=low`, Gegenprobe mit `HALFCUBE_ENGINE_SANDBOX=0`.
 - Die Prüfzeile (`engine/src/sandbox/probe.hpp`) gibt nur eine Engine mit Testbefehlen aus, und nur mit `HALFCUBE_TEST_SANDBOX_PROBE`.
@@ -4076,7 +4110,7 @@ Jedes Ende der Engine von innen hat einen eigenen Exit-Code und hinterlässt den
 | 12 | `kReaderFaulted` | Ein Leser des Kernels hatte einen Speicherfehler (50.4). Die Antwort ist vorher gesendet. |
 | 13 | `kUnexpectedExit` | Eine Bibliothek rief `exit()` (`std::atexit`-Handler `onLibraryExit`). Die Engine selbst ruft es nie. |
 | 64 | – | Unbekanntes Argument der Kommandozeile. |
-| 70 | – | Der Starter der Sandbox konnte die Engine auf keiner Stufe starten (43.2). |
+| 70 | – | Der Starter der Sandbox konnte die Engine nicht starten; seine letzte Zeile auf stderr nennt Aufruf und Fehler (43.4). |
 
 **Schreiben in die Pipe.** `FrameOutput::send` (`engine/src/platform/main_native.cpp`) schreibt Vorspann, Kopf und Payload mit `DescriptorWriter` (`engine/src/core/pipe_write.*`, `writeWhole`). Der Grund: Unter Windows meldet ein Schreiben in eine Pipe im Modus ohne Warten (`PIPE_NOWAIT`) Erfolg mit 0 Bytes, solange im Puffer weniger Platz ist als das Stück Bytes; die C-Laufzeit macht daraus „error 28, no space on device“, obwohl nichts verloren ist, denn der Hauptprozess hat nur noch nicht gelesen. Darum schreibt die Engine an der Laufzeit vorbei (`WriteFile`), stellt eine Pipe im Modus ohne Warten auf Warten zurück (`makeBlocking`; einmal eine Zeile auf stderr: „the output pipe was in non-blocking mode; set back to blocking, nothing was lost“) und schreibt in Stücken von höchstens 1 MiB (`kLargestPiece`). Nimmt die Pipe nichts, gilt sie als voll, nicht als verloren: Das Stück wird halbiert, und es wird gewartet (`waitForReader`: zuerst nur `yield`, ab dem 11. Versuch in Folge 1 ms, ab dem 201. 10 ms), ohne Ende, denn wer nicht mehr liest, schließt die Pipe. Als verloren (`Lost`) gilt nur: das andere Ende ist zu (`ERROR_BROKEN_PIPE`, `ERROR_NO_DATA`), ein anderer Fehler, oder etwas, das keine Pipe ist und nichts nimmt. Fehlen dem System Speicher oder Mittel (`Busy`), wartet die Engine höchstens `kBusyLimitMs` = 30 000 ms, ohne dass ein einziges Byte ging; dann ist es ebenfalls verloren. Nur ein verlorenes Schreiben beendet die Engine mit Code 11. Unter Linux gilt dieselbe Regel für `EAGAIN` und `O_NONBLOCK`. Test: `engine/tests/unit/pipe_write_test.cpp`.
 
@@ -5015,10 +5049,12 @@ Der Knopf „Video ausgeben“ macht aus Animationen eine MP4-Datei (H.264, ohne
 | `animation/film.ts` | `filmOf(teile, bilderJeSekunde)`: welchen Moment jedes Bild zeigt. |
 | `viewport/picture-view.ts` | `openPictureView`: die unsichtbare zweite 3D-Ansicht. |
 | `screens/main/animation/text-painter.ts` | Zeichnet den Text ins Bild, im Aussehen von `text-look.ts`, das auch die Ansicht nimmt. |
-| `video/` | Kodierer der Grafikkarte, sonst Software (`run.ts`, `webcodecs.ts`), eigener MP4-Schreiber (`mp4.ts`), Formate (`format.ts`). |
+| `video/` | Kodierer der Grafikkarte, sonst Software (`run.ts`, `webcodecs.ts`), eigener MP4-Schreiber (`mp4.ts`), Formate (`format.ts`), die Pixel für den Kodierer (`video-picture.ts`). |
 | `files/video-file.ts`, `desktop/src/files/video-main.ts` | Zieldatei: Speichern-Dialog, Schreiben in Stücken neben die Datei, erst am Ende an ihren Platz. |
 
 **Die Bilder.** Bild i steht genau bei i / Bilder je Sekunde, nie hochgezählt. Das Ende einer Animation bekommt ein eigenes Bild, weil ein Abspieler das letzte Bild stehen lässt: Ohne es bliebe eine Tür einen Spalt offen. Es entfällt, wenn das nächste gezeigte Bild gleich aussieht (Beginn der nächsten Animation, nach der letzten der Beginn des Videos), damit ein Drehteller beim Wiederholen nicht stockt. 10 s bei 30 Bildern sind 301 Bilder, als geschlossene Runde 300.
+
+**Die Farben.** Die Datei nennt BT.709 mit begrenztem Bereich. Aus einem Canvas auf der Grafikkarte macht die Browser-Engine selbst solche Pixel (ihre Frames sind `RGBX`), `canvasFrameOf` gibt ihn deshalb unverändert weiter. Aus allem, was im Hauptspeicher liegt, macht sie Pixel mit vollem Bereich: Der Kodierer der Grafikkarte liefert dann ein zu helles Video, der des Prozessors wird abgelehnt. So ist es ohne Grafikbeschleunigung, darum rechnet `canvasFrameOf` die Pixel dort selbst aus (`pixelFrameOf`: I420, begrenzter Bereich). Sagt ein Kodierer trotzdem, dass er vollen Bereich schreibt, gilt er in `webcodecs.ts` als ausgefallen; ein Video mit falschen Farben wird also nicht gespeichert.
 
 **Die Ansicht.** `createPictureViewport` startet eine 3D-Ansicht ohne Platz im Fenster. Sie zeichnet nur, wenn `drawPicture` sie ruft, ohne `requestAnimationFrame` und ohne Zeitgeber, also auch bei minimiertem Fenster. `ViewGroup.shownContent()` liefert, was die sichtbare Ansicht zeigt: Stil, Himmel, Darstellung, Körper, Aussehen, Durchsichtigkeit, Skizzen, Gewinde. Raster, Ursprung, Auswahl, Griffe, Konstruktionsgeometrie, Analysen und Bewegungsspur fehlen. Jedes Bild ist das fertige Standbild mit allen Abtastungen, Pixel für Pixel wie im Fenster; ab 64 Körpern legen sich an Kreuzungen von Linien einzelne Pixel anders übereinander. Die Abtastungen unterscheiden sich nur in ihrer Verschiebung: `prepareFrame` läuft einmal je Bild, `drawPrepared` je Abtastung, und auf die Leinwand kommt nur die letzte. Umgebungsverdeckung und Spiegelungen rechnet jede Abtastung neu (`EVERY_SAMPLE` in `three-quality.ts`): Die Voreinstellung von three.js zählt die Animationsbilder des Browsers, und zwischen zweien davon entstehen hier viele Abtastungen. Die Ansicht ist immer 1280 × 720 CSS-Pixel groß und wird nur feiner gezeichnet, höchstens mit 3840 × 2160 Pixeln; Linien und Texte haben so in jeder Größe denselben Anteil am Bild. Von oben nach unten sieht man so viel wie in der sichtbaren Ansicht, die Seiten ergeben sich aus 16:9. Führt keine Bewegung die Kamera, gilt die beim Klick.
 
@@ -5300,7 +5336,7 @@ Doppelte Schlagwörter unter einem Abschnitt bekommen `-2`, `-3` …; eine Numme
 
 `app/src/help/manual-anchors.ts` ist die einzige Tabelle, die Hilfethemen auf Kennungen abbildet (`MANUAL_ANCHORS`, `manualAnchor(topic)`). Code nennt ein Thema, nie eine Nummer. Die Datei muss reine Daten bleiben (kein Import), weil `check-anchors.mjs` sie unmittelbar lädt. `npm run check:manual-anchors` (und `tests/unit/docs/manual-anchors.test.ts`) schlägt fehl, wenn eine Kennung der Tabelle in einem der beiden Handbücher fehlt oder wenn die nummerierten Kennungen beider Sprachen nicht dieselben sind. Ein Handbuch umzunummerieren heißt also: die Tabelle anpassen; die Prüfung zeigt, was.
 
-`app/src/help/help-context.ts` sagt, welches Thema zum Augenblick gehört (`helpTopicFor`): ein offenes Fenster zuerst (Einstellungen, Parameter, Import, Export), dann ein laufender Befehl, dann das Skizzenwerkzeug, dann die Skizze, sonst das Hauptfenster. `COMMAND_TOPIC` bildet die Befehle der Körper-Werkzeuge ab (ein Befehl ohne Eintrag zeigt die Übersicht der Gruppe, `bodyFunctions`), `SKETCH_TOOL_TOPIC` die Skizzenwerkzeuge (ein Werkzeug ohne Eintrag zeigt „Zeichnen“, `drawing`). `help-context.ts` rechnet rein; das Hauptfenster gibt die Tatsachen hinein.
+`app/src/help/help-context.ts` sagt, welches Thema zum Augenblick gehört (`helpTopicFor`): ein offenes Fenster zuerst (Einstellungen, Parameter, Import, Export), dann ein laufender Befehl, dann das Skizzenwerkzeug, dann die Skizze, dann die Arbeitsbereiche Animation, Rendern und Zeichnung, sonst das Hauptfenster. `COMMAND_TOPIC` bildet die Befehle der Körper-Werkzeuge ab (ein Befehl ohne Eintrag zeigt die Übersicht der Gruppe, `bodyFunctions`), `SKETCH_TOOL_TOPIC` die Skizzenwerkzeuge (ein Werkzeug ohne Eintrag zeigt „Zeichnen“, `drawing`). `help-context.ts` rechnet rein; das Hauptfenster gibt die Tatsachen hinein.
 
 `app/src/help/tool-topics.ts` (`furtherToolTopic`) kennt die Abschnitte der übrigen Werkzeuge der Werkzeugleiste: der Gruppenmenüs, der Konstruktionsgeometrie (Präfixe `constructionPlane-`, `constructionAxis-`, `constructionPoint-`) und des Knopfs „3D drucken“. Mehrere Werkzeuge dürfen sich einen Abschnitt teilen (Quader, Zylinder, Kugel und Torus in 9.21). `toolHelpTopic` fragt erst `help-context.ts`, dann diese Tabelle; was F1 bei einem laufenden Befehl zeigt, ändert sich dadurch nicht.
 
@@ -5500,7 +5536,7 @@ Oberste Ebene des Repositorys:
 | `scripts/` | Hilfsskripte: `dev.ps1`, `build-installer.ps1`, `docs-pdf/`, `docs-html/`, `features/`, `notices/`, `ci/`, `git-hooks/`. |
 | `tests/` | `unit/` (Vitest), `e2e/` (Playwright), `fixtures/` (Eingaben für Tests). |
 | `docs/` | `handbuch/` (Benutzerhandbuch), `entwickler/` (dieses Handbuch), `funktionen/` (Funktionsübersicht). |
-| `third_party/` | `manifest.json` (Bausteine der Engine mit Version, Lizenz und Quelle), `notices.sources.json`, Lizenztexte und Schriften. |
+| `third_party/` | `manifest.json` (Bausteine der Engine und des Bildprogramms mit Version, Lizenz und Quelle), `notices.sources.json`, Lizenztexte und Schriften. |
 | `spikes/` | Wegwerf-Versuche und Messungen aus der Entwurfszeit. Nichts davon gehört zum Produkt. |
 | `version.txt` | Zeile 1 die kurze Version, Zeile 2 die volle fünfteilige Kennung. |
 
@@ -5559,7 +5595,7 @@ Erzeugt und nicht eingecheckt (`.gitignore`): `_build/` (Bündel, Lauf- und Test
 ## 57.1 Voraussetzungen
 
 - Node.js ab Version 24 (`engines` in `package.json`) und die Pakete aus `package-lock.json` mit `npm ci`.
-- Für die Engine unter Windows: Visual Studio 2022 oder die Build Tools mit der C++-Arbeitslast (`vswhere` findet sie, `engine/scripts/vsenv.ps1`), CMake ab 3.24, Ninja und git.
+- Für die Engine unter Windows: Visual Studio 2022 oder die Build Tools mit der C++-Arbeitslast (`vswhere` findet sie), CMake ab 3.24, Ninja und git. Gebaut wird immer mit dem MSVC-Toolset 14.44 (v143), auch wenn eine neuere Fassung daneben liegt. Das legt `engine/scripts/vsenv.ps1` an einer Stelle fest, zusammen mit der Laufzeit, die ausgeliefert wird. Visual Studio 2026 braucht dafür die Komponente „MSVC v143“.
 - Für das Windows-Programm als Paket: das .NET-Werkzeug `vpk`, das als lokales Werkzeug in `.config/dotnet-tools.json` steht (`dotnet tool restore`, nichts wird global installiert).
 
 ## 57.2 Die Engine bauen
@@ -5579,8 +5615,9 @@ flowchart LR
 
 | Schritt | Befehl |
 |---|---|
-| Quellen der Drittbausteine laden | `powershell -File engine/scripts/fetch-deps.ps1 [-Skip occt] [-Only eigen,boost]`, unter Linux `sh engine/scripts/fetch-deps.sh` |
+| Quellen der Drittbausteine laden | `powershell -File engine/scripts/fetch-deps.ps1 [-Group render] [-Skip occt] [-Only eigen,boost]`, unter Linux `sh engine/scripts/fetch-deps.sh [--group render]` |
 | Windows bauen und C++-Tests laufen lassen | `powershell -File engine/scripts/build-windows.ps1 [Optionen]` |
+| Bildprogramm bauen und neben die Engine legen | `powershell -File render/scripts/build-windows.ps1 -Install` |
 | Linux übersetzen (Prüfung) | `bash engine/scripts/build-linux.sh [--test] [--test-commands] [--occt-dir <Ordner>] [--fetch]` |
 | WebAssembly übersetzen (in Docker; Probe, mit `-Demo` die Engine der Browser-Demo, Kapitel 65) | `powershell -File engine/scripts/build-wasm.ps1 [-Demo] [-TestCommands]` |
 | Lösertests (Kapitel 45) | `powershell -File engine/scripts/run-solver-regression.ps1` |
@@ -5588,6 +5625,8 @@ flowchart LR
 **Die Quellen** der Bausteine stehen mit festem Commit oder SHA-256 in `third_party/manifest.json` (Kapitel 61.2): OCCT 8.0.2, planegcs aus FreeCAD 1.1.4, Eigen, Boost, nlohmann-json, doctest. `fetch-deps` lädt sie nach `engine/_deps/` und bricht ab, wenn ein Ordner nicht beim gepinnten Stand steht. Ein Ordner mit passender Marke `.halfcube-pin` bleibt unverändert.
 
 **OCCT** wird einmal aus den Quellen gebaut (etwa 10 Minuten) und danach wiederverwendet: Eine Marke (`.halfcube-occt` im Installationsordner) hält Quellstand und Optionen fest; stimmt sie, wird nichts neu gebaut. Das Skript baut nur die Module, die die Engine braucht, ohne FreeType, OpenGL und andere Anbindungen (Liste `$occtOptions` im Skript). Mit `-OcctDir <Ordner>` oder `HALFCUBE_OCCT_DIR` nimmt es eine vorhandene Installation.
+
+**Das Bildprogramm** (`halfcube-render.exe`, Kapitel 67) besteht aus Blender Cycles und seinen Bibliotheken, die im Manifest die Gruppe `render` haben. `fetch-deps.ps1 -Group render` lädt die Quellen nach `engine/_deps/render/`. `render/scripts/build-windows.ps1` baut jede Bibliothek einmal nach `render/_build/prefix`, danach Cycles, und ruft `render/scripts/check-licences.mjs` auf: Es liest aus der Karte des Linkers, den Importtabellen und den übersetzten Dateien, was wirklich enthalten ist, und bricht ab, wenn etwas davon im Manifest nicht als ausgeliefert steht, keinen Hinweis hat oder unter der GPL steht. `-Install` kopiert das Programm mit `embree4.dll`, `tbb12.dll` und den drei `OpenImageDenoise*.dll` neben die Engine.
 
 **Schalter von `build-windows.ps1`:**
 
@@ -5614,7 +5653,7 @@ Die Seite und der Hauptprozess sind zwei getrennte Vite-Bauten:
 
 Das Vorladeskript ist ein eigener Bau, weil ein Vorladeskript mit Sandbox nur `electron` und wenige eingebaute Module laden darf und kein Modul neben sich. `velopack` bleibt außen vor: Es ist ein natives Paket und wird zur Laufzeit aus dem gepackten Programm geladen. Der Kanal (`dev`, `nightly`, `beta`, `release`) kommt aus der Umgebungsvariable `HALFCUBE_CHANNEL`, die Versionskennung aus `version.txt` Zeile 2 (`config/build-info.ts`); beides wird als `__BUILD_INFO__` eingebaut.
 
-Das Paket mit Installer baut `scripts/build-installer.ps1` (Kopf der Datei, `installer/README.md`): Bündel, Engine mit der Laufzeit von Visual C++, Packen mit `@electron/packager`, Setzen der Electron-Fuses (64.5), `vpk pack`, das Setup-Fenster. Offizielle Nightly-, Beta- und Release-Pakete baut die CI mit `-Ci`.
+Das Paket mit Installer baut `scripts/build-installer.ps1` (Kopf der Datei, `installer/README.md`): Bündel, Engine und Bildprogramm mit der Laufzeit von Visual C++, Packen mit `@electron/packager`, Setzen der Electron-Fuses (64.5), `vpk pack`, das Setup-Fenster. Was aus dem Bauordner der Engine ins Paket kommt, steht als feste Liste im Skript: Fehlt eine Datei, liegt dort ein unbekanntes Programm oder importiert eine Datei eine Bibliothek, die nicht dabei ist, bricht der Bau ab. Das gilt auch, wenn ein Programm mit einem neueren Toolset gebaut ist als die Laufzeit, die mitkommt (`scripts/ci/vc-runtime-check.ts`). Testprogramme, Reste ersetzter Programme und die OCCT-Bibliotheken, die nur die Tests brauchen, bleiben draußen; Ordner und fertiges Paket werden am Ende gegen die Liste geprüft. Offizielle Nightly-, Beta- und Release-Pakete baut die CI mit `-Ci`.
 
 ## 57.4 Die Entwicklungsumgebung starten
 
@@ -5662,7 +5701,7 @@ Ein einzelner Test: `halfcube-engine-tests.exe -tc="Name*"` wählt Testfälle na
 
 Konfiguration in `vitest.config.ts`: Dateien `tests/unit/**/*.test.ts`, Umgebung `node`, fester Bau-Wert (`__BUILD_INFO__`, Kanal `dev`), Vorbereitung `tests/unit/setup/language.ts` (setzt die Startsprache auf Deutsch, unabhängig vom Rechner). Die Ordner folgen dem Code: `tests/unit/theme`, `i18n`, `engine`, `steps`, `files`, `docs` und weitere.
 
-- **Zwei Gruppen nacheinander:** `code` läuft auf allen Prozessoren. Danach kommt `programs` mit höchstens acht Dateien gleichzeitig: Tests, die ein echtes Programm starten (an ihren Importen erkannt), und Tests mit Zeitgrenze (Liste `TIMED`). Neben voll belegten Prozessoren liefen sie sonst ohne Fehler im Code in ihr Zeitlimit.
+- **Zwei Gruppen nacheinander:** `code` läuft auf allen Prozessoren. Danach kommt `programs` mit höchstens acht Dateien gleichzeitig (auf kleinen Rechnern halb so viele wie Prozessoren): Tests, die ein echtes Programm starten (an ihren Importen erkannt), und Tests, die Zeit messen (`TIMED`) oder sehr viele Dateien schreiben (`MANY_FILES`). Neben voll belegten Prozessoren liefen sie sonst ohne Fehler im Code in ihr Zeitlimit.
 - **Einzeln:** `npx vitest run tests/unit/theme/themes.test.ts`, einen Fall mit `-t "Teil des Namens"`.
 - **Tests gegen die echte Engine** (`tests/unit/engine/`, zum Beispiel `native.test.ts`) brauchen die Bauten `windows-release` und `windows-release-testing` (57.2). Fehlt ein Bau, wird der Test mit dem Grund im Namen **übersprungen** (`tests/unit/engine/helpers/builds.ts`: `describeUnless`), ein frischer Checkout ist also grün. Andere Pfade: `HC_ENGINE_TESTING_EXE`, `HC_ENGINE_RELEASE_EXE`; `HC_ENGINE_NO_SANDBOX` startet ohne Sandbox-Starter.
 - **Verträge:** `tests/unit/engine/helpers/contract.ts` hält fest, was jeder Engine-Bau einhalten muss (Handschlag, Abstürze, Abbruch), und prüft es am echten Engine-Prozess; `model-contract.ts` tut dasselbe für das Modell. Aufgezeichnete Antworten liegen in `tests/fixtures/engine/`.
@@ -5675,7 +5714,9 @@ Konfiguration in `vitest.config.ts`: Dateien `tests/unit/**/*.test.ts`, Umgebung
 - Es gibt ein Projekt, `electron`. Jede Spezifikation läuft gegen das **echte Programm** mit dem echten Engine-Prozess, nicht gegen eine Seite im Browser (`playwright.config.ts`). Zwei Arbeiter, 60 Sekunden je Test, Ausgaben unter `_build/e2e/`.
 - Die Vorbereitung (`tests/e2e/support/global-setup.ts`, `prepare.ts`) baut einmal Seite, Hauptprozess und eine Prüfseite für die Engine nach `_build/e2e/`, im Kanal `dev` (nur dort gibt es die Demo-Szenen). `HALFCUBE_E2E_SKIP_BUILD=1` nimmt die Bündel des vorigen Laufs.
 - `tests/e2e/support/electron-app.ts` startet Electron mit `HALFCUBE_WINDOW=inactive` und `HALFCUBE_WINDOW_DISPLAY=secondary` (Fenster nehmen nie den Fokus), mit eigenem leerem Datenordner, einer Datei für den ersten Start und der Einstellung `help.seen`, damit die Einführung nicht stört. Nach dem Lauf prüft sie, dass kein Engine-Prozess zurückbleibt. Eingaben gehen über das DevTools-Protokoll, nie über den Fokus des Systems.
-- **Testfenster verschieben:** Die Fenster eines Laufs lassen sich an der Titelleiste verschieben und an den Rändern in der Größe ziehen, ohne je den Fokus zu nehmen. Der Test merkt davon nichts: Die Seite behält ihre Größe und wird nur passend zum Fenster skaliert gezeichnet; Mauspositionen und Bildschirmfotos bleiben die der unskalierten Seite. Die Lage wird beim Loslassen in `_build/e2e-window/place.json` gespeichert, das nächste Testfenster öffnet genau dort (gleichzeitig offene leicht versetzt; ohne die Datei wieder auf dem Zweitmonitor). `owner-window-main.cjs` läuft dafür im Hauptprozess (`electron -r`), `owner-window.ts` im Testprozess; das Programm selbst weiß nichts davon. `owner-window.ts` greift auf innere Objekte von Playwright zu und ist bei jedem Playwright-Wechsel mit `owner-window.spec.ts` zu prüfen.
+- **Erst anhängen, dann starten:** `attach-first-main.cjs` (`electron -r`) hält Electrons „ready“ zurück, bis Playwright angehängt ist (`__playwright_run`); so gibt es beim Anhängen noch kein Fenster. Führt ein Fenster seine erste Navigation aus, während Playwright sich anhängt, kann das Ereignis `Page.frameNavigated` verloren gehen, auf das Playwright wartet: `_electron.launch` hängt dann bis zur Zeitgrenze, obwohl das Programm vollständig läuft. Playwright hat dafür einen eigenen Lader, lädt ihn bei einem Start mit `executablePath` aber nicht, und er setzt zusätzlich Schalter, die das Bild verändern. `electron-launch.spec.ts` prüft das Zurückhalten; ruft Playwright `__playwright_run()` einmal nicht mehr auf, wird kein Programm fertig und jeder Test scheitert am ersten Fenster.
+- Endet das Programm mit einem Fehlercode, obwohl weder `close()` noch `kill()` es beendet hat, schreibt der Lauf eine Zeile `[e2e] the program (pid …) ended with exit code …` mit dem Ende des Programmprotokolls. Vor jedem eigenen `exit(1)` schreibt das Programm den Grund; eine 1 ohne Grund heißt, es wurde von außen beendet (`taskkill /F` ergibt 1).
+- **Testfenster verschieben:** Die Fenster eines Laufs lassen sich an der Titelleiste verschieben und an den Rändern in der Größe ziehen, ohne je den Fokus zu nehmen. „Minimieren“ und „Schließen“ machen daraus ein kleines Bild unten rechts auf demselben Monitor, ein Klick darauf holt das Fenster zurück; „Maximieren“ oder ein Doppelklick auf die Titelleiste zeigt es so groß, wie es auf den Monitor passt, und noch einmal wieder normal. Der Test merkt davon nichts: Die Seite behält ihre Größe und wird nur passend zum Fenster skaliert gezeichnet; Mauspositionen und Bildschirmfotos bleiben die der unskalierten Seite. Lage, Größe und Zustand werden beim Loslassen in `_build/e2e-window/place.json` gespeichert, das nächste Testfenster öffnet genau dort (gleichzeitig offene leicht versetzt; ohne die Datei wieder auf dem Zweitmonitor). `owner-window-main.cjs` läuft dafür im Hauptprozess (`electron -r`), `owner-window.ts` im Testprozess; das Programm selbst weiß nichts davon. `owner-window.ts` greift auf innere Objekte von Playwright zu und ist bei jedem Playwright-Wechsel mit `owner-window.spec.ts` zu prüfen.
 - Die Engine wählt der Lauf aus `HALFCUBE_E2E_ENGINE_EXE`, sonst `windows-release`, sonst `windows-release-testing`.
 - `HALFCUBE_E2E_FORCE_DPR` legt die Skalierung der Fenster fest (Vorgabe 1, damit Pixelprüfungen auf jedem Monitor gleich ausfallen). `HALFCUBE_SOAK=1` schaltet den langen Dauertest ein.
 - Hilfen in `tests/e2e/support/` lesen und schreiben die Einstellungen der laufenden Instanz (`settings.ts`), messen Farben und Linien im echten Fenster (`contrast.ts`, `line-ink.ts`, `png.ts`) und bauen Dokumente auf (`hand-build.ts`, `project-file.ts`).
@@ -5865,9 +5906,9 @@ Die Liste im Reiter „Lizenzen“ wird erzeugt, nie von Hand geschrieben: `npm 
 
 | Eingabe | Gibt |
 |---|---|
-| `third_party/manifest.json` | Bausteine der Engine: Version, SPDX-Lizenz, Quelle, Lizenzdateien, wo gepinnt geladen |
+| `third_party/manifest.json` | Bausteine der Engine und des Bildprogramms: Version, SPDX-Lizenz, Quelle, Lizenzdateien, wo gepinnt geladen |
 | `package.json`, `package-lock.json`, `node_modules/` | Baum der Pakete der Seite, ihre Versionen, Lizenzen und Texte |
-| `engine/_deps/` | Lizenzdateien und Kopfzeilen der Quellen der Engine (nach `fetch-deps`) |
+| `engine/_deps/` | Lizenzdateien und Kopfzeilen der Quellen der Engine und des Bildprogramms (nach `fetch-deps`, auch mit `-Group render`) |
 | `third_party/licenses/` | Eingelegte Texte, wo ein Baustein keinen mitbringt (durch SHA-256 festgelegt) |
 | `third_party/notices.sources.json` | Von Hand: Gruppen (`engine`, `ui`, `shell`), Zwecke und Anzeigenamen, die wenigen Tatsachen, die keine Datei hält (mit Gegenprüfung); Electron, Velopack und die Laufzeit von Visual C++ müssen bei neuer Version bestätigt werden |
 | `LICENSE`, `NOTICE`, Schriften | Eigene Texte |
@@ -5875,6 +5916,8 @@ Die Liste im Reiter „Lizenzen“ wird erzeugt, nie von Hand geschrieben: `npm 
 Ausgabe: `app/src/about/third-party.generated.ts` (die Einträge) und `app/public/licenses/<id>.txt` (die Texte, im Bündel unter `licenses/`). Ein fehlender oder widersprüchlicher Eintrag erzeugt nie ein Teilergebnis: Alle Probleme werden gesammelt gemeldet (Ausgang 2). `--check` meldet Abweichung mit Ausgang 1. Veraltete Texte von Bausteinen, die es nicht mehr gibt, löscht das Schreiben.
 
 `npm run check:notices-bundle` (`verify-bundle.ts`) baut die Seite in einen temporären Ordner und prüft, dass jedes Paket im Bündel zu einem Eintrag gehört, keines der als „nicht gebündelt“ geführten darin steckt und jede genannte Textdatei im Bau liegt; außerdem importieren Hauptprozess und Vorladeskript nichts außer `electron`.
+
+Die Rechteinhaber eines Bausteins kommen aus seinen Lizenztexten (`copyright.licenseFiles`), aus den Köpfen seiner Quellen (`scan`), aus einzelnen Zeilen (`lines`, wortgleich in der genannten Datei) und aus ganzen Hinweisen fremden Codes in den Quellen (`blocks`, wörtlich am Ende des Lizenztextes). Bausteine des Bildprogramms tragen `desktopOnly`; die Browser-Demo lässt sie weg.
 
 Wer ein Paket in `package.json` aufnimmt oder eine Bibliothek in die Engine, muss es in `notices.sources.json` oder `manifest.json` eintragen und `npm run notices` ausführen, sonst schlagen die Prüfungen an.
 
@@ -5910,7 +5953,7 @@ Die Seite „Sprache“ gibt es im Programm selbst nicht; die Sprache wählt der
 
 | Seite | Inhalt |
 |---|---|
-| 1 | Der Leitsatz (`branding.slogan`, auch in der deutschen Fassung englisch, mit `lang="en"` für Vorlesegeräte), die Zeile zu Preis und Konto, der Hinweis zur Frühphase und das Bild: ein Modell, halb in der 3D-Ansicht, halb gerendert. |
+| 1 | Der Leitsatz (`branding.slogan`, auch in der deutschen Fassung englisch, mit `lang="en"` für Vorlesegeräte), darunter das Bild (ein Modell, halb in der 3D-Ansicht, halb gerendert) und ganz unten der Hinweis zur Frühphase. |
 | 2 | „Das ist schon drin“: eine Karte je Bereich der Funktionsübersicht (`FeaturesPage.tsx`); eine Karte öffnet „Was kann HalfCube?“ bei diesem Bereich (61.3). |
 | 3 | „Womit möchtest du anfangen?“: Neues Projekt, Projekt öffnen, Kurze Tour. |
 
@@ -6001,7 +6044,7 @@ Die E2E-Spezifikation `csp-workers.spec.ts` prüft, dass der Arbeiter der Silhou
 - **Kein allgemeiner IPC-Zugang.** Das Vorladeskript legt nur benannte, schmale Aufrufe in die Seite (`bridge` in `preload.ts`). Engine-Nachrichten laufen am Vorladeskript vorbei über den Port (55.2).
 - **Jeder Handler prüft den Absender** mit `isTrustedFrame` (oberster Rahmen, eigene Adresse) und die Argumente noch einmal. Die Seite wird nie als vertrauenswürdig behandelt.
 - **Nach draußen** geht nur: eine einfache https-Adresse (`parseExternalUrl`: kein Benutzername, kein Kennwort, höchstens 2048 Zeichen), die Lizenzdatei von Chromium, die neben der ausführbaren Datei liegt, und das Handbuch an einem geprüften Abschnitt (`desktop/src/external-ipc.ts`). Die Seite nennt nie einen Dateipfad.
-- **Ins Netz** gehen nur zwei Dinge, beide aus dem Hauptprozess: die Suche nach Updates (Kapitel 2) und ein Fehlerbericht, nachdem der Benutzer auf „Senden“ geklickt hat (Kapitel 66).
+- **Ins Netz** gehen nur drei Dinge, alle aus dem Hauptprozess: die Suche nach Updates (Kapitel 2), ein Fehlerbericht, nachdem der Benutzer auf „Senden“ geklickt hat (Kapitel 66), und die Oberflächen aus dem Netz, wenn der Benutzer danach sucht (67.12).
 - **Dateien und Programme** wählt der Benutzer im Dialog des Systems; ein Pfad, den die Seite liefert, wird nicht benutzt. „3D drucken“ startet nie ein Programm, das die Seite nennt (`desktop/src/print/`, Kapitel 51). Dasselbe gilt für Tabellen und Export.
 - **Fenster der Bereiche** bekommen die Einstellungen des Hauptfensters ohne Vorladeskript: ohne Brücke, mit Sandbox, und es wird nie etwas in sie geladen (`panel-windows.ts`).
 
@@ -6061,7 +6104,7 @@ Die Demo ist ein Ordner mit statischen Dateien: die Oberfläche des Programms un
 | Datei in `app/src/demo/` | Aufgabe |
 |---|---|
 | `main.tsx`, `setup.ts` | Einstieg. `setup.ts` ist der erste Import: Es setzt `window.desktopBridge` mit `kind: "browser"`, denn Einstellungen, Sprache und Thema lesen die Brücke schon beim Laden. Was der Brücke fehlt (Updates, Export, Drucken, Tabellen), behandelt das Programm als nicht vorhanden. |
-| `engine-download.ts` | Lädt und übersetzt das Modul und zeigt den wirklichen Anteil als ersten Schritt des Ladebilds. Ein Neustart der Engine lädt nichts noch einmal. |
+| `engine-download.ts` | Lädt und übersetzt das Modul und zeigt den wirklichen Anteil als ersten Schritt des Ladebilds. Ein Neustart der Engine lädt nichts noch einmal. Kommt 45 s (`STILL_MS`) nichts Neues an oder arbeitet der Browser 180 s (`COMPILE_MS`) an dem, was da ist, endet der Versuch mit `EngineStalledError`: Fehlerkarte im Ladebild mit `engine_download_stalled` oder `engine_compile_stalled`. Eine Grenze für die ganze Dauer gibt es nicht. |
 | `engine-host.ts` | Gegenstück zu `desktop/src/engine-host.ts`: startet den Worker, gibt der Seite einen `MessagePort` und überwacht. |
 | `engine-worker.ts`, `engine-worker-core.ts` | Der Worker: Speicher belegen, `_hc_handle` rufen, Antworten weitergeben, Absturz melden. |
 | `files.ts`, `ExamplePicker.tsx`, `examples.ts`, `examples/` | „Öffnen“ bietet die Beispiele an, „Speichern unter“ lädt die Projektdatei herunter. Die Beispiele sind lesbare Dokumente mit deutschen Namen; `examples.ts` übersetzt die Namen, auch in Formeln. |
@@ -6076,7 +6119,7 @@ Die Demo ist ein Ordner mit statischen Dateien: die Oberfläche des Programms un
 - **Als eigene Seite verlinken,** nicht in einem Rahmen: Die Richtlinie verbietet Rahmen (`frame-ancestors 'none'`).
 - **Auf einer Website:** Die Seiten unter `website/` nehmen den fertigen Ordner beim Bauen unter `/demo/` auf (Schalter `demo` in `website/config/site.json`, Beschreibung in `website/demo/README.md`). Die Kopfzeilen für den Pfad schreibt der Bau aus `config/demo/headers.ts` in die `_headers` der Website und `node website/tools/hosting.mjs` in das Caddy-Beispiel; die Seiten der Website behalten ihre strenge Richtlinie. Die Links geben Sprache und Ansicht mit (`?lang=de&mode=dark`). Veröffentlicht wird nie der Dev-Bau: `HALFCUBE_CHANNEL=release npm run build:demo`; `npm run check:website` meldet einen Dev-Bau als Fehler.
 - **Kopfzeilen** für jede Datei des Pfads, auch für das Skript des Workers: `demoHeaders` in `config/demo/headers.ts`. Das sind die des Programms (64.2) mit einer Ergänzung, `script-src 'self' 'wasm-unsafe-eval'`. Schickt der Server für denselben Pfad eine zweite `Content-Security-Policy`, gelten beide zusammen, und die strengere sperrt WebAssembly: Die Richtlinie der übrigen Website muss für diesen Pfad ersetzt werden.
-- **Typen:** `.wasm` als `application/wasm`, `.mjs` als `text/javascript` (`CONTENT_TYPES`).
+- **Typen:** `.wasm` als `application/wasm`, `.mjs` als `text/javascript`, die Bilder der Oberflächen als `image/jpeg` und `image/webp` (`CONTENT_TYPES`). Die Bilder holt die Seite erst, wenn eine Oberfläche benutzt wird, nicht beim Start.
 - **Packen:** die `.br`- oder `.gz`-Dateien mit `Content-Encoding` ausliefern oder den Server packen lassen. Dateien in `assets/` und `engine/` ändern ihren Inhalt nie und dürfen ein Jahr zwischengespeichert werden, die HTML-Seiten nicht.
 
 ## 65.5 Lizenzen und Austausch der Bibliotheken
@@ -6177,6 +6220,8 @@ flowchart LR
 
 ## 67.1 Nachrichten
 
+Das Protokoll des Bildprogramms hat eine eigene Versionsnummer, heute 5 (`RENDER_PROTOCOL_VERSION`). `hello` und `ready` vergleichen sie; ein Programm mit einer anderen Zahl wird beendet. Seit Version 5 kennen `scene` und `render` die Liste `lamps` (`RenderOwnLamp`, 67.14) und `scene.light` das Rundum-Foto (`surroundings`, 67.4).
+
 Quelle ist `protocol/render-protocol.json`; `node protocol/generate-render.mjs` erzeugt `app/src/render/generated/protocol.ts` und `engine/src/generated/render_protocol.hpp` (Typen, Grenzen, strenge Leser). `npm run check:protocol` prüft beide Protokolle. Der Rahmen ist der der Engine: Vorspann, JSON-Kopf, Nutzdaten.
 
 | Zum Programm | Vom Programm |
@@ -6195,6 +6240,7 @@ Quelle ist `protocol/render-protocol.json`; `node protocol/generate-render.mjs` 
 - **Einheiten:** Meter um die Mitte der Szene, in 64 Bit gerechnet und dann auf Float32 gerundet.
 - **Vorkommen:** ein Netz je Körper, je Platz eine Instanz. Ausgeblendete Körper fehlen.
 - **Aussehen:** je Fläche, jedes verschiedene einmal.
+- **Bilder auf Oberflächen:** als rohe Bildpunkte in den Nutzdaten (`RenderTexture`), jedes je Verwendung einmal: Farbe mit vier, Rauheit und Höhe mit einem Byte je Punkt. Ein Netz mit Bild nennt mit `origin`, wo sein Nullpunkt im Körper liegt (67.11).
 
 ## 67.3 Kamera
 
@@ -6203,6 +6249,24 @@ Quelle ist `protocol/render-protocol.json`; `node protocol/generate-render.mjs` 
 ## 67.4 Licht und Einstellungen
 
 `HalfCubeDocument.render` (`app/src/document/render-setup.ts`) enthält Stimmung (`studio`, `window`, `evening`, `dark`), Richtung, Helligkeit, Schatten, Lichtfarbe, spiegelnden Boden, ohne Hintergrund, Format, Brennweite und Unschärfe. Jede Änderung ist ein Undo-Schritt; Vorgaben werden nicht gespeichert. `lightOf` macht daraus Lampen, Himmel und Boden als Zahlen. Ansicht und Bildprogramm lesen dieselben Werte.
+
+**Ein eigenes Rundum-Foto** (`app/src/surroundings/`) tritt an die Stelle der Stimmung, wenn `RenderSetup.surroundings` gesetzt ist. Dann zählen von den Lichtwerten nur Richtung und Helligkeit. Die Helligkeit reicht dabei weiter als bei einer Stimmung, von 1/32 bis zum 32-Fachen mit 1 in der Mitte (`photoStrengthOf` in `app/src/render/light.ts`), denn Fotos sind so hell, wie sie aufgenommen wurden; um die Mitte ist sie so fein wie dort. Das Bild ist auch der Hintergrund, außer bei „ohne Hintergrund“. Die Bildpunkte werden nie bearbeitet.
+
+- **Laden:** `render.loadLight` öffnet den Dialog (`desktop/src/files/light-ipc.ts`), `jobs.ts` startet je Datei einen eigenen Worker und beendet ihn danach. `render.removeLight` und jede gewählte Stimmung nehmen das Bild heraus. Eine Oberfläche folgt `model.ownLight` (`own-light.ts`).
+- **Gelesen werden** `.hdr` (Radiance, RGBE) und `.exr` (ein Bild, Zeilen oder Kacheln, R, G, B oder Y; ohne Kompression, RLE, ZIP, ZIPS, PIZ, PXR24, B44). Jede Größe wird geprüft, bevor Speicher dafür entsteht: Datei bis 256 MiB, Breite 32 bis 16 384 Punkte, Seiten 2 zu 1. PIZ, PXR24 und B44 entpackt der Leser von three.js, Block für Block in einer hier gebauten kleinen Datei. Weil er sich in einem beschädigten Block endlos drehen kann, meldet der Worker sich vor den Blöcken; bleibt er zu lange stumm, gilt die Datei als beschädigt.
+- **Werte:** 1 ist weiß. Unendlich wird 65 504, negative Zahlen und NaN werden 0. `EXPOSURE` und Farbraumangaben der Dateien zählen nicht.
+- **Gespeichert** wird immer dieselbe Form (`rgbe.ts`), höchstens 4096 Punkte breit, flächentreu verkleinert, ohne die Metadaten der Datei. Gleiche Bilder ergeben gleiche Bytes.
+- **Bildprogramm:** bekommt die Bildpunkte fertig in den Nutzdaten (`RenderSurroundings`). Die Mitte des Bilds liegt bei +Y, die rechte Hälfte bei +X; positive Winkel drehen von oben gesehen gegen den Uhrzeigersinn, wie bei den Lampen der Stimmungen. Cycles zielt mit einer Tabelle auf die hellen Stellen; ihre Zellen liegen genau auf den Bildpunkten (`aim_for` in `render/src/surroundings.cpp`), sonst hinterlässt der Rand einer kleinen Sonne einzelne helle und dunkle Punkte. Die Drehung rastet darum auf ganze Zellen, höchstens 0,09° daneben.
+- **3D-Ansicht** (`viewport/three-surroundings.ts`): zeigt es mit höchstens 2048 Punkten Breite, ohne Schatten einer Sonne im Bild.
+
+| Code | Bedeutung |
+|---|---|
+| `HC-LIGHT-001` | weder `.hdr` noch `.exr`, dem Inhalt nach |
+| `HC-LIGHT-002` | eine Art dieser Dateien, die nicht gelesen wird |
+| `HC-LIGHT-003` | zu groß oder zu klein, oder das Projekt wäre zu groß damit |
+| `HC-LIGHT-004` | Seiten nicht 2 zu 1 |
+| `HC-LIGHT-005` | beschädigt |
+| `HC-LIGHT-006` | Lesen abgebrochen oder nach 120 s nicht fertig |
 
 Qualität, Größe und Gerät gehören dem Benutzer: Einstellungen `renderQuality`, `renderSize`, `renderDevice`. Die Zeile für das Gerät erscheint nur, wenn das Bildprogramm mehr als ein Gerät gemeldet hat (`device-choice.ts`); ebenso ihr Eintrag in der Befehlssuche.
 
@@ -6226,8 +6290,9 @@ Qualität, Größe und Gerät gehören dem Benutzer: Einstellungen `renderQualit
 | `HC-RENDER-008` | Engine lieferte keine Netze |
 | `HC-RENDER-009` | Gerät meldet einen Fehler |
 | `HC-RENDER-010` | Fehler im Programm selbst |
-| `HC-RENDER-011` | kein Platz für weitere Bilder im Projekt |
+| `HC-RENDER-011` | kein Platz für weitere Bilder im Projekt; importierte Teile, Netze und Oberflächen zählen mit |
 | `HC-RENDER-012` | nur im Programm, nicht in der Demo |
+| `HC-RENDER-013` | das Rundum-Foto, das Licht geben soll, ist nicht lesbar |
 
 ## 67.7 Ein Bildprogramm schreiben
 
@@ -6239,11 +6304,12 @@ Der Ersatz `engine/tests/render_standin/` liegt nur im Bauordner `render-standin
 |---|---|
 | `HALFCUBE_RENDER_EXE` | Pfad des Bildprogramms |
 | `HALFCUBE_RENDER_MEMORY_MB` | Speichergrenze in MiB |
+| `HALFCUBE_TEST_FILM_SAMPLES` | Abtastungen je Bild eines Films, statt derer der Qualität |
 | `HALFCUBE_TEST_RENDER` | der Ersatz benimmt sich falsch: `crash`, `hang`, `memory`, `memory-exit`, `stubborn`, `slow` |
 
 ## 67.8 Befehle
 
-`render.start`, `render.cancel`, `render.setLight`, `render.setGround`, `render.setCamera`, `render.image.list`, `render.image.delete` (`app/src/commands/builtin-render.ts`). `render.start` antwortet, sobald die Momentaufnahme steht; den Fortgang zeigt `model.render.getState()`. Zeigt das Fenster nicht einfach alle sichtbaren Körper an ihrem Platz (Isolieren, Explosionsansicht), setzt es `CommandWorkspace.renderPlaces`.
+`render.start`, `render.cancel`, `render.setLight`, `render.setGround`, `render.setCamera`, `render.loadLight`, `render.removeLight`, `render.image.list`, `render.image.delete` (`app/src/commands/builtin-render.ts`). `render.start` antwortet, sobald die Momentaufnahme steht; den Fortgang zeigt `model.render.getState()`. Zeigt das Fenster nicht einfach alle sichtbaren Körper an ihrem Platz (Isolieren, Explosionsansicht), setzt es `CommandWorkspace.renderPlaces`.
 
 ## 67.9 Der Arbeitsbereich
 
@@ -6255,7 +6321,7 @@ Alles liegt in `app/src/screens/main/render/`; `MainWindow.tsx` setzt die Teile 
 | `render-desk.ts` | was gerade zu sehen ist: Modell, entstehendes Bild, fertiges Bild oder Fehler; offene Menüs; Bilder, die noch nicht gespeichert sind |
 | `RenderStage.tsx` | Rahmen des Ausschnitts und an derselben Stelle das Bild, darunter Fortschritt oder Speichern, Kopieren, Löschen |
 | `RenderButton.tsx` | der Knopf mit Qualität und Größe, gebaut aus den Listen in `app/src/render/output.ts` |
-| `RenderMenus.tsx`, `LightPanel.tsx` | Ansicht, Format und Objektiv; Stimmungen, Regler und Untergrund |
+| `RenderMenus.tsx`, `LightPanel.tsx`, `OwnLight.tsx`, `lights/` | Ansicht, Format und Objektiv; Stimmungen, eigenes Rundum-Foto, Regler, Leuchten (67.14) und Untergrund |
 | `RenderStrip.tsx` | Modell und alle Bilder des Projekts, als kleine Vorschauen |
 | `RenderChip.tsx` | Fortschritt in der Statusleiste, wenn ein anderer Bereich offen ist |
 | `render-model.ts` | Rechenregeln ohne Fenster: Lage des Rahmens, Restzeit, Texte der Regler |
@@ -6266,9 +6332,330 @@ Alles liegt in `app/src/screens/main/render/`; `MainWindow.tsx` setzt die Teile 
 - **Projektion:** Ein eigenes Objektiv oder Unschärfe schaltet die Ansicht auf perspektivisch, solange der Bereich offen ist.
 - **Kacheln der Stimmungen:** `moods/*.png`, erzeugt mit `node scripts/render/mood-tiles.ts --program <halfcube-render.exe>`.
 
+**Filme** liegen in `app/src/screens/main/film/` und nutzen denselben Arbeitsbereich: `FilmMenu.tsx` (Wahl Bild, Drehteller oder Video im Menü des Knopfes), `FilmPanel.tsx` (Reiter neben dem Modell) mit `FilmEstimate.tsx`, `FilmPreview.tsx` (die 3D-Ansicht selbst, nichts wird gerechnet oder gespeichert), `FilmStage.tsx` (Abspielen, Leiste und Meldungen), `FilmTiles.tsx` (Kacheln im Streifen) und `FilmChip.tsx` (Statusleiste). Die Befehle `film.start`, `film.pause` und `film.resume` sind der Weg über die Befehlssuche und die Automatisierung. Dauer und Richtung sind gespeicherte Einstellungen (`filmSeconds`, `filmDirection`), die gewählte Animation hält `FilmStore` nur bis zum Programmende; Qualität und Größe sind die Einstellungen der Bilder.
+
 ## 67.10 Tests
 
 - `tests/unit/render/`: Szene, Kamera gegen die Projektion der 3D-Ansicht, Licht, Protokoll mit kaputten Nachrichten, Sitzung, PNG. `render-native.test.ts` fährt den ganzen Weg mit echtem Starter und Ersatz.
 - `tests/unit/engine/pictures-engine.test.ts`, `tests/unit/files/flow-pictures.test.ts`: Bilder in der Projektdatei.
 - `tests/unit/screens/render/`: Regeln des Arbeitsbereichs. `tests/e2e/specs/render-workspace.spec.ts`: der ganze Ablauf mit dem Ersatz, Kontraste, schmales Fenster.
 - doctest: `engine/tests/unit/render/shell_test.cpp`, `engine/tests/unit/inspect/render_mesh_test.cpp`.
+
+## 67.11 Bilder auf Oberflächen
+
+Eine Darstellung kann bis zu drei Bilder tragen: Farbe, Rauheit und Höhe (`SurfaceTexture`), dazu die Kachelgröße in mm, eine Drehung, die Höhe des Reliefs bei voller Stärke (`relief`, mm zwischen Schwarz und Weiß), die Stärke (`strength`) und „ohne Kanten“ (`seamless`). `clearcoat` legt eine glatte Lackschicht darüber, `glow` lässt die Fläche leuchten. Bedient wird das im Fenster „Erscheinungsbild“ und im Arbeitsbereich Rendern neben dem Modell (`app/src/screens/main/surfaces`), über die Funktionen unten.
+
+- **Dokument:** Es enthält nur Tatsachen über ein Bild (Prüfsumme, Art, Breite, Höhe, Länge). So lassen sich alle Grenzen (3.8) am Dokument allein prüfen, in `app/src/document/surface.ts` und in `engine/src/file/surface_pictures.cpp`; die Engine vergleicht sie beim Packen und Lesen mit den Bytes. Die Dateien liegen neben dem Dokument (`ModelMeshes`, wie Netzdateien): Undo-Schritte tragen sie nicht, jede liegt einmal in der `.hcube`, unbenutzte fallen beim Speichern weg. Die automatische Sicherung enthält sie, sonst fehlten sie nach einem Absturz.
+- **Zum Rechnen** bekommt die Engine keins dieser Felder: `withoutComponents` lässt von einer Darstellung nur Farbe, Metall und Rauheit übrig und setzt die kleine Formatversion ein (52.3). Eine Oberfläche löst darum keinen Neuaufbau aus. Beides gehört zusammen: Blieben die Felder bei der kleinen Version stehen, lehnte die Engine jedes Dokument mit einer Oberfläche ab.
+- **Übernehmen:** `SurfacePictures.take` (`app/src/materials/surface-pictures.ts`) nimmt PNG und JPEG, prüft den Dateikopf und die Grenzen für dieses eine Bild vor dem Dekodieren und lässt nur das Bild selbst übrig: Behalten werden die Teile, die ein Decoder braucht, und das Farbprofil. Alles andere fällt weg, also was eine Kamera dazuschreibt (Ort, Zeit, Vorschau, Drehung) und was hinter dem Bild hängt (das Video eines bewegten Fotos, ein zweites Bild mit eigenen Angaben). Ein JPEG mit mehr als `MAX_JPEG_SCANS` (100) Durchgängen gilt als beschädigt, auch aus einer Projektdatei: Es würde den Decoder viele Minuten beschäftigen. Sagt ein JPEG, dass es gedreht oder gespiegelt gezeigt werden soll (`jpegOrientation`, 2 bis 8), werden die Bildpunkte vorher so gelegt (`turnedPixels`) und als neues JPEG gespeichert, Qualität 0,95, bei zu großer Datei 0,85. Jedes andere Bild bleibt Byte für Byte, wie es war. Ob die Bilder eines Dokuments zusammen in die Grenzen passen, entscheidet erst `withSurface`: Eine Oberfläche, die ersetzt wird, macht dabei Platz.
+- **Kugeln der Liste:** `PictureBalls` (`app/src/screens/main/surfaces/picture-balls.ts`) rechnet die Kugel eines eigenen Bilds einmal und behält nur die kleine Kugel. Das volle Bild wird dafür einmal angefragt, immer nur eines zur Zeit; eine Meldung von `onReady` fragt nie ein Bild noch einmal an, das schon eine Kugel hat.
+- **Dekodiert wird in der Seite,** mit dem Decoder des Browsers in dessen Sandbox. Engine und Bildprogramm enthalten keinen Decoder; das Bildprogramm bekommt nur rohe Bildpunkte aus dem Protokoll, nie eine Datei oder einen Pfad. Ansicht und Bild rechnen mit denselben Zahlen. Farbprofile werden nicht angewandt, Durchsichtiges wird weiß, 16 Bit je Kanal werden zu 8.
+- **Lage des Musters:** `app/src/materials/box-projection.ts`, eine Formel über einer austauschbaren Rechenart: mit Zahlen für die Tests, mit Shaderknoten für die Ansicht (`viewport/three-surface.ts`). Das Bildprogramm baut sie aus seinen eigenen Knoten nach (`render/src/box_projection.cpp`); `boxBlendPercent` lesen beide aus dem Protokoll. Das Bild wird von den sechs Seiten eines Quaders aufgelegt, in den Koordinaten des Körpers, darum wandert es mit dem Teil und liegt auf jedem Vorkommen gleich. Von außen gesehen steht es auf jeder Seite aufrecht und nie gespiegelt: Oben ist +Z, auf Deckel und Boden +Y. Die linke untere Ecke liegt im Ursprung, gedreht wird gegen den Uhrzeigersinn. Zwischen zwei Seiten wird in einem schmalen Band überblendet, das neben 45 Grad liegt: Eine Fase zeigt so nur ein Bild und nicht zwei übereinander. Ein Schritt „Verschieben“ ändert die Koordinaten im Körper, das Muster bleibt dabei stehen.
+- **Stärke:** Farb- und Rauheitsbild liegen mit dem Anteil `strength` über `baseColor` und `roughness`, die Farben im linearen Licht gemischt; die Höhe wird mit demselben Wert malgenommen. Bei 0 bleiben die einfachen Werte. Darum setzt jede Funktion, die eine Oberfläche anlegt, dort die Durchschnitte der Bilder ein (`averageOf`); Baumansicht und Exporte zeigen damit dieselbe Farbe.
+- **Ohne Kanten:** `seamlessPixels` (`app/src/materials/surface-pixels.ts`) blendet ein Bild in einem Band von 15 % an den Rändern in dasselbe, um die Hälfte verschobene Bild über. Was am Rand zusammenstößt, kommt dann aus der Bildmitte und passt zusammen. Gerechnet wird einmal, vor Ansicht und Bildprogramm; die Datei bleibt, wie sie ist. Gespiegelte Kacheln wurden verworfen: Sie drehen die Richtung einer Maserung um und zeigen an den Nähten deutliche Figuren.
+- **Aussehen:** Die Höhe neigt nur die Normale, die Form bleibt. Der Klarlack behält die glatte Normale und hat eine feste Rauheit (`COAT_ROUGHNESS`). Eine Darstellung mit einem dieser Felder ist nie Glas. Leuchten erhellt im Bild auch die Umgebung, in der Ansicht nur die Fläche selbst. Fehlt ein Bild oder lässt es sich nicht dekodieren, gelten die einfachen Werte, in Ansicht und Bild gleich.
+- **Bildprogramm:** `maxRenderTextures`, `maxRenderTextureSide` und `maxRenderTexturePixels` gelten in `check.ts` und `scene.cpp`; die Schätzung des Speichers vor dem Start (`render/src/memory_need.cpp`) zählt die Bilder mit.
+
+### Für ein Bedienfeld
+
+Ein Ziel ist ein `AppearanceTarget`: `{ kind: "bodies", targets: { bodies?, components? } }` oder `{ kind: "faces", body, faces }`.
+
+| Funktion | Zweck |
+|---|---|
+| Befehl `body.setSurface` | Legt eine Oberfläche auf Körper, Bauteile oder einzelne Flächen, immer als genau ein Schritt für Rückgängig. Ziel: `bodies`, `components` oder `bodies` mit `faces`. Dazu eines von: `surface` (Schlüssel einer mitgelieferten), `appearance` (id im Dokument), `color`/`roughness`/`height` (Prüfsummen übernommener Bilder, mit `name`, `relief` und `metalness`) oder `none: true`. Zusätzlich oder allein: `size`, `rotation`, `strength`, `seamless`. |
+| `model.surfaceEditor.preview(target, settings)` | Zeigt die Werte sofort in der Ansicht, ohne das Dokument anzufassen. Für jede Bewegung eines Reglers. Antwortet mit dem Grund, wenn es nicht geht, sonst mit null. |
+| `model.surfaceEditor.release()` | Beim Loslassen. Hält Teil und Werte fest und gibt die Funktion zurück, die genau das über `body.setSurface` als einen Schritt speichert, auch später; null ohne Vorschau. Bis dahin zeigt `shown` die Werte weiter, zusammen mit allen anderen, die warten. In einem anderen Projekt verfallen sie. `commit()` ist beides in einem. |
+| `model.surfaceEditor.cancel()` | Verwirft, was gerade gezogen wird. Was schon losgelassen ist und wartet, bleibt. |
+| `model.surfaceEditor.useOwnPicture(target, bytes, name, settings?)` | Übernimmt eine Datei und legt sie auf. `taken` ist die Ablehnung mit ihrem Code (Text: `surfacePictureText`) oder null, dann steht die Antwort des Befehls in `result`. Die ganze Antwort ist null, wenn inzwischen ein anderes Projekt offen ist. |
+| `model.surfaceEditor.shown(doc)`, `subscribe`, `getState` | Das Dokument mit der Vorschau und allem Wartenden darin, nur zum Zeichnen und für die Anzeige der Werte. `getState` ist dasselbe Objekt, bis sich etwas davon ändert. |
+| `settingsOfTarget(doc, target)` | Die jetzigen Werte `{ size, rotation, strength, seamless }`; `undefined`, wo sie im Ziel verschieden sind, null ohne Bilder. |
+| `sizeRange(texture)` | Kleinste und größte Größe für dieses Bildformat. |
+| `textureAt(doc, body, face)` und `tileAt(texture, point, normal)` | Der Kasten auf dem Teil: `tileAt` gibt die Kachel, in der der Punkt liegt, mit `origin` (linke untere Ecke), `across`, `up`, `normal` (Einheitsvektoren), `width`, `height` in mm und der Seite (`axis`, `side`). Punkt, Normale und Ergebnis stehen in Koordinaten des Körpers; bei einem platzierten Teil rechnet der Aufrufer dessen Lage heraus und wieder hinein. |
+| `shippedSurfaces()`, `shippedSurfaceUrl(file)`, `shippedText(texts, language)` | Die Liste der mitgelieferten Oberflächen, die Adresse einer Kugel oder eines Bilds und ein Name in der Sprache. |
+
+| Wert | Bereich |
+|---|---|
+| `size` | Breite einer Wiederholung in mm, 0,1 bis 10.000; die Höhe folgt aus dem Format des Bilds. Für eigene Bilder zu Beginn `DEFAULT_TILE_MM` (100) |
+| `rotation` | -360 bis 360 Grad, gegen den Uhrzeigersinn von außen gesehen |
+| `strength` | 0 bis 1 (0 bis 100 %) |
+| `relief` | 0 bis 10 mm, für eigene Bilder zu Beginn 0,5 |
+
+`withSurface` (`app/src/materials/surface-edit.ts`) rechnet Vorschau und Schritt, darum sind beide gleich. Eine Änderung trifft nur das Ziel: Nutzt noch etwas anderes die Darstellung, bekommt das Ziel eine eigene. Benutzt nach der Änderung niemand mehr die vorige, geht sie im selben Schritt, wenn nichts verloren ist, also eine mitgelieferte oder eine, deren Bilder eine andere Darstellung auch zeigt. Eigene Bilder bleiben sonst im Projekt (`withoutLeftSurfaces`; `body.setAppearance` räumt genauso auf). Ein Teil aus einer Datei lehnt die Änderung ab.
+
+Kommen Bilder dazu, zählt `applySurface` auch das ganze Projekt (`projectSizeLimit`: importierte Teile, Netze, Bilder der Oberflächen, gerenderte Bilder). Wäre es zu groß zum Speichern, wird die Änderung abgelehnt (`HC-SURFACE-002`, Grenze `fileBytes`), nicht erst das Speichern.
+
+Lange Arbeit an Bildern läuft in Portionen von etwa 8 ms (`app/src/materials/portions.ts`), damit das Fenster weiterläuft: in der 3D-Ansicht `SurfaceTextures`, ein Bild nach dem anderen, für ein gerendertes Bild `sceneWork`. `whenIdle`, `whenComplete` und `capture` warten, bis alle Texturen da sind.
+
+Ausgewählte und überfahrene Körper und Flächen bekommen sonst eine Tönung, unter der ein Muster verschwindet. `viewport.setMarkFill(false)` lässt nur die Linien stehen: die Kanten, bei gewölbten Flächen auch den Umriss. Was keine Linie hat, behält die Tönung, Vorschauen eines Schritts immer. `MainWindow` schaltet sie aus, solange der Arbeitsbereich Rendern oder das Fenster „Erscheinungsbild“ offen ist.
+
+**Mitgelieferte Oberflächen** liegen in `app/src/materials/surfaces/`: `surfaces.json` mit Gruppen, Oberflächen und der Herkunft jedes Bilds, dazu die Bilder und die Kugeln. `app/src/materials/shipped-surfaces.ts` liest die Liste streng. Wer eine benutzt, bekommt Werte und Bilder ins Projekt kopiert (`libraryId` ist `surface/` und der Schlüssel); das Projekt sieht darum überall gleich aus.
+
+Zwei Skripte bauen den Ordner, in dieser Reihenfolge. Sie laden nichts herunter; `<raw folder>` enthält die Rohbilder, das zweite braucht das gebaute Bildprogramm:
+
+```
+python scripts/materials/build_surfaces.py <raw folder>
+node scripts/materials/surface-balls.ts --program <halfcube-render.exe>
+```
+
+Das erste schreibt die Bilder und `surfaces.json` (die Oberflächen selbst stehen in `scripts/materials/surfaces_data.py`), das zweite rechnet die Kugeln. Es ist erneut nötig, wenn sich das Licht, das Bildprogramm oder eine Oberfläche ändert; `--only key,key` beschränkt es auf einzelne.
+
+| Code | Bedeutung |
+|---|---|
+| `HC-SURFACE-001` | kein PNG- oder JPEG-Bild |
+| `HC-SURFACE-002` | eine Grenze ist überschritten |
+| `HC-SURFACE-003` | das Bild ist beschädigt und lässt sich nicht dekodieren |
+| `HC-SURFACE-004` | eine Oberfläche kam aus einem anderen Grund nicht auf das Teil; die Meldung nennt ihn |
+
+Tests: `tests/unit/materials/box-projection.test.ts` (die Formel), `tests/unit/render/render-textures.test.ts` (das Bildprogramm gegen die Formel, Punkt für Punkt), `tests/e2e/specs/viewport-textures.spec.ts` (Ansicht gegen Bild, WebGPU und WebGL2), `tests/unit/materials/surface-pictures.test.ts`, `surface-edit.test.ts` und `shipped-surfaces.test.ts`, `tests/unit/commands/surface.test.ts`, `tests/unit/document/surface.test.ts`, `tests/unit/engine/surface-pictures-engine.test.ts`, `engine/tests/unit/surface_pictures_test.cpp`. Die Muster rechnet `tests/fixtures/surfaces/patterns.ts`.
+
+## 67.12 Oberflächen aus dem Netz
+
+Die Suche „Aus dem Netz“ holt Oberflächen von Poly Haven (polyhaven.com, alles CC0 1.0). Sie ist eine Zugabe: Ohne Internet geht alles andere weiter, in der Demo im Browser gibt es sie nicht (`netSurfaces.available`). Der Dienst wird erst gefragt, wenn der Nutzer sucht, nie beim Start und nie im Hintergrund. Es wird nie von selbst eine Oberfläche vorgeschlagen oder zugewiesen.
+
+**Hauptprozess** (`desktop/src/net-surfaces/`): Nur er fragt den Dienst. Die Seite nennt Suchwörter oder die Kennung eines Funds, nie eine Adresse (`app/src/net-surfaces/types.ts`); ihre Content Security Policy bleibt geschlossen.
+
+| Datei | Aufgabe |
+|---|---|
+| `net-surfaces-main.ts` | eigene Sitzung nur im Speicher, ohne Cookies; lässt nur `https` zu `api.polyhaven.com`, `dl.polyhaven.org` und `cdn.polyhaven.com` durch, auch bei Weiterleitungen. Kennung `HalfCube/<Version>`, sonst nichts über Nutzer oder Computer. Verbindungsberichte (`Report-To`, `NEL`), die Chromium an jede vom Server genannte Adresse schicken würde, am Filter vorbei, schaltet `main.ts` für das ganze Programm ab |
+| `net-surfaces-ipc.ts` | nimmt nur Aufrufe der eigenen Seite an und prüft jedes Argument |
+| `net-surfaces.ts` | Suche und Download; eine neue Suche beendet die laufende, ein neuer Download ebenso |
+| `download.ts` | eine Anfrage mit Größen- und Zeitgrenze |
+| `service-answers.ts` | liest die Antworten streng: Texte ohne Steuer- und Richtungszeichen und gekürzt, Adressen nur auf den drei Servern, Maße und Zahlen in ihren Grenzen |
+| `search.ts`, `words.ts` | sucht in der Liste auf diesem Computer, mit Suchwörtern in allen sechs Sprachen |
+
+Die Suchwörter verlassen den Computer nicht: Der Hauptprozess holt die ganze Liste und sucht darin. Sie bleibt bis zum Beenden im Speicher und wird nach 12 Stunden mit der nächsten Suche neu geholt; auf die Festplatte kommt nichts.
+
+| Grenze | Wert |
+|---|---|
+| Funde je Antwort | 24 |
+| Anfragen gleichzeitig | 6 |
+| Liste, Dateiliste, Kugel, Bild | 16 MiB, 1 MiB, 200 KiB, 16 MiB |
+| Zeit | 20 s ohne neue Daten, 5 min je Anfrage, 3 min je Suche, 10 min je Download |
+| Anfragen je Minute | ab 600 beginnt nichts Neues (`HC-SURFACE-011`), Laufendes wird fertig |
+| Suchtext eines Eintrags | nach dem Zerlegen der Zeichen höchstens doppelt so lang |
+| Kugel | WebP ohne Animation, höchstens 256 x 256 |
+
+Geladen werden Farbe, Rauheit und Höhe in 1K als JPEG. Ihre Länge und MD5-Prüfsumme müssen zur Liste passen; MD5 zeigt Übertragungsfehler, vor fremden Servern schützt die Verbindung. Nennt ein fremdes Zertifikat eine Adresse für sein Ausstellerzertifikat, kann Chromium diese abrufen, bevor es die Verbindung ablehnt; Electron bietet keinen Schalter dagegen. Danach gehen sie denselben Weg wie eigene Bilder (`SurfacePictures.take`, 67.11). Ausgelassen wird, was nicht alle drei Bilder hat oder breiter als `maxTextureTileMm` (10 m) ist; das sind Luftaufnahmen von Gelände. Alles andere liegt in der wirklichen Größe auf dem Teil.
+
+**Metall** ist ein einziger Wert je Darstellung (`metalness`), kein Bild. Nennt der Dienst ein eigenes Metallbild (`Metal`), wird es mitgeladen; `SurfacePictures.averageIn` nimmt seinen Durchschnitt, dann wird es verworfen und kommt nie ins Projekt. Ohne eigenes Metallbild zählt bei Einträgen, die der Dienst unter „Metal“ führt, der blaue Teil des gepackten Bilds (`arm`: Schatten, Rauheit, Metall). Das gepackte Bild gibt es auch bei Holz und Stein, darum wird es sonst nicht geladen; dort bleibt der Wert 0. Die gezeigte Größe zählt das Bild mit. Bei gemischten Flächen, etwa Rost auf Stahl, gilt der Durchschnitt für alles: Die blanken Stellen glänzen etwas weniger metallisch, der Rost etwas mehr als in Wirklichkeit.
+
+**In der Seite** hält `model.netSurfaces` (`app/src/net-surfaces/net-surfaces.ts`) Suche, Funde und Fortschritt; `put(target, find)` lädt und legt auf, als einen Schritt über `body.setSurface` mit `origin`. Die Darstellung trägt dann `libraryId` `polyhaven/<Kennung>?width=<mm>`, daraus macht `netOriginOf` Quelle, Adresse, Lizenz und die wirkliche Breite, auf die „Zurücksetzen“ zurückgeht (ohne die Angabe bleibt die Größe). `cancelLoad` und ein neuer Klick gelten auch noch, während die Bilder entpackt werden: Der alte Fund landet nicht mehr auf dem Teil. Gespeichert wird nacheinander, der letzte Klick zählt. Ein Fund, der in dieser Sitzung geladen wurde und im Projekt ist, kommt ohne Netz von dort (`inProject`). Der Vermerk allein genügt nicht: In einer fremden Datei kann er an jedem Bild stehen. Verglichen werden darum die Prüfsummen der drei Bilder mit denen des Downloads; sonst lädt der Klick den Fund neu. Sind es dieselben Werte und Bilder, bleibt es bei einer Oberfläche. Eine geladene Oberfläche bleibt im Projekt, auch wenn kein Teil sie zeigt. Der Befehl `appearance.delete` mit `{ appearance }` nimmt sie heraus, als ein Schritt; beim nächsten Speichern fehlen ihre Bilder in der Datei.
+
+| Code | Bedeutung |
+|---|---|
+| `HC-SURFACE-005` | keine Verbindung |
+| `HC-SURFACE-006` | der Dienst antwortet nicht, zu langsam oder mit einem Fehler |
+| `HC-SURFACE-007` | die Antwort hat eine andere Form als erwartet |
+| `HC-SURFACE-008` | ein Bild passt nicht zu Länge oder Prüfsumme der Liste |
+| `HC-SURFACE-009` | eine Antwort ist größer als erlaubt |
+| `HC-SURFACE-010` | Fehler im Programm selbst |
+| `HC-SURFACE-011` | zu viele Anfragen in einer Minute, das Programm macht eine Pause |
+
+Im ungepackten Programm lenkt `HALFCUBE_NET_SURFACES_URL=http://127.0.0.1:<Port>/` alle Anfragen auf einen Ersatzdienst auf demselben Rechner um, nach `/<Server>/<Pfad>`. Das installierte Programm liest die Variable nicht. Kein Test fragt den echten Dienst: `tests/unit/net-surfaces/`, `tests/e2e/specs/net-surfaces.spec.ts`, Ersatzdienst in `tests/fixtures/net-surfaces/service.ts`.
+
+## 67.13 Filme
+
+Ein Film ist eine Reihe solcher Bilder: ein Drehteller oder eine Animation, 30 Bilder je Sekunde. Jedes Bild wird wirklich gerechnet, auch eines, das dem vorigen gleicht. Die Oberfläche arbeitet nur gegen `FilmStore` (`app/src/film/types.ts`), erreichbar als `model.films`; für Tests der Oberfläche gibt es `tests/fixtures/film/fake-film-store.ts`.
+
+**Beim Start** hält `takeFilm` (`app/src/film/prepare.ts`) fest, was da ist. Danach entstehen in Portionen zwei Dateien (`files.ts`): die Szene, also die Nachricht `scene` mit ihren Nutzdaten, und die Bewegung, je Bild Kamera, Plätze, Sichtbarkeit und Text. Die Seite gibt sie in Stücken bis 8 MiB an den Hauptprozess. Was danach mit dem Projekt geschieht, erreicht den Film nicht: Die Bilder seiner Oberflächen werden gehalten, bis die Szene fertig ist. Hat die Engine bis dahin andere Körper, beginnt der Film nicht, statt grobe zu zeigen.
+
+- **Drehteller** (`motion.ts`): Alle Teile drehen sich gemeinsam um die Senkrechte durch die Mitte. Bild i steht bei i/n der Drehung und wird immer vom Anfang her gerechnet, das Bild nach dem letzten wäre also genau das erste. Kamera, Licht und Boden sind die eines einzelnen Bilds.
+- **Animation:** Die Bewegung kommt vom `AnimationPlayer`. Licht und Boden richten sich nach allem, was der Film erreicht. Texte werden erst beim Abspielen und im Video über das Bild gelegt.
+- **Protokoll:** `render` nimmt je Bild eigene `instances`, eine `camera` und `seed`; die Szene bleibt im Bildprogramm. `ready.revision` ist eine Prüfsumme über alles, was das Bild beeinflusst.
+
+**Im Hauptprozess** (`desktop/src/films/`) rechnet `FilmService` die Bilder nacheinander, mit einem eigenen Bildprogramm.
+
+| Datei | Aufgabe |
+|---|---|
+| `film-service.ts` | Ablauf, Fortsetzen, Pausieren, Liste |
+| `film-disk.ts` | Ordner je Film unter `films` im Datenordner (installiert `%LOCALAPPDATA%\HalfCube Data`, sonst `sessionData`) |
+| `film-lock.ts` | ein Film gehört einem Programm: Named Pipe je Ordner, die das System beim Ende freigibt |
+| `film-program.ts` | das Bildprogramm über `RenderHost` |
+| `films-ipc.ts` | nimmt nur Aufrufe der eigenen Seite an und prüft jedes Argument; die Seite nennt Kennungen, nie einen Pfad |
+
+- **Update, Reparatur, Deinstallieren:** wo der Ordner `films` liegt und wann das Setup ihn entfernt, steht in 36.8. Wer hier einen neuen Dateinamen schreibt, trägt ihn auch in `FilmCleanup.cs` ein.
+- **Ablage:** `film.json`, `program.json`, `scene.bin`, `motion.bin` und je Bild ein PNG, dessen Name Nummer, Rechenzeit und den Anfang der SHA-256 trägt. Jede Datei entsteht daneben, wird auf die Platte geschrieben und dann umbenannt: Ein Bild ist ganz da oder gar nicht. Alles Zurückgelesene gilt als fremd und wird geprüft. Beschädigt heißt: fehlt oder hat falschen Inhalt. Verweigert das System nur gerade das Lesen, bleibt der Film, wie er ist, und geht noch nicht weiter (`HC-FILM-002`).
+- **Abbruch:** Ein Ende jeder Art kostet höchstens das laufende Bild. Stirbt das Bildprogramm, startet es nach einer Sekunde neu und macht beim selben Bild weiter; nach dem dritten Mal in Folge hält der Film an. Nach einem Programmstart läuft kein Film von selbst weiter.
+- **Volle Platte:** Der Film hält an, bevor ein Bild umsonst gerechnet wird; 512 MiB bleiben immer frei.
+- **Andere Version:** Passt `program.json` nicht zum Bildprogramm, geht der Film nicht weiter. Der fertige Teil bleibt abspielbar und speicherbar.
+- **Eine Rechnung zur Zeit:** `RenderHost` lehnt mit `occupied` ein Bild ab, solange ein Film rechnet, und umgekehrt. Solange ein Film rechnet, bleibt der Computer wach.
+- **Rauschen:** Alle Bilder eines Films haben denselben Startwert (`seed`). An ruhenden Stellen ändert sich ein Bild gegenüber dem vorigen dann im Mittel um 0,03 von 255 Stufen; mit wechselndem Startwert um 0,1.
+- **Video:** `save-video.ts` rechnet die Pixel des Videos selbst aus (`pixelFrameOf`, Abschnitt 52.16).
+
+**Grenzen beim Lesen** (`film-disk.ts`): Ein gespeicherter Film ist höchstens 3840 × 2160 groß, denn wer ein Bild zeigt, braucht Speicher für alle Bildpunkte, wie klein die Datei auch ist. Eine Bilddatei darf nicht größer sein, als ein unkomprimierbares Bild dieser Größe wäre, und muss zu Länge, Prüfsumme und Größe passen; eine Beschreibung ist höchstens 4 MiB groß. Ein Verweis oder eine Verzeichnisverknüpfung (Junction) an der Stelle eines Ordners gilt nicht als Ordner: Außerhalb des Programmordners wird nichts gelesen, geschrieben oder gelöscht.
+
+| Code | Bedeutung |
+|---|---|
+| `HC-FILM-001` | zu wenig Platz |
+| `HC-FILM-002` | das System lehnt Lesen oder Schreiben ab |
+| `HC-FILM-003` | zu viele Bilder, Teile oder Flächen |
+| `HC-FILM-004` | die Bilder kommen aus einer anderen Version des Bildprogramms |
+| `HC-FILM-005` | Szene oder Bewegung ist beschädigt |
+| `HC-FILM-006` | ein anderes Fenster hat den Film |
+| `HC-FILM-007` | den Film gibt es nicht mehr |
+| `HC-FILM-008` | ein Bild ist mehrmals gescheitert; die Ursache steht dabei |
+| `HC-FILM-009` | ein gespeichertes Bild fehlt oder ist beschädigt |
+| `HC-FILM-010` | die Engine gab keine Antwort für verbundene Teile |
+| `HC-FILM-011` | in der Animation bewegt sich nichts |
+| `HC-FILM-012` | Fehler im Programm selbst |
+| `HC-FILM-013` | nur im Programm, nicht in der Demo |
+| `HC-FILM-014` | das Bild einer Oberfläche verschwand, während der Film vorbereitet wurde |
+
+Tests: `tests/unit/film/` (`film-native.test.ts` mit echten Prozessen), `tests/e2e/specs/film.spec.ts`.
+
+## 67.14 Leuchten und Lichtgruppen
+
+**Dokument** (`protocol/parts/document/lights.json`, Regeln in `app/src/document/lights.ts`): `HalfCubeDocument.lamps` und `lightGroups`. Die Engine liest keins von beiden.
+
+- **Arten:** `spot` (Kegel 5° bis 170°), `bulb` (Durchmesser in mm), `panel` (Breite, Höhe, Drehung), `strip` (entlang einer Kante). Gemeinsam: Name, Farbe, Stärke (0 bis 100, dieselbe Skala wie `SurfaceGlow.strength`), `off`; `lift` für alle außer `strip`.
+- **Sitz:** eine Fläche (`LampSeat`, persistenter Name, Punkt, Normale und drei Ecken als Marken) oder eine Kante (`LampEdge`), dazu `path`, der Weg durch die Vorkommen. `in` ist die Komponente, der die Leuchte gehört; sie steht an jeder Stelle davon. `homeOfLamp` nimmt die innerste Komponente, in der Sitz und Ziel liegen; „Nur an dieser Stelle“ (`onlyHere`) nimmt die oberste.
+- **Ziel** (`spot`, `panel`): ein Punkt auf einem Körper (die Leuchte folgt ihm) oder ein fester Punkt. Fehlt `target`, strahlt sie von der Fläche weg.
+- **Verlorener Platz:** Fehlen Körper, Fläche oder Kante, bleibt die Leuchte im Dokument, gibt kein Licht und wird als verloren gezeigt (`lampFault`). Rückgängig bringt alles zurück.
+- **Kopien** (`settleLights`, bei jedem Commit des Speichers): Ein Kopiekörper tritt der Gruppe des Originals bei. Eigene Leuchten bekommt nur eine Kopie aus `move` oder `align`. Auf den neuen Körpern aus `pattern` und `mirror` leuchten die des Originals mit, ohne dass etwas gespeichert wird: `document/body-copies.ts` nennt die Kopien und was hinter den Namen ihrer Teile steht (`@Schritt.Platz`, gespiegelt `@Schritt.m`), `lights/lamp-copies.ts` liest aus gleichnamigen Ecken und Kanten, wie die Kopie liegt. Findet sich die Fläche oder die Lage nicht, bleibt die Kopie dunkel.
+- **Gruppen:** Ein Ding (Körper, Komponente, Fläche oder Leuchte) ist in höchstens einer Gruppe; bei Überschneidung zählt die engste. `brightness` (0,01 bis 4) ist ein Faktor auf die Stärke, `off` schaltet alle ab. `lightGroup.setColor` schreibt die Farbe in jedes Licht; Lichter aus verknüpften Teilen werden gezählt und übersprungen (`skipped`).
+- **Verknüpfte Teile:** Ihre Leuchten ändert nur ihre Datei; eine eigene Gruppe darf sie schalten und heller machen.
+- **Farbverlauf:** `LightGroup.gradient` (`colors`, 2 bis 6 als `#rrggbb` in der gewählten Reihenfolge, `reversed` nur als `true`) ist stehend und abgeleitet: Je Licht wird nichts gespeichert, die eigenen Farben bleiben. `lights/gradient.ts` rechnet ohne Dokument: `rowOf` ordnet die Punkte (kanonisch nach x, y, z und Schlüssel, dann immer zum nächsten Punkt, Anfang an dem Ende mit dem kürzesten Weg; ab 6 Punkten Ring, wenn die Lücke am Schluss höchstens das 1,5-Fache des mittleren Schritts ist; über 3000 Punkte entlang der längsten Achse), `gradientColors` mischt in linearem Licht. `gradientColours` (`lights/world-lights.ts`) sammelt die Orte aller Mitglieder, auch ausgeschaltete und ausgeblendete, mit den gespeicherten Lagen (nicht Explosion, Animation, Drehteller) und liefert die Farbe je Leuchtenort und je leuchtendem Körper oder Fläche; alle Gruppen zusammen höchstens `maxRenderOwnLamps` Orte (was darüber liegt, behält seine Farbe) und Wege von Licht zu Licht nur, solange die Quadrate der Gruppengrößen zusammen `MAX_WALKED`² = 3000² nicht übersteigen (weitere Gruppen laufen entlang ihrer längsten Achse); je Dokument gemerkt. Die Körper bekommen sie über `viewLookOf` (`materials/appearance.ts`) in 3D-Ansicht und Bild. Ein Körper hat eine Darstellung für alle Vorkommen, darum zählt er einmal, an seinem ersten Ort.
+
+**Von der Leuchte zum Licht:** `lights/world-lights.ts` rechnet aus Dokument, Körpern und Plätzen eine Liste von Lichtern in Weltkoordinaten. 3D-Ansicht, Bild und Film lesen dieselbe Liste; ausgeblendete Körper geben kein Licht, Explosion, Drehteller und Animation nehmen die Leuchten mit. Die Helligkeit entspricht der eines kleinen leuchtenden Teils derselben Stärke, unabhängig von der Modellgröße.
+
+- **3D-Ansicht** (`lights/lamps-in-view.ts`, `viewport/view-lights.ts`): höchstens 32 Lichter (`MAX_VIEW_LIGHTS`), die stärksten zuerst; ein Streifen zählt als drei oder so viele Stücke wie seine Kante. Ohne Schatten.
+- **Bild:** `render/scene.ts` (`ownLamps`) macht daraus `RenderOwnLamp` (`ball`, `spot`, `area`), höchstens 50 000 je Szene (`maxRenderOwnLamps`). Die Kamera sieht eine Leuchte nie.
+- **Grenzen:** 200 Leuchten, 100 Gruppen, 10 000 Dinge je Gruppe (`maxLamps`, `maxLightGroups`, `maxLightGroupMembers`).
+
+**Befehle** (`commands/builtin-light.ts`), je ein Undo-Schritt: `lamp.create`, `lamp.set`, `lamp.rename`, `lamp.delete`, `lamp.setTarget`, `lamp.setSeat`, `light.set` (Leuchten und leuchtende Teile zugleich), `lightGroup.create`, `.rename`, `.delete`, `.add`, `.remove`, `.set`, `.setColor`, `.setGradient` (ohne `gradient`: aus). `light-edit.ts` macht die Änderung; dieselbe Funktion zeichnet die Vorschau beim Ziehen (`light-editor.ts`), was man sieht, wird gespeichert.
+
+**Oberfläche:** `screens/main/render/lights/` (Liste, Werte, Menü, Ring und Zeichen am Modell in `LampSigns.tsx`), im Browser der Ordner „Leuchten“ (`LampsNode.tsx`). Scheitert ein Befehl der Liste, erscheint `HC-LAMP-001` mit dem Grund.
+
+Tests: `tests/unit/lights/` (Verlauf: `gradient.test.ts`), `tests/unit/commands/light.test.ts`, `tests/unit/render/lamps-cycles.test.ts`, `tests/e2e/specs/lights.spec.ts`, `lights-panel.spec.ts`.
+
+# 68 Zeichnungen (Arbeitsbereich Zeichnung)
+
+Eine Zeichnung ist ein Blatt mit Ansichten und Maßen eines Teils oder eines einzelnen Körpers. Die App rechnet das Blatt, die Engine liefert dafür die exakten Linien und die Maße der Form. Dieses Kapitel beschreibt, was gespeichert wird, was die Engine beantwortet, wie das Blatt entsteht und wie daraus eine PDF wird.
+
+## 68.1 Was im Dokument steht
+
+Zeichnungen gehören zu `documentFormat` **11**: die Liste `HalfCubeDocument.drawings` und die Einstellung `DocumentSettings.projection` (`"first"` oder `"third"`, fehlt sie, gilt `"first"`). `sufficientFormat` (`app/src/document/create.ts`) wählt Version 11, sobald eines der beiden da ist; eine leere Liste wird nicht geschrieben.
+
+Eine Zeichnung speichert nur **Verweise auf das Modell und die Wahl des Nutzers**: Ziel, Blatt (Papier, Maßstab, Anordnung), Ansichten, Maße mit ihren Ankern, Notizen, Felder des Schriftfelds, Logo. Keine Linie und keine Zahl, außer dem, was beim letzten Bestätigen galt: `was`, der Wert des Maßes, bei einer Fase `wasAngle` und bei einem Durchmesser `wasHole`, die Zahlen seines Lochtextes (Tiefe, Senkung, Gewinde; `hole-numbers.ts`). Verglichen werden immer Zahlen, nie Texte. Fehlt `wasHole`, wurde das Loch nie bestätigt und wird nicht verglichen. Ob sich ein Maß geändert oder seine Kante verloren hat, ergibt sich beim Anzeigen aus `was` und der Antwort der Engine (`app/src/drawing/state.ts`; Schwelle `CHANGED_FROM_MM` = 0,005 mm, genau die Schwelle gilt noch als gleich; darunter ist ein Maß geändert, sobald seine Nachkommastellen eine andere Zahl ergeben, Rechenrauschen zählt nie: `sameNumber` in `tolerance.ts`). Deshalb stimmt der Zustand auch nach Rückgängig. Ein verlorener Anker wird nie durch etwas Ähnliches ersetzt.
+
+Die Regeln stehen in `app/src/document/drawings.ts` und gleichlautend in `engine/src/model/drawings.cpp`; die Engine prüft sie und rechnet nichts daraus. Ein Verweis innerhalb der Zeichnung (Maß auf Ansicht, Ansicht auf Nachbaransicht), der nicht passt, macht das Dokument beschädigt; ein Verweis aufs Modell darf ins Leere zeigen. Die App lässt `drawings` aus `model.sync` weg. Ein Logo liegt wie andere Bilder des Dokuments unter `textures/<Prüfsumme>.png|jpg`.
+
+Grenzen (Konstanten in `protocol/engine-protocol.json`): 100 Zeichnungen, 200 Blätter je Zeichnung; je Blatt 12 Ansichten, 1000 Maße, 4000 Verweise aufs Modell, 500 Teilenummern, 200 Hinweise, 20 Notizen; je Zeichnung 50 000 Verweise und 2000 Zeilen der Stückliste; 200 Zeichen je Text, Logo höchstens 4 MiB und 4000 Pixel je Seite.
+
+**Schnitte, Einzelheiten, Stückliste, mehrere Blätter.** Alle Felder dafür sind weglassbar, eine Zeichnung ohne sie wird gespeichert wie ohne diese Funktionen.
+
+| Feld | Inhalt |
+|---|---|
+| `DrawingView.kind` `section` | Schnitt, von einer der sechs geraden Ansichten (`from`) genommen: `cut` ist die Schnittlinie aus einem oder mehreren Stücken, `letter` ihr Buchstabe |
+| `DrawingView.kind` `detail` | Einzelheit einer anderen Ansicht: `circle`, eigener `scale`, `letter` |
+| `DrawingView.shorten` | gekürzte Ansicht: wie viel an beiden Enden stehen bleibt |
+| `hold` an Schnittlinie und Kreis | der Punkt am Modell, an dem sie hängen; der gespeicherte Ort ist der letzte bekannte |
+| `Drawing.whole` | Körper, die kein Schnitt zerteilt |
+| `Drawing.leftOut` | was die Stückliste weglässt, beim Anlegen festgehalten; eine Ansicht, die Körper weglässt, nimmt später nichts von der Liste (dafür `parts.edit` mit `off`) |
+| `Drawing.parts`, `DrawingSheet.balloons`, `.callouts` | angenommene Zeilen der Stückliste, Teilenummern mit Strich, Hinweise mit Strich |
+| `DrawingSheet.target`, `.list`, `.name` | eigenes Ziel eines Blatts, Blatt der Stückliste, Name des Reiters |
+| Maßart `angle` mit Platz `arc` | Winkel zwischen zwei Kanten oder Flächen, in Grad |
+
+`isPlainView` und `plainSheet` (`document/drawings.ts`) trennen die gewöhnlichen Ansichten von Schnitt und Einzelheit. Ein Schnitt wird nur von einer der sechs geraden Ansichten genommen, eine Einzelheit nie von einer Einzelheit. Die Fälle, die App und Engine gleich beurteilen müssen, stehen in `tests/fixtures/engine/drawing-cases.json`.
+
+## 68.2 Die Befehle
+
+Alle Änderungen laufen über das Befehlsregister (`app/src/commands/builtin-drawing*.ts`), jeder ist ein Schritt für Rückgängig (keiner, wenn sich nichts ändert). Sie brauchen keine offene Skizze. Im Arbeitsbereich Zeichnung sind nur diese Befehle und das Lesende erlaubt (`screens/main/workspace-lock.ts`).
+
+| Gruppe | Befehle (`drawing.…`) |
+|---|---|
+| Zeichnung und Blatt | `create` (mit `parts: true` bei einer Baugruppe der ganze Satz), `rename`, `delete`, `setWay`, `setPaper`, `setScale`, `setTitle`, `setLogo`, `setProjection`, `setSight`, `setGrain` |
+| Ansichten | `view.add`, `view.remove`, `view.move`, `view.set`, `view.section`, `view.editSection`, `view.detail`, `view.editDetail`, `view.shorten`, `whole` (Körper nicht schneiden) |
+| Maße | `dimension.add`, `dimension.angle`, `dimension.thickness`, `dimension.move`, `set`, `delete`, `reattach`, `confirm`, `renew` |
+| Blätter und Liste | `sheet.add`, `sheet.remove`, `sheet.rename`, `sheet.move`, `parts.make`, `parts.accept`, `parts.edit`, `balloon.add`, `balloon.move`, `balloon.delete` |
+| Notizen mit Strich | `callout.add`, `callout.edit`, `callout.delete` |
+
+Befehle, die ein Blatt ändern, nehmen wahlweise `sheet`; ohne gilt das erste Blatt. Die Stückliste behält ihre Zeilen samt Nummern im Dokument (`Drawing.parts`): Eine neue Zeile bekommt erst beim Annehmen eine Nummer, und keine Nummer, die der Nutzer nicht nennt, wird verschoben.
+
+## 68.3 Die Nachrichten der Engine
+
+Definiert in `protocol/parts/inspect/drawing.json`, Code in `engine/src/drawing/`. Alle arbeiten auf den Körpern des letzten `model.sync`.
+
+| Befehl | Antwort | Was er liefert |
+|---|---|---|
+| `drawing.views` | `drawingViewsResult` | Die Linien der Körper in Parallelprojektion, jede Kante dort geschnitten, wo eine andere Fläche sie verdeckt. Gerechnet aus den exakten Flächen und Kanten, nie aus dem Anzeigenetz. Jede Ansicht sagt, ob sie verlässlich ist (`trust`), und nennt die ausgelassenen Körper (`leftOut`). |
+| `drawing.anchors` | `drawingAnchorsResult` | Wo die Anker der Maße exakt liegen. Gesucht wird nur nach dem Namen, unter den Teilen derselben Art; nicht Gefundenes ist `lost`, Zerteiltes `split`. |
+| `drawing.facts` | `drawingFactsResult` | Was an **einem** Körper bemaßbar ist, gelesen aus den Flächen (auch für STEP-Körper): Größe, ebene Flächen je Achse, Öffnungen, runde Bohrungen und Zapfen, abgerundete Ecken, unerklärte Flächen. Netzkörper geben `unsuitable_body`. |
+| `drawing.section` | `drawingSectionResult` | Die Linien hinter einem geraden oder gestuften Schnitt (Linienart „Schnitt“ dort, wo er eine Fläche trifft, keine Linie an der Stufe), je Schnittfläche die Kurven rundherum für die Schraffur (`areas`) und was ganz gelassene Körper (`whole`) davon verdecken (`covers`). Geschnitten wird eine Kopie (`section_cut.cpp`), auf mehreren Threads; der Körper selbst bleibt unverändert. Was sich nicht schneiden lässt, ist ausgelassen (`cutFailed`). |
+| `drawing.parts` | `drawingPartsResult` | Welche Körper gleich sind und wie groß jeder wirklich ist, gleich wie er liegt. `same` ist der Platz des ersten gleichen Körpers **in der Anfrage**. Gespiegelte Teile sind verschieden. `size` ist ein Brett (Länge, Breite, Dicke) oder ein Rundteil (Länge, Durchmesser) und fehlt bei allem anderen. |
+| `drawing.spots` | `drawingSpotsResult` | Eine Stelle je Körper, an der er in der Ansicht zu sehen ist (`seen` mit `u`, `v`), sonst `hidden` oder `notBuilt`. Verdecken kann nur, was in `bodies` steht. |
+| `drawing.thickness` | `drawingThicknessResult` | Wie dick ein Körper an einer Stelle einer flach gesehenen Fläche ist: Name der Gegenfläche, Abstand, ob sie eben (`flat`) und gleichlaufend (`parallel`) ist, oder ein Grund, warum es keine sichere Antwort gibt (`unclear`). |
+
+Schranken: höchstens 8 Ansichten je Anfrage, 50 000 Flächen und 100 000 Kurven je Ansicht, 60 s je Ansicht (`maxDrawingMs`, geprüft zwischen zwei Flächen).
+
+Die 60 s gelten für einen Schnitt samt Schneiden. Schneidet er einen Freiformkörper wenige Hundertstel neben dessen Umriss, kann der Kern dafür viele Sekunden brauchen oder den Körper gar nicht lesen (`failed`); genau durch die Mitte geht es. `readSection` (`app/src/drawing/curves.ts`) liest die Antwort eines Schnitts. Gespeicherte Antworten für Tests: `tests/fixtures/drawing/section-answers.ts`, neu geschrieben mit `record-sections.ts`.
+
+**Gleiche Teile** (`parts_equal.cpp`): Zahlen wie Volumen und Flächenzahl sieben nur vor. Dann wird ein Körper auf den anderen gelegt und jede Kante und jede Fläche einzeln verglichen, freie Flächen über ihre ganze Ausdehnung (Toleranz 0,0001 mm). Was sich nicht beweisen lässt, gilt als verschieden; so bleiben auch zwei gleiche Formen getrennt, deren Flächen anders aufgeteilt sind. Das Material vergleicht die App. Maße (`parts_size.cpp`): das kleinste umschließende Maß an einer der größten ebenen Seiten; Winkel, Wannen und Körper aus mehreren Stücken haben keins. Höchstens 10 000 Körper.
+
+**Sichtbare Stellen** (`spots.cpp`, `spots_rays.cpp`): Gleichmäßig verteilte Stellen auf den Flächen werden mit genauen Sehstrahlen geprüft, die mit dem meisten Platz ringsum gewinnt. Eine genannte Stelle ist bewiesen, `hidden` nicht: Sehr schmale Reste können übersehen werden. Große freie Flächen werden stückweise gefragt, sonst dauert ein Strahl mehrere Millisekunden. Höchstens 500 Körper je Anfrage.
+
+**Dicke** (`thickness.cpp`): Ein gerader Strahl geht von der angeklickten Stelle ins Material; die Fläche, durch die er es verlässt, ist die Gegenfläche. Liegt eine Kante oder die Spitze eines Kegels näher als 0,0001 mm am Strahl, ist die Antwort `border`, nie eine Nachbarfläche.
+
+Gespeicherte Antworten aller drei für einen Beistelltisch: `tests/fixtures/drawing/side-table.ts`, neu geschrieben mit `record-side-table.ts`.
+
+`app/src/drawing/service.ts` fragt für die offene Zeichnung an und hält die Antworten: nichts, solange das Modell nicht aktuell ist; ein Neuaufbau bricht laufende Anfragen ab; Linien hängen nur an den gezeigten Körpern und der Richtung (Maßstab, Papier und Maße lösen keine neue Rechnung aus); über 100 000 Kanten wird eine Ansicht nach der anderen angefragt, sonst drei; Linien werden bis etwa 200 MiB gemerkt. Gescheiterte Anfragen wiederholen sich nicht von selbst.
+
+## 68.4 Die Rechnung des Blatts
+
+Das Blatt ist eine reine Funktion: aus Dokument und Antworten entsteht eine **Szene**, eine Liste von Zeichen (`stroke`, `fill`, `text`, `image`) in mm Papier, x nach rechts, y nach unten, mit exakten Kurven. Bildschirm (`screens/main/drawing/SheetSvg.tsx`) und PDF lesen dieselbe Szene; keiner von beiden misst, setzt oder formuliert selbst.
+
+| Datei (`app/src/drawing/`) | Aufgabe |
+|---|---|
+| `shown.ts` | Welche Körper an welchen Stellen gezeigt werden. Was beim Anlegen ausgeblendet war, steht in `omitted`; spätere Augen ändern nichts. |
+| `requests.ts`, `curves.ts`, `viewspace.ts` | Anfragen bilden, Linien lesen, Anker und messbare Größen im Bild einer Ansicht. |
+| `failed-steps.ts`, `names.ts` | Namen der fehlgeschlagenen oder übersprungenen Schritte, die einen gezeigten Körper bauen, ändern oder beenden; Namen der Öffnungen für Hinweise. |
+| `features.ts`, `auto.ts` | Aus `drawing.facts` die automatischen Maße: erst die ganze Liste, dann jedes in die erste freie Reihe, innere vor äußeren. Vorhandene Maße werden nie verschoben. |
+| `layout.ts`, `paper.ts` | Lage der Ansichten nach Projektionsmethode, Papier, Maßstab. |
+| `dimension.ts`, `state.ts`, `clear.ts` | Maßlinien, Einrasten, Überschneidungen, Zustände. |
+| `lines.ts`, `centre.ts`, `marks.ts` | Kanten, Mittellinien, Sichtkanten, Dekorpfeil. |
+| `title.ts`, `words.ts`, `text.ts` | Schriftfeld, Tabelle, Notizen, Legende, Wörter in der Sprache der Oberfläche, Zahlen. |
+| `scene.ts` | Setzt alles zusammen und sammelt die Warnungen. |
+| `section.ts`, `hatch.ts`, `detail.ts`, `shorten.ts`, `clip.ts` | Schnittlinie und Haltepunkte, Schraffur, Einzelheit am Kreis beschneiden, Kürzung mit Bruchlinien. Alles in 2D; das Modell bleibt ganz. |
+| `parts.ts`, `cut-list.ts`, `balloons.ts`, `callouts.ts` | Zeilen der Stückliste und ihr Zustand, Listenseiten, Nummern am Bild, Notizen mit Strich. |
+| `angle.ts`, `viewspace.ts` | Winkelmaß und seine vier Felder. |
+| `frames.ts`, `view-basis.ts`, `needs.ts` | Lage jeder Ansicht auf dem Papier (auch Schnitt, Einzelheit, gekürzt), Blickrichtung, was ein Blatt von der Engine braucht. |
+
+**Öffnungen und Tiefen.** `openingsOf` (`features.ts`) liefert jede Öffnung genau einmal: eine durchgehende, die von beiden Seiten gesehen wird, ist eine; Sackbohrungen von gegenüberliegenden Seiten bleiben zwei. Ihre Ansicht ist die, die auf ihre Fläche blickt. Die Tiefe ergibt sich aus dem Boden am Ende der Wände (Senkungen eingerechnet, Bohrerspitze nicht); ist sie nicht eindeutig, heißt es „Tiefe offen“. `depthSuffix` schreibt sie hinter den Durchmesser, `auto.ts` fasst nur gleiche Radien **und** gleiche Tiefen zusammen, `depthMarks` (`scene.ts`) schreibt sie bei Taschen und Schlitzen in die Öffnung oder an eine Hinweislinie, `title.ts` in die Spalten Größe und Tiefe der Tabelle. Gehen alle Öffnungen durch, steht stattdessen ein Satz auf dem Blatt. Was nirgends gesagt werden konnte, wird zur Warnung. `extraViews` ergänzt die üblichen Ansichten um jede, in der allein eine Öffnung oder ein runder Zapfen zu sehen ist (`sheetViewKinds`).
+
+**Maße an Schnittlinien** (`screens/main/drawing/edit/cut-edges.ts`). Eine Schnittlinie trägt den Namen der angeschnittenen Fläche, nicht den einer Kante. Angeboten wird sie nur, wenn die Fläche genau dort zu sehen ist: eben und von der Kante, oder rund als Kreis beziehungsweise längs der Achse geschnitten. Eine gerade Schnittlinie misst den Abstand der beiden Flächen, an denen sie endet. Die Dicke mit einem Klick auf eine Fläche sucht `small/face-pick.ts`.
+
+**Grenzen der Schraffur.** `hatch.ts` begrenzt die Linien je Fläche und, über `hatchRoom`, für alle Ansichten eines Blatts zusammen. Was ohne Schraffur bleibt, meldet die Warnung `notHatched`.
+
+**Folgen und Fehler.** Titel und Material werden nicht gespeichert, solange der Nutzer nichts schreibt: `partTexts` (`model/drawing-edit.ts`) liefert sie bei jedem Aufbau neu. Datum, Name, Toleranz und Logo setzt `newTitle` einmal beim Anlegen. Die gespeicherten Pfade auf Vorkommen zieht `settleDrawingPlaces` (`document/drawing-places.ts`) im selben Commit nach: derselbe Ort mit anderem Pfad wird mitgenommen, ein gelöschter behält seine Verweise, die damit verloren sind. Schrägbilder liefern keine Kanten für Maße; ein gespeichertes Maß dort gilt als unbekannt, nicht als verloren. Jede Seite einer runden Fläche ist eine eigene Kante (`screens/main/drawing/edit/sheet-geometry.ts`). `SheetErrorBoundary.tsx` hält Darstellungsfehler im Arbeitsbereich (Code `HC-DRAWING-INTERNAL`; ins Protokoll gehen nur Art und Stack, nie die Meldung) und versucht es bei geänderter Zeichnung oder Szene neu.
+
+## 68.5 Die PDF
+
+Der Schreiber in `app/src/drawing/pdf/` ist eigen (Schrift über `fontkit`, Packen über `fflate`). `write.ts` schreibt jede Seite in wahrer Größe (`ViewerPreferences` mit `PrintScaling None`), Linien und Buchstaben bleiben Vektoren, gleiche Eingabe gibt gleiche Bytes. In der Datei stehen nur Blatt, Titel, Name aus dem Schriftfeld und Programmname: kein Datum, kein Pfad. `syntax.ts` ist die einzige Stelle, an der Werte in die Datei gehen. `picture.ts` baut Logos neu auf, damit keine Foto-Metadaten mitgehen. `font.ts` bettet nur die benutzten Buchstaben ein und liefert auch die Textbreiten für Bildschirm und Layout. Die Zeichen für Durchmesser und Quadrat zeichnet `signs.ts` als Linien. `job.ts` startet `pdf.worker.ts` und beendet ihn nach Abschluss oder nach 120 s. Den Speicherdialog und das Schreiben übernimmt der Hauptprozess (`desktop/src/files/pdf-ipc.ts`, `pdf-main.ts`), das Logo aus den Einstellungen `drawing-logo.ts`.
+
+**Fenster und Änderungen am Modell.** Ändert sich Dokument oder Modell, während das PDF-Fenster für mehrere Blätter offen ist, rechnet `PdfButton.tsx` alle Blätter neu; bei einem einzelnen Blatt schließt sich das Fenster. Alte Seiten werden so nie gespeichert.
+
+**Mehrere Blätter.** Der Dienst rechnet nur das gezeigte Blatt. Für die PDF aller Blätter holt `service.allSheets` eines nach dem anderen; die erste Seite geht als `scene`, die übrigen als `furtherSheets` an den Schreiber. Ein Blatt, das sich nicht rechnen lässt, hat keine Seiten und wird vor dem Speichern genannt.
+
+**DXF** (`app/src/drawing/dxf/`): eine Ansicht in echter Größe als AC1009 (R12), Zahlen in mm, ohne Rahmen, Maße, Schraffur und Mittellinien. Ebenen `VISIBLE`, `TANGENT` und `HIDDEN` (die beiden letzten nur auf Wunsch). Linien, Kreise und Bögen bleiben echt, Ellipsen und Splines werden Linienzüge mit höchstens 0,01 mm Abweichung. Eine gekürzte Ansicht wird ungekürzt geschrieben, eine Einzelheit am Kreis beschnitten; in der Datei steht kein Text des Nutzers. Gespeichert wird über den vorhandenen Weg für das Format `dxf`.
+
+## 68.6 Testdaten und Tests
+
+`tests/fixtures/drawing/` enthält kleine Modelle (`worktop.json`, `bracket.json`, `small-table.json`, `cabinet-corner.json`, `side-table.json`) mit gespeicherten Antworten der Engine, damit Blätter ohne Engine gebaut und getestet werden. `drawing-answers.ts` liest sie.
+
+**So schreibst du die Dateien neu** (nötig, wenn sich Kern, Benennung oder Nachrichten ändern):
+
+1. `model.sync` mit dem `document` der Datei als Revision 1 und dem Zweck `"commit"` senden.
+2. Jede der `requests` unverändert senden.
+3. Die Antwort ohne `replyTo` in `answers` schreiben, den Binärteil der Ansichten als Base64, jede `timeMs` als 1.
+4. Die Unterschiede der Dateien ansehen.
+
+| Ort | Was dort getestet wird |
+|---|---|
+| `tests/unit/drawing/` | Rechnung, Zustände, Projektion, Löcher, Öffnungen, PDF, Dienst (mit `fake-drawing-engine.ts`) |
+| `tests/unit/engine/drawing*.test.ts`, `tests/fixtures/engine/drawing-cases.*` | Nachrichten gegen die Engine, verbundene Teile (`drawing-linked-engine.test.ts`) |
+| `engine/tests/unit/drawing/` | Linien, Anker, Fakten in C++ |
+| `tests/unit/document/drawings.test.ts`, `tests/unit/commands/drawing-commands.test.ts` | Regeln und Befehle |
+| `tests/e2e/specs/drawing-*.spec.ts` | Arbeitsbereich, Bearbeiten, PDF, Schnitt, Blätter |
+| `tests/e2e/specs/manual-screenshots-drawing.spec.ts` | Bilder für das Handbuch (nur mit `HALFCUBE_MANUAL_SHOTS=1`) |
+
+Die Hilfe im Programm öffnet in diesem Arbeitsbereich das Handbuch beim Kapitel Zeichnungen (`help/help-context.ts`, Thema `technicalDrawing` in `help/manual-anchors.ts`).

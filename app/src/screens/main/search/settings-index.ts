@@ -35,6 +35,7 @@ export const SETTINGS_TAB_LABEL: Readonly<Record<SettingsTab, MessageKey>> = {
   graphics: "main.settings.tabGraphics",
   navigation: "main.settings.tabNavigation",
   sketch: "main.settings.tabSketch",
+  drawings: "main.drawingOutput.settings.tab",
   keys: "main.keys.tab",
   print: "steps.print.settings.tab",
   help: "main.help.settings.tab",
@@ -75,6 +76,10 @@ export const SETTINGS_INDEX: readonly SettingsIndexEntry[] = [
   { id: "sketchColour", tab: "sketch", row: "setting-sketch-colour", label: "main.settings.sketchColour" },
   { id: "fieldLook", tab: "sketch", row: "setting-field-look", label: "main.settings.fieldLook" },
   { id: "sketchAutoOnFinish", tab: "sketch", row: "setting-sketch-auto-on-finish", label: "main.settings.sketchAutoOnFinish" },
+  { id: "drawingName", tab: "drawings", row: "setting-drawing-name", label: "main.drawingOutput.settings.name" },
+  { id: "drawingLogo", tab: "drawings", row: "setting-drawing-logo", label: "main.drawingOutput.settings.logo" },
+  { id: "drawingTolerance", tab: "drawings", row: "setting-drawing-tolerance", label: "main.drawingOutput.settings.tolerance" },
+  { id: "drawingTemplate", tab: "drawings", row: "setting-drawing-template", label: "main.drawingSheetSetup.template.title" },
   // The page "Tastatur": the page itself (its list of commands and keys) and the preset choice.
   { id: "keys", tab: "keys", row: "setting-keys", label: "main.keys.pageName", alias: "main.keys.pageAlias" },
   { id: "keysPreset", tab: "keys", row: "setting-keys-preset", label: "main.keys.presetName", alias: "main.keys.presetAlias" },

@@ -20,6 +20,7 @@
 
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace hc::features::thread {
 
@@ -86,6 +87,12 @@ struct ThreadOutcome {
 // beyond the end of the face is shortened to it (clipped). Kernel exceptions become kernel_failed; a cancel throws
 // EngineError(cancelled).
 ThreadOutcome placeThread(const TopoDS_Face& face, const ThreadInput& in);
+
+// The same on a cylinder that was read before, such as the one several pieces of a face lie on.
+ThreadOutcome placeOn(const CylinderFace& cylinder, const ThreadInput& in);
+
+// The pieces of one cylindrical face as one, from the first of them along its axis to the last; at least one.
+CylinderFace spanOf(const std::vector<CylinderFace>& pieces);
 
 // What a thread step publishes for later steps and for StepStatus.threads.
 struct ThreadStepData final : StepData {

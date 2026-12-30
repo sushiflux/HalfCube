@@ -2,8 +2,10 @@
 
 #include "core/errors.hpp"
 #include "features/feature.hpp"
+#include "file/surface_pictures.hpp"
 #include "generated/branding.hpp"
 #include "model/animations.hpp"
+#include "model/drawings.hpp"
 #include "model/joints.hpp"
 #include "model/links.hpp"
 #include "model/occurrences.hpp"
@@ -805,6 +807,33 @@ void checkMaterialName(const std::string& name, const std::string& id, const std
         bad(where + ".name (" + id + ") has " + std::to_string(chars) + " characters; a name has at most " + std::to_string(protocol::kMaxMaterialNameChars) + ".");
 }
 
+// Pictures, clear coat and glow of an appearance: their ranges and the format they need. The pictures are collected for the limits all of them share.
+void checkSurface(const protocol::HalfCubeDocument& doc, const protocol::Appearance& a, const std::string& where, std::vector<const protocol::SurfacePicture*>& pictures) {
+    if (!a.texture && !a.clearcoat && !a.glow) return;
+    if (doc.format < static_cast<std::int64_t>(protocol::kDocumentFormatSurfaces))
+        bad(where + " (" + a.id + ") has pictures, a clear coat or a glow, which belong to the format version " + std::to_string(protocol::kDocumentFormatSurfaces) +
+            ", but the document has the version " + std::to_string(doc.format) + ".");
+    const auto range = [&](double v, double from, double to, const char* field) {
+        if (!(v >= from && v <= to)) bad(where + field + " (" + a.id + ") is outside its range.");
+    };
+    if (a.clearcoat) range(*a.clearcoat, 0.0, 1.0, ".clearcoat");
+    if (a.glow) {
+        if (!isHexColour(a.glow->color)) bad(where + ".glow.color (" + a.id + ") is \"" + a.glow->color + "\"; a colour is written #rrggbb.");
+        range(a.glow->strength, 0.0, protocol::kMaxGlowStrength, ".glow.strength");
+    }
+    if (!a.texture) return;
+    const auto& t = *a.texture;
+    range(t.tileWidth, 0.1, protocol::kMaxTextureTileMm, ".texture.tileWidth");
+    range(t.tileHeight, 0.1, protocol::kMaxTextureTileMm, ".texture.tileHeight");
+    range(t.rotation, -360.0, 360.0, ".texture.rotation");
+    if (t.relief) range(*t.relief, 0.0, protocol::kMaxTextureReliefMm, ".texture.relief");
+    if (t.strength) range(*t.strength, 0.0, 1.0, ".texture.strength");
+    if (t.relief.has_value() != t.height.has_value()) bad(where + ".texture (" + a.id + ") has a height picture without a relief or a relief without a height picture.");
+    const auto own = file::picturesOf(t);
+    if (own.empty()) bad(where + ".texture (" + a.id + ") has no picture.");
+    pictures.insert(pictures.end(), own.begin(), own.end());
+}
+
 void checkMaterials(const protocol::HalfCubeDocument& doc, features::DocumentScan& scan) {
     // The lists first: everything below walks them, and a list of any length is refused before it is walked.
     if (doc.appearances && doc.appearances->size() > protocol::kMaxMaterialEntries)
@@ -812,6 +841,7 @@ void checkMaterials(const protocol::HalfCubeDocument& doc, features::DocumentSca
     if (doc.materials && doc.materials->size() > protocol::kMaxMaterialEntries)
         bad("document.materials has " + std::to_string(doc.materials->size()) + " entries; a document has at most " + std::to_string(protocol::kMaxMaterialEntries) + " materials.");
     std::set<std::string> appearances;
+    std::vector<const protocol::SurfacePicture*> pictures;
     if (doc.appearances) {
         for (std::size_t i = 0; i < doc.appearances->size(); ++i) {
             const auto& a = (*doc.appearances)[i];
@@ -822,8 +852,10 @@ void checkMaterials(const protocol::HalfCubeDocument& doc, features::DocumentSca
             if (!isHexColour(a.baseColor)) bad(where + ".baseColor (" + a.id + ") is \"" + a.baseColor + "\"; a colour is written #rrggbb.");
             if (!(a.metalness >= 0.0 && a.metalness <= 1.0)) bad(where + ".metalness (" + a.id + ") is outside 0 to 1.");
             if (!(a.roughness >= 0.0 && a.roughness <= 1.0)) bad(where + ".roughness (" + a.id + ") is outside 0 to 1.");
+            checkSurface(doc, a, where, pictures);
         }
     }
+    if (const auto issue = file::checkSurfacePictures(pictures)) bad("document.appearances: " + issue->message);
     std::set<std::string> materials;
     if (doc.materials) {
         for (std::size_t i = 0; i < doc.materials->size(); ++i) {
@@ -1377,10 +1409,12 @@ void checkDocument(const protocol::HalfCubeDocument& doc, const features::Regist
     if (doc.joints)
         for (std::size_t i = 0; i < doc.joints->size(); ++i) scan.claim((*doc.joints)[i].id, at("document.joints", i));
     claimAnimationIds(doc, scan);
+    claimDrawingIds(doc, scan);
     checkComponentTree(doc);
     checkMaterials(doc, scan);
     checkExplodeOffsets(doc);
     checkAnimations(doc);
+    checkDrawings(doc);
 
     // body id -> creating step, from the component lists
     for (std::size_t i = 0; i < doc.components.size(); ++i)

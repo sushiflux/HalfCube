@@ -46,11 +46,16 @@
         },
         "e011": {
           "headline": "No hay sitio para más imágenes en el proyecto",
-          "text": "Las imágenes llegarían a {actual}; se permiten {allowed}. Elimina las imágenes que ya no necesites."
+          "text": "Las imágenes llegarían a {actual}; se permiten {allowed}. Elimina las imágenes que ya no necesites.",
+          "textFiles": "Todos los archivos del proyecto juntos ocuparían {actual}; se permiten {allowed}. Elimina imágenes renderizadas, piezas importadas, mallas o superficies que ya no necesites, o renderiza a menor tamaño."
         },
         "e012": {
           "headline": "Renderizar solo es posible en el programa",
           "text": "La demo del navegador no incluye renderizado. Descarga {product} para renderizar imágenes."
+        },
+        "e013": {
+          "headline": "Falta la luz propia",
+          "text": "La imagen de 360° de este proyecto no está o no se puede leer. Tu modelo no ha cambiado. Vuelve a cargarla o elige uno de los ambientes y renderiza otra vez."
         }
       }
     }

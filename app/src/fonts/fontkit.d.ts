@@ -7,6 +7,7 @@ declare module "fontkit" {
   export interface Glyph {
     id: number;
     path: { commands: PathCommand[] };
+    advanceWidth: number;
   }
   export interface GlyphPosition {
     xAdvance: number;
@@ -29,7 +30,11 @@ declare module "fontkit" {
     /** The height of the capital letters in font units (the OS/2 table). */
     capHeight: number;
     variationAxes: Record<string, VariationAxis>;
+    /** Above and below the base line, in font units (below is negative). */
+    ascent: number;
+    descent: number;
     getVariation(settings: Record<string, number>): Font;
+    glyphForCodePoint(codePoint: number): Glyph;
     layout(text: string): GlyphRun;
     hasGlyphForCodePoint(codePoint: number): boolean;
   }

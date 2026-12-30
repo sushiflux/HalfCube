@@ -1,4 +1,4 @@
-// The first place of the tool row: which workspace the window is in (design, animation or render) and the menu that changes it, one line about
+// The first place of the tool row: which workspace the window is in (design, animation, render or drawing) and the menu that changes it, one line about
 // each. Its width never depends on the chosen workspace (all names lie on top of each other and the widest holds the room), so
 // switching moves nothing. In a narrow window it is the symbol and the arrow only, and the name is in the help card or the tooltip.
 import { useState } from "react";
@@ -15,6 +15,7 @@ const WORKSPACES = [
   { id: "design", glyph: "body", name: "main.workspace.design", hint: "main.workspace.designHint" },
   { id: "animation", glyph: "workspaceAnimation", name: "main.workspace.animation", hint: "main.workspace.animationHint" },
   { id: "render", glyph: "workspaceRender", name: "main.workspace.render", hint: "main.workspace.renderHint" },
+  { id: "drawing", glyph: "workspaceDrawing", name: "main.workspace.drawing", hint: "main.workspace.drawingHint" },
 ] as const satisfies readonly { id: Workspace; glyph: GlyphName; name: string; hint: string }[];
 
 const MENU_WIDTH_PX = 272;

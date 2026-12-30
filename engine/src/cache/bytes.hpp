@@ -19,6 +19,22 @@ struct Damaged : std::runtime_error {
     using std::runtime_error::runtime_error;
 };
 
+// Whether the bytes are UTF-8 (RFC 3629): nothing written longer than it is, no halves of pairs, nothing above U+10FFFF.
+inline bool isUtf8(std::span<const std::uint8_t> b) {
+    for (std::size_t i = 0; i < b.size();) {
+        const std::uint8_t first = b[i++];
+        if (first < 0x80) continue;
+        const std::size_t more = first >= 0xC2 && first <= 0xDF ? 1 : first >= 0xE0 && first <= 0xEF ? 2 : first >= 0xF0 && first <= 0xF4 ? 3 : 0;
+        if (more == 0 || b.size() - i < more) return false;
+        const std::uint8_t least = first == 0xE0 ? 0xA0 : first == 0xF0 ? 0x90 : 0x80, most = first == 0xED ? 0x9F : first == 0xF4 ? 0x8F : 0xBF;
+        if (b[i] < least || b[i] > most) return false;
+        for (std::size_t k = 1; k < more; ++k)
+            if (b[i + k] < 0x80 || b[i + k] > 0xBF) return false;
+        i += more;
+    }
+    return true;
+}
+
 class Writer {
 public:
     template <class T>
@@ -67,6 +83,7 @@ public:
     }
     std::string text() {
         const auto b = take(count());
+        if (!isUtf8(b)) throw Damaged("a text is no UTF-8");  // it would end the answer that names it
         return std::string(reinterpret_cast<const char*>(b.data()), b.size());
     }
     std::span<const std::uint8_t> sized() {

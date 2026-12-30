@@ -1,7 +1,7 @@
 // The fixed key list of the settings file (app/src/prefs/setting-keys.ts) must be exactly the keys the page's stores use: a missing key
 // would make the main process refuse a setting, an extra one would let the page store something nothing reads.
 import { describe, expect, it } from "vitest";
-import { isSettingKey, isSettingValue, MAX_SETTING_ENTRIES, HELP_SEEN_KEY, HELP_WIDTH_KEY, MAX_SETTING_VALUE_LENGTH, PARAMETERS_WINDOW_KEY, SETTING_KEYS } from "../../../app/src/prefs/setting-keys.ts";
+import { DRAWING_NAME_KEY, DRAWING_TEMPLATE_KEY, DRAWING_TOLERANCE_KEY, isSettingKey, isSettingValue, MAX_SETTING_ENTRIES, HELP_SEEN_KEY, HELP_WIDTH_KEY, MAX_SETTING_VALUE_LENGTH, PARAMETERS_WINDOW_KEY, SETTING_KEYS } from "../../../app/src/prefs/setting-keys.ts";
 import { LEGACY_ORBIT_AT_POINTER_KEY, settingKeys } from "../../../app/src/prefs/settings.ts";
 import { languagePreferenceKey } from "../../../app/src/i18n/core.ts";
 import { themePreferenceKeys } from "../../../app/src/theme/store.ts";
@@ -40,6 +40,10 @@ describe("setting keys", () => {
       KEY_OVERRIDES_KEY,
       // The line styles store (prefs/line-styles-store.ts) reads and writes one key per colour theme and mode.
       ...themeKeys.flatMap((theme) => (["light", "dark"] as const).map((mode) => lineStylesKey(theme, mode))),
+      // What new drawings take over (screens/main/drawing/output/drawing-prefs.ts).
+      DRAWING_NAME_KEY,
+      DRAWING_TOLERANCE_KEY,
+      DRAWING_TEMPLATE_KEY,
       // A setting of earlier versions that is still read.
       LEGACY_ORBIT_AT_POINTER_KEY,
       ...settingKeys.map((k) => `settings.${k}`),

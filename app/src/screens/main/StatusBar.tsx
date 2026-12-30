@@ -2,7 +2,7 @@
 // symbol; the program kind is a data attribute for tests, not text. The early-access label next to it is a button that opens
 // "About HalfCube". After "Bereit" comes the line about the active view (its room is reserved for the longest text, so nothing moves).
 // The bar never gets wider than the window: the sketch name and the selection (names the user typed) are the parts that shrink (ellipsis, full text as
-// the tooltip), each at most 40 % of the left side; the fixed words and the view line, the problem count, the unit and the version keep their size and, when
+// the tooltip; the selection, which also carries sizes, in our own): each counts for at most 40 % of the left side and then takes what is left free there; the fixed words and the view line, the problem count, the unit and the version keep their size and, when
 // the left side is too narrow for them (longer words of another language), wrap into a second line of the bar. A failure text is not in this
 // bar (it has its own dialog). The message of the bar is laid over the whole left side, so it never takes room from the names and is never cut.
 // While the engine runs with less protection than an AppContainer gives (about/sandbox-view.ts), a chip "Weniger Schutz" next to the version
@@ -77,6 +77,10 @@ function CopyLine({ text }: { text: string }) {
   );
 }
 
+/** A name that may be cut: up to 40 % of the side when the lines are filled, then as much of the free room as it needs. */
+const ROOM = "min-w-0 max-w-max shrink grow basis-[40%]";
+const NAME = `${ROOM} truncate`;
+
 export function StatusBar({ view, selection, selectNote, viewNote, running, editing, message, onHoldMessage, problemCount, onProblems, brokenCount, onBroken, unit }: StatusBarProps) {
   const t = useT();
   const open = Boolean(message?.text);
@@ -88,7 +92,7 @@ export function StatusBar({ view, selection, selectNote, viewNote, running, edit
       <div className="relative flex min-w-0 flex-1 flex-wrap content-center items-center gap-x-[18px] self-stretch" data-testid="status-left">
         {/* The two names that can be long (the sketch being edited, the selection) may be cut with an ellipsis when the window is too narrow: the full text is the tooltip,
             and the tree names the same things. They are the only shrinking parts of the left side, so the bar never gets wider than the window. */}
-        <span data-testid="status-editing" title={editing ?? undefined} className={editing === null ? "flex-none" : "max-w-[40%] min-w-0 truncate"}>
+        <span data-testid="status-editing" title={editing ?? undefined} className={editing === null ? "flex-none" : NAME}>
           {editing ?? t("main.status.ready")}
         </span>
         {view ? (
@@ -101,9 +105,12 @@ export function StatusBar({ view, selection, selectNote, viewNote, running, edit
             {view.text}
           </span>
         ) : null}
-        <span data-testid="status-selection" title={selection ? t("main.status.selection", { name: selection }) : undefined} className={selection ? "max-w-[40%] min-w-0 truncate" : "flex-none"}>
-          {selection ? t("main.status.selection", { name: selection }) : t("main.status.noSelection")}
-        </span>
+        {/* The tooltip stands around the cut text, or it would be cut with it. */}
+        <Tip label={selection ? t("main.status.selection", { name: selection }) : ""} side="top" align="start" fixed className={selection ? ROOM : "flex-none"}>
+          <span data-testid="status-selection" className={selection ? "min-w-0 truncate" : undefined}>
+            {selection ? t("main.status.selection", { name: selection }) : t("main.status.noSelection")}
+          </span>
+        </Tip>
         {selectNote ? (
           <span data-testid="status-select" className="font-semibold text-fg">
             {selectNote}
@@ -133,6 +140,7 @@ export function StatusBar({ view, selection, selectNote, viewNote, running, edit
             when there is no message), so the reader of the screen announces the change. A warning stays while the pointer or the focus is on it and carries "Copy". */}
         <div
           data-testid="status-notice"
+          data-status-line=""
           data-open={open}
           onPointerEnter={() => warning && onHoldMessage?.(true)}
           onPointerLeave={() => warning && onHoldMessage?.(false)}

@@ -38,6 +38,8 @@ export interface NoticeEntry {
   purpose: Bilingual;
   textFile: string | null;
   note?: Bilingual;
+  /** Part of the picture program, which only the desktop program has. */
+  desktopOnly?: true;
 }
 
 export interface NoticesResult {
@@ -58,6 +60,8 @@ export class NoticesError extends Error {
 interface CopyrightConfig {
   /** false: the licence files hold no holder line; {} or { exclude }: take the lines that start with "Copyright". */
   licenseFiles?: false | { exclude?: string[] };
+  /** Lines written out here because their form or place is an own one; each must stand in the named file word for word. */
+  lines?: { file: string; text: string }[];
   scan?: { source: "occt-toolkits" } | { source: "manifest-files" } | { source: "dirs"; dirs: string[] };
   blocks?: { file: string; start: string; end: string }[];
 }
@@ -128,6 +132,8 @@ interface ManifestComponent {
   license: string;
   source: string;
   shipped: boolean;
+  /** "render": a component of the picture program. */
+  group?: string;
   usedIn: string[];
   files?: string[];
   licenseFiles: string[];
@@ -144,6 +150,7 @@ const SEPARATOR = "=".repeat(78);
 
 /** Where to get a missing input, by its location. */
 function fixHint(rel: string): string {
+  if (rel.startsWith("engine/_deps/render/")) return "run engine/scripts/fetch-deps.ps1 -Group render (Windows) or sh engine/scripts/fetch-deps.sh --group render";
   if (rel.startsWith("engine/_deps/")) return "run engine/scripts/fetch-deps.ps1 (Windows) or sh engine/scripts/fetch-deps.sh";
   if (rel.startsWith("node_modules/")) return "run npm ci";
   return "restore the file";
@@ -225,9 +232,9 @@ function licenseCopyrightLines(text: string, exclude: string[]): string[] {
   return lines;
 }
 
-const SOURCE_EXTENSIONS = new Set([".h", ".hpp", ".hxx", ".cxx", ".lxx", ".pxx", ".cpp", ".c", ".inl", ".tpp", ".ipp"]);
+const SOURCE_EXTENSIONS = new Set([".h", ".hpp", ".hxx", ".hh", ".cxx", ".lxx", ".pxx", ".cpp", ".c", ".inl", ".tpp", ".ipp"]);
 const HEADER_COPYRIGHT =
-  /^[ \t/*!#]*(?:SPDX-FileCopyrightText:\s*|Copyright(?:\s*\([cC]\)|\s*©)?,?\s*)(\d{4})(?:\s*[-–]\s*(\d{4}))?,?\s+(\S.*?)\s*\**\s*$/;
+  /^[ \t/*!#]*(?:SPDX-FileCopyrightText:\s*|Copyright(?:\s*\([cC]\)|\s*©)?,?\s*)(\d{4})(?:\s*[-–]\s*(\d{4}))?,?\s+(\S.*?)\s*(?:\*+\/?)?\s*$/;
 
 function walk(ctx: Context, rel: string, out: string[], extensionless: boolean): void {
   const dir = ctx.abs(rel);
@@ -261,7 +268,7 @@ export function scanCopyrights(texts: Iterable<string>): string[] {
       // "Copyright (c) 1991, 2000, 2001 by ..." lists several years; its real notice is handled as a text block.
       if (/^\d/.test(holder)) return;
       if (holder.endsWith(",")) {
-        const next = (lines[index + 1] ?? "").replace(/^[ \t/*!#]+/, "").replace(/\s*\**\s*$/, "");
+        const next = (lines[index + 1] ?? "").replace(/^[ \t/*!#]+/, "").replace(/\s*(?:\*+\/?)?\s*$/, "");
         if (next && !/^(Copyright|This file|Created)/.test(next)) holder = `${holder} ${next.replace(/\s+/g, " ")}`;
       }
       const from = Number(match[1]);
@@ -538,6 +545,7 @@ function buildEntries(ctx: Context, sources: Sources, texts: Map<string, string>
     const from = source.from;
 
     let scannedLines: string[] = [];
+    let desktopOnly = false;
     if (from.kind === "manifest") {
       const component = components.find((c) => c.id === from.id);
       if (!component) {
@@ -545,6 +553,7 @@ function buildEntries(ctx: Context, sources: Sources, texts: Map<string, string>
         continue;
       }
       usedManifest.add(component.id);
+      desktopOnly = component.group === "render";
       if (!component.shipped) ctx.add(`${source.id}: component ${component.id} is not shipped (manifest), it must not be listed.`);
       name = source.name ?? component.name;
       version = component.version;
@@ -553,6 +562,14 @@ function buildEntries(ctx: Context, sources: Sources, texts: Map<string, string>
       // The engine runs natively on the desktop only; a shipped component that no engine build uses has no place in the list.
       if (!component.usedIn.includes("engine-native")) ctx.add(`${source.id}: manifest usedIn ${component.usedIn.join(", ")} does not include engine-native.`);
       const prefix = "engine/_deps/";
+      // First, so that the component's own holder leads the list.
+      for (const line of source.copyright?.lines ?? []) {
+        const text = ctx.text(line.file, `${source.id}: copyright line`);
+        if (text !== null && !text.includes(line.text)) {
+          ctx.add(`${source.id}: ${line.file} no longer contains "${line.text}"; look at the file and update third_party/notices.sources.json.`);
+        }
+        add([line.text]);
+      }
       for (const rel of component.licenseFiles) {
         const text = ctx.text(rel, `${source.id}: licence file`);
         if (text !== null) blocks.push({ names: [rel.startsWith(prefix) ? rel.slice(prefix.length) : rel], text });
@@ -709,6 +726,7 @@ function buildEntries(ctx: Context, sources: Sources, texts: Map<string, string>
       purpose: entry.purpose,
       textFile: entry.textFile,
       ...(source.note ? { note: source.note } : {}),
+      ...(desktopOnly ? { desktopOnly } : {}),
     };
     entries.push(ordered);
   }
@@ -770,6 +788,8 @@ export interface ThirdPartyEntry {
   /** Path relative to the app's public root, e.g. "licenses/occt.txt"; null when the component ships no text of its own. */
   textFile: string | null;
   note?: { de: string; en: string };
+  /** Part of the picture program, which only the desktop program has. */
+  desktopOnly?: true;
 }
 
 export const THIRD_PARTY: readonly ThirdPartyEntry[] = ${JSON.stringify(entries, null, 2)};

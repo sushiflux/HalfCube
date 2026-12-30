@@ -27,7 +27,9 @@ public:
         return out;
     }
     void setScene(std::shared_ptr<const Scene> s) override { scene = std::move(s); }
-    Finished render(const RenderMessage& job, Progress& progress) override {
+    Finished render(const RenderMessage& job, const View& view, Progress& progress) override {
+        instances.assign(view.instances.begin(), view.instances.end());
+        eye = view.camera.eye;
         const Picture picture{job.size.width, job.size.height, std::vector<std::uint8_t>(static_cast<std::size_t>(job.size.width * job.size.height * 4), 7)};
         progress.report("rendering", 1, 0.5);
         if (preview) progress.preview(1, picture);
@@ -38,6 +40,8 @@ public:
         return {picture, 5, "noise", "Test"};
     }
     std::shared_ptr<const Scene> scene;
+    std::vector<RenderInstance> instances;
+    RenderVec3 eye{};
     std::function<void()> during;
     bool preview = true, noMemory = false, deviceFails = false, wrongSize = false;
 };
@@ -83,6 +87,7 @@ Json scene() {
                  "indices":{"offset":96,"byteLength":12},"look":0,"triangleLooks":{"offset":112,"byteLength":4}}],
       "instances":[{"mesh":0,"matrix":[1,0,0,0, 0,1,0,0, 0,0,1,0]}],
       "looks":[{"color":{"r":1,"g":1,"b":1},"metalness":0,"roughness":0.5,"transmission":0,"ior":1.5,"opacity":1}],
+      "textures":[],
       "light":{"zenith":{"r":1,"g":1,"b":1},"horizon":{"r":1,"g":1,"b":1},"exposure":1,
                "lamps":[{"center":{"x":0,"y":0,"z":5},"right":{"x":1,"y":0,"z":0},"up":{"x":0,"y":1,"z":0},"width":1,"height":1,"radiance":{"r":9,"g":9,"b":9}}]},
       "ground":{"z":0,"color":{"r":1,"g":1,"b":1},"roughness":1,"mirror":false,"background":{"r":1,"g":1,"b":1},"transparent":false},
@@ -110,6 +115,63 @@ TEST_CASE("render shell: hello, scene and picture in order") {
     CHECK(f.sent[4].header["end"] == "noise");
     // What the shell writes is what the readers of the protocol take.
     for (const Sent& s : f.sent) CHECK_NOTHROW(readFromProgram(s.header, s.payload.size()));
+}
+
+TEST_CASE("render shell: a picture may have places and a camera of its own, and the scene keeps its own") {
+    Fixture f;
+    Json large = scene();
+    large["radius"] = 2.5;
+    large["looks"][0]["fades"] = true;
+    f.give(large, payload());
+    REQUIRE(f.renderer.scene);
+    CHECK(f.renderer.scene->radius == 2.5);
+    f.give(job());
+    CHECK(f.renderer.instances.size() == 1);
+    CHECK(f.renderer.instances[0].matrix[3] == 0.0);
+    CHECK(f.renderer.eye.z == 4.0);
+
+    Json other = job();
+    other["seed"] = 5;
+    other["instances"] = Json::parse(R"([{"mesh":0,"matrix":[0,-1,0,2, 1,0,0,0, 0,0,1,0],"opacity":0.25},{"mesh":0,"matrix":[1,0,0,0, 0,1,0,0, 0,0,1,0]}])");
+    other["camera"] = scene()["camera"];
+    other["camera"]["eye"]["z"] = 7;
+    f.give(other);
+    CHECK(f.sent.back().header["type"] == "result");
+    REQUIRE(f.renderer.instances.size() == 2);
+    CHECK(f.renderer.instances[0].matrix[3] == 2.0);
+    CHECK(f.renderer.instances[0].opacity == 0.25);
+    CHECK(f.renderer.eye.z == 7.0);
+    // Everything may be gone in a picture.
+    other["instances"] = Json::array();
+    f.give(other);
+    CHECK(f.sent.back().header["type"] == "result");
+    CHECK(f.renderer.instances.empty());
+    // The next picture without places is the scene again.
+    f.give(job());
+    CHECK(f.renderer.instances.size() == 1);
+    CHECK(f.renderer.eye.z == 4.0);
+
+    const auto refused = [&](const std::function<void(Json&)>& change) {
+        Json broken = job();
+        broken["instances"] = scene()["instances"];
+        broken["camera"] = scene()["camera"];
+        change(broken);
+        f.sent.clear();
+        f.give(broken);
+        REQUIRE(f.sent.size() == 1);
+        CHECK(f.sent[0].header["type"] == "error");
+        CHECK(f.sent[0].header["code"] == "bad_message");
+    };
+    refused([](Json& j) { j["instances"][0]["mesh"] = 1; });
+    refused([](Json& j) { j["instances"][0]["matrix"][0] = 2; });
+    refused([](Json& j) { j["instances"][0]["matrix"][0] = -1; });
+    refused([](Json& j) { j["instances"][0]["opacity"] = 1.5; });
+    refused([](Json& j) { j["camera"]["forward"]["z"] = 0.5; });
+    refused([](Json& j) { j["camera"]["far"] = 0.001; });
+    refused([](Json& j) { j["seed"] = -1; });
+    // It is free for the next picture after each of them.
+    f.give(job());
+    CHECK(f.sent.back().header["type"] == "result");
 }
 
 TEST_CASE("render shell: cancel keeps the last whole picture, ping is answered meanwhile, a second picture is refused") {
@@ -234,6 +296,102 @@ TEST_CASE("render shell: bad numbers in the buffers are refused") {
     put<std::uint32_t>(p, 112, {1});
     CHECK(refused(p));
     CHECK(refused({}));
+}
+
+TEST_CASE("render shell: the pictures on surfaces come as raw pixels, of the right kind and length, and within their limits") {
+    // A picture of 2 x 1 pixels as a colour and one as a height, behind the triangle.
+    const auto pictured = [] {
+        Json m = scene();
+        m["textures"] = Json::parse(R"([{"width":2,"height":1,"kind":"color","pixels":{"offset":128,"byteLength":8}},{"width":2,"height":1,"kind":"value","pixels":{"offset":144,"byteLength":2}}])");
+        m["looks"][0]["surface"] = Json::parse(R"({"color":0,"roughness":1,"height":1,"tileWidth":0.03,"tileHeight":0.02,"rotation":-20,"relief":0.001,"strength":0.5})");
+        m["looks"][0]["coat"] = Json::parse(R"({"weight":0.5,"roughness":0.05})");
+        m["looks"][0]["glow"] = Json::parse(R"({"r":1,"g":2,"b":0})");
+        m["meshes"][0]["origin"] = Json::parse(R"({"x":1,"y":2,"z":3})");
+        return m;
+    };
+    auto bytes = payload();
+    put<std::uint8_t>(bytes, 128, {10, 20, 30, 255, 40, 50, 60, 255});
+    put<std::uint8_t>(bytes, 144, {0, 200});
+    {
+        Fixture f;
+        f.give(pictured(), bytes);
+        REQUIRE(f.renderer.scene);
+        const Scene& s = *f.renderer.scene;
+        REQUIRE(s.textures.size() == 2);
+        CHECK(s.textures[0].channels == 4);
+        CHECK(s.textures[0].pixels[4] == 40);
+        CHECK(s.textures[1].channels == 1);
+        CHECK(s.textures[1].pixels == std::vector<std::uint8_t>{0, 200});
+        CHECK(s.meshes[0].origin.z == 3);
+    }
+    const std::vector<std::pair<const char*, Json>> cases = {
+        {"/textures/0/width", 0}, {"/textures/0/width", 3}, {"/textures/0/height", 2}, {"/textures/0/width", kMaxRenderTextureSide + 1}, {"/textures/0/kind", "png"}, {"/textures/0/kind", "value"},
+        {"/textures/0/path", "C:/picture.png"}, {"/textures/0/pixels/byteLength", 7}, {"/textures/0/pixels/offset", 4096}, {"/textures/1/pixels/byteLength", 8}, {"/textures", nullptr},
+        {"/looks/0/surface/color", 1}, {"/looks/0/surface/color", 2}, {"/looks/0/surface/color", -1}, {"/looks/0/surface/height", 0}, {"/looks/0/surface/roughness", 9},
+        {"/looks/0/surface/tileWidth", 0}, {"/looks/0/surface/tileHeight", -1}, {"/looks/0/surface/rotation", 361}, {"/looks/0/surface/relief", 2}, {"/looks/0/surface/strength", 1.5}, {"/looks/0/surface/file", "a.png"},
+        {"/looks/0/coat/weight", 1.5}, {"/looks/0/glow/r", -1}};
+    for (const auto& [where, value] : cases) {
+        CAPTURE(where);
+        CAPTURE(value.dump());
+        Fixture f;
+        Json m = pictured();
+        m[Json::json_pointer(where)] = value;
+        f.give(m, bytes);
+        REQUIRE(f.sent.size() == 1);
+        CHECK(f.sent[0].header["code"] == "bad_message");
+        CHECK_FALSE(f.renderer.scene);
+    }
+    // Each picture fits, all together do not: refused by the sizes, before a buffer is looked at.
+    Fixture f;
+    Json many = pictured();
+    many["textures"] = Json::array();
+    for (int i = 0; i < 9; ++i)
+        many["textures"].push_back({{"width", kMaxRenderTextureSide}, {"height", kMaxRenderTextureSide}, {"kind", "value"}, {"pixels", {{"offset", 0}, {"byteLength", kMaxRenderTextureSide * kMaxRenderTextureSide}}}});
+    many["looks"][0].erase("surface");
+    f.give(many, bytes);
+    CHECK(f.sent.back().header["code"] == "bad_message");
+    CHECK_FALSE(f.renderer.scene);
+}
+
+TEST_CASE("render shell: a picture of the surroundings comes as raw pixels of the right length, and none of them is too bright") {
+    // 4 x 2 pixels behind the triangle.
+    const auto message = [](std::int64_t width, std::int64_t height, std::int64_t bytes) {
+        Json m = scene();
+        m["light"]["surroundings"] = {{"width", width}, {"height", height}, {"pixels", {{"offset", 128}, {"byteLength", bytes}}}, {"rotation", 30}, {"strength", 2}};
+        return m;
+    };
+    const auto pixels = [](std::uint8_t exponent) {
+        auto p = payload();
+        for (std::size_t i = 0; i < 8; ++i) put<std::uint8_t>(p, 128 + 4 * i, {static_cast<std::uint8_t>(i), 100, 200, exponent});
+        return p;
+    };
+    Fixture f;
+    f.give(message(4, 2, 32), pixels(148));
+    REQUIRE(f.renderer.scene);
+    REQUIRE(f.renderer.scene->surroundings);
+    const Surroundings& s = *f.renderer.scene->surroundings;
+    CHECK(s.width == 4);
+    CHECK(s.height == 2);
+    CHECK(s.rotation == 30);
+    CHECK(s.strength == 2);
+    REQUIRE(s.pixels.size() == 32);
+    CHECK(s.pixels[28] == 7);
+    CHECK(s.pixels[31] == 148);
+
+    const auto refused = [&](const Json& m, std::vector<std::uint8_t> p) {
+        Fixture g;
+        g.give(m, std::move(p));
+        return g.sent.back().header["type"] == "error" && !g.renderer.scene;
+    };
+    CHECK_FALSE(refused(message(4, 2, 32), pixels(0)));
+    CHECK(refused(message(4, 2, 32), pixels(149)));
+    CHECK(refused(message(4, 2, 28), pixels(100)));
+    CHECK(refused(message(5, 2, 32), pixels(100)));
+    CHECK(refused(message(4097, 2, 32776), pixels(100)));
+    CHECK(refused(message(0, 2, 0), pixels(100)));
+    auto cut = pixels(100);
+    cut.resize(150);
+    CHECK(refused(message(4, 2, 32), cut));
 }
 
 TEST_CASE("render shell: changed and random messages never get through half checked and never end the program") {

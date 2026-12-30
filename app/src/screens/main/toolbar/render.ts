@@ -18,6 +18,7 @@ const menuTool = (id: string, rank: number, glyph: GlyphName, words: "view" | "f
   state: ({ renderTools: tools, t }) => {
     if (!tools) return { unavailable: t("main.toolbar.notYet") };
     if (menu === "views" && !tools.hasViews) return { unavailable: t("main.render.view.none") };
+    if (menu === "format" && tools.filmChosen) return { unavailable: t("main.film.formatOff") };
     return { open: tools.menu === menu, run: () => tools.toggle(menu) };
   },
 });

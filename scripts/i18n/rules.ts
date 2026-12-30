@@ -94,6 +94,9 @@ function textFindings({ source, text, optional }: Text, context: RuleContext, re
   if (edge(text) !== edge(source.de)) report("error", "spaces", "does not start and end with a space like the source.");
   if (/ {2,}/.test(text) && !/ {2,}/.test(source.de)) report("error", "spaces", "has two spaces in a row.");
 
+  // An ordinary space there lets a line break tear the sign from its word.
+  if (context.locale.startsWith("fr") && / [:;?!»]|« /.test(text)) report("error", "spaces", "needs a no-break space (U+00A0) before : ; ? ! and inside « ».");
+
   const end = (t: string): string => /(…|\.\.\.|[.:?!])$/.exec(t.trim())?.[1]?.replace("...", "…") ?? "";
   if (end(text) !== end(source.de) && end(text) !== end(source.en)) report("hint", "ending", `ends with "${end(text) || "no sign"}", the source with "${end(source.de) || "no sign"}".`);
 

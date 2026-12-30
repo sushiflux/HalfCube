@@ -90,8 +90,8 @@ describe("every tool of the toolbar is findable", () => {
         const entries = buildCatalog(input(t, { inSketch, session }));
         const names = new Set(entries.map((e) => e.name));
         const labels = [
-          // The tools of the animation and the render tab are in the list only in their workspace (below).
-          ...toolbarTools().filter((tool) => tool.tab !== "animation" && tool.tab !== "render").map((tool) => tool.label(t)),
+          // The tools of the animation, the render and the drawing tab are in the list only in their workspace (below).
+          ...toolbarTools().filter((tool) => tool.tab !== "animation" && tool.tab !== "render" && tool.tab !== "drawing").map((tool) => tool.label(t)),
           ...drawTools.map((module) => t(`sketch.tools.${module.id}`)),
         ];
         expect(labels.length).toBeGreaterThan(60);
@@ -127,7 +127,7 @@ describe("every tool of the toolbar is findable", () => {
     expect(entries.find((e) => e.id === "tool:animText")).toMatchObject({ where: "Bewegen › Dazu" });
     expect(buildCatalog(input(german)).some((e) => e.id === "tool:animOpenClose")).toBe(false);
     // The render tab goes the same way.
-    const renderTools = { menu: null, toggle: run, hasViews: true, appearance: run, appearanceOpen: false };
+    const renderTools = { menu: null, toggle: run, hasViews: true, appearance: run, appearanceOpen: false, filmChosen: false };
     const renderEntries = buildCatalog(input(german, { renderViews: toolViews("render", context(german, { workspace: "render", renderTools })) }));
     expect(renderEntries.slice(0, 4).map((e) => e.id).sort()).toEqual(["tool:renderAppearance", "tool:renderFormat", "tool:renderLens", "tool:renderView"]);
     expect(renderEntries.find((e) => e.id === "tool:renderFormat")).toMatchObject({ name: "Format", where: "Bild › Kamera" });

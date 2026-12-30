@@ -48,6 +48,8 @@ export interface RenderHostOptions {
   createChannel: () => { host: RenderHostPort; deliver(generation: number): void };
   /** An installed program takes no stand-in. */
   packaged: boolean;
+  /** Says that another part of the program calculates already: then no picture is begun. */
+  occupied?: () => boolean;
   /** Keeps the computer awake while a picture is being calculated. */
   awake?: StayAwake;
   log?: (line: string) => void;
@@ -100,6 +102,11 @@ export class RenderHost {
   /** Process id of the program itself (tests). */
   get pid(): number | undefined {
     return this.running?.transport.enginePid;
+  }
+
+  /** Whether it calculates a picture right now. */
+  get rendering(): boolean {
+    return (this.running?.jobs.size ?? 0) > 0;
   }
 
   async start(): Promise<StartRenderResult> {
@@ -180,6 +187,9 @@ export class RenderHost {
       return refuse(error instanceof Error ? error.message : String(error));
     }
     if (read.type === "hello" || read.type === "ping") return refuse(`"${read.type}" is the main process's own`);
+    if (read.type === "render" && this.opts.occupied?.()) {
+      return this.post(run, { kind: "msg", header: JSON.stringify({ type: "error", code: "busy", message: "Another picture is being calculated.", job: read.job }), payload: null });
+    }
     this.send(run, read, payload);
     if (read.type === "render") {
       run.jobs.set(read.job, read.size);

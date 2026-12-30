@@ -1,5 +1,6 @@
 // The light of a picture: four moods and what is set on top of them, as plain numbers. Lamps are flat rectangles that stand in the room around the
-// bodies; there is no picture of surroundings and nothing to place by hand. The 3D view and the picture program both read what lightOf returns.
+// bodies, with nothing to place by hand. A picture of the user (RenderSetup.surroundings) takes the place of the mood; it is only turned and made brighter or
+// darker as a whole. The 3D view and the picture program both read what lightOf returns.
 import type { RenderMood } from "../document/render-setup.ts";
 import type { RenderSetup } from "../document/types.ts";
 import { add, cross, scale, type Vec3 } from "../viewport/math.ts";
@@ -82,10 +83,29 @@ export function linearColor(hex: string): RenderColor {
 
 const RAD = Math.PI / 180;
 
+/** How the picture of the user is turned (degrees, counter-clockwise seen from above, as the lamps of a mood) and how bright it is; null: the mood gives the light. */
+export const surroundingsLightOf = (setup: Readonly<RenderSetup>): { rotation: number; strength: number } | null =>
+  setup.surroundings ? { rotation: setup.direction, strength: photoStrengthOf(setup) } : null;
+
+const strengthOf = ({ brightness }: Pick<RenderSetup, "brightness">): number => 2 ** (brightness / 60);
+/**
+ * The factor on the light of a picture of the user, 1/32 to 32. The moods are made to look right at 0; photographs are as bright as they were taken, some many times
+ * too bright or too dark, so the ends of the same slider reach much further. Around the middle a step does what it does with a mood.
+ */
+export const photoStrengthOf = ({ brightness }: Pick<RenderSetup, "brightness">): number => 2 ** (brightness / 60 + brightness ** 3 / 300_000);
+const NO_LIGHT: RenderRadiance = { r: 0, g: 0, b: 0 };
+
 /** radius: of the bodies around the middle of the scene; groundZ: their lowest point. Both in metres, as everything returned. */
 export function lightOf(setup: Readonly<RenderSetup>, radius: number, groundZ: number): { light: RenderLight; ground: RenderGround } {
   const mood = MOODS[setup.mood];
-  const strength = 2 ** (setup.brightness / 60);
+  if (setup.surroundings) {
+    return {
+      light: { zenith: NO_LIGHT, horizon: NO_LIGHT, lamps: [], exposure: 1 },
+      // It only takes the shadow: the ground that is seen is the one in the picture.
+      ground: { z: groundZ, color: linearColor(mood.ground), roughness: mood.groundRoughness, mirror: false, background: NO_LIGHT, transparent: setup.transparent },
+    };
+  }
+  const strength = strengthOf(setup);
   const softness = 2 ** ((setup.shadow - 50) / 32);
   const warm = setup.warmth / 100;
   const colored = (hex: string, factor: number): RenderRadiance => {

@@ -130,6 +130,41 @@ TEST_CASE("saved steps: a document that changed since is built from what still h
     check(without, {"f2", "f8"}, {"f6"});
 }
 
+TEST_CASE("saved steps: a modelled thread that was loaded is the same step for what is built on it") {
+    // A bolt with a groove; what comes behind it refers to the groove in every way the kind of its result matters.
+    Json thread{{"id", "f3"}, {"type", "thread"}, {"name", "f3"}, {"component", "root"}, {"face", {{"body", "b1"}, {"face", "f2:side:cb"}}}, {"standard", "isoMetric"}, {"size", "M10"},
+                {"pitch", {{"value", 1.5}, {"unit", "mm"}}}, {"diameter", {{"value", 10}, {"unit", "mm"}}}, {"fit", "6g"}, {"full", false}, {"length", {{"value", 6}, {"unit", "mm"}}},
+                {"internal", false}, {"modelled", true}};
+    const auto doc = [&](const std::vector<Json>& more, Json bodies = Json::array()) {
+        Json steps = Json::array({sketchStep("f1", disc("b", 0, 0, 5)), profileExtrude("f2", "f1", "cb", 30, "newBody", "b1"), thread});
+        for (const Json& s : more) steps.push_back(s);
+        bodies.insert(bodies.begin(), body("b1", "f2"));
+        return document(steps, bodies);
+    };
+    model::Model first;
+    syncModel(first, doc({}), 1);
+    std::size_t count = 0;
+    const Bytes bytes = first.saveSteps(kNever, count);
+    REQUIRE(count == 2);
+
+    const auto on = [](const std::string& id, const std::string& face) {
+        return faceSketchStep(id, "b1", face, disc("d", 0, 0, 1));
+    };
+    const Json copies{{"id", "f5"}, {"type", "mirror"}, {"name", "f5"}, {"component", "root"}, {"source", "steps"}, {"objects", {"f3"}}, {"plane", {{"kind", "originPlane"}, {"plane", "yz"}}},
+                      {"operation", "newBody"}, {"body", "b2"}};
+    std::size_t refused = 0;
+    for (const Json& more : {on("f4", "f3:root"), on("f4", "f3:flank+"), on("f4", "f3:start"), on("f4", "f3:end"), copies}) {
+        const Json d = doc({more}, more["id"] == "f5" ? Json::array({body("b2", "f5")}) : Json::array());
+        model::Model fresh, loaded;
+        loaded.loadSteps(bytes, kNever);
+        const Reply a = syncModel(fresh, d, 1), b = syncModel(loaded, d, 1);
+        CHECK(cachedStep(b, "f3"));
+        CHECK_MESSAGE(factsOf(a) == factsOf(b), a.header["steps"].back().dump() << " and loaded " << b.header["steps"].back().dump());
+        if (a.header["steps"].back().contains("problem") && a.header["steps"].back()["problem"]["code"] == "reference_unsuitable") ++refused;
+    }
+    CHECK(refused == 3);  // the thread starts at the free end of the bolt: there is no face "start"
+}
+
 TEST_CASE("saved steps: a change in the same run after loading, and the way back") {
     const Json doc = part();
     model::Model m, fresh;
@@ -220,6 +255,27 @@ TEST_CASE("saved steps: changed bytes are refused or harmless") {
     MESSAGE("refused " << refused << " of 400");
     CHECK(refused > 200);
     CHECK_FALSE(exchange::kernelFaulted());
+}
+
+TEST_CASE("saved steps: names that are no UTF-8 are refused, no answer could hold them") {
+    const Json doc = part();
+    const Bytes bytes = saved(doc);
+    const std::string_view text(reinterpret_cast<const char*>(bytes.data()), bytes.size());
+    const std::size_t name = text.find("f2:side:l1", text.rfind("TShapes"));
+    REQUIRE(name < bytes.size());
+    // A byte no text has, the start of a longer sign without its rest, a rest without its start, a sign written longer than it is, half a pair.
+    for (const std::string_view bad : {"\xFF", "\xC3", "\x80", "\xC0\xAF", "\xED\xA0\x80", "\xF4\x90\x80\x80"}) {
+        Bytes b = bytes;
+        for (std::size_t i = 0; i < bad.size(); ++i) b[name + 3 + i] = static_cast<std::uint8_t>(bad[i]);
+        model::Model m;
+        CHECK_THROWS_AS(m.loadSteps(b, kNever), EngineError);
+    }
+    // What is a sign of several bytes is a name like any other.
+    Bytes b = bytes;
+    b[name + 3] = 0xC3;
+    b[name + 4] = 0xA4;
+    model::Model m;
+    CHECK(m.loadSteps(b, kNever) == 4);
 }
 
 TEST_CASE("bodies meshed on several threads: the same bytes as one after the other, also when they share parts") {

@@ -1,0 +1,101 @@
+{
+  "$same": [
+    "main.lights.escape"
+  ],
+  "main": {
+    "lights": {
+      "title": "Luces",
+      "add": "Luz",
+      "addTip": "Pone una luz en tu modelo. Sus sombras solo las ves en la imagen terminada.",
+      "kind": {
+        "spot": "Foco",
+        "bulb": "Bombilla",
+        "panel": "Panel de luz",
+        "strip": "Tira LED"
+      },
+      "kindHint": {
+        "spot": "Un cono de luz que tú orientas",
+        "bulb": "Ilumina en todas direcciones",
+        "panel": "Luz suave desde un rectángulo",
+        "strip": "Ilumina a lo largo de una arista"
+      },
+      "empty": "Aún no hay luces. Pon una en tu modelo o haz que una pieza brille en Apariencia.",
+      "partGlows": "brilla ella misma",
+      "faceGlows": "una cara brilla",
+      "sitsOn": "está en: {body}",
+      "missing": {
+        "body": "Falta su pieza",
+        "face": "Falta su cara",
+        "edge": "Falta su arista"
+      },
+      "missingText": {
+        "body": "La pieza en la que estaba esta luz ya no existe. Ponla en otra pieza o quítala.",
+        "face": "La cara en la que estaba esta luz ya no existe. Ponla en otra cara o quítala.",
+        "edge": "La arista en la que estaba esta tira LED ya no existe. Ponla en otra arista o quítala."
+      },
+      "linkedInGroup": "En un grupo puedes encenderla igualmente con las demás.",
+      "onOff": "Encender {name}",
+      "more": "Más sobre {name}",
+      "showRest": "Mostrar {count} más",
+      "onlyBrightest": "En el modelo solo brillan las más fuertes. En la imagen terminada brillan todas.",
+      "chosen": "{count} elegidas",
+      "cone": "Cono de luz",
+      "narrow": "estrecho",
+      "wide": "ancho",
+      "size": "Diámetro",
+      "width": "Ancho",
+      "height": "Alto",
+      "turn": "Giro",
+      "lift": "Distancia",
+      "range": "{name}: de {min} a {max} {unit}",
+      "moveTo": "Volver a poner",
+      "straight": "Iluminar de nuevo recto",
+      "rename": "Renombrar",
+      "remove": "Quitar",
+      "removeMany": "Quitar {count} luces",
+      "renameLabel": "Nuevo nombre para {name}",
+      "menu": "Luz",
+      "group": "Grupo",
+      "makeGroup": "Crear grupo",
+      "intoGroup": "Poner en un grupo",
+      "leaveGroup": "Sacar del grupo",
+      "dissolve": "Deshacer grupo",
+      "groupCount": "{count} luces",
+      "groupOne": "1 luz",
+      "groupEmpty": "vacío",
+      "groupBrightness": "Brillo del grupo",
+      "groupColour": "Dar este color a todas",
+      "groupLook": "Color del grupo",
+      "noGradient": "Sin",
+      "gradient": "Degradado",
+      "gradientColours": "Colores del degradado",
+      "gradientReverse": "Invertir",
+      "gradientNote": "El degradado define los colores. Con «Sin», cada luz vuelve a brillar con el suyo.",
+      "gradientFew": "Un degradado necesita al menos 2 colores.",
+      "gradientSets": "El color lo da el degradado del grupo.",
+      "unfold": "Desplegar {name}",
+      "fold": "Plegar {name}",
+      "place": {
+        "spot": "Haz clic donde irá el foco",
+        "bulb": "Haz clic donde irá la bombilla",
+        "panel": "Haz clic donde irá el panel de luz",
+        "strip": "Haz clic en la arista para la tira LED"
+      },
+      "onlyHere": "Solo en este lugar",
+      "onlyHereTip": "Esta pieza está varias veces. Con la marca, la luz solo va al lugar en el que haces clic.",
+      "aim": "Arrastra el aro hasta donde deba apuntar la luz",
+      "escape": "Esc",
+      "fixed": "Esta luz está varias veces. Por eso su objetivo no sigue a la pieza en la que hiciste clic cuando la mueves.",
+      "skipped": "{count} luces vienen de otro archivo y conservan su color.",
+      "skippedOne": "1 luz viene de otro archivo y conserva su color.",
+      "removed": "«{name}» se ha quitado.",
+      "failed": "Eso no ha funcionado con las luces",
+      "failedText": "No se ha cambiado nada. Puedes intentarlo otra vez.",
+      "nodeLabel": "Luces, {count}",
+      "turnOn": "Encender {name}",
+      "turnOff": "Apagar {name}",
+      "renameAction": "Renombrar {name}",
+      "deleteAction": "Quitar {name}"
+    }
+  }
+}

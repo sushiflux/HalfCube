@@ -1,6 +1,7 @@
 // The encoders of the browser engine (WebCodecs) behind the interface of encoder.ts. The only file of the video output that
 // needs WebCodecs.
 import type { EncoderFactory, EncoderKind, EncoderSettings } from "./encoder.ts";
+import { H264Error } from "./h264.ts";
 
 /** The configuration of one kind of encoder. */
 export function webCodecsConfig(kind: EncoderKind, settings: EncoderSettings): VideoEncoderConfig {
@@ -30,6 +31,8 @@ export function webCodecsEncoders(api: typeof VideoEncoder = VideoEncoder): Enco
     const encoder = new api({
       output: (chunk, metadata) => {
         try {
+          // Encoders of graphics cards do not write it into the pictures themselves, so this is the only place to notice it: the video would be too bright.
+          if (metadata?.decoderConfig?.colorSpace?.fullRange === true) throw new H264Error("The encoder writes full-range pictures.");
           const data = new Uint8Array(chunk.byteLength);
           chunk.copyTo(data);
           const description = metadata?.decoderConfig?.description;

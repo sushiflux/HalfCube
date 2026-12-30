@@ -19,9 +19,9 @@ The terms of the program. German and English come from the interface and are gen
 | `main.tree.origin` | Ursprung | Origin | Origine |  |
 | `main.tree.construction` | Konstruktion | Construction | Costruzione |  |
 | `main.tree.units` | Einheiten | Units | Unità |  |
-| `main.tree.views` | Ansichten | Views | Viste |  |
+| `main.tree.views` | Ansichten | Views | Viste | Disegno (ISO/UNI): Halbschnitt = semisezione; Ausbruch = spaccato; Hilfsansicht = vista ausiliaria; Explosionsansicht = vista esplosa; Einzelheit = dettaglio; Schrägbild = vista prospettica; Kürzung = interruzione. |
 | `main.tree.analyses` | Analysen | Analyses | Analisi |  |
-| `main.brokenReferences.colReference` | Bezug | Reference | Riferimento |  |
+| `main.brokenReferences.colReference` | Bezug | Reference | Riferimento | Disegno: Bezug di tolleranza (datum) = riferimento. Stato della superficie: Rauheit = rugosità. Form und Lage: rettilineità, planarità, circolarità, cilindricità, forma di linea/superficie, parallelismo, perpendicolarità, inclinazione, posizione, coassialità, simmetria, oscillazione (totale). |
 | `main.toolbar.parameters` | Parameter ändern | Change parameters | Modifica parametri |  |
 | `main.parameters.colExpression` | Ausdruck | Expression | Espressione |  |
 | `main.sets.baseName` | Auswahlsatz | Selection set | Set di selezione |  |
@@ -48,7 +48,7 @@ The terms of the program. German and English come from the interface and are gen
 | `sketch.element.spline` | Spline | Spline | Spline |  |
 | `sketch.element.conic` | Kegelschnitt | Conic | Conica |  |
 | `sketch.tools.rectangle` | Rechteck | Rectangle | Rettangolo |  |
-| `sketch.tools.centerline` | Mittellinie | Centre line | Linea d'asse |  |
+| `sketch.tools.centerline` | Mittellinie | Centre line | Linea d'asse | Disegno: Schriftfeld = cartiglio; Änderungstabelle = tabella revisioni; Stand = revisione (Rev.). |
 | `sketch.palette.lineTypeConstruction` | Hilfslinie | Construction line | Linea di costruzione |  |
 | `sketch.palette.helpers` | Hilfsgeometrie | Construction geometry | Geometria di costruzione |  |
 | `sketch.palette.projected` | Projizierte Geometrie | Projected geometry | Geometria proiettata |  |
@@ -63,7 +63,7 @@ The terms of the program. German and English come from the interface and are gen
 
 | Schlüssel · Key | Deutsch | English | Italiano | Notiz |
 |---|---|---|---|---|
-| `sketch.tools.dimension` | Maß | Dimension | Quota |  |
+| `sketch.tools.dimension` | Maß | Dimension | Quota | Passung = accoppiamento; Abmaß = scostamento; Spiel = gioco; Übergang = incerto; Übermaß = interferenza; Allgemeintoleranz = tolleranze generali; Kettenmaße = quote in serie; Bezugsmaße = quote in parallelo; Welle/Bolzen = albero. |
 | `sketch.tools.trim` | Stutzen | Trim | Taglia |  |
 | `sketch.tools.extend` | Dehnen | Extend | Estendi |  |
 | `sketch.tools.break` | Unterbrechen | Break | Spezza |  |
@@ -165,7 +165,7 @@ The terms of the program. German and English come from the interface and are gen
 | `steps.fillet.radius` | Radius | Radius | Raggio |  |
 | `steps.hole.diameter` | Durchmesser | Diameter | Diametro |  |
 | `steps.hole.depth` | Tiefe | Depth | Profondità |  |
-| `steps.hole.typeCounterbore` | Zylindersenkung | Counterbore | Lamatura |  |
+| `steps.hole.typeCounterbore` | Zylindersenkung | Counterbore | Lamatura | Disegno: Kernloch = preforo. |
 | `steps.hole.typeCountersink` | Kegelsenkung | Countersink | Svasatura |  |
 | `steps.hole.endBlind` | Sackloch | Blind | Foro cieco |  |
 | `steps.hole.endThrough` | Durchgehend | Through all | Passante |  |
@@ -191,7 +191,7 @@ The terms of the program. German and English come from the interface and are gen
 | Schlüssel · Key | Deutsch | English | Italiano | Notiz |
 |---|---|---|---|---|
 | `steps.material.title` | Physisches Material | Physical material | Materiale fisico |  |
-| `steps.appearance.title` | Darstellung | Appearance | Aspetto |  |
+| `steps.appearance.title` | Erscheinungsbild | Appearance | Aspetto |  |
 | `steps.bom.title` | Stückliste | Bill of materials | Distinta base |  |
 | `steps.bom.colMass` | Masse | Mass | Massa |  |
 | `steps.bom.colDensity` | Dichte | Density | Densità |  |

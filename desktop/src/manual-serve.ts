@@ -21,6 +21,7 @@ export const MANUAL_CONTENT_TYPES: Readonly<Record<string, string>> = {
   ".json": "application/json; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
+  ".webp": "image/webp",
   ".woff2": "font/woff2",
   ".webm": "video/webm",
   ".txt": "text/plain; charset=utf-8",

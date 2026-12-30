@@ -15,6 +15,7 @@
 #include "features/kind_stub.hpp"
 #include "features/modify_body.hpp"
 #include "features/replicate.hpp"
+#include "features/thread_copies.hpp"
 #include "features/transform_ops.hpp"
 #include "model/document.hpp"
 
@@ -99,6 +100,14 @@ MotionResolved motionOf(gp_Trsf trsf, std::string key) {
     r.trsf = trsf;
     r.key = std::move(key);
     return r;
+}
+
+// The moved copies of the bodies, with the cosmetic threads they have.
+StepOutcome threadedCopies(const std::vector<std::string>& objects, const std::string& step, const gp_Trsf& trsf, const StepContext& ctx, const std::string& what) {
+    const thread::ThreadsBefore threads = thread::threadsBefore("bodies", objects, {}, ctx);
+    StepOutcome out = copyBodies(objects, listedFor(ctx.document(), step), trsf, ctx, step, what);
+    thread::reportCopies(out, threads, {step}, ctx);
+    return out;
 }
 
 // ------------------------------------------------------------------------------------------------ move
@@ -188,7 +197,10 @@ public:
         auto resolved = std::make_unique<MotionResolved>(moveMotion(f, ctx));
         StepKey k;
         k.text = "move\n" + replicaSourcesKey("bodies", f.objects, ctx) + "\n" + resolved->key + "\ncopy " + (f.copy ? "yes" : "no") + "\n" + f.id;
-        if (f.copy) k.text += "\nbodies " + joined(listedFor(ctx.document(), f.id));
+        if (f.copy) {
+            k.text += "\nbodies " + joined(listedFor(ctx.document(), f.id));
+            k.reportOnly = thread::threadsBefore("bodies", f.objects, {}, ctx).key();
+        }
         k.resolved = std::move(resolved);
         return k;
     }
@@ -200,7 +212,7 @@ public:
         const MotionResolved motion = given ? *given : moveMotion(f, ctx);
         if (motion.problem) return failedOutcome(*motion.problem);
         if (!f.copy) return transformBodies(f.objects, *motion.trsf, ctx, f.id, what);
-        return copyBodies(f.objects, listedFor(ctx.document(), f.id), *motion.trsf, ctx, f.id, what);
+        return threadedCopies(f.objects, f.id, *motion.trsf, ctx, what);
     }
 };
 
@@ -255,7 +267,10 @@ public:
         auto resolved = std::make_unique<MotionResolved>(alignMotion(f, ctx));
         StepKey k;
         k.text = "align\n" + replicaSourcesKey("bodies", f.objects, ctx) + "\n" + resolved->key + "\ncopy " + (f.copy ? "yes" : "no") + "\n" + f.id;
-        if (f.copy) k.text += "\nbodies " + joined(listedFor(ctx.document(), f.id));
+        if (f.copy) {
+            k.text += "\nbodies " + joined(listedFor(ctx.document(), f.id));
+            k.reportOnly = thread::threadsBefore("bodies", f.objects, {}, ctx).key();
+        }
         k.resolved = std::move(resolved);
         return k;
     }
@@ -267,7 +282,7 @@ public:
         const MotionResolved motion = given ? *given : alignMotion(f, ctx);
         if (motion.problem) return failedOutcome(*motion.problem);
         if (!f.copy) return transformBodies(f.objects, *motion.trsf, ctx, f.id, what);
-        return copyBodies(f.objects, listedFor(ctx.document(), f.id), *motion.trsf, ctx, f.id, what);
+        return threadedCopies(f.objects, f.id, *motion.trsf, ctx, what);
     }
 };
 

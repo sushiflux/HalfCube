@@ -21,8 +21,6 @@ namespace {
 using Clock = std::chrono::steady_clock;
 
 constexpr const char *kPassName = "combined";
-// The denoiser can leave wrong pixels in the corner of what it is given. So it gets a little more than the picture, and the edge is cut off.
-constexpr int kDenoiseMargin = 8;
 
 double seconds_since(Clock::time_point start)
 {
@@ -146,7 +144,7 @@ RenderJob::RenderJob(const RenderSettings &settings) : settings_(settings)
   }
   use_builtin_colors();
   session_ = std::make_unique<ccl::Session>(session_params(settings), scene_params());
-  auto output = ccl::make_unique<Output>(settings.preview_interval, settings.denoise ? kDenoiseMargin : 0);
+  auto output = ccl::make_unique<Output>(settings.preview_interval, settings.margin());
   output_ = output.get();
   session_->set_output_driver(std::move(output));
 }
@@ -193,7 +191,7 @@ RenderResult RenderJob::run()
   const Clock::time_point start = Clock::now();
   ccl::Scene &scene = *session_->scene;
 
-  const int margin = settings_.denoise ? kDenoiseMargin : 0;
+  const int margin = settings_.margin();
   const int width = settings_.width + 2 * margin, height = settings_.height + 2 * margin;
   scene.camera->set_full_width(width);
   scene.camera->set_full_height(height);
@@ -214,7 +212,7 @@ RenderResult RenderJob::run()
 
   // With a transparent background the floor (a shadow catcher) leaves only its shadow in the alpha channel.
   scene.background->set_transparent(settings_.transparent);
-  scene.film->set_use_approximate_shadow_catcher(settings_.transparent);
+  scene.film->set_use_approximate_shadow_catcher(settings_.transparent || settings_.shadow_only);
   scene.film->set_exposure(settings_.exposure);
 
   ccl::Pass *pass = scene.create_node<ccl::Pass>();

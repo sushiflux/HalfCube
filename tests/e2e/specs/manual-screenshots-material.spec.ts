@@ -1,5 +1,5 @@
 // Captures the figures of the chapter "Material, appearance, bill of materials and export" of the user manual (docs/handbuch/de and docs/handbuch/en, folder
-// "bilder"): chapter 14 (the tools in the group "Ändern", the dialogs "Physisches Material", "Darstellung", "Materialien verwalten" and "Stückliste", the
+// "bilder"): chapter 14 (the tools in the group "Ändern", the dialogs "Physisches Material", "Erscheinungsbild", "Materialien verwalten" and "Stückliste", the
 // browser with its dots and the mass unit, the context menu of a body, the export dialog), plus the pictures of the older chapters that changed with it:
 // the group menu "Ändern" (9.32), the menu "Datei" (18.2), the centre of mass with materials (13.8) and the mass in the measure result (13.5).
 // Runs only when HALFCUBE_MANUAL_SHOTS is set (the value 1 writes into the manual folders, any other value is the target folder):
@@ -141,14 +141,19 @@ test.describe("manual figures: material, appearance, bill of materials, export",
           save("material-liste", await aroundAll(cdp, [page.getByTestId("material-panel"), list], 14));
         });
 
-        // Chapter 14.3: "Darstellung" for a body (the view shows the choice at once) and for one face.
+        // Chapter 14.4: "Erscheinungsbild" for a body (the view shows the choice at once) and for one face.
         await figure("darstellung-dialog", async () => {
           await start();
           await withMaterials();
           await selectBody(page, "b1");
           await openTool(page, "appearance");
           await expect(page.getByTestId("appearance-dialog")).toBeVisible();
-          await page.getByTestId("appearance-row-lib:copper").click();
+          await page.getByTestId("appearance-row-surface:oaknatural").click();
+          // The pictures of the surface are loaded when it is chosen.
+          await expect(page.getByTestId("pattern-size-field")).toHaveValue("1000");
+          // The plate is 60 mm wide: the grain shows only when the pattern is small.
+          await page.getByTestId("pattern-size-field").fill("80");
+          await page.getByTestId("pattern-size-field").press("Enter");
           await expect(page.getByTestId("appearance-ok")).toBeEnabled();
           await shootView("darstellung-dialog");
         });

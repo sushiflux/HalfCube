@@ -12,7 +12,7 @@
     { "name": "maxHeaderBytes", "type": "u32", "value": 268435456, "doc": "Largest JSON header of a message, in both directions (256 MiB). The answer of model.sync names every face, edge and corner of every body, about 450 bytes per face of a box, so this covers the faces maxImportFaces allows. An answer that would be larger is refused with answer_too_large, a command that would be larger is not sent." },
     { "name": "maxPayloadBytes", "type": "u32", "value": 1073741824, "doc": "Largest accepted binary payload (1 GiB). An answer that would be larger is refused with answer_too_large." },
     { "name": "payloadAlignment", "type": "u32", "value": 16, "doc": "Every buffer inside a payload starts at a multiple of this many bytes from the payload start." },
-    { "name": "documentFormat", "type": "u32", "value": 10, "doc": "Newest format version of the HalfCube document (history.json, the document of model.sync) this engine knows; it reads this one and every older one. A document is written with the smallest version that covers what it holds: documentFormatRender with the setup of its pictures (render), documentFormatLinks with links and without it, documentFormatAnimations with animations and without links, documentFormatExplode with an offset of the exploded view and without both, documentFormatJoints with joints and without the three, documentFormatOccurrences with occurrences and without the four, documentFormatPlain with none of them, so a program that does not know one of these still opens every file without it. It changes only when the stored format changes incompatibly; the protocol version changes with every change of the messages. 1: up to the first Nightly (sketches on origin planes only; regions left out curves that cross). 2: also sketches on body faces (BodyFacePlaneRef), regions split where curves cross. 3: everything stored that came after 2 (raised once for the Nightly that follows the first one, so that a program reading only 1 or 2 calls such a file newer, not damaged): formulas (Quantity.expression, the type Scalar) and the comment and favorite of a parameter; suppressed steps (suppressed of every step kind) and the rollback marker (rollbackBefore); in sketches the curves arcs, ellipses, ellipse arcs, splines, conics, texts and patterns, centre lines (SketchLine.role), the constraint kinds tangent, midpoint, concentric, collinear, symmetric, curvature and polygon, the dimension kinds arcLength, majorRadius, minorRadius and offset, the new kinds of the recorded sketch steps (SketchStep.kind: centerline, arc, polygon, slot, ellipse, spline, conic, point, text, mirror, pattern, trim, extend, break, fillet, chamfer, blend, offset, copy, ellipseArc) and the projections of a sketch (SketchFeature.projections); the extended extrusion (regions, taper, distance2, taper2, startOffset, toObject, moreTargets, the extents twoSides and toObject, the operations cut and intersect); the body-building and construction step kinds (revolve, sweep, loft, rib, web, emboss, hole, thread, box, cylinder, sphere, torus, coil, pipe, pattern, mirror, thicken, constructionPlane, constructionAxis, constructionPoint) with GeomRef and BodyOperation; the body-modifying step kinds (fillet, chamfer, shell, draft, scale, combine, offsetFace, replaceFace, splitFace, splitBody, splitSilhouette, move, align, remove); sketches on construction planes (ConstructionPlaneRef); the further construction definitions (planes tangent, tangentAngle, normalToCurve, twoLines, alongPath; axes normalToFace, twoPlanes; points at, twoCurves, threePlanes, curvePlane, alongPath, with PathPosition), the step kind coordinateSystem with the references to its parts (CoordinateSystemGeomRef) and sketches on its planes (CoordinateSystemPlaneRef), and a spherical or toroidal body face as a point (its centre); the analysis kinds section, centerOfMass, interference, draft, minRadius, environmentMap, isocurves, accessibility and meshFaceGroups; the step kind meshImport and the mesh files it names inside the container (meshes/<checksum>.bin); physical materials and appearances (the lists materials and appearances, Body.material, Body.appearance, Body.faceAppearances) and the mass unit (DocumentSettings.massUnit); groups of timeline steps (HalfCubeDocument.stepGroups, TimelineGroup); the selection sets of the browser (HalfCubeDocument.selectionSets, SelectionSet); the step kind curve3d (3D curves: intersection, projection onto faces, a chain of edges, through points) and the reference to a whole 3D curve (Curve3dGeomRef). Also in 3: the step kind cadImport (the base step of an imported STEP or IGES file) and the shape files it names inside the container (shapes/<checksum>.brep), and 3MF files in meshImport (format 3mf, the field part). 4: the tree of components (Component.parent, Component.color, Component.hidden) and the place of a body among the bodies of its step (Body.place), which is needed as soon as these bodies lie in several components. Also in 4: the nominal diameter of the thread of a hole (CosmeticThread.diameter); in formulas the conditions (if, and, or, not and the comparisons); counts as formulas (SketchPattern.count1Expression and count2Expression, GeometricConstraint.sidesExpression), a count of 1 of the step kind pattern when a formula gives it, and parameters that are plain numbers (ParameterValue.unit number). 5: occurrences, one component at several places (HalfCubeDocument.occurrences); a document has this version exactly when it has the field and nothing of a newer one. 6: joints between the parts of an assembly (HalfCubeDocument.joints, Joint); a document has this version exactly when it has the field and nothing of a newer one. 7: offsets of the exploded view set by hand (Occurrence.explode, Body.explode); a document has this version exactly when it has at least one of them and nothing of a newer one. 8: animations (HalfCubeDocument.animations, Animation); a document has this version exactly when it has the field and nothing of a newer one. 9: links, components that stay the part of another project file (HalfCubeDocument.links, FileLink); a document has this version exactly when it has the field. Every one of them is optional or a new kind, so a document of 1, 2 or 3 is also one of 4 and needs no conversion. The fields explain and proposals of sketch.solve are messages only and not part of the format. manifest.json (formatVersion) and history.json (format) carry the same number, and a program refuses a file with a higher one as written by a newer version (newer_format), so a program that reads an older version does not call a newer file damaged. A document of an older version is upgraded when it is opened (its format set to the smallest sufficient one, never below documentFormatPlain) and written so. 10: the setup of the pictures (render), and rendered pictures in the project file." },
+    { "name": "documentFormat", "type": "u32", "value": 11, "doc": "Newest format version of the HalfCube document (history.json, the document of model.sync) this engine knows; it reads this one and every older one. A document is written with the smallest version that covers what it holds: documentFormatSurfaces with an appearance that has pictures, a clear coat or a glow, with lamps, with light groups, with a picture of the surroundings, with drawings or with a projection method of its own, documentFormatRender with the setup of its pictures (render) and without all of these, documentFormatLinks with links and without it, documentFormatAnimations with animations and without links, documentFormatExplode with an offset of the exploded view and without both, documentFormatJoints with joints and without the three, documentFormatOccurrences with occurrences and without the four, documentFormatPlain with none of them, so a program that does not know one of these still opens every file without it. It changes only when the stored format changes incompatibly; the protocol version changes with every change of the messages. 1: up to the first Nightly (sketches on origin planes only; regions left out curves that cross). 2: also sketches on body faces (BodyFacePlaneRef), regions split where curves cross. 3: everything stored that came after 2 (raised once for the Nightly that follows the first one, so that a program reading only 1 or 2 calls such a file newer, not damaged): formulas (Quantity.expression, the type Scalar) and the comment and favorite of a parameter; suppressed steps (suppressed of every step kind) and the rollback marker (rollbackBefore); in sketches the curves arcs, ellipses, ellipse arcs, splines, conics, texts and patterns, centre lines (SketchLine.role), the constraint kinds tangent, midpoint, concentric, collinear, symmetric, curvature and polygon, the dimension kinds arcLength, majorRadius, minorRadius and offset, the new kinds of the recorded sketch steps (SketchStep.kind: centerline, arc, polygon, slot, ellipse, spline, conic, point, text, mirror, pattern, trim, extend, break, fillet, chamfer, blend, offset, copy, ellipseArc) and the projections of a sketch (SketchFeature.projections); the extended extrusion (regions, taper, distance2, taper2, startOffset, toObject, moreTargets, the extents twoSides and toObject, the operations cut and intersect); the body-building and construction step kinds (revolve, sweep, loft, rib, web, emboss, hole, thread, box, cylinder, sphere, torus, coil, pipe, pattern, mirror, thicken, constructionPlane, constructionAxis, constructionPoint) with GeomRef and BodyOperation; the body-modifying step kinds (fillet, chamfer, shell, draft, scale, combine, offsetFace, replaceFace, splitFace, splitBody, splitSilhouette, move, align, remove); sketches on construction planes (ConstructionPlaneRef); the further construction definitions (planes tangent, tangentAngle, normalToCurve, twoLines, alongPath; axes normalToFace, twoPlanes; points at, twoCurves, threePlanes, curvePlane, alongPath, with PathPosition), the step kind coordinateSystem with the references to its parts (CoordinateSystemGeomRef) and sketches on its planes (CoordinateSystemPlaneRef), and a spherical or toroidal body face as a point (its centre); the analysis kinds section, centerOfMass, interference, draft, minRadius, environmentMap, isocurves, accessibility and meshFaceGroups; the step kind meshImport and the mesh files it names inside the container (meshes/<checksum>.bin); physical materials and appearances (the lists materials and appearances, Body.material, Body.appearance, Body.faceAppearances) and the mass unit (DocumentSettings.massUnit); groups of timeline steps (HalfCubeDocument.stepGroups, TimelineGroup); the selection sets of the browser (HalfCubeDocument.selectionSets, SelectionSet); the step kind curve3d (3D curves: intersection, projection onto faces, a chain of edges, through points) and the reference to a whole 3D curve (Curve3dGeomRef). Also in 3: the step kind cadImport (the base step of an imported STEP or IGES file) and the shape files it names inside the container (shapes/<checksum>.brep), and 3MF files in meshImport (format 3mf, the field part). 4: the tree of components (Component.parent, Component.color, Component.hidden) and the place of a body among the bodies of its step (Body.place), which is needed as soon as these bodies lie in several components. Also in 4: the nominal diameter of the thread of a hole (CosmeticThread.diameter); in formulas the conditions (if, and, or, not and the comparisons); counts as formulas (SketchPattern.count1Expression and count2Expression, GeometricConstraint.sidesExpression), a count of 1 of the step kind pattern when a formula gives it, and parameters that are plain numbers (ParameterValue.unit number). 5: occurrences, one component at several places (HalfCubeDocument.occurrences); a document has this version exactly when it has the field and nothing of a newer one. 6: joints between the parts of an assembly (HalfCubeDocument.joints, Joint); a document has this version exactly when it has the field and nothing of a newer one. 7: offsets of the exploded view set by hand (Occurrence.explode, Body.explode); a document has this version exactly when it has at least one of them and nothing of a newer one. 8: animations (HalfCubeDocument.animations, Animation); a document has this version exactly when it has the field and nothing of a newer one. 9: links, components that stay the part of another project file (HalfCubeDocument.links, FileLink); a document has this version exactly when it has the field. Every one of them is optional or a new kind, so a document of 1, 2 or 3 is also one of 4 and needs no conversion. The fields explain and proposals of sketch.solve are messages only and not part of the format. manifest.json (formatVersion) and history.json (format) carry the same number, and a program refuses a file with a higher one as written by a newer version (newer_format), so a program that reads an older version does not call a newer file damaged. A document of an older version is upgraded when it is opened (its format set to the smallest sufficient one, never below documentFormatPlain) and written so. 10: the setup of the pictures (render), and rendered pictures in the project file. 11: appearances with pictures of the surface (Appearance.texture) and the files of these pictures inside the container (textures/<checksum>.png and .jpg), with a clear coat (Appearance.clearcoat) or a glow (Appearance.glow), lamps (lamps) and light groups (lightGroups), and a picture of the surroundings as the light of the pictures (RenderSetup.surroundings) with its file inside the container (surroundings/<checksum>.hdr), drawings (HalfCubeDocument.drawings) and the projection method they use (DocumentSettings.projection); a document has this version exactly when it has one of these." },
     { "name": "documentFormatPlain", "type": "u32", "value": 4, "doc": "Format version a document without occurrences, joints, offsets of the exploded view, animations and links is written with, in manifest.json and history.json alike (see documentFormat)." },
     { "name": "documentFormatOccurrences", "type": "u32", "value": 5, "doc": "Format version a document with occurrences and without joints, offsets of the exploded view, animations and links is written with, in manifest.json and history.json alike (see documentFormat); the oldest one that may hold occurrences." },
     { "name": "documentFormatJoints", "type": "u32", "value": 6, "doc": "Format version a document with joints and without offsets of the exploded view, animations and links is written with, in manifest.json and history.json alike (see documentFormat); the oldest one that may hold joints." },
@@ -20,6 +20,54 @@
     { "name": "documentFormatAnimations", "type": "u32", "value": 8, "doc": "Format version a document with animations and without links is written with, in manifest.json and history.json alike (see documentFormat); the oldest one that may hold animations." },
     { "name": "documentFormatLinks", "type": "u32", "value": 9, "doc": "Format version a document with links is written with, in manifest.json and history.json alike (see documentFormat); the oldest one that may hold links." },
     { "name": "documentFormatRender", "type": "u32", "value": 10, "doc": "Format version a document with the setup of its pictures (HalfCubeDocument.render) is written with, in manifest.json and history.json alike. A project file with rendered pictures (ProjectPicture) has it in manifest.json as well; its history.json keeps the version it needs by itself, so a picture never changes the history or its digest." },
+    { "name": "documentFormatSurfaces", "type": "u32", "value": 11, "doc": "Format version a document is written with that has an appearance with pictures of the surface, a clear coat or a glow (Appearance.texture, clearcoat, glow), lamps, light groups, a picture of the surroundings (RenderSetup.surroundings), drawings or a projection method (DocumentSettings.projection), in manifest.json and history.json alike (see documentFormat); the oldest one that may hold them. A project file with a rendered picture of the mood own has it in manifest.json as well." },
+    { "name": "maxSurroundingsBytes", "type": "u32", "value": 35651584, "doc": "Largest file of a picture of the surroundings as it is kept (34 MiB: more than the largest one takes when nothing in it repeats)." },
+    { "name": "maxSurroundingsWidth", "type": "u32", "value": 4096, "doc": "Largest width of a picture of the surroundings as it is kept, in pixels; a larger one is made smaller when it is loaded." },
+    { "name": "maxSurroundingsNameChars", "type": "u32", "value": 120, "doc": "Longest name of a picture of the surroundings." },
+    { "name": "maxSurfacePictures", "type": "u32", "value": 256, "doc": "Most different pictures all appearances of a document name together (SurfacePicture, counted by checksum)." },
+    { "name": "maxSurfacePictureBytes", "type": "u32", "value": 16777216, "doc": "Largest file of a picture of a surface (16 MiB)." },
+    { "name": "maxSurfacePicturesBytes", "type": "u32", "value": 134217728, "doc": "Largest sum of the files of all different pictures of the surfaces of a document (128 MiB)." },
+    { "name": "maxSurfacePictureSide", "type": "u32", "value": 4096, "doc": "Largest width and largest height of a picture of a surface in pixels." },
+    { "name": "maxSurfacePixels", "type": "u32", "value": 134217728, "doc": "Largest sum of the pixels of all different pictures of the surfaces of a document (2^27, as many as eight of the largest ones). It bounds the memory they take unpacked, in the 3D view and in a rendered picture." },
+    { "name": "maxTextureTileMm", "type": "u32", "value": 10000, "doc": "Largest width and height a picture of a surface covers on the body before it repeats, in mm (SurfaceTexture.tileWidth, tileHeight); the smallest is 0.1 mm." },
+    { "name": "maxTextureReliefMm", "type": "u32", "value": 10, "doc": "Largest height difference between black and white of a height picture, in mm (SurfaceTexture.relief)." },
+    { "name": "maxGlowStrength", "type": "u32", "value": 100, "doc": "Largest strength of a glow (SurfaceGlow.strength)." },
+    { "name": "maxLamps", "type": "u32", "value": 200, "doc": "Most lamps a document may have (HalfCubeDocument.lamps)." },
+    { "name": "maxLightGroups", "type": "u32", "value": 100, "doc": "Most light groups a document may have (HalfCubeDocument.lightGroups)." },
+    { "name": "maxLightGroupMembers", "type": "u32", "value": 10000, "doc": "Most members of one light group (LightGroup.members)." },
+    { "name": "maxDrawings", "type": "u32", "value": 100, "doc": "Most drawings a document may have (HalfCubeDocument.drawings)." },
+    { "name": "maxDrawingSheets", "type": "u32", "value": 200, "doc": "Most sheets of one drawing." },
+    { "name": "maxDrawingSheetViews", "type": "u32", "value": 12, "doc": "Most views on one sheet." },
+    { "name": "maxDrawingDimensions", "type": "u32", "value": 1000, "doc": "Most dimensions on one sheet." },
+    { "name": "maxDrawingAnchors", "type": "u32", "value": 4000, "doc": "Most references of one sheet of a drawing, and most one drawing.anchors asks for, so that one command answers for a whole sheet." },
+    { "name": "maxDrawingReferences", "type": "u32", "value": 50000, "doc": "Most references of one drawing, all its sheets together." },
+    { "name": "maxDrawingCutLegs", "type": "u32", "value": 20, "doc": "Most straight pieces of one cutting line." },
+    { "name": "maxDrawingBalloons", "type": "u32", "value": 500, "doc": "Most numbers of parts on one sheet." },
+    { "name": "maxDrawingCallouts", "type": "u32", "value": 200, "doc": "Most notes with a line on one sheet." },
+    { "name": "maxDrawingParts", "type": "u32", "value": 2000, "doc": "Most rows of the parts list of a drawing." },
+    { "name": "maxDrawingPartBodies", "type": "u32", "value": 10000, "doc": "Most bodies in all rows of a parts list together, and most one drawing.parts asks for." },
+    { "name": "maxDrawingNotes", "type": "u32", "value": 20, "doc": "Most lines of text above the title block of a sheet." },
+    { "name": "maxDrawingTextChars", "type": "u32", "value": 200, "doc": "Longest text of a dimension, a note or a field of the title block, in characters (Unicode code points)." },
+    { "name": "maxDrawingPaperMm", "type": "u32", "value": 2000, "doc": "Largest coordinate and largest way on a sheet of a drawing, in mm of paper." },
+    { "name": "maxDrawingLogoBytes", "type": "u32", "value": 4194304, "doc": "Largest file of a logo in a title block or of another picture on a sheet (4 MiB)." },
+    { "name": "maxDrawingLogoPixels", "type": "u32", "value": 4000, "doc": "Largest width and largest height of a logo in a title block or of another picture on a sheet, in pixels." },
+    { "name": "minDrawingPaperMm", "type": "u32", "value": 100, "doc": "Smallest width and smallest height of a sheet with a size of its own, in mm; the largest is maxDrawingPaperMm." },
+    { "name": "maxDrawingBrokenOuts", "type": "u32", "value": 8, "doc": "Most places where one view is broken out, and most pockets of one drawing.section." },
+    { "name": "maxDrawingOutlinePoints", "type": "u32", "value": 60, "doc": "Most corners of the outline of one broken-out place; at a freeform face the time grows with their number." },
+    { "name": "maxDrawingStretches", "type": "u32", "value": 4, "doc": "Most pieces that stay in the middle of a shortened view." },
+    { "name": "maxDrawingCentres", "type": "u32", "value": 200, "doc": "Most centre lines and centre marks the user set on one sheet." },
+    { "name": "maxDrawingShapes", "type": "u32", "value": 500, "doc": "Most lines, rectangles and circles drawn freely on one sheet." },
+    { "name": "maxDrawingPictures", "type": "u32", "value": 20, "doc": "Most pictures on one sheet, the logo not counted." },
+    { "name": "maxDrawingSymbols", "type": "u32", "value": 200, "doc": "Most tolerance frames, datum letters and surface symbols on one sheet." },
+    { "name": "maxDrawingRevisions", "type": "u32", "value": 50, "doc": "Most rows of the table of changes of one drawing." },
+    { "name": "maxDrawingHoleTables", "type": "u32", "value": 4, "doc": "Most tables of holes on one sheet." },
+    { "name": "maxDrawingHoleRows", "type": "u32", "value": 100, "doc": "Most holes of one table, and most of one pitch circle." },
+    { "name": "maxDrawingRevisionMarks", "type": "u32", "value": 200, "doc": "Most signs of the table of changes on one sheet." },
+    { "name": "maxDrawingViews", "type": "u32", "value": 8, "doc": "Most views one drawing.views calculates: the six sides and two pictorial ones." },
+    { "name": "maxDrawingFaces", "type": "u32", "value": 50000, "doc": "Most faces of all bodies together (each counted once per place) a view of drawing.views is calculated for; with more the view has no lines and says so. The same number bounds the entries of the lists of bodies." },
+    { "name": "maxDrawingCurves", "type": "u32", "value": 100000, "doc": "Most curves of one view; with more the view has no lines and says so." },
+    { "name": "maxDrawingMs", "type": "u32", "value": 60000, "doc": "Longest time one view of drawing.views may take, in milliseconds; after it the view has no lines and says so." },
+    { "name": "maxDrawingFacts", "type": "u32", "value": 2000, "doc": "Most entries of each list of drawingFactsResult, and of the names and edges of one entry; what is beyond is left out and complete is false." },
     { "name": "maxProjectPictures", "type": "u32", "value": 100, "doc": "Most rendered pictures of a project file." },
     { "name": "maxPictureBytes", "type": "u32", "value": 100663296, "doc": "Largest PNG of a rendered picture (96 MiB)." },
     { "name": "maxPicturesBytes", "type": "u32", "value": 134217728, "doc": "Largest sum of the PNGs of all rendered pictures of a project file (128 MiB), so that at least as much is left for the model." },
@@ -338,7 +386,8 @@
         "lengthUnit": { "type": "string", "enum": ["mm", "cm", "m", "in", "ft"], "doc": "Unit lengths are shown in and a number without a unit is typed in. Stored lengths stay in mm." },
         "lengthDecimals": { "type": "integer", "minimum": 0, "maximum": 6, "default": 3, "doc": "Decimals shown for lengths (at most; trailing zeros are dropped). Absent: 3, which is what the display did before the setting existed." },
         "angleDecimals": { "type": "integer", "minimum": 0, "maximum": 6, "default": 3, "doc": "Decimals shown for angles (at most; trailing zeros are dropped). Absent: 3, which is what the display did before the setting existed." },
-        "massUnit": { "type": "string", "enum": ["g", "kg", "lb"], "optional": true, "doc": "Unit masses are shown in (grams, kilograms, pounds). Absent: g. Display only: a mass is always worked out in g from the volume in mm^3 and the density in g/cm^3." }
+        "massUnit": { "type": "string", "enum": ["g", "kg", "lb"], "optional": true, "doc": "Unit masses are shown in (grams, kilograms, pounds). Absent: g. Display only: a mass is always worked out in g from the volume in mm^3 and the density in g/cm^3." },
+        "projection": { "type": "string", "enum": ["first", "third"], "optional": true, "doc": "How the views of a drawing are placed beside each other: first angle (the view from the left lies on the right) or third angle (it lies on the left). Absent: first. A document with this field has the format version 11." }
       }
     },
     "Vec3": {
@@ -505,7 +554,7 @@
     "HalfCubeDocument": {
       "doc": "A HalfCube document: the timeline with its sketches and extrusions plus the components with their bodies.",
       "fields": {
-        "format": { "type": "integer", "minimum": 1, "doc": "Document format version (constant documentFormat, which says what each version brought). model.sync reads every version up to documentFormat; document.pack takes only the smallest version that covers the document (10 when it has the field render, otherwise 9 when it has the field links, otherwise 8 when it has the field animations, otherwise 7 when an occurrence or a body has the field explode, otherwise 6 when it has the field joints, otherwise 5 when it has the field occurrences, otherwise documentFormatPlain), so an opened older document is upgraded first." },
+        "format": { "type": "integer", "minimum": 1, "doc": "Document format version (constant documentFormat, which says what each version brought). model.sync reads every version up to documentFormat; document.pack takes only the smallest version that covers the document (11 when an appearance has pictures, a clear coat or a glow, or it has one of the fields lamps, lightGroups, drawings, render.surroundings and settings.projection, otherwise 10 when it has the field render, otherwise 9 when it has the field links, otherwise 8 when it has the field animations, otherwise 7 when an occurrence or a body has the field explode, otherwise 6 when it has the field joints, otherwise 5 when it has the field occurrences, otherwise documentFormatPlain), so an opened older document is upgraded first." },
         "documentId": { "type": "string" },
         "settings": { "ref": "DocumentSettings" },
         "nextId": { "type": "integer", "minimum": 1, "doc": "Next free id number; never goes down, also not after undo." },
@@ -526,7 +575,10 @@
         "appearances": { "type": "array", "optional": true, "items": { "ref": "Appearance" }, "doc": "The appearances of the document (Appearance), in the order they were added; bodies, faces and materials name them by id. At most maxMaterialEntries. Absent: none. The engine checks them (ids, colour, ranges) and computes nothing from them." },
         "originHidden": { "ref": "OriginHidden", "optional": true, "doc": "The parts of the origin the user has hidden with the eyes of the browser node Ursprung (OriginHidden). Absent: the whole origin is shown. The engine does not read it." },
         "startView": { "ref": "StartView", "optional": true, "doc": "The start view of the 3D view (StartView): the direction the Home button returns to. Absent: the standard isometric direction. The engine does not read it." },
-        "selectionSets": { "type": "array", "optional": true, "items": { "ref": "SelectionSet" }, "doc": "The selection sets of the browser folder Auswahlsätze (SelectionSet), in the order they were made. At most 100; the names are not unique-checked, the ids are. Absent: none. Optional, so a document of this format version without it stays valid and a program that does not know the field only fails on reading it, not on the rest. The engine does not read them." }
+        "selectionSets": { "type": "array", "optional": true, "items": { "ref": "SelectionSet" }, "doc": "The selection sets of the browser folder Auswahlsätze (SelectionSet), in the order they were made. At most 100; the names are not unique-checked, the ids are. Absent: none. Optional, so a document of this format version without it stays valid and a program that does not know the field only fails on reading it, not on the rest. The engine does not read them." },
+        "lamps": { "type": "array", "optional": true, "items": { "ref": "Lamp" }, "doc": "The lamps of the document (Lamp), in the order they were made. Absent: none. A document with this field has the format version 11. At most maxLamps. The engine does not look at them; the application leaves them out of model.sync." },
+        "lightGroups": { "type": "array", "optional": true, "items": { "ref": "LightGroup" }, "doc": "The light groups of the document (LightGroup), in the order they were made. Absent: none. A document with this field has the format version 11. At most maxLightGroups. The engine does not look at them; the application leaves them out of model.sync." },
+        "drawings": { "type": "array", "optional": true, "items": { "ref": "Drawing" }, "doc": "The technical drawings of the document (Drawing), in the order they were made. Absent: none. A document with this field has the format version 11. At most maxDrawings. The engine checks the list and computes nothing from it; the application leaves it out of model.sync, so a change of a sheet builds nothing again." }
       }
     }
   },
@@ -580,7 +632,7 @@
     "LimitDetail": {
       "doc": "Which size limit was exceeded (error code limit_exceeded): one of a project file, or one of the model. The UI builds the translated text from these three values.",
       "fields": {
-        "what": { "type": "string", "enum": ["fileBytes", "entries", "manifestBytes", "historyBytes", "thumbnailBytes", "thumbnailPixels", "pictureCount", "pictureBytes", "picturesBytes", "picturePixels", "unpackedBytes", "compressionRatio", "jsonDepth", "entryNameBytes", "modelExtent", "sketchConstraints", "sketchGeometry", "projectedGeometry", "patternInstances", "patternValues", "solverGroup", "curveCuts", "meshBytes", "meshTriangles", "interferencePairs", "exportBytes", "cadBytes", "shapeBytes", "importBodies", "importFaces", "importComponents", "assemblyDepth"], "doc": "Which limit: the size of the whole file, the number of entries, the unpacked size of manifest.json, history.json or the thumbnail, the thumbnail's width or height in pixels, the number of rendered pictures, the size of one or of all of them, the width or height of one in pixels, the total unpacked size, the compression ratio of an entry, the nesting depth of a JSON text, the length of an entry name; the absolute value of a length or coordinate in mm (maxModelExtentMm), the number of constraints and dimensions of a sketch, the number of points, lines and circles of a sketch (its own), the number of projected points, lines, circles and arcs sent with sketch.solve, the number of places of one pattern of a sketch (maxPatternInstances), the values all patterns of a sketch copy into the solver (maxPatternCopiedValues; pattern, perPlace and maxPlaces then say how many places the named pattern may have), the size of the largest connected group of a sketch the solver would get (maxSolverGroupSize), the places the answer of sketch.curveOps op cuts would list (maxCurveCuts), the size and the triangles of a mesh file (maxMeshBytes, maxMeshTriangles), the pairs inspect.interference would compare (maxInterferencePairs), the size of an exported file (maxExportBytes)." },
+        "what": { "type": "string", "enum": ["fileBytes", "entries", "manifestBytes", "historyBytes", "thumbnailBytes", "thumbnailPixels", "pictureCount", "pictureBytes", "picturesBytes", "picturePixels", "surfacePictures", "surfacePictureBytes", "surfacePicturesBytes", "surfacePictureSide", "surfacePixels", "unpackedBytes", "compressionRatio", "jsonDepth", "entryNameBytes", "modelExtent", "sketchConstraints", "sketchGeometry", "projectedGeometry", "patternInstances", "patternValues", "solverGroup", "curveCuts", "meshBytes", "meshTriangles", "interferencePairs", "exportBytes", "cadBytes", "shapeBytes", "importBodies", "importFaces", "importComponents", "assemblyDepth"], "doc": "Which limit: the size of the whole file, the number of entries, the unpacked size of manifest.json, history.json or the thumbnail, the thumbnail's width or height in pixels, the number of rendered pictures, the size of one or of all of them, the width or height of one in pixels, the number of different pictures of the surfaces, the size of the file of one or of all of them, the width or height of one in pixels, the pixels of all of them together, the total unpacked size, the compression ratio of an entry, the nesting depth of a JSON text, the length of an entry name; the absolute value of a length or coordinate in mm (maxModelExtentMm), the number of constraints and dimensions of a sketch, the number of points, lines and circles of a sketch (its own), the number of projected points, lines, circles and arcs sent with sketch.solve, the number of places of one pattern of a sketch (maxPatternInstances), the values all patterns of a sketch copy into the solver (maxPatternCopiedValues; pattern, perPlace and maxPlaces then say how many places the named pattern may have), the size of the largest connected group of a sketch the solver would get (maxSolverGroupSize), the places the answer of sketch.curveOps op cuts would list (maxCurveCuts), the size and the triangles of a mesh file (maxMeshBytes, maxMeshTriangles), the pairs inspect.interference would compare (maxInterferencePairs), the size of an exported file (maxExportBytes)." },
         "actual": { "type": "number", "minimum": 0, "doc": "What was found (bytes, pixels, a count, a ratio, a depth or mm, as what says; for modelExtent the absolute value). When the engine stopped at the limit without reading further, the first value past it." },
         "allowed": { "type": "number", "minimum": 0, "doc": "The limit (the matching constant)." },
         "pattern": { "type": "string", "optional": true, "doc": "Only with patternValues: the pattern at which the running total in list order passes the limit (usually the one just added or enlarged)." },
@@ -894,7 +946,8 @@
         "inputPlane": { "ref": "FacePlane", "optional": true, "doc": "An extrusion of a body face: the plane of that face as the body was just before this step (the face this step started from, which a join usually consumes, so the body after the step no longer has it). Present whenever the face was found and is planar, also when the step itself failed later (join_disjoint, join_adds_nothing, a kernel failure); absent for a sketch input, for reference_lost, reference_ambiguous, face_not_planar and upstream failures. Unchanged by the step's own distance, extent and operation." },
         "curve": { "ref": "Curve3dShape", "optional": true, "doc": "A curve3d step that worked (state ok or warning): its pieces as points in model coordinates, for the view (drawing and picking) and the dialogs. Absent for every other step and for a curve3d step that failed." },
         "datum": { "ref": "Datum", "optional": true, "doc": "A construction step that worked: the plane, axis or point it makes, for the view and the dialogs. Absent for every other step and for a construction step that failed." },
-        "threads": { "type": "array", "items": { "ref": "ThreadGeometry" }, "optional": true, "doc": "A step that made threads (a thread step, cosmetic or modelled; a hole with a cosmetic thread: one per hole, in the order of the holes) and built (state ok or warning): where each thread lies, in the order of the step's threads, for the view (the cosmetic thread is drawn from it) and the dialogs. Absent for every other step and for a step that failed." },
+        "threads": { "type": "array", "items": { "ref": "ThreadGeometry" }, "optional": true, "doc": "A step that made threads (a thread step, cosmetic or modelled; a hole with a cosmetic thread: one per hole, in the order of the holes; a pattern, a mirror, a move or an align with copy that copied faces with a cosmetic thread: one per copy, body by body) and built (state ok or warning): where each thread lies, in the order of the step's threads, for the view (the cosmetic thread is drawn from it) and the dialogs. Every thread is reported by the step that made its face or put it there: a copying step reports its copies only, and none where the body already had a thread. A copy whose face has another diameter or is no longer there has none. Absent for every other step and for a step that failed." },
+        "threadsNow": { "type": "array", "items": { "ref": "ThreadGeometry" }, "optional": true, "doc": "Where the cosmetic threads of this step lie on the bodies of this answer, when that is not (for all of them) where threads says: threads tells what the step made at its place in the timeline, for the dialogs; the view draws this. A later step can move, turn or align the body, put it into another one, cut a part of the hole away, or put another thread on the face. Threads that are gone are left out, so the list can be empty; a thread whose face was scaled to another diameter is none of its size any more and is gone, and so is one over a part of a face that became one with another face, because where on it the thread lies is not known. Absent: threads holds. Never for modelled threads. It depends on the steps after this one and is worked out for every answer." },
         "sourceRadius": { "type": "number", "optional": true, "doc": "A circular pattern that built (state ok or warning): the distance in mm of the centre of what it copies (the centre of mass of the sources together, the point PatternFeature.radiusStart and radiusEnd move) from its axis, as the sources lie before the step. An absent radiusStart means this distance, so the dialog can show it. Absent for every other step, for a step that failed and when the kernel could not find the centre." }
       }
     },
@@ -1095,9 +1148,9 @@
       }
     },
     "ProjectMesh": {
-      "doc": "A file a step of the document names by its checksum, inside a .hcube container: a mesh file of a meshImport step, unchanged as it was inserted (entry meshes/<checksum>.bin), or the shape file of a cadImport step (entry shapes/<checksum>.brep). Both travel in the same lists; the engine knows from the step which entry a checksum belongs to.",
+      "doc": "A file the document names by its checksum, inside a .hcube container: a mesh file of a meshImport step, unchanged as it was inserted (entry meshes/<checksum>.bin), the shape file of a cadImport step (entry shapes/<checksum>.brep), a picture of the surface of an appearance or the logo or another picture of a drawing (SurfacePicture, entry textures/<checksum>.png or .jpg), or the picture of the surroundings (Surroundings, entry surroundings/<checksum>.hdr). All travel in the same lists; the engine knows from the document which entry a checksum belongs to.",
       "fields": {
-        "checksum": { "type": "string", "doc": "SHA-256 of the bytes, 64 lowercase hex characters (MeshImportFeature.checksum, CadImportFeature.checksum)." },
+        "checksum": { "type": "string", "doc": "SHA-256 of the bytes, 64 lowercase hex characters (MeshImportFeature.checksum, CadImportFeature.checksum, SurfacePicture.checksum, Surroundings.checksum)." },
         "data": { "ref": "BufferRef", "doc": "The bytes inside the payload." }
       }
     },
@@ -1108,7 +1161,7 @@
         "width": { "type": "integer", "minimum": 1, "maximum": 8192 },
         "height": { "type": "integer", "minimum": 1, "maximum": 8192 },
         "createdAt": { "type": "string", "doc": "When it was finished, UTC, ISO 8601; at most 40 characters." },
-        "mood": { "type": "string", "enum": ["studio", "window", "evening", "dark"], "doc": "RenderSetup.mood it was made with." },
+        "mood": { "type": "string", "enum": ["studio", "window", "evening", "dark", "own"], "doc": "RenderSetup.mood it was made with; own: with a picture of the surroundings (RenderSetup.surroundings)." },
         "quality": { "type": "string", "enum": ["draft", "standard", "fine", "veryFine", "ultra"] },
         "samples": { "type": "integer", "minimum": 0, "maximum": 16384, "doc": "Calculated per pixel." },
         "transparent": { "type": "boolean", "doc": "It has no background." },
@@ -1490,6 +1543,306 @@
         "free": { "ref": "BufferRef" }
       }
     },
+    "DrawingViewRequest": {
+      "doc": "A direction bodies are looked at from. The view has its own flat coordinates in mm of the model: v grows with up, u to the right of who looks; the origin is the origin of the model.",
+      "fields": {
+        "towards": { "ref": "Vec3", "doc": "From the model to the eye; not the zero vector (bad_message)." },
+        "up": { "ref": "Vec3", "doc": "What is up in the view; its part across towards counts, which must not be zero (bad_message)." },
+        "hidden": { "type": "boolean", "doc": "Also the hidden pieces of lines. One that lies exactly under a visible one is left out." },
+        "smooth": { "type": "boolean", "doc": "Also the edges where two faces run into each other without a corner, as the modelling step recorded it." }
+      }
+    },
+    "DrawingSectionLeg": {
+      "doc": "A flat piece of the cut of drawing.section, across the direction of sight.",
+      "fields": {
+        "at": { "type": "number", "doc": "Where it lies along towards, from the origin of the model, in mm: of what lies in its range, everything nearer to the eye is taken away." },
+        "to": { "type": "number", "optional": true, "doc": "Where its range ends along along, from the origin of the model, in mm; larger than that of the piece before. Absent for the last piece, and only there (bad_message otherwise). The first range begins and the last one ends beyond every body." }
+      }
+    },
+    "DrawingPocket": {
+      "doc": "A place where drawing.section opens the bodies from the eye down to a depth and leaves everything around it.",
+      "fields": {
+        "outline": { "type": "array", "items": { "ref": "DrawingViewPoint" }, "doc": "The corners in the coordinates of the view, from 3 to maxDrawingOutlinePoints, joined by straight lines and the last one with the first. The outline does not cross or touch itself and encloses something (bad_message otherwise)." },
+        "at": { "type": "number", "doc": "Where the bottom lies along towards, from the origin of the model, in mm, like DrawingSectionLeg.at." }
+      }
+    },
+    "DrawingArea": {
+      "doc": "The border of a flat area of a view: curves that together enclose it, in no order. What lies inside is told by the even-odd rule.",
+      "fields": {
+        "entry": { "type": "integer", "minimum": 0, "doc": "The body it belongs to, by its place in the list bodies of the command." },
+        "from": { "type": "integer", "minimum": 0, "doc": "Its first curve, as row of drawingSectionResult.borders." },
+        "count": { "type": "integer", "minimum": 1, "doc": "How many rows." }
+      }
+    },
+    "DrawingEqualBody": {
+      "doc": "What drawing.parts says of one body.",
+      "fields": {
+        "body": { "type": "string" },
+        "meshKey": { "type": "string", "doc": "meshKey of the body, which says which state of it was read." },
+        "same": { "type": "integer", "minimum": 0, "doc": "The first body of the request that is equal to it, by its place there; its own place when there is none. Equal: turning and moving brings one onto the other, exactly to 0.0001 mm; a mirrored body is another one. Whatever cannot be proved equal is different." },
+        "size": { "ref": "DrawingPartSize", "optional": true, "doc": "The true size, however the body lies in the model. Absent: it is neither flat stock nor round, and no box is given in its place." }
+      }
+    },
+    "DrawingSeenSpot": {
+      "doc": "A place of a body that is seen in the view.",
+      "fields": {
+        "state": { "type": "string", "const": "seen" },
+        "u": { "type": "number", "doc": "mm of the model, as in DrawingViewRequest; inside a face of the body and away from its edges as far as the picture allows." },
+        "v": { "type": "number" }
+      }
+    },
+    "DrawingHiddenSpot": {
+      "doc": "Nothing of the body is seen: other bodies cover it.",
+      "fields": { "state": { "type": "string", "const": "hidden" } }
+    },
+    "DrawingMissingSpot": {
+      "doc": "The last model.sync did not build the body, or it is a mesh.",
+      "fields": { "state": { "type": "string", "const": "notBuilt" } }
+    },
+    "DrawingSpot": {
+      "doc": "Where a line to a body can end.",
+      "union": { "tag": "state", "variants": ["DrawingSeenSpot", "DrawingHiddenSpot", "DrawingMissingSpot"] }
+    },
+    "DrawingThicknessFound": {
+      "doc": "The face on the other side of the material.",
+      "fields": {
+        "state": { "type": "string", "const": "ok" },
+        "face": { "type": "string", "doc": "Its name, the shortest one a reference can store." },
+        "distance": { "type": "number", "minimum": 0, "doc": "mm along the line through the material." },
+        "flat": { "type": "boolean", "doc": "Whether it is a flat face." },
+        "parallel": { "type": "boolean", "doc": "Whether it is flat and parallel to the face asked about. Only then is distance the thickness between the two faces, not just the length at this one place." }
+      }
+    },
+    "DrawingThicknessUnclear": {
+      "doc": "There is no answer that is sure. notFlat: the face asked about is not flat, or the view shows it slanted. beside: the place is not on that face. border: the place is on the border of that face, or the line runs along an edge or through one before it has left the material. grazes: the line touches a face without going through it. notUnique: the face on the other side has no name that means it alone. noOpposite: the line does not leave the material, as in a body that is not closed.",
+      "fields": {
+        "state": { "type": "string", "const": "unclear" },
+        "reason": { "type": "string", "enum": ["notFlat", "beside", "border", "grazes", "notUnique", "noOpposite"] }
+      }
+    },
+    "DrawingThickness": {
+      "doc": "What drawing.thickness says. DrawingAnchorSplit and DrawingAnchorGone are about the face asked about.",
+      "union": { "tag": "state", "variants": ["DrawingThicknessFound", "DrawingThicknessUnclear", "DrawingAnchorSplit", "DrawingAnchorGone"] }
+    },
+    "DrawingBox": {
+      "doc": "The outline of curves as a rectangle in the coordinates of the view.",
+      "fields": {
+        "minU": { "type": "number" },
+        "minV": { "type": "number" },
+        "maxU": { "type": "number" },
+        "maxV": { "type": "number" }
+      }
+    },
+    "DrawingLeftOut": {
+      "doc": "A body that is not in a view although it was asked for.",
+      "fields": {
+        "entry": { "type": "integer", "minimum": 0, "doc": "Its place in the list bodies of the command." },
+        "reason": { "type": "string", "enum": ["notBuilt", "mesh", "failed", "cutFailed"], "doc": "notBuilt: the last model.sync did not build it. mesh: it is a mesh without exact edges. failed: the kernel could not read it for this view. cutFailed (drawing.section only): it could not be cut to something that holds." }
+      }
+    },
+    "DrawingDoubt": {
+      "doc": "Why the lines of a view cannot be relied on completely.",
+      "fields": {
+        "reason": { "type": "string", "enum": ["bodyLeftOut", "freeformOutline", "lineLost", "timeLimit", "faceLimit", "curveLimit", "failed"], "doc": "bodyLeftOut: DrawingViewResult.leftOut names bodies; what they show or hide is missing. freeformOutline: outlines of freeform faces are in the view; short pieces of them can be shown although they are hidden, or be missing. lineLost: pieces of edges could not be projected and are missing. timeLimit, faceLimit (maxDrawingFaces), curveLimit (maxDrawingCurves): the view was given up. failed: the kernel gave up." },
+        "count": { "type": "integer", "minimum": 1, "doc": "How many bodies, outlines or pieces it is about; for a limit the number that was reached (milliseconds, faces, curves); 1 for failed." },
+        "entries": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "doc": "The bodies it is about, by their place in the list bodies of the command, ascending; empty when it is about the whole view." }
+      }
+    },
+    "DrawingViewResult": {
+      "doc": "The lines of one view. Curves are in the payload: every curve has seven numbers in table and its coordinates in numbers. Coordinates are mm of the model, u to the right and v up.",
+      "fields": {
+        "trust": { "type": "string", "enum": ["exact", "doubtful", "none"], "doc": "exact: every line of every body that was asked for, and doubts is empty. doubtful: the lines are there, but some can be missing or wrong as doubts says. none: the view has no lines (doubts says why), which never means that there is nothing to see. A sheet with a view that is not exact has to say so before it is given to anybody." },
+        "doubts": { "type": "array", "items": { "ref": "DrawingDoubt" }, "doc": "One entry per reason, in the order of the reasons." },
+        "leftOut": { "type": "array", "items": { "ref": "DrawingLeftOut" }, "doc": "In the order of entry." },
+        "box": { "ref": "DrawingBox", "optional": true, "doc": "Around every curve of the view. Absent: it has none." },
+        "count": { "type": "integer", "minimum": 0, "doc": "How many curves." },
+        "table": { "ref": "BufferRef", "doc": "Uint32, seven per curve. 0: the kind (0 point, 1 line, 2 circle, 3 arc, 4 ellipse, 5 elliptical arc, 6 spline). 1: the class (0 sharp edge, 1 smooth edge, 2 outline of a curved face, 3 where a section cuts a face, 4 where a face of a body breaks off at the wall of a pocket, only with pockets). 2: 1 visible, 0 hidden. 3: the entry of bodies it belongs to. 4: its name, as index into names of the answer; an edge name for the classes 0 and 1, a face name for 2, 3 and 4. 5: where its coordinates begin in numbers, counted in numbers. 6: how many they are." },
+        "numbers": { "ref": "BufferRef", "doc": "Float64. point: u, v. line: start, end. circle: centre, radius. arc: centre, radius, start, end, counter-clockwise from start to end. ellipse: centre, direction of the long axis (length 1), long radius, short radius. elliptical arc: the same, then start, end, counter-clockwise. spline: degree, 1 when periodic or else 0, number of poles, number of knots, the poles (two each), a weight per pole (all 1 when it is not rational), the distinct knots, their multiplicities." },
+        "timeMs": { "type": "number", "minimum": 0 }
+      }
+    },
+    "DrawingEdgeRequest": {
+      "doc": "Where an edge lies.",
+      "fields": {
+        "kind": { "type": "string", "const": "edge" },
+        "entry": { "type": "integer", "minimum": 0, "doc": "The body, by its place in the list bodies of the command; one beyond it is bad_message." },
+        "edge": { "type": "string", "doc": "As DrawingEdgeAnchor.edge." }
+      }
+    },
+    "DrawingVertexRequest": {
+      "doc": "Where a corner lies.",
+      "fields": {
+        "kind": { "type": "string", "const": "vertex" },
+        "entry": { "type": "integer", "minimum": 0, "doc": "As DrawingEdgeRequest.entry." },
+        "vertex": { "type": "string", "doc": "As DrawingVertexAnchor.vertex." }
+      }
+    },
+    "DrawingFaceRequest": {
+      "doc": "Where a face lies.",
+      "fields": {
+        "kind": { "type": "string", "const": "face" },
+        "entry": { "type": "integer", "minimum": 0, "doc": "As DrawingEdgeRequest.entry." },
+        "face": { "type": "string", "doc": "As DrawingFaceAnchor.face." }
+      }
+    },
+    "DrawingExtentRequest": {
+      "doc": "How far bodies reach along an axis.",
+      "fields": {
+        "kind": { "type": "string", "const": "extent" },
+        "entries": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "optional": true, "doc": "The bodies, as DrawingEdgeRequest.entry, not empty. Absent: every entry." },
+        "axis": { "type": "string", "enum": ["x", "y", "z"] }
+      }
+    },
+    "DrawingAnchorRequest": {
+      "doc": "What drawing.anchors looks for.",
+      "union": { "tag": "kind", "variants": ["DrawingEdgeRequest", "DrawingVertexRequest", "DrawingFaceRequest", "DrawingExtentRequest"] }
+    },
+    "DrawingPointShape": {
+      "doc": "A point.",
+      "fields": {
+        "kind": { "type": "string", "const": "point" },
+        "at": { "ref": "Vec3" }
+      }
+    },
+    "DrawingLineShape": {
+      "doc": "A straight edge.",
+      "fields": {
+        "kind": { "type": "string", "const": "line" },
+        "start": { "ref": "Vec3" },
+        "end": { "ref": "Vec3" }
+      }
+    },
+    "DrawingCircleShape": {
+      "doc": "A whole circle or an arc of one.",
+      "fields": {
+        "kind": { "type": "string", "const": "circle" },
+        "center": { "ref": "Vec3" },
+        "axis": { "ref": "Vec3", "doc": "Length 1, across the plane of the circle." },
+        "radius": { "type": "number", "minimum": 0 },
+        "start": { "ref": "Vec3", "optional": true, "doc": "Of an arc, which runs counter-clockwise about axis to end. Absent, like end: the whole circle." },
+        "end": { "ref": "Vec3", "optional": true }
+      }
+    },
+    "DrawingPlaneShape": {
+      "doc": "A flat face.",
+      "fields": {
+        "kind": { "type": "string", "const": "plane" },
+        "at": { "ref": "Vec3", "doc": "A point of the plane." },
+        "normal": { "ref": "Vec3", "doc": "Length 1, out of the body." }
+      }
+    },
+    "DrawingCylinderShape": {
+      "doc": "A cylindrical face.",
+      "fields": {
+        "kind": { "type": "string", "const": "cylinder" },
+        "at": { "ref": "Vec3", "doc": "A point of the axis." },
+        "axis": { "ref": "Vec3", "doc": "Length 1." },
+        "radius": { "type": "number", "minimum": 0 }
+      }
+    },
+    "DrawingRangeShape": {
+      "doc": "How far bodies reach.",
+      "fields": {
+        "kind": { "type": "string", "const": "range" },
+        "low": { "type": "number" },
+        "high": { "type": "number" }
+      }
+    },
+    "DrawingOtherShape": {
+      "doc": "An edge or a face that is there but has none of these forms, so no dimension can be exact on it.",
+      "fields": {
+        "kind": { "type": "string", "const": "other" }
+      }
+    },
+    "DrawingShape": {
+      "doc": "Where a reference lies, exactly.",
+      "union": { "tag": "kind", "variants": ["DrawingPointShape", "DrawingLineShape", "DrawingCircleShape", "DrawingPlaneShape", "DrawingCylinderShape", "DrawingRangeShape", "DrawingOtherShape"] }
+    },
+    "DrawingAnchorFound": {
+      "doc": "The reference is there.",
+      "fields": {
+        "state": { "type": "string", "const": "ok" },
+        "shape": { "ref": "DrawingShape" }
+      }
+    },
+    "DrawingAnchorSplit": {
+      "doc": "What carried the name was cut into several pieces, or went into several parts; it counts as lost.",
+      "fields": {
+        "state": { "type": "string", "const": "split" },
+        "pieces": { "type": "array", "items": { "type": "string" }, "doc": "The names of the pieces." }
+      }
+    },
+    "DrawingAnchorGone": {
+      "doc": "lost: no part of the body carries the name any more. notBuilt: the last model.sync did not build the body (or, for an extent, one of the bodies), so nobody can say; the reference may be all right.",
+      "fields": {
+        "state": { "type": "string", "enum": ["lost", "notBuilt"] }
+      }
+    },
+    "DrawingAnchorResult": {
+      "doc": "What drawing.anchors says to one request.",
+      "union": { "tag": "state", "variants": ["DrawingAnchorFound", "DrawingAnchorSplit", "DrawingAnchorGone"] }
+    },
+    "DrawingFactEdge": {
+      "doc": "An edge a dimension can be attached to.",
+      "fields": {
+        "edge": { "type": "string", "doc": "Persistent edge name (BodyEdge.name)." },
+        "shape": { "ref": "DrawingShape", "doc": "A line, a circle or an arc, or other." }
+      }
+    },
+    "DrawingLevel": {
+      "doc": "Where flat faces lie across an axis, and the ends of the body.",
+      "fields": {
+        "axis": { "type": "string", "enum": ["x", "y", "z"] },
+        "at": { "type": "number", "doc": "In mm along the axis." },
+        "faces": { "type": "array", "items": { "type": "string" }, "doc": "The flat faces there. Empty: an end of the body without a flat face." },
+        "edges": { "type": "array", "items": { "ref": "DrawingFactEdge" }, "doc": "The straight edges of these faces, parallel to one of the other two axes." }
+      }
+    },
+    "DrawingOpening": {
+      "doc": "A hole in a flat face that looks along an axis: a border inside its outer one.",
+      "fields": {
+        "face": { "type": "string", "doc": "The flat face." },
+        "axis": { "type": "string", "enum": ["x", "y", "z"], "doc": "The axis across the face." },
+        "looks": { "type": "string", "enum": ["low", "high"], "doc": "Which way the face looks along the axis." },
+        "form": { "type": "string", "enum": ["circle", "rectangle", "slot", "other"], "doc": "rectangle: four straight sides along the axes, with or without four round corners of the same radius. slot: two straight sides and two half circles." },
+        "min": { "ref": "Vec3", "doc": "The box around the border." },
+        "max": { "ref": "Vec3" },
+        "radius": { "type": "number", "minimum": 0, "optional": true, "doc": "Of the circle, the round corners or the ends of the slot. Absent: it has no round part, or the form is other." },
+        "depth": { "type": "number", "minimum": 0, "optional": true, "doc": "How deep it is straight behind its middle. Absent: it goes through the whole body." },
+        "edges": { "type": "array", "items": { "ref": "DrawingFactEdge" }, "doc": "The border, one edge behind the other." }
+      }
+    },
+    "DrawingRound": {
+      "doc": "A round hole or pin whose axis lies along one of the axes, more than half of the way around.",
+      "fields": {
+        "axis": { "type": "string", "enum": ["x", "y", "z"] },
+        "center": { "ref": "Vec3", "doc": "The lower end of the axis of the cylinder." },
+        "length": { "type": "number", "minimum": 0 },
+        "radius": { "type": "number", "minimum": 0 },
+        "inside": { "type": "boolean", "doc": "true: a hole. false: a pin or a shaft." },
+        "faces": { "type": "array", "items": { "type": "string" } },
+        "edges": { "type": "array", "items": { "ref": "DrawingFactEdge" }, "doc": "Its circles." }
+      }
+    },
+    "DrawingCorner": {
+      "doc": "A rounded corner along one of the axes: a part of a cylinder of at most half a turn that belongs to no opening named above.",
+      "fields": {
+        "axis": { "type": "string", "enum": ["x", "y", "z"] },
+        "center": { "ref": "Vec3", "doc": "The lower end of the axis of the cylinder." },
+        "radius": { "type": "number", "minimum": 0 },
+        "inside": { "type": "boolean", "doc": "true: hollow." },
+        "face": { "type": "string" },
+        "edges": { "type": "array", "items": { "ref": "DrawingFactEdge" }, "doc": "Its arcs." }
+      }
+    },
+    "DrawingUnexplained": {
+      "doc": "Faces none of the lists explains.",
+      "fields": {
+        "surface": { "type": "string", "enum": ["plane", "cylinder", "cone", "sphere", "torus", "freeform"], "doc": "plane and cylinder: not along an axis." },
+        "count": { "type": "integer", "minimum": 1 },
+        "faces": { "type": "array", "items": { "type": "string" } }
+      }
+    },
     "MaxValueLimit": {
       "doc": "What sets the largest value of model.maxValue: the problem the step reported at the smallest value found failing, and, where it can be told, the one place that fails (an edge or face of the body the step reads). A place is found from the problem itself (a face it names) or by trying the step with each entry of the request's isolate list alone at that value; the first entry that fails alone is the place. Nothing of place, element and point when no single place fails alone (several places together set the limit).",
       "fields": {
@@ -1596,13 +1949,13 @@
       "fields": {
         "history": { "ref": "BufferRef", "doc": "The canonical history.json text (UTF-8) inside the payload; at most maxHistoryBytes." },
         "thumbnail": { "ref": "BufferRef", "optional": true, "doc": "A PNG thumbnail inside the payload; at most maxThumbnailBytes and maxThumbnailPixels wide and high. Absent: the container has none." },
-        "meshes": { "type": "array", "items": { "ref": "ProjectMesh" }, "optional": true, "doc": "The mesh files and the shape files of the document, each checksum once (otherwise bad_message), each at most maxMeshBytes (a shape file maxShapeBytes), all entries of the container together at most maxUnpackedBytes. Every checksum a meshImport or cadImport step of the history names must be among them (otherwise bad_document: the file would lose its mesh), and the bytes must match their checksum (bad_message). Files no step names are left out of the container, so the application can send all it has. Absent: none." },
+        "meshes": { "type": "array", "items": { "ref": "ProjectMesh" }, "optional": true, "doc": "The mesh files, the shape files, the pictures of the surfaces, the picture of the surroundings and the pictures of the drawings of the document, each checksum once (otherwise bad_message), each at most maxMeshBytes (a shape file maxShapeBytes, a picture maxSurfacePictureBytes, that of the surroundings maxSurroundingsBytes, a picture of a drawing maxDrawingLogoBytes), all entries of the container together at most maxUnpackedBytes. Every checksum a meshImport or cadImport step, an appearance, the setup of the pictures or a drawing of the history names must be among them (otherwise bad_document: the file would lose it), and the bytes must match their checksum and, for a picture, what the document says about it (bad_message). Files nothing names are left out of the container, so the application can send all it has. Absent: none." },
         "pictures": { "type": "array", "items": { "ref": "ProjectPicture" }, "optional": true, "doc": "The rendered pictures of the project in their order, each checksum once; at most maxProjectPictures, each at most maxPictureBytes, together at most maxPicturesBytes. The bytes must be a PNG of that size and match the checksum (bad_message). Absent: none." }
       },
       "reply": "documentPackResult"
     },
     "document.unpack": {
-      "doc": "Reads a .hcube container and returns what is in it: the manifest facts, the history.json text, the thumbnail and the mesh files and shape files its meshImport and cadImport steps name. It checks the container structure and every limit (maxProjectFileBytes ... maxEntryNameBytes) before it decompresses, verifies the history digest and the checksum of every mesh file and shape file (a missing or different one is damaged_project_file) and refuses files of a newer format. It only works on bytes: where they came from is not the engine's business.",
+      "doc": "Reads a .hcube container and returns what is in it: the manifest facts, the history.json text, the thumbnail and the mesh files, shape files and pictures of surfaces its steps and appearances name. It checks the container structure and every limit (maxProjectFileBytes ... maxEntryNameBytes) before it decompresses, verifies the history digest and the checksum of every mesh file, shape file and picture of a surface (a missing or different one is damaged_project_file) and refuses files of a newer format. It only works on bytes: where they came from is not the engine's business.",
       "payloadIn": { "doc": "The .hcube file bytes, as named by file." },
       "fields": {
         "file": { "ref": "BufferRef", "doc": "The container inside the payload; at most maxProjectFileBytes." }
@@ -1665,9 +2018,9 @@
       }
     },
     "progress": {
-      "doc": "Interim message of a running command (model.sync, inspect.interference, export.bodies): the engine is about to start the next piece of its work. The answer, or an error, to the same request still follows; every other message is final. Sent before each piece that has to be computed (a step that comes from the cache and a body that is meshed already send none), from progressAfterMs after the start of the command on, always before the answer. The same message comes again while a step with several tool bodies, copies or holes goes on to the next of them. A message says that the pieces before it are finished, so a client can tell slow work from work that hangs. done can go back: model.sync walks the timeline a second time when names ask for it, and a new phase counts from 0.",
+      "doc": "Interim message of a running command (model.sync, inspect.interference, export.bodies, drawing.views, drawing.section, drawing.parts): the engine is about to start the next piece of its work. The answer, or an error, to the same request still follows; every other message is final. Sent before each piece that has to be computed (a step that comes from the cache and a body that is meshed already send none), from progressAfterMs after the start of the command on, always before the answer. The same message comes again while a step with several tool bodies, copies or holes goes on to the next of them. A message says that the pieces before it are finished, so a client can tell slow work from work that hangs. done can go back: model.sync walks the timeline a second time when names ask for it, and a new phase counts from 0.",
       "fields": {
-        "phase": { "type": "string", "enum": ["steps", "bodies", "pairs"], "doc": "What is counted: steps = timeline steps of model.sync (a step that is not built counts too, steps from the rollback marker on do not), bodies = bodies that are cut into triangles (model.sync after its steps, export.bodies), pairs = pairs of bodies inspect.interference compares." },
+        "phase": { "type": "string", "enum": ["steps", "bodies", "pairs"], "doc": "What is counted: steps = timeline steps of model.sync (a step that is not built counts too, steps from the rollback marker on do not), bodies = bodies that are cut into triangles (model.sync after its steps, export.bodies) , whose lines are computed (drawing.views, drawing.section) or that are compared (drawing.parts), pairs = pairs of bodies inspect.interference compares." },
         "done": { "type": "integer", "minimum": 0, "doc": "Pieces that are finished; the one that starts now is number done + 1. Always less than total." },
         "total": { "type": "integer", "minimum": 1 }
       }
@@ -1781,7 +2134,7 @@
         "historyDigest": { "type": "string", "doc": "The digest stored in the manifest. The engine has checked it against the history.json text; a mismatch is damaged_project_file." },
         "history": { "ref": "BufferRef", "doc": "The history.json text (UTF-8) inside the payload; at most maxHistoryBytes. The engine does not check it against the document schema." },
         "thumbnail": { "ref": "BufferRef", "optional": true, "doc": "The thumbnail PNG inside the payload; absent when the file has none." },
-        "meshes": { "type": "array", "items": { "ref": "ProjectMesh" }, "optional": true, "doc": "The mesh files the meshImport steps and the shape files the cadImport steps of the history name, each once, in the order the timeline first names them; absent when it names none. They are checked against their checksum but not read: send them with mesh.load and shape.load." },
+        "meshes": { "type": "array", "items": { "ref": "ProjectMesh" }, "optional": true, "doc": "The mesh files the meshImport steps and the shape files the cadImport steps of the history name, each once, in the order the timeline first names them, then the pictures the appearances name, in their order, that of the surroundings and the pictures of the drawings; absent when it names none. They are checked against their checksum, a picture also against the type and size the document says, but not read: send the mesh files with mesh.load and the shape files with shape.load." },
         "pictures": { "type": "array", "items": { "ref": "ProjectPicture" }, "optional": true, "doc": "The rendered pictures of the project in their order, checked against their size and checksum; absent when it has none." }
       }
     },
@@ -1940,6 +2293,79 @@
         "freeArea": { "type": "number", "minimum": 0, "doc": "mm^2 of the free triangles." },
         "coveredArea": { "type": "number", "minimum": 0, "doc": "mm^2 of the covered triangles." },
         "borderTolerance": { "type": "number", "minimum": 0, "doc": "mm: how far a border between free and covered can lie from where the straight line really ends, seen along the direction (on a face that is tilted against the direction the same distance is longer along the face). The chord deviation of the curved faces of the body and of the obstacles, the rounding of the positions, and what the cutting adds (below 0.001 mm; more only for a picture with very many borders)." },
+        "timeMs": { "type": "number", "minimum": 0 }
+      }
+    },
+    "drawingViewsResult": {
+      "doc": "Answer to drawing.views. The curves are in the payload.",
+      "fields": {
+        "revision": { "type": "integer", "minimum": 0, "doc": "The model.sync revision whose bodies were read." },
+        "bodies": { "type": "array", "items": { "ref": "BodyStamp" }, "doc": "The entries of the request that were built, in its order; meshKey says which state of them the lines show." },
+        "names": { "type": "array", "items": { "type": "string" }, "doc": "The names the tables of the views point into." },
+        "views": { "type": "array", "items": { "ref": "DrawingViewResult" }, "doc": "In the order of the request." },
+        "timeMs": { "type": "number", "minimum": 0 }
+      }
+    },
+    "drawingSectionResult": {
+      "doc": "Answer to drawing.section. The curves are in the payload. The cut bodies are gone when it is sent: nothing of them is kept, and every name is one of the whole body.",
+      "fields": {
+        "revision": { "type": "integer", "minimum": 0, "doc": "The model.sync revision whose bodies were read." },
+        "bodies": { "type": "array", "items": { "ref": "BodyStamp" }, "doc": "As in drawingViewsResult." },
+        "names": { "type": "array", "items": { "type": "string" }, "doc": "The names the tables point into." },
+        "view": { "ref": "DrawingViewResult", "doc": "The lines behind the cut and on it. A body that lies wholly in front of the cut is in no line and in no list; no line is given where the cut steps. With pockets: the lines of everything that is left, with the bottom of each pocket and the lines where the faces break off." },
+        "borders": { "ref": "BufferRef", "doc": "The borders of areas and covers, Uint32, laid out like DrawingViewResult.table; the coordinates are in view.numbers. Class 3, always visible." },
+        "areas": { "type": "array", "items": { "ref": "DrawingArea" }, "doc": "The cut faces, for the hatching: each lies in the plane of the cut or at the bottom of a pocket, so only covers hide it." },
+        "covers": { "type": "array", "items": { "ref": "DrawingArea" }, "doc": "What bodies that were left whole hide of the cut faces: the outline of their part in front of the cut." },
+        "timeMs": { "type": "number", "minimum": 0 }
+      }
+    },
+    "drawingPartsResult": {
+      "doc": "Answer to drawing.parts.",
+      "fields": {
+        "revision": { "type": "integer", "minimum": 0, "doc": "The model.sync revision whose bodies were read." },
+        "bodies": { "type": "array", "items": { "ref": "DrawingEqualBody" }, "doc": "One per body of the request that was built and is no mesh, in its order. same counts places of the request, not of this list." },
+        "timeMs": { "type": "number", "minimum": 0 }
+      }
+    },
+    "drawingThicknessResult": {
+      "doc": "Answer to drawing.thickness.",
+      "fields": {
+        "revision": { "type": "integer", "minimum": 0, "doc": "The model.sync revision whose bodies were read." },
+        "thickness": { "ref": "DrawingThickness" },
+        "timeMs": { "type": "number", "minimum": 0 }
+      }
+    },
+    "drawingSpotsResult": {
+      "doc": "Answer to drawing.spots.",
+      "fields": {
+        "revision": { "type": "integer", "minimum": 0, "doc": "The model.sync revision whose bodies were read." },
+        "spots": { "type": "array", "items": { "ref": "DrawingSpot" }, "doc": "One per entry of of, in its order." },
+        "timeMs": { "type": "number", "minimum": 0 }
+      }
+    },
+    "drawingAnchorsResult": {
+      "doc": "Answer to drawing.anchors.",
+      "fields": {
+        "revision": { "type": "integer", "minimum": 0, "doc": "The model.sync revision whose bodies were read." },
+        "anchors": { "type": "array", "items": { "ref": "DrawingAnchorResult" }, "doc": "One per request, in its order." },
+        "timeMs": { "type": "number", "minimum": 0 }
+      }
+    },
+    "drawingFactsResult": {
+      "doc": "Answer to drawing.facts. The lists follow the axes and then the position, so the same body always gives the same answer.",
+      "fields": {
+        "body": { "type": "string" },
+        "meshKey": { "type": "string", "doc": "meshKey of the body; when it differs from the body the UI shows, the answer is out of date." },
+        "revision": { "type": "integer", "minimum": 0, "doc": "The model.sync revision whose body was read." },
+        "min": { "ref": "Vec3", "doc": "The box around the exact body." },
+        "max": { "ref": "Vec3" },
+        "faceCount": { "type": "integer", "minimum": 0, "doc": "All faces of the body, so the unexplained ones can be set against them." },
+        "levels": { "type": "array", "items": { "ref": "DrawingLevel" } },
+        "openings": { "type": "array", "items": { "ref": "DrawingOpening" } },
+        "rounds": { "type": "array", "items": { "ref": "DrawingRound" } },
+        "corners": { "type": "array", "items": { "ref": "DrawingCorner" } },
+        "unexplained": { "type": "array", "items": { "ref": "DrawingUnexplained" }, "doc": "Empty: every face is explained." },
+        "complete": { "type": "boolean", "doc": "false: the body has more of something than maxDrawingFacts, or more faces than maxDrawingFaces, and the rest was left out." },
         "timeMs": { "type": "number", "minimum": 0 }
       }
     },

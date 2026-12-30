@@ -88,6 +88,8 @@ for (const lang of ["de", "en", "es", "fr", "it", "ru"] as const) {
     expect(await rowOf(page)).toEqual(wide);
 
     await app.setWidth(NARROWEST_WIDTH);
+    // As above: the row is read once the browser has painted the new width, not between the new width and its layout.
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     const narrow = await rowOf(page);
     console.info(`${lang}: ${JSON.stringify(narrow.groups)}`);
     expect(narrow.height).toBe(64);

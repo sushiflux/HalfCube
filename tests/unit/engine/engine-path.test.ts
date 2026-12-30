@@ -3,6 +3,7 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   executableName,
+  localDataDir,
   resolveEngineExecutable,
   resolveEngineSandbox,
   sandboxExecutableName,
@@ -158,6 +159,23 @@ describe("sessionDataDir", () => {
     expect(main).toContain('if (sessionDir) app.setPath("sessionData", sessionDir);');
     // Chromium reads the path when the first session is made: it has to come before app.whenReady() and before the window.
     expect(main.indexOf('app.setPath("sessionData"')).toBeLessThan(main.indexOf("app.whenReady()"));
+  });
+});
+
+describe("localDataDir", () => {
+  const input = { packaged: true, platform: "win32" as const, env: { LOCALAPPDATA: "C:\\Users\\a\\AppData\\Local" }, productName: "HalfCube" };
+
+  it("lies beside the program folder, not in it", () => {
+    expect(localDataDir(input)).toBe(join("C:\\Users\\a\\AppData\\Local", "HalfCube Data"));
+  });
+
+  it.each([
+    ["not packaged", { ...input, packaged: false }],
+    ["another platform", { ...input, platform: "linux" as const }],
+    ["an own user data folder (tests)", { ...input, env: { ...input.env, HALFCUBE_USER_DATA: "D:\\t" } }],
+    ["no LOCALAPPDATA", { ...input, env: {} }],
+  ])("is not used for %s", (_name, value) => {
+    expect(localDataDir(value)).toBeNull();
   });
 });
 

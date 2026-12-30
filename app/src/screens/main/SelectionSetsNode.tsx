@@ -15,6 +15,7 @@ import { countText } from "./selection-set-model.ts";
 import type { SelectionSetsNodeProps } from "./selection-sets-node-props.ts";
 import { selectionSetRowId, type TreeRow } from "./tree-model.ts";
 import { usePopover } from "./ViewPopovers.tsx";
+import { focusLater } from "../../ui/focus-later.ts";
 
 type RowKeyDown = (event: KeyboardEvent<HTMLDivElement>) => void;
 
@@ -22,7 +23,7 @@ const stop = (event: MouseEvent) => event.stopPropagation();
 
 /** Gives the focus back to the row of a set. */
 const focusRowOf = (id: string): void => {
-  requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(selectionSetRowId(id))}"]`)?.focus());
+  focusLater(() => document.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(selectionSetRowId(id))}"]`));
 };
 
 // ---- the node --------------------------------------------------------------------------------------------------------------

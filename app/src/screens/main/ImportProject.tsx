@@ -132,6 +132,7 @@ export function projectRemarks(t: Translate, facts: InsertFacts): string[] {
   if (facts.rolledBack > 0) out.push(t("steps.import.project.rolledBack", { count: facts.rolledBack }));
   if (facts.analyses > 0) out.push(t("steps.import.project.analyses", { count: facts.analyses }));
   if (facts.animations > 0) out.push(t("steps.animation.stayBehind", { count: facts.animations }));
+  if (facts.drawings > 0) out.push(t("main.drawingWorkspace.stayBehind", { count: facts.drawings }));
   if (facts.setsLeftOut) out.push(t("steps.import.project.setsLeftOut"));
   return out;
 }

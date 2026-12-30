@@ -68,7 +68,7 @@ const IDLE: AnimationState = { animation: null, end: 0, playing: false, waiting:
 const PROGRESS_STEP = 0.05;
 
 /** The fields of a document a picture is not made of, besides the animations and views themselves, which are read anew each time. */
-const NOT_STAGED: ReadonlySet<string> = new Set(["animations", "views", "nextId", "format"]);
+const NOT_STAGED: ReadonlySet<string> = new Set(["animations", "views", "lamps", "lightGroups", "nextId", "format"]);
 
 function sameStage(a: StageInput, b: StageInput): boolean {
   if (a.frames !== b.frames || a.boxOf !== b.boxOf) return false;

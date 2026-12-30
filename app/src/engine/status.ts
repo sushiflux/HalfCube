@@ -31,6 +31,10 @@ export interface StartupStep {
 export type EngineProblemCode =
   /** The engine could not be started: the program is missing, the process did not spawn, the desktop bridge is missing. */
   | "engine_start_failed"
+  /** Browser demo: the download of the engine stood still. */
+  | "engine_download_stalled"
+  /** Browser demo: the browser did not get done compiling the engine. */
+  | "engine_compile_stalled"
   /** The engine started but refused the handshake (for example a different protocol version). */
   | "engine_refused"
   /** The native engine process ended. */

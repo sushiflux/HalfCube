@@ -31,6 +31,10 @@
       "whatSketch": "durante la risoluzione dello schizzo «{sketch}»",
       "whatSketchUnnamed": "durante la risoluzione dello schizzo"
     },
+    "unreadable": {
+      "headline": "Modello non mostrato: il motore non ha potuto leggere il documento",
+      "text": "Non è stato calcolato, la vista 3D mostra ancora lo stato precedente. Invariato: il tuo documento con tutti i passaggi; non è stato salvato nulla. Rimedio: annulla l'ultima modifica (Ctrl+Z) e segnala l'errore."
+    },
     "tooLarge": {
       "headline": "Modello non mostrato: è troppo grande",
       "answerText": "Il motore ha calcolato il modello, ma l'elenco delle sue facce, spigoli e vertici è troppo grande per la visualizzazione con {actual}; sono consentiti {allowed}. La vista 3D mostra perciò ancora lo stato precedente. Invariato: il tuo documento con tutti i passaggi; non è stato salvato nulla. Rimedio: annulla l'ultima modifica (Ctrl+Z) oppure riduci il numero di facce, ad esempio con meno copie in una matrice o meno corpi.",

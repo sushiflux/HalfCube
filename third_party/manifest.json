@@ -1,5 +1,5 @@
 {
-  "$comment": "Every third-party component that is built into or shipped with the HalfCube engine, with version, SPDX licence expression, source and licence files. engine/scripts/fetch-deps.ps1 and engine/scripts/fetch-deps.sh read the 'fetch' blocks (pinned commit or SHA-256) and download into engine/_deps/. licenseFiles are paths relative to the repository root after fetching. 'shipped' = part of a distributed engine binary. Components with group 'render' belong to the photo renderer (render/), are fetched with fetch-deps.ps1 -Group render into engine/_deps/render/ and are not needed by the engine build.",
+  "$comment": "Every third-party component that is built into or shipped with the HalfCube engine, with version, SPDX licence expression, source and licence files. engine/scripts/fetch-deps.ps1 and engine/scripts/fetch-deps.sh read the 'fetch' blocks (pinned commit or SHA-256) and download into engine/_deps/. licenseFiles are paths relative to the repository root after fetching. 'shipped' = part of a distributed engine binary or of the picture program beside it; a shipped component has 'engine-native' in 'usedIn'. Components with group 'render' belong to the picture program (render/), are fetched with fetch-deps.ps1 -Group render into engine/_deps/render/ and are not needed by the engine build.",
   "formatVersion": 1,
   "components": [
     {
@@ -144,8 +144,8 @@
       "licenseNote": "The folder third_party/atomic of the Cycles sources is under GPL-2.0-or-later and is not used: render/compat/atomic_ops.h takes its place. render/scripts/check-licences.mjs proves that no compiled file read it. src/cmake/dependency_targets.cmake (GPL-2.0-or-later) only steers the build and is no part of the program.",
       "source": "https://github.com/blender/cycles",
       "group": "render",
-      "shipped": false,
-      "usedIn": ["render"],
+      "shipped": true,
+      "usedIn": ["engine-native", "render"],
       "linkage": "Built from source and linked statically into the render program.",
       "licenseFiles": ["engine/_deps/render/cycles/LICENSE", "engine/_deps/render/cycles/src/doc/license/BSD-3-Clause-license.txt", "engine/_deps/render/cycles/src/doc/license/MIT-license.txt", "engine/_deps/render/cycles/src/doc/license/Zlib-license.txt"],
       "fetch": {
@@ -163,13 +163,13 @@
       "license": "Apache-2.0",
       "source": "https://github.com/RenderKit/embree",
       "group": "render",
-      "shipped": false,
-      "usedIn": ["render"],
+      "shipped": true,
+      "usedIn": ["engine-native", "render"],
       "linkage": "Shared library next to the render program (official Windows build).",
+      "licenseNote": "third-party-programs-TBB.txt of the package is about its own tbb12.dll, which is not used: the program ships the one of oneTBB with the texts named there.",
       "licenseFiles": [
         "engine/_deps/render/embree/share/doc/Embree_superbuild/LICENSE.txt",
-        "engine/_deps/render/embree/share/doc/Embree_superbuild/third-party-programs.txt",
-        "engine/_deps/render/embree/share/doc/Embree_superbuild/third-party-programs-TBB.txt"
+        "engine/_deps/render/embree/share/doc/Embree_superbuild/third-party-programs.txt"
       ],
       "fetch": {
         "kind": "archive",
@@ -187,8 +187,8 @@
       "license": "Apache-2.0",
       "source": "https://github.com/RenderKit/oidn",
       "group": "render",
-      "shipped": false,
-      "usedIn": ["render"],
+      "shipped": true,
+      "usedIn": ["engine-native", "render"],
       "linkage": "Shared libraries next to the render program (official Windows build, only the CPU part).",
       "licenseFiles": [
         "engine/_deps/render/oidn/doc/LICENSE.txt",
@@ -211,8 +211,8 @@
       "license": "Apache-2.0",
       "source": "https://github.com/uxlfoundation/oneTBB",
       "group": "render",
-      "shipped": false,
-      "usedIn": ["render"],
+      "shipped": true,
+      "usedIn": ["engine-native", "render"],
       "linkage": "Shared library next to the render program (official Windows build), one copy for Cycles, Embree and Open Image Denoise.",
       "licenseFiles": [
         "engine/_deps/render/onetbb/LICENSE.txt",
@@ -234,8 +234,8 @@
       "license": "Apache-2.0 AND BSD-3-Clause AND BSD-2-Clause AND MIT AND BSL-1.0 AND Zlib",
       "source": "https://github.com/AcademySoftwareFoundation/OpenImageIO",
       "group": "render",
-      "shipped": false,
-      "usedIn": ["render"],
+      "shipped": true,
+      "usedIn": ["engine-native", "render"],
       "linkage": "Built from source and linked statically into the render program.",
       "licenseFiles": ["engine/_deps/render/openimageio/LICENSE.md", "engine/_deps/render/openimageio/THIRD-PARTY.md"],
       "fetch": {
@@ -255,8 +255,8 @@
       "licenseNote": "Contains SampleICC (licence of the International Color Consortium, text in THIRD-PARTY.md) and xxHash (BSD-2-Clause).",
       "source": "https://github.com/AcademySoftwareFoundation/OpenColorIO",
       "group": "render",
-      "shipped": false,
-      "usedIn": ["render"],
+      "shipped": true,
+      "usedIn": ["engine-native", "render"],
       "linkage": "Built from source and linked statically into the render program.",
       "licenseFiles": ["engine/_deps/render/opencolorio/LICENSE", "engine/_deps/render/opencolorio/THIRD-PARTY.md"],
       "fetch": {
@@ -275,8 +275,8 @@
       "license": "BSD-3-Clause",
       "source": "https://github.com/AcademySoftwareFoundation/openexr",
       "group": "render",
-      "shipped": false,
-      "usedIn": ["render"],
+      "shipped": true,
+      "usedIn": ["engine-native", "render"],
       "linkage": "Built from source and linked statically into the render program.",
       "licenseFiles": ["engine/_deps/render/openexr/LICENSE.md"],
       "fetch": {
@@ -295,8 +295,8 @@
       "license": "BSD-3-Clause",
       "source": "https://github.com/AcademySoftwareFoundation/Imath",
       "group": "render",
-      "shipped": false,
-      "usedIn": ["render"],
+      "shipped": true,
+      "usedIn": ["engine-native", "render"],
       "linkage": "Built from source and linked statically into the render program.",
       "licenseFiles": ["engine/_deps/render/imath/LICENSE.md"],
       "fetch": {
@@ -315,8 +315,8 @@
       "license": "MIT",
       "source": "https://github.com/zeux/pugixml",
       "group": "render",
-      "shipped": false,
-      "usedIn": ["render"],
+      "shipped": true,
+      "usedIn": ["engine-native", "render"],
       "linkage": "Built from source and linked statically into the render program.",
       "licenseFiles": ["engine/_deps/render/pugixml/LICENSE.md"],
       "fetch": {
@@ -330,13 +330,13 @@
     },
     {
       "id": "fmt",
-      "name": "{fmt}",
+      "name": "fmt",
       "version": "12.2.1",
       "license": "MIT",
       "source": "https://github.com/fmtlib/fmt",
       "group": "render",
-      "shipped": false,
-      "usedIn": ["render"],
+      "shipped": true,
+      "usedIn": ["engine-native", "render"],
       "linkage": "Header-only, compiled into OpenImageIO.",
       "licenseFiles": ["engine/_deps/render/fmt/LICENSE"],
       "fetch": {
@@ -355,8 +355,8 @@
       "license": "MIT",
       "source": "https://github.com/Tessil/robin-map",
       "group": "render",
-      "shipped": false,
-      "usedIn": ["render"],
+      "shipped": true,
+      "usedIn": ["engine-native", "render"],
       "linkage": "Header-only, compiled into OpenImageIO.",
       "licenseFiles": ["engine/_deps/render/robin-map/LICENSE"],
       "fetch": {
@@ -375,8 +375,8 @@
       "license": "Zlib",
       "source": "https://github.com/madler/zlib",
       "group": "render",
-      "shipped": false,
-      "usedIn": ["render"],
+      "shipped": true,
+      "usedIn": ["engine-native", "render"],
       "linkage": "Built from source and linked statically into the render program.",
       "licenseFiles": ["engine/_deps/render/zlib/LICENSE"],
       "fetch": {
@@ -394,8 +394,8 @@
       "license": "Zlib",
       "source": "https://github.com/zlib-ng/minizip-ng",
       "group": "render",
-      "shipped": false,
-      "usedIn": ["render"],
+      "shipped": true,
+      "usedIn": ["engine-native", "render"],
       "linkage": "Built from source and linked statically into the render program.",
       "licenseFiles": ["engine/_deps/render/minizip-ng/LICENSE"],
       "fetch": {
@@ -413,8 +413,8 @@
       "license": "libpng-2.0",
       "source": "https://github.com/pnggroup/libpng",
       "group": "render",
-      "shipped": false,
-      "usedIn": ["render"],
+      "shipped": true,
+      "usedIn": ["engine-native", "render"],
       "linkage": "Built from source and linked statically into the render program.",
       "licenseFiles": ["engine/_deps/render/libpng/LICENSE"],
       "fetch": {
@@ -432,8 +432,8 @@
       "license": "IJG AND BSD-3-Clause",
       "source": "https://github.com/libjpeg-turbo/libjpeg-turbo",
       "group": "render",
-      "shipped": false,
-      "usedIn": ["render"],
+      "shipped": true,
+      "usedIn": ["engine-native", "render"],
       "linkage": "Built from source and linked statically into the render program.",
       "licenseFiles": ["engine/_deps/render/libjpeg-turbo/LICENSE.md", "engine/_deps/render/libjpeg-turbo/README.ijg"],
       "fetch": {
@@ -471,8 +471,8 @@
       "license": "MIT",
       "source": "https://github.com/ebiggers/libdeflate",
       "group": "render",
-      "shipped": false,
-      "usedIn": ["render"],
+      "shipped": true,
+      "usedIn": ["engine-native", "render"],
       "linkage": "Built from source and linked statically into the render program.",
       "licenseFiles": ["engine/_deps/render/libdeflate/COPYING"],
       "fetch": {
@@ -491,8 +491,8 @@
       "licenseNote": "Offered under BSD-3-Clause or GPL-2.0 at the user's choice; used under BSD-3-Clause.",
       "source": "https://github.com/facebook/zstd",
       "group": "render",
-      "shipped": false,
-      "usedIn": ["render"],
+      "shipped": true,
+      "usedIn": ["engine-native", "render"],
       "linkage": "Built from source and linked statically into the render program.",
       "licenseFiles": ["engine/_deps/render/zstd/LICENSE"],
       "fetch": {
@@ -511,10 +511,10 @@
       "license": "MIT",
       "source": "https://github.com/libexpat/libexpat",
       "group": "render",
-      "shipped": false,
-      "usedIn": ["render"],
+      "shipped": true,
+      "usedIn": ["engine-native", "render"],
       "linkage": "Built from source and linked statically into the render program.",
-      "licenseFiles": ["engine/_deps/render/expat/expat/COPYING"],
+      "licenseFiles": ["engine/_deps/render/expat/COPYING"],
       "fetch": {
         "kind": "git",
         "url": "https://github.com/libexpat/libexpat.git",
@@ -531,8 +531,8 @@
       "license": "MIT",
       "source": "https://github.com/jbeder/yaml-cpp",
       "group": "render",
-      "shipped": false,
-      "usedIn": ["render"],
+      "shipped": true,
+      "usedIn": ["engine-native", "render"],
       "linkage": "Built from source and linked statically into the render program.",
       "licenseFiles": ["engine/_deps/render/yaml-cpp/LICENSE"],
       "fetch": {
@@ -551,8 +551,8 @@
       "license": "BSD-3-Clause",
       "source": "https://github.com/imageworks/pystring",
       "group": "render",
-      "shipped": false,
-      "usedIn": ["render"],
+      "shipped": true,
+      "usedIn": ["engine-native", "render"],
       "linkage": "Built from source and linked statically into the render program.",
       "licenseFiles": ["engine/_deps/render/pystring/LICENSE"],
       "fetch": {

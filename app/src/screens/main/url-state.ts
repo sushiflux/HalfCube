@@ -1,5 +1,5 @@
 // What the URL remembers, so a reload (F5) keeps the user exactly where they were: past the welcome screen (`screen=main`),
-// the workspace (`workspace=animation|render`), the open sketch (`sketch=f1`), the open settings dialog with its tab (`settings=display|lines|view|graphics|navigation|sketch|keys|updates`, `lines` being the
+// the workspace (`workspace=animation|render|drawing`, the open drawing `drawing=z12` with its shown sheet `sheet=z13`) and in the render workspace the tab beside the model (`beside=surfaces|film`; absent: the light), what its button makes (`make=turntable|animation`; absent: a picture), where surfaces are looked for (`surfaces=net`; absent: on this computer; never what was searched for), the open sketch (`sketch=f1`), the open settings dialog with its tab (`settings=display|lines|view|graphics|navigation|sketch|keys|updates`, `lines` being the
 // page "Darstellung → Linien", with the chosen line type `line=bodyEdge`) and the open "About
 // HalfCube" view with its tab and chosen component (`about=info|licenses`, `item=occt`), the update views (`update=window|restart|error`)
 // the parameter dialog (`parameters=1`), the manual panel beside the view with its section (`help=s-4-6`), "Was ist neu" (`news=1`), "Alle Änderungen" (`changes=app|update`), the feature overview "Was kann HalfCube?" with its chosen area (`features=sketch|body|view|ui|install|general`), and the open edit of a saved view in the tree
@@ -9,7 +9,7 @@
 // touches the address bar, with replaceState, so the back button does not collect a step for every click.
 
 /** The pages of the settings dialog. "display" and "lines" are the two sub-tabs "Farbthema" and "Linien" of the tab "Darstellung". */
-export const settingsTabs = ["display", "lines", "view", "graphics", "navigation", "sketch", "keys", "print", "help", "updates"] as const;
+export const settingsTabs = ["display", "lines", "view", "graphics", "navigation", "sketch", "drawings", "keys", "print", "help", "updates"] as const;
 export type SettingsTab = (typeof settingsTabs)[number];
 
 export const aboutTabs = ["info", "licenses"] as const;
@@ -45,8 +45,18 @@ export function isViewOp(value: unknown): value is ViewOp {
 export interface UrlState {
   /** Set once the welcome screen was dealt with (any way); the main window is then shown at once. */
   screen?: "main";
-  /** The window is in the animation or the render workspace (absent: the design workspace). */
-  workspace?: "animation" | "render";
+  /** The window is in the animation, the render or the drawing workspace (absent: the design workspace). */
+  workspace?: "animation" | "render" | "drawing";
+  /** The drawing shown in the drawing workspace. */
+  drawing?: string;
+  /** The sheet of that drawing that is shown. */
+  sheet?: string;
+  /** The tab "Erscheinungsbild" or the tab of the film is open beside the model of the render workspace (absent: the light). */
+  beside?: "surfaces" | "film";
+  /** The button of the render workspace makes a film (absent: a picture). */
+  make?: "turntable" | "animation";
+  /** The list of surfaces shows those from the net (absent: those on this computer). Nothing is searched for by itself. */
+  surfaces?: "net";
   /** Id of the sketch step being edited. */
   sketch?: string;
   settings?: SettingsTab;
@@ -79,6 +89,7 @@ export interface UrlState {
 export type UrlPatch = { [K in keyof UrlState]?: UrlState[K] | null };
 
 const sketchIdPattern = /^f(?:[a-y]+z)*[1-9]\d*$/;
+const drawingIdPattern = /^z(?:[a-y]+z)*[1-9]\d*$/;
 const itemIdPattern = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const viewIdPattern = /^v[1-9]\d*$/;
 const viewsPattern = /^[a-zA-Z]{2,8}\.[a-z-]{3,64}\.k[01]$/;
@@ -99,7 +110,16 @@ export function parseUrlState(search: string): UrlState {
   const out: UrlState = {};
   if (q.get("screen") === "main") out.screen = "main";
   const workspace = q.get("workspace");
-  if (workspace === "animation" || workspace === "render") out.workspace = workspace;
+  if (workspace === "animation" || workspace === "render" || workspace === "drawing") out.workspace = workspace;
+  const drawing = q.get("drawing");
+  if (drawing !== null && drawingIdPattern.test(drawing)) out.drawing = drawing;
+  const sheet = q.get("sheet");
+  if (sheet !== null && drawingIdPattern.test(sheet)) out.sheet = sheet;
+  const beside = q.get("beside");
+  if (beside === "surfaces" || beside === "film") out.beside = beside;
+  const make = q.get("make");
+  if (make === "turntable" || make === "animation") out.make = make;
+  if (q.get("surfaces") === "net") out.surfaces = "net";
   const sketch = q.get("sketch");
   if (sketch !== null && sketchIdPattern.test(sketch)) out.sketch = sketch;
   const settings = q.get("settings");
@@ -138,7 +158,7 @@ export function parseUrlState(search: string): UrlState {
 /** The query string after applying the patch: null removes a key, undefined leaves it, everything else is kept. */
 export function applyUrlPatch(search: string, patch: UrlPatch): string {
   const q = new URLSearchParams(search);
-  for (const key of ["screen", "sketch", "settings", "line", "about", "item", "update", "news", "changes", "features", "view", "viewop", "views", "parameters", "help", "workspace"] as const) {
+  for (const key of ["screen", "sketch", "settings", "line", "about", "item", "update", "news", "changes", "features", "view", "viewop", "views", "parameters", "help", "workspace", "drawing", "sheet", "beside", "make", "surfaces"] as const) {
     const value = patch[key];
     if (value === undefined) continue;
     if (value === null) q.delete(key);

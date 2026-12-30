@@ -1,5 +1,7 @@
 #include "cache/exact_shapes.hpp"
 
+#include "exchange/shape_bytes.hpp"
+
 #include <BRep_CurveRepresentation.hxx>
 #include <BRep_GCurve.hxx>
 #include <BRep_TEdge.hxx>
@@ -296,10 +298,14 @@ std::vector<TopLoc_Location> readPlaces(Reader& in) {
             places.emplace_back(readPlace(in));
         } else if (kind == 2) {
             TopLoc_Location place;
+            int parts = 0;
             for (auto index = in.number<std::int32_t>(); index != 0; index = in.number<std::int32_t>()) {
                 const auto power = in.number<std::int32_t>();
                 if (index < 1 || static_cast<std::size_t>(index) > places.size() || std::abs(power) > 64) throw Damaged("a place is made of unknown ones");
-                place = places[static_cast<std::size_t>(index) - 1].Powered(power) * place;
+                // Only of simple ones, as they are written: one that is made of others would grow with every power.
+                const TopLoc_Location& simple = places[static_cast<std::size_t>(index) - 1];
+                if (++parts > exchange::kMostInPlace || (!simple.IsIdentity() && !simple.NextLocation().IsIdentity())) throw Damaged("a place is made of too many");
+                place = simple.Powered(power) * place;
             }
             places.push_back(place);
         } else {
@@ -398,14 +404,17 @@ void writeShapes(const std::vector<TopoDS_Shape>& shapes, Writer& out) {
 }
 
 std::vector<TopoDS_Shape> readShapes(Reader& in) {
-    const std::size_t count = in.count();
+    // Each takes nine bytes behind the kernel's block: how it is turned, which one it is and where.
+    const std::size_t count = in.count(9);
     ShapeSet set;
     set.places = readPlaces(in);
     const auto numbers = in.number<std::uint64_t>();
     if (numbers > in.left() / sizeof(double)) throw Damaged("there are fewer numbers than it says");
     Reader kept(in.take(static_cast<std::size_t>(numbers) * sizeof(double)));
 
-    InBuffer buffer(in.sized());
+    const std::span<const std::uint8_t> block = in.sized();
+    if (!exchange::shapeListsFit(block)) throw Damaged("a list of the shapes is longer than what is left");
+    InBuffer buffer(block);
     std::istream stream(&buffer);
     // The kernel's reader believes every count and goes on after the end of the bytes; this ends it there.
     stream.exceptions(std::ios_base::failbit | std::ios_base::badbit);

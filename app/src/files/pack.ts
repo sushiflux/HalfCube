@@ -5,23 +5,35 @@ import type { EngineClient } from "../engine/client.ts";
 import { MAX_HISTORY_BYTES, MAX_THUMBNAIL_BYTES, PAYLOAD_ALIGNMENT, type LimitDetail } from "../engine/generated/protocol.ts";
 import type { HalfCubeDocument } from "../document/types.ts";
 import type { ProjectPicture } from "../render/pictures.ts";
-import { keepsFile, meshesNamedBy } from "../model/meshes.ts";
+import { meshesNamedBy, namersOf } from "../model/meshes.ts";
 import { withCurrentFormat } from "../document/create.ts";
 import { serializeDocument } from "../document/validate.ts";
 
 const alignUp = (n: number): number => Math.ceil(n / PAYLOAD_ALIGNMENT) * PAYLOAD_ALIGNMENT;
 
-/** Where the mesh files of a document are (model/meshes.ts), by their checksum. */
+/** Where the files a document names are (model/meshes.ts), by their checksum. */
 export type MeshFileSource = (checksum: string) => Uint8Array | undefined;
 
-/** The document names mesh files that are not there: packed without them it would lose them for good, so it is not packed. */
+/** The document names files that are not there: packed without them it would lose them for good, so it is not packed. */
 export class MeshFileMissing extends Error {
   /** The names of the steps whose file is missing. */
   readonly steps: readonly string[];
-  constructor(steps: readonly string[]) {
-    super(`The mesh files of these steps are not available: ${steps.join(", ")}.`);
+  /** The names of the appearances of which a picture is missing. */
+  readonly appearances: readonly string[];
+  /** The name of the picture of the surroundings when it is missing. */
+  readonly surroundings: string | null;
+  constructor(steps: readonly string[], appearances: readonly string[] = [], surroundings: string | null = null) {
+    super(`The files of these steps, appearances or surroundings are not available: ${[...steps, ...appearances, ...(surroundings === null ? [] : [surroundings])].join(", ")}.`);
     this.name = "MeshFileMissing";
     this.steps = steps;
+    this.appearances = appearances;
+    this.surroundings = surroundings;
+  }
+
+  /** For the files of a document that are missing. */
+  static of(doc: HalfCubeDocument, missing: ReadonlySet<string>): MeshFileMissing {
+    const { steps, appearances, surroundings } = namersOf(doc, missing);
+    return new MeshFileMissing(steps, appearances, surroundings);
   }
 }
 
@@ -64,7 +76,7 @@ export async function packDocument(client: Pick<EngineClient, "request">, doc: H
   const thumbnailRef = thumbnail ? place(thumbnail) : undefined;
   const checksums = [...new Set(meshesNamedBy(doc).map((m) => m.checksum))];
   const missing = checksums.filter((c) => meshFile(c) === undefined);
-  if (missing.length > 0) throw new MeshFileMissing(doc.timeline.flatMap((f) => (keepsFile(f) && missing.includes(f.checksum) ? [f.name] : [])));
+  if (missing.length > 0) throw MeshFileMissing.of(doc, new Set(missing));
   const meshes = checksums.map((checksum) => ({ checksum, data: place(meshFile(checksum)!) }));
   const pictureRefs = pictures.map(({ bytes, ...facts }) => ({ ...facts, data: place(bytes) }));
   const payload = new Uint8Array(length);

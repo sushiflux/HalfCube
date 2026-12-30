@@ -1,0 +1,351 @@
+{
+  "$same": [
+    "main.drawingWorkspace.groupList",
+    "main.drawingWorkspace.paper.label",
+    "main.drawingWorkspace.paper.portrait",
+    "main.drawingWorkspace.paper.upright"
+  ],
+  "main": {
+    "drawingWorkspace": {
+      "tab": "Feuille",
+      "groupSheet": "Feuille",
+      "groupMeasures": "Cotes",
+      "groupList": "Liste",
+      "noSheet": "Pas encore de feuille",
+      "button": {
+        "label": "Plan",
+        "open": "Ouvrir le plan de cette pièce",
+        "make": "Fait de la pièce une feuille cotée"
+      },
+      "paper": {
+        "label": "Papier",
+        "tip": "Format de papier de la feuille",
+        "landscape": "{paper} paysage",
+        "portrait": "{paper} portrait",
+        "across": "Paysage",
+        "upright": "Portrait",
+        "size": "{width} × {height} mm"
+      },
+      "scale": {
+        "label": "Échelle",
+        "tip": "Échelle de toutes les vues",
+        "largest": "La plus grande qui tient",
+        "noFit": "Ne tient pas sur {paper}"
+      },
+      "auto": {
+        "label": "Automatique",
+        "tip": "Disposition des cotes automatiques",
+        "heading": "Disposition",
+        "base": "Depuis une arête",
+        "baseNote": "Positions toujours depuis la gauche et l’avant",
+        "chain": "En chaîne",
+        "chainNote": "Chaque cote suit la précédente",
+        "table": "Avec tableau",
+        "tableNote": "Découpes numérotées",
+        "renew": "Recréer les cotes automatiques",
+        "renewNote": "Vos propres cotes restent",
+        "back": "Les cotes automatiques supprimées reviennent avec « recréer » ou une autre disposition.",
+        "renewed": "Cotes automatiques recréées.",
+        "same": "Les cotes automatiques sont déjà à jour.",
+        "kept": "Les cotes restent telles quelles : le modèle n’est pas calculé pour le moment. « Recréer les cotes automatiques » le fera ensuite."
+      },
+      "sheet": {
+        "status": "Feuille : {format}, {scale}",
+        "reserve": "Feuille : A4 paysage, 1000:1000",
+        "label": "Feuille {format}, échelle {scale}. Déplacez avec les flèches, zoomez avec plus et moins, affichez toute la feuille avec 0.",
+        "table": "Table à dessin"
+      },
+      "badge": {
+        "changed": "La pièce a changé",
+        "newOne": "1 cote modifiée",
+        "newMany": {
+          "$plural": "count",
+          "one": "{count} cote modifiée",
+          "many": "{count} de cotes modifiées",
+          "other": "{count} cotes modifiées"
+        },
+        "lost": {
+          "$plural": "count",
+          "one": "{count} perdue",
+          "many": "{count} de perdues",
+          "other": "{count} perdues"
+        },
+        "hiddenOne": "1 cote pointe vers un endroit qui n’est pas visible ici",
+        "hiddenMany": {
+          "$plural": "count",
+          "one": "{count} cote pointe vers un endroit qui n’est pas visible ici",
+          "many": "{count} de cotes pointent vers des endroits qui ne sont pas visibles ici",
+          "other": "{count} cotes pointent vers des endroits qui ne sont pas visibles ici"
+        },
+        "confirm": "Les nouvelles cotes conviennent",
+        "noticeOne": "1 remarque",
+        "noticeMany": {
+          "$plural": "count",
+          "one": "{count} remarque",
+          "many": "{count} de remarques",
+          "other": "{count} remarques"
+        },
+        "noticesTitle": "Remarques sur la feuille"
+      },
+      "note": {
+        "changed": "Cote {value}, modifiée, avant {was}",
+        "lost": "Cote {value}, arête perdue"
+      },
+      "progress": {
+        "waiting": "Calcul du modèle …",
+        "calculating": "Calcul de la feuille …",
+        "creating": "Création de la feuille …",
+        "label": "Avancement du calcul",
+        "part": "{done} sur {total}",
+        "cancel": "Annuler"
+      },
+      "empty": {
+        "noneTitle": "Pas encore de feuille",
+        "noneText": "Un clic fait de la pièce une feuille avec vues et cotes.",
+        "goneTitle": "Ce plan n’existe plus",
+        "goneText": "Annuler ou rétablir le fait revenir. Ou créez une nouvelle feuille.",
+        "make": "Créer la feuille",
+        "noBodiesTitle": "Rien à dessiner pour le moment",
+        "noBodiesText": "Construisez d’abord un corps dans Conception.",
+        "partTitle": "La pièce de ce plan n’est plus là",
+        "partText": "Le plan est conservé. Annuler ramène la pièce, ou supprimez le plan dans le navigateur.",
+        "failedTitle": "La feuille n’a pas été créée"
+      },
+      "problem": {
+        "retry": "Réessayer",
+        "model": {
+          "headline": "Un corps n’a pas pu être calculé",
+          "text": "Corrigez d’abord l’erreur du modèle, dans la chronologie de Conception."
+        },
+        "modelCancelled": {
+          "headline": "Le calcul du modèle a été annulé",
+          "text": "Une fois le modèle calculé, la feuille continue."
+        },
+        "modelBusy": {
+          "headline": "Le modèle n’est pas calculé pour le moment",
+          "text": "Réessayez dans un instant."
+        },
+        "engineDown": {
+          "headline": "Le moteur de calcul ne fonctionne pas",
+          "text": "Réessayez. Si cela ne suffit pas, redémarrez le programme."
+        },
+        "engineCrashed": {
+          "headline": "Le moteur de calcul a planté",
+          "text": "Une pièce très grande ou tortueuse peut en être la cause. Dessinez un seul composant, ou masquez des corps et créez un nouveau plan."
+        },
+        "engineRefused": {
+          "headline": "Le moteur de calcul n’a pas accepté le plan",
+          "text": "Redémarrez le programme et réessayez."
+        },
+        "cancelled": {
+          "headline": "Calcul annulé",
+          "text": "La feuille montre l’état précédent. « Réessayer » reprend le calcul."
+        },
+        "tooLarge": {
+          "headline": "La pièce est trop grande pour un plan",
+          "text": "Dessinez un seul composant, ou masquez des corps et créez un nouveau plan."
+        },
+        "unsupported": {
+          "headline": "Le moteur de calcul ne sait pas encore calculer les vues",
+          "text": "Le moteur est plus ancien que le programme. Installez la dernière version."
+        },
+        "brokenAnswer": {
+          "headline": "Le moteur de calcul a envoyé une réponse illisible",
+          "text": "Réessayez. Si cela persiste, signalez l’erreur."
+        },
+        "engineError": {
+          "headline": "La feuille n’a pas pu être calculée",
+          "text": "Réessayez. Si cela persiste, signalez l’erreur."
+        },
+        "font": {
+          "headline": "La police de la feuille n’a pas pu être chargée",
+          "text": "Réessayez."
+        },
+        "internal": {
+          "headline": "La feuille n’a pas pu être construite",
+          "text": "C’est un défaut du programme. Merci de le signaler."
+        }
+      },
+      "notices": {
+        "viewEmpty": "{views} non calculé. {reason}",
+        "viewDoubtful": "{views} : {reason}",
+        "timeLimit": "Le calcul a été trop long. Dessinez un seul composant, ou masquez les corps aux nombreuses faces courbes et créez un nouveau plan.",
+        "faceLimit": "Trop de faces pour une vue. Dessinez un seul composant, ou masquez des corps et créez un nouveau plan.",
+        "curveLimit": "Trop de lignes pour une vue. Dessinez un seul composant, ou masquez des corps et créez un nouveau plan.",
+        "failed": "Les formes n’ont pas pu être entièrement calculées. Vérifiez sur la pièce.",
+        "freeformOutline": "Sur les faces de forme libre, de courts segments peuvent être faux ou manquer.",
+        "lineLost": "Il manque quelques segments d’arêtes.",
+        "leftOutMesh": "« {name} » manque sur la feuille : les maillages STL ou 3MF n’ont pas d’arêtes exactes.",
+        "leftOutNotBuilt": "« {name} » manque sur la feuille : le corps n’a pas pu être calculé.",
+        "leftOutFailed": "« {name} » manque sur la feuille : sa forme n’a pas pu être lue.",
+        "leftOutCut": "« {name} » manque dans la coupe : sa forme n’a pas pu être coupée à cette ligne.",
+        "unknownOne": "1 cote ne peut pas être calculée pour le moment.",
+        "unknownMany": {
+          "$plural": "count",
+          "one": "{count} cote ne peut pas être calculée pour le moment.",
+          "many": "{count} de cotes ne peuvent pas être calculées pour le moment.",
+          "other": "{count} cotes ne peuvent pas être calculées pour le moment."
+        },
+        "openingOne": "1 découpe n’a pas encore de cote. « Recréer les cotes automatiques » l’ajoute.",
+        "openingMany": {
+          "$plural": "count",
+          "one": "{count} découpe n’a pas encore de cote. « Recréer les cotes automatiques » l’ajoute.",
+          "many": "{count} de découpes n’ont pas encore de cote. « Recréer les cotes automatiques » les ajoute.",
+          "other": "{count} découpes n’ont pas encore de cote. « Recréer les cotes automatiques » les ajoute."
+        },
+        "openingDepthOne": "1 découpe n’indique pas sa profondeur. Écrivez-la en note sur la feuille.",
+        "openingDepthMany": "{count} découpes n’indiquent pas leur profondeur. Écrivez-les en note sur la feuille.",
+        "overlap": "Des cotes se superposent. Un papier plus grand ou une échelle plus petite aide.",
+        "doesNotFit": "Tout ne tient pas sur la feuille. Choisissez un papier plus grand ou une échelle plus petite.",
+        "letterCrowded": "Il n’y a pas de place libre pour la lettre {letter}.",
+        "holdLost": "{letter} : l’endroit où la ligne ou le cercle était attaché n’existe plus. L’élément reste à sa dernière place. Vérifiez.",
+        "holdUnknown": "{letter} : l’endroit où la ligne ou le cercle est attaché n’a pas pu être calculé. L’élément reste à sa dernière place.",
+        "motherOffSection": "Coupe {letter}–{letter} : la vue dont elle vient n’est pas sur la feuille, il manque donc la ligne de coupe.",
+        "motherOffDetail": "Détail {letter} : la vue dont il vient n’est pas sur la feuille, il manque donc le cercle.",
+        "notHatched": "Une surface coupée n’a pas pu être hachurée : {names}.",
+        "breakHides": "{views} : la partie supprimée contient quelque chose qui n’est pas montré maintenant. Vérifiez.",
+        "partLostOne": "{name} n’existe plus.",
+        "partLostMany": "{count} pièces de la liste n’existent plus.",
+        "partChangedOne": "{name} a changé.",
+        "partChangedMany": "{count} pièces de la liste ont changé.",
+        "partNewOne": "{name} est nouvelle.",
+        "partNewMany": "{count} pièces sont nouvelles.",
+        "partUnknownOne": "{name} n’a pas pu être vérifiée.",
+        "partUnknownMany": "{count} pièces n’ont pas pu être vérifiées.",
+        "nameCutOne": "Le nom de {name} est raccourci.",
+        "nameCutMany": "{count} noms de la liste sont raccourcis.",
+        "partsUnread": "Absents de la liste car non calculés : {names}.",
+        "partsWithoutSheetOne": "La pièce {number} n’a pas sa propre feuille.",
+        "partsWithoutSheetMany": "Les pièces {numbers} n’ont pas leur propre feuille.",
+        "balloonHidden": "Visible dans aucune vue : pièce {numbers}.",
+        "balloonNoRoom": "Pas de place pour le numéro {numbers}.",
+        "balloonLost": "L’endroit a disparu pour le numéro {numbers}.",
+        "balloonUnbuilt": "Non calculé : pièce {numbers}.",
+        "balloonNone": "Pas encore de numéro sur la feuille : pièce {numbers}.",
+        "balloonsCrowded": "Des numéros se chevauchent ou sortent de la feuille.",
+        "calloutLostOne": "La ligne que désigne 1 note n’existe plus.",
+        "calloutLostMany": "Les lignes que désignent {count} notes n’existent plus.",
+        "motherOffAuxiliary": "Vue auxiliaire {letter} : sa vue d’origine n’est pas sur la feuille. La flèche manque donc.",
+        "toleranceUnknown": "Ajustement inconnu, les écarts manquent donc : {names}.",
+        "toleranceTooLarge": "Pas d’écarts pour d’aussi grandes dimensions : {names}.",
+        "toleranceNotForSize": "Cet ajustement n’existe pas pour cette taille : {names}.",
+        "toleranceRounded": "Arrondie, la pièce sort de la tolérance : {names}. Affichez plus de décimales.",
+        "holeChanged": "Le trou ne correspond plus à son étape. Vérifiez l’indication : {names}.",
+        "holeUnchecked": "Cette indication de trou n’a pas pu être vérifiée sur la pièce : {names}.",
+        "holeUnclear": "Le trou visé n’est pas certain. Seul le diamètre est indiqué : {names}.",
+        "holeDiffer": "Ces trous ne sont pas tous identiques. Seul le diamètre est indiqué : {names}.",
+        "threadChanged": "Filetage sans traits car le trou a changé : {names}.",
+        "threadUnplaced": "Filetage sans traits car le début et la fin ne sont pas certains : {names}.",
+        "threadNoRoom": "Filetage sans traits car il ne convient pas au diamètre : {names}.",
+        "threadSlanted": "Vu de biais, sans traits de filetage : {names}.",
+        "massWithoutMaterial": "Pas de masse dans le cartouche, matériau manquant : {names}.",
+        "massWithoutVolume": "Pas de masse dans le cartouche, volume inconnu : {names}.",
+        "halfUneven": "Coupe {letter}–{letter} : la pièce n’est pas symétrique ici, une demi-coupe peut tromper.",
+        "halfNothing": "Coupe {letter}–{letter} : l’axe est à côté de la pièce, rien n’est donc coupé.",
+        "halfEverything": "Coupe {letter}–{letter} : l’axe est à côté de la pièce, tout est donc coupé.",
+        "brokenOutOverlap": "{view} : une coupe locale en touche une autre et manque donc.",
+        "brokenOutNoDepth": "{view} : une coupe locale manque, rien à sa profondeur.",
+        "brokenOutEmpty": "{view} : la coupe locale ne touche aucune pièce.",
+        "brokenOutLost": "{view} : l’endroit auquel tenait une coupe locale n’existe plus. Elle reste où elle était. Vérifiez.",
+        "brokenOutUnknown": "{view} : l’endroit auquel tient une coupe locale n’a pas pu être calculé. Elle reste où elle était.",
+        "breakOverlap": "{view} : les morceaux conservés se chevauchent. La vue est donc montrée entière.",
+        "breakNothing": "{view} : à cette échelle, le raccourcissement ne supprime rien. La vue est donc montrée en entier.",
+        "facingLost": "Vue auxiliaire {letter} : sa face n’existe plus ou n’est plus plane. Elle garde la dernière direction. Supprimez-la et recréez-la.",
+        "facingUnknown": "Vue auxiliaire {letter} : sa face n’a pas pu être calculée. Elle garde la dernière direction.",
+        "notExploded": "{view} : rien à écarter ici.",
+        "centreLostOne": "Ce à quoi tenait 1 ligne d’axe n’existe plus.",
+        "centreLostMany": "Ce à quoi tenaient {count} lignes d’axe n’existe plus.",
+        "centreUnknownOne": "1 ligne d’axe ne peut pas être calculée pour l’instant.",
+        "centreUnknownMany": "{count} lignes d’axe ne peuvent pas être calculées pour l’instant.",
+        "holeRowChanged": "Tableau de perçage : le trou {numbers} a changé.",
+        "holeRowLost": "Tableau de perçage : le trou {numbers} n’existe plus. Il manque sur le papier.",
+        "holeRowUnknown": "Tableau de perçage : le trou {numbers} ne peut pas être calculé pour l’instant. Il manque sur le papier.",
+        "holeOriginLost": "Tableau de perçage : le point d’où l’on mesure n’existe plus, les trous manquent donc sur le papier. Supprimez le tableau et recréez-le.",
+        "holeOriginUnknown": "Tableau de perçage : le point d’où l’on mesure ne peut pas être calculé pour l’instant, les trous manquent donc sur le papier.",
+        "notShadedTooMany": "{views} : trop grand pour l’ombrage, il n’y a donc que les traits.",
+        "notShadedTooLong": "{views} : l’ombrage a pris trop de temps, il n’y a donc que les traits.",
+        "notShadedFailed": "{views} : l’ombrage a échoué, il n’y a donc que les traits.",
+        "bendFlat": "Coupe {letter}–{letter} : la ligne ne change plus de direction car la pièce a changé, la coupe manque donc. Retracez la ligne de coupe."
+      },
+      "tree": {
+        "node": "Plans",
+        "nodeLabel": "Plans ({count})",
+        "add": "Nouveau plan de cette pièce",
+        "rowTip": "{name} · Cliquer pour ouvrir",
+        "menu": "Plan",
+        "open": "Ouvrir",
+        "rename": "Renommer",
+        "renameAction": "Renommer {name}",
+        "renameLabel": "Nouveau nom pour {name}",
+        "delete": "Supprimer",
+        "deleteAction": "Supprimer {name}",
+        "deleteTitle": "Supprimer « {name} » ?",
+        "deleteText": "La feuille et ses cotes sont supprimées. La pièce reste, et Annuler vous rend la feuille.",
+        "deleteConfirm": "Supprimer",
+        "deleted": "« {name} » supprimé.",
+        "failed": "Cela n’a pas fonctionné."
+      },
+      "sheets": {
+        "label": "Feuilles",
+        "add": "Ajouter une autre feuille",
+        "list": "Liste de débit",
+        "page": "Feuille {number}",
+        "blank": "Feuille vide",
+        "blankNote": "Vous y placez les vues",
+        "forPart": "Feuille pour une pièce",
+        "pieces": "{count} pcs",
+        "menu": "Feuille « {name} »",
+        "rename": "Renommer",
+        "renameLabel": "Nom de la feuille {number}",
+        "left": "Vers la gauche",
+        "right": "Vers la droite",
+        "delete": "Supprimer",
+        "deleteTitle": "Supprimer la feuille « {name} » ?",
+        "deleteText": "La feuille et ses cotes sont supprimées. Annuler la fait revenir.",
+        "deleted": "Feuille « {name} » supprimée.",
+        "lastSheet": "La dernière feuille reste. Supprimez tout le plan dans le navigateur, à gauche.",
+        "earlier": "Feuilles précédentes",
+        "later": "Feuilles suivantes"
+      },
+      "parts": {
+        "making": "Création des feuilles …",
+        "tooMany": "Il y a trop de pièces différentes pour des feuilles séparées. Il y a la première feuille et la liste de débit ; ajoutez des feuilles de pièces avec le plus.",
+        "noNumbers": "Les numéros n’ont pas pu être placés sur l’image.",
+        "addNumbers": "Placer les numéros manquants",
+        "addSheet": "Créer une feuille",
+        "addSheetFor": "Créer une feuille pour la pièce {number}",
+        "sheetMade": "Feuille « {name} » créée.",
+        "number": "Numéro {number}",
+        "numberInfo": "{name}, {count} pcs",
+        "numberLabel": "Numéro {number}, {name}. Déplacez avec les flèches.",
+        "row": "Ligne {number} : {name}",
+        "rowNew": "Nouvelle pièce : {name}",
+        "rename": "Renommer",
+        "renameLabel": "Nom de la pièce",
+        "leaveOut": "Omettre",
+        "leftOut": "Pas dans la liste :",
+        "takeBack": "Réintégrer",
+        "accept": "C’est bon",
+        "was": "avant {was}",
+        "gone": "n’existe plus",
+        "isNew": "nouveau",
+        "changedOne": "1 ligne modifiée",
+        "changedMany": "{count} lignes modifiées",
+        "newOne": "1 nouvelle pièce",
+        "newMany": "{count} nouvelles pièces",
+        "lost": "Disparues : {count}"
+      },
+      "small": {
+        "dimHint": "Cliquez sur une arête. Un clic sur une face indique son épaisseur.",
+        "face": "Face {number}, {view} : épaisseur",
+        "callout": "Attacher à une ligne",
+        "calloutHint": "Cliquez sur la ligne que la note doit désigner",
+        "calloutName": "Note avec trait",
+        "calloutLabel": "Note « {text} » avec trait",
+        "calloutEnd": "Extrémité du trait de la note. Déplacez-la le long de la ligne avec les flèches.",
+        "calloutEdit": "Modifier le texte"
+      },
+      "stayBehind": "Les plans restent avec leur document et ne sont pas repris : {count}."
+    }
+  }
+}

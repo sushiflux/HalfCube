@@ -85,10 +85,17 @@ const texts: MainTexts<"liveHelper"> = {
       },
       render: {
         renderCamera: { title: "What gets into the picture", text: "Turn the model until you like it. What is inside the frame gets into the picture. Here you choose its shape and the angle of view." },
-        renderLight: { title: "The light", text: "Four moods to click. Under “Fine-tune” you turn the light and make it brighter, softer or warmer." },
-        renderStart: { title: "Render picture", text: "Starts right away. Next to it you choose quality and size. You can go on building while the picture is being made." },
-        renderStrip: { title: "Your pictures", text: "The model and all pictures are here. A click switches between them. You save or copy a finished picture below the large one." },
+        renderLight: { title: "The light", text: "Four moods to click, or take your own 360° picture as light. Under “Fine-tune” you turn the light and make it brighter, softer or warmer." },
+        renderLamps: { title: "Lights", text: "Put spotlights, bulbs, light panels or LED strips on your model. You see their shadows only in the finished picture." },
+        renderStart: { title: "Render", text: "Starts right away: a picture, a turntable or a video. Next to it you choose what is made, its quality and size. You can go on building meanwhile." },
+        renderStrip: { title: "Your pictures and films", text: "The model and all pictures and films are here. A click switches between them. You save one below the large view." },
         help: { title: "Help", text: "The book opens the manual at the place you are at. The question mark shows these hints again." },
+      },
+      drawing: {
+        drawingSheet: { title: "Your sheet", text: "The finished sheet with views and dimensions. Zoom with the mouse wheel; the button that moves the view moves the sheet too." },
+        tools: { title: "Paper and dimensions", text: "Here you choose the paper size, the scale and the layout of the automatic dimensions." },
+        browser: { title: "Your drawings", text: "All sheets are listed under “Drawings”. A click opens one, F2 renames it." },
+        help: { title: "Help", text: "The book opens the manual at the place you are. The question mark shows these hints again." },
       },
     },
     settings: {

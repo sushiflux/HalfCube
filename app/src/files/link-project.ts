@@ -32,7 +32,7 @@ const MAX_NAMES = 100;
 export const counted = (names: readonly string[]): Counted => ({ count: names.length, names: names.slice(0, MAX_NAMES) });
 
 /** The lists of a document whose entries can belong to a part; the links tell theirs by the component. */
-const LISTS = ["timeline", "components", "occurrences", "joints", "stepGroups", "parameters", "materials", "appearances", "selectionSets"] as const;
+const LISTS = ["timeline", "components", "occurrences", "joints", "stepGroups", "parameters", "materials", "appearances", "selectionSets", "lamps", "lightGroups"] as const;
 type ListKey = (typeof LISTS)[number];
 type Entry = { id: string };
 

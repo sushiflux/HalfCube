@@ -38,7 +38,7 @@ export const ICONS = {
     "Punkt entlang Pfad": "fnPointPath", Koordinatensystem: "fnCoordSystem", "3D-Kurve": "fnCurve3d",
     Komponenten: "component", "Neue Komponente": "newComponent", "Farbe der Komponente": "fnComponentColors", Zeitleiste: "history",
     "Zeitleiste abspielen": "playerPlay", "Schritte gruppieren": "stepGroup", "Durchsichtigkeit von Körpern": "dropletHalf", "Physisches Material": "fnMaterial",
-    Darstellung: "fnAppearance", "Materialien verwalten": "fnMaterials", Stückliste: "fnBom", Messen: "fnMeasure", "Netzkörper aus STL und OBJ": "fnInsertMesh" },
+    Erscheinungsbild: "fnAppearance", "Materialien verwalten": "fnMaterials", Stückliste: "fnBom", Messen: "fnMeasure", "Netzkörper aus STL und OBJ": "fnInsertMesh" },
   view: { "Die Ansicht bewegen": "orbit", Isolieren: "isolate", Auswahlsätze: "selectionSet", "Achsen-Navigator": "axis", Befehlssuche: "search",
     "Startansicht (Home)": "home", Gegenseite: "flipSide", Darstellung: "shadedEdges", Raster: "grid", "Benannte Ansichten": "camera",
     "Auswählen in der Ansicht": "selWindow", Auswahlfilter: "selFilter", "Durch auswählen": "selThrough", "Ursprung ein- und ausblenden": "origin",

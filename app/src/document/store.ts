@@ -21,13 +21,17 @@
 // no undo step, a file does not hold it, and a document just loaded starts with root. A component that is gone (an undo of its creation, a delete) is not
 // active any more; root is, until it comes back. Changes are announced through subscribeActive. Works with React's useSyncExternalStore: getSnapshot returns the same object until the next change.
 import { hasComponent, ROOT_COMPONENT, settleBodyPlaces } from "./components.ts";
+import { settleDrawingPlaces } from "./drawing-places.ts";
 import { refusalMessage, settleExpressions } from "./expression-bindings.ts";
 import { activePlaceOf } from "./active-place.ts";
 import { settleJoints } from "./joints.ts";
+import { bodyOrigin } from "./kinds/reconcile.ts";
+import { settleLights } from "./lights.ts";
 import { linkedChange, lockedPart, type LinkPermit } from "./link-lock.ts";
 import { settleLinks, withLinkFolders } from "./links.ts";
 import { nextParameterOf } from "./parameter-names.ts";
 import { settleStepGroups } from "./step-groups.ts";
+import { wholeText, withWholeTexts } from "./text.ts";
 import { documentProblems } from "./validate.ts";
 import type { FileLink, IdKind, HalfCubeDocument } from "./types.ts";
 
@@ -203,7 +207,7 @@ export class DocumentStore {
     const done = new Map<HalfCubeDocument, HalfCubeDocument>();
     const settled = (doc: HalfCubeDocument): HalfCubeDocument => {
       let next = done.get(doc);
-      if (next === undefined) done.set(doc, (next = withLinkFolders(doc, folderOf)));
+      if (next === undefined) done.set(doc, (next = withLinkFolders(doc, (link) => { const folder = folderOf(link); return folder === undefined ? undefined : wholeText(folder); })));
       return next;
     };
     for (const entry of this.undoStack) entry.before = settled(entry.before);
@@ -274,7 +278,8 @@ export class DocumentStore {
    * that take over a newer state of the file or let go of it have one.
    */
   commit(next: HalfCubeDocument | ((current: HalfCubeDocument) => HalfCubeDocument), permit?: LinkPermit): HalfCubeDocument {
-    const asked = typeof next === "function" ? next(this.doc) : next;
+    // Wherever a text came from, a half character in it would keep the document from being saved.
+    const asked = withWholeTexts(typeof next === "function" ? next(this.doc) : next, this.doc);
     if (asked === this.doc) return this.doc;
     // Every value that has a formula follows the values it uses, inside this commit, so a change and what follows from it are one undo
     // step. The editors check before they commit and refuse with a reason; a document that still fails here is a bug of the caller.
@@ -284,7 +289,10 @@ export class DocumentStore {
     // Bodies of one step that lie in several components keep the order the step gives them its results in. A joint that lost a part it stood on (a deleted
     // component or occurrence) goes with it, like the joints of a deleted part, and so does the link of a deleted linked part.
     // What follows from the change is in it by now, so the lock of the linked parts sees everything that would be different.
-    const proposed = linkedChange(this.doc, settleLinks(settleJoints(settleBodyPlaces(settleStepGroups(settled.doc), this.doc))), permit);
+    // The paths a drawing has stored follow the places of the bodies; a deleted place leaves them lost.
+    const arranged = settleDrawingPlaces(settleLinks(settleJoints(settleBodyPlaces(settleStepGroups(settled.doc), this.doc))), this.doc);
+    // The lamps go along with what they stand on, and a copy of a body gets the lamps and the light group of the original.
+    const proposed = linkedChange(this.doc, settleLights(arranged, this.doc, bodyOrigin, () => this.newId("z")), permit);
     this.counter = Math.max(this.counter, proposed.nextId);
     this.parameterCounter = Math.max(this.parameterCounter, nextParameterOf(proposed));
     let doc = proposed.nextId === this.counter ? proposed : { ...proposed, nextId: this.counter };

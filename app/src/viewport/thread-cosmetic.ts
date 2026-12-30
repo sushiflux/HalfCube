@@ -7,15 +7,16 @@
 //                                      and a thin ring at the end of the thread (the half of it that faces the camera, at the major diameter);
 //                                      seen head-on the thread root instead: a three-quarter circle at the core (minor) diameter (ISO 6410-1)
 //
-// Where each thread lies comes from the engine (StepStatus.threads, ThreadGeometry); the host hands it over as CosmeticThread items. The circle
+// Where each thread lies comes from the engine (StepStatus.threads and threadsNow, ThreadGeometry); the host hands it over as CosmeticThread items. The circle
 // is open at a fixed place (not of the camera), so it does not creep while the camera moves: in the upper right of the view along the axis, whichever
 // way the axis points (see gapDirection); the lines of a bolt follow the camera, because they are its outline.
 import { cameraBasis, isOrthographic, type CameraBasis, type ViewState } from "./camera.ts";
 import { add, cross, dot, length, normalize, scale, sub, type Vec3 } from "./math.ts";
+import { directionIn, directionOut, pointIn, pointOut, type At } from "./placed-frame.ts";
 
 /** One cosmetic thread: ThreadGeometry (mm, model coordinates) with the id of the step that made it. */
 export interface CosmeticThread<Id = string> {
-  /** The id of the timeline step the thread belongs to (a thread step, later a hole). */
+  /** The id of the timeline step the thread belongs to (a thread step, a hole, or a step that copied one). */
   stepId: Id;
   /** The body whose face has the thread: a section cuts the thread with it. */
   bodyId?: Id;
@@ -43,6 +44,26 @@ export type CorePlace = "axis" | "surface" | "both";
 /** The segments (x0 y0 z0 x1 y1 z1 each) of one thread. */
 export interface ThreadBuffers {
   lines: number[];
+}
+
+/** What the view knows of a body with threads: where it belongs, where it is at the moment, and how much of it is seen (0: gone). */
+export interface ThreadedBody {
+  rest: At;
+  at: At;
+  fade: number;
+}
+
+/**
+ * The threads where their bodies are at the moment: a thread goes with a body that is dragged, driven by a joint, taken apart or animated, and is gone
+ * with one that is faded out. `bodies`: those that are not simply where they belong; a thread of any other body stays as it is.
+ */
+export function threadsOnBodies<Id>(items: readonly CosmeticThread<Id>[], bodies: ReadonlyMap<Id, ThreadedBody>): readonly CosmeticThread<Id>[] {
+  if (bodies.size === 0) return items;
+  return items.flatMap((t) => {
+    const b = t.bodyId === undefined ? undefined : bodies.get(t.bodyId);
+    if (!b) return [t];
+    return b.fade === 0 ? [] : [{ ...t, origin: pointOut(b.at, pointIn(b.rest, t.origin)), direction: directionOut(b.at, directionIn(b.rest, t.direction)) }];
+  });
 }
 
 /** Segments per full circle: enough for a smooth ring at any size a thread has on the screen. */

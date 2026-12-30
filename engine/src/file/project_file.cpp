@@ -3,6 +3,7 @@
 #include "core/errors.hpp"
 #include "file/checksum.hpp"
 #include "file/file_errors.hpp"
+#include "file/surface_pictures.hpp"
 #include "file/zip_reader.hpp"
 #include "file/zip_writer.hpp"
 #include "generated/branding.hpp"
@@ -10,6 +11,7 @@
 
 #include <algorithm>
 #include <limits>
+#include <map>
 #include <set>
 #include <unordered_set>
 
@@ -91,22 +93,137 @@ std::span<const std::uint8_t> bytesOf(const std::string& s) {
     return {reinterpret_cast<const std::uint8_t*>(s.data()), s.size()};
 }
 
-// A file a step of the history names by its checksum: a mesh file of a meshImport step or the shape file of a cadImport step.
+// A file the history names by its checksum: a mesh file of a meshImport step, the shape file of a cadImport step, a picture of an appearance, the picture
+// of the surroundings or the logo of a drawing.
 struct NamedFile {
     std::string checksum;
     std::string entry;  // its entry in the container
-    const char* noun;   // for messages: "mesh file", "shape file"
+    const char* noun;   // for messages: "mesh file", "shape file", "picture"
+    std::optional<protocol::SurfacePicture> picture{};  // what the document says about a picture
+    std::optional<protocol::Surroundings> surroundings{};  // and about the one of the surroundings
+
+    // What the document says about its length; nullopt for a mesh or shape file.
+    std::optional<std::uint64_t> length() const {
+        if (picture) return static_cast<std::uint64_t>(picture->bytes);
+        if (surroundings) return static_cast<std::uint64_t>(surroundings->bytes);
+        return std::nullopt;
+    }
+    // Of a picture: empty when the bytes are what the document says about it, else what is wrong.
+    std::string problem(std::span<const std::uint8_t> data) const { return picture ? surfacePictureProblem(*picture, data) : surroundingsProblem(*surroundings, data); }
 };
 
-// The files the meshImport and cadImport steps of a history name, each once, in the order of the timeline. Only the fields type and
-// checksum of the steps are read; everything else of the history is checked when it is computed. invalidCode: the error of a step
-// without a usable checksum.
+// The pictures the appearances of a history name, each once; their limits are checked. Only the textures are read.
+void namedPictures(const Json& history, const char* invalidCode, std::vector<NamedFile>& out) {
+    const Json* appearances = member(history, "appearances");
+    if (!appearances || !appearances->is_array()) return;
+    std::vector<protocol::SurfaceTexture> textures;
+    for (std::size_t i = 0; i < appearances->size(); ++i) {
+        const Json& a = (*appearances)[i];
+        const Json* texture = a.is_object() ? member(a, "texture") : nullptr;
+        if (!texture) continue;
+        try {
+            protocol::read(*texture, textures.emplace_back(), "history.json", "appearances[" + std::to_string(i) + "].texture");
+        } catch (const std::bad_alloc&) {
+            throw;
+        } catch (const std::exception& e) {
+            throw EngineError(invalidCode, "A texture of an appearance is not described as it has to be: " + std::string(e.what()));
+        }
+    }
+    std::vector<const protocol::SurfacePicture*> all;
+    for (const auto& t : textures)
+        for (const auto* p : picturesOf(t)) all.push_back(p);
+    if (const auto issue = checkSurfacePictures(all)) {
+        if (issue->limit) throwLimit(issue->limit, issue->actual, issue->allowed, issue->message);
+        throw EngineError(invalidCode, "history.json: " + issue->message);
+    }
+    std::set<std::string> seen;
+    for (const auto* p : all)
+        if (seen.insert(p->checksum).second) out.push_back({p->checksum, textureEntry(*p), "picture", *p});
+}
+
+// The picture of the surroundings in the setup of the pictures (HalfCubeDocument.render), when there is one.
+void namedSurroundings(const Json& history, const char* invalidCode, std::vector<NamedFile>& out) {
+    const Json* render = member(history, "render");
+    const Json* at = render && render->is_object() ? member(*render, "surroundings") : nullptr;
+    if (!at) return;
+    protocol::Surroundings facts;
+    try {
+        protocol::read(*at, facts, "history.json", "render.surroundings");
+    } catch (const std::bad_alloc&) {
+        throw;
+    } catch (const std::exception& e) {
+        throw EngineError(invalidCode, "The picture of the surroundings is not described as it has to be: " + std::string(e.what()));
+    }
+    if (!isSha256Hex(facts.checksum)) throw EngineError(invalidCode, "history.json: render.surroundings.checksum is no checksum of a picture (64 lowercase hex characters).");
+    NamedFile named{facts.checksum, surroundingsEntry(facts.checksum), "picture"};
+    named.surroundings = std::move(facts);
+    out.push_back(std::move(named));
+}
+
+// The logos in the title blocks of the drawings and the pictures on their sheets, each once; one that is a picture of an appearance too is in `out` already. Only the
+// descriptions of the pictures are read.
+void namedDrawingPictures(const Json& history, const char* invalidCode, std::vector<NamedFile>& out) {
+    const Json* drawings = member(history, "drawings");
+    if (!drawings || !drawings->is_array()) return;
+    const auto refuse = [&](const std::string& what) { throw EngineError(invalidCode, "history.json: " + what); };
+    // One entry of the container for every picture: more of them than are allowed cannot be right.
+    if (drawings->size() > protocol::kMaxDrawings) refuse("drawings has more than " + std::to_string(protocol::kMaxDrawings) + " entries.");
+    std::vector<protocol::SurfacePicture> pictures;
+    const auto take = [&](const Json& at, const std::string& path) {
+        try {
+            protocol::read(at, pictures.emplace_back(), "history.json", path);
+        } catch (const std::bad_alloc&) {
+            throw;
+        } catch (const std::exception& e) {
+            refuse("a picture of a drawing is not described as it has to be: " + std::string(e.what()));
+        }
+    };
+    for (std::size_t i = 0; i < drawings->size(); ++i) {
+        const Json& d = (*drawings)[i];
+        const Json* sheets = d.is_object() ? member(d, "sheets") : nullptr;
+        if (!sheets || !sheets->is_array()) continue;
+        if (sheets->size() > protocol::kMaxDrawingSheets) refuse("drawings[" + std::to_string(i) + "] has more than " + std::to_string(protocol::kMaxDrawingSheets) + " sheets.");
+        for (const Json& sheet : *sheets) {
+            if (!sheet.is_object()) continue;
+            const std::string where = "drawings[" + std::to_string(i) + "]";
+            const Json* title = member(sheet, "title");
+            const Json* logo = title && title->is_object() ? member(*title, "logo") : nullptr;
+            if (logo) take(*logo, where + " title.logo");
+            const Json* list = member(sheet, "pictures");
+            if (!list || !list->is_array()) continue;
+            if (list->size() > protocol::kMaxDrawingPictures) refuse(where + " has a sheet with more than " + std::to_string(protocol::kMaxDrawingPictures) + " pictures.");
+            for (const Json& entry : *list) {
+                const Json* picture = entry.is_object() ? member(entry, "picture") : nullptr;
+                if (picture) take(*picture, where + " picture");
+            }
+        }
+    }
+    // There can be thousands of them, so each is looked up by its checksum. The first one counts, as it did when `out` was searched from its beginning.
+    std::map<std::string, std::size_t> known;
+    for (std::size_t i = 0; i < out.size(); ++i)
+        if (out[i].picture) known.emplace(out[i].checksum, i);
+    for (const auto& picture : pictures) {
+        if (!isSha256Hex(picture.checksum)) refuse("a picture of a drawing has no checksum (64 lowercase hex characters).");
+        if (picture.bytes > static_cast<std::int64_t>(protocol::kMaxDrawingLogoBytes) || std::max(picture.width, picture.height) > static_cast<std::int64_t>(protocol::kMaxDrawingLogoPixels))
+            refuse("the picture " + picture.checksum + " of a drawing is larger than " + std::to_string(protocol::kMaxDrawingLogoBytes) + " bytes or " + std::to_string(protocol::kMaxDrawingLogoPixels) + " pixels.");
+        const auto [same, fresh] = known.emplace(picture.checksum, out.size());
+        if (fresh) {
+            out.push_back({picture.checksum, textureEntry(picture), "picture", picture});
+            continue;
+        }
+        const protocol::SurfacePicture& p = *out[same->second].picture;
+        if (p.type != picture.type || p.width != picture.width || p.height != picture.height || p.bytes != picture.bytes) refuse("the picture " + picture.checksum + " is described in two different ways.");
+    }
+}
+
+// The files a history names, each once: those of the meshImport and cadImport steps in the order of the timeline, then the pictures of the
+// appearances, the one of the surroundings and those of the drawings. Only the fields type and checksum of the steps are read; everything else of the history is checked when it is computed.
+// invalidCode: the error of a step without a usable checksum.
 std::vector<NamedFile> namedFiles(const Json& history, const char* invalidCode) {
     std::vector<NamedFile> out;
     const Json* timeline = member(history, "timeline");
-    if (!timeline || !timeline->is_array()) return out;
     std::set<std::string> seen;
-    for (std::size_t i = 0; i < timeline->size(); ++i) {
+    for (std::size_t i = 0; timeline && timeline->is_array() && i < timeline->size(); ++i) {
         const Json& step = (*timeline)[i];
         if (!step.is_object()) continue;
         const Json* type = member(step, "type");
@@ -120,6 +237,9 @@ std::vector<NamedFile> namedFiles(const Json& history, const char* invalidCode) 
         const std::string c = checksum->get<std::string>();
         if (seen.insert(c).second) out.push_back({c, mesh ? meshEntry(c) : shapeEntry(c), noun});
     }
+    namedPictures(history, invalidCode, out);
+    namedSurroundings(history, invalidCode, out);
+    namedDrawingPictures(history, invalidCode, out);
     return out;
 }
 
@@ -128,20 +248,26 @@ std::vector<NamedFile> namedFiles(const Json& history, const char* invalidCode) 
                "The mesh file " + checksum + " is " + std::to_string(bytes) + " bytes long; at most " + std::to_string(protocol::kMaxMeshBytes) + " are allowed.");
 }
 
-// The meshes of the history out of the ones that were handed over, checked; in the order of the history.
+// The files of the history out of the ones that were handed over, checked; in the order of the history.
 std::vector<MeshFile> meshesToPack(const Json& history, const std::vector<MeshFile>& given) {
     std::set<std::string> checksums;
     for (const MeshFile& m : given) {
-        if (!isSha256Hex(m.checksum)) throw EngineError(err::kBadMessage, "document.pack: \"" + m.checksum + "\" is no checksum of a mesh file (64 lowercase hex characters).");
-        if (!checksums.insert(m.checksum).second) throw EngineError(err::kBadMessage, "document.pack: the mesh file " + m.checksum + " was sent twice.");
+        if (!isSha256Hex(m.checksum)) throw EngineError(err::kBadMessage, "document.pack: \"" + m.checksum + "\" is no checksum of a file (64 lowercase hex characters).");
+        if (!checksums.insert(m.checksum).second) throw EngineError(err::kBadMessage, "document.pack: the file " + m.checksum + " was sent twice.");
     }
     std::vector<MeshFile> out;
     for (const NamedFile& named : namedFiles(history, err::kBadDocument)) {
         const std::string& checksum = named.checksum;
         const auto it = std::find_if(given.begin(), given.end(), [&](const MeshFile& m) { return m.checksum == checksum; });
         if (it == given.end())
-            throw EngineError(err::kBadDocument, "The document has a step for the " + std::string(named.noun) + " " + checksum +
+            throw EngineError(err::kBadDocument, "The document names the " + std::string(named.noun) + " " + checksum +
                                                      ", which was not sent with it; the project file would lose it.");
+        if (named.length()) {
+            if (const std::string problem = named.problem(it->data); !problem.empty())
+                throw EngineError(err::kBadMessage, "document.pack: the picture " + checksum + " " + problem + ".");
+            out.push_back({checksum, it->data, named.entry});
+            continue;
+        }
         if (it->data.size() > protocol::kMaxMeshBytes) throwMeshTooLong(checksum, it->data.size());
         if (sha256Hex(it->data) != checksum)
             throw EngineError(err::kBadMessage, "document.pack: the bytes of the " + std::string(named.noun) + " " + checksum + " do not match that checksum.");
@@ -150,6 +276,24 @@ std::vector<MeshFile> meshesToPack(const Json& history, const std::vector<MeshFi
         out.push_back(std::move(packedFile));
     }
     return out;
+}
+
+// Whether the document has lamps or light groups, a picture of the surroundings, drawings or their projection method, or an appearance with pictures, a clear coat or a glow. Tolerant like
+// hasExplodeOffsets.
+bool hasSurroundings(const Json& doc) {
+    const Json* render = member(doc, "render");
+    return render && render->is_object() && render->contains("surroundings");
+}
+bool hasLights(const Json& doc) { return doc.contains("lamps") || doc.contains("lightGroups"); }
+bool hasDrawings(const Json& doc) {
+    const Json* settings = member(doc, "settings");
+    return doc.contains("drawings") || (settings && settings->is_object() && settings->contains("projection"));
+}
+bool hasRichSurfaces(const Json& doc) {
+    const Json* list = member(doc, "appearances");
+    return list && list->is_array() && std::any_of(list->begin(), list->end(), [](const Json& a) {
+               return a.is_object() && (a.contains("texture") || a.contains("clearcoat") || a.contains("glow"));
+           });
 }
 
 // Whether a part or a body of the document has an offset of the exploded view set by hand. Tolerant: what has another shape has none.
@@ -163,9 +307,9 @@ bool hasExplodeOffsets(const Json& doc) {
            std::any_of(components->begin(), components->end(), [&](const Json& c) { return c.is_object() && any(member(c, "bodies")); });
 }
 
-// The smallest format version that covers the document: a program that does not know the setup of the pictures, the links, the animations, the offsets of the exploded view, the joints or the occurrences still
-// opens every file without them.
+// The smallest format version that covers the document: a program that does not know one of its newer parts still opens every file without them.
 std::int64_t sufficientFormat(const Json& doc) {
+    if (hasRichSurfaces(doc) || hasLights(doc) || hasSurroundings(doc) || hasDrawings(doc)) return static_cast<std::int64_t>(protocol::kDocumentFormatSurfaces);
     if (doc.contains("render")) return static_cast<std::int64_t>(protocol::kDocumentFormatRender);
     if (doc.contains("links")) return static_cast<std::int64_t>(protocol::kDocumentFormatLinks);
     if (doc.contains("animations")) return static_cast<std::int64_t>(protocol::kDocumentFormatAnimations);
@@ -223,6 +367,9 @@ Json pictureFacts(const protocol::ProjectPicture& p) {
     return out;
 }
 
+// ProjectPicture.mood of a picture made with a picture of the surroundings.
+constexpr const char* kOwnLight = "own";
+
 // The facts of a picture as the manifest has them, read by the reader of the protocol (its enums and limits).
 protocol::ProjectPicture pictureOf(const Json& at) {
     if (!at.is_object()) throwDamaged("A picture in manifest.json is not an object.");
@@ -266,6 +413,10 @@ std::string meshEntry(const std::string& checksum) { return "meshes/" + checksum
 std::string shapeEntry(const std::string& checksum) { return "shapes/" + checksum + ".brep"; }
 
 std::string pictureEntry(const std::string& checksum) { return "pictures/" + checksum + ".png"; }
+
+std::string textureEntry(const protocol::SurfacePicture& picture) { return "textures/" + picture.checksum + (picture.type == "png" ? ".png" : ".jpg"); }
+
+std::string surroundingsEntry(const std::string& checksum) { return "surroundings/" + checksum + ".hdr"; }
 
 protocol::Json parseStrictJson(std::span<const std::uint8_t> text, const std::string& fileName, const char* invalidCode) {
     StrictJsonCheck check;
@@ -342,7 +493,9 @@ PackedProject packProject(std::span<const std::uint8_t> history, std::optional<s
     const std::vector<MeshFile> packedMeshes = meshesToPack(doc, meshes);
 
     PackedProject packed;
-    packed.formatVersion = pictures.empty() ? formatValue : std::max(formatValue, static_cast<std::int64_t>(protocol::kDocumentFormatRender));
+    // A rendered picture needs the version that knows its mood.
+    const bool ownLight = std::any_of(pictures.begin(), pictures.end(), [](const PictureFile& p) { return p.facts.mood == kOwnLight; });
+    packed.formatVersion = pictures.empty() ? formatValue : std::max(formatValue, static_cast<std::int64_t>(ownLight ? protocol::kDocumentFormatSurfaces : protocol::kDocumentFormatRender));
     packed.historyDigest = historyDigest(history);
     const std::string manifest = manifestText(documentId->get<std::string>(), packed.formatVersion, packed.historyDigest, thumbnail.has_value(), pictures);
     if (manifest.size() > protocol::kMaxManifestBytes)
@@ -355,7 +508,10 @@ PackedProject packProject(std::span<const std::uint8_t> history, std::optional<s
     entries.push_back(ZipInput{kHistoryEntry, history, ZipMethod::Deflate, 6});
     if (thumbnail) entries.push_back(ZipInput{kThumbnailEntry, *thumbnail, ZipMethod::Stored, 0});
     // The fastest level: mesh files are large, and a higher level takes about three times as long to make them hardly any smaller.
-    for (const MeshFile& m : packedMeshes) entries.push_back(ZipInput{m.entry, m.data, ZipMethod::Deflate, 1});
+    for (const MeshFile& m : packedMeshes) {
+        const bool picture = m.entry.starts_with("textures/") || m.entry.starts_with("surroundings/");  // packed already
+        entries.push_back(ZipInput{m.entry, m.data, picture ? ZipMethod::Stored : ZipMethod::Deflate, picture ? 0 : 1});
+    }
     for (const PictureFile& p : pictures) entries.push_back(ZipInput{pictureEntry(p.facts.checksum), p.data, ZipMethod::Stored, 0});
     // What the reader refuses is never written.
     if (entries.size() > protocol::kMaxProjectEntries)
@@ -446,7 +602,7 @@ UnpackedProject unpackProject(std::span<const std::uint8_t> file) {
         throwDamaged("The format version in history.json differs from the one in manifest.json (" + std::to_string(out.formatVersion) + ").");
     if (sufficientFormat(doc) > std::max(historyFormat, static_cast<std::int64_t>(protocol::kDocumentFormatPlain)))
         throwDamaged(std::string("history.json has ") +
-                     (doc.contains("render") ? "a setup of its pictures" : doc.contains("links") ? "links" : doc.contains("animations") ? "animations" : hasExplodeOffsets(doc) ? "offsets of the exploded view" : doc.contains("joints") ? "joints" : "occurrences") + ", which the format version " + std::to_string(historyFormat) +
+                     (hasRichSurfaces(doc) ? "appearances with pictures, a clear coat or a glow" : hasLights(doc) ? "lamps or light groups" : hasSurroundings(doc) ? "a picture of the surroundings" : hasDrawings(doc) ? "drawings or their projection method" : doc.contains("render") ? "a setup of its pictures" : doc.contains("links") ? "links" : doc.contains("animations") ? "animations" : hasExplodeOffsets(doc) ? "offsets of the exploded view" : doc.contains("joints") ? "joints" : "occurrences") + ", which the format version " + std::to_string(historyFormat) +
                      " of the file does not have.");
     const Json* docId = member(doc, "documentId");
     if (!docId || !docId->is_string() || *docId != *documentId) throwDamaged("The documentId in history.json differs from the one in manifest.json.");
@@ -471,13 +627,21 @@ UnpackedProject unpackProject(std::span<const std::uint8_t> file) {
         out.thumbnail = std::move(png);
     }
 
-    // 4. The mesh files and shape files the history names. Others that may lie in the container are not looked at.
+    // 4. The mesh files, shape files and pictures the history names. Others that may lie in the container are not looked at.
     for (const NamedFile& named : namedFiles(doc, err::kDamagedProjectFile)) {
         const std::string& checksum = named.checksum;
         const ZipEntry* entry = zip.find(named.entry);
         if (!entry || entry->directory) throwDamaged("The project file does not have the " + std::string(named.noun) + " " + checksum + ", which its history names.");
+        if (named.length() && entry->size != *named.length())
+            throwDamaged("The picture " + checksum + " of the project file does not have the length its history says.");
         if (entry->size > protocol::kMaxMeshBytes) throwMeshTooLong(checksum, entry->size);
         std::vector<std::uint8_t> data = zip.extract(*entry);
+        if (named.length()) {
+            if (const std::string problem = named.problem(data); !problem.empty())
+                throwDamaged("The picture " + checksum + " of the project file " + problem + ".");
+            out.meshes.emplace_back(checksum, std::move(data));
+            continue;
+        }
         if (sha256Hex(data) != checksum)
             throwDamaged("The " + std::string(named.noun) + " " + checksum + " of the project file does not match its checksum: it is damaged or was changed outside " +
                          std::string(branding::kName) + ".");
@@ -492,6 +656,8 @@ UnpackedProject unpackProject(std::span<const std::uint8_t> file) {
         std::set<std::string> seen;
         for (const Json& at : *pictures) {
             protocol::ProjectPicture facts = pictureOf(at);
+            if (facts.mood == kOwnLight && out.formatVersion < static_cast<std::int64_t>(protocol::kDocumentFormatSurfaces))
+                throwDamaged("manifest.json lists a picture with a light of its own, which the format version " + std::to_string(out.formatVersion) + " of the file does not have.");
             if (!seen.insert(facts.checksum).second) throwDamaged("manifest.json lists the picture " + facts.checksum + " twice.");
             const ZipEntry* entry = zip.find(pictureEntry(facts.checksum));
             if (!entry || entry->directory) throwDamaged("The project file does not have the picture " + facts.checksum + ", which manifest.json lists.");

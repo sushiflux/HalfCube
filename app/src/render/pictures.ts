@@ -9,7 +9,8 @@ export interface ProjectPicture extends Omit<PictureFields, "data"> {
 
 /** Why a picture does not fit into the project any more. */
 export interface PictureLimit {
-  what: "pictureCount" | "pictureBytes" | "picturesBytes";
+  /** fileBytes: the pictures and the model files together. */
+  what: "pictureCount" | "pictureBytes" | "picturesBytes" | "fileBytes";
   actual: number;
   allowed: number;
 }

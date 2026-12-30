@@ -4,6 +4,7 @@
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, extrudeWithDialog, fileMenu, makeSketchWithRectangle, openMain, readDocument, saveAs, test } from "../support/files.ts";
+import { closeWindowWithEsc, openWindowWithoutFocus } from "../support/window-on-top.ts";
 
 type Vec = [number, number, number];
 interface Pose {
@@ -317,4 +318,23 @@ test("while a sketch tool runs a digit is a typed value and does not jump to a v
   await idle(page);
   expectSamePose(await poseOf(page), saved);
   expect(app.errors).toEqual([]);
+});
+
+test("with a window on top Shift + arrow leaves the view behind it alone; without the window it turns", async ({ app }) => {
+  const { page } = app;
+  await openMain(app, "en");
+  await idle(page);
+  await page.evaluate(() => {
+    const { viewport } = (window as unknown as { __halfcube: { viewport: { getTargetView(): object; setView(view: object, animate?: boolean): void } } }).__halfcube;
+    viewport.setView({ ...viewport.getTargetView(), azimuth: 0, elevation: Math.PI / 2 }, false);
+  });
+  const eye = () => page.evaluate(() => (window as unknown as { __halfcube: { viewport: { getTargetView(): unknown } } }).__halfcube.viewport.getTargetView());
+  const start = await eye();
+  await openWindowWithoutFocus(page);
+  await page.keyboard.press("Shift+ArrowRight");
+  await page.keyboard.press("Control+Shift+ArrowDown");
+  expect(await eye()).toEqual(start);
+  await closeWindowWithEsc(page);
+  await page.keyboard.press("Shift+ArrowRight");
+  await expect.poll(eye).not.toEqual(start);
 });

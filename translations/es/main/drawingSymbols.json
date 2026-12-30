@@ -1,0 +1,89 @@
+{
+  "main": {
+    "drawingSymbols": {
+      "menu": {
+        "frame": "Forma y posición",
+        "frameNote": "Marco de tolerancia con flecha",
+        "datum": "Referencia",
+        "datumNote": "Letra de referencia con triángulo",
+        "surface": "Acabado",
+        "surfaceNote": "Símbolo de acabado con rugosidad"
+      },
+      "pick": {
+        "frame": "Haz clic en la línea a la que apunta el marco",
+        "datum": "Haz clic en la línea que es la referencia",
+        "surface": "Haz clic en la línea de la superficie",
+        "reattach": "Haz clic en la línea a la que se vuelve a enganchar el símbolo"
+      },
+      "sign": {
+        "straightness": "Rectitud",
+        "flatness": "Planitud",
+        "roundness": "Redondez",
+        "cylindricity": "Cilindricidad",
+        "lineProfile": "Forma de línea",
+        "surfaceProfile": "Forma de superficie",
+        "parallelism": "Paralelismo",
+        "perpendicularity": "Perpendicularidad",
+        "angularity": "Inclinación",
+        "position": "Posición",
+        "concentricity": "Coaxialidad",
+        "symmetry": "Simetría",
+        "runout": "Alabeo",
+        "totalRunout": "Alabeo total"
+      },
+      "card": {
+        "chooseSign": "Elegir símbolo",
+        "sign": "Símbolo",
+        "value": "Valor",
+        "round": "Zona redonda (⌀)",
+        "datums": "Referencias",
+        "datumNumber": "Referencia {number}",
+        "letter": "Letra",
+        "target": "La flecha apunta a",
+        "face": "Superficie",
+        "axis": "Eje o centro",
+        "process": "Proceso",
+        "any": "cualquiera",
+        "removed": "con arranque",
+        "kept": "sin arranque",
+        "says": "Indicación",
+        "text": "texto libre",
+        "roughness": "Rugosidad en µm",
+        "form": "Forma del símbolo",
+        "newForm": "según ISO 21920-1",
+        "oldForm": "forma antigua",
+        "delete": "Eliminar",
+        "lost": "La línea a la que apuntaba el símbolo ya no existe. No se imprime.",
+        "reattach": "Reenganchar",
+        "changed": "La línea tiene ahora otra longitud. ¿Sigue valiendo el símbolo?",
+        "confirm": "Confirmar",
+        "noSize": "En esta línea no hay cota. Pon una o elige «Superficie». Mientras tanto, el símbolo no se imprime.",
+        "unknown": "No se calculó el cuerpo de esta línea. El símbolo no se imprime.",
+        "badNumber": "Escribe un número mayor que 0.",
+        "badLetter": "Una o dos mayúsculas de la A a la Z."
+      },
+      "hint": {
+        "datumMissing": "{sign} necesita una referencia.",
+        "datumNotNeeded": "{sign} no necesita referencia.",
+        "datumUnknown": "Falta en el plano el símbolo de referencia {letters}.",
+        "letterTwice": "Un segundo símbolo de referencia también se llama {letter}."
+      },
+      "mark": {
+        "frame": "Marco de tolerancia {sign} {value}",
+        "datum": "Referencia {letter}",
+        "surface": "Símbolo de acabado {value}",
+        "end": "Extremo en la línea"
+      },
+      "notice": {
+        "lostOne": "La línea a la que apunta 1 símbolo ya no existe.",
+        "lostMany": "Las líneas a las que apuntan {count} símbolos ya no existen.",
+        "changedOne": "1 símbolo apunta a una línea cambiada.",
+        "changedMany": "{count} símbolos apuntan a líneas cambiadas.",
+        "unknownOne": "1 símbolo no se imprime: no se calculó su cuerpo.",
+        "unknownMany": "{count} símbolos no se imprimen: no se calculó su cuerpo.",
+        "noSizeOne": "1 símbolo de un eje no se imprime: allí no hay cota.",
+        "noSizeMany": "{count} símbolos de ejes no se imprimen: allí no hay cotas."
+      }
+    }
+  }
+}

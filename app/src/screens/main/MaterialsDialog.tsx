@@ -12,7 +12,7 @@ import type { Translate } from "../../i18n/core.ts";
 import { useI18n } from "../../i18n/runtime.ts";
 import { usesDecimalComma } from "../../i18n/registry.ts";
 import type { HalfCubeModelImpl } from "../../model/halfcube-model.ts";
-import { AppearanceSphere, PREVIEW_PATCH } from "../../ui/appearance-preview/index.ts";
+import { AppearanceSphere } from "../../ui/appearance-preview/index.ts";
 import { Button } from "../../ui/Button.tsx";
 import { ColourPicker, ReservedMessage, SliderRow, checkNumber, fieldClass } from "../../ui/colour-picker/index.ts";
 import { useConfirm } from "../../ui/Confirm.tsx";
@@ -253,6 +253,12 @@ function SectionHeader({ children }: { children: ReactNode }) {
     </h3>
   );
 }
+
+/** The two grounds of the preview as colours of the patch and of the word on it; fixed, not from the theme. */
+const PREVIEW_PATCH = {
+  light: { ground: "#f5f7f9", text: "#55606b" },
+  dark: { ground: "#10151a", text: "#9fadba" },
+} as const;
 
 function PreviewFields({ row, t }: { row: AppearanceRow | null; t: TFn }) {
   return (

@@ -4,9 +4,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { componentOf, parentOf } from "../../../app/src/document/components.ts";
 import { closednessOf, occurrencesOf, occurrencesOfComponent, placementOf, placesByComponent } from "../../../app/src/document/occurrences.ts";
 import { DocumentStore } from "../../../app/src/document/store.ts";
+import { isWhole } from "../../../app/src/document/text.ts";
 import type { HalfCubeDocument } from "../../../app/src/document/types.ts";
 import { componentFromGroup, moveBodies, setComponentParent, createComponent } from "../../../app/src/model/component-edit.ts";
 import { canPutBack, copyIndependent, holdPlace, makeIndependent, movePlace, moveNeeds, placeAgain, placeNames, placeTogether, putBack, removePlace, renamePlace, showPlaces } from "../../../app/src/model/occurrence-edit.ts";
+import { MAX_NAME_LENGTH } from "../../../app/src/model/timeline-edit.ts";
 import { contentOf } from "../../../app/src/model/part-copy.ts";
 import { occurrenceBase } from "../../fixtures/engine/occurrence-cases.ts";
 
@@ -64,6 +66,19 @@ describe("the same part once more", () => {
 });
 
 describe("the names", () => {
+  it("are cut by whole characters when a copy gets one that is too long", () => {
+    // The last place a name has is the first half of the emoji.
+    const long = `${"a".repeat(MAX_NAME_LENGTH - 1)}\u{1f600}`;
+    open({ ...occurrenceBase(), components: occurrenceBase().components.map((c) => (c.id === "h1" ? { ...c, name: "a".repeat(MAX_NAME_LENGTH - 2) + "\u{1f600}" } : c)) });
+    const made = [copyIndependent(store, { component: "h1", in: "root", name: long }), makeIndependent(store, "i2", () => long)];
+    for (const r of made) expect(r).toMatchObject({ ok: true });
+    for (const c of now().components) {
+      expect(c.name.length).toBeLessThanOrEqual(MAX_NAME_LENGTH);
+      expect(isWhole(c.name)).toBe(true);
+      expect(c.name).not.toContain("\ufffd");
+    }
+  });
+
   it("have a number only from two places on, and a name of their own wins", () => {
     expect(Object.fromEntries(placeNames(now()))).toEqual({ i1: "Halter:1", i2: "Links", i3: "Baugruppe:1", i4: "Baugruppe:2" });
     expect(removePlace(store, "i4")).toMatchObject({ ok: true });

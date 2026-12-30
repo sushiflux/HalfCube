@@ -40,7 +40,7 @@ export type StartStepState = (typeof START_STEP_STATES)[number];
 export type StartEngineResult =
   | { ok: true; generation: number }
   /** message: complete cause. details: file path, error code and the like, for the copyable report. */
-  | { ok: false; message: string; details?: string };
+  | { ok: false; message: string; details?: string; /** The browser demo only: what never got done (EngineStalledError). */ stalled?: "download" | "compile" };
 
 export interface EngineBridge {
   /**

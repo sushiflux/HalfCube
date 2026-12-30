@@ -38,6 +38,12 @@ const ROLES: ReadonlyMap<string, FieldRole> = new Map([
   ...fields("id", "path joint"),
   // What a move of an animation is about.
   ...fields("id", "part view"),
+  // A lamp in a light group.
+  ...fields("id", "lamp"),
+  // The view of a sheet another one is placed beside.
+  ...fields("id", "from"),
+  // The row of the table of changes a mark on a sheet belongs to; in the title block the word is a text (fieldRole).
+  ...fields("id", "revision"),
   // The elements of a sketch.
   ...fields("id", "p1 p2 center start end majorEnd minorEnd apex poles anchor direction refs members shapes sources copies"),
   ...fields("component", "component parent in"),
@@ -46,16 +52,19 @@ const ROLES: ReadonlyMap<string, FieldRole> = new Map([
   ...fields("formula", "expression count1Expression count2Expression sidesExpression"),
   // The link of a part to its file: "document" is the id of the project in that file, not of this one.
   ...fields("text", "document digest file folder"),
-  ...fields("text", "documentId libraryId baseColor checksum comment text standard norm size fit"),
+  ...fields("text", "documentId libraryId baseColor color colors checksum comment text standard norm size fit"),
+  // What the user wrote on a drawing.
+  ...fields("text", "before after notes letter datums code partner made"),
 ]);
 
 /** The role of the text field `field` of the type `def`; undefined: the table does not know it. */
 export function fieldRole(def: string, field: string): FieldRole | undefined {
   // What the user calls a thing; only things have one. A field "name" of anything else could be the name of a face.
+  if (def === "DrawingTitle" || (def === "DrawingRevision" && field !== "id")) return "text"; // "material" and "edges" are words of the title block here
   if (field === "name") return NAMED.has(def) || /(Feature|Analysis)$/.test(def) ? "text" : undefined;
   return ROLES.get(field);
 }
-const NAMED: ReadonlySet<string> = new Set(["PhysicalMaterial", "Appearance", "SelectionSet", "TimelineGroup", "Body", "Component", "Occurrence", "Joint", "Animation", "Parameter", "NamedView"]);
+const NAMED: ReadonlySet<string> = new Set(["PhysicalMaterial", "Appearance", "SelectionSet", "TimelineGroup", "Body", "Component", "Occurrence", "Joint", "Animation", "Parameter", "NamedView", "SpotLamp", "BulbLamp", "PanelLamp", "StripLamp", "LightGroup", "Surroundings", "Drawing", "DrawingSheet", "DrawingPart"]);
 
 const DEFS = (DOCUMENT_SCHEMA as unknown as { $defs: Record<string, Schema> }).$defs;
 

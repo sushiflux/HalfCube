@@ -4,6 +4,8 @@
 
 #include "generated/protocol.hpp"
 
+#include <string>
+
 namespace hc::model {
 
 // Throws EngineError(bad_document) for links in a document of an older format, more of them than allowed, a component that cannot be linked or is linked twice, a
@@ -12,5 +14,8 @@ namespace hc::model {
 // application looks for the file by it. The same project may be linked by several components. Nothing is done for a document without links. After the check of the
 // occurrences, which it builds on. The twin of the application's check (app/src/document/links.ts); both are held against tests/fixtures/engine/link-cases.json.
 void checkLinks(const protocol::HalfCubeDocument& doc);
+
+// Whether a UTF-8 text has a line break, another control character or one that turns the direction of writing: it would show as another text than it is.
+bool hasHiddenCharacter(const std::string& text);
 
 } // namespace hc::model

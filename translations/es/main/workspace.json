@@ -9,6 +9,8 @@
       "animationHint": "Mostrar piezas en movimiento",
       "render": "Renderizar",
       "renderHint": "Crear una imagen como una foto",
+      "drawing": "Plano",
+      "drawingHint": "Una hoja con cotas para pasar a otros",
       "locked": "Disponible en Diseño",
       "lockedSketch": "Termina primero el boceto",
       "lockedCommand": "Confirma o cancela primero el comando",

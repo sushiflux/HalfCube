@@ -7,6 +7,7 @@
 #include "features/geom_ref.hpp"
 #include "features/body_operation.hpp"
 #include "features/kind_stub.hpp"
+#include "features/thread_copies.hpp"
 #include "features/thread_model.hpp"
 #include "features/thread_ops.hpp"
 #include "model/document.hpp"
@@ -123,6 +124,8 @@ public:
 
         // The body is not changed: a cosmetic thread is only recorded (no bodies in the outcome, no result check to make).
         auto data = std::make_shared<thread::ThreadStepData>();
+        const std::optional<double> length = f.full ? std::nullopt : std::optional<double>(in.length);
+        data->threads.push_back(thread::faceThreadOf(part.name, face, *placed.geometry, length));
         data->geometry = std::move(*placed.geometry);
         out.data = std::move(data);
         out.status.state = "ok";
@@ -173,6 +176,9 @@ private:
             data->tool = tool->tool;
             data->operation = tool->operation;
             data->moreTools = tool->moreTools;
+            FaceThread made = thread::faceThreadOf(f.face.face, face, in.geometry, in.geometry.length);
+            made.modelled = true;
+            data->threads.push_back(std::move(made));
             data->geometry = std::move(*placed.geometry);
             out.data = std::move(data);
         }

@@ -16,7 +16,7 @@ const { removeSavedSteps, removeLinkedFiles } = require("./remove-saved-steps.cj
 // ("HalfCube.Engine": a registry entry and a folder under %LOCALAPPDATA%\Packages) the first time it starts the engine, and
 // Windows keeps it until it is deleted (DeleteAppContainerProfile). --installed names the installed program's profile only;
 // development and test runs use their own ("HalfCube.Engine.Dev", desktop/src/engine-path.ts), which stays. Velopack ends
-// the hook after 30 seconds; the launcher needs well under one. A failure must not block the uninstall, so it is ignored.
+// the uninstall hook after 60 seconds; the launcher needs well under one. A failure must not block the uninstall, so it is ignored.
 function deleteEngineSandboxProfile() {
   const { spawnSync } = require("node:child_process");
   const path = require("node:path");

@@ -13,6 +13,8 @@
       "setTransparency": "Cambiar la transparencia de un cuerpo",
       "setVisible": "Mostrar u ocultar cuerpo",
       "setAppearance": "Definir la apariencia de cuerpos o caras",
+      "setSurface": "Definir una superficie con motivo",
+      "setGlow": "Hacer que un cuerpo brille",
       "setMaterial": "Definir el material de un cuerpo",
       "delete": "Eliminar cuerpo"
     },
@@ -201,7 +203,8 @@
       "retargetMove": "Elegir otro destino para un movimiento"
     },
     "appearance": {
-      "open": "Abrir el diálogo Apariencia"
+      "open": "Abrir el diálogo Apariencia",
+      "delete": "Quitar una apariencia del proyecto"
     },
     "brokenReferences": {
       "open": "Mostrar referencias rotas"
@@ -261,6 +264,115 @@
       "create": "Desmoldeo",
       "edit": "Editar desmoldeo"
     },
+    "drawing": {
+      "create": "Crear plano",
+      "rename": "Cambiar nombre del plano",
+      "delete": "Eliminar plano",
+      "setWay": "Cambiar el tipo de acotación",
+      "setPaper": "Cambiar formato de papel",
+      "setScale": "Cambiar escala del plano",
+      "setSight": "Definir aristas vistas",
+      "setGrain": "Definir dirección de la veta",
+      "setTitle": "Cambiar cajetín y notas",
+      "setLogo": "Cambiar el logotipo del cajetín",
+      "setProjection": "Definir el método de proyección",
+      "view": {
+        "add": "Añadir vista",
+        "remove": "Quitar vista",
+        "move": "Mover vista",
+        "set": "Ajustar vista",
+        "section": "Crear sección",
+        "editSection": "Cambiar línea de corte",
+        "detail": "Crear detalle",
+        "editDetail": "Cambiar detalle",
+        "shorten": "Acortar vista",
+        "addAuxiliary": "Crear vista auxiliar",
+        "setHalf": "Ajustar semicorte",
+        "addBrokenOut": "Crear corte parcial",
+        "editBrokenOut": "Cambiar corte parcial",
+        "removeBrokenOut": "Quitar corte parcial",
+        "addExploded": "Crear vista explosionada",
+        "setExplode": "Ajustar vista explosionada",
+        "setBreaks": "Definir roturas de la vista"
+      },
+      "whole": "No cortar",
+      "sheet": {
+        "add": "Añadir hoja",
+        "remove": "Quitar hoja",
+        "rename": "Cambiar nombre de la hoja",
+        "move": "Mover hoja",
+        "addExploded": "Añadir hoja con vista explosionada"
+      },
+      "parts": {
+        "make": "Crear lista de piezas",
+        "accept": "Aceptar cambios de la lista de piezas",
+        "edit": "Cambiar fila de la lista de piezas"
+      },
+      "balloon": {
+        "add": "Poner números que faltan",
+        "move": "Mover número",
+        "delete": "Eliminar número"
+      },
+      "callout": {
+        "add": "Añadir nota",
+        "edit": "Cambiar nota",
+        "delete": "Eliminar nota"
+      },
+      "symbol": {
+        "add": "Añadir símbolo",
+        "set": "Cambiar símbolo",
+        "confirm": "Confirmar símbolo",
+        "delete": "Eliminar símbolo"
+      },
+      "centre": {
+        "add": "Añadir línea de centro",
+        "delete": "Eliminar línea de centro"
+      },
+      "shape": {
+        "add": "Dibujar forma",
+        "set": "Cambiar forma",
+        "delete": "Eliminar forma"
+      },
+      "picture": {
+        "add": "Poner imagen en la hoja",
+        "set": "Cambiar imagen",
+        "delete": "Eliminar imagen"
+      },
+      "revision": {
+        "add": "Anotar revisión",
+        "set": "Cambiar entrada de revisiones",
+        "delete": "Eliminar entrada de revisiones"
+      },
+      "revisionMark": {
+        "add": "Añadir marca de revisión",
+        "set": "Cambiar marca de revisión",
+        "delete": "Eliminar marca de revisión"
+      },
+      "holeTable": {
+        "add": "Añadir tabla de agujeros",
+        "move": "Mover tabla de agujeros",
+        "confirm": "Aceptar agujeros cambiados",
+        "removeRow": "Quitar agujero de la tabla de agujeros",
+        "delete": "Eliminar tabla de agujeros"
+      },
+      "dimension": {
+        "add": "Añadir cota",
+        "move": "Mover cota",
+        "set": "Rotular cota",
+        "delete": "Eliminar cota",
+        "reattach": "Elegir de nuevo la referencia de una cota",
+        "confirm": "Aceptar cotas modificadas",
+        "renew": "Volver a crear las cotas automáticas",
+        "angle": "Medir ángulo",
+        "thickness": "Medir espesor",
+        "setTolerance": "Cambiar tolerancia de una cota",
+        "copyTolerance": "Copiar tolerancia",
+        "addChain": "Añadir cotas en cadena",
+        "addBaseline": "Añadir cotas en paralelo",
+        "addChamfer": "Acotar chaflán",
+        "addOrdinate": "Añadir cotas por coordenadas"
+      }
+    },
     "emboss": {
       "create": "Estampar",
       "edit": "Editar estampado"
@@ -276,6 +388,11 @@
     "fillet": {
       "create": "Redondear",
       "edit": "Editar redondeo"
+    },
+    "film": {
+      "start": "Renderizar un vídeo",
+      "pause": "Pausar el vídeo",
+      "resume": "Seguir con el vídeo"
     },
     "hole": {
       "create": "Crear agujero",
@@ -294,6 +411,34 @@
       "setSuppressed": "Suprimir o activar una conexión",
       "setVisible": "Mostrar u ocultar el signo de una conexión",
       "link": "Enlazar conexiones"
+    },
+    "lamp": {
+      "create": "Añadir una lámpara",
+      "set": "Ajustar una lámpara",
+      "rename": "Cambiar el nombre de una lámpara",
+      "delete": "Eliminar una lámpara",
+      "setTarget": "Orientar una lámpara",
+      "setSeat": "Mover una lámpara"
+    },
+    "light": {
+      "set": "Ajustar una luz"
+    },
+    "lightGroup": {
+      "create": "Crear un grupo de luces",
+      "rename": "Cambiar el nombre de un grupo de luces",
+      "delete": "Deshacer un grupo de luces",
+      "add": "Añadir a un grupo de luces",
+      "remove": "Sacar del grupo de luces",
+      "set": "Ajustar un grupo de luces",
+      "setColor": "Dar este color a todo el grupo de luces",
+      "setGradient": "Ajustar el degradado de un grupo de luces"
+    },
+    "linkedPart": {
+      "insert": "Insertar una pieza de un archivo",
+      "takeOver": "Obtener el estado nuevo",
+      "look": "Buscar estados nuevos",
+      "openFile": "Abrir el archivo de la pieza",
+      "detach": "Separar una pieza del archivo"
     },
     "loft": {
       "create": "Solevación",
@@ -372,6 +517,19 @@
     "model": {
       "recomputeAll": "Recalcular todo"
     },
+    "render": {
+      "start": "Renderizar una imagen",
+      "cancel": "Detener el renderizado",
+      "setLight": "Cambiar la luz de las imágenes",
+      "loadLight": "Cargar luz propia",
+      "removeLight": "Quitar la luz propia",
+      "setGround": "Cambiar el suelo de las imágenes",
+      "setCamera": "Cambiar el formato y el objetivo",
+      "image": {
+        "list": "Listar las imágenes renderizadas",
+        "delete": "Eliminar una imagen renderizada"
+      }
+    },
     "replaceFace": {
       "create": "Reemplazar cara",
       "edit": "Editar reemplazo de cara"
@@ -426,24 +584,6 @@
     "web": {
       "create": "Crear alma",
       "edit": "Editar alma"
-    },
-    "linkedPart": {
-      "insert": "Insertar una pieza de un archivo",
-      "takeOver": "Obtener el estado nuevo",
-      "look": "Buscar estados nuevos",
-      "openFile": "Abrir el archivo de la pieza",
-      "detach": "Separar una pieza del archivo"
-    },
-    "render": {
-      "start": "Renderizar una imagen",
-      "cancel": "Detener el renderizado",
-      "setLight": "Cambiar la luz de las imágenes",
-      "setGround": "Cambiar el suelo de las imágenes",
-      "setCamera": "Cambiar el formato y el objetivo",
-      "image": {
-        "list": "Listar las imágenes renderizadas",
-        "delete": "Eliminar una imagen renderizada"
-      }
     }
   }
 }

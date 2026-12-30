@@ -18,6 +18,12 @@ The Windows installer of HalfCube: one file, `HalfCube-Setup-<version>-<channel>
   work). A file that cannot be deleted is named on the done page; the uninstall still counts as done. Uninstalling from
   Windows' "Apps" list runs Velopack's `Update.exe --uninstall` directly (registry `UninstallString`), not this window,
   so the settings always stay there.
+- Calculated films are user data and lie beside the program folder, in `%LOCALAPPDATA%\HalfCube Data\films`: Velopack
+  replaces `%LOCALAPPDATA%\HalfCube` as a whole when it installs over an installation and empties it on uninstall, so no
+  install, update or repair touches the films, and no program folder may be chosen in the data folder. Only the setup's
+  uninstall page removes them, after naming their number and size (`setup/FilmCleanup.cs`: only the files the program
+  writes there, through no link, not a film a running program has), and only for the product's own app id, so a test
+  installation never touches them. An uninstall without that page (Windows' "Apps" list, `--headless`) leaves them.
 - `app/` holds `entry.cjs`, the entry point of the packaged program: Velopack's hooks first, then the built main process. `remove-saved-steps.cjs` is the part of the uninstall hook that removes the saved steps and the memory of where linked files are (`linked-files.json`).
   `package.json` and the lock file pin the `velopack` npm package to the version of `vpk` (1.2.161).
 - Fonts: Geist and Geist Mono (SIL Open Font License 1.1, `setup/Resources/fonts/OFL.txt`), registered for the setup's
@@ -30,6 +36,6 @@ The texts of the setup are data files: `setup/Localization/de.json` (the source)
 `translations/<id>/setup.json`. All are embedded at build time; a missing text is English. `translations/offered.generated.json` says which
 languages can be chosen. `npm run check:setup-layout` builds the setup and checks every page in every language that has texts, without a window.
 
-Setup options for tests: `--headless` (no window), `--install-dir`, `--appdata`, `--lang <id>`, `--light`/`--dark`,
-`--uninstall` (with `--headless` or `--selftest-gui`: `--remove-settings` ticks the box), `--test-layout <folder>` (renders every page offscreen to PNG, checks the layout and tests the settings removal on real temp files) and
+Setup options for tests: `--headless` (no window), `--install-dir`, `--appdata`, `--localappdata` (where the session folder and the data folder with the films are looked for), `--lang <id>`, `--light`/`--dark`,
+`--uninstall` (with `--headless` or `--selftest-gui`: `--remove-settings` ticks the box), `--test-layout <folder>` (renders every page offscreen to PNG, checks the layout and tests the settings removal and the film removal on real temp files) and
 `--selftest-gui <folder>` (drives the real window code through a real install or removal without showing a window).

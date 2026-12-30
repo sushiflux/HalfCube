@@ -23,6 +23,10 @@ import { startViewProblems } from "./start-view.ts";
 import { stepGroupProblems } from "./step-groups.ts";
 import { rollbackProblems } from "./timeline-rules.ts";
 import { selectionSetProblems } from "./selection-sets.ts";
+import { lightProblems } from "./lights.ts";
+import { drawingProblems } from "./drawings.ts";
+import { surroundingsProblems } from "./surroundings.ts";
+import { halfTexts, jsonText } from "./text.ts";
 import { viewProblems } from "./views.ts";
 
 export interface Schema {
@@ -182,8 +186,12 @@ export function documentProblems(doc: unknown): string[] {
   add(modelLimitProblems(doc));
   add(parameterCommentProblems(doc));
   if (out.length === 0) {
+    add(halfTexts(doc, "document", MAX_DOCUMENT_PROBLEMS).map((path) => `${path} contains half of a character (a lone surrogate); such a text cannot be saved.`));
     add(viewProblems((doc as HalfCubeDocument).views ?? []));
     add(selectionSetProblems((doc as HalfCubeDocument).selectionSets ?? []));
+    add(lightProblems(doc as HalfCubeDocument));
+    add(surroundingsProblems(doc as HalfCubeDocument));
+    add(drawingProblems(doc as HalfCubeDocument));
     add(originHiddenProblems((doc as HalfCubeDocument).originHidden));
     add(startViewProblems((doc as HalfCubeDocument).startView));
     add(componentsTransparencyProblems((doc as HalfCubeDocument).components));
@@ -269,8 +277,9 @@ export function canonicalDocument(doc: HalfCubeDocument): HalfCubeDocument {
 
 /**
  * JSON text of the document with the fixed key order (history.json, autosave), without line breaks or indentation: those took more than half of the
- * text of a large document and count towards the largest history a project file holds. Files written with them read the same.
+ * text of a large document and count towards the largest history a project file holds. Files written with them read the same. Whatever a text of the document
+ * holds, the result can be read again (jsonText).
  */
 export function serializeDocument(doc: HalfCubeDocument): string {
-  return JSON.stringify(canonicalDocument(doc));
+  return jsonText(canonicalDocument(doc));
 }

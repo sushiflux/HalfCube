@@ -6,6 +6,7 @@
 // (view-layout.ts) keep their direction and share pan and zoom: a move in one of them is applied to the others at once.
 // Every pane renders on demand on its own, so a pane nobody touches draws nothing (its rest image finishes and it stops).
 // The layout model itself (which cell shows what, the coupling math) is pure and lives in view-layout.ts.
+import type { ViewLight } from "./view-lights.ts";
 import type { AxisKey, PageRect, Projection, StandardViewName, StartDirection, TipDirection, TurnDirection, ViewState } from "./camera.ts";
 import type { Bounds, Vec3 } from "./math.ts";
 import type { Region } from "./region-select.ts";
@@ -16,6 +17,7 @@ import type { CrossingMarks } from "./crossing-marks.ts";
 import type { CosmeticThread } from "./thread-cosmetic.ts";
 import type { SketchLayer } from "./sketch/types.ts";
 import type { BodyViewLook } from "../materials/appearance.ts";
+import type { SurfacePixelSource } from "../materials/surface-pixels.ts";
 import { applyPlacement, type Placement, type Quat } from "../assembly/placement.ts";
 import { startDirectionIn } from "./view-frame.ts";
 import type { SceneId } from "./scene-id.ts";
@@ -177,11 +179,13 @@ type ReplayKey =
   | "setOrbitPivot"
   | "setGridVisible"
   | "setPictureLook"
+  | "setLights"
   | "setOriginVisible"
   | "setOriginParts"
   | "setBodies"
   | "setLivePlacements"
   | "setLiveFades"
+  | "setSurfacePictures"
   | "setBodyLooks"
   | "setPale"
   | "setSketches"
@@ -204,6 +208,7 @@ type ReplayKey =
   | "setPickScope"
   | "setSelectFilter"
   | "setSelectThrough"
+  | "setMarkFill"
   | "setRegionInput"
   | "setSelection";
 const replayOrder: readonly ReplayKey[] = [
@@ -220,11 +225,13 @@ const replayOrder: readonly ReplayKey[] = [
   "setOrbitPivot",
   "setGridVisible",
   "setPictureLook",
+  "setLights",
   "setOriginVisible",
   "setOriginParts",
   "setBodies",
   "setLivePlacements",
   "setLiveFades",
+  "setSurfacePictures",
   "setBodyLooks",
   "setPale",
   "setSketches",
@@ -247,12 +254,13 @@ const replayOrder: readonly ReplayKey[] = [
   "setPickScope",
   "setSelectFilter",
   "setSelectThrough",
+  "setMarkFill",
   "setRegionInput",
   "setSelection",
 ];
 
 /** What a picture of the view shows: the model as it is drawn, without what only serves working with it (marks, handles, previews, the grid, the origin). */
-const pictureKeys: readonly ReplayKey[] = ["setStyle", "setSky", "setDisplayStyle", "setBodies", "setBodyLooks", "setPale", "setSketches", "setCosmeticThreads"];
+const pictureKeys: readonly ReplayKey[] = ["setStyle", "setSky", "setDisplayStyle", "setBodies", "setSurfacePictures", "setBodyLooks", "setPale", "setSketches", "setCosmeticThreads"];
 
 /** What the views show at one moment, for a view of its own that draws pictures of it (picture-view.ts). Nothing that changes later changes it. */
 export interface ShownContent {
@@ -614,16 +622,32 @@ export class ViewGroup implements Viewport<SceneId> {
     this.replay.delete("setLiveFades");
     this.broadcast("setBodies", [bodies]);
     this.refitCoupled();
+    for (const listener of [...this.moveListeners]) listener(null);
   }
 
   /** The ids of the bodies that were given last, shown or not. */
   bodyIds(): SceneId[] {
-    const given = this.replay.get("setBodies")?.[0] as readonly BodyData<SceneId>[] | undefined;
-    return (given ?? []).map((b) => b.id);
+    return this.bodiesGiven().map((b) => b.id);
+  }
+  /** The bodies that were given last and where they belong. */
+  bodiesGiven(): readonly Pick<BodyData<SceneId>, "id" | "at">[] {
+    return (this.replay.get("setBodies")?.[0] as readonly BodyData<SceneId>[] | undefined) ?? [];
   }
 
-  /** Where bodies are while they are dragged: every pane draws them there, without a new fit of the coupled views (the content is the same). */
-  setLivePlacements(placements: ReadonlyMap<SceneId, Placement> | null): void { this.broadcast("setLivePlacements", [placements]); }
+  /**
+   * Where bodies are while they are dragged: every pane draws them there, without a new fit of the coupled views (the content is the same). `whole`: how everything
+   * together is turned, on a turntable; only for who listens (onMoved).
+   */
+  setLivePlacements(placements: ReadonlyMap<SceneId, Placement> | null, whole?: Placement): void {
+    this.broadcast("setLivePlacements", [placements]);
+    for (const listener of [...this.moveListeners]) listener(placements, whole);
+  }
+  private readonly moveListeners = new Set<(placements: ReadonlyMap<SceneId, Placement> | null, whole?: Placement) => void>();
+  /** Told where bodies are drawn for the moment, whoever moves them (null: where they belong, also when there are other bodies). The caller of setLivePlacements waits for the listener. */
+  onMoved(listener: (placements: ReadonlyMap<SceneId, Placement> | null, whole?: Placement) => void): () => void {
+    this.moveListeners.add(listener);
+    return () => void this.moveListeners.delete(listener);
+  }
   setLiveFades(fades: ReadonlyMap<SceneId, number> | null): void { this.broadcast("setLiveFades", [fades]); }
 
   setSketches(sketches: readonly SketchData<SceneId>[]): void {
@@ -681,6 +705,7 @@ export class ViewGroup implements Viewport<SceneId> {
   setGuideLines(segments: Float64Array | null): void { this.broadcast("setGuideLines", [segments]); }
   setGridVisible(visible: boolean): void { this.broadcast("setGridVisible", [visible]); }
   setPictureLook(look: PictureLook | null): void { this.broadcast("setPictureLook", [look]); }
+  setLights(lights: readonly ViewLight[]): void { this.broadcast("setLights", [lights]); }
   setOriginVisible(visible: boolean): void { this.broadcast("setOriginVisible", [visible]); }
   setOriginParts(parts: OriginParts): void { this.broadcast("setOriginParts", [parts]); }
   setPlaneChoice(on: boolean): void { this.broadcast("setPlaneChoice", [on]); }
@@ -694,6 +719,7 @@ export class ViewGroup implements Viewport<SceneId> {
   setPickScope(takes: ((ref: EntityRef<SceneId>) => boolean) | null): void { this.broadcast("setPickScope", [takes]); }
   setSelectFilter(filter: SelectFilter): void { this.broadcast("setSelectFilter", [filter]); }
   setSelectThrough(on: boolean): void { this.broadcast("setSelectThrough", [on]); }
+  setMarkFill(on: boolean): void { this.broadcast("setMarkFill", [on]); }
   setRegionInput(on: boolean): void { this.broadcast("setRegionInput", [on]); }
   setSelection(refs: readonly EntityRef<SceneId>[]): void { this.broadcast("setSelection", [refs]); }
   setOrbitPivot(point: Vec3 | null): void { this.broadcast("setOrbitPivot", [point]); }
@@ -709,6 +735,7 @@ export class ViewGroup implements Viewport<SceneId> {
     this.forEachPane((vp) => vp.setGraphics(options));
   }
 
+  setSurfacePictures(source: SurfacePixelSource | null): void { this.broadcast("setSurfacePictures", [source]); }
   setBodyLooks(looks: ReadonlyMap<SceneId, BodyViewLook>): void { this.broadcast("setBodyLooks", [looks]); }
 
   setPale(pale: PaleContent<SceneId>): void { this.broadcast("setPale", [pale]); }

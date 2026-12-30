@@ -80,7 +80,7 @@ for (const [lang, reason] of [["de", "Nur im Programm möglich"], ["en", "Only i
     await demo.keyboard.press("Escape");
     // The workspaces that need the program.
     await demo.getByTestId("workspace-button").click();
-    for (const id of ["animation", "render"]) {
+    for (const id of ["animation", "render", "drawing"]) {
       await expect(demo.getByTestId(`workspace-${id}`)).toBeDisabled();
       await expect(demo.getByTestId(`workspace-${id}`)).toContainText(reason);
     }
@@ -88,6 +88,27 @@ for (const [lang, reason] of [["de", "Nur im Programm möglich"], ["en", "Only i
     // The shortcut of a locked entry says why nothing happens.
     await demo.keyboard.press("Control+s");
     await expect(demo.getByText(reason).first()).toBeVisible();
+  });
+}
+
+for (const [lang, reason] of [["de", "Nur im Programm möglich"], ["en", "Only in the program"]] as const) {
+  test(`drawings stay in the program: the button is grey, and neither a click nor the address opens a sheet or its output (${lang})`, async ({ demo }) => {
+    await open(demo, lang);
+    await openExample(demo, "bracket");
+    await expect.poll(async () => (await facts(demo)).volumes.length).toBe(1);
+    const button = demo.getByTestId("drawing-button");
+    await expect(button).toBeVisible();
+    await expect(button).toHaveAttribute("aria-disabled", "true");
+    // The reason stands in the tooltip of the button.
+    await expect(demo.locator(".hc-tip", { has: button })).toHaveAttribute("data-tip", reason);
+    await button.click({ force: true });
+    await expect(demo.getByTestId("drawing-stage")).toHaveCount(0);
+    await expect(demo.getByTestId("output-button")).toHaveCount(0);
+    await demo.goto(`${process.env.HALFCUBE_DEMO_URL}?screen=main&lang=${lang}&workspace=drawing`);
+    await expect(demo.getByTestId("loading-screen")).toHaveCount(0, { timeout: 60_000 });
+    await expect(demo.getByTestId("tool-sketch")).toBeEnabled();
+    await expect(demo.getByTestId("drawing-stage")).toHaveCount(0);
+    await expect(demo.getByTestId("output-button")).toHaveCount(0);
   });
 }
 
@@ -119,6 +140,27 @@ test("a failed download says what was asked and answered, and the retry works", 
   await expect(screen.getByRole("button", { name: /copy/i })).toBeVisible();
   broken = false;
   await screen.getByRole("button", { name: /try again|retry|restart/i }).click();
+  await expect(screen).toHaveCount(0, { timeout: 60_000 });
+  await expect(page.getByTestId("tool-sketch")).toBeEnabled();
+});
+
+test("a download the server never answers ends after 45 s with its own code, and the retry works", async ({ page }) => {
+  let silent = true;
+  let asked = 0;
+  await page.route("**/*.wasm", async (route) => {
+    asked += 1;
+    if (!silent) await route.fallback();
+  });
+  await page.clock.install();
+  await page.goto(`${process.env.HALFCUBE_DEMO_URL}?screen=main&lang=de`);
+  const screen = page.getByTestId("loading-screen");
+  await expect.poll(() => asked).toBe(1);
+  await expect(screen).toHaveAttribute("aria-busy", "true");
+  await page.clock.fastForward("00:46");
+  await expect(screen).toContainText("engine_download_stalled");
+  await expect(screen).toHaveAttribute("aria-busy", "false");
+  silent = false;
+  await screen.getByRole("button", { name: "Erneut versuchen" }).click();
   await expect(screen).toHaveCount(0, { timeout: 60_000 });
   await expect(page.getByTestId("tool-sketch")).toBeEnabled();
 });
@@ -173,4 +215,25 @@ test("the licences page names OCCT, the source code and the way to relink, in bo
   }
   await demo.getByRole("link", { name: "Deutsch" }).click();
   await expect(demo.getByRole("heading", { name: "Lizenzen und Quellcode" })).toBeVisible();
+});
+
+test("a shipped surface loads its pictures only when it is used, and the body shows it", async ({ demo }) => {
+  const pictures: string[] = [];
+  demo.on("request", (r) => {
+    if (/\/assets\/[^/]+\.(?:jpg|webp)$/.test(r.url())) pictures.push(r.url());
+  });
+  await open(demo);
+  await openExample(demo, "bracket");
+  await expect.poll(async () => (await facts(demo)).volumes.length).toBe(1);
+  expect(pictures).toEqual([]);
+
+  const body = await demo.evaluate(() => (window as unknown as { __halfcube: { model: { getModelView(): { bodies: { id: string }[] } } } }).__halfcube.model.getModelView().bodies[0]!.id);
+  await run(demo, "body.setSurface", { bodies: [body], surface: "oaknatural" });
+  await expect.poll(() => pictures.length).toBeGreaterThan(0);
+  const textured = await demo.evaluate(() => {
+    const doc = (window as unknown as { __halfcube: { model: { document: { getSnapshot(): { appearances?: { libraryId?: string; texture?: object }[] } } } } }).__halfcube.model.document.getSnapshot();
+    return (doc.appearances ?? []).filter((a) => a.libraryId === "surface/oaknatural" && a.texture !== undefined).length;
+  });
+  expect(textured).toBe(1);
+  expect((await facts(demo)).problems).toEqual([]);
 });

@@ -5,7 +5,8 @@
 //   2. The import tables of the program and of the DLLs next to it: every DLL belongs to a component or to Windows.
 //   3. Every source file and header the compiler read must belong to a component, HalfCube, the compiler or the Windows
 //      SDK, and none may carry a GPL notice.
-//   4. Every component found needs an allowed licence, its licence texts and an entry in third_party/notices.render.json.
+//   4. Every component found needs an allowed licence, its licence texts, 'shipped' in the manifest and an entry in
+//      third_party/notices.sources.json; no other component of the group may be marked as shipped or listed.
 //
 //   node render/scripts/check-licences.mjs [--list]
 //
@@ -90,7 +91,7 @@ for (const mapFile of programs.map((name) => join(release, `${name}.map`))) {
     const colon = item.indexOf(":");
     if (colon < 0) {
       // Files of the two programs themselves; the names in angle brackets and with stars are made by the linker.
-      if (!/^(main|demo_scene|image_file|render_job|program|cycles_renderer|memory_need)\.cpp\.obj$/.test(item) && !/^<[\w-]+>$|^\* linker generated .*\*$/.test(item)) problems.push(`Unknown object file in the program: ${item}`);
+      if (!/^(main|demo_scene|image_file|render_job|box_projection|surroundings|program|cycles_renderer|memory_need)\.cpp\.obj$/.test(item) && !/^<[\w-]+>$|^\* linker generated .*\*$/.test(item)) problems.push(`Unknown object file in the program: ${item}`);
       continue;
     }
     const library = item.slice(0, colon).replace(/\.(lib|dll)$/i, "");
@@ -210,8 +211,8 @@ for (const [id, folder] of [["fmt", /\/(openimageio\/detail\/)?fmt\//], ["robin-
 
 // ---------------------------------------------------------------- 4. licences and texts
 
-const notices = JSON.parse(readFileSync(join(repo, "third_party/notices.render.json"), "utf8"));
-const listed = new Map(notices.entries.map((e) => [e.from.id, e]));
+const notices = JSON.parse(readFileSync(join(repo, "third_party/notices.sources.json"), "utf8"));
+const listed = new Set(notices.entries.filter((e) => e.from.kind === "manifest" && components.has(e.from.id)).map((e) => e.from.id));
 for (const id of found.keys()) {
   const component = components.get(id);
   if (!component) continue;
@@ -220,10 +221,13 @@ for (const id of found.keys()) {
   }
   if (component.licenseFiles.length === 0) problems.push(`${id}: no licence text named in the manifest.`);
   for (const file of component.licenseFiles) if (!existsSync(join(repo, file))) problems.push(`${id}: licence text ${file} is missing.`);
-  if (!listed.has(id)) problems.push(`${id} is part of the program but has no entry in third_party/notices.render.json.`);
+  if (!listed.has(id)) problems.push(`${id} is part of the program but has no entry in third_party/notices.sources.json.`);
+  if (!component.shipped || !component.usedIn.includes("engine-native")) problems.push(`${id} is part of the program but not marked as shipped in third_party/manifest.json.`);
 }
-for (const id of listed.keys()) {
-  if (!found.has(id)) problems.push(`third_party/notices.render.json lists ${id}, which is not part of the program.`);
+for (const [id, component] of components) {
+  if (found.has(id)) continue;
+  if (listed.has(id)) problems.push(`third_party/notices.sources.json lists ${id}, which is not part of the program.`);
+  if (component.shipped) problems.push(`third_party/manifest.json marks ${id} as shipped, but it is not part of the program.`);
 }
 
 if (process.argv.includes("--list")) {

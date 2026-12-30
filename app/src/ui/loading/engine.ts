@@ -25,6 +25,8 @@ const slowTexts: Record<StartupStepId, MessageKey> = {
 
 const problemHeadlines: Record<EngineProblemCode, MessageKey> = {
   engine_start_failed: "engineProblem.engine_start_failed",
+  engine_download_stalled: "engineProblem.engine_download_stalled",
+  engine_compile_stalled: "engineProblem.engine_compile_stalled",
   engine_refused: "engineProblem.engine_refused",
   engine_crashed: "engineProblem.engine_crashed",
   engine_hung: "engineProblem.engine_hung",

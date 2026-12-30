@@ -3,7 +3,7 @@
 import { withCurrentFormat } from "../../../app/src/document/create.ts";
 import { projectToInsert } from "../../../app/src/files/insert-project.ts";
 import { KIND_SAMPLES, sampleStep } from "../kinds/samples.ts";
-import { linkedDocument, partFile, type Linked } from "./linked-document.ts";
+import { linkedDocument, litPartFile, partFile, type Linked } from "./linked-document.ts";
 
 /**
  * - "locked": it would change the part, so it is refused, and the reason is the part.
@@ -43,6 +43,8 @@ const own = (about: string, ...commands: string[]): CommandCase[] => commands.ma
 /** The part is the sample document of a step kind, and what is edited is its step of that kind. */
 type Kind = keyof typeof KIND_SAMPLES;
 const sample = (kind: Kind) => (): Linked => linkedDocument(projectToInsert(withCurrentFormat({ ...KIND_SAMPLES[kind](), documentId: "doc-bein" })));
+/** The part with a lamp and a light group. */
+const lit = (): Linked => linkedDocument(litPartFile());
 const edit = (kind: Kind, change: object): CommandCase => locked(`${kind}.edit`, (l) => ({ feature: l.id(sampleStep(kind).id), ...change }), { document: sample(kind) });
 
 const EDITS: CommandCase[] = [
@@ -195,9 +197,16 @@ const BODIES: CommandCase[] = [
   locked("body.setMaterial", (l) => ({ components: [l.part], material: "x7" }), { about: "for the whole part" }),
   locked("body.setAppearance", (l) => ({ bodies: [l.id("b1")], appearance: "y7" })),
   locked("body.setAppearance", (l) => ({ bodies: [l.id("b1")], faces: [`${l.id("f2")}:end`], appearance: "y7" }), { about: "for a face" }),
+  locked("body.setSurface", (l) => ({ bodies: [l.id("b1")], none: true })),
+  locked("body.setSurface", (l) => ({ bodies: [l.id("b1")], faces: [`${l.id("f2")}:end`], appearance: "y7" }), { about: "for a face" }),
+  locked("body.setGlow", (l) => ({ bodies: [l.id("b1")], on: true })),
+  locked("body.setGlow", (l) => ({ bodies: [l.id("b1")], faces: [`${l.id("f2")}:end`], on: true }), { about: "for a face" }),
+  locked("appearance.delete", (l) => ({ appearance: l.id("y9") })),
+  free("appearance.delete", () => ({ appearance: "y7" }), { about: "one of the document" }),
   // A look of the part on something else is a copy of it.
   free("body.setMaterial", (l) => ({ bodies: ["b2"], material: l.id("x9") }), { about: "the material of the part on another body" }),
   free("body.setAppearance", (l) => ({ bodies: ["b2"], appearance: l.id("y9") }), { about: "the appearance of the part on another body" }),
+  free("body.setSurface", (l) => ({ bodies: ["b2"], appearance: l.id("y9") }), { about: "the appearance of the part on another body" }),
 ];
 
 const JOINTS: CommandCase[] = [
@@ -225,7 +234,8 @@ const SHOWN: CommandCase[] = [
   free("animation.addMoves", (l) => ({ id: "z910", moves: [{ kind: "fade", target: l.places[0], hidden: true, start: 0, duration: 500 }] })),
   free("animation.editMoves", (l) => ({ id: "z910", add: [{ kind: "place", target: l.id("i5"), offset: { x: 0, y: 0, z: 40 }, start: 0, duration: 1000 }] })),
   free("animation.retargetMove", (l) => ({ move: "z911", target: l.id("j6") })),
-  ...own("is about pictures of the document", "render.start", "render.cancel", "render.setLight", "render.setGround", "render.setCamera", "render.image.list", "render.image.delete"),
+  ...own("is about pictures of the document", "render.start", "render.cancel", "render.setLight", "render.loadLight", "render.removeLight", "render.setGround", "render.setCamera", "render.image.list", "render.image.delete"),
+  ...own("is about films on this PC", "film.start", "film.pause", "film.resume"),
   ...own("belongs to the animation", "animation.changeMove", "animation.delete", "animation.deleteMove", "animation.duplicate", "animation.rename", "animation.setStartView"),
   free("analysis.add", (l) => ({ kind: "zebra", target: { kind: "component", component: l.part } })),
   free("analysis.setTarget", (l) => ({ id: "a1000", target: { kind: "component", component: l.id("h3") } }), { first: ["analysis.add", { kind: "zebra", target: { kind: "allBodies" } }] }),
@@ -237,6 +247,23 @@ const SHOWN: CommandCase[] = [
   locked("selectionSet.rename", (l) => ({ id: l.id("w10"), name: "Anders" })),
   locked("selectionSet.replace", (l) => ({ id: l.id("w10"), members: [{ kind: "body", body: "b4" }] })),
   locked("selectionSet.delete", (l) => ({ id: l.id("w10") })),
+  // Without an engine there is no face to put a lamp on.
+  free("lamp.create", (l) => ({ kind: "bulb", seat: { ...face(l), point: { x: 0, y: 0, z: 30 } } }), { askOnly: true }),
+  free("lamp.setTarget", (l) => ({ lamp: "z900", target: { body: l.id("b1"), point: { x: 0, y: 0, z: 30 } } }), { askOnly: true }),
+  free("lamp.setSeat", (l) => ({ lamp: "z900", seat: { ...face(l), point: { x: 0, y: 0, z: 30 } } }), { askOnly: true }),
+  locked("lamp.set", (l) => ({ lamps: [l.id("z14")], strength: 9 }), { document: lit }),
+  locked("lamp.rename", (l) => ({ lamp: l.id("z14"), name: "Anders" }), { document: lit }),
+  locked("lamp.delete", (l) => ({ lamps: [l.id("z14")] }), { document: lit }),
+  locked("light.set", (l) => ({ members: [{ kind: "component", component: l.part }], on: false }), { document: lit }),
+  free("lightGroup.create", (l) => ({ name: "Licht", members: [{ kind: "component", component: l.part }] })),
+  free("lightGroup.add", (l) => ({ group: "z900", members: [{ kind: "body", body: l.id("b1") }] }), { askOnly: true }),
+  free("lightGroup.remove", (l) => ({ members: [{ kind: "body", body: l.id("b1") }] })),
+  locked("lightGroup.remove", (l) => ({ members: [{ kind: "lamp", lamp: l.id("z14") }] }), { document: lit, about: "out of a group of the part", earlier: true }),
+  locked("lightGroup.rename", (l) => ({ group: l.id("z15"), name: "Anders" }), { document: lit }),
+  locked("lightGroup.delete", (l) => ({ group: l.id("z15") }), { document: lit }),
+  locked("lightGroup.set", (l) => ({ group: l.id("z15"), on: false }), { document: lit }),
+  locked("lightGroup.setColor", (l) => ({ group: l.id("z15"), color: "#ff0000" }), { document: lit }),
+  locked("lightGroup.setGradient", (l) => ({ group: l.id("z15"), gradient: { colors: ["#ff0000", "#0000ff"] } }), { document: lit }),
 ];
 
 const STEPS: CommandCase[] = [
@@ -277,9 +304,40 @@ const REST: CommandCase[] = [
   free("linkedPart.takeOver", (l) => ({ component: l.part }), { askOnly: true }),
   free("linkedPart.detach", (l) => ({ component: l.part }), { askOnly: true }),
   free("linkedPart.openFile", (l) => ({ component: l.part }), { askOnly: true }),
+  // A drawing points at the part and changes nothing of it (tests/unit/commands/drawing-commands.test.ts runs them with an engine).
+  free("drawing.create", (l) => ({ body: l.id("b1") }), { askOnly: true }),
+  free("drawing.view.set", (l) => ({ id: "z1", view: "z2", omitted: [{ kind: "body", at: { body: l.id("b1") } }] }), { askOnly: true }),
+  free("drawing.setSight", (l) => ({ id: "z1", view: "z2", sight: [{ kind: "edge", at: { body: l.id("b1") }, edge: edge(l).edge }] }), { askOnly: true }),
+  free("drawing.dimension.add", (l) => ({ id: "z1", view: "z2", kind: "distance", a: { kind: "edge", at: { body: l.id("b1") }, edge: edge(l).edge }, place: { kind: "row", side: "below" } }), { askOnly: true }),
+  free("drawing.dimension.reattach", (l) => ({ id: "z1", dimension: "z2", a: { kind: "edge", at: { body: l.id("b1") }, edge: edge(l).edge } }), { askOnly: true }),
+  free("drawing.dimension.angle", (l) => ({ id: "z1", view: "z2", a: { kind: "edge", at: { body: l.id("b1") }, edge: edge(l).edge }, b: { kind: "edge", at: { body: l.id("b1") }, edge: edge(l).edge }, radius: 12 }), { askOnly: true }),
+  free("drawing.dimension.thickness", (l) => ({ id: "z1", view: "z2", at: { body: l.id("b1") }, face: "f", spot: { u: 0, v: 0 } }), { askOnly: true }),
+  free("drawing.view.section", (l) => ({ id: "z1", view: "z2", points: [{ u: 0, v: 0 }, { u: 9, v: 0 }], holds: [{ leg: 0, to: { kind: "edge", at: { body: l.id("b1") }, edge: edge(l).edge } }] }), { askOnly: true }),
+  free("drawing.view.editSection", (l) => ({ id: "z1", view: "z2", holds: [{ leg: 0, to: { kind: "edge", at: { body: l.id("b1") }, edge: edge(l).edge } }] }), { askOnly: true }),
+  free("drawing.view.detail", (l) => ({ id: "z1", view: "z2", centre: { u: 0, v: 0 }, radius: 5, hold: { kind: "edge", at: { body: l.id("b1") }, edge: edge(l).edge } }), { askOnly: true }),
+  free("drawing.view.editDetail", (l) => ({ id: "z1", view: "z2", hold: { kind: "edge", at: { body: l.id("b1") }, edge: edge(l).edge } }), { askOnly: true }),
+  free("drawing.whole", (l) => ({ id: "z1", body: { body: l.id("b1") }, whole: true }), { askOnly: true }),
+  free("drawing.sheet.add", (l) => ({ id: "z1", body: l.id("b1") }), { askOnly: true }),
+  free("drawing.callout.add", (l) => ({ id: "z1", view: "z2", spot: { kind: "edge", at: { body: l.id("b1") }, edge: edge(l).edge }, share: 0.5, text: "x", to: { x: 9, y: -9 } }), { askOnly: true }),
+  free("drawing.callout.edit", (l) => ({ id: "z1", callout: "z2", spot: { kind: "edge", at: { body: l.id("b1") }, edge: edge(l).edge } }), { askOnly: true }),
+  free("drawing.dimension.setTolerance", (l) => ({ id: "z1", dimension: "z2", tolerance: { kind: "fit", code: l.part } }), { askOnly: true }),
+  free("drawing.dimension.addChain", (l) => ({ id: "z1", view: "z2", refs: [{ kind: "edge", at: { body: l.id("b1") }, edge: edge(l).edge }, { kind: "edge", at: { body: l.id("b1") }, edge: edge(l).edge }], axis: "horizontal", place: { kind: "row", side: "below", row: 0 } }), { askOnly: true }),
+  free("drawing.dimension.addBaseline", (l) => ({ id: "z1", view: "z2", refs: [{ kind: "edge", at: { body: l.id("b1") }, edge: edge(l).edge }, { kind: "edge", at: { body: l.id("b1") }, edge: edge(l).edge }], axis: "horizontal", place: { kind: "row", side: "below", row: 0 } }), { askOnly: true }),
+  free("drawing.dimension.addOrdinate", (l) => ({ id: "z1", view: "z2", origin: [{ kind: "vertex", at: { body: l.id("b1") }, vertex: "v1" }], refs: [{ kind: "edge", at: { body: l.id("b1") }, edge: edge(l).edge }] }), { askOnly: true }),
+  free("drawing.holeTable.add", (l) => ({ id: "z1", view: "z2", origin: [{ kind: "edge", at: { body: l.id("b1") }, edge: edge(l).edge }], refs: [{ kind: "edge", at: { body: l.id("b1") }, edge: edge(l).edge }] }), { askOnly: true }),
+  free("drawing.dimension.addChamfer", (l) => ({ id: "z1", view: "z2", at: { body: l.id("b1") }, face: face(l).face }), { askOnly: true }),
+  free("drawing.view.addAuxiliary", (l) => ({ id: "z1", view: "z2", at: { body: l.id("b1") }, face: face(l).face }), { askOnly: true }),
+  free("drawing.view.setHalf", (l) => ({ id: "z1", view: "z2", half: { to: { kind: "face", at: { body: l.id("b1") }, face: face(l).face } } }), { askOnly: true }),
+  free("drawing.view.addBrokenOut", (l) => ({ id: "z1", view: "z2", outline: [{ u: 0, v: 0 }, { u: 9, v: 0 }, { u: 9, v: 9 }], depthTo: { kind: "face", at: { body: l.id("b1") }, face: face(l).face } }), { askOnly: true }),
+  free("drawing.view.editBrokenOut", (l) => ({ id: "z1", view: "z2", index: 0, depthTo: { kind: "face", at: { body: l.id("b1") }, face: face(l).face } }), { askOnly: true }),
+  free("drawing.view.setExplode", (l) => ({ id: "z1", view: "z2", explode: { noGuide: [{ body: l.id("b1") }] } }), { askOnly: true }),
+  free("drawing.centre.add", (l) => ({ id: "z1", view: "z2", a: { kind: "face", at: { body: l.id("b1") }, face: face(l).face } }), { askOnly: true }),
+  free("drawing.symbol.add", (l) => ({ id: "z1", view: "z2", kind: "datum", letter: "A", spot: { kind: "edge", at: { body: l.id("b1") }, edge: edge(l).edge }, share: 0.5, to: { x: 9, y: 9 } }), { askOnly: true }),
+  free("drawing.symbol.set", (l) => ({ id: "z1", symbol: "z2", spot: { kind: "edge", at: { body: l.id("b1") }, edge: edge(l).edge } }), { askOnly: true }),
+  ...own("belongs to the drawing", "drawing.symbol.confirm", "drawing.symbol.delete", "drawing.dimension.copyTolerance", "drawing.view.removeBrokenOut", "drawing.view.addExploded", "drawing.view.setBreaks", "drawing.centre.delete", "drawing.shape.add", "drawing.shape.set", "drawing.shape.delete", "drawing.picture.add", "drawing.picture.set", "drawing.picture.delete", "drawing.revision.add", "drawing.revision.set", "drawing.revision.delete", "drawing.holeTable.move", "drawing.holeTable.confirm", "drawing.holeTable.removeRow", "drawing.holeTable.delete", "drawing.revisionMark.add", "drawing.revisionMark.set", "drawing.revisionMark.delete", "drawing.sheet.addExploded", "drawing.view.shorten", "drawing.sheet.remove", "drawing.sheet.rename", "drawing.sheet.move", "drawing.parts.make", "drawing.parts.accept", "drawing.parts.edit", "drawing.balloon.add", "drawing.balloon.move", "drawing.balloon.delete", "drawing.callout.delete", "drawing.rename", "drawing.delete", "drawing.setWay", "drawing.setPaper", "drawing.setScale", "drawing.setGrain", "drawing.setTitle", "drawing.setLogo", "drawing.view.add", "drawing.view.remove", "drawing.view.move", "drawing.dimension.move", "drawing.dimension.set", "drawing.dimension.delete", "drawing.dimension.confirm", "drawing.dimension.renew"),
   ...own("puts another part in", "linkedPart.insert"),
   ...own("looks at the files of all parts", "linkedPart.look"),
-  ...own("belongs to the program or the document as a whole", "appearance.open", "brokenReferences.open", "clipboard.paste", "document.new", "document.open", "document.save", "document.saveAs", "document.setMassUnit", "document.setUnits", "edit.undo", "edit.redo", "import.open", "material.open", "meshImport.create", "model.recomputeAll", "print.open"),
+  ...own("belongs to the program or the document as a whole", "appearance.open", "brokenReferences.open", "clipboard.paste", "document.new", "document.open", "document.save", "document.saveAs", "document.setMassUnit", "document.setUnits", "drawing.setProjection", "edit.undo", "edit.redo", "import.open", "material.open", "meshImport.create", "model.recomputeAll", "print.open"),
 ];
 
 /** The part at one place that is not moved, so it could be put back into the space around it. */

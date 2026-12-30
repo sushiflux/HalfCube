@@ -1,7 +1,7 @@
-// The commands of rendered pictures: make one, stop it, and what the light, the ground, the lens and the shape of the picture are. The setup belongs to the
+// The commands of rendered pictures: make one, stop it, and what the light (a mood or a picture of the user), the ground, the lens and the shape of the picture are. The setup belongs to the
 // document (one undo step per call); quality and size are the user's and are remembered with the settings; finished pictures belong to the project but not
 // to its history, so deleting one cannot be undone.
-import { RENDER_ASPECTS, RENDER_MOODS } from "../document/render-setup.ts";
+import { RENDER_ASPECTS, RENDER_MOODS, renderSetupOf } from "../document/render-setup.ts";
 import type { ViewPose } from "../document/types.ts";
 import { settingsStore } from "../prefs/settings-runtime.ts";
 import { RENDER_CODES, type RenderFailure } from "../render/failure.ts";
@@ -10,10 +10,24 @@ import { changeRenderSetup, type RenderSession } from "../render/session.ts";
 import type { CameraPose } from "../viewport/types.ts";
 import { boolean, nullable, number, object, oneOf, optional, string } from "./params.ts";
 import { shareOfPose } from "../render/camera.ts";
+import { surroundingsOf } from "../document/surroundings.ts";
+import type { DialogLabels } from "../files/types.ts";
+import { i18n } from "../i18n/runtime.ts";
+import { projectSizeLimit } from "../model/meshes.ts";
+import type { OwnLight, OwnLightFailure } from "../surroundings/own-light.ts";
+import { LIGHT_PICTURE_CODES } from "../surroundings/problem.ts";
 import { fail, type AvailabilityContext, type CommandRegistry, type Unavailable } from "./registry.ts";
 
 const noRenderer: Unavailable = { reason: "no_renderer", message: "Pictures can only be rendered in the desktop program." };
 const noCamera: Unavailable = { reason: "no_view", message: "There is no 3D view, so there is no camera to render from." };
+
+const noFiles: Unavailable = { reason: "needs_desktop", message: "A picture of your own as light can only be loaded in the desktop program." };
+
+/** The words of the interface that go into the open dialog. */
+function lightWords(): { labels: DialogLabels; fallback: string } {
+  const { t } = i18n.getState();
+  return { labels: { title: t("main.render.ownLight.dialogTitle"), filterName: t("main.render.ownLight.filterName") }, fallback: t("main.render.ownLight.unnamed") };
+}
 
 const session = (ctx: AvailabilityContext): RenderSession => ctx.model.render ?? fail("unavailable", noRenderer.message, { reason: noRenderer.reason });
 
@@ -69,13 +83,60 @@ export function defineRenderCommands(registry: CommandRegistry): void {
     id: "render.setLight",
     title: "commands.render.setLight",
     params: object({
-      mood: optional(oneOf(RENDER_MOODS, { description: "The light everything else starts from." })),
+      mood: optional(oneOf(RENDER_MOODS, { description: "The light everything else starts from. Takes the place of a picture of your own (render.loadLight)." })),
       direction: whole(-180, 180, "Degrees the light is turned about the vertical."),
-      brightness: whole(-100, 100, "0: as the mood has it."),
+      brightness: whole(-100, 100, "0: as the mood has it. A picture of your own (render.loadLight) becomes up to 32 times darker (-100) or brighter (100)."),
       shadow: whole(0, 100, "0 hard, 100 very soft, 50 as the mood has it."),
       warmth: whole(-100, 100, "Below 0 cooler, above 0 warmer than the mood."),
     }),
-    run: (ctx, patch) => ({ changed: changeRenderSetup(ctx.store, patch) }),
+    run: (ctx, patch) => ({ changed: changeRenderSetup(ctx.store, { ...patch, ...(patch.mood === undefined ? {} : { surroundings: null }) }) }),
+  });
+
+  registry.define({
+    id: "render.loadLight",
+    title: "commands.render.loadLight",
+    params: object({}),
+    available: (ctx) => (ctx.model.ownLight?.available === true ? true : noFiles),
+    run: async (ctx) => {
+      const light: OwnLight = ctx.model.ownLight ?? fail("unavailable", noFiles.message, { reason: noFiles.reason });
+      const { documentId } = ctx.store.getSnapshot();
+      const words = lightWords();
+      const chosen = await light.choose(words.labels, words.fallback);
+      const refuse = (failure: OwnLightFailure): never => {
+        const code = failure.kind === "file" ? failure.error.code : failure.problem.code;
+        return fail("refused", `The file "${failure.name}" gives no light (${code}).`, { reason: "not_taken", code, failure });
+      };
+      // Choosing and reading take a while. A project that was opened meanwhile gets nothing, not even the reason why the file was not taken.
+      const otherProject = (): boolean => ctx.store.getSnapshot().documentId !== documentId;
+      const left = (): never => fail("unavailable", "Another document was opened while the file was loading.", { reason: "other_document" });
+      if (!chosen.ok) {
+        if (chosen.reason === "failed") return otherProject() ? left() : refuse(chosen.failure);
+        return chosen.reason === "cancelled" ? { loaded: false as const } : fail("busy", "Another file is being loaded.", { reason: "loading" });
+      }
+      const { picture, release } = chosen;
+      try {
+        if (otherProject()) return left();
+        const doc = ctx.store.getSnapshot();
+        const { meshes, pictures } = ctx.model;
+        const limit = meshes ? projectSizeLimit(meshes.bytesIn({ ...doc, render: { ...renderSetupOf(doc), surroundings: picture } }), pictures?.list().map((p) => p.bytes.byteLength)) : null;
+        if (limit) {
+          const failure: OwnLightFailure = { kind: "picture", name: picture.name, problem: { code: LIGHT_PICTURE_CODES.limit, what: "project", actual: limit.actual, allowed: limit.allowed } };
+          light.refuse(failure);
+          return refuse(failure);
+        }
+        return { loaded: true as const, changed: changeRenderSetup(ctx.store, { surroundings: picture }), name: picture.name, width: picture.width, height: picture.height };
+      } finally {
+        release();
+      }
+    },
+  });
+
+  registry.define({
+    id: "render.removeLight",
+    title: "commands.render.removeLight",
+    params: object({}),
+    available: (ctx) => (surroundingsOf(ctx.store.getSnapshot()) ? true : { reason: "no_own_light", message: "The pictures of this document have no picture of your own as light." }),
+    run: (ctx) => ({ changed: changeRenderSetup(ctx.store, { surroundings: null }) }),
   });
 
   registry.define({

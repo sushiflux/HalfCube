@@ -13,7 +13,12 @@ import { ScrollArea } from "../../ui/ScrollArea.tsx";
 import type { OriginPlane } from "../../document/types.ts";
 import { AnimationMenu, AnimationRow, AnimationsNodeRow } from "./AnimationsNode.tsx";
 import type { AnimationsNodeProps } from "./animations-node-props.ts";
-import { analysisRowId, analysisRows, animationRows, baseOfRowId, chosenIn, isStepRow, rowMenuOf, selectionSetRows, settingsRows, shownRow, viewRows, type TreeRow, type TreeRowKind } from "./tree-model.ts";
+import type { DrawingsNodeProps } from "./drawing/drawings-node-props.ts";
+import { DrawingMenuOfRow, DrawingRow, DrawingsNodeRow, DrawingViewRow } from "./DrawingsNode.tsx";
+import { LampMenu, LampRow, LampsNodeRow } from "./LampsNode.tsx";
+import type { LampsNodeProps } from "./lamps-node-props.ts";
+import { viewTitle } from "./drawing/drawing-words.ts";
+import { analysisRowId, analysisRows, animationRows, baseOfRowId, chosenIn, drawingRows, isStepRow, lampRows, rowMenuOf, selectionSetRows, settingsRows, shownRow, viewRows, type TreeRow, type TreeRowKind } from "./tree-model.ts";
 import { sameTarget } from "./isolation-model.ts";
 import type { IsolationNodeProps } from "./isolation-node-props.ts";
 import { IsolationBar } from "./IsolationBar.tsx";
@@ -34,6 +39,8 @@ import { JointContextMenu, type JointsNodeProps } from "./JointsNode.tsx";
 import { KIND_GLYPH } from "../../steps/joint/JointWindow.tsx";
 import type { ViewsNodeProps } from "./views-node-props.ts";
 import { ViewRow, ViewsNodeRow } from "./ViewsNode.tsx";
+import type { ProjectionMethod } from "../../document/drawings.ts";
+import { ProjectionSetting } from "./drawing/output/ProjectionRow.tsx";
 import { useTreeDrag } from "./use-tree-drag.ts";
 import { windowOf } from "../../ui/host-window.tsx";
 
@@ -52,10 +59,16 @@ const rowGlyph: Record<TreeRowKind, GlyphName> = {
   settings: "document",
   units: "ruler",
   massUnits: "fnMaterial",
+  projection: "workspaceDrawing",
+  drawings: "folder",
+  drawing: "workspaceDrawing",
+  drawingView: "viewFromTop",
   views: "folder",
   view: "camera",
   animations: "folder",
   animation: "workspaceAnimation",
+  lamps: "folder",
+  lamp: "lampBulb",
   analyses: "fnAnalysis",
   analysis: "fnZebra",
   selectionSets: "selectionSet",
@@ -70,6 +83,10 @@ export interface DocumentSettingsNode {
   onToggle: () => void;
   onChangeUnit: (unit: LengthUnit) => void;
   onChangeMassUnit: (unit: MassUnit) => void;
+  projection: ProjectionMethod;
+  onChangeProjection: (projection: ProjectionMethod) => void;
+  /** Why the projection method cannot be changed right now, or absent. A drawing has no say in it, so it stays usable where the units are not. */
+  projectionDisabledReason?: string | undefined;
   /** Why the unit cannot be changed right now (a running command), or absent. */
   unitDisabledReason?: string | undefined;
 }
@@ -82,7 +99,10 @@ export interface BrowserTreeProps {
   /** Id of the sketch or extrusion step being edited. */
   editingFeatureId: string | null;
   onToggle: (id: string) => void;
-  onSelect: (row: TreeRow) => void;
+  /** `add`: with Ctrl or Shift. */
+  onSelect: (row: TreeRow, add: boolean) => void;
+  /** The rows of the bodies that are chosen together (base ids), while looks are chosen; absent or empty: the selected row alone. */
+  chosenBodies?: ReadonlySet<string> | undefined;
   onPickPlane: (plane: OriginPlane) => void;
   /** A row was clicked that stands for something a running command may be asking for (a plane, construction geometry); true: the command took it. */
   onOfferPick?: ((row: TreeRow) => boolean) | undefined;
@@ -113,6 +133,10 @@ export interface BrowserTreeProps {
   documentSettings?: DocumentSettingsNode | undefined;
   /** The node "Animationen"; absent: the tree has none. It is not locked in the animation workspace. */
   animations?: AnimationsNodeProps | undefined;
+  /** The node "Zeichnungen"; it shows only while the document has drawings. */
+  drawings?: DrawingsNodeProps | undefined;
+  /** The node "Leuchten"; absent: the document has no lamps. It is not locked in any workspace. */
+  lamps?: LampsNodeProps | undefined;
   /** The node "Ansichten" with the saved camera views; absent: the tree has none. */
   views?: ViewsNodeProps | undefined;
   /** The node "Analysen" with the analysis entries; absent: the tree has none. */
@@ -138,7 +162,7 @@ export interface BrowserTreeProps {
   fill?: boolean;
 }
 
-export function BrowserTree({ rows: documentRows, locked = null, onLocked, documentSettings: settingsNode, views, animations, analyses: analysisNode, sets: setNode, isolation, properties, selectedId, pickingPlane, editingFeatureId, onToggle, onSelect, onPickPlane, onOfferPick, onOpenSketch, onOpenBody, onHoverPlane, onToggleEye, onTransparencyMenu, onSketchMenu, hoveredId, edit, components, joints, head, fill = false }: BrowserTreeProps) {
+export function BrowserTree({ rows: documentRows, locked = null, onLocked, documentSettings: settingsNode, views, animations, drawings, lamps, analyses: analysisNode, sets: setNode, isolation, properties, selectedId, chosenBodies, pickingPlane, editingFeatureId, onToggle, onSelect, onPickPlane, onOfferPick, onOpenSketch, onOpenBody, onHoverPlane, onToggleEye, onTransparencyMenu, onSketchMenu, hoveredId, edit, components, joints, head, fill = false }: BrowserTreeProps) {
   const t = useT();
   const container = useRef<HTMLDivElement>(null);
   // While locked, whatever changes something in the analyses and the selection sets says why instead.
@@ -151,14 +175,16 @@ export function BrowserTree({ rows: documentRows, locked = null, onLocked, docum
   // The eyes show their state and cannot be switched.
   const eyesLocked = (list: readonly TreeRow[]): readonly TreeRow[] => (locked === null ? list : list.map((row) => (row.eye ? { ...row, eye: { ...row.eye, locked } } : row)));
   // The settings rows stand above the document's own rows; keys and focus treat them as rows of the same list.
-  const settings = documentSettings ? settingsRows(documentSettings.expanded, { documentSettings: t("main.tree.documentSettings"), units: t("main.tree.units"), massUnit: t("steps.material.unit.label") }) : [];
+  const settings = documentSettings ? settingsRows(documentSettings.expanded, { documentSettings: t("main.tree.documentSettings"), units: t("main.tree.units"), massUnit: t("steps.material.unit.label"), projection: t("main.drawingOutput.projection.row") }) : [];
   // The saved views belong to the document, not to a component: their node stands below the component rows, outside its band.
   const viewList = views ? viewRows(views.views, views.expanded, { views: t("main.tree.views") }) : [];
   const animationList = animations ? animationRows(animations.animations, animations.lost, animations.expanded, { animations: t("main.animationTools.tree.node") }) : [];
+  const drawingList = drawings ? drawingRows(drawings.drawings, drawings.expanded, drawings.folded, { drawings: t("main.drawingWorkspace.tree.node"), view: (view) => viewTitle(t, view, drawings.scene) }, drawings.sheet) : [];
+  const lampList = lamps ? lampRows(lamps.lamps, lamps.expanded, { lamps: t("main.lights.title") }) : [];
   const analysisList = analyses ? analysisRows(analyses.entries, analyses.expanded, { analyses: t("main.tree.analyses") }, analyses.detailOf) : [];
   // The selection sets close the tree (after the saved views and the analyses); the row of a set that is about to be made stands at the end of them.
   const setList = sets ? selectionSetRows(sets.sets, sets.expanded, { sets: t("main.sets.node"), newSet: t("main.sets.newSet") }, sets.open?.kind === "new") : [];
-  const rows = [...settings, ...eyesLocked(documentRows), ...viewList, ...animationList, ...eyesLocked(analysisList), ...setList];
+  const rows = [...settings, ...eyesLocked(documentRows), ...viewList, ...drawingList, ...animationList, ...lampList, ...eyesLocked(analysisList), ...setList];
   /** The menu a row has: the see-through value of a body or component, the plane of a sketch. */
   const openMenu = (row: TreeRow, at: MenuAt) => {
     const menu = rowMenuOf(row);
@@ -167,7 +193,7 @@ export function BrowserTree({ rows: documentRows, locked = null, onLocked, docum
     else if (menu === "transparency") onTransparencyMenu?.(row, at);
     else if (menu === "joint") joints?.onMenu(row, at);
   };
-  const toggleRow = (row: TreeRow) => (row.kind === "views" ? views?.onToggle() : row.kind === "animations" ? animations?.onToggle() : row.kind === "analyses" ? analyses?.onToggle() : row.kind === "selectionSets" ? sets?.onToggle() : onToggle(row.id));
+  const toggleRow = (row: TreeRow) => (row.kind === "views" ? views?.onToggle() : row.kind === "animations" ? animations?.onToggle() : row.kind === "drawings" ? drawings?.onToggle() : row.kind === "drawing" ? drawings?.onToggleDrawing(row.drawingId!) : row.kind === "lamps" ? lamps?.onToggle() : row.kind === "analyses" ? analyses?.onToggle() : row.kind === "selectionSets" ? sets?.onToggle() : onToggle(row.id));
 
   // The entry that was made or chosen shows in the tree whatever the properties under it left of the height: its row, with its eye, is scrolled into view
   // (the tree shrinks when the properties appear, so it is done again whenever its height changes).
@@ -198,7 +224,7 @@ export function BrowserTree({ rows: documentRows, locked = null, onLocked, docum
     container.current?.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(id)}"]`)?.focus();
   };
 
-  const activate = (row: TreeRow) => {
+  const activate = (row: TreeRow, add = false) => {
     if (row.kind === "settings") {
       documentSettings?.onToggle();
       return;
@@ -215,8 +241,24 @@ export function BrowserTree({ rows: documentRows, locked = null, onLocked, docum
       animations?.onToggle();
       return;
     }
+    if (row.kind === "drawings") {
+      drawings?.onToggle();
+      return;
+    }
+    if (row.kind === "drawing" || row.kind === "drawingView") {
+      if (row.drawingId) drawings?.onOpen(row.drawingId);
+      return;
+    }
     if (row.kind === "animation") {
       if (row.animationId) animations?.onChoose(row.animationId);
+      return;
+    }
+    if (row.kind === "lamps") {
+      lamps?.onToggle();
+      return;
+    }
+    if (row.kind === "lamp") {
+      if (row.lampId) lamps?.onChoose(row.lampId);
       return;
     }
     if (row.kind === "analyses") {
@@ -235,15 +277,15 @@ export function BrowserTree({ rows: documentRows, locked = null, onLocked, docum
       if (row.setId) sets?.onSelect(row.setId);
       return;
     }
-    if (row.kind === "units" || row.kind === "massUnits") {
+    if (row.kind === "units" || row.kind === "massUnits" || row.kind === "projection") {
       // The select field of the row opens (it is an own component; the tree reaches it through the page).
-      const field = container.current?.querySelector<HTMLButtonElement>(row.kind === "units" ? "[data-testid='units-select']" : "[data-testid='mass-unit-select']");
+      const field = container.current?.querySelector<HTMLButtonElement>(row.kind === "units" ? "[data-testid='units-select']" : row.kind === "massUnits" ? "[data-testid='mass-unit-select']" : "[data-testid='projection-select']");
       field?.focus();
       field?.click();
       return;
     }
     if (row.kind === "plane" && row.plane && pickingPlane) onPickPlane(row.plane);
-    else if (!((row.kind === "plane" || row.kind === "datum") && onOfferPick?.(row))) onSelect(row);
+    else if (!((row.kind === "plane" || row.kind === "datum") && onOfferPick?.(row))) onSelect(row, add);
   };
 
   const assembly = components?.assembly ?? null;
@@ -292,8 +334,9 @@ export function BrowserTree({ rows: documentRows, locked = null, onLocked, docum
       case "Enter":
       case " ":
         event.preventDefault();
+        if (event.ctrlKey || event.metaKey || event.shiftKey) activate(row, true);
         // The second Enter on a component is the double-click: it makes it the active one.
-        if (event.key === "Enter" && row.id === selectedId && canActivate(row)) components?.onActivate(row.componentId!, row.place);
+        else if (event.key === "Enter" && row.id === selectedId && canActivate(row)) components?.onActivate(row.componentId!, row.place);
         // The row of equal parts has none of its own to activate: the second Enter opens it.
         else if (event.key === "Enter" && row.id === selectedId && row.places) toggleRow(row);
         else activate(row);
@@ -344,7 +387,7 @@ export function BrowserTree({ rows: documentRows, locked = null, onLocked, docum
   // The rows of the document are drawn again only when they change, so what they do goes through one object whose functions read the newest state.
   const calls = {
     activate,
-    select: onSelect,
+    select: (row: TreeRow) => onSelect(row, false),
     open: (row: TreeRow) => {
       if (locked !== null && ((row.kind === "sketch" && row.featureId) || (row.kind === "body" && row.featureId) || canActivate(row))) refuse();
       else if (row.kind === "sketch" && row.featureId) onOpenSketch(row.featureId);
@@ -383,7 +426,7 @@ export function BrowserTree({ rows: documentRows, locked = null, onLocked, docum
   const componentOfRow = useCallback((id: string) => componentOf.get(id), [componentOf]);
   const { state: drag, onPointerDown } = useTreeDrag(components, componentOfRow);
   const [actions] = useState<RowActions>(() => ({
-    activate: (row) => newest.current.activate(row),
+    activate: (row, add) => newest.current.activate(row, add),
     select: (row) => newest.current.select(row),
     open: (row) => newest.current.open(row),
     toggle: (row) => newest.current.toggle(row),
@@ -409,9 +452,9 @@ export function BrowserTree({ rows: documentRows, locked = null, onLocked, docum
       {isolation?.target && isolation.label !== null ? <IsolationBar label={isolation.label} onEnd={isolation.onEnd} /> : null}
       {/* The tree gives way first (a huge shrink factor against the properties'), but never below a few rows: 96 px, and in a low window (the smallest is 561 px high) 120 px, which is four rows with the padding; then the properties shrink and scroll inside themselves. */}
       <ScrollArea className="min-h-[96px] [@media(max-height:700px)]:min-h-[120px] flex-[1_100000_auto]" viewportClassName="py-1">
-        <div ref={container} role="tree" aria-label={t("main.tree.label")}>
+        <div ref={container} role="tree" aria-label={t("main.tree.label")} aria-multiselectable={chosenBodies === undefined ? undefined : true}>
           {rows.map((row, index) => {
-            if (row.kind === "settings" || row.kind === "units" || row.kind === "massUnits") {
+            if (row.kind === "settings" || row.kind === "units" || row.kind === "massUnits" || row.kind === "projection") {
               return (
                 <SettingsRow
                   key={row.id}
@@ -436,6 +479,20 @@ export function BrowserTree({ rows: documentRows, locked = null, onLocked, docum
             if (row.kind === "view" && views) {
               return <ViewRow key={row.id} row={row} node={views} tabbable={false} onKeyDown={(e) => onKeyDown(e, row, index)} onActivate={() => activate(row)} />;
             }
+            if (row.kind === "drawings" && drawings) {
+              return (
+                <div key={row.id}>
+                  <div aria-hidden="true" className="my-1 h-px bg-line" />
+                  <DrawingsNodeRow row={row} node={drawings} onKeyDown={(e) => onKeyDown(e, row, index)} />
+                </div>
+              );
+            }
+            if (row.kind === "drawing" && drawings) {
+              return <DrawingRow key={row.id} row={row} node={drawings} onKeyDown={(e) => onKeyDown(e, row, index)} />;
+            }
+            if (row.kind === "drawingView" && drawings) {
+              return <DrawingViewRow key={row.id} row={row} node={drawings} onKeyDown={(e) => onKeyDown(e, row, index)} />;
+            }
             if (row.kind === "animations" && animations) {
               return (
                 <div key={row.id}>
@@ -446,6 +503,17 @@ export function BrowserTree({ rows: documentRows, locked = null, onLocked, docum
             }
             if (row.kind === "animation" && animations) {
               return <AnimationRow key={row.id} row={row} node={animations} onKeyDown={(e) => onKeyDown(e, row, index)} onActivate={() => activate(row)} />;
+            }
+            if (row.kind === "lamps" && lamps) {
+              return (
+                <div key={row.id}>
+                  <div aria-hidden="true" className="my-1 h-px bg-line" />
+                  <LampsNodeRow row={row} onKeyDown={(e) => onKeyDown(e, row, index)} onActivate={() => activate(row)} />
+                </div>
+              );
+            }
+            if (row.kind === "lamp" && lamps) {
+              return <LampRow key={row.id} row={row} node={lamps} onKeyDown={(e) => onKeyDown(e, row, index)} onActivate={() => activate(row)} />;
             }
             if (row.kind === "analyses" && analyses) {
               return (
@@ -469,7 +537,7 @@ export function BrowserTree({ rows: documentRows, locked = null, onLocked, docum
             if (row.kind === "analysis" && analyses) {
               return <AnalysisRow key={row.id} row={row} node={analyses} tabbable={false} onKeyDown={(e) => onKeyDown(e, row, index)} onToggleEye={() => onToggleEye?.(row)} />;
             }
-            const selected = row.id === selectedId;
+            const selected = row.kind === "body" && chosenBodies !== undefined && chosenBodies.size > 0 ? chosenBodies.has(baseOfRowId(row.id)) : row.id === selectedId;
             const editing = row.featureId !== undefined && row.featureId === editingFeatureId && (row.kind === "sketch" || row.kind === "body");
             // The rows that can carry the sketch: the origin planes, construction planes and the planes of a coordinate system.
             const pickable = pickingPlane && (row.kind === "plane" || (row.kind === "datum" && row.datum === "plane"));
@@ -493,7 +561,7 @@ export function BrowserTree({ rows: documentRows, locked = null, onLocked, docum
                 glyph={row.datum ?? (row.mesh ? "bodyMesh" : row.jointKind ? KIND_GLYPH[row.jointKind] : rowGlyph[row.kind])}
                 selected={selected || chosen !== null}
                 chosenNumber={chosen?.number ?? null}
-                tabbable={selected || chosen !== null || (selectedId === null && index === 0)}
+                tabbable={row.id === selectedId || chosen !== null || (selectedId === null && index === 0)}
                 editing={editing}
                 pickable={pickable}
                 marked={marked}
@@ -522,6 +590,8 @@ export function BrowserTree({ rows: documentRows, locked = null, onLocked, docum
       {properties ? <AnalysisProperties {...properties} /> : null}
       {views?.menu ? <ViewMenuHost node={views} /> : null}
       {animations?.menu ? <AnimationMenu node={animations} /> : null}
+      {drawings?.menu ? <DrawingMenuOfRow node={drawings} /> : null}
+      {lamps?.menu ? <LampMenu node={lamps} /> : null}
       {sets?.menu ? <SetContextMenu node={sets} setId={sets.menu.id} /> : null}
       {analyses?.menu ? <AnalysisMenuHost node={analyses} /> : null}
       {joints?.menu ? <JointContextMenu node={joints} /> : null}
@@ -598,7 +668,7 @@ function SettingsRow({
             A word is never broken, so it may reach 2 px into the gap (as it did when it was clipped there). What stands at the right end (the chips of the closed node, the
             field of a unit) drops under the name, still at the right, when the name and it do not fit one line. */}
         <span className="-mr-0.5 min-w-min flex-1 whitespace-normal">{row.label}</span>
-        {closedNode || row.kind === "units" || row.kind === "massUnits" ? (
+        {closedNode || row.kind === "units" || row.kind === "massUnits" || row.kind === "projection" ? (
           <span className="ml-auto flex flex-none items-center gap-1.5">
             {closedNode ? (
               <span
@@ -616,6 +686,7 @@ function SettingsRow({
             {closedNode ? <MassUnitBadge value={node.massUnit} /> : null}
             {row.kind === "units" ? <UnitSelect value={node.unit} onChange={node.onChangeUnit} disabledReason={node.unitDisabledReason} /> : null}
             {row.kind === "massUnits" ? <MassUnitChip value={node.massUnit} onChange={node.onChangeMassUnit} disabledReason={node.unitDisabledReason} /> : null}
+            {row.kind === "projection" ? <ProjectionSetting value={node.projection} onChange={node.onChangeProjection} disabledReason={node.projectionDisabledReason} /> : null}
           </span>
         ) : null}
       </div>

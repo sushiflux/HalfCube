@@ -2,6 +2,7 @@
 import { ASPECT_RATIO, DEFAULT_RENDER_SETUP, type RenderAspect } from "../../../document/render-setup.ts";
 import type { RenderSetup } from "../../../document/types.ts";
 import type { Translate } from "../../../i18n/core.ts";
+import { photoStrengthOf } from "../../../render/light.ts";
 import type { RenderJob, RenderPhase } from "../../../render/session.ts";
 
 export interface Box {
@@ -79,11 +80,18 @@ export const LIGHT_SLIDERS: readonly LightSlider[] = [
   { key: "warmth", min: -100, max: 100, step: 5, from: 0 },
 ];
 
-/** The light differs from what its mood has by itself. */
-export const lightChanged = (setup: Readonly<RenderSetup>): boolean => LIGHT_SLIDERS.some(({ key }) => setup[key] !== DEFAULT_RENDER_SETUP[key]) || setup.mirror || setup.transparent;
+/** A picture of the user brings its own shadows, colours and ground: these values wait until a mood gives the light again. */
+export const waitsForMood = ({ surroundings }: Readonly<RenderSetup>, key: LightKey | "mirror"): boolean => surroundings !== undefined && (key === "shadow" || key === "warmth" || key === "mirror");
 
-/** What "Zurücksetzen" of the light sets; the mood stays. */
+/** The light differs from what its mood or picture has by itself. Values without effect do not count. */
+export const lightChanged = (setup: Readonly<RenderSetup>): boolean =>
+  LIGHT_SLIDERS.some(({ key }) => !waitsForMood(setup, key) && setup[key] !== DEFAULT_RENDER_SETUP[key]) || (setup.mirror && !waitsForMood(setup, "mirror")) || setup.transparent;
+
+/** What "Zurücksetzen" of the light sets; the mood or the picture stays. */
 export const LIGHT_RESET: Readonly<Pick<RenderSetup, LightKey>> = { direction: 0, brightness: 0, shadow: 50, warmth: 0 };
+
+/** The brightness of a picture of the user: how many times its own light. The ends of the slider reach much further than with a mood, so percent would mislead. */
+export const photoBrightnessText = (language: string, brightness: number): string => `× ${photoStrengthOf({ brightness }).toLocaleString(language, { maximumSignificantDigits: 2 })}`;
 
 /** The value in words: degrees and percent with their sign, hard to soft and cool to warm in three words. */
 export function lightText(t: Translate, language: string, key: LightKey, value: number): string {

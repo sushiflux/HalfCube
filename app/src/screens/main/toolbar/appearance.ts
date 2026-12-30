@@ -1,4 +1,4 @@
-// The tool "Darstellung": opens the dialog that sets the colour, metalness and roughness of the selected bodies, components or faces. It is no step and no sketch
+// The tool "Erscheinungsbild": opens the dialog that sets the colour, metalness and roughness of the selected bodies, components or faces. It is no step and no sketch
 // tool, so it is a tool of the register: one entry in the "Ändern" group of the body tab, an entry of the group's menu (no button of its own), after "Physisches Material".
 import { requestAppearanceDialog } from "../../../commands/builtin-appearance.ts";
 import { openDialogTool } from "../toolbar-dialog.ts";

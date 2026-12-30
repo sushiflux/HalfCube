@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef, useSyncExternalStore, type ReactNode, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { cx } from "./cx.ts";
 import { useFocusTrap } from "./useFocusTrap.ts";
@@ -60,7 +60,8 @@ export function Modal({
   const panel = useRef<HTMLDivElement>(null);
   const id = useRef(Symbol("modal"));
   const onCloseRef = useRef(onClose);
-  useEffect(() => {
+  // Before the next key press: an Esc in the very moment a dialog becomes closable must not meet the previous handler.
+  useLayoutEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
 

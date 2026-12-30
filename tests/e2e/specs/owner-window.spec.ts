@@ -6,7 +6,7 @@ import { join } from "node:path";
 import type { ElectronApplication, Page } from "@playwright/test";
 import { mm, must } from "../support/block4.ts";
 import { modelSettled } from "../support/block5.ts";
-import { launchElectron, sizeWindow, type LaunchedElectron } from "../support/electron-app.ts";
+import { launchElectron, resizeWindow, sizeWindow, type LaunchedElectron } from "../support/electron-app.ts";
 import { cameraSettled } from "../support/faces.ts";
 import { expect, test as base, type AppUnderTest } from "../support/fixtures.ts";
 import { decodePng, differenceOf } from "../support/png.ts";
@@ -144,6 +144,7 @@ async function journey(app: AppUnderTest): Promise<Journey> {
 
   await sizeWindow(app.electron, page, 1100, 800);
   await note("window 1100 x 800");
+  const ownSize = await page.evaluate(() => `resize ${innerWidth}x${innerHeight}`);
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 1000, deviceScaleFactor: 2, mobile: false });
   await expect.poll(() => pageSize(page)).toBe("1280x1000@2");
@@ -158,6 +159,9 @@ async function journey(app: AppUnderTest): Promise<Journey> {
     await page.screenshot();
   }
   await cdp.send("Emulation.clearDeviceMetricsOverride");
+  // Two changes of size right after each other may reach the page as one "resize", so the first has to arrive before the second is made. The event comes
+  // with the next frame, after the size itself can be read.
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __events: string[] }).__events.findLast((event) => event.startsWith("resize")))).toBe(ownSize);
   await cdp.detach();
   await page.setViewportSize({ width: 960, height: 600 });
   await expect.poll(() => pageSize(page)).toBe("960x600@1");
@@ -190,6 +194,18 @@ test.describe("a run that clicks, types, drags and compares pictures", () => {
 
   test("sees the same every time", async ({ app }) => {
     expectSame(await journey(app), undisturbed, CARD);
+  });
+
+  test("sees the same after its window was minimized in the middle of the run", async ({ app, hand }) => {
+    const before = (await windowNow(app.electron)).real;
+    await hand.click("minimize");
+    await expect.poll(async () => (await hand.visible()).height).toBeLessThan(60);
+    try {
+      expectSame(await journey(app), undisturbed, CARD);
+    } finally {
+      await hand.click("middle");
+    }
+    await expect.poll(async () => (await windowNow(app.electron)).real).toEqual(before);
   });
 
   test("sees the same while its window is moved and resized all the time", async ({ app, hand }) => {
@@ -251,6 +267,12 @@ test("a window moves with its title bar and grows and shrinks at its edges, the 
   expect(await pageSize(app.page)).toBe(page);
   expect({ focusable: now.focusable, focused: now.focused }).toEqual({ focusable: false, focused: false });
 
+  await hand.drag("top-left", 60, 40);
+  const cut = await windowNow(app.electron);
+  expect({ x: cut.real.x + cut.real.width, y: cut.real.y + cut.real.height }, "the opposite corner stays").toEqual({ x: now.real.x + now.real.width, y: now.real.y + now.real.height });
+  expect(cut.real.width).toBeLessThan(now.real.width - 30);
+  now = cut;
+
   // A size the test sets counts for the page; the window stays as the owner made it.
   await sizeWindow(app.electron, app.page, 1000, 700);
   const sized = await windowNow(app.electron);
@@ -258,11 +280,28 @@ test("a window moves with its title bar and grows and shrinks at its edges, the 
   expect(sized.real).toEqual(now.real);
 });
 
+test("a click on the title bar without a movement leaves nothing on the mouse", async ({ app, hand }) => {
+  const before = (await windowNow(app.electron)).real;
+  await hand.pressAndWander(150, 90, true);
+  expect((await windowNow(app.electron)).real).toEqual(before);
+  // Let go where no window of the run heard of it.
+  await hand.pressAndWander(-150, 90, false);
+  expect((await windowNow(app.electron)).real).toEqual(before);
+  // A press on a button is called off by letting go beside it, and the page hears nothing of it.
+  await app.page.evaluate(() => {
+    const heard: string[] = ((window as unknown as { __heard: string[] }).__heard = []);
+    for (const type of ["pointerdown", "pointerup"]) window.addEventListener(type, () => heard.push(type), true);
+  });
+  await hand.slideOff();
+  expect((await windowNow(app.electron)).real).toEqual(before);
+  expect(await app.page.evaluate(() => (window as unknown as { __heard: string[] }).__heard)).toEqual([]);
+});
+
 
 test.describe("the next window", () => {
   let own = "";
   test.beforeEach(() => {
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
     own = mkdtempSync(join(tmpdir(), "halfcube-owner-place-"));
   });
   test.afterEach(() => rmSync(own, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }));
@@ -284,6 +323,56 @@ test.describe("the next window", () => {
     hand.close();
     return (await windowNow(program.app)).real;
   };
+
+  test("a minimized kept place gives the same pixels as a normal window, drawn at full speed", async () => {
+    /** The journey in a program of its own, as the next one of a run finds the kept place. */
+    const travel = async (): Promise<{ journey: Journey; real: Bounds; seen: Bounds }> => {
+      const program = await start();
+      const hand = await ownerHand(program.app);
+      try {
+        await withoutRealMouse({ electron: program.app } as AppUnderTest);
+        const open = async (search = ""): Promise<void> => {
+          await resizeWindow(program.app, 1440, 900);
+          await program.page.goto(`app://halfcube/index.html${search}`);
+        };
+        const result = await journey({ page: program.page, electron: program.app, open } as AppUnderTest);
+        // A page that is throttled because nothing of it can be seen draws one frame a second or none.
+        const frames = await program.page.evaluate(
+          () =>
+            new Promise<{ state: string; milliseconds: number }>((done) => {
+              const from = performance.now();
+              let left = 60;
+              const next = (): void => {
+                if (--left) requestAnimationFrame(next);
+                else done({ state: document.visibilityState, milliseconds: performance.now() - from });
+              };
+              requestAnimationFrame(next);
+            }),
+        );
+        expect(frames.state).toBe("visible");
+        expect(frames.milliseconds, "60 frames").toBeLessThan(5000);
+        return { journey: result, real: (await windowNow(program.app)).real, seen: await hand.visible() };
+      } finally {
+        hand.close();
+        await program.close();
+      }
+    };
+    const normal = await travel();
+    expect(normal.seen.height, "the whole window").toBeGreaterThan(500);
+
+    const owner = await start();
+    await appeared(owner);
+    const hand = await ownerHand(owner.app);
+    await hand.click("minimize");
+    await expect.poll(async () => (await hand.visible()).height).toBeLessThan(60);
+    hand.close();
+    await owner.close();
+
+    const minimized = await travel();
+    expect(minimized.seen.height, "it opened minimized").toBeLessThan(60);
+    expect({ width: minimized.real.width, height: minimized.real.height }, "at its full size").toEqual({ width: normal.real.width, height: normal.real.height });
+    expectSame(minimized.journey, normal.journey, CARD);
+  });
 
   for (const scale of ["1", "monitor"])
     test(`appears where the owner left the last one and in that size, round after round (scale: ${scale})`, async () => {
@@ -313,6 +402,109 @@ test.describe("the next window", () => {
         else process.env.HALFCUBE_E2E_FORCE_DPR = before;
       }
     });
+
+  test("the buttons of the title bar make it small and large without the focus, and the next window keeps the small one", async () => {
+    let program = await start();
+    const usual = await appeared(program);
+    const area = await program.app.evaluate(({ screen }, rect) => screen.getDisplayMatching(rect).workArea, usual.real);
+    let hand = await ownerHand(program.app);
+    const next = async (): Promise<Bounds | null> => {
+      hand.close();
+      await program.close();
+      program = await start();
+      hand = await ownerHand(program.app);
+      const now = await appeared(program);
+      expect(now.told).toEqual(usual.told);
+      expect(now.page).toBe(usual.page);
+      return now.first;
+    };
+    /** Waits for the window to have come to rest at another place than before. */
+    const changed = async (before: Bounds): Promise<Bounds> => {
+      await expect.poll(async () => (await windowNow(program.app)).real).not.toEqual(before);
+      const now = await windowNow(program.app);
+      expect({ focusable: now.focusable, focused: now.focused, told: now.told }).toEqual({ focusable: false, focused: false, told: usual.told });
+      expect(await pageSize(program.page)).toBe(usual.page);
+      return now.real;
+    };
+    /** At its full size in the upper left corner, and nothing of it to be seen but a piece of the title bar. */
+    const isSmall = async (r: Bounds): Promise<void> => {
+      expect({ width: r.width, height: r.height }, "not resized, so the page is not scaled").toEqual({ width: usual.real.width, height: usual.real.height });
+      expect({ x: r.x, y: r.y }, "in the upper left corner").toEqual({ x: area.x, y: area.y });
+      const seen = await hand.visible();
+      expect({ x: seen.x, y: seen.y }).toEqual({ x: area.x, y: area.y });
+      expect(seen.width).toBeLessThanOrEqual(240);
+      expect(seen.height).toBeLessThan(60);
+    };
+    const isLarge = (r: Bounds): void => {
+      expect(r.width).toBeGreaterThan(usual.real.width);
+      expect(r.x >= area.x && r.y >= area.y && r.x + r.width <= area.x + area.width && r.y + r.height <= area.y + area.height, "on its monitor").toBe(true);
+      expect(Math.max(r.width / area.width, r.height / area.height), "as large as fits").toBeGreaterThan(0.95);
+    };
+    try {
+      await hand.drag("title", 40, 30);
+      const own = (await windowNow(program.app)).real;
+      expect(own).toEqual({ ...usual.real, x: usual.real.x + 40, y: usual.real.y + 30 });
+
+      await hand.click("minimize");
+      const small = await changed(own);
+      await isSmall(small);
+      // The test goes on in the small picture.
+      await program.page.mouse.click(5, 5);
+      expect(await next()).toEqual(small);
+      await isSmall(small);
+      await hand.click("middle");
+      expect(await changed(small)).toEqual(own);
+      expect(await hand.visible(), "the whole window again").toEqual(own);
+
+      await hand.click("maximize");
+      const large = await changed(own);
+      isLarge(large);
+      // Large is not carried over: a page shown larger does not give a test the same pixels.
+      expect(await next()).toEqual(own);
+      await hand.click("maximize");
+      expect(await changed(own)).toEqual(large);
+      await hand.click("minimize");
+      await isSmall(await changed(large));
+      await hand.click("middle");
+      expect(await changed(small), "back to what it was before it became small").toEqual(large);
+      await hand.click("maximize");
+      expect(await changed(large)).toEqual(own);
+
+      await hand.doubleClick();
+      expect(await changed(own)).toEqual(large);
+      await hand.doubleClick();
+      expect(await changed(large)).toEqual(own);
+
+      // Pulled down by its title bar, a large window gets its own size back.
+      await hand.click("maximize");
+      await changed(own);
+      await hand.drag("title", 30, 200);
+      const pulled = (await windowNow(program.app)).real;
+      expect({ width: pulled.width, height: pulled.height, y: pulled.y }).toEqual({ width: own.width, height: own.height, y: large.y + 200 });
+      expect(await next()).toEqual(pulled);
+
+      // Closing would only make the test fail: the window goes out of the way instead.
+      await hand.click("close");
+      await isSmall(await changed(pulled));
+      expect(program.app.windows()).toHaveLength(1);
+    } finally {
+      hand.close();
+      await program.close();
+    }
+  });
+
+  test("a second one at the same time lies a little beside the first, also when nobody ever moved one", async () => {
+    const first = await start();
+    const usual = await appeared(first);
+    expect(usual.first).toEqual(usual.told);
+    const beside = await start();
+    const second = await appeared(beside);
+    expect(second.first).toEqual({ ...usual.real, x: usual.real.x + 32, y: usual.real.y + 32 });
+    expect(second.told, "the test sees the usual window").toEqual(usual.told);
+    expect(second.page).toBe(usual.page);
+    await beside.close();
+    await first.close();
+  });
 
   test("only moved, it keeps the usual size; a second one at the same time lies a little beside it; a place that is gone does not count", async () => {
     const first = await start();

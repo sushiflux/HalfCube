@@ -124,6 +124,27 @@ TEST_CASE("malformed messages get specific errors") {
     CHECK(last(out)["message"] == "Command \"ping\" takes no binary payload, but 2 bytes arrived.");
 }
 
+TEST_CASE("a header that is no JSON is answered to the request it came from, by the id at its end") {
+    CaptureOutput out;
+    Engine e(out, EngineOptions{});
+    hello(e);
+    // Half of a character, as a JavaScript string can hold it.
+    e.receive("{\"type\":\"model.sync\",\"document\":{\"name\":\"\\ud83d\"},\"id\":41}", {});
+    CHECK(last(out)["code"] == "bad_message");
+    CHECK(last(out)["replyTo"] == 41);
+    CHECK_FALSE(last(out)["detail"].get<std::string>().empty());
+    // No id at the end, one that belongs to something else or is out of range: the answer names no request.
+    for (const char* text : {"{\"id\":41,\"name\":\"\\ud83d\"}", "{\"a\":\"\\ud83d\",\"b\":{\"id\":41}}", "{\"a\":\"\\ud83d\",\"id\":0}", "{\"a\":\"\\ud83d\",\"id\":2147483648}",
+                             "{\"a\":\"\\ud83d\",\"id\":}", "{\"a\":\"\\ud83d\",\"xid\":41}", "{\"a\":\"\\ud83d\",\"id\":\"41\"}", "41}", "}", ""}) {
+        CAPTURE(text);
+        e.receive(text, {});
+        CHECK(last(out)["code"] == "bad_message");
+        CHECK(last(out)["replyTo"].is_null());
+    }
+    send(e, Json{{"type", "ping"}, {"id", 42}});
+    CHECK(last(out)["type"] == "pong");
+}
+
 TEST_CASE("a deeply nested value in a wrong field is named, never dumped (the dump overflowed the stack)") {
     CaptureOutput out;
     Engine e(out, EngineOptions{});

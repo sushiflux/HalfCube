@@ -1,0 +1,198 @@
+{
+  "$same": [
+    "main.drawingSheetSetup.field.fine"
+  ],
+  "main": {
+    "drawingSheetSetup": {
+      "paper": {
+        "title": "Carta",
+        "more": "Altri formati",
+        "own": "Formato proprio",
+        "width": "Larghezza",
+        "height": "Altezza",
+        "apply": "Applica",
+        "range": "{field}: un numero da {min} a {max} mm.",
+        "tooSmall": "Il cartiglio non sta su questa carta. Usane una più grande.",
+        "zones": "Zone nel margine",
+        "stamp": "Numero, massa e rev. nel cartiglio",
+        "stampTable": "La tabella revisioni richiede questa riga.",
+        "orientation": "Orientamento"
+      },
+      "scale": {
+        "title": "Scala",
+        "own": "Scala propria",
+        "paperSide": "Scala, numero sulla carta",
+        "modelSide": "Scala, numero sul pezzo",
+        "form": "Due numeri, per esempio 1 : 2,5.",
+        "range": "Scala non possibile. Resta tra 1000 : 1 e 1 : 1000.",
+        "apply": "Applica"
+      },
+      "field": {
+        "number": "Numero disegno",
+        "mass": "Massa",
+        "showMass": "Mostra la massa dai materiali",
+        "revision": "Rev.",
+        "tolerance": "Tolleranze generali",
+        "ownText": "Testo proprio",
+        "even": "Più e meno",
+        "iso": "ISO 2768-1:1989",
+        "fine": "fine",
+        "medium": "media",
+        "coarse": "grossolana",
+        "veryCoarse": "molto grossolana",
+        "evenRange": "Un numero da oltre 0 a 1000 mm.",
+        "text": "Solo caratteri visibili, al massimo {most}.",
+        "hint": "Invio applica, Esc annulla"
+      },
+      "revisions": {
+        "title": "Revisioni",
+        "open": "Tabella revisioni",
+        "mark": "Rev.",
+        "change": "Modifica",
+        "date": "Data",
+        "add": "Aggiungi riga",
+        "delete": "Elimina riga {mark}",
+        "needText": "Scrivi cosa è stato cambiato.",
+        "needMark": "Indica la revisione.",
+        "start": "Inserisci la prima revisione",
+        "close": "Chiudi",
+        "marksGo": "Se elimini una riga, spariscono anche i suoi simboli."
+      },
+      "template": {
+        "title": "Modello per nuove tavole",
+        "keep": "Salva come modello per nuove tavole",
+        "forget": "Dimentica il modello",
+        "kept": "Salvato: {what}",
+        "none": "Ancora nessuno. Prepara un foglio e salvalo dal menu «Carta».",
+        "damaged": "Il modello salvato è danneggiato. Le nuove tavole iniziano senza.",
+        "damagedShort": "Il modello salvato è danneggiato.",
+        "listSheet": "La distinta non può fare da modello.",
+        "tooMuch": "Su questo foglio c'è troppo testo per un modello.",
+        "close": "Chiudi",
+        "holds": {
+          "zones": "con zone",
+          "tolerance": "con nota di tolleranza",
+          "edges": "con nota sui bordi",
+          "mass": "con massa",
+          "chain": "quote in serie",
+          "table": "tabella quote",
+          "notesOne": "1 nota",
+          "notesMany": "{count} note"
+        }
+      },
+      "ordinate": {
+        "replaceSame": "Ometti le quote doppie",
+        "replacedOne": "Omessa 1 quota doppia",
+        "replacedMany": "Omesse {count} quote doppie",
+        "deleteSet": "Elimina tutte le quote da questa origine"
+      },
+      "table": {
+        "row": "Riga {number}",
+        "rowChanged": "Riga {number}: modificata",
+        "rowLost": "Riga {number}: foro mancante",
+        "accept": "Va bene così",
+        "removeRow": "Rimuovi riga",
+        "drag": "trascina per spostare",
+        "changedOne": "1 riga modificata",
+        "changedMany": "{count} righe modificate",
+        "lostOne": "Manca 1 foro, fai clic sulla sua riga",
+        "lostMany": "Mancano {count} fori, fai clic sulle loro righe",
+        "originLost": "Manca l'origine",
+        "delete": "Elimina tabella fori"
+      },
+      "mark": {
+        "row": "Riga",
+        "delete": "Elimina simbolo di revisione"
+      },
+      "hand": {
+        "button": "Disegna",
+        "tip": "Linee, linee d'asse, catene di quote e immagini a mano",
+        "line": "Linea",
+        "lineNote": "Due clic",
+        "rectangle": "Rettangolo",
+        "rectangleNote": "Due angoli opposti",
+        "circle": "Cerchio",
+        "circleNote": "Centro, poi bordo",
+        "centre": "Linea d'asse",
+        "centreNote": "Clic su un cerchio o due spigoli paralleli",
+        "chain": "Quote in serie",
+        "chainNote": "I punti uno dopo l'altro, poi la linea",
+        "baseline": "Quote in parallelo",
+        "baselineNote": "Tutte le quote dal primo punto",
+        "picture": "Immagine",
+        "pictureNote": "Da un file o da un'immagine renderizzata",
+        "ordinate": "Quota in coordinate",
+        "ordinateNote": "Un angolo, poi i fori",
+        "pitch": "Cerchio dei fori",
+        "pitchNote": "Clic su tre o più fori",
+        "mark": "Simbolo di revisione",
+        "markNote": "Clic accanto al punto modificato"
+      },
+      "hint": {
+        "lineStart": "Fai clic sull'inizio della linea",
+        "lineEnd": "Fai clic sulla fine, aggancia angoli e punti medi",
+        "rectangleStart": "Fai clic su un angolo",
+        "rectangleEnd": "Fai clic sull'angolo opposto",
+        "circleStart": "Fai clic sul centro",
+        "circleEnd": "Fai clic su un punto del cerchio",
+        "centreFirst": "Fai clic su un cerchio o sul primo spigolo",
+        "centreSecond": "Fai clic sul secondo spigolo, parallelo",
+        "points": "Fai clic sui punti uno dopo l'altro",
+        "place": "Fai clic accanto alla vista per mettere le quote, o su un altro punto",
+        "escape": "Esc: annulla",
+        "ordinateOrigin": "Fai clic sull'angolo da cui si quota",
+        "ordinateRound": "Angolo tondo? Clic sui due spigoli.",
+        "ordinateLevel": "Ora clic sullo spigolo orizzontale",
+        "ordinateUpright": "Ora clic sullo spigolo verticale",
+        "ordinateHoles": "Fai clic su ogni foro da quotare",
+        "pitch": "Fai clic su tre o più fori",
+        "mark": "Fai clic accanto al punto modificato",
+        "picked": "{count} selezionati",
+        "table": "Con tabella",
+        "done": "Fine"
+      },
+      "live": {
+        "width": "Larghezza {value} mm"
+      },
+      "name": {
+        "layer": "A mano sul foglio",
+        "canvas": "Area di disegno. Le frecce muovono il puntatore, Invio posa il punto.",
+        "point": "Punto {number} in {view}",
+        "edge": "Spigolo {number} in {view}",
+        "line": "Linea a mano",
+        "rectangle": "Rettangolo a mano",
+        "circle": "Cerchio a mano",
+        "centre": "Linea d'asse",
+        "picture": "Immagine",
+        "handle": "Maniglia {number}",
+        "corner": "Dimensione dell'immagine",
+        "pickCanvas": "Area di disegno. Le frecce muovono il puntatore, Spazio sceglie, Invio è Fine.",
+        "pitch": "Cerchio dei fori",
+        "holes": "{count} fori",
+        "holeTable": "Tabella fori",
+        "holeRow": "Tabella fori, riga {number}",
+        "revisionMark": "Simbolo di revisione"
+      },
+      "bar": {
+        "thin": "Sottile",
+        "wide": "Spessa",
+        "dashed": "Tratteggiata",
+        "weight": "Spessore linea",
+        "delete": "Elimina",
+        "width": "Larghezza in mm",
+        "widthRange": "Almeno {min} mm"
+      },
+      "picture": {
+        "title": "Immagine sul foglio",
+        "file": "Scegli file",
+        "fileNote": "PNG o JPEG",
+        "rendered": "Immagini renderizzate del progetto",
+        "none": "Ancora nessuna. Creane una nell'area Rendering.",
+        "renderedNote": "Il foglio mostra il giorno dello scatto. Un'immagine non segue il modello.",
+        "notAPicture": "Non è un'immagine PNG o JPEG.",
+        "damaged": "L'immagine è danneggiata e non si può leggere.",
+        "failed": "Impossibile acquisire l'immagine."
+      }
+    }
+  }
+}

@@ -19,9 +19,9 @@ The terms of the program. German and English come from the interface and are gen
 | `main.tree.origin` | Ursprung | Origin | Начало координат |  |
 | `main.tree.construction` | Konstruktion | Construction | Конструкция | Дерево: группа конструктивных объектов. |
 | `main.tree.units` | Einheiten | Units | Единицы |  |
-| `main.tree.views` | Ansichten | Views | Виды |  |
+| `main.tree.views` | Ansichten | Views | Виды | Чертёж (ГОСТ/КОМПАС): Halbschnitt = полуразрез; Ausbruch = местный разрез; Hilfsansicht = дополнительный вид; Explosionsansicht = разнесённый вид; Einzelheit = выносной элемент; Schrägbild = аксонометрия; Kürzung = разрыв. |
 | `main.tree.analyses` | Analysen | Analyses | Анализы | Множественное число, как в «Анализы: {count}». |
-| `main.brokenReferences.colReference` | Bezug | Reference | Ссылка | Bezug = «ссылка» везде (в диалогах, сообщениях, команде показа); «привязка» — только про привязку размеров и точек в эскизе. |
+| `main.brokenReferences.colReference` | Bezug | Reference | Ссылка | Bezug = «ссылка» везде (в диалогах, сообщениях, команде показа); «привязка» — только про привязку размеров и точек в эскизе. Чертёж: Bezug допуска (datum) = база. Oberfläche/Rauheit = шероховатость. Form und Lage: прямолинейность, плоскостность, круглость, цилиндричность, форма линии/поверхности, параллельность, перпендикулярность, наклон, позиция, соосность, симметричность, биение (полное). |
 | `main.toolbar.parameters` | Parameter ändern | Change parameters | Изменить параметры |  |
 | `main.parameters.colExpression` | Ausdruck | Expression | Выражение |  |
 | `main.sets.baseName` | Auswahlsatz | Selection set | Набор выбора |  |
@@ -48,7 +48,7 @@ The terms of the program. German and English come from the interface and are gen
 | `sketch.element.spline` | Spline | Spline | Сплайн |  |
 | `sketch.element.conic` | Kegelschnitt | Conic | Коническая кривая |  |
 | `sketch.tools.rectangle` | Rechteck | Rectangle | Прямоугольник |  |
-| `sketch.tools.centerline` | Mittellinie | Centre line | Осевая линия |  |
+| `sketch.tools.centerline` | Mittellinie | Centre line | Осевая линия | Чертёж: Schriftfeld = основная надпись; Änderungstabelle = таблица изменений; Stand = изм.; центровые линии = Mittelkreuz. |
 | `sketch.palette.lineTypeConstruction` | Hilfslinie | Construction line | Вспомогательная линия | Hilfslinie; не путать с конструктивными объектами (Konstruktions-…). |
 | `sketch.palette.helpers` | Hilfsgeometrie | Construction geometry | Вспомогательная геометрия |  |
 | `sketch.palette.projected` | Projizierte Geometrie | Projected geometry | Спроецированная геометрия |  |
@@ -63,7 +63,7 @@ The terms of the program. German and English come from the interface and are gen
 
 | Schlüssel · Key | Deutsch | English | Русский | Notiz |
 |---|---|---|---|---|
-| `sketch.tools.dimension` | Maß | Dimension | Размер |  |
+| `sketch.tools.dimension` | Maß | Dimension | Размер | Passung = посадка; Abmaß = отклонение; Spiel = зазор; Übergang = переходная; Übermaß = натяг; Allgemeintoleranz = общие допуски; Kettenmaße = цепные размеры; Bezugsmaße = размеры от базы; Welle/Bolzen = вал. |
 | `sketch.tools.trim` | Stutzen | Trim | Обрезать |  |
 | `sketch.tools.extend` | Dehnen | Extend | Удлинить |  |
 | `sketch.tools.break` | Unterbrechen | Break | Разорвать |  |
@@ -165,7 +165,7 @@ The terms of the program. German and English come from the interface and are gen
 | `steps.fillet.radius` | Radius | Radius | Радиус |  |
 | `steps.hole.diameter` | Durchmesser | Diameter | Диаметр |  |
 | `steps.hole.depth` | Tiefe | Depth | Глубина |  |
-| `steps.hole.typeCounterbore` | Zylindersenkung | Counterbore | Цековка |  |
+| `steps.hole.typeCounterbore` | Zylindersenkung | Counterbore | Цековка | Чертёж: цековка; зенковка = Kegelsenkung; Kernloch = отверстие под резьбу. |
 | `steps.hole.typeCountersink` | Kegelsenkung | Countersink | Зенковка |  |
 | `steps.hole.endBlind` | Sackloch | Blind | Глухое |  |
 | `steps.hole.endThrough` | Durchgehend | Through all | Сквозное |  |
@@ -191,7 +191,7 @@ The terms of the program. German and English come from the interface and are gen
 | Schlüssel · Key | Deutsch | English | Русский | Notiz |
 |---|---|---|---|---|
 | `steps.material.title` | Physisches Material | Physical material | Физический материал |  |
-| `steps.appearance.title` | Darstellung | Appearance | Внешний вид |  |
+| `steps.appearance.title` | Erscheinungsbild | Appearance | Внешний вид |  |
 | `steps.bom.title` | Stückliste | Bill of materials | Спецификация |  |
 | `steps.bom.colMass` | Masse | Mass | Масса |  |
 | `steps.bom.colDensity` | Dichte | Density | Плотность |  |

@@ -168,7 +168,7 @@ describe("the tools of the toolbar", () => {
   it("no tool of the body or sketch tab works in the animation workspace, also not Move with chosen parts", () => {
     const wiring = context({ workspace: "animation", moveChosenParts: () => vi.fn<() => void>() });
     const views = [...toolViews("body", wiring), ...toolViews("sketch", wiring)];
-    expect(views.length).toBe(toolbarTools().filter((tool) => tool.tab !== "animation" && tool.tab !== "render").length);
+    expect(views.length).toBe(toolbarTools().filter((tool) => tool.tab !== "animation" && tool.tab !== "render" && tool.tab !== "drawing").length);
     for (const view of views) expect({ id: view.id, why: view.state.unavailable, runs: view.state.run !== undefined }).toEqual({ id: view.id, why: LOCKED, runs: false });
   });
 
@@ -193,7 +193,7 @@ describe("the tools of the toolbar", () => {
 });
 
 const COMMANDS_IN_RENDER = [
-  "appearance.open", "body.setAppearance", "render.cancel", "render.image.delete", "render.image.list", "render.setCamera", "render.setGround", "render.setLight", "render.start",
+  "appearance.delete", "appearance.open", "body.setAppearance", "body.setGlow", "body.setSurface", "film.pause", "film.resume", "film.start", "lamp.create", "lamp.delete", "lamp.rename", "lamp.set", "lamp.setSeat", "lamp.setTarget", "light.set", "lightGroup.add", "lightGroup.create", "lightGroup.delete", "lightGroup.remove", "lightGroup.rename", "lightGroup.set", "lightGroup.setColor", "lightGroup.setGradient", "render.cancel", "render.image.delete", "render.image.list", "render.loadLight", "render.removeLight", "render.setCamera", "render.setGround", "render.setLight", "render.start",
 ];
 
 describe("the render workspace", () => {

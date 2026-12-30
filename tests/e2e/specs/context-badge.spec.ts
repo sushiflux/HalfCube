@@ -61,6 +61,8 @@ for (const lang of ["en", "de"] as const) {
     for (const name of ["Sketch1", "Halterung vorn links, Variante 2", "Halterung der vorderen Linearführung mit sehr langem Namen V7b"]) {
       await command(page, "timeline.rename", { step: stepId, name });
       await expect(page.getByTestId("context-bar")).toContainText(name);
+      // The prompt follows the height of the badge once it is measured; both are read after that has been painted.
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
       const badge = await boxOf(page, "context-bar");
       // The badge really wraps in the longer cases (without this the test would prove nothing), and each longer name needs more rows than the one before.
       if (name !== "Sketch1") {

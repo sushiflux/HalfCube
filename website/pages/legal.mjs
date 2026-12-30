@@ -7,6 +7,7 @@ const CC0 = "https://creativecommons.org/publicdomain/zero/1.0/";
 const GITHUB_PRIVACY = "https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement";
 const CLOUDFLARE_PRIVACY = "https://www.cloudflare.com/privacypolicy/";
 const DISCORD_PRIVACY = "https://discord.com/privacy";
+const POLYHAVEN_PRIVACY = "https://polyhaven.com/privacy";
 const frame = (c, title, rows) => `<section class="ph1"><h1>${c.h(title)}</h1></section><section class="sec rows flat-top">${rows.join("")}</section>`;
 const paragraph = (html, cls = "") => `<p${cls ? ` class="${cls}"` : ""}>${html}</p>`;
 const more = (href, text) => `<a class="more" href="${escapeHtml(href)}">${text}</a>`;
@@ -67,6 +68,7 @@ function privacyBody(c) {
     block(c.h(privacy.storage), paragraph(c.h(privacy.storageText))),
     c.data.demo ? block(c.h(demo.privacyTitle), paragraph(c.h(demo.privacyText))) : "",
     block(c.h(privacy.github), `${paragraph(c.h(privacy.githubText))}${paragraph(more(GITHUB_PRIVACY, c.h(privacy.githubLink)))}`),
+    block(c.h(privacy.net), `${[privacy.netText, privacy.netSent].map((text) => paragraph(c.h(text))).join("")}${paragraph(more(POLYHAVEN_PRIVACY, c.h(privacy.netLink)))}`),
     c.data.reports ? reportsBlock(c) : "",
     block(c.h(privacy.rights), paragraph(c.h(privacy.rightsText))),
   ]);

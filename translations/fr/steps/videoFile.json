@@ -9,19 +9,19 @@
         "systemLabel": "Message",
         "unnamed": "La vidéo",
         "e001": {
-          "headline": "{name} n’a pas pu être enregistré : espace disque insuffisant",
+          "headline": "{name} n’a pas pu être enregistré : espace disque insuffisant",
           "text": "Il n’y a pas assez de place sur le lecteur cible, ou il n’accepte pas un fichier aussi grand. La vidéo inachevée a été supprimée, un ancien fichier du même nom reste inchangé. Libérez de la place ou choisissez un autre lecteur."
         },
         "e002": {
-          "headline": "{name} n’a pas pu être enregistré : pas de droits d’écriture",
+          "headline": "{name} n’a pas pu être enregistré : pas de droits d’écriture",
           "text": "Vous n’avez pas le droit d’écrire à cet endroit (le fichier, le dossier ou le lecteur est en lecture seule). Rien n’a été enregistré. Choisissez un autre emplacement."
         },
         "e003": {
-          "headline": "{name} n’a pas pu être enregistré : nom de fichier ou chemin non valide",
+          "headline": "{name} n’a pas pu être enregistré : nom de fichier ou chemin non valide",
           "text": "Le nom du fichier ou le chemin est non valide ou trop long, ou le dossier n’existe plus. Rien n’a été enregistré. Choisissez un autre nom ou emplacement."
         },
         "e004": {
-          "headline": "{name} n’a pas pu être remplacé : fichier en cours d’utilisation",
+          "headline": "{name} n’a pas pu être remplacé : fichier en cours d’utilisation",
           "text": "Un autre programme a ouvert l’ancien fichier du même nom, sans doute parce qu’il est en train de le lire. Ce fichier reste inchangé, la nouvelle vidéo n’a pas été enregistrée. Fermez l’autre programme ou choisissez un autre nom, puis exportez à nouveau la vidéo."
         },
         "e005": {
@@ -34,7 +34,7 @@
         },
         "e007": {
           "headline": "{name} n’a pas pu être écrit",
-          "text": "La vidéo n’a pas pu être transmise au programme qui écrit le fichier. Rien n’a été enregistré. Réessayez ; si cela n’aide pas, redémarrez {product} et signalez l’erreur."
+          "text": "La vidéo n’a pas pu être transmise au programme qui écrit le fichier. Rien n’a été enregistré. Réessayez ; si cela n’aide pas, redémarrez {product} et signalez l’erreur."
         },
         "e008": {
           "headline": "{name} n’a pas été terminé",

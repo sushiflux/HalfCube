@@ -65,6 +65,17 @@ export class EngineNotRunningError extends Error {
   }
 }
 
+/** The engine did not come: its download stood still, or the browser did not get done compiling it (browser demo). */
+export class EngineStalledError extends Error {
+  readonly stage: "download" | "compile";
+
+  constructor(message: string, stage: "download" | "compile") {
+    super(message);
+    this.name = "EngineStalledError";
+    this.stage = stage;
+  }
+}
+
 /** The request was not sent: it is larger than one message to the engine may be. The engine goes on. */
 export class EngineRequestTooLargeError extends Error {
   readonly bytes: number;

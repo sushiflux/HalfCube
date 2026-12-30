@@ -17,7 +17,7 @@ export function IsolateButton({ row, isolated, tabbable, onToggle }: { row: Tree
   const name = row.label;
   const label = isolated ? t("main.isolate.buttonEndLabel", { name }) : t("main.isolate.buttonLabel", { name });
   return (
-    <Tip label={isolated ? t("main.isolate.buttonEnd") : t("main.isolate.button", { name })} align="end" className="[--hc-tip-max:230px]">
+    <Tip label={isolated ? t("main.isolate.buttonEnd") : t("main.isolate.button", { name })} align="end" fixed>
       <button
         type="button"
         tabIndex={tabbable ? 0 : -1}

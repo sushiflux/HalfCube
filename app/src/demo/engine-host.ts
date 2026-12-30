@@ -6,6 +6,7 @@
 // rules replace that: a request the user cancelled has CANCEL_GRACE_MS to end, and an engine that says nothing at all about its work (no answer, no
 // progress) for SILENCE_MS counts as hung. In both cases the worker is ended and the page starts a new one, which takes no second download.
 import type { FromMain, StartEngineResult, ToMain } from "../engine/bridge.ts";
+import { EngineStalledError } from "../engine/errors.ts";
 import { CANCEL_GRACE_MS, type CancelResult, type ErrorMessage, type Pong } from "../engine/generated/protocol.ts";
 import type { ExitInfo } from "../engine/transport.ts";
 import type { FromWorker, ToWorker } from "./worker-protocol.ts";
@@ -86,7 +87,7 @@ export class BrowserEngineHost {
     try {
       module = await this.opts.loadModule();
     } catch (e) {
-      return { ok: false, message: textOf(e), details };
+      return { ok: false, message: textOf(e), details, ...(e instanceof EngineStalledError ? { stalled: e.stage } : {}) };
     }
     if (generation !== this.generation) return replaced;
     const worker = this.opts.createWorker();

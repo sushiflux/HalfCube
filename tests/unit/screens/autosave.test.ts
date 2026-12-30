@@ -22,6 +22,15 @@ describe("session autosave", () => {
     expect(loadSessionDocument(store)).toEqual(doc());
   });
 
+  it("keeps a document with half of a character in a name, and brings back one that an older version stored with it", () => {
+    const damaged = { ...doc(), components: doc().components.map((c) => ({ ...c, name: "Teil \ud83d" })) };
+    const store = memoryStorage();
+    saveSessionDocument(damaged, store);
+    expect(store.data.get(sessionDocumentKey)).not.toContain("\\ud83d");
+    expect(loadSessionDocument(store)!.components[0]!.name).toBe("Teil \ufffd");
+    expect(loadSessionDocument(memoryStorage({ [sessionDocumentKey]: JSON.stringify(damaged) }))!.components[0]!.name).toBe("Teil \ufffd");
+  });
+
   it("returns nothing when nothing was saved", () => {
     expect(loadSessionDocument(memoryStorage())).toBeUndefined();
     expect(loadSessionDocument(undefined)).toBeUndefined();

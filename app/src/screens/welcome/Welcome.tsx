@@ -8,7 +8,7 @@ import { CreditLine, Logo, Wordmark } from "../../ui/Brand.tsx";
 import { Checkbox } from "../../ui/Checkbox.tsx";
 import { CornerTabHeader } from "../../ui/CornerTabFrame.tsx";
 import { cx } from "../../ui/cx.ts";
-import { IconChevronRight, IconFree, IconOpen, IconTour } from "../../ui/icons.tsx";
+import { IconChevronRight, IconOpen, IconTour } from "../../ui/icons.tsx";
 import { Glyph } from "../../ui/Glyph.tsx";
 import { Modal } from "../../ui/Modal.tsx";
 import { ScrollArea } from "../../ui/ScrollArea.tsx";
@@ -30,7 +30,7 @@ export interface WelcomeProps {
 }
 
 /**
- * Welcome at program start, three pages: the slogan "Sketch first, then build." beside a picture of one model, half in the 3D view, half rendered, with the early-access note, then what this version can
+ * Welcome at program start, three pages: the slogan "Sketch first, then build." above a picture of one model, half in the 3D view, half rendered, with the early-access note below it, then what this version can
  * do (one card per product area, each opens the feature overview), then "How do you want to start?". It appears at every start until the user ticks "Don't show this at the next start". The language page
  * is not here: the setup chooses the language.
  */
@@ -122,24 +122,16 @@ export function Welcome({ open, onClose, onNewProject, onOpenProject, onTour, do
         <ScrollArea className="flex-1" viewportClassName={page === 1 ? undefined : "px-10 pt-6 pb-4"}>
           {page === 1 ? (
             <section aria-labelledby={titleId} className="hc-intro">
-              <div className="hc-intro-words">
-                {/* The slogan is English in both languages, like on the loading screen; lang tells screen readers so. */}
-                <h2 id={titleId} lang="en" className="text-[27px] leading-[1.2] font-semibold tracking-[-0.015em] text-balance">
-                  {branding.slogan}
-                </h2>
-                <p className="mt-[18px] flex items-center gap-3 text-[13.5px]">
-                  <span className="grid size-7 flex-none place-items-center rounded-ctl bg-primary-soft text-base text-primary">
-                    <IconFree />
-                  </span>
-                  {t("welcome.pointFree")}
-                </p>
-                <p className="hc-intro-note relative pl-[15px] text-[13px] text-muted">
-                  <span className="absolute top-0 bottom-0 left-0 w-[3px] bg-primary" aria-hidden="true" />
-                  <b className="font-semibold text-fg">{t("welcome.earlyTitle")}</b> {t("welcome.earlyText")}
-                </p>
-              </div>
+              {/* The slogan is English in every language, like on the loading screen; lang tells screen readers so. */}
+              <h2 id={titleId} lang="en" className="hc-intro-slogan font-semibold tracking-[-0.015em] whitespace-nowrap">
+                {branding.slogan}
+              </h2>
               {/* Says nothing the slogan does not say already: one model, half in the 3D view, half rendered. */}
               <div className="hc-intro-picture" aria-hidden="true" data-testid="welcome-picture" />
+              <p className="hc-intro-note relative pl-[15px] text-[13px] text-muted">
+                <span className="absolute top-0 bottom-0 left-0 w-[3px] bg-primary" aria-hidden="true" />
+                <b className="font-semibold text-fg">{t("welcome.earlyTitle")}</b> {t("welcome.earlyText")}
+              </p>
             </section>
           ) : page === 2 ? (
             <FeaturesPage titleId={titleId} />
@@ -186,7 +178,7 @@ export function Welcome({ open, onClose, onNewProject, onOpenProject, onTour, do
           )}
         </ScrollArea>
 
-        <div className="flex h-[76px] flex-none items-center gap-3.5 border-t border-line px-10">
+        <div className="hc-welcome-foot flex h-[76px] flex-none items-center gap-3.5 border-t border-line px-10">
           <Checkbox checked={dontShowAgain} onChange={onDontShowAgainChange} label={t("welcome.dontShowAgain")} className="min-w-0 flex-1" />
           {page === 1 ? (
             <>

@@ -129,14 +129,14 @@ export function toolViews(tab: ToolbarTab, context: ToolbarContext, tools: reado
               },
             }
           : mine;
-      const label = tool.label(context.t);
+      const label = state.label ?? tool.label(context.t);
       // Only tools of the body tab are commands of the key map (the sketch tab's tools have their keys from the sketch tool register).
       const key = tabOf(tool) === "body" ? keyLabelOf(bodyCommandId(tool.id)) : "";
       const tip = tool.tip?.(context.t);
       return {
         id: tool.id,
         testId: `tool-${tool.id}`,
-        glyph: tool.glyph,
+        glyph: state.glyph ?? tool.glyph,
         label,
         tip: key === "" ? tip : tipWithKey(context.t, tip ?? label, key),
         variant: tool.variant ?? "tool",
@@ -162,7 +162,7 @@ export function layoutGroups(tab: ToolbarTab, views: readonly ToolView[]): Group
     const members = views.filter((view) => view.group === def.id).sort(byRank);
     if (members.length === 0) continue;
     const compact = members.every((view) => view.compact);
-    const room = compact ? MAX_COMPACT_BUTTONS : MAX_GROUP_BUTTONS;
+    const room = compact ? MAX_COMPACT_BUTTONS : (def.most ?? MAX_GROUP_BUTTONS);
     let buttons = members.filter((view) => view.button).slice(0, room);
     if (buttons.length === 0) buttons = [members[0]!];
     groups.push({ id: def.id, labelKey: def.labelKey, buttons, menu: members.filter((view) => !buttons.includes(view)), compact });

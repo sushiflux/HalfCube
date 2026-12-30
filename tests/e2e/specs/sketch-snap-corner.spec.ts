@@ -143,8 +143,11 @@ test("a line starts at the imagined corner of a rounded corner: one new point bo
 test("with a horizontal and a vertical dimension to the origin the corner stays exactly where the sides crossed when the radius changes", async ({ app }) => {
   const page = await roundedRectangle(app);
   await chooseTool(page, "line");
+  const lines = (await readSketch(page)).lines.length;
   await click(page, await moveNear(page, ...TOP_RIGHT, 3, -4));
   await click(page, await at(page, 20, 100));
+  // The line is made first, then the chain is ended: a right click while the engine still computes it does not end the chain.
+  await expect.poll(async () => (await readSketch(page)).lines.length).toBe(lines + 1);
   await endChain(page);
   const made = await readSketch(page);
   const corner = made.lines.at(-1)!.p1;

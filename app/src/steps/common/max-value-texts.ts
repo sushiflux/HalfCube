@@ -136,6 +136,8 @@ export interface LimitRowInput {
   slider: boolean;
   /** The value can go below zero although no search down has started yet (a draft angle): the room of the line counts "min." from the start. */
   below?: boolean;
+  /** False: a search of this value never names an edge or a face (a taper fails on the profile), so no room is kept for one. Default true. */
+  places?: boolean;
   /** The place is marked in the view now (the detail stands out); and hovering the detail asks to mark it. */
   hot?: boolean;
   onHover?: (hover: boolean) => void;
@@ -162,8 +164,8 @@ function noteOf(t: Translate, answer: MaxResult | null, f: LimitFormat): { note:
   }
 }
 
-/** The lines a limit row can show at their longest (see LimitFieldSpec.reserve): the values (up to 10 m) with every place that can limit them, and every note. A longer line still wraps. */
-export function lineReserve(t: Translate, f: LimitFormat, below: boolean, lead?: string): LimitLineTexts[] {
+/** The lines a limit row can show at their longest (see LimitFieldSpec.reserve): the values (up to 10 m) with every place that can limit them (none when `named` is false), and every note. A longer line still wraps. */
+export function lineReserve(t: Translate, f: LimitFormat, below: boolean, lead?: string, named = true): LimitLineTexts[] {
   const front = lead !== undefined ? { lead } : {};
   const widest = f.kind === "angle" ? 88.888888 : toShown(8888.888888, f);
   const values: LimitLineTexts = {
@@ -174,7 +176,7 @@ export function lineReserve(t: Translate, f: LimitFormat, below: boolean, lead?:
   const places = [t("featureDialog.limit.edge", { n: 88 }), t("featureDialog.limit.face", { n: 88 }), t("featureDialog.limit.anyEdge"), t("featureDialog.limit.anyFace")];
   const unknown = t("featureDialog.limit.unknown");
   return [
-    ...places.map((detail) => ({ ...values, detail })),
+    ...(named ? places.map((detail) => ({ ...values, detail })) : [values]),
     { ...front, note: t("featureDialog.limit.computing") },
     { ...front, note: t("featureDialog.limit.open") },
     { ...front, note: unknown, detail: t("featureDialog.limit.timeLimit") },
@@ -202,7 +204,7 @@ export function limitRow(t: Translate, input: LimitRowInput): LimitFieldSpec {
   if (input.hidden !== undefined) spec.hidden = input.hidden;
   if (input.collapse !== undefined) spec.collapse = input.collapse;
   if (input.lead !== undefined) spec.lead = input.lead;
-  spec.reserve = lineReserve(t, f, two || input.below === true, input.lead);
+  spec.reserve = lineReserve(t, f, two || input.below === true, input.lead, input.places !== false);
   if (max !== null) spec.max = { text: t("featureDialog.limit.max", { value: limitText(max, f) }), tip: t("featureDialog.limit.maxTip", { value: limitText(max, f) }), onTake: take(max) };
   if (min !== null) spec.min = { text: t("featureDialog.limit.min", { value: limitText(-min, f) }), tip: t("featureDialog.limit.minTip", { value: limitText(-min, f) }), onTake: take(-min) };
 

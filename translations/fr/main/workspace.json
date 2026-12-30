@@ -7,13 +7,15 @@
   "main": {
     "workspace": {
       "label": "Espace de travail",
-      "buttonTip": "Espace de travail : {name}",
+      "buttonTip": "Espace de travail : {name}",
       "design": "Conception",
       "designHint": "Esquisser et créer des pièces",
       "animation": "Animation",
       "animationHint": "Montrer les pièces en mouvement",
       "render": "Rendu",
       "renderHint": "Créer une image comme une photo",
+      "drawing": "Plan",
+      "drawingHint": "Une feuille cotée à transmettre",
       "locked": "Disponible dans Conception",
       "lockedSketch": "Terminez d’abord l’esquisse",
       "lockedCommand": "Validez ou annulez d’abord la commande",

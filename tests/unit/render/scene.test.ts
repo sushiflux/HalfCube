@@ -7,9 +7,13 @@ import { DocumentStore } from "../../../app/src/document/store.ts";
 import { EngineCommandError } from "../../../app/src/engine/errors.ts";
 import { fovOfFocalLength, pictureFrame, projectToPicture, renderCamera, toScene, VIEW_FOCAL_LENGTH } from "../../../app/src/render/camera.ts";
 import { lightOf, linearColor } from "../../../app/src/render/light.ts";
-import { buildScene, fetchFineMeshes, sceneBounds, takeSnapshot, type FineMeshes, type SceneSnapshot } from "../../../app/src/render/scene.ts";
+import { checkScene } from "../../../app/src/render/check.ts";
+import { glowBoost, glowBoosts, type GlowingPart } from "../../../app/src/render/glow-light.ts";
+import { buildScene, fetchFineMeshes, picturesIn, sceneBounds, takeSnapshot, type FineMeshes, type SceneSnapshot } from "../../../app/src/render/scene.ts";
 import { DEFAULT_FOV_Y, defaultView, poseOfView, withProjection, withRoll, worldToScreen, type Lens, type Projection, type ViewState } from "../../../app/src/viewport/camera.ts";
 import type { Vec3 } from "../../../app/src/viewport/math.ts";
+import { drawn } from "../../fixtures/surfaces/patterns.ts";
+import { seamlessPixels } from "../../../app/src/materials/surface-pixels.ts";
 import { boxView, docWith, modelView } from "./helpers.ts";
 
 const lens: Lens = { width: 1600, height: 900, fovY: DEFAULT_FOV_Y };
@@ -262,5 +266,118 @@ describe("the light", () => {
     expect(of({ mirror: true }).ground).toMatchObject({ mirror: true, transparent: false });
     expect(of({ mirror: true, transparent: true }).ground).toMatchObject({ mirror: false, transparent: true });
     expect(linearColor("#ffffff")).toEqual({ r: 1, g: 1, b: 1 });
+  });
+});
+
+describe("the light of a glowing part", () => {
+  it("a large surface keeps what is set, a small one gives off as much light as a surface of the reference size, at most a hundred times brighter", () => {
+    expect(glowBoost(1_000_000, 1000)).toBe(1);
+    expect(glowBoost(500_000, 1000)).toBe(1);
+    expect(glowBoost(25_000, 1000)).toBe(20);
+    expect(glowBoost(1, 1000)).toBe(100);
+    expect(glowBoost(0, 1000)).toBe(100);
+    // The same lamp in another size looks the same.
+    expect(glowBoost(250, 100)).toBe(glowBoost(25_000, 1000));
+  });
+
+  const diode = (key: string, x: number): GlowingPart => ({ key, area: 150, min: [x, 0, 0], max: [x + 5, 5, 5] });
+
+  it("parts that lie close together are one lamp and share its light: sixty diodes of a strip do not light sixty times as much", () => {
+    const strip = Array.from({ length: 60 }, (_, i) => diode(`b${i}`, i * 16));
+    const boosts = glowBoosts(strip, 600);
+    expect(new Set(boosts.values())).toEqual(new Set([glowBoost(60 * 150, 600)]));
+    expect(boosts.get("b0")! * 60 * 150).toBeCloseTo(glowBoost(150 * 60, 600) * 150 * 60, 6);
+  });
+
+  it("lamps far from each other do not touch each other", () => {
+    const boosts = glowBoosts([diode("a", 0), diode("b", 1000)], 600);
+    expect(boosts.get("a")).toBe(glowBoost(150, 600));
+    expect(boosts.get("b")).toBe(glowBoost(150, 600));
+  });
+
+  it("a part standing in two lamps takes the smaller boost", () => {
+    const boosts = glowBoosts([diode("a", 0), diode("b", 10), diode("a", 2000)], 600);
+    expect(boosts.get("a")).toBe(glowBoost(300, 600));
+  });
+});
+
+describe("pictures on surfaces", () => {
+  const at = (checksum: string) => ({ checksum: checksum.repeat(64), type: "png" as const, width: 4, height: 2, bytes: 100 });
+  const wood = { color: at("a"), roughness: at("b"), height: at("a"), tileWidth: 200, tileHeight: 100, rotation: 30, relief: 0.5 };
+  const doc = docWith([{ id: "b1", appearance: "y1" }, { id: "b2", faceAppearances: [{ face: "f1:side0", appearance: "y2" }] }], {
+    appearances: [
+      { id: "y1", name: "Holz", baseColor: "#a07040", metalness: 0, roughness: 0.6, source: "custom", texture: wood, clearcoat: 0.5 },
+      { id: "y2", name: "Lampe", baseColor: "#ffffff", metalness: 0, roughness: 0.6, source: "custom", glow: { color: "#ff0000", strength: 3 } },
+      { id: "y3", name: "Unbenutzt", baseColor: "#ffffff", metalness: 0, roughness: 0.6, source: "custom", texture: { ...wood, color: at("c") } },
+    ],
+  });
+  const pixels = drawn(4, 2, (x, y) => [Math.round(x * 200), Math.round(y * 200), 7]);
+  const s = snap(doc, modelView(boxView("b1", [10, 20, 30], [40, 60, 80]), boxView("b2", [100, 0, 0], [10, 10, 10])), pose);
+
+  it("asks only for those that are shown", () => {
+    expect([...picturesIn(s)].sort()).toEqual(["a".repeat(64), "b".repeat(64)]);
+  });
+
+  it("go to the picture program as raw pixels, each use once, in metres, with the place of the mesh in its body", () => {
+    const { message, payload } = buildScene(s, none, 1, new Map([["a".repeat(64), pixels], ["b".repeat(64), pixels]]));
+    expect(message.textures.map((t) => [t.kind, t.width, t.height, t.pixels.byteLength])).toEqual([["color", 4, 2, 32], ["value", 4, 2, 8], ["value", 4, 2, 8]]);
+    const { offset, byteLength } = message.textures[0]!.pixels;
+    expect([...new Uint8Array(payload, offset, byteLength)]).toEqual([...pixels.rgba]);
+    const wooden = message.looks[message.meshes[0]!.look]!;
+    expect(wooden).toMatchObject({ surface: { color: 0, roughness: 1, height: 2, tileWidth: 0.2, tileHeight: 0.1, rotation: 30, relief: 0.0005 }, coat: { weight: 0.5 } });
+    expect(message.meshes[0]!.origin).toEqual({ x: 0.03, y: 0.05, z: 0.07 });
+    expect(message.meshes[1]).not.toHaveProperty("origin");
+    // One side of the small box glows (100 mm²): small beside the scene, so it is made brighter.
+    const boost = glowBoost(100, sceneBounds(s).radius);
+    expect(boost).toBeGreaterThan(1);
+    const { glow } = message.looks.find((l) => l.glow)!;
+    expect(glow!.r).toBeCloseTo(3 * boost, 6);
+    expect(glow).toMatchObject({ g: 0, b: 0 });
+  });
+
+  it("too many pixels are refused before anything is made of them", () => {
+    const touched = vi.fn<() => Uint8Array>(() => new Uint8Array(4)), large = { width: 4096, height: 4096, get rgba() { return touched(); } };
+    const names = Array.from({ length: 9 }, (_, i) => String(i));
+    const crowded = docWith([{ id: "b1", appearance: "y0", faceAppearances: names.slice(1).map((n) => ({ face: `f1:side${n}`, appearance: `y${n}` })) }], {
+      appearances: names.map((n) => ({ id: `y${n}`, name: n, baseColor: "#ffffff", metalness: 0, roughness: 0.6, source: "custom", texture: { color: at(n), tileWidth: 1, tileHeight: 1, rotation: 0 } })),
+    });
+    const view = boxView("b1", [0, 0, 0], [10, 10, 10]), faces = names.slice(1).map((n, i) => ({ ...view.faces[0]!, faceId: i, name: `f1:side${n}` }));
+    expect(() => buildScene(snap(crowded, modelView({ ...view, faces }), pose), none, 1, new Map(names.map((n) => [n.repeat(64), large])))).toThrow(/scene\.textures.*pixels together/);
+    expect(touched).not.toHaveBeenCalled();
+  });
+
+  it("the strength goes along and lowers the height, at none the pictures stay away; without edges the pixels are other ones", () => {
+    const pictures = new Map([["a".repeat(64), pixels], ["b".repeat(64), pixels]]);
+    const lookWith = (over: object) => {
+      const { message, payload } = buildScene(snap({ ...doc, appearances: doc.appearances!.map((a) => (a.id === "y1" ? { ...a, texture: { ...wood, ...over } } : a)) }, modelView(boxView("b1", [10, 20, 30], [40, 60, 80])), pose), none, 1, pictures);
+      return { look: message.looks[message.meshes[0]!.look]!, message, payload };
+    };
+    expect(lookWith({}).look.surface).toMatchObject({ strength: 1, relief: 0.0005 });
+    expect(lookWith({ strength: 0.5 }).look.surface).toMatchObject({ strength: 0.5, relief: 0.00025 });
+    const gone = lookWith({ strength: 0 });
+    expect([gone.look.surface, gone.message.textures.length]).toEqual([undefined, 0]);
+    const { message, payload } = lookWith({ seamless: true }), { offset, byteLength } = message.textures[0]!.pixels;
+    expect([...new Uint8Array(payload, offset, byteLength)]).toEqual([...seamlessPixels(pixels).rgba]);
+  });
+
+  it("one that is not there leaves the plain value of its surface", () => {
+    const { message } = buildScene(s, none, 1, new Map([["b".repeat(64), pixels]]));
+    expect(message.looks[message.meshes[0]!.look]!.surface).toMatchObject({ roughness: 0, relief: 0 });
+    expect(message.looks[message.meshes[0]!.look]!.surface).not.toHaveProperty("color");
+    expect(buildScene(s, none, 1).message.textures).toEqual([]);
+  });
+
+  it("the sums are checked: bytes, kinds, pixels", () => {
+    const { message } = buildScene(s, none, 1, new Map([["a".repeat(64), pixels], ["b".repeat(64), pixels]]));
+    const broken = (change: (m: typeof message) => unknown) => () => {
+      const m = structuredClone(message);
+      change(m);
+      checkScene(m);
+    };
+    expect(broken(() => 0)).not.toThrow();
+    expect(broken((m) => (m.textures[0]!.width = 5))).toThrow(/bytes instead of/);
+    expect(broken((m) => (m.looks[m.meshes[0]!.look]!.surface!.color = 1))).toThrow(/of the kind color/);
+    expect(broken((m) => (m.looks[m.meshes[0]!.look]!.surface!.height = 9))).toThrow(/of the kind value/);
+    expect(broken((m) => (m.textures = Array.from({ length: 9 }, () => ({ width: 4096, height: 4096, kind: "value" as const, pixels: { offset: 0, byteLength: 4096 * 4096 } }))))).toThrow(/pixels together/);
   });
 });

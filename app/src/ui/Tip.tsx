@@ -37,17 +37,27 @@ export function Tip({
     el.style.setProperty("--hc-tip-tx", placement.shiftX);
     el.style.setProperty("--hc-tip-ty", placement.shiftY);
     el.style.setProperty("--hc-tip-max", `${placement.maxWidth}px`);
+    el.setAttribute("data-placed", "");
   };
   // A press with the pointer closes the tooltip (the box is dismissed) until the pointer leaves the control again. The mouse focus a
   // clicked button keeps never shows it (see tip.css: only a keyboard-style focus does).
   const dismiss = () => box.current?.setAttribute("data-dismissed", "");
   const restore = () => box.current?.removeAttribute("data-dismissed");
-  const handlers: { onPointerEnter?: () => void; onFocus?: () => void; onPointerDownCapture: () => void; onPointerLeave: () => void } = {
+  // The focus can bring a control into sight first: the place is measured once more when the scrolling is done.
+  const placeTwice = () => {
+    place();
+    requestAnimationFrame(place);
+  };
+  // A control that appears under a resting pointer gets no enter event: the first move over it measures it.
+  const placeOnce = () => {
+    if (!box.current?.hasAttribute("data-placed")) place();
+  };
+  const handlers: { onPointerEnter?: () => void; onPointerMove?: () => void; onFocus?: () => void; onPointerDownCapture: () => void; onPointerLeave: () => void } = {
     onPointerDownCapture: dismiss,
     onPointerLeave: restore,
-    ...(fixed ? { onPointerEnter: place, onFocus: place } : {}),
+    ...(fixed ? { onPointerEnter: placeTwice, onPointerMove: placeOnce, onFocus: placeTwice } : {}),
   };
-  // The fixed box starts at a harmless place until the first hover has measured it (it is invisible until then anyway).
+  // The fixed box has no place until it was measured, and is not shown before (data-placed, tip.css).
   const initial: CSSProperties | undefined = fixed ? ({ "--hc-tip-left": "0px", "--hc-tip-top": "0px" } as CSSProperties) : undefined;
   return (
     <span ref={box} className={cx("hc-tip", className)} data-tip={label} data-align={align} data-side={side} data-fixed={fixed ? "" : undefined} style={initial} {...handlers}>

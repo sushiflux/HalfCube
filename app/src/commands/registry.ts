@@ -125,6 +125,11 @@ export interface CommandDefinition<S extends Shape, R> {
    * (document.save, document.saveAs write the snapshot as it is and leave the gesture running). Not allowed with undo "group".
    */
   duringGesture?: "busy" | "run";
+  /**
+   * What happens when another document was opened while the command waited for the ones before it: "run" (default) runs it on that one, "refuse" answers unavailable
+   * (details.reason other_document). For commands of a click on a part that may wait behind one that loads files: the next project can have a body with the same id.
+   */
+  inOtherDocument?: "run" | "refuse";
   /** true, or why the command cannot run now. Absent: always available. */
   available?: (ctx: AvailabilityContext) => true | Unavailable;
   /** Does the work. Throws CommandFailure (fail()) for an answer with an error; any other throw becomes "internal". */
@@ -152,6 +157,7 @@ interface Entry {
   undo: "group" | "none";
   duringDialog: "busy" | "run";
   duringGesture: "busy" | "run";
+  inOtherDocument: "run" | "refuse";
   available: (ctx: AvailabilityContext) => true | Unavailable;
   run: (ctx: CommandContext, params: Record<string, unknown>) => unknown;
 }
@@ -185,6 +191,7 @@ export class CommandRegistry {
       undo,
       duringDialog: def.duringDialog ?? "busy",
       duringGesture: def.duringGesture ?? "busy",
+      inOtherDocument: def.inOtherDocument ?? "run",
       available: def.available ?? (() => true),
       run: def.run as unknown as Entry["run"],
     });
@@ -227,15 +234,17 @@ export class CommandRegistry {
 
   /** Runs a command. Never throws; see the rules at the top of this file. */
   run(id: string, params: unknown = {}, options: RunOptions = {}): Promise<CommandResult> {
-    const result = this.queue.then(() => this.execute(id, params, options.source ?? "ui"));
+    const { documentId } = this.base.store.getSnapshot();
+    const result = this.queue.then(() => this.execute(id, params, options.source ?? "ui", documentId));
     this.queue = result;
     return result;
   }
 
-  private async execute(id: string, params: unknown, source: CommandSource): Promise<CommandResult> {
+  private async execute(id: string, params: unknown, source: CommandSource, askedIn: string): Promise<CommandResult> {
     try {
       const e = this.entries.get(id);
       if (!e) return { ok: false, error: { code: "unknown_command", message: `There is no command "${id}".`, details: { id } } };
+      if (e.inOtherDocument === "refuse" && this.base.store.getSnapshot().documentId !== askedIn) return { ok: false, error: { code: "unavailable", message: `${id}: Another document was opened before the command had its turn.`, details: { reason: "other_document" } } };
       const env: ParseEnv = { settings: this.base.store.getSnapshot().settings, scope: () => documentScope(this.base.store.getSnapshot()) };
       const parsed = e.params.parse(params, env, "");
       if (!parsed.ok) {

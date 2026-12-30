@@ -1,0 +1,198 @@
+{
+  "$same": [
+    "main.drawingSheetSetup.field.iso"
+  ],
+  "main": {
+    "drawingSheetSetup": {
+      "paper": {
+        "title": "Papel",
+        "more": "Más formatos",
+        "own": "Tamaño propio",
+        "width": "Ancho",
+        "height": "Alto",
+        "apply": "Aplicar",
+        "range": "{field}: un número de {min} a {max} mm.",
+        "tooSmall": "El cajetín no cabe en este papel. Elige uno más grande.",
+        "zones": "Zonas en el margen",
+        "stamp": "Número, masa y revisión en el cajetín",
+        "stampTable": "La tabla de revisiones necesita esta fila.",
+        "orientation": "Orientación"
+      },
+      "scale": {
+        "title": "Escala",
+        "own": "Escala propia",
+        "paperSide": "Escala, número en el papel",
+        "modelSide": "Escala, número en la pieza",
+        "form": "Dos números, por ejemplo 1 : 2,5.",
+        "range": "Esa escala no vale. Quédate entre 1000 : 1 y 1 : 1000.",
+        "apply": "Aplicar"
+      },
+      "field": {
+        "number": "Número de plano",
+        "mass": "Masa",
+        "showMass": "Mostrar la masa según los materiales",
+        "revision": "Revisión",
+        "tolerance": "Tolerancia general",
+        "ownText": "Texto propio",
+        "even": "Más y menos",
+        "iso": "ISO 2768-1:1989",
+        "fine": "fina",
+        "medium": "media",
+        "coarse": "basta",
+        "veryCoarse": "muy basta",
+        "evenRange": "Un número mayor que 0 hasta 1000 mm.",
+        "text": "Solo caracteres visibles, {most} como máximo.",
+        "hint": "Intro aplica, Esc cancela"
+      },
+      "revisions": {
+        "title": "Revisiones",
+        "open": "Tabla de revisiones",
+        "mark": "Rev.",
+        "change": "Cambio",
+        "date": "Fecha",
+        "add": "Añadir fila",
+        "delete": "Eliminar fila {mark}",
+        "needText": "Escribe qué se cambió.",
+        "needMark": "Indica la revisión.",
+        "start": "Anotar el primer cambio",
+        "close": "Cerrar",
+        "marksGo": "Si eliminas una fila, también desaparecen sus marcas."
+      },
+      "template": {
+        "title": "Plantilla para planos nuevos",
+        "keep": "Guardar como plantilla para planos nuevos",
+        "forget": "Olvidar plantilla",
+        "kept": "Guardada: {what}",
+        "none": "Aún ninguna. Prepara una hoja y guárdala en el menú «Papel».",
+        "damaged": "La plantilla guardada está dañada. Los planos nuevos empiezan sin ella.",
+        "damagedShort": "La guardada está dañada.",
+        "listSheet": "La lista de piezas no puede ser plantilla.",
+        "tooMuch": "Esta hoja tiene demasiado texto para una plantilla.",
+        "close": "Cerrar",
+        "holds": {
+          "zones": "con zonas",
+          "tolerance": "con nota de tolerancia",
+          "edges": "con nota de cantos",
+          "mass": "con masa",
+          "chain": "cotas en cadena",
+          "table": "tabla de medidas",
+          "notesOne": "1 nota",
+          "notesMany": "{count} notas"
+        }
+      },
+      "ordinate": {
+        "replaceSame": "Omitir cotas duplicadas",
+        "replacedOne": "1 cota duplicada omitida",
+        "replacedMany": "{count} cotas duplicadas omitidas",
+        "deleteSet": "Eliminar todas las cotas de este origen"
+      },
+      "table": {
+        "row": "Fila {number}",
+        "rowChanged": "Fila {number}: cambiada",
+        "rowLost": "Fila {number}: falta el agujero",
+        "accept": "Aceptar",
+        "removeRow": "Quitar fila",
+        "drag": "arrastra para mover",
+        "changedOne": "1 fila cambiada",
+        "changedMany": "{count} filas cambiadas",
+        "lostOne": "Falta 1 agujero, haz clic en su fila",
+        "lostMany": "Faltan {count} agujeros, haz clic en sus filas",
+        "originLost": "Falta el origen",
+        "delete": "Eliminar tabla de agujeros"
+      },
+      "mark": {
+        "row": "Fila",
+        "delete": "Eliminar marca de revisión"
+      },
+      "hand": {
+        "button": "Dibujar",
+        "tip": "Líneas, líneas de centro, cadenas de cotas e imágenes a mano",
+        "line": "Línea",
+        "lineNote": "Dos clics",
+        "rectangle": "Rectángulo",
+        "rectangleNote": "Dos esquinas opuestas",
+        "circle": "Círculo",
+        "circleNote": "Centro, luego borde",
+        "centre": "Línea de centro",
+        "centreNote": "Clic en un círculo o dos aristas paralelas",
+        "chain": "Cota en cadena",
+        "chainNote": "Puntos uno a uno, luego la línea",
+        "baseline": "Cota en paralelo",
+        "baselineNote": "Todas las cotas desde el primer punto",
+        "picture": "Imagen",
+        "pictureNote": "De un archivo o de una imagen renderizada",
+        "ordinate": "Cota por coordenadas",
+        "ordinateNote": "Una esquina y luego los agujeros",
+        "pitch": "Círculo de agujeros",
+        "pitchNote": "Haz clic en tres o más agujeros",
+        "mark": "Marca de revisión",
+        "markNote": "Haz clic junto al punto cambiado"
+      },
+      "hint": {
+        "lineStart": "Haz clic al principio de la línea",
+        "lineEnd": "Haz clic al final; se ajusta a esquinas y puntos medios",
+        "rectangleStart": "Haz clic en una esquina",
+        "rectangleEnd": "Haz clic en la esquina opuesta",
+        "circleStart": "Haz clic en el centro",
+        "circleEnd": "Haz clic en un punto del círculo",
+        "centreFirst": "Haz clic en un círculo o en la primera arista",
+        "centreSecond": "Haz clic en la segunda arista paralela",
+        "points": "Haz clic en los puntos uno a uno",
+        "place": "Haz clic junto a la vista para poner las cotas, o en otro punto",
+        "escape": "Esc: cancelar",
+        "ordinateOrigin": "Haz clic en la esquina desde la que se mide",
+        "ordinateRound": "¿Esquina redonda? Haz clic en las dos aristas.",
+        "ordinateLevel": "Ahora haz clic en la arista horizontal",
+        "ordinateUpright": "Ahora haz clic en la arista vertical",
+        "ordinateHoles": "Haz clic en cada agujero que deba llevar cota",
+        "pitch": "Haz clic en tres o más agujeros",
+        "mark": "Haz clic junto al punto cambiado",
+        "picked": "{count} elegidos",
+        "table": "Con tabla",
+        "done": "Listo"
+      },
+      "live": {
+        "width": "Ancho {value} mm"
+      },
+      "name": {
+        "layer": "A mano en la hoja",
+        "canvas": "Área de dibujo. Las flechas mueven el puntero, Intro fija el punto.",
+        "point": "Punto {number} en {view}",
+        "edge": "Arista {number} en {view}",
+        "line": "Línea a mano",
+        "rectangle": "Rectángulo a mano",
+        "circle": "Círculo a mano",
+        "centre": "Línea de centro",
+        "picture": "Imagen",
+        "handle": "Tirador {number}",
+        "corner": "Tamaño de la imagen",
+        "pickCanvas": "Área de dibujo. Las flechas mueven el puntero, Espacio elige, Intro es Listo.",
+        "pitch": "Círculo de agujeros",
+        "holes": "{count} agujeros",
+        "holeTable": "Tabla de agujeros",
+        "holeRow": "Tabla de agujeros, fila {number}",
+        "revisionMark": "Marca de revisión"
+      },
+      "bar": {
+        "thin": "Fina",
+        "wide": "Gruesa",
+        "dashed": "De trazos",
+        "weight": "Grosor de línea",
+        "delete": "Eliminar",
+        "width": "Ancho en mm",
+        "widthRange": "Como mínimo {min} mm"
+      },
+      "picture": {
+        "title": "Imagen en la hoja",
+        "file": "Elegir archivo",
+        "fileNote": "PNG o JPEG",
+        "rendered": "Imágenes renderizadas del proyecto",
+        "none": "Aún ninguna. Crea una en el espacio de trabajo Renderizar.",
+        "renderedNote": "La hoja muestra el día de la toma. Una imagen no sigue al modelo.",
+        "notAPicture": "Esto no es una imagen PNG o JPEG.",
+        "damaged": "La imagen está dañada y no se puede leer.",
+        "failed": "No se pudo cargar la imagen."
+      }
+    }
+  }
+}

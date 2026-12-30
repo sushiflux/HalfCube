@@ -1,16 +1,21 @@
 // What the page of the demo adds to the program: the list of open tools, the download of the engine, examples and saving, settings, licences, headers.
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { REPOSITORY_URL } from "../../../app/src/about/catalogue.ts";
 import { THIRD_PARTY } from "../../../app/src/about/third-party.generated.ts";
 import { createEngineDownload } from "../../../app/src/demo/engine-download.ts";
+import { BrowserEngineHost } from "../../../app/src/demo/engine-host.ts";
 import { exampleDocument } from "../../../app/src/demo/examples.ts";
 import { createDemoFiles, createExampleQuestion, EXAMPLE_IDS } from "../../../app/src/demo/files.ts";
 import { demoLimits, isLocked } from "../../../app/src/demo/limits.ts";
 import { OPEN_BODY_TOOLS, OPEN_FILE_ENTRIES, OPEN_SKETCH_TOOLS } from "../../../app/src/demo/open-tools.ts";
 import { createDemoSettings, handedOverChoices } from "../../../app/src/demo/settings.ts";
 import { documentProblems } from "../../../app/src/document/validate.ts";
+import { EngineStalledError } from "../../../app/src/engine/errors.ts";
+import { EngineSession } from "../../../app/src/engine/session.ts";
+import { DesktopTransport } from "../../../app/src/engine/transports/desktop-transport.ts";
+import { engineProblemToError } from "../../../app/src/ui/loading/engine.ts";
 import { FILE_MENU } from "../../../app/src/files/menu-model.ts";
 import { lockedReason, setPlatformLimits } from "../../../app/src/platform-limits.ts";
 import { toolbarTools } from "../../../app/src/screens/main/toolbar-registry.ts";
@@ -41,6 +46,9 @@ describe("the tools of the demo", () => {
     expect(lockedReason("bodyTool", "loft")).toBe("Nur im Programm möglich");
     expect(lockedReason("bodyTool", "extrude")).toBeUndefined();
     expect(lockedReason("sketchTool", "select")).toBeUndefined();
+    // Lamps and light groups belong to the pictures, which the page cannot make; a tool for them is locked like every other it does not name.
+    expect(lockedReason("bodyTool", "lamp")).toBe("Nur im Programm möglich");
+    expect(isLocked("workspace", "render")).toBe(true);
     page("fr");
     expect(lockedReason("sketchTool", "text")).toBe("Only in the program");
     expect(FILE_MENU.filter((e) => isLocked("file", e.key)).map((e) => e.key)).toEqual(["save", "import", "export", "print"]);
@@ -169,12 +177,111 @@ describe("the download of the engine", () => {
   });
 });
 
+describe("an engine that does not come", () => {
+  const wasm = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]);
+  /** A server that sends one byte after each of these pauses (ms), then nothing more; it closes when every byte is sent. */
+  const sending = (pauses: readonly number[]) => () => {
+    let at = 0;
+    return Promise.resolve(
+      new Response(
+        new ReadableStream({
+          async pull(c) {
+            if (at === pauses.length) return new Promise<void>(() => undefined);
+            await new Promise((done) => setTimeout(done, pauses[at]));
+            c.enqueue(wasm.slice(at, ++at));
+            if (at === wasm.length) c.close();
+          },
+        }),
+      ),
+    );
+  };
+  /** Lets this much time pass, in steps, so that everything that waits for a turn of the page gets one. */
+  const pass = async (seconds: number): Promise<void> => {
+    for (let s = 0; s < seconds; s++) {
+      await vi.advanceTimersByTimeAsync(1000);
+      await new Promise((turn) => setImmediate(turn));
+    }
+  };
+  const settled = (work: Promise<unknown>) => {
+    const seen: { value?: unknown; error?: Error } = {};
+    work.then((value) => (seen.value = value), (error: Error) => (seen.error = error));
+    return seen;
+  };
+  beforeEach(() => void vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] }));
+  afterEach(() => void vi.useRealTimers());
+
+  it("a server that never answers: the wait ends, the request is given up, and the next try starts anew", async () => {
+    page("en");
+    let signal: AbortSignal | undefined, answer = (): Promise<Response> => new Promise(() => undefined);
+    const download = createEngineDownload("engine.wasm", wasm.length, (_url, s) => ((signal = s), answer()));
+    const first = settled(download.load());
+    await pass(44);
+    expect(first).toEqual({});
+    await pass(2);
+    expect(first.error).toMatchObject({ name: "EngineStalledError", stage: "download", message: "The engine could not be downloaded from engine.wasm: the server gave no answer for 45 s." });
+    expect(signal!.aborted).toBe(true);
+    expect(download.get()!.state).toBe("failed");
+    answer = sending(Array.from(wasm, () => 0));
+    const second = settled(download.load());
+    await pass(3);
+    await vi.waitFor(() => expect(second.value).toBeInstanceOf(WebAssembly.Module));
+    expect(download.get()!.state).toBe("done");
+  });
+
+  it("a download that stops in the middle says how much had arrived", async () => {
+    page("en");
+    const download = createEngineDownload("engine.wasm", wasm.length, sending([0, 0, 0, 0])), work = settled(download.load());
+    await pass(40);
+    expect(work).toEqual({});
+    expect(download.get()!.detail).toBe("50 %");
+    await pass(8);
+    expect(work.error).toMatchObject({ stage: "download", message: "The engine could not be downloaded from engine.wasm: no new data for 45 s, after 4 of 8 bytes." });
+    expect(download.get()!.state).toBe("failed");
+  });
+
+  it("a slow line is let finish, however long it takes altogether", async () => {
+    page("en");
+    const download = createEngineDownload("engine.wasm", wasm.length, sending(Array.from(wasm, () => 40_000))), work = settled(download.load());
+    await pass(330);
+    await vi.waitFor(() => expect(work.value).toBeInstanceOf(WebAssembly.Module));
+    expect(work.error).toBeUndefined();
+  });
+
+  it("a browser that never gets done compiling is given up, long after the last byte", async () => {
+    page("en");
+    vi.spyOn(WebAssembly, "compileStreaming").mockImplementation(async (source) => {
+      await (await source).arrayBuffer();
+      return new Promise<never>(() => undefined);
+    });
+    try {
+      const download = createEngineDownload("engine.wasm", wasm.length, sending(Array.from(wasm, () => 0))), work = settled(download.load());
+      await pass(170);
+      expect(work).toEqual({});
+      await pass(15);
+      expect(work.error).toMatchObject({ name: "EngineStalledError", stage: "compile", message: "The browser did not finish compiling the engine within 180 s (engine.wasm, 8 bytes)." });
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it.each([["download", "engine_download_stalled"], ["compile", "engine_compile_stalled"]] as const)("the visitor gets the card of a failed start with a code of its own (%s)", async (stage, code) => {
+    const host = new BrowserEngineHost({ moduleUrl: "engine.mjs", loadModule: () => Promise.reject(new EngineStalledError("It stopped.", stage)), createWorker: () => { throw new Error("not asked"); }, deliver: () => undefined });
+    const session = new EngineSession({ createTransport: () => new DesktopTransport({ startEngine: () => host.start() }, () => Promise.reject(new Error("not asked"))) });
+    const { phase, problem } = await session.start();
+    expect(phase).toBe("failed");
+    expect(problem).toMatchObject({ code, message: "It stopped.\nEngine: engine.mjs" });
+    expect(problem!.details).toContain(`Code: ${code}`);
+    expect(engineProblemToError(problem!, (key) => key)).toMatchObject({ code, headline: `engineProblem.${code}`, actions: [{ id: "retry" }] });
+  });
+});
+
 describe("licences and headers", () => {
-  it("lists every part of the engine and the interface with its source, and none of the desktop frame", () => {
+  it("lists every part of the engine and the interface with its source, and none of the desktop frame or the picture program", () => {
     expect(REPOSITORY).toBe(REPOSITORY_URL);
     const ids = demoItems("v1").map((i) => i.id);
-    expect(ids).toEqual(expect.arrayContaining(THIRD_PARTY.filter((e) => e.group !== "shell").map((e) => e.id)));
-    expect(ids.filter((id) => THIRD_PARTY.some((e) => e.id === id && e.group === "shell"))).toEqual([]);
+    expect(ids).toEqual(expect.arrayContaining(THIRD_PARTY.filter((e) => e.group !== "shell" && !e.desktopOnly).map((e) => e.id)));
+    expect(ids.filter((id) => THIRD_PARTY.some((e) => e.id === id && (e.group === "shell" || e.desktopOnly)))).toEqual([]);
+    expect(THIRD_PARTY.filter((e) => e.desktopOnly).map((e) => e.id)).toContain("cycles");
     expect(ids).toEqual(expect.arrayContaining(["emscripten", "musl", "llvm-libcxx", "llvm-libcxxabi", "llvm-libunwind", "llvm-compiler-rt"]));
     // The texts of the compiler's runtime come from the engine build; every other text is in the repository.
     const missing = demoItems("v1").flatMap(({ textFile }) => (textFile === null || existsSync(join(repoRoot, "app/public", textFile)) ? [] : [textFile]));

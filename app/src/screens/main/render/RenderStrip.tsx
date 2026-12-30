@@ -1,69 +1,32 @@
 // The strip under the view: the model and every picture of the project, the newest first. A click shows one of them; the picture that is being made grows in its tile.
-import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, type KeyboardEvent } from "react";
 import { useI18n } from "../../../i18n/runtime.ts";
 import type { HalfCubeModelImpl } from "../../../model/halfcube-model.ts";
-import { cx } from "../../../ui/cx.ts";
 import { Glyph } from "../../../ui/Glyph.tsx";
 import { Tip } from "../../../ui/Tip.tsx";
+import { FilmTiles } from "../film/FilmTiles.tsx";
+import { useFilms } from "../film/film-hooks.ts";
+import type { FilmActions } from "../film/use-film-actions.ts";
 import { useDesk, usePictures, useRenderSession } from "./hooks.ts";
 import { ProgressTrack } from "./PictureBar.tsx";
 import { LiveThumb, Thumb } from "./PictureCanvas.tsx";
 import { pictureName } from "./picture-words.ts";
 import type { RenderDesk } from "./render-desk.ts";
 import { percentOf, percentText } from "./render-model.ts";
-import { SQUARES } from "./squares.ts";
+import { Tile } from "./StripTile.tsx";
 import { tileWidth } from "./tile-size.ts";
 import type { PictureActions } from "./use-picture-actions.ts";
 
-interface TileProps {
-  id: string;
-  name: string;
-  text: string;
-  selected: boolean;
-  width: number;
-  onSelect: () => void;
-  transparent?: boolean;
-  children: ReactNode;
-}
-
-function Tile({ id, name, text, selected, width, onSelect, transparent, children }: TileProps) {
-  return (
-    <div
-      role="radio"
-      aria-checked={selected}
-      aria-label={name}
-      tabIndex={selected ? 0 : -1}
-      data-testid={`render-tile-${id}`}
-      data-tile=""
-      onClick={onSelect}
-      onKeyDown={(event) => {
-        if (event.key !== "Enter" && event.key !== " ") return;
-        event.preventDefault();
-        event.stopPropagation();
-        onSelect();
-      }}
-      className="group/tile flex flex-none cursor-pointer flex-col outline-none"
-      style={{ width }}
-    >
-      <span
-        className={cx("relative grid h-[68px] w-full place-items-center overflow-hidden rounded-ctl border group-focus-visible/tile:outline-2 group-focus-visible/tile:outline-offset-1 group-focus-visible/tile:outline-primary", selected ? "border-muted" : "border-line-strong group-hover/tile:border-muted")}
-        style={transparent ? SQUARES : undefined}
-      >
-        {children}
-        {selected ? <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[3px] bg-primary" /> : null}
-      </span>
-      <span className={cx("truncate text-center text-[12px] leading-5", selected ? "font-semibold text-fg" : "text-muted")}>{text}</span>
-    </div>
-  );
-}
-
-export function RenderStrip({ model, desk, actions }: { model: HalfCubeModelImpl; desk: RenderDesk; actions: PictureActions }) {
+export function RenderStrip({ model, desk, actions, films }: { model: HalfCubeModelImpl; desk: RenderDesk; actions: PictureActions; films: FilmActions }) {
   const { t, language } = useI18n();
   const { shown, unsaved } = useDesk(desk);
-  const { job, phase, failure } = useRenderSession(model);
+  const session = useRenderSession(model);
+  const { phase, failure } = session;
+  const job = session.job?.trial ? null : session.job;
+  const filmState = useFilms(model);
   const pictures = usePictures(model);
   const row = useRef<HTMLDivElement>(null);
-  const key = shown === null ? "model" : shown.kind === "picture" ? shown.checksum : shown.kind;
+  const key = shown === null ? "model" : shown.kind === "picture" ? shown.checksum : shown.kind === "film" ? (shown.id ?? "preparing") : shown.kind;
   // The chosen tile is always in sight, also when it was chosen with the keyboard or by itself.
   useEffect(() => {
     row.current?.querySelector("[aria-checked=true]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -79,6 +42,14 @@ export function RenderStrip({ model, desk, actions }: { model: HalfCubeModelImpl
       if (picture) void actions.remove(picture);
       return;
     }
+    const film = tiles[here]!.dataset.film;
+    if (event.key === "Delete" && film) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (filmState.broken.some((b) => b.id === film)) void films.removeBroken(film);
+      else void films.remove(film);
+      return;
+    }
     const to = { ArrowRight: here + 1, ArrowLeft: here - 1, Home: 0, End: tiles.length - 1 }[event.key];
     const next = to === undefined ? undefined : tiles[Math.min(tiles.length - 1, Math.max(0, to))];
     if (!next) return;
@@ -88,7 +59,7 @@ export function RenderStrip({ model, desk, actions }: { model: HalfCubeModelImpl
     next.focus();
   };
   const percent = job ? percentOf(phase, job) : 0;
-  const none = pictures.length === 0 && !job && !failure;
+  const none = pictures.length === 0 && !job && !failure && !filmState.preparing && filmState.films.length === 0 && filmState.broken.length === 0;
   return (
     <section className="flex h-[104px] flex-none items-stretch border-t border-line bg-surface" data-testid="render-strip" data-hint="renderStrip">
       <div
@@ -129,6 +100,7 @@ export function RenderStrip({ model, desk, actions }: { model: HalfCubeModelImpl
             </span>
           </Tile>
         ) : null}
+        <FilmTiles model={model} state={filmState} shown={shown} onShow={(id) => desk.show({ kind: "film", id })} />
         {pictures.toReversed().map((picture) => (
           <Tile
             key={picture.checksum}

@@ -49,9 +49,13 @@ export interface FileProblem {
   /** HC-FILE-003: the file was chosen as the file of a part, which has to be a project. */
   forPart?: boolean | undefined;
   /** HC-FILE-019: a limit of the document that is none of the engine's, with what the document would have and what is allowed. */
-  beyond?: { what: "depth" | "materials" | "appearances"; actual: number; allowed: number } | undefined;
+  beyond?: { what: keyof typeof BEYOND_KEY; actual: number; allowed: number } | undefined;
   /** HC-FILE-015: the steps whose mesh file is not there, so that the document cannot be packed. */
   missingMeshes?: readonly string[] | undefined;
+  /** HC-FILE-015: the appearances of which a picture is not there any more. */
+  missingPictures?: readonly string[] | undefined;
+  /** HC-FILE-015: the picture of the surroundings that is not there any more. */
+  missingSurroundings?: string | undefined;
 }
 
 /** HC-FILE-007: the engine client refused to compute the document (it stopped the engine twice); `error` is its complete text. */
@@ -112,6 +116,9 @@ export function problemFromImport(error: unknown, name: string): FileProblem {
   return { code: "HC-FILE-017", name, engineMessage: engineErrorText(error) };
 }
 
+/** The text for each limit of the document that is none of the engine's. */
+const BEYOND_KEY = { depth: "textDepth", materials: "textMaterials", appearances: "textAppearances", lamps: "textLamps", lightGroups: "textLightGroups" } as const;
+
 /** The problem when a project was not inserted (HC-FILE-019). The name and the parent component are asked in the dialog, so a refusal of those reads as the general text. */
 export function problemFromInsert(refusal: InsertRefusal, name: string): FileProblem {
   const base = { code: "HC-FILE-019" as const, name };
@@ -121,6 +128,8 @@ export function problemFromInsert(refusal: InsertRefusal, name: string): FilePro
     case "depth":
     case "materials":
     case "appearances":
+    case "lamps":
+    case "lightGroups":
       return { ...base, beyond: { what: refusal.reason, actual: refusal.actual, allowed: refusal.allowed } };
     case "invalid":
       return { ...base, extra: refusal.problems.slice(0, 8) };
@@ -137,7 +146,7 @@ export function problemFromPack(error: unknown, name: string): FileProblem {
     const engineMessage = [error.message, error.detail].filter((x): x is string => typeof x === "string" && x !== "").join("\n");
     return { code: "HC-FILE-015", name, engineMessage, limit: error.code === "limit_exceeded" ? error.limit : undefined };
   }
-  if (error instanceof MeshFileMissing) return { code: "HC-FILE-015", name, missingMeshes: error.steps };
+  if (error instanceof MeshFileMissing) return { code: "HC-FILE-015", name, missingMeshes: error.steps, ...(error.appearances.length > 0 ? { missingPictures: error.appearances } : {}), ...(error.surroundings === null ? {} : { missingSurroundings: error.surroundings }) };
   if (error instanceof HistoryTooLong) return { code: "HC-FILE-015", name, limit: error.limit };
   return { code: "HC-FILE-015", name, engineMessage: engineErrorText(error) };
 }
@@ -205,6 +214,11 @@ const LIMIT_KEY: Record<LimitDetail["what"], MessageKey> = {
   pictureBytes: "files.limit.pictureBytes",
   picturesBytes: "files.limit.picturesBytes",
   picturePixels: "files.limit.picturePixels",
+  surfacePictures: "files.limit.surfacePictures",
+  surfacePictureBytes: "files.limit.surfacePictureBytes",
+  surfacePicturesBytes: "files.limit.surfacePicturesBytes",
+  surfacePictureSide: "files.limit.surfacePictureSide",
+  surfacePixels: "files.limit.surfacePixels",
   unpackedBytes: "files.limit.unpackedBytes",
   compressionRatio: "files.limit.compressionRatio",
   jsonDepth: "files.limit.jsonDepth",
@@ -246,6 +260,8 @@ export function limitValue(what: LimitDetail["what"], value: number, language: L
     case "thumbnailBytes":
     case "pictureBytes":
     case "picturesBytes":
+    case "surfacePictureBytes":
+    case "surfacePicturesBytes":
     case "unpackedBytes":
     case "meshBytes":
     case "exportBytes":
@@ -254,6 +270,7 @@ export function limitValue(what: LimitDetail["what"], value: number, language: L
       return formatBytes(value, language);
     case "thumbnailPixels":
     case "picturePixels":
+    case "surfacePictureSide":
       return `${number} px`;
     case "compressionRatio":
       return `${number} : 1`;
@@ -261,6 +278,8 @@ export function limitValue(what: LimitDetail["what"], value: number, language: L
       return `${number} B`;
     case "entries":
     case "pictureCount":
+    case "surfacePictures":
+    case "surfacePixels":
     case "jsonDepth":
     case "sketchConstraints":
     case "sketchGeometry":
@@ -288,7 +307,7 @@ export function limitValues(limit: LimitDetail, language: Language, lengthUnit: 
   return BYTE_LIMITS.has(limit.what) ? { actual: `${exact(limit.actual)} B`, allowed: `${exact(limit.allowed)} B` } : { actual, allowed };
 }
 
-const BYTE_LIMITS: ReadonlySet<LimitDetail["what"]> = new Set(["fileBytes", "manifestBytes", "historyBytes", "thumbnailBytes", "pictureBytes", "picturesBytes", "unpackedBytes", "meshBytes", "exportBytes", "cadBytes", "shapeBytes"]);
+const BYTE_LIMITS: ReadonlySet<LimitDetail["what"]> = new Set(["fileBytes", "manifestBytes", "historyBytes", "thumbnailBytes", "pictureBytes", "picturesBytes", "surfacePictureBytes", "surfacePicturesBytes", "unpackedBytes", "meshBytes", "exportBytes", "cadBytes", "shapeBytes"]);
 
 /** The words of a problem in the language of the page. */
 export function problemText(t: Translate, language: Language, problem: FileProblem): ProblemText {
@@ -306,6 +325,14 @@ export function problemText(t: Translate, language: Language, problem: FileProbl
     params.fileFormat = problem.fileFormat ?? "?";
     params.supported = problem.supportedFormat ?? "?";
     params.writtenBy = problem.writtenBy !== undefined ? t("files.problem.e005.writtenBy", { version: problem.writtenBy }) : "";
+  } else if (problem.code === "HC-FILE-015" && problem.missingPictures && !problem.missingMeshes?.length) {
+    headlineKey = k("headlinePicture");
+    textKey = k("textPicture");
+    params.appearances = problem.missingPictures.join(", ");
+  } else if (problem.code === "HC-FILE-015" && problem.missingSurroundings !== undefined && !problem.missingMeshes?.length) {
+    headlineKey = k("headlineSurroundings");
+    textKey = k("textSurroundings");
+    params.picture = problem.missingSurroundings;
   } else if (problem.code === "HC-FILE-015" && problem.missingMeshes) {
     headlineKey = k("headlineMesh");
     textKey = k("textMesh");
@@ -317,7 +344,7 @@ export function problemText(t: Translate, language: Language, problem: FileProbl
     Object.assign(params, limitValues(problem.limit, language, problem.lengthUnit));
   } else if (problem.code === "HC-FILE-019" && problem.beyond) {
     const { what, actual, allowed } = problem.beyond;
-    textKey = k(what === "depth" ? "textDepth" : what === "materials" ? "textMaterials" : "textAppearances");
+    textKey = k(BEYOND_KEY[what]);
     Object.assign(params, { actual, allowed });
   } else if ((problem.code === "HC-FILE-017" || problem.code === "HC-FILE-019") && problem.limit) {
     textKey = k("textLimit");

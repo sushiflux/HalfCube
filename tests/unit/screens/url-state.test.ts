@@ -18,6 +18,15 @@ describe("parseUrlState", () => {
   });
 });
 
+describe("where surfaces are looked for", () => {
+  it("keeps the net and nothing else, and never what was searched for", () => {
+    expect(parseUrlState("?surfaces=net")).toEqual({ surfaces: "net" });
+    expect(parseUrlState("?surfaces=here&query=Holz")).toEqual({});
+    expect(applyUrlPatch("?beside=surfaces", { surfaces: "net" })).toContain("surfaces=net");
+    expect(applyUrlPatch("?beside=surfaces&surfaces=net", { surfaces: null })).not.toContain("surfaces=net");
+  });
+});
+
 describe("the tabs of the settings dialog in the address", () => {
   it("knows all six tabs, the 3D view, graphics and navigation tabs included", () => {
     for (const tab of ["display", "view", "graphics", "navigation", "sketch", "updates"]) expect(parseUrlState(`?settings=${tab}`)).toEqual({ settings: tab });

@@ -11,6 +11,7 @@ import { COMPONENT_COLOR_COUNT, MAX_COMPONENT_DEPTH, childrenOf, componentColors
 import { withCurrentFormat } from "../document/create.ts";
 import { occurrenceNames, placementOf, storedPlace } from "../document/occurrences.ts";
 import { groupNameKey } from "../document/step-groups.ts";
+import { shortened, withoutHalves } from "../document/text.ts";
 import type { Body, Component, HalfCubeDocument, Occurrence } from "../document/types.ts";
 import type { ImportedComponent, ImportedOccurrence } from "../engine/generated/protocol.ts";
 import { MAX_NAME_LENGTH } from "../model/timeline-edit.ts";
@@ -91,12 +92,7 @@ export function planComponents(tree: FileTree, options: TreeOptions): TreePlan {
 
 /** A name of the file as a component can have it: one line, no control characters, at most MAX_NAME_LENGTH; empty when nothing is left. */
 export function fittingName(text: string, max: number = MAX_NAME_LENGTH): string {
-  let out = "";
-  for (const char of text.replace(/\p{Cc}+/gu, " ").trim()) {
-    if (out.length + char.length > max) break;
-    out += char;
-  }
-  return out.trim();
+  return shortened(withoutHalves(text).replace(/\p{Cc}+/gu, " ").trim(), max).trim();
 }
 
 /** Gives names that no sibling has. The next number to try is remembered by name, so a thousand parts of one name are numbered in one pass. */

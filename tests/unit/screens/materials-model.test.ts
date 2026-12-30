@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { createEmptyDocument } from "../../../app/src/document/create.ts";
 import { MAX_MATERIAL_DENSITY, updateAppearance } from "../../../app/src/document/materials.ts";
 import { DocumentStore } from "../../../app/src/document/store.ts";
+import { DOCUMENT_FORMAT_SURFACES } from "../../../app/src/document/types.ts";
 import type { Appearance, Body, HalfCubeDocument, PhysicalMaterial } from "../../../app/src/document/types.ts";
 import { documentProblems } from "../../../app/src/document/validate.ts";
 import type { MaterialLibrary } from "../../../app/src/materials/types.ts";
@@ -327,6 +328,16 @@ describe("copying", () => {
     expect(copy).toMatchObject({ name: "Look y2 (Kopie)", sourceKind: "own", libraryKey: null, usage: 0, baseColor: "#336699", metalness: 0.1, roughness: 0.5 });
     const second = copyEntry(s, byName(aRows(s), "Look y2"), library, "de", words);
     expect(findRow(aRows(s), second.ok ? second.key : "")!.name).toBe("Look y2 (Kopie 2)");
+  });
+
+  it("copies the pictures, the clear coat and the glow of an entry with it", () => {
+    const base = documentWith(), picture = { checksum: "a".repeat(64), type: "png" as const, width: 64, height: 32, bytes: 900 };
+    const rich = { texture: { color: picture, height: picture, tileWidth: 40, tileHeight: 20, rotation: 30, relief: 0.4 }, clearcoat: 0.6, glow: { color: "#ffcc88", strength: 2 } };
+    const s = new DocumentStore({ ...base, format: DOCUMENT_FORMAT_SURFACES, appearances: base.appearances!.map((a) => (a.id === "y2" ? { ...a, ...rich } : a)) });
+    const r = copyEntry(s, byName(aRows(s), "Look y2"), library, "de", words);
+    expect(r.ok).toBe(true);
+    expect(s.getSnapshot().appearances!.find((a) => a.name === "Look y2 (Kopie)")).toMatchObject(rich);
+    expect(documentProblems(s.getSnapshot())).toEqual([]);
   });
 
   it("copies a library material together with the library appearance it names, in ONE undo step, and links the two", () => {

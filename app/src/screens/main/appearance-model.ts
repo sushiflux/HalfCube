@@ -1,10 +1,11 @@
-// What the dialog "Darstellung" works on and says: which bodies, components or faces the selection stands for, the list of appearances it offers (the
-// document's own or the library's, narrowed by the search), what the target looks like now, and the document with a previewed choice in it (which is only
-// ever shown, never stored). Pure and testable; the dialog itself is AppearanceDialog.tsx.
-import { allBodies, transparencyOf } from "../../document/body-transparency.ts";
-import { appearancesOf, appearanceUsage, findAppearance, withBodyAppearance, withFaceAppearances } from "../../document/materials.ts";
+// What the dialog "Erscheinungsbild" and the surfaces of the render workspace work on: which bodies, components or faces the selection stands for, what they look
+// like now, what a chosen value stands for, and the document with a previewed choice in it (which is only
+// ever shown, never stored). Pure and testable; the tiles are in surfaces/, the dialog is AppearanceDialog.tsx.
+import { allBodies } from "../../document/body-transparency.ts";
+import { appearancesOf, findAppearance, withBodyAppearance, withFaceAppearances } from "../../document/materials.ts";
 import type { Appearance, HalfCubeDocument } from "../../document/types.ts";
-import { ballOf, glassInUse, lookKey, lookOf, viewLookOf, hasAppearance, type AppearanceLook, type BallLook, type BodyViewLook } from "../../materials/appearance.ts";
+import { storedSurface } from "../../document/surface.ts";
+import { lookKey, lookOf, viewLookOf, hasAppearance, type AppearanceLook, type BodyViewLook } from "../../materials/appearance.ts";
 import { libraryAppearance } from "../../materials/library.ts";
 import type { AppearanceChoice } from "../../materials/assign-appearance.ts";
 import type { MaterialLibrary } from "../../materials/types.ts";
@@ -68,45 +69,7 @@ export function targetOfAppearance(doc: Pick<HalfCubeDocument, "components">, se
 /** How many things the target is: bodies and components for the bodies mode, faces for the faces mode. */
 export const targetCount = (target: AppearanceTargetSet): number => (target.mode === "faces" ? target.faces.length : target.bodyIds.length);
 
-// ------------------------------------------------------------------------------------------------ the list
-
-/** One row of the list: the appearance with the values it is drawn with. */
-export interface AppearanceRow {
-  value: string;
-  name: string;
-  look: AppearanceLook;
-  /** What its ball is drawn with: glass where a body shows it as glass. */
-  ball: BallLook;
-  /** An entry the user made (not copied from the library); only entries of the document can be. */
-  own: boolean;
-  /** How many bodies use it as their own or on a face (always 0 for an entry of the library). */
-  usage: number;
-}
-
-/** The two groups of the list: what the document holds, then the shipped library. */
-export interface AppearanceGroups {
-  document: AppearanceRow[];
-  library: AppearanceRow[];
-}
-
-const matches = (name: string, query: string): boolean => query.trim() === "" || name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
-
-/** Both groups of the list narrowed by the search; the document's in its own order, the library's in the library's. */
-export function appearanceGroups(doc: Pick<HalfCubeDocument, "materials" | "appearances" | "components">, library: MaterialLibrary, query: string, lang: Language): AppearanceGroups {
-  const glass = glassInUse(doc);
-  return {
-    document: appearancesOf(doc)
-      .filter((a) => matches(a.name, query))
-      .map((a) => ({ value: documentValue(a.id), name: a.name, look: lookOf(a), ball: ballOf(lookOf(a), glass.get(a.id)), own: a.source === "custom", usage: appearanceUsage(doc, a.id) })),
-    library: library.appearances
-      .map((a) => ({ a, name: libraryName("appearances", a, lang) }))
-      .filter(({ name }) => matches(name, query))
-      .map(({ a, name }) => ({ value: libraryValue(a.key), name, look: lookOf(a), ball: ballOf(lookOf(a)), own: false, usage: 0 })),
-  };
-}
-
-/** The list values in the order the list shows them (the entry "none" first, then the document's group, then the library's), for the arrow keys. */
-export const listValues = (groups: AppearanceGroups): string[] => [NO_APPEARANCE, ...groups.document.map((r) => r.value), ...groups.library.map((r) => r.value)];
+// ------------------------------------------------------------------------------------------------ the choice
 
 /** The values a list value stands for; null for "none", an unknown entry or no choice. */
 export function lookOfChoice(doc: Pick<HalfCubeDocument, "appearances">, library: MaterialLibrary, value: string): AppearanceLook | null {
@@ -120,12 +83,6 @@ export function lookOfChoice(doc: Pick<HalfCubeDocument, "appearances">, library
     return a ? lookOf(a) : null;
   }
   return null;
-}
-
-/** The ball of a list value, the same as in its row; null for "none", an unknown entry or no choice. */
-export function ballOfChoice(doc: Pick<HalfCubeDocument, "materials" | "appearances" | "components">, library: MaterialLibrary, value: string): BallLook | null {
-  const look = lookOfChoice(doc, library, value), choice = choiceOf(value);
-  return look === null ? null : ballOf(look, choice?.from === "document" ? glassInUse(doc).get(choice.id) : undefined);
 }
 
 /** The name of the entry a list value stands for ("" for none, an unknown entry or no choice). */
@@ -155,29 +112,6 @@ export function currentChoice(doc: Pick<HalfCubeDocument, "components">, target:
   return first === undefined ? NO_APPEARANCE : documentValue(first);
 }
 
-/** What the target is drawn with now, for the dialog's note: the body's effective look (own or material's), or null for the theme's colour. */
-export function currentLookOfTarget(doc: HalfCubeDocument, target: AppearanceTargetSet, bodies: readonly ViewBodyFaces[]): AppearanceLook | null {
-  const looks = looksForView(doc, bodies);
-  const id = target.mode === "faces" ? target.bodyId : target.bodyIds[0];
-  if (id === undefined) return null;
-  const body = looks.get(id);
-  if (!body) return null;
-  if (target.mode === "faces") {
-    const index = bodies.find((b) => b.id === id)?.faces.findIndex((f) => f.name === target.faces[0]) ?? -1;
-    return body.faces.get(index) ?? body.body;
-  }
-  return body.body;
-}
-
-/** The ball of currentLookOfTarget: glass when the target is see-through. */
-export function currentBallOfTarget(doc: HalfCubeDocument, target: AppearanceTargetSet, bodies: readonly ViewBodyFaces[]): BallLook | null {
-  const look = currentLookOfTarget(doc, target, bodies);
-  if (look === null) return null;
-  const id = target.mode === "faces" ? target.bodyId : target.bodyIds[0];
-  const body = allBodies(doc).find((b) => b.id === id);
-  return ballOf(look, body && transparencyOf(body) > 0 ? look.glass : undefined);
-}
-
 // ------------------------------------------------------------------------------------------------ the preview
 
 /** The id the previewed appearance has in the document the view is drawn from; no document keeps it. */
@@ -196,7 +130,7 @@ export function previewedDocument(doc: HalfCubeDocument, target: AppearanceTarge
   let base = doc;
   let id: string | undefined;
   if (choice !== "none") {
-    const temp: Appearance = { id: PREVIEW_APPEARANCE_ID, name: "", baseColor: choice.color, metalness: choice.metalness, roughness: choice.roughness, source: "custom", ...(choice.clear === undefined ? {} : { libraryId: choice.clear }) };
+    const temp: Appearance = { id: PREVIEW_APPEARANCE_ID, name: "", baseColor: choice.color, metalness: choice.metalness, roughness: choice.roughness, source: "custom", ...(choice.clear === undefined ? {} : { libraryId: choice.clear }), ...storedSurface(choice) };
     base = { ...doc, appearances: [...appearancesOf(doc), temp] };
     id = temp.id;
   }
@@ -204,12 +138,12 @@ export function previewedDocument(doc: HalfCubeDocument, target: AppearanceTarge
 }
 
 /** The looks the view draws, by body id: only the bodies that have an appearance of their own or through their material (the others follow the theme). */
-export function looksForView(doc: HalfCubeDocument, bodies: readonly ViewBodyFaces[]): Map<string, BodyViewLook> {
+export function looksForView(doc: HalfCubeDocument, bodies: readonly ViewBodyFaces[], tints?: ReadonlyMap<string, string>): Map<string, BodyViewLook> {
   const looks = new Map<string, BodyViewLook>();
   const shown = new Map(bodies.map((b) => [b.id, b] as const));
   for (const body of allBodies(doc)) {
     const names = shown.get(body.id)?.faces.map((f) => f.name) ?? [];
-    const look = viewLookOf(doc, body, names);
+    const look = viewLookOf(doc, body, names, tints);
     if (hasAppearance(look)) looks.set(body.id, look);
   }
   return looks;

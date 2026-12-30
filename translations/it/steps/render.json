@@ -46,11 +46,16 @@
         },
         "e011": {
           "headline": "Nel progetto non c'è spazio per altre immagini",
-          "text": "Le immagini arriverebbero a {actual}, il massimo è {allowed}. Elimina le immagini che non ti servono più."
+          "text": "Le immagini arriverebbero a {actual}, il massimo è {allowed}. Elimina le immagini che non ti servono più.",
+          "textFiles": "Tutti i file del progetto insieme arriverebbero a {actual}, sono consentiti {allowed}. Elimina immagini renderizzate, parti importate, mesh o superfici che non servono più, oppure esegui il rendering in dimensioni più piccole."
         },
         "e012": {
           "headline": "Il rendering funziona solo nel programma",
           "text": "La demo nel browser non offre il rendering. Scarica {product} per renderizzare immagini."
+        },
+        "e013": {
+          "headline": "Manca la luce propria",
+          "text": "L'immagine a 360° di questo progetto non c'è o non è leggibile. Il tuo modello è invariato. Caricala di nuovo o scegli una delle atmosfere, poi riprova."
         }
       }
     }

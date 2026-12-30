@@ -13,6 +13,8 @@ import { moveIndex, typeAhead } from "./select-model.ts";
 export interface ChoiceSelectProps<T extends string> {
   /** The words in front of the field; they name the list. */
   caption: string;
+  /** The caption is not drawn: the entries say by themselves what is chosen. */
+  captionHidden?: boolean;
   /** The accessible name of the field, with the chosen value. */
   label: string;
   value: T;
@@ -24,7 +26,7 @@ export interface ChoiceSelectProps<T extends string> {
 const LIST_WIDTH = 190;
 const MAX_LIST_HEIGHT = 330;
 
-export function ChoiceSelect<T extends string>({ caption, label, value, options, onChange, testId }: ChoiceSelectProps<T>) {
+export function ChoiceSelect<T extends string>({ caption, captionHidden = false, label, value, options, onChange, testId }: ChoiceSelectProps<T>) {
   const host = useHostWindow();
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -97,7 +99,7 @@ export function ChoiceSelect<T extends string>({ caption, label, value, options,
 
   return (
     <span className="inline-flex items-center gap-2">
-      <span className="text-muted">{caption}</span>
+      {captionHidden ? null : <span className="text-muted">{caption}</span>}
       <button
         ref={button}
         type="button"

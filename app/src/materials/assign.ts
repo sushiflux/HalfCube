@@ -14,7 +14,8 @@ import {
 } from "../document/materials.ts";
 import { resolveTransparencyTargets } from "../document/body-transparency.ts";
 import type { DocumentStore } from "../document/store.ts";
-import type { HalfCubeDocument } from "../document/types.ts";
+import { isRichSurface } from "../document/surface.ts";
+import type { Appearance, HalfCubeDocument } from "../document/types.ts";
 import { appearanceFromLibrary, libraryAppearance, libraryMaterial, materialFromLibrary } from "./library.ts";
 import { ownAppearancesOf, ownMaterial, ownMaterialsOf } from "./own-look.ts";
 import type { LibraryAppearance, LibraryMaterial, MaterialLibrary } from "./types.ts";
@@ -28,8 +29,9 @@ export type ApplyResult =
   | { ok: false; reason: "unknown_target"; kind: "body" | "component"; id: string }
   | { ok: false; reason: "unknown_material" | "unknown_library_entry"; id: string };
 
-const sameAppearance = (a: { baseColor: string; metalness: number; roughness: number }, e: LibraryAppearance): boolean =>
-  a.baseColor.toLowerCase() === e.baseColor.toLowerCase() && a.metalness === e.metalness && a.roughness === e.roughness;
+// The entries of the library are plain values, so a copy that was given pictures, a clear coat or a glow is another appearance.
+const sameAppearance = (a: Appearance, e: LibraryAppearance): boolean =>
+  !isRichSurface(a) && a.baseColor.toLowerCase() === e.baseColor.toLowerCase() && a.metalness === e.metalness && a.roughness === e.roughness;
 
 /** The appearance of the document that is the copy of this library appearance, when there is one. */
 export function documentCopyOfAppearance(doc: Pick<HalfCubeDocument, "appearances" | "links">, entry: LibraryAppearance): string | undefined {

@@ -52,22 +52,23 @@ The chapters follow your work: start first, then sketch, then build bodies, and 
 | 11 Several and saved views | Up to four windows and views at a key press |
 | 12 Selecting | Window, freehand, paint, filter |
 | 13 Inspecting: measuring and analyses | Measure, section, find overlap, centre of mass, zebra, curvature, draft angle, minimum radius, isocurves, environment map, accessibility, mesh face groups |
-| 14 Material, appearance, bill of materials and export | Assign materials, appearances, manage materials, mass, bill of materials, export as a table |
-| 15 Settings | All settings with their choices and defaults |
-| 16 Graphics quality | Quality levels and their single options |
-| 17 Installing and uninstalling | The setup from the first page to the last |
-| 18 Updates and “What’s new” | Keeping HalfCube up to date |
-| 19 Files: saving, opening, recovering | Project files and backups |
-| 20 When something goes wrong | Understanding messages, common questions, reporting a bug |
-| 21 Licence and bundled components | Which licence HalfCube is under |
-| 22 Appendix: keyboard shortcuts | All keys at a glance |
+| 14 Material, appearance, bill of materials and export | Assign materials, appearances and patterns, manage materials, mass, bill of materials, export as a table |
+| 15 Drawings | A sheet with views and dimensions from the part, save as a file and print |
+| 16 Settings | All settings with their choices and defaults |
+| 17 Graphics quality | Quality levels and their single options |
+| 18 Installing and uninstalling | The setup from the first page to the last |
+| 19 Updates and “What’s new” | Keeping HalfCube up to date |
+| 20 Files: saving, opening, recovering | Project files and backups |
+| 21 When something goes wrong | Understanding messages, common questions, reporting a bug |
+| 22 Licence and bundled components | Which licence HalfCube is under |
+| 23 Appendix: keyboard shortcuts | All keys at a glance |
 
 **Where to start:**
 
-- You do not have HalfCube yet? Start with chapter 17.
+- You do not have HalfCube yet? Start with chapter 18.
 - You want to get going at once? Start with chapter 2. It takes you to your first body in a few minutes.
 - You are looking for the name of an area of the window? Open chapter 3.
-- You are looking for a specific function? Chapters 4 to 16 are ordered by task.
+- You are looking for a specific function? Chapters 4 to 17 are ordered by task.
 
 **How the texts are written:**
 
@@ -77,8 +78,8 @@ The chapters follow your work: start first, then sketch, then build bodies, and 
 - Names of folders and files are written in `typewriter type`.
 - A line with **Note**, **Tip** or **Warning** highlights something you should watch for.
 - Every picture has a number and a caption. The text says “see Figure …”. Orange frames and numbers in a picture point to what the text explains.
-- The pictures show the colour theme **Precision** in its light version. Your program looks different if you choose another colour theme (see section 15.2).
-- The English handbook shows the program in English. You set the language in the settings (see section 15.4). The manual exists in German and in English. If you choose another language, the English one opens.
+- The pictures show the colour theme **Precision** in its light version. Your program looks different if you choose another colour theme (see section 16.2).
+- The English handbook shows the program in English. You set the language in the settings (see section 16.4). The manual exists in German and in English. If you choose another language, the English one opens.
 
 ## 1.3 An early version: the handbook describes only what this version can do
 
@@ -90,7 +91,7 @@ Some buttons in the toolbar are grey. Greyed-out buttons cannot be used in this 
 
 You can see what your version can do at any time in the program. Open the window **What can HalfCube do?** (see section 3.6). It lists all functions and settings of this version.
 
-If something is missing or wrong, see section 20.6 for how to report it.
+If something is missing or wrong, see section 21.6 for how to report it.
 
 # 2 Getting started
 
@@ -104,13 +105,13 @@ In this chapter you build your first part: a plate 60 mm long, 40 mm wide and 10
 2. Wait a moment. The loading screen with the logo appears first. During this time HalfCube starts its **engine**. This is the calculation program in the background: it solves your sketches and calculates the bodies. After a restart of the PC or an update this can take up to a minute, because Windows often checks the program files first. The loading screen tells you so, and then it goes on by itself.
 3. Then the welcome screen opens.
 
-At the very first start, HalfCube takes the language and the choice between light and dark from the setup (see section 17.1). You can change both later in the settings (see chapter 15).
+At the very first start, HalfCube takes the language and the choice between light and dark from the setup (see section 18.1). You can change both later in the settings (see chapter 16).
 
 **The welcome screen** has three pages. On the left you see which page you are on (see Figure 1<!--abb:start-willkommen-->). At the bottom left is the checkbox **Don’t show this at the next start**. It is not ticked at first.
 
 | Page | What it shows |
 |---|---|
-| 1 **This is HalfCube** | A picture of a PC case that was built in HalfCube: on the left of the slanted line as the 3D view shows it, on the right fully rendered. Beside it the motto “Sketch first, then build.”, the line “Free, source-available, no account”, and the note on the early stage. |
+| 1 **This is HalfCube** | At the top the motto “Sketch first, then build.” In the middle a picture of a PC case that was built in HalfCube: on the left of the slanted line as the 3D view shows it, on the right fully rendered. Below it the note on the early stage. |
 | 2 **What this version can do** | Six cards, one for each area of functions, with a short description. A click on a card opens the window **What can HalfCube do?** (see section 3.6). The link **Show all features** opens it on all areas. |
 | 3 **Let’s go** | The question **How do you want to start?** and three cards: **New project**, **Open or import** and **Short tour**. |
 
@@ -239,7 +240,7 @@ This applies to the input device **Mouse**. For a touchpad you change the naviga
 2. In the Windows window, choose a folder and a name.
 3. Save. HalfCube creates a file with the extension `.hcube`.
 
-The name then appears at the top in the tab of the document. As long as the tab shows a dot, there are changes that are in no file. Everything about saving, opening and recovering is in chapter 19.
+The name then appears at the top in the tab of the document. As long as the tab shows a dot, there are changes that are in no file. Everything about saving, opening and recovering is in chapter 20.
 
 **Where to go from here:**
 
@@ -250,7 +251,7 @@ The name then appears at the top in the tab of the document. As long as the tab 
 | keep sketching on a face of the body | Chapter 8 |
 | join bodies, change the thickness, make a part transparent | Chapter 9 |
 | get better control of the view | Chapters 10 to 12 |
-| save and recover files | Chapter 19 |
+| save and recover files | Chapter 20 |
 
 # 3 The main window
 
@@ -291,14 +292,14 @@ The title bar is the narrow bar at the very top of the window. From left to righ
 | Element | What it does |
 |---|---|
 | Logo and name **HalfCube** | Shows which program is running. |
-| Menu **File** | **New** (“Ctrl + N”), **Open…** (“Ctrl + O”), **Save** (“Ctrl + S”) and **Save as…** (“Ctrl + Shift + S”). Everything about it is in section 19.2. |
-| Tab of the document | Shows the name of the document, for example **Bracket.hcube**, or **Untitled** as long as it has no file. A dot behind the name means: there are changes that are in no file (see section 19.3). |
+| Menu **File** | **New** (“Ctrl + N”), **Open…** (“Ctrl + O”), **Save** (“Ctrl + S”) and **Save as…** (“Ctrl + Shift + S”). Everything about it is in section 20.2. |
+| Tab of the document | Shows the name of the document, for example **Bracket.hcube**, or **Untitled** as long as it has no file. A dot behind the name means: there are changes that are in no file (see section 20.3). |
 | **Undo** | Takes the last step back. Key: “Ctrl + Z”. |
 | **Redo** | Does a step again that you took back. Key: “Ctrl + Y” or “Ctrl + Shift + Z”. |
 | Book (**Manual**) | Opens the manual to the right of the view, at the place that fits what you are doing now. Key: “F1” (see section 3.9). |
 | Question mark (**Show hints**) | Shows small cards for the most important places of the view (see section 3.9). |
-| “i” (**About HalfCube**) | Opens the window **About HalfCube** (see section 3.7). A dot or ring on the “i” reports something about updates (see section 18.2). |
-| Gear (**Settings**) | Opens the settings (see chapter 15). |
+| “i” (**About HalfCube**) | Opens the window **About HalfCube** (see section 3.7). A dot or ring on the “i” reports something about updates (see section 19.2). |
+| Gear (**Settings**) | Opens the settings (see chapter 16). |
 
 **Undo** and **Redo** are grey when there is nothing to take back or to do again. Two cases are special:
 
@@ -318,8 +319,9 @@ The tabs change by themselves; you do not click them:
 - When you finish the sketch, the bar switches back to **Body**.
 - In the **Animation** workspace the bar shows the tab **Move** (see section 9.56).
 - In the **Render** workspace it shows the tab **Picture** (see section 9.62).
+- In the **Drawing** workspace it shows the tab **Sheet** (see chapter 15). In Design the button **Drawing** stands at the far right of the tab row.
 
-At the far left of the bar is the **workspace** button. With it you switch between **Design**, **Animation** (see section 9.56) and **Render** (see section 9.62).
+At the far left of the bar is the **workspace** button. With it you switch between **Design**, **Animation** (see section 9.56), **Render** (see section 9.62) and **Drawing** (see chapter 15).
 
 **Tab “Body”:**
 
@@ -405,7 +407,7 @@ The numbers in the picture mean: 1 the eye, 2 the arrow for expanding and collap
 
 | Row | Meaning |
 |---|---|
-| **Document settings** | Settings that apply to this document only. In this version it holds two rows: **Units** sets the unit in which HalfCube shows lengths (see section 19.4). **Mass unit** sets the unit for masses (see section 14.6). Collapsed, the row shows both units as abbreviations. |
+| **Document settings** | Settings that apply to this document only. In this version it holds three rows: **Units** sets the unit in which HalfCube shows lengths (see section 20.4). **Mass unit** sets the unit for masses (see section 14.6). **Projection** sets how the views of a drawing lie (see section 15.12). Collapsed, the row shows both units as abbreviations. |
 | **Part** | The top component (see section 3.1). Everything below it belongs to it. Further components stand below it, each with its own sketches and bodies (see section 9.52). |
 | **Origin** | The planes **Top (XY)**, **Front (XZ)** and **Right (YZ)** and the axes **X axis**, **Y axis** and **Z axis**. At the start the row is collapsed. It has an eye (see section 10.11). |
 | **Sketches** | All sketches of the document, for example **Sketch1**. The row appears as soon as there is a sketch. Every sketch has an eye. |
@@ -414,6 +416,7 @@ The numbers in the picture mean: 1 the eye, 2 the arrow for expanding and collap
 | **Bodies** | All bodies, for example **Body1**. The row appears as soon as there is a body. If a step has taken a body out of the result, its row stays. It is paler and carries the addition **used up by …** (a tool body of **Combine**) or **removed by …** (a body that **Remove** took off). See sections 9.39 and 9.47. If a body has an appearance, a small colour dot stands before its name (see section 14.6). Every body has an eye that shows and hides it (see section 9.13). |
 | **Views** | Your saved views (see section 11.2). |
 | **Animations** | Your animations (see section 9.59). In Design the row appears as soon as there is one. |
+| **Drawings** | Your drawing sheets with their views (see section 15.14). |
 | **Analyses** | Your analyses, for example zebra (see section 13.1). Below the browser are the properties of the selected analysis. |
 | **Selection sets** | Your named groups of things that you select again with one click (see **Selection sets** below). The row is at the end of the browser. |
 
@@ -461,12 +464,13 @@ The status bar is the narrow line at the very bottom. From left to right it show
 | **Selection: …** or **Nothing selected** | What you have selected. |
 | highlighted text | Appears only when the selection differs from its start state: for example **Selectable: …**, **Select through** or the size of the brush (see chapter 12). |
 | **… broken references** | Appears only when at least one step has a lost or ambiguous reference, for example “1 broken reference” or “2 broken references”. A click on it opens the list of all broken references (see section 9.9). |
-| **… problems in the timeline** | Appears only when a step has failed or has a warning. For one step it says “1 problem in the timeline”. A click on it opens a message with the reasons (see section 20.1). |
+| **… problems in the timeline** | Appears only when a step has failed or has a warning. For one step it says “1 problem in the timeline”. A click on it opens a message with the reasons (see section 21.1). |
 | Message | Confirms an action or says why something did not work. It stays for a few seconds, for example after saving a view on a key or “Repeated: Extrude” after the Space bar (see section 3.3). More below the table. |
 | **… parts have a new state**, **… not found** | Only appears for parts from files whose file has changed or is missing. A click shows the list or the properties (see section 9.61). |
-| **Unit mm** | The unit of the document (see section 19.4). |
+| **Turntable** or **Video** with a bar | Appears in the other workspaces while a film is being rendered. A click leads to the film (see section 9.68). |
+| **Unit mm** | The unit of the document (see section 20.4). |
 | **Less protection** | Appears only when Windows could not start the geometry kernel in its isolated area. A click opens the window **About HalfCube** with the explanation (see section 3.7). |
-| **HalfCube v…** | The version. The sign in brackets names the channel: (α) for Nightly, (β) for Beta. A release version has no sign (see section 18.4). |
+| **HalfCube v…** | The version. The sign in brackets names the channel: (α) for Nightly, (β) for Beta. A release version has no sign (see section 19.4). |
 | **Early access** | A click opens the window **About HalfCube**. |
 
 Figure 7<!--abb:statusleiste-weniger-schutz--> shows the notice **Less protection** at the right end of the status bar.
@@ -501,7 +505,7 @@ The window **What can HalfCube do?** shows what your version can do. It is the o
 
 **Searching:** The search field **Search features** has the cursor when the window opens. Type a word. The hits are marked in the entries. Next to the search field is the number of hits, for example **3 matches**. On the left every area shows its number of hits. Areas without hits are grey. The button **Clear search** deletes the input.
 
-At the bottom of the window is the link **Show all changes** (see section 18.9). You close the window with Esc or with the red cross at the top right.
+At the bottom of the window is the link **Show all changes** (see section 19.9). You close the window with Esc or with the red cross at the top right.
 
 ## 3.7 “About HalfCube”
 
@@ -515,10 +519,10 @@ The window **About HalfCube** shows the version, the licence and the components 
 
 **Tab “Info”:**
 
-- **Updates:** The card for checking for updates (see section 18.3). Below it are three links. The link **What can HalfCube do?** opens the overview of functions (see section 3.6). The link **Show what’s new** opens the news (see section 18.9). The link **Update settings** opens the settings on the tab **Updates**.
+- **Updates:** The card for checking for updates (see section 19.3). Below it are three links. The link **What can HalfCube do?** opens the overview of functions (see section 3.6). The link **Show what’s new** opens the news (see section 19.9). The link **Update settings** opens the settings on the tab **Updates**.
 - A note on the early stage: features are missing, the file format may still change, and updates come often.
-- **Licence:** A summary of the licence (see chapter 21). The button **Show licence text** and the link **View NOTICE file** open the texts. The link **Source code on GitHub** opens the page with the source code in the web browser. Beside it, **Report a bug** opens the window for a bug report (see section 20.6).
-- **Technical details:** The version of Electron and the version of the geometry kernel. The geometry kernel is the component that calculates the bodies. The line **Kernel isolation** says how strictly Windows keeps it away from your files (below). The button **Copy version** puts the version on the clipboard, with the isolation. A bug report contains both by itself (see section 20.6).
+- **Licence:** A summary of the licence (see chapter 22). The button **Show licence text** and the link **View NOTICE file** open the texts. The link **Source code on GitHub** opens the page with the source code in the web browser. Beside it, **Report a bug** opens the window for a bug report (see section 21.6).
+- **Technical details:** The version of Electron and the version of the geometry kernel. The geometry kernel is the component that calculates the bodies. The line **Kernel isolation** says how strictly Windows keeps it away from your files (below). The button **Copy version** puts the version on the clipboard, with the isolation. A bug report contains both by itself (see section 21.6).
 
 **When “The geometry kernel runs with less protection” appears:** The geometry kernel reads the files you open. So that a prepared file cannot reach your other files through a flaw in the kernel, HalfCube starts it on Windows in an isolated area (AppContainer). There it can neither read nor change your files, start programs nor reach the network. If that fails, HalfCube starts it with less protection and shows you: the notice **Less protection** in the status bar and a box with the explanation on the tab **Info**. With **Reduced: low integrity** the kernel cannot change your files, but it can read them. With **Reduced: memory limit only** it could read and change them. This only matters if a prepared file exploits a flaw in the kernel; you can keep working.
 
@@ -530,9 +534,9 @@ What to do:
 
 1. Until then, only open files from sources you trust.
 2. Reinstall HalfCube and restart Windows.
-3. If the notice stays, click **Report a bug** below it (see section 20.6).
+3. If the notice stays, click **Report a bug** below it (see section 21.6).
 
-**Tab “Licences”:** A list of all components that are inside HalfCube, with their licence. A click on a component shows its licence, copyright notice, source and the full licence text. With the search field **Search components** you find a component, and **All components** leads back to the list (see section 21.2).
+**Tab “Licences”:** A list of all components that are inside HalfCube, with their licence. A click on a component shows its licence, copyright notice, source and the full licence text. With the search field **Search components** you find a component, and **All components** leads back to the list (see section 22.2).
 
 You close the window with Esc, with the red cross at the top right or with a click next to the window.
 
@@ -599,7 +603,7 @@ Shortcuts such as Ctrl + Z work only while the program window is active. Click o
 
 **The sketch palette** has a place of its own: at the start it stands in the view below the axis navigator. In the menu this place is called **Home place under the axis navigator**. The palette appears only while a sketch is open. This also holds when you have docked it: its column appears with the sketch and goes away when you finish the sketch. The next sketch shows the palette at the same place again. If it lies as a tab next to the browser, a new sketch shows its tab.
 
-HalfCube remembers the arrangement and shows it again at the next start. You get back to the arrangement from the start with **Reset arrangement** in the settings (see section 15.7).
+HalfCube remembers the arrangement and shows it again at the next start. You get back to the arrangement from the start with **Reset arrangement** in the settings (see section 16.7).
 
 ## 3.9 Help in the program
 
@@ -620,7 +624,7 @@ The card only grows downwards, and nothing else in the window moves. A tool that
 
 **Tools in the group menus and the button 3D print.** Every tool of the toolbar has a card, also the ones that stand only in the menu under the name of a group, for example **Box** in the menu of the group **Create** or **Blend curve** in the sketch (tab **Sketch**). The button **3D print** has one too. Point at an entry of an open menu, or go to it with the arrow keys: the card appears beside the menu, at the height of the entry. It covers neither the entry nor its neighbours, and the menu keeps working with the mouse and the keyboard as usual. Esc closes the menu and the card with one press. The link **More in the manual** opens the panel at the section of the tool and closes the menu. If the tool has a clip, it unfolds after the text; otherwise the card stays at the text and the link. An entry that cannot be used right now shows no card; the menu itself says why.
 
-You switch both off in the settings (see section 15.14): the cards at the tools can be switched off completely, and you can switch off only the clips, so that the cards show text only. The manual itself is always reachable.
+You switch both off in the settings (see section 16.14): the cards at the tools can be switched off completely, and you can switch off only the clips, so that the cards show text only. The manual itself is always reachable.
 
 **The introduction.** On the first start a small window **Getting to know HalfCube** opens. In six steps it shows what HalfCube is and how to begin: creating a sketch, making a body, moving the view and finding help. At the bottom it says which step you are at (“Step 2 of 6”). **Next** and **Back** move through the steps, and so do the arrow keys. **Skip** or Esc closes the window. In the last step the button **Show hints** offers the hints for the view. They never start by themselves after you have seen the introduction. The introduction appears once. It never lies on top of the welcome window: it opens only when the welcome window is closed, and the button **Short tour** of the welcome window opens it at any time.
 
@@ -630,7 +634,7 @@ You switch both off in the settings (see section 15.14): the cards at the tools 
 - A place that is not visible at the moment is skipped by the tour. The frame follows the place when you change the width of the window or of a column.
 - The sketch has hints of its own. They appear by themselves on the first visit to a sketch, once.
 - The introduction and the hints wait while a window (for example Settings, Import or “What's new”) or a running command needs the screen. The question mark is grey then, and its note says what it waits for.
-- HalfCube remembers what you have seen. In the settings under **Help**, **Start again** starts the introduction and all hints from the beginning (see section 15.14).
+- HalfCube remembers what you have seen. In the settings under **Help**, **Start again** starts the introduction and all hints from the beginning (see section 16.14).
 - If your system is set to reduce motion, nothing moves by itself: the frame jumps from place to place, and the clip of the introduction starts with the button **Play clip**.
 
 # 4 Creating and drawing sketches
@@ -783,13 +787,13 @@ A field you typed into keeps its value. The other fields keep following the poin
 
 What you type becomes a **dimension** of the shape (see chapter 5). **A dimension is made only from a value you typed.** If you only show the value with the mouse, HalfCube fixes shape and size but makes no dimension. The exception is the circle (see section 4.8). How that looks for each tool is in the following sections.
 
-**Units:** A length without a unit is in the unit of the document. At the start that is mm (see section 19.4). You can write a unit after the number, for example “4 cm” or “1.5 in”. Allowed are mm, cm, m and in (also as ") as well as ft (also as '). You write an angle with °, deg or rad, for example “30°”. Both comma and point count as decimal mark.
+**Units:** A length without a unit is in the unit of the document. At the start that is mm (see section 20.4). You can write a unit after the number, for example “4 cm” or “1.5 in”. Allowed are mm, cm, m and in (also as ") as well as ft (also as '). You write an angle with °, deg or rad, for example “30°”. Both comma and point count as decimal mark.
 
 **Formulas:** Instead of a number you may type a formula, for example “d0 / 2” or “2 * 15 mm”. The dimension then follows the formula. How formulas are built is in section 5.10.
 
 **Error texts:** If a value does not fit, a red text appears under the field. It says what is wrong, for example: *“abc” is not a number. Examples: 40, 12.5 mm, 4 cm, 30°.* Enter and a click do nothing until the value is right. Lengths of lines, sides and diameters must be greater than 0.
 
-You set how the fields look in the settings: **Input fields** in the tab **Sketch** (see section 15.11). At the start the value sits on a dimension line.
+You set how the fields look in the settings: **Input fields** in the tab **Sketch** (see section 16.11). At the start the value sits on a dimension line.
 
 ## 4.6 Line
 
@@ -1506,7 +1510,7 @@ A construction line or centre line stays in the sketch and can be dimensioned an
 - If nothing is selected, or nothing selected has a line type, the three choices are grey.
 - **Centre line** is grey as soon as something other than a line is among the selection. A hint says: “Only lines can be centre lines.”
 - A source and its copies from **Mirror** or a **pattern** always have the same line type. If you change it on one element, it changes on the source and on all copies.
-- If the change does not work, the message “Line type not changed” appears (`HC-MAIN-031`, see section 20.4).
+- If the change does not work, the message “Line type not changed” appears (`HC-MAIN-031`, see section 21.4).
 
 **What HalfCube creates as a construction line or centre line by itself:**
 
@@ -1959,7 +1963,7 @@ The figure shows the result on four loosely drawn lines. The four corners are jo
 - With a very large sketch the time may not be enough for all checks. The hint then also says “Not all checked, run the command again.” Run it once more then.
 - The **Space bar** repeats the command if it was your last tool.
 
-**Automatically when finishing:** You can also let HalfCube run the command when you finish every sketch. You switch this on in the settings (see section 15.11). At the start it is off.
+**Automatically when finishing:** You can also let HalfCube run the command when you finish every sketch. You switch this on in the settings (see section 16.11). At the start it is off.
 
 ### What does not work
 
@@ -1998,7 +2002,7 @@ The status has six states:
 
 You only see “Over-defined” and “Not solvable” briefly, while you type in a value field. With **Enter** the message then opens (see section 5.8), with **Esc** the old value comes back.
 
-The lines in the sketch have the same colours as the pattern. They apply to each element on its own: a line that is already fixed is green, even if another line is still movable. The shades depend on the colour theme (see section 15.2). The information above describes the standard theme “Precision”.
+The lines in the sketch have the same colours as the pattern. They apply to each element on its own: a line that is already fixed is green, even if another line is still movable. The shades depend on the colour theme (see section 16.2). The information above describes the standard theme “Precision”.
 
 **Switching the display:** The six checkboxes under **Display** are switches for your work. They change only what you see: the sketch itself stays as it is, nothing is saved, and no step for **Undo** is made. The checkboxes belong to the whole window. The next sketch still has them as you left them, and at the next start of the program all are on again. The first two hide the symbols of the constraints and the dimensions (see sections 5.2 and 5.5). The other four:
 
@@ -2135,7 +2139,7 @@ For most refusals the reason stands after “This change is not possible:”. Th
 - The **details** name the elements involved by the names you know from the sketch, for example “Rectangle 1”, “d3 · 40 mm” or “Fixed: Line 1”. If the same name comes more than once, it appears once with the number, for example “Fixed: Line 1 (2×)” for the two fixed ends of one line. “Contradicts:” names the constraints and dimensions that cannot hold together with the new one. “Already determined by:” names the ones that already fix the same thing. For this HalfCube looks for the smallest group that makes up the conflict. The new constraint itself is called “this constraint”. With a very large sketch the search takes too long and stops after one second. Then only what the engine itself reported stands there.
 - With **Copy** you put the whole message on the clipboard, for example for an error report. The copy also holds the engine's own English sentence, which the dialog itself does not show.
 
-**What you can do:** Delete one of the dimensions or constraints named. Or add the new value as a reference dimension. A general explanation of the messages is in section 20.1.
+**What you can do:** Delete one of the dimensions or constraints named. Or add the new value as a reference dimension. A general explanation of the messages is in section 21.1.
 
 ## 5.9 Closed areas and regions
 
@@ -2147,7 +2151,7 @@ A row of lines that closes into a ring is a **closed area**. A circle is one too
 
 HalfCube highlights closed areas in the sketch. The checkbox **Profile** in the sketch palette shows and hides the highlight (see section 5.6):
 
-- An area whose outline is **fully defined** gets the colour of the defined state, green at the start (blue in the light colour theme **Colour-safe**, see section 15.11).
+- An area whose outline is **fully defined** gets the colour of the defined state, green at the start (blue in the light colour theme **Colour-safe**, see section 16.11).
 - A closed area in which something can still move gets the same highlight in the tone of the under-defined lines (muted red). It can still be extruded.
 - An open chain of lines gets no highlight.
 - Holes: a hole is the outline of the area inside it, and that area is a region of its own. A hole that is still movable does not take the highlight away from the area outside.
@@ -2155,7 +2159,7 @@ HalfCube highlights closed areas in the sketch. The checkbox **Profile** in the 
 
 ![A text as areas (finished sketch, seen from above): the pointer stands on the “o”, its ring is highlighted, the hole in it is an area of its own](bilder/skizze-text-bereiche.png)
 
-What the highlight shows and which colour it has, you set in the settings, in the tab **Sketch** (see section 15.11). The settings apply to sketching as soon as a sketch is open.
+What the highlight shows and which colour it has, you set in the settings, in the tab **Sketch** (see section 16.11). The settings apply to sketching as soon as a sketch is open.
 
 | Setting | Choices | Default |
 |---|---|---|
@@ -2279,7 +2283,7 @@ A count field takes every formula that gives a whole number. A wider shelf then 
 
 ### Units and quantities
 
-- The units are the ones from section 19.4: `mm`, `cm`, `m`, `in` or `"`, `ft` or `'` for lengths and `°`, `deg` or `rad` for angles. A unit stands **directly behind a number**. “(1 + 2) mm” does not work. Write `(1 + 2) * 1 mm`.
+- The units are the ones from section 20.4: `mm`, `cm`, `m`, `in` or `"`, `ft` or `'` for lengths and `°`, `deg` or `rad` for angles. A unit stands **directly behind a number**. “(1 + 2) mm” does not work. Write `(1 + 2) * 1 mm`.
 - You may mix units: `10 mm + 1 in` gives 35.4 mm.
 - A length and an angle cannot be added or subtracted. The field then says, for example, “length + angle is not possible.”
 - A number without a unit next to a length counts in the unit of the document. In a document in millimetres, “d0 + 5” means “d0 plus 5 mm”. HalfCube then writes the unit in itself and stores “d0 + 5 mm”. That way the formula keeps its meaning if you change the unit of the document later.
@@ -2305,7 +2309,7 @@ When opening, HalfCube calculates every formula again. If the stored number diff
 
 If you then open a sketch, HalfCube shows it in its calculated state. If a parameter has changed that a dimension or a pattern follows, the points stand in the right places at once.
 
-The file on disk stays as it is until you save. If a formula in a file cannot be calculated at all, HalfCube treats the file as damaged (`HC-FILE-004`, see section 19.8).
+The file on disk stays as it is until you save. If a formula in a file cannot be calculated at all, HalfCube treats the file as damaged (`HC-FILE-004`, see section 20.8).
 
 ### Common messages in formulas
 
@@ -3749,7 +3753,7 @@ If the sketch has no closed area yet, it stays open. The status line says: “Th
 If **Extrude** is grey, the hint text gives the reason:
 
 - “Extruding needs a finished sketch with at least one closed area, or a body with a flat face.”
-- “The engine is not ready right now.” The **engine** is the program in the background that calculates the bodies. Wait a moment (see section 20.2).
+- “The engine is not ready right now.” The **engine** is the program in the background that calculates the bodies. Wait a moment (see section 21.2).
 
 In the group **Create** there are also **Revolve**, **Hole** and, in the group menu, further functions (see section 9.14). In the group **Modify** are the tools that change an existing body, for example **Fillet** (see section 9.32). Its group menu also holds **Change parameters** (see chapter 7).
 
@@ -3793,7 +3797,7 @@ Below the field **Distance**, a line explains your choice: “The area is pulled
 
 The field **Distance** decides how tall the body gets. With **Symmetric** it is called **Total thickness**.
 
-- **The start value is 10 mm.** It is written in the unit of your document (see section 19.4). It is **selected** when the dialog opens: you simply type the number and it replaces the start value at once.
+- **The start value is 10 mm.** It is written in the unit of your document (see section 20.4). It is **selected** when the dialog opens: you simply type the number and it replaces the start value at once.
 - **The preview follows every entry.** The new body appears in the view, slightly transparent.
 - **You can write a unit behind the number**, for example `4 cm`. Without a unit, the unit of the document applies. You write decimals with a point or with a comma.
 - **You can type a formula**, for example `d0 / 4` (see section 5.10). The field then shows the result behind the formula, for example “= 15 mm”. If the dimension d0 changes, the distance follows by itself. When you open the step later, the formula stands in the field. That also holds if you have reversed the direction.
@@ -3833,7 +3837,7 @@ HalfCube cannot calculate two cases. Then a box with the headline “No preview 
 - **The part does not touch the body.** The reason reads: “The new part, or a piece of it, does not touch the body it should be joined to. A separate part would result in the body.” Choose **New body** or change the distance.
 - **The part lies entirely inside the body.** The reason reads: “The new part lies entirely inside the body it should be joined to. Joining adds nothing.” This happens, for example, when you pull a body face into its own body with **Reverse direction**. Reverse the direction again.
 
-Each of these messages carries a code, for example `HC-EXTRUDE-JOIN_DISJOINT`. The headline and the code are always there. You see the reason and further details with **Show details**. With **Copy** you take the whole text with you (see sections 9.6 and 20.1).
+Each of these messages carries a code, for example `HC-EXTRUDE-JOIN_DISJOINT`. The headline and the code are always there. You see the reason and further details with **Show details**. With **Copy** you take the whole text with you (see sections 9.6 and 21.1).
 
 ## 9.6 Confirming or cancelling
 
@@ -3863,7 +3867,7 @@ A box then appears under the dialog. It shows a short **headline** and a **code*
 
 - **No preview possible:** Behind the arrow first comes the reason, then: “These values give no body. Change the distance or choose another area.”
 - **Extrusion not applied:** Behind the arrow first comes the reason, then: “The extrusion was not applied, the document stays unchanged.”
-- **The engine did not compute the preview:** This headline has no reason of its own. Behind the arrow it says: “The engine crashed or did not answer. It is being restarted and the preview comes back by itself. Your input is kept.” You do not have to do anything (see section 20.2).
+- **The engine did not compute the preview:** This headline has no reason of its own. Behind the arrow it says: “The engine crashed or did not answer. It is being restarted and the preview comes back by itself. Your input is kept.” You do not have to do anything (see section 21.2).
 
 ## 9.7 The sketch that was used is hidden
 
@@ -3977,9 +3981,9 @@ Figure 86<!--abb:koerper-zeitleiste--> shows the timeline of a part with four st
 
 If a sketch or an extrusion is selected, **E** starts with it (see section 9.1).
 
-**Icons only or with names:** By default the timeline shows only symbols. If you want to see the names next to them: **Settings** > tab **Display** > **Timeline** > **With names**. The choice is **Icons only** or **With names**, the default is **Icons only**, and it applies at once (see section 15.5).
+**Icons only or with names:** By default the timeline shows only symbols. If you want to see the names next to them: **Settings** > tab **Display** > **Timeline** > **With names**. The choice is **Icons only** or **With names**, the default is **Icons only**, and it applies at once (see section 16.5).
 
-**Groups:** By default all steps stand **alone** in one row. Grouped steps (see section 9.11, “Grouping steps”) only appear as strips when you switch on **Settings** > tab **Display** > **Show groups in the timeline** (see section 15.5). The groups stay in the document even while the display is off.
+**Groups:** By default all steps stand **alone** in one row. Grouped steps (see section 9.11, “Grouping steps”) only appear as strips when you switch on **Settings** > tab **Display** > **Show groups in the timeline** (see section 16.5). The groups stay in the document even while the display is off.
 
 A part from file stands in the timeline with all its steps as **one sign** (see section 9.61).
 
@@ -4218,7 +4222,7 @@ Figure 94<!--abb:koerper-aktion-nicht-moeglich--> shows this with a sketch open.
 
 Finish the sketch, or confirm or end the dialog, and then try again. The document stays as it was.
 
-A message with a code from `HC-MAIN-027` to `HC-MAIN-030` or from `HC-MAIN-032` to `HC-MAIN-035` appears only when an action really fails. Even then the document stays unchanged. Section 20.4 explains the messages.
+A message with a code from `HC-MAIN-027` to `HC-MAIN-030` or from `HC-MAIN-032` to `HC-MAIN-035` appears only when an action really fails. Even then the document stays unchanged. Section 21.4 explains the messages.
 
 ## 9.12 Failed steps
 
@@ -4247,10 +4251,10 @@ The status bar counts errors and **warnings** together. A step with a warning wo
 | This step builds on a step that failed. | An earlier step is the cause. | Repair the step named as the cause. |
 | This step was not computed: the engine crashed on it at the last attempt. Change its values or suppress it; changed values are computed again. “Recompute all” in the “Modify” group tries it again with the old values. (`HC-STEP-STEP_CRASHED`) | The engine crashed while computing this step. HalfCube left it out when rebuilding. | Change its values, suppress it or choose **Recompute all** (see section 9.50). |
 | The new part does not touch the body … / lies entirely inside the body … | see section 9.5 | Change the result or the direction. |
-| The geometry kernel could not compute this step. / The result of this step is geometrically invalid and was not used. | The result is not a valid body. | Change the distance or the shape of the sketch. If that does not help, report the error (section 20.6). |
+| The geometry kernel could not compute this step. / The result of this step is geometrically invalid and was not used. | The result is not a valid body. | Change the distance or the shape of the sketch. If that does not help, report the error (section 21.6). |
 | The result of this step does not match the sketch … | HalfCube checks every result. This one does not agree with the sketch. | as above |
 
-You find all messages, with more help, in section 20.4.
+You find all messages, with more help, in section 21.4.
 
 Once you have removed the reason, HalfCube recalculates all steps. The mark disappears by itself.
 
@@ -4344,7 +4348,7 @@ Every function opens a small window in the view, the **dialog**. It looks simila
 
 **The preview.** The new body appears in the view at once and follows every entry. If the values do not work, a box with the short headline **No preview possible** and a code appears under the dialog. You see the reason under **Show details**. Then change the values or the selection.
 
-**The message under the dialog.** The box has four parts: a short **headline** that says what did not work, the **code** behind it, the arrow **Show details** and the button **Copy**. The **reason** is the first paragraph behind the arrow. **Copy** takes the whole message with you, even while the details are folded (see section 20.1). The room for the box stays free under the dialog from the start. So nothing jumps when a message comes or goes.
+**The message under the dialog.** The box has four parts: a short **headline** that says what did not work, the **code** behind it, the arrow **Show details** and the button **Copy**. The **reason** is the first paragraph behind the arrow. **Copy** takes the whole message with you, even while the details are folded (see section 21.1). The room for the box stays free under the dialog from the start. So nothing jumps when a message comes or goes.
 
 **Is the window low?** The dialog never grows taller than the view. If the room is not enough, the rows in the middle scroll. The title with the red close button at the top and the buttons **OK** and **Cancel** at the bottom stay in place. The scroll bar lies over the rows at the right edge of the dialog. It takes no room, so nothing shifts. If you unfold the details of a message and they reach past the bottom edge of the view, the box grows upwards over the lower part of the dialog. Its details then scroll inside it.
 
@@ -5038,10 +5042,10 @@ Every function calculates with the geometry kernel. Sometimes there is no valid 
 
 | You see | What you do |
 |---|---|
-| **No preview possible** | Change the values, the selection or the side. The box shows only the headline and a code. You see the reason under **Show details** (see section 20.1). |
+| **No preview possible** | Change the values, the selection or the side. The box shows only the headline and a code. You see the reason under **Show details** (see section 21.1). |
 | **Reference lost** | Choose the reference again with **Choose again** (see section 9.15). |
 | A step is red | An earlier step has changed the body this step needs. See section 9.12. If the engine crashed on the step, see section 9.50. |
-| **The engine did not compute the preview** | You do not have to do anything. The engine restarts and the preview comes back by itself (see section 20.2). |
+| **The engine did not compute the preview** | You do not have to do anything. The engine restarts and the preview comes back by itself (see section 21.2). |
 | **OK** is off | A line in the dialog says what is missing: a face, an axis, a target body or a valid value. |
 
 ## 9.32 Changing bodies: the group “Modify” at a glance
@@ -5050,7 +5054,7 @@ Every function calculates with the geometry kernel. Sometimes there is no valid 
 
 These tools are in the tab **Body**, in the group **Modify**. Four tools have a button of their own: **Press/Pull**, **Fillet**, **Chamfer** and **Shell**. All others are in the **group menu**. That is the small arrow under the name of the group (see section 3.3). The group ends with four entries for material and appearance. They are at the bottom of the menu and are no timeline steps (see chapter 14).
 
-Figure 121<!--abb:aendern-menue--> shows the four buttons of the group and the upper part of the opened group menu. The menu is longer than the window and continues downward: scroll in the menu with the mouse wheel. Its end, with the entries for material and appearance, is shown in Figure 220<!--abb:material-menue--> in chapter 14.
+Figure 121<!--abb:aendern-menue--> shows the four buttons of the group and the upper part of the opened group menu. The menu is longer than the window and continues downward: scroll in the menu with the mouse wheel. Its end, with the entries for material and appearance, is shown in Figure 223<!--abb:material-menue--> in chapter 14.
 
 ![The upper part of the group menu “Modify”](bilder/aendern-menue.png)
 
@@ -5075,7 +5079,7 @@ Figure 121<!--abb:aendern-menue--> shows the four buttons of the group and the u
 | **Recompute all** | Rebuilds the whole part from scratch. | 9.49 |
 | **Change parameters** | Opens the window for the parameters (see chapter 7). | 7 |
 | **Physical material** | Sets what bodies are made of and shows their mass. | 14.2 |
-| **Appearance** | Sets colour, metallic look and roughness. | 14.4 |
+| **Appearance** | Sets colour, pattern and shine. | 14.4 |
 | **Materials** | Manages the appearances and materials of the document. | 14.5 |
 | **Bill of materials** | Lists all bodies with material, volume and mass. | 14.7 |
 
@@ -5120,7 +5124,7 @@ If you type more than is possible, the dialog says so at once, for example “To
 
 **If an earlier step ended the body:** An earlier step may have taken a body out of the result: **Remove** removed it, or **Combine** used it up as a tool body. Then the body is no longer there at this point of the timeline. The field in the dialog says, for example, “The body “Body2” was removed by Remove1 and is no longer there at this point of the timeline. Choose again or change the earlier step.” For **Combine** it reads “… was used up by Combine1 …”. The timeline offers **Choose again** at that step. Choose another body or change the earlier step.
 
-**Messages:** If the values do not work, a box with the headline **No preview possible** stands under the dialog. **Show details** shows the reason (see section 9.6). When you confirm, the headline can read **… not applied**, for example **Fillet not applied**. The document then stays unchanged. **The engine did not compute the preview** needs no attention: the engine restarts and the preview comes back by itself (see section 20.2). The messages of the single tools are in their sections.
+**Messages:** If the values do not work, a box with the headline **No preview possible** stands under the dialog. **Show details** shows the reason (see section 9.6). When you confirm, the headline can read **… not applied**, for example **Fillet not applied**. The document then stays unchanged. **The engine did not compute the preview** needs no attention: the engine restarts and the preview comes back by itself (see section 21.2). The messages of the single tools are in their sections.
 
 ## 9.33 Press/Pull
 
@@ -5852,7 +5856,7 @@ HalfCube remembers computed steps and only recomputes what changes. **Recompute 
 
 1. End open functions. While a dialog is open, the button is grey (“Confirm or cancel the open function first.”).
 2. In the tab **Body**, in the group **Modify**, click **Recompute all** in the group menu.
-3. The status bar says “Recomputing all steps ...”. The hint above the view counts the seconds when it takes longer (see section 20.2).
+3. The status bar says “Recomputing all steps ...”. The hint above the view counts the seconds when it takes longer (see section 21.2).
 4. Afterwards the status bar says how many steps were recomputed:
 
 | Result | Message in the status bar |
@@ -5870,7 +5874,7 @@ The steps with an error are marked as usual (see section 9.12).
 | Message | What it means and what you do |
 |---|---|
 | There is no step to recompute yet. | The button is grey, because the timeline is empty. |
-| The engine is not ready right now. | Wait until the engine runs again (see section 20.2). |
+| The engine is not ready right now. | Wait until the engine runs again (see section 21.2). |
 | Recompute not possible: The engine did not answer. The document is unchanged. Try again when the engine is ready. | Wait and try again. |
 
 The Space bar does not start **Recompute all** again. Recomputing makes no step in the timeline and nothing that you take back with **Ctrl + Z**.
@@ -5886,7 +5890,7 @@ Figure 140<!--abb:engine-neustart-absturz--> shows the window after a new step c
 ![The window “Restarting the engine” after a crash](bilder/engine-neustart-absturz.png)
 
 2. **The document stays open.** HalfCube sends your document to the engine again, without this step. Everything else is built as usual. The step stands in the timeline and in the browser as **failed** (see section 9.12). The reason reads: “This step was not computed: the engine crashed on it at the last attempt. Change its values or suppress it; changed values are computed again. “Recompute all” in the “Modify” group tries it again with the old values.” The code of the message is `HC-STEP-STEP_CRASHED`. Steps that build on it report “This step builds on a step that failed.”
-3. **This restart does not count** towards the three restarts in one minute from section 20.2 if the engine could name the step.
+3. **This restart does not count** towards the three restarts in one minute from section 21.2 if the engine could name the step.
 
 **What you can do:**
 
@@ -5899,7 +5903,7 @@ Figure 140<!--abb:engine-neustart-absturz--> shows the window after a new step c
 
 **How long HalfCube remembers the step:** Only while the program runs. The file holds nothing of it. If you open a document or restart HalfCube, HalfCube starts without this list, and the step is computed again. If you change, suppress or delete the step, HalfCube forgets it as well.
 
-If the crash happens with values that look quite normal to you, report it (see section 20.6).
+If the crash happens with values that look quite normal to you, report it (see section 21.6).
 
 ## 9.51 Mesh bodies from STL and OBJ files
 
@@ -5947,7 +5951,7 @@ Double-click the step in the timeline or in the browser. The dialog is then call
 
 ### What happens when you save
 
-An inserted mesh file is **saved inside the project** (see section 19.9). The project file becomes larger as a result. All meshes of a document together may have at most 240 MiB and 10 million triangles. If a mesh file is missing when you save, HalfCube writes nothing and says so (see section 19.8). After a document with large meshes, automatic backups are made less often (see section 19.7).
+An inserted mesh file is **saved inside the project** (see section 20.9). The project file becomes larger as a result. All meshes of a document together may have at most 240 MiB and 10 million triangles. If a mesh file is missing when you save, HalfCube writes nothing and says so (see section 20.8). After a document with large meshes, automatic backups are made less often (see section 20.7).
 
 ### When a file is not taken
 
@@ -5968,7 +5972,7 @@ HalfCube checks the file before it takes it over. The window **Import** and the 
 | All meshes of the model together would have … triangles; … are allowed. | The sum of all meshes in the document is too large (10 million triangles). | Remove or suppress another mesh, or simplify this one. |
 | The mesh file of this step is no longer there. | The file in the project is missing. | Open the step and choose the file again; the unit and the position are kept. |
 
-If the extension does not fit the content (a `.step` file that is an STL), HalfCube reads what the file is and says so in the window (see section 14.9). Only when you change the file in **Edit a mesh** is a mesh file required: another extension shows `HC-FILE-008` (see section 19.8).
+If the extension does not fit the content (a `.step` file that is an STL), HalfCube reads what the file is and says so in the window (see section 14.9). Only when you change the file in **Edit a mesh** is a mesh file required: another extension shows `HC-FILE-008` (see section 20.8).
 
 ## 9.52 Components: a device made of several parts
 
@@ -6099,7 +6103,7 @@ Figure 149<!--abb:teile-an-der-stelle--> shows a bracket that is open at its pla
 
 A part can also come from another project file and stay connected to it (see section 9.61).
 
-You set how the band in the browser looks in the settings (see section 15.5).
+You set how the band in the browser looks in the settings (see section 16.5).
 
 ## 9.53 Connections: putting parts together so they move
 
@@ -6468,7 +6472,7 @@ Animations are saved with the document. An older HalfCube version that does not 
 
 | Key | What happens |
 |---|---|
-| P | Play or pause. You can change the key (see section 15.13). |
+| P | Play or pause. You can change the key (see section 16.13). |
 | Arrow left or right | Moves the chosen bar by 0.1 seconds. Without a chosen bar, the play head. |
 | Page Up or Page Down | Play head 1 second forward or back while it has the focus. Home and End go to the start and the end. |
 | Delete | Deletes the chosen bar. |
@@ -6478,7 +6482,7 @@ Animations are saved with the document. An older HalfCube version that does not 
 
 ## 9.60 Exporting a video
 
-You can turn an animation into a **video**, send it on, or show it without HalfCube. The video is an MP4 file (H.264, a format almost every device plays) without sound.
+You can turn an animation into a **video**, send it on, or show it without HalfCube. The video is an MP4 file (H.264, a format almost every device plays) without sound. If it shall look like a photo, render a film instead (see section 9.67).
 
 **Exporting a video:**
 
@@ -6515,7 +6519,7 @@ Figure 164<!--abb:animation-video-fenster--> shows the window.
 
 **Cancelling:** Click **Cancel**. If you press Esc or click the cross, HalfCube asks first. No half file stays behind. If there was a file with this name already, it stays as it was. It is only replaced when the new video is complete.
 
-**Done:** The window names the file and its size (Figure 166<!--abb:animation-video-gespeichert-->). **Show in folder** takes you to it, **Close** ends the work. If something goes wrong, the window gives the reason and a code (see section 19.8). **Try again** takes you back to the choices.
+**Done:** The window names the file and its size (Figure 166<!--abb:animation-video-gespeichert-->). **Show in folder** takes you to it, **Close** ends the work. If something goes wrong, the window gives the reason and a code (see section 20.8). **Try again** takes you back to the choices.
 
 ![The video is saved](bilder/animation-video-gespeichert.png)
 
@@ -6595,7 +6599,7 @@ While the list is open you cannot change anything else. After **Apply**, **one**
 
 - **Bodies changed, new, removed:** What changes about the part, with the names.
 - **Nothing measurable changes about the bodies:** For example, only names or parameters differ.
-- **Losses** (with a warning triangle): A joint loses its face, is deleted or no longer follows another one. An animation loses movements. A selection set or an analysis loses its target. If a joint loses something, the part stays where it is. You join it again afterwards.
+- **Losses** (with a warning triangle): A joint loses its face, is deleted or no longer follows another one. An animation loses movements. A selection set or an analysis loses its target. A light loses its place or its target; without its place it gives no light until you put it on a part again with **Place again**. If a joint loses something, the part stays where it is. You join it again afterwards.
 - **Steps fail, as they do in the file:** The error is already in the file. Fix it there.
 - **All joints hold:** Nothing is lost on your joints.
 - **Please check:** These references stay, but they may point at something else now, for example “pointed at ‘Peg’, now at ‘Lid’”. Look at them after applying.
@@ -6658,7 +6662,7 @@ If HalfCube does not find the file, **Get new state** shows a message (Figure 17
 
 ### Opening the file
 
-**Open file** goes to the file of the part so that you can change it. HalfCube first asks about unsaved changes (see section 19.5). After saving, open your project again and get the new state. If the file is missing, the entry is grey.
+**Open file** goes to the file of the part so that you can change it. HalfCube first asks about unsaved changes (see section 20.5). After saving, open your project again and get the new state. If the file is missing, the entry is grey.
 
 ### Detaching from the file
 
@@ -6675,7 +6679,7 @@ If you pass your project on, it holds:
 
 A full path is never in it. The folder is left out if it would give away your user or computer name, is too far from the project or is on another drive. Before connecting, the import window tells you what goes in.
 
-Only **your computer** remembers the full place of the file (see section 19.9). Every uninstall deletes these places (see section 17.4).
+Only **your computer** remembers the full place of the file (see section 20.9). Every uninstall deletes these places (see section 18.4).
 
 ### Limits
 
@@ -6693,6 +6697,8 @@ Only **your computer** remembers the full place of the file (see section 19.9). 
 
 1. Switch to **Render**.
 2. Click **Render picture**.
+
+You can also render a film, that is, a video (see section 9.67).
 
 **Switching to Render:**
 
@@ -6715,9 +6721,9 @@ Figure 175<!--abb:rendern-fenster--> shows the window in the Render workspace.
 
 1. The tab **Picture** with the groups **Camera** and **Look**.
 2. The **picture frame** in the view. What is inside it gets into the picture.
-3. The panel **Light** (see section 9.64).
+3. The panel with the tabs **Light** (see section 9.64) and **Appearance** (see section 14.4).
 4. The button **Render picture** with the choice of quality and size (see section 9.65).
-5. The **picture strip** with the model and your pictures (see section 9.66).
+5. The **picture strip** with the model, your films and your pictures (see sections 9.66 and 9.68).
 
 **What the picture shows:** It shows the model the way you see it now. Hidden bodies are missing. If you have **isolated** parts or switched on the **exploded view** before, the picture shows exactly that. Sketches, grid and origin are never in the picture.
 
@@ -6763,11 +6769,17 @@ You only see the blur in the finished picture, not on the model. With **Wide**, 
 
 ![Setting the angle of view and the blur](bilder/rendern-objektiv.png)
 
-**Changing color and surface:** Click a body in the model and then **Appearance** in the group **Look** (see chapter 14).
+**Changing color and surface:**
+
+1. At the top of the panel on the right, click the tab **Appearance**. The button **Appearance** in the group **Look** takes you there too.
+2. Click a body in the model.
+3. Click a tile, for example **Oak, natural**.
+
+Everything else, including patterns and your own pictures, is in section 14.4.
 
 ## 9.64 Light and ground
 
-On the right is the panel **Light**. First you choose a **mood**, which is a ready-made light. One click is enough.
+To the right of the model is a panel with two **tabs** (pages that you choose by their name at the top): **Light** and **Appearance**. This section is about **Light**. First you choose a **mood**, which is a ready-made light. One click is enough.
 
 | Mood | How it looks |
 |---|---|
@@ -6782,6 +6794,8 @@ Figure 177<!--abb:rendern-stimmungen--> shows the same model in all four moods.
 
 The model in the view already gives you a rough idea of where the light comes from. Only the picture shows how it really looks.
 
+Below the moods you can also use a **360° photo of your own** as light (see below). Below that is the section **Lights** (see section 14.4).
+
 **Fine-tuning the light:**
 
 1. Click **Fine-tune**. Four sliders unfold.
@@ -6792,15 +6806,16 @@ The model in the view already gives you a rough idea of where the light comes fr
 | **Direction** | Turns the light around the model. | −180° to 180°, default 0° |
 | **Brightness** | Makes the picture lighter or darker. | −100 % to +100 %, default 0 % |
 | **Shadow** | Makes the edges of the shadows hard or soft. | **hard**, **medium**, **soft** |
-| **Light color** | Makes the light bluish or yellowish. | **cool**, **neutral**, **warm** |
+| **Light colour** | Makes the light bluish or yellowish. | **cool**, **neutral**, **warm** |
 
 How hard or soft the shadow is you only see in the picture.
 
 ![The panel “Light” with the sliders unfolded](bilder/rendern-licht.png)
 
-1. The four moods.
+1. The four moods, below them **Your own light…** for a 360° photo of your own.
 2. **Fine-tune** with the four sliders.
-3. The **Ground**.
+
+Further down the panel come the **Lights** (see section 14.4) and the **Ground**. Lights in a group can also get a **colour gradient** there.
 
 **Choosing the ground:**
 
@@ -6813,6 +6828,55 @@ Both are off at first. With **No background** there is no floor. So **Reflecting
 
 **Reset:** At the top of the panel, **Reset** puts the four sliders and the ground back to the default. The mood stays. You can also take back every change of light, ground and camera with **Undo**. These settings are saved with the project.
 
+### A 360° photo of your own as light
+
+**Your goal:** you want your model lit as in a certain room or outdoors. For this you use a **360° picture** instead of a mood. It is a picture that shows everything around the camera and stores light with a large range of brightness.
+
+1. Click **Your own light…** below the four moods.
+2. Choose a file and click **Open**. Reading takes a few seconds.
+
+The photo now stands below the moods with a small preview and its name (Figure 179<!--abb:rendern-eigenes-licht-->). It is the background too.
+
+![A 360° photo of your own as light](bilder/rendern-eigenes-licht.png)
+
+1. Your photo. To the right: **Use another picture** and **Remove your own light**.
+2. **Brightness** as a factor.
+3. **Shadow** is grey, because the shadows come from the photo.
+
+**The photo has to fit:**
+
+- Format **.hdr** or **.exr**.
+- Twice as wide as it is high.
+- At least 32 and at most 16,384 pixels wide.
+- At most 256 MiB (about 268 megabytes) large.
+
+HalfCube makes larger photos 4096 pixels wide. The light looks just the same then. The photo is **saved in the project** and takes at most about 36 megabytes there. You no longer need the file on your computer. HalfCube does not save place, time, camera data or other details of the file, but it does keep the file name.
+
+**What you can set with it:**
+
+- **Direction** turns the photo around the model.
+- **Brightness** is a factor, default **× 1**. The slider reaches from 1/32 to 32 times, because photos differ a lot in brightness.
+- **No background:** the photo gives only light. You see your model and its shadow.
+
+**What does not work with a photo:** **Shadow**, **Light colour** and **Reflecting floor** are grey. The floor comes from the photo and does not mirror.
+
+**Back to a mood:** only one counts, photo or mood. Click a mood and the photo is gone. **Undo** brings it back. **Reset** sets back only the sliders and the ground, the photo stays.
+
+The view shows the light only roughly and without the hard shadows of a sun. The picture shows how it really looks. The demo in the browser does not have this. Older versions of HalfCube cannot open a project with a photo of your own.
+
+**If a file is refused,** HalfCube says why, and nothing changes:
+
+| Code | Meaning | What helps |
+|---|---|---|
+| HC-LIGHT-001 | The file is not a 360° picture. | Choose a .hdr or .exr file. |
+| HC-LIGHT-002 | This kind of file is not read. | Save it again in an image editor as .hdr or as a plain .exr with ZIP. |
+| HC-LIGHT-003 | Too large or too small, or the project would be too large with it. | Use a fitting photo or remove things from the project that you no longer need. |
+| HC-LIGHT-004 | Not twice as wide as high. | Use a 360° picture. |
+| HC-LIGHT-005 | The file is damaged. | Download or copy it again. |
+| HC-LIGHT-006 | Reading took too long or broke off. | Close other programs or use a smaller photo. |
+
+If the photo of a project is missing or cannot be read, the row says **Missing. Why?**. When you render, HalfCube reports **Your own light is missing** (HC-RENDER-013). Choose the photo again or a mood.
+
 ## 9.65 Rendering a picture: size and quality
 
 The button **Render picture** is at the top right. It has two halves. The left one starts at once. The right one shows the chosen **quality** and **size** and opens the choice.
@@ -6820,8 +6884,9 @@ The button **Render picture** is at the top right. It has two halves. The left o
 **Choosing quality and size:**
 
 1. Click the right half of the button.
-2. Choose a row under **Quality** and one under **Size**. The menu stays open.
-3. Close it with **Esc** or a click beside it.
+2. Leave **Picture** chosen at the top. **Turntable** and **Video** are for films (see section 9.67).
+3. Choose a row under **Quality** and one under **Size**. The menu stays open.
+4. Close it with **Esc** or a click beside it.
 
 HalfCube remembers your choice.
 
@@ -6884,11 +6949,11 @@ The picture stays as it was up to then and is called **Cancelled**. If there was
 
 ## 9.66 Your pictures
 
-Below the view is the **picture strip**. **Model** is always on the left. Next to it are all pictures of the project, the newest first. A click shows a picture large. With the arrow keys you move along the strip.
+Below the view is the **picture strip**. **Model** is always on the left. Next to it are first the films of this PC (see section 9.68), then all pictures of the project, the newest first. A click shows a picture large. With the arrow keys you move along the strip.
 
 **Back to the model:** Click **Model**, press **Esc**, or turn or zoom over the picture. A new light or another format also shows the model again.
 
-Below the large picture is a bar with mood, quality and size (Figure 181<!--abb:rendern-fertig-->).
+Below the large picture is a bar with mood, quality and size (Figure 182<!--abb:rendern-fertig-->).
 
 ![A finished picture with the picture strip](bilder/rendern-fertig.png)
 
@@ -6913,20 +6978,188 @@ Deleting cannot be undone. Your model stays as it is.
 > [!NOTE]
 > New pictures are only in the project file once you **save** the project (Ctrl+S). The automatic backup does not include them. If HalfCube crashes before that, they are gone. As long as pictures are not saved yet, a note stands next to the strip.
 
-**Room in the project:** A project holds at most 100 pictures with at most 128 MiB (about 134 megabytes) together. When it is full, **There is no room for more pictures in the project** appears (HC-RENDER-011). Save the pictures you want to keep as files and delete them from the project.
+**Room in the project:** A project holds at most 100 pictures with at most 128 MiB (about 134 megabytes) together. All files in the project together, that is rendered pictures, imported parts, meshes and surfaces, have a limit too. When a limit is reached, **There is no room for more pictures in the project** appears (HC-RENDER-011), and the message names the figures. Save the pictures you want to keep as files and delete them from the project, remove what else you no longer need, or render at a smaller size.
 
 **If no picture is made:** The strip shows **No picture**, and the message names the reason with a code. Your project is unchanged.
 
 | Code | Meaning | What helps |
 |---|---|---|
 | HC-RENDER-001 | The part for rendering does not start. | Restart HalfCube, otherwise install it again. |
-| HC-RENDER-002, -004, -010 | Rendering crashed, got stuck or had an error. | Try again, otherwise report the error (see section 20.6). |
+| HC-RENDER-002, -004, -010 | Rendering crashed, got stuck or had an error. | Try again, otherwise report the error (see section 21.6). |
 | HC-RENDER-003 | Not enough memory. | Choose a smaller size. |
 | HC-RENDER-005, -006 | Model or picture too large. | Hide parts, move closer or choose a smaller size. |
 | HC-RENDER-007 | No body visible. | Show a body in Design. |
 | HC-RENDER-008 | The model could not be prepared. | Wait until everything is calculated and try again. |
 | HC-RENDER-009 | The device for rendering reports an error. | Try again. If that does not help, report the error. |
-| HC-RENDER-011 | No room in the project. | Delete pictures. |
+| HC-RENDER-011 | No room in the project. | Delete pictures or other things you no longer need, or render at a smaller size. |
+
+## 9.67 Films: turntable and video
+
+Instead of a single picture, HalfCube can also render a **film**. A film is a row of pictures like photos, 30 pictures for every second. At the end you save it as an **MP4 video** (a video file that nearly every device plays) without sound.
+
+There are two kinds:
+
+| Kind | What you see |
+|---|---|
+| **Turntable** | The model turns once around its upright axis. Camera, light and ground stand still. At the end it starts over without a jump. |
+| **Video** | An **animation** you have already made (see section 9.56), with light and surfaces as in a picture. |
+
+This is not the same as **Export video** in Animation (see section 9.60). There the video is made quickly and looks like the 3D view. A rendered film looks like a photo and takes much longer.
+
+> [!WARNING]
+> A film can take **many hours**. Every single picture is calculated. An example: two simple boxes, quality **Standard**, on a very fast processor with 16 cores. In **Full HD** one picture took about 13 seconds. 8 seconds of film are 240 pictures, so about 50 minutes. In **4K** one picture took about 60 seconds, so the same film about 4 hours. On a slower computer or with a larger model it takes longer.
+
+**Choosing picture, turntable or video:**
+
+1. Switch to **Render**.
+2. Click the right half of the button **Render picture**.
+3. At the very top of the menu choose **Picture**, **Turntable** or **Video**.
+
+The button is then named **Render turntable** or **Render video**. To the right of the model a tab **Turntable** or **Video** appears. **Light** and **Appearance** stay beside it. Figure 183<!--abb:rendern-film-drehteller--> shows the tab **Turntable**.
+
+![Setting up the turntable](bilder/rendern-film-drehteller.png)
+
+1. The **Duration**.
+2. The **Direction**.
+3. The **Preview**.
+4. The **render time** and the space.
+
+**Setting up the turntable:**
+
+| Setting | Choice |
+|---|---|
+| **Duration** | A whole number from 3 to 30 seconds, 8 by default. One whole turn takes this long. Drag the slider or type the number. If the number does not fit, a red text says the rule. |
+| **Direction** | **Left** (the default) or **Right**. With **Left**, what is in front moves to the left. |
+
+The film begins with the view you see now. So turn the model first so that it looks the way the beginning shall look.
+
+**Choosing the animation for a video:**
+
+1. First make an animation in **Animation** in which something moves (see section 9.57).
+2. In **Render**, choose **Video** in the menu of the button.
+3. Click an animation in the tab **Video** or in the menu. Its duration is beside it.
+
+If there is no animation with a movement, the button is grey. The tab then tells you what is missing.
+
+In the video you see:
+
+- the movements, the fading and the camera moves of the animation. If no **View** and no **Turntable** of the animation moves the camera, it stays as it is when you click.
+- the texts of the animation, laid over the pictures.
+- **not**: sketches, grid and origin, even if they are visible in the view.
+
+**Watching the preview:**
+
+1. Click **Preview** in the tab. For a turntable the model turns in the 3D view, for a video the animation plays.
+2. Click **Stop**, press **Esc** or turn the view to end it. The preview of a video also ends by itself.
+
+The preview calculates nothing and stores nothing. It shows the model as in the view, not yet as in a photo.
+
+**What counts from Render:** Light, **Reflecting floor**, **View**, **Lens** and the surfaces count for the film too. Two things differ:
+
+- A film always has the format **16 : 9**. As soon as **Turntable** or **Video** is chosen at the top, the picture frame has this format, and the frame says **What lies in the frame goes into the film**. The **Format** button is grey then. Point at it with the mouse to read why: **A film is always 16 : 9. The format applies to pictures only.**
+- A film has no see-through background. **No background** counts for pictures only; the film gets the background of the light.
+
+In a turntable you see the parts as in the view, also isolated or exploded. In a video **Isolate** and the **exploded view** do not count: it shows all visible parts, where the animation moves them. While something is isolated or exploded, the **Video** tab shows the line **Isolating and the exploded view do not apply to a video.**
+
+**Quality and size:** Films come in **HD** (1280 × 720), **Full HD** (1920 × 1080, the default) and **4K** (3840 × 2160). If you chose **WQHD** for pictures, the film takes **Full HD**. The five **quality** levels are the same as for pictures (see section 9.65). Your choice counts for pictures and films. HalfCube remembers it, as well as **Duration** and **Direction** of the turntable. The chosen animation counts only until you close HalfCube.
+
+**Estimating the render time:** In the menu the **Render time** is beside each quality. At the bottom of the tab and of the menu there is a box:
+
+- **about … of rendering**, the number of pictures, the time for one picture and when the film would be finished if you start now.
+- how much space the film needs on the PC at most. 8 seconds in Full HD need up to about half a gigabyte.
+
+HalfCube estimates only from pictures your PC has already rendered in exactly this quality and size. Before that the box says **Time not known yet**. In the menu the column shows a dash, and the button says **Time unknown**.
+
+**Rendering one picture as a test:**
+
+1. In the box click **Render one picture as a test**.
+2. Wait until the picture is calculated. **Cancel** ends the test.
+3. Read the new estimate in the box.
+
+The test picture is not kept. The estimate is rough: some pictures take longer than others.
+
+If there is not enough space, the box says **There is not enough space for it**. HalfCube also always leaves 512 MiB (about 540 MB) free on the drive. Choose a smaller size or a shorter duration, or free some space.
+
+**Starting the film:**
+
+1. Click **Render turntable** or **Render video**.
+2. Wait while **The film is being prepared** is shown at the bottom. **Cancel** ends this, and nothing is left.
+3. After that HalfCube calculates one picture after the other.
+
+HalfCube takes the state at the moment you click. What you change afterwards does not get into the film. But wait with changes to the model until the preparation is over, or the film may not start. After that you can go on working in **Design** and also open another document. A video can be 10 minutes long at most, as long as an animation.
+
+## 9.68 While the film is rendering
+
+**One calculation at a time:** While a film is being rendered, the buttons for pictures and films are grey, with the hint **A film is being rendered already**. While a picture is being made, no film starts. If you click **Resume** or **Render one picture as a test** while something else is being calculated, nothing happens. The status bar then says: **A picture or a film is being calculated already. Wait until it is finished, or stop it.**
+
+**The computer stays awake:** While a film is being rendered, the computer does not go to sleep by itself. The screen may turn off.
+
+**The film in the picture strip:** Every film has a tile in the picture strip. It shows a small picture, the kind, the progress in percent and a bar. A paused film carries a pause sign. One click shows the film large. Below it is the bar of the film (Figure 184<!--abb:rendern-film-halb-->).
+
+![A half-finished film with its bar](bilder/rendern-film-halb.png)
+
+1. The tile in the picture strip.
+2. **Play** and the place in the film.
+3. The progress: percent, finished pictures and time left.
+4. **Pause**.
+
+**Watching the finished part:**
+
+1. Click the triangle on the left of the bar (**Play the finished part**). The finished pictures run again and again, also while the rest is being calculated.
+2. Drag the dot on the line to choose a **place** in the film.
+
+**Pausing and resuming:**
+
+1. Click **Pause**.
+2. Later click **Resume**.
+
+Pausing only loses the picture that is being calculated. All finished pictures stay.
+
+**Closing HalfCube:** If you close HalfCube, the film pauses. At the next start it **never** goes on **by itself**. The bar then says: **HalfCube was closed. The finished pictures are still there.** Click **Resume**.
+
+> [!NOTE]
+> Finish long films before you update HalfCube. After an update a film that was begun may not be able to continue (HC-FILM-004). You can still save the finished part.
+
+**In other workspaces:** If you switch to Design, the status bar at the bottom shows the kind of film, a bar, the percentage and, if there is room, the time left. A click on it leads to the film. When it is finished or paused, the status bar tells you.
+
+**Saving the film as a video:**
+
+1. If the film is not finished yet, click **Pause** first.
+2. For a finished film click **Save as…**. For a paused film click **Save up to here**.
+3. Choose folder and name and click **Save**. The suggested name is that of the project the film comes from, followed by the kind, for example “Cabinet-Turntable”. If that project had not been saved yet, it is just the kind, for example “Video”.
+4. Wait while **Writing the video** is shown. **Cancel** ends saving.
+
+**Save up to here** writes the finished pictures from the beginning. The video is then shorter. The film itself stays, and you can resume it.
+
+**Deleting a film:**
+
+1. Click the trash symbol in the bar, or choose the tile and press **Delete**.
+2. Confirm with **Delete**. **Keep** cancels.
+
+A film without a saved video is gone after that. Videos you have saved already stay.
+
+**Where films are:** Films are on this PC in the folder `%LOCALAPPDATA%\HalfCube Data\films`, **not in the project file**. So you see them in every project. They take up space until you delete them. The folder lies beside the program folder: an update and a new setup over the existing installation keep the films. If you uninstall through the setup, they are deleted after the page has named their number and size. After an uninstall without that page they stay (see section 18.4). Save what you want to keep as a video.
+
+**When something does not work:** A message with a code appears over the view or with the film. Your project is unchanged.
+
+| Code | Meaning | What helps |
+|---|---|---|
+| HC-FILM-001 | Not enough disk space. Before the start nothing was begun; during rendering the film pauses. | Free space on the drive, then resume. Before the start also: a smaller size or a shorter duration. |
+| HC-FILM-002 | The system refused to read or write. | Try again. Another program may be holding the files, a virus scanner for example. |
+| HC-FILM-003 | The model is too large for a film, or the film has too many pictures. | Hide parts that need not be seen, or choose a shorter duration. |
+| HC-FILM-004 | The finished pictures come from another version. The film cannot continue. | Save the finished part or start the film again. |
+| HC-FILM-005 | Stored data of the film cannot be read any more, so it cannot be continued. If it cannot be read at all, its tile says **Broken**. | If it still shows pictures, save them as a video. Then delete it and start again. |
+| HC-FILM-006 | Another window of HalfCube is working on this film. | Continue there or close the other window. |
+| HC-FILM-007 | The film no longer exists, perhaps deleted in another window. | Nothing to do. Start the film again if you need it. |
+| HC-FILM-008 | A picture could not be calculated even after several tries. The film is paused. | **Resume**. If that does not help, start again in a smaller size. |
+| HC-FILM-009 | A stored picture is missing or damaged. | **Resume**, then it is calculated again. |
+| HC-FILM-010 | The motion could not be calculated. Nothing was begun. | Play the animation once and start the film again. |
+| HC-FILM-011 | Nothing moves in the animation. | Choose an animation with at least one movement. |
+| HC-FILM-012 | A fault in the program. Finished pictures are still there. | Try again. If that does not help, report the error (see section 21.6). |
+| HC-FILM-013 | The demo in the browser cannot render. | Download the program. |
+| HC-FILM-014 | The picture of the pattern on a surface was no longer there. Nothing was started. | Put the surface on the part again or choose another one, then start the film again. |
+
+Codes you know from pictures (HC-RENDER, see section 9.66) or from saving a video (HC-VIDEO, see section 20.8) can appear too.
 
 # 10 Moving and adjusting the view
 
@@ -6946,7 +7179,7 @@ Imagine a **camera** looking at your part. When you move the view, you move the 
 
 ## 10.1 With the mouse
 
-This is the default. It applies when the input device **Mouse** is chosen in the settings (see section 15.10).
+This is the default. It applies when the input device **Mouse** is chosen in the settings (see section 16.10).
 
 | You want to | You do |
 |---|---|
@@ -6969,7 +7202,7 @@ This works up to 6° beside a straight view. If you want to stay just beside it,
 
 **Back to the previous view:** Press **Alt + left arrow** or the back button on the side of your mouse. The view goes back to where it was before the last movement. **Alt + right arrow** or the forward button of the mouse goes forward again. HalfCube remembers up to 50 views, separately for each part of a split view. This changes nothing in your part and has nothing to do with **Undo**.
 
-**Using other mouse buttons:** You choose which button orbits, pans and opens the ring menu (see section 15.10). This handbook always names the default.
+**Using other mouse buttons:** You choose which button orbits, pans and opens the ring menu (see section 16.10). This handbook always names the default.
 
 **Without a middle mouse button:** If your mouse has no middle button, Alt does the job.
 
@@ -7010,7 +7243,7 @@ The zoom direction of the mouse wheel does not affect the touchpad. Pinching and
 
 ## 10.3 The view bar at the bottom
 
-The **view bar** sits at the bottom centre of the view. Figure 182<!--abb:ansicht-leiste--> shows it. The numbers in the picture match the table.
+The **view bar** sits at the bottom centre of the view. Figure 185<!--abb:ansicht-leiste--> shows it. The numbers in the picture match the table.
 
 ![The view bar at the bottom of the view](bilder/ansicht-leiste.png)
 
@@ -7051,7 +7284,7 @@ The mode stays on until you end it. So you can drag several times in a row.
 **With the keyboard:** Tab reaches every button. Enter, Space or the Up or Down arrow opens a menu. The arrow keys move through the menu, Enter takes the entry. Esc or Tab closes the menu.
 
 > [!NOTE]
-> The buttons of the view bar switch only the **open window**. A window shows one document. Which display, projection, kind of orbit and grid a **new** window starts with is set in the settings (see sections 15.9 and 15.10).
+> The buttons of the view bar switch only the **open window**. A window shows one document. Which display, projection, kind of orbit and grid a **new** window starts with is set in the settings (see sections 16.9 and 16.10).
 
 ## 10.4 The kind of orbit
 
@@ -7066,7 +7299,7 @@ The **up axis** is the Z axis. In the model it points up.
 
 **How to change the kind:**
 
-1. In the view bar, click the small arrow beside **Orbit**. The menu “Orbit” opens. Figure 183<!--abb:ansicht-menues--> shows it on the left.
+1. In the view bar, click the small arrow beside **Orbit**. The menu “Orbit” opens. Figure 186<!--abb:ansicht-menues--> shows it on the left.
 2. Choose **Free orbit** or **Orbit with a fixed up axis**. The check mark shows the current kind.
 
 The symbol on the **Orbit** button shows which kind applies at the moment. If you switch to the fixed up axis, HalfCube straightens a tilted view again.
@@ -7080,13 +7313,13 @@ The symbol on the **Orbit** button shows which kind applies at the moment. If yo
 | **Kind of orbit** | Free orbit · Orbit with a fixed up axis | Orbit with a fixed up axis | start value for new windows |
 | **Orbit point** | Adapts · Under the pointer · View centre | Adapts | applies at once |
 
-Section 15.10 explains what the three choices for the orbit point mean.
+Section 16.10 explains what the three choices for the orbit point mean.
 
 After a free orbit the view may be tilted. When you then orbit with the fixed up axis, it comes upright by itself over the first stretch. During a free orbit nothing is made straight by itself.
 
 ## 10.5 The axis navigator and the opposite side
 
-The **axis navigator** sits at the top right of every view. It shows you how the view is currently lying. You use it to align the view to one side of the part. Figure 184<!--abb:ansicht-navigator--> shows it.
+The **axis navigator** sits at the top right of every view. It shows you how the view is currently lying. You use it to align the view to one side of the part. Figure 187<!--abb:ansicht-navigator--> shows it.
 
 ![The axis navigator: filled discs with letters, hollow rings for the opposite side](bilder/ansicht-navigator.png)
 
@@ -7101,7 +7334,7 @@ It has six ends, one for each side. Three ends are **filled discs**, three are *
 | Front (axis −Y) | hollow ring | F, only under the pointer | Green |
 | Bottom (axis −Z) | hollow ring | Bm, only under the pointer | Blue |
 
-Only the filled discs carry letters. The letters of the rings appear only when you point at a ring. The letters are the initials of the views (“Top”, “Back”, “Right” and so on). If you want to see X, Y and Z, change **Axis labels** in the settings (see section 15.6).
+Only the filled discs carry letters. The letters of the rings appear only when you point at a ring. The letters are the initials of the views (“Top”, “Back”, “Right” and so on). If you want to see X, Y and Z, change **Axis labels** in the settings (see section 16.6).
 
 **How to use the navigator:**
 
@@ -7128,7 +7361,7 @@ In the view from the top or from below, the curved arrows turn the picture on th
 
 The button **Opposite side** sits directly below the button **Start view**, to the left of the axis navigator. Its symbol shows two triangles mirrored about a vertical line. With several views, every view has its own button.
 
-Figure 185<!--abb:ansicht-navigator-gegenseite--> shows it. The numbers in the picture: 1 start view, 2 opposite side, 3 axis navigator.
+Figure 188<!--abb:ansicht-navigator-gegenseite--> shows it. The numbers in the picture: 1 start view, 2 opposite side, 3 axis navigator.
 
 ![The button “Opposite side” under the home view, left of the axis navigator](bilder/ansicht-navigator-gegenseite.png)
 
@@ -7161,13 +7394,13 @@ How the view “Top” lies on the screen depends on where you come from. It kee
 
 **Opposite side** keeps what is up in the picture. Only right and left in the picture swap sides. It looks like turning over a sheet of paper about its vertical edge. The standard view “Bottom” holds the picture the other way round: what is right in the picture is the same as in the view “Top” before it, but the other side is up in the picture. The two pictures are turned by 180° against each other. Take the way that suits your work better.
 
-Figure 186<!--abb:ansicht-gegenseite-vorher-nachher--> shows it coming from the view “Front”: on the left the view “Top”, on the right the picture after one click on **Opposite side**. Back stays up, and Right is now on the left. The boss sits on the top side and cannot be seen from below.
+Figure 189<!--abb:ansicht-gegenseite-vorher-nachher--> shows it coming from the view “Front”: on the left the view “Top”, on the right the picture after one click on **Opposite side**. Back stays up, and Right is now on the left. The boss sits on the top side and cannot be seen from below.
 
 ![The same part from above (left) and after one click on “Opposite side” (right)](bilder/ansicht-gegenseite-vorher-nachher.png)
 
 **Coupled views:** In a coupled view (see section 11.1) the viewing direction is held. The button **Opposite side** is dimmed there and does nothing. The hint text names the reason: “Opposite side. The viewing direction is held. Top, front and right are coupled. Turn the coupling off to orbit.” The button **Start view** is missing in a coupled view; **Opposite side** then stands alone in its place.
 
-Figure 187<!--abb:mehrfach-gekoppelt-gegenseite--> shows a coupled view. The numbers in the picture: 1 “coupled” in the header, 2 the navigator with a lock, 3 the dimmed button **Opposite side** with its hint text.
+Figure 190<!--abb:mehrfach-gekoppelt-gegenseite--> shows a coupled view. The numbers in the picture: 1 “coupled” in the header, 2 the navigator with a lock, 3 the dimmed button **Opposite side** with its hint text.
 
 ![In a coupled view “Opposite side” is dimmed and its hint gives the reason](bilder/mehrfach-gekoppelt-gegenseite.png)
 
@@ -7186,7 +7419,7 @@ The view turns to the start view and fits everything. With several views, every 
 **How to set a start view of your own:**
 
 1. Turn the view until you see the part the way you want it as a starting point.
-2. Right-click the button **Start view**. You can also click the small arrow to the right of it. The menu “Start view” opens. Figure 183<!--abb:ansicht-menues--> shows it on the right.
+2. Right-click the button **Start view**. You can also click the small arrow to the right of it. The menu “Start view” opens. Figure 186<!--abb:ansicht-menues--> shows it on the right.
 3. Choose **Set current view as start view**.
 
 HalfCube remembers only the **viewing direction**, not the zoom. The start view belongs to the document. It applies to all views and is saved with the file. Setting it is a step you can take back with **Undo**. When you open a file and with **New**, HalfCube shows the part from the start view.
@@ -7209,13 +7442,13 @@ With the **display** you decide how HalfCube draws your part. Three things belon
 - the **grid**: a line grid as orientation (see section 10.9),
 - the **projection**: how depth looks, perspective or orthographic (see section 10.10).
 
-You switch them in the view bar. Display style and projection are in the menu **Display** (no. 6 in Figure 182<!--abb:ansicht-leiste-->), the grid has its own button (no. 7). Their choice applies only to the open window. What a **new** window starts with is set on the tab **3D view** of the settings (see section 15.9).
+You switch them in the view bar. Display style and projection are in the menu **Display** (no. 6 in Figure 185<!--abb:ansicht-leiste-->), the grid has its own button (no. 7). Their choice applies only to the open window. What a **new** window starts with is set on the tab **3D view** of the settings (see section 16.9).
 
 With several views (see chapter 11), display style and grid apply to all views together. The projection belongs to each view on its own.
 
 ## 10.8 Display styles
 
-There are six display styles. Figure 188<!--abb:ansicht-darstellungsarten--> shows the same part in all six.
+There are six display styles. Figure 191<!--abb:ansicht-darstellungsarten--> shows the same part in all six.
 
 ![The six display styles of the same part](bilder/ansicht-darstellungsarten.png)
 
@@ -7232,7 +7465,7 @@ Edges also include the outlines of curved faces.
 
 **How to choose a display style:**
 
-1. In the view bar, click the button **Display**. The menu opens. Figure 183<!--abb:ansicht-menues--> shows it in the middle.
+1. In the view bar, click the button **Display**. The menu opens. Figure 186<!--abb:ansicht-menues--> shows it in the middle.
 2. Under **Display**, choose one of the six. The check mark shows the current one.
 
 The symbol on the button shows the chosen style. The hint text names style and projection, for example “Display · Shaded with visible edges, Orthographic”.
@@ -7254,7 +7487,7 @@ At the very bottom of the menu is the entry **All opaque**. It is not part of th
 2. The view shows all bodies see-through for as long as you hold the key.
 3. Let go of the key. The view looks as before.
 
-Figure 189<!--abb:ansicht-durchsicht--> shows the same part normally and while the key is held.
+Figure 192<!--abb:ansicht-durchsicht--> shows the same part normally and while the key is held.
 
 ![The same part normally (left) and while the right Alt key is held (right)](bilder/ansicht-durchsicht.png)
 
@@ -7263,7 +7496,7 @@ Figure 189<!--abb:ansicht-durchsicht--> shows the same part normally and while t
 - Every body is about **75 %** transparent. If a body is more transparent already (see section 9.13), it keeps its own value.
 - Visible edges are solid, hidden edges dashed. The outlines of curved faces are visible. This holds in every display style.
 - The grid, the axes and sketches show through the bodies.
-- The ground shadow, ambient occlusion and reflections rest (see chapter 16). The colour faces of **Zebra** and **Curvature map** are hidden. A curvature comb stays visible (see chapter 13).
+- The ground shadow, ambient occlusion and reflections rest (see chapter 17). The colour faces of **Zebra** and **Curvature map** are hidden. A curvature comb stays visible (see chapter 13).
 
 **What stays the same:**
 
@@ -7308,7 +7541,7 @@ The **projection** decides how HalfCube draws depth:
 
 **How to change the projection:**
 
-1. In the view bar, click **Display**. The menu opens (Figure 183<!--abb:ansicht-menues--> in the middle).
+1. In the view bar, click **Display**. The menu opens (Figure 186<!--abb:ansicht-menues--> in the middle).
 2. Under **Projection**, choose **Orthographic** or **Perspective**.
 
 When you switch, the part keeps its size on the screen.
@@ -7327,7 +7560,7 @@ The **origin** is the point from which HalfCube measures everything. In the view
 - **three origin planes**: Top (XY), Front (XZ) and Right (YZ). They form a small open corner. Their size on the screen stays the same when you zoom.
 - **three axes**: X, Y and Z. The positive part is solid up to the edge of the planes. After that it is dashed and fades out. The negative part is dashed and paler.
 
-At the end of each axis there is a small label. It never lies on a body: if it would, it moves outward along the axis until it stands clear. If there is no free place left, the label of that axis is left out. By default they read “Right”, “Back” and “Top”. You can set X, Y and Z (see section 15.6). If you point at a plane or axis with the mouse, a hint appears such as “XY plane · Top” or “X axis · points right”.
+At the end of each axis there is a small label. It never lies on a body: if it would, it moves outward along the axis until it stands clear. If there is no free place left, the label of that axis is left out. By default they read “Right”, “Back” and “Top”. You can set X, Y and Z (see section 16.6). If you point at a plane or axis with the mouse, a hint appears such as “XY plane · Top” or “X axis · points right”.
 
 The origin also serves to create a sketch: You click a plane in the view (see section 4.1).
 
@@ -7337,7 +7570,7 @@ The origin also serves to create a sketch: You click a plane in the view (see se
 2. Click the **eye** at the right edge of the row. The eye of the row **Origin** hides the whole origin. The eye of a plane or axis hides only that one.
 3. Click the eye again to show it again.
 
-Figure 190<!--abb:ansicht-ursprung--> shows the origin with the entry opened in the browser.
+Figure 193<!--abb:ansicht-ursprung--> shows the origin with the entry opened in the browser.
 
 ![The origin: point, three planes and three axes, each can be hidden](bilder/ansicht-ursprung.png)
 
@@ -7358,9 +7591,9 @@ What you have hidden belongs to the document. It is saved with the file. Every c
 
 ## 10.12 The ring menu
 
-The **ring menu** puts the most important tools in a circle around the mouse pointer. You open it with the right mouse button, in the middle of the view, without moving to the toolbar. In the settings you can choose another mouse button for it (see section 15.10).
+The **ring menu** puts the most important tools in a circle around the mouse pointer. You open it with the right mouse button, in the middle of the view, without moving to the toolbar. In the settings you can choose another mouse button for it (see section 16.10).
 
-**Opening:** Press and hold the right mouse button for about a third of a second, and keep holding it. The ring appears around the spot where you pressed (see Figure 191<!--abb:ansicht-ringmenue-->).
+**Opening:** Press and hold the right mouse button for about a third of a second, and keep holding it. The ring appears around the spot where you pressed (see Figure 194<!--abb:ansicht-ringmenue-->).
 
 ![The ring menu: six tools in the ring (1), “Repeat last action” in the centre (2), the list for the body below it (3)](bilder/ansicht-ringmenue.png)
 
@@ -7405,7 +7638,7 @@ The key S does not open the list while you type into a field, while a dialog is 
 
 ![The command search with the text “di”: the input line (1), an entry with icon, name, place, key and, grey, its reason (2), the name of a group (3)](bilder/ansicht-befehlssuche.png)
 
-**Searching:** Type the start of a word, for example “fil” for **Fillet**. You can find several words in any order: “mat phys” finds **Physical material**. Capitals and accents do not matter. Only the name in the language of the interface is searched, and only at the start of a word. The part that fits the text is bold and underlined in the name (see Figure 192<!--abb:ansicht-befehlssuche-->).
+**Searching:** Type the start of a word, for example “fil” for **Fillet**. You can find several words in any order: “mat phys” finds **Physical material**. Capitals and accents do not matter. Only the name in the language of the interface is searched, and only at the start of a word. The part that fits the text is bold and underlined in the name (see Figure 195<!--abb:ansicht-befehlssuche-->).
 
 Each entry shows an icon, the name, in small type the **place**, and on the right the **key** if it has one. The place says where you would find the command otherwise, for example “Body › Modify”, “Sketch › Create”, “File” or “Settings › Navigation”. The list has three groups in this order:
 
@@ -7436,8 +7669,8 @@ The layout is a working aid. It does not belong to the document and is not saved
 
 ### Choosing the layout
 
-1. At the right end of the view bar, click the button **Layout of the views** (no. 11 in Figure 182<!--abb:ansicht-leiste-->). Its symbol shows the current layout.
-2. The list **Layout** opens. Figure 193<!--abb:mehrfach-aufteilung--> shows it.
+1. At the right end of the view bar, click the button **Layout of the views** (no. 11 in Figure 185<!--abb:ansicht-leiste-->). Its symbol shows the current layout.
+2. The list **Layout** opens. Figure 196<!--abb:mehrfach-aufteilung--> shows it.
 3. Choose one of the five layouts. The check mark shows the current one.
 
 ![Choosing the layout of the views](bilder/mehrfach-aufteilung.png)
@@ -7458,7 +7691,7 @@ In the symbol of the button, the **active view** is filled in. While you show on
 
 ### The header of every view
 
-As soon as there is more than one view, every view has a **header** at the top. Figure 194<!--abb:mehrfach-vier--> shows four views. The numbers in the picture belong to this list:
+As soon as there is more than one view, every view has a **header** at the top. Figure 197<!--abb:mehrfach-vier--> shows four views. The numbers in the picture belong to this list:
 
 1. **The name** of the view is in the header and is also a menu. Below it says whether the view is perspective or orthographic.
 2. **“coupled”** with a chain link appears when the view is coupled (see below).
@@ -7537,7 +7770,7 @@ A saved view remembers:
 
 It does **not** remember the display style or the grid.
 
-Saved views belong to the document. They are in the file, and you find them in the **browser** under **Views**. Figure 195<!--abb:mehrfach-gespeichert--> shows the entry with three views.
+Saved views belong to the document. They are in the file, and you find them in the **browser** under **Views**. Figure 198<!--abb:mehrfach-gespeichert--> shows the entry with three views.
 
 ![Saved views in the browser: the key cap shows the key](bilder/mehrfach-gespeichert.png)
 
@@ -7677,13 +7910,13 @@ With a click you select one thing. If you want many at once, you drag out an are
 **How to change the mode**
 
 - Click the button **Selection mode**. Each click jumps to the next mode: Window, Freehand, Paint, Window again. The key **W** does the same.
-- Or click the small arrow beside it (“Choose selection mode”). The menu shows the three modes with an explanation (see Figure 196<!--abb:auswahl-menues-->, left).
+- Or click the small arrow beside it (“Choose selection mode”). The menu shows the three modes with an explanation (see Figure 199<!--abb:auswahl-menues-->, left).
 
 ![The menus for selection mode and selection filter](bilder/auswahl-menues.png)
 
 **What you see while dragging**
 
-Figure 197<!--abb:auswahl-arten--> shows the modes in the middle of a drag.
+Figure 200<!--abb:auswahl-arten--> shows the modes in the middle of a drag.
 
 ![The selection modes while dragging: window (two directions), freehand and paint](bilder/auswahl-arten.png)
 
@@ -7722,7 +7955,7 @@ Default: **all five are on.**
 
 **How to change the filter**
 
-1. Click the button **Selection filter**, or press **Shift + F**. A menu with the heading “Selectable” opens (see Figure 196<!--abb:auswahl-menues-->, right).
+1. Click the button **Selection filter**, or press **Shift + F**. A menu with the heading “Selectable” opens (see Figure 199<!--abb:auswahl-menues-->, right).
 2. Set or remove the tick in front of a filter.
 3. With **Switch on all filters** you restore the starting state.
 
@@ -7739,7 +7972,7 @@ The hint text of the button **Selection filter** shows which kinds are on: “Se
 
 An **area** is a closed region in a sketch, for example the inside of a circle. You select it to extrude it (see section 9.1) or to start a new sketch on its plane (see section 8.2).
 
-1. Point into the area with the mouse. It is highlighted. There is no permanent fill. Figure 198<!--abb:auswahl-bereich--> shows the area under the pointer.
+1. Point into the area with the mouse. It is highlighted. There is no permanent fill. Figure 201<!--abb:auswahl-bereich--> shows the area under the pointer.
 2. Click. The area is selected and stays highlighted.
 
 ![A sketch area is highlighted under the pointer](bilder/auswahl-bereich.png)
@@ -7781,7 +8014,7 @@ The **see-through look on a key press** (right Alt key, see section 10.8) change
 
 ## 12.6 Cycling through hidden hits
 
-When **Select through** is on, a tag next to the pointer shows what lies under it (see Figure 199<!--abb:auswahl-treffer-->). It has these parts:
+When **Select through** is on, a tag next to the pointer shows what lies under it (see Figure 202<!--abb:auswahl-treffer-->). It has these parts:
 
 - the title, for example “Hit 2 of 3”,
 - below it the name of the hit, for example “Face · Body1 · hidden”,
@@ -7836,7 +8069,7 @@ The **curvature** says how strongly a curve or face bends at a spot. A straight 
 2. In the group **Inspect**, click the button **Analysis**. A menu opens. You can also click the **plus** at the entry **Analyses** in the browser. It opens the same menu.
 3. Choose an analysis. A short explanation stands under each name. The menu orders the analyses under three headings: **Faces** (Zebra, Curvature map, Environment map, Draft angle, Minimum radius, Accessibility), **Bodies** (Section, Find overlap, Centre of mass, Mesh face groups) and **Curves** (Curvature comb, Isocurves). If the window is too low, the menu stands in two columns.
 
-Figure 200<!--abb:analyse-menue--> shows the menu with its three groups.
+Figure 203<!--abb:analyse-menue--> shows the menu with its three groups.
 
 ![The menu “Analysis” with the groups Faces, Bodies and Curves](bilder/analyse-menue.png)
 
@@ -7855,7 +8088,7 @@ In the **browser** there is the entry **Analyses** with the number of analyses. 
 
 A **component** is a part of the document with its own sketches and bodies. If you have only a single part, there is one component. By default it is called “Part”.
 
-Click a row to select the analysis. Below it, the field **Properties** appears with the settings of the analysis. Figure 201<!--abb:analyse-eigenschaften--> shows it. The numbers belong to this list:
+Click a row to select the analysis. Below it, the field **Properties** appears with the settings of the analysis. Figure 204<!--abb:analyse-eigenschaften--> shows it. The numbers belong to this list:
 
 1. The **entry** of the analysis with the eye.
 2. The field **Properties**. At the top there is the symbol, the name and the word “Properties” (or “hidden”).
@@ -7892,16 +8125,16 @@ The analyses behave in one of three ways:
 - **A body of the target is not being computed right now.** Its step is suppressed, lies behind the rollback marker or has failed (see sections 9.11 and 9.12). The body then has no face and no edge for the analysis to work on. The note in the properties names the case, for example “The body “Body1” is not computed right now: its step “Extrude1” is suppressed.” For several bodies it says, for example, “2 bodies are not computed right now: their steps are suppressed.” In the same way it says “… their steps are behind the rollback marker.” or “… their steps failed.” If the reasons differ, the note reads “2 bodies are not computed right now (step suppressed, rolled back or failed).” This also holds for a curvature comb on the edges of such a body. When the body is computed again, the analysis shows it again.
 - **The calculation failed.** There is a warning sign in the row. The note names the error code and the message of the engine. The **engine** is the part of HalfCube that calculates the part.
 
-Figure 202<!--abb:analyse-nicht-berechnet--> shows the note in the properties of a zebra analysis whose body is not being computed.
+Figure 205<!--abb:analyse-nicht-berechnet--> shows the note in the properties of a zebra analysis whose body is not being computed.
 
 ![The properties of an analysis say why nothing is drawn](bilder/analyse-nicht-berechnet.png)
 
 > [!NOTE]
-> The colours and stripes of the analyses do not depend on the light. The graphics quality settings (see chapter 16) do not change them. They look the same while you orbit and when the view stands still.
+> The colours and stripes of the analyses do not depend on the light. The graphics quality settings (see chapter 17) do not change them. They look the same while you orbit and when the view stands still.
 
 ## 13.2 Zebra
 
-The **zebra** lays stripes over your part, as if a striped environment were mirrored in it. You see how smoothly faces blend into each other. Figure 203<!--abb:analyse-zebra--> shows an example.
+The **zebra** lays stripes over your part, as if a striped environment were mirrored in it. You see how smoothly faces blend into each other. Figure 206<!--abb:analyse-zebra--> shows an example.
 
 ![Zebra: the stripes show how smoothly the faces blend into each other](bilder/analyse-zebra.png)
 
@@ -7936,7 +8169,7 @@ All properties apply at once. You see them on the zebra while you change them.
 
 ## 13.3 Curvature map
 
-The **curvature map** colours the faces by their curvature. This lets you see at a glance where a face bulges outwards or inwards and where it stays flat. Figure 204<!--abb:analyse-kruemmungskarte--> shows an example with the colour bar.
+The **curvature map** colours the faces by their curvature. This lets you see at a glance where a face bulges outwards or inwards and where it stays flat. Figure 207<!--abb:analyse-kruemmungskarte--> shows an example with the colour bar.
 
 ![Curvature map with colour bar](bilder/analyse-kruemmungskarte.png)
 
@@ -7994,7 +8227,7 @@ When you change the **Kind**, HalfCube looks at the range:
 
 ## 13.4 Curvature comb
 
-The **curvature comb** lays **teeth** on edges and sketch curves. The length of a tooth follows the curvature at that spot: Where the curve bends strongly, the tooth is long. Where it is straight, there is no tooth. Figure 205<!--abb:analyse-kamm--> shows the comb on the round edge of a boss.
+The **curvature comb** lays **teeth** on edges and sketch curves. The length of a tooth follows the curvature at that spot: Where the curve bends strongly, the tooth is long. Where it is straight, there is no tooth. Figure 208<!--abb:analyse-kamm--> shows the comb on the round edge of a boss.
 
 ![Curvature comb on the edge of the boss](bilder/analyse-kamm.png)
 
@@ -8053,7 +8286,7 @@ The first thing shows its values before you pick a second one. So you do not hav
 | **Sketch circle**, **sketch arc** | Radius, diameter, circumference or arc length, centre |
 | **Plane**, **straight line** | Normal or direction |
 
-The **mass** appears only for a whole body. It is volume times the density of the material, in the mass unit of the document (see section 14.6). If the body has no material, it says “–”, and the note reads “No material assigned”. HalfCube never assumes a density. Figure 206<!--abb:messen-masse--> shows the card for a plate made of aluminium.
+The **mass** appears only for a whole body. It is volume times the density of the material, in the mass unit of the document (see section 14.6). If the body has no material, it says “–”, and the note reads “No material assigned”. HalfCube never assumes a density. Figure 209<!--abb:messen-masse--> shows the card for a plate made of aluminium.
 
 ![Measuring a whole body: volume, mass and surface area](bilder/messen-masse.png)
 
@@ -8069,7 +8302,7 @@ HalfCube also draws in the view: the two **foot points** of the shortest distanc
 
 ### Reading and passing on the result
 
-- The values are in the unit of the document (see section 19.4). The decimal sign follows the language.
+- The values are in the unit of the document (see section 20.4). The decimal sign follows the language.
 - **Copy** puts all values on the clipboard as text.
 - **Pick again** clears the selection without leaving the tool.
 - **Esc** clears the selection on the first press and ends the tool on the second. A **right-click** clears the selection. If nothing is picked, it does nothing.
@@ -8077,7 +8310,7 @@ HalfCube also draws in the view: the two **foot points** of the shortest distanc
 
 ### How the result looks
 
-How the tool shows its result is set in the settings, on the tab **3D view**, in the row **Measure: look** (see section 15.9). The setting applies at once.
+How the tool shows its result is set in the settings, on the tab **3D view**, in the row **Measure: look** (see section 16.9). The setting applies at once.
 
 | Look | What it looks like |
 |---|---|
@@ -8085,7 +8318,7 @@ How the tool shows its result is set in the settings, on the tab **3D view**, in
 | **Dimension line** | A narrow strip above the navigation bar. It shows the same in one line. It appears only once you have picked something. |
 | **Card on a leader line** | A card beside the measured place, with a line to it. It appears after the first click and looks for free room in the view. |
 
-The three figures show the same two picks, a face of the post and a face of the cube, 40 mm apart. Figure 207<!--abb:messen-lineal--> shows the ruler, Figure 208<!--abb:messen-bemassung--> the dimension line and Figure 209<!--abb:messen-karte--> the card.
+The three figures show the same two picks, a face of the post and a face of the cube, 40 mm apart. Figure 210<!--abb:messen-lineal--> shows the ruler, Figure 211<!--abb:messen-bemassung--> the dimension line and Figure 212<!--abb:messen-karte--> the card.
 
 ![Measure in the look “Ruler”: palette at the top right with two picks](bilder/messen-lineal.png)
 
@@ -8141,7 +8374,7 @@ The field with the offset is there only while you use an arrow: it appears at th
 
 Esc or a right-click while dragging puts the plane back. No step is made then. If you look exactly along the normal of the plane, the arrows have no sideways direction on the screen. They are then two circles side by side: a dot for the arrow towards you, a cross for the arrow away from you. On the hollow arrow the sign inside the circle is dashed.
 
-Figure 210<!--abb:analyse-schnitt--> shows a section of three bodies: the cut faces are hatched, the frame of the plane carries the solid and the hollow arrow, and the field with the offset stands at the tip of the hollow arrow, which the pointer is on.
+Figure 213<!--abb:analyse-schnitt--> shows a section of three bodies: the cut faces are hatched, the frame of the plane carries the solid and the hollow arrow, and the field with the offset stands at the tip of the hollow arrow, which the pointer is on.
 
 ![A section with the frame of the plane, its solid and its hollow arrow, the field for the offset and the hatched cut faces](bilder/analyse-schnitt.png)
 
@@ -8175,7 +8408,7 @@ Figure 210<!--abb:analyse-schnitt--> shows a section of three bodies: the cut fa
 1. Click a row.
 2. In the view the place appears **hatched**. A label with the volume stands beside it, with a line to the place.
 
-Figure 211<!--abb:analyse-ueberlappung--> shows the list with the chosen pair and, in the view, the hatched place with its label.
+Figure 214<!--abb:analyse-ueberlappung--> shows the list with the chosen pair and, in the view, the hatched place with its label.
 
 ![Find overlap: the list in the browser and the hatched place of the chosen pair](bilder/analyse-ueberlappung.png)
 
@@ -8200,7 +8433,7 @@ The analysis **Centre of mass** puts a mark at the centre of the bodies: the poi
 
 Hidden bodies are not counted.
 
-**To add the analysis:** In the menu **Analysis**, choose **Centre of mass** (see section 13.1). Figure 212<!--abb:analyse-schwerpunkt--> shows two bodies without a material: each has its own mark, and the card beside the mark for all together names its coordinates and the volume. Figure 213<!--abb:analyse-schwerpunkt-masse--> shows the same part with a material on all three bodies: the card is called “Centre of mass, all · 3 bodies” and also names the mass.
+**To add the analysis:** In the menu **Analysis**, choose **Centre of mass** (see section 13.1). Figure 215<!--abb:analyse-schwerpunkt--> shows two bodies without a material: each has its own mark, and the card beside the mark for all together names its coordinates and the volume. Figure 216<!--abb:analyse-schwerpunkt-masse--> shows the same part with a material on all three bodies: the card is called “Centre of mass, all · 3 bodies” and also names the mass.
 
 ![Centre of mass of two bodies: a mark for each body and a card with the values for both together](bilder/analyse-schwerpunkt.png)
 
@@ -8246,7 +8479,7 @@ The analysis **Draft angle** shows whether a part can be pulled out of its mould
 | **Accuracy** | Fine · Very fine | Fine | How finely HalfCube computes the faces for the analysis. |
 | **Show edges** | On · Off (checkbox) | On | Whether the edges are drawn over the colouring. |
 
-In the view an **arrow** shows where the part is pulled out. The colour bar at the lower left has three steps: **Enough draft**, **Too little draft** and **Undercut**, with their angle ranges (“… to …”). The label names the limit: “a draft of … or more is enough”. Figure 214<!--abb:analyse-formschraege--> shows a bracket pulled upwards. The colour bar is framed in orange.
+In the view an **arrow** shows where the part is pulled out. The colour bar at the lower left has three steps: **Enough draft**, **Too little draft** and **Undercut**, with their angle ranges (“… to …”). The label names the limit: “a draft of … or more is enough”. Figure 217<!--abb:analyse-formschraege--> shows a bracket pulled upwards. The colour bar is framed in orange.
 
 ![Draft angle of a bracket with the arrow of the pull direction and the colour bar](bilder/analyse-formschraege.png)
 
@@ -8270,7 +8503,7 @@ The analysis **Minimum radius** shows where a rounding is so tight that a millin
 
 Under the settings stands the **Smallest radius** with its value, the kind of rounding (“raised” or “hollow”) and a sentence whether it is tighter than the limit (“That is tighter than the limit of …” or “Nothing is tighter than the limit of …”). It also says whether it is “calculated from the face” or was “searched and refined on the free-form face between the points of the mesh”. If there is no rounding on the chosen side, it says “There is no rounding on the chosen side here.”
 
-In the view a **ring** marks the place of the smallest radius. The button **Show place** brings it into the middle of the view. The colour bar tells **tighter** from **wide enough**. Figure 215<!--abb:analyse-mindestradius--> shows a ball, a ring and a post: only the ring has a tube radius of 6 mm, which is tighter than the limit of 10 mm, so it is coloured and carries the ring mark.
+In the view a **ring** marks the place of the smallest radius. The button **Show place** brings it into the middle of the view. The colour bar tells **tighter** from **wide enough**. Figure 218<!--abb:analyse-mindestradius--> shows a ball, a ring and a post: only the ring has a tube radius of 6 mm, which is tighter than the limit of 10 mm, so it is coloured and carries the ring mark.
 
 ![Minimum radius: the tightly rounded ring is coloured and carries the ring mark at its smallest radius](bilder/analyse-mindestradius.png)
 
@@ -8288,7 +8521,7 @@ In the view a **ring** marks the place of the smallest radius. The button **Show
 | **Lines per direction** | 1 to 100 | 10 | How many lines lie on every face in each direction. |
 | **Directions** | (display only) | | Shows which colour belongs to which direction: **First** and **Second**. |
 
-The colours and line weights of the two directions depend on the colour theme. They stand out clearly from the bodies (at least 3:1 contrast). Figure 216<!--abb:analyse-isokurven--> shows isocurves on a ball, a ring and a post.
+The colours and line weights of the two directions depend on the colour theme. They stand out clearly from the bodies (at least 3:1 contrast). Figure 219<!--abb:analyse-isokurven--> shows isocurves on a ball, a ring and a post.
 
 ![Isocurves in two colours on a ball, a ring and a post](bilder/analyse-isokurven.png)
 
@@ -8305,11 +8538,11 @@ The **Environment map** lets the faces **mirror a room** that stays where it is 
 | Property | Choices | Default | What it does |
 |---|---|---|---|
 | **Targets** | the name of the component · **All** · **Face** | the component | As for the zebra. |
-| **Environment** | **Room** (display only) | Room | The mirrored room. It is the same room as the environment light in the graphics settings (see section 16.2). The option **Environment light** itself does not act on the environment map. |
+| **Environment** | **Room** (display only) | Room | The mirrored room. It is the same room as the environment light in the graphics settings (see section 17.2). The option **Environment light** itself does not act on the environment map. |
 | **Accuracy** | Fine · Very fine | Fine | How finely the faces are computed. |
 | **Show edges** | On · Off (checkbox) | On | Whether the edges are drawn over the picture. |
 
-The room is read in the first time in a session. That takes a moment. Figure 217<!--abb:analyse-umgebungskarte--> shows the same three bodies as the isocurves, now mirroring the room.
+The room is read in the first time in a session. That takes a moment. Figure 220<!--abb:analyse-umgebungskarte--> shows the same three bodies as the isocurves, now mirroring the room.
 
 ![Environment map: ball, ring and post mirror a room](bilder/analyse-umgebungskarte.png)
 
@@ -8333,7 +8566,7 @@ Only **straight lines** are traced. The thickness of the tool does not count.
 
 An **arrow** in the view shows the direction. The colour bar names in words and as a **share of the area** how much is reachable and how much is hidden (“… reachable, … hidden”). The border between the two colours lies where the straight line really ends. On flat faces it is off by at most about 0.0002 mm, on curved faces and at curved obstacles by a few hundredths of a millimetre.
 
-Figure 218<!--abb:analyse-zugaenglichkeit--> shows the bracket from above. The roof hides the plate below it and the inner side of the wall: they are coloured **Hidden**. The colour bar is framed in orange.
+Figure 221<!--abb:analyse-zugaenglichkeit--> shows the bracket from above. The roof hides the plate below it and the inner side of the wall: they are coloured **Hidden**. The colour bar is framed in orange.
 
 ![Accessibility from above: reachable and hidden places, the arrow of the direction and the colour bar](bilder/analyse-zugaenglichkeit.png)
 
@@ -8352,7 +8585,7 @@ The analysis **Mesh face groups** colours the faces of a **mesh body** (see sect
 | **Targets** | the name of the component · **All** · **Body** | the component | Which mesh bodies are coloured. Other bodies of the target stay uncoloured. If you pick a body that is no mesh body, it says: “That is no mesh body. Only mesh bodies have face groups.” |
 | **Crease angle** | 0° to 180° | 30° | If two triangles meet at a larger angle, they belong to different groups. |
 
-The list **Groups** names for every group its number in the group colour, with several mesh bodies the body, and the **area** of the group. With very many groups it shows the largest (“200 largest of …”). In the view the largest 100 groups carry their number. Figure 219<!--abb:analyse-netzgruppen--> shows two mesh bodies: the box has one group for each of its six faces, the smooth side of the roller is one group.
+The list **Groups** names for every group its number in the group colour, with several mesh bodies the body, and the **area** of the group. With very many groups it shows the largest (“200 largest of …”). In the view the largest 100 groups carry their number. Figure 222<!--abb:analyse-netzgruppen--> shows two mesh bodies: the box has one group for each of its six faces, the smooth side of the roller is one group.
 
 ![Mesh face groups: every group has its own colour and carries its number](bilder/analyse-netzgruppen.png)
 
@@ -8369,18 +8602,18 @@ In this chapter you tell HalfCube **what** a body is made of and **how it looks*
 HalfCube keeps two things apart that are often mixed up:
 
 - The **physical material** says what substance a body is made of, for example PLA or aluminium. It has a **density**: how heavy a cube of one cubic centimetre is. From density and volume HalfCube works out the mass.
-- The **appearance** says how a body looks in the 3D view: its colour, how metallic it looks and how rough the surface is. The appearance does not change the mass.
+- The **appearance** says how a body looks: its colour, how metallic it looks, how rough the surface is and whether a **pattern** lies on it (a picture that repeats, for example wood grain). The appearance changes neither the mass nor the shape.
 
 A material can bring a matching appearance with it. If you assign a material from the library, the body gets both.
 
-The four tools of this chapter are in the tab **Body**, in the group **Modify**. They have no button of their own. You find them in the **group menu**, the small arrow under the name of the group (see section 3.3). Figure 220<!--abb:material-menue--> shows the end of the menu with the four entries.
+The four tools of this chapter are in the tab **Body**, in the group **Modify**. They have no button of their own. You find them in the **group menu**, the small arrow under the name of the group (see section 3.3). Figure 223<!--abb:material-menue--> shows the end of the menu with the four entries.
 
 ![The end of the group menu “Modify” with the four entries for material and appearance](bilder/material-menue.png)
 
 | Entry | What it does | Section |
 |---|---|---|
 | **Physical material** | Sets what substance bodies are made of and shows their mass. | 14.2 |
-| **Appearance** | Sets colour, metallic look and roughness of bodies, components or single faces. | 14.4 |
+| **Appearance** | Sets colour, pattern and shine of bodies, components or single faces. | 14.4 |
 | **Materials** | Opens the window “Manage materials”: look at, create and change the appearances and materials of the document. | 14.5 |
 | **Bill of materials** | Lists all bodies with material, volume and mass. | 14.7 |
 
@@ -8400,9 +8633,9 @@ The four tools of this chapter are in the tab **Body**, in the group **Modify**.
 2. In the group **Modify**, open the group menu and choose **Physical material**.
 3. In the view or in the browser, choose the body or the component. The field **Bodies** shows the name. **Clear** takes the choice back. You may also choose while the dialog is open: HalfCube reads the selection continuously. If you had already chosen something, it is in the field at once.
 4. At **List**, choose the list you want to take the material from: **In the document** (materials your document already has) or **Library** (the supplied materials from section 14.3). If your document has no material yet, HalfCube starts with **Library**.
-5. If you like, look for a material in the field **Search**. Figure 221<!--abb:material-liste--> shows the opened list.
+5. If you like, look for a material in the field **Search**. Figure 224<!--abb:material-liste--> shows the opened list.
 6. Open the list **Material** and choose an entry. In the list **In the document** there is also **No material** at the top: with it you take the material off a body again.
-7. Check **Density** and **Mass**. Figure 222<!--abb:material-dialog--> shows the dialog for a plate made of aluminium.
+7. Check **Density** and **Mass**. Figure 225<!--abb:material-dialog--> shows the dialog for a plate made of aluminium.
 8. Confirm with **OK**.
 
 ![The list “Material” in the dialog “Physical material”](bilder/material-liste.png)
@@ -8441,34 +8674,345 @@ The library brings 20 materials. Each has a density and a statement of its sourc
 
 The values are guide values for a solid material. The real density of your material can differ, for example with another manufacturer. In that case you create an **own material** (see section 14.5).
 
-The library also brings 17 appearances (see section 14.4). The library itself cannot be changed. But you can copy every entry into the document and change the copy.
+The library also brings 17 plain appearances, and HalfCube has 36 surfaces with a pattern (see section 14.4). The library itself cannot be changed. But you can copy every entry into the document and change the copy.
 
 ## 14.4 Setting an appearance
 
-**Your goal:** You want a body to show in a certain colour or with a metallic shine.
+**Your goal:** You want a body to appear in a certain colour, with a metallic shine or with a pattern such as wood, leather or concrete.
 
-An appearance consists of exactly three values:
+You choose an **appearance** as a **tile**: a small field with a ball that shows the look, and the name below it. Where the tiles are depends on the workspace:
 
-| Value | Meaning |
-|---|---|
-| **Base colour** | The colour of the body as a hex value, for example #4A7FB5. |
-| **Metallic** | 0 to 100 %. At 0 % the body looks like plastic, at 100 % like bare metal. |
-| **Roughness** | 0 to 100 %. With small values the surface mirrors sharply, with large ones it looks matt. |
+- In **Design** a window with **OK** and **Cancel** opens.
+- In **Render** the tiles stand to the right of the model, and every choice counts at once.
 
 The **transparency** is not part of it. You set it as before (see section 9.13).
 
-**How to set an appearance for bodies:**
+### In Design
 
 1. In the group menu **Modify**, open the entry **Appearance**.
-2. Choose bodies or components in the view or in the browser.
-3. Choose an appearance in the list. At the top the list has **No appearance of its own**, then the groups **In the document** and **Library**. Each row shows a small ball, the name, the values “Metallic … % · Roughness … %” and, for own entries, the tag **Own**.
-4. Look at the preview. It shows the appearance as a ball on a light and on a dark ground. Below it are **Base colour**, **Metallic** and **Roughness**. Figure 223<!--abb:darstellung-dialog--> shows the dialog.
-5. The view already shows your choice. The document changes only with **OK**.
-6. A short message stands at the bottom of the dialog, left of the buttons. It says, for example, “Pick a body or faces first.” When all is well, the line stays empty.
+2. Choose bodies or components in the view or in the browser. Holding Ctrl or Shift in the browser adds more or takes them away again.
+3. Click a tile. The model shows your choice at once. Figure 226<!--abb:darstellung-dialog--> shows the window.
+4. If you like, adjust the pattern (see below).
+5. Confirm with **OK**. Only now does the document change. With **Cancel** or **Esc** everything stays as it was.
 
-![The dialog “Appearance” for a plate: list, preview and the three values](bilder/darstellung-dialog.png)
+When needed, a short message stands at the bottom of the window, for example “Pick a body or faces first.”
 
-**Single faces only:** If you choose **faces** of a body in the view instead of the body, the first row of the dialog is called **Faces**. It shows, for example, “1 face · Cube”. The appearance then applies to these faces only. Figure 224<!--abb:darstellung-flaeche--> shows a blue top face. With **No appearance of its own** a face follows its body again. HalfCube remembers faces by their name. If a face no longer exists after a change to the part, HalfCube does not guess which one was meant.
+![The window “Appearance”](bilder/darstellung-dialog.png)
+
+### In Render, beside the model
+
+1. Switch to **Render** (see section 9.62).
+2. At the top right, click the tab **Appearance**.
+3. Click a body in the model or in the browser. Its name appears above the tiles. To choose several bodies, hold Ctrl or Shift in the browser. Clicking the same body that way again takes it away.
+4. If you want only one face, click that face once more. Hold Shift or Ctrl to add more faces. If you chose the body in the browser before, it is chosen already: then even the first click on it takes the face.
+5. Click a tile. The choice counts at once.
+
+If you do not like it, take it back with **Undo** (Ctrl+Z). While nothing is chosen, **Click a part** stands above the tiles. Figure 227<!--abb:rendern-erscheinungsbild--> shows the panel.
+
+![Appearance beside the model](bilder/rendern-erscheinungsbild.png)
+
+1. The tab **Appearance**.
+2. What is chosen.
+3. **Search**, **Kind** and the switch **On this PC** / **From the net**, with the tiles below.
+4. The section **Pattern**.
+
+### Finding the right tile
+
+| What you see | What it is for |
+|---|---|
+| **Search** | Finds an appearance by name or material, for example “oak”. |
+| **Kind** | Shows one group only: **Wood**, **Leather and fabric**, **Metal**, **Stone and concrete** or **Others**. At the start it says **All kinds**. |
+| **In the project** | Everything your project already uses. You see this section only with **All kinds**. |
+| **None of its own** | Takes the appearance of its own away. A body then looks like its material again, otherwise it has the colour of the colour theme. A face follows its body again. |
+| **Own picture…** | Uses a picture from your computer as the pattern. |
+
+HalfCube brings 36 surfaces with a pattern:
+
+| Kind | Surfaces with a pattern |
+|---|---|
+| **Wood** | Oak natural, light, smoked and black, walnut, rosewood, plywood |
+| **Leather and fabric** | Leather in cognac, dark brown, black and white, wool fabric in grey, blue and anthracite, linen natural and sage green, corduroy sand and rust |
+| **Metal** | Brushed stainless steel, aluminium, black metal and brass, bead-blasted aluminium, knurled steel |
+| **Stone and concrete** | Concrete light and dark, white plaster, light terrazzo, white and black marble |
+| **Others** | Carbon fibre glossy and matt, textured plastic black and light grey, cork, perforated rubber |
+
+The same groups also hold the plain appearances of the library.
+
+A surface you use is copied into your project together with its pictures. So the project looks the same on every computer.
+
+### Surfaces from the net
+
+If you want, HalfCube fetches more surfaces from **Poly Haven** (polyhaven.com), a collection on the internet. The pictures there are **CC0**: you may use them free of charge and for anything. Poly Haven is not part of HalfCube.
+
+Below the search is a switch with **On this PC** and **From the net**. It is in the Design window and beside the model in Render.
+
+1. Choose the body or the face.
+2. Click **From the net**.
+3. Type what you are looking for, for example “oak”, into the field **Search**. You can also choose only a **Kind**, or leave both empty to browse.
+4. Click the button **Search Poly Haven for “…”** or, if you typed nothing, **Browse Poly Haven**. Only this click goes to the internet. The **Enter** key in the search field does not.
+5. Click a ball. HalfCube loads the surface and puts it on the part.
+
+Below each ball are its name and the size of the download in **MB** (megabytes). The names are English. You can also search in German: HalfCube translates common words itself, on your computer. Without a search word the surfaces that are loaded often come first. **Show more** fetches more.
+
+- **In Render** the choice applies at once, to the part that was chosen when you clicked. Take it back with **Undo** (Ctrl+Z).
+- **In the Design window** you first see only a preview. The document changes with **OK**.
+- **Cancel:** While it loads, the ball shows a bar and an **X** at the top right. Click it, press **Esc** in the list, or click another surface. You stop a search with **Cancel**.
+
+HalfCube takes over colour, roughness and relief (the hollows). How **metallic** the surface is becomes **one** value for the whole surface: places with and without metal are not shown apart. The pattern has its **real size** at once, as wide as in reality. You can change it like any size, and **Reset** puts it back to the real size. Very large shots, wider than 10 metres, are not shown.
+
+A loaded surface then stands in your project and under **In the project**, and its find is marked **in the project**. You no longer need the internet for it, not even on another computer. After a restart the find is no longer marked: if you click it there, HalfCube downloads it again. Under **In the project** it works without a download. Each one counts, with its pictures, towards the limits below.
+
+> [!NOTE]
+> When you search and load, Poly Haven sees the internet address of your connection and the name and version of the program, and also which surfaces are requested. Your search words stay on your computer. HalfCube requests something only when you click the search button, **Show more** or a surface.
+
+Figure 228<!--abb:rendern-netz--> shows the view **From the net** with finds.
+
+![Surfaces from the net](bilder/rendern-netz.png)
+
+1. The switch set to **From the net**.
+2. The line above the finds says what you see.
+3. The loaded surface, marked **in the project**.
+4. The **Size** in the section **Pattern**, here the real size.
+
+The demo in the browser has no **From the net**.
+
+### Taking surfaces out of the project
+
+In Render you can remove your own and loaded surfaces under **In the project** that no part uses any more. Their tile then has a **bin**.
+
+1. Click the bin. Or choose the tile with the keyboard and press **Del**.
+2. If you change your mind: **Undo** (Ctrl+Z) brings it back.
+
+Surfaces that a part or a material uses have no bin. The Design window has none; there you delete in the window **Manage materials** (see section 14.5).
+
+### Adjusting the pattern
+
+Below the tiles is the section **Pattern**. For a surface without a pattern it is grey.
+
+| Slider | What it does |
+|---|---|
+| **Size** | How wide the pattern is on the part until it repeats, in the unit of the document (for example millimetres). |
+| **Rotation** | Turns the pattern, in degrees. |
+| **Strength** | How clearly the colour and the dents of the pattern show. At 0 % only a smooth colour is left. |
+
+When you point at a slider or at **No edges**, a short explanation appears at the top, in the line **Pattern**.
+
+You can drag each slider, or type the number beside it and confirm with **Enter**. If a value is not possible, HalfCube names the allowed range at the top of the section.
+
+- **No edges:** Tick this box if you can see where the picture repeats. HalfCube then blends its borders into each other.
+- **Reset:** Sets the pattern back to how it was at the start. The button appears as soon as you have changed something.
+
+If several bodies with different values are chosen, the slider says **different**. A value you set then counts for all of them. Other parts with the same appearance that you did not choose stay as they are.
+
+**Right on the part (in Render only):** While the tab **Appearance** is open, a frame lies on the chosen part. It shows how large the pattern is. Figure 229<!--abb:rendern-muster-rahmen--> shows the frame.
+
+![The frame for the pattern on the part](bilder/rendern-muster-rahmen.png)
+
+1. **Size:** Drag the small square at the corner of the frame. Or click the number below the frame, type the value and press **Enter**.
+2. **Rotation:** Drag the round knob above the frame. It snaps lightly in steps of 45 degrees.
+3. **Cancel:** Press **Esc** while dragging.
+
+If the pattern is very fine, the box frames several repeats. If it is very large for the part, it frames only a part of one. Beside the number it then says, for example, **4 ×** or **1/2 ×**. Where the frame reaches past the part, it is pale and dashed.
+
+### Your own picture as a pattern
+
+1. Choose the body or the face.
+2. Under **In the project**, click **Own picture…**.
+3. Choose a picture in **PNG** or **JPG** format and click **Open**.
+4. Set **Size** and **Rotation**. At the start the pattern is 100 millimetres wide.
+
+The picture is named like the file. It is **stored in the project**, so you no longer need the file on your computer for it. HalfCube keeps only the picture itself and its **colour profile** (the note on how the colours are meant). Place, time, camera data and everything else that a camera or a program writes beside it are not stored. A photo that the camera stored turned or mirrored is put the right way round when HalfCube takes it over. An animated PNG becomes a still picture. Transparent places become white.
+
+The limits:
+
+- A picture file may be at most 16 MiB (about 16.8 megabytes) and at most 4096 pixels wide or high.
+- A project holds at most 256 different pictures on surfaces, together at most 128 MiB and about 134 million pixels.
+
+### Letting a part glow
+
+You have built a lamp yourself, a floor lamp for example, and want it to give light. You do that by letting a part or single faces of it **glow**. This works **in Render**, beside the model.
+
+1. Switch to **Render** and click the tab **Appearance**.
+2. Choose what shall glow: a body (the light bulb) or, with a second click, a single face (the inner side of a shade). Choose many parts in the browser with Ctrl or Shift held down, or with a click on a **selection set**.
+3. Tick **Glows**. The sliders appear below.
+
+| What you see | What it does |
+|---|---|
+| **Brightness** | From **darker** to **brighter**, 0.5 to 100. At the start 50. |
+| **Light colour: White** | The slider **Shade of white** goes from **warm** (1,900 K) to **cold** (6,500 K). At the start 2,700 K, like a warm lamp at home. |
+| **Light colour: Colour** | **Hue** and **Saturation** give any colour. Below them stand red, orange, green, turquoise, blue and violet to click. |
+
+While you drag you see the change at once. Every finished change is one step for **Undo**.
+
+**Many parts at once** (the diodes of an LED strip, for example): the check box and the sliders count for all chosen parts, in one step. Where the values differ it says **mixed**. If you change only the brightness, every part keeps its colour. If you change the colour, it counts for all. Every body of a pattern can have a colour of its own. A component that stands several times in the assembly looks the same in every place.
+
+**In the picture:** only the rendered picture shows how the light falls on the surroundings. In the 3D view the part itself is bright but lights nothing. Small glowing parts that lie close together (a bulb, the diodes of a strip) count as one lamp, so that a small lamp lights its surroundings visibly too.
+
+**Good to know:**
+
+- While a part glows it is **not glass**. Light from a part **inside** a glass globe gets through the glass.
+- If the part is in a group with a **Gradient** (see below), **The colour comes from the gradient of the group.** stands there instead of the **Light colour**. **Brightness** and **Glows** stay. If you also choose glowing parts without a gradient, the **Light colour** is back.
+- If you then choose a tile or **None of its own**, the part stops glowing.
+- A **part from a file** keeps its look. You change it in its file.
+- Older versions of HalfCube cannot open a project with glowing parts.
+
+### Placing lamps
+
+**Your goal:** you want to put light into your model, for example a lamp under a shelf board. You do not need to build a part for it. A **light** is a source of light that you set on a part. It changes nothing about the shape, and in the picture you do not see it, only what it lights.
+
+| Kind | How it shines | Where you click |
+|---|---|---|
+| **Spotlight** | A cone of light you aim | on a face |
+| **Bulb** | In every direction | on a face |
+| **Light panel** | Soft light from a rectangle that you aim | on a face |
+| **LED strip** | Along an edge | on an edge |
+
+1. Switch to **Render** and stay in the tab **Light**. Below the moods is the section **Lights**.
+2. Click **Light** and choose a kind (Figure 230<!--abb:rendern-leuchten-menue-->).
+3. Move over the model. The light already shows where it would sit.
+4. Click the place. Done. **Esc** or the right mouse button cancels.
+
+![Adding a light](bilder/rendern-leuchten-menue.png)
+
+1. The button **Light** with the four kinds.
+
+**A part that occurs several times:** if a part stands in several places, the check box **Only at this place** appears above the model. Without the tick the light goes to every place of that part. With the tick it goes only to the place you click.
+
+### Aiming and moving lamps
+
+After you place a **spotlight** or a **light panel**, a **ring** appears. It shows where the light points (Figure 231<!--abb:rendern-leuchten-ring-->).
+
+1. Drag the ring with the mouse to where the light shall point.
+2. Let go. If the ring lies on a part, the light follows that part, even when you move it later. Beside the model it stays as a fixed point in the air.
+
+![A spotlight with its ring](bilder/rendern-leuchten-ring.png)
+
+1. The symbol of the light.
+2. The **ring**: the light points there.
+
+- **Straight again:** open the menu of the light in the list with the right mouse button and choose **Shine straight ahead again**.
+- **To another place:** drag the symbol of the light onto another face or edge. Or choose the light, click **Place again** and then the new place.
+- **Cancel:** press **Esc** while dragging.
+
+If the part of the light occurs several times and the target lies outside of it, the target does not follow the part you clicked. HalfCube says so in the status bar.
+
+### The list “Lights” and the values
+
+The list holds all lights, and also the parts and faces that glow themselves (**glows itself** or **one face glows**). Under a light stands **sits on:** and the name of the part.
+
+1. Click a row (or the symbol of the light on the model). Its values unfold below (Figure 232<!--abb:rendern-leuchten-liste-->).
+2. Set the values. Every finished change is one step for **Undo**.
+
+![The list with the values of a spotlight](bilder/rendern-leuchten-liste.png)
+
+1. Add a **Light**.
+2. The check box switches on and off.
+3. **Brightness**.
+4. **Light cone** of a spotlight.
+5. **Place again**.
+
+| Value | For | Meaning and range |
+|---|---|---|
+| **Brightness** | all | from **darker** to **brighter**, 0.5 to 100, at the start 50 |
+| **Light colour** | all | **White** with **Shade of white** from warm (1,900 K) to cold (6,500 K), at the start 2,700 K, or **Colour** with **Hue** and **Saturation** |
+| **Light cone** | Spotlight | how wide the cone is, 5° to 170°, at the start 45° |
+| **Diameter** | Bulb | the larger, the softer the shadows |
+| **Width**, **Height**, **Rotation** | Light panel | size of the rectangle and how it is turned (−360° to 360°) |
+| **Distance** | Spotlight, bulb, light panel | how far it hangs in front of the face |
+
+Lengths are in the unit of the document, for example millimetres. The sizes at the start fit the size of your model. If a typed number does not fit, HalfCube names the allowed range.
+
+**Switching on and off:** tick or untick the box in front of the row. The browser on the left has the folder **Lights** with an **eye** for each light. A double-click there opens Render.
+
+**Renaming and removing:** choose the light and press **F2** or **Delete**. Both are also in the menu (right mouse button or the three dots at the end of the row) and in the browser.
+
+**If the part is gone:** if you delete the part, face or edge a light sat on, the light stays in the list. It gets a warning sign, says for example **Its part is gone** and gives no light. Choose it and click **Place again** or **Remove**. **Undo** brings back the part and the light together. If a body is only hidden, the lights on it are off too.
+
+**Parts from files:** lights from a **part from a file** show a lock. You can change them only in their file. You may still put them into a group and so switch them or make them darker or brighter.
+
+**Copies:** the lights of a part also shine on the copies that **Pattern** or **Mirror** make as new bodies, each at the same place of its copy. In the list it stays **one** light: what you set on it holds for all. Glowing bodies glow as copies too. Single glowing faces are not taken along. If you copy with **Move** or **Align**, the lights come along.
+
+**Good to know:**
+
+- Lights are saved with the project. In the exploded view, in animations and in films they move with their part.
+- A project holds at most 200 lights.
+- Older versions of HalfCube cannot open a project with lights.
+- If HalfCube reports **That did not work with the lights** (HC-LAMP-001), nothing was changed. Try again.
+
+### What the view shows and what the picture shows
+
+The 3D view shows the light only roughly:
+
+- Lights cast **no shadows** there.
+- Lights throw **no light on the floor** there.
+- It shows at most 32 lights at a time. An LED strip counts several times. If there are more, only the brightest shine, and HalfCube says so below the list.
+
+The **rendered picture** works out all lights, with shadows and reflections. The demo in the browser has no rendering and therefore no list of lights.
+
+### Light groups
+
+With a **group** you switch and dim several lights together, for example all lights in the kitchen.
+
+1. Choose several rows in the list: one by one with **Ctrl** held down, a range with **Shift**, all with **Ctrl+A**.
+2. Click **Make a group** at the top.
+3. Type a name and press **Enter**.
+
+The group stands at the top of the list. The arrow unfolds and folds it (Figure 233<!--abb:rendern-leuchten-gruppe-->).
+
+![A group of twelve small lights](bilder/rendern-leuchten-gruppe.png)
+
+1. The check box of the group switches all of them.
+2. **Group brightness**.
+3. **Colour of the group**: **None** or **Gradient** (see below). In the picture the gradient is chosen.
+
+- **Group brightness** is a factor: 1 % to 400 %, at the start 100 %. Every light keeps its own brightness.
+- **Give all of them this colour** is there while **None** is chosen under **Colour of the group**. It sets the same colour for every light of the group as its own: **White** or **Colour**.
+- **Switching off:** the box of the group switches all of them off. The boxes of the single lights stay as they are.
+- A light is in one group at most.
+- The menu of a row also has **Put into a group** and **Take out of the group**.
+- **Dissolve group** (menu of the group) removes only the group. The lights stay.
+- Lights from files keep their colour when you colour the group. HalfCube says how many there are.
+- A project holds at most 100 groups.
+
+### Colour gradient
+
+With a **gradient** every light of a group gets a colour of its own between the colours you choose. The picture stands still: nothing runs or blinks.
+
+1. Click the group in the list.
+2. Under **Colour of the group**, click **Gradient**.
+3. Choose the colours under **Colours of the gradient**. There are at least 2 and at most 6. The order in which you click them is the order in the gradient. Orange, violet and blue are chosen at the start.
+4. If the gradient shall run the other way round, click **Reverse**.
+
+- HalfCube finds the row by itself: it starts at one end and always goes to the nearest light. If at least 6 lights form a closed ring, the gradient closes all the way round too.
+- The 3D view, the rendered picture and the film show the same colours.
+- The lights keep their own colours stored. With **None** they are back.
+- The brightness of the lights and of the group works as usual. Switched-off and hidden lights keep their place in the gradient, so the others do not change their colour.
+- Lights from files also get the colour of the gradient in your group. Their file stays as it is.
+- A glowing body of a part that is inserted several times has the same colour at all places: that of its first place. Lamps and their copies from **Pattern** and **Mirror** get a colour of their own at every place.
+- An **LED strip** counts as one light and has one colour.
+
+### Building an LED strip from single small lights
+
+The **LED strip** has one colour. If each small light shall have a colour of its own, build the strip from small bodies:
+
+1. In **Design**, draw a small light, for example a flat box, as a body of its own.
+2. Make a row of it with **Pattern**. Choose **Bodies** for what is copied, and **New body** under **Result** (see section 9.24).
+3. Switch to **Render**, tab **Appearance**. Choose all small lights in the browser and tick **Glows**.
+4. Choose single ones and set their colour under **Light colour**.
+5. Switch to the tab **Light**, choose all small lights in the list and click **Make a group**.
+
+Now you switch and dim the whole strip with one click. For a gradient you can leave out step 4: choose **Gradient** at the group.
+
+### View and finished picture
+
+The view and the rendered picture show the same pattern in the same place. Shadows and reflections can turn out softer or darker in the rendered picture. On very large faces you can see that a pattern repeats. A larger **Size** helps then.
+
+Exporting and 3D printing take one colour per body with them, not the pattern.
+
+> [!NOTE]
+> Older versions of HalfCube cannot open a project with patterns. They report that the file comes from a newer version.
+
+**Single faces only:** In the Design window you can also choose single **faces**. The first row is then called **Faces** and shows, for example, “1 face · Cube”. Figure 234<!--abb:darstellung-flaeche--> shows a black top face. HalfCube remembers faces by their name. If a face no longer exists after a change to the part, HalfCube does not guess which one was meant.
 
 ![The appearance applies only to the chosen face of the cube](bilder/darstellung-flaeche.png)
 
@@ -8482,7 +9026,7 @@ The **transparency** is not part of it. You set it as before (see section 9.13).
 A body with an appearance looks the same in all colour themes, light and dark. **Selection**, **hover**, **analyses**, **transparency** and the pale display of **inactive components** lie over the appearance. Selection and hover draw their lines with a narrow black or white rim, depending on the colour of the body. The tint of a chosen face adapts too: on a light or metallic body it is stronger, on a dark one it stays soft. This keeps selection and hover easy to see on every colour.
 
 > [!NOTE]
-> Metallic appearances mirror a fixed, artificially made environment that looks the same in every document. It does not depend on the environment you choose for reflections in the graphics options (see chapter 16). Bodies without an appearance are not affected by it.
+> Metallic appearances mirror a fixed, artificially made environment that looks the same in every document. It does not depend on the environment you choose for reflections in the graphics options (see chapter 17). Bodies without an appearance are not affected by it.
 
 **Glass and acrylic:** The appearances **Glass** and **Clear acrylic** of the library are clear by themselves. You need not set any transparency. This is how you recognise them:
 
@@ -8509,7 +9053,7 @@ The balls in the lists, in the preview and in the browser show glass as glass to
 4. On the left, choose an entry. On the right are its values.
 5. Close the window with the red cross at the top right.
 
-The list has two groups: **In document** (what your document contains) and **Library** (what HalfCube brings). Figure 225<!--abb:verwalten-darstellung--> shows the tab **Appearance** with a library entry, Figure 226<!--abb:verwalten-physisch--> the tab **Physical** with an own material.
+The list has two groups: **In document** (what your document contains) and **Library** (what HalfCube brings). Figure 235<!--abb:verwalten-darstellung--> shows the tab **Appearance** with a library entry, Figure 236<!--abb:verwalten-physisch--> the tab **Physical** with an own material.
 
 ![The window “Manage materials”, tab “Appearance”, with an entry of the library](bilder/verwalten-darstellung.png)
 
@@ -8523,7 +9067,15 @@ The list has two groups: **In document** (what your document contains) and **Lib
 | **Copy** | Copies the chosen entry into the document. The copy can be changed. |
 | **Delete** | Deletes the chosen entry from the document. HalfCube asks first and says how many bodies use the entry. Those bodies then get the appearance of their material, otherwise the colour of the theme, or they have no material any more. **Undo** brings the entry back. Library entries cannot be deleted, only copied. |
 
-**Changing an appearance:** On the right are two large balls (**Light** and **Dark**), the **Name**, the colour picker and the sliders. The colour picker has **Hue**, **Saturation**, **Brightness** and the **Hex** value. With **Metallic** and **Roughness** you set the surface. Library entries only show their values. Copy them first.
+**The values of an appearance:**
+
+| Value | Meaning |
+|---|---|
+| **Base colour** | The colour of the body as a hex value (a way of writing colours), for example #4A7FB5. |
+| **Metallic** | 0 to 100 %. At 0 % the body looks like plastic, at 100 % like bare metal. |
+| **Roughness** | 0 to 100 %. With small values the surface mirrors sharply, with large ones it looks matt. |
+
+**Changing an appearance:** On the right are two large balls (**Light** and **Dark**), the **Name**, the colour picker and the sliders. The colour picker has **Hue**, **Saturation**, **Brightness** and the **Hex** value. With **Metallic** and **Roughness** you set the surface. Library entries only show their values. Copy them first. For a pattern with a colour picture of its own (for example wood or your own picture), the colour picker only shows an effect when the **Strength** of the pattern is below 100 %.
 
 **Changing a material:** On the right are **Name**, **Density**, **Source** and **Use** (how many bodies are made of it).
 
@@ -8537,15 +9089,15 @@ Every finished change is one step for **Undo**. If the density or the appearance
 
 ## 14.6 Colour dot, context menu, mass unit and inheriting
 
-**The colour dot in the browser.** If a body has an appearance, a small dot in that appearance stands before its name. Figure 227<!--abb:baum-farbpunkte--> shows three bodies: a plate made of aluminium, a cube and a pin made of brass. Point at the row: the tip names the material with its density, the appearance and the transparency.
+**The colour dot in the browser.** If a body has an appearance, a small dot in that appearance stands before its name. Figure 237<!--abb:baum-farbpunkte--> shows three bodies: a plate made of aluminium, a cube and a pin made of brass. Point at the row: the tip names the material with its density, the appearance and the transparency.
 
 ![The browser with colour dots before the body names and the row “Mass unit”](bilder/baum-farbpunkte.png)
 
-**The context menu.** A right-click on a body or a component, in the browser or in the view, opens the menu. It now has the entries **Physical material…** and **Appearance…**. They only open the two dialogs you already know. Figure 228<!--abb:kontextmenue-koerper--> shows the menu.
+**The context menu.** A right-click on a body or a component, in the browser or in the view, opens the menu. It now has the entries **Physical material…** and **Appearance…**. They open the same as the entries in the group menu. Figure 238<!--abb:kontextmenue-koerper--> shows the menu.
 
 ![The context menu of a body with “Physical material…” and “Appearance…”](bilder/kontextmenue-koerper.png)
 
-**The mass unit.** HalfCube shows masses in the **mass unit** of the document. It is in the browser under **Document settings**, in the row **Mass unit** below the row **Units**. Figure 229<!--abb:baum-masseneinheit--> shows the opened list.
+**The mass unit.** HalfCube shows masses in the **mass unit** of the document. It is in the browser under **Document settings**, in the row **Mass unit** below the row **Units**. Figure 239<!--abb:baum-masseneinheit--> shows the opened list.
 
 1. In the **Browser** on the left, open the entry **Document settings** if it is closed.
 2. In the row **Mass unit**, click the selection field.
@@ -8562,7 +9114,7 @@ The unit applies to the mass in the dialog **Physical material**, in the **bill 
 **Your goal:** You want to see all bodies of your part with material, volume and mass at a glance.
 
 1. In the group menu **Modify**, open the entry **Bill of materials**.
-2. Read the table. Figure 230<!--abb:stueckliste--> shows it for three bodies.
+2. Read the table. Figure 240<!--abb:stueckliste--> shows it for three bodies.
 3. Close the window with **Close**.
 
 ![The bill of materials with three bodies, one of them hidden](bilder/stueckliste.png)
@@ -8589,7 +9141,7 @@ The list shows all bodies of the part, hidden ones too. A body that a step has t
 - A **double-click** on a row (or Enter) picks the body in the view and in the browser and closes the window.
 - **Export…** opens the export with the bill of materials as a table (see section 14.8).
 
-**When a total is missing:** If even one body has no material or no volume, the total stays empty. HalfCube says how many bodies are missing. This way an incomplete total never reads like a complete one. Figure 231<!--abb:stueckliste-ohne-material--> shows the list where the hidden pin has no material. “1 body without material” stands in the total row.
+**When a total is missing:** If even one body has no material or no volume, the total stays empty. HalfCube says how many bodies are missing. This way an incomplete total never reads like a complete one. Figure 241<!--abb:stueckliste-ohne-material--> shows the list where the hidden pin has no material. “1 body without material” stands in the total row.
 
 ![The bill of materials without a total because one body has no material](bilder/stueckliste-ohne-material.png)
 
@@ -8618,14 +9170,14 @@ A **triangle mesh** describes the surface of a body by many small triangles. Cur
 
 **How to export bodies:**
 
-1. Choose **File › Export…** (see Figure 261<!--abb:datei-menue-->).
+1. Choose **File › Export…** (see Figure 307<!--abb:datei-menue-->).
 2. Under **Format**, choose the format, for example **3MF**. The format with which you last wrote a file successfully is preselected; the very first time it is **3MF**. If the format does not work in the current document, for example **DXF (sketch)** without a sketch, **3MF** is preselected as well.
 3. On the right, under **Bodies and components**, choose which bodies go into the file. **All** and **None** set all boxes at once. The components are indented as in the browser. A box at a component applies to all bodies in it and in the components below it. At the start the shown bodies are chosen; a hidden body is in the list marked “hidden”, and you can add it. If every body is hidden, all are chosen. If none is chosen, the button **Export…** stays off.
-4. Under **Options for 3MF**, set the **Mesh quality** (see below). Figure 232<!--abb:export-dialog--> shows the dialog.
+4. Under **Options for 3MF**, set the **Mesh quality** (see below). Figure 242<!--abb:export-dialog--> shows the dialog.
 5. Check the **Suggested file name**. It is, for example, “Part-3D-print.3mf”.
 6. Click **Export…**. The save window of the system opens.
 7. There, choose folder and name and confirm.
-8. The dialog says “Saved: Part-3D-print.3mf” (see Figure 233<!--abb:export-gespeichert-->).
+8. The dialog says “Saved: Part-3D-print.3mf” (see Figure 243<!--abb:export-gespeichert-->).
 
 ![The dialog “Export” with format, choice of bodies and options](bilder/export-dialog.png)
 
@@ -8641,7 +9193,7 @@ A **triangle mesh** describes the surface of a body by many small triangles. Cur
 
 The **deviation** says how far a triangle is at most from the real face (in millimetres), and how sharply two neighbouring triangles are bent against each other at most (in degrees). The unit of the file is always millimetres, even if your document shows another length unit.
 
-**Components in the file:** If your document has several components (see section 9.52), **STEP** and **3MF** keep their names and their structure, however deep it is nested. **OBJ** has no nesting: there each body gets the path of its component as a group. **STL** and **IGES** hold only the bodies. Components without a chosen body are not in the file. A **part at several places** (see section 9.52) is in STEP and 3MF once, with all its places; in OBJ, STL and IGES each of its bodies stands at each place on its own. Figure 234<!--abb:export-komponenten--> shows the dialog for a device made of several components.
+**Components in the file:** If your document has several components (see section 9.52), **STEP** and **3MF** keep their names and their structure, however deep it is nested. **OBJ** has no nesting: there each body gets the path of its component as a group. **STL** and **IGES** hold only the bodies. Components without a chosen body are not in the file. A **part at several places** (see section 9.52) is in STEP and 3MF once, with all its places; in OBJ, STL and IGES each of its bodies stands at each place on its own. Figure 244<!--abb:export-komponenten--> shows the dialog for a device made of several components.
 
 ![The dialog “Export” with the components of a device](bilder/export-komponenten.png)
 
@@ -8679,7 +9231,7 @@ The file is a DXF of version R12, which almost every laser, milling and drawing 
 
 **Where the file goes:** HalfCube writes **only** to the place you choose in the save window and adds the ending of the format. It sends the file nowhere. Writing is safe: an existing file is replaced only when the new one is complete. A geometry file may be at most 256 MiB, a bill of materials 16 MiB. The files name HalfCube as the program, but neither your user name nor your computer.
 
-**If exporting fails:** A message names the file, the message of the system and a code `HC-EXPORT-001` to `-007`. **Copy** takes the whole message with its details. A file is never written half. The codes with their remedies are in section 19.8.
+**If exporting fails:** A message names the file, the message of the system and a code `HC-EXPORT-001` to `-007`. **Copy** takes the whole message with its details. A file is never written half. The codes with their remedies are in section 20.8.
 
 ## 14.9 Importing (STEP, IGES, 3MF, STL, OBJ)
 
@@ -8724,7 +9276,7 @@ The colours become **appearances** of the document, one per colour (see section 
 
 **The base step:** Its bodies are exactly what is in the file. They have **no history**: HalfCube recognises no holes, extrusions or fillets in them and rebuilds no steps. You can still use the bodies like other bodies: change them with later steps, put a sketch on one of their faces, measure and export them. The project stores the bodies themselves, so you no longer need the original file.
 
-**Assemblies:** Many STEP and 3MF files hold assemblies of named parts. Under **Structure** you choose what becomes of them. Figure 235<!--abb:import-baugruppe--> shows the window with a STEP file that holds an assembly.
+**Assemblies:** Many STEP and 3MF files hold assemblies of named parts. Under **Structure** you choose what becomes of them. Figure 245<!--abb:import-baugruppe--> shows the window with a STEP file that holds an assembly.
 
 ![The window “Import” with an assembly from a STEP file](bilder/import-baugruppe.png)
 
@@ -8840,15 +9392,1023 @@ On Windows HalfCube looks for **Bambu Studio**, **OrcaSlicer** and **PrusaSlicer
 > [!NOTE]
 > HalfCube only starts a program it found itself or that you chose in the file window. It hands it only the 3MF file and does not wait for the program. On Windows it only takes program files with the extension `.exe`.
 
-**If something fails:** A message names the file or the program, the system's message and a code `HC-PRINT-001` to `-008`. **Copy** takes it with its details. If the slicer does not start (`HC-PRINT-006`), the file is ready anyway: **Show file in folder** shows it, **Choose another slicer…** opens the settings. The codes are listed with remedies in section 19.8.
+**If something fails:** A message names the file or the program, the system's message and a code `HC-PRINT-001` to `-008`. **Copy** takes it with its details. If the slicer does not start (`HC-PRINT-006`), the file is ready anyway: **Show file in folder** shows it, **Choose another slicer…** opens the settings. The codes are listed with remedies in section 20.8.
 
-# 15 Settings
+# 15 Drawings
+
+A **drawing** is a sheet with views of your part and with dimensions. You pass it on, for example to a workshop, or lay it next to you while you build. HalfCube makes the sheet from your model. Then you change it the way you need it and save or print it.
+
+A few words that appear in this chapter:
+
+- **Sheet:** the white page with the views and dimensions.
+- **View:** the part seen from one direction, for example from above.
+- **Dimension:** a number with lines and arrows that says how long something is.
+- **Title block:** the box at the bottom right with title, material, name, date and more.
+- **Scale:** how much smaller or larger the part is drawn. At 1:5, 1 mm on the paper is 5 mm on the part.
+
+## 15.1 The most important things in brief
+
+1. Build a body in Design.
+2. Click **Drawing** at the right end of the tab row. The sheet is ready, with views and dimensions. If your model consists of several different parts, several sheets are made at once.
+3. Check the sheet. Drag the dimensions where you want them and add the missing ones yourself.
+4. Click **Output** at the right of the toolbar, choose **PDF** and save (see section 15.11).
+5. Print at “Actual size” (100 %).
+
+## 15.2 Your first sheet
+
+**How to make a sheet:**
+
+1. Build at least one body in Design.
+2. Make the component you want to draw the active one (see section 9.52). If the top component is active, the whole document goes on the sheet.
+3. Click **Drawing** at the far right of the tab row (Figure 246<!--abb:zeichnung-knopf-->).
+4. HalfCube calculates for a moment and shows the sheet. With several different parts a whole set of sheets is made (see section 15.2.1).
+
+![The button “Drawing”](bilder/zeichnung-knopf.png)
+
+Without a body the button is grey. Its tooltip says: “Build a body in Design first.”
+
+You can also get there with the workspace button at the far left: choose **Drawing**. If the part has a sheet already, the button opens it and does not make a second one. You add another sheet at the tabs at the bottom (see section 15.2.1). You make a second drawing of the same part in the browser (see section 15.14).
+
+**What you see** (Figure 247<!--abb:zeichnung-fenster-->):
+
+![The window in the Drawing workspace](bilder/zeichnung-fenster.png)
+
+1. **Toolbar** with the tab **Sheet**: Paper, Scale, Views, Section, Detail, Dimension, Automatic, Parts list, Visible edge, Grain, Note, Draw.
+2. **Output:** saves the drawing as a file or prints it (see section 15.11).
+3. **Drawings** in the browser: all drawings of the document.
+4. **View bar:** Pan, Zoom and Fit all.
+
+Below the drawing table are the **tabs** of the sheets.
+
+**What HalfCube puts on the sheet by itself** (Figure 248<!--abb:zeichnung-blatt-->):
+
+- The views needed to understand the part. Usually these are the top view, the front view and the view from the left. Flat boards and turned parts get fewer.
+- The outer sizes, position and size of cut-outs and holes, radii, diameters, steps and depths (see section 15.4).
+- Hidden edges in the front view as dashed lines.
+- Centre lines on round holes.
+- Paper A3 landscape, A2 for very large parts, and a fitting scale. From A3 upwards a new sheet gets **Zones in the margin** (see section 15.3).
+- The title block with title, material and date.
+
+![A finished sheet](bilder/zeichnung-blatt.png)
+
+Dimensions are in the length unit of the document (see section 20.4), with as many decimal places as there. The unit stands in the title block, for example “Dimensions: in mm”.
+
+**Looking at the sheet:** It lies on a drawing table and is white in every colour theme.
+
+- Zooming and panning work with the mouse wheel, middle button and touchpad as in the 3D view. You cannot rotate the sheet.
+- At the bottom of the view are **Pan**, **Zoom** and **Fit all**.
+- On the keyboard: the arrow keys pan, plus and minus zoom, 0 or Home shows the whole sheet.
+
+### 15.2.1 Several sheets
+
+A drawing can have several sheets. Each sheet has a **tab** at the bottom (a small button with number and name). A click shows the sheet (Figure 249<!--abb:zeichnung-blaetter-->).
+
+![The tabs of the sheets](bilder/zeichnung-blaetter.png)
+
+**What one click makes for an assembly:** If there are at least two different parts, **Drawing** makes all of this in one go:
+
+1. Sheet 1 with the whole model and numbers at the parts.
+2. Sheet 2 with the **Cut list** (see section 15.2.2).
+3. Then one sheet for each different part.
+
+HalfCube calculates the lines of a sheet only when you look at it. While the sheets are being made, it says “Making the sheets …”. **Cancel** stops it, and nothing is made. With more than 198 different parts only the first sheet and the cut list are made. You are told so.
+
+**Adding a sheet:**
+
+1. Click the **plus** beside the tabs (**Add another sheet**).
+2. Choose **Empty sheet** (you then put views on it with **Views**) or, under **Sheet for a part**, a part.
+
+**Changing a sheet:** Right-click its tab.
+
+| What you want | How |
+|---|---|
+| Rename | **Rename**, **F2** or double-click the tab |
+| Change the order | **Move left** or **Move right**, drag the tab, or **Ctrl + Shift + arrow key** |
+| Delete | **Delete** or **Del**. HalfCube asks first. |
+
+The arrow keys walk from tab to tab, Enter shows the sheet. If not all tabs fit side by side, use the arrows at the edge or the mouse wheel. The last sheet always stays. You delete a whole drawing in the browser on the left.
+
+### 15.2.2 Cut list and numbers
+
+The **cut list** is a table of all the parts you have to cut. It lies on a sheet of its own, A4 portrait.
+
+**How to make it:**
+
+1. Click **Parts list** in the toolbar.
+2. HalfCube makes the list as the second sheet and puts numbers at the parts on the first sheet.
+
+If the list exists already, the button shows it. For an assembly it is made by itself (Figure 250<!--abb:zeichnung-stueckliste-->).
+
+![The cut list](bilder/zeichnung-stueckliste.png)
+
+| Column | Content |
+|---|---|
+| **No.** | The number of the part, as at the picture |
+| **Part** | Name |
+| **Qty** | How many |
+| **Material** | Material of the part |
+| **Length**, **Width**, **Thickness** | Finished size. Round parts show length and diameter (⌀). |
+| **done** | A box to tick on the printout |
+
+- **Equal parts** share one row. Equal means: one can be turned and moved so that it covers the other exactly, and the material is the same. Mirrored parts are different parts.
+- The list is sorted by material and then from large to small.
+- For some shapes, for example angle brackets or freely shaped parts, no size can be told. Then it says “–”.
+- A new part is marked “new”. A long list runs over several pages.
+
+**Changing a row:**
+
+1. Click the row. A bar appears above it.
+2. Type another name, or click **Leave out**.
+
+Parts left out are listed under **Not in the list:**. **Put back** brings them back.
+
+**A part without its own sheet:** If the drawing has sheets for single parts and one is missing, the list sheet says for example “Part 5 has no sheet of its own.” Click **Make a sheet** in that note. If more than four are missing, use the plus beside the tabs.
+
+**The numbers at the picture** (Figure 251<!--abb:zeichnung-nummern-->) stand in circles, with a line to the part.
+
+![Numbers at the picture](bilder/zeichnung-nummern.png)
+
+- Drag a number to move it. With the arrow keys it moves in steps of 1 mm, with Shift in steps of 10 mm. The other numbers stay where they are.
+- A click shows name and quantity. The bin removes the number.
+- If a number is missing, click **Place missing numbers** at the top of the sheet.
+- A part that is visible in no view (for example a hidden dowel) is in the list but gets no number at the picture. You are told so.
+- A part keeps its number, even when new parts are added before it.
+
+**When the part changes:** If the quantity or a size changes, the row is yellow. A new part is yellow too, a gone one red. Check the row and click **Looks right**, at the row or at the top for all.
+
+## 15.3 Paper and scale
+
+**How to choose the paper** (Figure 252<!--abb:zeichnung-papier-massstab-->):
+
+1. Click **Paper** in the toolbar.
+2. Under **Paper**, choose a format: **A0** to **A5**, **Letter** or **Tabloid**.
+3. Under **More formats** you find **ANSI C**, **ANSI D**, **ANSI E**, **Legal** and **Arch A** to **Arch E1**.
+4. To turn the sheet, choose **Landscape** or **Portrait** in the same menu.
+
+A format that the title block does not fit on is grey. The note says: “The title block does not fit on this paper. Take a larger one.”
+
+**Own size:**
+
+1. In the menu **Paper**, under **Own size**, enter the **Width** and the **Height**, each from 100 to 2000 mm.
+2. Click **Apply**.
+
+The same menu has two ticks:
+
+- **Zones in the margin:** divides the margin into zones with letters and numbers. This lets people name a place, for example “B3”. New sheets from A3 upwards have the tick set.
+- **Number, mass and state in the title block:** shows or hides this row of the title block (see section 15.9). As long as the sheet has a table of changes, the table needs the row. Then you cannot remove the tick.
+
+A new sheet is landscape.
+
+**How to choose the scale:**
+
+1. Click **Scale**.
+2. Choose a scale from the list.
+
+The largest scale that fits on the sheet is marked “Largest that fits”. If you choose it, HalfCube looks for the scale by itself again, even if you change the paper later. Scales that are too large are grey, with the note “Does not fit on A3 landscape”.
+
+**Own scale:**
+
+1. Under **Own scale**, enter two numbers, for example 1 : 2.5. The first is for the paper, the second for the part.
+2. Click **Apply**.
+
+Anything between 1000 : 1 and 1 : 1000 is possible.
+
+![The menus “Paper” and “Scale”](bilder/zeichnung-papier-massstab.png)
+
+### Template for new drawings
+
+Have you set up a sheet the way you always want it? HalfCube can keep that for your new drawings (Figure 253<!--abb:zeichnung-vorlage-->).
+
+1. Set up the sheet.
+2. Click **Paper**.
+3. At the bottom of the menu click **Keep as template for new drawings**.
+
+![The template in the “Paper” menu](bilder/zeichnung-vorlage.png)
+
+Under **Forget template** you see what is kept, for example “Kept: A3 landscape, with zones”. A tick at the top shows that the sheet matches the template exactly.
+
+| In the template | Not in the template |
+|---|---|
+| Paper and orientation, **Zones in the margin** | Views, dimensions and scale |
+| The way of dimensioning (see section 15.4) | Title, material, number, revision and date |
+| Tolerance, edges and mass in the title block | Name and logo (see section 16.15) |
+| Notes | |
+
+- The template applies to **new** drawings. It does not apply to a sheet you add to a drawing that already exists.
+- There is one template. Keeping another sheet replaces the old one.
+- The template stays on this computer.
+- The cut list cannot be a template.
+- If the template holds a tolerance, it replaces the tolerance from the settings.
+- **Forget template** deletes it. The settings offer this too.
+- If the kept template is damaged, a note above the sheet says so. New drawings then start without it.
+
+## 15.4 How the sheet is dimensioned
+
+Click **Automatic** (Figure 254<!--abb:zeichnung-anordnung-->). Under **Layout** there are three ways:
+
+| Way | What it does | Good for |
+|---|---|---|
+| **From one edge** (default) | Every position is measured from the left and from the front. | Cutting and marking out, because errors do not add up |
+| **As a chain** | Each dimension continues from the last. The last one of the chain is in brackets, because it follows from the others. | Parts with many distances in a row |
+| **With a table** | Cut-outs in the top view get numbers in circles. Their position, size, depth and corners are in a table (at most 20 rows). | Boards with many cut-outs, for example worktops |
+
+![The menu “Automatic”](bilder/zeichnung-anordnung.png)
+
+**Make automatic dimensions again** is in the same menu. Your own dimensions stay.
+
+- Your own dimensions are all those you placed, moved or added text to.
+- An automatic dimension you deleted comes back with “make again” or with another layout. Another paper or scale does not bring it back.
+
+When HalfCube does not dimension everything:
+
+- For an assembly or several bodies only the outer sizes are shown. You add the rest yourself.
+- For very detailed parts (more than 40 dimensions in one view) only the outer sizes are shown. The sheet then says: “The part is too detailed for all dimensions. The most important ones are shown.”
+- Slanted and curved faces sometimes get no dimension. A note on the screen then says that you add those yourself.
+
+### Holes and cut-outs: number and depth
+
+A **cut-out** here is any opening in the part: a hole, a pocket, a slot or an opening that goes through.
+
+| On the sheet | Meaning |
+|---|---|
+| **2× ⌀8 × 5 deep** | Two holes of diameter 8, each 5 deep |
+| **⌀8 through** | A hole of diameter 8, right through the part |
+| **Cut-outs go right through.** | All cut-outs go through. The depth is then not written at each one. |
+| **depth open** | HalfCube cannot tell the depth for certain. |
+
+- Holes are only counted together if diameter and depth are the same.
+- An automatic diameter dimension says everything about its hole, countersink and thread included (see section 15.7.2).
+- For pockets and slots the depth stands inside the opening or beside it with a leader line.
+- The table has the columns **No.**, **Cut-out**, **from left**, **from front**, **Size**, **Depth** and **Corners**.
+- If a depth is missing anywhere, HalfCube says so on the sheet and again before the output. Then write the depth on the sheet as a note (see section 15.8).
+
+## 15.5 Views
+
+**How to choose the views** (Figure 255<!--abb:zeichnung-ansichten-->):
+
+1. Click **Views** in the toolbar.
+2. Under **On this sheet**, set or remove the ticks. You can choose front view, top view, view from the left, view from the right, back view, view from below and pictorial view.
+
+Without a tick the view is not on the sheet. Its dimensions are kept and come back when you tick it again. The **pictorial view** is a three-dimensional picture and is not put on the sheet by itself. It takes no dimensions.
+
+A blind hole (a hole that does not go through) or a pocket may be visible only from below, from the right or from behind. Then HalfCube puts that view on the sheet by itself.
+
+![The menu “Views”](bilder/zeichnung-ansichten.png)
+
+Under **Special views** the same menu has:
+
+| Entry | What you get |
+|---|---|
+| **Half section** | One half open, the other from outside (see section 15.5.4) |
+| **Broken-out section** | One place broken open, to look inside (see section 15.5.5) |
+| **Slanted face** | Straight at a slanted side (see section 15.5.6) |
+| **Shorten** | A long part shortened in one or more places (see section 15.5.3) |
+| **Exploded view** | The parts moved apart, for assembling (see section 15.5.7) |
+
+**How to change one view** (Figure 256<!--abb:zeichnung-ansicht-leiste-->):
+
+1. Click the view. A small bar appears above it.
+2. If needed, set **Hidden edges** (edges behind the material, dashed) or **Smooth edges** (transitions between faces without a crease).
+3. The bin takes the view and its dimensions off the sheet. Undo brings it back.
+
+![The bar at a view](bilder/zeichnung-ansicht-leiste.png)
+
+**How to move a view:** Drag it with the mouse. Views that belong together stay in line. The top view, for example, can only be dragged up and down, the view from the left only sideways. If you move the front view, the others come along. With the arrow keys it moves in steps of 1 mm, with Shift in steps of 10 mm.
+
+### 15.5.1 Section: looking inside
+
+A **section** shows what the part looks like inside, as if you had sawn it along a line. The line is called the **cutting line**, the cut faces are hatched (filled with slanted strokes). The model itself stays whole.
+
+**How to make a section** (Figure 257<!--abb:zeichnung-schnitt-->):
+
+1. Click **Section** in the toolbar.
+2. Click the start of the cutting line beside or on a straight view (not on the pictorial view).
+3. Click the end of the line. You can also hold the mouse button and drag from start to end.
+4. For a stepped line click further points. Finish the line with **Finish line**, with a double-click or with Enter.
+5. Click where the section goes.
+
+![A section through the part](bilder/zeichnung-schnitt.png)
+
+The section is called, for example, “Section A–A”. In the picture the line runs through a dowel. It is left whole (see below, “Leaving parts whole”). The letters at the line and above the section belong together. If you click the centre of a hole, the line stays in that centre even after changes.
+
+**Changing the cutting line:** Click the line. Drag a piece with the mouse or the arrow keys. The bar holds:
+
+- **Reverse direction:** looks from the other side.
+- **…**, with **Letter** (one or two letters from A to Z), **Add a step** and, if the line hangs on an edge, **Detach from the edge**.
+
+For a new step, first click the line where it should be, then where the line continues. If the place the line hung on is gone, it turns red. It stays where it was last.
+
+**Section with a bend:** The cutting line may turn off in one place. A section of a round flange, for example, then shows the middle and a hole set off at an angle (Figure 258<!--abb:zeichnung-knick-->).
+
+1. Click **Section**.
+2. Tick **With a bend** in the hint at the top.
+3. Click the start of the line, at the edge of the part.
+4. Click the place where the line turns off, for example the middle.
+5. Click the end of the line, for example the centre of the offset hole.
+6. Click where the section is to lie.
+
+![A section with a bend](bilder/zeichnung-knick.png)
+
+The section shows both pieces side by side, each in its true length. There is no line at the bend.
+
+- If the third point is too close to the bend or straight ahead, HalfCube does not take it and says why.
+- To change the line, click it. Drag the bend or the end point, with the mouse or the arrow keys.
+- **…** and then **Take the bend out** makes the line straight again. Dimensions in the piece behind the bend are removed with it. **Ctrl + Z** brings everything back.
+- A section that is already straight cannot get a bend later. Delete it and make it again.
+- **Half section**, **Add a step**, **Shorten**, a detail and a hole table are not possible at a section with a bend.
+- No dimension reaches over the bend, because it would be wrong at the part. Measure each piece by itself. Only the diameter of a hole exactly at the bend works.
+- Your own centre lines can only be set in the piece before the bend.
+- What lies behind the cut face can break off at the bend or appear twice. Check the section.
+- If the part changes so that the line no longer turns off, the section is missing. A note says so. Draw the line again.
+
+**When a section no longer shows a place:** If you move the cutting line or change the part, the place of a dimension can disappear from the section. The dimension turns red and is not in the output. The card says “This view no longer shows the place”. When the section shows the place again, the dimension comes back by itself. This applies to every section.
+
+**Leaving parts whole:** Dowels, screws or bolts are often not cut in drawings. HalfCube does not guess this. You choose it yourself:
+
+1. In the section, click the hatched face of the part.
+2. Click **Do not cut**. With the tick **All with number …** it applies to all equal parts of the cut list.
+
+To undo it: click the section, then **Not cut**, and remove the tick. The choice applies to all sections of the drawing.
+
+> [!NOTE]
+> Mesh bodies (STL, 3MF, OBJ) are not cut. If the sheet is for a single body only, that body is always cut.
+
+**Dimensions in a section:** Set them as usual (see section 15.6), also on the cut lines, that is, the borders of the hatched faces. If you pick the short line at the end of a cut board, the dimension shows its thickness. HalfCube only offers lines where the number matches the picture. A hole cut beside its centre gets no dimension there, for example. You can also attach a note with a line to a cut line (see section 15.8.1).
+
+### 15.5.2 Detail: enlarging a place
+
+A **detail** shows a small place larger. A circle marks it in the view.
+
+**How to make it** (Figure 259<!--abb:zeichnung-einzelheit-->):
+
+1. Click **Detail**.
+2. In a view, click the centre of the place.
+3. Drag or click until the circle is large enough.
+4. Click where the detail goes.
+
+![A detail](bilder/zeichnung-einzelheit.png)
+
+The heading is, for example, “Detail Z, 2 : 1”. The letters of details run backwards from Z. Dimensions in the detail show the true size. A detail of a detail is not possible.
+
+Click the circle or the detail to change the **Scale of the detail**. You change the **Letter** at the circle under **…**. You can move and resize the circle.
+
+### 15.5.3 Shortening long parts
+
+A long part, for example a batten, often fits on the sheet only very small. **Shorten** leaves out a piece. Break lines show the place. The dimensions still show the true length.
+
+**How to let HalfCube shorten:**
+
+1. Click the view.
+2. In the bar, click **Shorten**.
+
+HalfCube then suggests a piece where nothing changes, so no hole is lost, not even one shown dashed. If there is no such piece, HalfCube says “There is no uniform stretch to shorten here.”
+
+**How to choose the piece yourself:**
+
+1. Click **Views** and then **Shorten**.
+2. In a view, click where the piece to leave out begins.
+3. Click where the piece ends.
+
+Something has to stay at both ends. A view can be shortened in at most 5 places. The bar then says how many breaks there are. **One more** adds another, **Show in full again** takes them back.
+
+- If something lies in a piece you chose yourself, HalfCube tells you in a note.
+- If a break leaves nothing out any more, for example after a change of scale, the whole view is shown. A note says so.
+- The pictorial view, details and views with a broken-out section cannot be shortened.
+
+If you remove a view that a section or a detail was taken from, they go with it. Undo brings everything back. If you only remove its tick in the menu **Views**, the section and the detail stay. Their line or circle is then missing, and a note says so.
+
+### 15.5.4 Half section
+
+A **half section** shows one half of a part cut open and the other from outside. It suits parts that look the same on both sides (Figure 260<!--abb:zeichnung-halbschnitt-->).
+
+1. If possible, first make a straight section without steps (see section 15.5.1).
+2. Click **Views** and then **Half section**.
+3. If there is no suitable section yet, draw the cutting line now. HalfCube makes it a half section.
+
+With a straight section chosen, you can also set the tick **Half section** in the bar.
+
+![A half section](bilder/zeichnung-halbschnitt.png)
+
+Under **…** (**More options**) you set:
+
+- **Show the other half:** cuts the other side open.
+- **End at an axis:** then click a round part or a hole. The section ends at its middle. Without this it ends at the middle of the part.
+- **Reverse direction:** looks from the other side.
+
+If the cut goes through the middle, it is called just “Half section”. If it lies beside it, it is called “Half section A–A”, and the cutting line stands in the other view. A half section shows no hidden lines. If the part is not the same on both sides there, HalfCube warns you that a half section can mislead.
+
+### 15.5.5 Broken-out section: breaking one place open
+
+With a **broken-out section** you break open only a small place to look inside (Figure 261<!--abb:zeichnung-ausbruch-->). It needs a view that looks straight at the part and is not shortened.
+
+1. Click **Views** and then **Broken-out section**.
+2. Draw around the place with the mouse button held, or click it corner by corner.
+3. Close the outline: click the first point, double-click, press Enter or click **Finish outline**.
+
+![A broken-out section](bilder/zeichnung-ausbruch.png)
+
+A right click or Esc removes the last point while you draw. At first the opening reaches the middle of the part. Click it to see the bar:
+
+- **Depth:** how far it goes in from the front.
+- **Up to an edge** (later **Another edge**): then click the edge in a view that the opening should reach.
+- **Draw again:** draws the outline anew.
+- The bin or **Del** removes the broken-out section.
+
+You can drag the outline or move it with the arrow keys. A view holds at most 8 broken-out sections. If one hits no part or has no depth, HalfCube says so.
+
+### 15.5.6 Slanted face
+
+A slanted side looks shortened in the normal views. The **auxiliary view** looks straight at it, so it shows its true shape (Figure 262<!--abb:zeichnung-schraege-->).
+
+1. Click **Views** and then **Slanted face**.
+2. Click a slanted flat face, or its edge seen from the side.
+3. Click where the view goes.
+
+![A view of a slanted face](bilder/zeichnung-schraege.png)
+
+At the starting view an arrow with a letter shows the direction of sight. The new view is called “Auxiliary view”. Under **…** you can give it a **Scale** of its own. If no flat slanted face can be seen, HalfCube says so.
+
+### 15.5.7 Exploded view: moving the parts apart
+
+An **exploded view** shows the parts moved apart. This shows how something is assembled (Figure 263<!--abb:zeichnung-explosion-->). It needs at least two parts.
+
+1. Click **Views** and then **Exploded view**.
+2. HalfCube puts the view with numbers on a sheet of its own. If it exists already, it is shown.
+
+![An exploded view](bilder/zeichnung-explosion.png)
+
+Click the view. In the bar you set:
+
+- **Exploded:** switches moving apart on and off. You also find this tick at a pictorial view with several parts.
+- The slider **How far the parts are moved apart:** 0 to 100 %.
+- **Guide lines:** lines that show where each part belongs.
+- Under **…:** the **Scale** (**Same as the sheet** or one of its own), **Show threads** and, with guide lines on, **Guide lines of the parts**.
+
+If the view does not fit well on a sheet with other views, give it a scale of its own.
+
+### 15.5.8 Shaded pictorial view
+
+A shaded pictorial view is filled with the colours of your part. The shape can be seen at a glance (Figure 264<!--abb:zeichnung-schattiert-->).
+
+1. Put the pictorial view on the sheet (**Views**, tick **Pictorial view**).
+2. Click the pictorial view.
+3. Tick **Shaded** in the bar.
+
+![A shaded pictorial view](bilder/zeichnung-schattiert.png)
+
+The exploded view has the tick as well. The lines stay as they are.
+
+- The fill uses the base colour of the bodies and of single faces. Patterns such as wood grain do not appear.
+- Transparent parts are drawn opaque.
+- The fill is in PDF, SVG, PNG and in print, but not in a DXF file.
+- With very large models the fill can be left out. Then only the lines are there, and a note says so.
+
+## 15.6 Adding dimensions yourself
+
+1. Click **Dimension** in the toolbar.
+2. Click an edge. A circle gets its diameter, an arc its radius, a straight edge its length. For a round face seen from the side, you pick each of its two side lines on its own.
+3. To measure the distance between two edges, click the second edge. If the two straight edges do not run the same way, you get an angle dimension (see section 15.6.1).
+4. Click where the dimension goes (Figure 265<!--abb:zeichnung-mass-setzen-->).
+
+![Placing a dimension](bilder/zeichnung-mass-setzen.png)
+
+A text at the bottom of the sheet tells you what comes next. The tool stays on so you can add the next dimension. Both edges must be in the same view.
+
+- A **right click** drops the choice you started.
+- **Esc** cancels step by step: first the started choice, then the tool.
+- **With the keyboard:** Tab goes to the edges, the arrow keys walk from edge to edge, Enter picks. Then move the dimension with the arrow keys and set it with Enter.
+
+Sometimes no dimension is possible at a place. HalfCube then says why:
+
+| Message | What you do |
+|---|---|
+| “No dimension can be measured between these places. Pick others.” | Pick other edges. |
+| “This edge does not end in two corners. Pick another edge.” | Pick another edge. |
+| “A pictorial view has no dimensions. Set the dimension in another view.” | Use the top view, for example. |
+
+### 15.6.1 Angles
+
+1. Click **Dimension**.
+2. Click two straight edges, one after the other, that do not run in the same direction.
+3. Move the mouse. This picks which of the four angles you measure and how far out the arc lies.
+4. Click to place the dimension.
+
+If one of the edges leans out of the sheet, HalfCube refuses: “This leans out of the sheet. Measure the angle in a view that shows it truly.” Parallel edges give no angle but the distance. You can drag the arc later like any dimension.
+
+### 15.6.2 Thickness with one click
+
+1. Click **Dimension**.
+2. Click a flat face that the view shows straight from the front. No edge may be picked yet.
+
+In a section one click on the short cut line at the end of a board is enough. Then you place the dimension (see section 15.5.1).
+
+The sheet then says, for example, “t = 19”. It is measured to the opposite face behind. If that cannot be told for certain, HalfCube says so and advises a side view. Tab reaches the faces too.
+
+### 15.6.3 Chain and baseline dimensions
+
+With these two you set many dimensions at once (Figure 266<!--abb:zeichnung-masskette-->):
+
+- **Chain dimensions:** each dimension continues from the last.
+- **Baseline dimensions:** all dimensions start at the first point.
+
+1. In the toolbar, click **Draw** and then **Chain dimensions** or **Baseline dimensions**.
+2. Click corners or centres of circles one after another, all in the same view. A second click on a point removes it.
+3. From two points on, click beside the view. The dimensions go there. Whether they measure across or upright depends on where the pointer is.
+
+![Setting baseline dimensions](bilder/zeichnung-masskette.png)
+
+Esc discards. At most 100 points are possible. Afterwards they are ordinary dimensions that you move, change and delete one by one.
+
+### 15.6.4 Ordinate dimensions and hole table
+
+An **ordinate dimension** measures every hole from the same place, the **origin** (the zero point). Each hole gets two numbers: one level, one upright. The number stands at the end of a line (Figure 267<!--abb:zeichnung-koordinaten-->).
+
+1. Click **Draw** and then **Ordinate dimension**.
+2. Click the origin: a corner or a circle. If the corner is rounded, click an upright and a level edge instead.
+3. Click every hole that gets a dimension, in the same view. A second click takes it out again.
+4. Set the ticks if needed (see below).
+5. Click **Done** or press Enter.
+
+![Ordinate dimensions with a hole table](bilder/zeichnung-koordinaten.png)
+
+| Tick | Effect |
+|---|---|
+| **With table** | The holes get numbers. A table gives **X** (level), **Y** (upright) and **Size** for each number. |
+| **Leave out double dimensions** | Automatic dimensions that say the same are removed. The tick is set, and it only appears if the view has automatic dimensions. |
+
+After **Done**, HalfCube tells you at the bottom how many double dimensions it left out. **Make automatic dimensions again** brings them back (see section 15.4).
+
+**Changing and deleting:**
+
+- Delete a single dimension with **Del**.
+- All at once: click one of them, then **…** and **Delete all dimensions from this origin**. The table stays.
+- The direction of an ordinate dimension stays fixed. If you want another one, delete it and set a new one.
+
+**The hole table:**
+
+- Drag it into place. The arrow keys move it in steps of 1 mm, with Shift 10 mm.
+- Click a row or a number. **Remove row** or **Del** takes the row away.
+- **Yellow row:** The hole has changed. Check it and click **Looks right**.
+- **Red row:** The hole is missing. It is not on the paper. Click **Remove row**.
+- If the card says **The origin is missing**, delete the table and make it again.
+- The bin in the card deletes the whole table.
+
+A view has at most one hole table. If it already has the table of numbered cut-outs (way **With a table**), a hole table is not possible. A sheet holds at most 4 hole tables with up to 100 holes each.
+
+## 15.7 Moving, labelling and deleting dimensions
+
+**How to move a dimension:** Drag it. The dimension line snaps into rows, the first row is 10 mm beside the view. If the text does not fit between the arrows, it follows the pointer to the nearer end. With the arrow keys you move a chosen dimension from row to row.
+
+**How to add text** (Figure 268<!--abb:zeichnung-mass-leiste-->):
+
+1. Click the dimension. A card appears above it.
+2. Type into the field **Text after** and press Enter.
+3. Click **…** (**More options**) for **Text before**, **Decimals**, **In brackets** or **Exact size (framed)**.
+
+The number itself always comes from the model. You cannot overwrite it. If you want another size, change the part.
+
+![The card at a dimension](bilder/zeichnung-mass-leiste.png)
+
+**How to delete a dimension:** Select it and press **Del**, or click the bin in the card.
+
+### 15.7.1 Tolerances and fits
+
+A **tolerance** says how far the finished part may differ from the dimension. A **fit** is a standardised tolerance for parts that go into each other, for example a shaft and a hole.
+
+**How to give a tolerance:**
+
+1. Click the dimension.
+2. In the card, choose the kind:
+
+| Kind | What you enter |
+|---|---|
+| **None** | Nothing. The tolerance of the title block applies. |
+| **±** | **Deviation up and down** |
+| **Two values** | **Upper** and **Lower** |
+| **Limits** | **Largest** and **Smallest** size |
+| **Fit** | a **Class**, for example H7 or g6 |
+
+3. Press Enter or leave the field. Esc or a right click discards. The sheet shows the change while you type.
+
+**Fits:** They exist only for distances, thicknesses and diameters. Capital letters (H7) stand for a hole, small letters (g6) for a shaft. The list orders the classes by their meaning, for example “Never smaller than”. There are no values above 500 mm.
+
+- You can also choose the **Other part**. The card then names play (room between the two parts), transition or interference (one is a little larger than the other). This is for information only. Nothing is changed on the other part.
+- Under **On the sheet** you choose whether the **Class**, the **Deviations** (the differences as numbers) or both appear.
+
+**When rounding misleads:** The sheet rounds the dimension. If your part then no longer matches the printed number, HalfCube warns you: “Your part measures …, the sheet rounds it to …”. Click **Show …** to print more decimal places.
+
+**Copying a tolerance to other dimensions:**
+
+1. Click **…** and then **Copy the tolerance to other dimensions**.
+2. Click the other dimensions one by one.
+3. Click **Done**.
+
+Tolerance, **Exact size** and **In brackets** replace each other. The last one chosen applies.
+
+### 15.7.2 Threads, holes and countersinks
+
+HalfCube writes these texts from the model. A **counterbore** or **countersink** is the widening at the start of a hole so that a screw head sinks in.
+
+| On the sheet | Meaning |
+|---|---|
+| **⌀9 through, counterbore ⌀15 × 9 deep** | Hole with a cylindrical widening |
+| **⌀5 through, countersink 90° to ⌀10** | Hole with a cone-shaped widening |
+| **M8 – 16 deep** | Thread M8, 16 deep. The tap hole (the hole the thread is cut into) may follow. |
+
+For a diameter dimension you set yourself, switch this on under **…** with **Full hole text**. If a text no longer certainly matches the part, a note says so. If holes of equal size are built differently, HalfCube writes only the diameter.
+
+**Dimensioning a chamfer:** A chamfer stands on the sheet as a length and an angle, for example **2 × 45°**.
+
+1. Click **Dimension** and then the slanted line of the chamfer. Use a view that shows it from the side.
+2. At the top you can choose **Length** or **Chamfer**, both with their value. Click **Chamfer**. For round chamfers on holes and bolts there is no choice, the dimension is a chamfer right away.
+3. Click where the text should go.
+
+With the keyboard: choose the edge with Enter, go to the choice with Tab, switch to **Chamfer** with the arrow keys and place the dimension with Enter.
+
+If the same step has several chamfers of equal size, their number stands in front: **4× 2 × 45°**. HalfCube measures every one of them on the part for this. If even one of them cannot be measured for sure, no number is written. To leave it out, clear the tick **Count equal chamfers** under **…**. If **Chamfer** is greyed out, the faces beside it are not square to each other. Measure length and angle separately then.
+
+**Thread lines:** Straight views and sections draw the threads of threaded holes by themselves. You switch them off at the view under **…** with the tick **Show threads**. Threads that lie at a slant get no lines.
+
+## 15.8 Visible edges, grain and notes
+
+The group **Signs** has **Visible edge**, **Grain**, **Note** and **Draw** (Figure 269<!--abb:zeichnung-zeichen-->).
+
+![Visible edges, grain and a note](bilder/zeichnung-zeichen.png)
+
+**Visible edge** marks edges that are seen on the finished part, for example because an edging strip (a tape that covers the cut edge of a board) goes there.
+
+1. Click **Visible edge**.
+2. Click the edges. A second click removes the mark.
+3. Press Esc.
+
+The edges get a line of their own, and a legend explains it. In the title block, **Edges** says by itself which sides are edged, for example “Edged front and left, otherwise raw”.
+
+**Grain** shows the direction of a wood grain or a pattern with an arrow.
+
+1. Click **Grain**. The arrow appears on the top view, along the longer side.
+2. To turn it, click the arrow and then **Turn**.
+3. The bin removes it.
+
+**Note** writes a line above the title block, for example “Ease the edges slightly”.
+
+1. Click **Note**.
+2. Type the text and press Enter.
+
+Click a note to change it. If you empty the text, it disappears.
+
+### 15.8.1 Note with a line
+
+A note can point at a particular place.
+
+1. Click **Note** and type the text.
+2. Below the field, click **Attach to a line** (or press **Ctrl + Enter**).
+3. Click the line the note should point at.
+
+You drag the words and the end of the line separately. The end stays on its line. Click the note to change its text or delete it with the bin. A sheet holds at most 200 such notes. If the line disappears, HalfCube says so.
+
+### 15.8.2 Drawing by hand: lines, centre lines and pictures
+
+Under **Draw** you add things to the sheet by hand (Figure 270<!--abb:zeichnung-von-hand-->). What you draw here does not hang on the part. It does not change when you change the part.
+
+![Lines and a centre line by hand](bilder/zeichnung-von-hand.png)
+
+**Line, rectangle, circle:**
+
+1. Click **Draw** and choose the shape.
+2. Click two points: start and end of the line, two opposite corners, or centre and rim of the circle.
+
+The points snap to corners and middles. While you draw you see the size on the paper in millimetres. With the keyboard you move the pointer with the arrow keys and set the point with Enter.
+
+Click a shape to change it. In the bar you choose **Thin** or **Wide**, **Dashed** or the bin. You drag the shape, resize it at its handles or move it with the arrow keys (1 mm, with Shift 10 mm). There is no arrow shape.
+
+**Centre line:**
+
+1. Click **Draw** and then **Centre line**.
+2. Click a circle, or two parallel edges one after the other.
+
+You delete a centre line by clicking it and pressing **Del**.
+
+**Pitch circle:**
+
+A **pitch circle** is the imagined circle on which several holes lie. It is drawn as a centre line (Figure 271<!--abb:zeichnung-lochkreis-->).
+
+1. Click **Draw** and then **Pitch circle**.
+2. Click three or more holes, in a view that shows them as circles.
+3. Click **Done** or press Enter.
+
+![A pitch circle](bilder/zeichnung-lochkreis.png)
+
+If the holes do not lie on one circle, the hint says so at once and **Done** is grey. To delete it, click the circle and press **Del**.
+
+**Picture:**
+
+1. Click **Draw** and then **Picture**.
+2. Click **Choose a file** (PNG or JPEG), or choose one under **Rendered pictures of the project**.
+
+A picture that is too large is made smaller. A rendered picture shows the day it was made and does not follow the model. Drag the picture to its place. Change the size at its corner or with **Width in mm** (at least 5 mm). A sheet holds at most 20 pictures.
+
+### 15.8.3 Geometrical tolerances, datums and surfaces
+
+These signs tell the workshop how exact a face has to be. You only need them for parts where that matters (Figure 272<!--abb:zeichnung-form-lage-->).
+
+| Entry under **Draw** | What it sets |
+|---|---|
+| **Geometrical tolerance** | A frame with an arrow. It limits, for example, how uneven or crooked something may be. |
+| **Datum** | A letter with a triangle. It names the face that is measured from. |
+| **Surface** | A sign with the roughness (how smooth the face has to be). |
+
+1. Click **Draw** and choose the entry.
+2. In a view, click the line the sign is to point at.
+3. Fill in the card.
+
+![A tolerance frame and a datum](bilder/zeichnung-form-lage.png)
+
+- **Datum:** it appears at once with the next free letter. You can change it.
+- **Geometrical tolerance:** under **Sign**, choose one of 14 signs, for example Flatness, Perpendicularity or Position. Enter the **Value** in the unit of the document. If needed, set **Round zone (⌀)** and up to three **Datums**. Under **Arrow points at** choose **Surface** or **Axis or middle**. For an axis a dimension has to stand there, otherwise the sign is not printed. The frame appears once sign and value are given.
+- **Surface:** choose the **Process** (**any**, **material removed** or **no removal**), under **States** **Ra**, **Rz** or **free text**, and the **Roughness in µm**. Under **Form of the sign** choose **ISO 21920-1** or the **older form**.
+
+You can drag the sign and the end of its line. If the line is gone, click **Attach again**. Until then the sign is not printed. If the line has changed, check it and click **Confirm**. If a datum is missing or a letter is used twice, HalfCube says so. A sheet holds at most 200 such signs.
+
+## 15.9 Title block, name and logo
+
+Click a field in the title block to change it (Figure 273<!--abb:zeichnung-schriftfeld-->). You can change **Title**, **Material**, **Edges**, **Tolerance**, **Drawn by** and **Date**.
+
+1. Click the field.
+2. Type the new text (at most 200 characters).
+3. Press Enter. Tab goes to the next field, Esc discards.
+
+![The title block while being changed](bilder/zeichnung-schriftfeld.png)
+
+- HalfCube fills the title with the name of the part and the material with the material of the bodies (see chapter 14). Both change with the part until you write something there yourself.
+- The sheet takes date, name, tolerance and logo when it is made. They stay until you change them.
+- **Automatic again** restores the value HalfCube would have filled in itself.
+- If a text is too long, HalfCube says whether it will be cut off or written smaller.
+- HalfCube sets **Scale**, **Dimensions**, **Format** and **Sheet** itself.
+- The **tolerance** in the title block applies where nothing else is said at a dimension. Without an entry the field stays empty.
+
+**Tolerance in the title block:** Click the field and choose one of three kinds:
+
+- **Own text:** a sentence of yours.
+- **Plus and minus:** a number in the unit of the document, for example ± 0.5.
+- **ISO 2768-1:1989:** a standard grade: **f** (fine), **m** (medium), **c** (coarse) or **v** (very coarse).
+
+**Number, mass and state** stand in a row of their own. You switch it on or off in the menu **Paper** (see section 15.3).
+
+- **Drawing number:** a text of your own.
+- **Mass:** set the tick **Show the mass from the materials**. If a part lacks a material or a volume, the field stays empty, and HalfCube says so.
+- **State:** the revision, for example “A”.
+
+**Table of changes** (Figure 274<!--abb:zeichnung-aenderungen-->):
+
+1. Click the field **State** and then **Enter the first change**.
+2. Fill in **State**, **Change**, **Date** and **Name**. HalfCube suggests the next letter.
+3. **Add row** adds the next change. At the end click **Close**.
+
+![The table of changes](bilder/zeichnung-aenderungen.png)
+
+The state in the title block then comes from the last row. The table applies to all sheets of the drawing. It holds at most 50 rows. The sheet shows the latest 8 and then says “Older changes are in the file.”
+
+**Revision mark:** A small triangle with the letter of a change shows on the sheet where something changed (Figure 275<!--abb:zeichnung-aenderungsmarke-->).
+
+1. Click **Draw** and then **Revision mark**.
+2. If the table has no change yet, click **Enter the first change**.
+3. Choose the letter at **Row**. The last row is preset.
+4. Click beside the changed spot.
+
+![A revision mark on the sheet](bilder/zeichnung-aenderungsmarke.png)
+
+A mark on a view moves with the view. Drag it or move it with the arrow keys. Click it to choose another row, or to delete it with the bin or **Del**. If you delete a row of the table, its marks disappear with it. A sheet holds at most 200 marks.
+
+You set **name, logo and tolerance for all new drawings** in the settings (see section 16.15).
+
+**A logo for one drawing only:**
+
+1. Right-click the drawing in the browser and choose **Change logo…**, or click the logo on the sheet.
+2. In the window, choose a PNG or JPEG file with **Choose picture…**.
+
+This logo is stored in the project file. It may be at most 4 MB and at most 4000 pixels on each side.
+
+## 15.10 Yellow and red: when the part changes
+
+You can change the part in Design at any time. The drawing follows: views and numbers are right again as soon as you switch to the drawing. So that you miss nothing, HalfCube marks the places (Figure 276<!--abb:zeichnung-geaendert-->).
+
+![Changed dimensions on the sheet](bilder/zeichnung-geaendert.png)
+
+| Colour | Meaning | What you do |
+|---|---|---|
+| **Yellow** | The number has changed. For a hole also: depth, thread, tap hole, counterbore or countersink are different. | Check it. Click **Looks right** at the dimension, or **The new values are fine** at the top for all. |
+| **Red**, dashed | The dimension has lost its edge: the edge is gone, or it was split. | Click the dimension, then **Reattach** and the new edge. Or delete the dimension. |
+| **Red**, “This view no longer shows the place” | A section no longer shows the place of the dimension (see section 15.5.1). The dimension is not in the output. | Show the place again and the dimension comes back. Or delete it. |
+
+At the top it says, for example, “The part has changed · 2 new values”. If only a view no longer shows the place of a dimension, it says “1 dimension points at a place not shown here”. The tooltip of a yellow dimension names the old value (“before …”). HalfCube never attaches a lost dimension to another edge by itself, because that could be wrong.
+
+If you delete a place where a part stands (for example one of several equal components), the dimensions there turn red. They do not jump to another place.
+
+**Part from file:** When you get a new state (see section 9.61), the drawing follows in the same way. Renaming and extra steps in the file do not disturb the dimensions. Changed numbers are yellow, lost dimensions red.
+
+**A step of the model fails:** The sheet then shows the part without that step. The sheet says “Incomplete: failed steps: …”, and HalfCube warns again before the output. Fix the error in the model first.
+
+The same applies to the cut list in yellow and red (see section 15.2.2).
+
+New cut-outs or holes have no dimension yet. A note tells you. Choose **Automatic › Make automatic dimensions again**.
+
+## 15.11 Output and printing
+
+Everything that leaves the sheet goes through one window (Figure 277<!--abb:zeichnung-ausgeben-->).
+
+1. Click **Output** at the right of the toolbar.
+2. On the left, choose what you need.
+3. Look at the preview on the right and read the notes.
+4. Click **Save…** or **Print…**.
+
+| Choice | What for |
+|---|---|
+| **PDF** | To look at, send and print |
+| **DXF, whole sheet** | With dimensions, to go on drawing in another CAD program |
+| **DXF, outline only** | One view at full size, for laser and router |
+| **SVG** | For graphics programs and web pages |
+| **PNG** | As a picture, for example for a message |
+| **Print** | On paper |
+
+![The window “Output”](bilder/zeichnung-ausgeben.png)
+
+With **PDF**, after saving the buttons are **Open**, **Show folder** and **Done**. If the drawing changes while the window is open, HalfCube calculates again.
+
+The PDF has each page in the size of its paper, with sharp lines at any magnification.
+
+**How to print a PDF true to scale:**
+
+1. Open the PDF in your PDF program and choose **Print**.
+2. Set the size to **Actual size** (100 %). Not “Fit to page”.
+3. After printing, measure the check line. It must be exactly 50 mm long. Then the scale is right.
+
+The line stands at the bottom left. If the sheet has **Zones in the margin**, it stands upright in the left margin.
+
+> [!NOTE]
+> As file information the PDF holds only the title, the name from the title block and HalfCube. It contains no paths and no file date. Whatever stands in the title block can be read by everyone who gets the PDF.
+
+### 15.11.1 All sheets at once
+
+If the drawing has several sheets, the window has the tick **All … sheets**. It is set for **PDF** and **Print**, and not set for **DXF, whole sheet**, **SVG** and **PNG**. HalfCube calculates one sheet after the other. In the preview you page with **Previous page** and **Next page**.
+
+A PDF stays one single file. With DXF, SVG and PNG you get one file per sheet:
+
+1. Choose one folder. The files are named after their sheet, for example “… Sheet 2”.
+2. If a file is there already, HalfCube asks. Click **Replace** if the old one may go.
+
+**Stop** cancels. The window then says how many files are saved already. A file that cannot be saved is given by name.
+
+If a sheet could not be calculated, it is named with the reason in the window and **is missing in the output**. This also goes for a sheet whose part is deleted or hidden. Read these notes before saving.
+
+### 15.11.2 DXF, outline only (for a laser or router)
+
+A section with a bend cannot be saved as an outline. Choose another view.
+
+**DXF** is a common file format for lines that lasers and routers read. **DXF, outline only** always saves **one** view at full size (Figure 278<!--abb:zeichnung-kontur-->).
+
+1. Show the sheet with the view. Click the view if you like.
+2. Click **Output** and choose **DXF, outline only**.
+3. Under **View**, choose the right one.
+4. Read size and notes.
+5. Click **Save…**.
+
+![Saving an outline](bilder/zeichnung-kontur.png)
+
+- The numbers are **millimetres** (“Unit: mm”). The format itself has no unit, so choose mm when you import it.
+- The file holds **no frame, no dimensions**, no hatching and no centre lines.
+- **Include hidden lines** and **Include smooth edges** are off at first. Turn on the smooth edges if holes with a rounded rim are missing.
+- A shortened view is written **in full**. A detail is cut off at its circle.
+- Ellipses and free curves become many short straight pieces (deviating by at most 0.01 mm).
+- The parts list cannot be saved this way.
+
+> [!WARNING]
+> Check every file in your machine's program before you cut. Look especially at the size and at open outlines.
+
+### 15.11.3 DXF, whole sheet
+
+The fill of a shaded pictorial view is not in the file.
+
+This file holds the sheet as it looks, to go on drawing in another CAD program.
+
+- Dimensions are real dimensions. Every kind of line has its own layer (a level you can show and hide).
+- **Plain lines and text only:** dimensions and hatching become plain lines. This helps with programs that leave out dimensions.
+- Pictures, the logo too, are not in the file.
+
+### 15.11.4 SVG and PNG
+
+- **SVG** is a drawing made of lines that stays sharp at any size.
+- **PNG** is a picture made of dots. Choose the **Resolution**: 150, 300 or 600 dpi (dots per inch). The higher, the sharper and larger. A choice that is too large is grey.
+
+### 15.11.5 Printing
+
+1. Click **Output** and choose **Print**.
+2. If the sheet is larger than your printer paper, choose **A4** or **Letter** under **Paper**, then a kind under **Pages**:
+
+| Pages | What happens |
+|---|---|
+| **Actual size** | Each sheet goes on paper of its own size. Leave 100 % in the print window. |
+| **Shared out** | The sheet is spread over several pages at actual size, with 10 mm to glue them. The pages are called, for example, A1 and A2. Empty pages are left out. |
+| **Reduced** | The sheet fits on one page. The scale does not hold any more. The foot of the page says so too. |
+
+3. Click **Print…**.
+4. With **Shared out**, check the line at the bottom of each page. It must be 100 mm long.
+
+![Printing a large sheet](bilder/zeichnung-drucken.png)
+
+If printing does not work, click **Save as PDF and open** and print the PDF.
+
+## 15.12 Projection: Europe or USA
+
+Where the top view lies in relation to the front view differs between countries. The **projection** decides this. A small sign in the title block shows which one applies.
+
+| Choice | Meaning |
+|---|---|
+| **Europe** (default) | First angle: the top view lies below the front view. |
+| **USA** | Third angle: the top view lies above the front view. |
+
+**How to change it** (Figure 280<!--abb:zeichnung-projektion-->):
+
+1. Open **Document settings** in the browser.
+2. In the row **Projection**, choose **Europe** or **USA**.
+
+The choice applies to all drawings of the document and is saved in the project file. Undo brings the old one back.
+
+![The projection in the document settings](bilder/zeichnung-projektion.png)
+
+## 15.13 Notes and error messages
+
+If something on the sheet is not quite right, “1 note” or “2 notes” appears at the top. Click it to read the list.
+
+| Note | What you do |
+|---|---|
+| A cut-out does not say how deep it is | Write the depth on the sheet as a note. |
+| A tolerance or fit does not suit the dimension, or rounding misleads | Click the dimension and check the tolerance (see section 15.7.1). |
+| A hole text or a thread does not certainly match the part | Compare the text with the part (see section 15.7.2). |
+| A material or volume is missing for the mass | Assign the material (see chapter 14). |
+| A half section is not symmetrical | Use a full section if the halves differ. |
+| A broken-out section hits nothing, overlaps or has no depth | Draw it again or change the depth. |
+| A slanted face or a centre line has lost its place | Delete it and set it again. |
+| A sign is not printed | Click it and attach it again, or set the missing dimension (see section 15.8.3). |
+| Failed steps | Fix the error in the model. |
+| Dimensions lie on each other | Choose a larger paper or a smaller scale, or drag the dimensions apart. |
+| Not everything fits on the sheet | Choose a larger paper or a smaller scale. |
+| Meshes from STL or 3MF are missing | Mesh bodies have no exact edges and are not drawn. |
+| Short pieces of lines can be wrong or missing | Compare these places with the part. |
+| The calculation took too long or there are too many faces | Draw one component only, or hide bodies and make a new drawing. |
+| A part is missing in the section because its shape could not be cut at this line | Move the cutting line a little. |
+| A cut face could not be hatched | Check that place, or move the line. A sheet holds only a certain amount of hatching: with very many faces, draw one component only. |
+| The view a section or detail is taken from is not on the sheet | Set the tick of that view in the menu **Views**. |
+| A part has no sheet of its own | Click **Make a sheet** (see section 15.2.2). |
+| There is no free place for a letter | Move the view or change the letter. |
+| The place a line or circle hung on is gone | Check the section or detail. |
+| Something lies in the piece left out of a shortened view | Show the view in full again. |
+| No room for a number, or a part is visible in no view | Drag other numbers away, use a larger paper, or leave the part without a number. |
+| Numbers overlap or lie off the sheet | Drag them to free places. |
+
+An error message has a button **Copy** and a code that starts with `HC-DRAWING-` (see section 21.6 for reporting). While HalfCube calculates, a card shows the progress. **Cancel** stops it.
+
+If the sheet itself cannot be displayed, a card with the code `HC-DRAWING-INTERNAL` appears in its place. The rest of the program goes on, and your work is kept. Click **Try again** or **Back to Design**.
+
+## 15.14 Drawings in the browser
+
+The browser has the node **Drawings** with their number.
+
+- A click on a drawing opens it.
+- The **plus** at the node makes a new drawing of the active part.
+- **F2** renames, **Del** deletes. HalfCube asks before deleting.
+- With the right mouse button: **Open**, **Rename**, **Change logo…**, **Delete**.
+- Under each drawing are its views. The **eye** hides or shows a view (key V). Del on a view takes it off the sheet; if it has dimensions, HalfCube asks first.
+
+Every change on the sheet is one step for Undo. Drawings are part of the project file (see chapter 20). If you insert parts from another file, their drawings do not come along.
+
+## 15.15 What the drawing cannot do yet
+
+- Not every part is dimensioned completely by itself. Check the sheet before you pass it on.
+- Sections and details get no automatic dimensions and no centre lines. You can set centre lines yourself.
+- Hidden parts get no number at the picture. Numbers stand only at ordinary views and at the pictorial view.
+- Mirrored parts count as different parts. Equal shapes that are built differently can also be listed apart.
+- Only you choose which parts are not cut. HalfCube does not recognise screws or dowels.
+- Thickness with one click works only on a flat face seen straight from the front.
+- What you draw by hand does not follow the part. There is no arrow shape.
+- A section has at most one bend, and a straight section cannot get one later. No dimension reaches over the bend.
+- At a section with a bend, half section, step, shortening, detail and hole table are not possible. Your own centre lines only go before the bend.
+- Shading works only for the pictorial and the exploded view. Transparent parts are drawn opaque, only the base colour counts, and DXF has no fill.
+- There is only one template. It does not apply to sheets you add to an existing drawing.
+- **DXF, outline only** saves one view without frame and dimensions. Pictures are missing in every DXF file.
+- On freely shaped faces short pieces of lines can be wrong or missing.
+- Very large or convoluted models take a long time. HalfCube calculates at most 60 seconds per view and then stops with a message.
+- Mesh bodies (STL, 3MF, OBJ) are not drawn and not cut.
+- Bodies that were hidden when the drawing was made are missing on this sheet for good. Show them and make a new drawing.
+- A document holds at most 100 drawings, a drawing at most 200 sheets. A sheet holds at most 12 views, 1000 dimensions and 20 notes.
+- Drawings exist only in the program, not in the browser demo.
+
+# 16 Settings
 
 In the **Settings** you adapt HalfCube to yourself and to your computer: colours, language, how the 3D view responds, how sketches look, graphics quality and updates. All of these settings live here and nowhere else. The work area has no settings. There you only work.
 
 This chapter goes through the window tab by tab. For every setting it says what it does, which choices there are, how it is preset (the **default**) and when it takes effect.
 
-## 15.1 Opening the settings and how they apply
+## 16.1 Opening the settings and how they apply
 
 **To open the settings:**
 
@@ -8866,18 +10426,20 @@ The tab **Display** has two pages, **Colour theme** and **Lines**, which you cho
 
 While the window is open, you cannot use the main window behind it.
 
-The window has eight tabs:
+The window has ten tabs:
 
 | Tab | What it is for | Section |
 |---|---|---|
-| **Display** | Two pages: **Colour theme** (colour theme, light or dark, language, timeline, axis labels, arrangement of the panels) and **Lines** (colour, weight and dash style of every line type) | 15.2 to 15.8 |
-| **3D view** | Start values for body display, projection and grid | 15.9 |
-| **Graphics** | Quality level, light and shadow, smoothing, display accuracy | Chapter 16 |
-| **Navigation** | Input device, mouse buttons, orbit point, kind of orbit, zoom direction | 15.10 |
-| **Sketch** | Highlight of closed areas, colour, input fields | 15.11 |
-| **Keyboard** | Which key starts which command, preset “HalfCube” or “Fusion-like” | 15.13 |
+| **Display** | Two pages: **Colour theme** (colour theme, light or dark, language, timeline, axis labels, arrangement of the panels) and **Lines** (colour, weight and dash style of every line type) | 16.2 to 16.8 |
+| **3D view** | Start values for body display, projection and grid | 16.9 |
+| **Graphics** | Quality level, light and shadow, smoothing, display accuracy | Chapter 17 |
+| **Navigation** | Input device, mouse buttons, orbit point, kind of orbit, zoom direction | 16.10 |
+| **Sketch** | Highlight of closed areas, colour, input fields | 16.11 |
+| **Drawings** | Name, logo and tolerance for the title block of new drawings | 16.15 |
+| **Keyboard** | Which key starts which command, preset “HalfCube” or “Fusion-like” | 16.13 |
 | **Printing** | Slicer, mesh quality and cache folder for **3D print** | Section 14.10 |
-| **Updates** | How often HalfCube checks for updates, channel and version | Section 18.4 |
+| **Help** | Cards and clips at the tools, start the introduction again | 16.14 |
+| **Updates** | How often HalfCube checks for updates, channel and version | Section 19.4 |
 
 **When a setting takes effect:**
 
@@ -8886,11 +10448,11 @@ The window has eight tabs:
 - The **start values** are the exception. They decide what a new window begins with, for example at the next start of HalfCube. They do not change the window you have open. You switch that window with the view bar at the bottom of the view (see section 10.3). Start values exist on the tabs “3D view” and “Navigation”. For every setting in this chapter it says whether it applies at once or is a start value.
 
 > [!NOTE]
-> The settings belong to your HalfCube on this computer. They are not part of your documents. A project file that you pass on does not carry them. Only the unit of length (see section 19.4) and the mass unit (see section 14.6) belong to the document.
+> The settings belong to your HalfCube on this computer. They are not part of your documents. A project file that you pass on does not carry them. Only the unit of length (see section 20.4) and the mass unit (see section 14.6) belong to the document.
 >
-> HalfCube stores the settings in the file `settings.sqlite` in the data folder `%APPDATA%\HalfCube`. They stay on updates and also on uninstall, as long as you leave the box **Also remove settings** unticked there (see section 17.4). If you install HalfCube again, they are then back (see section 19.9).
+> HalfCube stores the settings in the file `settings.sqlite` in the data folder `%APPDATA%\HalfCube`. They stay on updates and also on uninstall, as long as you leave the box **Also remove settings** unticked there (see section 18.4). If you install HalfCube again, they are then back (see section 20.9).
 
-## 15.2 Display: Colour theme
+## 16.2 Display: Colour theme
 
 A **colour theme** sets the colours of the whole program: interface, view, sketch and lines. Layout and font stay the same in every theme.
 
@@ -8900,11 +10462,11 @@ A **colour theme** sets the colours of the whole program: interface, view, sketc
 2. In the row **Colour theme**, click a name in the list.
 3. The whole program changes its colours at once.
 
-Figure 236<!--abb:einstellungen-darstellung--> shows the tab with the list of colour themes.
+Figure 281<!--abb:einstellungen-darstellung--> shows the tab with the list of colour themes.
 
 ![Settings, “Display” tab: choosing the colour theme](bilder/einstellungen-darstellung.png)
 
-Three small colour chips stand in front of every name. They show what the theme looks like: background, main colour and an accent colour. The chips follow whether you have chosen light or dark (see section 15.3).
+Three small colour chips stand in front of every name. They show what the theme looks like: background, main colour and an accent colour. The chips follow whether you have chosen light or dark (see section 16.3).
 
 - **Choices:** Precision, Sketch → Body, Graphite, Blueprint, High contrast, Colour-safe, Dusk.
 - **Default:** Precision.
@@ -8915,7 +10477,7 @@ Every theme comes in a light and a dark version.
 > [!TIP]
 > **High contrast** is meant for especially good legibility, **Colour-safe** for people who tell some colours apart poorly. Try them: you see the effect at once and can switch back at any time.
 
-## 15.3 Display: Light or dark
+## 16.3 Display: Light or dark
 
 Here you choose whether HalfCube works on a light or a dark background. The choice applies to the colour theme you have chosen.
 
@@ -8928,7 +10490,7 @@ Here you choose whether HalfCube works on a light or a dark background. The choi
 - **Default:** At the first start, the choice you made in the setup applies. If the setup left no choice, the setting of your system applies (light or dark mode of Windows).
 - **Effect:** applies at once.
 
-## 15.4 Display: Language
+## 16.4 Display: Language
 
 HalfCube is available in German, English, Spanish, French, Italian and Russian. The language applies to all texts in the program.
 
@@ -8941,7 +10503,7 @@ HalfCube is available in German, English, Spanish, French, Italian and Russian. 
 - **Default:** At the first start, the language from the setup applies. Otherwise the first language of your system applies, if HalfCube offers it. If HalfCube does not offer it, English applies.
 - **Effect:** applies at once. You do not have to restart HalfCube.
 
-Every language stands in the list under its own name, for example “Español” and “Русский”. Figure 237<!--abb:einstellungen-sprache--> shows the row with all six languages.
+Every language stands in the list under its own name, for example “Español” and “Русский”. Figure 282<!--abb:einstellungen-sprache--> shows the row with all six languages.
 
 ![The row “Language” with the six languages](bilder/einstellungen-sprache.png)
 
@@ -8971,7 +10533,7 @@ Everything grows together: text, symbols, buttons, spacing, dialogs, menus, hint
 > [!NOTE]
 > The keys **Ctrl + Plus**, **Ctrl + Minus** and **Ctrl + mouse wheel** do not change the size. The window frame with the buttons at the top right is drawn by Windows and only follows the Windows scale. Everything below it, including HalfCube’s own title row, follows this setting.
 
-## 15.5 Display: Timeline
+## 16.5 Display: Timeline
 
 The **timeline** at the bottom of the window shows the steps of your model (see section 9.10). Here you decide whether the steps carry only a symbol or their name as well, and whether grouped steps appear as strips.
 
@@ -9008,7 +10570,7 @@ With **Off** all steps stand alone in one row, the grouped ones too. With **On**
 
 The band is the background of the active component in the browser (see section 9.52). **In its colour** tints it slightly in the colour of the component. **Uniform** shows the same background for every component. The line at the left always has the colour of the component.
 
-## 15.6 Display: Axis labels
+## 16.6 Display: Axis labels
 
 The **axes** are the three directions X, Y and Z that HalfCube uses to orient itself in space. Two places label them: the **axis navigator** in the view (see section 10.5) and the **origin axes** that start at the origin (see section 10.11). This setting applies to both.
 
@@ -9030,7 +10592,7 @@ What you see for each choice:
 
 In the German version the view initials are O (Oben), H (Hinten) and R (Rechts), and the direction words are Rechts, Hinten and Oben.
 
-## 15.7 Display: Arrangement of the panels
+## 16.7 Display: Arrangement of the panels
 
 Where the browser and the sketch palette stand, you decide in the window itself by moving them (see section 3.8). In the settings you only reset this arrangement.
 
@@ -9044,7 +10606,7 @@ Afterwards the browser stands on the left again at its width from the start, and
 - **Default:** Browser on the left, sketch palette below the axis navigator.
 - **Effect:** applies at once.
 
-## 15.8 Display: Lines
+## 16.8 Display: Lines
 
 On the page **Lines** you set every line type of the 3D view and the sketch yourself: its **colour**, its **weight** and, where allowed, its **dash style**. What you set applies to the colour theme that is chosen now, and separately to **Light** and **Dark**. The other colour themes keep their values.
 
@@ -9053,13 +10615,13 @@ On the page **Lines** you set every line type of the 3D view and the sketch your
 1. Open the settings, tab **Display**.
 2. Below the row of tabs there are two sub-tabs: **Colour theme** and **Lines**. Click **Lines**.
 
-Figure 238<!--abb:einstellungen-linien--> shows the page with the line type “Body edges” chosen.
+Figure 283<!--abb:einstellungen-linien--> shows the page with the line type “Body edges” chosen.
 
 ![Settings, tab “Display”, page “Lines”: on the left the list of line types, on the right the chosen line type with preview, light and dark, colour and line](bilder/einstellungen-linien.png)
 
 **What the page shows:**
 
-- **At the top** it says what you are editing, for example “You are editing Precision · Light”. Next to it you choose whether you edit the values for **Light** or **Dark**. The program window itself stays as you chose it in section 15.3. On the right it says whether all line types have enough contrast, and there is the button **Reset all**.
+- **At the top** it says what you are editing, for example “You are editing Precision · Light”. Next to it you choose whether you edit the values for **Light** or **Dark**. The program window itself stays as you chose it in section 16.3. On the right it says whether all line types have enough contrast, and there is the button **Reset all**.
 - **On the left** is the list of line types in five groups. A small square before each name shows the colour. A line type you changed says **changed**. A line type with too little contrast has a warning sign. The up and down arrow keys move through the list.
 - **On the right** is everything about the chosen line type: a small sample scene and a sample sketch in which the chosen line type is drawn strongly and all others faintly, the values for **Light** and **Dark** side by side, the colour, the line and a note on the contrast.
 
@@ -9107,12 +10669,12 @@ A line needs a contrast of at least **3 : 1** against the background of the view
 - **Effect:** applies at once.
 
 > [!NOTE]
-> A colour of your own for **Sketch line, fully constrained** applies to both choices of the setting **Colour for fully constrained** (see section 15.11), green and blue. The band or the area of a closed area takes the colour of its sketch line.
+> A colour of your own for **Sketch line, fully constrained** applies to both choices of the setting **Colour for fully constrained** (see section 16.11), green and blue. The band or the area of a closed area takes the colour of its sketch line.
 
 > [!TIP]
 > In the command search (see section 10.13) you find every line type by its name and by words such as “line”, “edge” or “grid”. A click opens this page with the line type.
 
-## 15.9 Tab “3D view” (body display, projection, grid)
+## 16.9 Tab “3D view” (body display, projection, grid)
 
 On this tab you set how the 3D view **begins**. The first three settings are **start values**: they apply to new windows and to the next start. The fourth, **Measure: look**, applies at once. They do not change the window you have open. You switch that with the view bar at the bottom of the view (see sections 10.7 to 10.10). A note under the settings reminds you of this.
 
@@ -9159,13 +10721,13 @@ Here you set how the tool **Measure** shows its result in the 3D view (see secti
 - **Default:** Ruler.
 - **Effect:** applies at once.
 
-Figure 239<!--abb:einstellungen-3d-ansicht--> shows the tab, scrolled down to its last row. The row **Measure: look** is framed in orange.
+Figure 284<!--abb:einstellungen-3d-ansicht--> shows the tab, scrolled down to its last row. The row **Measure: look** is framed in orange.
 
 ![Settings, tab “3D view”, scrolled down to the row “Measure: look” with its three choices](bilder/einstellungen-3d-ansicht.png)
 
-## 15.10 Tab “Navigation” (input device, mouse buttons, orbit point, kind of orbit, zoom direction)
+## 16.10 Tab “Navigation” (input device, mouse buttons, orbit point, kind of orbit, zoom direction)
 
-To **navigate** means to move the view: orbit, pan and zoom. On this tab you set how that works with your device. Figure 240<!--abb:einstellungen-navigation--> shows the tab.
+To **navigate** means to move the view: orbit, pan and zoom. On this tab you set how that works with your device. Figure 285<!--abb:einstellungen-navigation--> shows the tab.
 
 ![Settings, “Navigation” tab](bilder/einstellungen-navigation.png)
 
@@ -9252,7 +10814,7 @@ Here you choose how the view behaves while you orbit. The menu at the arrow next
 
 Under the settings stands the note: “The input device, the mouse buttons and the orbit point apply at once. The kind of orbit applies to new windows; the view bar only switches the open window.”
 
-## 15.11 Tab “Sketch” (highlighting areas, colour, input fields, constraints)
+## 16.11 Tab “Sketch” (highlighting areas, colour, input fields, constraints)
 
 These four settings change how sketches look, how you enter values in the sketch and whether HalfCube sets constraints when you finish. They take effect as soon as a sketch is open, and they apply **at once**.
 
@@ -9293,7 +10855,7 @@ When you type a value while drawing or dimensioning, it appears in a field at th
 
 **Add constraints automatically when finishing**
 
-If this setting is on, HalfCube runs the command **Add constraints automatically** whenever you finish a sketch (see section 5.5 and Figure 241<!--abb:skizze-abhaengigkeit-automatisch-einstellung-->). The row is framed in orange there.
+If this setting is on, HalfCube runs the command **Add constraints automatically** whenever you finish a sketch (see section 5.5 and Figure 286<!--abb:skizze-abhaengigkeit-automatisch-einstellung-->). The row is framed in orange there.
 
 1. In the row **Add constraints automatically when finishing**, click the switch. It shows **Off** or **On**.
 
@@ -9306,19 +10868,19 @@ If this setting is on, HalfCube runs the command **Add constraints automatically
 
 Under the settings stands the note: “Applies to sketching as soon as a sketch is open.”
 
-## 15.12 The tabs “Graphics” and “Updates”
+## 16.12 The tabs “Graphics” and “Updates”
 
 Two tabs have a chapter of their own:
 
-- The tab **Graphics** decides how nicely and how fast the 3D view is drawn. It is described in chapter 16.
-- The tab **Updates** decides how often HalfCube looks for new versions. It is described in section 18.4.
-- The tab **Graphics** also holds the row **Remembered calculations**. It shows how much space HalfCube keeps for faster opening and deletes it with **Empty**. It is in section 16.6.
+- The tab **Graphics** decides how nicely and how fast the 3D view is drawn. It is described in chapter 17.
+- The tab **Updates** decides how often HalfCube looks for new versions. It is described in section 19.4.
+- The tab **Graphics** also holds the row **Remembered calculations**. It shows how much space HalfCube keeps for faster opening and deletes it with **Empty**. It is in section 17.6.
 
-## 15.13 The tab “Keyboard” (keys for commands, preset)
+## 16.13 The tab “Keyboard” (keys for commands, preset)
 
 On this tab you decide which key starts which command. Every command of the toolbar can get a key of its own, in the tab **Body** as well as in a sketch, and so can the keys of selecting and of the command search. For the animation there is the group **Animation** with **Play or pause** (key P). A change applies **at once** and is stored, also across a restart.
 
-Figure 242<!--abb:einstellungen-tastatur--> shows the tab with the preset **Fusion-like**. Below **Hole** is the question that appears when the key you want already belongs to another command.
+Figure 287<!--abb:einstellungen-tastatur--> shows the tab with the preset **Fusion-like**. Below **Hole** is the question that appears when the key you want already belongs to another command.
 
 ![The tab “Keyboard” with the preset “Fusion-like” and the question for a key that is taken](bilder/einstellungen-tastatur.png)
 
@@ -9326,7 +10888,7 @@ Figure 242<!--abb:einstellungen-tastatur--> shows the tab with the preset **Fusi
 
 At the top you choose one of two presets:
 
-- **HalfCube** (default): for example E for **Extrude**, S for the command search and, in an open sketch, the letters L, R, C, D, A, P, B, T, O, M, F and J for the most used drawing and modify tools (the list is in section 22.1). All other commands have no key; you can assign one here yourself.
+- **HalfCube** (default): for example E for **Extrude**, S for the command search and, in an open sketch, the letters L, R, C, D, A, P, B, T, O, M, F and J for the most used drawing and modify tools (the list is in section 23.1). All other commands have no key; you can assign one here yourself.
 - **Fusion-like:** the same keys plus keys that users of Autodesk Fusion know, for the commands HalfCube has:
 
 | Key | Command | Where |
@@ -9380,7 +10942,7 @@ At the end of the list, with a lock, are the keys you cannot change, each with i
 - the digits **0 to 9** and **Ctrl + digit** (saved views, see section 11.2),
 - **Ctrl + N, O, S, Shift + S, Z, Y, C, V** (files, undo, copy and paste),
 - **Esc**, **Enter**, **Tab**, **Del**, **Backspace**, **F2** and **F1** (the manual, see section 3.9),
-- a key you hold for the mouse (see section 15.10),
+- a key you hold for the mouse (see section 16.10),
 - every key with **Alt**, because Alt belongs to the mouse and holding **AltGr** shows the see-through look (see section 10.8).
 
 The digits and the Ctrl shortcuts stay fixed.
@@ -9393,7 +10955,7 @@ The digits and the Ctrl shortcuts stay fixed.
 - **Default:** preset **HalfCube**, no own changes.
 - **Effect:** applies at once; the hints on the buttons, the ring menu and the command search show the new key straight away.
 
-## 15.14 Tab “Help” (cards and clips at the tools)
+## 16.14 Tab “Help” (cards and clips at the tools)
 
 The tab **Help** controls the small help at the tools of the toolbar and restarts the introduction and the hints (see section 3.9). A change applies **at once** and is saved.
 
@@ -9406,11 +10968,27 @@ The tab **Help** controls the small help at the tools of the toolbar and restart
 - **Default:** cards and clips on.
 - **Effect:** applies at once. The manual beside the view (key F1) does not depend on the cards and clips. **Start again** is not a switch: it only clears what you have already seen.
 
-# 16 Graphics quality
+## 16.15 Tab “Drawings” (name, logo, tolerance, template)
+
+Here you set what stands in the title block of every **new** drawing (see section 15.9). Drawings that exist already stay as they are (Figure 288<!--abb:zeichnung-einstellungen-->).
+
+![The tab “Drawings” in the settings](bilder/zeichnung-einstellungen.png)
+
+| Setting | What it does |
+|---|---|
+| **Your name** | Stands under “Drawn by”. It stays on this computer. Only a new drawing writes it into the project, and whoever gets the file sees it. |
+| **Your logo** | A PNG or JPEG picture to the left of the title. **Choose picture…** takes a file, **Remove** takes the logo away. Pictures that are too large are made smaller. |
+| **Tolerance** | A short sentence, for example “± 1 mm”. It applies where nothing else is said. Empty means nothing. |
+| **Template for new drawings** | Shows what your template holds. **Forget template** deletes it. A template is kept in the **Paper** menu (see section 15.3). |
+
+- **Default:** all empty, no template.
+- **Effect:** applies to every drawing you make afterwards. A tolerance in the template comes before the tolerance here.
+
+# 17 Graphics quality
 
 The 3D view can be drawn plainly or with more effort. More effort means smoother edges, soft shadows and more depth. For that, your **graphics card** has to do more work. The graphics card is the part of your computer that draws the picture. In this chapter you set how much HalfCube asks of it.
 
-All settings in this chapter are on the tab **Graphics** of the settings (see section 15.1). They take effect **at once** on the open 3D view. You do not have to confirm anything or open a new window.
+All settings in this chapter are on the tab **Graphics** of the settings (see section 16.1). They take effect **at once** on the open 3D view. You do not have to confirm anything or open a new window.
 
 You need two terms for this chapter:
 
@@ -9418,9 +10996,9 @@ You need two terms for this chapter:
 - **Rest image:** This is how the view looks when the camera and the model stand still. After a short moment HalfCube improves the picture. The edges become smoother and some effects appear. After that HalfCube draws nothing more until you change something again.
 
 > [!TIP]
-> If the view stutters while you orbit, choose the level **Standard** (see section 16.1). The smoothing in the rest image, ambient occlusion and reflections act only in the rest image and do not burden orbiting. Orbiting costs most through the render resolution (see section 16.3).
+> If the view stutters while you orbit, choose the level **Standard** (see section 17.1). The smoothing in the rest image, ambient occlusion and reflections act only in the rest image and do not burden orbiting. Orbiting costs most through the render resolution (see section 17.3).
 
-## 16.1 The quality levels
+## 17.1 The quality levels
 
 A **quality level** is a ready-made combination of all graphics options. You choose a level, and HalfCube sets all options to match. There are three levels and an own choice.
 
@@ -9429,11 +11007,11 @@ A **quality level** is a ready-made combination of all graphics options. You cho
 1. Open the settings and switch to the tab **Graphics**.
 2. In the row **Quality level**, click **Standard**, **High**, **Maximum** or **Custom**.
 
-Figure 243<!--abb:grafik-einstellungen--> shows the tab with the level “High”.
+Figure 289<!--abb:grafik-einstellungen--> shows the tab with the level “High”.
 
 ![Settings, “Graphics” tab: choosing the quality level](bilder/grafik-einstellungen.png)
 
-Under the choice stands a sentence about the chosen level. Below it follow the button **Reset to level** and the row **Display accuracy** (see section 16.5). At the very bottom is the section **Adjust individually**. It is closed. Its rows show which values the level sets.
+Under the choice stands a sentence about the chosen level. Below it follow the button **Reset to level** and the row **Display accuracy** (see section 17.5). At the very bottom is the section **Adjust individually**. It is closed. Its rows show which values the level sets.
 
 - **Choices:** Standard, High, Maximum, Custom.
 - **Default:** High.
@@ -9441,7 +11019,7 @@ Under the choice stands a sentence about the chosen level. Below it follow the b
 
 **To open the individual switches:**
 
-1. Click **Adjust individually** at the very bottom. The section opens and shows the individual switches (Figure 244<!--abb:grafik-einzeln-->).
+1. Click **Adjust individually** at the very bottom. The section opens and shows the individual switches (Figure 290<!--abb:grafik-einzeln-->).
 2. A second click closes it again.
 
 ![The opened section “Adjust individually” with the first individual switches](bilder/grafik-einzeln.png)
@@ -9467,13 +11045,13 @@ What you can expect from the levels:
 - **High:** Like Standard, plus environment light, a sharper shadow and ambient occlusion. The cost is low.
 - **Maximum:** Like High, plus double the render resolution and the sharpest shadow. That is about four times the drawing work per frame. On weaker graphics cards, orbiting may stutter.
 
-The statements about the cost are partly estimates made by the program. Figure 245<!--abb:grafik-vergleich--> shows the same part at the three levels.
+The statements about the cost are partly estimates made by the program. Figure 291<!--abb:grafik-vergleich--> shows the same part at the three levels.
 
 ![The same part at the three quality levels](bilder/grafik-vergleich.png)
 
 **To make your own choice:**
 
-1. Change a single option in the section **Adjust individually** (see sections 16.2 to 16.4).
+1. Change a single option in the section **Adjust individually** (see sections 17.2 to 17.4).
 2. The quality level jumps to **Custom**. All other options keep the values you have just seen. So your choice starts from the previous level.
 3. The sentence under the choice names this starting level, for example: “Your own choice of the options below, started from the level “High”. The levels above do not change it.”
 
@@ -9481,7 +11059,7 @@ Your own choice is kept even if you pick a level in between. When you click **Cu
 
 **To return to the starting level:** Under the choice, click the button **Reset to level**. The quality level goes back to the starting level, and your own choice is replaced by that level’s values. The button works only with the choice “Custom”. Otherwise it is grey and the tooltip reads “Only with a custom choice”.
 
-## 16.2 Light and shadow: tone curve, environment light, ground shadow, shadow sharpness
+## 17.2 Light and shadow: tone curve, environment light, ground shadow, shadow sharpness
 
 These four options decide how the bodies are lit and how their shadow falls.
 
@@ -9523,7 +11101,7 @@ The shadow is calculated as a small picture, the **shadow map**. The larger this
 - **Effect:** applies at once. The choice works only with the ground shadow switched on. If it is off, the three buttons are grey and the tooltip reads “Only with the ground shadow switched on”.
 - **Cost:** Drawing time and graphics memory grow with the square of the size. Each step costs about four times the previous one.
 
-## 16.3 Resolution and smoothing
+## 17.3 Resolution and smoothing
 
 Slanted and curved edges are staircases of pixels on the screen. Smoothing makes these stairs less visible. HalfCube has two ways to do it: the render resolution and the smoothing in the rest image.
 
@@ -9551,7 +11129,7 @@ When the view stands still, the edges become smoother after a short moment. To d
 
 With **Off**, the simple method of the moving image stays. The edges are then not smoothed any further in the rest image.
 
-## 16.4 What only works in the rest image: ambient occlusion and reflections
+## 17.4 What only works in the rest image: ambient occlusion and reflections
 
 Two effects take a lot of computing time. HalfCube therefore draws them only in the rest image. While you orbit, they are off. When the camera stops, they appear after a short moment. While orbiting they cost nothing.
 
@@ -9566,14 +11144,14 @@ Less light reaches corners, grooves and holes. **Ambient occlusion** makes these
 
 ### Reflections
 
-Smooth faces and the floor reflect the bodies. The effect is subtle. How strongly a face reflects depends on the **roughness** of its appearance (see section 14.4): up to 30 % it reflects fully, above that the reflection gets weaker, and from 60 % it does not reflect at all. The library appearances “Rubber black” (60 %) and “Beech wood” (70 %) therefore do not reflect.
+Smooth faces and the floor reflect the bodies. The effect is subtle. How strongly a face reflects depends on the **roughness** of its appearance (see section 14.5): up to 30 % it reflects fully, above that the reflection gets weaker, and from 60 % it does not reflect at all. The library appearances “Rubber black” (60 %) and “Beech wood” (70 %) therefore do not reflect.
 
 - **Choices:** On, Off.
 - **Default:** Off (in all three levels).
 - **Effect:** applies at once as soon as the view stands still.
 - **Cost:** none while orbiting, low in the rest image.
 
-## 16.5 Display accuracy
+## 17.5 Display accuracy
 
 HalfCube shows curved faces and edges as many small, flat **triangles** and short straight pieces. The **display accuracy** decides how fine this cutting is. With finer cutting, small holes, for example, look rounder when you zoom in.
 
@@ -9586,7 +11164,7 @@ This setting changes only the display. The model itself, its checks and its volu
 3. Click **Normal**, **Fine** or **Very fine**.
 4. HalfCube rebuilds the model at once.
 
-Figure 246<!--abb:grafik-genauigkeit--> shows a small circular edge at the levels “Normal” and “Very fine”.
+Figure 292<!--abb:grafik-genauigkeit--> shows a small circular edge at the levels “Normal” and “Very fine”.
 
 ![Display accuracy: Normal on the left, Very fine on the right](bilder/grafik-genauigkeit.png)
 
@@ -9598,7 +11176,7 @@ Figure 246<!--abb:grafik-genauigkeit--> shows a small circular edge at the level
 > [!NOTE]
 > Choose **Fine** or **Very fine** only when you want to check round shapes up close. **Normal** is enough for everyday work.
 
-## 16.6 Remembered calculations (faster opening)
+## 17.6 Remembered calculations (faster opening)
 
 A large document needs time when you open it for the first time, because HalfCube calculates every step of the timeline. So that it goes faster next time, HalfCube remembers the results on your PC.
 
@@ -9608,7 +11186,7 @@ This is how it works:
 - HalfCube remembers the results only when the calculating took about one and a half seconds in total and the calculation was then quiet for three seconds. Small documents are therefore not remembered.
 - When you open the same document **the next time**, HalfCube takes over every step that has not changed. That is much faster. If you changed something, HalfCube calculates only what depends on it.
 - **Imported parts** (meshes, STEP, IGES) and everything built on them are always calculated again. Sketches too; that is quick.
-- The results belong to one **display accuracy** (see section 16.5). If you change it, HalfCube calculates again when you first open the document.
+- The results belong to one **display accuracy** (see section 17.5). If you change it, HalfCube calculates again when you first open the document.
 
 **Where, and how safe?** The results are only on your PC, in the local folder of HalfCube (`%LOCALAPPDATA%\HalfCube\session\saved-steps`). They are **never inside the project file**. The files are encrypted, and their names tell nothing about your documents. A file that is damaged or changed, or comes from another HalfCube version, is deleted. HalfCube then calculates the document as usual.
 
@@ -9621,7 +11199,7 @@ This is how it works:
 3. Click **Empty**.
 4. The row shows "Emptied."
 
-Figure 247<!--abb:grafik-gemerkte-berechnungen--> shows the row. The numbers in the picture: 1 the button **Empty**, 2 the line with the state. Here it says “Nothing is remembered.” Otherwise it names the space in use.
+Figure 293<!--abb:grafik-gemerkte-berechnungen--> shows the row. The numbers in the picture: 1 the button **Empty**, 2 the line with the state. Here it says “Nothing is remembered.” Otherwise it names the space in use.
 
 ![The row “Remembered calculations” on the tab “Graphics”: the button “Empty” (1) and the line with the state (2)](bilder/grafik-gemerkte-berechnungen.png)
 
@@ -9629,25 +11207,25 @@ Emptying is **safe**. It deletes no documents. They only open more slowly once a
 
 If HalfCube cannot delete everything, the message "The remembered calculations could not be deleted completely" (HC-STEPS-001) appears. At least one file is then still in use or protected. Try again in a moment.
 
-# 17 Installing and uninstalling
+# 18 Installing and uninstalling
 
 HalfCube comes with its own **setup**. This is an installation program in a single file. It leads you through the installation in five steps: Welcome, Licence, Location, Installing, Done.
 
 The setup installs HalfCube only for your Windows user account. You do not need administrator rights for this. The setup is available in German, English, Spanish, French, Italian and Russian, and you can have it shown light or dark.
 
-## 17.1 Starting the setup, choosing the language and light or dark
+## 18.1 Starting the setup, choosing the language and light or dark
 
 **Getting the setup:**
 
 1. Open the page with the releases of HalfCube: `github.com/sushiflux/HalfCube/releases`.
-2. Download the file that begins with `HalfCube-Setup-`. The name gives the version and the channel, for example `-nightly` or `-beta`. A file without a channel in its name is a release version. Which channels exist and what they mean is explained in section 18.4.
+2. Download the file that begins with `HalfCube-Setup-`. The name gives the version and the channel, for example `-nightly` or `-beta`. A file without a channel in its name is a release version. Which channels exist and what they mean is explained in section 19.4.
 
 **Starting the setup:**
 
 1. Double-click the downloaded file. Start it normally, not with **Run as administrator**. As administrator, the program and its settings could end up in the account of the administrator instead of yours. The setup reports this with the code HC-SETUP-001.
 2. Windows may show a warning at the start because the setup is not digitally signed yet. For this reason, download the setup only from the page above.
 
-The setup does not have the usual Windows window frame but a window of its own. You drag it by the bar at the top. At the right end of the bar are three buttons (see Figure 248<!--abb:installation-willkommen-->):
+The setup does not have the usual Windows window frame but a window of its own. You drag it by the bar at the top. At the right end of the bar are three buttons (see Figure 294<!--abb:installation-willkommen-->):
 
 - the **sun** or the **moon**: The button switches between the light and the dark design. At the start the setup follows the Windows setting for apps.
 - **Minimize**,
@@ -9663,20 +11241,20 @@ On the left, a dark side panel shows the logo, the steps and the version of the 
 2. If you like, choose light or dark with the sun/moon button.
 3. Click **Next**.
 
-HalfCube takes both, the language and light or dark, over at its first start. You can change them later in the settings (see sections 15.3 and 15.4).
+HalfCube takes both, the language and light or dark, over at its first start. You can change them later in the settings (see sections 16.3 and 16.4).
 
-Below the language cards there are three short lines about what HalfCube is: sketches with constraints and dimensions, a timeline in which every step stays editable, and the statement “Free to use, source-available, no account”. With **Cancel** or the Esc key the setup asks whether you really want to cancel (see section 17.3). The Enter key acts like **Next**.
+Below the language cards there are three short lines about what HalfCube is: sketches with constraints and dimensions, a timeline in which every step stays editable, and the statement “Free to use, source-available, no account”. With **Cancel** or the Esc key the setup asks whether you really want to cancel (see section 18.3). The Enter key acts like **Next**.
 
 > [!NOTE]
-> **Is HalfCube already installed?** Then the page is called **Update HalfCube**. It names the installed version and says that it will be replaced. Your projects and settings are kept. To the left of **Cancel** there is the button **Uninstall** (see section 17.4). With an update you cannot change the folder. Everything else works like a new installation. Updates that HalfCube finds by itself do not need this setup (see chapter 18).
+> **Is HalfCube already installed?** Then the page is called **Update HalfCube**. It names the installed version and says that it will be replaced. Your projects, settings and calculated films are kept. To the left of **Cancel** there is the button **Uninstall** (see section 18.4). With an update you cannot change the folder. Everything else works like a new installation. Updates that HalfCube finds by itself do not need this setup (see chapter 19).
 
-## 17.2 Confirming the licence and choosing the location
+## 18.2 Confirming the licence and choosing the location
 
 **The page “Licence”:**
 
-This page says which licence HalfCube is under. The short version: HalfCube is provided under the PolyForm Shield License 1.0.0. It permits free use, private and commercial, and changes for your own use. Offering products that compete with HalfCube is excluded. No warranty. More about it is in chapter 21.
+This page says which licence HalfCube is under. The short version: HalfCube is provided under the PolyForm Shield License 1.0.0. It permits free use, private and commercial, and changes for your own use. Offering products that compete with HalfCube is excluded. No warranty. More about it is in chapter 22.
 
-The page shows (see Figure 249<!--abb:installation-lizenz-->):
+The page shows (see Figure 295<!--abb:installation-lizenz-->):
 
 - a box with the **full licence text**. You can scroll it. The text is the English original. Below it, under the heading **Notices (file NOTICE)**, follow the required notices,
 - a line with a note on the source code of HalfCube,
@@ -9695,13 +11273,13 @@ As long as the tick is missing, **Next** is grey, and under the checkbox it says
 
 **The page “Location”:**
 
-Here you decide where HalfCube goes (see Figure 250<!--abb:installation-ort-->). The page is called **Where does HalfCube go?** and says: Installed just for you – no administrator rights.
+Here you decide where HalfCube goes (see Figure 296<!--abb:installation-ort-->). The page is called **Where does HalfCube go?** and says: Installed just for you – no administrator rights.
 
 ![The setup: the folder for HalfCube](bilder/installation-ort.png)
 
 The page has these parts:
 
-- **Program folder:** The folder HalfCube is installed into. At the start this is the folder `HalfCube` in the local application data folder of your account (`%LOCALAPPDATA%\HalfCube`). Section 18.1 explains why.
+- **Program folder:** The folder HalfCube is installed into. At the start this is the folder `HalfCube` in the local application data folder of your account (`%LOCALAPPDATA%\HalfCube`). Section 19.1 explains why.
 - **Change …:** Opens the Windows window for choosing a folder. If you choose a folder that is not called `HalfCube`, the setup adds the subfolder `HalfCube`. This way HalfCube never ends up in the middle of your documents.
 - A line with the **space needed**, for example “Needs about … MB, … GB free”, and a small bar next to it. If the folder is not possible, the reason appears here in red.
 - **Start menu entry:** A switch. It is on at the start.
@@ -9718,7 +11296,7 @@ In these cases the button **Install** is grey, and the message names the reason.
 
 Click **Install** when everything is right. With an update the button is called **Update**.
 
-## 17.3 Installing and Done
+## 18.3 Installing and Done
 
 **The page “Installing”:**
 
@@ -9763,7 +11341,7 @@ At the bottom there are two buttons:
 
 Windows now lists HalfCube in the list of installed apps. Unless you switched them off, there is also an entry in the Start menu and a shortcut on the desktop.
 
-## 17.4 Uninstalling HalfCube
+## 18.4 Uninstalling HalfCube
 
 To uninstall, you use the same setup:
 
@@ -9771,13 +11349,15 @@ To uninstall, you use the same setup:
 2. Start the setup once more.
 3. On the first page, click **Uninstall**. The button is to the left of **Cancel**.
 
-Alternatively, Windows lists HalfCube in the list of installed apps. The way through the setup is described here. If you uninstall from the list of apps, Windows removes only the program. Your projects and settings always stay then, because that route does not have the box **Also remove settings**.
+Alternatively, Windows lists HalfCube in the list of installed apps. The way through the setup is described here. If you uninstall from the list of apps, the program is removed without a page before. Your projects, settings and calculated films always stay then: that route does not have the box **Also remove settings**, and uninstalling deletes films only when it has named them to you first.
+
+**Calculated films** (see section 9.68) are deleted when you uninstall through the setup, also when HalfCube is installed in a folder of your own. The page names their number and size first. Save the films you want to keep as videos before that. Saved videos are kept. After an uninstall from the list of apps the films are still in the folder `%LOCALAPPDATA%\HalfCube Data\films`. If you no longer need them, you can delete the folder `%LOCALAPPDATA%\HalfCube Data` by hand. If you install HalfCube again, it shows them again.
 
 Both ways also delete what HalfCube has remembered on this computer about the places of files (**part from file**, see section 9.61) and the saved calculations.
 
-**The page “Uninstall HalfCube?”** shows two cards (see Figure 251<!--abb:installation-deinstallieren-->):
+**The page “Uninstall HalfCube?”** shows two cards (see Figure 297<!--abb:installation-deinstallieren-->):
 
-- **Removed:** The program with its size, the entry in the Start menu and the shortcut on the desktop.
+- **Removed:** The program with its size, the entry in the Start menu and the shortcut on the desktop. If there are calculated films, their number and size stand below, for example “2 calculated films (1.3 GB). Films saved as videos are kept.”
 - **Kept:** Your projects (`.hcube`) and your settings. The setup does not touch the project files. They are where you saved them.
 
 Below the cards is the box **Also remove settings**. It is not ticked, so the settings stay if you do nothing. If you tick it, the cards change their text: the settings then appear under **Removed**.
@@ -9787,15 +11367,15 @@ Below the cards is the box **Also remove settings**. It is not ticked, so the se
 > [!NOTE]
 > The settings of the program, for example colour theme and language, are in the data folder `%APPDATA%\HalfCube` in the file `settings.sqlite`. Without the tick they stay, and after a new installation they are back. With the tick, the setup deletes the settings file with its extra files (`-wal`, `-shm`) and the copies of damaged files (`settings.damaged-…`) after the program has been removed, as well as the file `setup-choices.json`, in which the setup keeps your language and colour choice for the first start. It also removes what **3D print** remembers: the file `print-slicer.json` with the slicers found and your choice, and the 3MF files in the folder `print-cache`.
 >
-> **Unsaved work is kept:** The setup does not delete the automatic backups in the folder `recovery` (see section 19.9) while they hold work from a crash. HalfCube offers them for restoring after a new installation. The setup deletes exactly these files and no folder with its content. If you want to remove the data folder completely, delete it yourself after uninstalling.
+> **Unsaved work is kept:** The setup does not delete the automatic backups in the folder `recovery` (see section 20.9) while they hold work from a crash. HalfCube offers them for restoring after a new installation. The setup deletes exactly these files and no folder with its content. If you want to remove the data folder completely, delete it yourself after uninstalling.
 >
-> **Remembered calculations:** What HalfCube keeps for faster opening (see section 16.6) is not in the data folder but in the local folder `%LOCALAPPDATA%\HalfCube\session\saved-steps`. It holds only intermediate results, no documents. Uninstalling always deletes them too, also without the tick for the settings.
+> **Remembered calculations:** What HalfCube keeps for faster opening (see section 17.6) is not in the data folder but in the local folder `%LOCALAPPDATA%\HalfCube\session\saved-steps`. It holds only intermediate results, no documents. Uninstalling always deletes them too, also without the tick for the settings.
 
 The button **Cancel** is preselected. So the Enter key cancels without deleting anything. To delete, click the red button **Uninstall**.
 
 **The removal:** The setup again shows a percentage and a bar with three steps: **Closing HalfCube**, **Removing program files** and **Removing shortcuts**. If HalfCube is still running, the setup closes it itself in the first step. You cannot close the window in the meantime.
 
-**The page “HalfCube was removed”:** It thanks you and shows once more what is kept (**Still there**): your projects and your settings. After a new installation, your settings are back. If you ticked **Also remove settings**, **Still there** lists only what stayed (your projects and, if there is any, unsaved work from a crash), and a second card says that the settings were removed. If a file could not be deleted, for example because another program holds it, the second card names it. Delete it by hand in the folder `%APPDATA%\HalfCube` then. The uninstall still counts as done. Click **Close**.
+**The page “HalfCube was removed”:** It thanks you and shows once more what is kept (**Still there**): your projects and your settings. After a new installation, your settings are back. If you ticked **Also remove settings**, **Still there** lists only what stayed (your projects and, if there is any, unsaved work from a crash), and a second card says that the settings were removed. If a file could not be deleted, for example because another program holds it, the second card names it. Delete it by hand in the folder `%APPDATA%\HalfCube` then. If a calculated film could not be deleted, for example because a running HalfCube is working on it or another program holds a file, another card says so. Delete the rest by hand in the folder `%LOCALAPPDATA%\HalfCube Data\films` then. The uninstall still counts as done. Click **Close**.
 
 **If the removal does not work:** Then the page is called **Uninstall interrupted**. The reason is shown below it, with a code and the button **Copy**.
 
@@ -9806,17 +11386,17 @@ The button **Cancel** is preselected. So the Enter key cancels without deleting 
 | HC-UNINST-003 | HalfCube could not be removed completely | The program folder may still be partly there. Quit HalfCube and try again. Your projects are not affected. |
 | HC-UNINST-004 | The program folder is still there | Probably another program holds it. After a restart you can delete it by hand. Your projects are not affected. |
 
-# 18 Updates and “What’s new”
+# 19 Updates and “What’s new”
 
 An **update** is a newer version of HalfCube. The Windows program finds updates by itself, downloads them in the background and installs them after your click. You do not have to look for an installer file.
 
-## 18.1 Where HalfCube is installed
+## 19.1 Where HalfCube is installed
 
 The setup installs HalfCube for your user account only, into the folder `%LOCALAPPDATA%\HalfCube`. You do not need administrator rights for this. Updates do not need them either.
 
-## 18.2 The dot on the “i”
+## 19.2 The dot on the “i”
 
-On the right of the title bar of HalfCube there is an “i”. It opens the window “About HalfCube”. When there is something to say about updates, the “i” shows a small mark at its top right corner. The “i” itself stays the same size. The hint text appears when you point at the “i” with the mouse. Figure 252<!--abb:update-info-punkt--> shows the “i” with the dot for “Update available”.
+On the right of the title bar of HalfCube there is an “i”. It opens the window “About HalfCube”. When there is something to say about updates, the “i” shows a small mark at its top right corner. The “i” itself stays the same size. The hint text appears when you point at the “i” with the mouse. Figure 298<!--abb:update-info-punkt--> shows the “i” with the dot for “Update available”.
 
 ![The dot on the “i” in the title bar](bilder/update-info-punkt.png)
 
@@ -9829,15 +11409,15 @@ On the right of the title bar of HalfCube there is an “i”. It opens the wind
 | Empty ring | The update installs when you quit HalfCube. | Info · Update installs when you quit |
 | Warning triangle | A manual check or the download failed. | Info · Update check failed or Info · Update failed |
 
-Figure 253<!--abb:update-info-zustaende--> shows the marks from left to right in the order of the table: dot, ring with dot, ring with check mark, empty ring, warning triangle.
+Figure 299<!--abb:update-info-zustaende--> shows the marks from left to right in the order of the table: dot, ring with dot, ring with check mark, empty ring, warning triangle.
 
 ![The marks on the “i” in all states](bilder/update-info-zustaende.png)
 
 The warning triangle stays until a check or download succeeds. If a check that HalfCube started by itself fails, for example because you have no internet, HalfCube shows nothing.
 
-## 18.3 How to check for updates
+## 19.3 How to check for updates
 
-HalfCube also checks by itself (see section 18.4). You can check yourself at any time:
+HalfCube also checks by itself (see section 19.4). You can check yourself at any time:
 
 1. Click the “i” in the title bar. The window “About HalfCube” opens on the tab “Info”.
 2. At the top is the card “Updates”. Click **Check for updates** there. The button is always there.
@@ -9846,14 +11426,14 @@ HalfCube also checks by itself (see section 18.4). You can check yourself at any
 Afterwards the card shows what HalfCube found:
 
 - **HalfCube is up to date:** You have the newest version. Below it you see when HalfCube last checked.
-- **Update available:** A newer version exists. The download starts by itself (see section 18.5).
-- **Update check failed:** See section 18.8.
+- **Update available:** A newer version exists. The download starts by itself (see section 19.5).
+- **Update check failed:** See section 19.8.
 
-Below the card are three links: **Show what’s new**, **What can HalfCube do?** and **Update settings**. Figure 254<!--abb:update-karte-zustaende--> shows the card in four states: update available, downloading, update ready and failed.
+Below the card are three links: **Show what’s new**, **What can HalfCube do?** and **Update settings**. Figure 300<!--abb:update-karte-zustaende--> shows the card in four states: update available, downloading, update ready and failed.
 
 ![The card “Updates” in “About HalfCube”](bilder/update-karte-zustaende.png)
 
-## 18.4 How often HalfCube checks for updates
+## 19.4 How often HalfCube checks for updates
 
 By default HalfCube checks at every start. To change this:
 
@@ -9868,7 +11448,7 @@ By default HalfCube checks at every start. To change this:
 | Once a week | Checks at start, but at most once a week. |
 | Manually only | Never checks by itself. |
 
-Figure 255<!--abb:update-einstellungen--> shows the tab with the default.
+Figure 301<!--abb:update-einstellungen--> shows the tab with the default.
 
 ![Settings, tab “Updates”](bilder/update-einstellungen.png)
 
@@ -9897,9 +11477,12 @@ To change the channel:
 > HalfCube never installs an older version. If you change from “Nightly” to “Release”, for example, you keep your version until a newer finished version appears. HalfCube no longer offers an already downloaded update that does not belong to the new channel. While an update is downloading, the channel cannot be changed. If you run an installer later, the channel of that installer applies again.
 
 > [!NOTE]
+> Apart from updates and bug reports, HalfCube goes to the internet only when you search for or load surfaces from Poly Haven (see section 14.4).
+
+> [!NOTE]
 > When it checks, HalfCube asks the update server on GitHub for the list of versions. HalfCube sends neither your designs nor personal details. This is a general property of every internet request: the server that answers it sees the internet address of your connection. On your computer HalfCube stores only the setting and the time of the last check.
 
-## 18.5 What happens when an update is found
+## 19.5 What happens when an update is found
 
 When a check finds an update, HalfCube downloads it **right away in the background**. You keep working as usual. You do not have to click anything.
 
@@ -9912,9 +11495,9 @@ You see the progress on the ring around the “i” and in the card “Updates�
 - your **installed** version on the left and the **new** one on the right, each with its channel,
 - the size of the download,
 - under the heading “What’s new in …” with the version number, the **new features of the new version** as a list you can scroll, sorted by area,
-- below it the link **Show all changes** (see section 18.9).
+- below it the link **Show all changes** (see section 19.9).
 
-Figure 256<!--abb:update-fenster--> shows the window when the update is ready.
+Figure 302<!--abb:update-fenster--> shows the window when the update is ready.
 
 ![The window “Update”](bilder/update-fenster.png)
 
@@ -9923,15 +11506,15 @@ Figure 256<!--abb:update-fenster--> shows the window when the update is ready.
 > [!NOTE]
 > A downloaded update is **never installed by itself**, not even at the next start. It waits until you start it yourself.
 
-## 18.6 Installing the update
+## 19.6 Installing the update
 
 When the “i” shows the ring with a check mark, the update is ready. You have two ways.
 
 **Restart now:**
 
 1. Click **Restart now** in the card “Updates”. You also find the button in the window “Update”.
-2. If the open document has unsaved changes, a warning appears. For an update HalfCube restarts without asking, and the changes would be lost. The warning names the document and the number of steps in the timeline. Save first (see chapter 19) if you want to keep them.
-3. In the warning (see Figure 257<!--abb:update-neustart-warnung-->), choose:
+2. If the open document has unsaved changes, a warning appears. For an update HalfCube restarts without asking, and the changes would be lost. The warning names the document and the number of steps in the timeline. Save first (see chapter 20) if you want to keep them.
+3. In the warning (see Figure 303<!--abb:update-neustart-warnung-->), choose:
    - **Discard and restart:** HalfCube closes, installs the update and starts again. The unsaved changes are gone.
    - **Install on quit:** You keep working. The update is installed as soon as you quit HalfCube.
    - **Cancel:** Nothing happens. You keep working.
@@ -9950,13 +11533,13 @@ You can change your mind: click **Cancel scheduled install** in the card “Upda
 > [!TIP]
 > Save your document before you restart. Or choose “Install on quit”: when you quit, HalfCube asks whether you want to save.
 
-## 18.7 If you have not updated for a while
+## 19.7 If you have not updated for a while
 
 If you have not updated HalfCube for a while, that is no problem. You get the newest version directly, not one version after another. The window “Update” shows what is new in this newest version. What was added earlier, you see through the link **Show all changes**.
 
-## 18.8 When something goes wrong
+## 19.8 When something goes wrong
 
-When an error occurs, HalfCube shows a message with an error code. The installed version stays unchanged and keeps working. Click **Details** in the card to see the complete message. **Copy** puts it on the clipboard, for example for a report to the developers. Figure 258<!--abb:update-fehler-details--> shows the message after a checksum error.
+When an error occurs, HalfCube shows a message with an error code. The installed version stays unchanged and keeps working. Click **Details** in the card to see the complete message. **Copy** puts it on the clipboard, for example for a report to the developers. Figure 304<!--abb:update-fehler-details--> shows the message after a checksum error.
 
 ![The complete error message with details](bilder/update-fehler-details.png)
 
@@ -9996,11 +11579,11 @@ In these cases HalfCube does not check. The tab “Updates” in the settings na
 - **Not started from the installation:** “HalfCube is not running from its installation here, so it does not check for updates.” Install HalfCube with the setup.
 - **Portable copy:** “A portable copy does not check for updates.”
 
-## 18.9 “What’s new” and “All changes”
+## 19.9 “What’s new” and “All changes”
 
 The window “What’s new” shows what is new in the version you are running now. It shows only this one version. At the top are the version number, a badge for the channel (Nightly or Beta; a release version has no badge) and the date of the entry, for example 2026-11-27. Below, the changes are sorted by area, for example “Sketch” or “Bodies”. A coloured badge before each line names the kind of change: New, Changed, Fixed, Security, Removed or Deprecated. If the entry is long, you scroll inside the window.
 
-**By itself:** After an update, the window opens at the first start of the new version (see Figure 259<!--abb:update-was-ist-neu-->).
+**By itself:** After an update, the window opens at the first start of the new version (see Figure 305<!--abb:update-was-ist-neu-->).
 
 ![The window “What’s new”](bilder/update-was-ist-neu.png)
 
@@ -10022,17 +11605,17 @@ The window “All changes” shows older versions. You reach it like this:
 1. Open the window “What’s new” or the window “Update”.
 2. Click the link **Show all changes**.
 
-At the top, the window says how many versions it contains. Below, every version is listed, the **newest first**. Each has its version number, its date and its changes, sorted by area and with the coloured badges. Figure 260<!--abb:update-alle-aenderungen--> shows it. You scroll inside the window. The close button, the Esc key or a click next to the window closes it.
+At the top, the window says how many versions it contains. Below, every version is listed, the **newest first**. Each has its version number, its date and its changes, sorted by area and with the coloured badges. Figure 306<!--abb:update-alle-aenderungen--> shows it. You scroll inside the window. The close button, the Esc key or a click next to the window closes it.
 
 ![The window “All changes”](bilder/update-alle-aenderungen.png)
 
 If you open the window from “What’s new”, it shows all versions of your channel that are built into HalfCube. It needs no internet connection for that. If you open it from the window “Update”, it shows the versions from the description of the new update.
 
-# 19 Files: saving, opening, recovering
+# 20 Files: saving, opening, recovering
 
 A **document** is what you work on in HalfCube: sketches, bodies, dimensions and the unit. You save it in a **project file**. It has the extension `.hcube`. This chapter shows how to save and open project files, what happens to your work after a crash, and what the messages mean.
 
-## 19.1 The most important points
+## 20.1 The most important points
 
 - All file commands are in the **File** menu at the left of the title bar.
 - A dot on the document tab shows that there are **unsaved changes**.
@@ -10040,9 +11623,9 @@ A **document** is what you work on in HalfCube: sketches, bodies, dimensions and
 - If someone else has the same file open, HalfCube warns you.
 - HalfCube does not open a file from a newer HalfCube version. It shows a message with an error code instead.
 
-## 19.2 The “File” menu
+## 20.2 The “File” menu
 
-Click **File** in the title bar, to the right of the name HalfCube. Figure 261<!--abb:datei-menue--> shows the menu.
+Click **File** in the title bar, to the right of the name HalfCube. Figure 307<!--abb:datei-menue--> shows the menu.
 
 ![The “File” menu](bilder/datei-menue.png)
 
@@ -10073,20 +11656,20 @@ HalfCube recognises its files by their content, not by their extension. A rename
 > [!NOTE]
 > HalfCube saves **safely**: it first writes a new version next to the file and replaces the old one only when the new one is complete. If saving is interrupted, the existing file stays intact.
 
-## 19.3 The dot on the document tab
+## 20.3 The dot on the document tab
 
-The document tab shows the file name. A document without a file is called “Untitled”. A **dot** appears after the name as soon as you have changed something that is not saved yet. It disappears after saving. Figure 262<!--abb:datei-tab-punkt--> shows the tab with the dot. If you point at it with the mouse, you read “Unsaved changes”.
+The document tab shows the file name. A document without a file is called “Untitled”. A **dot** appears after the name as soon as you have changed something that is not saved yet. It disappears after saving. Figure 308<!--abb:datei-tab-punkt--> shows the tab with the dot. If you point at it with the mouse, you read “Unsaved changes”.
 
 ![The document tab with the dot for unsaved changes](bilder/datei-tab-punkt.png)
 
-## 19.4 The unit of the document
+## 20.4 The unit of the document
 
 Every document has a **length unit**: millimetres, centimetres, metres, inches or feet. It decides in which unit you see and enter lengths. The unit belongs to the document and is saved with it. New documents start with millimetres.
 
 To change it:
 
 1. In the **Browser** on the left, open the entry **Document settings** if it is closed.
-2. In the row **Units**, click the selection field. Figure 263<!--abb:datei-einheiten--> shows the open list.
+2. In the row **Units**, click the selection field. Figure 309<!--abb:datei-einheiten--> shows the open list.
 3. Choose a unit. The tick marks the chosen one.
 
 ![The unit of the document in the browser](bilder/datei-einheiten.png)
@@ -10105,16 +11688,16 @@ The dimensions of your body do not change. Only the display and the input change
 | Angle | Degree | `°` or `deg` (without a unit, degrees are used) | `30°`, `30 deg` |
 | Angle | Radian | `rad` | `0.5 rad` |
 
-You can write a comma or a point as the decimal sign. The case of the unit does not matter. Formulas such as “2 * 15 mm” or “d0 / 2” are possible too (see section 5.10). The same units apply in a formula. Angles go up to 3600°, which is ten full turns. If HalfCube does not know the unit, or it does not fit the value (for example “mm” for an angle), the field tells you. The messages are in section 20.4.
+You can write a comma or a point as the decimal sign. The case of the unit does not matter. Formulas such as “2 * 15 mm” or “d0 / 2” are possible too (see section 5.10). The same units apply in a formula. Angles go up to 3600°, which is ten full turns. If HalfCube does not know the unit, or it does not fit the value (for example “mm” for an angle), the field tells you. The messages are in section 21.4.
 
 Lengths and coordinates go up to 500 metres. If you enter a larger value, the field tells you the largest value allowed, in the unit of the document. HalfCube does not open a file that goes beyond this limit (or another size limit). You then see `HC-FILE-006`, and the message names the limit that was exceeded.
 
 > [!NOTE]
 > The unit of length and the mass unit (see section 14.6) are the two settings you find in the browser instead of in the settings. They belong to the document, not to the program.
 
-## 19.5 “Save changes?”
+## 20.5 “Save changes?”
 
-HalfCube asks before unsaved changes could be lost: with **New**, with **Open…** and when you close the window. Figure 264<!--abb:datei-speichern-fragen--> shows the question.
+HalfCube asks before unsaved changes could be lost: with **New**, with **Open…** and when you close the window. Figure 310<!--abb:datei-speichern-fragen--> shows the question.
 
 ![The question “Save changes?”](bilder/datei-speichern-fragen.png)
 
@@ -10124,11 +11707,11 @@ The question names the document and says what happens next: a new document, the 
 - **Don’t save:** The changes are lost. This cannot be undone.
 - **Cancel:** Nothing happens. The Esc key does the same.
 
-## 19.6 “File is already open”
+## 20.6 “File is already open”
 
 When you open a file, HalfCube creates a small, hidden **lock file** next to it. It is named like the project file, with `~$` in front and `.lock` at the end. It tells other HalfCube sessions: this file is open right now. HalfCube removes it again when you close the file.
 
-The lock **prevents nothing**. It only warns. If you want to open a file that someone else has open, you see the message in Figure 265<!--abb:datei-bereits-geoeffnet-->. It names the file, who has it open and since when.
+The lock **prevents nothing**. It only warns. If you want to open a file that someone else has open, you see the message in Figure 311<!--abb:datei-bereits-geoeffnet-->. It names the file, who has it open and since when.
 
 The lock file gives away no names. So the message only says whether it is **you** (in another HalfCube program on this computer) or **someone else, or another computer**. Lock files of older HalfCube versions still hold the user and the computer; then the message names both.
 
@@ -10145,7 +11728,7 @@ The same warning appears when you save and the file has been locked elsewhere in
 
 If HalfCube cannot create a lock file, for example in a read-only folder or on a network share, a notice with the code HC-FILE-030 appears. You can keep working and saving. But others who open the file at the same time are not warned.
 
-## 19.7 After a crash: restoring
+## 20.7 After a crash: restoring
 
 While you work, HalfCube backs up your document **automatically**:
 
@@ -10154,7 +11737,7 @@ While you work, HalfCube backs up your document **automatically**:
 - Your project file stays untouched. The backup lies in the HalfCube data folder on your computer.
 - When you save or discard the changes, HalfCube deletes the backup.
 
-If you close HalfCube normally, no backup stays behind. If HalfCube crashes or is ended abruptly, for example by a power cut, it shows the window in Figure 266<!--abb:datei-wiederherstellung--> at the next start.
+If you close HalfCube normally, no backup stays behind. If HalfCube crashes or is ended abruptly, for example by a power cut, it shows the window in Figure 312<!--abb:datei-wiederherstellung--> at the next start.
 
 ![The window “HalfCube did not close properly”](bilder/datei-wiederherstellung.png)
 
@@ -10179,9 +11762,9 @@ If HalfCube cannot back up, for example because there is no space, the notice �
 
 If the document is too large, the notice “The document is too large to save” appears instead (also HC-FILE-020). The sketches and steps then need more space than a project file holds (at most 12 MiB). The message names both sizes. The last changes are neither backed up nor can they be saved. Nothing was written, and the previous file stays as it is. Delete steps you no longer need, or undo the last changes. HalfCube tries the backup again later.
 
-## 19.8 Error messages when saving, opening and exporting
+## 20.8 Error messages when saving, opening and exporting
 
-Each message names the file and an error code. **Copy** puts the whole text on the clipboard so that you can pass it on. A failure **never** leaves a file half overwritten: the existing file stays unchanged, and your changes stay in the program. Figure 267<!--abb:datei-fehler-neuere-version--> shows the message for a file from a newer version as an example.
+Each message names the file and an error code. **Copy** puts the whole text on the clipboard so that you can pass it on. A failure **never** leaves a file half overwritten: the existing file stays unchanged, and your changes stay in the program. Figure 313<!--abb:datei-fehler-neuere-version--> shows the message for a file from a newer version as an example.
 
 ![Message for a file from a newer HalfCube version](bilder/datei-fehler-neuere-version.png)
 
@@ -10195,7 +11778,7 @@ Each message names the file and an error code. **Copy** puts the whole text on t
 | HC-FILE-004 | The file is damaged: cut off, altered, or the checksum does not match. | Restore it from a backup. |
 | HC-FILE-005 | The file comes from a newer HalfCube version. | Update HalfCube. The message names the file format of the file, the highest readable format and, if known, the version that wrote it. |
 | HC-FILE-006 | HalfCube refused the file because its structure or a size does not meet the rules. | Open only files from sources you trust. The message names the limit that was exceeded. These include the size of a mesh file (256 MiB are allowed), the number of its triangles (5 million are allowed) and the number of pairs of bodies that could overlap (2000 are allowed). If a sketch has a connected group that is too large, it says “size of the largest connected group of a sketch for the solver”, with the number found and the number allowed (1500 are allowed), plus the advice to split the sketch or remove constraints that tie its parts together. For patterns that copy more than 25,000 values it says “number of values the patterns of a sketch copy”, followed by how many places such a pattern could have (see section 4.27). |
-| HC-FILE-007 | The engine got stuck or crashed twice on this file. HalfCube will not open exactly this state again in this session. There are three variants: The file was not opened. Or it was already open and was closed again. Or a document from a backup stays open but shows no bodies. | Open an older backup of the file. If a sketch has very many connected constraints, split it into several sketches. Keep the document from a backup with **Save as…**. More is in section 20.2. |
+| HC-FILE-007 | The engine got stuck or crashed twice on this file. HalfCube will not open exactly this state again in this session. There are three variants: The file was not opened. Or it was already open and was closed again. Or a document from a backup stays open but shows no bodies. | Open an older backup of the file. If a sketch has very many connected constraints, split it into several sketches. Keep the document from a backup with **Save as…**. More is in section 21.2. |
 | HC-FILE-008 | You wanted to choose a file with neither the extension `.stl` nor `.obj` where a mesh file is needed (for example when changing a mesh step). The file was not read, nothing was changed. | Choose an STL or OBJ file (see section 9.51). |
 | HC-FILE-009 | By its content, the file you wanted to import is neither STEP, IGES, 3MF, STL or OBJ nor a HalfCube project, whatever its extension says. Nothing was changed. | Check that it is the right file (see section 14.9). |
 | HC-FILE-016 | The calculation unit of HalfCube (the “engine”) did not read the file. | Wait a moment and open the file again. |
@@ -10214,9 +11797,10 @@ In each of these cases the file on the drive stays unchanged. Except for the thi
 | HC-FILE-012 | The file name or path is not valid or too long, or the folder no longer exists. | Choose **Save as…** with another name or place. |
 | HC-FILE-013 | Another program is using the file, also after several tries. | Close the other program and save again. |
 | HC-FILE-014 | The system refused to write for another reason. | Try again or choose another place. The message names the system code. |
-| HC-FILE-015 | The engine could not pack the document. Nothing was written. | Try again. If that does not help, restart HalfCube and report the error (see section 20.6). |
+| HC-FILE-015 | The engine could not pack the document. Nothing was written. | Try again. If that does not help, restart HalfCube and report the error (see section 21.6). |
 | HC-FILE-015 (document too large) | The heading reads “… could not be saved: the document is too large”. The sketches and steps of the document need more space than a project file holds (at most 12 MiB). HalfCube could not open a larger file again. The message names the size and the allowed size. Nothing was written: the previous file is unchanged, and your changes are still in the program. | Delete steps you no longer need, or undo the last changes, and then save again. If the document exceeds another limit, the message names it. Then make the document smaller. |
 | HC-FILE-015 (mesh file missing) | The heading reads “… could not be saved: a mesh file is missing”. The mesh file of a step is no longer in the program. Without it the mesh would be lost in the saved file. The message names the steps. Nothing was written. | Open the step and choose the file again, or delete the step, and then save again (see section 9.51). |
+| HC-FILE-015 (picture missing) | The heading reads “… could not be saved: a picture is missing”. A picture of an appearance is no longer in the program. Without it the picture would be lost in the saved file. Nothing was written. | Choose the picture in the appearance again or take it out, then save again (see section 14.4). |
 
 **When exporting**
 
@@ -10268,19 +11852,22 @@ With each of these errors no half file stays behind, and an older file with this
 
 | Code | Meaning |
 |---|---|
-| HC-FILE-020 | The automatic backup failed, or the document is too large to save (see section 19.7). |
-| HC-FILE-021 | A backup could not be read, restored or deleted. It is kept where possible. |
+| HC-FILE-020 | The automatic backup failed, or the document is too large to save (see section 20.7). |
+| HC-FILE-021 | A backup could not be read, restored or deleted. It is kept where possible. As the notice **Some characters in names were replaced** it means: special characters in the backup were damaged, for example half an emoji. “�” now stands in their place, everything else is unchanged. As the notice **Some pictures of surfaces are missing** it means: the pictures of the surfaces named were already gone when the backup was written. Everything else is restored; choose the picture or the surface again. |
 | HC-FILE-022 | A part from file was not connected, not given the new state or not detached. The message names the reason (see section 9.61). Your document is unchanged. |
-| HC-FILE-030 | The lock file could not be created (see section 19.6). |
+| HC-FILE-030 | The lock file could not be created (see section 20.6). |
 | HC-FILE-040 | A file command was not run because another change is still in progress, for example an open dimension field. Finish the input with Enter or Esc and try again. The document is unchanged. |
 
 > [!NOTE]
 > Next to a project file there can be a file whose name starts with `~` and ends with `.tmp`. It stays behind if HalfCube was ended abruptly while saving. Your actual file is not affected. You can delete the `.tmp` file.
 
-## 19.9 What is stored where
+## 20.9 What is stored where
 
 - **Project files** lie where you save them, also on a network drive. HalfCube stores them nowhere else and sends them nowhere.
 - **Rendered pictures** (see section 9.66) are in the project file, only once you have saved. Whoever gets the project gets them too. They are calculated on your computer.
+- **Drawings** (see chapter 15) are in the project file, with their dimensions, texts and a logo of their own. A name or logo from the settings is copied into the project when a drawing is made. Whoever gets the project or the PDF sees what is in the title block.
+- **Films** (see section 9.68) are not in the project file but in the local folder `%LOCALAPPDATA%\HalfCube Data\films`. It holds the finished pictures and a copy of what has to be calculated: shape and surfaces of the model, the motion, the texts and the name of the project. None of it leaves your computer. **Delete** removes a film.
+- **Pictures you use as a pattern** (see section 14.4) are in the project file. Whoever gets the project gets them too. Only the picture and its colour profile are stored: place, time and camera data of a photo are not part of it.
 - A **part from file** (see section 9.61) is stored completely in the project, together with the file name and sometimes the folder seen from the project. Whoever gets the project sees this.
 - Where the files of such parts lie on your computer, HalfCube remembers in the file `linked-files.json` in the local folder `%LOCALAPPDATA%\HalfCube\session`. It holds full paths, does not leave your computer, and every uninstall deletes it.
 - An imported STL or OBJ file is **saved inside the project file**. You do not need the original afterwards. Its former name and place are not saved.
@@ -10289,18 +11876,19 @@ With each of these errors no half file stays behind, and an older file with this
 - HalfCube creates the key for the check mark as `lock-key` in the data folder (`%APPDATA%\HalfCube`) the first time you open a file. It does not leave your computer. If you delete it, HalfCube creates a new one; a lock left behind by a crash is then once no longer recognised as yours, and HalfCube asks.
 - The engine runs sealed off: it cannot read or change your files, start programs or go online. For that, Windows creates the folder `%LOCALAPPDATA%\Packages\halfcube.engine` at the first start. Uninstalling removes it.
 - The **automatic backups** lie in the HalfCube data folder on your computer (`%APPDATA%\HalfCube\recovery`) and do not leave it.
-- The **settings** lie in the file `settings.sqlite` in the same data folder (`%APPDATA%\HalfCube`). Updates leave them in place, and so does uninstalling as long as you leave **Also remove settings** unticked there (see section 17.4). To reset all settings to the defaults, quit HalfCube and delete the file.
+- The **settings** lie in the file `settings.sqlite` in the same data folder (`%APPDATA%\HalfCube`). Updates leave them in place, and so does uninstalling as long as you leave **Also remove settings** unticked there (see section 18.4). To reset all settings to the defaults, quit HalfCube and delete the file.
 - If the settings file is damaged, HalfCube puts it aside under the name `settings.damaged-<date>-<time>.sqlite` in the same folder and starts with the defaults. Nothing is deleted. After the start you see the notice “The settings could not be read” (HC-SETTINGS-001) once.
 - If HalfCube cannot open or write the file, for example because the disk is full, the notice “Settings are not being saved” (HC-SETTINGS-002) appears. Your settings then apply until you quit. Changes are lost after that. Make room or check that you may write to the folder, and start HalfCube again.
-- The files for **3D print** are in the cache folder `%APPDATA%\HalfCube\print-cache`, one per document; HalfCube deletes them after 30 days (see section 14.10). Which slicers it found and which one you chose, it remembers in the file `print-slicer.json` in the same data folder. The setup removes both on uninstall only if you tick **Also remove settings** (see section 17.4).
-- The **remembered calculations** for faster opening are in the local folder `%LOCALAPPDATA%\HalfCube\session\saved-steps`, not in the data folder and never in the project file. They are encrypted, take at most 2 GB and can be deleted in the settings on the tab **Graphics** with **Empty** (see section 16.6).
-- HalfCube sends no documents to the internet. A bug report contains none either, and it is only sent when you click **Send** (see section 20.6).
+- The files for **3D print** are in the cache folder `%APPDATA%\HalfCube\print-cache`, one per document; HalfCube deletes them after 30 days (see section 14.10). Which slicers it found and which one you chose, it remembers in the file `print-slicer.json` in the same data folder. The setup removes both on uninstall only if you tick **Also remove settings** (see section 18.4).
+- The **remembered calculations** for faster opening are in the local folder `%LOCALAPPDATA%\HalfCube\session\saved-steps`, not in the data folder and never in the project file. They are encrypted, take at most 2 GB and can be deleted in the settings on the tab **Graphics** with **Empty** (see section 17.6).
+- **Surfaces from the net** (see section 14.4): only when you click the search button does HalfCube ask Poly Haven. Poly Haven then sees the internet address of your connection, the name and version of the program and which surfaces are requested. Your search words stay on your computer. HalfCube keeps the list of finds only until you close it; only what you put on a part is in the project file.
+- HalfCube sends no documents to the internet. A bug report contains none either, and it is only sent when you click **Send** (see section 21.6).
 
-# 20 When something goes wrong
+# 21 When something goes wrong
 
 This chapter helps you when HalfCube shows a message or something does not work the way you expect. It explains how a message is built, what HalfCube repairs by itself, what helps when the 3D view has problems, what the most common messages mean and how to report a bug.
 
-## 20.1 Understanding messages in the program
+## 21.1 Understanding messages in the program
 
 When there is a problem, HalfCube tells you what happened. Every message is built the same way:
 
@@ -10308,35 +11896,39 @@ When there is a problem, HalfCube tells you what happened. Every message is buil
 2. **Explaining text.** It gives the reason in plain words and says what stayed **unchanged**. Usually it says: “The document stays as it was.” Often it also says what you can do, for example after “What helps:”.
 3. **Details.** Click the arrow **Show details** to read the technical description. **Hide details** folds it again. The details are meant for bug reports. You do not need them to keep working.
 4. **Copy.** The button **Copy** puts the whole message on the clipboard, including the folded details. A line with the error code, the HalfCube version, the operating system and the time is added. Afterwards the button briefly says **Copied**. If copying does not work, it says **Not copied**.
-5. **Report a bug.** The button with the beetle opens the window for a bug report. The message is in it already, without file and folder names (see section 20.6). In narrow dialogs the button shows only the beetle. Quiet notices do not have it.
+5. **Report a bug.** The button with the beetle opens the window for a bug report. The message is in it already, without file and folder names (see section 21.6). In narrow dialogs the button shows only the beetle. Quiet notices do not have it.
 
 Some messages have more buttons, for example **Try again**.
 
-Figure 258<!--abb:update-fehler-details--> shows a message with its details unfolded as an example.
+Figure 304<!--abb:update-fehler-details--> shows a message with its details unfolded as an example.
 
 There are two kinds of messages:
 
 - **Error messages** have a red stripe on the left edge. They appear in a window that you end with **Close**, or at the place where something did not work.
-- **Quiet notices** have a stripe in the colour of the theme and an info sign. They lie over the work area but block nothing. You can close them. An example is the notice “Automatic backup not possible” (see section 19.7).
+- **Quiet notices** have a stripe in the colour of the theme and an info sign. They lie over the work area but block nothing. You can close them. An example is the notice “Automatic backup not possible” (see section 20.7).
 
 The start of the error code tells you where the problem lies:
 
 | The code starts with | It is about | More |
 |---|---|---|
-| `HC-FILE-` | Saving, opening, backup, lock file | Section 19.8 |
-| `HC-PRINT-` | 3D printing: writing the file for the slicer, starting the slicer | Section 19.8 |
-| `HC-UPDATE-` | Checking for and downloading updates, changing the channel | Section 18.8 |
-| `HC-VIEW-` | The 3D view | Section 20.3 |
-| `HC-SKETCH-` | A change in a sketch that was refused | Section 20.4 |
-| `HC-EXTRUDE-` | The “Extrude” dialog | Section 20.4 |
+| `HC-FILE-` | Saving, opening, backup, lock file | Section 20.8 |
+| `HC-PRINT-` | 3D printing: writing the file for the slicer, starting the slicer | Section 20.8 |
+| `HC-UPDATE-` | Checking for and downloading updates, changing the channel | Section 19.8 |
+| `HC-VIEW-` | The 3D view | Section 21.3 |
+| `HC-RENDER-` | Rendering a picture | Section 9.66 |
+| `HC-LAMP-` | Lamps | Section 14.4 |
+| `HC-LIGHT-` | A 360° photo of your own as light | Section 9.64 |
+| `HC-FILM-` | Rendering a film | Section 9.68 |
+| `HC-SKETCH-` | A change in a sketch that was refused | Section 21.4 |
+| `HC-EXTRUDE-` | The “Extrude” dialog | Section 21.4 |
 
 | `HC-REVOLVE-`, `HC-SWEEP-`, `HC-LOFT-`, `HC-PRIMITIVE-`, `HC-HOLE-`, `HC-COIL-`, `HC-PIPE-`, `HC-PATTERN-`, `HC-MIRROR-`, `HC-WALL-`, `HC-EMBOSS-`, `HC-THREAD-`, `HC-THICKEN-`, `HC-CONSTRUCT-` | The dialog of the function: **Revolve**, **Sweep**, **Loft**, **Box**, **Cylinder**, **Sphere** and **Torus**, **Hole**, **Coil**, **Pipe**, **Pattern**, **Mirror**, **Rib** and **Web**, **Emboss**, **Thread**, **Thicken** and construction geometry | Section 9.31 |
-| `HC-REPORT-` | Sending and saving a bug report | Section 20.6 |
-| `HC-STEP-` | A failed step in the timeline | Section 20.4 |
-| `HC-MAIN-` | An action in the main window, for example saving a view or deleting a step | Section 20.4 |
-| `engine_…` (lower case) | The engine, that is the calculation | Section 20.2 |
+| `HC-REPORT-` | Sending and saving a bug report | Section 21.6 |
+| `HC-STEP-` | A failed step in the timeline | Section 21.4 |
+| `HC-MAIN-` | An action in the main window, for example saving a view or deleting a step | Section 21.4 |
+| `engine_…` (lower case) | The engine, that is the calculation | Section 21.2 |
 
-## 20.2 The calculation restarts by itself
+## 21.2 The calculation restarts by itself
 
 The **engine** is the part of the program that calculates. It computes the bodies and solves the sketches with their dimensions and constraints. It runs separately from the rest of HalfCube. If it fails, HalfCube itself stays open and your document stays in the program.
 
@@ -10350,7 +11942,7 @@ The **engine** is the part of the program that calculates. It computes the bodie
 
 - A change that was running at exactly that moment can get lost. Then a message says that the sketch or the document is unchanged. For a sketch it reads “The engine did not solve the sketch” (`HC-SKETCH-ENGINE`). Repeat the input.
 - In the “Extrude” dialog the message reads “The engine did not compute the preview” (`HC-EXTRUDE-ENGINE`). The preview comes back by itself after the restart. Your input is kept.
-- While the engine is missing, buttons that need it are greyed out. The hint on the button reads “The engine is not ready right now.” Saving and opening also need the engine. If a message about them appears meanwhile, wait until the restart is done and try again (see section 19.8).
+- While the engine is missing, buttons that need it are greyed out. The hint on the button reads “The engine is not ready right now.” Saving and opening also need the engine. If a message about them appears meanwhile, wait until the restart is done and try again (see section 20.8).
 
 **If it does not help any more**
 
@@ -10358,13 +11950,15 @@ If HalfCube has restarted the engine three times within one minute and it fails 
 
 1. Click **Try again**. HalfCube starts the engine once more.
 2. If that does not help, quit HalfCube and start it again.
-3. If the problem keeps happening, click **Report a bug** in the message (see section 20.6).
+3. If the problem keeps happening, click **Report a bug** in the message (see section 21.6).
 
 Other messages of this kind are “The engine could not be started” (`engine_start_failed`), “The engine refused the connection” (`engine_refused`), “The geometry kernel self-test failed” (`kernel_selftest_failed`) and “The sketch solver self-test failed” (`solver_selftest_failed`). The **geometry kernel** calculates the bodies, the **sketch solver** solves the sketches. At the start HalfCube checks both with a small test. For these messages too, give **Try again** a chance and report the problem if it stays.
 
+Only the browser demo loads its engine from the net. When no data arrives for 45 seconds it says “The engine does not arrive: no more data is coming in” (`engine_download_stalled`); a slow line is let finish. When the browser does not get done after the download it says “The browser does not get done setting up the engine” (`engine_compile_stalled`). **Try again** loads from the start.
+
 **When a calculation takes long**
 
-Most calculations are done in a moment. If one takes longer than 2 seconds, a notice appears at the bottom of the 3D view, above the navigation bar. It counts the seconds and has the button **Cancel**. A second line says what **Cancel** does. Figure 268<!--abb:engine-beschaeftigt--> shows the notice while the model is being calculated. It tells you what is running:
+Most calculations are done in a moment. If one takes longer than 2 seconds, a notice appears at the bottom of the 3D view, above the navigation bar. It counts the seconds and has the button **Cancel**. A second line says what **Cancel** does. Figure 314<!--abb:engine-beschaeftigt--> shows the notice while the model is being calculated. It tells you what is running:
 
 ![The notice during a long calculation](bilder/engine-beschaeftigt.png)
 
@@ -10374,7 +11968,7 @@ Most calculations are done in a moment. If one takes longer than 2 seconds, a no
 | Computing the model … 3 s, with the addition “Cancel stops the computation. The document stays as it is and is not computed again.” | You have cancelled a calculation. HalfCube then brought back the state before it. Calculating that state takes long as well. | It stops the calculation. The document stays as it is. HalfCube does not calculate this state again by itself. |
 | Solving the sketch … 3 s | The engine solves a sketch with its dimensions and constraints. | It discards the last change to the sketch. |
 | Computing *file name* … 3 s | A document you have just opened is being calculated. | It closes the document again. The file stays unchanged. |
-| Computing *file name* … 3 s, with the addition “Cancel stops the computation; the restored document stays open.” | A document from a backup is being calculated (see section 19.7). | It stops the computation. The document stays open so that nothing is lost. |
+| Computing *file name* … 3 s, with the addition “Cancel stops the computation; the restored document stays open.” | A document from a backup is being calculated (see section 20.7). | It stops the computation. The document stays open so that nothing is lost. |
 | The engine is computing … 3 s | Another calculation is running. | It cancels it. |
 
 After the seconds the notice says how far the calculation is as soon as the engine reports it, for example “Step 212 of 545”. It counts the steps of the timeline. After them come the triangles for the display (“Body 12 of 315”). The interference check counts pairs of bodies (“Pair of bodies 12 of 240”). A large document may calculate as long as it needs while it keeps going. If the number stands still for a while, the engine is working on a heavy step. Rarely the number of steps jumps back once: HalfCube then goes through the timeline a second time to tell faces and edges apart.
@@ -10398,8 +11992,8 @@ If the engine got stuck or crashed twice at exactly the same state of your docum
 | Code | Headline of the message | What happened | What you can do |
 |---|---|---|---|
 | `HC-MAIN-026` | Change not computed: its computation does not finish | A change to the model or to a sketch stopped the engine twice. The message says whether it happened while computing the model or while solving a sketch. Nothing was saved. With a change to the model, your document with all the steps before is unchanged. With a change to a sketch, the change was not applied and the sketch is unchanged. | With a change to the model: Undo the last change (Ctrl + Z) or change it. With a change to a sketch: Try the change another way, for example with other values. Undo is not needed here, because the change was not applied. If the sketch has very many connected constraints (from about 2,000 on it gets very slow), spread them over several sketches. |
-| `HC-MAIN-026` | Sketch not opened: its computation does not finish | You wanted to open a sketch for editing. The engine got stuck or crashed twice at exactly this state of the sketch. HalfCube does not open this state of the sketch any more. Your document is unchanged. Nothing was saved. | Undo the last changes to the sketch (Ctrl + Z) or open an older backup of the file. If the sketch has very many connected constraints (from about 2,000 on it gets very slow), spread them over several sketches. If it is an ordinary sketch, report the error (see section 20.6). |
-| `HC-FILE-007` | *File name* was not opened: its computation does not finish | The engine got stuck or crashed twice while a file was opened. The document that was open before stays open. | Open an older backup of the file. If a sketch has very many connected constraints (from about 2,000 on it gets very slow), split it into several sketches. If it is an ordinary file, report the error (see section 20.6). |
+| `HC-MAIN-026` | Sketch not opened: its computation does not finish | You wanted to open a sketch for editing. The engine got stuck or crashed twice at exactly this state of the sketch. HalfCube does not open this state of the sketch any more. Your document is unchanged. Nothing was saved. | Undo the last changes to the sketch (Ctrl + Z) or open an older backup of the file. If the sketch has very many connected constraints (from about 2,000 on it gets very slow), spread them over several sketches. If it is an ordinary sketch, report the error (see section 21.6). |
+| `HC-FILE-007` | *File name* was not opened: its computation does not finish | The engine got stuck or crashed twice while a file was opened. The document that was open before stays open. | Open an older backup of the file. If a sketch has very many connected constraints (from about 2,000 on it gets very slow), split it into several sketches. If it is an ordinary file, report the error (see section 21.6). |
 | `HC-FILE-007` | *File name* was not opened: its computation does not finish (with the addition that the document was closed again) | The document was already open and was closed again. | As in the case before. |
 | `HC-FILE-007` | *File name* is not computed: its computation does not finish | A document from a backup with unsaved work is not computed. It stays open so that nothing is lost, but it shows no bodies. | Keep it with **Save as…**. Then the same advice as above applies. |
 
@@ -10407,9 +12001,9 @@ If you stop a calculation yourself with **Cancel**, it does not count. This also
 
 HalfCube does not calculate again by itself a state that you cancelled yourself. This applies until you quit the program. It applies after a restart of the engine and also with **Undo** and **Redo**. The state stays as it is until you change something. Only another state is calculated again.
 
-With **Show details** you see the message of the engine in English. With **Report a bug** you take it along into your report (see section 20.6).
+With **Show details** you see the message of the engine in English. With **Report a bug** you take it along into your report (see section 21.6).
 
-## 20.3 The 3D view does not start or fails
+## 21.3 The 3D view does not start or fails
 
 HalfCube draws the 3D view with the graphics card of your computer. There are two ways to do this, called **graphics interfaces**: **WebGPU** and **WebGL 2**. HalfCube needs at least one of them. The message tells you whether they are available on your computer in a line like “WebGPU: available · WebGL 2: not available”.
 
@@ -10422,7 +12016,7 @@ Four error codes belong to these messages:
 | `HC-HELP-001` | The manual could not be shown: its files are missing | The folder with the manual of the chosen language is not in this installation or cannot be read. | Reinstall or update HalfCube. |
 | `HC-HELP-002` | The manual could not be opened in the browser | The system refused the call to the default browser. | Check that Windows has a default browser set and try again. The manual in the program is not affected. |
 | `HC-VIEW-003` | The 3D view stopped: the connection to the graphics card was lost and could not be restored | The graphics card or its driver ended the 3D view, for example after a driver update, a driver crash or when graphics memory ran out. HalfCube restarted the view once by itself. That did not work. The model is not affected, only the display is missing. | Click **Restart 3D view**. If it stops again, update the graphics driver and restart HalfCube. |
-| `HC-VIEW-004` | The 3D view could not be loaded: a program part could not be loaded | The program part that draws the 3D view could not be loaded. This is not caused by the graphics card. The model is not affected, only the display is missing. | Click **Reload**. If the error keeps happening, restart HalfCube. With an installed version, reinstalling helps otherwise (see chapter 17). |
+| `HC-VIEW-004` | The 3D view could not be loaded: a program part could not be loaded | The program part that draws the 3D view could not be loaded. This is not caused by the graphics card. The model is not affected, only the display is missing. | Click **Reload**. If the error keeps happening, restart HalfCube. With an installed version, reinstalling helps otherwise (see chapter 18). |
 
 The terms explained:
 
@@ -10432,9 +12026,9 @@ The terms explained:
 With `HC-VIEW-003` the layout of the views (see chapter 11) is kept when the view restarts.
 
 > [!TIP]
-> If the 3D view only stutters when you rotate, that is not an error. In the settings, on the tab **Graphics**, choose a lower **Quality level** (see section 16.1).
+> If the 3D view only stutters when you rotate, that is not an error. In the settings, on the tab **Graphics**, choose a lower **Quality level** (see section 17.1).
 
-## 20.4 Messages for sketches, extrusions and files
+## 21.4 Messages for sketches, extrusions and files
 
 These tables show the most common messages in the words HalfCube uses. In a message you see the names of your parts, for example “Sketch1” or “Rectangle 1”. In the tables they are replaced by three dots “…”.
 
@@ -10450,7 +12044,7 @@ If a change in the sketch is refused, the sketch stays unchanged. Figure 51<!--a
 | No matching constraints found. | The menu entry **Add constraints automatically** found nothing in the sketch that fits (see section 5.5). | You need do nothing. Set the constraints yourself. |
 | The sketch cannot be solved with these dimensions and constraints (`HC-SKETCH-UNSOLVABLE`) | The sketch cannot be solved with this value. The sketch palette shows “Not solvable”. With an ellipse the reason can be that its two radii become equal to within a few millionths of a millimetre. The message then names the ellipse. | Press Esc. The old value comes back. Then type another value. |
 | Over-defined (state in the sketch palette) | The value in the open field contradicts the sketch. | Enter opens the message. Esc brings the old value back. |
-| The engine did not solve the sketch (`HC-SKETCH-ENGINE`) | The engine did not answer, for example because of a restart. The sketch is unchanged. | Try again (see section 20.2). |
+| The engine did not solve the sketch (`HC-SKETCH-ENGINE`) | The engine did not answer, for example because of a restart. The sketch is unchanged. | Try again (see section 21.2). |
 | The sketch would be too large for the solver (`HC-SKETCH-SOLVER-GROUP`) | With this change so many parts of the sketch would be connected that the solver can no longer solve them in reasonable time. The message names the size and the allowed size. The sketch is unchanged. | Split the sketch into several sketches, or remove constraints that tie its parts together, such as constraints on copies of a pattern. |
 | This change is not possible (`HC-SKETCH-INVALID`) | HalfCube refuses the change. The message names the reason. Examples: you wanted to delete a dimension that a formula still uses. You wanted to mirror a text or the copy of a pattern, put a copy of a pattern in a pattern again, draw a circle through three points on one line, or an ellipse with equal radii. You made a pattern with too many places or values (“With this source at most … places fit …”) or typed more than 360° for a circular pattern. This message also comes when nothing is left to mirror because everything lies on the mirror line (see sections 4.17, 4.21, 4.26 and 4.27). The title names what you did, for example “Ellipse not applied” or “Cannot mirror”. | Read the reason in the message. For a formula, first change or remove the formulas that the message names (see section 5.10). |
 | The sketch cannot be solved this way (`HC-SKETCH-UNSUPPORTED`) | A constraint or pattern asks for something that HalfCube does not calculate this way, for example “Tangent” between two lines. Under “Involved:” the message names the elements. The change was not applied. In an opened file only this sketch step fails (see section 9.12). | Remove or change the constraints or patterns that are named. |
@@ -10481,7 +12075,7 @@ Under the “Extrude” dialog, a problem shows a box with the headline “No pr
 | Choose the body the extrusion works on. | With “Join” the body to join to is missing. | Choose it in the dialog, in the row **Body to join to**. |
 | This face belongs to a body that this step or a later step makes. | An extrusion can only take faces of bodies from earlier steps. | Choose a face of a body from an earlier step. |
 | While a join is previewed, the body cannot be clicked. | With the result “Join”, the body cannot be picked in the preview. | Set **Result** to **New body** for a moment, choose the face and set it back. |
-| The engine did not compute the preview (`HC-EXTRUDE-ENGINE`) | The engine was restarted. | Wait a moment. The preview comes back by itself (see section 20.2). |
+| The engine did not compute the preview (`HC-EXTRUDE-ENGINE`) | The engine was restarted. | Wait a moment. The preview comes back by itself (see section 21.2). |
 | This extrusion is not possible (`HC-EXTRUDE-INVALID`) | HalfCube refuses the input. The message names the reason. | Read the reason in the message. |
 
 A step in the timeline can fail when something earlier has changed. It is then marked in the **timeline** and in the **browser**. If you point at the mark with the mouse, you see the reason. At the bottom of the status bar it says, for example, “2 problems in the timeline”. The number also counts steps with a warning. A click on it opens the list of all affected steps. Their error codes start with `HC-STEP-`. Section 9.12 describes this in more detail.
@@ -10503,13 +12097,13 @@ A step in the timeline can fail when something earlier has changed. It is then m
 
 ### Input fields: numbers and units
 
-These messages appear at a field into which you type a value. Section 19.4 explains which units HalfCube knows. The messages about formulas are in section 5.10. A single word that is neither a number nor a known name, for example “abc”, HalfCube reports as “not a number”.
+These messages appear at a field into which you type a value. Section 20.4 explains which units HalfCube knows. The messages about formulas are in section 5.10. A single word that is neither a number nor a known name, for example “abc”, HalfCube reports as “not a number”.
 
 | Message | What you can do |
 |---|---|
 | Please enter a value. | Type a number. |
 | “…” is not a number. Examples: 40, 12.5 mm, 4 cm, 30°. | Type a number, with or without a unit. |
-| HalfCube does not know the unit “…”. Lengths: mm, cm, m, in ("), ft ('). Angles: °, deg, rad. | Write one of the units named or leave it out (see section 19.4). |
+| HalfCube does not know the unit “…”. Lengths: mm, cm, m, in ("), ft ('). Angles: °, deg, rad. | Write one of the units named or leave it out (see section 20.4). |
 | A length is expected here (mm, cm, m, in ("), ft (')), not “…”. Or: An angle is expected here (°, deg, rad), not “…”. | Use a length unit for lengths and an angle unit for angles. |
 | The value must be greater than 0. | Type a value above 0. |
 | The value must not be 0. | Type a value other than 0. |
@@ -10521,15 +12115,15 @@ The error codes `HC-FILE-001` to `HC-FILE-040`, `HC-EXPORT-001` to `HC-EXPORT-00
 
 | Where the message appears | Where to find more |
 |---|---|
-| A file cannot be opened (`HC-FILE-001` to `-007`, `-016`), for example because it comes from a newer version (Figure 267<!--abb:datei-fehler-neuere-version-->) | Section 19.8 |
-| A file cannot be imported (`HC-FILE-009`, `HC-FILE-017`, `HC-FILE-018`, `HC-FILE-019`, messages of the window “Import”) | Sections 19.8 and 14.9 |
-| Saving fails (`HC-FILE-010` to `-015`), also because a mesh file is missing | Section 19.8 |
-| Exporting fails (`HC-EXPORT-001` to `-006`) | Section 19.8 |
-| Notices in the background: backup, lock file, file command (`HC-FILE-020`, `-021`, `-030`, `-040`) | Section 19.8 |
-| The settings could not be read or are not being saved (`HC-SETTINGS-001`, `-002`) | Section 19.9 |
-| “File is already open” | Section 19.6 |
-| “HalfCube did not close properly” | Section 19.7 |
-| Checking for or downloading an update or changing the channel fails (`HC-UPDATE-001` to `-005`) | Section 18.8 |
+| A file cannot be opened (`HC-FILE-001` to `-007`, `-016`), for example because it comes from a newer version (Figure 313<!--abb:datei-fehler-neuere-version-->) | Section 20.8 |
+| A file cannot be imported (`HC-FILE-009`, `HC-FILE-017`, `HC-FILE-018`, `HC-FILE-019`, messages of the window “Import”) | Sections 20.8 and 14.9 |
+| Saving fails (`HC-FILE-010` to `-015`), also because a mesh file is missing | Section 20.8 |
+| Exporting fails (`HC-EXPORT-001` to `-006`) | Section 20.8 |
+| Notices in the background: backup, lock file, file command (`HC-FILE-020`, `-021`, `-030`, `-040`) | Section 20.8 |
+| The settings could not be read or are not being saved (`HC-SETTINGS-001`, `-002`) | Section 20.9 |
+| “File is already open” | Section 20.6 |
+| “HalfCube did not close properly” | Section 20.7 |
+| Checking for or downloading an update or changing the channel fails (`HC-UPDATE-001` to `-005`) | Section 19.8 |
 
 ### Actions in the main window
 
@@ -10547,8 +12141,8 @@ Ten messages of this group have a fixed cause:
 | The extrusion could not be opened (`HC-MAIN-005`) | The extrusion is unchanged. Select it in the timeline again and open it again. |
 | The analysis could not be calculated (`HC-MAIN-022`) | The engine did not calculate the analysis and the document is unchanged. The message appears under the properties of the analysis. The analysis is asked for again by itself as soon as the model changes. If that does not help, add the analysis again. The note “The engine does not know the body yet” is no error: the analysis goes on by itself as soon as the model is ready. |
 | Line type not changed (`HC-MAIN-031`) | The line type of the selected elements could not be changed. The sketch is unchanged, the details name the reason. Wait a moment and choose the line type again (see section 4.28). |
-| Change not computed: its computation does not finish (`HC-MAIN-026`) | The engine got stuck or crashed twice at this state. With a change to the model, undo the last change or change it. With a change to a sketch, try it another way; it was not applied (see section 20.2). |
-| Sketch not opened: its computation does not finish (`HC-MAIN-026`) | The engine got stuck or crashed twice at this state of the sketch. Undo the last changes to the sketch or open an older backup of the file (see section 20.2). |
+| Change not computed: its computation does not finish (`HC-MAIN-026`) | The engine got stuck or crashed twice at this state. With a change to the model, undo the last change or change it. With a change to a sketch, try it another way; it was not applied (see section 21.2). |
+| Sketch not opened: its computation does not finish (`HC-MAIN-026`) | The engine got stuck or crashed twice at this state of the sketch. Undo the last changes to the sketch or open an older backup of the file (see section 21.2). |
 
 Every other error when opening a sketch is called “The sketch could not be opened” (`HC-MAIN-002`). The message says that the sketch was not opened and the document is unchanged: wait a moment until the engine is ready, and open the sketch again with a double-click in the timeline.
 
@@ -10586,11 +12180,30 @@ If another change is still running, the status line says “A change is still ru
 |---|---|---|
 | `HC-MAIN-051` | The engine calculated the model, but the list of its faces, edges and corners is too large for the display. | Undo the last change (Ctrl+Z) or reduce the number of faces, for example with fewer copies in a pattern or fewer bodies. |
 | `HC-MAIN-051` | The document is too large for the engine. It was not calculated. | Undo the last change (Ctrl+Z) or split the document into several files. |
+| `HC-MAIN-055` | The engine could not read the document. It was not calculated, the 3D view still shows the state before. | Undo the last change (Ctrl+Z) and click **Report a bug**. |
 
-## 20.5 Frequently asked questions
+### Appearance and patterns
+
+With these messages your part stays as it was.
+
+| Code | Message | What you can do |
+|---|---|---|
+| `HC-SURFACE-001` | “… is not a picture that can be used” | Save the picture as PNG or JPG in an image editor and choose it again. |
+| `HC-SURFACE-002` | “… is too large”. The message names the limit (see section 14.4). | Make the picture smaller, or delete appearances with pictures you no longer need in the window **Manage materials**. |
+| `HC-SURFACE-003` | “… is damaged” | Open the picture in an image editor, save it again and choose it once more. |
+| `HC-SURFACE-004` | “The appearance was not changed” | Try again. If it fails again, copy the message and report the error (see section 21.6). |
+| `HC-SURFACE-005` | “No connection to Poly Haven” | Check the internet connection and try again. Everything on your computer works as always. |
+| `HC-SURFACE-006` | “Poly Haven does not answer as expected” | The service is busy or cannot be reached. Try again later. |
+| `HC-SURFACE-007` | “Poly Haven answers in an unknown form” | The service has changed. Check for an update (see section 19.3). |
+| `HC-SURFACE-008` | “A picture arrived damaged” | Click the surface again. |
+| `HC-SURFACE-009` | “The answer of Poly Haven is too large” | Choose another surface. |
+| `HC-SURFACE-010` | “That did not work” | Copy the message and report the error (see section 21.6). |
+| `HC-SURFACE-011` | “A great deal was requested just now” | Wait a minute and try again. |
+
+## 21.5 Frequently asked questions
 
 **Why are some buttons of the toolbar grey?**
-A button is grey while its tool cannot do anything at the moment. The hint on the button names the reason, for example an open function such as extruding or an engine that is not ready yet (see section 20.2).
+A button is grey while its tool cannot do anything at the moment. The hint on the button names the reason, for example an open function such as extruding or an engine that is not ready yet (see section 21.2).
 
 **I want to take a step out of the model for a while without deleting it.**
 Suppress it: right-click the step in the timeline, then **Suppress**. **Stop suppressing** brings it back (see section 9.11). If you only want to hide a part of the timeline, drag the rollback marker in front of it.
@@ -10602,7 +12215,7 @@ While a sketch is open or a dialog such as **Extrude** is running, HalfCube does
 The message under the field names the reason. The most common ones are in section 5.10.
 
 **I cannot extrude my sketch. What is wrong?**
-A sketch can only be extruded if it has at least one closed area. The lines must enclose a shape. The hint on the button **Extrude** and the message in the dialog tell you what is missing (see section 20.4).
+A sketch can only be extruded if it has at least one closed area. The lines must enclose a shape. The hint on the button **Extrude** and the message in the dialog tell you what is missing (see section 21.4).
 
 **A dimension is not applied. Why?**
 The value contradicts the sketch. The dimension is not applied and the sketch stays as it was. You can add it as a **reference dimension** (see sections 5.4 and 5.8).
@@ -10611,7 +12224,7 @@ The value contradicts the sketch. The dimension is not applied and the sketch st
 In an open sketch, Undo only goes back as far as you worked in this sketch. Click **Finish sketch**. While the dialog “Extrude” is open, first confirm it with **OK** or cancel it. If you are typing in a field, Ctrl + Z belongs to the field.
 
 **HalfCube crashed. Is my work gone?**
-No, usually not. HalfCube backs up your work automatically. At the next start it offers to restore it (see section 19.7).
+No, usually not. HalfCube backs up your work automatically. At the next start it offers to restore it (see section 20.7).
 
 **I cannot find my sketch after extruding.**
 An extrusion from areas of a sketch hides that sketch. The eye in the **browser** brings it back (see section 9.7). Ctrl + Z also shows it again, but it takes the extrusion back with it.
@@ -10629,13 +12242,16 @@ Click **Opposite side**, the button directly below the button **Start view**. A 
 Press the **Space bar**, for example after a click into the view. It repeats the command you started last, in the tab **Body** and in the sketch each on its own. If nothing happens, a command is still running, or the focus is in a field, a menu, a dialog or on a button (see section 3.3).
 
 **The number I type gives a different length than I expected.**
-Without a unit, the unit of the document is used. Look in the **browser** under **Document settings** to see which unit is set. Or type the unit after the number, for example `40 mm` (see section 19.4).
+Without a unit, the unit of the document is used. Look in the **browser** under **Document settings** to see which unit is set. Or type the unit after the number, for example `40 mm` (see section 20.4).
 
 **Can I open files from other programs, for example STEP or STL?**
 In this version HalfCube opens and saves only its own project files with the extension `.hcube`. You bring files from other programs into a document with **File › Import…** (STEP, IGES, 3MF, STL and OBJ, see section 14.9). They become bodies there that you can keep working with. The same way you insert another HalfCube project as a component, as a copy or connected to the file (see section 9.61).
 
+**My film takes very long. Is that normal?**
+Yes. Every picture is calculated on its own, and a film can take many hours. Choose a smaller size, a lower quality or a shorter duration. You can **Pause** at any time and resume later (see sections 9.67 and 9.68).
+
 **HalfCube does not check for updates.**
-There is one of the reasons that the tab **Updates** of the settings names, for example a development build, a copy that is not installed, or the choice **Manually only** (see sections 18.4 and 18.8).
+There is one of the reasons that the tab **Updates** of the settings names, for example a development build, a copy that is not installed, or the choice **Manually only** (see sections 19.4 and 19.8).
 
 **Windows shows a warning when I install.**
 The installer of HalfCube is not signed yet. Windows can therefore show a warning when you start it.
@@ -10649,7 +12265,7 @@ In the group menu of the group **Create** in the tab **Sketch** (see section 4.1
 **Why does the dialog “Insert text” not take my character?**
 The font does not have this character. The red sentence in the dialog names it. Remove it or choose the other font (see section 4.25).
 
-## 20.6 Reporting a bug
+## 21.6 Reporting a bug
 
 If you find a bug or something is missing, report it directly from the program. You need no account for this.
 
@@ -10659,7 +12275,7 @@ If you find a bug or something is missing, report it directly from the program. 
 - **Without an error message** in “About HalfCube” (the “i” in the title bar) with the link **Report a bug**.
 - **On the crash page** with **Report this error**. This page appears when the interface of HalfCube itself fails. The page and its window are always in English, so that they work even when nothing else does.
 
-Figure 269<!--abb:fehler-melden-fenster--> shows the window with an example text.
+Figure 315<!--abb:fehler-melden-fenster--> shows the window with an example text.
 
 ![The “Report a bug” window with an example text](bilder/fehler-melden-fenster.png)
 
@@ -10697,11 +12313,11 @@ The window then shows the **report number**, for example `R-20261218-7K3QF`. Wri
 > [!NOTE]
 > HalfCube does not accept code contributions from outside at the moment. Bug reports and ideas are welcome.
 
-# 21 Licence and bundled components
+# 22 Licence and bundled components
 
 HalfCube does not consist of its own code alone. It contains **components** from other projects, for example for the geometry. Each component has its own **licence**. A licence is the permission of the author to use a work under certain conditions. This chapter tells you which licence HalfCube is under, which components belong to it and where to find the full texts.
 
-## 21.1 The licence of HalfCube
+## 22.1 The licence of HalfCube
 
 HalfCube is provided under the **PolyForm Shield License 1.0.0**. The licence permits free use, private and commercial, and changes for your own use. For example, you can sell parts you designed with HalfCube. Offering products that compete with HalfCube is excluded. There is no warranty.
 
@@ -10710,13 +12326,13 @@ The source code of HalfCube is public. Still, HalfCube does not call itself “o
 > [!NOTE]
 > This is a plain summary, not legal advice. The licence text decides.
 
-## 21.2 Where to find the texts
+## 22.2 Where to find the texts
 
 All licences are inside HalfCube itself. You do not need an internet connection for this.
 
 1. Click the “i” in the title bar. The window “About HalfCube” opens on the tab **Info**.
 2. The section **Licence** holds the summary. Click **Show licence text** to read the full text of the PolyForm Shield License.
-3. Click **View NOTICE file** to read the file `NOTICE`. It contains the required notices, the additional permission for the bundled libraries (see section 21.3) and the note about the earlier versions under the GPL.
+3. Click **View NOTICE file** to read the file `NOTICE`. It contains the required notices, the additional permission for the bundled libraries (see section 22.3) and the note about the earlier versions under the GPL.
 4. Click **Source code on GitHub** to open the public source code.
 
 All components are on the tab **Licences**:
@@ -10728,13 +12344,16 @@ All components are on the tab **Licences**:
 
 The list shows only the components that are in the version you use.
 
-## 21.3 The most important components
+## 22.3 The most important components
 
 | Component | What HalfCube uses it for | Licence |
 |---|---|---|
 | Open CASCADE Technology (OCCT) | The geometry kernel. It calculates the bodies. | LGPL-2.1 with the Open CASCADE exception |
 | planegcs | The sketch solver. It keeps the dimensions and constraints of a sketch. | LGPL-2.1 |
 | Eigen | Maths library for the sketch solver. | MPL-2.0 |
+| Blender Cycles | Calculates the photorealistic pictures and the films. | Apache-2.0, parts under BSD-3-Clause, MIT and Zlib |
+| Embree, Open Image Denoise, oneTBB | Help to calculate the pictures: follow rays of light, remove noise, use all processor cores. | Apache-2.0 |
+| OpenImageIO, OpenColorIO, OpenEXR, libpng, libjpeg-turbo and others | Picture files and colours in the picture program. | mostly BSD-3-Clause, MIT and similar |
 | React, three.js and others | Interface and 3D view. | mostly MIT |
 | Geist and Geist Mono | The fonts of HalfCube. | SIL Open Font License 1.1 |
 | fontkit | Reads the outlines of the letters for the tool **Text**. | MIT |
@@ -10742,28 +12361,34 @@ The list shows only the components that are in the version you use.
 
 The full list with the exact licences is on the tab “Licences”.
 
+### Notice about the picture program
+
+Pictures and films are calculated by a program of its own, `halfcube-render.exe`. It lies next to the engine of HalfCube and contains **Blender Cycles**, the picture renderer of Blender, without its parts under the GPL. HalfCube is not a product of the Blender Foundation and is not endorsed by it.
+
+This notice applies to JPEG pictures: This software is based in part on the work of the Independent JPEG Group.
+
 ### Notice about Open CASCADE Technology
 
 HalfCube makes use of, and is based on facilities provided by, the **Open CASCADE Technology** software (OCCT, https://dev.opencascade.org). OCCT is licensed under the GNU Lesser General Public License, version 2.1 (LGPL-2.1), with the Open CASCADE exception (version 1.0). This exception requires the accompanying documentation to say so. This is that notice. The licence text of OCCT is on the tab “Licences”, under the component “Open CASCADE Technology (OCCT)”.
 
 The LGPL allows you to change the bundled libraries and to use HalfCube with the changed version. The file `NOTICE` adds a permission for this: you may change HalfCube for your own use, and you may reverse engineer it as far as that is needed to debug such changes. You find the source code through **Source code on GitHub**.
 
-## 21.4 Name and logo
+## 22.4 Name and logo
 
-The name “HalfCube” and the logo are not part of the licence of the code. How you may use them is described in the file `TRADEMARKS.md` in the public source code (see section 21.2, step 4).
+The name “HalfCube” and the logo are not part of the licence of the code. How you may use them is described in the file `TRADEMARKS.md` in the public source code (see section 22.2, step 4).
 
-# 22 Appendix: keyboard shortcuts
+# 23 Appendix: keyboard shortcuts
 
 This appendix lists all keyboard shortcuts of HalfCube, sorted by task. It contains only keys that the program knows in this version.
 
-## 22.1 Keyboard shortcuts sorted by task
+## 23.1 Keyboard shortcuts sorted by task
 
 How to read the tables:
 
 - **Ctrl** is the control key, **Shift** is the key for capital letters, **Del** is the delete key and **Backspace** is the key above the Enter key that deletes backwards. A plus between keys means: hold the first key and press the second.
 - The letter and digit keys only work when no input field, dialog or menu is already using the keyboard. When you type into a field, the keys belong to the field.
 - The shortcuts are also shown in the window “What can HalfCube do?” (see section 3.6) and in the hints on the buttons.
-- The keys for commands (sketch, bodies, command search, selecting) are those of the preset **HalfCube**. On the tab **Keyboard** of the settings you can change them and give every command of the toolbar a key of its own (see section 15.13). The fixed keys (Space bar, digits, Ctrl shortcuts, Esc, Enter, Tab, Del, F2 and Alt) always stay the same.
+- The keys for commands (sketch, bodies, command search, selecting) are those of the preset **HalfCube**. On the tab **Keyboard** of the settings you can change them and give every command of the toolbar a key of its own (see section 16.13). The fixed keys (Space bar, digits, Ctrl shortcuts, Esc, Enter, Tab, Del, F2 and Alt) always stay the same.
 
 ### Files
 
@@ -10774,7 +12399,7 @@ How to read the tables:
 | Ctrl + S | **Save**: saves the document. | Also works while you type into a field. |
 | Ctrl + Shift + S | **Save as…**: saves under a new name or in a new place. | Also works while you type into a field. |
 
-Section 19.2 has more. If a dialog lies over the window, it keeps its keys.
+Section 20.2 has more. If a dialog lies over the window, it keeps its keys.
 
 ### Help
 
@@ -10814,8 +12439,8 @@ These keys work while a sketch is open.
 | O | Chooses the tool **Offset**. | Like L. |
 | M | Chooses the tool **Mirror**. | Like L. |
 | F | Chooses the tool **Fillet**. | Like L. |
-| J | Chooses the tool **Project**. | Like L. Outside a sketch these letters start nothing. For Point, Slot and the other tools you can assign a key yourself (section 15.13). |
-| Digit, comma, point, plus or minus | Starts typing a value when a drawing tool waits for the next point. | Then you write the number and, if you like, the unit (see section 19.4). |
+| J | Chooses the tool **Project**. | Like L. Outside a sketch these letters start nothing. For Point, Slot and the other tools you can assign a key yourself (section 16.13). |
+| Digit, comma, point, plus or minus | Starts typing a value when a drawing tool waits for the next point. | Then you write the number and, if you like, the unit (see section 20.4). |
 | = | Starts a formula in the same field. | After Tab the first letter of the formula is enough (see section 5.10). |
 | Tab | Moves to the next field, for example from **Length** to **Angle**. | While drawing a line or a rectangle. |
 | Enter | Accepts the typed value. | In the dimension field and in the fields while drawing. |
@@ -10872,7 +12497,7 @@ These keys work while a sketch is open.
 
 | Key | What happens | Note |
 |---|---|---|
-| Hold the right mouse button | Opens the ring menu at the pointer. | Only in the 3D view and only with the mouse (see section 10.12). A short click does not open it. The mouse button can be changed (see section 15.10). |
+| Hold the right mouse button | Opens the ring menu at the pointer. | Only in the 3D view and only with the mouse (see section 10.12). A short click does not open it. The mouse button can be changed (see section 16.10). |
 | Arrow keys | Walk through the six fields, the centre and the list of the ring menu. | Only while the ring menu is open. |
 | Home or End | Jumps to the first or the last entry. | Only in the open ring menu. |
 | Enter or Space bar | Chooses the marked entry. | Only in the open ring menu. The Space bar then does not repeat the last action. |
@@ -10892,7 +12517,7 @@ These keys work while no sketch and no dialog “Extrude” is open and no plane
 
 ### Additional keys of the preset “Fusion-like”
 
-These keys only work when you chose the preset **Fusion-like** on the tab **Keyboard** (see section 15.13).
+These keys only work when you chose the preset **Fusion-like** on the tab **Keyboard** (see section 16.13).
 
 | Key | What happens | Note |
 |---|---|---|
@@ -10941,6 +12566,20 @@ These keys work when a step in the **timeline** or the rollback marker has the f
 | Arrow left or right (also up or down) | Moves the marker by one step. | The marker must have the focus. Each key press is one step for undo. While a sketch is open or a dialog is running, the marker does not move. The status bar names the reason. |
 | Home or End | Moves the marker to the start or to the end. | Like the arrow keys. |
 | Esc | Cancels dragging the marker with the mouse. | The marker stays where it was. |
+
+### Drawing
+
+These keys apply in the **Drawing** workspace (see chapter 15).
+
+| Key | What happens | Note |
+|---|---|---|
+| Arrow keys | Pan the sheet. If a view or a dimension is chosen, they move it. | With Shift in larger steps. |
+| Plus or minus | Zoom in or out. | |
+| 0 or Home | Shows the whole sheet. | |
+| Tab | Goes to the edges, dimensions and fields. | With the tool **Dimension** and in the title block. |
+| Enter | Picks an edge, sets a dimension or keeps a text. | |
+| Del or Backspace | Deletes what is chosen. | |
+| Esc | Cancels step by step: first the text, then the started choice, then the tool, then the selection. | |
 
 ### Animation
 

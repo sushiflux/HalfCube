@@ -37,7 +37,8 @@ export function demoItems(version: string): Part[] {
       purpose: { de: `Hinweise zu ${branding.name}`, en: `Notices about ${branding.name}` },
       textFile: "licenses/halfcube-notice.txt",
     },
-    ...THIRD_PARTY.filter((e) => e.group === "engine"),
+    // The picture program and its libraries belong to the desktop program only.
+    ...THIRD_PARTY.filter((e) => e.group === "engine" && !e.desktopOnly),
     ...RUNTIME,
     ...THIRD_PARTY.filter((e) => e.group === "ui"),
   ];

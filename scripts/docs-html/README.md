@@ -20,7 +20,7 @@ One folder per language, opened from disk (`file://`) without a server:
 | `manual.css`, `manual.js` | style and a small script (forced colour mode, open chapter of the navigation) |
 | `fonts/` | Geist and Geist Mono (the static files of the PDF) with `OFL-LICENSE.txt` |
 | `assets/` | the wordmark in both brand colour sets |
-| `bilder/` | the images of the manual, copied as they are |
+| `bilder/` | the images of the manual; opaque PNG screenshots get a palette of 256 colours (`shrink-png.mjs`: same pixel size, pictures with soft shading keep all their colours, the sources are only read) and are written as lossless WebP (`webp.mjs`, pure Node), together about a third of their size; a picture that would not get smaller stays a PNG |
 | `clips/` | the short clips of the tools (`docs/handbuch/<lang>/clips/<tool>.webm`, one per tool; a name is letters, digits and hyphens), copied as they are |
 
 References in the text ("Abschnitt 7.12", "Abschnitte 7.3 und 7.4", "Kapitel 9", and in English "section 7.12", "sections 7.3 and 7.4", "chapter 9") become links to the section in the HTML (`cross-refs.mjs`). Only the numbers are linked, and only in running text: never in code, preformatted blocks, headings, existing links or quotations in quotation marks. The PDF is made without this step and does not change. A reference to a section the manual does not have stops the build, so a wrong number in the Markdown is found at once. The links are plain `#s-7-12` anchors, so they work in the program's panel (an iframe) as well as in the browser.

@@ -337,13 +337,13 @@ export function Toolbar({ tab, wiring, onFinishSketch, finishing, sketchTools, o
   const sketching = tab === "sketch";
   const row = useRef<HTMLDivElement>(null);
   const workspace = wiring.workspace ?? "design";
-  // The animation and the render workspace have one tab each.
+  // The animation, the render and the drawing workspace have one tab each.
   const single = workspace === "design" ? null : workspace;
   const own = single ? layoutGroups(single, toolViews(single, { ...wiring, t })) : sketching ? null : bodyGroups({ ...wiring, t });
   const groups = useToolbarFit(row, own, (group) => t(group.labelKey));
   // The other workspaces have their one tab; the design workspace the body tab and, while a sketch is open, the sketch tab.
   const tabs: readonly ToolbarTab[] = single ? [single] : sketching ? ["body", "sketch"] : ["body"];
-  const tabName: Record<ToolbarTab, string> = { body: t("main.toolbar.tabBody"), sketch: t("main.toolbar.tabSketch"), animation: t("main.workspace.tabMove"), render: t("main.render.tab") };
+  const tabName: Record<ToolbarTab, string> = { body: t("main.toolbar.tabBody"), sketch: t("main.toolbar.tabSketch"), animation: t("main.workspace.tabMove"), render: t("main.render.tab"), drawing: t("main.drawingWorkspace.tab") };
   return (
     <section aria-label={t("main.toolbar.label")} className="flex-none bg-surface" data-testid="toolbar">
       <div className="flex h-7 items-stretch gap-2 px-3" data-testid="toolbar-tab-row">

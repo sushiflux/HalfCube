@@ -222,7 +222,7 @@ test("an appearance: previewed without a change of the document, Esc discards, O
   await openTool(page, "appearance");
   await expect(dialog(page, "appearance")).toBeVisible();
   // A body that has no appearance starts on "none" (the colour of the theme).
-  await expect(page.getByTestId("appearance-row-none")).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("appearance-row-none")).toHaveAttribute("aria-checked", "true");
   await page.getByTestId("appearance-row-lib:plasticblue").click();
   // The view shows the choice at once; the document does not know it yet.
   await expect.poll(() => colourOfLook(page, "b1")).toBe("#4a7fb5");
@@ -533,7 +533,7 @@ for (const lang of LANGS) {
     const page = await start(app, lang, { size: { width: 960, height: 700 } });
     const targets = (id: string, more: Record<string, Locator> = {}) => ({ panel: page.getByTestId(`${id}-panel`), dialog: dialog(page, id), ok: page.getByTestId(`${id}-ok`), cancel: page.getByTestId(`${id}-cancel`), ...more });
     const materialTargets = () => targets("material", { bodies: page.getByTestId("material-bodies"), select: page.getByTestId("material-select"), density: page.getByTestId("material-density"), mass: page.getByTestId("material-mass") });
-    const appearanceTargets = () => targets("appearance", { target: page.getByTestId("appearance-target"), list: page.getByTestId("appearance-list"), note: page.getByTestId("appearance-detail") });
+    const appearanceTargets = () => targets("appearance", { target: page.getByTestId("appearance-target"), list: page.getByTestId("appearance-list"), pattern: page.getByTestId("pattern") });
 
     // Opened with nothing chosen (the hint says so), then a body is clicked in the tree while the dialog is open, then a material is chosen.
     await openTool(page, "material");
@@ -562,8 +562,8 @@ for (const lang of LANGS) {
   });
 }
 
-// The dialog "Darstellung" shows everything of its design at once at 1280 x 800 (and the window with the most room it can have is no taller than that): the field of the
-// body, the search, the list with its two groups, the preview with the name and the three values, and the buttons, with nothing to scroll and nothing cut off.
+// The dialog "Erscheinungsbild" shows everything of its design at once at 1280 x 800: the field of the body, the search, the tiles, the values of the pattern and the
+// buttons, with nothing to scroll and nothing cut off.
 for (const lang of LANGS) {
   test(`the appearance dialog is whole at 1280 x 800, with nothing to scroll: ${lang}`, async ({ app }) => {
     test.setTimeout(150_000);
@@ -571,7 +571,7 @@ for (const lang of LANGS) {
     await selectBody(page, "b1");
     await openTool(page, "appearance");
     const box = (await dialog(page, "appearance").boundingBox())!;
-    for (const id of ["appearance-target", "appearance-search", "appearance-list", "appearance-preview", "appearance-detail", "appearance-ok", "appearance-cancel"]) {
+    for (const id of ["appearance-target", "appearance-search", "appearance-kind", "pattern", "pattern-seamless", "appearance-ok", "appearance-cancel"]) {
       const at = (await page.getByTestId(id).boundingBox())!;
       expect(at, `${id} is drawn`).not.toBeNull();
       expect(at.y, `${id} starts inside the window`).toBeGreaterThanOrEqual(box.y - 1);
@@ -584,11 +584,10 @@ for (const lang of LANGS) {
       return node ? node.scrollHeight - node.clientHeight : 0;
     });
     expect(over, "pixels the area under the title would still scroll").toBeLessThanOrEqual(1);
-    // The counts at the heads of the groups are the rows of the groups, and the values sit under the preview, whole.
-    await expect(page.getByTestId("appearance-group-library")).toContainText(lang === "de" ? "Bibliothek" : "Library");
+    await expect(page.getByTestId("appearance-group-metal")).toContainText(lang === "de" ? "Metall" : "Metal");
     await page.getByTestId("appearance-row-lib:brass").click();
-    await expectNotTruncated(page.getByTestId("appearance-values"), "the values under the preview");
-    await expect(page.getByTestId("appearance-values")).toContainText("#");
+    await expect(page.getByTestId("pattern-message")).toHaveText(lang === "de" ? "Diese Oberfläche ist glatt" : "This surface is smooth");
+    await expectNotTruncated(page.getByTestId("pattern-message"), "the line of a smooth surface");
     await page.getByTestId("appearance-cancel").click();
   });
 }

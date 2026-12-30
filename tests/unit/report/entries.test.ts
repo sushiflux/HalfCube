@@ -7,6 +7,8 @@ import english from "../../../app/src/i18n/en/main/report.ts";
 import { i18n } from "../../../app/src/i18n/runtime.ts";
 import { demoLimits } from "../../../app/src/demo/limits.ts";
 import { setPlatformLimits } from "../../../app/src/platform-limits.ts";
+import { preferences } from "../../../app/src/prefs/preferences.ts";
+import { DRAWING_NAME_KEY, DRAWING_TEMPLATE_KEY, DRAWING_TOLERANCE_KEY } from "../../../app/src/prefs/setting-keys.ts";
 import { documentNames, namesIn, setDocumentSource } from "../../../app/src/report/known-names.ts";
 import { openReport, reportSession } from "../../../app/src/report/open.ts";
 import type { ReportTexts } from "../../../app/src/report/texts.ts";
@@ -67,12 +69,45 @@ describe("in the browser demo", () => {
 });
 
 describe("what an error brings along", () => {
+  it("takes out every text the user writes on a drawing, and his own name and tolerance from the settings", () => {
+    const written = ["Zeichner Berg", "Deckblatt Berg", "Eiche Sonderholz", "Kanten gerundet", "nach Muster Berg", "Notiz für Berg", "vorne Berg", "hinten Berg"] as const;
+    const [name, title, material, edges, tolerance, note, before, after] = written;
+    const sheet = { title: { name, title, material, edges, tolerance }, notes: [note], dimensions: [{ before, after }] };
+    setDocumentSource(() => ({ drawings: [{ name: "Halter", sheets: [sheet] }], components: [{ bodies: [{ material: "x1" }] }] }));
+    preferences.set(DRAWING_NAME_KEY, "Erika Beispiel");
+    preferences.set(DRAWING_TOLERANCE_KEY, "Werkstatt Berg");
+    try {
+      expect(documentNames()).toEqual(expect.arrayContaining([...written, "Erika Beispiel", "Werkstatt Berg"]));
+      expect(documentNames()).not.toContain("x1");
+      setDocumentSource(() => {
+        throw new Error("broken");
+      });
+      expect(documentNames()).toEqual(["Erika Beispiel", "Werkstatt Berg"]);
+    } finally {
+      preferences.remove(DRAWING_NAME_KEY);
+      preferences.remove(DRAWING_TOLERANCE_KEY);
+    }
+  });
+
   it("comes without the names of the open document, but with the program's own words", () => {
     setDocumentSource(() => ({ title: "Halter", timeline: [{ name: "Bohrung 7" }], geometry: new Float64Array(3) }));
     openReport({ headline: "„Halter“: Bohrung 7 nicht möglich, „Abbrechen“", code: "HC-HOLE-X", details: [{ text: String.raw`C:\Users\Name\Halter.hcube` }, { text: "" }] });
     // Without a bridge the main process cannot take its names out, so only the code would be shown; the cleaned text is what is handed to it.
     expect(reportSession.get()).toMatchObject({ open: true, kind: "error", cleaning: true });
     expect(documentNames()).toEqual(expect.arrayContaining(["Halter", "Bohrung 7"]));
+  });
+
+  it("takes out the words of the stored template, also of one that cannot be read any more", () => {
+    const stored = JSON.stringify({ v: 1, paper: "A4", title: { edges: "Kanten Berg" }, notes: ["Nur für Erika"] });
+    try {
+      for (const text of [stored, stored.slice(0, -1)]) {
+        preferences.set(DRAWING_TEMPLATE_KEY, text);
+        expect(documentNames()).toEqual(expect.arrayContaining(["Kanten Berg", "Nur für Erika"]));
+        expect(documentNames()).not.toContain("notes");
+      }
+    } finally {
+      preferences.remove(DRAWING_TEMPLATE_KEY);
+    }
   });
 
   it("finds names wherever they are, and nothing when the document is what broke", () => {

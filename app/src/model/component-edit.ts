@@ -28,6 +28,7 @@ import { hasOwnSpace, occurrencesOfComponent, takeOwnSpace, withOccurrencesMoved
 import { crossingSteps } from "../document/occurrence-rules.ts";
 import { groupNameKey, groupsOf } from "../document/step-groups.ts";
 import type { DocumentStore } from "../document/store.ts";
+import { shortened } from "../document/text.ts";
 import type { Component, HalfCubeDocument } from "../document/types.ts";
 import { MAX_NAME_LENGTH, nameProblem, normalizeName, planDelete, type DeleteImpact, type DeleteRefusal, type NameError } from "./timeline-edit.ts";
 
@@ -88,7 +89,7 @@ function numberedName(taken: readonly { id: string; name: string }[], wanted: st
   let name = wanted;
   for (let k = 2; keys.has(groupNameKey(name)); k++) {
     const tail = ` ${k}`;
-    name = wanted.slice(0, MAX_NAME_LENGTH - tail.length).trimEnd() + tail;
+    name = shortened(wanted, MAX_NAME_LENGTH - tail.length).trimEnd() + tail;
   }
   return name;
 }

@@ -1,0 +1,89 @@
+{
+  "main": {
+    "drawingSymbols": {
+      "menu": {
+        "frame": "Forma e posizione",
+        "frameNote": "Riquadro di tolleranza con freccia",
+        "datum": "Riferimento",
+        "datumNote": "Lettera di riferimento con triangolo",
+        "surface": "Superficie",
+        "surfaceNote": "Simbolo di superficie con rugosità"
+      },
+      "pick": {
+        "frame": "Fai clic sulla linea indicata dal riquadro",
+        "datum": "Fai clic sulla linea che fa da riferimento",
+        "surface": "Fai clic sulla linea della superficie",
+        "reattach": "Fai clic sulla linea a cui agganciare di nuovo il simbolo"
+      },
+      "sign": {
+        "straightness": "Rettilineità",
+        "flatness": "Planarità",
+        "roundness": "Circolarità",
+        "cylindricity": "Cilindricità",
+        "lineProfile": "Forma di linea",
+        "surfaceProfile": "Forma di superficie",
+        "parallelism": "Parallelismo",
+        "perpendicularity": "Perpendicolarità",
+        "angularity": "Inclinazione",
+        "position": "Localizzazione",
+        "concentricity": "Coassialità",
+        "symmetry": "Simmetria",
+        "runout": "Oscillazione",
+        "totalRunout": "Oscillazione totale"
+      },
+      "card": {
+        "chooseSign": "Scegli simbolo",
+        "sign": "Simbolo",
+        "value": "Valore",
+        "round": "Zona tonda (⌀)",
+        "datums": "Riferimenti",
+        "datumNumber": "Riferimento {number}",
+        "letter": "Lettera",
+        "target": "La freccia indica",
+        "face": "Superficie",
+        "axis": "Asse o mezzeria",
+        "process": "Procedimento",
+        "any": "qualsiasi",
+        "removed": "con asportazione",
+        "kept": "senza asportazione",
+        "says": "Indicazione",
+        "text": "testo libero",
+        "roughness": "Rugosità in µm",
+        "form": "Forma del simbolo",
+        "newForm": "secondo ISO 21920-1",
+        "oldForm": "forma precedente",
+        "delete": "Elimina",
+        "lost": "La linea indicata dal simbolo non esiste più. Il simbolo non viene stampato.",
+        "reattach": "Riaggancia",
+        "changed": "La linea ora ha un'altra lunghezza. Il simbolo va ancora bene?",
+        "confirm": "Conferma",
+        "noSize": "Su questa linea non c'è una quota. Mettine una o scegli «Superficie». Fino ad allora il simbolo non viene stampato.",
+        "unknown": "Il corpo di questa linea non è stato calcolato. Il simbolo non viene stampato.",
+        "badNumber": "Inserisci un numero maggiore di 0.",
+        "badLetter": "Una o due lettere maiuscole da A a Z."
+      },
+      "hint": {
+        "datumMissing": "{sign} richiede un riferimento.",
+        "datumNotNeeded": "{sign} non richiede riferimento.",
+        "datumUnknown": "Sulla tavola manca il simbolo di riferimento {letters}.",
+        "letterTwice": "Anche un secondo riferimento si chiama {letter}."
+      },
+      "mark": {
+        "frame": "Riquadro di tolleranza {sign} {value}",
+        "datum": "Riferimento {letter}",
+        "surface": "Simbolo di superficie {value}",
+        "end": "Estremità sulla linea"
+      },
+      "notice": {
+        "lostOne": "La linea indicata da 1 simbolo non esiste più.",
+        "lostMany": "Le linee indicate da {count} simboli non esistono più.",
+        "changedOne": "1 simbolo indica una linea modificata.",
+        "changedMany": "{count} simboli indicano linee modificate.",
+        "unknownOne": "1 simbolo non viene stampato: il suo corpo non è stato calcolato.",
+        "unknownMany": "{count} simboli non vengono stampati: il loro corpo non è stato calcolato.",
+        "noSizeOne": "1 simbolo per un asse non viene stampato: lì non c'è una quota.",
+        "noSizeMany": "{count} simboli per assi non vengono stampati: lì non ci sono quote."
+      }
+    }
+  }
+}

@@ -41,7 +41,7 @@ export type { LatestOnlyOptions, LatestResult } from "./latest-only.ts";
 export { editorHostOf, tryEditorHost } from "./preview-host.ts";
 export type { ModelEditorHost, ModelPreviewHost } from "./preview-host.ts";
 export { ModelSync } from "./model-sync.ts";
-export type { ModelEngineEvent, ModelPreview, ModelSyncContext, ModelTooLargeEvent } from "./model-sync.ts";
+export type { ModelEngineEvent, ModelPreview, ModelSyncContext, ModelTooLargeEvent, ModelUnreadableEvent } from "./model-sync.ts";
 export { createHalfCubeModel, HalfCubeModelImpl } from "./halfcube-model.ts";
 export { isNamedBy, referenceName } from "./reference-names.ts";
 export type { PartNames } from "./reference-names.ts";

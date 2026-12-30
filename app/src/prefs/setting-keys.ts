@@ -22,6 +22,14 @@ export const PARAMETERS_WINDOW_KEY = "parameters.window";
 /** The key of the width of the manual panel beside the 3D view, in pixels (the panel is a column of its own, help/help-store.ts). */
 export const HELP_WIDTH_KEY = "help.width";
 
+/** What new drawings take over (screens/main/drawing/output/drawing-prefs.ts): the user's own name and default tolerance. The name is private. */
+export const DRAWING_NAME_KEY = "drawing.name";
+export const DRAWING_TOLERANCE_KEY = "drawing.tolerance";
+
+/** What new sheets begin with, as a JSON text (app/src/drawing/template.ts). Its notes and texts are private like the name. */
+export const DRAWING_TEMPLATE_KEY = "drawing.template";
+export const MAX_DRAWING_TEMPLATE_LENGTH = 16_384;
+
 /** The key of what the live helper has shown already: the names "intro", "main" and "sketch" separated by commas (help/live-helper-model.ts, parseSeen). */
 export const HELP_SEEN_KEY = "help.seen";
 
@@ -33,7 +41,7 @@ export const HELP_SEEN_KEY = "help.seen";
  * preset and the own changes on top of it, each with its own rule, see keys/keymap-schema.ts), and the format of the last successful export
  * ("export.lastFormat", set by the export dialog itself, no control in the settings dialog).
  */
-const OTHER_KEYS = ["language", "theme.key", "theme.mode", "welcome.hidden", "updates.lastCheckAt", "updates.lastShownId", "export.lastFormat", PARAMETERS_WINDOW_KEY, PANEL_LAYOUT_KEY, HELP_WIDTH_KEY, HELP_SEEN_KEY, COMMAND_RECENTS_KEY, ...LINE_STYLES_KEYS, KEY_PRESET_KEY, KEY_OVERRIDES_KEY] as const;
+const OTHER_KEYS = ["language", "theme.key", "theme.mode", "welcome.hidden", "updates.lastCheckAt", "updates.lastShownId", "export.lastFormat", PARAMETERS_WINDOW_KEY, PANEL_LAYOUT_KEY, HELP_WIDTH_KEY, HELP_SEEN_KEY, COMMAND_RECENTS_KEY, ...LINE_STYLES_KEYS, KEY_PRESET_KEY, KEY_OVERRIDES_KEY, DRAWING_NAME_KEY, DRAWING_TOLERANCE_KEY, DRAWING_TEMPLATE_KEY] as const;
 
 /** The keys of the settings dialog (prefs/settings.ts and prefs/graphics-settings.ts), stored as `settings.<key>`. */
 const DIALOG_KEYS = [
@@ -76,6 +84,8 @@ const DIALOG_KEYS = [
   "printQuality",
   "renderQuality",
   "renderSize",
+  "filmSeconds",
+  "filmDirection",
   "renderDevice",
 ] as const;
 
@@ -94,9 +104,11 @@ const VALUE_RULES: Readonly<Record<string, { maxLength: number; valid: (value: s
   ...Object.fromEntries(LINE_STYLES_KEYS.map((key) => [key, { maxLength: MAX_LINE_STYLES_LENGTH, valid: isLineStylesText }])),
   [PARAMETERS_WINDOW_KEY]: { maxLength: 11, valid: (value) => /^\d{1,5},\d{1,5}$/.test(value) },
   [HELP_WIDTH_KEY]: { maxLength: 4, valid: (value) => /^\d{3,4}$/.test(value) },
-  [HELP_SEEN_KEY]: { maxLength: 30, valid: (value) => /^[a-z]+(,[a-z]+)*$/.test(value) },
+  [HELP_SEEN_KEY]: { maxLength: 60, valid: (value) => /^[a-z]+(,[a-z]+)*$/.test(value) },
   [KEY_PRESET_KEY]: { maxLength: 16, valid: isKeyPresetText },
   [KEY_OVERRIDES_KEY]: { maxLength: MAX_KEY_OVERRIDES_LENGTH, valid: isKeyOverridesText },
+  // Only the length here: a damaged template has to reach the page, which checks every value and tells the user (drawing/template.ts).
+  [DRAWING_TEMPLATE_KEY]: { maxLength: MAX_DRAWING_TEMPLATE_LENGTH, valid: () => true },
 };
 
 /** Most entries one request may carry: every key once. */

@@ -36,6 +36,13 @@ const ALLOWED: Readonly<Record<string, "any" | readonly string[]>> = {
   "selectionSet.create": "any",
   "selectionSet.replace": "any",
   "selectionSet.select": "any",
+  // A lamp of the project may stand on a part and shine at it, and a light group may hold it.
+  "lamp.create": "any",
+  "lamp.setTarget": "any",
+  "lamp.setSeat": "any",
+  "lightGroup.create": "any",
+  "lightGroup.add": "any",
+  "lightGroup.remove": "any",
   "joint.create": "any",
   "animation.create": "any",
   "animation.addMoves": "any",
@@ -45,6 +52,63 @@ const ALLOWED: Readonly<Record<string, "any" | readonly string[]>> = {
   "timeline.move": "any",
   "timeline.group": "any",
   "timeline.rollTo": "any",
+  // A drawing points at the part and changes nothing of it.
+  "drawing.create": "any",
+  "drawing.view.set": "any",
+  "drawing.setSight": "any",
+  "drawing.dimension.add": "any",
+  "drawing.dimension.reattach": "any",
+  "drawing.dimension.angle": "any",
+  "drawing.dimension.thickness": "any",
+  "drawing.view.section": "any",
+  "drawing.view.editSection": "any",
+  "drawing.view.detail": "any",
+  "drawing.view.editDetail": "any",
+  "drawing.whole": "any",
+  "drawing.sheet.add": "any",
+  "drawing.callout.add": "any",
+  "drawing.callout.edit": "any",
+  "drawing.symbol.add": "any",
+  "drawing.symbol.set": "any",
+  "drawing.symbol.confirm": "any",
+  "drawing.symbol.delete": "any",
+  "drawing.dimension.addChain": "any",
+  "drawing.dimension.addBaseline": "any",
+  "drawing.dimension.addChamfer": "any",
+  "drawing.dimension.addOrdinate": "any",
+  "drawing.holeTable.add": "any",
+  "drawing.holeTable.move": "any",
+  "drawing.holeTable.confirm": "any",
+  "drawing.holeTable.removeRow": "any",
+  "drawing.holeTable.delete": "any",
+  "drawing.revisionMark.add": "any",
+  "drawing.revisionMark.set": "any",
+  "drawing.revisionMark.delete": "any",
+  "drawing.view.addAuxiliary": "any",
+  "drawing.view.setHalf": "any",
+  "drawing.view.addBrokenOut": "any",
+  "drawing.view.editBrokenOut": "any",
+  "drawing.view.setExplode": "any",
+  "drawing.centre.add": "any",
+  // These also take words of the user, and a class such as h7 looks like the id of a component.
+  "drawing.dimension.set": "any",
+  "drawing.dimension.setTolerance": "any",
+  "drawing.dimension.copyTolerance": "any",
+  "drawing.view.removeBrokenOut": "any",
+  "drawing.view.addExploded": "any",
+  "drawing.view.setBreaks": "any",
+  "drawing.sheet.addExploded": "any",
+  "drawing.setTitle": "any",
+  "drawing.revision.add": "any",
+  "drawing.revision.set": "any",
+  "drawing.revision.delete": "any",
+  "drawing.centre.delete": "any",
+  "drawing.shape.add": "any",
+  "drawing.shape.set": "any",
+  "drawing.shape.delete": "any",
+  "drawing.picture.add": "any",
+  "drawing.picture.set": "any",
+  "drawing.picture.delete": "any",
   // The part as a whole: what it is called, its colour, where it is.
   "component.rename": ["component"],
   "component.setColor": ["component"],
@@ -69,6 +133,7 @@ const ALLOWED: Readonly<Record<string, "any" | readonly string[]>> = {
 const COPIED: Readonly<Record<string, readonly string[]>> = {
   "body.setMaterial": ["material"],
   "body.setAppearance": ["appearance"],
+  "body.setSurface": ["appearance"],
 };
 
 /** Parameters that hold words of the user, whatever they look like. */
@@ -85,7 +150,7 @@ function* idsIn(node: unknown, parameter: string): Generator<{ parameter: string
 
 /** Whether the document has something with this id: a word of the user can look like one. */
 const has = (doc: HalfCubeDocument, id: string): boolean =>
-  [doc.components, doc.timeline, doc.occurrences, doc.joints, doc.parameters, doc.materials, doc.appearances, doc.stepGroups, doc.selectionSets].some((list) => list?.some((x) => x.id === id)) ||
+  [doc.components, doc.timeline, doc.occurrences, doc.joints, doc.parameters, doc.materials, doc.appearances, doc.stepGroups, doc.selectionSets, doc.lamps, doc.lightGroups].some((list) => list?.some((x) => x.id === id)) ||
   doc.components.some((c) => c.bodies.some((b) => b.id === id)) ||
   doc.timeline.some((f) => f.type === "sketch" && f.sketch.constraints.some((c) => c.id === id));
 

@@ -3,10 +3,11 @@
 //
 // ENGINE LAYOUT IN THE INSTALLED PROGRAM (contract with the installer script):
 //   <install folder>\current\resources\engine\halfcube-engine.exe
-//   <install folder>\current\resources\engine\*.dll          the OCCT libraries (TK*.dll) from the same build folder
-//   <install folder>\current\resources\engine\licenses\      licence texts that belong to the engine (if the build has any)
-// i.e. everything in engine\_build\windows-release\bin\ (the executable and the DLLs next to it; leave out
-// halfcube-engine-tests.exe) goes flat into resources\engine\. The engine is looked up at
+//   <install folder>\current\resources\engine\halfcube-engine-sandbox.exe   the launcher, which starts the engine and the picture program
+//   <install folder>\current\resources\engine\halfcube-render.exe           the picture program (render-path.ts)
+//   <install folder>\current\resources\engine\*.dll          the OCCT libraries (TK*.dll), those of the picture program, the Visual C++ runtime
+// The files come from engine\_build\windows-release\bin\ and go flat into resources\engine\; scripts\build-installer.ps1 names each of
+// them. The licence texts are in the page (licenses\*.txt). The engine is looked up at
 // process.resourcesPath + "\engine" and never anywhere else when the program is packaged: no environment variable can
 // redirect it. Other platforms use the same folder with the executable name "halfcube-engine" (no .exe).
 //
@@ -147,6 +148,17 @@ export function sessionDataDir(input: {
   const local = input.env.LOCALAPPDATA;
   if (!local) return null;
   return join(local, input.productName, "session");
+}
+
+/**
+ * Folder for what the user made that has no file of its own and must outlast the program folder: the calculated films. It lies
+ * beside the program folder, not in it (%LOCALAPPDATA%\<product> Data), because Velopack replaces %LOCALAPPDATA%\<product> as a
+ * whole when it installs over an installation and empties it on uninstall. installer/setup/SetupLayout.cs DataDir names the same
+ * folder. Returns null in the cases of sessionDataDir, where the session data folder is used (development, tests).
+ */
+export function localDataDir(input: Parameters<typeof sessionDataDir>[0]): string | null {
+  const session = sessionDataDir(input);
+  return session === null ? null : join(dirname(dirname(session)), `${input.productName} Data`);
 }
 
 /** Path of the installer's first-start file: %APPDATA%\<product>\setup-choices.json (the roaming folder). */

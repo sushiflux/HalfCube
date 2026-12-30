@@ -1,0 +1,103 @@
+{
+  "$same": [
+    "main.drawingTolerance.kinds.even",
+    "main.drawingTolerance.more.auto"
+  ],
+  "main": {
+    "drawingTolerance": {
+      "kinds": {
+        "label": "Tipo de tolerancia",
+        "none": "Ninguna",
+        "even": "±",
+        "deviations": "Dos valores",
+        "limits": "Límites",
+        "fit": "Ajuste"
+      },
+      "fitOnly": "Los ajustes solo valen para distancias, espesores y diámetros.",
+      "evenLabel": "Desviación arriba y abajo",
+      "upper": "Superior",
+      "lower": "Inferior",
+      "largest": "Máximo",
+      "smallest": "Mínimo",
+      "class": "Clase",
+      "partner": "Conjugada",
+      "choose": "elegir",
+      "noPartner": "ninguna",
+      "onSheet": "En la hoja",
+      "showCode": "Clase",
+      "showDeviations": "Desviaciones",
+      "titleTolerance": "Rige la tolerancia del cajetín: {text}",
+      "noTitleTolerance": "El cajetín no indica tolerancia.",
+      "exactNote": "Cota exacta en un marco, sin tolerancia.",
+      "enterValue": "Escribe los valores. Intro los aplica.",
+      "chooseClass": "Elige una clase. La lista dice qué hace cada una.",
+      "chamfer": "La tolerancia vale para la longitud del chaflán; el ángulo va detrás.",
+      "fit": {
+        "deviations": "Desviaciones {upper} / {lower} {unit}",
+        "clearance": "Con {partner}: juego de {from} a {to} {unit}",
+        "transition": "Con {partner}: transición, juego hasta {play} o apriete hasta {tight} {unit}",
+        "interference": "Con {partner}: apriete de {from} a {to} {unit}",
+        "untouched": "En la otra pieza no se cambia nada."
+      },
+      "rounded": {
+        "tolerance": "Tu pieza mide {value} {unit} y la hoja redondea a «{nominal}». Con esta tolerancia la pieza no concuerda con el número.",
+        "fit": "Tu pieza mide {value} {unit} y la hoja redondea a «{nominal}». El ajuste cuenta desde el número impreso.",
+        "show": "Mostrar {value}"
+      },
+      "issue": {
+        "number": "No es un número: escribe uno como 0,1.",
+        "positive": "El valor debe ser mayor que 0.",
+        "order": "La desviación superior es menor que la inferior. Intercámbialas.",
+        "limitsOrder": "El máximo es menor que el mínimo. Intercámbialos.",
+        "range": "Demasiado grande: la desviación puede ser como máximo {max} {unit}.",
+        "form": "Una clase se escribe así: H7 o g6.",
+        "unknownClass": "No existe «{code}». Ejemplo: H7 o g6.",
+        "tooLarge": "{product} no tiene valores de ajuste para medidas de más de 500 mm.",
+        "notForSize": "«{code}» no existe para este tamaño.",
+        "partnerKind": "La pieza conjugada debe ser del otro tipo: a un agujero un eje (pequeña), a un eje un agujero (grande)."
+      },
+      "classes": {
+        "hole": "Clases para un agujero",
+        "shaft": "Clases para un eje",
+        "partnerHole": "Agujero conjugado, solo informativo",
+        "partnerShaft": "Eje conjugado, solo informativo",
+        "side": "Agujero o eje",
+        "sideHole": "Agujero",
+        "sideShaft": "Eje",
+        "atLeast": "Nunca menor que {size}",
+        "atLeastNote": "solo hacia arriba",
+        "above": "Siempre mayor que {size}",
+        "aboveNote": "empieza sobre la medida",
+        "around": "Alrededor de {size}",
+        "aroundNote": "un poco por encima o por debajo",
+        "atMost": "Nunca mayor que {size}",
+        "atMostNote": "solo hacia abajo",
+        "below": "Siempre menor que {size}",
+        "belowNote": "acaba bajo la medida",
+        "other": "Otra clase",
+        "without": "Sin conjugada"
+      },
+      "more": {
+        "decimals": "Decimales",
+        "auto": "Auto",
+        "exact": "Cota exacta (en marco)",
+        "full": "Agujero completo",
+        "alike": "Contar chaflanes iguales",
+        "single": "Acotar solo este chaflán",
+        "copy": "Copiar la tolerancia a otras cotas"
+      },
+      "hole": {
+        "changed": "El agujero ya no corresponde a su paso. Revisa la indicación.",
+        "unchecked": "No se pudo comprobar la indicación del agujero en la pieza.",
+        "unclear": "No es seguro de qué agujero se trata. Solo figura el diámetro.",
+        "differ": "Los agujeros no son todos iguales. Solo figura el diámetro."
+      },
+      "copy": {
+        "title": "Copiar tolerancia",
+        "text": "Haz clic en las cotas una a una. Cada una recibe la tolerancia de {source}.",
+        "count": "Copiadas: {count}",
+        "done": "Listo"
+      }
+    }
+  }
+}

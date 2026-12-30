@@ -3,6 +3,7 @@
 // Electron is replaced by a fake ipcMain that records the handler; the file system, the dialog and the system are the fakes of the file service tests.
 import { dirname, join, resolve } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ExportFolderResult } from "../../../app/src/files/export-types.ts";
 
 type Frame = { url: string; parent: unknown } | null;
 type Event = { senderFrame: Frame; sender: { id: number } };
@@ -13,7 +14,7 @@ vi.mock("electron", () => ({
   ipcMain: { handle: (channel: string, handler: Handler) => handlers.set(channel, handler), on: vi.fn<() => void>() },
 }));
 
-const { ExportService, installExportIpc, parseExportRequest, withExportExtension } = await import("../../../desktop/src/files/export-ipc.ts");
+const { ExportService, installExportIpc, parseExportRequest, parseFolderRequest, withExportExtension } = await import("../../../desktop/src/files/export-ipc.ts");
 const types = await import("../../../app/src/files/export-types.ts");
 const { FakeFs, FakeSystem, sysError } = await import("./helpers.ts");
 
@@ -47,6 +48,15 @@ class ExportDialogs {
     }
     if (this.picks.length === 0) throw new Error("The test did not script a save dialog answer.");
     return this.picks.shift() ?? null;
+  }
+
+  readonly folders: Array<string | null> = [];
+  readonly folderCalls: Array<{ ownerId: number; labels?: unknown; defaultPath?: string }> = [];
+
+  async folder(ownerId: number, options: { labels?: unknown; defaultPath?: string }): Promise<string | null> {
+    this.folderCalls.push({ ownerId, ...options });
+    if (this.folders.length === 0) throw new Error("The test did not script a folder dialog answer.");
+    return this.folders.shift() ?? null;
   }
 }
 
@@ -165,6 +175,7 @@ describe("export IPC: arguments", () => {
       ["dxf", ".dxf", "sketch", 256 * 1024 * 1024],
       ["bom-csv", ".csv", "table", 16 * 1024 * 1024],
       ["png", ".png", "image", 96 * 1024 * 1024],
+      ["svg", ".svg", "image", 96 * 1024 * 1024],
     ]);
   });
 
@@ -179,6 +190,19 @@ describe("export IPC: a picture", () => {
     const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4, 5, 6, 7, 8]);
     expect(parseExportRequest({ format: "png", bytes: png }, 4096).bytes).toBe(png);
     expect(() => parseExportRequest({ format: "png", bytes: new TextEncoder().encode("<svg onload=alert(1)>....") }, 4096)).toThrow(/PNG file/);
+  });
+
+  it("an SVG is the sheet of a drawing and nothing else: a script, an event, a link or another document are refused", () => {
+    const sheet = (inside: string) =>
+      new TextEncoder().encode(
+        `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="297mm" viewBox="0 0 210 297">\n<rect width="210" height="297" fill="#fff"/>\n<g fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round">\n${inside}</g>\n</svg>\n`,
+      );
+    const sound = sheet('<path stroke-width="0.5" d="M0 0L10 10"/>\n');
+    expect(parseExportRequest({ format: "svg", bytes: sound }, 4096).bytes).toBe(sound);
+    for (const inside of ["<script>alert(1)</script>\n", '<path stroke-width="0.5" d="M0 0" onload="alert(1)"/>\n', '<image href="https://example.com/a.png"/>\n']) {
+      expect(() => parseExportRequest({ format: "svg", bytes: sheet(inside) }, 4096)).toThrow(TypeError);
+    }
+    expect(() => parseExportRequest({ format: "svg", bytes: new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>') }, 4096)).toThrow(TypeError);
   });
 });
 
@@ -488,5 +512,96 @@ describe("export IPC: names that are not plain files (Windows)", () => {
 
   it("a full-width slash is no folder separator: it stays a name character", () => {
     expect(parseExportRequest({ format: "bom-csv", bytes, suggestedName: "a\uFF0Fb" }, MAX).suggestedName).toBe("a\uFF0Fb");
+  });
+});
+
+describe("export IPC: several files into one chosen folder", () => {
+  let ctx: Ctx;
+  beforeEach(() => {
+    ctx = setup();
+  });
+  const names = ["Tisch Blatt 1", "Tisch Blatt 2.csv", "Tisch Blatt 3.csv"];
+  const at = (n: number) => join(folder, `Tisch Blatt ${n}.csv`);
+  const ask = (channel: string, raw: unknown, id = 7, frame: Frame = own) => Promise.resolve().then(() => handlers.get(channel)?.({ senderFrame: frame, sender: { id } }, raw));
+  const choose = (raw: unknown = { format: "bom-csv", names }, id = 7) => ask(types.IPC_EXPORT_CHOOSE_FOLDER, raw, id) as Promise<ExportFolderResult>;
+  const part = (raw: unknown, id = 7) => ask(types.IPC_EXPORT_SAVE_PART, raw, id);
+  const ticketOf = async (): Promise<string> => {
+    ctx.dialogs.folders.push(folder);
+    const chosen = await choose();
+    if (chosen.kind !== "chosen") throw new Error(chosen.kind);
+    return chosen.ticket;
+  };
+
+  it("asks once, says which files are there, and writes each under the name it had before the dialog", async () => {
+    ctx.fs.put(at(2), "old");
+    ctx.dialogs.folders.push(folder);
+    const chosen = await choose({ format: "bom-csv", names, labels: { title: "Ordner" } });
+    expect(chosen).toEqual({ kind: "chosen", ticket: expect.any(String) as string, displayPath: folder, existing: [1] });
+    expect(ctx.dialogs.folderCalls).toEqual([{ ownerId: 7, labels: { title: "Ordner" }, defaultPath: undefined }]);
+    const { ticket } = chosen as { ticket: string };
+    for (const index of [0, 1, 2]) expect(await part({ ticket, index, bytes, replace: index === 1 })).toMatchObject({ kind: "saved", displayPath: at(index + 1) });
+    expect([...ctx.fs.files.keys()].toSorted()).toEqual([at(1), at(2), at(3)]);
+    expect(ctx.fs.text(at(2))).not.toBe("old");
+    expect(ctx.dialogs.folderCalls).toHaveLength(1);
+    // All written: the choice is used up.
+    await expect(part({ ticket, index: 0, bytes, replace: false })).rejects.toThrow(/^(This f|export|bytes|suggestedName)/);
+  });
+
+  it("never replaces a file the user was not asked about, or did not agree to", async () => {
+    ctx.fs.put(at(1), "old");
+    const ticket = await ticketOf();
+    ctx.fs.put(at(3), "came meanwhile");
+    expect(await part({ ticket, index: 0, bytes, replace: false })).toEqual({ kind: "exists", displayPath: at(1) });
+    expect(await part({ ticket, index: 2, bytes, replace: true })).toEqual({ kind: "exists", displayPath: at(3) });
+    expect([ctx.fs.text(at(1)), ctx.fs.text(at(3))]).toEqual(["old", "came meanwhile"]);
+  });
+
+  it("a ticket is good for its window, its files and its format only, each file once, until the next choice", async () => {
+    const ticket = await ticketOf();
+    for (const [raw, id] of [
+      [{ ticket, index: 0, bytes, replace: false }, 8],
+      [{ ticket: `${ticket}x`, index: 0, bytes, replace: false }, 7],
+      [{ ticket, index: 3, bytes, replace: false }, 7],
+      [{ ticket, index: -1, bytes, replace: false }, 7],
+      [{ ticket, index: 0.5, bytes, replace: false }, 7],
+      [{ ticket, index: 0, bytes, replace: "yes" }, 7],
+      [{ ticket, index: 0, bytes, replace: false, name: "other.csv" }, 7],
+      [{ ticket, index: 0, bytes, replace: false, path: "C:\\x.csv" }, 7],
+      [{ ticket, index: 0, bytes: new Uint8Array([0x41, 0]), replace: false }, 7],
+      [{ ticket, index: 0, bytes: new Uint8Array(MAX + 1).fill(65), replace: false }, 7],
+    ] as const) await expect(part(raw, id)).rejects.toThrow(/^(This f|export|bytes|suggestedName)/);
+    expect(ctx.fs.files.size).toBe(0);
+    expect(await part({ ticket, index: 0, bytes, replace: false })).toMatchObject({ kind: "saved" });
+    await expect(part({ ticket, index: 0, bytes, replace: true })).rejects.toThrow(/^(This f|export|bytes|suggestedName)/);
+    const next = await ticketOf();
+    await expect(part({ ticket, index: 1, bytes, replace: false })).rejects.toThrow(/^(This f|export|bytes|suggestedName)/);
+    expect(await part({ ticket: next, index: 1, bytes, replace: false })).toMatchObject({ kind: "saved" });
+  });
+
+  it("refuses names that are no plain file names before any dialog opens", async () => {
+    for (const bad of [[], "a", ["../x"], ["a/b"], ["C:\\x"], ["x.csv:evil"], ["a", "A"], ["a", "a.csv"], ["\u00e4", "a\u0308"], ["a\u202Eb"], [""], [3], Array.from({ length: types.MAX_FOLDER_EXPORT_FILES + 1 }, (_, i) => `n${i}`)]) {
+      await expect(choose({ format: "bom-csv", names: bad })).rejects.toThrow(/^(This f|export|bytes|suggestedName)/);
+    }
+    await expect(choose({ format: "exe", names })).rejects.toThrow(/^(This f|export|bytes|suggestedName)/);
+    await expect(choose({ format: "bom-csv", names, folder: "C:\\" })).rejects.toThrow(/^(This f|export|bytes|suggestedName)/);
+    for (const name of ["CON", "nul.csv", "COM1"]) expect(() => parseFolderRequest({ format: "bom-csv", names: [name] }, true)).toThrow(TypeError);
+    expect(ctx.dialogs.folderCalls).toEqual([]);
+  });
+
+  it("writes nothing for a closed dialog, a folder without a full path and a foreign page", async () => {
+    ctx.dialogs.folders.push(null, "exports");
+    expect(await choose()).toEqual({ kind: "cancelled" });
+    expect(await choose()).toMatchObject({ kind: "error", error: { code: "HC-EXPORT-003", path: "exports" } });
+    for (const channel of [types.IPC_EXPORT_CHOOSE_FOLDER, types.IPC_EXPORT_SAVE_PART]) await expect(ask(channel, { format: "bom-csv", names }, 7, iframe)).rejects.toThrow("Only the program's own page");
+    expect(ctx.dialogs.folderCalls).toHaveLength(2);
+    expect(ctx.fs.files.size).toBe(0);
+  });
+
+  it("one file that cannot be written says why and the next one is still written", async () => {
+    const ticket = await ticketOf();
+    ctx.fs.fail("rename", (p) => p.includes("Blatt 1"), sysError("ENOSPC"));
+    expect(await part({ ticket, index: 0, bytes, replace: false })).toMatchObject({ kind: "error", error: { code: "HC-EXPORT-001", path: at(1) } });
+    expect(await part({ ticket, index: 1, bytes, replace: false })).toMatchObject({ kind: "saved" });
+    expect(tempFiles(ctx.fs)).toEqual([]);
   });
 });

@@ -127,19 +127,41 @@
           },
           "renderLight": {
             "title": "La luce",
-            "text": "Quattro atmosfere da scegliere. In «Regola meglio» giri la luce e la rendi più chiara, morbida o calda."
+            "text": "Quattro atmosfere da scegliere, o una tua immagine a 360° come luce. In «Regola meglio» giri la luce e la rendi più chiara, morbida o calda."
+          },
+          "renderLamps": {
+            "title": "Le luci",
+            "text": "Metti faretti, lampadine, pannelli luminosi o strisce LED sul tuo modello. Le loro ombre le vedi solo nell’immagine finita."
           },
           "renderStart": {
-            "title": "Crea immagine",
-            "text": "Parte subito. Accanto scegli qualità e dimensione. Puoi continuare a costruire mentre l’immagine viene creata."
+            "title": "Rendering",
+            "text": "Parte subito: un’immagine, una piattaforma girevole o un video. Accanto scegli cosa creare, la qualità e la dimensione. Intanto puoi continuare a costruire."
           },
           "renderStrip": {
-            "title": "Le tue immagini",
-            "text": "Qui trovi il modello e tutte le immagini. Un clic passa dall’uno all’altra. Un’immagine pronta si salva o si copia sotto quella grande."
+            "title": "Le tue immagini e i tuoi filmati",
+            "text": "Qui ci sono il modello, tutte le immagini e i filmati. Un clic passa dall’uno all’altro. Puoi salvare sotto la vista grande."
           },
           "help": {
             "title": "Aiuto",
             "text": "Il libro apre il manuale nel punto in cui ti trovi. Con il punto interrogativo rivedi questi suggerimenti."
+          }
+        },
+        "drawing": {
+          "drawingSheet": {
+            "title": "Il tuo foglio",
+            "text": "Il foglio finito con viste e quote. Ingrandisci con la rotella; il tasto che sposta la vista sposta anche il foglio."
+          },
+          "tools": {
+            "title": "Carta e quote",
+            "text": "Qui scegli il formato, la scala e la disposizione delle quote automatiche."
+          },
+          "browser": {
+            "title": "Le tue tavole",
+            "text": "Sotto «Tavole» ci sono tutti i fogli. Un clic ne apre uno, con F2 lo rinomini."
+          },
+          "help": {
+            "title": "Aiuto",
+            "text": "Il libro apre il manuale nel punto in cui sei. Il punto interrogativo mostra di nuovo questi suggerimenti."
           }
         }
       },

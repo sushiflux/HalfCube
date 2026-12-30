@@ -23,6 +23,7 @@ import type { StatusMessage } from "./use-status-line.ts";
 import { linkedOfError } from "./linked-part-model.ts";
 import { linkedText } from "../../model/linked-text.ts";
 import { linkedPartOf } from "../../document/links.ts";
+import { focusLater } from "../../ui/focus-later.ts";
 
 export interface TimelineArrangeOptions {
   model: HalfCubeModelImpl;
@@ -50,9 +51,8 @@ export interface TimelineArrange {
 
 const NO_GROUPS: readonly never[] = [];
 
-const focusLater = (selector: string): void => {
-  requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector<HTMLElement>(selector)?.focus()));
-};
+/** Two frames: the timeline is drawn again before the step stands at its place. */
+const focusStep = (selector: string): void => focusLater(() => document.querySelector<HTMLElement>(selector), 2);
 
 export function useTimelineArrange({ model, doc, filter, sketchOpen, commandRunning, groupsShown, showGroups, show, report, fromGroup }: TimelineArrangeOptions): TimelineArrange {
   const { t } = useI18n();
@@ -140,7 +140,7 @@ export function useTimelineArrange({ model, doc, filter, sketchOpen, commandRunn
         show({ text: moveBlock, tone: "warning" });
         return;
       }
-      void doMove(ids, before).then(() => focusLater(`[data-testid="timeline-step-${CSS.escape(ids[0]!)}"]`));
+      void doMove(ids, before).then(() => focusStep(`[data-testid="timeline-step-${CSS.escape(ids[0]!)}"]`));
     },
   };
 
@@ -202,7 +202,7 @@ export function useTimelineArrange({ model, doc, filter, sketchOpen, commandRunn
     (focusBack: boolean) => {
       const was = renamingId;
       setRenamingId(null);
-      if (focusBack && was) focusLater(`[data-testid="timeline-group-${CSS.escape(was)}"]`);
+      if (focusBack && was) focusStep(`[data-testid="timeline-group-${CSS.escape(was)}"]`);
     },
     [renamingId],
   );

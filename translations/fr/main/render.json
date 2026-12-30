@@ -20,18 +20,18 @@
       "view": {
         "label": "Vue",
         "tip": "Prendre une vue enregistrée",
-        "none": "Enregistrez d’abord une vue dans le navigateur, sous « Vues »"
+        "none": "Enregistrez d’abord une vue dans le navigateur, sous « Vues »"
       },
       "format": {
         "label": "Format",
-        "tip": "Forme de l’image : large, carrée ou haute"
+        "tip": "Forme de l’image : large, carrée ou haute"
       },
       "lens": {
         "label": "Objectif",
         "tip": "Angle de vue et flou"
       },
       "appearance": {
-        "label": "Apparence",
+        "label": "Aspect",
         "tip": "Changer la couleur et la surface"
       },
       "aspect": {
@@ -49,7 +49,7 @@
       "blur": "Flou d’arrière-plan",
       "onlyInPicture": "Visible seulement sur l’image, pas sur le modèle",
       "start": "Rendre l’image",
-      "startTip": "Démarre aussitôt : {choice}",
+      "startTip": "Démarre aussitôt : {choice}",
       "busy": "Une image est déjà en cours",
       "noBodies": "Affichez d’abord un corps",
       "choose": "Changer la qualité et la taille",
@@ -96,8 +96,8 @@
       "copied": "Copiée",
       "copyFailed": "Non copiée",
       "delete": "Supprimer l’image",
-      "deleteTitle": "Supprimer l’image ?",
-      "deleteText": "L’image « {name} » est supprimée du projet. Cette action est irréversible. Votre modèle reste tel quel.",
+      "deleteTitle": "Supprimer l’image ?",
+      "deleteText": "L’image « {name} » est supprimée du projet. Cette action est irréversible. Votre modèle reste tel quel.",
       "deleteConfirm": "Supprimer",
       "stoppedAt": "Annulée à {percent}",
       "stopped": "Annulée",
@@ -106,7 +106,7 @@
       "smaller": "Rendre en {size}",
       "strip": "Images",
       "model": "Modèle",
-      "empty": "Vos images apparaissent ici.",
+      "empty": "Vos images et films apparaissent ici.",
       "noPicture": "Aucune image",
       "unsaved": "Les nouvelles images ne sont gardées que si vous enregistrez le projet. La sauvegarde automatique ne les contient pas.",
       "light": "Lumière",
@@ -116,7 +116,24 @@
         "studio": "Studio",
         "window": "Lumière du jour",
         "evening": "Soleil du soir",
-        "dark": "Sombre"
+        "dark": "Sombre",
+        "own": "Votre propre lumière"
+      },
+      "ownLight": {
+        "dialogTitle": "Ouvrir une image à 360° comme lumière",
+        "filterName": "Images à 360°",
+        "unnamed": "Image à 360°",
+        "add": "Votre propre lumière…",
+        "addTip": "Utiliser une image à 360° (.hdr ou .exr) comme lumière",
+        "unavailable": "Seulement dans le programme",
+        "reading": "Lecture…",
+        "missing": "Absente. Pourquoi ?",
+        "replace": "Prendre une autre image",
+        "remove": "Retirer votre propre lumière",
+        "noShadow": "L’ombre et la couleur de lumière viennent de l’image à 360°",
+        "noMirror": "Le sol vient de l’image à 360° et ne reflète rien",
+        "onlyLight": "L’image à 360° ne donne que la lumière. On voit votre modèle et son ombre.",
+        "otherProject": "L’image à 360° n’a pas été chargée, car un autre projet est ouvert maintenant."
       },
       "finer": "Régler plus finement",
       "direction": "Direction",
@@ -155,9 +172,9 @@
         "auto": "Automatique",
         "cpu": "Processeur seul",
         "help": "Automatique utilise le meilleur appareil adapté.",
-        "found": "Trouvé : {names}",
-        "oldDriver": "{name} : le pilote est trop ancien. Il faut au moins la version {version}.",
-        "notUsable": "{name} : ne convient pas au rendu, ou le pilote manque."
+        "found": "Trouvé : {names}",
+        "oldDriver": "{name} : le pilote est trop ancien. Il faut au moins la version {version}.",
+        "notUsable": "{name} : ne convient pas au rendu, ou le pilote manque."
       }
     }
   }

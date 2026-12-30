@@ -103,9 +103,32 @@ target_compile_options(halfcube_render_shell PRIVATE /W4 /permissive- /utf-8 /EH
 add_executable(halfcube-render
   src/program.cpp
   src/cycles_renderer.cpp src/cycles_renderer.h
+  src/box_projection.cpp src/box_projection.h
+  src/surroundings.cpp src/surroundings.h
   src/memory_need.cpp src/memory_need.h
   src/render_job.cpp src/render_job.h)
 target_link_libraries(halfcube-render PRIVATE halfcube_render_shell halfcube_cycles)
+
+# What "ready" gives as revision: a sum over everything a picture depends on in here (the sources that build the scene and calculate it, the pinned components, the
+# compiler). A film goes on only with the program its first pictures come from. Any change counts, also one that turns out not to be seen.
+file(GLOB HC_PICTURE_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/*.h" "${CMAKE_CURRENT_SOURCE_DIR}/compat/*.h")
+file(GLOB HC_PICTURE_PINS CONFIGURE_DEPENDS "${HALFCUBE_RENDER_DEPS}/*/.halfcube-pin")
+list(APPEND HC_PICTURE_SOURCES "${CMAKE_CURRENT_LIST_FILE}")
+list(SORT HC_PICTURE_SOURCES)
+list(SORT HC_PICTURE_PINS)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${HC_PICTURE_SOURCES} ${HC_PICTURE_PINS})
+set(HC_REVISION "${CMAKE_CXX_COMPILER_VERSION}")
+foreach(file IN LISTS HC_PICTURE_SOURCES HC_PICTURE_PINS)
+  file(READ "${file}" text)
+  # The same sum whether the checkout has line ends of Windows or not.
+  string(REPLACE "\r\n" "\n" text "${text}")
+  string(SHA256 sum "${text}")
+  file(RELATIVE_PATH name "${CMAKE_CURRENT_SOURCE_DIR}" "${file}")
+  string(APPEND HC_REVISION "|${name}=${sum}")
+endforeach()
+string(SHA256 HC_REVISION "${HC_REVISION}")
+string(SUBSTRING "${HC_REVISION}" 0 32 HC_REVISION)
+set_source_files_properties(src/cycles_renderer.cpp PROPERTIES COMPILE_DEFINITIONS "HC_RENDER_REVISION=\"${HC_REVISION}\"")
 
 # ---------------------------------------------------------------- test program
 

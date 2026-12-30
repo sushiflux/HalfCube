@@ -121,6 +121,7 @@ add_library(halfcube_engine_core STATIC
     src/file/zip_reader.cpp
     src/file/checksum.cpp
     src/file/project_file.cpp
+    src/file/surface_pictures.cpp
     src/kernel/curve_length.cpp
     src/kernel/shape_check.cpp
     src/kernel/interrupt.cpp
@@ -130,6 +131,7 @@ add_library(halfcube_engine_core STATIC
     src/model/document.cpp
     src/model/occurrences.cpp
     src/model/animations.cpp
+    src/model/drawings.cpp
     src/model/links.cpp
     src/model/joints.cpp
     src/model/placement.cpp
@@ -194,9 +196,9 @@ list(SORT HC_ASSEMBLY_SOURCES)
 target_sources(halfcube_engine_core PRIVATE ${HC_ASSEMBLY_SOURCES})
 
 # The commands that only look at built bodies (src/inspect/commands.hpp), one source for each, mesh files (src/mesh) and the export of
-# bodies and sketches (src/export): every source of these modules is compiled in.
+# bodies and sketches (src/export), and the lines, places and facts of drawings (src/drawing): every source of these modules is compiled in.
 file(GLOB HC_INSPECT_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/inspect/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/mesh/*.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/export/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/exchange/*.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/drawing/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/export/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/exchange/*.cpp")
 if(NOT HALFCUBE_FILE_EXCHANGE)
     # The readers and writers are left out as source files, so nothing of them is in the binary. What stays: the store of loaded shape files,
     # the guard around kernel calls and the mesh data model, which the model itself uses. without_exchange.cpp answers the commands.
@@ -356,6 +358,7 @@ if(HALFCUBE_BUILD_TESTS AND NOT EMSCRIPTEN)
         tests/unit/analysis_test.cpp
         tests/unit/mesh_fixtures_test.cpp
         tests/unit/project_file_test.cpp
+        tests/unit/surface_pictures_test.cpp
         tests/unit/limits_test.cpp
         tests/unit/cancel_test.cpp
         tests/unit/combine_test.cpp
@@ -364,6 +367,7 @@ if(HALFCUBE_BUILD_TESTS AND NOT EMSCRIPTEN)
         tests/unit/naming_regression_test.cpp
         tests/unit/occurrences_test.cpp
         tests/unit/animations_test.cpp
+        tests/unit/drawings_test.cpp
         tests/unit/links_test.cpp
         tests/unit/joints_test.cpp
         tests/unit/kernel_cancel_test.cpp
@@ -373,7 +377,7 @@ if(HALFCUBE_BUILD_TESTS AND NOT EMSCRIPTEN)
     file(GLOB HC_FEATURE_TESTS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/features/*_test.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/inspect/*_test.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/mesh/*_test.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/export/*_test.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/exchange/*_test.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/assembly/*_test.cpp")
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/assembly/*_test.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/drawing/*_test.cpp")
     target_sources(halfcube-engine-tests PRIVATE ${HC_FEATURE_TESTS})
     target_include_directories(halfcube-engine-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit")
     # hc::planegcs: sketch_curvature_test.cpp checks the gradient of the curvature equation directly on its planegcs class.

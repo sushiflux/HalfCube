@@ -25,6 +25,8 @@ import { runElectronJob } from "./run-electron.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, "..", "..");
 
+/** Colours of a screenshot in the PDF (compact.mjs); more keeps soft shades finer and makes the file larger. */
+const PICTURE_COLORS = 256;
 const channelSymbols = { dev: "</>", nightly: "α", beta: "β", release: "" };
 const versionPattern = /^v(0|[1-9]\d*)(\.(0|[1-9]\d*)){4}$/;
 
@@ -92,7 +94,7 @@ export async function buildPdf({ input, output, versionFile, channel, htmlOut })
     const out = resolve(output);
     const message = await runElectronJob(join(here, "print.cjs"), { html: htmlFile, pdf: out });
     const printed = readFileSync(out);
-    const compact = compactPdf(printed);
+    const compact = compactPdf(printed, { pictureColors: PICTURE_COLORS });
     writeFileSync(out, compact);
     const size = (bytes) => `${(bytes.length / 1e6).toFixed(1)} MB`;
     return `${message.trim()}, ${size(printed)} verkleinert auf ${size(compact)}`;

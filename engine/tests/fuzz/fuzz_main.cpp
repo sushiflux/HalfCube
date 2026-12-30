@@ -10,6 +10,9 @@
 // so the case can be repeated. On Windows it prints where the reading thread stands first: module and nearest exported function of every frame, so for a hang inside
 // the kernel (whose libraries carry no debug information) a name can be the one before the real function.
 //
+// Memory (Windows): no process of the run gets more than kMostMemory, whatever a reader asks for, and an input that took more than kMostGrowth fails the run:
+// the files are a few kilobytes, so a reader that needs that much believed a count.
+//
 // Each kind runs in a child process of this program. A memory fault that the fault guard caught ends the child (like the engine, which starts
 // anew after such an answer), and the parent goes on with the next input in a new child; a child that ends without its report crashed or hung
 // at the input it was reading, which fails the run.
@@ -41,6 +44,7 @@
 #include <windows.h>
 // After windows.h.
 #include <dbghelp.h>
+#include <psapi.h>
 #endif
 
 #include <algorithm>
@@ -67,6 +71,8 @@ using Clock = std::chrono::steady_clock;
 namespace {
 
 constexpr auto kCap = std::chrono::seconds(10);
+constexpr std::size_t kMostMemory = std::size_t{8} << 30;
+constexpr std::size_t kMostGrowth = std::size_t{256} << 20;
 
 const CancelCheck kNever = [] { return false; };
 
@@ -366,6 +372,28 @@ void printStackOf(HANDLE thread) {
 }
 #endif
 
+// This process and all it starts end at the limit instead of taking the memory of the computer. False when the system refuses.
+bool limitMemory() {
+#ifdef _WIN32
+    const HANDLE job = CreateJobObjectW(nullptr, nullptr);  // stays open until the process ends
+    JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{};
+    limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_PROCESS_MEMORY | JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+    limits.ProcessMemoryLimit = kMostMemory;
+    return job && SetInformationJobObject(job, JobObjectExtendedLimitInformation, &limits, sizeof limits) && AssignProcessToJobObject(job, GetCurrentProcess());
+#else
+    return true;
+#endif
+}
+
+// The most memory this process has had so far, 0 where that is not known.
+std::size_t peakMemory() {
+#ifdef _WIN32
+    PROCESS_MEMORY_COUNTERS counters{};
+    if (GetProcessMemoryInfo(GetCurrentProcess(), &counters, sizeof counters)) return counters.PeakPagefileUsage;
+#endif
+    return 0;
+}
+
 std::vector<Target> makeTargets() {
     static const Seeds s;
     const Bytes stl = exporting::writeStl(s.meshes(), kNever);
@@ -508,6 +536,7 @@ ChildReport readReport(const std::string& path) {
                 std::fclose(out);
             }
         }
+        const std::size_t peakBefore = peakMemory();
         const long long begin = nowMs(start);
         inputStartedAt = begin == 0 ? 1 : begin;
         const Clock::time_point deadline = Clock::now() + kCap;
@@ -534,7 +563,13 @@ ChildReport readReport(const std::string& path) {
         }
         inputStartedAt = 0;
         slowest = std::max(slowest, nowMs(start) - begin);
-        if (faulted && i + 1 < to) finish("next " + std::to_string(i + 1), 4);
+        const std::size_t grown = peakMemory() - peakBefore;
+        if (grown > kMostGrowth) {
+            std::fprintf(stderr, "FUZZ FAIL: %s (seed %llu) took %zu MB more memory\n", current.c_str(), static_cast<unsigned long long>(seed), grown >> 20);
+            ++failures;
+        }
+        // After a high peak the next one would not be seen.
+        if ((faulted || grown > kMostGrowth) && i + 1 < to) finish("next " + std::to_string(i + 1), 4);
     }
     finishChild(state, outcomes, failures, slowest, "done", failures == 0 ? 0 : 1);
 }
@@ -545,6 +580,10 @@ int main(int argc, char** argv) {
     if (argc == 7 && std::string(argv[1]) == "--child")
         runChild(argv[2], std::strtol(argv[3], nullptr, 10), std::strtol(argv[4], nullptr, 10), std::strtoull(argv[5], nullptr, 10), argv[6]);
 
+    if (!limitMemory()) {
+        std::fprintf(stderr, "fuzz: the memory could not be limited\n");
+        return 2;
+    }
     const long iterations = argc > 1 ? std::strtol(argv[1], nullptr, 10) : 200;
     const std::uint64_t seed = argc > 2 ? std::strtoull(argv[2], nullptr, 10) : 20261214ull;
     const std::string only = argc > 3 ? argv[3] : "";

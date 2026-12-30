@@ -113,3 +113,24 @@ for (const mode of ["light", "dark"] as const) {
     }
   });
 }
+
+test("extrude dialog: at 868 px nothing scrolls in any language", async ({ app }) => {
+  test.setTimeout(180_000);
+  const { page } = app;
+  mkdirSync(SHOTS, { recursive: true });
+  const over: Record<string, number> = {};
+  for (const lang of ["de", "en", "es", "fr", "it", "ru"] as const) {
+    await app.open(`?screen=main&lang=${lang}`);
+    await expect(page.getByTestId("tool-sketch")).toBeEnabled({ timeout: 60_000 });
+    await size(page, 1424, 868);
+    await makeSketchWithRectangle(page, 40, 25);
+    await page.keyboard.press("e");
+    const dialog = page.getByTestId("extrude-dialog");
+    await expect(dialog).toBeVisible();
+    await page.waitForTimeout(400);
+    over[lang] = await dialog.evaluate((el) => Math.max(0, ...[...el.querySelectorAll("*")].filter((x) => getComputedStyle(x).overflowY === "auto").map((x) => x.scrollHeight - x.clientHeight)));
+    await page.screenshot({ path: `${SHOTS}/extrude-868-${lang}.png` });
+    await page.getByTestId("extrude-cancel").click();
+  }
+  expect(over).toEqual({ de: 0, en: 0, es: 0, fr: 0, it: 0, ru: 0 });
+});

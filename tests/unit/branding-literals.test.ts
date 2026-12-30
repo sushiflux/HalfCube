@@ -138,7 +138,8 @@ describe("the product name in code", () => {
     const hits = scan();
     const report = hits.map((h) => `${h.file}:${h.line}  ${h.text}`);
     expect(report, `Use app/src/branding.ts, the {product} placeholder, or the generated constants instead of the literal:\n${report.join("\n")}`).toEqual([]);
-  });
+    // It reads the whole source tree, which takes a while when the disk is busy.
+  }, 60_000);
 
   it("keeps no allow-list entry that nothing uses", () => {
     const code = scannedFiles().flatMap(({ file, text }) => stripComments(text, file));

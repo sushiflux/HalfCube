@@ -10,7 +10,7 @@ class CyclesRenderer : public hc::render::Renderer {
  public:
   hc::render::ReadyMessage describe() override;
   void setScene(std::shared_ptr<const hc::render::Scene> scene) override;
-  hc::render::Finished render(const hc::render::RenderMessage &job, hc::render::Progress &progress) override;
+  hc::render::Finished render(const hc::render::RenderMessage &job, const hc::render::View &view, hc::render::Progress &progress) override;
 
  private:
   std::shared_ptr<const hc::render::Scene> scene_;

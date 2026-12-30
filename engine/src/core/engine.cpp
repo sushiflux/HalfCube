@@ -9,6 +9,7 @@
 #include "export/export.hpp"
 #include "file/project_file.hpp"
 #include "generated/branding.hpp"
+#include "drawing/commands.hpp"
 #include "inspect/commands.hpp"
 #include "kernel/kernel_selftest.hpp"
 #include "model/max_value.hpp"
@@ -21,6 +22,7 @@
 
 #include <Standard_Version.hxx>
 
+#include <charconv>
 #include <cstdio>
 #include <optional>
 #include <span>
@@ -99,6 +101,21 @@ std::span<const std::uint8_t> payloadPart(const std::vector<std::uint8_t>& paylo
                                                 std::to_string(ref.offset + ref.byteLength) + ", past the end of the " + std::to_string(payload.size()) +
                                                 "-byte payload.");
     return std::span<const std::uint8_t>(payload).subspan(static_cast<std::size_t>(ref.offset), static_cast<std::size_t>(ref.byteLength));
+}
+
+// The id of a header that is not valid JSON, so that whoever sent it does not wait for an answer for ever: the application writes the id last, so it stands
+// before the last brace. Nothing when it does not.
+std::optional<std::int64_t> idAtEnd(std::string_view header) {
+    constexpr std::string_view kField = "\"id\":";
+    const std::size_t last = header.find_last_not_of(" \t\r\n");
+    if (last == std::string_view::npos || header[last] != '}') return std::nullopt;
+    std::size_t from = last;
+    while (from > 0 && header[from - 1] >= '0' && header[from - 1] <= '9') --from;
+    std::int64_t id = 0;
+    const auto read = std::from_chars(header.data() + from, header.data() + last, id);
+    if (read.ec != std::errc() || read.ptr != header.data() + last || id < 1 || id > protocol::kMaxRequestId) return std::nullopt;
+    if (from < kField.size() || header.substr(from - kField.size(), kField.size()) != kField) return std::nullopt;
+    return id;
 }
 
 std::string compilerText() {
@@ -188,7 +205,7 @@ void Engine::receive(std::string_view header, std::vector<std::uint8_t> payload)
     try {
         msg = Json::parse(header);
     } catch (const Json::exception& e) {
-        sendError(std::nullopt, err::kBadMessage, "The engine received a message header that is not valid JSON.", e.what());
+        sendError(idAtEnd(header), err::kBadMessage, "The engine received a message header that is not valid JSON.", e.what());
         return;
     }
     if (!msg.is_object()) {
@@ -538,6 +555,55 @@ void Engine::execute(const Pending& p) {
         protocol::InspectInterferenceCommand c;
         protocol::parse(p.msg, c);
         const auto answer = inspect::interference(c, model_.inspectContext(p.type, cancelled, progress));
+        replyWithPayload(id, answer.message, answer.payload);
+        return;
+    }
+    if (p.type == cmd::kDrawingViews) {
+        protocol::DrawingViewsCommand c;
+        protocol::parse(p.msg, c);
+        const auto answer = drawing::views(c, model_.inspectContext(p.type, cancelled, progress));
+        replyWithPayload(id, answer.message, answer.payload);
+        return;
+    }
+    if (p.type == cmd::kDrawingAnchors) {
+        protocol::DrawingAnchorsCommand c;
+        protocol::parse(p.msg, c);
+        const auto answer = drawing::anchors(c, model_.inspectContext(p.type, cancelled));
+        replyWithPayload(id, answer.message, answer.payload);
+        return;
+    }
+    if (p.type == cmd::kDrawingFacts) {
+        protocol::DrawingFactsCommand c;
+        protocol::parse(p.msg, c);
+        const auto answer = drawing::facts(c, model_.inspectContext(p.type, cancelled));
+        replyWithPayload(id, answer.message, answer.payload);
+        return;
+    }
+    if (p.type == cmd::kDrawingSection) {
+        protocol::DrawingSectionCommand c;
+        protocol::parse(p.msg, c);
+        const auto answer = drawing::section(c, model_.inspectContext(p.type, cancelled, progress));
+        replyWithPayload(id, answer.message, answer.payload);
+        return;
+    }
+    if (p.type == cmd::kDrawingParts) {
+        protocol::DrawingPartsCommand c;
+        protocol::parse(p.msg, c);
+        const auto answer = drawing::parts(c, model_.inspectContext(p.type, cancelled, progress));
+        replyWithPayload(id, answer.message, answer.payload);
+        return;
+    }
+    if (p.type == cmd::kDrawingSpots) {
+        protocol::DrawingSpotsCommand c;
+        protocol::parse(p.msg, c);
+        const auto answer = drawing::spots(c, model_.inspectContext(p.type, cancelled));
+        replyWithPayload(id, answer.message, answer.payload);
+        return;
+    }
+    if (p.type == cmd::kDrawingThickness) {
+        protocol::DrawingThicknessCommand c;
+        protocol::parse(p.msg, c);
+        const auto answer = drawing::thickness(c, model_.inspectContext(p.type, cancelled));
         replyWithPayload(id, answer.message, answer.payload);
         return;
     }

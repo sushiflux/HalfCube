@@ -189,8 +189,10 @@ export const MANUAL_ANCHORS = {
   bom: "s-14-7",
   /** 3D printing: the button and its menu. 14.10 */
   print: "s-14-10",
-  /** Settings dialog: opening it. 15.1 */
-  settings: "s-15-1",
+  /** The drawing workspace: making a sheet and what is on it. 15.2 */
+  technicalDrawing: "s-15-2",
+  /** Settings dialog: opening it. 16.1 */
+  settings: "s-16-1",
 } as const satisfies Record<string, string>;
 
 /** A key of MANUAL_ANCHORS. */

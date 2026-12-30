@@ -322,7 +322,8 @@ internal readonly record struct RemoveProgress(float Value, int Step, Msg? Detai
 /// <summary>
 /// The removal, without UI: runs the installation's own <c>Update.exe --uninstall --silent</c> (the command Velopack registers as the
 /// quiet uninstall string) and measures the shrinking program folder. Velopack closes a running HalfCube, runs the app's uninstall
-/// hook, removes the shortcuts and the Apps entry and deletes the folder. Projects and settings in %APPDATA%\HalfCube are not touched,
+/// hook, removes the shortcuts and the Apps entry and deletes the folder. The calculated films lie outside of it and are removed only
+/// when the caller has named them to the user (<see cref="Films"/>). Projects and settings in %APPDATA%\HalfCube are not touched,
 /// unless the user ticked "Also remove settings": then, and only after Velopack's removal succeeded, <see cref="SettingsCleanup"/> deletes
 /// the settings files there (a failure to do so is part of the result, not an error of the uninstall).
 /// </summary>
@@ -360,8 +361,36 @@ internal sealed class UninstallEngine(SetupLayout layout)
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
     }
 
-    /// <summary>Uninstalls; returns what the removal of the settings did, or null when it was not asked for.</summary>
-    public async Task<SettingsRemoval?> RunAsync(IProgress<RemoveProgress> progress, CancellationToken ct, bool removeSettings = false)
+    /// <summary>What the removal of the calculated films did; null until the uninstall got that far.</summary>
+    public SessionRemoval? Films { get; private set; }
+
+    /// <summary>
+    /// Removes the calculated films, but only when the user was told before how many and how large they are (<paramref name="named"/>,
+    /// the confirm page): an uninstall without a page leaves them. Never for an installation under another app id. The data folder
+    /// goes too once it is empty. Never throws.
+    /// </summary>
+    internal static SessionRemoval RemoveFilms(SetupLayout layout, FilmsFound? named)
+    {
+        if (named is not { Count: > 0 } || !layout.OwnsFilms) return new SessionRemoval(0, []);
+        var removal = FilmCleanup.Remove(layout.FilmsDir);
+        try
+        {
+            var data = new DirectoryInfo(layout.DataDir);
+            if (data.Exists && !data.Attributes.HasFlag(FileAttributes.ReparsePoint) && !data.EnumerateFileSystemInfos().Any())
+                SessionCleanup.TryDeleteEmptyFolder(data.FullName);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // An empty leftover folder is harmless
+        }
+        return removal;
+    }
+
+    /// <summary>
+    /// Uninstalls; returns what the removal of the settings did, or null when it was not asked for. <paramref name="namedFilms"/> is what
+    /// the confirm page said about the films (<see cref="RemoveFilms"/>); without a page it is null and they stay.
+    /// </summary>
+    public async Task<SettingsRemoval?> RunAsync(IProgress<RemoveProgress> progress, CancellationToken ct, bool removeSettings = false, FilmsFound? namedFilms = null)
     {
         var installed = layout.FindInstalled() ?? throw new InstallException(UninstallTexts.ErrNotFound());
         var folder = installed.Folder;
@@ -423,6 +452,8 @@ internal sealed class UninstallEngine(SetupLayout layout)
         await Task.Run(() => SessionCleanup.Remove(layout.SavedStepsDir), ct);
         // The memory of linked files holds full paths of the user's files; it goes with every uninstall as well.
         await Task.Run(() => SessionCleanup.RemoveLinkedFiles(layout.SessionDir), ct);
+        // The films go as the confirm page said; what could not be removed is reported by the last page
+        Films = await Task.Run(() => RemoveFilms(layout, namedFilms), ct);
         var settings = removeSettings ? await Task.Run(() => SettingsCleanup.Remove(layout.AppDataDir), ct) : null;
         progress.Report(new RemoveProgress(1f, 2));
         return settings;

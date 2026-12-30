@@ -165,6 +165,10 @@ class OwnerWindows {
     if (method === "Target.detachFromTarget") return this.detach(session, params);
     const page = this.pageOf(session);
     if (!page) return raw(session, method, params);
+    // What is put back after a change of the scale is an input the page can tell (a pointermove): only where the test left the mouse in this very document,
+    // with the keys held now. Put back into the next one it would light up what nothing pointed at, and with old keys it would let go of a held Alt.
+    if (method === "Page.navigate" || method === "Page.reload") page.mouse = null;
+    if (method === "Input.dispatchKeyEvent" && page.mouse) page.mouse.modifiers = params.modifiers ?? 0;
     if (method === SET || method === CLEAR) {
       page.override = method === SET ? { by: session, params: { ...params } } : null;
       if (!page.window) return raw(session, method, params);

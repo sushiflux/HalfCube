@@ -99,6 +99,8 @@ export function NavigatorArrows({ viewport, goal, box }: NavigatorArrowsProps) {
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.altKey || !event.key.startsWith("Arrow")) return;
       if (keysBelongToTarget(event.target)) return;
+      // A window on top keeps its keys: the view behind it does not turn.
+      if (document.getElementById("root")?.hasAttribute("inert")) return;
       const direction = event.key.slice(5).toLowerCase() as TipDirection;
       const withCtrl = event.ctrlKey || event.metaKey;
       if (!event.shiftKey || standardViewOf(viewport.getTargetView()) === null) return;

@@ -101,6 +101,8 @@ function useSketchInput(host: HTMLElement | null, session: SketchSession): void 
       if (e.defaultPrevented) return;
       // Text fields and dialogs keep their keys; a ticked checkbox does not (the sketch keys work after clicking one).
       if (keysBelongToTarget(e.target)) return;
+      // With a dialog on top and the focus on nothing in it, Delete or Esc would reach the sketch behind the dialog.
+      if (document.getElementById("root")?.hasAttribute("inert")) return;
       if (session.key({ key: e.key, code: e.code, ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey, shift: e.shiftKey })) {
         e.preventDefault();
         e.stopPropagation();

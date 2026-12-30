@@ -202,6 +202,20 @@ export class FakeEncoders {
   };
 }
 
+/** A canvas of one grey: what is drawn on it is `index`, and it is ten times as bright. */
+export class GreyCanvas {
+  readonly width: number;
+  readonly height: number;
+  constructor(width: number, height: number) {
+    this.width = width;
+    this.height = height;
+  }
+  getContext() {
+    let grey = 0;
+    return { canvas: this, drawImage: ({ index }: { index: number }) => void (grey = index * 10), getImageData: () => ({ data: new Uint8ClampedArray(this.width * this.height * 4).fill(grey) }) };
+  }
+}
+
 // ------------------------------------------------------------------------------------------------ sink
 
 export class MemorySink implements VideoSink {

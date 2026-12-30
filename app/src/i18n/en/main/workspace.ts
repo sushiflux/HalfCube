@@ -11,6 +11,8 @@ const texts: MainTexts<"workspace"> = {
     animationHint: "Show parts in motion",
     render: "Render",
     renderHint: "Make a picture like a photo",
+    drawing: "Drawing",
+    drawingHint: "A sheet with dimensions to pass on",
     locked: "Available in Design",
     lockedSketch: "Finish the sketch first",
     lockedCommand: "Confirm or cancel the command first",

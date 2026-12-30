@@ -225,21 +225,23 @@ function counted(t: Translate, rows: ReportRow[], key: string, list: Counted, on
   rows.push({ key, tone: "plain", glyph: "body", title: list.count === 1 ? t(`main.linkedPart.${one}`) : t(`main.linkedPart.${many}`, { count: list.count }), sub: namesLine(t, list.names, list.count) });
 }
 
-type JointLoss = Extract<TakeOverLoss, { joint: string }>["kind"];
+type GroupedLoss = Extract<TakeOverLoss, { joint: string } | { lamp: string }>["kind"];
 
-const JOINT_WORDS = {
+const GROUPED_WORDS = {
   jointReference: ["main.linkedPart.faceOne", "main.linkedPart.faceMany"],
   jointDeleted: ["main.linkedPart.jointGoneOne", "main.linkedPart.jointGoneMany"],
   jointLink: ["main.linkedPart.jointLinkOne", "main.linkedPart.jointLinkMany"],
+  lampSeat: ["main.linkedPart.lampSeatOne", "main.linkedPart.lampSeatMany"],
+  lampTarget: ["main.linkedPart.lampTargetOne", "main.linkedPart.lampTargetMany"],
 } as const;
 
 /** The rows of losses of one kind that carry a name each, told together: "Connection „X“ loses its face", or "3 connections lose their faces" with the names. */
-function jointRow(t: Translate, rows: ReportRow[], losses: readonly TakeOverLoss[], kind: JointLoss): void {
+function groupedRow(t: Translate, rows: ReportRow[], losses: readonly TakeOverLoss[], kind: GroupedLoss): void {
   // A joint that loses both of its sides is named once.
-  const byId = new Map(losses.flatMap((l) => (l.kind === kind ? [[l.joint, l.name] as const] : [])));
+  const byId = new Map(losses.flatMap((l) => (l.kind === kind ? [["joint" in l ? l.joint : l.lamp, l.name] as const] : [])));
   if (byId.size === 0) return;
   const names = [...byId.values()];
-  const [one, many] = JOINT_WORDS[kind];
+  const [one, many] = GROUPED_WORDS[kind];
   rows.push({
     key: kind,
     tone: "warn",
@@ -249,13 +251,15 @@ function jointRow(t: Translate, rows: ReportRow[], losses: readonly TakeOverLoss
   });
 }
 
-/** The row of one thing that loses something; null for the joints, which are told together. A kind without words here does not pass the type check. */
+/** The row of one thing that loses something; null for the joints and lamps, which are told together. A kind without words here does not pass the type check. */
 function lossRow(t: Translate, loss: TakeOverLoss): ReportRow | null {
   const warn = (key: string, title: string): ReportRow => ({ key, tone: "warn", glyph: "warning", title });
   switch (loss.kind) {
     case "jointReference":
     case "jointDeleted":
     case "jointLink":
+    case "lampSeat":
+    case "lampTarget":
       return null;
     case "animationMove":
       return warn(`move-${loss.animation}`, loss.moves === 1 ? t("main.linkedPart.movesOne", { name: loss.name }) : t("main.linkedPart.movesMany", { name: loss.name, count: loss.moves }));
@@ -282,13 +286,15 @@ export function reportRows(t: Translate, report: TakeOverReport, facts: { joints
   const { changed, added, removed } = report.bodies;
   if (report.state !== "sameContent" && changed.count + added.count + removed.count === 0) rows.push({ key: "shape", tone: "plain", glyph: "body", title: t("main.linkedPart.bodiesSame") });
   if (report.innerParts > 0) rows.push({ key: "inner", tone: "plain", glyph: "linkedFile", title: report.innerParts === 1 ? t("main.linkedPart.innerOne") : t("main.linkedPart.innerMany", { count: report.innerParts }) });
-  jointRow(t, rows, report.losses, "jointReference");
-  jointRow(t, rows, report.losses, "jointDeleted");
-  jointRow(t, rows, report.losses, "jointLink");
+  groupedRow(t, rows, report.losses, "jointReference");
+  groupedRow(t, rows, report.losses, "jointDeleted");
+  groupedRow(t, rows, report.losses, "jointLink");
   for (const loss of report.losses) {
     const row = lossRow(t, loss);
     if (row !== null) rows.push(row);
   }
+  groupedRow(t, rows, report.losses, "lampSeat");
+  groupedRow(t, rows, report.losses, "lampTarget");
   if (report.failing.count > 0)
     rows.push({ key: "failing", tone: "warn", glyph: "warning", title: report.failing.count === 1 ? t("main.linkedPart.failingOne") : t("main.linkedPart.failingMany", { count: report.failing.count }), sub: namesLine(t, report.failing.names, report.failing.count) });
   // Never "all of them hold" above things to look at.
@@ -383,6 +389,8 @@ export function linkFailure(t: Translate, language: Language, doc: HalfCubeDocum
     case "depth":
     case "materials":
     case "appearances":
+    case "lamps":
+    case "lightGroups":
     case "limit":
     case "invalid": {
       const problem = problemText(t, language, problemFromInsert(refusal, name));

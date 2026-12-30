@@ -127,19 +127,41 @@
           },
           "renderLight": {
             "title": "La lumière",
-            "text": "Quatre ambiances au choix. Sous « Régler plus finement », vous tournez la lumière et la rendez plus claire, douce ou chaude."
+            "text": "Quatre ambiances au choix, ou votre propre image à 360° comme lumière. Sous « Régler plus finement », vous tournez la lumière et la rendez plus claire, douce ou chaude."
+          },
+          "renderLamps": {
+            "title": "Les lumières",
+            "text": "Posez des projecteurs, ampoules, panneaux lumineux ou bandes LED sur votre modèle. Leurs ombres n’apparaissent que sur l’image finie."
           },
           "renderStart": {
-            "title": "Rendre l’image",
-            "text": "Démarre aussitôt. À côté, vous choisissez la qualité et la taille. Vous pouvez continuer à construire pendant ce temps."
+            "title": "Rendu",
+            "text": "Démarre tout de suite : une image, un plateau tournant ou une vidéo. À côté, vous choisissez quoi créer, la qualité et la taille. Vous pouvez continuer à construire."
           },
           "renderStrip": {
-            "title": "Vos images",
-            "text": "Le modèle et toutes les images sont ici. Un clic passe de l’un à l’autre. Une image prête s’enregistre ou se copie sous la grande image."
+            "title": "Vos images et films",
+            "text": "Le modèle, toutes les images et les films sont ici. Un clic permet de passer de l’un à l’autre. L’enregistrement se fait sous la grande vue."
           },
           "help": {
             "title": "Aide",
             "text": "Le livre ouvre le manuel à l’endroit où vous êtes. Le point d’interrogation affiche de nouveau ces conseils."
+          }
+        },
+        "drawing": {
+          "drawingSheet": {
+            "title": "Votre feuille",
+            "text": "La feuille terminée avec vues et cotes. Zoomez avec la molette ; le bouton qui déplace la vue déplace aussi la feuille."
+          },
+          "tools": {
+            "title": "Papier et cotes",
+            "text": "Ici, vous choisissez le format, l’échelle et la disposition des cotes automatiques."
+          },
+          "browser": {
+            "title": "Vos plans",
+            "text": "Toutes les feuilles sont sous « Plans ». Un clic en ouvre une, F2 la renomme."
+          },
+          "help": {
+            "title": "Aide",
+            "text": "Le livre ouvre le manuel à l’endroit où vous êtes. Le point d’interrogation réaffiche ces conseils."
           }
         }
       },

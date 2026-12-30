@@ -1,0 +1,385 @@
+{
+  "main": {
+    "drawingWorkspace": {
+      "tab": "Foglio",
+      "groupSheet": "Foglio",
+      "groupMeasures": "Quote",
+      "groupList": "Distinta",
+      "noSheet": "Ancora nessun foglio",
+      "button": {
+        "label": "Tavola",
+        "open": "Apri la tavola di questo pezzo",
+        "make": "Trasforma il pezzo in un foglio quotato"
+      },
+      "paper": {
+        "label": "Carta",
+        "tip": "Formato di carta del foglio",
+        "landscape": "{paper} orizzontale",
+        "portrait": "{paper} verticale",
+        "across": "Orizzontale",
+        "upright": "Verticale",
+        "size": "{width} × {height} mm"
+      },
+      "scale": {
+        "label": "Scala",
+        "tip": "Scala di tutte le viste",
+        "largest": "La più grande che entra",
+        "noFit": "Non entra in {paper}"
+      },
+      "auto": {
+        "label": "Automatico",
+        "tip": "Disposizione delle quote automatiche",
+        "heading": "Disposizione",
+        "base": "Da un bordo",
+        "baseNote": "Posizioni sempre da sinistra e dal davanti",
+        "chain": "In serie",
+        "chainNote": "Ogni quota segue la precedente",
+        "table": "Con tabella",
+        "tableNote": "Aperture numerate",
+        "renew": "Ricrea le quote automatiche",
+        "renewNote": "Le tue quote restano",
+        "back": "Le quote automatiche eliminate tornano con «ricrea» o con un’altra disposizione.",
+        "renewed": "Quote automatiche ricreate.",
+        "same": "Le quote automatiche sono già aggiornate.",
+        "kept": "Le quote restano come sono: il modello ora non è calcolato. «Ricrea le quote automatiche» lo farà dopo."
+      },
+      "sheet": {
+        "status": "Foglio: {format}, {scale}",
+        "reserve": "Foglio: A4 orizzontale, 1000:1000",
+        "label": "Foglio {format}, scala {scale}. Sposta con le frecce, ingrandisci con più e meno, mostra tutto il foglio con 0.",
+        "table": "Tavolo da disegno"
+      },
+      "badge": {
+        "changed": "Il pezzo è cambiato",
+        "newOne": "1 quota nuova",
+        "newMany": {
+          "$plural": "count",
+          "one": "{count} quota nuova",
+          "many": "{count} di quote nuove",
+          "other": "{count} quote nuove"
+        },
+        "lost": {
+          "$plural": "count",
+          "one": "{count} persa",
+          "many": "{count} di perse",
+          "other": "{count} perse"
+        },
+        "hiddenOne": "1 quota indica un punto che qui non si vede",
+        "hiddenMany": {
+          "$plural": "count",
+          "one": "{count} quota indica un punto che qui non si vede",
+          "many": "{count} di quote indicano punti che qui non si vedono",
+          "other": "{count} quote indicano punti che qui non si vedono"
+        },
+        "confirm": "Le nuove quote vanno bene",
+        "noticeOne": "1 avviso",
+        "noticeMany": {
+          "$plural": "count",
+          "one": "{count} avviso",
+          "many": "{count} di avvisi",
+          "other": "{count} avvisi"
+        },
+        "noticesTitle": "Avvisi sul foglio"
+      },
+      "note": {
+        "changed": "Quota {value}, nuova, prima {was}",
+        "lost": "Quota {value}, bordo perso"
+      },
+      "progress": {
+        "waiting": "Calcolo del modello …",
+        "calculating": "Calcolo del foglio …",
+        "creating": "Creazione del foglio …",
+        "label": "Avanzamento del calcolo",
+        "part": "{done} di {total}",
+        "cancel": "Annulla"
+      },
+      "empty": {
+        "noneTitle": "Ancora nessun foglio",
+        "noneText": "Un clic trasforma il pezzo in un foglio con viste e quote.",
+        "goneTitle": "Questa tavola non esiste più",
+        "goneText": "Annulla o ripristina la riporta. Oppure crea un nuovo foglio.",
+        "make": "Crea il foglio",
+        "noBodiesTitle": "Ancora niente da disegnare",
+        "noBodiesText": "Prima costruisci un corpo in Progettazione.",
+        "partTitle": "Il pezzo di questa tavola non c’è più",
+        "partText": "La tavola resta. Annulla riporta il pezzo, oppure elimina la tavola nel browser.",
+        "failedTitle": "Il foglio non è stato creato"
+      },
+      "problem": {
+        "retry": "Riprova",
+        "model": {
+          "headline": "Impossibile calcolare un corpo",
+          "text": "Correggi prima l’errore del modello, nella timeline di Progettazione."
+        },
+        "modelCancelled": {
+          "headline": "Il calcolo del modello è stato annullato",
+          "text": "Quando il modello sarà calcolato, anche il foglio riprende."
+        },
+        "modelBusy": {
+          "headline": "Il modello ora non è calcolato",
+          "text": "Riprova tra un momento."
+        },
+        "engineDown": {
+          "headline": "Il motore di calcolo non è in funzione",
+          "text": "Riprova. Se non basta, riavvia il programma."
+        },
+        "engineCrashed": {
+          "headline": "Il motore di calcolo si è arrestato",
+          "text": "La causa può essere un pezzo molto grande o contorto. Disegna un solo componente, oppure nascondi dei corpi e crea una nuova tavola."
+        },
+        "engineRefused": {
+          "headline": "Il motore di calcolo non ha accettato la tavola",
+          "text": "Riavvia il programma e riprova."
+        },
+        "cancelled": {
+          "headline": "Calcolo annullato",
+          "text": "Il foglio mostra lo stato di prima. «Riprova» continua il calcolo."
+        },
+        "tooLarge": {
+          "headline": "Il pezzo è troppo grande per una tavola",
+          "text": "Disegna un solo componente, oppure nascondi dei corpi e crea una nuova tavola."
+        },
+        "unsupported": {
+          "headline": "Il motore di calcolo non sa ancora calcolare le viste",
+          "text": "Il motore è più vecchio del programma. Installa l’ultima versione."
+        },
+        "brokenAnswer": {
+          "headline": "Il motore di calcolo ha inviato una risposta illeggibile",
+          "text": "Riprova. Se continua, segnala l’errore."
+        },
+        "engineError": {
+          "headline": "Impossibile calcolare il foglio",
+          "text": "Riprova. Se continua, segnala l’errore."
+        },
+        "font": {
+          "headline": "Impossibile caricare il carattere del foglio",
+          "text": "Riprova."
+        },
+        "internal": {
+          "headline": "Impossibile comporre il foglio",
+          "text": "È un errore del programma. Segnalalo, per favore."
+        }
+      },
+      "notices": {
+        "viewEmpty": "{views} non calcolato. {reason}",
+        "viewDoubtful": "{views}: {reason}",
+        "timeLimit": "Il calcolo ha richiesto troppo tempo. Disegna un solo componente, oppure nascondi i corpi con molte facce curve e crea una nuova tavola.",
+        "faceLimit": "Troppe facce per una vista. Disegna un solo componente, oppure nascondi dei corpi e crea una nuova tavola.",
+        "curveLimit": "Troppe linee per una vista. Disegna un solo componente, oppure nascondi dei corpi e crea una nuova tavola.",
+        "failed": "Non è stato possibile calcolare del tutto le forme. Controlla sul pezzo.",
+        "freeformOutline": "Sulle facce a forma libera brevi tratti di linea possono essere errati o mancare.",
+        "lineLost": "Mancano alcuni tratti di bordo.",
+        "leftOutMesh": "«{name}» manca sul foglio: le mesh da STL o 3MF non hanno bordi esatti.",
+        "leftOutNotBuilt": "«{name}» manca sul foglio: non è stato possibile calcolare il corpo.",
+        "leftOutFailed": "«{name}» manca sul foglio: non è stato possibile leggerne la forma.",
+        "leftOutCut": "«{name}» manca nella sezione: non è stato possibile tagliarne la forma lungo questa linea.",
+        "unknownOne": "1 quota non si può calcolare ora.",
+        "unknownMany": {
+          "$plural": "count",
+          "one": "{count} quota non si può calcolare ora.",
+          "many": "{count} di quote non si possono calcolare ora.",
+          "other": "{count} quote non si possono calcolare ora."
+        },
+        "openingOne": "1 apertura non ha ancora una quota. «Ricrea le quote automatiche» la aggiunge.",
+        "openingMany": {
+          "$plural": "count",
+          "one": "{count} apertura non ha ancora una quota. «Ricrea le quote automatiche» la aggiunge.",
+          "many": "{count} di aperture non hanno ancora una quota. «Ricrea le quote automatiche» le aggiunge.",
+          "other": "{count} aperture non hanno ancora una quota. «Ricrea le quote automatiche» le aggiunge."
+        },
+        "openingDepthOne": "1 ritaglio non indica la sua profondità. Scrivila come nota sul foglio.",
+        "openingDepthMany": "{count} ritagli non indicano la loro profondità. Scrivile come nota sul foglio.",
+        "overlap": "Alcune quote si sovrappongono. Aiuta una carta più grande o una scala più piccola.",
+        "doesNotFit": "Non entra tutto nel foglio. Scegli una carta più grande o una scala più piccola.",
+        "letterCrowded": "Non c'è un posto libero per la lettera {letter}.",
+        "holdLost": "La linea o il cerchio {letter} era agganciato a un punto che non c'è più. Resta dov'era. Controlla.",
+        "holdUnknown": "Il punto a cui è agganciato {letter} non è stato calcolato. Resta dov'era.",
+        "motherOffSection": "Sezione {letter}–{letter}: la vista da cui è presa non è sul foglio, quindi manca la linea di sezione.",
+        "motherOffDetail": "Dettaglio {letter}: la vista da cui è preso non è sul foglio, quindi manca il cerchio.",
+        "notHatched": "Non è stato possibile tratteggiare una faccia sezionata: {names}.",
+        "breakHides": "{views}: il tratto omesso contiene qualcosa che ora non si vede. Controlla.",
+        "partLostOne": "{name} non c'è più.",
+        "partLostMany": {
+          "$plural": "count",
+          "one": "{count} pezzo della distinta non c'è più.",
+          "many": "{count} di pezzi della distinta non ci sono più.",
+          "other": "{count} pezzi della distinta non ci sono più."
+        },
+        "partChangedOne": "{name} è cambiato.",
+        "partChangedMany": {
+          "$plural": "count",
+          "one": "{count} pezzo della distinta è cambiato.",
+          "many": "{count} di pezzi della distinta sono cambiati.",
+          "other": "{count} pezzi della distinta sono cambiati."
+        },
+        "partNewOne": "{name} è nuovo.",
+        "partNewMany": {
+          "$plural": "count",
+          "one": "{count} pezzo è nuovo.",
+          "many": "{count} di pezzi sono nuovi.",
+          "other": "{count} pezzi sono nuovi."
+        },
+        "partUnknownOne": "Non è stato possibile verificare {name}.",
+        "partUnknownMany": {
+          "$plural": "count",
+          "one": "Non è stato possibile verificare {count} pezzo.",
+          "many": "Non è stato possibile verificare {count} di pezzi.",
+          "other": "Non è stato possibile verificare {count} pezzi."
+        },
+        "nameCutOne": "Il nome di {name} è abbreviato.",
+        "nameCutMany": {
+          "$plural": "count",
+          "one": "{count} nome nella distinta è abbreviato.",
+          "many": "{count} di nomi nella distinta sono abbreviati.",
+          "other": "{count} nomi nella distinta sono abbreviati."
+        },
+        "partsUnread": "Mancano nella distinta perché non calcolati: {names}.",
+        "partsWithoutSheetOne": "Il pezzo {number} non ha un foglio proprio.",
+        "partsWithoutSheetMany": "I pezzi {numbers} non hanno un foglio proprio.",
+        "balloonHidden": "Non visibile in nessuna vista: pezzo {numbers}.",
+        "balloonNoRoom": "Non c'è posto per il numero {numbers}.",
+        "balloonLost": "Il punto non c'è più per il numero {numbers}.",
+        "balloonUnbuilt": "Non calcolato: pezzo {numbers}.",
+        "balloonNone": "Ancora nessun numero sul foglio: pezzo {numbers}.",
+        "balloonsCrowded": "I numeri si sovrappongono o sono fuori dal foglio.",
+        "calloutLostOne": "La linea indicata da 1 nota non c'è più.",
+        "calloutLostMany": {
+          "$plural": "count",
+          "one": "La linea indicata da {count} nota non c'è più.",
+          "many": "Le linee indicate da {count} di note non ci sono più.",
+          "other": "Le linee indicate da {count} note non ci sono più."
+        },
+        "motherOffAuxiliary": "Vista ausiliaria {letter}: la vista di origine non è sul foglio, perciò manca la freccia.",
+        "toleranceUnknown": "Accoppiamento sconosciuto, mancano gli scostamenti: {names}.",
+        "toleranceTooLarge": "Per misure così grandi non ci sono scostamenti: {names}.",
+        "toleranceNotForSize": "Accoppiamento non previsto per questa misura: {names}.",
+        "toleranceRounded": "Con l'arrotondamento il pezzo è fuori tolleranza: {names}. Mostra più decimali.",
+        "holeChanged": "Il foro non corrisponde più al suo passaggio. Controlla l'indicazione: {names}.",
+        "holeUnchecked": "Impossibile verificare sul pezzo questa indicazione di foro: {names}.",
+        "holeUnclear": "Non è certo quale foro si intenda. È indicato solo il diametro: {names}.",
+        "holeDiffer": "Questi fori non sono tutti uguali. È indicato solo il diametro: {names}.",
+        "threadChanged": "Filettature senza linee perché il foro è cambiato: {names}.",
+        "threadUnplaced": "Filettature senza linee perché inizio e fine non sono certi: {names}.",
+        "threadNoRoom": "Filettature senza linee perché non corrispondono al diametro: {names}.",
+        "threadSlanted": "Viste di sbieco, senza linee di filettatura: {names}.",
+        "massWithoutMaterial": "Nel cartiglio manca la massa perché manca il materiale: {names}.",
+        "massWithoutVolume": "Nel cartiglio manca la massa perché il volume non è noto: {names}.",
+        "halfUneven": "Sezione {letter}–{letter}: il pezzo qui non è simmetrico, una semisezione può ingannare.",
+        "halfNothing": "Sezione {letter}–{letter}: l'asse è accanto al pezzo, perciò nulla è sezionato.",
+        "halfEverything": "Sezione {letter}–{letter}: l'asse è accanto al pezzo, perciò tutto è sezionato.",
+        "brokenOutOverlap": "{view}: uno spaccato ne tocca un altro e perciò manca.",
+        "brokenOutNoDepth": "{view}: uno spaccato manca perché alla sua profondità non c'è nulla.",
+        "brokenOutEmpty": "{view}: lo spaccato non tocca nessun pezzo.",
+        "brokenOutLost": "{view}: il punto a cui era legato uno spaccato non esiste più. Si trova ancora dov'era. Controlla.",
+        "brokenOutUnknown": "{view}: impossibile calcolare il punto a cui è legato uno spaccato. Si trova ancora dov'era.",
+        "breakOverlap": "{view}: i tratti che restano si sovrappongono. Perciò la vista è mostrata intera.",
+        "breakNothing": "{view}: a questa scala non c'è nulla da accorciare. Perciò la vista è mostrata intera.",
+        "facingLost": "Vista ausiliaria {letter}: la sua faccia non esiste più o non è più piana. Mostra ancora l'ultima direzione. Eliminala e ricreala.",
+        "facingUnknown": "Vista ausiliaria {letter}: impossibile calcolare la sua faccia. Mostra ancora l'ultima direzione.",
+        "notExploded": "{view}: qui non c'è nulla da esplodere.",
+        "centreLostOne": "L'elemento a cui era legata 1 linea d'asse non esiste più.",
+        "centreLostMany": "Ciò a cui erano legate {count} linee d'asse non esiste più.",
+        "centreUnknownOne": "1 linea d'asse ora non si può calcolare.",
+        "centreUnknownMany": "{count} linee d'asse ora non si possono calcolare.",
+        "holeRowChanged": "Tabella fori: il foro {numbers} è cambiato.",
+        "holeRowLost": "Tabella fori: il foro {numbers} non esiste più. Manca sulla carta.",
+        "holeRowUnknown": "Tabella fori: il foro {numbers} al momento non si può calcolare. Manca sulla carta.",
+        "holeOriginLost": "Tabella fori: il punto da cui si quota non esiste più, perciò i fori mancano sulla carta. Elimina la tabella e creala di nuovo.",
+        "holeOriginUnknown": "Tabella fori: il punto da cui si quota al momento non si può calcolare, perciò i fori mancano sulla carta.",
+        "notShadedTooMany": "{views}: troppo grande da ombreggiare, ci sono solo le linee.",
+        "notShadedTooLong": "{views}: l'ombreggiatura durava troppo, ci sono solo le linee.",
+        "notShadedFailed": "{views}: l'ombreggiatura non è riuscita, ci sono solo le linee.",
+        "bendFlat": "Sezione {letter}–{letter}: la linea non cambia più direzione perché il pezzo è cambiato, perciò la sezione manca. Traccia di nuovo la linea di sezione."
+      },
+      "tree": {
+        "node": "Tavole",
+        "nodeLabel": "Tavole ({count})",
+        "add": "Nuova tavola di questo pezzo",
+        "rowTip": "{name} · Clic per aprire",
+        "menu": "Tavola",
+        "open": "Apri",
+        "rename": "Rinomina",
+        "renameAction": "Rinomina {name}",
+        "renameLabel": "Nuovo nome per {name}",
+        "delete": "Elimina",
+        "deleteAction": "Elimina {name}",
+        "deleteTitle": "Eliminare «{name}»?",
+        "deleteText": "Il foglio con le sue quote viene eliminato. Il pezzo resta e con Annulla recuperi il foglio.",
+        "deleteConfirm": "Elimina",
+        "deleted": "«{name}» eliminata.",
+        "failed": "Non ha funzionato."
+      },
+      "sheets": {
+        "label": "Fogli",
+        "add": "Aggiungi un altro foglio",
+        "list": "Distinta di taglio",
+        "page": "Foglio {number}",
+        "blank": "Foglio vuoto",
+        "blankNote": "Le viste le metti tu",
+        "forPart": "Foglio per un pezzo",
+        "pieces": "{count} pz",
+        "menu": "Foglio «{name}»",
+        "rename": "Rinomina",
+        "renameLabel": "Nome del foglio {number}",
+        "left": "Sposta a sinistra",
+        "right": "Sposta a destra",
+        "delete": "Elimina",
+        "deleteTitle": "Eliminare il foglio «{name}»?",
+        "deleteText": "Il foglio e le sue quote vengono eliminati. Annulla lo recupera.",
+        "deleted": "Foglio «{name}» eliminato.",
+        "lastSheet": "L'ultimo foglio resta. Elimina l'intera tavola nel browser a sinistra.",
+        "earlier": "Mostra i fogli precedenti",
+        "later": "Mostra i fogli successivi"
+      },
+      "parts": {
+        "making": "Creazione dei fogli …",
+        "tooMany": "I pezzi diversi sono troppi per avere ognuno un foglio. Ci sono il primo foglio e la distinta di taglio; aggiungi i fogli dei singoli pezzi con il più.",
+        "noNumbers": "Non è stato possibile mettere i numeri sull'immagine.",
+        "addNumbers": "Metti i numeri mancanti",
+        "addSheet": "Crea foglio",
+        "addSheetFor": "Crea un foglio per il pezzo {number}",
+        "sheetMade": "Foglio «{name}» creato.",
+        "number": "Numero {number}",
+        "numberInfo": "{name}, {count} pz",
+        "numberLabel": "Numero {number}, {name}. Spostalo con le frecce.",
+        "row": "Riga {number}: {name}",
+        "rowNew": "Nuovo pezzo: {name}",
+        "rename": "Rinomina",
+        "renameLabel": "Nome del pezzo",
+        "leaveOut": "Escludi",
+        "leftOut": "Non in distinta:",
+        "takeBack": "Ripristina",
+        "accept": "Va bene così",
+        "was": "prima {was}",
+        "gone": "non c'è più",
+        "isNew": "nuovo",
+        "changedOne": "1 riga modificata",
+        "changedMany": {
+          "$plural": "count",
+          "one": "{count} riga modificata",
+          "many": "{count} di righe modificate",
+          "other": "{count} righe modificate"
+        },
+        "newOne": "1 pezzo nuovo",
+        "newMany": {
+          "$plural": "count",
+          "one": "{count} pezzo nuovo",
+          "many": "{count} di pezzi nuovi",
+          "other": "{count} pezzi nuovi"
+        },
+        "lost": "Mancanti: {count}"
+      },
+      "small": {
+        "dimHint": "Fai clic su uno spigolo. Un clic su una faccia ne scrive lo spessore.",
+        "face": "Faccia {number}, {view}: spessore",
+        "callout": "Collega a una linea",
+        "calloutHint": "Fai clic sulla linea che la nota deve indicare",
+        "calloutName": "Nota con richiamo",
+        "calloutLabel": "Nota «{text}» con richiamo",
+        "calloutEnd": "Estremità del richiamo. Spostala lungo la linea con le frecce.",
+        "calloutEdit": "Modifica testo"
+      },
+      "stayBehind": "Le tavole appartengono al loro documento e non vengono portate: {count}."
+    }
+  }
+}

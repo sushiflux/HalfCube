@@ -1,6 +1,6 @@
 // The kept project files of every document format version (tests/fixtures/files, written by make-files.ts) through the real
 // release engine and the application's file path: files of format 1 (the first Nightly), 2 and 3 open, are built and are saved
-// with the current format; a file of format 11 is refused as written by a newer version (HC-FILE-005), never as damaged.
+// with the current format; a file of format 12 is refused as written by a newer version (HC-FILE-005), never as damaged.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
@@ -17,10 +17,10 @@ const release = { kind: "native" as const, path: nativeReleaseExe };
 const fixture = (name: string): Uint8Array => new Uint8Array(readFileSync(join(repoRoot, "tests", "fixtures", "files", name)));
 
 describeUnless(skipUnlessNativeRelease, "project files of every format version against the real engine", () => {
-  it("the engine reads format 10 and names it in hello", async () => {
-    expect(DOCUMENT_FORMAT).toBe(10);
+  it("the engine reads format 11 and names it in hello", async () => {
+    expect(DOCUMENT_FORMAT).toBe(11);
     const e = await startEngine(release);
-    expect(e.client.hello?.documentFormat).toBe(10);
+    expect(e.client.hello?.documentFormat).toBe(11);
     await e.client.stop();
     expect(e.schemaErrors).toEqual([]);
   });
@@ -94,27 +94,27 @@ describeUnless(skipUnlessNativeRelease, "project files of every format version a
     await e.client.stop();
   });
 
-  it("format-11-newer.hcube is refused as written by a newer version (HC-FILE-005), with both versions in the message", async () => {
+  it("format-12-newer.hcube is refused as written by a newer version (HC-FILE-005), with both versions in the message", async () => {
     const e = await startEngine(release);
     const files = createFileEngine(() => e.client);
-    const error = await files.unpack(fixture("format-11-newer.hcube")).then(
+    const error = await files.unpack(fixture("format-12-newer.hcube")).then(
       () => null,
       (x: unknown) => x,
     );
-    expect(error).toMatchObject({ code: "newer_format", fileFormat: 11 });
-    const problem = problemFromUnpack(error, "format-11-newer.hcube", files.supportedFormat());
-    expect(problem).toMatchObject({ code: "HC-FILE-005", fileFormat: 11, supportedFormat: DOCUMENT_FORMAT, writtenBy: "v2099.1.1" });
+    expect(error).toMatchObject({ code: "newer_format", fileFormat: 12 });
+    const problem = problemFromUnpack(error, "format-12-newer.hcube", files.supportedFormat());
+    expect(problem).toMatchObject({ code: "HC-FILE-005", fileFormat: 12, supportedFormat: DOCUMENT_FORMAT, writtenBy: "v2099.1.1" });
     const de = problemText(makeState("de").t, "de", problem);
-    expect(de.text).toContain("Dateiformat 11");
+    expect(de.text).toContain("Dateiformat 12");
     expect(de.text).toContain(`bis ${DOCUMENT_FORMAT}`);
     const en = problemText(makeState("en").t, "en", problem);
-    expect(en.text).toContain("file format 11");
+    expect(en.text).toContain("file format 12");
     expect(en.text).toContain(`up to ${DOCUMENT_FORMAT}`);
     await e.client.stop();
     expect(e.schemaErrors).toEqual([]);
   });
 
-  it.each([5, 6, 7, 8, 9, 10])("format-%i-newer.hcube, which names that format and holds a field it does not have, is refused as damaged", async (format) => {
+  it.each([5, 6, 7, 8, 9, 10, 11])("format-%i-newer.hcube, which names that format and holds a field it does not have, is refused as damaged", async (format) => {
     const e = await startEngine(release);
     const error = await createFileEngine(() => e.client).unpack(fixture(`format-${format}-newer.hcube`)).catch((x: unknown) => x);
     expect(error).toBeInstanceOf(DocumentCheckFailure);

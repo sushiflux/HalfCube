@@ -13,6 +13,8 @@
       "setTransparency": "Modifier la transparence d’un corps",
       "setVisible": "Afficher ou masquer un corps",
       "setAppearance": "Définir l’aspect de corps ou de faces",
+      "setSurface": "Définir une surface à motif",
+      "setGlow": "Faire briller un corps",
       "setMaterial": "Définir le matériau d’un corps",
       "delete": "Supprimer un corps"
     },
@@ -201,7 +203,8 @@
       "retargetMove": "Choisir une autre cible pour un mouvement"
     },
     "appearance": {
-      "open": "Ouvrir la boîte de dialogue Aspect"
+      "open": "Ouvrir la boîte de dialogue Aspect",
+      "delete": "Retirer un aspect du projet"
     },
     "brokenReferences": {
       "open": "Afficher les références rompues"
@@ -261,6 +264,115 @@
       "create": "Dépouille",
       "edit": "Modifier la dépouille"
     },
+    "drawing": {
+      "create": "Créer un plan",
+      "rename": "Renommer le plan",
+      "delete": "Supprimer le plan",
+      "setWay": "Changer le mode de cotation",
+      "setPaper": "Changer le format du papier",
+      "setScale": "Changer l'échelle du plan",
+      "setSight": "Définir les chants visibles",
+      "setGrain": "Définir le sens du fil",
+      "setTitle": "Modifier le cartouche et les notes",
+      "setLogo": "Modifier le logo du cartouche",
+      "setProjection": "Définir la méthode de projection",
+      "view": {
+        "add": "Ajouter une vue",
+        "remove": "Retirer une vue",
+        "move": "Déplacer une vue",
+        "set": "Régler une vue",
+        "section": "Créer une coupe",
+        "editSection": "Modifier la ligne de coupe",
+        "detail": "Créer un détail",
+        "editDetail": "Modifier le détail",
+        "shorten": "Raccourcir une vue",
+        "addAuxiliary": "Créer une vue auxiliaire",
+        "setHalf": "Régler la demi-coupe",
+        "addBrokenOut": "Créer une coupe locale",
+        "editBrokenOut": "Modifier la coupe locale",
+        "removeBrokenOut": "Retirer la coupe locale",
+        "addExploded": "Créer une vue éclatée",
+        "setExplode": "Régler la vue éclatée",
+        "setBreaks": "Définir les brisures de la vue"
+      },
+      "whole": "Ne pas couper",
+      "sheet": {
+        "add": "Ajouter une feuille",
+        "remove": "Retirer une feuille",
+        "rename": "Renommer la feuille",
+        "move": "Déplacer une feuille",
+        "addExploded": "Ajouter une feuille avec vue éclatée"
+      },
+      "parts": {
+        "make": "Créer la nomenclature",
+        "accept": "Accepter les changements de la nomenclature",
+        "edit": "Modifier une ligne de la nomenclature"
+      },
+      "balloon": {
+        "add": "Placer les numéros manquants",
+        "move": "Déplacer un numéro",
+        "delete": "Supprimer un numéro"
+      },
+      "callout": {
+        "add": "Ajouter une note",
+        "edit": "Modifier la note",
+        "delete": "Supprimer la note"
+      },
+      "symbol": {
+        "add": "Ajouter un symbole",
+        "set": "Modifier le symbole",
+        "confirm": "Confirmer le symbole",
+        "delete": "Supprimer le symbole"
+      },
+      "centre": {
+        "add": "Ajouter une ligne d’axe",
+        "delete": "Supprimer une ligne d’axe"
+      },
+      "shape": {
+        "add": "Dessiner une forme",
+        "set": "Modifier la forme",
+        "delete": "Supprimer la forme"
+      },
+      "picture": {
+        "add": "Placer une image sur la feuille",
+        "set": "Modifier l’image",
+        "delete": "Supprimer l’image"
+      },
+      "revision": {
+        "add": "Ajouter une révision",
+        "set": "Modifier la ligne de révision",
+        "delete": "Supprimer la ligne de révision"
+      },
+      "revisionMark": {
+        "add": "Ajouter un repère de révision",
+        "set": "Modifier le repère de révision",
+        "delete": "Supprimer le repère de révision"
+      },
+      "holeTable": {
+        "add": "Ajouter un tableau de perçage",
+        "move": "Déplacer le tableau de perçage",
+        "confirm": "Accepter les trous modifiés",
+        "removeRow": "Retirer le trou du tableau de perçage",
+        "delete": "Supprimer tableau de perçage"
+      },
+      "dimension": {
+        "add": "Ajouter une cote",
+        "move": "Déplacer une cote",
+        "set": "Annoter une cote",
+        "delete": "Supprimer une cote",
+        "reattach": "Choisir à nouveau la référence d'une cote",
+        "confirm": "Accepter les cotes modifiées",
+        "renew": "Recréer les cotes automatiques",
+        "angle": "Mesurer un angle",
+        "thickness": "Mesurer l’épaisseur",
+        "setTolerance": "Modifier la tolérance d’une cote",
+        "copyTolerance": "Copier la tolérance",
+        "addChain": "Ajouter des cotes en série",
+        "addBaseline": "Ajouter des cotes en parallèle",
+        "addChamfer": "Coter le chanfrein",
+        "addOrdinate": "Ajouter des cotes en coordonnées"
+      }
+    },
     "emboss": {
       "create": "Gaufrage",
       "edit": "Modifier le gaufrage"
@@ -276,6 +388,11 @@
     "fillet": {
       "create": "Congé",
       "edit": "Modifier le congé"
+    },
+    "film": {
+      "start": "Rendre un film",
+      "pause": "Suspendre le film",
+      "resume": "Reprendre le film"
     },
     "hole": {
       "create": "Créer un perçage",
@@ -294,6 +411,34 @@
       "setSuppressed": "Supprimer ou réactiver une liaison",
       "setVisible": "Afficher ou masquer le signe d’une liaison",
       "link": "Lier des liaisons"
+    },
+    "lamp": {
+      "create": "Ajouter une lampe",
+      "set": "Régler une lampe",
+      "rename": "Renommer une lampe",
+      "delete": "Supprimer une lampe",
+      "setTarget": "Orienter une lampe",
+      "setSeat": "Déplacer une lampe"
+    },
+    "light": {
+      "set": "Régler une lumière"
+    },
+    "lightGroup": {
+      "create": "Créer un groupe de lumières",
+      "rename": "Renommer un groupe de lumières",
+      "delete": "Dissocier un groupe de lumières",
+      "add": "Ajouter à un groupe de lumières",
+      "remove": "Retirer du groupe de lumières",
+      "set": "Régler un groupe de lumières",
+      "setColor": "Donner cette couleur à tout le groupe de lumières",
+      "setGradient": "Régler le dégradé d’un groupe de lumières"
+    },
+    "linkedPart": {
+      "insert": "Insérer une pièce d'un fichier",
+      "takeOver": "Récupérer le nouvel état",
+      "look": "Rechercher de nouveaux états",
+      "openFile": "Ouvrir le fichier de la pièce",
+      "detach": "Détacher une pièce du fichier"
     },
     "loft": {
       "create": "Lissage",
@@ -372,6 +517,19 @@
     "model": {
       "recomputeAll": "Tout recalculer"
     },
+    "render": {
+      "start": "Calculer le rendu d’une image",
+      "cancel": "Arrêter le rendu",
+      "setLight": "Modifier l’éclairage des images",
+      "loadLight": "Charger votre propre lumière",
+      "removeLight": "Retirer votre propre lumière",
+      "setGround": "Modifier le sol des images",
+      "setCamera": "Modifier le format et l’objectif",
+      "image": {
+        "list": "Lister les images rendues",
+        "delete": "Supprimer une image rendue"
+      }
+    },
     "replaceFace": {
       "create": "Remplacer la face",
       "edit": "Modifier le remplacement de face"
@@ -426,24 +584,6 @@
     "web": {
       "create": "Créer un voile",
       "edit": "Modifier le voile"
-    },
-    "linkedPart": {
-      "insert": "Insérer une pièce d'un fichier",
-      "takeOver": "Récupérer le nouvel état",
-      "look": "Rechercher de nouveaux états",
-      "openFile": "Ouvrir le fichier de la pièce",
-      "detach": "Détacher une pièce du fichier"
-    },
-    "render": {
-      "start": "Calculer le rendu d’une image",
-      "cancel": "Arrêter le rendu",
-      "setLight": "Modifier l’éclairage des images",
-      "setGround": "Modifier le sol des images",
-      "setCamera": "Modifier le format et l’objectif",
-      "image": {
-        "list": "Lister les images rendues",
-        "delete": "Supprimer une image rendue"
-      }
     }
   }
 }

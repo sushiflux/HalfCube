@@ -41,9 +41,9 @@
       "doesHide": "masquer",
       "doesShow": "afficher",
       "doesGoRound": "tourner de {value}°",
-      "gonePart": "La pièce « {name} » n’existe plus.",
+      "gonePart": "La pièce « {name} » n’existe plus.",
       "gonePartUnnamed": "La pièce n’existe plus.",
-      "goneJoint": "La liaison « {name} » n’existe plus.",
+      "goneJoint": "La liaison « {name} » n’existe plus.",
       "goneJointUnnamed": "La liaison n’existe plus.",
       "goneView": "La vue n’existe plus.",
       "suppressed": "La liaison est supprimée",
@@ -60,8 +60,8 @@
       "chooseMenu": "Nouvelle cible pour ce mouvement",
       "noOtherTarget": "Rien d’autre ne peut reprendre ce mouvement.",
       "jointChoice": "{part} ({joint})",
-      "recorded": "{what} : mouvement ajouté à la chronologie",
-      "changed": "Mouvement modifié : {what}",
+      "recorded": "{what} : mouvement ajouté à la chronologie",
+      "changed": "Mouvement modifié : {what}",
       "deleted": "Mouvement supprimé",
       "retargeted": "Le mouvement appartient maintenant à {name}",
       "noRoom": "Pas de place ici, placez la tête de lecture à un endroit libre",
@@ -75,7 +75,7 @@
       "badge": "Le modèle reste tel quel",
       "jointSpan": "Mouvement de {from} à {to} s",
       "jointNew": "Nouveau mouvement à partir de {from} s",
-      "restTip": "Revenir au modèle : {value}",
+      "restTip": "Revenir au modèle : {value}",
       "atRest": "Comme dans le modèle"
     }
   }

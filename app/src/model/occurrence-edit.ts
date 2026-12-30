@@ -20,6 +20,7 @@ import {
   type OccurrenceRefusal,
 } from "../document/occurrences.ts";
 import type { DocumentStore } from "../document/store.ts";
+import { shortened } from "../document/text.ts";
 import type { Component, HalfCubeDocument, Occurrence } from "../document/types.ts";
 import { freeComponentNameLike } from "./component-edit.ts";
 import { settledCopy, withPartCopy } from "./part-copy.ts";
@@ -108,7 +109,7 @@ export function copyIndependent(store: DocumentStore, asked: IndependentCopy): I
   const refusal = copyRefusal(doc, asked.component);
   if (refusal) return refused(refusal);
   if (!hasComponent(doc, asked.in)) return unknown("component", asked.in);
-  const name = freeComponentNameLike(doc, asked.in, asked.name.slice(0, MAX_NAME_LENGTH));
+  const name = freeComponentNameLike(doc, asked.in, shortened(asked.name, MAX_NAME_LENGTH));
   const copy = withPartCopy(doc, asked.component, { name, newId: () => store.newId("i"), nextParameter: store.nextParameterValue });
   const id = store.newId("i");
   const placed = withOccurrences(copy.doc, [...occurrencesOf(copy.doc), { id, component: copy.component, in: asked.in }]);
@@ -122,8 +123,8 @@ export function makeIndependent(store: DocumentStore, occurrence: string, wanted
   const here = occurrenceOf(doc, occurrence);
   if (!here) return unknown("occurrence", occurrence);
   if (occurrencesOfComponent(doc, here.component).length === 1) return refused({ reason: "only_place", component: here.component });
-  const name = freeComponentNameLike(doc, here.in, wanted(componentOf(doc, here.component)!.name).slice(0, MAX_NAME_LENGTH));
-  const copy = withPartCopy(doc, here.component, { name, newId: () => store.newId("i"), nextParameter: store.nextParameterValue });
+  const name = freeComponentNameLike(doc, here.in, shortened(wanted(componentOf(doc, here.component)!.name), MAX_NAME_LENGTH));
+  const copy = withPartCopy(doc, here.component, { name, newId: () => store.newId("i"), nextParameter: store.nextParameterValue, through: occurrence });
   const next = withOccurrences(copy.doc, occurrencesOf(copy.doc).map((o) => (o.id === occurrence ? { ...o, component: copy.component } : o)));
   return committedCopy(store, doc, next, copy.component, occurrence, name);
 }

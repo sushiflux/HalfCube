@@ -31,7 +31,7 @@ import { resolveSketchColour } from "../../prefs/settings.ts";
 import { useTheme } from "../../theme/runtime.ts";
 import { cx } from "../../ui/cx.ts";
 import { Glyph } from "../../ui/Glyph.tsx";
-import { keysBelongToTarget } from "../../ui/typing-target.ts";
+import { keysBelongToTarget, undoBelongsToTarget } from "../../ui/typing-target.ts";
 import { describeDocumentId } from "../sketch/describe.ts";
 import { useSketchReject } from "../sketch/reject.tsx";
 import { SketchSession } from "../sketch/session.ts";
@@ -75,7 +75,7 @@ import { ExplodeHandles } from "./ExplodeHandles.tsx";
 import { ExplodeStatus } from "./ExplodeStatus.tsx";
 import { useExplode, useExplodeView } from "./use-explode.ts";
 import { PartHandles } from "./PartHandles.tsx";
-import { partOfRef, partsText, partUnder } from "./part-pick.ts";
+import { partOfRef, partsText, partUnder, refsOfPart } from "./part-pick.ts";
 import { alsoReaches, alsoWhere, partOfTreeRow, partPlacesOf } from "./part-rows.ts";
 import { usePartChoice, type PartChoice } from "./use-part-choice.ts";
 import type { PartsLink } from "./use-part-actions.ts";
@@ -95,16 +95,38 @@ import { AnimationTrail } from "./animation/AnimationTrail.tsx";
 import type { AnimationToolWiring } from "./animation/tool-wiring.ts";
 import { firstMovedPart } from "./animation/trail-model.ts";
 import { useAnimationsNode } from "./animation/use-animations-node.ts";
+import { DrawingButton } from "./drawing/DrawingButton.tsx";
+import { useRefusals } from "./drawing/edit/refusals.ts";
+import { useDrawingEdit } from "./drawing/edit/use-drawing-edit.ts";
+import { useSheetHolder } from "./drawing/edit/use-sheet-holder.ts";
+import { useSymbols } from "./drawing/symbols/use-symbols.ts";
+import { DrawingMenus } from "./drawing/DrawingMenus.tsx";
+import { ByHandMenu } from "./drawing/by-hand/ByHandMenu.tsx";
+import { useByHand } from "./drawing/by-hand/use-by-hand.ts";
+import { DrawingStage } from "./drawing/DrawingStage.tsx";
+import { handSearchTools } from "./drawing/hand-search.ts";
+import { OutputButton } from "./drawing/output/OutputButton.tsx";
+import { useParts } from "./drawing/parts/use-parts.ts";
+import { SheetTabs } from "./drawing/sheets/SheetTabs.tsx";
+import { useSmall } from "./drawing/small/use-small.ts";
+import { commandErrorWords } from "../../commands/common.ts";
+import { projectionOf } from "../../document/drawings.ts";
+import { drawsPart, useDrawingWorkspace } from "./drawing/use-drawing-workspace.ts";
 import { AnimationTimeline } from "./animation/AnimationTimeline.tsx";
 import { renderSetupOf } from "../../document/render-setup.ts";
-import { LightPanel } from "./render/LightPanel.tsx";
+import { toggled, wholeBodies, wholeBody } from "./surfaces/whole-body.ts";
+import { RenderHandle } from "./render/RenderHandle.tsx";
+import { RenderPanel } from "./render/RenderPanel.tsx";
 import { RenderButton } from "./render/RenderButton.tsx";
 import { RenderChip } from "./render/RenderChip.tsx";
+import { FilmChip } from "./film/FilmChip.tsx";
+import { FilmPreview } from "./film/FilmPreview.tsx";
 import { RenderMenus } from "./render/RenderMenus.tsx";
 import { RenderFrame, RenderStage } from "./render/RenderStage.tsx";
 import { RenderStrip } from "./render/RenderStrip.tsx";
 import { needsPerspective } from "./render/render-model.ts";
 import { useRenderWorkspace } from "./render/use-render-workspace.ts";
+import { useLampsNode } from "./render/lights/use-lamps-node.ts";
 import { useAnimationContext, useAnimationController } from "./animation/use-animation.ts";
 import { VideoButton } from "./animation/VideoButton.tsx";
 import { VideoHost } from "./animation/VideoHost.tsx";
@@ -112,6 +134,7 @@ import { contentOf } from "./animation/video-model.ts";
 import type { PictureView } from "../../viewport/picture-view.ts";
 import { workspaceAllows } from "./workspace-lock.ts";
 import { useWorkspaceSwitch } from "./use-workspace-switch.ts";
+import type { Workspace } from "./workspace-lock.ts";
 import { PrintButton } from "../../print/PrintButton.tsx";
 import { PrintHost } from "../../print/PrintHost.tsx";
 import { ImportDrop } from "./ImportDrop.tsx";
@@ -201,6 +224,7 @@ import { useBodyTransparency } from "./use-body-transparency.tsx";
 import { useBrokenReferences } from "./use-broken-references.ts";
 import { useTimelineEdit } from "./use-timeline-edit.tsx";
 import { componentOf, componentOfBody, componentPath, ROOT_COMPONENT } from "../../document/components.ts";
+import { drawingsOf } from "../../document/drawings.ts";
 import { opacityOfTransparency, transparencyOf } from "../../document/body-transparency.ts";
 import { withConstructionVisible } from "../../document/construction-visible.ts";
 import { sketchScopeProvider } from "../../document/expression-bindings.ts";
@@ -208,6 +232,7 @@ import { isOriginPlane, planeBody, planeConstructionStep } from "../../document/
 import { useAnalyses } from "./use-analyses.tsx";
 import { useViews } from "./use-views.ts";
 import { useStartView } from "./use-start-view.ts";
+import { useUnreadableModel } from "./use-unreadable-model.ts";
 import { useRepeatLast } from "./use-repeat-last.ts";
 import { lineTypeChoice } from "../sketch/line-type-model.ts";
 import { toolViews } from "./toolbar-registry.ts";
@@ -266,6 +291,7 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
   // The animation workspace never changes the model: what it does not allow (workspace-lock.ts) is locked with this reason everywhere.
   const animating = workspaceState.mode === "animation";
   const rendering = workspaceState.mode === "render";
+  const drafting = workspaceState.mode === "drawing";
   const outsideDesign = workspaceState.mode === "design" ? null : t("main.workspace.locked");
   // Outside React: the chosen animation and bar, the play head and the player.
   const animation = useAnimationController(model);
@@ -368,7 +394,7 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
     sketchSessionRef.current = sketchSession;
   }, [sketchSession]);
   const sketchToolRunning = useCallback(() => sketchSessionRef.current?.getState().inProgress ?? false, []);
-  const { statusMessage, show: showStatus, holdStatus, tree: viewsNode } = useViews({ model, doc, viewport, sketchToolRunning, report });
+  const { statusMessage, show: showStatus, dropStatus, holdStatus, tree: viewsNode } = useViews({ model, doc, viewport, sketchToolRunning, report });
   useEffect(() => {
     sayLocked.current = (text) => showStatus({ text, tone: "warning" });
   }, [showStatus]);
@@ -389,6 +415,7 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
       }),
     [model, report, t],
   );
+  useUnreadableModel(model, report);
   // A document, or the model computed of it, that is larger than one message between the window and the engine may be.
   useEffect(
     () =>
@@ -498,6 +525,8 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
   );
   // The parts where their connections put them after the last rebuild (no undo step, no change of the document), the states and the frames of the connections.
   const joints = useJointsInView(model, doc, modelView, engineReady);
+  // Jointed parts move apart along their joints in an exploded view of a drawing too.
+  useEffect(() => model.drawings?.setJointFrames(joints.frames), [model, joints.frames]);
   const lengthUnit = doc.settings.lengthUnit;
   // The connection the bar at the top of the view moves: the one whose row is chosen, else the one of the part chosen in the view (set further down).
   const [partJointId, setPartJointId] = useState<string | null>(null);
@@ -741,8 +770,28 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
     viewport?.setPlaces(places);
   }, [viewport, places]);
   // The render workspace: its pictures, its tools and what it does to the 3D view.
-  const render = useRenderWorkspace({ t, model, doc, on: rendering, scene, places, explosion, dirty, dialog: workspaceState.dialog, show: showStatus });
+  const filmContext = useCallback(() => ({ motion: animation.source(), project: fileState.displayName ?? "" }), [animation, fileState.displayName]);
+  const render = useRenderWorkspace({ t, model, doc, on: rendering, scene, places, explosion, dirty, show: showStatus, filmContext });
   const renderDesk = render.desk;
+  // The drawing workspace: the sheet of a part, its menus and the drawings in the tree. It opens itself through the workspace switch, which is made further down.
+  const sheetPicture = useCallback((checksum: string) => model.meshes.bytesOf(checksum), [model]);
+  const confirmAsk = useConfirm();
+  const enterDrawing = useRef<() => boolean>(() => false);
+  const enterDrawingNow = useCallback(() => enterDrawing.current(), []);
+  const saySheet = useRefusals(showStatus, dropStatus);
+  const drafts = useDrawingWorkspace({ t, model, doc, on: drafting, locked: animating || rendering ? t("main.workspace.locked") : null, confirm: confirmAsk, show: saySheet, enter: enterDrawingNow });
+  // Changing the sheet itself: what is chosen on it, its tools and dragging.
+  const sheetEdit = useDrawingEdit({ t, model, doc, on: drafting, drawing: drafts, bodies: modelBodies, show: saySheet });
+  const sheetHolder = useSheetHolder();
+  const sheetParts = useParts({ t, model, drawing: drafts, edit: sheetEdit, hold: sheetHolder.parts, show: saySheet });
+  const sheetSmall = useSmall({ t, model, drawing: drafts, edit: sheetEdit, hold: sheetHolder.small, bodies: modelBodies, show: saySheet });
+  const sheetHand = useByHand({ t, model, drawing: drafts, edit: sheetEdit, hold: sheetHolder.hand, show: saySheet });
+  const sheetSymbols = useSymbols({ t, model, drawing: drafts, edit: sheetEdit, hold: sheetHolder.symbols, show: saySheet });
+  const showSurfacesTab = useCallback(() => {
+    renderDesk.show(null);
+    renderDesk.setPanel("surfaces");
+  }, [renderDesk]);
+  const showSurfaces = rendering ? showSurfacesTab : undefined;
   // While a step is made, the view offers only what lies in the same space as the step: the one place where that rule is applied (document-view.ts).
   // "Verbinden" makes no step: it takes points on the parts in the active component, each in a space of its own.
   const makesStep = (stepCommands.holds && stepCommands.active?.type !== JOINT) || pickingPlane || editor !== null;
@@ -1249,7 +1298,8 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
   // The view's mouse belongs to the selection only while nothing else uses it: no open sketch, no command that picks (the extrusion, the plane
   // of a new sketch, the targets of an analysis). A navigation mode of the bar catches the left button before the view sees it.
   const analysisPicking = Boolean(analyses.properties?.pickMode);
-  const selectEnabled = !editor && !commandRunning && !pickingPlane && !analysisPicking;
+  const placingLamp = useSyncExternalStore(renderDesk.lights.subscribe, () => renderDesk.lights.getState().placing !== null);
+  const selectEnabled = !editor && !commandRunning && !pickingPlane && !analysisPicking && !placingLamp;
   // What the tools of the body tab need to know of the window; the toolbar draws them, and the repeat key reads the same state.
   const partMove = useRef<(() => void) | null>(null);
   // The tools of the animation tab are done by AnimationTools, which knows what is chosen.
@@ -1280,6 +1330,27 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
         }
       : undefined,
     renderTools: render.tools,
+    drawingTools: drafting
+      ? {
+          ready: drafts.sheet !== undefined,
+          menu: drafts.menu,
+          toggle: drafts.toggleMenu,
+          paper: drafts.sheet ? t(drafts.sheet.landscape ? "main.drawingWorkspace.paper.landscape" : "main.drawingWorkspace.paper.portrait", { paper: drafts.sheet.paper }) : undefined,
+          upright: drafts.sheet?.landscape === false,
+          scale: drafts.state.scene ? `${drafts.state.scene.scale.paper}:${drafts.state.scene.scale.model}` : undefined,
+          active: sheetEdit.tool,
+          grain: drafts.sheet?.views.some((v) => v.grain !== undefined && !v.off) === true,
+          toggleTool: sheetEdit.toggleTool,
+          toggleGrain: sheetEdit.toggleGrain,
+          addNote: sheetEdit.addNote,
+          hasList: drafts.hasList,
+          partsList: drafts.partsList,
+          handReady: sheetHand.ready,
+          handMenu: sheetHand.menuOpen,
+          hand: sheetHand.tool !== null,
+          toggleHand: sheetHand.toggleMenu,
+        }
+      : undefined,
   };
   // The keys of the key map re-render the window when they change (tooltips of the toolbar, the ring menu); the body tools' keys start their tools.
   useKeymap();
@@ -1317,6 +1388,8 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
       renderDesk.show(null);
       return true;
     }
+    // Then the chosen lamp is let go of.
+    if (rendering && renderDesk.lights.escape()) return true;
     if (animating) {
       const { playing, waiting } = animation.player.get();
       if (playing || waiting) {
@@ -1403,7 +1476,7 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
   const chosenJoint = useMemo(() => (chosenParts.length === 1 ? jointOfPart(doc, chosenParts[0]!.path) : null), [doc, chosenParts]);
   if (chosenJoint !== partJointId) setPartJointId(chosenJoint);
   useEffect(() => {
-    widenPick.current = partChoice.widen;
+    widenPick.current = rendering && components.assembly === null ? wholeBody : partChoice.widen;
     partMove.current = chosenParts.length === 0 ? null : () => askMoveParts(chosenParts);
   });
   // A bar chosen in the animation's timeline chooses what it moves, so its joint bar or arrows stand in the view.
@@ -1561,6 +1634,27 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
       setViewMenu(null);
     },
   });
+  // Choosing "Zeichnung" is the one click: the drawing of the part that was worked on opens, or is made. The part is read before the change, which shows the
+  // whole assembly again.
+  const changeWorkspace = (next: Workspace): void => {
+    if (next !== "drawing") return workspaceSwitch.change(next);
+    if (workspaceSwitch.blocked !== null) return showStatus({ text: workspaceSwitch.blocked, tone: "warning" });
+    const from = workspaceState.mode;
+    const part = model.document.activeComponent;
+    workspaceSwitch.change("drawing");
+    if (workspace.mode !== "drawing" || from === "drawing") return;
+    if (from === "design" || drawingsOf(model.document.getSnapshot()).length === 0) drafts.openFor(part);
+  };
+  useLayoutEffect(() => {
+    enterDrawing.current = () => {
+      if (workspaceSwitch.blocked !== null) {
+        showStatus({ text: workspaceSwitch.blocked, tone: "warning" });
+        return false;
+      }
+      workspaceSwitch.change("drawing");
+      return workspace.mode === "drawing";
+    };
+  });
   // The way of a part ("Bewegungsspur"): of the part chosen now, else of the one looked at before, else of the first the animation moves.
   const [trail, setTrail] = useState(false);
   const [trailPart, setTrailPart] = useState<string | null>(null);
@@ -1577,7 +1671,6 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
     const name = placeNames(doc).get(trailSubject) ?? doc.components.flatMap((c) => c.bodies).find((b) => b.id === trailSubject)?.name ?? "";
     showStatus({ text: t("main.animationTools.trail.of", { name }), tone: "info" });
   };
-  const confirmAsk = useConfirm();
   const animationsNode = useAnimationsNode({
     t,
     doc,
@@ -1589,6 +1682,19 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
     enter: () => {
       if (workspaceSwitch.blocked !== null) showStatus({ text: workspaceSwitch.blocked, tone: "warning" });
       else workspaceSwitch.change("animation");
+    },
+    show: showStatus,
+  });
+  const lampsNode = useLampsNode({
+    t,
+    model,
+    doc,
+    bodies: modelBodies,
+    desk: renderDesk,
+    rendering,
+    enter: () => {
+      if (workspaceSwitch.blocked !== null) showStatus({ text: workspaceSwitch.blocked, tone: "warning" });
+      else workspaceSwitch.change("render");
     },
     show: showStatus,
   });
@@ -1610,6 +1716,14 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
   }, [selection.filter, selection.through, selection.tool, selection.brush, t]);
 
   useEffect(() => {
+    viewport?.setSurfacePictures(model.surfacePictures ?? null);
+  }, [viewport, model]);
+  // Where looks are chosen, a tint over the marked body would hide the very thing that is looked at.
+  const looksMatter = rendering || workspaceState.dialog === "appearance";
+  useEffect(() => {
+    viewport?.setMarkFill(!looksMatter);
+  }, [viewport, looksMatter]);
+  useEffect(() => {
     viewport?.setGridVisible(grid && !rendering);
   }, [viewport, grid, rendering]);
   // The lens of a picture shows in the view as long as the render workspace is open; afterwards the view has its own projection again.
@@ -1629,6 +1743,16 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
   const paneTotal = viewSnap.panes.length;
   const viewReserve = useMemo(() => viewStatusReserve(t), [t]);
   const viewLine = viewport ? { text: viewStatusText(t, viewStatus({ title: activeTitle, slot: activeSlot, count: paneTotal, locked: activeLocked })), reserve: viewReserve } : null;
+  const sheetLine =
+    drafts.sheet && drafts.state.scene
+      ? {
+          text: t("main.drawingWorkspace.sheet.status", {
+            format: t(drafts.sheet.landscape ? "main.drawingWorkspace.paper.landscape" : "main.drawingWorkspace.paper.portrait", { paper: drafts.sheet.paper }),
+            scale: `${drafts.state.scene.scale.paper}:${drafts.state.scene.scale.model}`,
+          }),
+          reserve: t("main.drawingWorkspace.sheet.reserve"),
+        }
+      : null;
   // Layouts with several views (and one view shown alone) have a header of 30 px over every view: what the window draws at the top of the
   // view area keeps below it.
   const headerRows = paneTotal > 1 || viewSnap.solo !== null;
@@ -1687,6 +1811,11 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
   const treeMark = useRef("");
   // A click on the row of a construction step, a coordinate system or one of its parts marks that geometry in the 3D view as selected. While a
   // command owns the view's selection nothing is changed. Only a click does this: a step that was just made is not marked.
+  const partsOfRow = (row: TreeRow) => {
+    const part = row.kind === "component" ? partOfTreeRow(doc, row.id, row.place ?? "") : null;
+    const active = { component: activeComponent, path: components.assembly?.place ?? "" };
+    return part ? partPlacesOf(doc, part).filter((p) => partUnder(doc, p, active)?.kind === "part") : [];
+  };
   const markTreeRow = (row: TreeRow) => {
     if (!viewport || !selectEnabled) return;
     const mark = viewRefOfRow(row);
@@ -1696,9 +1825,7 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
       return;
     }
     // The row of a part chooses the part in the view, at the place the row stands for.
-    const part = row.kind === "component" ? partOfTreeRow(doc, row.id, row.place ?? "") : null;
-    const active = { component: activeComponent, path: components.assembly?.place ?? "" };
-    const chosen = part ? partPlacesOf(doc, part).filter((p) => partUnder(doc, p, active)?.kind === "part") : [];
+    const chosen = partsOfRow(row);
     if (chosen.length > 0 || chosenParts.length > 0) return partChoice.show(chosen);
     const own = treeMark.current;
     treeMark.current = "";
@@ -1716,9 +1843,39 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
     return viewport.offerPick(ref);
   };
 
-  const selectRow = (row: TreeRow) => {
+  /** What a row stands for in the view while looks are chosen: its body or its part; nothing for the others. */
+  const looksOfRow = (row: TreeRow) =>
+    row.kind === "body" ? (viewport?.sceneRefs([{ kind: "body", bodyId: baseOfRowId(row.id).slice("body:".length) }]) ?? []) : partsOfRow(row).flatMap((p) => refsOfPart(doc, p));
+
+  /** A body chosen in the tree has its outline in the view while looks are chosen, like one that was clicked there. */
+  const markBody = useCallback(
+    (rowId: string) => {
+      const mark: EntityRef = { kind: "body", bodyId: baseOfRowId(rowId).slice("body:".length) };
+      treeMark.current = refKey(mark);
+      select([mark]);
+    },
+    [select],
+  );
+
+  const selectRow = (row: TreeRow, add = false) => {
     analyses.node.onSelect(null);
+    if (looksMatter && selectEnabled) {
+      // Ctrl or Shift takes one more, or lets go of it.
+      const refs = add ? looksOfRow(row) : [];
+      if (refs.length > 0) {
+        const next = toggled(wholeBodies(selection.selection), refs), gone = next.length < selection.selection.length;
+        treeMark.current = "";
+        selectInScene(next);
+        setSelectedTreeId((now) => (gone ? (now === row.id ? null : now) : row.id));
+        setSelectedStepId(gone ? null : (row.featureId ?? null));
+        setSelectedSubId(null);
+        return;
+      }
+      // The looks are for what was clicked last, in the view or in the tree.
+      select([]);
+    }
     markTreeRow(row);
+    if (looksMatter && selectEnabled && row.kind === "body") markBody(row.id);
     setSelectedTreeId(row.id);
     setSelectedStepId(row.featureId ?? null);
     setSelectedSubId(null);
@@ -1772,6 +1929,34 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
   // "Zoom auf Auswahl": what is selected in the view wins; otherwise the item selected in the tree, when it has an extent in the view.
   const treeRow = shownRow(rows, selectedTreeId, model.document.activePlace) ?? undefined;
   const treeFitTarget = fitTargetOfRow(treeRow, doc);
+  // The body that was chosen in the tree before is marked too; afterwards the view has its own selection again.
+  const lookedAt = looksMatter && selectEnabled && treeRow?.kind === "body" ? treeRow.id : null;
+  const nothingMarked = selection.selection.length === 0;
+  // The row that was chosen while something was marked: when the view lets go of everything, it goes too.
+  const rowOfMarks = useRef<string | null>(null);
+  const looksRow = looksMatter && selectEnabled && (treeRow?.kind === "body" || treeRow?.kind === "component") ? treeRow.id : null;
+  useEffect(() => {
+    const before = rowOfMarks.current;
+    rowOfMarks.current = nothingMarked ? null : looksRow;
+    if (nothingMarked && looksRow !== null && looksRow === before) return setSelectedTreeId(null);
+    if (lookedAt === null || !nothingMarked || !viewport) return;
+    markBody(lookedAt);
+  }, [lookedAt, looksRow, nothingMarked, viewport, markBody]);
+  // Faces of several bodies, or a face beside a whole body, stand for the bodies: the view marks what will change.
+  const marks = selection.selection;
+  useEffect(() => {
+    if (!looksMatter || !selectEnabled) return;
+    const whole = wholeBodies(marks);
+    if (whole !== marks) selectInScene(whole);
+  }, [looksMatter, selectEnabled, marks, selectInScene]);
+  const chosenBodies = useMemo(() => (looksMatter ? new Set(selected.flatMap((ref) => ("bodyId" in ref ? [`body:${ref.bodyId}`] : []))) : undefined), [looksMatter, selected]);
+  useEffect(() => {
+    if (!looksMatter || !viewport) return;
+    return () => {
+      if (treeMark.current !== "" && viewport.getSelection().map(refKey).join("|") === treeMark.current) select([]);
+      treeMark.current = "";
+    };
+  }, [looksMatter, viewport, select]);
 
   // The folder "Auswahlsätze": sets of what is selected, selected again by a click; the commands reach the view state through the workspace.
   const selectionSets = useSelectionSets({ model, doc, bodies: modelBodies, selection: selected, select, selectEnabled, selectedRow: treeRow, isolation, show: showStatus, report });
@@ -1830,6 +2015,7 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
     exploded,
     animating,
     rendering,
+    technicalDrawing: drafting,
     video: videoOpen,
   };
   const helpContextRef = useRef(helpContext);
@@ -1841,11 +2027,11 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
     toolHelp.current = handle;
   }, []);
   // The live helper (help/LiveHelperHost.tsx): the hints belong to the view on the screen, and it waits while a dialog, a running command or a flow the user is in the middle of owns the screen.
-  const helperView: HintView = editor !== null ? "sketch" : rendering ? "render" : "main";
+  const helperView: HintView = editor !== null ? "sketch" : rendering ? "render" : drafting ? "drawing" : "main";
   const helperGate: HelperGate = {
     ready: helperReady,
     dialogOpen: settingsTab !== null || helpDialogs.parameters || helpDialogs.importing || helpDialogs.exporting || workspaceState.dialog !== null || components.window !== null,
-    busy: commandRunning || planeChoice.hint !== null,
+    busy: commandRunning || placingLamp || planeChoice.hint !== null,
   };
   const hintsWaiting = helperGate.dialogOpen || helperGate.busy;
   const showHints = useCallback(() => {
@@ -1872,6 +2058,8 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
       sketchViews: toolViews("sketch", { ...toolbarWiring, t }),
       animationViews: animating ? toolViews("animation", { ...toolbarWiring, t }) : [],
       renderViews: rendering ? toolViews("render", { ...toolbarWiring, t }) : [],
+      drawingViews: drafting ? toolViews("drawing", { ...toolbarWiring, t }) : [],
+      drawingHand: handSearchTools(t, sheetHand),
       session: sketchSession,
       anchorAt: (at) => new DOMRect(at.x, at.y, 0, 0),
       menu: {
@@ -1942,8 +2130,10 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented) return;
-      // Text fields and dialogs keep Ctrl+Z; a checkbox of the sketch palette does not (it stays focused after a click).
-      if (keysBelongToTarget(event.target)) return;
+      // Text fields and dialogs keep Ctrl+Z; a checkbox of the sketch palette does not (it stays focused after a click), nor a field that shows what is applied.
+      if (undoBelongsToTarget(event.target)) return;
+      // With a dialog on top and the focus on nothing in it, the key would change the model behind the dialog.
+      if (document.getElementById("root")?.hasAttribute("inert")) return;
       // The fixed keys of undo and redo, read as chords like every key (keys/chord.ts: the letter on the key cap, so Ctrl+Z is the Z key on a German keyboard too).
       const chord = chordOf(event);
       if (chord === FIXED_CHORD.undo) undoRef.current();
@@ -2082,6 +2272,7 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
           fill
           rows={rows}
           selectedId={treeRow?.id ?? selectedTreeId}
+          chosenBodies={chosenBodies}
           pickingPlane={pickingPlane}
           editingFeatureId={editor?.sketchId ?? stepCommands.editingId}
           onToggle={(id) => setTreeExpanded((s) => toggle(s, id))}
@@ -2100,6 +2291,21 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
           hoveredId={originEyes.hoveredId}
           views={viewsNode}
           animations={animating || animationsNode.animations.length > 0 ? animationsNode : undefined}
+          drawings={
+            lockedReason("workspace", "drawing") === undefined
+              ? {
+                  ...drafts.node,
+                  scene: drafting ? drafts.state.scene : null,
+                  selectedView: sheetEdit.selection?.kind === "view" ? sheetEdit.selection.id : null,
+                  onOpen: (id, view) => {
+                    // A row of a view of the sheet that is open also chooses the view there.
+                    if (view !== undefined && drafting && id === drafts.shownId) sheetEdit.select({ kind: "view", id: view });
+                    drafts.node.onOpen(id);
+                  },
+                }
+              : undefined
+          }
+          lamps={lampsNode.lamps.length > 0 ? lampsNode : undefined}
           sets={selectionSets.node}
           isolation={isolation.tree}
           components={components.tree}
@@ -2123,6 +2329,9 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
             onChangeUnit: changeUnit,
             massUnit: massUnitOf(doc.settings),
             onChangeMassUnit: changeMassUnit,
+            projection: projectionOf(doc.settings),
+            onChangeProjection: (projection) => void model.commands.run("drawing.setProjection", { projection }, { source: "ui" }).then((r) => (r.ok ? undefined : showStatus({ text: commandErrorWords(t, r.error) ?? r.error.message, tone: "warning" }))),
+            projectionDisabledReason: stepCommands.holds ? t("main.title.undoInCommand") : animating || rendering ? t("main.workspace.locked") : undefined,
             // The extrude field holds a number in the unit it opened with: the unit waits until the command is confirmed or cancelled.
             unitDisabledReason: stepCommands.holds ? t("main.title.undoInCommand") : undefined,
           }}
@@ -2193,11 +2402,11 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
           onFinishSketch={() => void finishSketch()}
           finishing={finishing}
           sketchTools={<SketchToolbar session={sketchSession} wiring={toolbarWiring} />}
-          onWorkspace={workspaceSwitch.change}
+          onWorkspace={changeWorkspace}
           workspaceBlocked={workspaceSwitch.blocked}
           tabRowEnd={
             // Printing belongs to the design; the animation has its video at the same place, the render workspace its button in the row below.
-            rendering ? undefined : animating ? (
+            rendering || drafting ? undefined : animating ? (
               <VideoButton
                 unavailable={
                   !getDesktopBridge()?.video
@@ -2214,13 +2423,20 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
                 }}
               />
             ) : (
-              <PrintButton
-                unavailable={lockedReason("file", "print") ?? (!getDesktopBridge()?.print ? t("steps.print.unavailableDesktop") : existingBodyIds(doc, modelView).length === 0 ? t("steps.print.unavailableBodies") : undefined)}
-                onRefused={(reason) => showStatus({ text: reason, tone: "warning" })}
-              />
+              <>
+                <DrawingButton
+                  unavailable={lockedReason("workspace", "drawing") ?? (existingBodyIds(doc, modelView).length === 0 && drawingsOf(doc).length === 0 ? t("main.drawingWorkspace.empty.noBodiesText") : undefined)}
+                  exists={drawingsOf(doc).some((d) => drawsPart(doc, d, activeComponent))}
+                  onOpen={() => changeWorkspace("drawing")}
+                />
+                <PrintButton
+                  unavailable={lockedReason("file", "print") ?? (!getDesktopBridge()?.print ? t("steps.print.unavailableDesktop") : existingBodyIds(doc, modelView).length === 0 ? t("steps.print.unavailableBodies") : undefined)}
+                  onRefused={(reason) => showStatus({ text: reason, tone: "warning" })}
+                />
+              </>
             )
           }
-          rowEnd={rendering ? <RenderButton model={model} desk={render.desk} blocked={workspaceState.dialog !== null ? t("main.toolbar.commandRunning") : existingBodyIds(doc, modelView).length === 0 ? t("main.render.noBodies") : undefined} onStart={render.start} /> : undefined}
+          rowEnd={rendering ? <RenderButton model={model} desk={render.desk} blocked={workspaceState.dialog !== null ? t("main.toolbar.commandRunning") : existingBodyIds(doc, modelView).length === 0 ? t("main.render.noBodies") : undefined} onStart={render.start} films={render.films} /> : drafting ? <OutputButton model={model} drawing={drafts} doc={doc} picture={sheetPicture} selectedView={sheetEdit.selection?.kind === "view" ? sheetEdit.selection.id : null} /> : undefined}
         />
       </ToolHelpHost>
       {/* The manual panel is a column beside the dock: the view gets narrower, nothing lies over the model. */}
@@ -2239,9 +2455,9 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
               data-nav-mode={navMode ?? undefined}
               data-view-area=""
               ref={setViewArea}
-              onDoubleClick={activateAt}
+              onDoubleClick={drafting ? undefined : activateAt}
               onPointerDownCapture={(event) => {
-                if (!navMode || !viewport || event.button !== 0) return;
+                if (!navMode || !viewport || drafting || event.button !== 0) return;
                 if ((event.target as Element).closest("[data-testid='axis-navigator'],[data-overlay]")) return;
                 event.preventDefault();
                 event.stopPropagation();
@@ -2268,7 +2484,8 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
               onPointerCancel={endDrag}
             >
               <ViewportView
-                className="h-full w-full"
+                // The drawing workspace lays its sheet over the view; the view stays mounted, so the camera is where it was on the way back.
+                className={cx("h-full w-full", drafting && "invisible")}
                 axisLabels={settings.axisLabels}
                 wheelZoom={settings.wheelZoom}
                 navigationPreset={settings.inputDevice}
@@ -2286,7 +2503,9 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
                 plain={rendering}
                 covered={render.covered}
               />
-              {rendering ? <RenderStage model={model} desk={render.desk} scene={scene} actions={render.actions} onCancel={render.cancel} onSize={render.startIn} /> : null}
+              {rendering ? <RenderStage model={model} desk={render.desk} scene={scene} actions={render.actions} films={render.films} onCancel={render.cancel} onSize={render.startIn} /> : null}
+              {rendering ? <FilmPreview model={model} desk={render.desk} scene={scene} viewport={viewport} explosion={explosion} motion={() => animation.source()} /> : null}
+              {rendering && viewport && !render.covered ? <RenderHandle model={model} desk={render.desk} viewport={viewport} scene={scene} selection={selected} tree={treeRow ?? null} /> : null}
               {scene ? <OriginHoverTip viewport={scene} /> : null}
               {viewport && selectEnabled && outsideDesign === null && components.assembly !== null ? (
                 <PartHandles viewport={viewport} model={model} doc={doc} bodies={modelBodies} places={places} parts={chosenParts} paused={exploded} typing={partChoice.typing} choose={chooseParts} prepareMove={prepareMove} run={components.runForPart} />
@@ -2356,11 +2575,12 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
               {outsideDesign !== null ? null : analyses.overlay}
               {/* The material and appearance dialogs use the function-dialog frame, which sits absolutely over the view. */}
               <MaterialHost model={model} selection={selected} tree={treeRow ?? null} onClearSelection={clearTarget} />
-              <AppearanceHost model={model} viewport={viewport} selection={selected} tree={treeRow ?? null} onClearSelection={clearTarget} />
-              {analyses.legend ? <AnalysisLegend legend={analyses.legend} decimalComma={usesDecimalComma(language)} /> : null}
+              <AppearanceHost model={model} viewport={viewport} selection={selected} tree={treeRow ?? null} onClearSelection={clearTarget} onShowBeside={showSurfaces} />
+              {analyses.legend && !drafting ? <AnalysisLegend legend={analyses.legend} decimalComma={usesDecimalComma(language)} /> : null}
               {session ? <EngineBusyNotice client={session.client} documentName={documentName} dirty={dirty} savingSince={savingSince} onRestarted={onEngineRestarted} /> : null}
               <ClipboardNotice notice={clipboard.notice} />
-              {render.covered ? null : <NavBar
+              {drafting ? <DrawingStage t={t} drawing={drafts} edit={sheetEdit} parts={sheetParts} small={sheetSmall} byHand={sheetHand} symbols={sheetSymbols} bodies={modelBodies} doc={doc} picture={sheetPicture} shade={model.drawings?.shade} inputDevice={settings.inputDevice} wheelZoom={settings.wheelZoom} onBack={() => changeWorkspace("design")} /> : null}
+              {render.covered || drafting ? null : <NavBar
                 plain={rendering}
                 mode={navMode}
                 onMode={setNavMode}
@@ -2410,7 +2630,7 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
             </div>
           </div>
         </PanelDock>
-        {rendering ? <LightPanel model={model} desk={render.desk} {...render.light} /> : null}
+        {rendering ? <RenderPanel model={model} desk={render.desk} {...render.light} films={render.films} viewApart={exploded || isolation.isolation !== null} selection={selected} tree={treeRow ?? null} /> : null}
         <HelpDock store={helpStore} onPress={pressHelp} />
       </div>
       {/* The animation has its own timeline at this place; the history stays as it was left, only out of sight. */}
@@ -2442,25 +2662,36 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
         />
       </div>
       {animating ? <AnimationTimeline controller={animation} doc={joints.viewDoc} format={{ unit: lengthUnit, unitLabel: unitShort(t, lengthUnit), decimalComma: usesDecimalComma(language) }} show={showStatus} onPick={pickMove} trail={trail} onTrail={switchTrail} /> : null}
-      {rendering ? <RenderStrip model={model} desk={render.desk} actions={render.actions} /> : null}
+      {rendering ? <RenderStrip model={model} desk={render.desk} actions={render.actions} films={render.films} /> : null}
+      {drafting ? <SheetTabs t={t} model={model} doc={doc} drawing={drafts} confirm={confirmAsk} show={showStatus} /> : null}
       <StatusBar
         running={
           rendering ? null : (
-            <RenderChip
-              model={model}
-              onOpen={() => {
-                workspaceSwitch.change("render");
-                render.desk.show({ kind: "job" });
-              }}
-            />
+            <>
+              <RenderChip
+                model={model}
+                onOpen={() => {
+                  workspaceSwitch.change("render");
+                  render.desk.show({ kind: "job" });
+                }}
+              />
+              <FilmChip
+                model={model}
+                onOpen={(id) => {
+                  workspaceSwitch.change("render");
+                  render.desk.show({ kind: "film", id });
+                }}
+              />
+            </>
           )
         }
-        view={viewLine}
-        selection={stepCommands.active?.picked ?? isolation.statusText ?? selectionText ?? selectedLabel}
-        selectNote={selectNote}
+        view={drafting ? sheetLine : viewLine}
+        // On the sheet it is what is chosen there; what is chosen in the model cannot be seen.
+        selection={drafting ? sheetEdit.selectionName : (stepCommands.active?.picked ?? isolation.statusText ?? selectionText ?? selectedLabel)}
+        selectNote={drafting ? null : selectNote}
         viewNote={
           <>
-            {exploded && !rendering ? <ExplodeStatus view={explosion} /> : null}
+            {exploded && !rendering && !drafting ? <ExplodeStatus view={explosion} /> : null}
             <LinkedFilesNote {...linkedFileCounts(doc, linkWatch.parts)} blocked={linked.takeOverBlocked} locked={outsideDesign} onLocked={(text) => showStatus({ text, tone: "warning" })} onFetch={linked.fetch} onFetchAll={linked.fetchAll} onMissing={components.showProperties} />
           </>
         }
@@ -2512,6 +2743,8 @@ export function MainWindow({ session, engineReady, arrived, overlay, helperReady
       {components.overlays}
       {ringMenu}
       {rendering ? <RenderMenus model={model} desk={render.desk} {...render.menus} /> : null}
+      {drafting ? <DrawingMenus t={t} model={model} drawing={drafts} edit={sheetEdit} /> : null}
+      {drafting ? <ByHandMenu byHand={sheetHand} symbols={sheetSymbols} model={model} /> : null}
       <CommandSearch store={searchStore} build={buildSearch} recents={commandRecents} />
       {timelineEdit.menu}
       <LiveHelperHost view={helperView} gate={helperGate} idle={editor === null || sketchState.tool === "select"} onOpenManual={() => openManualAt(helpAnchorFor(helpContextRef.current))} />

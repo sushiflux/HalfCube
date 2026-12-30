@@ -28,7 +28,8 @@ installKeyRecording(window);
 const container = document.getElementById("root");
 if (!container) throw new Error("The page has no #root element.");
 
-const root = createRoot(container);
+// Every error boundary of the program writes its own line to the log; React's own would add the message of the error, which may quote what a drawing says.
+const root = createRoot(container, { onCaughtError: () => undefined });
 // Drawn once the texts of the user's language are there (at once for German and English), so the window never starts in another one.
 void i18n.ready.then(() =>
   root.render(

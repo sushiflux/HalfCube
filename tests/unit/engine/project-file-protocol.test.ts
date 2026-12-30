@@ -12,6 +12,7 @@ import {
   DOCUMENT_FORMAT_OCCURRENCES,
   DOCUMENT_FORMAT_PLAIN,
   DOCUMENT_FORMAT_RENDER,
+  DOCUMENT_FORMAT_SURFACES,
   DOCUMENT_FORMAT_ID,
   ERROR_CODES,
   HISTORY_DIGEST_CONTEXT,
@@ -56,10 +57,10 @@ describe("project file constants", () => {
     expect(MAX_ENTRY_NAME_BYTES).toBe(255);
   });
 
-  it("a project file fits into one message; format 4 since the tree of components, 5 only with occurrences, 6 only with joints, 7 only with offsets of the exploded view, 8 only with animations, 9 only with linked parts, 10 only with a setup or pictures of rendering", () => {
+  it("a project file fits into one message; format 4 since the tree of components, 5 only with occurrences, 6 only with joints, 7 only with offsets of the exploded view, 8 only with animations, 9 only with linked parts, 10 only with a setup or pictures of rendering, 11 only with pictures, a clear coat or a glow on a surface", () => {
     expect(MAX_PROJECT_FILE_BYTES).toBeLessThanOrEqual(MAX_PAYLOAD_BYTES);
-    expect([DOCUMENT_FORMAT_PLAIN, DOCUMENT_FORMAT_OCCURRENCES, DOCUMENT_FORMAT_JOINTS, DOCUMENT_FORMAT_EXPLODE, DOCUMENT_FORMAT_ANIMATIONS, DOCUMENT_FORMAT_LINKS, DOCUMENT_FORMAT_RENDER]).toEqual([4, 5, 6, 7, 8, 9, 10]);
-    expect(DOCUMENT_FORMAT).toBe(DOCUMENT_FORMAT_RENDER);
+    expect([DOCUMENT_FORMAT_PLAIN, DOCUMENT_FORMAT_OCCURRENCES, DOCUMENT_FORMAT_JOINTS, DOCUMENT_FORMAT_EXPLODE, DOCUMENT_FORMAT_ANIMATIONS, DOCUMENT_FORMAT_LINKS, DOCUMENT_FORMAT_RENDER, DOCUMENT_FORMAT_SURFACES]).toEqual([4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(DOCUMENT_FORMAT).toBe(DOCUMENT_FORMAT_SURFACES);
   });
 
   it("names the new error codes", () => {

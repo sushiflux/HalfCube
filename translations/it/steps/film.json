@@ -1,0 +1,68 @@
+{
+  "steps": {
+    "film": {
+      "error": {
+        "pictureLabel": "Immagine",
+        "causeLabel": "Causa",
+        "systemLabel": "Messaggio",
+        "e001": {
+          "headline": "Spazio su disco insufficiente per il video",
+          "text": "Il video è in pausa. Tutte le immagini finite ci sono ancora. Libera spazio sull'unità e poi riprendilo.",
+          "textBefore": "Il video richiede circa {needed}, liberi sono {free}. Non è stato avviato nulla. Libera spazio oppure scegli una dimensione più piccola o una durata più breve."
+        },
+        "e002": {
+          "headline": "Impossibile salvare il video sul PC",
+          "text": "Il sistema ha rifiutato la lettura o la scrittura. Le immagini finite ci sono ancora. Riprova; forse un altro programma tiene occupati i file, ad esempio un antivirus."
+        },
+        "e003": {
+          "headline": "Il modello è troppo grande per un video",
+          "text": "Ha troppe facce o parti, oppure il video ha troppe immagini. Nascondi le parti che non serve vedere o scegli una durata più breve."
+        },
+        "e004": {
+          "headline": "Questo video non può essere continuato",
+          "text": "Le sue immagini provengono da un'altra versione di {product}. Quelle nuove sarebbero un po' diverse da quelle finite, perciò {product} non le mescola. Puoi salvare la parte finita come video oppure ricominciare."
+        },
+        "e005": {
+          "headline": "Il filmato è danneggiato",
+          "text": "I dati salvati del filmato non si leggono più, quindi non si può continuare a calcolarlo. Se mostra ancora delle immagini, puoi salvarle come video. Poi avvia di nuovo il filmato."
+        },
+        "e006": {
+          "headline": "Un'altra finestra di {product} sta lavorando a questo video",
+          "text": "Un video appartiene sempre a una sola finestra. Continua lì oppure chiudi l'altra finestra."
+        },
+        "e007": {
+          "headline": "Questo video non esiste più",
+          "text": "Nel frattempo è stato eliminato, forse in un'altra finestra di {product}."
+        },
+        "e008": {
+          "headline": "Il video è in pausa: impossibile calcolare l'immagine {picture}",
+          "text": "{product} ha provato più volte. Tutte le immagini finite ci sono ancora. Riprendi il video per riprovare. Se non basta, ricomincia con una dimensione più piccola."
+        },
+        "e009": {
+          "headline": "L'immagine {picture} del video non è più leggibile",
+          "text": "Il file è stato modificato o è danneggiato. Riprendi il video e {product} ricalcola l'immagine."
+        },
+        "e010": {
+          "headline": "Impossibile calcolare il movimento",
+          "text": "Nessuna risposta per le parti collegate. Non è stato avviato nulla. Riproduci l'animazione una volta e poi avvia di nuovo il video."
+        },
+        "e011": {
+          "headline": "In questa animazione non si muove nulla",
+          "text": "Scegli un'animazione con almeno un movimento."
+        },
+        "e012": {
+          "headline": "Si è verificato un errore con il video",
+          "text": "Non dovrebbe succedere. Il tuo progetto è invariato e le immagini finite ci sono ancora. Riprova; se non basta, segnala l'errore."
+        },
+        "e013": {
+          "headline": "I video renderizzati si fanno solo nel programma",
+          "text": "La demo nel browser non può eseguire il rendering. Scarica {product} per creare video."
+        },
+        "e014": {
+          "headline": "Manca il motivo di una superficie",
+          "text": "L’immagine del motivo non c’era più. Non è stato iniziato nulla. Riassegna la superficie al pezzo o scegline un’altra, poi avvia di nuovo il filmato."
+        }
+      }
+    }
+  }
+}

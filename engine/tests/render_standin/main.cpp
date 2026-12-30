@@ -62,8 +62,8 @@ struct Hit {
 // A tree of boxes over the triangles of all instances.
 class Tree {
 public:
-    explicit Tree(const Scene& scene) {
-        for (const RenderInstance& at : scene.instances) {
+    Tree(const Scene& scene, std::span<const RenderInstance> instances) {
+        for (const RenderInstance& at : instances) {
             const Mesh& mesh = scene.meshes[static_cast<std::size_t>(at.mesh)];
             const auto& m = at.matrix;
             const auto turned = [&](const std::vector<float>& from, std::uint32_t i, double shift) {
@@ -77,6 +77,8 @@ public:
                                       mesh.triangleLooks.empty() ? mesh.look : mesh.triangleLooks[t]});
             }
         }
+        // Everything may be gone in a picture.
+        if (triangles_.empty()) return;
         nodes_.push_back({});
         split(0, 0, static_cast<std::uint32_t>(triangles_.size()), 0);
     }
@@ -84,6 +86,7 @@ public:
     Hit cast(V from, V along, double most, bool any) const {
         Hit hit;
         hit.t = most;
+        if (nodes_.empty()) return hit;
         std::array<std::uint32_t, 64> stack{};
         std::size_t depth = 1;
         while (depth > 0) {
@@ -185,16 +188,16 @@ public:
         ReadyMessage out;
         out.program = "stand-in";
         out.version = "1";
+        out.revision = "stand-in";
         out.devices.push_back({"cpu", "cpu", "Stand-in", true, {}});
         return out;
     }
 
     void setScene(std::shared_ptr<const Scene> scene) override {
         scene_ = std::move(scene);
-        tree_ = std::make_unique<Tree>(*scene_);
     }
 
-    Finished render(const RenderMessage& job, Progress& progress) override {
+    Finished render(const RenderMessage& job, const View& view, Progress& progress) override {
         if (mode_ == "crash") {
             volatile int* nowhere = nullptr;
             *nowhere = 1;
@@ -205,6 +208,10 @@ public:
         while (mode_ == "stubborn") std::this_thread::sleep_for(std::chrono::seconds(1));
 
         progress.report("preparing", 0, 0);
+        tree_ = std::make_unique<Tree>(*scene_, view.instances);
+        camera_ = view.camera;
+        lamps_ = view.lamps;
+        seed_ = static_cast<std::uint32_t>(job.seed.value_or(0));
         const std::int64_t w = job.size.width, h = job.size.height;
         const std::int64_t samples = std::min<std::int64_t>(job.samples, 64);
         std::vector<float> sum(static_cast<std::size_t>(w * h * 4), 0.0F);
@@ -232,7 +239,7 @@ private:
         const auto rows = [&] {
             for (std::int64_t y = next++; y < h && !progress.cancelled(); y = next++) {
                 // The seed names the row and the sample, so the same picture comes out however many threads work.
-                std::mt19937 random(static_cast<std::uint32_t>(y * 7919 + sample * 104729 + 1));
+                std::mt19937 random(static_cast<std::uint32_t>(y * 7919 + sample * 104729 + 1) + seed_ * 15485863U);
                 std::uniform_real_distribution<double> r(0, 1);
                 for (std::int64_t x = 0; x < w; ++x) {
                     // The first sample goes through the middle of the pixel.
@@ -254,7 +261,7 @@ private:
     }
 
     Light lightAt(double u, double v, double aspect, std::mt19937& random) const {
-        const RenderCamera& c = scene_->camera;
+        const RenderCamera& c = camera_;
         const V forward = of(c.forward), up = of(c.up), right = cross(forward, up);
         const double sx = (2 * u - 1) * aspect, sy = 1 - 2 * v;
         V from = of(c.eye), along = forward;
@@ -272,6 +279,9 @@ private:
         } else {
             from = from + right * (sx * c.height / 2) + up * (sy * c.height / 2);
         }
+        // What is seen where nothing is; a picture of the surroundings also in an orthographic view as a perspective camera sees it.
+        const double wide = std::tan(c.fovY / 2);
+        const V behind = scene_->surroundings ? sky(c.projection == "perspective" ? along : unit(forward + right * (sx * wide) + up * (sy * wide))) : of(scene_->ground.background);
         const RenderGround& ground = scene_->ground;
         const Hit hit = tree_->cast(from, along, std::numeric_limits<double>::infinity(), false);
         const double toGround = along.z < -1e-9 && from.z > ground.z ? (ground.z - from.z) / along.z : std::numeric_limits<double>::infinity();
@@ -290,13 +300,23 @@ private:
             const V open = received(at, up1, random, false), lit = received(at, up1, random, true);
             const double shade = std::clamp((lit.x + lit.y + lit.z) / std::max(open.x + open.y + open.z, 1e-9), 0.0, 1.0);
             if (ground.transparent) return {{}, 1 - shade};
-            return {of(ground.background) * shade * scene_->light.exposure, 1};
+            return {behind * shade * scene_->light.exposure, 1};
         }
         if (ground.transparent) return {{}, 0};
-        return {of(ground.background) * scene_->light.exposure, 1};
+        return {behind * scene_->light.exposure, 1};
     }
 
     V sky(V d) const {
+        if (scene_->surroundings) {
+            const Surroundings& s = *scene_->surroundings;
+            const double turned = std::atan2(d.x, d.y) + s.rotation * std::numbers::pi / 180;
+            const double u = 0.5 + turned / (2 * std::numbers::pi), v = std::acos(std::clamp(d.z, -1.0, 1.0)) / std::numbers::pi;
+            const auto x = std::min(s.width - 1, static_cast<std::size_t>((u - std::floor(u)) * static_cast<double>(s.width)));
+            const auto y = std::min(s.height - 1, static_cast<std::size_t>(v * static_cast<double>(s.height)));
+            const std::uint8_t* p = &s.pixels[(y * s.width + x) * 4];
+            const double light = p[3] == 0 ? 0.0 : std::ldexp(s.strength, p[3] - 136);
+            return {p[0] * light, p[1] * light, p[2] * light};
+        }
         const double k = std::clamp(d.z, 0.0, 1.0);
         return of(scene_->light.horizon) * (1 - k) + of(scene_->light.zenith) * k;
     }
@@ -314,6 +334,15 @@ private:
             if (here <= 0 || there <= 0) continue;
             if (shadows && tree_->cast(at + normal * 1e-6, d, distance, true).on != nullptr) continue;
             out = out + of(lamp.radiance) * (here * there * lamp.width * lamp.height / (distance * distance * std::numbers::pi));
+        }
+        for (const RenderOwnLamp& lamp : lamps_) {
+            const V to = of(lamp.center) - at;
+            const double distance = std::sqrt(dot(to, to));
+            const V d = to * (1 / distance);
+            const double here = dot(normal, d), there = dot(cross(of(lamp.right), of(lamp.up)), d);
+            if (here <= 0 || (lamp.kind != "ball" && there <= 0) || (lamp.angle && there < std::cos(*lamp.angle / 2))) continue;
+            if (shadows && tree_->cast(at + normal * 1e-6, d, distance, true).on != nullptr) continue;
+            out = out + V{lamp.intensity.r, lamp.intensity.g, lamp.intensity.b} * (here * (lamp.kind == "area" ? there : 1.0) / (distance * distance * std::numbers::pi));
         }
         return out;
     }
@@ -336,6 +365,9 @@ private:
     std::string mode_;
     std::shared_ptr<const Scene> scene_;
     std::unique_ptr<Tree> tree_;
+    RenderCamera camera_;
+    std::span<const RenderOwnLamp> lamps_;
+    std::uint32_t seed_ = 0;
 };
 
 } // namespace

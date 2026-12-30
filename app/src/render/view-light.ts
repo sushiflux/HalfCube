@@ -2,13 +2,16 @@
 // around and one lamp. Shadows of the lamps, mirroring and soft edges only show in the picture.
 import type { RenderSetup } from "../document/types.ts";
 import { add, cross, dot, length, normalize, scale, type Vec3 } from "../viewport/math.ts";
-import type { PictureLook, Rgb } from "../viewport/types.ts";
+import type { PictureLook, PicturePhoto, Rgb } from "../viewport/types.ts";
 import { fovOfFocalLength } from "./camera.ts";
 import type { RenderColor, RenderRadiance } from "./generated/protocol.ts";
-import { lightOf } from "./light.ts";
+import { lightOf, surroundingsLightOf } from "./light.ts";
 import { PLAIN_LOOK } from "./scene.ts";
+import { cssOf, toned } from "./tone.ts";
 
-type Light = Pick<PictureLook, "sky" | "skyGround" | "lamp" | "surroundings" | "exposure" | "background" | "body">;
+export { cssOf, toned };
+
+type Light = Pick<PictureLook, "sky" | "skyGround" | "lamp" | "surroundings" | "exposure" | "background" | "body" | "photo">;
 
 const rgb = ({ r, g, b }: RenderRadiance | RenderColor): Rgb => [r, g, b];
 const mix = (a: Rgb, b: Rgb, f: number, g = 1 - f): Rgb => [a[0] * f + b[0] * g, a[1] * f + b[1] * g, a[2] * f + b[2] * g];
@@ -19,31 +22,24 @@ const NONE: Rgb = [0, 0, 0];
 /** Lamps within this angle of the strongest one (cosine) are one light: the four panes of a window. */
 const SAME_LIGHT = Math.cos((20 * Math.PI) / 180);
 
-/** Linear light as "#rrggbb"; what is brighter than white is white. */
-export function cssOf(color: Rgb): string {
-  const part = (v: number): string => {
-    const c = Math.min(1, Math.max(0, v));
-    const s = c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055;
-    return Math.round(s * 255).toString(16).padStart(2, "0");
-  };
-  return `#${color.map(part).join("")}`;
-}
-
-/** The curve every picture goes through (Khronos "PBR Neutral"), so the background of the view has the colour it has in the picture. */
-export function toned(color: Rgb): Rgb {
-  const start = 0.8 - 0.04;
-  const low = Math.min(...color);
-  const less = low < 0.08 ? low - 6.25 * low * low : 0.04;
-  const c: Rgb = [color[0] - less, color[1] - less, color[2] - less];
-  const peak = Math.max(...c);
-  if (peak < start) return c;
-  const d = 1 - start;
-  const pressed = 1 - (d * d) / (peak + d - start);
-  const white = 1 - 1 / (0.15 * (peak - pressed) + 1);
-  return mix(mix(c, NONE, pressed / peak), [pressed, pressed, pressed], 1 - white);
-}
-
-export function viewLight(setup: Readonly<RenderSetup>): Light {
+/** `photo`: the picture of setup.surroundings for the view; while it is not there the mood gives the light. */
+export function viewLight({ surroundings, ...rest }: Readonly<RenderSetup>, photo?: Pick<PicturePhoto, "width" | "height" | "data"> | null): Light {
+  const own = photo && surroundings && surroundingsLightOf({ ...rest, surroundings });
+  if (own) {
+    const { transparent } = rest;
+    return {
+      sky: NONE,
+      skyGround: NONE,
+      lamp: { direction: [0, 0, 1], light: NONE },
+      surroundings: 0,
+      exposure: 1,
+      body: PLAIN_LOOK,
+      // Behind the picture nothing is seen; the shadow on the ground is mixed from it.
+      background: transparent ? null : "#000000",
+      photo: { width: photo.width, height: photo.height, data: photo.data, rotation: (own.rotation * Math.PI) / 180, strength: own.strength, shown: !transparent },
+    };
+  }
+  const setup = rest;
   // Everything about the light grows with the bodies, so any size gives the same.
   const { light, ground } = lightOf(setup, 1, -1);
   const lamps = light.lamps.map((lamp) => {

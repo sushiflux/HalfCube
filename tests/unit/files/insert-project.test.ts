@@ -5,9 +5,9 @@ import { createEmptyDocument, withCurrentFormat } from "../../../app/src/documen
 import { MAX_COMPONENT_DEPTH, componentOf, subtreeIds } from "../../../app/src/document/components.ts";
 import { markOf } from "../../../app/src/document/id-number.ts";
 import { DocumentStore } from "../../../app/src/document/store.ts";
-import type { Component, Feature, HalfCubeDocument, Parameter } from "../../../app/src/document/types.ts";
+import type { Component, Feature, HalfCubeDocument, Lamp, Parameter } from "../../../app/src/document/types.ts";
 import { documentProblems } from "../../../app/src/document/validate.ts";
-import { MAX_HISTORY_BYTES, MAX_MATERIAL_ENTRIES, MAX_PROJECT_ENTRIES } from "../../../app/src/engine/generated/protocol.ts";
+import { MAX_HISTORY_BYTES, MAX_LAMPS, MAX_LIGHT_GROUPS, MAX_MATERIAL_ENTRIES, MAX_PROJECT_ENTRIES } from "../../../app/src/engine/generated/protocol.ts";
 import { planInsertProject, projectToInsert, type InsertOptions, type InsertPlan } from "../../../app/src/files/insert-project.ts";
 import { MAX_DOCUMENT_MESH_BYTES } from "../../../app/src/model/meshes.ts";
 import { lockedPart } from "../../../app/src/document/link-lock.ts";
@@ -162,6 +162,34 @@ describe("ids and counters", () => {
   });
 });
 
+describe("pictures on the surfaces of a part", () => {
+  const picture = (n: number, side = 4096) => ({ checksum: n.toString(16).padStart(64, "0"), type: "png" as const, width: side, height: side, bytes: 100 });
+  // Each on a face of its own: what nothing shows stays behind.
+  const covered = (from: number, count: number, side?: number): HalfCubeDocument["appearances"] =>
+    Array.from({ length: count }, (_, i) => ({ id: `y${500 + i}`, name: `Holz ${from + i}`, baseColor: "#808080", metalness: 0, roughness: 0.5, source: "custom", texture: { color: picture(from + i, side), tileWidth: 10, tileHeight: 10, rotation: 0 } }));
+  const withPictures = (from: number, count: number, side?: number): HalfCubeDocument => {
+    const file = part(), appearances = covered(from, count, side)!, [root, ...rest] = file.components, [body, ...bodies] = root!.bodies;
+    const faceAppearances = appearances.map((a, i) => ({ face: `f2:side${i}`, appearance: a.id }));
+    return projectToInsert(withCurrentFormat({ ...file, nextId: 900, appearances, components: [{ ...root!, bodies: [{ ...body!, faceAppearances }, ...bodies] }, ...rest] }));
+  };
+
+  it("come along into a document of an older version, which then has the version they need", () => {
+    const base = withCurrentFormat(empty()), plan = done(planInsertProject(base, withPictures(1, 2), at()));
+    expect([base.format < 11, plan.doc.format]).toEqual([true, 11]);
+    expect(plan.doc.appearances!.map((a) => a.texture!.color)).toEqual([picture(1), picture(2)]);
+    // The other way round: an old part in a document with pictures.
+    expect(done(planInsertProject(plan.doc, part(), at("Alt"))).doc.format).toBe(11);
+  });
+
+  it("count together with those of the document, the same one once; beyond a limit nothing comes in", () => {
+    const five = done(planInsertProject(empty(), withPictures(1, 5), at("Eins"))).doc;
+    done(planInsertProject(five, withPictures(1, 5), at("Dieselben")));
+    expect(refusal(planInsertProject(five, withPictures(6, 5), at("Andere")))).toMatchObject({ reason: "limit", limit: { what: "surfacePixels" } });
+    const many = done(planInsertProject(empty(), withPictures(1, 200, 1), at("Viele"))).doc;
+    expect(refusal(planInsertProject(many, withPictures(300, 57, 1), at("Mehr")))).toMatchObject({ reason: "limit", limit: { what: "surfacePictures", actual: 257 } });
+  });
+});
+
 describe("names and formulas", () => {
   const file = (): HalfCubeDocument =>
     part({
@@ -266,6 +294,15 @@ describe("what is refused, with nothing changed", () => {
     done(planInsertProject(empty(), file, at()));
     const base = done(planInsertProject(empty(), part(), at()));
     expect(refusal(planInsertProject(base.doc, file, at("Neu", base.component)))).toEqual({ reason: "depth", actual: MAX_COMPONENT_DEPTH + 1, allowed: MAX_COMPONENT_DEPTH });
+  });
+
+  it("more lamps or light groups than a document can have, each by its own name with both numbers", () => {
+    const lamp = (i: number): Lamp => ({ id: `z${1000 + i}`, name: `L${i}`, in: "root", kind: "bulb", color: "#ffffff", strength: 5, size: 1, seat: { path: [], body: "b1", face: "f2:side0", at: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 0, z: 1 }, middle: { x: 0, y: 0, z: 0 } } });
+    const lit = (lamps: number, groups: number) => withCurrentFormat(part({ lamps: Array.from({ length: lamps }, (_, i) => lamp(i)), lightGroups: Array.from({ length: groups }, (_, i) => ({ id: `z${3000 + i}`, name: `G${i}`, members: [] })) }));
+    const base = done(planInsertProject(empty(), lit(MAX_LAMPS - 1, MAX_LIGHT_GROUPS - 1), at())).doc;
+    done(planInsertProject(base, lit(1, 1), at("Passt")));
+    expect(refusal(planInsertProject(base, lit(2, 1), at("Neu")))).toEqual({ reason: "lamps", actual: MAX_LAMPS + 1, allowed: MAX_LAMPS });
+    expect(refusal(planInsertProject(base, lit(1, 2), at("Neu")))).toEqual({ reason: "lightGroups", actual: MAX_LIGHT_GROUPS + 1, allowed: MAX_LIGHT_GROUPS });
   });
 
   it("a document that would not fit into a project file: its text, the number of its files, their size", () => {

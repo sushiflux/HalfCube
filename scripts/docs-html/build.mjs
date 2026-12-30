@@ -5,7 +5,8 @@
 // Output (default folder _build/handbuch-html), one self-contained folder per language that works opened from disk (file://):
 //   <lang>/index.html       the manual; every heading carries a stable id (see anchors.mjs: s-7-12 for section 7.12)
 //   <lang>/anchors.json     machine-readable list of every heading id: { format, lang, version, anchors: [{ id, depth, number, title }] }
-//   <lang>/manual.css, manual.js, assets/ (wordmark), fonts/ (Geist, SIL OFL, with its licence text), bilder/ (the manual's images),
+//   <lang>/manual.css, manual.js, assets/ (wordmark), fonts/ (Geist, SIL OFL, with its licence text), bilder/ (the manual's images, the PNG ones
+//   as lossless WebP, see shrink-png.mjs),
 //   clips/ (the short recordings of docs/handbuch/<lang>/clips/*.webm, one per tool; the program's hover help plays them from here)
 //   manifest.json           languages and the number of anchors and images, for the packaging step
 // No network request: the page carries a Content-Security-Policy that allows only its own folder, and the build fails when the HTML
@@ -20,6 +21,7 @@ import { collectAnchors, createIdAssigner } from "./anchors.mjs";
 import { applyClips } from "./clip-figures.mjs";
 import { linkCrossReferences } from "./cross-refs.mjs";
 import { MANUAL_JS, manualCss, manualPage } from "./page.mjs";
+import { shrinkAll, webpName } from "./shrink-png.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, "..", "..");
@@ -127,7 +129,6 @@ export function buildManual({ lang, source, outDir, version, theme, brandName, c
   const sourceDir = dirname(source);
   const { html, anchors, images } = renderManual({ markdown, sourceDir, lang, version, brandName, credit });
   verifyPage(html, anchors, lang);
-  writeFileSync(join(target, "index.html"), html);
   writeFileSync(join(target, "manual.css"), manualCss(theme));
   writeFileSync(join(target, "manual.js"), MANUAL_JS);
   writeFileSync(
@@ -141,7 +142,13 @@ export function buildManual({ lang, source, outDir, version, theme, brandName, c
     for (const file of Object.values(files)) copyInto(join(pdfDir, file), join(target, "fonts", file.replace(/^.*\//, "")));
   }
   copyInto(join(pdfDir, "fonts", "OFL-LICENSE.txt"), join(target, "fonts", "OFL-LICENSE.txt"));
-  for (const [rel, file] of images) copyInto(file, join(target, rel));
+  // PNG screenshots go in smaller, as WebP or with a palette (shrink-png.mjs); anything else as it is.
+  const pictures = [...images].map(([rel, file]) => [file, join(target, rel)]);
+  shrinkAll(pictures.filter(([file]) => /\.png$/i.test(file)));
+  for (const [file, to] of pictures.filter(([f]) => !/\.png$/i.test(f))) copyInto(file, to);
+  // The page names each picture as it was written.
+  const written = html.replace(/(<img\b[^>]*?\ssrc=")([^"]+\.png)"/gi, (tag, before, src) => (existsSync(join(target, decodeURI(webpName(src)))) ? `${before}${webpName(src)}"` : tag));
+  writeFileSync(join(target, "index.html"), written);
   const clips = copyClips(join(sourceDir, "clips"), join(target, "clips"));
   return { lang, anchors: anchors.length, images: images.size, clips };
 }

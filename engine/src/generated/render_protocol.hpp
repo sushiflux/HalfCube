@@ -20,7 +20,7 @@ namespace hc::render {
 using Json = nlohmann::json;
 
 // Raised with every change of the messages. Both programs come from one build, so another version is an error, never something to adapt to.
-inline constexpr std::int64_t kRenderProtocolVersion = 1;
+inline constexpr std::int64_t kRenderProtocolVersion = 5;
 // Largest header of a frame.
 inline constexpr std::int64_t kMaxRenderHeaderBytes = 33554432;
 // Largest payload of a frame.
@@ -33,8 +33,22 @@ inline constexpr std::int64_t kMaxRenderMeshes = 20000;
 inline constexpr std::int64_t kMaxRenderInstances = 50000;
 // Different surfaces of a scene.
 inline constexpr std::int64_t kMaxRenderLooks = 10000;
-// Lamps of a scene.
+// Pictures on the surfaces of a scene (a picture used as a colour and as a height counts twice).
+inline constexpr std::int64_t kMaxRenderTextures = 512;
+// Largest width and height of such a picture in pixels.
+inline constexpr std::int64_t kMaxRenderTextureSide = 4096;
+// Pixels of these pictures, all together.
+inline constexpr std::int64_t kMaxRenderTexturePixels = 134217728;
+// Width of the band in which the pictures of two sides of a body are blended, in percent of the largest part of the normal (app/src/materials/box-projection.ts, render/src/box_projection.cpp).
+inline constexpr std::int64_t kBoxBlendPercent = 15;
+// Largest width of a picture of the surroundings in pixels.
+inline constexpr std::int64_t kMaxRenderSurroundingsWidth = 4096;
+// Largest exponent of its pixels: it holds no light brighter than about a million times a white sheet.
+inline constexpr std::int64_t kMaxRenderSurroundingsExponent = 148;
+// Lamps of the surroundings of a scene.
 inline constexpr std::int64_t kMaxRenderLamps = 16;
+// Lamps the user put into a scene, each counted at every place it stands at.
+inline constexpr std::int64_t kMaxRenderOwnLamps = 50000;
 // Mesh points of a scene, all meshes together.
 inline constexpr std::int64_t kMaxRenderVertices = 60000000;
 // Triangles of a scene, all meshes together, each mesh counted once.
@@ -92,6 +106,13 @@ struct RenderDevice {
     std::optional<std::string> minDriver;
 };
 
+// A point or a direction. Points in metres from the middle of the scene.
+struct RenderVec3 {
+    double x = 0;
+    double y = 0;
+    double z = 0;
+};
+
 // The triangles of a body, once however often it stands in the scene. Metres, right-handed, Z up; counter-clockwise seen from outside.
 struct RenderMesh {
     std::int64_t vertexCount = 0;
@@ -106,6 +127,42 @@ struct RenderMesh {
     std::int64_t look = 0;
     // Uint32 per triangle, index into looks. Absent: all have look.
     std::optional<RenderBuffer> triangleLooks;
+    // Where the origin of the positions lies in the coordinates of the body, in which textures lie. Needed when a look of the mesh has a texture.
+    std::optional<RenderVec3> origin;
+};
+
+// A decoded picture: raw pixels, the uppermost row first, without gaps. Never a file and never a path.
+struct RenderTexture {
+    std::int64_t width = 0;
+    std::int64_t height = 0;
+    // color: 4 bytes per pixel, red, green, blue in sRGB and one unused; value: 1 byte per pixel, 0 to 255 for 0 to 1.
+    std::string kind;
+    RenderBuffer pixels;
+};
+
+// The pictures on a surface and how they lie (app/src/materials/box-projection.ts).
+struct RenderSurface {
+    // Index into textures (kind color): laid over the colour.
+    std::optional<std::int64_t> color;
+    // Index into textures (kind value): laid over the roughness.
+    std::optional<std::int64_t> roughness;
+    // Index into textures (kind value): tilts the normal, the shape stays.
+    std::optional<std::int64_t> height;
+    // Of one picture, in metres.
+    double tileWidth = 0;
+    double tileHeight = 0;
+    // Degrees, counter-clockwise seen from outside.
+    double rotation = 0;
+    // From the lowest to the highest value of height, in metres; 0 without one.
+    double relief = 0;
+    // The share of the pictures color and roughness; the colour and the roughness of the look make up the rest. relief has it in it already.
+    double strength = 0;
+};
+
+// A thin clear coat over a surface.
+struct RenderCoat {
+    double weight = 0;
+    double roughness = 0;
 };
 
 // A mesh at a place.
@@ -114,10 +171,19 @@ struct RenderInstance {
     std::int64_t mesh = 0;
     // Three rows of four numbers: turn and shift, in metres. Never scales or mirrors.
     std::vector<double> matrix;
+    // How much of the mesh is there, on top of the opacity of its looks; only looks with fades follow it. Absent: 1.
+    std::optional<double> opacity;
 };
 
 // Linear colour of a surface.
 struct RenderColor {
+    double r = 0;
+    double g = 0;
+    double b = 0;
+};
+
+// Linear light; 1 is as bright as a white sheet in even daylight.
+struct RenderRadiance {
     double r = 0;
     double g = 0;
     double b = 0;
@@ -136,20 +202,12 @@ struct RenderLook {
     std::optional<double> depth;
     // Below 1 the surface is partly not there (a body made see-through that is not glass).
     double opacity = 0;
-};
-
-// Linear light; 1 is as bright as a white sheet in even daylight.
-struct RenderRadiance {
-    double r = 0;
-    double g = 0;
-    double b = 0;
-};
-
-// A point or a direction. Points in metres from the middle of the scene.
-struct RenderVec3 {
-    double x = 0;
-    double y = 0;
-    double z = 0;
+    // true: the opacity of the instance counts too. Said only where it is needed: such a surface takes longer to calculate.
+    std::optional<bool> fades;
+    std::optional<RenderSurface> surface;
+    std::optional<RenderCoat> coat;
+    // Light the surface gives off by itself.
+    std::optional<RenderRadiance> glow;
 };
 
 // A flat rectangular lamp standing in the scene. It shines to the side cross(right, up) does not point to: along -cross(right, up).
@@ -165,13 +223,52 @@ struct RenderLamp {
     RenderRadiance radiance;
 };
 
-// The light of the scene: an even sky and lamps. There is no picture of surroundings.
+// Linear light in one direction: the brightness of a surface times its area as seen from there, in square metres.
+struct RenderIntensity {
+    double r = 0;
+    double g = 0;
+    double b = 0;
+};
+
+// A lamp the user put into the scene. The camera never sees it, neither straight nor through glass. ball: shines in all directions; spot: a ball that shines in a cone; area: a flat rectangle like RenderLamp. What has a direction shines along -cross(right, up).
+struct RenderOwnLamp {
+    std::string kind;
+    RenderVec3 center;
+    // Unit vector along its width.
+    RenderVec3 right;
+    // Unit vector along its height, square to right.
+    RenderVec3 up;
+    // Of a ball or a spot: its diameter.
+    double width = 0;
+    // As width for a ball or a spot.
+    double height = 0;
+    // Whole angle of the cone of a spot in radians. Towards its edge the light fades.
+    std::optional<double> angle;
+    // Straight ahead; of a ball in every direction.
+    RenderIntensity intensity;
+};
+
+// A decoded picture of everything around the scene, 360 degrees wide and 180 high (equirectangular): raw pixels, the uppermost row first, without gaps. Never a file and never a path. It gives light and is seen behind the bodies, in an orthographic view as a perspective camera with the angle fovY would see it.
+struct RenderSurroundings {
+    std::int64_t width = 0;
+    std::int64_t height = 0;
+    // 4 bytes per pixel: red, green, blue and the exponent they share. The light is byte * 2^(exponent - 136); exponent 0: none. No exponent above maxRenderSurroundingsExponent.
+    RenderBuffer pixels;
+    // Degrees the picture is turned about the vertical, counter-clockwise seen from above. 0: its middle lies towards +Y, its right half towards +X.
+    double rotation = 0;
+    // Factor on its light.
+    double strength = 0;
+};
+
+// The light of the scene: an even sky and lamps, or a picture of the surroundings instead of the sky.
 struct RenderLight {
     // The sky straight above.
     RenderRadiance zenith;
     // The sky at the horizon and below. In between it goes evenly with the sine of the height.
     RenderRadiance horizon;
     std::vector<RenderLamp> lamps;
+    // Gives the light of the sky; zenith, horizon, the background of the ground and its colour count for nothing, and the ground only keeps the shadow of the bodies. Absent: none.
+    std::optional<RenderSurroundings> surroundings;
     // Factor on all light before it becomes a picture.
     double exposure = 0;
 };
@@ -226,9 +323,15 @@ struct SceneMessage {
     std::vector<RenderMesh> meshes;
     std::vector<RenderInstance> instances;
     std::vector<RenderLook> looks;
+    // What the surfaces of the looks name; each picture once.
+    std::vector<RenderTexture> textures;
     RenderLight light;
     RenderGround ground;
     RenderCamera camera;
+    // The lamps of the user. Absent: none.
+    std::optional<std::vector<RenderOwnLamp>> lamps;
+    // Of the ball about the middle in which the bodies stay in every picture, in metres; what the ground fades by. Absent: that of the instances. Given for a film, so that nothing of the surroundings changes from picture to picture.
+    std::optional<double> radius;
 };
 
 // Calculates a picture of the scene. One at a time. Answers: progress and preview while it runs, then exactly one of result, cancelled and error.
@@ -246,6 +349,14 @@ struct RenderMessage {
     bool denoise = false;
     // RenderDevice.id. Absent: the best usable one.
     std::optional<std::string> device;
+    // Which noise the picture gets. The same numbers give the same picture. Absent: 0.
+    std::optional<std::int64_t> seed;
+    // Where the meshes stand in this picture, in place of the instances of the scene; the scene stays as it is. May be empty.
+    std::optional<std::vector<RenderInstance>> instances;
+    // The camera of this picture in place of the one of the scene.
+    std::optional<RenderCamera> camera;
+    // The lamps of the user in this picture, in place of those of the scene. May be empty.
+    std::optional<std::vector<RenderOwnLamp>> lamps;
 };
 
 // Stops the picture. Answer: cancelled with the last whole picture, or the result when it was done already. A job that is not running is ignored.
@@ -266,6 +377,8 @@ struct ReadyMessage {
     // What calculates. stand-in: the simple one for tests and development, which an installed program refuses.
     std::string program;
     std::string version;
+    // Of everything a picture depends on inside the program. Two programs with the same program, version and revision calculate the same picture from the same scene.
+    std::string revision;
     std::vector<RenderDevice> devices;
 };
 
@@ -422,9 +535,23 @@ inline void to_json(Json& out, const RenderDevice& in) {
     out["usable"] = in.usable;
     if (in.minDriver) out["minDriver"] = *in.minDriver;
 }
+inline RenderVec3 readRenderVec3(const Json& value, const std::string& path, [[maybe_unused]] std::size_t bytes) {
+    RenderVec3 out;
+    detail::fields(value, path, {"x", "y", "z"});
+    out.x = detail::real(detail::field(value, path, "x"), path + ".x", -100000.0, 100000.0);
+    out.y = detail::real(detail::field(value, path, "y"), path + ".y", -100000.0, 100000.0);
+    out.z = detail::real(detail::field(value, path, "z"), path + ".z", -100000.0, 100000.0);
+    return out;
+}
+inline void to_json(Json& out, const RenderVec3& in) {
+    out = Json::object();
+    out["x"] = in.x;
+    out["y"] = in.y;
+    out["z"] = in.z;
+}
 inline RenderMesh readRenderMesh(const Json& value, const std::string& path, [[maybe_unused]] std::size_t bytes) {
     RenderMesh out;
-    detail::fields(value, path, {"vertexCount", "triangleCount", "positions", "normals", "indices", "look", "triangleLooks"});
+    detail::fields(value, path, {"vertexCount", "triangleCount", "positions", "normals", "indices", "look", "triangleLooks", "origin"});
     out.vertexCount = detail::whole(detail::field(value, path, "vertexCount"), path + ".vertexCount", 3, 60000000);
     out.triangleCount = detail::whole(detail::field(value, path, "triangleCount"), path + ".triangleCount", 1, 20000000);
     out.positions = detail::bufferAt(detail::field(value, path, "positions"), path + ".positions", bytes);
@@ -432,6 +559,7 @@ inline RenderMesh readRenderMesh(const Json& value, const std::string& path, [[m
     out.indices = detail::bufferAt(detail::field(value, path, "indices"), path + ".indices", bytes);
     out.look = detail::whole(detail::field(value, path, "look"), path + ".look", 0, 10000);
     if (const auto it = value.find("triangleLooks"); it != value.end()) out.triangleLooks = detail::bufferAt(*it, path + ".triangleLooks", bytes);
+    if (const auto it = value.find("origin"); it != value.end()) out.origin = readRenderVec3(*it, path + ".origin", bytes);
     return out;
 }
 inline void to_json(Json& out, const RenderMesh& in) {
@@ -443,18 +571,73 @@ inline void to_json(Json& out, const RenderMesh& in) {
     out["indices"] = in.indices;
     out["look"] = in.look;
     if (in.triangleLooks) out["triangleLooks"] = *in.triangleLooks;
+    if (in.origin) out["origin"] = *in.origin;
+}
+inline RenderTexture readRenderTexture(const Json& value, const std::string& path, [[maybe_unused]] std::size_t bytes) {
+    RenderTexture out;
+    detail::fields(value, path, {"width", "height", "kind", "pixels"});
+    out.width = detail::whole(detail::field(value, path, "width"), path + ".width", 1, 4096);
+    out.height = detail::whole(detail::field(value, path, "height"), path + ".height", 1, 4096);
+    out.kind = detail::oneOf(detail::field(value, path, "kind"), path + ".kind", {"color", "value"});
+    out.pixels = detail::bufferAt(detail::field(value, path, "pixels"), path + ".pixels", bytes);
+    return out;
+}
+inline void to_json(Json& out, const RenderTexture& in) {
+    out = Json::object();
+    out["width"] = in.width;
+    out["height"] = in.height;
+    out["kind"] = in.kind;
+    out["pixels"] = in.pixels;
+}
+inline RenderSurface readRenderSurface(const Json& value, const std::string& path, [[maybe_unused]] std::size_t bytes) {
+    RenderSurface out;
+    detail::fields(value, path, {"color", "roughness", "height", "tileWidth", "tileHeight", "rotation", "relief", "strength"});
+    if (const auto it = value.find("color"); it != value.end()) out.color = detail::whole(*it, path + ".color", 0, 512);
+    if (const auto it = value.find("roughness"); it != value.end()) out.roughness = detail::whole(*it, path + ".roughness", 0, 512);
+    if (const auto it = value.find("height"); it != value.end()) out.height = detail::whole(*it, path + ".height", 0, 512);
+    out.tileWidth = detail::real(detail::field(value, path, "tileWidth"), path + ".tileWidth", 0.000001, 100000.0);
+    out.tileHeight = detail::real(detail::field(value, path, "tileHeight"), path + ".tileHeight", 0.000001, 100000.0);
+    out.rotation = detail::real(detail::field(value, path, "rotation"), path + ".rotation", -360.0, 360.0);
+    out.relief = detail::real(detail::field(value, path, "relief"), path + ".relief", 0.0, 1.0);
+    out.strength = detail::real(detail::field(value, path, "strength"), path + ".strength", 0.0, 1.0);
+    return out;
+}
+inline void to_json(Json& out, const RenderSurface& in) {
+    out = Json::object();
+    if (in.color) out["color"] = *in.color;
+    if (in.roughness) out["roughness"] = *in.roughness;
+    if (in.height) out["height"] = *in.height;
+    out["tileWidth"] = in.tileWidth;
+    out["tileHeight"] = in.tileHeight;
+    out["rotation"] = in.rotation;
+    out["relief"] = in.relief;
+    out["strength"] = in.strength;
+}
+inline RenderCoat readRenderCoat(const Json& value, const std::string& path, [[maybe_unused]] std::size_t bytes) {
+    RenderCoat out;
+    detail::fields(value, path, {"weight", "roughness"});
+    out.weight = detail::real(detail::field(value, path, "weight"), path + ".weight", 0.0, 1.0);
+    out.roughness = detail::real(detail::field(value, path, "roughness"), path + ".roughness", 0.0, 1.0);
+    return out;
+}
+inline void to_json(Json& out, const RenderCoat& in) {
+    out = Json::object();
+    out["weight"] = in.weight;
+    out["roughness"] = in.roughness;
 }
 inline RenderInstance readRenderInstance(const Json& value, const std::string& path, [[maybe_unused]] std::size_t bytes) {
     RenderInstance out;
-    detail::fields(value, path, {"mesh", "matrix"});
+    detail::fields(value, path, {"mesh", "matrix", "opacity"});
     out.mesh = detail::whole(detail::field(value, path, "mesh"), path + ".mesh", 0, 20000);
     out.matrix = detail::list<double>(detail::field(value, path, "matrix"), path + ".matrix", 12, 12, [&]([[maybe_unused]] const Json& v, const std::string& p) { return detail::real(v, p, -100000.0, 100000.0); });
+    if (const auto it = value.find("opacity"); it != value.end()) out.opacity = detail::real(*it, path + ".opacity", 0.0, 1.0);
     return out;
 }
 inline void to_json(Json& out, const RenderInstance& in) {
     out = Json::object();
     out["mesh"] = in.mesh;
     out["matrix"] = in.matrix;
+    if (in.opacity) out["opacity"] = *in.opacity;
 }
 inline RenderColor readRenderColor(const Json& value, const std::string& path, [[maybe_unused]] std::size_t bytes) {
     RenderColor out;
@@ -470,28 +653,6 @@ inline void to_json(Json& out, const RenderColor& in) {
     out["g"] = in.g;
     out["b"] = in.b;
 }
-inline RenderLook readRenderLook(const Json& value, const std::string& path, [[maybe_unused]] std::size_t bytes) {
-    RenderLook out;
-    detail::fields(value, path, {"color", "metalness", "roughness", "transmission", "ior", "depth", "opacity"});
-    out.color = readRenderColor(detail::field(value, path, "color"), path + ".color", bytes);
-    out.metalness = detail::real(detail::field(value, path, "metalness"), path + ".metalness", 0.0, 1.0);
-    out.roughness = detail::real(detail::field(value, path, "roughness"), path + ".roughness", 0.0, 1.0);
-    out.transmission = detail::real(detail::field(value, path, "transmission"), path + ".transmission", 0.0, 1.0);
-    out.ior = detail::real(detail::field(value, path, "ior"), path + ".ior", 1.0, 3.0);
-    if (const auto it = value.find("depth"); it != value.end()) out.depth = detail::real(*it, path + ".depth", 0.0, 100000.0);
-    out.opacity = detail::real(detail::field(value, path, "opacity"), path + ".opacity", 0.0, 1.0);
-    return out;
-}
-inline void to_json(Json& out, const RenderLook& in) {
-    out = Json::object();
-    out["color"] = in.color;
-    out["metalness"] = in.metalness;
-    out["roughness"] = in.roughness;
-    out["transmission"] = in.transmission;
-    out["ior"] = in.ior;
-    if (in.depth) out["depth"] = *in.depth;
-    out["opacity"] = in.opacity;
-}
 inline RenderRadiance readRenderRadiance(const Json& value, const std::string& path, [[maybe_unused]] std::size_t bytes) {
     RenderRadiance out;
     detail::fields(value, path, {"r", "g", "b"});
@@ -506,19 +667,35 @@ inline void to_json(Json& out, const RenderRadiance& in) {
     out["g"] = in.g;
     out["b"] = in.b;
 }
-inline RenderVec3 readRenderVec3(const Json& value, const std::string& path, [[maybe_unused]] std::size_t bytes) {
-    RenderVec3 out;
-    detail::fields(value, path, {"x", "y", "z"});
-    out.x = detail::real(detail::field(value, path, "x"), path + ".x", -100000.0, 100000.0);
-    out.y = detail::real(detail::field(value, path, "y"), path + ".y", -100000.0, 100000.0);
-    out.z = detail::real(detail::field(value, path, "z"), path + ".z", -100000.0, 100000.0);
+inline RenderLook readRenderLook(const Json& value, const std::string& path, [[maybe_unused]] std::size_t bytes) {
+    RenderLook out;
+    detail::fields(value, path, {"color", "metalness", "roughness", "transmission", "ior", "depth", "opacity", "fades", "surface", "coat", "glow"});
+    out.color = readRenderColor(detail::field(value, path, "color"), path + ".color", bytes);
+    out.metalness = detail::real(detail::field(value, path, "metalness"), path + ".metalness", 0.0, 1.0);
+    out.roughness = detail::real(detail::field(value, path, "roughness"), path + ".roughness", 0.0, 1.0);
+    out.transmission = detail::real(detail::field(value, path, "transmission"), path + ".transmission", 0.0, 1.0);
+    out.ior = detail::real(detail::field(value, path, "ior"), path + ".ior", 1.0, 3.0);
+    if (const auto it = value.find("depth"); it != value.end()) out.depth = detail::real(*it, path + ".depth", 0.0, 100000.0);
+    out.opacity = detail::real(detail::field(value, path, "opacity"), path + ".opacity", 0.0, 1.0);
+    if (const auto it = value.find("fades"); it != value.end()) out.fades = detail::flag(*it, path + ".fades");
+    if (const auto it = value.find("surface"); it != value.end()) out.surface = readRenderSurface(*it, path + ".surface", bytes);
+    if (const auto it = value.find("coat"); it != value.end()) out.coat = readRenderCoat(*it, path + ".coat", bytes);
+    if (const auto it = value.find("glow"); it != value.end()) out.glow = readRenderRadiance(*it, path + ".glow", bytes);
     return out;
 }
-inline void to_json(Json& out, const RenderVec3& in) {
+inline void to_json(Json& out, const RenderLook& in) {
     out = Json::object();
-    out["x"] = in.x;
-    out["y"] = in.y;
-    out["z"] = in.z;
+    out["color"] = in.color;
+    out["metalness"] = in.metalness;
+    out["roughness"] = in.roughness;
+    out["transmission"] = in.transmission;
+    out["ior"] = in.ior;
+    if (in.depth) out["depth"] = *in.depth;
+    out["opacity"] = in.opacity;
+    if (in.fades) out["fades"] = *in.fades;
+    if (in.surface) out["surface"] = *in.surface;
+    if (in.coat) out["coat"] = *in.coat;
+    if (in.glow) out["glow"] = *in.glow;
 }
 inline RenderLamp readRenderLamp(const Json& value, const std::string& path, [[maybe_unused]] std::size_t bytes) {
     RenderLamp out;
@@ -540,12 +717,69 @@ inline void to_json(Json& out, const RenderLamp& in) {
     out["height"] = in.height;
     out["radiance"] = in.radiance;
 }
+inline RenderIntensity readRenderIntensity(const Json& value, const std::string& path, [[maybe_unused]] std::size_t bytes) {
+    RenderIntensity out;
+    detail::fields(value, path, {"r", "g", "b"});
+    out.r = detail::real(detail::field(value, path, "r"), path + ".r", 0.0, 10000000000000.0);
+    out.g = detail::real(detail::field(value, path, "g"), path + ".g", 0.0, 10000000000000.0);
+    out.b = detail::real(detail::field(value, path, "b"), path + ".b", 0.0, 10000000000000.0);
+    return out;
+}
+inline void to_json(Json& out, const RenderIntensity& in) {
+    out = Json::object();
+    out["r"] = in.r;
+    out["g"] = in.g;
+    out["b"] = in.b;
+}
+inline RenderOwnLamp readRenderOwnLamp(const Json& value, const std::string& path, [[maybe_unused]] std::size_t bytes) {
+    RenderOwnLamp out;
+    detail::fields(value, path, {"kind", "center", "right", "up", "width", "height", "angle", "intensity"});
+    out.kind = detail::oneOf(detail::field(value, path, "kind"), path + ".kind", {"ball", "spot", "area"});
+    out.center = readRenderVec3(detail::field(value, path, "center"), path + ".center", bytes);
+    out.right = readRenderVec3(detail::field(value, path, "right"), path + ".right", bytes);
+    out.up = readRenderVec3(detail::field(value, path, "up"), path + ".up", bytes);
+    out.width = detail::real(detail::field(value, path, "width"), path + ".width", 1e-9, 100000.0);
+    out.height = detail::real(detail::field(value, path, "height"), path + ".height", 1e-9, 100000.0);
+    if (const auto it = value.find("angle"); it != value.end()) out.angle = detail::real(*it, path + ".angle", 0.001, 3.141);
+    out.intensity = readRenderIntensity(detail::field(value, path, "intensity"), path + ".intensity", bytes);
+    return out;
+}
+inline void to_json(Json& out, const RenderOwnLamp& in) {
+    out = Json::object();
+    out["kind"] = in.kind;
+    out["center"] = in.center;
+    out["right"] = in.right;
+    out["up"] = in.up;
+    out["width"] = in.width;
+    out["height"] = in.height;
+    if (in.angle) out["angle"] = *in.angle;
+    out["intensity"] = in.intensity;
+}
+inline RenderSurroundings readRenderSurroundings(const Json& value, const std::string& path, [[maybe_unused]] std::size_t bytes) {
+    RenderSurroundings out;
+    detail::fields(value, path, {"width", "height", "pixels", "rotation", "strength"});
+    out.width = detail::whole(detail::field(value, path, "width"), path + ".width", 2, 4096);
+    out.height = detail::whole(detail::field(value, path, "height"), path + ".height", 1, 4096);
+    out.pixels = detail::bufferAt(detail::field(value, path, "pixels"), path + ".pixels", bytes);
+    out.rotation = detail::real(detail::field(value, path, "rotation"), path + ".rotation", -360.0, 360.0);
+    out.strength = detail::real(detail::field(value, path, "strength"), path + ".strength", 0.0, 1000.0);
+    return out;
+}
+inline void to_json(Json& out, const RenderSurroundings& in) {
+    out = Json::object();
+    out["width"] = in.width;
+    out["height"] = in.height;
+    out["pixels"] = in.pixels;
+    out["rotation"] = in.rotation;
+    out["strength"] = in.strength;
+}
 inline RenderLight readRenderLight(const Json& value, const std::string& path, [[maybe_unused]] std::size_t bytes) {
     RenderLight out;
-    detail::fields(value, path, {"zenith", "horizon", "lamps", "exposure"});
+    detail::fields(value, path, {"zenith", "horizon", "lamps", "surroundings", "exposure"});
     out.zenith = readRenderRadiance(detail::field(value, path, "zenith"), path + ".zenith", bytes);
     out.horizon = readRenderRadiance(detail::field(value, path, "horizon"), path + ".horizon", bytes);
     out.lamps = detail::list<RenderLamp>(detail::field(value, path, "lamps"), path + ".lamps", 0, 16, [&]([[maybe_unused]] const Json& v, const std::string& p) { return readRenderLamp(v, p, bytes); });
+    if (const auto it = value.find("surroundings"); it != value.end()) out.surroundings = readRenderSurroundings(*it, path + ".surroundings", bytes);
     out.exposure = detail::real(detail::field(value, path, "exposure"), path + ".exposure", 0.001, 1000.0);
     return out;
 }
@@ -554,6 +788,7 @@ inline void to_json(Json& out, const RenderLight& in) {
     out["zenith"] = in.zenith;
     out["horizon"] = in.horizon;
     out["lamps"] = in.lamps;
+    if (in.surroundings) out["surroundings"] = *in.surroundings;
     out["exposure"] = in.exposure;
 }
 inline RenderGround readRenderGround(const Json& value, const std::string& path, [[maybe_unused]] std::size_t bytes) {
@@ -637,14 +872,17 @@ inline void to_json(Json& out, const HelloMessage& in) {
 }
 inline SceneMessage readSceneMessage(const Json& value, const std::string& path, [[maybe_unused]] std::size_t bytes) {
     SceneMessage out;
-    detail::fields(value, path, {"type", "scene", "meshes", "instances", "looks", "light", "ground", "camera"});
+    detail::fields(value, path, {"type", "scene", "meshes", "instances", "looks", "textures", "light", "ground", "camera", "lamps", "radius"});
     out.scene = detail::whole(detail::field(value, path, "scene"), path + ".scene", 1, 2147483647);
     out.meshes = detail::list<RenderMesh>(detail::field(value, path, "meshes"), path + ".meshes", 1, 20000, [&]([[maybe_unused]] const Json& v, const std::string& p) { return readRenderMesh(v, p, bytes); });
     out.instances = detail::list<RenderInstance>(detail::field(value, path, "instances"), path + ".instances", 1, 50000, [&]([[maybe_unused]] const Json& v, const std::string& p) { return readRenderInstance(v, p, bytes); });
     out.looks = detail::list<RenderLook>(detail::field(value, path, "looks"), path + ".looks", 1, 10000, [&]([[maybe_unused]] const Json& v, const std::string& p) { return readRenderLook(v, p, bytes); });
+    out.textures = detail::list<RenderTexture>(detail::field(value, path, "textures"), path + ".textures", 0, 512, [&]([[maybe_unused]] const Json& v, const std::string& p) { return readRenderTexture(v, p, bytes); });
     out.light = readRenderLight(detail::field(value, path, "light"), path + ".light", bytes);
     out.ground = readRenderGround(detail::field(value, path, "ground"), path + ".ground", bytes);
     out.camera = readRenderCamera(detail::field(value, path, "camera"), path + ".camera", bytes);
+    if (const auto it = value.find("lamps"); it != value.end()) out.lamps = detail::list<RenderOwnLamp>(*it, path + ".lamps", 0, 50000, [&]([[maybe_unused]] const Json& v, const std::string& p) { return readRenderOwnLamp(v, p, bytes); });
+    if (const auto it = value.find("radius"); it != value.end()) out.radius = detail::real(*it, path + ".radius", 1e-9, 100000.0);
     return out;
 }
 inline void to_json(Json& out, const SceneMessage& in) {
@@ -653,14 +891,17 @@ inline void to_json(Json& out, const SceneMessage& in) {
     out["meshes"] = in.meshes;
     out["instances"] = in.instances;
     out["looks"] = in.looks;
+    out["textures"] = in.textures;
     out["light"] = in.light;
     out["ground"] = in.ground;
     out["camera"] = in.camera;
+    if (in.lamps) out["lamps"] = *in.lamps;
+    if (in.radius) out["radius"] = *in.radius;
 }
 inline RenderMessage readRenderMessage(const Json& value, const std::string& path, [[maybe_unused]] std::size_t bytes) {
     if (bytes != 0) throw ProtocolError(path, "takes no payload");
     RenderMessage out;
-    detail::fields(value, path, {"type", "job", "scene", "size", "samples", "noiseThreshold", "seconds", "denoise", "device"});
+    detail::fields(value, path, {"type", "job", "scene", "size", "samples", "noiseThreshold", "seconds", "denoise", "device", "seed", "instances", "camera", "lamps"});
     out.job = detail::whole(detail::field(value, path, "job"), path + ".job", 1, 2147483647);
     out.scene = detail::whole(detail::field(value, path, "scene"), path + ".scene", 1, 2147483647);
     out.size = readRenderSize(detail::field(value, path, "size"), path + ".size", bytes);
@@ -669,6 +910,10 @@ inline RenderMessage readRenderMessage(const Json& value, const std::string& pat
     out.seconds = detail::real(detail::field(value, path, "seconds"), path + ".seconds", 0.0, 86400.0);
     out.denoise = detail::flag(detail::field(value, path, "denoise"), path + ".denoise");
     if (const auto it = value.find("device"); it != value.end()) out.device = detail::text(*it, path + ".device", 200);
+    if (const auto it = value.find("seed"); it != value.end()) out.seed = detail::whole(*it, path + ".seed", 0, 2147483647);
+    if (const auto it = value.find("instances"); it != value.end()) out.instances = detail::list<RenderInstance>(*it, path + ".instances", 0, 50000, [&]([[maybe_unused]] const Json& v, const std::string& p) { return readRenderInstance(v, p, bytes); });
+    if (const auto it = value.find("camera"); it != value.end()) out.camera = readRenderCamera(*it, path + ".camera", bytes);
+    if (const auto it = value.find("lamps"); it != value.end()) out.lamps = detail::list<RenderOwnLamp>(*it, path + ".lamps", 0, 50000, [&]([[maybe_unused]] const Json& v, const std::string& p) { return readRenderOwnLamp(v, p, bytes); });
     return out;
 }
 inline void to_json(Json& out, const RenderMessage& in) {
@@ -681,6 +926,10 @@ inline void to_json(Json& out, const RenderMessage& in) {
     out["seconds"] = in.seconds;
     out["denoise"] = in.denoise;
     if (in.device) out["device"] = *in.device;
+    if (in.seed) out["seed"] = *in.seed;
+    if (in.instances) out["instances"] = *in.instances;
+    if (in.camera) out["camera"] = *in.camera;
+    if (in.lamps) out["lamps"] = *in.lamps;
 }
 inline CancelMessage readCancelMessage(const Json& value, const std::string& path, [[maybe_unused]] std::size_t bytes) {
     if (bytes != 0) throw ProtocolError(path, "takes no payload");
@@ -719,10 +968,11 @@ inline ToProgram readToProgram(const Json& value, std::size_t bytes) {
 inline ReadyMessage readReadyMessage(const Json& value, const std::string& path, [[maybe_unused]] std::size_t bytes) {
     if (bytes != 0) throw ProtocolError(path, "takes no payload");
     ReadyMessage out;
-    detail::fields(value, path, {"type", "protocolVersion", "program", "version", "devices"});
+    detail::fields(value, path, {"type", "protocolVersion", "program", "version", "revision", "devices"});
     out.protocolVersion = detail::whole(detail::field(value, path, "protocolVersion"), path + ".protocolVersion", 1, 1000000);
     out.program = detail::oneOf(detail::field(value, path, "program"), path + ".program", {"cycles", "stand-in"});
     out.version = detail::text(detail::field(value, path, "version"), path + ".version", 200);
+    out.revision = detail::text(detail::field(value, path, "revision"), path + ".revision", 64);
     out.devices = detail::list<RenderDevice>(detail::field(value, path, "devices"), path + ".devices", 0, 32, [&]([[maybe_unused]] const Json& v, const std::string& p) { return readRenderDevice(v, p, bytes); });
     return out;
 }
@@ -731,6 +981,7 @@ inline void to_json(Json& out, const ReadyMessage& in) {
     out["protocolVersion"] = in.protocolVersion;
     out["program"] = in.program;
     out["version"] = in.version;
+    out["revision"] = in.revision;
     out["devices"] = in.devices;
 }
 inline SceneReadyMessage readSceneReadyMessage(const Json& value, const std::string& path, [[maybe_unused]] std::size_t bytes) {

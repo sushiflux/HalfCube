@@ -37,12 +37,13 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-async function hosted(awake = new StayAwake(blocker)) {
+async function hosted(awake = new StayAwake(blocker), occupied = false) {
   let fromPage: (message: unknown) => void = () => {}, closed = (): void => {};
   const host = new RenderHost({
     locate: () => ({ ok: true, exe: "picture", source: "test", launcher: null }),
     packaged: false,
     awake,
+    occupied: () => occupied,
     cancelGraceMs: 10,
     pingIntervalMs: 5,
     pingTimeoutMs: 40,
@@ -56,7 +57,7 @@ async function hosted(awake = new StayAwake(blocker)) {
   const program = programs.at(-1)!;
   const says = (message: object): void => program.onMessage(JSON.stringify(message), null);
   const page = (message: object): void => fromPage({ kind: "msg", header: JSON.stringify(message), payload: null });
-  says({ type: "ready", protocolVersion: RENDER_PROTOCOL_VERSION, program: "stand-in", version: "1", devices: [{ id: "cpu", kind: "cpu", name: "Processor", usable: true }] });
+  says({ type: "ready", protocolVersion: RENDER_PROTOCOL_VERSION, program: "stand-in", version: "1", revision: "1", devices: [{ id: "cpu", kind: "cpu", name: "Processor", usable: true }] });
   const render = (job: number): void => page({ type: "render", job, scene: 1, size: { width: 64, height: 64 }, samples: 4, noiseThreshold: 0, seconds: 0, denoise: false });
   return { host, says, page, render, closePort: () => closed(), closePage: () => fromPage({ kind: "close" }), nonsense: () => fromPage(5), exit: (code: number) => program.onExit({ kind: "exit", code, message: "gone" }) };
 }
@@ -64,6 +65,18 @@ const result = (job: number): object => ({ type: "result", job, size: { width: 6
 type Hosted = Awaited<ReturnType<typeof hosted>>;
 
 describe("the computer stays awake while a picture is being calculated", () => {
+  it("not for a picture that is refused because something else is calculated", async () => {
+    const h = await hosted(undefined, true);
+    h.render(1);
+    expect([h.host.rendering, active.size]).toEqual([false, 0]);
+    h.host.kill();
+    const free = await hosted();
+    free.render(1);
+    expect([free.host.rendering, active.size]).toEqual([true, 1]);
+    free.host.kill();
+    expect(free.host.rendering).toBe(false);
+  });
+
   it("not before the picture, and only the computer, not the screen", async () => {
     const h = await hosted();
     expect(blocker.start).not.toHaveBeenCalled();

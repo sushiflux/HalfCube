@@ -1,4 +1,4 @@
-// What the dialog "Darstellung" works on: faces of one body or the bodies and components of the selection, the rows of the two lists, what the target has
+// What the dialog "Erscheinungsbild" works on: faces of one body or the bodies and components of the selection, the rows of the two lists, what the target has
 // now, and the document with a previewed choice laid over the target (only ever drawn, never stored).
 import { describe, expect, it } from "vitest";
 import { createEmptyDocument } from "../../../app/src/document/create.ts";
@@ -6,12 +6,10 @@ import { lookOf } from "../../../app/src/materials/appearance.ts";
 import type { Appearance, Body, HalfCubeDocument } from "../../../app/src/document/types.ts";
 import { shippedLibrary } from "../../../app/src/materials/shipped.ts";
 import {
-  appearanceGroups,
   choiceOf,
   currentChoice,
   documentValue,
   libraryValue,
-  listValues,
   looksForView,
   lookOfChoice,
   nameOfChoice,
@@ -69,38 +67,6 @@ describe("the choices of the list", () => {
     expect(choiceOf(NO_APPEARANCE)).toEqual({ from: "none" });
     expect(choiceOf("")).toBeNull();
     expect(choiceOf("doc:")).toBeNull();
-  });
-  it("lists the document's appearances in their order and the library's in its order, narrowed by the search", () => {
-    const doc = make();
-    expect(appearanceGroups(doc, library, "", "de").document.map((r) => r.name)).toEqual(["Messing", "Rot"]);
-    expect(appearanceGroups(doc, library, "  ROT ", "de").document.map((r) => r.value)).toEqual([documentValue("y2")]);
-    const all = appearanceGroups(doc, library, "", "en").library;
-    expect(all.length).toBe(library.appearances.length);
-    expect(all[0]!.value).toBe(libraryValue(library.appearances[0]!.key));
-    const none = appearanceGroups(doc, library, "zzzz-nothing", "de");
-    expect(none.document).toEqual([]);
-    expect(none.library).toEqual([]);
-  });
-  it("searches both groups at once, so the counts of the group heads follow the search", () => {
-    const doc = make();
-    const first = library.appearances[0]!;
-    const groups = appearanceGroups(doc, library, first.name.de, "de");
-    expect(groups.library.map((r) => r.value)).toContain(libraryValue(first.key));
-    expect(groups.document).toEqual([]);
-  });
-  it("tells how many bodies use an entry of the document, whether the user made it, and nothing for the library", () => {
-    const doc = make({ b1: { appearance: "y1" }, b2: { appearance: "y1" }, b3: { faceAppearances: [{ face: "f3:a", appearance: "y1" }] } });
-    const groups = appearanceGroups(doc, library, "", "de");
-    expect(groups.document.map((r) => [r.name, r.usage, r.own])).toEqual([["Messing", 3, true], ["Rot", 0, true]]);
-    expect(groups.library.every((r) => r.usage === 0 && !r.own)).toBe(true);
-    const copied: HalfCubeDocument = { ...doc, appearances: [{ ...brass, source: "library", libraryId: "brass" }] };
-    expect(appearanceGroups(copied, library, "", "de").document[0]!.own).toBe(false);
-  });
-  it("orders the values for the keys: none, the document's group, the library's group", () => {
-    const values = listValues(appearanceGroups(make(), library, "", "de"));
-    expect(values.slice(0, 3)).toEqual([NO_APPEARANCE, documentValue("y1"), documentValue("y2")]);
-    expect(values[3]).toBe(libraryValue(library.appearances[0]!.key));
-    expect(values.length).toBe(3 + library.appearances.length);
   });
   it("finds the values and the name of a choice, none for none", () => {
     const doc = make();

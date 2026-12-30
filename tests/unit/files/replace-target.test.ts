@@ -2,7 +2,7 @@
 // and the video. Windows answers EPERM both for an older file that another program has open and for one the user may not replace, so the reason has to come
 // from more than that code: "in use" (close the other program) or "no permission" (choose another place).
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
-import { chmod, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, open, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir, userInfo } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -49,7 +49,7 @@ const ways: Record<string, Way> = {
     file: "part.3mf",
     inUse: "HC-EXPORT-004",
     permission: "HC-EXPORT-002",
-    run: async (path) => codeOf(await new ExportService({ fs: nodeFs, system, dialogs: { save: async () => path }, log }).save(1, { format: "3mf", bytes: zip })),
+    run: async (path) => codeOf(await new ExportService({ fs: nodeFs, system, dialogs: { save: async () => path, folder: async () => null }, log }).save(1, { format: "3mf", bytes: zip })),
   },
   table: {
     file: "part.csv",
@@ -93,6 +93,21 @@ const ways: Record<string, Way> = {
 let root: string;
 let holder: ChildProcess | undefined;
 const icacls = (...args: string[]) => execFileSync("icacls", args, { windowsHide: true, stdio: "ignore" });
+
+/** Whether this process runs with administrator rights ("high" integrity level, the same id in every language of Windows). */
+const elevated = () => execFileSync(join(process.env.SystemRoot ?? "C:/Windows", "System32", "whoami.exe"), ["/groups"], { windowsHide: true, encoding: "utf8" }).includes("S-1-16-12288");
+
+/**
+ * Whether a denied path can still be opened for writing. Node opens files with backup semantics, so an administrator whose restore privilege is enabled
+ * passes every access rule and the situation cannot be made there. For a normal user this is never the case and the test has to run.
+ */
+async function denialIgnored(path: string, flags: "r+" | "wx"): Promise<boolean> {
+  const handle = await open(path, flags).catch(() => null);
+  if (!handle) return false;
+  await handle.close();
+  if (flags === "wx") await rm(path);
+  return elevated();
+}
 
 /** The target of a way in a folder of its own, holding "OLD". */
 async function place(situation: string, name: string, way: Way): Promise<{ folder: string; path: string }> {
@@ -143,17 +158,19 @@ describe.runIf(process.platform === "win32")("replacing an older file on Windows
       await chmod(path, 0o666);
     });
 
-    it("a file the user may neither write nor delete is a missing permission", async () => {
+    it("a file the user may neither write nor delete is a missing permission", async (test) => {
       const { folder, path } = await place("file rights", name, way);
       icacls(path, "/deny", `${userInfo().username}:(WD,DE)`);
       icacls(folder, "/deny", `${userInfo().username}:(DC)`);
+      test.skip(await denialIgnored(path, "r+"), "an administrator passes the access rules");
       expect(await way.run(path, folder)).toBe(way.permission);
       await expectOld(folder, path);
     });
 
-    it("a folder the user may not write to is a missing permission, also with an older file in it", async () => {
+    it("a folder the user may not write to is a missing permission, also with an older file in it", async (test) => {
       const { folder, path } = await place("folder rights", name, way);
       icacls(folder, "/deny", `${userInfo().username}:(WD)`);
+      test.skip(await denialIgnored(join(folder, "probe"), "wx"), "an administrator passes the access rules");
       expect(await way.run(path, folder)).toBe(way.permission);
       await expectOld(folder, path);
     });

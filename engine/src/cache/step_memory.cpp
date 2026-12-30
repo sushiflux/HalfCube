@@ -6,6 +6,7 @@
 #include "exchange/fault_guard.hpp"
 #include "features/body_operation.hpp"
 #include "features/feature.hpp"
+#include "features/thread_model.hpp"
 #include "features/thread_ops.hpp"
 #include "kernel/surface_mesher.hpp"
 #include "model/shape_tools.hpp"
@@ -25,6 +26,7 @@
 #include <cmath>
 #include <cstring>
 #include <memory>
+#include <typeinfo>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -41,12 +43,12 @@ using protocol::Json;
 namespace {
 
 constexpr std::string_view kMagic = "HCSTEPS1";
-// Raised with every change of the layout and of the keys (features::hashOfKey): the bytes hold mesh keys and hashes of keys, and bytes of
-// another number are refused, so the steps are built again.
-constexpr std::uint32_t kLayout = 2;
+// Raised with every change of the layout, of the keys (features::hashOfKey) and of what steps make or report under the same key: the bytes hold
+// mesh keys, hashes of keys and results, and bytes of another number are refused, so the steps are built again.
+constexpr std::uint32_t kLayout = 4;
 
 // What the step publishes for later ones.
-enum class Data : std::uint8_t { None = 0, Tool = 1, Thread = 2 };
+enum class Data : std::uint8_t { None = 0, Tool = 1, Thread = 2, ThreadTool = 3 };
 
 const std::array<TopAbs_ShapeEnum, 3> kPartKinds{TopAbs_FACE, TopAbs_EDGE, TopAbs_VERTEX};
 
@@ -194,6 +196,32 @@ void checkMesh(const model::MeshedBody& m) {
 
 // ------------------------------------------------------------------------------------------------ steps
 
+void writeThreads(const std::vector<features::FaceThread>& threads, Writer& out) {
+    out.count(threads.size());
+    for (const features::FaceThread& t : threads) {
+        out.text(t.face);
+        for (const double v : {t.radius, t.majorDiameter, t.minorDiameter, t.pitch, t.from, t.length.value_or(0.0)}) out.number(v);
+        for (const bool b : {t.internal, t.back, t.modelled, t.length.has_value()}) out.number(static_cast<std::uint8_t>(b ? 1 : 0));
+    }
+}
+
+std::vector<features::FaceThread> readThreads(Reader& in) {
+    std::vector<features::FaceThread> threads(in.count(56));
+    for (features::FaceThread& t : threads) {
+        t.face = in.text();
+        double length = 0.0;
+        for (double* v : {&t.radius, &t.majorDiameter, &t.minorDiameter, &t.pitch, &t.from, &length}) {
+            *v = in.number<double>();
+            if (!std::isfinite(*v)) throw Damaged("a thread lies nowhere");
+        }
+        t.internal = in.flag();
+        t.back = in.flag();
+        t.modelled = in.flag();
+        if (in.flag()) t.length = length;
+    }
+    return threads;
+}
+
 // Whether the entry itself can be written; sharesParts: whether later results can share parts with it.
 struct Form {
     bool writable = false;
@@ -206,9 +234,11 @@ Form formOf(const CachedStep& step) {
     const features::StepData* data = step.data.get();
     if (const auto* tool = dynamic_cast<const features::ToolBodyData*>(data)) {
         form.sharesParts = true;
-        form.writable = namesItsOwnParts(tool->tool) && std::all_of(tool->moreTools.begin(), tool->moreTools.end(), namesItsOwnParts);
+        // A kind of data this file does not know must not come back as a plain tool.
+        const bool known = typeid(*data) == typeid(features::ToolBodyData) || typeid(*data) == typeid(features::thread::ThreadToolData);
+        form.writable = known && namesItsOwnParts(tool->tool) && std::all_of(tool->moreTools.begin(), tool->moreTools.end(), namesItsOwnParts);
     } else {
-        form.writable = !data || dynamic_cast<const features::thread::ThreadStepData*>(data);
+        form.writable = !data || dynamic_cast<const features::thread::ThreadStepData*>(data) || typeid(*data) == typeid(features::StepData);
     }
     form.writable = form.writable && std::all_of(step.bodies.begin(), step.bodies.end(), [](const CachedBody& b) { return namesItsOwnParts(b.shape); });
     return form;
@@ -228,7 +258,9 @@ void writeStep(const CachedStep& step, const std::unordered_map<std::uint64_t, s
     writeTexts({step.together.begin(), step.together.end()}, out);
 
     if (const auto* tool = dynamic_cast<const features::ToolBodyData*>(step.data.get())) {
-        out.number(static_cast<std::uint8_t>(Data::Tool));
+        const auto* groove = dynamic_cast<const features::thread::ThreadToolData*>(tool);
+        out.number(static_cast<std::uint8_t>(groove ? Data::ThreadTool : Data::Tool));
+        if (groove) writeJson(protocol::toJsonValue(groove->geometry), out);
         out.text(tool->operation);
         writeBody(tool->tool, shapes, out);
         out.count(tool->moreTools.size());
@@ -239,6 +271,7 @@ void writeStep(const CachedStep& step, const std::unordered_map<std::uint64_t, s
     } else {
         out.number(static_cast<std::uint8_t>(Data::None));
     }
+    writeThreads(step.data ? step.data->threads : std::vector<features::FaceThread>{}, out);
 
     out.count(step.bodies.size());
     for (const CachedBody& body : step.bodies) {
@@ -267,25 +300,40 @@ SavedStep readStep(const std::vector<TopoDS_Shape>& shapes, std::size_t steps, R
     step.ended = readTexts(in);
     for (std::string& id : readTexts(in)) step.together.insert(std::move(id));
 
-    switch (static_cast<Data>(in.number<std::uint8_t>())) {
+    std::shared_ptr<features::StepData> data;
+    const Data kind = static_cast<Data>(in.number<std::uint8_t>());
+    switch (kind) {
     case Data::None: break;
-    case Data::Tool: {
-        auto tool = std::make_shared<features::ToolBodyData>();
+    case Data::Tool:
+    case Data::ThreadTool: {
+        std::shared_ptr<features::ToolBodyData> tool;
+        if (kind == Data::ThreadTool) {
+            auto groove = std::make_shared<features::thread::ThreadToolData>();
+            groove->geometry = readJson<protocol::ThreadGeometry>(in, "thread");
+            tool = std::move(groove);
+        } else {
+            tool = std::make_shared<features::ToolBodyData>();
+        }
         tool->operation = in.text();
         tool->tool = readBody(shapes, in);
         const std::size_t more = in.count(4);
         for (std::size_t i = 0; i < more; ++i) tool->moreTools.push_back(readBody(shapes, in));
-        step.data = std::move(tool);
+        data = std::move(tool);
         break;
     }
     case Data::Thread: {
         auto thread = std::make_shared<features::thread::ThreadStepData>();
         thread->geometry = readJson<protocol::ThreadGeometry>(in, "thread");
-        step.data = std::move(thread);
+        data = std::move(thread);
         break;
     }
     default: throw Damaged("a step publishes something unknown");
     }
+    if (std::vector<features::FaceThread> threads = readThreads(in); !threads.empty()) {
+        if (!data) data = std::make_shared<features::StepData>();
+        data->threads = std::move(threads);
+    }
+    step.data = std::move(data);
 
     const std::size_t bodies = in.count(8);
     if (step.status.state == "error" && (bodies > 0 || !step.ended.empty())) throw Damaged("a failed step has bodies");
@@ -406,7 +454,6 @@ std::vector<SavedStep> loadSteps(std::span<const std::uint8_t> bytes, const Canc
         const bool read = exchange::runGuarded([&] {
             const std::vector<TopoDS_Shape> shapes = readShapes(in);
             const std::size_t count = in.count(8);
-            steps.reserve(count);
             for (std::size_t i = 0; i < count; ++i) {
                 throwIfCancelled(cancelled, "Reading the saved steps");
                 steps.push_back(readStep(shapes, count, in));

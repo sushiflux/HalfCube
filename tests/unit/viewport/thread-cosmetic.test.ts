@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { cameraBasis, type ViewState } from "../../../app/src/viewport/camera.ts";
 import { contrastRatio } from "../../../app/src/theme/contrast.ts";
 import { getTheme, modes, themeKeys } from "../../../app/src/theme/themes.ts";
-import { dependsOnCamera, frameAround, gapDirection, isDrawable, threadDrawing, threadLines, type CosmeticThread } from "../../../app/src/viewport/thread-cosmetic.ts";
+import { dependsOnCamera, frameAround, gapDirection, isDrawable, threadDrawing, threadLines, threadsOnBodies, type CosmeticThread } from "../../../app/src/viewport/thread-cosmetic.ts";
 import { styleFromTheme } from "../../../app/src/viewport/style.ts";
 
 const view: ViewState = { target: [0, 0, 20], azimuth: Math.PI / 4, elevation: 0.5, distance: 200 };
@@ -252,4 +252,29 @@ describe("the theme data of the cosmetic thread", () => {
     }
   });
 
+});
+
+describe("threadsOnBodies", () => {
+  const quarter = Math.SQRT1_2;
+  const on = (bodyId: string): CosmeticThread => ({ ...hole, bodyId });
+
+  it("leaves the threads alone while every body is where it belongs", () => {
+    const items = [on("b1")];
+    expect(threadsOnBodies(items, new Map())).toBe(items);
+    expect(threadsOnBodies(items, new Map([["b2", { rest: null, at: null, fade: 0 }]]))).toEqual(items);
+  });
+
+  it("takes a thread along with its body, from where the body belongs, and no other", () => {
+    // The body belongs 100 further along x and is now turned a quarter about Z there: x 10, y 20 of its own become x -20, y 10.
+    const rest = { move: [100, 0, 0] as [number, number, number], turn: [0, 0, 0, 1] as [number, number, number, number] };
+    const at = { move: [100, 0, 5] as [number, number, number], turn: [0, 0, quarter, quarter] as [number, number, number, number] };
+    const [moved, other] = threadsOnBodies([{ ...on("b1"), origin: [110, 20, 30], direction: [1, 0, 0] }, on("b2")], new Map([["b1", { rest, at, fade: 0.4 }]]));
+    [80, 10, 35].forEach((n, i) => expect(moved!.origin[i]).toBeCloseTo(n, 9));
+    [0, 1, 0].forEach((n, i) => expect(moved!.direction[i]).toBeCloseTo(n, 9));
+    expect(other).toEqual(on("b2"));
+  });
+
+  it("draws none on a body that is faded out", () => {
+    expect(threadsOnBodies([on("b1"), on("b2"), hole], new Map([["b1", { rest: null, at: null, fade: 0 }]]))).toEqual([on("b2"), hole]);
+  });
 });

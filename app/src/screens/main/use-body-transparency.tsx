@@ -20,6 +20,7 @@ import { bodiesOfRef, bodiesOfSelection, chooseTargets, namedValues, percentText
 import type { TreeRow } from "./tree-model.ts";
 import type { StatusMessage } from "./use-status-line.ts";
 import { HostWindowProvider } from "../../ui/host-window.tsx";
+import { focusLater } from "../../ui/focus-later.ts";
 
 export interface BodyTransparencyOptions {
   model: HalfCubeModelImpl;
@@ -63,7 +64,7 @@ export interface BodyTransparency {
   targetOfView: (pick: PickResult | null) => ViewTarget | null;
   /** The menu of a right-click at this pick, opened at the place (what the click does itself, for the ring menu's row "Durchsichtigkeit"). */
   openForView: (pick: PickResult | null, at: { x: number; y: number }) => void;
-  /** "Physisches Material…" or "Darstellung…" for the thing at this pick (the same as the entries of the context menu). */
+  /** "Physisches Material…" or "Erscheinungsbild…" for the thing at this pick (the same as the entries of the context menu). */
   dialogForView: (kind: MaterialDialogKind, pick: PickResult | null) => void;
   /** At least one body of the document is see-through (the quick option "Alle undurchsichtig" is only on then). */
   anyTransparent: boolean;
@@ -221,7 +222,7 @@ export function useBodyTransparency({ model, doc, viewport, modelRevision, enabl
       if (closing?.source.kind === "tree") {
         const rowId = closing.source.rowId;
         // The focus goes back to the row the menu was opened on (after the menu is gone from the page).
-        requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(rowId)}"]`)?.focus());
+        focusLater(() => document.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(rowId)}"]`));
       }
       if (value === null || !closing) {
         previewRef.current = null;
@@ -245,7 +246,7 @@ export function useBodyTransparency({ model, doc, viewport, modelRevision, enabl
   }, [apply, commit]);
 
   /**
-   * "Physisches Material…" and "Darstellung…" of the menu: the menu's target becomes the selection (a click in the view has selected it already; a row of the
+   * "Physisches Material…" and "Erscheinungsbild…" of the menu: the menu's target becomes the selection (a click in the view has selected it already; a row of the
    * tree selects its body or component), then the dialog is asked for a moment after the menu has gone, so the focus it takes is not taken away again.
    */
   const openDialog = useCallback(

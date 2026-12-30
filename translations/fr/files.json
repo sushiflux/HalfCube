@@ -32,9 +32,9 @@
       "openTitle": "Ouvrir un projet",
       "saveTitle": "Enregistrer le projet",
       "filterName": "Projet {product}",
+      "partTitle": "Pièce d’un fichier : choisir le fichier",
       "importFilterName": "STEP, IGES, 3MF, STL, OBJ",
-      "importProjectFilterName": "Projet {product}, STEP, IGES, 3MF, STL, OBJ",
-      "partTitle": "Pièce d’un fichier : choisir le fichier"
+      "importProjectFilterName": "Projet {product}, STEP, IGES, 3MF, STL, OBJ"
     },
     "import": {
       "bodyName": "Corps {n}",
@@ -42,8 +42,8 @@
       "report": {
         "title": "{name} importé",
         "components": "Composants du fichier : {count}, avec leurs noms et leur hiérarchie.",
-        "repeated": "Pièces et assemblages présents plusieurs fois, emplacements supplémentaires : {count}. Chacun est un composant distinct avec ses propres corps ; ce que vous modifiez sur l’un ne modifie pas les autres.",
-        "repeatedEqual": "Pièces et assemblages présents plusieurs fois, emplacements supplémentaires : {count}. Ce sont des pièces identiques ; ce que vous modifiez sur l’une s’applique à toutes les pièces identiques.",
+        "repeated": "Pièces et assemblages présents plusieurs fois, emplacements supplémentaires : {count}. Chacun est un composant distinct avec ses propres corps ; ce que vous modifiez sur l’un ne modifie pas les autres.",
+        "repeatedEqual": "Pièces et assemblages présents plusieurs fois, emplacements supplémentaires : {count}. Ce sont des pièces identiques ; ce que vous modifiez sur l’une s’applique à toutes les pièces identiques.",
         "folded": "Imbrication trop profonde ({max} niveaux au maximum) : {count} composants ont été fusionnés avec celui du dessus. Tous leurs corps sont présents.",
         "flattened": "Composants dans le fichier : {count}. Leurs corps sont à leur place ; la hiérarchie n’est pas reprise, car vous l’avez choisi ainsi.",
         "skipped": "Omis : {count} formes qui ne sont pas des corps (faces ouvertes, courbes ou points).",
@@ -114,6 +114,10 @@
       "commandBusyText": "{action} n’a pas été exécuté, car une modification est encore en cours, par exemple un champ de cote ouvert. Terminez la saisie avec Entrée ou Échap, puis réessayez. Le document est inchangé.",
       "commandFailedTitle": "{action} non exécuté",
       "commandFailedText": "{action} n’a pas pu être exécuté. Le document est inchangé. Le message ci-dessous donne la raison.",
+      "repairedTitle": "Certains caractères des noms ont été remplacés",
+      "repairedText": "La sauvegarde contenait des caractères spéciaux endommagés, par exemple la moitié d’un emoji. « � » figure désormais à leur place. Tout le reste est inchangé. Modifiez les noms si vous le souhaitez.",
+      "lostPicturesTitle": "Certaines images manquent",
+      "lostPicturesText": "Ces images n’existaient déjà plus lorsque la sauvegarde a été écrite. Concerné : {appearances}. Tout le reste est restauré. Choisissez à nouveau l’image ou la surface si vous voulez la retrouver.",
       "restoreOriginalTitle": "Le fichier enregistré n’a pas pu être relié",
       "restoreOriginalText": "Le document est restauré, mais n’appartient plus à aucun fichier. Enregistrez-le avec « Enregistrer sous… »."
     },
@@ -196,13 +200,19 @@
       },
       "e019": {
         "headline": "{name} n’a pas été inséré",
-        "text": "Avec le contenu du fichier, le document ne pourrait pas être calculé. Rien n’a été modifié. La raison exacte figure sous « Détails techniques ».",
-        "textLimit": "Avec le contenu du fichier, le document dépasserait une limite : {what}, alors {actual}, autorisé {allowed}. Rien n’a été modifié.",
-        "textDepth": "Les composants seraient alors imbriqués sur {actual} niveaux ; {allowed} sont autorisés. Choisis un composant placé plus haut. Rien n’a été modifié.",
-        "textMaterials": "Le document aurait alors {actual} matériaux ; {allowed} sont autorisés. Rien n’a été modifié.",
-        "textAppearances": "Le document aurait alors {actual} aspects ; {allowed} sont autorisés. Rien n’a été modifié."
+        "text": "Avec le contenu du fichier, le document ne pourrait pas être calculé. Rien n’a été modifié. La raison exacte figure sous « Détails techniques ».",
+        "textLimit": "Avec le contenu du fichier, le document dépasserait une limite : {what}, alors {actual}, autorisé {allowed}. Rien n’a été modifié.",
+        "textDepth": "Les composants seraient alors imbriqués sur {actual} niveaux ; {allowed} sont autorisés. Choisissez un composant placé plus haut. Rien n’a été modifié.",
+        "textMaterials": "Le document aurait alors {actual} matériaux ; {allowed} sont autorisés. Rien n’a été modifié.",
+        "textAppearances": "Le document aurait alors {actual} aspects ; {allowed} sont autorisés. Rien n’a été modifié.",
+        "textLamps": "Le document aurait alors {actual} lumières ; {allowed} sont autorisés. Rien n’a été modifié.",
+        "textLightGroups": "Le document aurait alors {actual} groupes de lumières ; {allowed} sont autorisés. Rien n’a été modifié."
       },
       "e015": {
+        "headlinePicture": "{name} n’a pas pu être enregistré : une image manque",
+        "textPicture": "Une image de l’apparence {appearances} n’est plus dans le programme ; sans elle, l’image serait perdue dans le fichier enregistré. Rien n’a été écrit. Choisissez à nouveau l’image dans l’apparence ou retirez-la, puis enregistrez de nouveau.",
+        "headlineSurroundings": "{name} n’a pas pu être enregistré : votre propre lumière manque",
+        "textSurroundings": "L’image à 360° « {picture} » n’est plus dans le programme ; sans elle, elle serait perdue dans le fichier enregistré. Rien n’a été écrit. Chargez-la à nouveau dans l’espace de rendu ou choisissez une des ambiances, puis enregistrez à nouveau.",
         "headlineMesh": "{name} n’a pas pu être enregistré : un fichier de maillage manque",
         "textMesh": "Le fichier de maillage de {steps} n’est plus dans le programme ; sans lui, le maillage serait perdu dans le fichier enregistré. Rien n’a été écrit. Ouvrez l’étape et choisissez à nouveau le fichier, ou supprimez l’étape, puis enregistrez de nouveau.",
         "headlineLimit": "{name} n’a pas pu être enregistré : le document est trop grand",
@@ -228,6 +238,92 @@
         "text": "Les autres qui ouvrent ce fichier en même temps ne sont pas avertis."
       }
     },
+    "netSurface": {
+      "e005": {
+        "headline": "Pas de connexion à Poly Haven",
+        "text": "Vérifiez la connexion Internet et réessayez. Tout ce qui se trouve sur votre PC fonctionne comme d’habitude."
+      },
+      "e006": {
+        "headline": "Poly Haven ne répond pas comme prévu",
+        "text": "Le service est surchargé ou inaccessible en ce moment. Réessayez plus tard. Tout ce que vous avez déjà téléchargé reste dans le projet."
+      },
+      "e007": {
+        "headline": "Poly Haven répond sous une forme inconnue",
+        "text": "Le service a changé et cette version de {product} ne le comprend plus. Recherchez une mise à jour. Tout ce que vous avez déjà téléchargé reste dans le projet."
+      },
+      "e008": {
+        "headline": "Une image est arrivée endommagée",
+        "text": "La somme de contrôle est incorrecte. Rien n’a été modifié. Cliquez à nouveau sur la surface."
+      },
+      "e009": {
+        "headline": "La réponse de Poly Haven est trop volumineuse",
+        "text": "{product} a arrêté le téléchargement. Rien n’a été modifié. Choisissez une autre surface."
+      },
+      "e010": {
+        "headline": "Cela n’a pas fonctionné",
+        "text": "Une erreur s’est produite dans {product}. Rien n’a été modifié. Copiez le message et signalez l’erreur."
+      },
+      "e011": {
+        "headline": "Beaucoup de demandes viennent d’être envoyées",
+        "text": "{product} fait une courte pause pour ne pas surcharger Poly Haven. Rien n’a été modifié. Réessayez dans une minute."
+      }
+    },
+    "surfacePicture": {
+      "e001": {
+        "headline": "{name} n’est pas une image utilisable",
+        "text": "Les surfaces acceptent les images aux formats PNG et JPEG. Rien n’a été modifié. Enregistrez l’image dans l’un de ces formats et choisissez-la à nouveau."
+      },
+      "e002": {
+        "headline": "{name} est trop grande",
+        "text": "L’image dépasse une limite : {what} ({actual}, maximum autorisé : {allowed}). Rien n’a été modifié. Réduisez l’image et choisissez-la à nouveau, ou retirez des images devenues inutiles."
+      },
+      "e003": {
+        "headline": "{name} est endommagée",
+        "text": "L’image ne peut pas être lue. Rien n’a été modifié. Ouvrez-la dans un logiciel de retouche, enregistrez-la à nouveau et choisissez-la encore une fois."
+      },
+      "projectFull": {
+        "headline": "{name} ne tient plus dans le projet",
+        "text": "Les fichiers du projet occuperaient {actual} au total, maximum autorisé : {allowed}. Rien n’a été modifié. Utilisez une image plus petite, ou retirez des pièces importées, des maillages, des surfaces ou des images rendues devenus inutiles."
+      }
+    },
+    "lightPicture": {
+      "e001": {
+        "headline": "{name} n’est pas une image à 360°",
+        "text": "Les photos à 360° avec l’extension .hdr ou .exr peuvent servir de lumière. D’après son extension ou son contenu, ce fichier n’en est pas une. Rien n’a été modifié."
+      },
+      "e002": {
+        "headline": "{name} ne peut pas être lu tel quel",
+        "text": "{reason} Rien n’a été modifié. Enregistrez à nouveau l’image dans un éditeur d’images, en .hdr ou en .exr simple avec ZIP, et choisissez-la encore une fois."
+      },
+      "why": {
+        "deep": "Le fichier contient des valeurs à plusieurs profondeurs (Deep EXR).",
+        "parts": "Le fichier contient plusieurs images.",
+        "channels": "Le rouge, le vert et le bleu ne sont pas enregistrés comme il le faut pour la lumière.",
+        "compression": "Le fichier est compressé d’une façon que {product} ne lit pas (DWA).",
+        "colors": "Les couleurs du fichier ne sont pas enregistrées en rouge, vert et bleu.",
+        "layout": "La structure du fichier n’est pas prise en charge.",
+        "cube": "Le fichier contient les six faces d’un cube au lieu d’une image à 360°."
+      },
+      "e003": {
+        "headline": "{name} est trop volumineux",
+        "textBytes": "Le fichier fait {actual}, la limite est de {allowed}. Rien n’a été modifié. Enregistrez l’image en plus petit : avec 4096 pixels de large, la lumière est la même.",
+        "textPixels": "L’image fait {actual} pixels de large, la limite est de {allowed}. Rien n’a été modifié. Enregistrez l’image en plus petit : avec 4096 pixels de large, la lumière est la même.",
+        "headlineSmall": "{name} est trop petite",
+        "textSmall": "L’image ne fait que {actual} pixels de large, il en faut au moins {allowed}. Rien n’a été modifié. Prenez une image plus grande."
+      },
+      "e004": {
+        "headline": "{name} n’a pas la forme d’une image à 360°",
+        "text": "L’image fait {width} × {height} pixels. Une image à 360° montre tout ce qui entoure l’appareil photo et est deux fois plus large que haute. Rien n’a été modifié. Prenez une image de cette forme."
+      },
+      "e005": {
+        "headline": "{name} est endommagé",
+        "text": "L’image est illisible. Rien n’a été modifié. Téléchargez ou copiez à nouveau le fichier, puis choisissez-le encore une fois."
+      },
+      "e006": {
+        "headline": "{name} n’a pas pu être lu",
+        "text": "La lecture a duré trop longtemps ou s’est interrompue. Rien n’a été modifié. Fermez d’autres gros programmes et réessayez, ou prenez une image plus petite."
+      }
+    },
     "limit": {
       "fileBytes": "Taille du fichier",
       "entries": "Nombre d’entrées dans le conteneur",
@@ -235,6 +331,15 @@
       "historyBytes": "Taille du fichier d’historique",
       "thumbnailBytes": "Taille de l’image d’aperçu",
       "thumbnailPixels": "Largeur ou hauteur de l’image d’aperçu",
+      "pictureCount": "Nombre d’images rendues",
+      "pictureBytes": "Taille d’une image rendue",
+      "picturesBytes": "Taille totale des images rendues",
+      "picturePixels": "Largeur ou hauteur d’une image rendue",
+      "surfacePictures": "Nombre d’images différentes sur les surfaces",
+      "surfacePictureBytes": "Taille du fichier d’une image de surface",
+      "surfacePicturesBytes": "Taille totale des images de surface",
+      "surfacePictureSide": "Largeur ou hauteur d’une image de surface",
+      "surfacePixels": "Nombre total de pixels des images de surface",
       "unpackedBytes": "Taille totale après décompression",
       "compressionRatio": "Rapport de compression d’une entrée",
       "jsonDepth": "Profondeur d’imbrication des textes JSON",
@@ -259,11 +364,7 @@
       "assemblyDepth": "Profondeur d’imbrication des assemblages d’un fichier importé",
       "solverGroupHint": "Le solveur ne résoudrait un groupe connexe aussi grand que très lentement. Divisez l’esquisse ou supprimez les contraintes qui relient ses parties entre elles (par exemple des contraintes sur des copies d’une répétition).",
       "patternValuesNone": "Avec cette source, il n’y a plus de place dans l’esquisse pour une copie (chaque emplacement copie {perPlace} valeurs, {max} au maximum par esquisse).",
-      "patternValuesPlaces": "Les répétitions de cette esquisse copient trop de valeurs : avec cette source, {places} emplacements au maximum sont possibles (chaque emplacement copie {perPlace} valeurs, {max} au maximum par esquisse). Réduisez la répétition ou répartissez-la sur plusieurs esquisses.",
-      "pictureCount": "Nombre d’images rendues",
-      "pictureBytes": "Taille d’une image rendue",
-      "picturesBytes": "Taille totale des images rendues",
-      "picturePixels": "Largeur ou hauteur d’une image rendue"
+      "patternValuesPlaces": "Les répétitions de cette esquisse copient trop de valeurs : avec cette source, {places} emplacements au maximum sont possibles (chaque emplacement copie {perPlace} valeurs, {max} au maximum par esquisse). Réduisez la répétition ou répartissez-la sur plusieurs esquisses."
     },
     "units": {
       "mm": "Millimètre",

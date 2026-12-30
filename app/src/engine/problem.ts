@@ -1,10 +1,10 @@
 // Turns what went wrong into an EngineProblem: a specific cause plus the complete text for the "copy" button.
 // The headline per code is the UI's job (translated); the cause and the details are written here, in English,
 // because they quote the engine and the operating system.
-import { EngineCommandError, EngineCrashedError } from "./errors.ts";
+import { EngineCommandError, EngineCrashedError, EngineStalledError } from "./errors.ts";
 import type { HelloResult, KernelSelftestResult, SolverSelftestResult } from "./generated/protocol.ts";
 import type { EngineProblem, EngineProblemCode, StartupStepId } from "./status.ts";
-import type { CrashedStep, ExitInfo } from "./transport.ts";
+import type { CrashedStep, ExitInfo, TransportKind } from "./transport.ts";
 import { branding } from "../branding.ts";
 
 /** What the problem report knows about the situation. */
@@ -12,7 +12,7 @@ export interface ProblemContext {
   step: StartupStepId | null;
   attempt: number;
   restarts: number;
-  transport: "native" | null;
+  transport: TransportKind | null;
   engine: HelloResult | null;
   /** Product version line for the report, e.g. "HalfCube v2026.11.5.13.12369 (</>)". */
   appVersion: string | undefined;
@@ -24,6 +24,8 @@ const stepNames: Record<StartupStepId, string> = {
   kernel: "kernel self-test",
   solver: "solver self-test",
 };
+
+const connectionNames: Record<TransportKind, string> = { native: "native engine process", browser: "engine in the browser page" };
 
 const MAX_DIAGNOSTICS_CHARS = 6000;
 
@@ -62,7 +64,7 @@ function assemble(
     `Code: ${code}`,
     `Step: ${ctx.step ? stepNames[ctx.step] : "engine running normally"}`,
     `Attempt: ${ctx.attempt} (engine replaced ${ctx.restarts} time${ctx.restarts === 1 ? "" : "s"} before)`,
-    `Connection: ${ctx.transport === "native" ? "native engine process" : "none"}`,
+    `Connection: ${ctx.transport ? connectionNames[ctx.transport] : "none"}`,
     "",
     `Cause: ${message}`,
     "",
@@ -124,7 +126,8 @@ export function problemFromError(error: unknown, ctx: ProblemContext, phase: "st
     );
   }
   const text = error instanceof Error ? error.message : String(error);
-  return assemble("engine_start_failed", text, ctx, { raw: rawText(error) });
+  const code = error instanceof EngineStalledError ? (error.stage === "download" ? "engine_download_stalled" : "engine_compile_stalled") : "engine_start_failed";
+  return assemble(code, text, ctx, { raw: rawText(error) });
 }
 
 /** A self-test ran to the end and reported a wrong result. */

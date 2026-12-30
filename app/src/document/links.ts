@@ -132,6 +132,8 @@ export function withLinkFolders(doc: HalfCubeDocument, folderOf: (link: FileLink
 /** Control characters, line separators, halves of a character, and the characters that turn the direction of writing: a name with one of them shows as another name than it is. */
 // eslint-disable-next-line no-control-regex -- finding control characters is what it is for
 export const HIDDEN_CHARACTERS = /[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069\p{Cs}]/u;
+/** The text without them, on one line: what a name becomes that is typed, pasted or taken from a file. */
+export const withoutHidden = (text: string): string => text.replace(new RegExp(HIDDEN_CHARACTERS.source, "gu"), " ").replace(/ {2,}/g, " ").trim();
 const PATH_CHARACTERS = /[/\\:*?"<>|]/;
 /** Windows opens the device whatever folder or extension stands around the name. */
 const DEVICE = /^(?:CON|PRN|AUX|NUL|(?:COM|LPT)[0-9\u00b9\u00b2\u00b3]) *(?:\.|$)/i;

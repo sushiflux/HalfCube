@@ -12,11 +12,13 @@ import {
   isFree,
   parseSeen,
   runPosition,
+  SEEN_IDS,
   visibleHints,
   type HelperGate,
   type HintId,
 } from "../../../app/src/help/live-helper-model.ts";
 import { catalogues, lookup } from "../../../app/src/i18n/core.ts";
+import { HELP_SEEN_KEY, isSettingValue } from "../../../app/src/prefs/setting-keys.ts";
 import type { MessageKey } from "../../../app/src/i18n/types.ts";
 
 const free: HelperGate = { ready: true, dialogOpen: false, busy: false };
@@ -26,6 +28,10 @@ describe("what has been seen", () => {
     expect(formatSeen(new Set(["sketch", "intro"]))).toBe("intro,sketch");
     expect([...parseSeen("intro,main,sketch")]).toEqual(["intro", "main", "sketch"]);
     expect(formatSeen(new Set())).toBe("");
+  });
+
+  it("fits the stored setting with every view seen", () => {
+    expect(isSettingValue(HELP_SEEN_KEY, formatSeen(new Set(SEEN_IDS)))).toBe(true);
   });
 
   it("ignores words that are no item, so an old or damaged value is harmless", () => {

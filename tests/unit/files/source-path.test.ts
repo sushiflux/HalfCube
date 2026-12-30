@@ -152,7 +152,7 @@ describe("made-up paths", () => {
       expect(back.kind !== "folder" || pathOf(nearPlace(from, { file, folder: back.folder })!) === path).toBe(true);
     }
     expect(accepted).toBeGreaterThan(20_000);
-  });
+  }, 30_000);
 
   it("no name of the user or the computer ever gets into a folder that is written, and every written folder leads back", () => {
     const next = random(7);

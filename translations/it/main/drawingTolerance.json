@@ -1,0 +1,99 @@
+{
+  "main": {
+    "drawingTolerance": {
+      "kinds": {
+        "label": "Tipo di tolleranza",
+        "none": "Nessuna",
+        "even": "±",
+        "deviations": "Due valori",
+        "limits": "Limiti",
+        "fit": "Accoppiam."
+      },
+      "fitOnly": "Gli accoppiamenti valgono solo per distanze, spessori e diametri.",
+      "evenLabel": "Scostamento in più e in meno",
+      "upper": "Superiore",
+      "lower": "Inferiore",
+      "largest": "Massimo",
+      "smallest": "Minimo",
+      "class": "Classe",
+      "partner": "Controparte",
+      "choose": "scegli",
+      "noPartner": "nessuna",
+      "onSheet": "Sul foglio",
+      "showCode": "Sigla",
+      "showDeviations": "Scostamenti",
+      "titleTolerance": "Vale la tolleranza del cartiglio: {text}",
+      "noTitleTolerance": "Il cartiglio non indica tolleranze.",
+      "exactNote": "Misura esatta nel riquadro, senza tolleranza.",
+      "enterValue": "Inserisci i valori. Invio li conferma.",
+      "chooseClass": "Scegli una classe. L'elenco dice cosa fa ciascuna.",
+      "chamfer": "La tolleranza vale per la lunghezza dello smusso, l'angolo la segue.",
+      "fit": {
+        "deviations": "Scostamenti {upper} / {lower} {unit}",
+        "clearance": "Con {partner}: gioco da {from} a {to} {unit}",
+        "transition": "Con {partner}: incerto, gioco fino a {play} o interferenza fino a {tight} {unit}",
+        "interference": "Con {partner}: interferenza da {from} a {to} {unit}",
+        "untouched": "Sull'altro pezzo non cambia nulla."
+      },
+      "rounded": {
+        "tolerance": "Il pezzo misura {value} {unit}, il foglio arrotonda a «{nominal}». Con questa tolleranza il pezzo non va d'accordo col numero.",
+        "fit": "Il pezzo misura {value} {unit}, il foglio arrotonda a «{nominal}». L'accoppiamento parte dal numero stampato.",
+        "show": "Mostra {value}"
+      },
+      "issue": {
+        "number": "Non è un numero: inserisci un numero come 0,1.",
+        "positive": "Il valore deve essere maggiore di 0.",
+        "order": "Lo scostamento superiore è minore di quello inferiore. Scambia i due.",
+        "limitsOrder": "Il massimo è minore del minimo. Scambia i due.",
+        "range": "Troppo grande: lo scostamento può essere al massimo {max} {unit}.",
+        "form": "Una classe si scrive così: H7 o g6.",
+        "unknownClass": "«{code}» non esiste. Esempio: H7 o g6.",
+        "tooLarge": "Per misure oltre 500 mm {product} non ha valori di accoppiamento.",
+        "notForSize": "«{code}» non esiste per questa misura.",
+        "partnerKind": "La controparte deve essere dell'altro tipo: per un foro un albero (minuscola), per un albero un foro (maiuscola)."
+      },
+      "classes": {
+        "hole": "Classi per un foro",
+        "shaft": "Classi per un albero",
+        "partnerHole": "Foro come controparte, solo per informazione",
+        "partnerShaft": "Albero come controparte, solo per informazione",
+        "side": "Foro o albero",
+        "sideHole": "Foro",
+        "sideShaft": "Albero",
+        "atLeast": "Mai minore di {size}",
+        "atLeastNote": "va solo in più",
+        "above": "Sempre maggiore di {size}",
+        "aboveNote": "inizia sopra la misura",
+        "around": "Intorno a {size}",
+        "aroundNote": "poco sopra o sotto",
+        "atMost": "Mai maggiore di {size}",
+        "atMostNote": "va solo in meno",
+        "below": "Sempre minore di {size}",
+        "belowNote": "finisce sotto la misura",
+        "other": "Altra classe",
+        "without": "Senza controparte"
+      },
+      "more": {
+        "decimals": "Decimali",
+        "auto": "Auto",
+        "exact": "Misura esatta (nel riquadro)",
+        "full": "Indicazione foro completa",
+        "alike": "Conta gli smussi uguali",
+        "single": "Quota solo questo smusso",
+        "copy": "Copia la tolleranza su altre quote"
+      },
+      "hole": {
+        "changed": "Il foro non corrisponde più al suo passaggio. Controlla l'indicazione.",
+        "unchecked": "Impossibile verificare sul pezzo l'indicazione del foro.",
+        "unclear": "Non è certo quale foro si intenda. È indicato solo il diametro.",
+        "differ": "I fori non sono tutti uguali. È indicato solo il diametro."
+      },
+      "copy": {
+        "title": "Copia tolleranza",
+        "text": "Fai clic sulle quote una per una. Ognuna riceve la tolleranza di {source}.",
+        "count": "Copiate: {count}",
+        "done": "Fine"
+      }
+    }
+  }
+}

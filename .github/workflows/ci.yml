@@ -3,10 +3,11 @@
 # "release-build", "release-publish" and "update-feeds").
 #
 # Jobs
-#   windows      typecheck, lint, unit tests, protocol check, native engine (MSVC), C++ unit tests, engine drive test
+#   windows      typecheck, lint, unit tests, protocol check, native engine (MSVC), C++ unit tests, engine drive test, picture program (Cycles)
+#                with its licence check and one small picture drawn by it
 #   web          UI build of the desktop window (npm run build:web), third-party list covers the bundle (npm run check:notices-bundle)
 #   linux        compile check of the native engine, no tests, no package (Linux comes later); third-party notices up to date
-#                (npm run check:notices; needs the engine licence files and the OCCT sources). Since 2026-12-14 only on a manual
+#                (npm run check:notices; needs the licence files of the engine and the picture program and the OCCT sources). Since 2026-12-14 only on a manual
 #                start (workflow_dispatch): the owner wants Windows builds only for now; it is not part of ci-ok or the release jobs.
 #   engine-wasm  probe: the engine compiled and linked with Emscripten (pinned emscripten/emsdk container), no tests, no package, nothing
 #                published; it only shows early when code drifts away from what the browser demo will need. First green run
@@ -28,6 +29,10 @@
 #
 # OCCT is the expensive part. Each engine job caches its prebuilt OCCT; the key is the pinned OCCT commit, a hash of the
 # OCCT configure options read from the build scripts (scripts/ci/occt-key.mjs) and the compiler version.
+#
+# The picture program has a cache of its own for its libraries (scripts/ci/render-key.mjs: every pinned component, the build script and the
+# compiler version). Its sources are fetched in every run and checked against the pinned commits and checksums: Cycles itself is compiled
+# each time, and the licence check reads the sources. A pull request reads the caches but never writes one.
 #
 # After that, update-feeds copies the package into the feed release of its channel (a full release into all three) and lists it in
 # the feed file there. The version releases stay as they are: downloads, release texts, and the source of older installed versions.
@@ -74,8 +79,8 @@ jobs:
   windows:
     name: Windows (checks, native engine)
     runs-on: windows-2025
-    # Engine build plus C++ tests passed 90 minutes on the 4-core runner on 2026-12-14 (compile alone 71 minutes).
-    timeout-minutes: 150
+    # Engine build plus C++ tests passed 90 minutes on the 4-core runner on 2026-12-14 (compile alone 71 minutes); the picture program comes on top.
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -104,7 +109,7 @@ jobs:
 
       - name: Protocol bindings are up to date
         shell: bash
-        run: node protocol/generate.mjs --check
+        run: node protocol/generate.mjs --check && node protocol/generate-render.mjs --check
 
       # Boost and OCCT contain paths beyond 260 characters.
       - name: Allow long paths in git
@@ -116,11 +121,10 @@ jobs:
         shell: pwsh
         run: |
           node scripts/ci/occt-key.mjs windows
-          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
-          $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-          $msvc = (Get-Content -Raw (Join-Path $vs 'VC\Auxiliary\Build\Microsoft.VCToolsVersion.default.txt')).Trim()
+          . ./engine/scripts/vsenv.ps1 -LocateOnly
+          $msvc = $HcVs.Toolset
           "msvc=$msvc" | Out-File -Append -Encoding utf8 $env:GITHUB_OUTPUT
-          "MSVC toolset: $msvc"
+          "MSVC toolset: $msvc, runtime that ships: $($HcVs.RuntimeVersion)"
 
       - name: Restore OCCT
         id: occt
@@ -157,7 +161,7 @@ jobs:
           "ready=$((Test-Path engine/_build/occt-windows-install/.halfcube-occt).ToString().ToLower())" | Out-File -Append -Encoding utf8 $env:GITHUB_OUTPUT
 
       - name: Save OCCT
-        if: always() && steps.occt.outputs.cache-hit != 'true' && steps.occt-ready.outputs.ready == 'true'
+        if: always() && github.event_name != 'pull_request' && steps.occt.outputs.cache-hit != 'true' && steps.occt-ready.outputs.ready == 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: engine/_build/occt-windows-install
@@ -167,9 +171,53 @@ jobs:
         shell: bash
         run: node engine/tests/drive-engine.mjs --native engine/_build/windows-release/bin/halfcube-engine.exe --out engine/_build/results/native.json
 
-      # The release job packs the engine that was just built and tested instead of building OCCT and the engine a second time.
-      # The globs are what scripts/build-installer.ps1 takes (programs, libraries, notices) minus the unit-test program.
-      - name: Keep the engine for the release job
+      - name: Picture program cache key
+        id: render-key
+        shell: bash
+        run: node scripts/ci/render-key.mjs
+
+      # The installed libraries, the stamps that say what each was built from (the build script compares them again) and the lists of compiled
+      # files the licence check reads.
+      - name: Restore the libraries of the picture program
+        id: render-libs
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            render/_build/prefix
+            render/_build/stamps
+            render/_build/inputs
+          key: render-${{ steps.render-key.outputs.key }}-msvc${{ steps.key.outputs.msvc }}
+
+      - name: Fetch the sources of the picture program (pinned commits and checksums)
+        timeout-minutes: 15
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File engine/scripts/fetch-deps.ps1 -Group render
+
+      # Builds the missing libraries and Cycles, checks the licences of what was really linked and puts the program next to the engine.
+      - name: Build the picture program
+        timeout-minutes: 60
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File render/scripts/build-windows.ps1 -Install
+
+      - name: Save the libraries of the picture program
+        if: github.event_name != 'pull_request' && steps.render-libs.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            render/_build/prefix
+            render/_build/stamps
+            render/_build/inputs
+          key: render-${{ steps.render-key.outputs.key }}-msvc${{ steps.key.outputs.msvc }}
+
+      # The program starts through the sandbox launcher as in the installed app and draws a picture of 64 x 64 pixels.
+      - name: Draw a small picture
+        timeout-minutes: 10
+        shell: bash
+        run: npx --no-install vitest run tests/unit/render/render-cycles.test.ts -t "strictest sandbox|an even sky"
+
+      # The release job packs the programs that were just built and tested instead of building everything a second time.
+      # scripts/build-installer.ps1 takes its own list of files from this folder and stops when one is missing.
+      - name: Keep the engine and the picture program for the release job
         if: startsWith(github.ref, 'refs/tags/v')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -177,9 +225,6 @@ jobs:
           path: |
             engine/_build/windows-release/bin/**/*.exe
             engine/_build/windows-release/bin/**/*.dll
-            engine/_build/windows-release/bin/**/*.txt
-            engine/_build/windows-release/bin/**/*.md
-            engine/_build/windows-release/bin/**/*.html
             !engine/_build/windows-release/bin/**/*-tests*
           retention-days: 1
           if-no-files-found: error
@@ -243,8 +288,8 @@ jobs:
             sh engine/scripts/fetch-deps.sh
           fi
 
-      # The licence list of the info view is built from the real files: UI packages from node_modules, engine libraries from
-      # engine/_deps. This job is the only one that has the engine sources next to the npm packages.
+      # The licence list of the info view is built from the real files: UI packages from node_modules, the libraries of the engine and of the
+      # picture program from engine/_deps. This job is the only one that has the engine sources next to the npm packages.
       - name: Install npm packages
         run: npm ci
 
@@ -262,6 +307,11 @@ jobs:
       - name: OCCT sources for the notices check
         if: always() && steps.occt.outputs.cache-hit == 'true'
         run: sh engine/scripts/fetch-deps.sh --only occt
+
+      # The picture program is not built here, but its licence texts and source headers belong to the check.
+      - name: Sources of the picture program for the notices check
+        if: always()
+        run: sh engine/scripts/fetch-deps.sh --group render
 
       - name: Third-party notices are up to date
         if: always()

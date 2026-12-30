@@ -9,6 +9,7 @@
 #include "exchange/cad_import.hpp"
 
 #include "exchange/fault_guard.hpp"
+#include "exchange/shape_bytes.hpp"
 #include "file/checksum.hpp"
 #include "model/payload.hpp"
 
@@ -106,7 +107,10 @@ std::vector<TopoDS_Shape> readShapeFile(std::span<const std::uint8_t> bytes) {
             .withLimit(LimitInfo("importBodies", count, protocol::kMaxImportBodies));
     TopoDS_Shape compound;
     try {
+        bool fits = false;
         const bool read = runGuarded([&] {
+            fits = shapeListsFit(bytes.subspan(kHeaderBytes));
+            if (!fits) return;
             SpanBuf buffer(bytes.subspan(kHeaderBytes));
             std::istream stream(&buffer);
             BinTools::Read(compound, stream);
@@ -114,6 +118,7 @@ std::vector<TopoDS_Shape> readShapeFile(std::span<const std::uint8_t> bytes) {
         if (!read)
             cadUnreadable("syntax", "The shape file is damaged: the kernel's reader failed on its content. The engine starts anew after this answer.",
                           "memory fault in the kernel while reading the shape file");
+        if (!fits) cadUnreadable("syntax", "The shape file is damaged: a list of its shapes is longer than the file.");
     } catch (const EngineError&) {
         throw;
     } catch (const Standard_Failure&) {

@@ -12,7 +12,7 @@ function parentWindow(ownerId: number): BrowserWindow | undefined {
   return (contents && BrowserWindow.fromWebContents(contents)) ?? undefined;
 }
 
-/** The native save dialog, filtered to the one extension of the format; the texts come from the page (the main process has no translations). */
+/** The native save dialog, filtered to the one extension of the format, and the one for a folder; the texts come from the page (the main process has no translations). */
 export const electronExportDialogs: ExportDialogPort = {
   async save(ownerId, { format, labels, defaultPath }) {
     const options: Electron.SaveDialogOptions = {
@@ -23,6 +23,12 @@ export const electronExportDialogs: ExportDialogPort = {
     const parent = parentWindow(ownerId);
     const result = parent ? await dialog.showSaveDialog(parent, options) : await dialog.showSaveDialog(options);
     return result.canceled ? null : (result.filePath ?? null);
+  },
+  async folder(ownerId, { labels, defaultPath }) {
+    const options: Electron.OpenDialogOptions = { title: labels?.title, defaultPath, properties: ["openDirectory", "createDirectory"] };
+    const parent = parentWindow(ownerId);
+    const result = parent ? await dialog.showOpenDialog(parent, options) : await dialog.showOpenDialog(options);
+    return result.canceled ? null : (result.filePaths[0] ?? null);
   },
 };
 

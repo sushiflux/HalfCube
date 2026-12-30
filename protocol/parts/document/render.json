@@ -6,14 +6,25 @@
       "fields": {
         "mood": { "type": "string", "enum": ["studio", "window", "evening", "dark"], "doc": "The light everything else starts from: bright and even, soft from the side, warm with long shadows, bright edges before black." },
         "direction": { "type": "integer", "minimum": -180, "maximum": 180, "doc": "Degrees the whole light is turned about the vertical, on top of the mood." },
-        "brightness": { "type": "integer", "minimum": -100, "maximum": 100, "doc": "0: as the mood has it." },
+        "brightness": { "type": "integer", "minimum": -100, "maximum": 100, "doc": "0: as the mood or the picture of the user (surroundings) has it." },
         "shadow": { "type": "integer", "minimum": 0, "maximum": 100, "doc": "0: hard shadows, 100: very soft ones, 50: as the mood has them." },
         "warmth": { "type": "integer", "minimum": -100, "maximum": 100, "doc": "Colour of the light: below 0 cooler, above 0 warmer than the mood." },
         "mirror": { "type": "boolean", "doc": "The ground mirrors the bodies." },
         "transparent": { "type": "boolean", "doc": "No background and no ground, only the shadow." },
+        "surroundings": { "ref": "Surroundings", "optional": true, "doc": "A picture of the user that gives the light instead of the mood and is seen behind the bodies (not when transparent). direction turns it as it turns the lamps of a mood, brightness makes it 32 times darker (-100) to 32 times brighter (100); shadow, warmth and mood have no effect while it is there. Absent: the mood gives the light." },
         "aspect": { "type": "string", "enum": ["wide", "classic", "square", "portrait"], "doc": "Shape of the picture: 16:9, 4:3, 1:1, 4:5." },
         "focalLength": { "type": "number", "minimum": 10, "maximum": 400, "optional": true, "doc": "Lens in mm for a picture 24 mm high. The camera moves nearer or farther, so what it looks at keeps its size. Absent: the lens of the 3D view. No effect in an orthographic view." },
         "blur": { "type": "integer", "minimum": 0, "maximum": 100, "doc": "How blurred everything gets that is nearer or farther than what the camera looks at; 0: all is sharp. No effect in an orthographic view." }
+      }
+    },
+    "Surroundings": {
+      "doc": "A picture of everything around the bodies, 360 degrees wide and 180 high (equirectangular). Its middle is behind the bodies seen from the front (+Y), its right half on their right side. The bytes are not in the document: they lie in the project file (ProjectMesh) in the one form every picture is kept in: Radiance RGBE with run-length coded rows from the top, the header \"#?RADIANCE\\nFORMAT=32-bit_rle_rgbe\\n\\n-Y <height> +X <width>\\n\" and nothing else. All fields but the name are facts about these bytes; the engine checks them whenever it packs or unpacks a project file.",
+      "fields": {
+        "name": { "type": "string", "doc": "As the user sees it (not empty, at most maxSurroundingsNameChars characters)." },
+        "checksum": { "type": "string", "doc": "SHA-256 of the file, 64 lowercase hex characters." },
+        "width": { "type": "integer", "minimum": 32, "maximum": "maxSurroundingsWidth", "doc": "In pixels, about twice the height." },
+        "height": { "type": "integer", "minimum": 16, "maximum": "maxSurroundingsWidth", "doc": "In pixels." },
+        "bytes": { "type": "integer", "minimum": 1, "maximum": "maxSurroundingsBytes", "doc": "Length of the file." }
       }
     }
   }

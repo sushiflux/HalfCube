@@ -41,9 +41,10 @@ import {
   EngineUserCancelledError,
 } from "./errors.ts";
 import { parseCrashNote } from "./crash-note.ts";
+import { jsonText } from "../document/text.ts";
 import { checkFrameSize, FrameTooLargeError } from "./frame.ts";
 import { fingerprint, HangGuard } from "./hang-guard.ts";
-import type { EngineCulprit, EngineTransport, ExitInfo } from "./transport.ts";
+import type { EngineCulprit, EngineTransport, ExitInfo, TransportKind } from "./transport.ts";
 import { CommandWatchdog, realClock, type ExpiredCommand, type WatchdogClock, type WatchdogLane } from "./watchdog.ts";
 import { branding } from "../branding.ts";
 import { ENGINE_START_LIMIT_MS } from "./bridge.ts";
@@ -231,7 +232,7 @@ export class EngineClient {
   hello: HelloResult | null = null;
   private transport: EngineTransport | null = null;
   private _state: ClientState = "idle";
-  private lastKind: "native" | null = null;
+  private lastKind: TransportKind | null = null;
   private nextId = 1;
   private readonly pending = new Map<number, Pending>();
   private readonly opts: EngineClientOptions;
@@ -267,12 +268,12 @@ export class EngineClient {
   }
 
   /** Kind of the current engine connection, null when there is none. */
-  get transportKind(): "native" | null {
+  get transportKind(): TransportKind | null {
     return this.transport?.kind ?? null;
   }
 
   /** Kind of the most recent connection, also after it ended (for problem reports). */
-  get lastTransportKind(): "native" | null {
+  get lastTransportKind(): TransportKind | null {
     return this.lastKind;
   }
 
@@ -377,7 +378,8 @@ export class EngineClient {
     });
     this.watch(id, type, label, options.timeoutMs);
     try {
-      const header = JSON.stringify({ ...command, id });
+      // The id comes last: the engine answers a header it cannot read by the id at its end.
+      const header = jsonText({ ...command, id });
       // Checked here, not only where the frame is written: a message beyond the limit must not cost the connection.
       checkFrameSize(header, options.payload?.byteLength ?? 0, this.opts.maxHeaderBytes);
       transport.send(header, options.payload ?? null);

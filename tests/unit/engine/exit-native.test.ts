@@ -95,5 +95,13 @@ describe("the message of an end", () => {
     expect(describeEnd(0, null, 'halfcube-engine: exits with code 0: asked to by "shutdown"\r\n')).toBe('The engine process ended with exit code 0 (0x00000000): asked to by "shutdown".');
     expect(describeEnd(0xc0000005, null, "")).toBe("The engine process ended with exit code 3221225477 (0xC0000005, access violation).");
     expect(describeEnd(null, "SIGTERM", "")).toBe("The engine process was ended by signal SIGTERM.");
+    // The sandbox launcher could not start it: its last line names the call and the error.
+    const failed =
+      "halfcube-engine-sandbox: lpac not used: something else\r\n" +
+      "halfcube-engine-sandbox: the program could not be started (halfcube-engine.exe) at level lpac: CreateProcess failed: 32 ERROR_SHARING_VIOLATION\r\n";
+    expect(describeEnd(70, null, failed)).toBe(
+      "The engine process ended with exit code 70 (0x00000046, the sandbox launcher could not start it): the program could not be started (halfcube-engine.exe) at level lpac: CreateProcess failed: 32 ERROR_SHARING_VIOLATION.",
+    );
+    expect(describeEnd(70, null, "")).toBe("The engine process ended with exit code 70 (0x00000046, the sandbox launcher could not start it).");
   });
 });

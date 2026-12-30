@@ -1,6 +1,6 @@
 // Preload script (sandboxed, context-isolated). Exposes the smallest possible bridge: static facts, one call to
 // (re)start the engine, the installer's first-start choices, and two calls that open something outside the window
-// (an https address, the Chromium licence file), the updater calls (app/src/updates/types.ts), the file calls (app/src/files/types.ts), the export call (app/src/files/export-types.ts), the calls of "3D drucken" (app/src/print/print-types.ts), the table file calls (app/src/files/table-file-types.ts), the video file calls (app/src/files/video-types.ts),
+// (an https address, the Chromium licence file), the updater calls (app/src/updates/types.ts), the file calls (app/src/files/types.ts), the export call and the printing of drawing sheets (app/src/files/export-types.ts), the calls of "3D drucken" (app/src/print/print-types.ts), the table file calls (app/src/files/table-file-types.ts), the calls that save and open a PDF (app/src/files/pdf-file-types.ts), the own logo of the drawings (app/src/files/drawing-logo-types.ts), the call for pictures that give light (app/src/files/light-file-types.ts), the video file calls (app/src/files/video-types.ts), the film calls (app/src/film/bridge.ts),
 // the program settings (app/src/prefs/settings-bridge.ts: read once synchronously, written in the background) and the events of panel windows
 // (app/src/screens/main/panels/panel-window-bridge.ts). Engine messages never pass through this script; they
 // travel on a MessagePort that is handed straight to the page, so no generic IPC channel is reachable from the page.
@@ -20,7 +20,7 @@ import {
 import { IPC_RENDER_PORT, IPC_START_RENDER, type RenderPortEnvelope, type StartRenderResult } from "../../app/src/render/bridge.ts";
 import { IPC_STEPS_CLEAR, IPC_STEPS_STATE, type SavedStepsBridge, type SavedStepsCleared, type SavedStepsState } from "../../app/src/engine/saved-steps-types.ts";
 import { createCloseResponder } from "../../app/src/files/close-responder.ts";
-import { IPC_EXPORT_SAVE, type ExportBridge, type ExportSaveResult } from "../../app/src/files/export-types.ts";
+import { IPC_EXPORT_CHOOSE_FOLDER, IPC_EXPORT_SAVE, IPC_EXPORT_SAVE_PART, IPC_SHEET_PRINT, type ExportBridge, type ExportFolderResult, type ExportPartResult, type ExportSaveResult, type SheetPrintResult } from "../../app/src/files/export-types.ts";
 import {
   IPC_PRINT_CHOOSE,
   IPC_PRINT_CLEAR,
@@ -37,6 +37,16 @@ import {
   type PrintState,
 } from "../../app/src/print/print-types.ts";
 import {
+  IPC_NET_SURFACES_CANCEL,
+  IPC_NET_SURFACES_LOAD,
+  IPC_NET_SURFACES_PROGRESS,
+  IPC_NET_SURFACES_SEARCH,
+  type NetLoadResult,
+  type NetProgress,
+  type NetSearchResult,
+  type NetSurfacesBridge,
+} from "../../app/src/net-surfaces/types.ts";
+import {
   IPC_SOURCES_FOLDERS,
   IPC_SOURCES_LOOK,
   IPC_SOURCES_OPEN,
@@ -48,6 +58,9 @@ import {
   type SourceRemembered,
   type SourcesBridge,
 } from "../../app/src/files/source-types.ts";
+import { IPC_LIGHT_OPEN, type LightFileBridge, type LightOpenResult } from "../../app/src/files/light-file-types.ts";
+import { IPC_PDF_SAVE, IPC_PDF_SHOW, type PdfFileBridge, type PdfSaveResult, type PdfShowResult } from "../../app/src/files/pdf-file-types.ts";
+import { IPC_LOGO_LOAD, IPC_LOGO_REMOVE, IPC_LOGO_SAVE, type DrawingLogoBridge, type DrawingLogoResult } from "../../app/src/files/drawing-logo-types.ts";
 import { IPC_TABLE_OPEN, IPC_TABLE_SAVE, type TableFileBridge, type TableOpenResult, type TableSaveResult } from "../../app/src/files/table-file-types.ts";
 import {
   IPC_VIDEO_ABORT,
@@ -61,6 +74,23 @@ import {
   type VideoRevealResult,
   type VideoWriteResult,
 } from "../../app/src/files/video-types.ts";
+import {
+  IPC_FILM_BEGIN,
+  IPC_FILM_COMMIT,
+  IPC_FILM_DELETE,
+  IPC_FILM_DISCARD,
+  IPC_FILM_LIST,
+  IPC_FILM_PAUSE,
+  IPC_FILM_PICTURE,
+  IPC_FILM_RESUME,
+  IPC_FILM_STATE,
+  IPC_FILM_WRITE,
+  type FilmAnswer,
+  type FilmBeginAnswer,
+  type FilmBridge,
+  type FilmListing,
+  type FilmPictureAnswer,
+} from "../../app/src/film/bridge.ts";
 import {
   IPC_FILES_CLOSE_ACK,
   IPC_FILES_CLOSE_ANSWER,
@@ -165,9 +195,12 @@ const files: FilesBridge = {
   sources,
 };
 
-// Thin wrapper over the export channel; the main process checks the sender and the arguments again.
+// Thin wrapper over the export channel and the one that prints sheets of a drawing; the main process checks the sender and the arguments again.
 const exporter: ExportBridge = {
   save: (request) => ipcRenderer.invoke(IPC_EXPORT_SAVE, request) as Promise<ExportSaveResult>,
+  chooseFolder: (request) => ipcRenderer.invoke(IPC_EXPORT_CHOOSE_FOLDER, request) as Promise<ExportFolderResult>,
+  savePart: (request) => ipcRenderer.invoke(IPC_EXPORT_SAVE_PART, request) as Promise<ExportPartResult>,
+  printSheets: (request) => ipcRenderer.invoke(IPC_SHEET_PRINT, request) as Promise<SheetPrintResult>,
 };
 
 // Thin wrapper over the channels of "3D drucken"; the main process checks the sender and the arguments again and never takes a program or a path.
@@ -187,10 +220,28 @@ const savedSteps: SavedStepsBridge = {
   clear: () => ipcRenderer.invoke(IPC_STEPS_CLEAR) as Promise<SavedStepsCleared>,
 };
 
+// Opens a picture that gives the light of a rendered picture; the main process checks the sender and the arguments again.
+const light: LightFileBridge = {
+  open: (request) => ipcRenderer.invoke(IPC_LIGHT_OPEN, request) as Promise<LightOpenResult>,
+};
+
 // Thin wrapper over the table file channels (the parameter table as CSV); the main process checks the sender and the arguments again.
 const tables: TableFileBridge = {
   save: (request) => ipcRenderer.invoke(IPC_TABLE_SAVE, request) as Promise<TableSaveResult>,
   open: (request) => ipcRenderer.invoke(IPC_TABLE_OPEN, request) as Promise<TableOpenResult>,
+};
+
+// Saves the PDF of a drawing; the main process checks the sender and the arguments again.
+const pdf: PdfFileBridge = {
+  save: (request) => ipcRenderer.invoke(IPC_PDF_SAVE, request) as Promise<PdfSaveResult>,
+  show: (target) => ipcRenderer.invoke(IPC_PDF_SHOW, target) as Promise<PdfShowResult>,
+};
+
+// The own logo of the drawings, kept by the main process in the data folder.
+const drawingLogo: DrawingLogoBridge = {
+  load: () => ipcRenderer.invoke(IPC_LOGO_LOAD) as Promise<Uint8Array | null>,
+  save: (bytes) => ipcRenderer.invoke(IPC_LOGO_SAVE, bytes) as Promise<DrawingLogoResult>,
+  remove: () => ipcRenderer.invoke(IPC_LOGO_REMOVE) as Promise<DrawingLogoResult>,
 };
 
 // Thin wrapper over the video file channels; the main process checks the sender and the arguments again and gives out an id, never a path.
@@ -202,12 +253,46 @@ const video: VideoBridge = {
   reveal: (id) => ipcRenderer.invoke(IPC_VIDEO_REVEAL, id) as Promise<VideoRevealResult>,
 };
 
+// Thin wrapper over the film channels; the main process checks the sender and the arguments again and gives out ids, never a path.
+const films: FilmBridge = {
+  list: () => ipcRenderer.invoke(IPC_FILM_LIST) as Promise<FilmListing>,
+  begin: (request) => ipcRenderer.invoke(IPC_FILM_BEGIN, request) as Promise<FilmBeginAnswer>,
+  write: (request) => ipcRenderer.invoke(IPC_FILM_WRITE, request) as Promise<FilmAnswer>,
+  commit: (id) => ipcRenderer.invoke(IPC_FILM_COMMIT, id) as Promise<FilmAnswer>,
+  discard: (id) => ipcRenderer.invoke(IPC_FILM_DISCARD, id) as Promise<void>,
+  pause: (id) => ipcRenderer.invoke(IPC_FILM_PAUSE, id) as Promise<FilmAnswer>,
+  resume: (id) => ipcRenderer.invoke(IPC_FILM_RESUME, id) as Promise<FilmAnswer>,
+  delete: (id) => ipcRenderer.invoke(IPC_FILM_DELETE, id) as Promise<FilmAnswer>,
+  picture: (id, index) => ipcRenderer.invoke(IPC_FILM_PICTURE, { id, index }) as Promise<FilmPictureAnswer>,
+  onState: (listener) => {
+    const handler = (_event: unknown, listing: FilmListing) => listener(listing);
+    ipcRenderer.on(IPC_FILM_STATE, handler);
+    return () => {
+      ipcRenderer.removeListener(IPC_FILM_STATE, handler);
+    };
+  },
+};
+
 // Thin wrapper over the channels of the bug report; the main process checks the sender and the arguments again and alone knows the address.
 const report: ReportBridge = {
   info: () => ipcRenderer.invoke(IPC_REPORT_INFO) as Promise<ReportInfo>,
   redact: (request) => ipcRenderer.invoke(IPC_REPORT_REDACT, request) as Promise<string>,
   send: (payload) => ipcRenderer.invoke(IPC_REPORT_SEND, payload) as Promise<ReportSendResult>,
   saveText: (request) => ipcRenderer.invoke(IPC_REPORT_SAVE, request) as Promise<ReportSaveResult>,
+};
+
+// Surfaces from the net: words or the id of a find go out, never an address; the main process alone knows the service.
+const netSurfaces: NetSurfacesBridge = {
+  search: (request) => ipcRenderer.invoke(IPC_NET_SURFACES_SEARCH, request) as Promise<NetSearchResult>,
+  load: (id) => ipcRenderer.invoke(IPC_NET_SURFACES_LOAD, id) as Promise<NetLoadResult>,
+  cancel: (what) => ipcRenderer.invoke(IPC_NET_SURFACES_CANCEL, what) as Promise<void>,
+  onProgress: (listener) => {
+    const handler = (_event: unknown, payload: NetProgress) => listener(payload);
+    ipcRenderer.on(IPC_NET_SURFACES_PROGRESS, handler);
+    return () => {
+      ipcRenderer.removeListener(IPC_NET_SURFACES_PROGRESS, handler);
+    };
+  },
 };
 
 // The program settings: the values of this page, read synchronously before the page's own scripts run; the rules are in
@@ -262,8 +347,13 @@ const bridge: DesktopBridge = {
   print,
   savedSteps,
   tables,
+  pdf,
+  drawingLogo,
+  light,
   video,
+  films,
   report,
+  netSurfaces,
   settings,
   panels,
 };

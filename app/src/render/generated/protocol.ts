@@ -3,7 +3,7 @@
 // Messages between the desktop program and the picture program (halfcube-render), the separate process that calculates photorealistic pictures. The stream has the frames of the engine protocol (u32 magic "HCE1", u32 header bytes, u32 payload bytes, u32 0, header as UTF-8 JSON, payload), with smaller limits. Every number, length and list has a limit here and the generated readers of both sides hold it; an unknown field or message is refused. Run node protocol/generate-render.mjs after a change.
 
 /** Raised with every change of the messages. Both programs come from one build, so another version is an error, never something to adapt to. */
-export const RENDER_PROTOCOL_VERSION = 1;
+export const RENDER_PROTOCOL_VERSION = 5;
 /** Largest header of a frame. */
 export const MAX_RENDER_HEADER_BYTES = 33554432;
 /** Largest payload of a frame. */
@@ -16,8 +16,22 @@ export const MAX_RENDER_MESHES = 20000;
 export const MAX_RENDER_INSTANCES = 50000;
 /** Different surfaces of a scene. */
 export const MAX_RENDER_LOOKS = 10000;
-/** Lamps of a scene. */
+/** Pictures on the surfaces of a scene (a picture used as a colour and as a height counts twice). */
+export const MAX_RENDER_TEXTURES = 512;
+/** Largest width and height of such a picture in pixels. */
+export const MAX_RENDER_TEXTURE_SIDE = 4096;
+/** Pixels of these pictures, all together. */
+export const MAX_RENDER_TEXTURE_PIXELS = 134217728;
+/** Width of the band in which the pictures of two sides of a body are blended, in percent of the largest part of the normal (app/src/materials/box-projection.ts, render/src/box_projection.cpp). */
+export const BOX_BLEND_PERCENT = 15;
+/** Largest width of a picture of the surroundings in pixels. */
+export const MAX_RENDER_SURROUNDINGS_WIDTH = 4096;
+/** Largest exponent of its pixels: it holds no light brighter than about a million times a white sheet. */
+export const MAX_RENDER_SURROUNDINGS_EXPONENT = 148;
+/** Lamps of the surroundings of a scene. */
 export const MAX_RENDER_LAMPS = 16;
+/** Lamps the user put into a scene, each counted at every place it stands at. */
+export const MAX_RENDER_OWN_LAMPS = 50000;
 /** Mesh points of a scene, all meshes together. */
 export const MAX_RENDER_VERTICES = 60000000;
 /** Triangles of a scene, all meshes together, each mesh counted once. */
@@ -80,6 +94,13 @@ export interface RenderDevice {
   minDriver?: string;
 }
 
+/** A point or a direction. Points in metres from the middle of the scene. */
+export interface RenderVec3 {
+  x: number;
+  y: number;
+  z: number;
+}
+
 /** The triangles of a body, once however often it stands in the scene. Metres, right-handed, Z up; counter-clockwise seen from outside. */
 export interface RenderMesh {
   vertexCount: number;
@@ -94,6 +115,42 @@ export interface RenderMesh {
   look: number;
   /** Uint32 per triangle, index into looks. Absent: all have look. */
   triangleLooks?: RenderBuffer;
+  /** Where the origin of the positions lies in the coordinates of the body, in which textures lie. Needed when a look of the mesh has a texture. */
+  origin?: RenderVec3;
+}
+
+/** A decoded picture: raw pixels, the uppermost row first, without gaps. Never a file and never a path. */
+export interface RenderTexture {
+  width: number;
+  height: number;
+  /** color: 4 bytes per pixel, red, green, blue in sRGB and one unused; value: 1 byte per pixel, 0 to 255 for 0 to 1. */
+  kind: "color" | "value";
+  pixels: RenderBuffer;
+}
+
+/** The pictures on a surface and how they lie (app/src/materials/box-projection.ts). */
+export interface RenderSurface {
+  /** Index into textures (kind color): laid over the colour. */
+  color?: number;
+  /** Index into textures (kind value): laid over the roughness. */
+  roughness?: number;
+  /** Index into textures (kind value): tilts the normal, the shape stays. */
+  height?: number;
+  /** Of one picture, in metres. */
+  tileWidth: number;
+  tileHeight: number;
+  /** Degrees, counter-clockwise seen from outside. */
+  rotation: number;
+  /** From the lowest to the highest value of height, in metres; 0 without one. */
+  relief: number;
+  /** The share of the pictures color and roughness; the colour and the roughness of the look make up the rest. relief has it in it already. */
+  strength: number;
+}
+
+/** A thin clear coat over a surface. */
+export interface RenderCoat {
+  weight: number;
+  roughness: number;
 }
 
 /** A mesh at a place. */
@@ -102,10 +159,19 @@ export interface RenderInstance {
   mesh: number;
   /** Three rows of four numbers: turn and shift, in metres. Never scales or mirrors. */
   matrix: number[];
+  /** How much of the mesh is there, on top of the opacity of its looks; only looks with fades follow it. Absent: 1. */
+  opacity?: number;
 }
 
 /** Linear colour of a surface. */
 export interface RenderColor {
+  r: number;
+  g: number;
+  b: number;
+}
+
+/** Linear light; 1 is as bright as a white sheet in even daylight. */
+export interface RenderRadiance {
   r: number;
   g: number;
   b: number;
@@ -124,20 +190,12 @@ export interface RenderLook {
   depth?: number;
   /** Below 1 the surface is partly not there (a body made see-through that is not glass). */
   opacity: number;
-}
-
-/** Linear light; 1 is as bright as a white sheet in even daylight. */
-export interface RenderRadiance {
-  r: number;
-  g: number;
-  b: number;
-}
-
-/** A point or a direction. Points in metres from the middle of the scene. */
-export interface RenderVec3 {
-  x: number;
-  y: number;
-  z: number;
+  /** true: the opacity of the instance counts too. Said only where it is needed: such a surface takes longer to calculate. */
+  fades?: boolean;
+  surface?: RenderSurface;
+  coat?: RenderCoat;
+  /** Light the surface gives off by itself. */
+  glow?: RenderRadiance;
 }
 
 /** A flat rectangular lamp standing in the scene. It shines to the side cross(right, up) does not point to: along -cross(right, up). */
@@ -153,13 +211,52 @@ export interface RenderLamp {
   radiance: RenderRadiance;
 }
 
-/** The light of the scene: an even sky and lamps. There is no picture of surroundings. */
+/** Linear light in one direction: the brightness of a surface times its area as seen from there, in square metres. */
+export interface RenderIntensity {
+  r: number;
+  g: number;
+  b: number;
+}
+
+/** A lamp the user put into the scene. The camera never sees it, neither straight nor through glass. ball: shines in all directions; spot: a ball that shines in a cone; area: a flat rectangle like RenderLamp. What has a direction shines along -cross(right, up). */
+export interface RenderOwnLamp {
+  kind: "ball" | "spot" | "area";
+  center: RenderVec3;
+  /** Unit vector along its width. */
+  right: RenderVec3;
+  /** Unit vector along its height, square to right. */
+  up: RenderVec3;
+  /** Of a ball or a spot: its diameter. */
+  width: number;
+  /** As width for a ball or a spot. */
+  height: number;
+  /** Whole angle of the cone of a spot in radians. Towards its edge the light fades. */
+  angle?: number;
+  /** Straight ahead; of a ball in every direction. */
+  intensity: RenderIntensity;
+}
+
+/** A decoded picture of everything around the scene, 360 degrees wide and 180 high (equirectangular): raw pixels, the uppermost row first, without gaps. Never a file and never a path. It gives light and is seen behind the bodies, in an orthographic view as a perspective camera with the angle fovY would see it. */
+export interface RenderSurroundings {
+  width: number;
+  height: number;
+  /** 4 bytes per pixel: red, green, blue and the exponent they share. The light is byte * 2^(exponent - 136); exponent 0: none. No exponent above maxRenderSurroundingsExponent. */
+  pixels: RenderBuffer;
+  /** Degrees the picture is turned about the vertical, counter-clockwise seen from above. 0: its middle lies towards +Y, its right half towards +X. */
+  rotation: number;
+  /** Factor on its light. */
+  strength: number;
+}
+
+/** The light of the scene: an even sky and lamps, or a picture of the surroundings instead of the sky. */
 export interface RenderLight {
   /** The sky straight above. */
   zenith: RenderRadiance;
   /** The sky at the horizon and below. In between it goes evenly with the sine of the height. */
   horizon: RenderRadiance;
   lamps: RenderLamp[];
+  /** Gives the light of the sky; zenith, horizon, the background of the ground and its colour count for nothing, and the ground only keeps the shadow of the bodies. Absent: none. */
+  surroundings?: RenderSurroundings;
   /** Factor on all light before it becomes a picture. */
   exposure: number;
 }
@@ -216,9 +313,15 @@ export interface SceneMessage {
   meshes: RenderMesh[];
   instances: RenderInstance[];
   looks: RenderLook[];
+  /** What the surfaces of the looks name; each picture once. */
+  textures: RenderTexture[];
   light: RenderLight;
   ground: RenderGround;
   camera: RenderCamera;
+  /** The lamps of the user. Absent: none. */
+  lamps?: RenderOwnLamp[];
+  /** Of the ball about the middle in which the bodies stay in every picture, in metres; what the ground fades by. Absent: that of the instances. Given for a film, so that nothing of the surroundings changes from picture to picture. */
+  radius?: number;
 }
 
 /** Calculates a picture of the scene. One at a time. Answers: progress and preview while it runs, then exactly one of result, cancelled and error. */
@@ -237,6 +340,14 @@ export interface RenderMessage {
   denoise: boolean;
   /** RenderDevice.id. Absent: the best usable one. */
   device?: string;
+  /** Which noise the picture gets. The same numbers give the same picture. Absent: 0. */
+  seed?: number;
+  /** Where the meshes stand in this picture, in place of the instances of the scene; the scene stays as it is. May be empty. */
+  instances?: RenderInstance[];
+  /** The camera of this picture in place of the one of the scene. */
+  camera?: RenderCamera;
+  /** The lamps of the user in this picture, in place of those of the scene. May be empty. */
+  lamps?: RenderOwnLamp[];
 }
 
 /** Stops the picture. Answer: cancelled with the last whole picture, or the result when it was done already. A job that is not running is ignored. */
@@ -260,6 +371,8 @@ export interface ReadyMessage {
   /** What calculates. stand-in: the simple one for tests and development, which an installed program refuses. */
   program: "cycles" | "stand-in";
   version: string;
+  /** Of everything a picture depends on inside the program. Two programs with the same program, version and revision calculate the same picture from the same scene. */
+  revision: string;
   devices: RenderDevice[];
 }
 
@@ -396,8 +509,16 @@ function readRenderDevice(value: unknown, path: string, _bytes: number): RenderD
     ...(o["minDriver"] === undefined ? {} : { minDriver: text(o["minDriver"], `${path}.minDriver`, 100) }),
   };
 }
+function readRenderVec3(value: unknown, path: string, _bytes: number): RenderVec3 {
+  const o = fieldsOf(value, path, ["x", "y", "z"]);
+  return {
+    x: real(o["x"], `${path}.x`, -100000, 100000),
+    y: real(o["y"], `${path}.y`, -100000, 100000),
+    z: real(o["z"], `${path}.z`, -100000, 100000),
+  };
+}
 function readRenderMesh(value: unknown, path: string, bytes: number): RenderMesh {
-  const o = fieldsOf(value, path, ["vertexCount", "triangleCount", "positions", "normals", "indices", "look", "triangleLooks"]);
+  const o = fieldsOf(value, path, ["vertexCount", "triangleCount", "positions", "normals", "indices", "look", "triangleLooks", "origin"]);
   return {
     vertexCount: whole(o["vertexCount"], `${path}.vertexCount`, 3, 60000000),
     triangleCount: whole(o["triangleCount"], `${path}.triangleCount`, 1, 20000000),
@@ -406,13 +527,44 @@ function readRenderMesh(value: unknown, path: string, bytes: number): RenderMesh
     indices: bufferAt(o["indices"], `${path}.indices`, bytes),
     look: whole(o["look"], `${path}.look`, 0, 10000),
     ...(o["triangleLooks"] === undefined ? {} : { triangleLooks: bufferAt(o["triangleLooks"], `${path}.triangleLooks`, bytes) }),
+    ...(o["origin"] === undefined ? {} : { origin: readRenderVec3(o["origin"], `${path}.origin`, bytes) }),
+  };
+}
+function readRenderTexture(value: unknown, path: string, bytes: number): RenderTexture {
+  const o = fieldsOf(value, path, ["width", "height", "kind", "pixels"]);
+  return {
+    width: whole(o["width"], `${path}.width`, 1, 4096),
+    height: whole(o["height"], `${path}.height`, 1, 4096),
+    kind: oneOf(o["kind"], `${path}.kind`, ["color", "value"] as const),
+    pixels: bufferAt(o["pixels"], `${path}.pixels`, bytes),
+  };
+}
+function readRenderSurface(value: unknown, path: string, _bytes: number): RenderSurface {
+  const o = fieldsOf(value, path, ["color", "roughness", "height", "tileWidth", "tileHeight", "rotation", "relief", "strength"]);
+  return {
+    ...(o["color"] === undefined ? {} : { color: whole(o["color"], `${path}.color`, 0, 512) }),
+    ...(o["roughness"] === undefined ? {} : { roughness: whole(o["roughness"], `${path}.roughness`, 0, 512) }),
+    ...(o["height"] === undefined ? {} : { height: whole(o["height"], `${path}.height`, 0, 512) }),
+    tileWidth: real(o["tileWidth"], `${path}.tileWidth`, 0.000001, 100000),
+    tileHeight: real(o["tileHeight"], `${path}.tileHeight`, 0.000001, 100000),
+    rotation: real(o["rotation"], `${path}.rotation`, -360, 360),
+    relief: real(o["relief"], `${path}.relief`, 0, 1),
+    strength: real(o["strength"], `${path}.strength`, 0, 1),
+  };
+}
+function readRenderCoat(value: unknown, path: string, _bytes: number): RenderCoat {
+  const o = fieldsOf(value, path, ["weight", "roughness"]);
+  return {
+    weight: real(o["weight"], `${path}.weight`, 0, 1),
+    roughness: real(o["roughness"], `${path}.roughness`, 0, 1),
   };
 }
 function readRenderInstance(value: unknown, path: string, _bytes: number): RenderInstance {
-  const o = fieldsOf(value, path, ["mesh", "matrix"]);
+  const o = fieldsOf(value, path, ["mesh", "matrix", "opacity"]);
   return {
     mesh: whole(o["mesh"], `${path}.mesh`, 0, 20000),
     matrix: list(o["matrix"], `${path}.matrix`, 12, 12, (v, p) => real(v, p, -100000, 100000)),
+    ...(o["opacity"] === undefined ? {} : { opacity: real(o["opacity"], `${path}.opacity`, 0, 1) }),
   };
 }
 function readRenderColor(value: unknown, path: string, _bytes: number): RenderColor {
@@ -423,18 +575,6 @@ function readRenderColor(value: unknown, path: string, _bytes: number): RenderCo
     b: real(o["b"], `${path}.b`, 0, 1),
   };
 }
-function readRenderLook(value: unknown, path: string, bytes: number): RenderLook {
-  const o = fieldsOf(value, path, ["color", "metalness", "roughness", "transmission", "ior", "depth", "opacity"]);
-  return {
-    color: readRenderColor(o["color"], `${path}.color`, bytes),
-    metalness: real(o["metalness"], `${path}.metalness`, 0, 1),
-    roughness: real(o["roughness"], `${path}.roughness`, 0, 1),
-    transmission: real(o["transmission"], `${path}.transmission`, 0, 1),
-    ior: real(o["ior"], `${path}.ior`, 1, 3),
-    ...(o["depth"] === undefined ? {} : { depth: real(o["depth"], `${path}.depth`, 0, 100000) }),
-    opacity: real(o["opacity"], `${path}.opacity`, 0, 1),
-  };
-}
 function readRenderRadiance(value: unknown, path: string, _bytes: number): RenderRadiance {
   const o = fieldsOf(value, path, ["r", "g", "b"]);
   return {
@@ -443,12 +583,20 @@ function readRenderRadiance(value: unknown, path: string, _bytes: number): Rende
     b: real(o["b"], `${path}.b`, 0, 100000),
   };
 }
-function readRenderVec3(value: unknown, path: string, _bytes: number): RenderVec3 {
-  const o = fieldsOf(value, path, ["x", "y", "z"]);
+function readRenderLook(value: unknown, path: string, bytes: number): RenderLook {
+  const o = fieldsOf(value, path, ["color", "metalness", "roughness", "transmission", "ior", "depth", "opacity", "fades", "surface", "coat", "glow"]);
   return {
-    x: real(o["x"], `${path}.x`, -100000, 100000),
-    y: real(o["y"], `${path}.y`, -100000, 100000),
-    z: real(o["z"], `${path}.z`, -100000, 100000),
+    color: readRenderColor(o["color"], `${path}.color`, bytes),
+    metalness: real(o["metalness"], `${path}.metalness`, 0, 1),
+    roughness: real(o["roughness"], `${path}.roughness`, 0, 1),
+    transmission: real(o["transmission"], `${path}.transmission`, 0, 1),
+    ior: real(o["ior"], `${path}.ior`, 1, 3),
+    ...(o["depth"] === undefined ? {} : { depth: real(o["depth"], `${path}.depth`, 0, 100000) }),
+    opacity: real(o["opacity"], `${path}.opacity`, 0, 1),
+    ...(o["fades"] === undefined ? {} : { fades: flag(o["fades"], `${path}.fades`) }),
+    ...(o["surface"] === undefined ? {} : { surface: readRenderSurface(o["surface"], `${path}.surface`, bytes) }),
+    ...(o["coat"] === undefined ? {} : { coat: readRenderCoat(o["coat"], `${path}.coat`, bytes) }),
+    ...(o["glow"] === undefined ? {} : { glow: readRenderRadiance(o["glow"], `${path}.glow`, bytes) }),
   };
 }
 function readRenderLamp(value: unknown, path: string, bytes: number): RenderLamp {
@@ -462,12 +610,44 @@ function readRenderLamp(value: unknown, path: string, bytes: number): RenderLamp
     radiance: readRenderRadiance(o["radiance"], `${path}.radiance`, bytes),
   };
 }
+function readRenderIntensity(value: unknown, path: string, _bytes: number): RenderIntensity {
+  const o = fieldsOf(value, path, ["r", "g", "b"]);
+  return {
+    r: real(o["r"], `${path}.r`, 0, 10000000000000),
+    g: real(o["g"], `${path}.g`, 0, 10000000000000),
+    b: real(o["b"], `${path}.b`, 0, 10000000000000),
+  };
+}
+function readRenderOwnLamp(value: unknown, path: string, bytes: number): RenderOwnLamp {
+  const o = fieldsOf(value, path, ["kind", "center", "right", "up", "width", "height", "angle", "intensity"]);
+  return {
+    kind: oneOf(o["kind"], `${path}.kind`, ["ball", "spot", "area"] as const),
+    center: readRenderVec3(o["center"], `${path}.center`, bytes),
+    right: readRenderVec3(o["right"], `${path}.right`, bytes),
+    up: readRenderVec3(o["up"], `${path}.up`, bytes),
+    width: real(o["width"], `${path}.width`, 1e-9, 100000),
+    height: real(o["height"], `${path}.height`, 1e-9, 100000),
+    ...(o["angle"] === undefined ? {} : { angle: real(o["angle"], `${path}.angle`, 0.001, 3.141) }),
+    intensity: readRenderIntensity(o["intensity"], `${path}.intensity`, bytes),
+  };
+}
+function readRenderSurroundings(value: unknown, path: string, bytes: number): RenderSurroundings {
+  const o = fieldsOf(value, path, ["width", "height", "pixels", "rotation", "strength"]);
+  return {
+    width: whole(o["width"], `${path}.width`, 2, 4096),
+    height: whole(o["height"], `${path}.height`, 1, 4096),
+    pixels: bufferAt(o["pixels"], `${path}.pixels`, bytes),
+    rotation: real(o["rotation"], `${path}.rotation`, -360, 360),
+    strength: real(o["strength"], `${path}.strength`, 0, 1000),
+  };
+}
 function readRenderLight(value: unknown, path: string, bytes: number): RenderLight {
-  const o = fieldsOf(value, path, ["zenith", "horizon", "lamps", "exposure"]);
+  const o = fieldsOf(value, path, ["zenith", "horizon", "lamps", "surroundings", "exposure"]);
   return {
     zenith: readRenderRadiance(o["zenith"], `${path}.zenith`, bytes),
     horizon: readRenderRadiance(o["horizon"], `${path}.horizon`, bytes),
     lamps: list(o["lamps"], `${path}.lamps`, 0, 16, (v, p) => readRenderLamp(v, p, bytes)),
+    ...(o["surroundings"] === undefined ? {} : { surroundings: readRenderSurroundings(o["surroundings"], `${path}.surroundings`, bytes) }),
     exposure: real(o["exposure"], `${path}.exposure`, 0.001, 1000),
   };
 }
@@ -519,20 +699,23 @@ export function readToProgram(value: unknown, bytes: number): ToProgram {
       };
     }
     case "scene": {
-      const o = fieldsOf(value, path, ["type", "scene", "meshes", "instances", "looks", "light", "ground", "camera"]);
+      const o = fieldsOf(value, path, ["type", "scene", "meshes", "instances", "looks", "textures", "light", "ground", "camera", "lamps", "radius"]);
       return {
         type: "scene",
         scene: whole(o["scene"], `${path}.scene`, 1, 2147483647),
         meshes: list(o["meshes"], `${path}.meshes`, 1, 20000, (v, p) => readRenderMesh(v, p, bytes)),
         instances: list(o["instances"], `${path}.instances`, 1, 50000, (v, p) => readRenderInstance(v, p, bytes)),
         looks: list(o["looks"], `${path}.looks`, 1, 10000, (v, p) => readRenderLook(v, p, bytes)),
+        textures: list(o["textures"], `${path}.textures`, 0, 512, (v, p) => readRenderTexture(v, p, bytes)),
         light: readRenderLight(o["light"], `${path}.light`, bytes),
         ground: readRenderGround(o["ground"], `${path}.ground`, bytes),
         camera: readRenderCamera(o["camera"], `${path}.camera`, bytes),
+        ...(o["lamps"] === undefined ? {} : { lamps: list(o["lamps"], `${path}.lamps`, 0, 50000, (v, p) => readRenderOwnLamp(v, p, bytes)) }),
+        ...(o["radius"] === undefined ? {} : { radius: real(o["radius"], `${path}.radius`, 1e-9, 100000) }),
       };
     }
     case "render": {
-      const o = fieldsOf(value, path, ["type", "job", "scene", "size", "samples", "noiseThreshold", "seconds", "denoise", "device"]);
+      const o = fieldsOf(value, path, ["type", "job", "scene", "size", "samples", "noiseThreshold", "seconds", "denoise", "device", "seed", "instances", "camera", "lamps"]);
       noPayload(bytes, path);
       return {
         type: "render",
@@ -544,6 +727,10 @@ export function readToProgram(value: unknown, bytes: number): ToProgram {
         seconds: real(o["seconds"], `${path}.seconds`, 0, 86400),
         denoise: flag(o["denoise"], `${path}.denoise`),
         ...(o["device"] === undefined ? {} : { device: text(o["device"], `${path}.device`, 200) }),
+        ...(o["seed"] === undefined ? {} : { seed: whole(o["seed"], `${path}.seed`, 0, 2147483647) }),
+        ...(o["instances"] === undefined ? {} : { instances: list(o["instances"], `${path}.instances`, 0, 50000, (v, p) => readRenderInstance(v, p, bytes)) }),
+        ...(o["camera"] === undefined ? {} : { camera: readRenderCamera(o["camera"], `${path}.camera`, bytes) }),
+        ...(o["lamps"] === undefined ? {} : { lamps: list(o["lamps"], `${path}.lamps`, 0, 50000, (v, p) => readRenderOwnLamp(v, p, bytes)) }),
       };
     }
     case "cancel": {
@@ -573,13 +760,14 @@ export function readFromProgram(value: unknown, bytes: number): FromProgram {
   const path = String(type).slice(0, 100);
   switch (type) {
     case "ready": {
-      const o = fieldsOf(value, path, ["type", "protocolVersion", "program", "version", "devices"]);
+      const o = fieldsOf(value, path, ["type", "protocolVersion", "program", "version", "revision", "devices"]);
       noPayload(bytes, path);
       return {
         type: "ready",
         protocolVersion: whole(o["protocolVersion"], `${path}.protocolVersion`, 1, 1000000),
         program: oneOf(o["program"], `${path}.program`, ["cycles", "stand-in"] as const),
         version: text(o["version"], `${path}.version`, 200),
+        revision: text(o["revision"], `${path}.revision`, 64),
         devices: list(o["devices"], `${path}.devices`, 0, 32, (v, p) => readRenderDevice(v, p, bytes)),
       };
     }

@@ -313,6 +313,8 @@ strong, b { font-weight: 650; }
 .content .figure { margin: 4mm 0 5.5mm; text-align: center; break-inside: avoid; }
 .content .figure img { display: inline-block; max-width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--line);
   box-shadow: 0 4px 16px rgba(15, 29, 42, 0.10); }
+/* In print each shadow would be a picture of its own (a grey mask of its full size beside every screenshot); the line around the picture stays. */
+@media print { .content .figure img { box-shadow: none; } }
 .content .figure figcaption { margin-top: 2.2mm; font-size: 8.4pt; line-height: 1.4; color: var(--ink-2); }
 .content .figure .fig-no { font-weight: 650; color: var(--navy); }
 `;
@@ -464,24 +466,33 @@ window.__prepare = async () => {
   }
   const images = [...document.images];
   await Promise.all(images.map((img) => img.decode().catch(() => {})));
-  // Screenshots go into the PDF as JPEG, at most 1.5 pixels per CSS pixel of their printed width (the pictures are taken at scale 2). The PDF
-  // otherwise carries every PNG as a full-size bitmap: a manual with 300 pictures reached 40 MB. The pictures are opaque, so no transparency is lost.
+  // The cover shows the logo small and, very faint, large behind the text. Both use one picture; at full size it alone takes over a megabyte.
+  for (const img of document.querySelectorAll('.cover-watermark img, .cover-logo')) {
+    if (img.naturalWidth <= 700) continue;
+    const canvas = document.createElement('canvas');
+    canvas.width = 700;
+    canvas.height = Math.round((img.naturalHeight * 700) / img.naturalWidth);
+    const context = canvas.getContext('2d');
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(img, 0, 0, canvas.width, canvas.height);
+    img.src = canvas.toDataURL('image/png');
+    await img.decode().catch(() => {});
+  }
+  // Screenshots go into the PDF without loss, at about 200 dpi of their printed width (2.08 pixels per CSS pixel; they are taken at scale 2). Only a
+  // larger one is scaled down. compact.mjs then gives each a palette, which is where the size comes from: no JPEG, so no smear around letters and lines.
   for (const img of document.querySelectorAll('.figure img')) {
     if (!/^data:image[/]png/.test(img.src) || !img.naturalWidth) continue;
-    const cssWidth = img.getBoundingClientRect().width;
-    if (!cssWidth) continue;
-    const width = Math.min(img.naturalWidth, Math.round(cssWidth * 1.5));
-    const height = Math.round((img.naturalHeight * width) / img.naturalWidth);
+    const shown = img.getBoundingClientRect();
+    // The page is 174 mm between its margins (658 CSS pixels): a picture that is wider on screen is printed that wide.
+    const width = Math.round(Math.min(shown.width, 658) * 2.08);
+    if (!shown.width || width >= img.naturalWidth) continue;
     const canvas = document.createElement('canvas');
     canvas.width = width;
-    canvas.height = height;
+    canvas.height = Math.round((img.naturalHeight * width) / img.naturalWidth);
     const context = canvas.getContext('2d');
-    context.fillStyle = '#ffffff';
-    context.fillRect(0, 0, width, height);
     context.imageSmoothingQuality = 'high';
-    context.drawImage(img, 0, 0, width, height);
-    const shown = img.getBoundingClientRect();
-    img.src = canvas.toDataURL("image/jpeg", 0.8);
+    context.drawImage(img, 0, 0, canvas.width, canvas.height);
+    img.src = canvas.toDataURL('image/png');
     img.style.width = shown.width + 'px';
     await img.decode().catch(() => {});
   }

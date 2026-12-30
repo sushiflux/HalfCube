@@ -1,4 +1,4 @@
-// The change between the design, the animation and the render workspace in the main window: why it cannot be changed now, what closes on the way,
+// The change between the design, the animation, the render and the drawing workspace in the main window: why it cannot be changed now, what closes on the way,
 // where the window was, and the address that keeps the workspace across a reload. What a workspace allows is workspace-lock.ts; the
 // state itself lives in the command workspace, never in the document.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";

@@ -27,6 +27,8 @@ export interface HelpContext {
   animating?: boolean;
   /** The render workspace is open. */
   rendering?: boolean;
+  /** The drawing workspace is open. */
+  technicalDrawing?: boolean;
   /** A window about a part from a file is open, or such a part (or something of it) is chosen. */
   linkedPart?: boolean;
 }
@@ -88,6 +90,7 @@ export function helpTopicFor(context: HelpContext): HelpTopic {
   }
   if (context.animating === true) return "animation";
   if (context.rendering === true) return "rendering";
+  if (context.technicalDrawing === true) return "technicalDrawing";
   if (context.exploded) return "explode";
   return context.linkedPart === true ? "linkedParts" : "mainWindow";
 }

@@ -55,6 +55,16 @@ describe("the strict readers", () => {
     for (const value of [null, 5, "x", [], {}, { type: "nothing" }, { type: "constructor" }, { type: "__proto__" }]) expect(answerTo(value)).toBe("refused");
   });
 
+  it("take a place and a camera for one picture only, a body that is there in part, and the seed of the noise", () => {
+    const own = { ...render, seed: 7, instances: [{ ...scene.instances[0]!, opacity: 0.5 }], camera: scene.camera };
+    expect(readToProgram(JSON.parse(JSON.stringify(own)), 0)).toEqual(JSON.parse(JSON.stringify(own)));
+    for (const opacity of [-0.1, 1.1, null, "1"]) expect(answerTo({ ...render, instances: [{ ...scene.instances[0]!, opacity }] })).toBe("refused");
+    for (const seed of [-1, 0.5, MAX_RENDER_ID + 1]) expect(answerTo({ ...render, seed })).toBe("refused");
+    expect(answerTo({ ...render, camera: { ...scene.camera, eye: { x: 0, y: 0 } } })).toBe("refused");
+    expect(answerTo({ ...render, instances: Array.from({ length: MAX_RENDER_INSTANCES + 1 }, () => scene.instances[0]!) })).toBe("refused");
+    expect(() => readFromProgram({ ...READY, revision: undefined }, 0)).toThrow(RenderProtocolError);
+  });
+
   it("refuse buffers outside of the payload, and a payload where none belongs", () => {
     expect(answerTo(scene, payload.byteLength - 16)).toBe("refused");
     expect(answerTo(changed(scene, (s) => (s.meshes[0]!.positions.offset = 8)), payload.byteLength)).toBe("refused");
@@ -85,7 +95,7 @@ describe("the checks over several fields", () => {
     const half = Math.floor(MAX_RENDER_TRIANGLES / 2) + 1;
     const mesh = { ...scene.meshes[0]!, vertexCount: 3, triangleCount: half, positions: { offset: 0, byteLength: 36 }, normals: { offset: 0, byteLength: 36 }, indices: { offset: 0, byteLength: half * 12 } };
     delete mesh.triangleLooks;
-    expect(() => checkScene({ meshes: [mesh, mesh], instances: [], looks: scene.looks })).toThrow(/triangles together/);
+    expect(() => checkScene({ meshes: [mesh, mesh], instances: [], looks: scene.looks, textures: [] })).toThrow(/triangles together/);
   });
 
   it("let every size and shape the user can choose through, and nothing with more pixels than allowed", () => {

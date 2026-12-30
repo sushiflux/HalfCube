@@ -4,6 +4,7 @@
 // from the outside in) and the geometry it stands on with the persistent names the steps use (document/joints.ts). Making one moves the part of the moving side
 // to where the connection puts it in the same undo step, or leaves both where they are ("asBuilt"). Nothing here ever makes a connection by itself.
 import { jointsOf, jointsOfComponent } from "../document/joints.ts";
+import { shortened } from "../document/text.ts";
 import type { GeomRef, HalfCubeDocument, Joint, JointSide } from "../document/types.ts";
 import { addJoint, linkJoint, modelJointSolver, moveJoint, removeJoints, renameJoint, restJoints, setJointLimits, setJointsSuppressed, setJointsVisible, type JointDone, type JointRefusal } from "../model/joint-edit.ts";
 import { MAX_NAME_LENGTH, nameProblem, normalizeName } from "../model/timeline-edit.ts";
@@ -236,7 +237,7 @@ export function defineJointMotionCommands(registry: CommandRegistry): void {
 /** The name with a number behind it when the folder of `component` has it already ("Tür – Korpus 2"). */
 export function uniqueName(doc: Pick<HalfCubeDocument, "joints">, component: string, name: string): string {
   const taken = jointsOfComponent(doc, component);
-  const base = normalizeName(name).slice(0, MAX_NAME_LENGTH - 4);
+  const base = shortened(normalizeName(name), MAX_NAME_LENGTH - 4).trimEnd();
   if (nameProblem(taken, base, undefined) === null) return base;
   for (let n = 2; ; n++) if (nameProblem(taken, `${base} ${n}`, undefined) === null) return `${base} ${n}`;
 }

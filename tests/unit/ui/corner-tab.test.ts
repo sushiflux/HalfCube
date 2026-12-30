@@ -147,6 +147,8 @@ describe("no corner action of its own", () => {
       "screens/main/ParametersDialog.tsx",
       // the plaque "way back" (rule for small elements: it follows its neighbours)
       "screens/main/ViewBack.tsx",
+      // stops the download of one tile (rule for small elements: frameless in its corner)
+      "screens/main/surfaces/NetResults.tsx",
     ]);
     const found = sources.filter((s) => /<Glyph name="close"/.test(s.text)).map((s) => s.path);
     expect(found.filter((p) => !allowed.has(p))).toEqual([]);

@@ -53,6 +53,20 @@ describe("webCodecsEncoders", () => {
     expect(made).toHaveLength(0);
   });
 
+  it("fails when the encoder says that it writes full-range pictures: the file would call them limited", async () => {
+    const { api, made } = standIn(true);
+    const pictures: EncodedPicture[] = [], errors: unknown[] = [];
+    await webCodecsEncoders(api)("hardware", settings, { picture: (p) => pictures.push(p), error: (e) => errors.push(e) });
+    const output = (fullRange: boolean | null) =>
+      made[0]!.init.output({ byteLength: 1, timestamp: 0, type: "key", copyTo: () => undefined }, { decoderConfig: { description: Uint8Array.of(1), colorSpace: { fullRange } } });
+    output(false);
+    output(null);
+    expect([pictures.length, errors.length]).toEqual([2, 0]);
+    output(true);
+    expect(pictures).toHaveLength(2);
+    expect(errors).toMatchObject([{ message: "The encoder writes full-range pictures." }]);
+  });
+
   it("hands on pictures, errors and calls, and closes only once", async () => {
     const { api, made } = standIn(true);
     const pictures: EncodedPicture[] = [];

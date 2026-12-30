@@ -1,6 +1,6 @@
 // The settings dialog (every setting lives here and nowhere in the work area; the arrangement of the panels is changed in the work area by
-// moving them, and reset only here). Nine areas as a segmented tab bar (display,
-// 3D view, graphics, navigation, sketch, keyboard, print, help, updates), the active one in the URL (`?settings=display|lines|view|graphics|navigation|sketch|keys|print|help|updates`);
+// moving them, and reset only here). Ten areas as a segmented tab bar (display,
+// 3D view, graphics, navigation, sketch, drawings, keyboard, print, help, updates), the active one in the URL (`?settings=display|lines|view|graphics|navigation|sketch|drawings|keys|print|help|updates`);
 // the page "Tastatur" (`keys`) is KeysSettings.tsx; the area
 // "Darstellung" has two pages as sub-tabs, "Farbthema" (`display`) and "Linien" (`lines`, LinesSettings.tsx). The dialog has one fixed size for every
 // page, so it does not jump when the page changes; a page that is longer scrolls inside it. A choice
@@ -27,6 +27,7 @@ import { HelperRestart } from "../../help/HelperRestart.tsx";
 import { PrintSettings } from "../../print/PrintSettings.tsx";
 import { UpdatesSettings } from "../../updates/UpdatesSettings.tsx";
 import type { DisplayStyle, OrbitMode, OrbitPivotMode, Projection } from "../../viewport/types.ts";
+import { DrawingSettings } from "./drawing/output/DrawingSettings.tsx";
 import { GraphicsSettingsTab } from "./GraphicsSettings.tsx";
 import { LinesSettings } from "./LinesSettings.tsx";
 import { MouseHelp, MouseRows } from "./MouseRows.tsx";
@@ -138,6 +139,7 @@ export const SETTINGS_AREAS: readonly { id: string; label: MessageKey; pages: re
   { id: "graphics", label: "main.settings.tabGraphics", pages: [{ tab: "graphics" }] },
   { id: "navigation", label: "main.settings.tabNavigation", pages: [{ tab: "navigation" }] },
   { id: "sketch", label: "main.settings.tabSketch", pages: [{ tab: "sketch" }] },
+  { id: "drawings", label: "main.drawingOutput.settings.tab", pages: [{ tab: "drawings" }] },
   { id: "keys", label: "main.keys.tab", pages: [{ tab: "keys" }] },
   { id: "print", label: "steps.print.settings.tab", pages: [{ tab: "print" }] },
   { id: "help", label: "main.help.settings.tab", pages: [{ tab: "help" }] },
@@ -428,6 +430,8 @@ export function SettingsDialog({ tab, onTab, onClose, focusRow = null }: Setting
                 </Row>
                 <p className="pt-3 text-[12.5px] leading-snug text-muted">{t("main.settings.navigationNote")}</p>
               </>
+            ) : shown === "drawings" ? (
+              <DrawingSettings />
             ) : shown === "print" ? (
               <PrintSettings />
             ) : shown === "help" ? (

@@ -46,7 +46,7 @@ const texts = {
       parameters: "Öffnet das Fenster mit den Parametern: benannte Werte, Formeln und Kommentare ansehen und ändern.",
       material: "Legt fest, aus welchem Werkstoff ein Körper besteht. Daraus wird seine Masse berechnet.",
       appearance: "Legt Farbe, Metallanteil und Rauheit von Körpern, Komponenten oder einzelnen Flächen fest.",
-      materials: "Öffnet die Verwaltung der Materialien: Darstellungen und physische Materialien ansehen, anlegen und ändern.",
+      materials: "Öffnet die Verwaltung der Materialien: Erscheinungsbilder und physische Materialien ansehen, anlegen und ändern.",
       bom: "Listet alle Körper mit Material, Volumen und Masse auf einen Blick und rechnet die Masse zusammen.",
       "constructionPlane-offset": "Legt eine Hilfsebene im Abstand zu einer Ebene oder ebenen Körperfläche an, zum Beispiel für eine Skizze in 20 mm Höhe.",
       "constructionPlane-angle": "Legt eine Hilfsebene durch eine Achse an, um einen Winkel gegen eine Ebene gedreht.",

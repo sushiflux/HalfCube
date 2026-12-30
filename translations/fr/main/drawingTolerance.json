@@ -1,0 +1,103 @@
+{
+  "$same": [
+    "main.drawingTolerance.kinds.even",
+    "main.drawingTolerance.more.auto"
+  ],
+  "main": {
+    "drawingTolerance": {
+      "kinds": {
+        "label": "Type de tolérance",
+        "none": "Aucune",
+        "even": "±",
+        "deviations": "Deux valeurs",
+        "limits": "Limites",
+        "fit": "Ajustement"
+      },
+      "fitOnly": "Les ajustements ne vont que sur les distances, épaisseurs et diamètres.",
+      "evenLabel": "Écart en plus et en moins",
+      "upper": "Supérieur",
+      "lower": "Inférieur",
+      "largest": "Maximum",
+      "smallest": "Minimum",
+      "class": "Classe",
+      "partner": "Associée",
+      "choose": "choisir",
+      "noPartner": "aucune",
+      "onSheet": "Sur la feuille",
+      "showCode": "Classe",
+      "showDeviations": "Écarts",
+      "titleTolerance": "La tolérance du cartouche s’applique : {text}",
+      "noTitleTolerance": "Le cartouche n’indique pas de tolérance.",
+      "exactNote": "Cote exacte encadrée, sans tolérance.",
+      "enterValue": "Saisissez les valeurs. Entrée les valide.",
+      "chooseClass": "Choisissez une classe. La liste dit ce que fait chacune.",
+      "chamfer": "La tolérance porte sur la longueur du chanfrein, l’angle suit.",
+      "fit": {
+        "deviations": "Écarts {upper} / {lower} {unit}",
+        "clearance": "Avec {partner} : jeu de {from} à {to} {unit}",
+        "transition": "Avec {partner} : ajustement incertain, jeu jusqu’à {play} ou serrage jusqu’à {tight} {unit}",
+        "interference": "Avec {partner} : serrage de {from} à {to} {unit}",
+        "untouched": "Rien n’est changé sur l’autre pièce."
+      },
+      "rounded": {
+        "tolerance": "Votre pièce mesure {value} {unit}, la feuille arrondit à « {nominal} ». Avec cette tolérance, la pièce ne correspond pas au nombre.",
+        "fit": "Votre pièce mesure {value} {unit}, la feuille arrondit à « {nominal} ». L’ajustement part du nombre imprimé.",
+        "show": "Afficher {value}"
+      },
+      "issue": {
+        "number": "Pas un nombre : saisissez par exemple 0,1.",
+        "positive": "La valeur doit être supérieure à 0.",
+        "order": "L’écart supérieur est plus petit que l’inférieur. Échangez-les.",
+        "limitsOrder": "Le maximum est plus petit que le minimum. Échangez-les.",
+        "range": "Trop grand : l’écart vaut au plus {max} {unit}.",
+        "form": "Une classe s’écrit ainsi : H7 ou g6.",
+        "unknownClass": "« {code} » n’existe pas. Exemple : H7 ou g6.",
+        "tooLarge": "{product} n’a pas de valeurs d’ajustement au-delà de 500 mm.",
+        "notForSize": "« {code} » n’existe pas pour cette taille.",
+        "partnerKind": "La pièce associée doit être de l’autre sorte : à un alésage un arbre (petite), à un arbre un alésage (grande)."
+      },
+      "classes": {
+        "hole": "Classes pour un alésage",
+        "shaft": "Classes pour un arbre",
+        "partnerHole": "Alésage associé, pour information",
+        "partnerShaft": "Arbre associé, pour information",
+        "side": "Alésage ou arbre",
+        "sideHole": "Alésage",
+        "sideShaft": "Arbre",
+        "atLeast": "Jamais sous {size}",
+        "atLeastNote": "seulement en plus",
+        "above": "Toujours plus que {size}",
+        "aboveNote": "commence au-dessus",
+        "around": "Autour de {size}",
+        "aroundNote": "un peu au-dessus ou dessous",
+        "atMost": "Jamais au-dessus de {size}",
+        "atMostNote": "seulement en moins",
+        "below": "Toujours sous {size}",
+        "belowNote": "finit en dessous",
+        "other": "Autre classe",
+        "without": "Sans pièce associée"
+      },
+      "more": {
+        "decimals": "Décimales",
+        "auto": "Auto",
+        "exact": "Cote exacte (encadrée)",
+        "full": "Trou complet",
+        "alike": "Compter les chanfreins égaux",
+        "single": "Coter seulement ce chanfrein",
+        "copy": "Copier la tolérance sur d’autres cotes"
+      },
+      "hole": {
+        "changed": "Le trou ne correspond plus à son étape. Vérifiez l’indication.",
+        "unchecked": "L’indication du trou n’a pas pu être vérifiée sur la pièce.",
+        "unclear": "Le trou visé n’est pas certain. Seul le diamètre est indiqué.",
+        "differ": "Les trous ne sont pas tous identiques. Seul le diamètre est indiqué."
+      },
+      "copy": {
+        "title": "Copier la tolérance",
+        "text": "Cliquez les cotes une à une. Chacune reçoit la tolérance de {source}.",
+        "count": "Copiées : {count}",
+        "done": "Terminé"
+      }
+    }
+  }
+}

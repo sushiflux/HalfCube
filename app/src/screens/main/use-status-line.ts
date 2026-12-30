@@ -17,6 +17,8 @@ export interface StatusLine {
   /** The line to show, or null when there is none. */
   message: StatusMessage | null;
   show: (next: StatusMessage) => void;
+  /** Takes this line away before its time, if it is still the one shown. */
+  drop: (said: StatusMessage) => void;
   /** True while the user is on the line: it stays; false: it runs out its time again. */
   hold: (held: boolean) => void;
 }
@@ -46,6 +48,14 @@ export function useStatusLine(): StatusLine {
     [arm],
   );
 
+  const drop = useCallback((said: StatusMessage) => {
+    if (current.current !== said) return;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    current.current = null;
+    setMessage(null);
+  }, []);
+
   const hold = useCallback(
     (held: boolean) => {
       if (held) {
@@ -62,5 +72,5 @@ export function useStatusLine(): StatusLine {
     },
     [],
   );
-  return { message, show, hold };
+  return { message, show, drop, hold };
 }

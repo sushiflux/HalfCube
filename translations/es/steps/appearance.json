@@ -1,53 +1,115 @@
 {
+  "$same": [
+    "steps.appearance.glow.kelvin",
+    "steps.appearance.glow.degrees",
+    "steps.appearance.glow.percent"
+  ],
   "steps": {
     "appearance": {
       "title": "Apariencia",
       "ariaLabel": "Diálogo Apariencia",
       "close": "Cerrar Apariencia",
-      "toolTip": "Definir color, carácter metálico y rugosidad de cuerpos, componentes o caras sueltas",
+      "toolTip": "Elegir color, material y patrón de cuerpos, componentes o caras sueltas",
       "field": {
         "target": "Cuerpo",
-        "targetFaces": "Caras",
-        "search": "Búsqueda"
+        "targetFaces": "Caras"
       },
       "pick": {
         "empty": "Nada elegido"
       },
       "facesOne": "1 cara · {name}",
       "facesMany": "{count} caras · {name}",
-      "list": {
-        "rows": "Apariencias"
+      "none": "Ninguna propia",
+      "searchPlaceholder": "Buscar",
+      "clearSearch": "Borrar la búsqueda",
+      "kind": "Tipo",
+      "allKinds": "Todos los tipos",
+      "project": "En el proyecto",
+      "ownPicture": "Imagen propia…",
+      "ownPictureTip": "Usar un PNG o JPG de tu ordenador como patrón",
+      "pickHere": "Haz clic en una pieza",
+      "faceHint": "Otro clic en la pieza elige solo una cara",
+      "bodiesMany": "{count} cuerpos",
+      "failed": {
+        "headline": "La apariencia no se ha cambiado",
+        "text": "Tu pieza se ve como antes. Inténtalo de nuevo. Si vuelve a fallar, copia este mensaje e informa del error."
       },
-      "previewHead": "Vista previa",
-      "previewFrom": {
-        "nothing": "Elige una apariencia de la lista",
-        "document": "En el documento",
-        "own": "En el documento · propia",
-        "library": "Biblioteca · se copia al asignar",
-        "none": "Sin apariencia propia"
+      "pattern": {
+        "head": "Patrón",
+        "size": "Tamaño",
+        "sizeTip": "Ancho hasta que se repite",
+        "rotation": "Giro",
+        "rotationTip": "Gira el patrón en la pieza",
+        "strength": "Intensidad",
+        "strengthTip": "Con qué claridad se ve",
+        "seamless": "Sin bordes",
+        "seamlessTip": "Funde los bordes de la imagen",
+        "reset": "Restablecer",
+        "smooth": "Esta superficie es lisa",
+        "mixed": "distintos",
+        "range": "{name}: de {min} a {max} {unit}",
+        "field": "{name} en {unit}"
       },
-      "searchPlaceholder": "Buscar apariencia",
-      "searchAria": "Buscar apariencia",
-      "none": "Sin apariencia propia",
+      "net": {
+        "where": "Dónde buscar",
+        "here": "En este PC",
+        "there": "De la red",
+        "ask": "Explorar Poly Haven",
+        "askFor": "Buscar «{query}» en Poly Haven",
+        "before": "La búsqueda solo se conecta a internet cuando haces clic aquí. Poly Haven ve entonces tu dirección de internet, como cualquier sitio web. Las superficies de allí son gratuitas.",
+        "searching": "Buscando",
+        "searchingFor": "Buscando «{query}»",
+        "nothing": "No se encontró nada para «{query}»",
+        "nothingHint": "Prueba con una palabra sencilla como madera, cuero u hormigón.",
+        "found": "Resultados de Poly Haven para «{query}»",
+        "popular": "Más descargadas de Poly Haven",
+        "more": "Mostrar más",
+        "retry": "Volver a intentarlo",
+        "size": "{size} MB",
+        "loading": "{done} de {size} MB",
+        "inProject": "en el proyecto",
+        "cancelLoad": "Detener la descarga de {name}",
+        "wait": "La superficie aún se está descargando.",
+        "source": "Imágenes de Poly Haven (polyhaven.com), de uso libre para todo (CC0). Poly Haven no forma parte de {product}.",
+        "remove": "Quitar {name} del proyecto",
+        "removeTip": "Quitar del proyecto. Ninguna pieza la usa."
+      },
+      "glow": {
+        "check": "Brilla",
+        "on": "La luz sale de este cuerpo",
+        "onFaces": "La luz sale de estas caras",
+        "some": "Solo brillan algunas caras",
+        "off": "no da luz",
+        "glass": "Mientras brille, no es vidrio",
+        "brightness": "Brillo",
+        "darker": "más tenue",
+        "brighter": "más fuerte",
+        "colour": "Color de luz",
+        "warm": "cálida",
+        "cold": "fría",
+        "kelvin": "{value} K",
+        "white": "Blanco",
+        "colourful": "Color",
+        "warmth": "Tono de blanco",
+        "hue": "Tono",
+        "saturation": "Saturación",
+        "pale": "pálido",
+        "vivid": "intenso",
+        "degrees": "{value}°",
+        "percent": "{value} %",
+        "mixed": "mezclado",
+        "name": {
+          "red": "Rojo",
+          "orange": "Naranja",
+          "green": "Verde",
+          "turquoise": "Turquesa",
+          "blue": "Azul",
+          "violet": "Violeta"
+        }
+      },
       "noneNoteBody": "El cuerpo se dibuja con la apariencia de su material; si no, con el color del tema.",
       "noneNoteFaces": "La cara vuelve a seguir al cuerpo.",
-      "emptyDocument": "El documento aún no tiene ninguna apariencia.",
-      "emptyMatches": "Sin resultados.",
       "emptyAll": "No se encontró nada para «{query}». Revisa la ortografía o busca por el material.",
-      "preview": {
-        "empty": "Nada elegido",
-        "none": "Vista previa sin apariencia",
-        "of": "Vista previa de {name}",
-        "onLight": "{name} sobre fondo claro",
-        "onDark": "{name} sobre fondo oscuro",
-        "light": "Claro",
-        "dark": "Oscuro"
-      },
-      "value": {
-        "color": "Color base",
-        "metalness": "Metálico",
-        "roughness": "Rugosidad"
-      },
       "hintNothing": "Elige primero un cuerpo o caras.",
       "hintMixed": "Los cuerpos tienen apariencias distintas.",
       "hintFaces": "Solo las caras elegidas la reciben.",

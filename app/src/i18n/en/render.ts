@@ -48,10 +48,15 @@ const renderTexts: StepTexts<"render"> = {
     e011: {
       headline: "There is no room for more pictures in the project",
       text: "The pictures would come to {actual}, {allowed} are allowed. Delete pictures you no longer need.",
+      textFiles: "All files in the project together would come to {actual}, {allowed} are allowed. Delete rendered pictures, imported parts, meshes or surfaces you no longer need, or render at a smaller size.",
     },
     e012: {
       headline: "Rendering only works in the program",
       text: "The demo in the browser has no rendering. Download {product} to render pictures.",
+    },
+    e013: {
+      headline: "Your own light is missing",
+      text: "The 360° picture of this project is not there or cannot be read. Your model is unchanged. Load it again or choose one of the moods, then render again.",
     },
   },
 };

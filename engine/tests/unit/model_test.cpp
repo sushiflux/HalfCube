@@ -861,6 +861,44 @@ TEST_CASE("model.sync: a body naming an unknown material or appearance is bad_do
     CHECK(c.sync(doc).header["type"] == "modelResult");
 }
 
+TEST_CASE("model.sync: pictures, clear coat and glow of an appearance are checked and change no mesh") {
+    Client c;
+    const std::string sum(64, 'a');
+    const Json picture = {{"checksum", sum}, {"type", "png"}, {"width", 64}, {"height", 32}, {"bytes", 500}};
+    const auto rich = [&] {
+        Json doc = materialDocument();
+        doc["format"] = 11;
+        doc["appearances"][0]["texture"] = {{"color", picture}, {"height", picture}, {"tileWidth", 100}, {"tileHeight", 50}, {"rotation", -30}, {"relief", 0.5}, {"strength", 0.4}, {"seamless", true}};
+        doc["appearances"][0]["clearcoat"] = 0.5;
+        doc["appearances"][0]["glow"] = {{"color", "#ff8800"}, {"strength", 3}};
+        return doc;
+    };
+    const Json plain = c.sync(materialDocument()).header;
+    const Json built = c.sync(rich()).header;
+    REQUIRE(built["type"] == "modelResult");
+    CHECK(built["bodies"][0]["meshKey"] == plain["bodies"][0]["meshKey"]);
+    const auto refused = [&](const std::function<void(Json&)>& change, const char* named) {
+        Json doc = rich();
+        change(doc);
+        INFO(named);
+        CHECK(refusal(c, doc).find(named) != std::string::npos);
+    };
+    refused([](Json& d) { d["format"] = 10; }, "format version 11");
+    refused([](Json& d) { d["appearances"][0]["clearcoat"] = 1.1; }, ".clearcoat");
+    refused([](Json& d) { d["appearances"][0]["glow"]["strength"] = 101; }, ".glow.strength");
+    refused([](Json& d) { d["appearances"][0]["glow"]["color"] = "red"; }, ".glow.color");
+    refused([](Json& d) { d["appearances"][0]["texture"]["tileWidth"] = 0; }, ".texture.tileWidth");
+    refused([](Json& d) { d["appearances"][0]["texture"]["relief"] = 11; }, ".texture.relief");
+    refused([](Json& d) { d["appearances"][0]["texture"]["strength"] = 1.1; }, ".texture.strength");
+    refused([](Json& d) { d["appearances"][0]["texture"]["rotation"] = 400; }, ".texture.rotation");
+    refused([](Json& d) { d["appearances"][0]["texture"].erase("relief"); }, ".texture");
+    refused([](Json& d) { d["appearances"][0]["texture"].erase("height"); }, ".texture");
+    refused([](Json& d) { auto& t = d["appearances"][0]["texture"]; t.erase("height"); t.erase("relief"); t.erase("color"); }, "has no picture");
+    refused([](Json& d) { d["appearances"][0]["texture"]["color"]["width"] = 65; }, "two different ways");
+    refused([](Json& d) { for (const char* k : {"color", "height"}) d["appearances"][0]["texture"][k]["width"] = 4097; }, "4096");
+    refused([](Json& d) { d["appearances"][0]["texture"]["color"]["type"] = "webp"; }, "type");
+}
+
 TEST_CASE("model.sync: the density, the colour and the ranges of materials and appearances are checked") {
     Client c;
     Json doc = materialDocument();

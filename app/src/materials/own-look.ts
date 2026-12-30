@@ -3,6 +3,7 @@
 import { linkedParts } from "../document/links.ts";
 import { addAppearance, addMaterial, appearancesOf, findAppearance, findMaterial, materialsOf } from "../document/materials.ts";
 import type { DocumentStore } from "../document/store.ts";
+import { sameSurface } from "../document/surface.ts";
 import type { Appearance, HalfCubeDocument, PhysicalMaterial } from "../document/types.ts";
 
 /** The materials that belong to the document and to no linked part. */
@@ -22,7 +23,7 @@ export function ownAppearance(store: DocumentStore, id: string): string | null {
   const doc = store.getSnapshot();
   const from = findAppearance(doc, id);
   if (!from || linkedParts(doc).outer(id) === null) return from ? id : null;
-  const equal = ownAppearancesOf(doc).find((a) => a.name === from.name && a.baseColor === from.baseColor && a.metalness === from.metalness && a.roughness === from.roughness);
+  const equal = ownAppearancesOf(doc).find((a) => a.name === from.name && a.baseColor === from.baseColor && a.metalness === from.metalness && a.roughness === from.roughness && sameSurface(a, from));
   if (equal) return equal.id;
   const { id: _id, ...values } = from;
   const added = addAppearance(store, values);

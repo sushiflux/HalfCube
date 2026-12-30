@@ -1,16 +1,19 @@
 // The physical materials and appearances of the document and the bodies that name them: the lists `materials` and `appearances` of the document and
 // the optional fields `material`, `appearance` and `faceAppearances` of a body. All of it is display and bookkeeping: the engine only checks the ids and
-// the ranges and never builds anything from it, so none of these changes costs a rebuild or a new mesh. Documents from before the fields stay valid as
-// they are, so the document format needs no new version.
+// the ranges and never builds anything from it, so none of these changes costs a rebuild or a new mesh. Pictures, clear coat and glow of an appearance
+// (surface.ts) need a newer document format than the rest, so every edit of the appearances settles the format again.
 //
 // Every action here is one undo step for any number of bodies, and an action that changes nothing is no step (the document stays clean). Assigning to
 // a component writes into all its bodies (and so is seen in every occurrence), like the see-through value (body-transparency.ts). Deleting a material or
 // an appearance takes it off every body (and the material off nothing else) in the same step, so the document never names something that is gone.
 // A field is written only while it has a value, and an empty list is left out, so a document has exactly one stored form. Pure functions, tested in Node.
-import { MAX_MATERIAL_DENSITY, MAX_MATERIAL_ENTRIES, MAX_MATERIAL_NAME_CHARS } from "../engine/generated/protocol.ts";
+import { MAX_MATERIAL_DENSITY, MAX_MATERIAL_ENTRIES, MAX_MATERIAL_NAME_CHARS, type LimitDetail } from "../engine/generated/protocol.ts";
 import { allBodies, resolveTransparencyTargets, type TransparencyTargets } from "./body-transparency.ts";
+import { withCurrentFormat } from "./create.ts";
 import { lockedPart, type LinkedRefusal } from "./link-lock.ts";
 import type { DocumentStore } from "./store.ts";
+import { shortened, withoutHalves } from "./text.ts";
+import { isRichSurface, picturesOfTexture, sameSurface, storedSurface, surfaceFault, surfaceLimit, surfacePicturesOf, surfaceProblems, type Surface } from "./surface.ts";
 import type { Appearance, Body, FaceAppearance, HalfCubeDocument, PhysicalMaterial } from "./types.ts";
 
 export { MAX_MATERIAL_DENSITY, MAX_MATERIAL_ENTRIES, MAX_MATERIAL_NAME_CHARS };
@@ -20,6 +23,12 @@ export const nameLength = (name: string): number => Array.from(name).length;
 
 /** True for a name an entry can have: not empty, and at most MAX_MATERIAL_NAME_CHARS characters. */
 export const isEntryName = (name: string): boolean => name.trim() !== "" && nameLength(name) <= MAX_MATERIAL_NAME_CHARS;
+
+/**
+ * The name an entry gets from a text that comes from outside (the name of a file): not too long and without halves of a character, which Windows allows in the name
+ * of a file and which are left where a text is cut inside an emoji. A document with one cannot be saved. Empty when nothing is left.
+ */
+export const entryNameFrom = (text: string): string => shortened(withoutHalves(text).trim(), MAX_MATERIAL_NAME_CHARS, nameLength).trim();
 
 /** The bodies an assignment is meant for: single bodies and whole components (as for the see-through value). */
 export type MaterialTargets = TransparencyTargets;
@@ -72,6 +81,7 @@ export function materialsProblems(doc: HalfCubeDocument): string[] {
     if (!isUnit(a.metalness)) out.push(`${path}.metalness (${a.id}) is ${String(a.metalness)}; it must be from 0 to 1.`);
     if (!isUnit(a.roughness)) out.push(`${path}.roughness (${a.id}) is ${String(a.roughness)}; it must be from 0 to 1.`);
   });
+  out.push(...surfaceProblems(doc));
   const materialIds = new Set(materialsOf(doc).map((m) => m.id));
   materialsOf(doc).forEach((m, i) => {
     const path = `document.materials[${i}]`;
@@ -248,15 +258,17 @@ export function setFaceAppearances(store: DocumentStore, bodyId: string, faces: 
 }
 
 export type MaterialInput = Pick<PhysicalMaterial, "name" | "density" | "source"> & Partial<Pick<PhysicalMaterial, "libraryId" | "appearance">>;
-export type AppearanceInput = Pick<Appearance, "name" | "baseColor" | "metalness" | "roughness" | "source"> & Partial<Pick<Appearance, "libraryId">>;
+export type AppearanceInput = Pick<Appearance, "name" | "baseColor" | "metalness" | "roughness" | "source"> & Partial<Pick<Appearance, "libraryId">> & Surface;
 
-export type EditField = "name" | "density" | "baseColor" | "metalness" | "roughness" | "source" | "appearance";
+export type EditField = "name" | "density" | "baseColor" | "metalness" | "roughness" | "source" | "appearance" | keyof Surface;
 export type EntryResult =
   | { ok: true; id: string; changed: boolean }
   | { ok: false; reason: "invalid"; field: EditField }
   | { ok: false; reason: "unknown_entry" | "unknown_appearance"; id: string }
   /** The list already holds MAX_MATERIAL_ENTRIES entries: nothing more is added. */
   | { ok: false; reason: "too_many"; max: number }
+  /** The pictures of all appearances together would break this limit. */
+  | { ok: false; reason: "limit"; limit: LimitDetail }
   /** The entry belongs to a part that comes from a file (link-lock.ts). */
   | { ok: false; reason: "linked"; refusal: LinkedRefusal };
 
@@ -268,11 +280,13 @@ function materialField(m: Pick<PhysicalMaterial, "name" | "density" | "source">)
   return isSource(m.source) ? null : "source";
 }
 
-function appearanceField(a: Pick<Appearance, "name" | "baseColor" | "metalness" | "roughness" | "source">): EditField | null {
+function appearanceField(a: Pick<Appearance, "name" | "baseColor" | "metalness" | "roughness" | "source"> & Surface): EditField | null {
   if (!isEntryName(a.name)) return "name";
   if (!isHexColour(a.baseColor)) return "baseColor";
   if (!isUnit(a.metalness)) return "metalness";
   if (!isUnit(a.roughness)) return "roughness";
+  const fault = surfaceFault(a);
+  if (fault) return fault.field;
   return isSource(a.source) ? null : "source";
 }
 
@@ -290,20 +304,29 @@ export function addMaterial(store: DocumentStore, input: MaterialInput): EntryRe
   return { ok: true, id, changed: true };
 }
 
+/** The limit the pictures of the document break together with those of an appearance that is added or changed; null: none. */
+const limitWith = (doc: HalfCubeDocument, a: Surface, without?: string): LimitDetail | null =>
+  a.texture === undefined ? null : surfaceLimit([...picturesOfTexture(a.texture), ...surfacePicturesOf({ appearances: appearancesOf(doc).filter((b) => b.id !== without) })]);
+
 /** Adds an appearance to the document as one undo step; its id comes from the store's counter (kind letter y). */
 export function addAppearance(store: DocumentStore, input: AppearanceInput): EntryResult {
   const bad = appearanceField(input);
   if (bad) return { ok: false, reason: "invalid", field: bad };
   if (appearancesOf(store.getSnapshot()).length >= MAX_MATERIAL_ENTRIES) return { ok: false, reason: "too_many", max: MAX_MATERIAL_ENTRIES };
+  const limit = limitWith(store.getSnapshot(), input);
+  if (limit) return { ok: false, reason: "limit", limit };
   const id = store.newId("y");
   const entry: Appearance = { id, name: input.name, baseColor: input.baseColor, metalness: input.metalness, roughness: input.roughness, source: input.source };
   if (input.libraryId !== undefined) entry.libraryId = input.libraryId;
-  store.commit((d) => ({ ...d, appearances: [...appearancesOf(d), entry] }));
+  Object.assign(entry, storedSurface(input));
+  const added = (d: HalfCubeDocument): HalfCubeDocument => ({ ...d, appearances: [...appearancesOf(d), entry] });
+  store.commit((d) => (isRichSurface(entry) ? withCurrentFormat(added(d)) : added(d)));
   return { ok: true, id, changed: true };
 }
 
 export type MaterialPatch = Partial<Pick<PhysicalMaterial, "name" | "density">> & { appearance?: string | null };
-export type AppearancePatch = Partial<Pick<Appearance, "name" | "baseColor" | "metalness" | "roughness">>;
+/** null takes the pictures, the clear coat or the glow away. */
+export type AppearancePatch = Partial<Pick<Appearance, "name" | "baseColor" | "metalness" | "roughness">> & { [K in keyof Surface]?: Surface[K] | null };
 
 /** Changes fields of a material as one undo step (appearance: null takes the link off). A patch that changes nothing is no step. */
 export function updateMaterial(store: DocumentStore, id: string, patch: MaterialPatch): EntryResult {
@@ -334,24 +357,31 @@ export function updateAppearance(store: DocumentStore, id: string, patch: Appear
   if (!current) return { ok: false, reason: "unknown_entry", id };
   const linked = lockedPart(store.getSnapshot(), id);
   if (linked) return { ok: false, reason: "linked", refusal: linked };
-  const next: Appearance = { ...current, ...patch };
-  const bad = appearanceField(next);
+  const { texture, clearcoat, glow, ...plain } = patch;
+  const { texture: t, clearcoat: c, glow: g, ...rest } = current;
+  const after = <T>(asked: T | null | undefined, now: T | undefined): T | undefined => (asked === undefined ? now : (asked ?? undefined));
+  const surface = { texture: after(texture, t), clearcoat: after(clearcoat, c), glow: after(glow, g) } as Surface;
+  const bad = appearanceField({ ...rest, ...plain, ...surface });
   if (bad) return { ok: false, reason: "invalid", field: bad };
-  if (next.name === current.name && next.baseColor.toLowerCase() === current.baseColor.toLowerCase() && next.metalness === current.metalness && next.roughness === current.roughness) return { ok: true, id, changed: false };
-  store.commit((d) => ({ ...d, appearances: appearancesOf(d).map((a) => (a.id === id ? next : a)) }));
+  const next: Appearance = { ...rest, ...plain, ...storedSurface(surface) };
+  const limit = limitWith(store.getSnapshot(), next, id);
+  if (limit) return { ok: false, reason: "limit", limit };
+  if (next.name === current.name && next.baseColor.toLowerCase() === current.baseColor.toLowerCase() && next.metalness === current.metalness && next.roughness === current.roughness && sameSurface(next, current)) return { ok: true, id, changed: false };
+  const changed = (d: HalfCubeDocument): HalfCubeDocument => ({ ...d, appearances: appearancesOf(d).map((a) => (a.id === id ? next : a)) });
+  store.commit((d) => (isRichSurface(current) || isRichSurface(next) ? withCurrentFormat(changed(d)) : changed(d)));
   return { ok: true, id, changed: true };
 }
 
 export type DeleteResult = { ok: true; bodies: number } | { ok: false; reason: "unknown_entry"; id: string } | { ok: false; reason: "linked"; refusal: LinkedRefusal };
 
 /** Deletes a material and takes it off every body as one undo step; `bodies` is how many bodies lost it (what the dialog asked about). */
-export function deleteMaterial(store: DocumentStore, id: string): DeleteResult {
+export function deleteMaterial(store: DocumentStore, id: string, tidy: (doc: HalfCubeDocument) => HalfCubeDocument = (d) => d): DeleteResult {
   const doc = store.getSnapshot();
   if (!findMaterial(doc, id)) return { ok: false, reason: "unknown_entry", id };
   const linked = lockedPart(doc, id);
   if (linked) return { ok: false, reason: "linked", refusal: linked };
   const bodies = materialUsage(doc, id);
-  store.commit(withoutMaterial(doc, id));
+  store.commit(tidy(withoutMaterial(doc, id)));
   return { ok: true, bodies };
 }
 
@@ -362,6 +392,7 @@ export function deleteAppearance(store: DocumentStore, id: string): DeleteResult
   const linked = lockedPart(doc, id);
   if (linked) return { ok: false, reason: "linked", refusal: linked };
   const bodies = appearanceUsage(doc, id);
-  store.commit(withoutAppearance(doc, id));
+  const next = withoutAppearance(doc, id);
+  store.commit(isRichSurface(findAppearance(doc, id)!) ? withCurrentFormat(next) : next);
   return { ok: true, bodies };
 }

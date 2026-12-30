@@ -39,6 +39,23 @@ const run = (r: ReturnType<typeof rig>, part = 0.5) => {
   r.to({ phase: "rendering", job: { ...JOB, part } }, 600);
 };
 
+describe("choices one after the other", () => {
+  it("those that still wait are dropped with another project, and its own do not wait for the old ones", async () => {
+    const { desk } = rig(), done: string[] = [];
+    let go = (): void => undefined;
+    desk.inTurn(() => new Promise<void>((r) => (go = r)).then(() => void done.push("running")));
+    desk.inTurn(async () => void done.push("waiting"));
+    await Promise.resolve();
+    desk.reset();
+    desk.inTurn(async () => void done.push("new"));
+    await new Promise((r) => setTimeout(r));
+    expect(done).toEqual(["new"]);
+    go();
+    await new Promise((r) => setTimeout(r));
+    expect(done).toEqual(["new", "running"]);
+  });
+});
+
 describe("the desk of the render workspace", () => {
   it("shows the picture while it is made and when it is done, and knows how long it took", () => {
     const r = rig();

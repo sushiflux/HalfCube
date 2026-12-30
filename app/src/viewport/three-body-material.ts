@@ -11,13 +11,16 @@
 // with the normal of the contour itself: contourNormal.
 //
 // Glass and clear plastic are the same material with another last step (BodyMaterial.glass): the lit colour goes into the glass of three-glass.ts. A surface that is
-// not glass runs the very shader it would run without it.
+// not glass runs the very shader it would run without it. The same goes for pictures and a clear coat (setSurface).
 import * as THREE from "three/webgpu";
-import { float, materialReference, max, min, mix, normalViewGeometry, positionViewDirection, select, uniform, vec3, vec4 } from "three/tsl";
+import { clearcoat, clearcoatRoughness, float, materialReference, max, min, mix, normalViewGeometry, positionViewDirection, select, uniform, vec3, vec4 } from "three/tsl";
 import { GLASS, milkOf, softEdge } from "./glass.ts";
 import { TONE_DESATURATION, TONE_KNEE } from "./graphics.ts";
 import { glassOutput, makeGlassValues, type GlassValues, type RoomUniforms } from "./three-glass.ts";
+import { nodesAlone, plainSurface, type SurfaceMaps, type SurfaceNodes, type SurfaceValues } from "./three-surface.ts";
 import type { GlassKind } from "../materials/glass.ts";
+import { glowInView } from "../materials/glow.ts";
+import { COAT_ROUGHNESS } from "../materials/surface-pixels.ts";
 
 type Vec3Node = THREE.Node<"vec3">;
 type FloatNode = THREE.Node<"float">;
@@ -69,6 +72,8 @@ function contourNormal(): Vec3Node {
   return edgeOn.add(eye.mul(away.mul(CONTOUR_LEAN))).normalize();
 }
 
+const coatWeight = materialReference("hcCoat", "float") as unknown as FloatNode;
+
 export class BodyMaterial extends THREE.MeshStandardNodeMaterial {
   private readonly tone: ToneUniforms;
   private readonly room: RoomUniforms;
@@ -79,13 +84,73 @@ export class BodyMaterial extends THREE.MeshStandardNodeMaterial {
    * what gets through at a contour is lit like the contour (contourNormal). Read at draw time: changing it compiles nothing.
    */
   insideVisible = 1;
+  /** The clear coat over the surface, 0 to 1. */
+  hcCoat = 0;
+  /** Names the pictures, the coat and the glow, for bodies that can share a chunk; how the pictures lie may differ among them ("" = none of it). Not a property the shader depends on. */
+  _surfaceKey = "";
 
   constructor(tone: ToneUniforms, room: RoomUniforms, lightsNode: THREE.LightsNode, parameters: THREE.MeshStandardNodeMaterialParameters) {
     super(parameters);
     this.tone = tone;
     this.room = room;
     this.lightsNode = lightsNode;
-    Object.assign(this, makeGlassValues());
+    Object.assign(this, makeGlassValues(), plainSurface());
+  }
+
+  /**
+   * The pictures on the surface (null: none), the clear coat and the glow. Values change without a new shader; one is made when a kind of picture or the coat is
+   * there for the first time or gone.
+   */
+  setSurface(maps: SurfaceMaps | null, coat: number, glow: { color: string; strength: number } | null): void {
+    const v = this as unknown as SurfaceValues;
+    const kinds = (): string => [v.hcColorMap, v.hcRoughnessMap, v.hcSlopeMap, this.hcCoat > 0].map((k) => (k ? 1 : 0)).join("");
+    const before = kinds();
+    v.hcColorMap = maps?.color ?? null;
+    v.hcRoughnessMap = maps?.roughness ?? null;
+    v.hcSlopeMap = maps?.slope ?? null;
+    if (maps) v.hcTiling.set(maps.tiling.cos, maps.tiling.sin, maps.tiling.across, maps.tiling.up);
+    v.hcRelief = maps?.relief ?? 0;
+    v.hcStrength = maps?.strength ?? 1;
+    this.hcCoat = coat;
+    if (glow) this.emissive.set(glow.color).multiplyScalar(glowInView(glow.strength));
+    else this.emissive.setRGB(0, 0, 0);
+    const pictures = [v.hcColorMap, v.hcRoughnessMap, v.hcSlopeMap].map((t) => t?.uuid ?? "");
+    this._surfaceKey = maps || coat > 0 || glow ? JSON.stringify([pictures, coat, glow]) : "";
+    if (kinds() === before) return;
+    this.colorNode = v.hcColorMap ? this.surfaceNodes().color : this.plainColour();
+    this.roughnessNode = v.hcRoughnessMap ? this.surfaceNodes().roughness : this.plainRoughness();
+    this.needsUpdate = true;
+  }
+
+  /** Takes over the pictures, the coat and the glow of another material. */
+  copySurface(from: BodyMaterial): void {
+    const v = from as unknown as SurfaceValues, { x, y, z, w } = v.hcTiling;
+    this.setSurface({ color: v.hcColorMap, roughness: v.hcRoughnessMap, slope: v.hcSlopeMap, tiling: { cos: x, sin: y, across: z, up: w }, relief: v.hcRelief, strength: v.hcStrength }, from.hcCoat, null);
+    this.emissive.copy(from.emissive);
+    this._surfaceKey = from._surfaceKey;
+  }
+
+  /** Whether the shader needs to know where on the body it draws. */
+  get hasPictures(): boolean {
+    const v = this as unknown as SurfaceValues;
+    return v.hcColorMap !== null || v.hcRoughnessMap !== null || v.hcSlopeMap !== null;
+  }
+
+  /** Where the origin of the vertices lies in the coordinates of the body. */
+  setAnchor([x, y, z]: readonly [number, number, number]): void {
+    (this as unknown as SurfaceValues).hcAnchor.set(x, y, z);
+  }
+
+  protected surfaceNodes(): SurfaceNodes {
+    return nodesAlone();
+  }
+
+  /** The colour and the roughness without a picture; null: the properties of the material. */
+  protected plainColour(): THREE.Node<"vec4"> | null {
+    return null;
+  }
+  protected plainRoughness(): FloatNode | null {
+    return null;
   }
 
   /** The values of the glass shader (nothing is compiled again): what the matter is and the opacity the body is drawn with. */
@@ -101,7 +166,25 @@ export class BodyMaterial extends THREE.MeshStandardNodeMaterial {
   }
 
   override setupNormal(): THREE.Node<"vec3"> {
+    const smooth = this.smoothNormal();
+    return (this as unknown as SurfaceValues).hcSlopeMap ? this.surfaceNodes().tilted(smooth) : smooth;
+  }
+
+  private smoothNormal(): Vec3Node {
     return select(this.insideNode().greaterThan(0.5), super.setupNormal(), contourNormal()) as Vec3Node;
+  }
+
+  override setupLightingModel(): THREE.PhysicalLightingModel {
+    return this.hcCoat > 0 ? new THREE.PhysicalLightingModel(true) : super.setupLightingModel();
+  }
+
+  override setupVariants(builder: THREE.NodeBuilder): void {
+    super.setupVariants(builder);
+    if (this.hcCoat <= 0) return;
+    // A lacquer flows over the relief under it: it keeps the smooth normal.
+    (builder.context as { setupClearcoatNormal: () => Vec3Node }).setupClearcoatNormal = () => this.smoothNormal();
+    clearcoat.assign(coatWeight);
+    clearcoatRoughness.assign(float(COAT_ROUGHNESS));
   }
 
   /** Where the shader reads insideVisible. */

@@ -14,7 +14,7 @@ import { useDocument } from "../hooks.ts";
 import { useDesk, useRenderSetup } from "./hooks.ts";
 import { FOCAL_LENGTH, LENSES, lensOf, percentText, ratioText, type Lens } from "./render-model.ts";
 import type { RenderDesk } from "./render-desk.ts";
-import { SetupSlider } from "./SetupSlider.tsx";
+import { evenScale, SetupSlider } from "./SetupSlider.tsx";
 
 const ASPECT_GLYPH: Readonly<Record<RenderAspect, GlyphName>> = { wide: "aspectWide", classic: "aspectClassic", square: "aspectSquare", portrait: "aspectPortrait" };
 
@@ -146,12 +146,13 @@ export function RenderMenus({ model, desk, onCamera, onView }: RenderMenusProps)
       <Tip label={t("main.render.onlyInPicture")} align="start" fixed className="w-full *:min-w-0 *:flex-1">
         <SetupSlider
           label={t("main.render.blur")}
-          range={BLUR}
+          scale={evenScale(BLUR)}
           from={0}
           value={setup.blur}
           text={percentText(setup.blur, language)}
           onPreview={(blur) => draft({ blur })}
           onCommit={(blur) => onCamera({ blur })}
+          onCancel={() => desk.preview(null)}
           testId="render-blur"
         />
       </Tip>

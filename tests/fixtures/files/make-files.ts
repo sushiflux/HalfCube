@@ -18,11 +18,13 @@
 //                               Kept as it is, nothing here writes it.
 //   format-10-newer.hcube       names format 10 and holds a field that version does not have, written when no program read 10 yet: refused as damaged.
 //                               Kept as it is, nothing here writes it.
-//   format-11-newer.hcube       format 11, a version no program reads yet, with a field nobody knows: must be refused as newer.
+//   format-11-newer.hcube       names format 11 and holds a field that version does not have, written when no program read 11 yet: refused as damaged.
+//                               Kept as it is, nothing here writes it.
+//   format-12-newer.hcube       format 12, a version no program reads yet, with a field nobody knows: must be refused as newer.
 //
 //   node tests/fixtures/files/make-files.ts [path to a halfcube-engine.exe that writes format 2 or 3]
 //
-// Formats 1 and 11 are laid out here (stored manifest.json, deflated history.json, as the engine writes them). Formats 2 and 3
+// Formats 1 and 12 are laid out here (stored manifest.json, deflated history.json, as the engine writes them). Formats 2 and 3
 // need an engine whose helloResult.documentFormat is that one; with any other engine their file is left as it is. The files are kept in
 // the repository: they stand for what older versions wrote and must open in every later one.
 import { createHash } from "node:crypto";
@@ -103,9 +105,9 @@ const write = (name: string, bytes: Uint8Array): void => {
 const box: HalfCubeDocument = { ...document(rectangle(3)), documentId: "fixture-format-1" };
 write("format-1-box.hcube", projectFile(JSON.stringify(box), 1, box.documentId, "v2026.11.13.1.8"));
 
-// Format 11: newer than every program so far, with a field of that future version.
-const newer = { ...document(rectangle(3)), format: 11, documentId: "fixture-format-11", somethingOfFormat11: { kind: "unknown" } };
-write("format-11-newer.hcube", projectFile(JSON.stringify(newer), 11, newer.documentId, "v2099.1.1"));
+// Format 12: newer than every program so far, with a field of that future version.
+const newer = { ...document(rectangle(3)), format: 12, documentId: "fixture-format-12", somethingOfFormat12: { kind: "unknown" } };
+write("format-12-newer.hcube", projectFile(JSON.stringify(newer), 12, newer.documentId, "v2099.1.1"));
 
 /** Format 2: the box with a sketch on its top face. */
 const faceSketch: HalfCubeDocument = { ...faceSketchDocument(faceDisc(), { region: "c5" }), format: 2, documentId: "fixture-format-2" };

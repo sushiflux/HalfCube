@@ -5,7 +5,7 @@ namespace HalfCube.Setup;
 
 /// <summary>
 /// The designed uninstaller (last three pages): says what is removed and what stays (cancel is preselected), offers the box "Also remove
-/// settings" (unticked), removes with real progress and ends with what is still there. Velopack does the removal underneath; never a
+/// settings" (unticked), names the calculated films with their number and size when there are any, removes with real progress and ends with what is still there. Velopack does the removal underneath; never a
 /// Windows message box.
 /// </summary>
 internal sealed class UninstallWindow : WizardWindow
@@ -126,8 +126,13 @@ internal sealed class UninstallWindow : WizardWindow
         yield return ("confirm", () => { _state.RemoveSettings = false; _state.Settings = null; GoTo(0); UpdateButtons(); });
         // The box ticked: the cards change their text, nothing moves
         yield return ("confirm-ticked", () => Controls.Find("chkRemoveSettings", true).OfType<HcCheck>().Single().Checked = true);
+        // With calculated films the "Removed" card says so (and is taller); ticking the box moves nothing there either
+        yield return ("confirm-films", () => { _state.RemoveSettings = false; _state.Films = new FilmsFound(2, 1_400_000_000); GoTo(0); UpdateButtons(); });
+        yield return ("confirm-films-ticked", () => Controls.Find("chkRemoveSettings", true).OfType<HcCheck>().Single().Checked = true);
+        yield return ("confirm-one-film", () => { _state.RemoveSettings = false; _state.Films = new FilmsFound(1, 5_000_000); GoTo(0); UpdateButtons(); });
         yield return ("removing", () =>
         {
+            _state.Films = FilmsFound.None;
             GoTo(1);
             _running = true;
             _remove.Report(new RemoveProgress(0.39f, 1, SetupTexts.DetailProgress("188", "480 MB")));
@@ -161,8 +166,22 @@ internal sealed class UninstallWindow : WizardWindow
             GoTo(2);
             UpdateButtons();
         });
+        yield return ("done-films-problem", () =>
+        {
+            _state.Settings = null;
+            _state.FilmsLeft = true;
+            GoTo(2);
+            UpdateButtons();
+        });
+        yield return ("done-films-and-settings-problem", () =>
+        {
+            _state.Settings = new SettingsRemoval(1, ["settings.sqlite", "settings.sqlite-wal", "setup-choices.json"], true);
+            GoTo(2);
+            UpdateButtons();
+        });
         yield return ("failed", () =>
         {
+            _state.FilmsLeft = false;
             _state.Settings = null;
             _state.Failed = true;
             _state.Error = UninstallTexts.ErrFailed(1, $@"C:\Users\Name\AppData\Local\{ProductInfo.Name}", $@"C:\Users\Name\AppData\Local\Temp\{ProductInfo.Name}-Uninstall-0f3a.log",
@@ -188,13 +207,15 @@ internal sealed class UninstallWindow : WizardWindow
 
         public override void Build(PageCanvas c)
         {
-            _removedCard = c.Add(new KeepCard { Text = UninstallTexts.RemovedTitle, Removed = true }, 0, 0, PageCanvas.Width, 86, "cardRemoved");
-            _keptCard = c.Add(new KeepCard { Text = UninstallTexts.KeptTitle, Removed = false }, 0, 102, PageCanvas.Width, 86, "cardKept");
+            // Room for the sentence about the films, only when there are any; fixed for the page, so ticking the box moves nothing
+            var films = state.Films.Count > 0 ? 38 : 0;
+            _removedCard = c.Add(new KeepCard { Text = UninstallTexts.RemovedTitle, Removed = true }, 0, 0, PageCanvas.Width, 86 + films, "cardRemoved");
+            _keptCard = c.Add(new KeepCard { Text = UninstallTexts.KeptTitle, Removed = false }, 0, 102 + films, PageCanvas.Width, 86, "cardKept");
             ApplyCards();
 
             // The box of the licence page's style; the hint under it has its slot from the start (it never changes, nothing moves)
-            var box = c.Add(new HcCheck { Text = UninstallTexts.RemoveSettingsLabel, Checked = state.RemoveSettings }, 0, 204, PageCanvas.Width, 32, "chkRemoveSettings");
-            c.Text(UninstallTexts.RemoveSettingsHint, 38, 238, PageCanvas.Width - 38, 64, 9.5f, color: p => p.Muted, name: "lblRemoveSettingsHint");
+            var box = c.Add(new HcCheck { Text = UninstallTexts.RemoveSettingsLabel, Checked = state.RemoveSettings }, 0, 204 + films, PageCanvas.Width, 32, "chkRemoveSettings");
+            c.Text(UninstallTexts.RemoveSettingsHint, 38, 238 + films, PageCanvas.Width - 38, 64, 9.5f, color: p => p.Muted, name: "lblRemoveSettingsHint");
             box.CheckedChanged += (_, _) =>
             {
                 state.RemoveSettings = box.Checked;
@@ -206,7 +227,10 @@ internal sealed class UninstallWindow : WizardWindow
         private void ApplyCards()
         {
             if (_removedCard is null || _keptCard is null) return;
-            _removedCard.Description = UninstallTexts.RemovedText(state.SizeText, state.RemoveSettings).ToString();
+            var removed = UninstallTexts.RemovedText(state.SizeText, state.RemoveSettings).ToString();
+            // A film is never shown as "0 MB"
+            if (state.Films.Count > 0) removed += "\n" + UninstallTexts.Films(state.Films.Count, InstallEngine.Size(Math.Max(state.Films.Bytes, 1L << 20)));
+            _removedCard.Description = removed;
             _keptCard.Description = UninstallTexts.KeptText(state.RemoveSettings).ToString();
             _removedCard.Invalidate();
             _keptCard.Invalidate();
@@ -293,6 +317,9 @@ internal sealed class UninstallWindow : WizardWindow
             var settings = state.Settings;
             var still = settings is null ? UninstallTexts.StillThereText : UninstallTexts.StillThereAfterSettings(settings.RecoveryKept);
             c.Add(new KeepCard { Text = UninstallTexts.StillThereTitle, Description = still.ToString(), Removed = false }, 0, 0, PageCanvas.Width, 86, "cardStillThere");
+            // Films that could not be removed, below the other cards; this never makes the uninstall a failure either
+            if (state.FilmsLeft)
+                c.Add(new KeepCard { Text = UninstallTexts.FilmsNotRemovedTitle, Description = UninstallTexts.FilmsNotRemovedText.ToString(), Removed = true }, 0, settings is null ? 102 : 204, PageCanvas.Width, 86, "cardFilms");
             if (settings is null) return;
             // What happened to the settings; a problem here never makes the uninstall a failure
             var title = settings.Complete ? UninstallTexts.SettingsRemovedTitle : UninstallTexts.SettingsNotRemovedTitle;
@@ -391,4 +418,17 @@ internal sealed class UninstallState
 
     /// <summary>What the removal of the settings did; null while it was not asked for.</summary>
     public SettingsRemoval? Settings { get; set; }
+
+    /// <summary>The calculated films found before the uninstall.</summary>
+    public FilmsFound Films { get; set; } = FilmsFound.None;
+
+    /// <summary>True when the uninstall could not remove all of the films.</summary>
+    public bool FilmsLeft { get; set; }
+
+    /// <summary>The state for the installation in <paramref name="folder"/>.</summary>
+    public static UninstallState For(SetupLayout layout, string displayVersion, string folder)
+    {
+        var films = layout.OwnsFilms ? FilmCleanup.Find(layout.FilmsDir) : FilmsFound.None;
+        return new UninstallState { DisplayVersion = displayVersion, SizeText = InstallEngine.Size(InstallEngine.FolderSize(folder)), Films = films };
+    }
 }

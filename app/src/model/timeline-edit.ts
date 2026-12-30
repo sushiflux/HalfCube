@@ -13,6 +13,7 @@ import { pruneAnalyses } from "../document/analysis-targets.ts";
 import { removalRefusal, slotsOfSteps, stepFormulaUses, type BindingRefusal } from "../document/expression-bindings.ts";
 import { groupsOf } from "../document/step-groups.ts";
 import type { DocumentStore } from "../document/store.ts";
+import { withoutHalves } from "../document/text.ts";
 import type { Feature, HalfCubeDocument } from "../document/types.ts";
 import { stepFor } from "../steps/registry.ts";
 
@@ -334,8 +335,8 @@ export type NameError =
   /** Another step (or body) has the name, ignoring case and spaces at the ends. */
   | "duplicate";
 
-/** The name as it is stored: spaces at the ends are not part of it. */
-export const normalizeName = (text: string): string => text.trim();
+/** The name as it is stored: spaces at the ends and halves of characters are not part of it. */
+export const normalizeName = (text: string): string => withoutHalves(text).trim();
 
 const nameKey = (name: string): string => name.normalize("NFC").trim().toLowerCase();
 

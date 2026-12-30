@@ -4,7 +4,10 @@
 # the pinned commit, archives and single files must match their SHA-256. Each folder gets a ".halfcube-pin" stamp;
 # a folder whose stamp matches is kept. Needs git, curl, tar, sha256sum (or shasum) and node (reads the manifest).
 #
-#   sh engine/scripts/fetch-deps.sh [--skip occt] [--only eigen,boost]
+#   sh engine/scripts/fetch-deps.sh [--group render] [--skip occt] [--only eigen,boost]
+#
+# --group render: the components of the picture program ("group": "render", into engine/_deps/render) instead of the engine's own. It is
+#                 built on Windows only; elsewhere its sources are needed for the check of the third-party notices.
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -14,13 +17,17 @@ deps="$engine/_deps"
 manifest="$repo/third_party/manifest.json"
 skip=""
 only=""
+group=engine
 while [ $# -gt 0 ]; do
   case "$1" in
     --skip) skip="$skip,$2"; shift 2 ;;
     --only) only="$only,$2"; shift 2 ;;
+    --group) group=$2; shift 2 ;;
     *) echo "fetch-deps.sh: unknown argument '$1'" >&2; exit 64 ;;
   esac
 done
+
+case "$group" in engine|render) ;; *) echo "fetch-deps.sh: unknown group '$group' (engine or render)" >&2; exit 64 ;; esac
 
 for tool in git curl tar node; do
   command -v "$tool" >/dev/null 2>&1 || { echo "fetch-deps.sh: $tool is required (not found on PATH)." >&2; exit 1; }
@@ -38,13 +45,13 @@ const pin = (f) => f.kind === "git" ? `git ${f.url} ${f.commit}` + (f.sparse ? "
   : "files " + f.files.map((e) => `${e.path}=${e.sha256}`).join(" ");
 for (const c of m.components) {
   const f = c.fetch;
-  // Components with a group (the photo renderer) are not part of the engine and are built on Windows only for now.
-  if (!f || f.kind === "docker-image" || c.group) continue;
+  // A component without a group belongs to the engine. --only names components of either group.
+  if (!f || f.kind === "docker-image" || (!process.argv[3] && (c.group || "engine") !== process.argv[2])) continue;
   const head = [c.id, c.version, f.dir, pin(f)];
   if (f.kind === "git") console.log(["git", ...head, f.url, f.ref, f.commit, (f.sparse || []).join(" ")].join("\t"));
   else if (f.kind === "archive") console.log(["archive", ...head, f.url, f.sha256, f.stripComponents, f.members.join(" ")].join("\t"));
   else if (f.kind === "files") for (const e of f.files) console.log(["file", ...head, e.url, e.sha256, e.path].join("\t"));
-}' "$manifest")
+}' "$manifest" "$group" "$only")
 
 listed() { case ",$1," in *",$2,"*) return 0 ;; *) return 1 ;; esac; }
 stamp_ok() { [ -f "$1/.halfcube-pin" ] && [ "$(cat "$1/.halfcube-pin")" = "$2" ]; }
@@ -94,8 +101,24 @@ echo "$plan" | while IFS="$tab" read -r kind id version dir pin a b c d; do
       curl -fsSL -o "$file" "$url"
       got=$(sha256 "$file")
       [ "$got" = "$sum" ] || { echo "$id: SHA-256 of $url is $got, expected $sum." >&2; rm -rf "$tmp"; exit 1; }
-      # shellcheck disable=SC2086
-      tar -xzf "$file" -C "$target.partial" --strip-components="$strip" $members
+      case "$file" in
+        *.zip)
+          # GNU tar reads no zip files.
+          command -v unzip >/dev/null 2>&1 || { echo "$id: unzip is required (not found on PATH)." >&2; exit 1; }
+          [ -z "$members" ] || { echo "$id: a list of members is not supported for zip files." >&2; exit 1; }
+          mkdir "$tmp/files"
+          unzip -q "$file" -d "$tmp/files"
+          case "$strip" in
+            0) mv "$tmp/files"/* "$target.partial" ;;
+            1) mv "$tmp/files"/*/* "$target.partial" ;;
+            *) echo "$id: stripComponents $strip is not supported for zip files." >&2; exit 1 ;;
+          esac
+          ;;
+        *)
+          # shellcheck disable=SC2086
+          tar -xzf "$file" -C "$target.partial" --strip-components="$strip" $members
+          ;;
+      esac
       mv "$target.partial" "$target"
       rm -rf "$tmp"
       printf '%s\n' "$pin" > "$target/.halfcube-pin"

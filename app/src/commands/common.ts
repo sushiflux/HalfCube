@@ -5,13 +5,18 @@ import type { BindingRefusal } from "../document/expression-bindings.ts";
 import type { SketchData } from "../document/types.ts";
 import { isRefused } from "../engine/errors.ts";
 import { LinkedPartLocked, type LinkedRefusal } from "../document/link-lock.ts";
+import type { AnimationRefusal } from "../model/animation-edit.ts";
+import { someNames } from "../drawing/words.ts";
 import { sketchFeature } from "../model/doc-edit.ts";
 import { linkedText } from "../model/linked-text.ts";
 import type { EditOutcome } from "../model/editors.ts";
 import type { Translate } from "../i18n/core.ts";
+import type { Messages } from "../i18n/types.ts";
 import { refusalText } from "../model/texts.ts";
 import { INVALID_CODES, type InvalidCode } from "../model/sketch-shape.ts";
 import { fail, failParams, type AvailabilityContext, type CommandError, type Unavailable } from "./registry.ts";
+
+type DrawingWords = keyof Messages["main"]["drawing"]["refused"];
 
 export const noOpenSketch: Unavailable = { reason: "no_open_sketch", message: "No sketch is open; open one with sketch.create or sketch.edit." };
 export const sketchIsOpen: Unavailable = { reason: "sketch_open", message: "A sketch is open; finish it with sketch.finish first." };
@@ -49,13 +54,24 @@ export function expectOk(outcome: EditOutcome): void {
 
 /**
  * What to show a user of a command that failed: the sentence of the language for a part that comes from a file and for a refusal that has a code
- * (sketch.reject.invalidCode.*, the code and numbers are in the error's details), else the error's own English message, which scripts and logs read.
+ * (sketch.reject.invalidCode.*, the code and numbers are in the error's details) or that the registry gives, else the error's own English message, which scripts and logs read.
  */
-export function commandErrorText(t: Translate, error: CommandError): string {
-  const linked = error.details?.["linked"] as LinkedRefusal | undefined;
-  if (error.details?.["reason"] === "linked" && linked !== undefined) return linkedText(t, linked);
+export const commandErrorText = (t: Translate, error: CommandError): string => commandErrorWords(t, error) ?? error.message;
+
+/** The same for a place that must not show the English message: null when there is no sentence for it. */
+export function commandErrorWords(t: Translate, error: CommandError): string | null {
+  const reason = error.details?.["reason"], linked = error.details?.["linked"] as LinkedRefusal | undefined;
+  if (reason === "linked" && linked !== undefined) return linkedText(t, linked);
+  // What the registry itself says no to, before the command begins.
+  if (error.code === "busy" && reason === "dialog_open") return t("main.toolbar.dialogOpen");
+  if (error.code === "busy" && reason === "undo_group_open") return t("main.toolbar.changeRunning");
+  if (error.code === "unavailable" && reason === "workspace") return t("main.workspace.locked");
+  const drawing = error.details?.["drawing"];
+  if (reason === "drawing" && typeof drawing === "string") return t(`main.drawing.refused.${drawing as DrawingWords}`, { limit: Number(error.details?.["limit"] ?? 0), names: someNames(t, (error.details?.["names"] ?? []) as string[]) });
+  const animations = error.details?.["refusal"] as AnimationRefusal | undefined;
+  if (reason === "too_many" && animations?.reason === "too_many" && animations.what === "animations") return t("steps.animation.tooManyAnimations", { limit: animations.limit });
   const code = error.details?.["invalidCode"];
-  if (error.code !== "invalid" || typeof code !== "string" || !Object.hasOwn(INVALID_CODES, code)) return error.message;
+  if (error.code !== "invalid" || typeof code !== "string" || !Object.hasOwn(INVALID_CODES, code)) return null;
   const params = error.details?.["invalidParams"];
   return refusalText(t, code as InvalidCode, typeof params === "object" && params !== null ? (params as Record<string, string | number>) : undefined);
 }

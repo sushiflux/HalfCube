@@ -191,7 +191,7 @@ The terms of the program. German and English come from the interface and are gen
 | Schlüssel · Key | Deutsch | English | Français | Notiz |
 |---|---|---|---|---|
 | `steps.material.title` | Physisches Material | Physical material | Matériau physique |  |
-| `steps.appearance.title` | Darstellung | Appearance | Aspect |  |
+| `steps.appearance.title` | Erscheinungsbild | Appearance | Aspect |  |
 | `steps.bom.title` | Stückliste | Bill of materials | Nomenclature |  |
 | `steps.bom.colMass` | Masse | Mass | Masse |  |
 | `steps.bom.colDensity` | Dichte | Density | Masse volumique |  |

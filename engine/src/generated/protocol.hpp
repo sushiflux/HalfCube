@@ -36,8 +36,8 @@ inline constexpr std::uint32_t kMaxHeaderBytes = 268435456u;
 inline constexpr std::uint32_t kMaxPayloadBytes = 1073741824u;
 // Every buffer inside a payload starts at a multiple of this many bytes from the payload start.
 inline constexpr std::uint32_t kPayloadAlignment = 16u;
-// Newest format version of the HalfCube document (history.json, the document of model.sync) this engine knows; it reads this one and every older one. A document is written with the smallest version that covers what it holds: documentFormatRender with the setup of its pictures (render), documentFormatLinks with links and without it, documentFormatAnimations with animations and without links, documentFormatExplode with an offset of the exploded view and without both, documentFormatJoints with joints and without the three, documentFormatOccurrences with occurrences and without the four, documentFormatPlain with none of them, so a program that does not know one of these still opens every file without it. It changes only when the stored format changes incompatibly; the protocol version changes with every change of the messages. 1: up to the first Nightly (sketches on origin planes only; regions left out curves that cross). 2: also sketches on body faces (BodyFacePlaneRef), regions split where curves cross. 3: everything stored that came after 2 (raised once for the Nightly that follows the first one, so that a program reading only 1 or 2 calls such a file newer, not damaged): formulas (Quantity.expression, the type Scalar) and the comment and favorite of a parameter; suppressed steps (suppressed of every step kind) and the rollback marker (rollbackBefore); in sketches the curves arcs, ellipses, ellipse arcs, splines, conics, texts and patterns, centre lines (SketchLine.role), the constraint kinds tangent, midpoint, concentric, collinear, symmetric, curvature and polygon, the dimension kinds arcLength, majorRadius, minorRadius and offset, the new kinds of the recorded sketch steps (SketchStep.kind: centerline, arc, polygon, slot, ellipse, spline, conic, point, text, mirror, pattern, trim, extend, break, fillet, chamfer, blend, offset, copy, ellipseArc) and the projections of a sketch (SketchFeature.projections); the extended extrusion (regions, taper, distance2, taper2, startOffset, toObject, moreTargets, the extents twoSides and toObject, the operations cut and intersect); the body-building and construction step kinds (revolve, sweep, loft, rib, web, emboss, hole, thread, box, cylinder, sphere, torus, coil, pipe, pattern, mirror, thicken, constructionPlane, constructionAxis, constructionPoint) with GeomRef and BodyOperation; the body-modifying step kinds (fillet, chamfer, shell, draft, scale, combine, offsetFace, replaceFace, splitFace, splitBody, splitSilhouette, move, align, remove); sketches on construction planes (ConstructionPlaneRef); the further construction definitions (planes tangent, tangentAngle, normalToCurve, twoLines, alongPath; axes normalToFace, twoPlanes; points at, twoCurves, threePlanes, curvePlane, alongPath, with PathPosition), the step kind coordinateSystem with the references to its parts (CoordinateSystemGeomRef) and sketches on its planes (CoordinateSystemPlaneRef), and a spherical or toroidal body face as a point (its centre); the analysis kinds section, centerOfMass, interference, draft, minRadius, environmentMap, isocurves, accessibility and meshFaceGroups; the step kind meshImport and the mesh files it names inside the container (meshes/<checksum>.bin); physical materials and appearances (the lists materials and appearances, Body.material, Body.appearance, Body.faceAppearances) and the mass unit (DocumentSettings.massUnit); groups of timeline steps (HalfCubeDocument.stepGroups, TimelineGroup); the selection sets of the browser (HalfCubeDocument.selectionSets, SelectionSet); the step kind curve3d (3D curves: intersection, projection onto faces, a chain of edges, through points) and the reference to a whole 3D curve (Curve3dGeomRef). Also in 3: the step kind cadImport (the base step of an imported STEP or IGES file) and the shape files it names inside the container (shapes/<checksum>.brep), and 3MF files in meshImport (format 3mf, the field part). 4: the tree of components (Component.parent, Component.color, Component.hidden) and the place of a body among the bodies of its step (Body.place), which is needed as soon as these bodies lie in several components. Also in 4: the nominal diameter of the thread of a hole (CosmeticThread.diameter); in formulas the conditions (if, and, or, not and the comparisons); counts as formulas (SketchPattern.count1Expression and count2Expression, GeometricConstraint.sidesExpression), a count of 1 of the step kind pattern when a formula gives it, and parameters that are plain numbers (ParameterValue.unit number). 5: occurrences, one component at several places (HalfCubeDocument.occurrences); a document has this version exactly when it has the field and nothing of a newer one. 6: joints between the parts of an assembly (HalfCubeDocument.joints, Joint); a document has this version exactly when it has the field and nothing of a newer one. 7: offsets of the exploded view set by hand (Occurrence.explode, Body.explode); a document has this version exactly when it has at least one of them and nothing of a newer one. 8: animations (HalfCubeDocument.animations, Animation); a document has this version exactly when it has the field and nothing of a newer one. 9: links, components that stay the part of another project file (HalfCubeDocument.links, FileLink); a document has this version exactly when it has the field. Every one of them is optional or a new kind, so a document of 1, 2 or 3 is also one of 4 and needs no conversion. The fields explain and proposals of sketch.solve are messages only and not part of the format. manifest.json (formatVersion) and history.json (format) carry the same number, and a program refuses a file with a higher one as written by a newer version (newer_format), so a program that reads an older version does not call a newer file damaged. A document of an older version is upgraded when it is opened (its format set to the smallest sufficient one, never below documentFormatPlain) and written so. 10: the setup of the pictures (render), and rendered pictures in the project file.
-inline constexpr std::uint32_t kDocumentFormat = 10u;
+// Newest format version of the HalfCube document (history.json, the document of model.sync) this engine knows; it reads this one and every older one. A document is written with the smallest version that covers what it holds: documentFormatSurfaces with an appearance that has pictures, a clear coat or a glow, with lamps, with light groups, with a picture of the surroundings, with drawings or with a projection method of its own, documentFormatRender with the setup of its pictures (render) and without all of these, documentFormatLinks with links and without it, documentFormatAnimations with animations and without links, documentFormatExplode with an offset of the exploded view and without both, documentFormatJoints with joints and without the three, documentFormatOccurrences with occurrences and without the four, documentFormatPlain with none of them, so a program that does not know one of these still opens every file without it. It changes only when the stored format changes incompatibly; the protocol version changes with every change of the messages. 1: up to the first Nightly (sketches on origin planes only; regions left out curves that cross). 2: also sketches on body faces (BodyFacePlaneRef), regions split where curves cross. 3: everything stored that came after 2 (raised once for the Nightly that follows the first one, so that a program reading only 1 or 2 calls such a file newer, not damaged): formulas (Quantity.expression, the type Scalar) and the comment and favorite of a parameter; suppressed steps (suppressed of every step kind) and the rollback marker (rollbackBefore); in sketches the curves arcs, ellipses, ellipse arcs, splines, conics, texts and patterns, centre lines (SketchLine.role), the constraint kinds tangent, midpoint, concentric, collinear, symmetric, curvature and polygon, the dimension kinds arcLength, majorRadius, minorRadius and offset, the new kinds of the recorded sketch steps (SketchStep.kind: centerline, arc, polygon, slot, ellipse, spline, conic, point, text, mirror, pattern, trim, extend, break, fillet, chamfer, blend, offset, copy, ellipseArc) and the projections of a sketch (SketchFeature.projections); the extended extrusion (regions, taper, distance2, taper2, startOffset, toObject, moreTargets, the extents twoSides and toObject, the operations cut and intersect); the body-building and construction step kinds (revolve, sweep, loft, rib, web, emboss, hole, thread, box, cylinder, sphere, torus, coil, pipe, pattern, mirror, thicken, constructionPlane, constructionAxis, constructionPoint) with GeomRef and BodyOperation; the body-modifying step kinds (fillet, chamfer, shell, draft, scale, combine, offsetFace, replaceFace, splitFace, splitBody, splitSilhouette, move, align, remove); sketches on construction planes (ConstructionPlaneRef); the further construction definitions (planes tangent, tangentAngle, normalToCurve, twoLines, alongPath; axes normalToFace, twoPlanes; points at, twoCurves, threePlanes, curvePlane, alongPath, with PathPosition), the step kind coordinateSystem with the references to its parts (CoordinateSystemGeomRef) and sketches on its planes (CoordinateSystemPlaneRef), and a spherical or toroidal body face as a point (its centre); the analysis kinds section, centerOfMass, interference, draft, minRadius, environmentMap, isocurves, accessibility and meshFaceGroups; the step kind meshImport and the mesh files it names inside the container (meshes/<checksum>.bin); physical materials and appearances (the lists materials and appearances, Body.material, Body.appearance, Body.faceAppearances) and the mass unit (DocumentSettings.massUnit); groups of timeline steps (HalfCubeDocument.stepGroups, TimelineGroup); the selection sets of the browser (HalfCubeDocument.selectionSets, SelectionSet); the step kind curve3d (3D curves: intersection, projection onto faces, a chain of edges, through points) and the reference to a whole 3D curve (Curve3dGeomRef). Also in 3: the step kind cadImport (the base step of an imported STEP or IGES file) and the shape files it names inside the container (shapes/<checksum>.brep), and 3MF files in meshImport (format 3mf, the field part). 4: the tree of components (Component.parent, Component.color, Component.hidden) and the place of a body among the bodies of its step (Body.place), which is needed as soon as these bodies lie in several components. Also in 4: the nominal diameter of the thread of a hole (CosmeticThread.diameter); in formulas the conditions (if, and, or, not and the comparisons); counts as formulas (SketchPattern.count1Expression and count2Expression, GeometricConstraint.sidesExpression), a count of 1 of the step kind pattern when a formula gives it, and parameters that are plain numbers (ParameterValue.unit number). 5: occurrences, one component at several places (HalfCubeDocument.occurrences); a document has this version exactly when it has the field and nothing of a newer one. 6: joints between the parts of an assembly (HalfCubeDocument.joints, Joint); a document has this version exactly when it has the field and nothing of a newer one. 7: offsets of the exploded view set by hand (Occurrence.explode, Body.explode); a document has this version exactly when it has at least one of them and nothing of a newer one. 8: animations (HalfCubeDocument.animations, Animation); a document has this version exactly when it has the field and nothing of a newer one. 9: links, components that stay the part of another project file (HalfCubeDocument.links, FileLink); a document has this version exactly when it has the field. Every one of them is optional or a new kind, so a document of 1, 2 or 3 is also one of 4 and needs no conversion. The fields explain and proposals of sketch.solve are messages only and not part of the format. manifest.json (formatVersion) and history.json (format) carry the same number, and a program refuses a file with a higher one as written by a newer version (newer_format), so a program that reads an older version does not call a newer file damaged. A document of an older version is upgraded when it is opened (its format set to the smallest sufficient one, never below documentFormatPlain) and written so. 10: the setup of the pictures (render), and rendered pictures in the project file. 11: appearances with pictures of the surface (Appearance.texture) and the files of these pictures inside the container (textures/<checksum>.png and .jpg), with a clear coat (Appearance.clearcoat) or a glow (Appearance.glow), lamps (lamps) and light groups (lightGroups), and a picture of the surroundings as the light of the pictures (RenderSetup.surroundings) with its file inside the container (surroundings/<checksum>.hdr), drawings (HalfCubeDocument.drawings) and the projection method they use (DocumentSettings.projection); a document has this version exactly when it has one of these.
+inline constexpr std::uint32_t kDocumentFormat = 11u;
 // Format version a document without occurrences, joints, offsets of the exploded view, animations and links is written with, in manifest.json and history.json alike (see documentFormat).
 inline constexpr std::uint32_t kDocumentFormatPlain = 4u;
 // Format version a document with occurrences and without joints, offsets of the exploded view, animations and links is written with, in manifest.json and history.json alike (see documentFormat); the oldest one that may hold occurrences.
@@ -52,6 +52,102 @@ inline constexpr std::uint32_t kDocumentFormatAnimations = 8u;
 inline constexpr std::uint32_t kDocumentFormatLinks = 9u;
 // Format version a document with the setup of its pictures (HalfCubeDocument.render) is written with, in manifest.json and history.json alike. A project file with rendered pictures (ProjectPicture) has it in manifest.json as well; its history.json keeps the version it needs by itself, so a picture never changes the history or its digest.
 inline constexpr std::uint32_t kDocumentFormatRender = 10u;
+// Format version a document is written with that has an appearance with pictures of the surface, a clear coat or a glow (Appearance.texture, clearcoat, glow), lamps, light groups, a picture of the surroundings (RenderSetup.surroundings), drawings or a projection method (DocumentSettings.projection), in manifest.json and history.json alike (see documentFormat); the oldest one that may hold them. A project file with a rendered picture of the mood own has it in manifest.json as well.
+inline constexpr std::uint32_t kDocumentFormatSurfaces = 11u;
+// Largest file of a picture of the surroundings as it is kept (34 MiB: more than the largest one takes when nothing in it repeats).
+inline constexpr std::uint32_t kMaxSurroundingsBytes = 35651584u;
+// Largest width of a picture of the surroundings as it is kept, in pixels; a larger one is made smaller when it is loaded.
+inline constexpr std::uint32_t kMaxSurroundingsWidth = 4096u;
+// Longest name of a picture of the surroundings.
+inline constexpr std::uint32_t kMaxSurroundingsNameChars = 120u;
+// Most different pictures all appearances of a document name together (SurfacePicture, counted by checksum).
+inline constexpr std::uint32_t kMaxSurfacePictures = 256u;
+// Largest file of a picture of a surface (16 MiB).
+inline constexpr std::uint32_t kMaxSurfacePictureBytes = 16777216u;
+// Largest sum of the files of all different pictures of the surfaces of a document (128 MiB).
+inline constexpr std::uint32_t kMaxSurfacePicturesBytes = 134217728u;
+// Largest width and largest height of a picture of a surface in pixels.
+inline constexpr std::uint32_t kMaxSurfacePictureSide = 4096u;
+// Largest sum of the pixels of all different pictures of the surfaces of a document (2^27, as many as eight of the largest ones). It bounds the memory they take unpacked, in the 3D view and in a rendered picture.
+inline constexpr std::uint32_t kMaxSurfacePixels = 134217728u;
+// Largest width and height a picture of a surface covers on the body before it repeats, in mm (SurfaceTexture.tileWidth, tileHeight); the smallest is 0.1 mm.
+inline constexpr std::uint32_t kMaxTextureTileMm = 10000u;
+// Largest height difference between black and white of a height picture, in mm (SurfaceTexture.relief).
+inline constexpr std::uint32_t kMaxTextureReliefMm = 10u;
+// Largest strength of a glow (SurfaceGlow.strength).
+inline constexpr std::uint32_t kMaxGlowStrength = 100u;
+// Most lamps a document may have (HalfCubeDocument.lamps).
+inline constexpr std::uint32_t kMaxLamps = 200u;
+// Most light groups a document may have (HalfCubeDocument.lightGroups).
+inline constexpr std::uint32_t kMaxLightGroups = 100u;
+// Most members of one light group (LightGroup.members).
+inline constexpr std::uint32_t kMaxLightGroupMembers = 10000u;
+// Most drawings a document may have (HalfCubeDocument.drawings).
+inline constexpr std::uint32_t kMaxDrawings = 100u;
+// Most sheets of one drawing.
+inline constexpr std::uint32_t kMaxDrawingSheets = 200u;
+// Most views on one sheet.
+inline constexpr std::uint32_t kMaxDrawingSheetViews = 12u;
+// Most dimensions on one sheet.
+inline constexpr std::uint32_t kMaxDrawingDimensions = 1000u;
+// Most references of one sheet of a drawing, and most one drawing.anchors asks for, so that one command answers for a whole sheet.
+inline constexpr std::uint32_t kMaxDrawingAnchors = 4000u;
+// Most references of one drawing, all its sheets together.
+inline constexpr std::uint32_t kMaxDrawingReferences = 50000u;
+// Most straight pieces of one cutting line.
+inline constexpr std::uint32_t kMaxDrawingCutLegs = 20u;
+// Most numbers of parts on one sheet.
+inline constexpr std::uint32_t kMaxDrawingBalloons = 500u;
+// Most notes with a line on one sheet.
+inline constexpr std::uint32_t kMaxDrawingCallouts = 200u;
+// Most rows of the parts list of a drawing.
+inline constexpr std::uint32_t kMaxDrawingParts = 2000u;
+// Most bodies in all rows of a parts list together, and most one drawing.parts asks for.
+inline constexpr std::uint32_t kMaxDrawingPartBodies = 10000u;
+// Most lines of text above the title block of a sheet.
+inline constexpr std::uint32_t kMaxDrawingNotes = 20u;
+// Longest text of a dimension, a note or a field of the title block, in characters (Unicode code points).
+inline constexpr std::uint32_t kMaxDrawingTextChars = 200u;
+// Largest coordinate and largest way on a sheet of a drawing, in mm of paper.
+inline constexpr std::uint32_t kMaxDrawingPaperMm = 2000u;
+// Largest file of a logo in a title block or of another picture on a sheet (4 MiB).
+inline constexpr std::uint32_t kMaxDrawingLogoBytes = 4194304u;
+// Largest width and largest height of a logo in a title block or of another picture on a sheet, in pixels.
+inline constexpr std::uint32_t kMaxDrawingLogoPixels = 4000u;
+// Smallest width and smallest height of a sheet with a size of its own, in mm; the largest is maxDrawingPaperMm.
+inline constexpr std::uint32_t kMinDrawingPaperMm = 100u;
+// Most places where one view is broken out, and most pockets of one drawing.section.
+inline constexpr std::uint32_t kMaxDrawingBrokenOuts = 8u;
+// Most corners of the outline of one broken-out place; at a freeform face the time grows with their number.
+inline constexpr std::uint32_t kMaxDrawingOutlinePoints = 60u;
+// Most pieces that stay in the middle of a shortened view.
+inline constexpr std::uint32_t kMaxDrawingStretches = 4u;
+// Most centre lines and centre marks the user set on one sheet.
+inline constexpr std::uint32_t kMaxDrawingCentres = 200u;
+// Most lines, rectangles and circles drawn freely on one sheet.
+inline constexpr std::uint32_t kMaxDrawingShapes = 500u;
+// Most pictures on one sheet, the logo not counted.
+inline constexpr std::uint32_t kMaxDrawingPictures = 20u;
+// Most tolerance frames, datum letters and surface symbols on one sheet.
+inline constexpr std::uint32_t kMaxDrawingSymbols = 200u;
+// Most rows of the table of changes of one drawing.
+inline constexpr std::uint32_t kMaxDrawingRevisions = 50u;
+// Most tables of holes on one sheet.
+inline constexpr std::uint32_t kMaxDrawingHoleTables = 4u;
+// Most holes of one table, and most of one pitch circle.
+inline constexpr std::uint32_t kMaxDrawingHoleRows = 100u;
+// Most signs of the table of changes on one sheet.
+inline constexpr std::uint32_t kMaxDrawingRevisionMarks = 200u;
+// Most views one drawing.views calculates: the six sides and two pictorial ones.
+inline constexpr std::uint32_t kMaxDrawingViews = 8u;
+// Most faces of all bodies together (each counted once per place) a view of drawing.views is calculated for; with more the view has no lines and says so. The same number bounds the entries of the lists of bodies.
+inline constexpr std::uint32_t kMaxDrawingFaces = 50000u;
+// Most curves of one view; with more the view has no lines and says so.
+inline constexpr std::uint32_t kMaxDrawingCurves = 100000u;
+// Longest time one view of drawing.views may take, in milliseconds; after it the view has no lines and says so.
+inline constexpr std::uint32_t kMaxDrawingMs = 60000u;
+// Most entries of each list of drawingFactsResult, and of the names and edges of one entry; what is beyond is left out and complete is false.
+inline constexpr std::uint32_t kMaxDrawingFacts = 2000u;
 // Most rendered pictures of a project file.
 inline constexpr std::uint32_t kMaxProjectPictures = 100u;
 // Largest PNG of a rendered picture (96 MiB).
@@ -450,6 +546,13 @@ inline constexpr const char* kAnalysisIsocurves = "analysis.isocurves";
 inline constexpr const char* kAnalysisMeshFaceGroups = "analysis.meshFaceGroups";
 inline constexpr const char* kInspectMinRadius = "inspect.minRadius";
 inline constexpr const char* kInspectSectionProperties = "inspect.sectionProperties";
+inline constexpr const char* kDrawingViews = "drawing.views";
+inline constexpr const char* kDrawingAnchors = "drawing.anchors";
+inline constexpr const char* kDrawingFacts = "drawing.facts";
+inline constexpr const char* kDrawingSection = "drawing.section";
+inline constexpr const char* kDrawingParts = "drawing.parts";
+inline constexpr const char* kDrawingSpots = "drawing.spots";
+inline constexpr const char* kDrawingThickness = "drawing.thickness";
 inline constexpr const char* kInspectMeasure = "inspect.measure";
 inline constexpr const char* kMeshLoad = "mesh.load";
 inline constexpr const char* kRenderMesh = "render.mesh";
@@ -489,6 +592,13 @@ inline constexpr const char* kMaxValueResult = "maxValueResult";
 inline constexpr const char* kIsocurvesResult = "isocurvesResult";
 inline constexpr const char* kRenderMeshResult = "renderMeshResult";
 inline constexpr const char* kAccessibilityResult = "accessibilityResult";
+inline constexpr const char* kDrawingViewsResult = "drawingViewsResult";
+inline constexpr const char* kDrawingSectionResult = "drawingSectionResult";
+inline constexpr const char* kDrawingPartsResult = "drawingPartsResult";
+inline constexpr const char* kDrawingThicknessResult = "drawingThicknessResult";
+inline constexpr const char* kDrawingSpotsResult = "drawingSpotsResult";
+inline constexpr const char* kDrawingAnchorsResult = "drawingAnchorsResult";
+inline constexpr const char* kDrawingFactsResult = "drawingFactsResult";
 inline constexpr const char* kMeshLoadResult = "meshLoadResult";
 inline constexpr const char* kCadReadResult = "cadReadResult";
 inline constexpr const char* kShapeLoadResult = "shapeLoadResult";
@@ -529,6 +639,13 @@ inline constexpr CommandInfo kCommands[] = {
     {"analysis.meshFaceGroups", false, false, false, "meshFaceGroupsResult"},
     {"inspect.minRadius", false, false, false, "minRadiusResult"},
     {"inspect.sectionProperties", false, false, false, "sectionPropertiesResult"},
+    {"drawing.views", false, false, false, "drawingViewsResult"},
+    {"drawing.anchors", false, false, false, "drawingAnchorsResult"},
+    {"drawing.facts", false, false, false, "drawingFactsResult"},
+    {"drawing.section", false, false, false, "drawingSectionResult"},
+    {"drawing.parts", false, false, false, "drawingPartsResult"},
+    {"drawing.spots", false, false, false, "drawingSpotsResult"},
+    {"drawing.thickness", false, false, false, "drawingThicknessResult"},
     {"inspect.measure", false, false, false, "measureResult"},
     {"mesh.load", false, false, true, "meshLoadResult"},
     {"render.mesh", false, false, false, "renderMeshResult"},
@@ -1422,6 +1539,860 @@ struct Animation {
     std::vector<AnimationMove> moves;
 };
 
+// A place on the sheet or a way on it, in mm of paper: x to the right, y down. As a place it is counted from the upper left corner of the paper. Each number at most maxDrawingPaperMm in absolute value (bad_document otherwise).
+struct DrawingPoint {
+    double x = 0.0;
+    double y = 0.0;
+};
+
+// A body a drawing shows, at one of its places.
+struct DrawingBodyRef {
+    // Id of the body.
+    std::string body;
+    // The occurrences on the way from the space of the drawing (Drawing.target) to the one the body lies in, from the outside in; at most maxComponentDepth. Absent: the first of its places in the drawing, in the order the occurrences were made. An occurrence that is not there any more is a lost reference.
+    std::optional<std::vector<std::string>> path;
+};
+
+// Exactly this edge of a body.
+struct DrawingEdgeAnchor {
+    std::string kind = "edge";
+    DrawingBodyRef at;
+    // Persistent edge name (BodyEdge.name).
+    std::string edge;
+};
+
+// Exactly this corner of a body.
+struct DrawingVertexAnchor {
+    std::string kind = "vertex";
+    DrawingBodyRef at;
+    // Persistent vertex name (BodyVertex.name).
+    std::string vertex;
+};
+
+// Exactly this face of a body: a flat one by its plane, a round one by its axis, or by its outline with side.
+struct DrawingFaceAnchor {
+    std::string kind = "face";
+    DrawingBodyRef at;
+    // Persistent face name (BodyFace.name).
+    std::string face;
+    // The outline of a round face seen from the side: the one at the lower or at the higher value in the direction that is measured. Absent: the axis of a round face, the plane of a flat one.
+    std::optional<std::string> side;
+};
+
+// The outermost end of bodies along an axis of the space of the drawing, for an overall size without a straight edge there.
+struct DrawingExtentAnchor {
+    std::string kind = "extent";
+    // The bodies that count, not empty. Absent: every body the drawing shows.
+    std::optional<std::vector<DrawingBodyRef>> bodies;
+    std::string axis;
+    std::string end;
+};
+
+// What a dimension is attached to. A reference that is not there any more, or that was cut into several pieces, stays as it is and is shown as lost: nothing else is ever taken in its place. That is no error of the document.
+using DrawingAnchor = std::variant<DrawingEdgeAnchor, DrawingVertexAnchor, DrawingFaceAnchor, DrawingExtentAnchor>;
+
+// A dimension line in one of the fixed rows beside its view.
+struct DrawingRowPlace {
+    std::string kind = "row";
+    // On which side of the view.
+    std::string side;
+    // 0: the row next to the view.
+    std::int64_t row = 0;
+};
+
+// A dimension line at a distance of its own beside its view.
+struct DrawingLinePlace {
+    std::string kind = "line";
+    // On which side of the view.
+    std::string side;
+    // From the outline of the view in mm of paper; below 0 the line lies in the view. At most maxDrawingPaperMm in absolute value (bad_document otherwise).
+    double offset = 0.0;
+};
+
+// A text at the end of a line that points at what is measured.
+struct DrawingLeaderPlace {
+    std::string kind = "leader";
+    // From the point the line touches to where the text begins, as a way on the paper. A scale changes nothing about it.
+    DrawingPoint to;
+};
+
+// The arc of an angle around the point where its two lines meet, which may lie beyond them.
+struct DrawingArcPlace {
+    std::string kind = "arc";
+    // Of the arc in mm of paper; above 0 and at most maxDrawingPaperMm (bad_document otherwise).
+    double radius = 0.0;
+    // Which of the four fields between the two lines is measured, counter-clockwise from the one between the direction of a and the direction of b.
+    std::int64_t sector = 0;
+};
+
+// Where a dimension stands. The dimension moves with its view and its anchors; nothing moves it because of another dimension.
+using DrawingDimensionPlace = std::variant<DrawingRowPlace, DrawingLinePlace, DrawingLeaderPlace, DrawingArcPlace>;
+
+// The same tolerance to both sides (±0.1).
+struct DrawingToleranceEven {
+    std::string kind = "even";
+    // Above 0 (bad_document otherwise).
+    double value = 0.0;
+};
+
+// A deviation up and one down.
+struct DrawingToleranceRange {
+    // deviations: the two stand behind the number. limits: the largest and the smallest size stand in its place.
+    std::string kind;
+    // Not below lower (bad_document otherwise).
+    double upper = 0.0;
+    double lower = 0.0;
+};
+
+// A tolerance class of ISO 286. The deviations follow from it and the size and are never stored.
+struct DrawingToleranceFit {
+    std::string kind = "fit";
+    // One or two letters and one or two digits, in capitals for a hole (H7) and in small letters for a shaft (g6); anything else is bad_document. A class nobody has values for is no error.
+    std::string code;
+    // What stands behind the number.
+    std::string show;
+    // The class of the part that goes with it, written like code: of a shaft with a hole, of a hole with a shaft (bad_document otherwise). It is only used to say how the two fit. Absent: not known.
+    std::optional<std::string> partner;
+};
+
+// How far a size may be off, in mm, for an angle in degrees and at most 360.
+using DrawingTolerance = std::variant<DrawingToleranceEven, DrawingToleranceRange, DrawingToleranceFit>;
+
+// The wider mouth of a hole: with depth a counterbore, with angle a countersink; exactly one of the two (bad_document otherwise).
+struct DrawingHoleSink {
+    double diameter = 0.0;
+    std::optional<double> depth;
+    // Of the whole cone, in degrees.
+    std::optional<double> angle;
+};
+
+// The thread of a hole or bolt as the text of a dimension says it.
+struct DrawingHoleThread {
+    // Its name (M8), not empty (bad_document otherwise).
+    std::string size;
+    double pitch = 0.0;
+    // Absent: it goes all the way through, so the text gives no length.
+    std::optional<double> length;
+    // The length counts from the face the hole goes into.
+    std::optional<bool> fromFace;
+};
+
+// What the text of a diameter says about its hole beyond the measured number, as the user last accepted it. Lengths in mm. Without any field: the text said nothing about it.
+struct DrawingHoleNumbers {
+    // The text said everything about the hole (DrawingDimension.full). Absent: only how deep it is.
+    std::optional<bool> whole;
+    // It goes through; not with depth (bad_document).
+    std::optional<bool> through;
+    std::optional<double> depth;
+    // Of the hole itself, also where the dimension hangs on its counterbore. With whole, and only there (bad_document otherwise).
+    std::optional<double> diameter;
+    // With whole only (bad_document otherwise).
+    std::optional<DrawingHoleSink> sink;
+    // With whole only (bad_document otherwise).
+    std::optional<DrawingHoleThread> thread;
+};
+
+// A dimension of a sheet. Its number is measured on the model whenever the sheet is shown. Whether it changed or lost what it is attached to follows from was and drawing.anchors and is never stored.
+struct DrawingDimension {
+    // Kind letter z plus a number from the document counter nextId.
+    std::string id;
+    // Id of the view of the same sheet it belongs to. An unknown id is bad_document.
+    std::string view;
+    // distance: from a to b on the paper of the view. thickness: from a to b along the direction of sight, for a view that cannot show it. diameter, radius: of the round edge or face a, without b. angle: between the straight edges or flat faces a and b, both seen as lines in the view. chamfer: of the chamfer whose face is a, without side and without b, as a length and an angle.
+    std::string kind;
+    DrawingAnchor a;
+    // With distance, thickness and angle, and only there (bad_document otherwise).
+    std::optional<DrawingAnchor> b;
+    // distance only (bad_document otherwise): only this direction of the view counts. Absent: the shortest distance in the view.
+    std::optional<std::string> axis;
+    // A distance has a row or a line, an angle an arc, the others have a leader (bad_document otherwise).
+    DrawingDimensionPlace place;
+    // The end the text goes to when it does not fit between the arrows. Absent: b.
+    std::optional<std::string> textAt;
+    // It was made by the program: making the automatic dimensions again throws it away. Absent: the user made it or changed it, so it stays.
+    std::optional<bool> automatic;
+    // The value the user last saw and accepted, in mm, for an angle in degrees and at most 360, for a chamfer its length. A different one is shown as changed.
+    double was = 0.0;
+    // With chamfer, and only there (bad_document otherwise): its angle in degrees, accepted like was.
+    std::optional<double> wasAngle;
+    // diameter only (bad_document otherwise): what the text said about the hole, accepted like was. Absent: never compared, so nothing about the hole is shown as changed.
+    std::optional<DrawingHoleNumbers> wasHole;
+    // diameter, radius and chamfer only (bad_document otherwise): the other round edges or faces of the same size, of a chamfer the other faces of the same step, each without side, with the same length and angle; not empty, so that the text says how many there are (4x) and every one of them is checked. Absent: only a.
+    std::optional<std::vector<DrawingAnchor>> more;
+    // Text in front of the number, on one line, at most maxDrawingTextChars characters.
+    std::optional<std::string> before;
+    // Text behind the number, like before.
+    std::optional<std::string> after;
+    // In brackets: a size that follows from others. Absent: without.
+    std::optional<bool> bracket;
+    // How many decimals the number is rounded to. Absent: as everywhere in the drawing.
+    std::optional<std::int64_t> decimals;
+    // A theoretically exact size, in a frame; not with tolerance and bracket (bad_document). Absent: an ordinary one.
+    std::optional<bool> exact;
+    // Not with bracket (bad_document). A fit only with distance, thickness and diameter (bad_document otherwise); of a chamfer it is about the length. Absent: what the title block says about tolerances applies.
+    std::optional<DrawingTolerance> tolerance;
+    // diameter only (bad_document otherwise): the text says everything about the hole, its depth, countersink and thread as well. Absent: the diameter alone.
+    std::optional<bool> full;
+    // A distance with an axis and without textAt only (bad_document otherwise): only its value is written, at the end of the line of b, counted from a, the origin it shares with others. Absent: a line with two arrows.
+    std::optional<bool> ordinate;
+    // Only in a section whose line is bent (DrawingCut.bend), bad_document otherwise: it is measured in the part behind the bend. Absent: in the part before it, or in a view without a bend.
+    std::optional<std::string> arm;
+};
+
+// The line of an edge in a view.
+struct DrawingEdgeLine {
+    std::string kind = "edge";
+    DrawingBodyRef at;
+    // Persistent edge name (BodyEdge.name).
+    std::string edge;
+};
+
+// The outline of a curved face in a view.
+struct DrawingOutlineLine {
+    std::string kind = "outline";
+    DrawingBodyRef at;
+    // Persistent face name (BodyFace.name).
+    std::string face;
+};
+
+// Every line of a body in a view.
+struct DrawingBodyLines {
+    std::string kind = "body";
+    DrawingBodyRef at;
+};
+
+// Lines of a view the user chose. What is not there any more has no effect.
+using DrawingLines = std::variant<DrawingEdgeLine, DrawingOutlineLine, DrawingBodyLines>;
+
+// A direction in the picture of a view, of length 1 (bad_document when it is not, by more than 0.000001).
+struct DrawingDirection {
+    // To the right.
+    double u = 0.0;
+    // Up.
+    double v = 0.0;
+};
+
+// A place in the picture of a view, in mm of the model.
+struct DrawingViewPoint {
+    // To the right.
+    double u = 0.0;
+    // Up.
+    double v = 0.0;
+};
+
+// What a cutting line, the circle of a detail or a broken-out place hangs on, so that it moves along with the model: the held point is the point of the anchor in the picture plus u and v. When the anchor is lost, what it holds stays where the document says and is shown as lost.
+struct DrawingHold {
+    // A corner, an edge or a face; an extent has no point (bad_document). Of a round edge or face the centre counts, of a straight edge its middle.
+    DrawingAnchor anchor;
+    // mm of the model, to the right in the picture of the view the line or circle lies on.
+    double u = 0.0;
+    // mm of the model, up in that picture.
+    double v = 0.0;
+};
+
+// A straight piece of a cutting line, along DrawingCut.along.
+struct DrawingCutLeg {
+    // Where it lies across the line: the distance from the origin of the picture to the left of along, in mm of the model. With hold the place it had last.
+    double at = 0.0;
+    // Where it ends and the next one begins, along the line from the origin of the picture, in mm of the model; larger than that of the piece before. Absent for the last piece, and only there (bad_document otherwise).
+    std::optional<double> to;
+    // The piece passes through the held point. Absent: it lies at at.
+    std::optional<DrawingHold> hold;
+};
+
+// A section reaches only up to the axis of the part; on the other side of it the view is as if nothing were cut.
+struct DrawingHalf {
+    // Where the axis lies along the cutting line, from the origin of the picture, in mm of the model. With hold the place it had last.
+    double at = 0.0;
+    // The axis passes through the held point. Absent: it lies at at.
+    std::optional<DrawingHold> hold;
+    // Which side of the axis is not cut, in the direction the line runs.
+    std::string keep;
+};
+
+// A cutting line turns off once and runs on in another direction. The section shows both parts beside each other, each seen straight and in its true length.
+struct DrawingBend {
+    // Where the line turns off, along DrawingCut.along from the origin of the picture, in mm of the model. With hold the place it had last.
+    double at = 0.0;
+    // The bend lies at the foot of the held point on the first part of the line. Absent: it lies at at.
+    std::optional<DrawingHold> hold;
+    // The second part runs from the bend through this point; at least 0.001 mm away from it and between 1 and 179 degrees off along, to either side (bad_document otherwise). With toHold the place it had last.
+    DrawingViewPoint to;
+    // The second part runs through the held point. Absent: through to.
+    std::optional<DrawingHold> toHold;
+    // How far the drawn line runs on behind the bend, in mm of the model; above 0 (bad_document otherwise). Absent: a little outside of what the view shows.
+    std::optional<double> end;
+};
+
+// The line a section cuts along, in the picture of the view DrawingView.from. Every piece runs in the same direction; from one to the next the line steps across it. The cut always goes through everything the drawing shows, whatever the drawn ends say.
+struct DrawingCut {
+    // Which way the line runs. The section looks to the left of it.
+    DrawingDirection along;
+    // The section looks to the right of along. Absent: to the left.
+    std::optional<bool> flip;
+    // From 1 to maxDrawingCutLegs, in the order along the line.
+    std::vector<DrawingCutLeg> legs;
+    // Where the drawn line begins, along it from the origin of the picture, in mm of the model; before the end of the first piece. Absent: a little outside of what the view shows, so it grows with the part.
+    std::optional<double> start;
+    // Where it ends, like start: behind start and behind the beginning of the last piece.
+    std::optional<double> end;
+    // Only with a line of one piece (bad_document otherwise). Absent: everything is cut.
+    std::optional<DrawingHalf> half;
+    // Only with a line of one piece, without half and without end, and behind start (bad_document otherwise). Such a section is not shortened, and no detail is taken from it (bad_document). Absent: every piece runs along along.
+    std::optional<DrawingBend> bend;
+};
+
+// The circle a detail shows enlarged, in the picture of the view DrawingView.from, in mm of the model.
+struct DrawingCircle {
+    // The centre. With hold the place it had last.
+    double u = 0.0;
+    double v = 0.0;
+    // Above 0 (bad_document otherwise).
+    double radius = 0.0;
+    // The centre is the held point. Absent: it lies at u and v.
+    std::optional<DrawingHold> hold;
+};
+
+// A place where a view shows what lies behind: everything in the outline is opened from the eye down to a depth.
+struct DrawingBrokenOut {
+    // The corners, from 3 to maxDrawingOutlinePoints, joined by straight lines and the last one with the first. The outline does not cross or touch itself and encloses something (bad_document otherwise). With hold the place it had last.
+    std::vector<DrawingViewPoint> outline;
+    // The first corner is the held point, and the others move with it. Absent: the outline lies where it is.
+    std::optional<DrawingHold> hold;
+    // Where the bottom lies along the direction of sight, from the origin of the model towards the eye, in mm of the model. With depthHold the place it had last.
+    double depth = 0.0;
+    // The bottom goes through the point of this corner, edge or face, as in DrawingHold; an extent has none (bad_document). Absent: it lies at depth.
+    std::optional<DrawingAnchor> depthHold;
+};
+
+// A piece of a view along the direction in which it is shortened, from the origin of the picture, in mm of the model.
+struct DrawingStretch {
+    double from = 0.0;
+    // Larger than from (bad_document otherwise).
+    double to = 0.0;
+};
+
+// The middle of a long view is left out between two break lines. Only the picture gets shorter: every dimension keeps its true length. When nothing would be left out the view is shown whole.
+struct DrawingShorten {
+    // Which way of the picture gets shorter.
+    std::string axis;
+    // How much stays at the left or lower end, in mm of the model; above 0 (bad_document otherwise).
+    double low = 0.0;
+    // How much stays at the right or upper end, like low.
+    double high = 0.0;
+    // Pieces in the middle that stay, so that there are several breaks; from 1 to maxDrawingStretches, each beginning behind the end of the one before (bad_document otherwise). Absent: everything between the two ends is left out.
+    std::optional<std::vector<DrawingStretch>> keep;
+};
+
+// The flat face an auxiliary view looks straight at.
+struct DrawingFacing {
+    // Without side (bad_document otherwise). The direction follows the face; when it is lost or not flat any more, last counts and the view is shown as lost.
+    DrawingFaceAnchor face;
+    // From the face to the eye when it was last known, in the space of what the sheet shows, of length 1 (bad_document when it is not, by more than 0.000001).
+    Vec3 last;
+};
+
+// The parts of an assembly are drawn apart, each moved the way the exploded view of the document moves it.
+struct DrawingExplode {
+    // How far: 0 together, 1 all the way.
+    double amount = 0.0;
+    // Thin lines show the ways of the parts. Absent: none do.
+    std::optional<bool> guides;
+    // The bodies without such a line, not empty. Absent: every part that is moved has one.
+    std::optional<std::vector<DrawingBodyRef>> noGuide;
+};
+
+// paper : model, so 1 : 10 or 2 : 1.
+struct DrawingScale {
+    std::int64_t paper = 0;
+    std::int64_t model = 0;
+};
+
+// A view on a sheet. Its direction and its scale follow from its kind and the sheet; those of a section, a detail and an auxiliary view from the view they were taken from.
+struct DrawingView {
+    // Kind letter z plus a number from the document counter nextId.
+    std::string id;
+    // What it shows of the model, whose z points up and whose front looks towards -y. pictorial: from the front, the right and above, all three axes equally shortened. section: what is left when everything in front of the line cut is taken away. detail: what lies in circle, enlarged. auxiliary: straight at a slanted face (facing), with that up which is up in the view from, or where the face looks that way what is on its right.
+    std::string kind;
+    // Id of the view of the same sheet it is placed beside, in the order of the projection method (DocumentSettings.projection); no section, no detail and no auxiliary view. Absent: it stands by itself. A section, a detail and an auxiliary view always have it: the view their line, circle or arrow lies on. That of a section and of an auxiliary view is one of the six sides, that of a detail any view but a detail. An unknown id, its own, and views that name each other in a circle are bad_document.
+    std::optional<std::string> from;
+    // Where the middle of its outline lies on the sheet. Absent: where the rules of the sheet put it.
+    std::optional<DrawingPoint> place;
+    // The view is taken off the sheet (its eye): neither it nor its dimensions are drawn, and they are kept. Its place in the arrangement stays, so nothing else moves. Absent: it is on the sheet.
+    std::optional<bool> off;
+    // Hidden edges are shown as dashed lines. Absent: they are left out.
+    std::optional<bool> hidden;
+    // Edges where two faces run into each other without a corner are shown as thin lines. Absent: only those in shown.
+    std::optional<bool> smooth;
+    // Single smooth edges that are shown all the same.
+    std::vector<DrawingEdgeLine> shown;
+    // Lines and bodies that are left out of this view.
+    std::vector<DrawingLines> omitted;
+    // Edges marked as visible when the part is built in (a dash-dotted line beside them).
+    std::vector<DrawingEdgeLine> sight;
+    // Which way the grain or the pattern of the material runs in this view. Absent: not marked.
+    std::optional<std::string> grain;
+    // With section, detail and auxiliary, and only there (bad_document otherwise): what the line, circle or arrow and the view are called, one or two letters from A to Z, once on a sheet.
+    std::optional<std::string> letter;
+    // With section, and only there (bad_document otherwise).
+    std::optional<DrawingCut> cut;
+    // With detail, and only there (bad_document otherwise).
+    std::optional<DrawingCircle> circle;
+    // A scale of its own. A detail always has one; else only an auxiliary and a pictorial view may (bad_document otherwise). Absent: that of the sheet.
+    std::optional<DrawingScale> scale;
+    // Absent: the view is shown whole. Not with pictorial and detail (bad_document).
+    std::optional<DrawingShorten> shorten;
+    // From 1 to maxDrawingBrokenOuts, only with one of the six sides and not with shorten (bad_document otherwise). Absent: nothing is opened.
+    std::optional<std::vector<DrawingBrokenOut>> brokenOut;
+    // With auxiliary, and only there (bad_document otherwise).
+    std::optional<DrawingFacing> facing;
+    // With pictorial only (bad_document otherwise). Absent: the parts lie where they belong.
+    std::optional<DrawingExplode> explode;
+    // The lines of threads are left out. Absent: they are drawn.
+    std::optional<bool> noThreads;
+    // With pictorial only (bad_document otherwise): the faces are filled with the colours of the bodies, under the lines. Absent: lines only.
+    std::optional<bool> shaded;
+};
+
+// The same tolerance for every size without one of its own.
+struct DrawingGeneralValue {
+    std::string kind = "value";
+    // To both sides, in mm; above 0 (bad_document otherwise).
+    double value = 0.0;
+};
+
+// The tolerances of ISO 2768-1 in its edition of 1989.
+struct DrawingGeneralStandard {
+    std::string kind = "iso2768_1989";
+    // Fine, medium, coarse, very coarse.
+    std::string grade;
+};
+
+// The tolerance of every size without one of its own.
+using DrawingGeneral = std::variant<DrawingGeneralValue, DrawingGeneralStandard>;
+
+// A picture file an appearance names. The bytes are not in the document: they lie in the project file (ProjectMesh), once however many appearances name them. All fields are facts about these bytes, so every limit can be checked with the document alone; the engine checks the facts against the bytes whenever it packs or unpacks a project file. The same checksum always has the same facts (bad_document).
+struct SurfacePicture {
+    // SHA-256 of the file, 64 lowercase hex characters.
+    std::string checksum;
+    // What the file is, from its first bytes.
+    std::string type;
+    // In pixels, from the header of the file, at most maxSurfacePictureSide. A turn noted in the file (EXIF) is not looked at, neither here nor when the picture is shown.
+    std::int64_t width = 0;
+    // In pixels, like width.
+    std::int64_t height = 0;
+    // Length of the file, at most maxSurfacePictureBytes. (Broken limits are limit_exceeded when a project file is packed or read, not a broken field.)
+    std::int64_t bytes = 0;
+};
+
+// The title block. A field that is absent is filled in by the program; an empty text stays empty. Every text is one line of at most maxDrawingTextChars characters.
+struct DrawingTitle {
+    // Absent: the name of what is drawn.
+    std::optional<std::string> title;
+    // Absent: the material of the body.
+    std::optional<std::string> material;
+    // What is said about the edges. Absent: worded from the marked edges (DrawingView.sight).
+    std::optional<std::string> edges;
+    // The tolerance where none is given, in the user's own words. Absent: general, or none.
+    std::optional<std::string> tolerance;
+    // Who made the drawing. Absent: nobody is named.
+    std::optional<std::string> name;
+    // As it is written on the sheet. Absent: no date.
+    std::optional<std::string> date;
+    // A picture in the title block. Its file lies in the project file like a picture of a surface; at most maxDrawingLogoBytes long and maxDrawingLogoPixels wide and high (bad_document otherwise). Absent: none.
+    std::optional<SurfacePicture> logo;
+    // The number of the drawing. Absent: none.
+    std::optional<std::string> number;
+    // What state the drawing is in. Not when the drawing has a table of changes (bad_document): then its last row says it. Absent: that row, or nothing.
+    std::optional<std::string> revision;
+    // The mass of what the sheet shows is given; it is worked out whenever the sheet is shown. Absent: it is not.
+    std::optional<bool> mass;
+    // The tolerance where none is given. Not with tolerance (bad_document). Absent: tolerance, or none.
+    std::optional<DrawingGeneral> general;
+};
+
+// A place inside a rectangle as parts of its width and height, each from 0 to 1 (bad_document otherwise).
+struct DrawingShare {
+    // From the left.
+    double u = 0.0;
+    // From below.
+    double v = 0.0;
+};
+
+// Where the number of a part stands: beside its view, with which it moves.
+struct DrawingBalloonPlace {
+    // On which side of the view.
+    std::string side;
+    // From the outline of the view to the middle of the number, in mm of paper; below 0 it lies in the view. At most maxDrawingPaperMm in absolute value (bad_document otherwise), like shift.
+    double offset = 0.0;
+    // Along that side from the middle of the view, to the right or down, in mm of paper.
+    double shift = 0.0;
+};
+
+// The number of a part (DrawingPart.number) in a circle beside a view, with a line to the part.
+struct DrawingBalloon {
+    // Kind letter z plus a number from the document counter nextId.
+    std::string id;
+    // Id of a view of the same sheet, no section and no detail (bad_document otherwise).
+    std::string view;
+    // Id of the part (Drawing.parts). An unknown id is bad_document.
+    std::string part;
+    // The body the line points at. One that is gone, or is not of the part any more, is shown as lost.
+    DrawingBodyRef at;
+    // Where on the body the line ends, inside the outline of the body in the view. Absent: at a place of it that is seen (drawing.spots).
+    std::optional<DrawingShare> tip;
+    DrawingBalloonPlace place;
+    // It was set by the program: setting the numbers again throws it away. Absent: the user set or moved it, so it stays.
+    std::optional<bool> automatic;
+};
+
+// The line of a face where a section cuts it.
+struct DrawingCutLine {
+    std::string kind = "cut";
+    DrawingBodyRef at;
+    // Persistent face name (BodyFace.name).
+    std::string face;
+};
+
+// The line of a view a note points at. One that is gone is shown as lost.
+using DrawingCalloutSpot = std::variant<DrawingEdgeLine, DrawingOutlineLine, DrawingCutLine>;
+
+// A note at the end of a line that points at a place of a view.
+struct DrawingCallout {
+    // Kind letter z plus a number from the document counter nextId.
+    std::string id;
+    // Id of a view of the same sheet. An unknown id is bad_document.
+    std::string view;
+    DrawingCalloutSpot spot;
+    // Where along the line it points: 0 at its beginning, 1 at its end.
+    double share = 0.0;
+    // One line, not empty, at most maxDrawingTextChars characters.
+    std::string text;
+    // From the point the line touches to where the text begins, as a way on the paper.
+    DrawingPoint to;
+};
+
+// The size of a sheet as it lies, in mm.
+struct DrawingPaperSize {
+    double width = 0.0;
+    double height = 0.0;
+};
+
+// A centre line between two things, or a centre mark at one. It moves with them; one that is gone is shown as lost.
+struct DrawingCentre {
+    // Kind letter z plus a number from the document counter nextId.
+    std::string id;
+    // Id of a view of the same sheet. An unknown id is bad_document.
+    std::string view;
+    // Without b a round edge or face; another kind of reference is bad_document.
+    DrawingAnchor a;
+    // The line lies in the middle between a and b. Absent: a mark at a.
+    std::optional<DrawingAnchor> b;
+    // Without b only: the other round edges or faces of a pitch circle, a circle through the centres of a and all of these. At least 2, with a at most maxDrawingHoleRows, and none of them twice (bad_document otherwise). Absent: no pitch circle.
+    std::optional<std::vector<DrawingAnchor>> more;
+};
+
+// The place of a hole, counted from the origin of its table, in mm of the model.
+struct DrawingCoordinates {
+    // To the right.
+    double x = 0.0;
+    // Up.
+    double y = 0.0;
+};
+
+// A row of a table of holes.
+struct DrawingHoleRow {
+    // Written at the hole and in the table, once in a table (bad_document otherwise). It stays when other rows go.
+    std::int64_t number = 0;
+    // A round edge or face; another kind of reference is bad_document.
+    DrawingAnchor at;
+    // Where the hole lay when the user last accepted it. Another place is shown as changed.
+    DrawingCoordinates was;
+    // What the table said about the size of the hole, accepted like was. Absent: never compared.
+    std::optional<DrawingHoleNumbers> wasHole;
+};
+
+// Holes of a view with a number each, and a table of their places and sizes on the sheet.
+struct DrawingHoleTable {
+    // Kind letter z plus a number from the document counter nextId.
+    std::string id;
+    // Id of a view of the same sheet; a view has at most one table. An unknown id is bad_document.
+    std::string view;
+    // Where the places are counted from: a corner, an edge or a face; an extent is bad_document.
+    DrawingAnchor originX;
+    // The same for the places upwards. Absent: originX gives both.
+    std::optional<DrawingAnchor> originY;
+    // In the order of the rows, from 1 to maxDrawingHoleRows.
+    std::vector<DrawingHoleRow> holes;
+    // The upper left corner of the table on the paper.
+    DrawingPoint place;
+};
+
+// A sign on a sheet at a place that was changed. It says what the row of the table of changes is called.
+struct DrawingRevisionMark {
+    // Kind letter z plus a number from the document counter nextId.
+    std::string id;
+    // Id of a row of the table of changes (DrawingRevision.id). An unknown id is bad_document.
+    std::string revision;
+    // Id of the view of the same sheet it moves along with. An unknown id is bad_document. Absent: it lies on the paper.
+    std::optional<std::string> view;
+    // Its middle, counted from the upper left corner of the outline of the view, or of the paper without one.
+    DrawingPoint at;
+};
+
+// A line or a rectangle on the paper that belongs to nothing on it.
+struct DrawingSheetLine {
+    std::string kind;
+    // An end of the line, a corner of the rectangle.
+    DrawingPoint a;
+    // The other end, the opposite corner. A line without a length and a rectangle without a width or height are bad_document.
+    DrawingPoint b;
+    // Kind letter z plus a number from the document counter nextId.
+    std::string id;
+    // As wide as a visible edge. Absent: thin.
+    std::optional<bool> wide;
+    // Absent: a full line.
+    std::optional<bool> dashed;
+};
+
+// A circle on the paper that belongs to nothing on it.
+struct DrawingSheetCircle {
+    std::string kind = "circle";
+    DrawingPoint centre;
+    // In mm of paper; above 0 and at most maxDrawingPaperMm (bad_document otherwise).
+    double radius = 0.0;
+    // Kind letter z plus a number from the document counter nextId.
+    std::string id;
+    // As wide as a visible edge. Absent: thin.
+    std::optional<bool> wide;
+    // Absent: a full line.
+    std::optional<bool> dashed;
+};
+
+// Something drawn freely on the paper. It follows no part.
+using DrawingSheetShape = std::variant<DrawingSheetLine, DrawingSheetCircle>;
+
+// A picture on the paper. It does not follow the model.
+struct DrawingSheetPicture {
+    // Kind letter z plus a number from the document counter nextId.
+    std::string id;
+    // Its file lies in the project file, within the limits of a logo (DrawingTitle.logo).
+    SurfacePicture picture;
+    // Its upper left corner.
+    DrawingPoint at;
+    // In mm of paper; above 0 and at most maxDrawingPaperMm (bad_document otherwise). The height follows from the picture.
+    double width = 0.0;
+    // Of a picture that was rendered of the model: the day, as 2026-12-31 (bad_document otherwise). Absent: it comes from a file.
+    std::optional<std::string> made;
+};
+
+// A geometrical tolerance in its frame. The user fills it in; nothing about it is worked out from the shape.
+struct DrawingFrameSymbol {
+    std::string kind = "frame";
+    std::string sign;
+    // In mm; above 0 (bad_document otherwise).
+    double value = 0.0;
+    // The zone is round: the sign for a diameter stands before the value. Absent: it is not.
+    std::optional<bool> round;
+    // From 1 to 3 letters of datums in the order they count, each like DrawingDatumSymbol.letter (bad_document otherwise). Absent: none.
+    std::optional<std::vector<std::string>> datums;
+    // It is about the axis or the middle plane. Absent: about the surface.
+    std::optional<bool> axis;
+    // Kind letter z plus a number from the document counter nextId.
+    std::string id;
+    // Id of a view of the same sheet. An unknown id is bad_document.
+    std::string view;
+    DrawingCalloutSpot spot;
+    // Where along the line it points: 0 at its beginning, 1 at its end.
+    double share = 0.0;
+    // From the point the line touches to where the symbol begins, as a way on the paper.
+    DrawingPoint to;
+    // How far the line it points at reaches in its view, in mm of the model, when the symbol was put there or last confirmed; above 0 (bad_document otherwise). A line that reaches another way now is shown as changed. Absent: never compared.
+    std::optional<double> was;
+};
+
+// The letter of a datum in its box.
+struct DrawingDatumSymbol {
+    std::string kind = "datum";
+    // One or two letters from A to Z (bad_document otherwise).
+    std::string letter;
+    // As in DrawingFrameSymbol.
+    std::optional<bool> axis;
+    // Kind letter z plus a number from the document counter nextId.
+    std::string id;
+    // Id of a view of the same sheet. An unknown id is bad_document.
+    std::string view;
+    DrawingCalloutSpot spot;
+    // Where along the line it points: 0 at its beginning, 1 at its end.
+    double share = 0.0;
+    // From the point the line touches to where the symbol begins, as a way on the paper.
+    DrawingPoint to;
+    // How far the line it points at reaches in its view, in mm of the model, when the symbol was put there or last confirmed; above 0 (bad_document otherwise). A line that reaches another way now is shown as changed. Absent: never compared.
+    std::optional<double> was;
+};
+
+// How smooth a surface has to be. It has a parameter with its value or a text, and not both (bad_document otherwise).
+struct DrawingSurfaceSymbol {
+    std::string kind = "surface";
+    // removed: material has to be taken off. kept: none may be.
+    std::string process;
+    // With value, and only there (bad_document otherwise).
+    std::optional<std::string> parameter;
+    // In thousandths of a mm; above 0 (bad_document otherwise).
+    std::optional<double> value;
+    // One line, not empty, at most maxDrawingTextChars characters.
+    std::optional<std::string> text;
+    // The sign without the bar, as ISO 1302 had it. Absent: the sign of ISO 21920-1.
+    std::optional<bool> older;
+    // Kind letter z plus a number from the document counter nextId.
+    std::string id;
+    // Id of a view of the same sheet. An unknown id is bad_document.
+    std::string view;
+    DrawingCalloutSpot spot;
+    // Where along the line it points: 0 at its beginning, 1 at its end.
+    double share = 0.0;
+    // From the point the line touches to where the symbol begins, as a way on the paper.
+    DrawingPoint to;
+    // How far the line it points at reaches in its view, in mm of the model, when the symbol was put there or last confirmed; above 0 (bad_document otherwise). A line that reaches another way now is shown as changed. Absent: never compared.
+    std::optional<double> was;
+};
+
+// A symbol at the end of a line that points at a line of a view.
+using DrawingSymbol = std::variant<DrawingFrameSymbol, DrawingDatumSymbol, DrawingSurfaceSymbol>;
+
+// A component with everything in it.
+struct DrawingComponentTarget {
+    std::string kind = "component";
+    // Id of the component (root: the whole document).
+    std::string component;
+};
+
+// A single body, as it was built.
+struct DrawingBodyTarget {
+    std::string kind = "body";
+    // Id of the body.
+    std::string body;
+};
+
+// What a drawing shows. When it is gone the drawing stays and is shown as lost.
+using DrawingTarget = std::variant<DrawingComponentTarget, DrawingBodyTarget>;
+
+// One sheet of paper of a drawing.
+struct DrawingSheet {
+    // Kind letter z plus a number from the document counter nextId.
+    std::string id;
+    // ansiA is Letter, ansiB Tabloid. custom: size says it.
+    std::string paper;
+    // With custom, and only there (bad_document otherwise).
+    std::optional<DrawingPaperSize> size;
+    // The long side lies at the bottom. With custom it has to go with size (bad_document otherwise); a square may have either.
+    bool landscape = false;
+    // The scale of every view. Absent: the largest usual one everything fits with.
+    std::optional<DrawingScale> scale;
+    // At most maxDrawingSheetViews.
+    std::vector<DrawingView> views;
+    // At most maxDrawingDimensions.
+    std::vector<DrawingDimension> dimensions;
+    DrawingTitle title;
+    // Lines of text of the user above the title block, at most maxDrawingNotes of at most maxDrawingTextChars characters.
+    std::vector<std::string> notes;
+    // What its tab says, like Drawing.name. Absent: the program names it after what it shows.
+    std::optional<std::string> name;
+    // What this sheet shows. Absent: what the drawing shows.
+    std::optional<DrawingTarget> target;
+    // This is the sheet of the parts list (Drawing.parts), with as many pages of paper as it takes. It has no views, dimensions, balloons, callouts, centres, shapes, pictures, symbols, hole tables, revision marks, scale and target, and a drawing has at most one (bad_document otherwise). Absent: a sheet with views.
+    std::optional<bool> list;
+    // The numbers of the parts, not empty and at most maxDrawingBalloons. Absent: none.
+    std::optional<std::vector<DrawingBalloon>> balloons;
+    // Notes with a line to a place, not empty and at most maxDrawingCallouts. Absent: none.
+    std::optional<std::vector<DrawingCallout>> callouts;
+    // Fields with letters and numbers along the frame. Absent: none.
+    std::optional<bool> zones;
+    // Centre lines and marks the user set, not empty and at most maxDrawingCentres. Absent: only those the program draws.
+    std::optional<std::vector<DrawingCentre>> centres;
+    // From the back to the front, not empty and at most maxDrawingShapes. Absent: none.
+    std::optional<std::vector<DrawingSheetShape>> shapes;
+    // From the back to the front, not empty and at most maxDrawingPictures. Absent: none.
+    std::optional<std::vector<DrawingSheetPicture>> pictures;
+    // Not empty and at most maxDrawingSymbols. Absent: none.
+    std::optional<std::vector<DrawingSymbol>> symbols;
+    // Tables of holes, not empty and at most maxDrawingHoleTables. Absent: none.
+    std::optional<std::vector<DrawingHoleTable>> holeTables;
+    // From the back to the front, not empty and at most maxDrawingRevisionMarks. Absent: none.
+    std::optional<std::vector<DrawingRevisionMark>> revisionMarks;
+};
+
+// The true size of a part made of flat stock, however it lies in the model, in mm.
+struct DrawingBoardSize {
+    std::string kind = "board";
+    double length = 0.0;
+    double width = 0.0;
+    double thickness = 0.0;
+};
+
+// The true size of a round part, in mm.
+struct DrawingRoundSize {
+    std::string kind = "round";
+    double length = 0.0;
+    double diameter = 0.0;
+};
+
+// The size of a part as it is cut to.
+using DrawingPartSize = std::variant<DrawingBoardSize, DrawingRoundSize>;
+
+// A row of the parts list: equal bodies of the same material, under one number. The number belongs to it for good; what changed or went away since the user last accepted the row follows from bodies, count and size and is never stored.
+struct DrawingPart {
+    // Kind letter z plus a number from the document counter nextId.
+    std::string id;
+    // Once in the list (bad_document otherwise).
+    std::int64_t number = 0;
+    // Ids of the bodies the user accepted as this part, not empty, each in one part only (bad_document otherwise). One that is gone stays and is no error.
+    std::vector<std::string> bodies;
+    // How many there were when the row was last accepted, every place of every body counted.
+    std::int64_t count = 0;
+    // The size when the row was last accepted. Absent: none could be told.
+    std::optional<DrawingPartSize> size;
+    // What the list calls it, like Drawing.name. Absent: the name of the first body.
+    std::optional<std::string> name;
+    // The row is left out of the list, and its number of the sheets. Absent: it is in it.
+    std::optional<bool> off;
+};
+
+// A row of the table of changes of a drawing. Every text is one line of at most maxDrawingTextChars characters.
+struct DrawingRevision {
+    // What the state is called, such as A or 2; not empty.
+    std::string mark;
+    // What was changed.
+    std::string text;
+    // As it is written on the sheet. Absent: no date.
+    std::optional<std::string> date;
+    // Who changed it. Absent: nobody is named.
+    std::optional<std::string> name;
+    // Kind letter z plus a number from the document counter nextId. Absent: no sign on a sheet names this row.
+    std::optional<std::string> id;
+};
+
+// A technical drawing of a component or a body. It holds no line and no number of the model but was (DrawingDimension); the lines come from drawing.views whenever it is shown.
+struct Drawing {
+    // Kind letter z plus a number from the document counter nextId (z12); unique in the whole document, never reused. So are the ids of its sheets, views, dimensions, balloons, callouts, centres, shapes, pictures, symbols, hole tables, revision marks, rows of the table of changes and parts.
+    std::string id;
+    // As the user sees it, on one line, not empty, at most 80 characters.
+    std::string name;
+    DrawingTarget target;
+    // How the automatic dimensions are laid out: all from the same edge, one behind the other, or as a table of the openings.
+    std::string way;
+    // From 1 to maxDrawingSheets, in the order they are counted in. The references of one sheet (every anchor, every entry of shown, omitted, sight and noGuide, every balloon, callout and symbol) are at most maxDrawingAnchors, those of the whole drawing, with whole and leftOut, at most maxDrawingReferences.
+    std::vector<DrawingSheet> sheets;
+    // The bodies no section of the drawing cuts, as the user chose them (dowels, screws, shafts), not empty; their ways count from what the drawing shows. A sheet that shows only such a body cuts it all the same. Absent: every body is cut.
+    std::optional<std::vector<DrawingBodyRef>> whole;
+    // The parts list, in the order of its rows, not empty and at most maxDrawingParts, with at most maxDrawingPartBodies bodies together. Absent: the drawing has none.
+    std::optional<std::vector<DrawingPart>> parts;
+    // The bodies the parts list leaves out, fixed when the list was made, may be empty; their ways count from what the drawing shows. Only a drawing with parts has it (bad_document otherwise). Absent: the list leaves out what every view of the first sheet with views of the whole drawing leaves out.
+    std::optional<std::vector<DrawingBodyRef>> leftOut;
+    // The table of changes, the oldest first, not empty and at most maxDrawingRevisions. Absent: the drawing has none.
+    std::optional<std::vector<DrawingRevision>> revisions;
+};
+
 // One side of a joint: a part and the geometry of it the joint stands on. The geometry gives a frame (a point, the axis Z and the direction X) in the coordinates of that part; the application works it out from the last rebuild, never from the part's first position.
 struct JointSide {
     // The occurrences on the way from the space of the joint to the part this side lies on, from the outside in: the first one lies in the space of Joint.in and is the part the joint moves or holds; each further one lies in the space of the component of the one before (bad_document otherwise). Empty: the geometry of the space of the joint itself, which stays where it is. An occurrence the document does not have is bad_document.
@@ -1493,6 +2464,206 @@ struct Joint {
     std::optional<JointLink> link;
 };
 
+// A corner of the body a lamp or its target stands on, and where it was when that place was stored. Three of them say how the body was moved or turned by a step since then.
+struct LampMark {
+    // Persistent vertex name (BodyVertex.name).
+    std::string vertex;
+    // Where the corner was, in the coordinates of the body, in mm.
+    Vec3 at;
+};
+
+// Where a lamp sits: on a face of a body, by its persistent name. The numbers are in the coordinates of the body. When the face, the body or the way to it is gone, the lamp stays in the document and is shown as missing.
+struct LampSeat {
+    // The occurrences on the way from the space of the lamp (its field in) to the one the body lies in, from the outside in. Empty: the body lies in the space of the lamp.
+    std::vector<std::string> path;
+    // Id of the body.
+    std::string body;
+    // Persistent face name (BodyFace.name).
+    std::string face;
+    // The point of the face the lamp sits on, in mm.
+    Vec3 at;
+    // The direction out of the body at that point when it was stored; not the zero vector.
+    Vec3 normal;
+    // The middle of the face when the point was stored, in mm: the point keeps its place beside it when the face moves and marks do not say how.
+    Vec3 middle;
+    // Three corners of the body that do not lie on one line. Absent: it has none.
+    std::optional<std::vector<LampMark>> marks;
+};
+
+// The edge of a body a strip runs along, by its persistent name.
+struct LampEdge {
+    // Like LampSeat.path.
+    std::vector<std::string> path;
+    // Id of the body.
+    std::string body;
+    // Persistent edge name (BodyEdge.name).
+    std::string edge;
+};
+
+// The point a lamp shines at. With a body it is a point of that body and follows it; without one it stands still in the space the path leads to.
+struct LampTarget {
+    // The occurrences on the way from the space of the lamp (its field in) to the one the point lies in, from the outside in.
+    std::vector<std::string> path;
+    // Id of the body the point belongs to.
+    std::optional<std::string> body;
+    // The point, in the coordinates of that space, in mm.
+    Vec3 at;
+    // With body: like LampSeat.marks.
+    std::optional<std::vector<LampMark>> marks;
+};
+
+// A spotlight: a cone of light from one point, soft at its edge.
+struct SpotLamp {
+    std::string kind = "spot";
+    // The whole angle of the cone in degrees.
+    double cone = 0.0;
+    // Kind letter z plus a number from the document counter nextId (z12); unique, never reused.
+    std::string id;
+    // As the user sees it (not empty, at most 80 characters).
+    std::string name;
+    // Id of the component the lamp belongs to (root: the top one). When that component is at several places, the lamp is at each of them.
+    std::string in;
+    // The lamp is switched off. Absent: it is on.
+    std::optional<bool> off;
+    // sRGB colour of the light as #rrggbb.
+    std::string color;
+    // How bright it is, on the scale of SurfaceGlow.strength: it lights a scene like a small glowing part of the same strength, whatever the size of the model.
+    double strength = 0.0;
+    LampSeat seat;
+    // How far the lamp hangs off the face, in mm. Absent: 0.
+    std::optional<double> lift;
+    // What it shines at. Absent: straight away from the face.
+    std::optional<LampTarget> target;
+};
+
+// A bulb: light in all directions from a small ball.
+struct BulbLamp {
+    std::string kind = "bulb";
+    // The diameter of the ball in mm: the larger, the softer the shadows.
+    double size = 0.0;
+    // Kind letter z plus a number from the document counter nextId (z12); unique, never reused.
+    std::string id;
+    // As the user sees it (not empty, at most 80 characters).
+    std::string name;
+    // Id of the component the lamp belongs to (root: the top one). When that component is at several places, the lamp is at each of them.
+    std::string in;
+    // The lamp is switched off. Absent: it is on.
+    std::optional<bool> off;
+    // sRGB colour of the light as #rrggbb.
+    std::string color;
+    // How bright it is, on the scale of SurfaceGlow.strength: it lights a scene like a small glowing part of the same strength, whatever the size of the model.
+    double strength = 0.0;
+    LampSeat seat;
+    // How far the lamp hangs off the face, in mm. Absent: 0.
+    std::optional<double> lift;
+};
+
+// A flat rectangle that gives off light to one side.
+struct PanelLamp {
+    std::string kind = "panel";
+    // In mm.
+    double width = 0.0;
+    // In mm.
+    double height = 0.0;
+    // Degrees it is turned about the direction it shines in. Absent: 0, its width lies level.
+    std::optional<double> turn;
+    // Kind letter z plus a number from the document counter nextId (z12); unique, never reused.
+    std::string id;
+    // As the user sees it (not empty, at most 80 characters).
+    std::string name;
+    // Id of the component the lamp belongs to (root: the top one). When that component is at several places, the lamp is at each of them.
+    std::string in;
+    // The lamp is switched off. Absent: it is on.
+    std::optional<bool> off;
+    // sRGB colour of the light as #rrggbb.
+    std::string color;
+    // How bright it is, on the scale of SurfaceGlow.strength: it lights a scene like a small glowing part of the same strength, whatever the size of the model.
+    double strength = 0.0;
+    LampSeat seat;
+    // How far the lamp hangs off the face, in mm. Absent: 0.
+    std::optional<double> lift;
+    // What it shines at. Absent: straight away from the face.
+    std::optional<LampTarget> target;
+};
+
+// A strip of light along one edge of a body. It shines away from the two faces that meet there.
+struct StripLamp {
+    std::string kind = "strip";
+    LampEdge edge;
+    // Kind letter z plus a number from the document counter nextId (z12); unique, never reused.
+    std::string id;
+    // As the user sees it (not empty, at most 80 characters).
+    std::string name;
+    // Id of the component the lamp belongs to (root: the top one). When that component is at several places, the lamp is at each of them.
+    std::string in;
+    // The lamp is switched off. Absent: it is on.
+    std::optional<bool> off;
+    // sRGB colour of the light as #rrggbb.
+    std::string color;
+    // How bright it is, on the scale of SurfaceGlow.strength: it lights a scene like a small glowing part of the same strength, whatever the size of the model.
+    double strength = 0.0;
+};
+
+// A light that stands in the model, told apart by kind. It is a plain shape (a point with a cone, a ball, a rectangle, a line) and changes no geometry. A picture shows its light, never the lamp itself.
+using Lamp = std::variant<SpotLamp, BulbLamp, PanelLamp, StripLamp>;
+
+// A lamp in a light group.
+struct LightGroupLamp {
+    std::string kind = "lamp";
+    // Id of the lamp.
+    std::string lamp;
+};
+
+// A whole body in a selection set.
+struct SelectionSetBody {
+    std::string kind = "body";
+    // Id of the body.
+    std::string body;
+};
+
+// A component in a selection set: selecting the set marks every body of it and of the components below it.
+struct SelectionSetComponent {
+    std::string kind = "component";
+    // Id of the component.
+    std::string component;
+};
+
+// A face of a body in a selection set, by its persistent name (like BodyFaceRef).
+struct SelectionSetFace {
+    std::string kind = "face";
+    // Id of the body.
+    std::string body;
+    // Persistent face name (BodyFace.name, e.g. f12:side:l7).
+    std::string face;
+};
+
+// One thing in a light group: a body or a component with everything in it that gives off light, a single face, or a lamp.
+using LightGroupMember = std::variant<SelectionSetBody, SelectionSetComponent, SelectionSetFace, LightGroupLamp>;
+
+// A still colour gradient along the lights of a group. It is worked out from where the lights stand and is stored for no light: every light keeps its own colour, which shows again without it.
+struct LightGradient {
+    // Two to six sRGB colours as #rrggbb, from one end of the row to the other.
+    std::vector<std::string> colors;
+    // The row runs the other way. Absent: it starts at its first end.
+    std::optional<bool> reversed;
+};
+
+// Lights that are switched and dimmed together. Every member keeps its own colour and strength. A thing is in one group at most; where groups overlap, the closest one counts: that of the face before that of its body, that before the one of its component, an inner component before the outer one.
+struct LightGroup {
+    // Kind letter z plus a number from the document counter nextId (z12); unique, never reused.
+    std::string id;
+    // As the user sees it (not empty, at most 80 characters).
+    std::string name;
+    // The group is switched off. Absent: it is on.
+    std::optional<bool> off;
+    // Factor on the strength of every member. Absent: 1.
+    std::optional<double> brightness;
+    // Each thing once, at most maxLightGroupMembers. May be empty.
+    std::vector<LightGroupMember> members;
+    // The colours of the gradient over the group. Absent: every light shines in its own colour.
+    std::optional<LightGradient> gradient;
+};
+
 // A component that is the part of another project file. Everything of that file is embedded, so the document needs the file for nothing: it opens, computes and exports without it. What belongs to the part carries the mark of the component in its ids (component h1 and its mark bz: fbz3, bbz57; see HalfCubeDocument), and the part as a whole changes only when a newer state of the file is taken over or the link is removed. The component has a space of its own, holds nothing that does not belong to the part, and nothing of the part lies outside it (bad_document otherwise). A link whose component belongs to another linked part came in with that part.
 struct FileLink {
     // Id of the component that holds the part (h12); never root, and at most one link per component. An unknown id is bad_document.
@@ -1525,7 +2696,39 @@ struct PhysicalMaterial {
     std::optional<std::string> appearance;
 };
 
-// How a body or a face is drawn in the 3D view: a base colour, how metallic and how rough the surface is. Nothing else (no opacity: that is Body.transparency; no clear coat, no texture). The same values in every theme. The engine checks the values and computes nothing from them.
+// Pictures laid over the surface of a body, at least one of the three. They are projected from the six sides of a box in the coordinates of the body as the engine builds it, so the pattern stays with the part wherever it is placed. Seen from outside, every side shows the picture unmirrored: on the four upright sides its upper edge points up (+Z), on the top and the bottom towards +Y. The pattern starts at the origin; where the sides meet they blend into each other. All three pictures share size and rotation.
+struct SurfaceTexture {
+    // The colour of the surface (sRGB); baseColor stands in while it cannot be shown. Transparent parts count as white. Absent: baseColor.
+    std::optional<SurfacePicture> color;
+    // The roughness by the brightness of the picture, black 0 and white 1. Absent: Appearance.roughness.
+    std::optional<SurfacePicture> roughness;
+    // The relief by the brightness of the picture, brighter is higher. It only bends the light: the shape of the body stays as it is. Needs relief.
+    std::optional<SurfacePicture> height;
+    // How wide one picture is on the body, in mm; it repeats beyond.
+    double tileWidth = 0.0;
+    // How high one picture is on the body, in mm.
+    double tileHeight = 0.0;
+    // Degrees the pictures are turned on every side, counter-clockwise seen from outside, about the origin.
+    double rotation = 0.0;
+    // Height difference between black and white of the height picture at full strength, in mm. Exactly with height.
+    std::optional<double> relief;
+    // How much of the pictures shows, for all three together: 1 all of it, 0 only baseColor and roughness on an even surface, between them evenly mixed (colours in linear light). Absent: 1.
+    std::optional<double> strength;
+    // The pictures are drawn so that no edge shows where they repeat: near their edges they fade into themselves, moved by half a picture. The files stay as they are. Absent: false.
+    std::optional<bool> seamless;
+};
+
+// Light a surface gives off by itself, the same in all directions. In a rendered picture it lights what is around it, in the 3D view it does not.
+struct SurfaceGlow {
+    // sRGB colour as #rrggbb.
+    std::string color;
+    // How bright the surface is: the linear colour times this, where 1 is a white sheet in even daylight. A picture treats a small glowing surface as brighter than that, so that a little lamp lights its surroundings too.
+    double strength = 0.0;
+    // The light is switched off; colour and strength are kept. Absent: it is on.
+    std::optional<bool> off;
+};
+
+// How a body or a face is drawn in the 3D view: a base colour, how metallic and how rough the surface is, and when wanted pictures laid over it, a clear coat and a glow (no opacity: that is Body.transparency). The same values in every theme. An appearance with a texture, a clear coat or a glow needs documentFormatSurfaces and is never drawn as glass. The engine checks the values and computes nothing from them.
 struct Appearance {
     // Kind letter y plus a number from the document counter nextId.
     std::string id;
@@ -1541,6 +2744,12 @@ struct Appearance {
     std::string source;
     // Key of the library entry the values were copied from. Absent: not from the library.
     std::optional<std::string> libraryId;
+    // Pictures laid over the surface. Absent: none.
+    std::optional<SurfaceTexture> texture;
+    // How strong the smooth clear coat over the surface is: 0 none, 1 a full coat of lacquer. Absent: none.
+    std::optional<double> clearcoat;
+    // Light the surface gives off by itself. Absent: none.
+    std::optional<SurfaceGlow> glow;
 };
 
 // One face of a body drawn with an own appearance (Body.faceAppearances).
@@ -1571,13 +2780,27 @@ struct Occurrence {
     std::optional<Vec3> explode;
 };
 
+// A picture of everything around the bodies, 360 degrees wide and 180 high (equirectangular). Its middle is behind the bodies seen from the front (+Y), its right half on their right side. The bytes are not in the document: they lie in the project file (ProjectMesh) in the one form every picture is kept in: Radiance RGBE with run-length coded rows from the top, the header "#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y <height> +X <width>\n" and nothing else. All fields but the name are facts about these bytes; the engine checks them whenever it packs or unpacks a project file.
+struct Surroundings {
+    // As the user sees it (not empty, at most maxSurroundingsNameChars characters).
+    std::string name;
+    // SHA-256 of the file, 64 lowercase hex characters.
+    std::string checksum;
+    // In pixels, about twice the height.
+    std::int64_t width = 0;
+    // In pixels.
+    std::int64_t height = 0;
+    // Length of the file.
+    std::int64_t bytes = 0;
+};
+
 // Light, ground, shape and lens of the pictures of a document. How good and how large a picture gets, and what calculates it, belong to the user and are not stored here.
 struct RenderSetup {
     // The light everything else starts from: bright and even, soft from the side, warm with long shadows, bright edges before black.
     std::string mood;
     // Degrees the whole light is turned about the vertical, on top of the mood.
     std::int64_t direction = 0;
-    // 0: as the mood has it.
+    // 0: as the mood or the picture of the user (surroundings) has it.
     std::int64_t brightness = 0;
     // 0: hard shadows, 100: very soft ones, 50: as the mood has them.
     std::int64_t shadow = 0;
@@ -1587,35 +2810,14 @@ struct RenderSetup {
     bool mirror = false;
     // No background and no ground, only the shadow.
     bool transparent = false;
+    // A picture of the user that gives the light instead of the mood and is seen behind the bodies (not when transparent). direction turns it as it turns the lamps of a mood, brightness makes it 32 times darker (-100) to 32 times brighter (100); shadow, warmth and mood have no effect while it is there. Absent: the mood gives the light.
+    std::optional<Surroundings> surroundings;
     // Shape of the picture: 16:9, 4:3, 1:1, 4:5.
     std::string aspect;
     // Lens in mm for a picture 24 mm high. The camera moves nearer or farther, so what it looks at keeps its size. Absent: the lens of the 3D view. No effect in an orthographic view.
     std::optional<double> focalLength;
     // How blurred everything gets that is nearer or farther than what the camera looks at; 0: all is sharp. No effect in an orthographic view.
     std::int64_t blur = 0;
-};
-
-// A whole body in a selection set.
-struct SelectionSetBody {
-    std::string kind = "body";
-    // Id of the body.
-    std::string body;
-};
-
-// A component in a selection set: selecting the set marks every body of it and of the components below it.
-struct SelectionSetComponent {
-    std::string kind = "component";
-    // Id of the component.
-    std::string component;
-};
-
-// A face of a body in a selection set, by its persistent name (like BodyFaceRef).
-struct SelectionSetFace {
-    std::string kind = "face";
-    // Id of the body.
-    std::string body;
-    // Persistent face name (BodyFace.name, e.g. f12:side:l7).
-    std::string face;
 };
 
 // An edge of a body in a selection set, by its persistent name (like BodyEdgeRef).
@@ -2175,7 +3377,7 @@ struct CosmeticThread {
     std::string size;
     // mm, greater than 0, and fine enough to leave the thread a core of a tenth of its nominal diameter (thread_size_mismatch with values.allowed).
     Quantity pitch;
-    // mm, greater than 0: the nominal (major) diameter of the size, which the largest pitch is measured by. Absent: the diameter of the hole plus 2 x 5/8 H.
+    // mm, greater than 0: the nominal (major) diameter of the size, which the largest pitch is measured by and the thread is reported with (ThreadGeometry.majorDiameter). Absent: the diameter of the hole plus 2 x 5/8 H.
     std::optional<Quantity> diameter;
     // For example 6H.
     std::string fit;
@@ -2885,9 +4087,9 @@ struct ThreadFeature {
     std::optional<bool> suppressed;
 };
 
-// Where a thread lies at this point of the timeline, worked out by its step (a thread step; later the cosmetic thread of a hole): the result the view needs to draw a cosmetic thread and the dialogs need to show it, in model coordinates (mm). Not stored in the document.
+// Where a thread lies at this point of the timeline, worked out by its step (a thread step, a hole with a cosmetic thread, a step that copies them): the result the view needs to draw a cosmetic thread and the dialogs need to show it, in model coordinates (mm). Not stored in the document.
 struct ThreadGeometry {
-    // The body and the name the face has now (a piece name when the stored name found its only piece).
+    // The body and the name the face has now (a piece name when the stored name found its only piece). The wall of a hole that is in several pieces has one thread over all of them, by the name they have in common without their numbers.
     BodyFaceRef face;
     // The point on the axis of the face where the thread starts.
     Vec3 origin;
@@ -2897,7 +4099,7 @@ struct ThreadGeometry {
     double length = 0.0;
     // The diameter of the cylindrical face.
     double faceDiameter = 0.0;
-    // The nominal (major) diameter of the thread (ThreadFeature.diameter or worked out from the face).
+    // The nominal (major) diameter of the thread (ThreadFeature.diameter or CosmeticThread.diameter; without it worked out from the face).
     double majorDiameter = 0.0;
     // majorDiameter - 2 x 5/8 H of the basic profile (H = sqrt(3)/2 x pitch).
     double minorDiameter = 0.0;
@@ -2978,6 +4180,8 @@ struct DocumentSettings {
     std::int64_t angleDecimals = 3;
     // Unit masses are shown in (grams, kilograms, pounds). Absent: g. Display only: a mass is always worked out in g from the volume in mm^3 and the density in g/cm^3.
     std::optional<std::string> massUnit;
+    // How the views of a drawing are placed beside each other: first angle (the view from the left lies on the right) or third angle (it lies on the left). Absent: first. A document with this field has the format version 11.
+    std::optional<std::string> projection;
 };
 
 // A saved camera view of the document. The ten places of the digit keys (Ctrl + digit saves, the digit alone jumps there) are the views whose key is set; a view without a key is a named view that a later list in the browser tree shows. At most one view per key. The engine does not read the views.
@@ -3107,7 +4311,7 @@ using Analysis = std::variant<ZebraAnalysis, CurvatureMapAnalysis, CurvatureComb
 
 // A HalfCube document: the timeline with its sketches and extrusions plus the components with their bodies.
 struct HalfCubeDocument {
-    // Document format version (constant documentFormat, which says what each version brought). model.sync reads every version up to documentFormat; document.pack takes only the smallest version that covers the document (10 when it has the field render, otherwise 9 when it has the field links, otherwise 8 when it has the field animations, otherwise 7 when an occurrence or a body has the field explode, otherwise 6 when it has the field joints, otherwise 5 when it has the field occurrences, otherwise documentFormatPlain), so an opened older document is upgraded first.
+    // Document format version (constant documentFormat, which says what each version brought). model.sync reads every version up to documentFormat; document.pack takes only the smallest version that covers the document (11 when an appearance has pictures, a clear coat or a glow, or it has one of the fields lamps, lightGroups, drawings, render.surroundings and settings.projection, otherwise 10 when it has the field render, otherwise 9 when it has the field links, otherwise 8 when it has the field animations, otherwise 7 when an occurrence or a body has the field explode, otherwise 6 when it has the field joints, otherwise 5 when it has the field occurrences, otherwise documentFormatPlain), so an opened older document is upgraded first.
     std::int64_t format = 0;
     std::string documentId;
     DocumentSettings settings;
@@ -3146,6 +4350,12 @@ struct HalfCubeDocument {
     std::optional<StartView> startView;
     // The selection sets of the browser folder Auswahlsätze (SelectionSet), in the order they were made. At most 100; the names are not unique-checked, the ids are. Absent: none. Optional, so a document of this format version without it stays valid and a program that does not know the field only fails on reading it, not on the rest. The engine does not read them.
     std::optional<std::vector<SelectionSet>> selectionSets;
+    // The lamps of the document (Lamp), in the order they were made. Absent: none. A document with this field has the format version 11. At most maxLamps. The engine does not look at them; the application leaves them out of model.sync.
+    std::optional<std::vector<Lamp>> lamps;
+    // The light groups of the document (LightGroup), in the order they were made. Absent: none. A document with this field has the format version 11. At most maxLightGroups. The engine does not look at them; the application leaves them out of model.sync.
+    std::optional<std::vector<LightGroup>> lightGroups;
+    // The technical drawings of the document (Drawing), in the order they were made. Absent: none. A document with this field has the format version 11. At most maxDrawings. The engine checks the list and computes nothing from it; the application leaves it out of model.sync, so a change of a sheet builds nothing again.
+    std::optional<std::vector<Drawing>> drawings;
 };
 
 // What the engine is and how it was built.
@@ -3203,7 +4413,7 @@ struct Limits {
 
 // Which size limit was exceeded (error code limit_exceeded): one of a project file, or one of the model. The UI builds the translated text from these three values.
 struct LimitDetail {
-    // Which limit: the size of the whole file, the number of entries, the unpacked size of manifest.json, history.json or the thumbnail, the thumbnail's width or height in pixels, the number of rendered pictures, the size of one or of all of them, the width or height of one in pixels, the total unpacked size, the compression ratio of an entry, the nesting depth of a JSON text, the length of an entry name; the absolute value of a length or coordinate in mm (maxModelExtentMm), the number of constraints and dimensions of a sketch, the number of points, lines and circles of a sketch (its own), the number of projected points, lines, circles and arcs sent with sketch.solve, the number of places of one pattern of a sketch (maxPatternInstances), the values all patterns of a sketch copy into the solver (maxPatternCopiedValues; pattern, perPlace and maxPlaces then say how many places the named pattern may have), the size of the largest connected group of a sketch the solver would get (maxSolverGroupSize), the places the answer of sketch.curveOps op cuts would list (maxCurveCuts), the size and the triangles of a mesh file (maxMeshBytes, maxMeshTriangles), the pairs inspect.interference would compare (maxInterferencePairs), the size of an exported file (maxExportBytes).
+    // Which limit: the size of the whole file, the number of entries, the unpacked size of manifest.json, history.json or the thumbnail, the thumbnail's width or height in pixels, the number of rendered pictures, the size of one or of all of them, the width or height of one in pixels, the number of different pictures of the surfaces, the size of the file of one or of all of them, the width or height of one in pixels, the pixels of all of them together, the total unpacked size, the compression ratio of an entry, the nesting depth of a JSON text, the length of an entry name; the absolute value of a length or coordinate in mm (maxModelExtentMm), the number of constraints and dimensions of a sketch, the number of points, lines and circles of a sketch (its own), the number of projected points, lines, circles and arcs sent with sketch.solve, the number of places of one pattern of a sketch (maxPatternInstances), the values all patterns of a sketch copy into the solver (maxPatternCopiedValues; pattern, perPlace and maxPlaces then say how many places the named pattern may have), the size of the largest connected group of a sketch the solver would get (maxSolverGroupSize), the places the answer of sketch.curveOps op cuts would list (maxCurveCuts), the size and the triangles of a mesh file (maxMeshBytes, maxMeshTriangles), the pairs inspect.interference would compare (maxInterferencePairs), the size of an exported file (maxExportBytes).
     std::string what;
     // What was found (bytes, pixels, a count, a ratio, a depth or mm, as what says; for modelExtent the absolute value). When the engine stopped at the limit without reading further, the first value past it.
     double actual = 0.0;
@@ -3619,8 +4829,10 @@ struct StepStatus {
     std::optional<Curve3dShape> curve;
     // A construction step that worked: the plane, axis or point it makes, for the view and the dialogs. Absent for every other step and for a construction step that failed.
     std::optional<Datum> datum;
-    // A step that made threads (a thread step, cosmetic or modelled; a hole with a cosmetic thread: one per hole, in the order of the holes) and built (state ok or warning): where each thread lies, in the order of the step's threads, for the view (the cosmetic thread is drawn from it) and the dialogs. Absent for every other step and for a step that failed.
+    // A step that made threads (a thread step, cosmetic or modelled; a hole with a cosmetic thread: one per hole, in the order of the holes; a pattern, a mirror, a move or an align with copy that copied faces with a cosmetic thread: one per copy, body by body) and built (state ok or warning): where each thread lies, in the order of the step's threads, for the view (the cosmetic thread is drawn from it) and the dialogs. Every thread is reported by the step that made its face or put it there: a copying step reports its copies only, and none where the body already had a thread. A copy whose face has another diameter or is no longer there has none. Absent for every other step and for a step that failed.
     std::optional<std::vector<ThreadGeometry>> threads;
+    // Where the cosmetic threads of this step lie on the bodies of this answer, when that is not (for all of them) where threads says: threads tells what the step made at its place in the timeline, for the dialogs; the view draws this. A later step can move, turn or align the body, put it into another one, cut a part of the hole away, or put another thread on the face. Threads that are gone are left out, so the list can be empty; a thread whose face was scaled to another diameter is none of its size any more and is gone, and so is one over a part of a face that became one with another face, because where on it the thread lies is not known. Absent: threads holds. Never for modelled threads. It depends on the steps after this one and is worked out for every answer.
+    std::optional<std::vector<ThreadGeometry>> threadsNow;
     // A circular pattern that built (state ok or warning): the distance in mm of the centre of what it copies (the centre of mass of the sources together, the point PatternFeature.radiusStart and radiusEnd move) from its axis, as the sources lie before the step. An absent radiusStart means this distance, so the dialog can show it. Absent for every other step, for a step that failed and when the kernel could not find the centre.
     std::optional<double> sourceRadius;
 };
@@ -3806,9 +5018,9 @@ struct CombSamples {
     BufferRef curvature;
 };
 
-// A file a step of the document names by its checksum, inside a .hcube container: a mesh file of a meshImport step, unchanged as it was inserted (entry meshes/<checksum>.bin), or the shape file of a cadImport step (entry shapes/<checksum>.brep). Both travel in the same lists; the engine knows from the step which entry a checksum belongs to.
+// A file the document names by its checksum, inside a .hcube container: a mesh file of a meshImport step, unchanged as it was inserted (entry meshes/<checksum>.bin), the shape file of a cadImport step (entry shapes/<checksum>.brep), a picture of the surface of an appearance or the logo or another picture of a drawing (SurfacePicture, entry textures/<checksum>.png or .jpg), or the picture of the surroundings (Surroundings, entry surroundings/<checksum>.hdr). All travel in the same lists; the engine knows from the document which entry a checksum belongs to.
 struct ProjectMesh {
-    // SHA-256 of the bytes, 64 lowercase hex characters (MeshImportFeature.checksum, CadImportFeature.checksum).
+    // SHA-256 of the bytes, 64 lowercase hex characters (MeshImportFeature.checksum, CadImportFeature.checksum, SurfacePicture.checksum, Surroundings.checksum).
     std::string checksum;
     // The bytes inside the payload.
     BufferRef data;
@@ -3822,7 +5034,7 @@ struct ProjectPicture {
     std::int64_t height = 0;
     // When it was finished, UTC, ISO 8601; at most 40 characters.
     std::string createdAt;
-    // RenderSetup.mood it was made with.
+    // RenderSetup.mood it was made with; own: with a picture of the surroundings (RenderSetup.surroundings).
     std::string mood;
     std::string quality;
     // Calculated per pixel.
@@ -4297,6 +5509,336 @@ struct AccessibilityMesh {
     BufferRef free;
 };
 
+// A direction bodies are looked at from. The view has its own flat coordinates in mm of the model: v grows with up, u to the right of who looks; the origin is the origin of the model.
+struct DrawingViewRequest {
+    // From the model to the eye; not the zero vector (bad_message).
+    Vec3 towards;
+    // What is up in the view; its part across towards counts, which must not be zero (bad_message).
+    Vec3 up;
+    // Also the hidden pieces of lines. One that lies exactly under a visible one is left out.
+    bool hidden = false;
+    // Also the edges where two faces run into each other without a corner, as the modelling step recorded it.
+    bool smooth = false;
+};
+
+// A flat piece of the cut of drawing.section, across the direction of sight.
+struct DrawingSectionLeg {
+    // Where it lies along towards, from the origin of the model, in mm: of what lies in its range, everything nearer to the eye is taken away.
+    double at = 0.0;
+    // Where its range ends along along, from the origin of the model, in mm; larger than that of the piece before. Absent for the last piece, and only there (bad_message otherwise). The first range begins and the last one ends beyond every body.
+    std::optional<double> to;
+};
+
+// A place where drawing.section opens the bodies from the eye down to a depth and leaves everything around it.
+struct DrawingPocket {
+    // The corners in the coordinates of the view, from 3 to maxDrawingOutlinePoints, joined by straight lines and the last one with the first. The outline does not cross or touch itself and encloses something (bad_message otherwise).
+    std::vector<DrawingViewPoint> outline;
+    // Where the bottom lies along towards, from the origin of the model, in mm, like DrawingSectionLeg.at.
+    double at = 0.0;
+};
+
+// The border of a flat area of a view: curves that together enclose it, in no order. What lies inside is told by the even-odd rule.
+struct DrawingArea {
+    // The body it belongs to, by its place in the list bodies of the command.
+    std::int64_t entry = 0;
+    // Its first curve, as row of drawingSectionResult.borders.
+    std::int64_t from = 0;
+    // How many rows.
+    std::int64_t count = 0;
+};
+
+// What drawing.parts says of one body.
+struct DrawingEqualBody {
+    std::string body;
+    // meshKey of the body, which says which state of it was read.
+    std::string meshKey;
+    // The first body of the request that is equal to it, by its place there; its own place when there is none. Equal: turning and moving brings one onto the other, exactly to 0.0001 mm; a mirrored body is another one. Whatever cannot be proved equal is different.
+    std::int64_t same = 0;
+    // The true size, however the body lies in the model. Absent: it is neither flat stock nor round, and no box is given in its place.
+    std::optional<DrawingPartSize> size;
+};
+
+// A place of a body that is seen in the view.
+struct DrawingSeenSpot {
+    std::string state = "seen";
+    // mm of the model, as in DrawingViewRequest; inside a face of the body and away from its edges as far as the picture allows.
+    double u = 0.0;
+    double v = 0.0;
+};
+
+// Nothing of the body is seen: other bodies cover it.
+struct DrawingHiddenSpot {
+    std::string state = "hidden";
+};
+
+// The last model.sync did not build the body, or it is a mesh.
+struct DrawingMissingSpot {
+    std::string state = "notBuilt";
+};
+
+// Where a line to a body can end.
+using DrawingSpot = std::variant<DrawingSeenSpot, DrawingHiddenSpot, DrawingMissingSpot>;
+
+// The face on the other side of the material.
+struct DrawingThicknessFound {
+    std::string state = "ok";
+    // Its name, the shortest one a reference can store.
+    std::string face;
+    // mm along the line through the material.
+    double distance = 0.0;
+    // Whether it is a flat face.
+    bool flat = false;
+    // Whether it is flat and parallel to the face asked about. Only then is distance the thickness between the two faces, not just the length at this one place.
+    bool parallel = false;
+};
+
+// There is no answer that is sure. notFlat: the face asked about is not flat, or the view shows it slanted. beside: the place is not on that face. border: the place is on the border of that face, or the line runs along an edge or through one before it has left the material. grazes: the line touches a face without going through it. notUnique: the face on the other side has no name that means it alone. noOpposite: the line does not leave the material, as in a body that is not closed.
+struct DrawingThicknessUnclear {
+    std::string state = "unclear";
+    std::string reason;
+};
+
+// What carried the name was cut into several pieces, or went into several parts; it counts as lost.
+struct DrawingAnchorSplit {
+    std::string state = "split";
+    // The names of the pieces.
+    std::vector<std::string> pieces;
+};
+
+// lost: no part of the body carries the name any more. notBuilt: the last model.sync did not build the body (or, for an extent, one of the bodies), so nobody can say; the reference may be all right.
+struct DrawingAnchorGone {
+    std::string state;
+};
+
+// What drawing.thickness says. DrawingAnchorSplit and DrawingAnchorGone are about the face asked about.
+using DrawingThickness = std::variant<DrawingThicknessFound, DrawingThicknessUnclear, DrawingAnchorSplit, DrawingAnchorGone>;
+
+// The outline of curves as a rectangle in the coordinates of the view.
+struct DrawingBox {
+    double minU = 0.0;
+    double minV = 0.0;
+    double maxU = 0.0;
+    double maxV = 0.0;
+};
+
+// A body that is not in a view although it was asked for.
+struct DrawingLeftOut {
+    // Its place in the list bodies of the command.
+    std::int64_t entry = 0;
+    // notBuilt: the last model.sync did not build it. mesh: it is a mesh without exact edges. failed: the kernel could not read it for this view. cutFailed (drawing.section only): it could not be cut to something that holds.
+    std::string reason;
+};
+
+// Why the lines of a view cannot be relied on completely.
+struct DrawingDoubt {
+    // bodyLeftOut: DrawingViewResult.leftOut names bodies; what they show or hide is missing. freeformOutline: outlines of freeform faces are in the view; short pieces of them can be shown although they are hidden, or be missing. lineLost: pieces of edges could not be projected and are missing. timeLimit, faceLimit (maxDrawingFaces), curveLimit (maxDrawingCurves): the view was given up. failed: the kernel gave up.
+    std::string reason;
+    // How many bodies, outlines or pieces it is about; for a limit the number that was reached (milliseconds, faces, curves); 1 for failed.
+    std::int64_t count = 0;
+    // The bodies it is about, by their place in the list bodies of the command, ascending; empty when it is about the whole view.
+    std::vector<std::int64_t> entries;
+};
+
+// The lines of one view. Curves are in the payload: every curve has seven numbers in table and its coordinates in numbers. Coordinates are mm of the model, u to the right and v up.
+struct DrawingViewResult {
+    // exact: every line of every body that was asked for, and doubts is empty. doubtful: the lines are there, but some can be missing or wrong as doubts says. none: the view has no lines (doubts says why), which never means that there is nothing to see. A sheet with a view that is not exact has to say so before it is given to anybody.
+    std::string trust;
+    // One entry per reason, in the order of the reasons.
+    std::vector<DrawingDoubt> doubts;
+    // In the order of entry.
+    std::vector<DrawingLeftOut> leftOut;
+    // Around every curve of the view. Absent: it has none.
+    std::optional<DrawingBox> box;
+    // How many curves.
+    std::int64_t count = 0;
+    // Uint32, seven per curve. 0: the kind (0 point, 1 line, 2 circle, 3 arc, 4 ellipse, 5 elliptical arc, 6 spline). 1: the class (0 sharp edge, 1 smooth edge, 2 outline of a curved face, 3 where a section cuts a face, 4 where a face of a body breaks off at the wall of a pocket, only with pockets). 2: 1 visible, 0 hidden. 3: the entry of bodies it belongs to. 4: its name, as index into names of the answer; an edge name for the classes 0 and 1, a face name for 2, 3 and 4. 5: where its coordinates begin in numbers, counted in numbers. 6: how many they are.
+    BufferRef table;
+    // Float64. point: u, v. line: start, end. circle: centre, radius. arc: centre, radius, start, end, counter-clockwise from start to end. ellipse: centre, direction of the long axis (length 1), long radius, short radius. elliptical arc: the same, then start, end, counter-clockwise. spline: degree, 1 when periodic or else 0, number of poles, number of knots, the poles (two each), a weight per pole (all 1 when it is not rational), the distinct knots, their multiplicities.
+    BufferRef numbers;
+    double timeMs = 0.0;
+};
+
+// Where an edge lies.
+struct DrawingEdgeRequest {
+    std::string kind = "edge";
+    // The body, by its place in the list bodies of the command; one beyond it is bad_message.
+    std::int64_t entry = 0;
+    // As DrawingEdgeAnchor.edge.
+    std::string edge;
+};
+
+// Where a corner lies.
+struct DrawingVertexRequest {
+    std::string kind = "vertex";
+    // As DrawingEdgeRequest.entry.
+    std::int64_t entry = 0;
+    // As DrawingVertexAnchor.vertex.
+    std::string vertex;
+};
+
+// Where a face lies.
+struct DrawingFaceRequest {
+    std::string kind = "face";
+    // As DrawingEdgeRequest.entry.
+    std::int64_t entry = 0;
+    // As DrawingFaceAnchor.face.
+    std::string face;
+};
+
+// How far bodies reach along an axis.
+struct DrawingExtentRequest {
+    std::string kind = "extent";
+    // The bodies, as DrawingEdgeRequest.entry, not empty. Absent: every entry.
+    std::optional<std::vector<std::int64_t>> entries;
+    std::string axis;
+};
+
+// What drawing.anchors looks for.
+using DrawingAnchorRequest = std::variant<DrawingEdgeRequest, DrawingVertexRequest, DrawingFaceRequest, DrawingExtentRequest>;
+
+// A point.
+struct DrawingPointShape {
+    std::string kind = "point";
+    Vec3 at;
+};
+
+// A straight edge.
+struct DrawingLineShape {
+    std::string kind = "line";
+    Vec3 start;
+    Vec3 end;
+};
+
+// A whole circle or an arc of one.
+struct DrawingCircleShape {
+    std::string kind = "circle";
+    Vec3 center;
+    // Length 1, across the plane of the circle.
+    Vec3 axis;
+    double radius = 0.0;
+    // Of an arc, which runs counter-clockwise about axis to end. Absent, like end: the whole circle.
+    std::optional<Vec3> start;
+    std::optional<Vec3> end;
+};
+
+// A flat face.
+struct DrawingPlaneShape {
+    std::string kind = "plane";
+    // A point of the plane.
+    Vec3 at;
+    // Length 1, out of the body.
+    Vec3 normal;
+};
+
+// A cylindrical face.
+struct DrawingCylinderShape {
+    std::string kind = "cylinder";
+    // A point of the axis.
+    Vec3 at;
+    // Length 1.
+    Vec3 axis;
+    double radius = 0.0;
+};
+
+// How far bodies reach.
+struct DrawingRangeShape {
+    std::string kind = "range";
+    double low = 0.0;
+    double high = 0.0;
+};
+
+// An edge or a face that is there but has none of these forms, so no dimension can be exact on it.
+struct DrawingOtherShape {
+    std::string kind = "other";
+};
+
+// Where a reference lies, exactly.
+using DrawingShape = std::variant<DrawingPointShape, DrawingLineShape, DrawingCircleShape, DrawingPlaneShape, DrawingCylinderShape, DrawingRangeShape, DrawingOtherShape>;
+
+// The reference is there.
+struct DrawingAnchorFound {
+    std::string state = "ok";
+    DrawingShape shape;
+};
+
+// What drawing.anchors says to one request.
+using DrawingAnchorResult = std::variant<DrawingAnchorFound, DrawingAnchorSplit, DrawingAnchorGone>;
+
+// An edge a dimension can be attached to.
+struct DrawingFactEdge {
+    // Persistent edge name (BodyEdge.name).
+    std::string edge;
+    // A line, a circle or an arc, or other.
+    DrawingShape shape;
+};
+
+// Where flat faces lie across an axis, and the ends of the body.
+struct DrawingLevel {
+    std::string axis;
+    // In mm along the axis.
+    double at = 0.0;
+    // The flat faces there. Empty: an end of the body without a flat face.
+    std::vector<std::string> faces;
+    // The straight edges of these faces, parallel to one of the other two axes.
+    std::vector<DrawingFactEdge> edges;
+};
+
+// A hole in a flat face that looks along an axis: a border inside its outer one.
+struct DrawingOpening {
+    // The flat face.
+    std::string face;
+    // The axis across the face.
+    std::string axis;
+    // Which way the face looks along the axis.
+    std::string looks;
+    // rectangle: four straight sides along the axes, with or without four round corners of the same radius. slot: two straight sides and two half circles.
+    std::string form;
+    // The box around the border.
+    Vec3 min;
+    Vec3 max;
+    // Of the circle, the round corners or the ends of the slot. Absent: it has no round part, or the form is other.
+    std::optional<double> radius;
+    // How deep it is straight behind its middle. Absent: it goes through the whole body.
+    std::optional<double> depth;
+    // The border, one edge behind the other.
+    std::vector<DrawingFactEdge> edges;
+};
+
+// A round hole or pin whose axis lies along one of the axes, more than half of the way around.
+struct DrawingRound {
+    std::string axis;
+    // The lower end of the axis of the cylinder.
+    Vec3 center;
+    double length = 0.0;
+    double radius = 0.0;
+    // true: a hole. false: a pin or a shaft.
+    bool inside = false;
+    std::vector<std::string> faces;
+    // Its circles.
+    std::vector<DrawingFactEdge> edges;
+};
+
+// A rounded corner along one of the axes: a part of a cylinder of at most half a turn that belongs to no opening named above.
+struct DrawingCorner {
+    std::string axis;
+    // The lower end of the axis of the cylinder.
+    Vec3 center;
+    double radius = 0.0;
+    // true: hollow.
+    bool inside = false;
+    std::string face;
+    // Its arcs.
+    std::vector<DrawingFactEdge> edges;
+};
+
+// Faces none of the lists explains.
+struct DrawingUnexplained {
+    // plane and cylinder: not along an axis.
+    std::string surface;
+    std::int64_t count = 0;
+    std::vector<std::string> faces;
+};
+
 // What sets the largest value of model.maxValue: the problem the step reported at the smallest value found failing, and, where it can be told, the one place that fails (an edge or face of the body the step reads). A place is found from the problem itself (a face it names) or by trying the step with each entry of the request's isolate list alone at that value; the first entry that fails alone is the place. Nothing of place, element and point when no single place fails alone (several places together set the limit).
 struct MaxValueLimit {
     // The problem code of the step at the failing value.
@@ -4452,13 +5994,13 @@ struct DocumentPackCommand {
     BufferRef history;
     // A PNG thumbnail inside the payload; at most maxThumbnailBytes and maxThumbnailPixels wide and high. Absent: the container has none.
     std::optional<BufferRef> thumbnail;
-    // The mesh files and the shape files of the document, each checksum once (otherwise bad_message), each at most maxMeshBytes (a shape file maxShapeBytes), all entries of the container together at most maxUnpackedBytes. Every checksum a meshImport or cadImport step of the history names must be among them (otherwise bad_document: the file would lose its mesh), and the bytes must match their checksum (bad_message). Files no step names are left out of the container, so the application can send all it has. Absent: none.
+    // The mesh files, the shape files, the pictures of the surfaces, the picture of the surroundings and the pictures of the drawings of the document, each checksum once (otherwise bad_message), each at most maxMeshBytes (a shape file maxShapeBytes, a picture maxSurfacePictureBytes, that of the surroundings maxSurroundingsBytes, a picture of a drawing maxDrawingLogoBytes), all entries of the container together at most maxUnpackedBytes. Every checksum a meshImport or cadImport step, an appearance, the setup of the pictures or a drawing of the history names must be among them (otherwise bad_document: the file would lose it), and the bytes must match their checksum and, for a picture, what the document says about it (bad_message). Files nothing names are left out of the container, so the application can send all it has. Absent: none.
     std::optional<std::vector<ProjectMesh>> meshes;
     // The rendered pictures of the project in their order, each checksum once; at most maxProjectPictures, each at most maxPictureBytes, together at most maxPicturesBytes. The bytes must be a PNG of that size and match the checksum (bad_message). Absent: none.
     std::optional<std::vector<ProjectPicture>> pictures;
 };
 
-// Reads a .hcube container and returns what is in it: the manifest facts, the history.json text, the thumbnail and the mesh files and shape files its meshImport and cadImport steps name. It checks the container structure and every limit (maxProjectFileBytes ... maxEntryNameBytes) before it decompresses, verifies the history digest and the checksum of every mesh file and shape file (a missing or different one is damaged_project_file) and refuses files of a newer format. It only works on bytes: where they came from is not the engine's business.
+// Reads a .hcube container and returns what is in it: the manifest facts, the history.json text, the thumbnail and the mesh files, shape files and pictures of surfaces its steps and appearances name. It checks the container structure and every limit (maxProjectFileBytes ... maxEntryNameBytes) before it decompresses, verifies the history digest and the checksum of every mesh file, shape file and picture of a surface (a missing or different one is damaged_project_file) and refuses files of a newer format. It only works on bytes: where they came from is not the engine's business.
 struct DocumentUnpackCommand {
     static constexpr std::string_view kType = "document.unpack";
     static constexpr bool kImmediate = false;
@@ -4610,6 +6152,121 @@ struct InspectSectionPropertiesCommand {
     // Where each entry of bodies lies, one place per entry (another number of them is bad_message); a body can then be named once per place. A point p of the body is at move + turn * p; the limits are those of inspect.measure. Absent: every body lies where it was built.
     std::optional<std::vector<OccurrencePlace>> at;
     InspectPlane plane;
+};
+
+// The lines of bodies of the last model.sync in parallel projection, with every edge cut where another face hides it. Calculated from the exact faces and edges, never from the display mesh. Each view says whether its lines can be relied on (DrawingViewResult.trust); a body that cannot be drawn is left out and named there, never silently.
+struct DrawingViewsCommand {
+    static constexpr std::string_view kType = "drawing.views";
+    static constexpr bool kImmediate = false;
+    static constexpr bool kTestOnly = false;
+    static constexpr bool kPayloadIn = false;
+    // Ids of bodies, not empty and at most maxDrawingFaces; once each unless at is given (otherwise bad_message). A body the last model.sync did not build and a mesh body are left out (DrawingLeftOut).
+    std::vector<std::string> bodies;
+    // Where each entry of bodies lies, as in inspect.interference. Absent: every body lies where it was built.
+    std::optional<std::vector<OccurrencePlace>> at;
+    // From 1 to maxDrawingViews (otherwise bad_message).
+    std::vector<DrawingViewRequest> views;
+    // How long one view may take. It is looked at between two faces, so a single hard face can take longer. Absent: maxDrawingMs.
+    std::optional<std::int64_t> timeLimitMs;
+};
+
+// Where the references of dimensions lie on the bodies of the last model.sync, exactly and in the coordinates after at. A reference is found by its name only (the rules of a single reference of a step); one that is not found is answered as lost or split and never replaced by something alike.
+struct DrawingAnchorsCommand {
+    static constexpr std::string_view kType = "drawing.anchors";
+    static constexpr bool kImmediate = false;
+    static constexpr bool kTestOnly = false;
+    static constexpr bool kPayloadIn = false;
+    // Ids of bodies the anchors name by their place in this list; at most maxDrawingFaces (otherwise bad_message). A body the last model.sync did not build is no error: what names it is answered as notBuilt.
+    std::vector<std::string> bodies;
+    // As in drawing.views.
+    std::optional<std::vector<OccurrencePlace>> at;
+    // At most maxDrawingAnchors (otherwise bad_message).
+    std::vector<DrawingAnchorRequest> anchors;
+};
+
+// What of one body can be measured for automatic dimensions, read from its faces and not from the steps, so it works for imported bodies too: its size, the flat faces across each axis, the openings of flat faces, round holes and pins, rounded corners, and the faces none of this explains. In the coordinates of the body.
+struct DrawingFactsCommand {
+    static constexpr std::string_view kType = "drawing.facts";
+    static constexpr bool kImmediate = false;
+    static constexpr bool kTestOnly = false;
+    static constexpr bool kPayloadIn = false;
+    // Id of a body the last model.sync built (otherwise unknown_body), no mesh body (otherwise unsuitable_body).
+    std::string body;
+};
+
+// The lines of bodies of the last model.sync as drawing.views gives them, after everything in front of a stepped cut has been taken away, with the borders of the cut faces. A copy of each body the cut meets is cut for this answer and thrown away with it; the bodies of the model are not changed.
+struct DrawingSectionCommand {
+    static constexpr std::string_view kType = "drawing.section";
+    static constexpr bool kImmediate = false;
+    static constexpr bool kTestOnly = false;
+    static constexpr bool kPayloadIn = false;
+    // As in drawing.views.
+    std::vector<std::string> bodies;
+    // As in drawing.views.
+    std::optional<std::vector<OccurrencePlace>> at;
+    // How the section is looked at, across the cut.
+    DrawingViewRequest view;
+    // Which way the cut runs: the direction the ranges of legs are counted in. Across towards; not the zero vector (bad_message otherwise). It has no meaning with pockets.
+    Vec3 along;
+    // From 1 to maxDrawingCutLegs, and none with pockets (otherwise bad_message).
+    std::vector<DrawingSectionLeg> legs;
+    // The bodies are opened at these places only, instead of being cut right through: from 1 to maxDrawingBrokenOuts, no two of which overlap or touch (otherwise bad_message). What legs says of a body in front of the cut does not apply: it is only opened. Absent: legs says where the cut runs.
+    std::optional<std::vector<DrawingPocket>> pockets;
+    // The bodies that are not cut, by their place in the list bodies; one beyond it or named twice is bad_message. One that lies wholly in front of the cut is taken away all the same, but not with pockets. Absent: every body is cut.
+    std::optional<std::vector<std::int64_t>> whole;
+    // As in drawing.views; it is looked at between two bodies and two faces.
+    std::optional<std::int64_t> timeLimitMs;
+};
+
+// Which of the bodies are equal, and the true size of each, for a parts list. Read from the exact shapes, wherever they lie and however they are turned.
+struct DrawingPartsCommand {
+    static constexpr std::string_view kType = "drawing.parts";
+    static constexpr bool kImmediate = false;
+    static constexpr bool kTestOnly = false;
+    static constexpr bool kPayloadIn = false;
+    // Ids of bodies, each once, not empty and at most maxDrawingPartBodies (otherwise bad_message). A body the last model.sync did not build and a mesh body are not in the answer.
+    std::vector<std::string> bodies;
+};
+
+// Where bodies are seen in a view, for the lines from the numbers of a parts list. Each place is proved with exact rays against every body of the list.
+struct DrawingSpotsCommand {
+    static constexpr std::string_view kType = "drawing.spots";
+    static constexpr bool kImmediate = false;
+    static constexpr bool kTestOnly = false;
+    static constexpr bool kPayloadIn = false;
+    // As in drawing.views: everything that can hide something.
+    std::vector<std::string> bodies;
+    // As in drawing.views.
+    std::optional<std::vector<OccurrencePlace>> at;
+    // As in DrawingViewRequest.
+    Vec3 towards;
+    // As in DrawingViewRequest.
+    Vec3 up;
+    // The bodies asked for, by their place in the list bodies; at most maxDrawingBalloons, one beyond the list is bad_message.
+    std::vector<std::int64_t> of;
+};
+
+// How thick a body of the last model.sync is at one place of a flat face the view shows without slant: a straight line goes from that place along the view into the material, and the first face it leaves the material through is the other side. Read from the exact faces, never from the display mesh, and never answered with a face beside the line; where a border is too near to tell, that is the answer.
+struct DrawingThicknessCommand {
+    static constexpr std::string_view kType = "drawing.thickness";
+    static constexpr bool kImmediate = false;
+    static constexpr bool kTestOnly = false;
+    static constexpr bool kPayloadIn = false;
+    // As in drawing.anchors; one body is enough, as the others do not matter.
+    std::vector<std::string> bodies;
+    // As in drawing.views.
+    std::optional<std::vector<OccurrencePlace>> at;
+    // The body, by its place in the list bodies; one beyond it is bad_message.
+    std::int64_t entry = 0;
+    // The name of the face, found by the rules of a single reference of a step. It may look towards the eye or away from it.
+    std::string face;
+    // As in DrawingViewRequest.
+    Vec3 towards;
+    // As in DrawingViewRequest.
+    Vec3 up;
+    // The place in the view, in mm of the model as in DrawingViewRequest.
+    double u = 0.0;
+    double v = 0.0;
 };
 
 // Measures one item, or two items and how they lie to each other, on the bodies of the last model.sync: lengths, areas, volumes, radii and places of each, and for two the shortest distance with its end points, the angle when both are straight or flat, and the distance of their centres when both have one. A distance of 0 means they touch or cross; it never says that bodies overlap (inspect.interference does). Nothing is kept.
@@ -4788,10 +6445,10 @@ struct Pong {
     std::int64_t queued = 0;
 };
 
-// Interim message of a running command (model.sync, inspect.interference, export.bodies): the engine is about to start the next piece of its work. The answer, or an error, to the same request still follows; every other message is final. Sent before each piece that has to be computed (a step that comes from the cache and a body that is meshed already send none), from progressAfterMs after the start of the command on, always before the answer. The same message comes again while a step with several tool bodies, copies or holes goes on to the next of them. A message says that the pieces before it are finished, so a client can tell slow work from work that hangs. done can go back: model.sync walks the timeline a second time when names ask for it, and a new phase counts from 0.
+// Interim message of a running command (model.sync, inspect.interference, export.bodies, drawing.views, drawing.section, drawing.parts): the engine is about to start the next piece of its work. The answer, or an error, to the same request still follows; every other message is final. Sent before each piece that has to be computed (a step that comes from the cache and a body that is meshed already send none), from progressAfterMs after the start of the command on, always before the answer. The same message comes again while a step with several tool bodies, copies or holes goes on to the next of them. A message says that the pieces before it are finished, so a client can tell slow work from work that hangs. done can go back: model.sync walks the timeline a second time when names ask for it, and a new phase counts from 0.
 struct Progress {
     static constexpr std::string_view kType = "progress";
-    // What is counted: steps = timeline steps of model.sync (a step that is not built counts too, steps from the rollback marker on do not), bodies = bodies that are cut into triangles (model.sync after its steps, export.bodies), pairs = pairs of bodies inspect.interference compares.
+    // What is counted: steps = timeline steps of model.sync (a step that is not built counts too, steps from the rollback marker on do not), bodies = bodies that are cut into triangles (model.sync after its steps, export.bodies) , whose lines are computed (drawing.views, drawing.section) or that are compared (drawing.parts), pairs = pairs of bodies inspect.interference compares.
     std::string phase;
     // Pieces that are finished; the one that starts now is number done + 1. Always less than total.
     std::int64_t done = 0;
@@ -4954,7 +6611,7 @@ struct DocumentUnpackResult {
     BufferRef history;
     // The thumbnail PNG inside the payload; absent when the file has none.
     std::optional<BufferRef> thumbnail;
-    // The mesh files the meshImport steps and the shape files the cadImport steps of the history name, each once, in the order the timeline first names them; absent when it names none. They are checked against their checksum but not read: send them with mesh.load and shape.load.
+    // The mesh files the meshImport steps and the shape files the cadImport steps of the history name, each once, in the order the timeline first names them, then the pictures the appearances name, in their order, that of the surroundings and the pictures of the drawings; absent when it names none. They are checked against their checksum, a picture also against the type and size the document says, but not read: send the mesh files with mesh.load and the shape files with shape.load.
     std::optional<std::vector<ProjectMesh>> meshes;
     // The rendered pictures of the project in their order, checked against their size and checksum; absent when it has none.
     std::optional<std::vector<ProjectPicture>> pictures;
@@ -5173,6 +6830,103 @@ struct AccessibilityResult {
     double coveredArea = 0.0;
     // mm: how far a border between free and covered can lie from where the straight line really ends, seen along the direction (on a face that is tilted against the direction the same distance is longer along the face). The chord deviation of the curved faces of the body and of the obstacles, the rounding of the positions, and what the cutting adds (below 0.001 mm; more only for a picture with very many borders).
     double borderTolerance = 0.0;
+    double timeMs = 0.0;
+};
+
+// Answer to drawing.views. The curves are in the payload.
+struct DrawingViewsResult {
+    static constexpr std::string_view kType = "drawingViewsResult";
+    // The model.sync revision whose bodies were read.
+    std::int64_t revision = 0;
+    // The entries of the request that were built, in its order; meshKey says which state of them the lines show.
+    std::vector<BodyStamp> bodies;
+    // The names the tables of the views point into.
+    std::vector<std::string> names;
+    // In the order of the request.
+    std::vector<DrawingViewResult> views;
+    double timeMs = 0.0;
+};
+
+// Answer to drawing.section. The curves are in the payload. The cut bodies are gone when it is sent: nothing of them is kept, and every name is one of the whole body.
+struct DrawingSectionResult {
+    static constexpr std::string_view kType = "drawingSectionResult";
+    // The model.sync revision whose bodies were read.
+    std::int64_t revision = 0;
+    // As in drawingViewsResult.
+    std::vector<BodyStamp> bodies;
+    // The names the tables point into.
+    std::vector<std::string> names;
+    // The lines behind the cut and on it. A body that lies wholly in front of the cut is in no line and in no list; no line is given where the cut steps. With pockets: the lines of everything that is left, with the bottom of each pocket and the lines where the faces break off.
+    DrawingViewResult view;
+    // The borders of areas and covers, Uint32, laid out like DrawingViewResult.table; the coordinates are in view.numbers. Class 3, always visible.
+    BufferRef borders;
+    // The cut faces, for the hatching: each lies in the plane of the cut or at the bottom of a pocket, so only covers hide it.
+    std::vector<DrawingArea> areas;
+    // What bodies that were left whole hide of the cut faces: the outline of their part in front of the cut.
+    std::vector<DrawingArea> covers;
+    double timeMs = 0.0;
+};
+
+// Answer to drawing.parts.
+struct DrawingPartsResult {
+    static constexpr std::string_view kType = "drawingPartsResult";
+    // The model.sync revision whose bodies were read.
+    std::int64_t revision = 0;
+    // One per body of the request that was built and is no mesh, in its order. same counts places of the request, not of this list.
+    std::vector<DrawingEqualBody> bodies;
+    double timeMs = 0.0;
+};
+
+// Answer to drawing.thickness.
+struct DrawingThicknessResult {
+    static constexpr std::string_view kType = "drawingThicknessResult";
+    // The model.sync revision whose bodies were read.
+    std::int64_t revision = 0;
+    DrawingThickness thickness;
+    double timeMs = 0.0;
+};
+
+// Answer to drawing.spots.
+struct DrawingSpotsResult {
+    static constexpr std::string_view kType = "drawingSpotsResult";
+    // The model.sync revision whose bodies were read.
+    std::int64_t revision = 0;
+    // One per entry of of, in its order.
+    std::vector<DrawingSpot> spots;
+    double timeMs = 0.0;
+};
+
+// Answer to drawing.anchors.
+struct DrawingAnchorsResult {
+    static constexpr std::string_view kType = "drawingAnchorsResult";
+    // The model.sync revision whose bodies were read.
+    std::int64_t revision = 0;
+    // One per request, in its order.
+    std::vector<DrawingAnchorResult> anchors;
+    double timeMs = 0.0;
+};
+
+// Answer to drawing.facts. The lists follow the axes and then the position, so the same body always gives the same answer.
+struct DrawingFactsResult {
+    static constexpr std::string_view kType = "drawingFactsResult";
+    std::string body;
+    // meshKey of the body; when it differs from the body the UI shows, the answer is out of date.
+    std::string meshKey;
+    // The model.sync revision whose body was read.
+    std::int64_t revision = 0;
+    // The box around the exact body.
+    Vec3 min;
+    Vec3 max;
+    // All faces of the body, so the unexplained ones can be set against them.
+    std::int64_t faceCount = 0;
+    std::vector<DrawingLevel> levels;
+    std::vector<DrawingOpening> openings;
+    std::vector<DrawingRound> rounds;
+    std::vector<DrawingCorner> corners;
+    // Empty: every face is explained.
+    std::vector<DrawingUnexplained> unexplained;
+    // false: the body has more of something than maxDrawingFacts, or more faces than maxDrawingFaces, and the rest was left out.
+    bool complete = false;
     double timeMs = 0.0;
 };
 
@@ -5403,20 +7157,98 @@ inline Json toJsonValue(const AnimationTurntableMove& v);
 inline Json toJsonValue(const AnimationTextMove& v);
 inline Json toJsonValue(const ViewPose& v);
 inline Json toJsonValue(const Animation& v);
+inline Json toJsonValue(const DrawingPoint& v);
+inline Json toJsonValue(const DrawingBodyRef& v);
+inline Json toJsonValue(const DrawingEdgeAnchor& v);
+inline Json toJsonValue(const DrawingVertexAnchor& v);
+inline Json toJsonValue(const DrawingFaceAnchor& v);
+inline Json toJsonValue(const DrawingExtentAnchor& v);
+inline Json toJsonValue(const DrawingRowPlace& v);
+inline Json toJsonValue(const DrawingLinePlace& v);
+inline Json toJsonValue(const DrawingLeaderPlace& v);
+inline Json toJsonValue(const DrawingArcPlace& v);
+inline Json toJsonValue(const DrawingToleranceEven& v);
+inline Json toJsonValue(const DrawingToleranceRange& v);
+inline Json toJsonValue(const DrawingToleranceFit& v);
+inline Json toJsonValue(const DrawingHoleSink& v);
+inline Json toJsonValue(const DrawingHoleThread& v);
+inline Json toJsonValue(const DrawingHoleNumbers& v);
+inline Json toJsonValue(const DrawingDimension& v);
+inline Json toJsonValue(const DrawingEdgeLine& v);
+inline Json toJsonValue(const DrawingOutlineLine& v);
+inline Json toJsonValue(const DrawingBodyLines& v);
+inline Json toJsonValue(const DrawingDirection& v);
+inline Json toJsonValue(const DrawingViewPoint& v);
+inline Json toJsonValue(const DrawingHold& v);
+inline Json toJsonValue(const DrawingCutLeg& v);
+inline Json toJsonValue(const DrawingHalf& v);
+inline Json toJsonValue(const DrawingBend& v);
+inline Json toJsonValue(const DrawingCut& v);
+inline Json toJsonValue(const DrawingCircle& v);
+inline Json toJsonValue(const DrawingBrokenOut& v);
+inline Json toJsonValue(const DrawingStretch& v);
+inline Json toJsonValue(const DrawingShorten& v);
+inline Json toJsonValue(const DrawingFacing& v);
+inline Json toJsonValue(const DrawingExplode& v);
+inline Json toJsonValue(const DrawingScale& v);
+inline Json toJsonValue(const DrawingView& v);
+inline Json toJsonValue(const DrawingGeneralValue& v);
+inline Json toJsonValue(const DrawingGeneralStandard& v);
+inline Json toJsonValue(const SurfacePicture& v);
+inline Json toJsonValue(const DrawingTitle& v);
+inline Json toJsonValue(const DrawingShare& v);
+inline Json toJsonValue(const DrawingBalloonPlace& v);
+inline Json toJsonValue(const DrawingBalloon& v);
+inline Json toJsonValue(const DrawingCutLine& v);
+inline Json toJsonValue(const DrawingCallout& v);
+inline Json toJsonValue(const DrawingPaperSize& v);
+inline Json toJsonValue(const DrawingCentre& v);
+inline Json toJsonValue(const DrawingCoordinates& v);
+inline Json toJsonValue(const DrawingHoleRow& v);
+inline Json toJsonValue(const DrawingHoleTable& v);
+inline Json toJsonValue(const DrawingRevisionMark& v);
+inline Json toJsonValue(const DrawingSheetLine& v);
+inline Json toJsonValue(const DrawingSheetCircle& v);
+inline Json toJsonValue(const DrawingSheetPicture& v);
+inline Json toJsonValue(const DrawingFrameSymbol& v);
+inline Json toJsonValue(const DrawingDatumSymbol& v);
+inline Json toJsonValue(const DrawingSurfaceSymbol& v);
+inline Json toJsonValue(const DrawingComponentTarget& v);
+inline Json toJsonValue(const DrawingBodyTarget& v);
+inline Json toJsonValue(const DrawingSheet& v);
+inline Json toJsonValue(const DrawingBoardSize& v);
+inline Json toJsonValue(const DrawingRoundSize& v);
+inline Json toJsonValue(const DrawingPart& v);
+inline Json toJsonValue(const DrawingRevision& v);
+inline Json toJsonValue(const Drawing& v);
 inline Json toJsonValue(const JointSide& v);
 inline Json toJsonValue(const JointLimit& v);
 inline Json toJsonValue(const JointLink& v);
 inline Json toJsonValue(const OccurrencePlace& v);
 inline Json toJsonValue(const Joint& v);
-inline Json toJsonValue(const FileLink& v);
-inline Json toJsonValue(const PhysicalMaterial& v);
-inline Json toJsonValue(const Appearance& v);
-inline Json toJsonValue(const FaceAppearance& v);
-inline Json toJsonValue(const Occurrence& v);
-inline Json toJsonValue(const RenderSetup& v);
+inline Json toJsonValue(const LampMark& v);
+inline Json toJsonValue(const LampSeat& v);
+inline Json toJsonValue(const LampEdge& v);
+inline Json toJsonValue(const LampTarget& v);
+inline Json toJsonValue(const SpotLamp& v);
+inline Json toJsonValue(const BulbLamp& v);
+inline Json toJsonValue(const PanelLamp& v);
+inline Json toJsonValue(const StripLamp& v);
+inline Json toJsonValue(const LightGroupLamp& v);
 inline Json toJsonValue(const SelectionSetBody& v);
 inline Json toJsonValue(const SelectionSetComponent& v);
 inline Json toJsonValue(const SelectionSetFace& v);
+inline Json toJsonValue(const LightGradient& v);
+inline Json toJsonValue(const LightGroup& v);
+inline Json toJsonValue(const FileLink& v);
+inline Json toJsonValue(const PhysicalMaterial& v);
+inline Json toJsonValue(const SurfaceTexture& v);
+inline Json toJsonValue(const SurfaceGlow& v);
+inline Json toJsonValue(const Appearance& v);
+inline Json toJsonValue(const FaceAppearance& v);
+inline Json toJsonValue(const Occurrence& v);
+inline Json toJsonValue(const Surroundings& v);
+inline Json toJsonValue(const RenderSetup& v);
 inline Json toJsonValue(const SelectionSetEdge& v);
 inline Json toJsonValue(const SelectionSetVertex& v);
 inline Json toJsonValue(const SelectionSetSketch& v);
@@ -5611,6 +7443,40 @@ inline Json toJsonValue(const MinRadiusFace& v);
 inline Json toJsonValue(const IsocurveFace& v);
 inline Json toJsonValue(const IsocurveLines& v);
 inline Json toJsonValue(const AccessibilityMesh& v);
+inline Json toJsonValue(const DrawingViewRequest& v);
+inline Json toJsonValue(const DrawingSectionLeg& v);
+inline Json toJsonValue(const DrawingPocket& v);
+inline Json toJsonValue(const DrawingArea& v);
+inline Json toJsonValue(const DrawingEqualBody& v);
+inline Json toJsonValue(const DrawingSeenSpot& v);
+inline Json toJsonValue(const DrawingHiddenSpot& v);
+inline Json toJsonValue(const DrawingMissingSpot& v);
+inline Json toJsonValue(const DrawingThicknessFound& v);
+inline Json toJsonValue(const DrawingThicknessUnclear& v);
+inline Json toJsonValue(const DrawingAnchorSplit& v);
+inline Json toJsonValue(const DrawingAnchorGone& v);
+inline Json toJsonValue(const DrawingBox& v);
+inline Json toJsonValue(const DrawingLeftOut& v);
+inline Json toJsonValue(const DrawingDoubt& v);
+inline Json toJsonValue(const DrawingViewResult& v);
+inline Json toJsonValue(const DrawingEdgeRequest& v);
+inline Json toJsonValue(const DrawingVertexRequest& v);
+inline Json toJsonValue(const DrawingFaceRequest& v);
+inline Json toJsonValue(const DrawingExtentRequest& v);
+inline Json toJsonValue(const DrawingPointShape& v);
+inline Json toJsonValue(const DrawingLineShape& v);
+inline Json toJsonValue(const DrawingCircleShape& v);
+inline Json toJsonValue(const DrawingPlaneShape& v);
+inline Json toJsonValue(const DrawingCylinderShape& v);
+inline Json toJsonValue(const DrawingRangeShape& v);
+inline Json toJsonValue(const DrawingOtherShape& v);
+inline Json toJsonValue(const DrawingAnchorFound& v);
+inline Json toJsonValue(const DrawingFactEdge& v);
+inline Json toJsonValue(const DrawingLevel& v);
+inline Json toJsonValue(const DrawingOpening& v);
+inline Json toJsonValue(const DrawingRound& v);
+inline Json toJsonValue(const DrawingCorner& v);
+inline Json toJsonValue(const DrawingUnexplained& v);
 inline Json toJsonValue(const MaxValueLimit& v);
 inline Json toJsonValue(const ExportBody& v);
 inline Json toJsonValue(const ExportedBody& v);
@@ -6643,6 +8509,833 @@ inline Json toJsonValue(const Animation& v) {
     return j;
 }
 
+inline void writeFields(Json& j, const DrawingPoint& v) {
+    j["x"] = toJsonValue(v.x);
+    j["y"] = toJsonValue(v.y);
+}
+inline Json toJsonValue(const DrawingPoint& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingBodyRef& v) {
+    j["body"] = toJsonValue(v.body);
+    if (v.path) j["path"] = toJsonValue(*v.path);
+}
+inline Json toJsonValue(const DrawingBodyRef& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingEdgeAnchor& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["at"] = toJsonValue(v.at);
+    j["edge"] = toJsonValue(v.edge);
+}
+inline Json toJsonValue(const DrawingEdgeAnchor& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingVertexAnchor& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["at"] = toJsonValue(v.at);
+    j["vertex"] = toJsonValue(v.vertex);
+}
+inline Json toJsonValue(const DrawingVertexAnchor& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingFaceAnchor& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["at"] = toJsonValue(v.at);
+    j["face"] = toJsonValue(v.face);
+    if (v.side) j["side"] = toJsonValue(*v.side);
+}
+inline Json toJsonValue(const DrawingFaceAnchor& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingExtentAnchor& v) {
+    j["kind"] = toJsonValue(v.kind);
+    if (v.bodies) j["bodies"] = toJsonValue(*v.bodies);
+    j["axis"] = toJsonValue(v.axis);
+    j["end"] = toJsonValue(v.end);
+}
+inline Json toJsonValue(const DrawingExtentAnchor& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingRowPlace& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["side"] = toJsonValue(v.side);
+    j["row"] = toJsonValue(v.row);
+}
+inline Json toJsonValue(const DrawingRowPlace& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingLinePlace& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["side"] = toJsonValue(v.side);
+    j["offset"] = toJsonValue(v.offset);
+}
+inline Json toJsonValue(const DrawingLinePlace& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingLeaderPlace& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["to"] = toJsonValue(v.to);
+}
+inline Json toJsonValue(const DrawingLeaderPlace& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingArcPlace& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["radius"] = toJsonValue(v.radius);
+    j["sector"] = toJsonValue(v.sector);
+}
+inline Json toJsonValue(const DrawingArcPlace& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingToleranceEven& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["value"] = toJsonValue(v.value);
+}
+inline Json toJsonValue(const DrawingToleranceEven& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingToleranceRange& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["upper"] = toJsonValue(v.upper);
+    j["lower"] = toJsonValue(v.lower);
+}
+inline Json toJsonValue(const DrawingToleranceRange& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingToleranceFit& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["code"] = toJsonValue(v.code);
+    j["show"] = toJsonValue(v.show);
+    if (v.partner) j["partner"] = toJsonValue(*v.partner);
+}
+inline Json toJsonValue(const DrawingToleranceFit& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingHoleSink& v) {
+    j["diameter"] = toJsonValue(v.diameter);
+    if (v.depth) j["depth"] = toJsonValue(*v.depth);
+    if (v.angle) j["angle"] = toJsonValue(*v.angle);
+}
+inline Json toJsonValue(const DrawingHoleSink& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingHoleThread& v) {
+    j["size"] = toJsonValue(v.size);
+    j["pitch"] = toJsonValue(v.pitch);
+    if (v.length) j["length"] = toJsonValue(*v.length);
+    if (v.fromFace) j["fromFace"] = toJsonValue(*v.fromFace);
+}
+inline Json toJsonValue(const DrawingHoleThread& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingHoleNumbers& v) {
+    if (v.whole) j["whole"] = toJsonValue(*v.whole);
+    if (v.through) j["through"] = toJsonValue(*v.through);
+    if (v.depth) j["depth"] = toJsonValue(*v.depth);
+    if (v.diameter) j["diameter"] = toJsonValue(*v.diameter);
+    if (v.sink) j["sink"] = toJsonValue(*v.sink);
+    if (v.thread) j["thread"] = toJsonValue(*v.thread);
+}
+inline Json toJsonValue(const DrawingHoleNumbers& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingDimension& v) {
+    j["id"] = toJsonValue(v.id);
+    j["view"] = toJsonValue(v.view);
+    j["kind"] = toJsonValue(v.kind);
+    j["a"] = toJsonValue(v.a);
+    if (v.b) j["b"] = toJsonValue(*v.b);
+    if (v.axis) j["axis"] = toJsonValue(*v.axis);
+    j["place"] = toJsonValue(v.place);
+    if (v.textAt) j["textAt"] = toJsonValue(*v.textAt);
+    if (v.automatic) j["automatic"] = toJsonValue(*v.automatic);
+    j["was"] = toJsonValue(v.was);
+    if (v.wasAngle) j["wasAngle"] = toJsonValue(*v.wasAngle);
+    if (v.wasHole) j["wasHole"] = toJsonValue(*v.wasHole);
+    if (v.more) j["more"] = toJsonValue(*v.more);
+    if (v.before) j["before"] = toJsonValue(*v.before);
+    if (v.after) j["after"] = toJsonValue(*v.after);
+    if (v.bracket) j["bracket"] = toJsonValue(*v.bracket);
+    if (v.decimals) j["decimals"] = toJsonValue(*v.decimals);
+    if (v.exact) j["exact"] = toJsonValue(*v.exact);
+    if (v.tolerance) j["tolerance"] = toJsonValue(*v.tolerance);
+    if (v.full) j["full"] = toJsonValue(*v.full);
+    if (v.ordinate) j["ordinate"] = toJsonValue(*v.ordinate);
+    if (v.arm) j["arm"] = toJsonValue(*v.arm);
+}
+inline Json toJsonValue(const DrawingDimension& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingEdgeLine& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["at"] = toJsonValue(v.at);
+    j["edge"] = toJsonValue(v.edge);
+}
+inline Json toJsonValue(const DrawingEdgeLine& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingOutlineLine& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["at"] = toJsonValue(v.at);
+    j["face"] = toJsonValue(v.face);
+}
+inline Json toJsonValue(const DrawingOutlineLine& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingBodyLines& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["at"] = toJsonValue(v.at);
+}
+inline Json toJsonValue(const DrawingBodyLines& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingDirection& v) {
+    j["u"] = toJsonValue(v.u);
+    j["v"] = toJsonValue(v.v);
+}
+inline Json toJsonValue(const DrawingDirection& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingViewPoint& v) {
+    j["u"] = toJsonValue(v.u);
+    j["v"] = toJsonValue(v.v);
+}
+inline Json toJsonValue(const DrawingViewPoint& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingHold& v) {
+    j["anchor"] = toJsonValue(v.anchor);
+    j["u"] = toJsonValue(v.u);
+    j["v"] = toJsonValue(v.v);
+}
+inline Json toJsonValue(const DrawingHold& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingCutLeg& v) {
+    j["at"] = toJsonValue(v.at);
+    if (v.to) j["to"] = toJsonValue(*v.to);
+    if (v.hold) j["hold"] = toJsonValue(*v.hold);
+}
+inline Json toJsonValue(const DrawingCutLeg& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingHalf& v) {
+    j["at"] = toJsonValue(v.at);
+    if (v.hold) j["hold"] = toJsonValue(*v.hold);
+    j["keep"] = toJsonValue(v.keep);
+}
+inline Json toJsonValue(const DrawingHalf& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingBend& v) {
+    j["at"] = toJsonValue(v.at);
+    if (v.hold) j["hold"] = toJsonValue(*v.hold);
+    j["to"] = toJsonValue(v.to);
+    if (v.toHold) j["toHold"] = toJsonValue(*v.toHold);
+    if (v.end) j["end"] = toJsonValue(*v.end);
+}
+inline Json toJsonValue(const DrawingBend& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingCut& v) {
+    j["along"] = toJsonValue(v.along);
+    if (v.flip) j["flip"] = toJsonValue(*v.flip);
+    j["legs"] = toJsonValue(v.legs);
+    if (v.start) j["start"] = toJsonValue(*v.start);
+    if (v.end) j["end"] = toJsonValue(*v.end);
+    if (v.half) j["half"] = toJsonValue(*v.half);
+    if (v.bend) j["bend"] = toJsonValue(*v.bend);
+}
+inline Json toJsonValue(const DrawingCut& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingCircle& v) {
+    j["u"] = toJsonValue(v.u);
+    j["v"] = toJsonValue(v.v);
+    j["radius"] = toJsonValue(v.radius);
+    if (v.hold) j["hold"] = toJsonValue(*v.hold);
+}
+inline Json toJsonValue(const DrawingCircle& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingBrokenOut& v) {
+    j["outline"] = toJsonValue(v.outline);
+    if (v.hold) j["hold"] = toJsonValue(*v.hold);
+    j["depth"] = toJsonValue(v.depth);
+    if (v.depthHold) j["depthHold"] = toJsonValue(*v.depthHold);
+}
+inline Json toJsonValue(const DrawingBrokenOut& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingStretch& v) {
+    j["from"] = toJsonValue(v.from);
+    j["to"] = toJsonValue(v.to);
+}
+inline Json toJsonValue(const DrawingStretch& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingShorten& v) {
+    j["axis"] = toJsonValue(v.axis);
+    j["low"] = toJsonValue(v.low);
+    j["high"] = toJsonValue(v.high);
+    if (v.keep) j["keep"] = toJsonValue(*v.keep);
+}
+inline Json toJsonValue(const DrawingShorten& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingFacing& v) {
+    j["face"] = toJsonValue(v.face);
+    j["last"] = toJsonValue(v.last);
+}
+inline Json toJsonValue(const DrawingFacing& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingExplode& v) {
+    j["amount"] = toJsonValue(v.amount);
+    if (v.guides) j["guides"] = toJsonValue(*v.guides);
+    if (v.noGuide) j["noGuide"] = toJsonValue(*v.noGuide);
+}
+inline Json toJsonValue(const DrawingExplode& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingScale& v) {
+    j["paper"] = toJsonValue(v.paper);
+    j["model"] = toJsonValue(v.model);
+}
+inline Json toJsonValue(const DrawingScale& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingView& v) {
+    j["id"] = toJsonValue(v.id);
+    j["kind"] = toJsonValue(v.kind);
+    if (v.from) j["from"] = toJsonValue(*v.from);
+    if (v.place) j["place"] = toJsonValue(*v.place);
+    if (v.off) j["off"] = toJsonValue(*v.off);
+    if (v.hidden) j["hidden"] = toJsonValue(*v.hidden);
+    if (v.smooth) j["smooth"] = toJsonValue(*v.smooth);
+    j["shown"] = toJsonValue(v.shown);
+    j["omitted"] = toJsonValue(v.omitted);
+    j["sight"] = toJsonValue(v.sight);
+    if (v.grain) j["grain"] = toJsonValue(*v.grain);
+    if (v.letter) j["letter"] = toJsonValue(*v.letter);
+    if (v.cut) j["cut"] = toJsonValue(*v.cut);
+    if (v.circle) j["circle"] = toJsonValue(*v.circle);
+    if (v.scale) j["scale"] = toJsonValue(*v.scale);
+    if (v.shorten) j["shorten"] = toJsonValue(*v.shorten);
+    if (v.brokenOut) j["brokenOut"] = toJsonValue(*v.brokenOut);
+    if (v.facing) j["facing"] = toJsonValue(*v.facing);
+    if (v.explode) j["explode"] = toJsonValue(*v.explode);
+    if (v.noThreads) j["noThreads"] = toJsonValue(*v.noThreads);
+    if (v.shaded) j["shaded"] = toJsonValue(*v.shaded);
+}
+inline Json toJsonValue(const DrawingView& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingGeneralValue& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["value"] = toJsonValue(v.value);
+}
+inline Json toJsonValue(const DrawingGeneralValue& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingGeneralStandard& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["grade"] = toJsonValue(v.grade);
+}
+inline Json toJsonValue(const DrawingGeneralStandard& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const SurfacePicture& v) {
+    j["checksum"] = toJsonValue(v.checksum);
+    j["type"] = toJsonValue(v.type);
+    j["width"] = toJsonValue(v.width);
+    j["height"] = toJsonValue(v.height);
+    j["bytes"] = toJsonValue(v.bytes);
+}
+inline Json toJsonValue(const SurfacePicture& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingTitle& v) {
+    if (v.title) j["title"] = toJsonValue(*v.title);
+    if (v.material) j["material"] = toJsonValue(*v.material);
+    if (v.edges) j["edges"] = toJsonValue(*v.edges);
+    if (v.tolerance) j["tolerance"] = toJsonValue(*v.tolerance);
+    if (v.name) j["name"] = toJsonValue(*v.name);
+    if (v.date) j["date"] = toJsonValue(*v.date);
+    if (v.logo) j["logo"] = toJsonValue(*v.logo);
+    if (v.number) j["number"] = toJsonValue(*v.number);
+    if (v.revision) j["revision"] = toJsonValue(*v.revision);
+    if (v.mass) j["mass"] = toJsonValue(*v.mass);
+    if (v.general) j["general"] = toJsonValue(*v.general);
+}
+inline Json toJsonValue(const DrawingTitle& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingShare& v) {
+    j["u"] = toJsonValue(v.u);
+    j["v"] = toJsonValue(v.v);
+}
+inline Json toJsonValue(const DrawingShare& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingBalloonPlace& v) {
+    j["side"] = toJsonValue(v.side);
+    j["offset"] = toJsonValue(v.offset);
+    j["shift"] = toJsonValue(v.shift);
+}
+inline Json toJsonValue(const DrawingBalloonPlace& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingBalloon& v) {
+    j["id"] = toJsonValue(v.id);
+    j["view"] = toJsonValue(v.view);
+    j["part"] = toJsonValue(v.part);
+    j["at"] = toJsonValue(v.at);
+    if (v.tip) j["tip"] = toJsonValue(*v.tip);
+    j["place"] = toJsonValue(v.place);
+    if (v.automatic) j["automatic"] = toJsonValue(*v.automatic);
+}
+inline Json toJsonValue(const DrawingBalloon& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingCutLine& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["at"] = toJsonValue(v.at);
+    j["face"] = toJsonValue(v.face);
+}
+inline Json toJsonValue(const DrawingCutLine& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingCallout& v) {
+    j["id"] = toJsonValue(v.id);
+    j["view"] = toJsonValue(v.view);
+    j["spot"] = toJsonValue(v.spot);
+    j["share"] = toJsonValue(v.share);
+    j["text"] = toJsonValue(v.text);
+    j["to"] = toJsonValue(v.to);
+}
+inline Json toJsonValue(const DrawingCallout& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingPaperSize& v) {
+    j["width"] = toJsonValue(v.width);
+    j["height"] = toJsonValue(v.height);
+}
+inline Json toJsonValue(const DrawingPaperSize& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingCentre& v) {
+    j["id"] = toJsonValue(v.id);
+    j["view"] = toJsonValue(v.view);
+    j["a"] = toJsonValue(v.a);
+    if (v.b) j["b"] = toJsonValue(*v.b);
+    if (v.more) j["more"] = toJsonValue(*v.more);
+}
+inline Json toJsonValue(const DrawingCentre& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingCoordinates& v) {
+    j["x"] = toJsonValue(v.x);
+    j["y"] = toJsonValue(v.y);
+}
+inline Json toJsonValue(const DrawingCoordinates& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingHoleRow& v) {
+    j["number"] = toJsonValue(v.number);
+    j["at"] = toJsonValue(v.at);
+    j["was"] = toJsonValue(v.was);
+    if (v.wasHole) j["wasHole"] = toJsonValue(*v.wasHole);
+}
+inline Json toJsonValue(const DrawingHoleRow& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingHoleTable& v) {
+    j["id"] = toJsonValue(v.id);
+    j["view"] = toJsonValue(v.view);
+    j["originX"] = toJsonValue(v.originX);
+    if (v.originY) j["originY"] = toJsonValue(*v.originY);
+    j["holes"] = toJsonValue(v.holes);
+    j["place"] = toJsonValue(v.place);
+}
+inline Json toJsonValue(const DrawingHoleTable& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingRevisionMark& v) {
+    j["id"] = toJsonValue(v.id);
+    j["revision"] = toJsonValue(v.revision);
+    if (v.view) j["view"] = toJsonValue(*v.view);
+    j["at"] = toJsonValue(v.at);
+}
+inline Json toJsonValue(const DrawingRevisionMark& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingSheetLine& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["a"] = toJsonValue(v.a);
+    j["b"] = toJsonValue(v.b);
+    j["id"] = toJsonValue(v.id);
+    if (v.wide) j["wide"] = toJsonValue(*v.wide);
+    if (v.dashed) j["dashed"] = toJsonValue(*v.dashed);
+}
+inline Json toJsonValue(const DrawingSheetLine& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingSheetCircle& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["centre"] = toJsonValue(v.centre);
+    j["radius"] = toJsonValue(v.radius);
+    j["id"] = toJsonValue(v.id);
+    if (v.wide) j["wide"] = toJsonValue(*v.wide);
+    if (v.dashed) j["dashed"] = toJsonValue(*v.dashed);
+}
+inline Json toJsonValue(const DrawingSheetCircle& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingSheetPicture& v) {
+    j["id"] = toJsonValue(v.id);
+    j["picture"] = toJsonValue(v.picture);
+    j["at"] = toJsonValue(v.at);
+    j["width"] = toJsonValue(v.width);
+    if (v.made) j["made"] = toJsonValue(*v.made);
+}
+inline Json toJsonValue(const DrawingSheetPicture& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingFrameSymbol& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["sign"] = toJsonValue(v.sign);
+    j["value"] = toJsonValue(v.value);
+    if (v.round) j["round"] = toJsonValue(*v.round);
+    if (v.datums) j["datums"] = toJsonValue(*v.datums);
+    if (v.axis) j["axis"] = toJsonValue(*v.axis);
+    j["id"] = toJsonValue(v.id);
+    j["view"] = toJsonValue(v.view);
+    j["spot"] = toJsonValue(v.spot);
+    j["share"] = toJsonValue(v.share);
+    j["to"] = toJsonValue(v.to);
+    if (v.was) j["was"] = toJsonValue(*v.was);
+}
+inline Json toJsonValue(const DrawingFrameSymbol& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingDatumSymbol& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["letter"] = toJsonValue(v.letter);
+    if (v.axis) j["axis"] = toJsonValue(*v.axis);
+    j["id"] = toJsonValue(v.id);
+    j["view"] = toJsonValue(v.view);
+    j["spot"] = toJsonValue(v.spot);
+    j["share"] = toJsonValue(v.share);
+    j["to"] = toJsonValue(v.to);
+    if (v.was) j["was"] = toJsonValue(*v.was);
+}
+inline Json toJsonValue(const DrawingDatumSymbol& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingSurfaceSymbol& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["process"] = toJsonValue(v.process);
+    if (v.parameter) j["parameter"] = toJsonValue(*v.parameter);
+    if (v.value) j["value"] = toJsonValue(*v.value);
+    if (v.text) j["text"] = toJsonValue(*v.text);
+    if (v.older) j["older"] = toJsonValue(*v.older);
+    j["id"] = toJsonValue(v.id);
+    j["view"] = toJsonValue(v.view);
+    j["spot"] = toJsonValue(v.spot);
+    j["share"] = toJsonValue(v.share);
+    j["to"] = toJsonValue(v.to);
+    if (v.was) j["was"] = toJsonValue(*v.was);
+}
+inline Json toJsonValue(const DrawingSurfaceSymbol& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingComponentTarget& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["component"] = toJsonValue(v.component);
+}
+inline Json toJsonValue(const DrawingComponentTarget& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingBodyTarget& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["body"] = toJsonValue(v.body);
+}
+inline Json toJsonValue(const DrawingBodyTarget& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingSheet& v) {
+    j["id"] = toJsonValue(v.id);
+    j["paper"] = toJsonValue(v.paper);
+    if (v.size) j["size"] = toJsonValue(*v.size);
+    j["landscape"] = toJsonValue(v.landscape);
+    if (v.scale) j["scale"] = toJsonValue(*v.scale);
+    j["views"] = toJsonValue(v.views);
+    j["dimensions"] = toJsonValue(v.dimensions);
+    j["title"] = toJsonValue(v.title);
+    j["notes"] = toJsonValue(v.notes);
+    if (v.name) j["name"] = toJsonValue(*v.name);
+    if (v.target) j["target"] = toJsonValue(*v.target);
+    if (v.list) j["list"] = toJsonValue(*v.list);
+    if (v.balloons) j["balloons"] = toJsonValue(*v.balloons);
+    if (v.callouts) j["callouts"] = toJsonValue(*v.callouts);
+    if (v.zones) j["zones"] = toJsonValue(*v.zones);
+    if (v.centres) j["centres"] = toJsonValue(*v.centres);
+    if (v.shapes) j["shapes"] = toJsonValue(*v.shapes);
+    if (v.pictures) j["pictures"] = toJsonValue(*v.pictures);
+    if (v.symbols) j["symbols"] = toJsonValue(*v.symbols);
+    if (v.holeTables) j["holeTables"] = toJsonValue(*v.holeTables);
+    if (v.revisionMarks) j["revisionMarks"] = toJsonValue(*v.revisionMarks);
+}
+inline Json toJsonValue(const DrawingSheet& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingBoardSize& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["length"] = toJsonValue(v.length);
+    j["width"] = toJsonValue(v.width);
+    j["thickness"] = toJsonValue(v.thickness);
+}
+inline Json toJsonValue(const DrawingBoardSize& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingRoundSize& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["length"] = toJsonValue(v.length);
+    j["diameter"] = toJsonValue(v.diameter);
+}
+inline Json toJsonValue(const DrawingRoundSize& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingPart& v) {
+    j["id"] = toJsonValue(v.id);
+    j["number"] = toJsonValue(v.number);
+    j["bodies"] = toJsonValue(v.bodies);
+    j["count"] = toJsonValue(v.count);
+    if (v.size) j["size"] = toJsonValue(*v.size);
+    if (v.name) j["name"] = toJsonValue(*v.name);
+    if (v.off) j["off"] = toJsonValue(*v.off);
+}
+inline Json toJsonValue(const DrawingPart& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingRevision& v) {
+    j["mark"] = toJsonValue(v.mark);
+    j["text"] = toJsonValue(v.text);
+    if (v.date) j["date"] = toJsonValue(*v.date);
+    if (v.name) j["name"] = toJsonValue(*v.name);
+    if (v.id) j["id"] = toJsonValue(*v.id);
+}
+inline Json toJsonValue(const DrawingRevision& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const Drawing& v) {
+    j["id"] = toJsonValue(v.id);
+    j["name"] = toJsonValue(v.name);
+    j["target"] = toJsonValue(v.target);
+    j["way"] = toJsonValue(v.way);
+    j["sheets"] = toJsonValue(v.sheets);
+    if (v.whole) j["whole"] = toJsonValue(*v.whole);
+    if (v.parts) j["parts"] = toJsonValue(*v.parts);
+    if (v.leftOut) j["leftOut"] = toJsonValue(*v.leftOut);
+    if (v.revisions) j["revisions"] = toJsonValue(*v.revisions);
+}
+inline Json toJsonValue(const Drawing& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
 inline void writeFields(Json& j, const JointSide& v) {
     j["path"] = toJsonValue(v.path);
     j["ref"] = toJsonValue(v.ref);
@@ -6709,6 +9402,193 @@ inline Json toJsonValue(const Joint& v) {
     return j;
 }
 
+inline void writeFields(Json& j, const LampMark& v) {
+    j["vertex"] = toJsonValue(v.vertex);
+    j["at"] = toJsonValue(v.at);
+}
+inline Json toJsonValue(const LampMark& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const LampSeat& v) {
+    j["path"] = toJsonValue(v.path);
+    j["body"] = toJsonValue(v.body);
+    j["face"] = toJsonValue(v.face);
+    j["at"] = toJsonValue(v.at);
+    j["normal"] = toJsonValue(v.normal);
+    j["middle"] = toJsonValue(v.middle);
+    if (v.marks) j["marks"] = toJsonValue(*v.marks);
+}
+inline Json toJsonValue(const LampSeat& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const LampEdge& v) {
+    j["path"] = toJsonValue(v.path);
+    j["body"] = toJsonValue(v.body);
+    j["edge"] = toJsonValue(v.edge);
+}
+inline Json toJsonValue(const LampEdge& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const LampTarget& v) {
+    j["path"] = toJsonValue(v.path);
+    if (v.body) j["body"] = toJsonValue(*v.body);
+    j["at"] = toJsonValue(v.at);
+    if (v.marks) j["marks"] = toJsonValue(*v.marks);
+}
+inline Json toJsonValue(const LampTarget& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const SpotLamp& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["cone"] = toJsonValue(v.cone);
+    j["id"] = toJsonValue(v.id);
+    j["name"] = toJsonValue(v.name);
+    j["in"] = toJsonValue(v.in);
+    if (v.off) j["off"] = toJsonValue(*v.off);
+    j["color"] = toJsonValue(v.color);
+    j["strength"] = toJsonValue(v.strength);
+    j["seat"] = toJsonValue(v.seat);
+    if (v.lift) j["lift"] = toJsonValue(*v.lift);
+    if (v.target) j["target"] = toJsonValue(*v.target);
+}
+inline Json toJsonValue(const SpotLamp& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const BulbLamp& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["size"] = toJsonValue(v.size);
+    j["id"] = toJsonValue(v.id);
+    j["name"] = toJsonValue(v.name);
+    j["in"] = toJsonValue(v.in);
+    if (v.off) j["off"] = toJsonValue(*v.off);
+    j["color"] = toJsonValue(v.color);
+    j["strength"] = toJsonValue(v.strength);
+    j["seat"] = toJsonValue(v.seat);
+    if (v.lift) j["lift"] = toJsonValue(*v.lift);
+}
+inline Json toJsonValue(const BulbLamp& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const PanelLamp& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["width"] = toJsonValue(v.width);
+    j["height"] = toJsonValue(v.height);
+    if (v.turn) j["turn"] = toJsonValue(*v.turn);
+    j["id"] = toJsonValue(v.id);
+    j["name"] = toJsonValue(v.name);
+    j["in"] = toJsonValue(v.in);
+    if (v.off) j["off"] = toJsonValue(*v.off);
+    j["color"] = toJsonValue(v.color);
+    j["strength"] = toJsonValue(v.strength);
+    j["seat"] = toJsonValue(v.seat);
+    if (v.lift) j["lift"] = toJsonValue(*v.lift);
+    if (v.target) j["target"] = toJsonValue(*v.target);
+}
+inline Json toJsonValue(const PanelLamp& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const StripLamp& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["edge"] = toJsonValue(v.edge);
+    j["id"] = toJsonValue(v.id);
+    j["name"] = toJsonValue(v.name);
+    j["in"] = toJsonValue(v.in);
+    if (v.off) j["off"] = toJsonValue(*v.off);
+    j["color"] = toJsonValue(v.color);
+    j["strength"] = toJsonValue(v.strength);
+}
+inline Json toJsonValue(const StripLamp& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const LightGroupLamp& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["lamp"] = toJsonValue(v.lamp);
+}
+inline Json toJsonValue(const LightGroupLamp& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const SelectionSetBody& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["body"] = toJsonValue(v.body);
+}
+inline Json toJsonValue(const SelectionSetBody& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const SelectionSetComponent& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["component"] = toJsonValue(v.component);
+}
+inline Json toJsonValue(const SelectionSetComponent& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const SelectionSetFace& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["body"] = toJsonValue(v.body);
+    j["face"] = toJsonValue(v.face);
+}
+inline Json toJsonValue(const SelectionSetFace& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const LightGradient& v) {
+    j["colors"] = toJsonValue(v.colors);
+    if (v.reversed) j["reversed"] = toJsonValue(*v.reversed);
+}
+inline Json toJsonValue(const LightGradient& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const LightGroup& v) {
+    j["id"] = toJsonValue(v.id);
+    j["name"] = toJsonValue(v.name);
+    if (v.off) j["off"] = toJsonValue(*v.off);
+    if (v.brightness) j["brightness"] = toJsonValue(*v.brightness);
+    j["members"] = toJsonValue(v.members);
+    if (v.gradient) j["gradient"] = toJsonValue(*v.gradient);
+}
+inline Json toJsonValue(const LightGroup& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
 inline void writeFields(Json& j, const FileLink& v) {
     j["component"] = toJsonValue(v.component);
     j["document"] = toJsonValue(v.document);
@@ -6737,6 +9617,34 @@ inline Json toJsonValue(const PhysicalMaterial& v) {
     return j;
 }
 
+inline void writeFields(Json& j, const SurfaceTexture& v) {
+    if (v.color) j["color"] = toJsonValue(*v.color);
+    if (v.roughness) j["roughness"] = toJsonValue(*v.roughness);
+    if (v.height) j["height"] = toJsonValue(*v.height);
+    j["tileWidth"] = toJsonValue(v.tileWidth);
+    j["tileHeight"] = toJsonValue(v.tileHeight);
+    j["rotation"] = toJsonValue(v.rotation);
+    if (v.relief) j["relief"] = toJsonValue(*v.relief);
+    if (v.strength) j["strength"] = toJsonValue(*v.strength);
+    if (v.seamless) j["seamless"] = toJsonValue(*v.seamless);
+}
+inline Json toJsonValue(const SurfaceTexture& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const SurfaceGlow& v) {
+    j["color"] = toJsonValue(v.color);
+    j["strength"] = toJsonValue(v.strength);
+    if (v.off) j["off"] = toJsonValue(*v.off);
+}
+inline Json toJsonValue(const SurfaceGlow& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
 inline void writeFields(Json& j, const Appearance& v) {
     j["id"] = toJsonValue(v.id);
     j["name"] = toJsonValue(v.name);
@@ -6745,6 +9653,9 @@ inline void writeFields(Json& j, const Appearance& v) {
     j["roughness"] = toJsonValue(v.roughness);
     j["source"] = toJsonValue(v.source);
     if (v.libraryId) j["libraryId"] = toJsonValue(*v.libraryId);
+    if (v.texture) j["texture"] = toJsonValue(*v.texture);
+    if (v.clearcoat) j["clearcoat"] = toJsonValue(*v.clearcoat);
+    if (v.glow) j["glow"] = toJsonValue(*v.glow);
 }
 inline Json toJsonValue(const Appearance& v) {
     Json j = Json::object();
@@ -6778,6 +9689,19 @@ inline Json toJsonValue(const Occurrence& v) {
     return j;
 }
 
+inline void writeFields(Json& j, const Surroundings& v) {
+    j["name"] = toJsonValue(v.name);
+    j["checksum"] = toJsonValue(v.checksum);
+    j["width"] = toJsonValue(v.width);
+    j["height"] = toJsonValue(v.height);
+    j["bytes"] = toJsonValue(v.bytes);
+}
+inline Json toJsonValue(const Surroundings& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
 inline void writeFields(Json& j, const RenderSetup& v) {
     j["mood"] = toJsonValue(v.mood);
     j["direction"] = toJsonValue(v.direction);
@@ -6786,42 +9710,12 @@ inline void writeFields(Json& j, const RenderSetup& v) {
     j["warmth"] = toJsonValue(v.warmth);
     j["mirror"] = toJsonValue(v.mirror);
     j["transparent"] = toJsonValue(v.transparent);
+    if (v.surroundings) j["surroundings"] = toJsonValue(*v.surroundings);
     j["aspect"] = toJsonValue(v.aspect);
     if (v.focalLength) j["focalLength"] = toJsonValue(*v.focalLength);
     j["blur"] = toJsonValue(v.blur);
 }
 inline Json toJsonValue(const RenderSetup& v) {
-    Json j = Json::object();
-    writeFields(j, v);
-    return j;
-}
-
-inline void writeFields(Json& j, const SelectionSetBody& v) {
-    j["kind"] = toJsonValue(v.kind);
-    j["body"] = toJsonValue(v.body);
-}
-inline Json toJsonValue(const SelectionSetBody& v) {
-    Json j = Json::object();
-    writeFields(j, v);
-    return j;
-}
-
-inline void writeFields(Json& j, const SelectionSetComponent& v) {
-    j["kind"] = toJsonValue(v.kind);
-    j["component"] = toJsonValue(v.component);
-}
-inline Json toJsonValue(const SelectionSetComponent& v) {
-    Json j = Json::object();
-    writeFields(j, v);
-    return j;
-}
-
-inline void writeFields(Json& j, const SelectionSetFace& v) {
-    j["kind"] = toJsonValue(v.kind);
-    j["body"] = toJsonValue(v.body);
-    j["face"] = toJsonValue(v.face);
-}
-inline Json toJsonValue(const SelectionSetFace& v) {
     Json j = Json::object();
     writeFields(j, v);
     return j;
@@ -8110,6 +11004,7 @@ inline void writeFields(Json& j, const DocumentSettings& v) {
     j["lengthDecimals"] = toJsonValue(v.lengthDecimals);
     j["angleDecimals"] = toJsonValue(v.angleDecimals);
     if (v.massUnit) j["massUnit"] = toJsonValue(*v.massUnit);
+    if (v.projection) j["projection"] = toJsonValue(*v.projection);
 }
 inline Json toJsonValue(const DocumentSettings& v) {
     Json j = Json::object();
@@ -8267,6 +11162,9 @@ inline void writeFields(Json& j, const HalfCubeDocument& v) {
     if (v.originHidden) j["originHidden"] = toJsonValue(*v.originHidden);
     if (v.startView) j["startView"] = toJsonValue(*v.startView);
     if (v.selectionSets) j["selectionSets"] = toJsonValue(*v.selectionSets);
+    if (v.lamps) j["lamps"] = toJsonValue(*v.lamps);
+    if (v.lightGroups) j["lightGroups"] = toJsonValue(*v.lightGroups);
+    if (v.drawings) j["drawings"] = toJsonValue(*v.drawings);
 }
 inline Json toJsonValue(const HalfCubeDocument& v) {
     Json j = Json::object();
@@ -8791,6 +11689,7 @@ inline void writeFields(Json& j, const StepStatus& v) {
     if (v.curve) j["curve"] = toJsonValue(*v.curve);
     if (v.datum) j["datum"] = toJsonValue(*v.datum);
     if (v.threads) j["threads"] = toJsonValue(*v.threads);
+    if (v.threadsNow) j["threadsNow"] = toJsonValue(*v.threadsNow);
     if (v.sourceRadius) j["sourceRadius"] = toJsonValue(*v.sourceRadius);
 }
 inline Json toJsonValue(const StepStatus& v) {
@@ -9523,6 +12422,392 @@ inline Json toJsonValue(const AccessibilityMesh& v) {
     return j;
 }
 
+inline void writeFields(Json& j, const DrawingViewRequest& v) {
+    j["towards"] = toJsonValue(v.towards);
+    j["up"] = toJsonValue(v.up);
+    j["hidden"] = toJsonValue(v.hidden);
+    j["smooth"] = toJsonValue(v.smooth);
+}
+inline Json toJsonValue(const DrawingViewRequest& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingSectionLeg& v) {
+    j["at"] = toJsonValue(v.at);
+    if (v.to) j["to"] = toJsonValue(*v.to);
+}
+inline Json toJsonValue(const DrawingSectionLeg& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingPocket& v) {
+    j["outline"] = toJsonValue(v.outline);
+    j["at"] = toJsonValue(v.at);
+}
+inline Json toJsonValue(const DrawingPocket& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingArea& v) {
+    j["entry"] = toJsonValue(v.entry);
+    j["from"] = toJsonValue(v.from);
+    j["count"] = toJsonValue(v.count);
+}
+inline Json toJsonValue(const DrawingArea& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingEqualBody& v) {
+    j["body"] = toJsonValue(v.body);
+    j["meshKey"] = toJsonValue(v.meshKey);
+    j["same"] = toJsonValue(v.same);
+    if (v.size) j["size"] = toJsonValue(*v.size);
+}
+inline Json toJsonValue(const DrawingEqualBody& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingSeenSpot& v) {
+    j["state"] = toJsonValue(v.state);
+    j["u"] = toJsonValue(v.u);
+    j["v"] = toJsonValue(v.v);
+}
+inline Json toJsonValue(const DrawingSeenSpot& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingHiddenSpot& v) {
+    j["state"] = toJsonValue(v.state);
+}
+inline Json toJsonValue(const DrawingHiddenSpot& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingMissingSpot& v) {
+    j["state"] = toJsonValue(v.state);
+}
+inline Json toJsonValue(const DrawingMissingSpot& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingThicknessFound& v) {
+    j["state"] = toJsonValue(v.state);
+    j["face"] = toJsonValue(v.face);
+    j["distance"] = toJsonValue(v.distance);
+    j["flat"] = toJsonValue(v.flat);
+    j["parallel"] = toJsonValue(v.parallel);
+}
+inline Json toJsonValue(const DrawingThicknessFound& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingThicknessUnclear& v) {
+    j["state"] = toJsonValue(v.state);
+    j["reason"] = toJsonValue(v.reason);
+}
+inline Json toJsonValue(const DrawingThicknessUnclear& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingAnchorSplit& v) {
+    j["state"] = toJsonValue(v.state);
+    j["pieces"] = toJsonValue(v.pieces);
+}
+inline Json toJsonValue(const DrawingAnchorSplit& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingAnchorGone& v) {
+    j["state"] = toJsonValue(v.state);
+}
+inline Json toJsonValue(const DrawingAnchorGone& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingBox& v) {
+    j["minU"] = toJsonValue(v.minU);
+    j["minV"] = toJsonValue(v.minV);
+    j["maxU"] = toJsonValue(v.maxU);
+    j["maxV"] = toJsonValue(v.maxV);
+}
+inline Json toJsonValue(const DrawingBox& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingLeftOut& v) {
+    j["entry"] = toJsonValue(v.entry);
+    j["reason"] = toJsonValue(v.reason);
+}
+inline Json toJsonValue(const DrawingLeftOut& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingDoubt& v) {
+    j["reason"] = toJsonValue(v.reason);
+    j["count"] = toJsonValue(v.count);
+    j["entries"] = toJsonValue(v.entries);
+}
+inline Json toJsonValue(const DrawingDoubt& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingViewResult& v) {
+    j["trust"] = toJsonValue(v.trust);
+    j["doubts"] = toJsonValue(v.doubts);
+    j["leftOut"] = toJsonValue(v.leftOut);
+    if (v.box) j["box"] = toJsonValue(*v.box);
+    j["count"] = toJsonValue(v.count);
+    j["table"] = toJsonValue(v.table);
+    j["numbers"] = toJsonValue(v.numbers);
+    j["timeMs"] = toJsonValue(v.timeMs);
+}
+inline Json toJsonValue(const DrawingViewResult& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingEdgeRequest& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["entry"] = toJsonValue(v.entry);
+    j["edge"] = toJsonValue(v.edge);
+}
+inline Json toJsonValue(const DrawingEdgeRequest& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingVertexRequest& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["entry"] = toJsonValue(v.entry);
+    j["vertex"] = toJsonValue(v.vertex);
+}
+inline Json toJsonValue(const DrawingVertexRequest& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingFaceRequest& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["entry"] = toJsonValue(v.entry);
+    j["face"] = toJsonValue(v.face);
+}
+inline Json toJsonValue(const DrawingFaceRequest& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingExtentRequest& v) {
+    j["kind"] = toJsonValue(v.kind);
+    if (v.entries) j["entries"] = toJsonValue(*v.entries);
+    j["axis"] = toJsonValue(v.axis);
+}
+inline Json toJsonValue(const DrawingExtentRequest& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingPointShape& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["at"] = toJsonValue(v.at);
+}
+inline Json toJsonValue(const DrawingPointShape& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingLineShape& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["start"] = toJsonValue(v.start);
+    j["end"] = toJsonValue(v.end);
+}
+inline Json toJsonValue(const DrawingLineShape& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingCircleShape& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["center"] = toJsonValue(v.center);
+    j["axis"] = toJsonValue(v.axis);
+    j["radius"] = toJsonValue(v.radius);
+    if (v.start) j["start"] = toJsonValue(*v.start);
+    if (v.end) j["end"] = toJsonValue(*v.end);
+}
+inline Json toJsonValue(const DrawingCircleShape& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingPlaneShape& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["at"] = toJsonValue(v.at);
+    j["normal"] = toJsonValue(v.normal);
+}
+inline Json toJsonValue(const DrawingPlaneShape& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingCylinderShape& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["at"] = toJsonValue(v.at);
+    j["axis"] = toJsonValue(v.axis);
+    j["radius"] = toJsonValue(v.radius);
+}
+inline Json toJsonValue(const DrawingCylinderShape& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingRangeShape& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["low"] = toJsonValue(v.low);
+    j["high"] = toJsonValue(v.high);
+}
+inline Json toJsonValue(const DrawingRangeShape& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingOtherShape& v) {
+    j["kind"] = toJsonValue(v.kind);
+}
+inline Json toJsonValue(const DrawingOtherShape& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingAnchorFound& v) {
+    j["state"] = toJsonValue(v.state);
+    j["shape"] = toJsonValue(v.shape);
+}
+inline Json toJsonValue(const DrawingAnchorFound& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingFactEdge& v) {
+    j["edge"] = toJsonValue(v.edge);
+    j["shape"] = toJsonValue(v.shape);
+}
+inline Json toJsonValue(const DrawingFactEdge& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingLevel& v) {
+    j["axis"] = toJsonValue(v.axis);
+    j["at"] = toJsonValue(v.at);
+    j["faces"] = toJsonValue(v.faces);
+    j["edges"] = toJsonValue(v.edges);
+}
+inline Json toJsonValue(const DrawingLevel& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingOpening& v) {
+    j["face"] = toJsonValue(v.face);
+    j["axis"] = toJsonValue(v.axis);
+    j["looks"] = toJsonValue(v.looks);
+    j["form"] = toJsonValue(v.form);
+    j["min"] = toJsonValue(v.min);
+    j["max"] = toJsonValue(v.max);
+    if (v.radius) j["radius"] = toJsonValue(*v.radius);
+    if (v.depth) j["depth"] = toJsonValue(*v.depth);
+    j["edges"] = toJsonValue(v.edges);
+}
+inline Json toJsonValue(const DrawingOpening& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingRound& v) {
+    j["axis"] = toJsonValue(v.axis);
+    j["center"] = toJsonValue(v.center);
+    j["length"] = toJsonValue(v.length);
+    j["radius"] = toJsonValue(v.radius);
+    j["inside"] = toJsonValue(v.inside);
+    j["faces"] = toJsonValue(v.faces);
+    j["edges"] = toJsonValue(v.edges);
+}
+inline Json toJsonValue(const DrawingRound& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingCorner& v) {
+    j["axis"] = toJsonValue(v.axis);
+    j["center"] = toJsonValue(v.center);
+    j["radius"] = toJsonValue(v.radius);
+    j["inside"] = toJsonValue(v.inside);
+    j["face"] = toJsonValue(v.face);
+    j["edges"] = toJsonValue(v.edges);
+}
+inline Json toJsonValue(const DrawingCorner& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const DrawingUnexplained& v) {
+    j["surface"] = toJsonValue(v.surface);
+    j["count"] = toJsonValue(v.count);
+    j["faces"] = toJsonValue(v.faces);
+}
+inline Json toJsonValue(const DrawingUnexplained& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
 inline void writeFields(Json& j, const MaxValueLimit& v) {
     j["problem"] = toJsonValue(v.problem);
     if (v.element) j["element"] = toJsonValue(*v.element);
@@ -9807,6 +13092,65 @@ inline void writeFields(Json& j, const AccessibilityResult& v) {
     j["freeArea"] = toJsonValue(v.freeArea);
     j["coveredArea"] = toJsonValue(v.coveredArea);
     j["borderTolerance"] = toJsonValue(v.borderTolerance);
+    j["timeMs"] = toJsonValue(v.timeMs);
+}
+
+inline void writeFields(Json& j, const DrawingViewsResult& v) {
+    j["revision"] = toJsonValue(v.revision);
+    j["bodies"] = toJsonValue(v.bodies);
+    j["names"] = toJsonValue(v.names);
+    j["views"] = toJsonValue(v.views);
+    j["timeMs"] = toJsonValue(v.timeMs);
+}
+
+inline void writeFields(Json& j, const DrawingSectionResult& v) {
+    j["revision"] = toJsonValue(v.revision);
+    j["bodies"] = toJsonValue(v.bodies);
+    j["names"] = toJsonValue(v.names);
+    j["view"] = toJsonValue(v.view);
+    j["borders"] = toJsonValue(v.borders);
+    j["areas"] = toJsonValue(v.areas);
+    j["covers"] = toJsonValue(v.covers);
+    j["timeMs"] = toJsonValue(v.timeMs);
+}
+
+inline void writeFields(Json& j, const DrawingPartsResult& v) {
+    j["revision"] = toJsonValue(v.revision);
+    j["bodies"] = toJsonValue(v.bodies);
+    j["timeMs"] = toJsonValue(v.timeMs);
+}
+
+inline void writeFields(Json& j, const DrawingThicknessResult& v) {
+    j["revision"] = toJsonValue(v.revision);
+    j["thickness"] = toJsonValue(v.thickness);
+    j["timeMs"] = toJsonValue(v.timeMs);
+}
+
+inline void writeFields(Json& j, const DrawingSpotsResult& v) {
+    j["revision"] = toJsonValue(v.revision);
+    j["spots"] = toJsonValue(v.spots);
+    j["timeMs"] = toJsonValue(v.timeMs);
+}
+
+inline void writeFields(Json& j, const DrawingAnchorsResult& v) {
+    j["revision"] = toJsonValue(v.revision);
+    j["anchors"] = toJsonValue(v.anchors);
+    j["timeMs"] = toJsonValue(v.timeMs);
+}
+
+inline void writeFields(Json& j, const DrawingFactsResult& v) {
+    j["body"] = toJsonValue(v.body);
+    j["meshKey"] = toJsonValue(v.meshKey);
+    j["revision"] = toJsonValue(v.revision);
+    j["min"] = toJsonValue(v.min);
+    j["max"] = toJsonValue(v.max);
+    j["faceCount"] = toJsonValue(v.faceCount);
+    j["levels"] = toJsonValue(v.levels);
+    j["openings"] = toJsonValue(v.openings);
+    j["rounds"] = toJsonValue(v.rounds);
+    j["corners"] = toJsonValue(v.corners);
+    j["unexplained"] = toJsonValue(v.unexplained);
+    j["complete"] = toJsonValue(v.complete);
     j["timeMs"] = toJsonValue(v.timeMs);
 }
 
@@ -10123,20 +13467,110 @@ inline void read(const Json& v, AnimationTextMove& out, std::string_view cmd, co
 inline void read(const Json& v, AnimationMove& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, ViewPose& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, Animation& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingPoint& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingBodyRef& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingEdgeAnchor& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingVertexAnchor& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingFaceAnchor& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingExtentAnchor& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingAnchor& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingRowPlace& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingLinePlace& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingLeaderPlace& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingArcPlace& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingDimensionPlace& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingToleranceEven& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingToleranceRange& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingToleranceFit& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingTolerance& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingHoleSink& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingHoleThread& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingHoleNumbers& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingDimension& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingEdgeLine& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingOutlineLine& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingBodyLines& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingLines& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingDirection& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingViewPoint& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingHold& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingCutLeg& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingHalf& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingBend& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingCut& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingCircle& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingBrokenOut& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingStretch& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingShorten& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingFacing& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingExplode& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingScale& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingView& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingGeneralValue& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingGeneralStandard& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingGeneral& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, SurfacePicture& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingTitle& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingShare& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingBalloonPlace& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingBalloon& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingCutLine& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingCalloutSpot& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingCallout& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingPaperSize& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingCentre& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingCoordinates& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingHoleRow& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingHoleTable& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingRevisionMark& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingSheetLine& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingSheetCircle& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingSheetShape& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingSheetPicture& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingFrameSymbol& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingDatumSymbol& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingSurfaceSymbol& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingSymbol& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingComponentTarget& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingBodyTarget& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingTarget& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingSheet& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingBoardSize& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingRoundSize& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingPartSize& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingPart& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingRevision& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, Drawing& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, JointSide& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, JointLimit& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, JointLink& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, OccurrencePlace& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, Joint& out, std::string_view cmd, const std::string& path);
-inline void read(const Json& v, FileLink& out, std::string_view cmd, const std::string& path);
-inline void read(const Json& v, PhysicalMaterial& out, std::string_view cmd, const std::string& path);
-inline void read(const Json& v, Appearance& out, std::string_view cmd, const std::string& path);
-inline void read(const Json& v, FaceAppearance& out, std::string_view cmd, const std::string& path);
-inline void read(const Json& v, Occurrence& out, std::string_view cmd, const std::string& path);
-inline void read(const Json& v, RenderSetup& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, LampMark& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, LampSeat& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, LampEdge& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, LampTarget& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, SpotLamp& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, BulbLamp& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, PanelLamp& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, StripLamp& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, Lamp& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, LightGroupLamp& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, SelectionSetBody& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, SelectionSetComponent& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, SelectionSetFace& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, LightGroupMember& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, LightGradient& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, LightGroup& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, FileLink& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, PhysicalMaterial& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, SurfaceTexture& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, SurfaceGlow& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, Appearance& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, FaceAppearance& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, Occurrence& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, Surroundings& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, RenderSetup& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, SelectionSetEdge& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, SelectionSetVertex& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, SelectionSetSketch& out, std::string_view cmd, const std::string& path);
@@ -10347,6 +13781,45 @@ inline void read(const Json& v, MinRadiusFace& out, std::string_view cmd, const 
 inline void read(const Json& v, IsocurveFace& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, IsocurveLines& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, AccessibilityMesh& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingViewRequest& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingSectionLeg& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingPocket& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingArea& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingEqualBody& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingSeenSpot& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingHiddenSpot& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingMissingSpot& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingSpot& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingThicknessFound& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingThicknessUnclear& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingAnchorSplit& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingAnchorGone& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingThickness& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingBox& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingLeftOut& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingDoubt& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingViewResult& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingEdgeRequest& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingVertexRequest& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingFaceRequest& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingExtentRequest& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingAnchorRequest& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingPointShape& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingLineShape& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingCircleShape& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingPlaneShape& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingCylinderShape& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingRangeShape& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingOtherShape& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingShape& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingAnchorFound& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingAnchorResult& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingFactEdge& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingLevel& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingOpening& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingRound& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingCorner& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, DrawingUnexplained& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, MaxValueLimit& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, ExportBody& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, ExportedBody& out, std::string_view cmd, const std::string& path);
@@ -13070,6 +16543,2204 @@ inline void read(const Json& v, Animation& out, std::string_view cmd, const std:
     }
 }
 
+inline void read(const Json& v, DrawingPoint& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"x", "y"});
+    if (const Json* p = findField(v, "x")) {
+        out.x = readNumber((*p), cmd, path + ".x");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".x") + " is missing.", path + ".x");
+    }
+    if (const Json* p = findField(v, "y")) {
+        out.y = readNumber((*p), cmd, path + ".y");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".y") + " is missing.", path + ".y");
+    }
+}
+
+inline void read(const Json& v, DrawingBodyRef& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"body", "path"});
+    if (const Json* p = findField(v, "body")) {
+        out.body = readString((*p), cmd, path + ".body");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".body") + " is missing.", path + ".body");
+    }
+    if (const Json* p = findField(v, "path")) {
+        out.path.emplace();
+        requireArray((*p), cmd, path + ".path");
+        (*out.path).clear();
+        (*out.path).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.path).emplace_back();
+            e0 = readString((*p)[i0], cmd, path + ".path" + "[" + std::to_string(i0) + "]");
+        }
+    }
+}
+
+inline void read(const Json& v, DrawingEdgeAnchor& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "at", "edge"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"edge"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "at")) {
+        read((*p), out.at, cmd, path + ".at");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".at") + " is missing.", path + ".at");
+    }
+    if (const Json* p = findField(v, "edge")) {
+        out.edge = readString((*p), cmd, path + ".edge");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".edge") + " is missing.", path + ".edge");
+    }
+}
+
+inline void read(const Json& v, DrawingVertexAnchor& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "at", "vertex"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"vertex"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "at")) {
+        read((*p), out.at, cmd, path + ".at");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".at") + " is missing.", path + ".at");
+    }
+    if (const Json* p = findField(v, "vertex")) {
+        out.vertex = readString((*p), cmd, path + ".vertex");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".vertex") + " is missing.", path + ".vertex");
+    }
+}
+
+inline void read(const Json& v, DrawingFaceAnchor& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "at", "face", "side"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"face"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "at")) {
+        read((*p), out.at, cmd, path + ".at");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".at") + " is missing.", path + ".at");
+    }
+    if (const Json* p = findField(v, "face")) {
+        out.face = readString((*p), cmd, path + ".face");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".face") + " is missing.", path + ".face");
+    }
+    if (const Json* p = findField(v, "side")) {
+        out.side.emplace();
+        (*out.side) = readEnum((*p), cmd, path + ".side", {"low", "high"});
+    }
+}
+
+inline void read(const Json& v, DrawingExtentAnchor& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "bodies", "axis", "end"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"extent"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "bodies")) {
+        out.bodies.emplace();
+        requireArray((*p), cmd, path + ".bodies");
+        (*out.bodies).clear();
+        (*out.bodies).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.bodies).emplace_back();
+            read((*p)[i0], e0, cmd, path + ".bodies" + "[" + std::to_string(i0) + "]");
+        }
+    }
+    if (const Json* p = findField(v, "axis")) {
+        out.axis = readEnum((*p), cmd, path + ".axis", {"x", "y", "z"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".axis") + " is missing.", path + ".axis");
+    }
+    if (const Json* p = findField(v, "end")) {
+        out.end = readEnum((*p), cmd, path + ".end", {"low", "high"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".end") + " is missing.", path + ".end");
+    }
+}
+
+inline void read(const Json& v, DrawingAnchor& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    const Json* t = findField(v, "kind");
+    if (!t) throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    const std::string tag = readEnum(*t, cmd, path + ".kind", {"edge", "vertex", "face", "extent"});
+    if (tag == "edge") {
+        DrawingEdgeAnchor x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "vertex") {
+        DrawingVertexAnchor x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "face") {
+        DrawingFaceAnchor x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "extent") {
+        DrawingExtentAnchor x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+}
+
+inline void read(const Json& v, DrawingRowPlace& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "side", "row"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"row"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "side")) {
+        out.side = readEnum((*p), cmd, path + ".side", {"above", "below", "left", "right"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".side") + " is missing.", path + ".side");
+    }
+    if (const Json* p = findField(v, "row")) {
+        out.row = readInteger((*p), cmd, path + ".row", 0, 1000);
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".row") + " is missing.", path + ".row");
+    }
+}
+
+inline void read(const Json& v, DrawingLinePlace& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "side", "offset"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"line"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "side")) {
+        out.side = readEnum((*p), cmd, path + ".side", {"above", "below", "left", "right"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".side") + " is missing.", path + ".side");
+    }
+    if (const Json* p = findField(v, "offset")) {
+        out.offset = readNumber((*p), cmd, path + ".offset");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".offset") + " is missing.", path + ".offset");
+    }
+}
+
+inline void read(const Json& v, DrawingLeaderPlace& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "to"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"leader"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "to")) {
+        read((*p), out.to, cmd, path + ".to");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".to") + " is missing.", path + ".to");
+    }
+}
+
+inline void read(const Json& v, DrawingArcPlace& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "radius", "sector"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"arc"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "radius")) {
+        out.radius = readNumber((*p), cmd, path + ".radius");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".radius") + " is missing.", path + ".radius");
+    }
+    if (const Json* p = findField(v, "sector")) {
+        out.sector = readInteger((*p), cmd, path + ".sector", 0, 3);
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".sector") + " is missing.", path + ".sector");
+    }
+}
+
+inline void read(const Json& v, DrawingDimensionPlace& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    const Json* t = findField(v, "kind");
+    if (!t) throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    const std::string tag = readEnum(*t, cmd, path + ".kind", {"row", "line", "leader", "arc"});
+    if (tag == "row") {
+        DrawingRowPlace x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "line") {
+        DrawingLinePlace x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "leader") {
+        DrawingLeaderPlace x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "arc") {
+        DrawingArcPlace x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+}
+
+inline void read(const Json& v, DrawingToleranceEven& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "value"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"even"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "value")) {
+        out.value = readNumber((*p), cmd, path + ".value");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".value") + " is missing.", path + ".value");
+    }
+}
+
+inline void read(const Json& v, DrawingToleranceRange& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "upper", "lower"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"deviations", "limits"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "upper")) {
+        out.upper = readNumber((*p), cmd, path + ".upper");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".upper") + " is missing.", path + ".upper");
+    }
+    if (const Json* p = findField(v, "lower")) {
+        out.lower = readNumber((*p), cmd, path + ".lower");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".lower") + " is missing.", path + ".lower");
+    }
+}
+
+inline void read(const Json& v, DrawingToleranceFit& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "code", "show", "partner"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"fit"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "code")) {
+        out.code = readString((*p), cmd, path + ".code");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".code") + " is missing.", path + ".code");
+    }
+    if (const Json* p = findField(v, "show")) {
+        out.show = readEnum((*p), cmd, path + ".show", {"code", "deviations", "both"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".show") + " is missing.", path + ".show");
+    }
+    if (const Json* p = findField(v, "partner")) {
+        out.partner.emplace();
+        (*out.partner) = readString((*p), cmd, path + ".partner");
+    }
+}
+
+inline void read(const Json& v, DrawingTolerance& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    const Json* t = findField(v, "kind");
+    if (!t) throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    const std::string tag = readEnum(*t, cmd, path + ".kind", {"even", "deviations", "limits", "fit"});
+    if (tag == "even") {
+        DrawingToleranceEven x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "deviations" || tag == "limits") {
+        DrawingToleranceRange x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "fit") {
+        DrawingToleranceFit x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+}
+
+inline void read(const Json& v, DrawingHoleSink& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"diameter", "depth", "angle"});
+    if (const Json* p = findField(v, "diameter")) {
+        out.diameter = readNumber((*p), cmd, path + ".diameter");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".diameter") + " is missing.", path + ".diameter");
+    }
+    if (const Json* p = findField(v, "depth")) {
+        out.depth.emplace();
+        (*out.depth) = readNumber((*p), cmd, path + ".depth");
+    }
+    if (const Json* p = findField(v, "angle")) {
+        out.angle.emplace();
+        (*out.angle) = readNumber((*p), cmd, path + ".angle");
+    }
+}
+
+inline void read(const Json& v, DrawingHoleThread& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"size", "pitch", "length", "fromFace"});
+    if (const Json* p = findField(v, "size")) {
+        out.size = readString((*p), cmd, path + ".size");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".size") + " is missing.", path + ".size");
+    }
+    if (const Json* p = findField(v, "pitch")) {
+        out.pitch = readNumber((*p), cmd, path + ".pitch");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".pitch") + " is missing.", path + ".pitch");
+    }
+    if (const Json* p = findField(v, "length")) {
+        out.length.emplace();
+        (*out.length) = readNumber((*p), cmd, path + ".length");
+    }
+    if (const Json* p = findField(v, "fromFace")) {
+        out.fromFace.emplace();
+        (*out.fromFace) = readBoolConst((*p), cmd, path + ".fromFace", true);
+    }
+}
+
+inline void read(const Json& v, DrawingHoleNumbers& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"whole", "through", "depth", "diameter", "sink", "thread"});
+    if (const Json* p = findField(v, "whole")) {
+        out.whole.emplace();
+        (*out.whole) = readBoolConst((*p), cmd, path + ".whole", true);
+    }
+    if (const Json* p = findField(v, "through")) {
+        out.through.emplace();
+        (*out.through) = readBoolConst((*p), cmd, path + ".through", true);
+    }
+    if (const Json* p = findField(v, "depth")) {
+        out.depth.emplace();
+        (*out.depth) = readNumber((*p), cmd, path + ".depth");
+    }
+    if (const Json* p = findField(v, "diameter")) {
+        out.diameter.emplace();
+        (*out.diameter) = readNumber((*p), cmd, path + ".diameter");
+    }
+    if (const Json* p = findField(v, "sink")) {
+        out.sink.emplace();
+        read((*p), (*out.sink), cmd, path + ".sink");
+    }
+    if (const Json* p = findField(v, "thread")) {
+        out.thread.emplace();
+        read((*p), (*out.thread), cmd, path + ".thread");
+    }
+}
+
+inline void read(const Json& v, DrawingDimension& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"id", "view", "kind", "a", "b", "axis", "place", "textAt", "automatic", "was", "wasAngle", "wasHole", "more", "before", "after", "bracket", "decimals", "exact", "tolerance", "full", "ordinate", "arm"});
+    if (const Json* p = findField(v, "id")) {
+        out.id = readString((*p), cmd, path + ".id");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".id") + " is missing.", path + ".id");
+    }
+    if (const Json* p = findField(v, "view")) {
+        out.view = readString((*p), cmd, path + ".view");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".view") + " is missing.", path + ".view");
+    }
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"distance", "diameter", "radius", "thickness", "angle", "chamfer"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "a")) {
+        read((*p), out.a, cmd, path + ".a");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".a") + " is missing.", path + ".a");
+    }
+    if (const Json* p = findField(v, "b")) {
+        out.b.emplace();
+        read((*p), (*out.b), cmd, path + ".b");
+    }
+    if (const Json* p = findField(v, "axis")) {
+        out.axis.emplace();
+        (*out.axis) = readEnum((*p), cmd, path + ".axis", {"horizontal", "vertical"});
+    }
+    if (const Json* p = findField(v, "place")) {
+        read((*p), out.place, cmd, path + ".place");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".place") + " is missing.", path + ".place");
+    }
+    if (const Json* p = findField(v, "textAt")) {
+        out.textAt.emplace();
+        (*out.textAt) = readEnum((*p), cmd, path + ".textAt", {"a", "b"});
+    }
+    if (const Json* p = findField(v, "automatic")) {
+        out.automatic.emplace();
+        (*out.automatic) = readBoolConst((*p), cmd, path + ".automatic", true);
+    }
+    if (const Json* p = findField(v, "was")) {
+        out.was = readNumber((*p), cmd, path + ".was");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".was") + " is missing.", path + ".was");
+    }
+    if (const Json* p = findField(v, "wasAngle")) {
+        out.wasAngle.emplace();
+        (*out.wasAngle) = readNumber((*p), cmd, path + ".wasAngle");
+    }
+    if (const Json* p = findField(v, "wasHole")) {
+        out.wasHole.emplace();
+        read((*p), (*out.wasHole), cmd, path + ".wasHole");
+    }
+    if (const Json* p = findField(v, "more")) {
+        out.more.emplace();
+        requireArray((*p), cmd, path + ".more");
+        (*out.more).clear();
+        (*out.more).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.more).emplace_back();
+            read((*p)[i0], e0, cmd, path + ".more" + "[" + std::to_string(i0) + "]");
+        }
+    }
+    if (const Json* p = findField(v, "before")) {
+        out.before.emplace();
+        (*out.before) = readString((*p), cmd, path + ".before");
+    }
+    if (const Json* p = findField(v, "after")) {
+        out.after.emplace();
+        (*out.after) = readString((*p), cmd, path + ".after");
+    }
+    if (const Json* p = findField(v, "bracket")) {
+        out.bracket.emplace();
+        (*out.bracket) = readBoolConst((*p), cmd, path + ".bracket", true);
+    }
+    if (const Json* p = findField(v, "decimals")) {
+        out.decimals.emplace();
+        (*out.decimals) = readInteger((*p), cmd, path + ".decimals", 0, 6);
+    }
+    if (const Json* p = findField(v, "exact")) {
+        out.exact.emplace();
+        (*out.exact) = readBoolConst((*p), cmd, path + ".exact", true);
+    }
+    if (const Json* p = findField(v, "tolerance")) {
+        out.tolerance.emplace();
+        read((*p), (*out.tolerance), cmd, path + ".tolerance");
+    }
+    if (const Json* p = findField(v, "full")) {
+        out.full.emplace();
+        (*out.full) = readBoolConst((*p), cmd, path + ".full", true);
+    }
+    if (const Json* p = findField(v, "ordinate")) {
+        out.ordinate.emplace();
+        (*out.ordinate) = readBoolConst((*p), cmd, path + ".ordinate", true);
+    }
+    if (const Json* p = findField(v, "arm")) {
+        out.arm.emplace();
+        (*out.arm) = readEnum((*p), cmd, path + ".arm", {"second"});
+    }
+}
+
+inline void read(const Json& v, DrawingEdgeLine& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "at", "edge"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"edge"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "at")) {
+        read((*p), out.at, cmd, path + ".at");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".at") + " is missing.", path + ".at");
+    }
+    if (const Json* p = findField(v, "edge")) {
+        out.edge = readString((*p), cmd, path + ".edge");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".edge") + " is missing.", path + ".edge");
+    }
+}
+
+inline void read(const Json& v, DrawingOutlineLine& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "at", "face"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"outline"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "at")) {
+        read((*p), out.at, cmd, path + ".at");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".at") + " is missing.", path + ".at");
+    }
+    if (const Json* p = findField(v, "face")) {
+        out.face = readString((*p), cmd, path + ".face");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".face") + " is missing.", path + ".face");
+    }
+}
+
+inline void read(const Json& v, DrawingBodyLines& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "at"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"body"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "at")) {
+        read((*p), out.at, cmd, path + ".at");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".at") + " is missing.", path + ".at");
+    }
+}
+
+inline void read(const Json& v, DrawingLines& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    const Json* t = findField(v, "kind");
+    if (!t) throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    const std::string tag = readEnum(*t, cmd, path + ".kind", {"edge", "outline", "body"});
+    if (tag == "edge") {
+        DrawingEdgeLine x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "outline") {
+        DrawingOutlineLine x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "body") {
+        DrawingBodyLines x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+}
+
+inline void read(const Json& v, DrawingDirection& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"u", "v"});
+    if (const Json* p = findField(v, "u")) {
+        out.u = readNumber((*p), cmd, path + ".u");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".u") + " is missing.", path + ".u");
+    }
+    if (const Json* p = findField(v, "v")) {
+        out.v = readNumber((*p), cmd, path + ".v");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".v") + " is missing.", path + ".v");
+    }
+}
+
+inline void read(const Json& v, DrawingViewPoint& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"u", "v"});
+    if (const Json* p = findField(v, "u")) {
+        out.u = readNumber((*p), cmd, path + ".u");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".u") + " is missing.", path + ".u");
+    }
+    if (const Json* p = findField(v, "v")) {
+        out.v = readNumber((*p), cmd, path + ".v");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".v") + " is missing.", path + ".v");
+    }
+}
+
+inline void read(const Json& v, DrawingHold& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"anchor", "u", "v"});
+    if (const Json* p = findField(v, "anchor")) {
+        read((*p), out.anchor, cmd, path + ".anchor");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".anchor") + " is missing.", path + ".anchor");
+    }
+    if (const Json* p = findField(v, "u")) {
+        out.u = readNumber((*p), cmd, path + ".u");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".u") + " is missing.", path + ".u");
+    }
+    if (const Json* p = findField(v, "v")) {
+        out.v = readNumber((*p), cmd, path + ".v");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".v") + " is missing.", path + ".v");
+    }
+}
+
+inline void read(const Json& v, DrawingCutLeg& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"at", "to", "hold"});
+    if (const Json* p = findField(v, "at")) {
+        out.at = readNumber((*p), cmd, path + ".at");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".at") + " is missing.", path + ".at");
+    }
+    if (const Json* p = findField(v, "to")) {
+        out.to.emplace();
+        (*out.to) = readNumber((*p), cmd, path + ".to");
+    }
+    if (const Json* p = findField(v, "hold")) {
+        out.hold.emplace();
+        read((*p), (*out.hold), cmd, path + ".hold");
+    }
+}
+
+inline void read(const Json& v, DrawingHalf& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"at", "hold", "keep"});
+    if (const Json* p = findField(v, "at")) {
+        out.at = readNumber((*p), cmd, path + ".at");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".at") + " is missing.", path + ".at");
+    }
+    if (const Json* p = findField(v, "hold")) {
+        out.hold.emplace();
+        read((*p), (*out.hold), cmd, path + ".hold");
+    }
+    if (const Json* p = findField(v, "keep")) {
+        out.keep = readEnum((*p), cmd, path + ".keep", {"before", "after"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".keep") + " is missing.", path + ".keep");
+    }
+}
+
+inline void read(const Json& v, DrawingBend& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"at", "hold", "to", "toHold", "end"});
+    if (const Json* p = findField(v, "at")) {
+        out.at = readNumber((*p), cmd, path + ".at");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".at") + " is missing.", path + ".at");
+    }
+    if (const Json* p = findField(v, "hold")) {
+        out.hold.emplace();
+        read((*p), (*out.hold), cmd, path + ".hold");
+    }
+    if (const Json* p = findField(v, "to")) {
+        read((*p), out.to, cmd, path + ".to");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".to") + " is missing.", path + ".to");
+    }
+    if (const Json* p = findField(v, "toHold")) {
+        out.toHold.emplace();
+        read((*p), (*out.toHold), cmd, path + ".toHold");
+    }
+    if (const Json* p = findField(v, "end")) {
+        out.end.emplace();
+        (*out.end) = readNumber((*p), cmd, path + ".end");
+    }
+}
+
+inline void read(const Json& v, DrawingCut& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"along", "flip", "legs", "start", "end", "half", "bend"});
+    if (const Json* p = findField(v, "along")) {
+        read((*p), out.along, cmd, path + ".along");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".along") + " is missing.", path + ".along");
+    }
+    if (const Json* p = findField(v, "flip")) {
+        out.flip.emplace();
+        (*out.flip) = readBoolConst((*p), cmd, path + ".flip", true);
+    }
+    if (const Json* p = findField(v, "legs")) {
+        requireArray((*p), cmd, path + ".legs");
+        out.legs.clear();
+        out.legs.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.legs.emplace_back();
+            read((*p)[i0], e0, cmd, path + ".legs" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".legs") + " is missing.", path + ".legs");
+    }
+    if (const Json* p = findField(v, "start")) {
+        out.start.emplace();
+        (*out.start) = readNumber((*p), cmd, path + ".start");
+    }
+    if (const Json* p = findField(v, "end")) {
+        out.end.emplace();
+        (*out.end) = readNumber((*p), cmd, path + ".end");
+    }
+    if (const Json* p = findField(v, "half")) {
+        out.half.emplace();
+        read((*p), (*out.half), cmd, path + ".half");
+    }
+    if (const Json* p = findField(v, "bend")) {
+        out.bend.emplace();
+        read((*p), (*out.bend), cmd, path + ".bend");
+    }
+}
+
+inline void read(const Json& v, DrawingCircle& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"u", "v", "radius", "hold"});
+    if (const Json* p = findField(v, "u")) {
+        out.u = readNumber((*p), cmd, path + ".u");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".u") + " is missing.", path + ".u");
+    }
+    if (const Json* p = findField(v, "v")) {
+        out.v = readNumber((*p), cmd, path + ".v");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".v") + " is missing.", path + ".v");
+    }
+    if (const Json* p = findField(v, "radius")) {
+        out.radius = readNumber((*p), cmd, path + ".radius");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".radius") + " is missing.", path + ".radius");
+    }
+    if (const Json* p = findField(v, "hold")) {
+        out.hold.emplace();
+        read((*p), (*out.hold), cmd, path + ".hold");
+    }
+}
+
+inline void read(const Json& v, DrawingBrokenOut& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"outline", "hold", "depth", "depthHold"});
+    if (const Json* p = findField(v, "outline")) {
+        requireArray((*p), cmd, path + ".outline");
+        out.outline.clear();
+        out.outline.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.outline.emplace_back();
+            read((*p)[i0], e0, cmd, path + ".outline" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".outline") + " is missing.", path + ".outline");
+    }
+    if (const Json* p = findField(v, "hold")) {
+        out.hold.emplace();
+        read((*p), (*out.hold), cmd, path + ".hold");
+    }
+    if (const Json* p = findField(v, "depth")) {
+        out.depth = readNumber((*p), cmd, path + ".depth");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".depth") + " is missing.", path + ".depth");
+    }
+    if (const Json* p = findField(v, "depthHold")) {
+        out.depthHold.emplace();
+        read((*p), (*out.depthHold), cmd, path + ".depthHold");
+    }
+}
+
+inline void read(const Json& v, DrawingStretch& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"from", "to"});
+    if (const Json* p = findField(v, "from")) {
+        out.from = readNumber((*p), cmd, path + ".from");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".from") + " is missing.", path + ".from");
+    }
+    if (const Json* p = findField(v, "to")) {
+        out.to = readNumber((*p), cmd, path + ".to");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".to") + " is missing.", path + ".to");
+    }
+}
+
+inline void read(const Json& v, DrawingShorten& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"axis", "low", "high", "keep"});
+    if (const Json* p = findField(v, "axis")) {
+        out.axis = readEnum((*p), cmd, path + ".axis", {"horizontal", "vertical"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".axis") + " is missing.", path + ".axis");
+    }
+    if (const Json* p = findField(v, "low")) {
+        out.low = readNumber((*p), cmd, path + ".low");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".low") + " is missing.", path + ".low");
+    }
+    if (const Json* p = findField(v, "high")) {
+        out.high = readNumber((*p), cmd, path + ".high");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".high") + " is missing.", path + ".high");
+    }
+    if (const Json* p = findField(v, "keep")) {
+        out.keep.emplace();
+        requireArray((*p), cmd, path + ".keep");
+        (*out.keep).clear();
+        (*out.keep).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.keep).emplace_back();
+            read((*p)[i0], e0, cmd, path + ".keep" + "[" + std::to_string(i0) + "]");
+        }
+    }
+}
+
+inline void read(const Json& v, DrawingFacing& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"face", "last"});
+    if (const Json* p = findField(v, "face")) {
+        read((*p), out.face, cmd, path + ".face");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".face") + " is missing.", path + ".face");
+    }
+    if (const Json* p = findField(v, "last")) {
+        read((*p), out.last, cmd, path + ".last");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".last") + " is missing.", path + ".last");
+    }
+}
+
+inline void read(const Json& v, DrawingExplode& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"amount", "guides", "noGuide"});
+    if (const Json* p = findField(v, "amount")) {
+        out.amount = readNumber((*p), cmd, path + ".amount");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".amount") + " is missing.", path + ".amount");
+    }
+    if (const Json* p = findField(v, "guides")) {
+        out.guides.emplace();
+        (*out.guides) = readBoolConst((*p), cmd, path + ".guides", true);
+    }
+    if (const Json* p = findField(v, "noGuide")) {
+        out.noGuide.emplace();
+        requireArray((*p), cmd, path + ".noGuide");
+        (*out.noGuide).clear();
+        (*out.noGuide).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.noGuide).emplace_back();
+            read((*p)[i0], e0, cmd, path + ".noGuide" + "[" + std::to_string(i0) + "]");
+        }
+    }
+}
+
+inline void read(const Json& v, DrawingScale& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"paper", "model"});
+    if (const Json* p = findField(v, "paper")) {
+        out.paper = readInteger((*p), cmd, path + ".paper", 1, 1000);
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".paper") + " is missing.", path + ".paper");
+    }
+    if (const Json* p = findField(v, "model")) {
+        out.model = readInteger((*p), cmd, path + ".model", 1, 1000);
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".model") + " is missing.", path + ".model");
+    }
+}
+
+inline void read(const Json& v, DrawingView& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"id", "kind", "from", "place", "off", "hidden", "smooth", "shown", "omitted", "sight", "grain", "letter", "cut", "circle", "scale", "shorten", "brokenOut", "facing", "explode", "noThreads", "shaded"});
+    if (const Json* p = findField(v, "id")) {
+        out.id = readString((*p), cmd, path + ".id");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".id") + " is missing.", path + ".id");
+    }
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"top", "front", "left", "right", "back", "bottom", "pictorial", "section", "detail", "auxiliary"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "from")) {
+        out.from.emplace();
+        (*out.from) = readString((*p), cmd, path + ".from");
+    }
+    if (const Json* p = findField(v, "place")) {
+        out.place.emplace();
+        read((*p), (*out.place), cmd, path + ".place");
+    }
+    if (const Json* p = findField(v, "off")) {
+        out.off.emplace();
+        (*out.off) = readBoolConst((*p), cmd, path + ".off", true);
+    }
+    if (const Json* p = findField(v, "hidden")) {
+        out.hidden.emplace();
+        (*out.hidden) = readBoolConst((*p), cmd, path + ".hidden", true);
+    }
+    if (const Json* p = findField(v, "smooth")) {
+        out.smooth.emplace();
+        (*out.smooth) = readBoolConst((*p), cmd, path + ".smooth", true);
+    }
+    if (const Json* p = findField(v, "shown")) {
+        requireArray((*p), cmd, path + ".shown");
+        out.shown.clear();
+        out.shown.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.shown.emplace_back();
+            read((*p)[i0], e0, cmd, path + ".shown" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".shown") + " is missing.", path + ".shown");
+    }
+    if (const Json* p = findField(v, "omitted")) {
+        requireArray((*p), cmd, path + ".omitted");
+        out.omitted.clear();
+        out.omitted.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.omitted.emplace_back();
+            read((*p)[i0], e0, cmd, path + ".omitted" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".omitted") + " is missing.", path + ".omitted");
+    }
+    if (const Json* p = findField(v, "sight")) {
+        requireArray((*p), cmd, path + ".sight");
+        out.sight.clear();
+        out.sight.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.sight.emplace_back();
+            read((*p)[i0], e0, cmd, path + ".sight" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".sight") + " is missing.", path + ".sight");
+    }
+    if (const Json* p = findField(v, "grain")) {
+        out.grain.emplace();
+        (*out.grain) = readEnum((*p), cmd, path + ".grain", {"horizontal", "vertical"});
+    }
+    if (const Json* p = findField(v, "letter")) {
+        out.letter.emplace();
+        (*out.letter) = readString((*p), cmd, path + ".letter");
+    }
+    if (const Json* p = findField(v, "cut")) {
+        out.cut.emplace();
+        read((*p), (*out.cut), cmd, path + ".cut");
+    }
+    if (const Json* p = findField(v, "circle")) {
+        out.circle.emplace();
+        read((*p), (*out.circle), cmd, path + ".circle");
+    }
+    if (const Json* p = findField(v, "scale")) {
+        out.scale.emplace();
+        read((*p), (*out.scale), cmd, path + ".scale");
+    }
+    if (const Json* p = findField(v, "shorten")) {
+        out.shorten.emplace();
+        read((*p), (*out.shorten), cmd, path + ".shorten");
+    }
+    if (const Json* p = findField(v, "brokenOut")) {
+        out.brokenOut.emplace();
+        requireArray((*p), cmd, path + ".brokenOut");
+        (*out.brokenOut).clear();
+        (*out.brokenOut).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.brokenOut).emplace_back();
+            read((*p)[i0], e0, cmd, path + ".brokenOut" + "[" + std::to_string(i0) + "]");
+        }
+    }
+    if (const Json* p = findField(v, "facing")) {
+        out.facing.emplace();
+        read((*p), (*out.facing), cmd, path + ".facing");
+    }
+    if (const Json* p = findField(v, "explode")) {
+        out.explode.emplace();
+        read((*p), (*out.explode), cmd, path + ".explode");
+    }
+    if (const Json* p = findField(v, "noThreads")) {
+        out.noThreads.emplace();
+        (*out.noThreads) = readBoolConst((*p), cmd, path + ".noThreads", true);
+    }
+    if (const Json* p = findField(v, "shaded")) {
+        out.shaded.emplace();
+        (*out.shaded) = readBoolConst((*p), cmd, path + ".shaded", true);
+    }
+}
+
+inline void read(const Json& v, DrawingGeneralValue& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "value"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"value"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "value")) {
+        out.value = readNumber((*p), cmd, path + ".value");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".value") + " is missing.", path + ".value");
+    }
+}
+
+inline void read(const Json& v, DrawingGeneralStandard& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "grade"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"iso2768_1989"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "grade")) {
+        out.grade = readEnum((*p), cmd, path + ".grade", {"f", "m", "c", "v"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".grade") + " is missing.", path + ".grade");
+    }
+}
+
+inline void read(const Json& v, DrawingGeneral& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    const Json* t = findField(v, "kind");
+    if (!t) throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    const std::string tag = readEnum(*t, cmd, path + ".kind", {"value", "iso2768_1989"});
+    if (tag == "value") {
+        DrawingGeneralValue x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "iso2768_1989") {
+        DrawingGeneralStandard x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+}
+
+inline void read(const Json& v, SurfacePicture& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"checksum", "type", "width", "height", "bytes"});
+    if (const Json* p = findField(v, "checksum")) {
+        out.checksum = readString((*p), cmd, path + ".checksum");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".checksum") + " is missing.", path + ".checksum");
+    }
+    if (const Json* p = findField(v, "type")) {
+        out.type = readEnum((*p), cmd, path + ".type", {"png", "jpeg"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".type") + " is missing.", path + ".type");
+    }
+    if (const Json* p = findField(v, "width")) {
+        out.width = readInteger((*p), cmd, path + ".width", 1, std::numeric_limits<std::int64_t>::max());
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".width") + " is missing.", path + ".width");
+    }
+    if (const Json* p = findField(v, "height")) {
+        out.height = readInteger((*p), cmd, path + ".height", 1, std::numeric_limits<std::int64_t>::max());
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".height") + " is missing.", path + ".height");
+    }
+    if (const Json* p = findField(v, "bytes")) {
+        out.bytes = readInteger((*p), cmd, path + ".bytes", 1, std::numeric_limits<std::int64_t>::max());
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".bytes") + " is missing.", path + ".bytes");
+    }
+}
+
+inline void read(const Json& v, DrawingTitle& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"title", "material", "edges", "tolerance", "name", "date", "logo", "number", "revision", "mass", "general"});
+    if (const Json* p = findField(v, "title")) {
+        out.title.emplace();
+        (*out.title) = readString((*p), cmd, path + ".title");
+    }
+    if (const Json* p = findField(v, "material")) {
+        out.material.emplace();
+        (*out.material) = readString((*p), cmd, path + ".material");
+    }
+    if (const Json* p = findField(v, "edges")) {
+        out.edges.emplace();
+        (*out.edges) = readString((*p), cmd, path + ".edges");
+    }
+    if (const Json* p = findField(v, "tolerance")) {
+        out.tolerance.emplace();
+        (*out.tolerance) = readString((*p), cmd, path + ".tolerance");
+    }
+    if (const Json* p = findField(v, "name")) {
+        out.name.emplace();
+        (*out.name) = readString((*p), cmd, path + ".name");
+    }
+    if (const Json* p = findField(v, "date")) {
+        out.date.emplace();
+        (*out.date) = readString((*p), cmd, path + ".date");
+    }
+    if (const Json* p = findField(v, "logo")) {
+        out.logo.emplace();
+        read((*p), (*out.logo), cmd, path + ".logo");
+    }
+    if (const Json* p = findField(v, "number")) {
+        out.number.emplace();
+        (*out.number) = readString((*p), cmd, path + ".number");
+    }
+    if (const Json* p = findField(v, "revision")) {
+        out.revision.emplace();
+        (*out.revision) = readString((*p), cmd, path + ".revision");
+    }
+    if (const Json* p = findField(v, "mass")) {
+        out.mass.emplace();
+        (*out.mass) = readBoolConst((*p), cmd, path + ".mass", true);
+    }
+    if (const Json* p = findField(v, "general")) {
+        out.general.emplace();
+        read((*p), (*out.general), cmd, path + ".general");
+    }
+}
+
+inline void read(const Json& v, DrawingShare& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"u", "v"});
+    if (const Json* p = findField(v, "u")) {
+        out.u = readNumber((*p), cmd, path + ".u");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".u") + " is missing.", path + ".u");
+    }
+    if (const Json* p = findField(v, "v")) {
+        out.v = readNumber((*p), cmd, path + ".v");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".v") + " is missing.", path + ".v");
+    }
+}
+
+inline void read(const Json& v, DrawingBalloonPlace& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"side", "offset", "shift"});
+    if (const Json* p = findField(v, "side")) {
+        out.side = readEnum((*p), cmd, path + ".side", {"above", "below", "left", "right"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".side") + " is missing.", path + ".side");
+    }
+    if (const Json* p = findField(v, "offset")) {
+        out.offset = readNumber((*p), cmd, path + ".offset");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".offset") + " is missing.", path + ".offset");
+    }
+    if (const Json* p = findField(v, "shift")) {
+        out.shift = readNumber((*p), cmd, path + ".shift");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".shift") + " is missing.", path + ".shift");
+    }
+}
+
+inline void read(const Json& v, DrawingBalloon& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"id", "view", "part", "at", "tip", "place", "automatic"});
+    if (const Json* p = findField(v, "id")) {
+        out.id = readString((*p), cmd, path + ".id");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".id") + " is missing.", path + ".id");
+    }
+    if (const Json* p = findField(v, "view")) {
+        out.view = readString((*p), cmd, path + ".view");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".view") + " is missing.", path + ".view");
+    }
+    if (const Json* p = findField(v, "part")) {
+        out.part = readString((*p), cmd, path + ".part");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".part") + " is missing.", path + ".part");
+    }
+    if (const Json* p = findField(v, "at")) {
+        read((*p), out.at, cmd, path + ".at");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".at") + " is missing.", path + ".at");
+    }
+    if (const Json* p = findField(v, "tip")) {
+        out.tip.emplace();
+        read((*p), (*out.tip), cmd, path + ".tip");
+    }
+    if (const Json* p = findField(v, "place")) {
+        read((*p), out.place, cmd, path + ".place");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".place") + " is missing.", path + ".place");
+    }
+    if (const Json* p = findField(v, "automatic")) {
+        out.automatic.emplace();
+        (*out.automatic) = readBoolConst((*p), cmd, path + ".automatic", true);
+    }
+}
+
+inline void read(const Json& v, DrawingCutLine& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "at", "face"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"cut"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "at")) {
+        read((*p), out.at, cmd, path + ".at");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".at") + " is missing.", path + ".at");
+    }
+    if (const Json* p = findField(v, "face")) {
+        out.face = readString((*p), cmd, path + ".face");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".face") + " is missing.", path + ".face");
+    }
+}
+
+inline void read(const Json& v, DrawingCalloutSpot& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    const Json* t = findField(v, "kind");
+    if (!t) throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    const std::string tag = readEnum(*t, cmd, path + ".kind", {"edge", "outline", "cut"});
+    if (tag == "edge") {
+        DrawingEdgeLine x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "outline") {
+        DrawingOutlineLine x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "cut") {
+        DrawingCutLine x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+}
+
+inline void read(const Json& v, DrawingCallout& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"id", "view", "spot", "share", "text", "to"});
+    if (const Json* p = findField(v, "id")) {
+        out.id = readString((*p), cmd, path + ".id");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".id") + " is missing.", path + ".id");
+    }
+    if (const Json* p = findField(v, "view")) {
+        out.view = readString((*p), cmd, path + ".view");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".view") + " is missing.", path + ".view");
+    }
+    if (const Json* p = findField(v, "spot")) {
+        read((*p), out.spot, cmd, path + ".spot");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".spot") + " is missing.", path + ".spot");
+    }
+    if (const Json* p = findField(v, "share")) {
+        out.share = readNumber((*p), cmd, path + ".share");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".share") + " is missing.", path + ".share");
+    }
+    if (const Json* p = findField(v, "text")) {
+        out.text = readString((*p), cmd, path + ".text");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".text") + " is missing.", path + ".text");
+    }
+    if (const Json* p = findField(v, "to")) {
+        read((*p), out.to, cmd, path + ".to");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".to") + " is missing.", path + ".to");
+    }
+}
+
+inline void read(const Json& v, DrawingPaperSize& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"width", "height"});
+    if (const Json* p = findField(v, "width")) {
+        out.width = readNumber((*p), cmd, path + ".width");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".width") + " is missing.", path + ".width");
+    }
+    if (const Json* p = findField(v, "height")) {
+        out.height = readNumber((*p), cmd, path + ".height");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".height") + " is missing.", path + ".height");
+    }
+}
+
+inline void read(const Json& v, DrawingCentre& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"id", "view", "a", "b", "more"});
+    if (const Json* p = findField(v, "id")) {
+        out.id = readString((*p), cmd, path + ".id");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".id") + " is missing.", path + ".id");
+    }
+    if (const Json* p = findField(v, "view")) {
+        out.view = readString((*p), cmd, path + ".view");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".view") + " is missing.", path + ".view");
+    }
+    if (const Json* p = findField(v, "a")) {
+        read((*p), out.a, cmd, path + ".a");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".a") + " is missing.", path + ".a");
+    }
+    if (const Json* p = findField(v, "b")) {
+        out.b.emplace();
+        read((*p), (*out.b), cmd, path + ".b");
+    }
+    if (const Json* p = findField(v, "more")) {
+        out.more.emplace();
+        requireArray((*p), cmd, path + ".more");
+        (*out.more).clear();
+        (*out.more).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.more).emplace_back();
+            read((*p)[i0], e0, cmd, path + ".more" + "[" + std::to_string(i0) + "]");
+        }
+    }
+}
+
+inline void read(const Json& v, DrawingCoordinates& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"x", "y"});
+    if (const Json* p = findField(v, "x")) {
+        out.x = readNumber((*p), cmd, path + ".x");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".x") + " is missing.", path + ".x");
+    }
+    if (const Json* p = findField(v, "y")) {
+        out.y = readNumber((*p), cmd, path + ".y");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".y") + " is missing.", path + ".y");
+    }
+}
+
+inline void read(const Json& v, DrawingHoleRow& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"number", "at", "was", "wasHole"});
+    if (const Json* p = findField(v, "number")) {
+        out.number = readInteger((*p), cmd, path + ".number", 1, 9999);
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".number") + " is missing.", path + ".number");
+    }
+    if (const Json* p = findField(v, "at")) {
+        read((*p), out.at, cmd, path + ".at");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".at") + " is missing.", path + ".at");
+    }
+    if (const Json* p = findField(v, "was")) {
+        read((*p), out.was, cmd, path + ".was");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".was") + " is missing.", path + ".was");
+    }
+    if (const Json* p = findField(v, "wasHole")) {
+        out.wasHole.emplace();
+        read((*p), (*out.wasHole), cmd, path + ".wasHole");
+    }
+}
+
+inline void read(const Json& v, DrawingHoleTable& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"id", "view", "originX", "originY", "holes", "place"});
+    if (const Json* p = findField(v, "id")) {
+        out.id = readString((*p), cmd, path + ".id");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".id") + " is missing.", path + ".id");
+    }
+    if (const Json* p = findField(v, "view")) {
+        out.view = readString((*p), cmd, path + ".view");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".view") + " is missing.", path + ".view");
+    }
+    if (const Json* p = findField(v, "originX")) {
+        read((*p), out.originX, cmd, path + ".originX");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".originX") + " is missing.", path + ".originX");
+    }
+    if (const Json* p = findField(v, "originY")) {
+        out.originY.emplace();
+        read((*p), (*out.originY), cmd, path + ".originY");
+    }
+    if (const Json* p = findField(v, "holes")) {
+        requireArray((*p), cmd, path + ".holes");
+        out.holes.clear();
+        out.holes.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.holes.emplace_back();
+            read((*p)[i0], e0, cmd, path + ".holes" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".holes") + " is missing.", path + ".holes");
+    }
+    if (const Json* p = findField(v, "place")) {
+        read((*p), out.place, cmd, path + ".place");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".place") + " is missing.", path + ".place");
+    }
+}
+
+inline void read(const Json& v, DrawingRevisionMark& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"id", "revision", "view", "at"});
+    if (const Json* p = findField(v, "id")) {
+        out.id = readString((*p), cmd, path + ".id");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".id") + " is missing.", path + ".id");
+    }
+    if (const Json* p = findField(v, "revision")) {
+        out.revision = readString((*p), cmd, path + ".revision");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".revision") + " is missing.", path + ".revision");
+    }
+    if (const Json* p = findField(v, "view")) {
+        out.view.emplace();
+        (*out.view) = readString((*p), cmd, path + ".view");
+    }
+    if (const Json* p = findField(v, "at")) {
+        read((*p), out.at, cmd, path + ".at");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".at") + " is missing.", path + ".at");
+    }
+}
+
+inline void read(const Json& v, DrawingSheetLine& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "a", "b", "id", "wide", "dashed"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"line", "rectangle"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "a")) {
+        read((*p), out.a, cmd, path + ".a");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".a") + " is missing.", path + ".a");
+    }
+    if (const Json* p = findField(v, "b")) {
+        read((*p), out.b, cmd, path + ".b");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".b") + " is missing.", path + ".b");
+    }
+    if (const Json* p = findField(v, "id")) {
+        out.id = readString((*p), cmd, path + ".id");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".id") + " is missing.", path + ".id");
+    }
+    if (const Json* p = findField(v, "wide")) {
+        out.wide.emplace();
+        (*out.wide) = readBoolConst((*p), cmd, path + ".wide", true);
+    }
+    if (const Json* p = findField(v, "dashed")) {
+        out.dashed.emplace();
+        (*out.dashed) = readBoolConst((*p), cmd, path + ".dashed", true);
+    }
+}
+
+inline void read(const Json& v, DrawingSheetCircle& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "centre", "radius", "id", "wide", "dashed"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"circle"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "centre")) {
+        read((*p), out.centre, cmd, path + ".centre");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".centre") + " is missing.", path + ".centre");
+    }
+    if (const Json* p = findField(v, "radius")) {
+        out.radius = readNumber((*p), cmd, path + ".radius");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".radius") + " is missing.", path + ".radius");
+    }
+    if (const Json* p = findField(v, "id")) {
+        out.id = readString((*p), cmd, path + ".id");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".id") + " is missing.", path + ".id");
+    }
+    if (const Json* p = findField(v, "wide")) {
+        out.wide.emplace();
+        (*out.wide) = readBoolConst((*p), cmd, path + ".wide", true);
+    }
+    if (const Json* p = findField(v, "dashed")) {
+        out.dashed.emplace();
+        (*out.dashed) = readBoolConst((*p), cmd, path + ".dashed", true);
+    }
+}
+
+inline void read(const Json& v, DrawingSheetShape& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    const Json* t = findField(v, "kind");
+    if (!t) throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    const std::string tag = readEnum(*t, cmd, path + ".kind", {"line", "rectangle", "circle"});
+    if (tag == "line" || tag == "rectangle") {
+        DrawingSheetLine x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "circle") {
+        DrawingSheetCircle x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+}
+
+inline void read(const Json& v, DrawingSheetPicture& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"id", "picture", "at", "width", "made"});
+    if (const Json* p = findField(v, "id")) {
+        out.id = readString((*p), cmd, path + ".id");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".id") + " is missing.", path + ".id");
+    }
+    if (const Json* p = findField(v, "picture")) {
+        read((*p), out.picture, cmd, path + ".picture");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".picture") + " is missing.", path + ".picture");
+    }
+    if (const Json* p = findField(v, "at")) {
+        read((*p), out.at, cmd, path + ".at");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".at") + " is missing.", path + ".at");
+    }
+    if (const Json* p = findField(v, "width")) {
+        out.width = readNumber((*p), cmd, path + ".width");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".width") + " is missing.", path + ".width");
+    }
+    if (const Json* p = findField(v, "made")) {
+        out.made.emplace();
+        (*out.made) = readString((*p), cmd, path + ".made");
+    }
+}
+
+inline void read(const Json& v, DrawingFrameSymbol& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "sign", "value", "round", "datums", "axis", "id", "view", "spot", "share", "to", "was"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"frame"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "sign")) {
+        out.sign = readEnum((*p), cmd, path + ".sign", {"straightness", "flatness", "roundness", "cylindricity", "lineProfile", "surfaceProfile", "parallelism", "perpendicularity", "angularity", "position", "concentricity", "symmetry", "runout", "totalRunout"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".sign") + " is missing.", path + ".sign");
+    }
+    if (const Json* p = findField(v, "value")) {
+        out.value = readNumber((*p), cmd, path + ".value");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".value") + " is missing.", path + ".value");
+    }
+    if (const Json* p = findField(v, "round")) {
+        out.round.emplace();
+        (*out.round) = readBoolConst((*p), cmd, path + ".round", true);
+    }
+    if (const Json* p = findField(v, "datums")) {
+        out.datums.emplace();
+        requireArray((*p), cmd, path + ".datums");
+        (*out.datums).clear();
+        (*out.datums).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.datums).emplace_back();
+            e0 = readString((*p)[i0], cmd, path + ".datums" + "[" + std::to_string(i0) + "]");
+        }
+    }
+    if (const Json* p = findField(v, "axis")) {
+        out.axis.emplace();
+        (*out.axis) = readBoolConst((*p), cmd, path + ".axis", true);
+    }
+    if (const Json* p = findField(v, "id")) {
+        out.id = readString((*p), cmd, path + ".id");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".id") + " is missing.", path + ".id");
+    }
+    if (const Json* p = findField(v, "view")) {
+        out.view = readString((*p), cmd, path + ".view");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".view") + " is missing.", path + ".view");
+    }
+    if (const Json* p = findField(v, "spot")) {
+        read((*p), out.spot, cmd, path + ".spot");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".spot") + " is missing.", path + ".spot");
+    }
+    if (const Json* p = findField(v, "share")) {
+        out.share = readNumber((*p), cmd, path + ".share");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".share") + " is missing.", path + ".share");
+    }
+    if (const Json* p = findField(v, "to")) {
+        read((*p), out.to, cmd, path + ".to");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".to") + " is missing.", path + ".to");
+    }
+    if (const Json* p = findField(v, "was")) {
+        out.was.emplace();
+        (*out.was) = readNumber((*p), cmd, path + ".was");
+    }
+}
+
+inline void read(const Json& v, DrawingDatumSymbol& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "letter", "axis", "id", "view", "spot", "share", "to", "was"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"datum"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "letter")) {
+        out.letter = readString((*p), cmd, path + ".letter");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".letter") + " is missing.", path + ".letter");
+    }
+    if (const Json* p = findField(v, "axis")) {
+        out.axis.emplace();
+        (*out.axis) = readBoolConst((*p), cmd, path + ".axis", true);
+    }
+    if (const Json* p = findField(v, "id")) {
+        out.id = readString((*p), cmd, path + ".id");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".id") + " is missing.", path + ".id");
+    }
+    if (const Json* p = findField(v, "view")) {
+        out.view = readString((*p), cmd, path + ".view");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".view") + " is missing.", path + ".view");
+    }
+    if (const Json* p = findField(v, "spot")) {
+        read((*p), out.spot, cmd, path + ".spot");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".spot") + " is missing.", path + ".spot");
+    }
+    if (const Json* p = findField(v, "share")) {
+        out.share = readNumber((*p), cmd, path + ".share");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".share") + " is missing.", path + ".share");
+    }
+    if (const Json* p = findField(v, "to")) {
+        read((*p), out.to, cmd, path + ".to");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".to") + " is missing.", path + ".to");
+    }
+    if (const Json* p = findField(v, "was")) {
+        out.was.emplace();
+        (*out.was) = readNumber((*p), cmd, path + ".was");
+    }
+}
+
+inline void read(const Json& v, DrawingSurfaceSymbol& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "process", "parameter", "value", "text", "older", "id", "view", "spot", "share", "to", "was"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"surface"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "process")) {
+        out.process = readEnum((*p), cmd, path + ".process", {"any", "removed", "kept"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".process") + " is missing.", path + ".process");
+    }
+    if (const Json* p = findField(v, "parameter")) {
+        out.parameter.emplace();
+        (*out.parameter) = readEnum((*p), cmd, path + ".parameter", {"Ra", "Rz"});
+    }
+    if (const Json* p = findField(v, "value")) {
+        out.value.emplace();
+        (*out.value) = readNumber((*p), cmd, path + ".value");
+    }
+    if (const Json* p = findField(v, "text")) {
+        out.text.emplace();
+        (*out.text) = readString((*p), cmd, path + ".text");
+    }
+    if (const Json* p = findField(v, "older")) {
+        out.older.emplace();
+        (*out.older) = readBoolConst((*p), cmd, path + ".older", true);
+    }
+    if (const Json* p = findField(v, "id")) {
+        out.id = readString((*p), cmd, path + ".id");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".id") + " is missing.", path + ".id");
+    }
+    if (const Json* p = findField(v, "view")) {
+        out.view = readString((*p), cmd, path + ".view");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".view") + " is missing.", path + ".view");
+    }
+    if (const Json* p = findField(v, "spot")) {
+        read((*p), out.spot, cmd, path + ".spot");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".spot") + " is missing.", path + ".spot");
+    }
+    if (const Json* p = findField(v, "share")) {
+        out.share = readNumber((*p), cmd, path + ".share");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".share") + " is missing.", path + ".share");
+    }
+    if (const Json* p = findField(v, "to")) {
+        read((*p), out.to, cmd, path + ".to");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".to") + " is missing.", path + ".to");
+    }
+    if (const Json* p = findField(v, "was")) {
+        out.was.emplace();
+        (*out.was) = readNumber((*p), cmd, path + ".was");
+    }
+}
+
+inline void read(const Json& v, DrawingSymbol& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    const Json* t = findField(v, "kind");
+    if (!t) throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    const std::string tag = readEnum(*t, cmd, path + ".kind", {"frame", "datum", "surface"});
+    if (tag == "frame") {
+        DrawingFrameSymbol x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "datum") {
+        DrawingDatumSymbol x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "surface") {
+        DrawingSurfaceSymbol x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+}
+
+inline void read(const Json& v, DrawingComponentTarget& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "component"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"component"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "component")) {
+        out.component = readString((*p), cmd, path + ".component");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".component") + " is missing.", path + ".component");
+    }
+}
+
+inline void read(const Json& v, DrawingBodyTarget& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "body"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"body"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "body")) {
+        out.body = readString((*p), cmd, path + ".body");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".body") + " is missing.", path + ".body");
+    }
+}
+
+inline void read(const Json& v, DrawingTarget& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    const Json* t = findField(v, "kind");
+    if (!t) throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    const std::string tag = readEnum(*t, cmd, path + ".kind", {"component", "body"});
+    if (tag == "component") {
+        DrawingComponentTarget x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "body") {
+        DrawingBodyTarget x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+}
+
+inline void read(const Json& v, DrawingSheet& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"id", "paper", "size", "landscape", "scale", "views", "dimensions", "title", "notes", "name", "target", "list", "balloons", "callouts", "zones", "centres", "shapes", "pictures", "symbols", "holeTables", "revisionMarks"});
+    if (const Json* p = findField(v, "id")) {
+        out.id = readString((*p), cmd, path + ".id");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".id") + " is missing.", path + ".id");
+    }
+    if (const Json* p = findField(v, "paper")) {
+        out.paper = readEnum((*p), cmd, path + ".paper", {"A0", "A1", "A2", "A3", "A4", "A5", "ansiA", "ansiB", "ansiC", "ansiD", "ansiE", "legal", "archA", "archB", "archC", "archD", "archE", "archE1", "custom"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".paper") + " is missing.", path + ".paper");
+    }
+    if (const Json* p = findField(v, "size")) {
+        out.size.emplace();
+        read((*p), (*out.size), cmd, path + ".size");
+    }
+    if (const Json* p = findField(v, "landscape")) {
+        out.landscape = readBool((*p), cmd, path + ".landscape");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".landscape") + " is missing.", path + ".landscape");
+    }
+    if (const Json* p = findField(v, "scale")) {
+        out.scale.emplace();
+        read((*p), (*out.scale), cmd, path + ".scale");
+    }
+    if (const Json* p = findField(v, "views")) {
+        requireArray((*p), cmd, path + ".views");
+        out.views.clear();
+        out.views.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.views.emplace_back();
+            read((*p)[i0], e0, cmd, path + ".views" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".views") + " is missing.", path + ".views");
+    }
+    if (const Json* p = findField(v, "dimensions")) {
+        requireArray((*p), cmd, path + ".dimensions");
+        out.dimensions.clear();
+        out.dimensions.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.dimensions.emplace_back();
+            read((*p)[i0], e0, cmd, path + ".dimensions" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".dimensions") + " is missing.", path + ".dimensions");
+    }
+    if (const Json* p = findField(v, "title")) {
+        read((*p), out.title, cmd, path + ".title");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".title") + " is missing.", path + ".title");
+    }
+    if (const Json* p = findField(v, "notes")) {
+        requireArray((*p), cmd, path + ".notes");
+        out.notes.clear();
+        out.notes.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.notes.emplace_back();
+            e0 = readString((*p)[i0], cmd, path + ".notes" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".notes") + " is missing.", path + ".notes");
+    }
+    if (const Json* p = findField(v, "name")) {
+        out.name.emplace();
+        (*out.name) = readString((*p), cmd, path + ".name");
+    }
+    if (const Json* p = findField(v, "target")) {
+        out.target.emplace();
+        read((*p), (*out.target), cmd, path + ".target");
+    }
+    if (const Json* p = findField(v, "list")) {
+        out.list.emplace();
+        (*out.list) = readBoolConst((*p), cmd, path + ".list", true);
+    }
+    if (const Json* p = findField(v, "balloons")) {
+        out.balloons.emplace();
+        requireArray((*p), cmd, path + ".balloons");
+        (*out.balloons).clear();
+        (*out.balloons).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.balloons).emplace_back();
+            read((*p)[i0], e0, cmd, path + ".balloons" + "[" + std::to_string(i0) + "]");
+        }
+    }
+    if (const Json* p = findField(v, "callouts")) {
+        out.callouts.emplace();
+        requireArray((*p), cmd, path + ".callouts");
+        (*out.callouts).clear();
+        (*out.callouts).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.callouts).emplace_back();
+            read((*p)[i0], e0, cmd, path + ".callouts" + "[" + std::to_string(i0) + "]");
+        }
+    }
+    if (const Json* p = findField(v, "zones")) {
+        out.zones.emplace();
+        (*out.zones) = readBoolConst((*p), cmd, path + ".zones", true);
+    }
+    if (const Json* p = findField(v, "centres")) {
+        out.centres.emplace();
+        requireArray((*p), cmd, path + ".centres");
+        (*out.centres).clear();
+        (*out.centres).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.centres).emplace_back();
+            read((*p)[i0], e0, cmd, path + ".centres" + "[" + std::to_string(i0) + "]");
+        }
+    }
+    if (const Json* p = findField(v, "shapes")) {
+        out.shapes.emplace();
+        requireArray((*p), cmd, path + ".shapes");
+        (*out.shapes).clear();
+        (*out.shapes).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.shapes).emplace_back();
+            read((*p)[i0], e0, cmd, path + ".shapes" + "[" + std::to_string(i0) + "]");
+        }
+    }
+    if (const Json* p = findField(v, "pictures")) {
+        out.pictures.emplace();
+        requireArray((*p), cmd, path + ".pictures");
+        (*out.pictures).clear();
+        (*out.pictures).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.pictures).emplace_back();
+            read((*p)[i0], e0, cmd, path + ".pictures" + "[" + std::to_string(i0) + "]");
+        }
+    }
+    if (const Json* p = findField(v, "symbols")) {
+        out.symbols.emplace();
+        requireArray((*p), cmd, path + ".symbols");
+        (*out.symbols).clear();
+        (*out.symbols).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.symbols).emplace_back();
+            read((*p)[i0], e0, cmd, path + ".symbols" + "[" + std::to_string(i0) + "]");
+        }
+    }
+    if (const Json* p = findField(v, "holeTables")) {
+        out.holeTables.emplace();
+        requireArray((*p), cmd, path + ".holeTables");
+        (*out.holeTables).clear();
+        (*out.holeTables).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.holeTables).emplace_back();
+            read((*p)[i0], e0, cmd, path + ".holeTables" + "[" + std::to_string(i0) + "]");
+        }
+    }
+    if (const Json* p = findField(v, "revisionMarks")) {
+        out.revisionMarks.emplace();
+        requireArray((*p), cmd, path + ".revisionMarks");
+        (*out.revisionMarks).clear();
+        (*out.revisionMarks).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.revisionMarks).emplace_back();
+            read((*p)[i0], e0, cmd, path + ".revisionMarks" + "[" + std::to_string(i0) + "]");
+        }
+    }
+}
+
+inline void read(const Json& v, DrawingBoardSize& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "length", "width", "thickness"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"board"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "length")) {
+        out.length = readNumber((*p), cmd, path + ".length");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".length") + " is missing.", path + ".length");
+    }
+    if (const Json* p = findField(v, "width")) {
+        out.width = readNumber((*p), cmd, path + ".width");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".width") + " is missing.", path + ".width");
+    }
+    if (const Json* p = findField(v, "thickness")) {
+        out.thickness = readNumber((*p), cmd, path + ".thickness");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".thickness") + " is missing.", path + ".thickness");
+    }
+}
+
+inline void read(const Json& v, DrawingRoundSize& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "length", "diameter"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"round"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "length")) {
+        out.length = readNumber((*p), cmd, path + ".length");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".length") + " is missing.", path + ".length");
+    }
+    if (const Json* p = findField(v, "diameter")) {
+        out.diameter = readNumber((*p), cmd, path + ".diameter");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".diameter") + " is missing.", path + ".diameter");
+    }
+}
+
+inline void read(const Json& v, DrawingPartSize& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    const Json* t = findField(v, "kind");
+    if (!t) throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    const std::string tag = readEnum(*t, cmd, path + ".kind", {"board", "round"});
+    if (tag == "board") {
+        DrawingBoardSize x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "round") {
+        DrawingRoundSize x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+}
+
+inline void read(const Json& v, DrawingPart& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"id", "number", "bodies", "count", "size", "name", "off"});
+    if (const Json* p = findField(v, "id")) {
+        out.id = readString((*p), cmd, path + ".id");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".id") + " is missing.", path + ".id");
+    }
+    if (const Json* p = findField(v, "number")) {
+        out.number = readInteger((*p), cmd, path + ".number", 1, 9999);
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".number") + " is missing.", path + ".number");
+    }
+    if (const Json* p = findField(v, "bodies")) {
+        requireArray((*p), cmd, path + ".bodies");
+        out.bodies.clear();
+        out.bodies.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.bodies.emplace_back();
+            e0 = readString((*p)[i0], cmd, path + ".bodies" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".bodies") + " is missing.", path + ".bodies");
+    }
+    if (const Json* p = findField(v, "count")) {
+        out.count = readInteger((*p), cmd, path + ".count", 0, 1000000);
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".count") + " is missing.", path + ".count");
+    }
+    if (const Json* p = findField(v, "size")) {
+        out.size.emplace();
+        read((*p), (*out.size), cmd, path + ".size");
+    }
+    if (const Json* p = findField(v, "name")) {
+        out.name.emplace();
+        (*out.name) = readString((*p), cmd, path + ".name");
+    }
+    if (const Json* p = findField(v, "off")) {
+        out.off.emplace();
+        (*out.off) = readBoolConst((*p), cmd, path + ".off", true);
+    }
+}
+
+inline void read(const Json& v, DrawingRevision& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"mark", "text", "date", "name", "id"});
+    if (const Json* p = findField(v, "mark")) {
+        out.mark = readString((*p), cmd, path + ".mark");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".mark") + " is missing.", path + ".mark");
+    }
+    if (const Json* p = findField(v, "text")) {
+        out.text = readString((*p), cmd, path + ".text");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".text") + " is missing.", path + ".text");
+    }
+    if (const Json* p = findField(v, "date")) {
+        out.date.emplace();
+        (*out.date) = readString((*p), cmd, path + ".date");
+    }
+    if (const Json* p = findField(v, "name")) {
+        out.name.emplace();
+        (*out.name) = readString((*p), cmd, path + ".name");
+    }
+    if (const Json* p = findField(v, "id")) {
+        out.id.emplace();
+        (*out.id) = readString((*p), cmd, path + ".id");
+    }
+}
+
+inline void read(const Json& v, Drawing& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"id", "name", "target", "way", "sheets", "whole", "parts", "leftOut", "revisions"});
+    if (const Json* p = findField(v, "id")) {
+        out.id = readString((*p), cmd, path + ".id");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".id") + " is missing.", path + ".id");
+    }
+    if (const Json* p = findField(v, "name")) {
+        out.name = readString((*p), cmd, path + ".name");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".name") + " is missing.", path + ".name");
+    }
+    if (const Json* p = findField(v, "target")) {
+        read((*p), out.target, cmd, path + ".target");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".target") + " is missing.", path + ".target");
+    }
+    if (const Json* p = findField(v, "way")) {
+        out.way = readEnum((*p), cmd, path + ".way", {"base", "chain", "table"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".way") + " is missing.", path + ".way");
+    }
+    if (const Json* p = findField(v, "sheets")) {
+        requireArray((*p), cmd, path + ".sheets");
+        out.sheets.clear();
+        out.sheets.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.sheets.emplace_back();
+            read((*p)[i0], e0, cmd, path + ".sheets" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".sheets") + " is missing.", path + ".sheets");
+    }
+    if (const Json* p = findField(v, "whole")) {
+        out.whole.emplace();
+        requireArray((*p), cmd, path + ".whole");
+        (*out.whole).clear();
+        (*out.whole).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.whole).emplace_back();
+            read((*p)[i0], e0, cmd, path + ".whole" + "[" + std::to_string(i0) + "]");
+        }
+    }
+    if (const Json* p = findField(v, "parts")) {
+        out.parts.emplace();
+        requireArray((*p), cmd, path + ".parts");
+        (*out.parts).clear();
+        (*out.parts).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.parts).emplace_back();
+            read((*p)[i0], e0, cmd, path + ".parts" + "[" + std::to_string(i0) + "]");
+        }
+    }
+    if (const Json* p = findField(v, "leftOut")) {
+        out.leftOut.emplace();
+        requireArray((*p), cmd, path + ".leftOut");
+        (*out.leftOut).clear();
+        (*out.leftOut).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.leftOut).emplace_back();
+            read((*p)[i0], e0, cmd, path + ".leftOut" + "[" + std::to_string(i0) + "]");
+        }
+    }
+    if (const Json* p = findField(v, "revisions")) {
+        out.revisions.emplace();
+        requireArray((*p), cmd, path + ".revisions");
+        (*out.revisions).clear();
+        (*out.revisions).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.revisions).emplace_back();
+            read((*p)[i0], e0, cmd, path + ".revisions" + "[" + std::to_string(i0) + "]");
+        }
+    }
+}
+
 inline void read(const Json& v, JointSide& out, std::string_view cmd, const std::string& path) {
     requireObject(v, cmd, path);
     rejectUnknownMembers(v, cmd, path, {"path", "ref", "x"});
@@ -13231,6 +18902,538 @@ inline void read(const Json& v, Joint& out, std::string_view cmd, const std::str
     }
 }
 
+inline void read(const Json& v, LampMark& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"vertex", "at"});
+    if (const Json* p = findField(v, "vertex")) {
+        out.vertex = readString((*p), cmd, path + ".vertex");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".vertex") + " is missing.", path + ".vertex");
+    }
+    if (const Json* p = findField(v, "at")) {
+        read((*p), out.at, cmd, path + ".at");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".at") + " is missing.", path + ".at");
+    }
+}
+
+inline void read(const Json& v, LampSeat& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"path", "body", "face", "at", "normal", "middle", "marks"});
+    if (const Json* p = findField(v, "path")) {
+        requireArray((*p), cmd, path + ".path");
+        out.path.clear();
+        out.path.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.path.emplace_back();
+            e0 = readString((*p)[i0], cmd, path + ".path" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".path") + " is missing.", path + ".path");
+    }
+    if (const Json* p = findField(v, "body")) {
+        out.body = readString((*p), cmd, path + ".body");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".body") + " is missing.", path + ".body");
+    }
+    if (const Json* p = findField(v, "face")) {
+        out.face = readString((*p), cmd, path + ".face");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".face") + " is missing.", path + ".face");
+    }
+    if (const Json* p = findField(v, "at")) {
+        read((*p), out.at, cmd, path + ".at");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".at") + " is missing.", path + ".at");
+    }
+    if (const Json* p = findField(v, "normal")) {
+        read((*p), out.normal, cmd, path + ".normal");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".normal") + " is missing.", path + ".normal");
+    }
+    if (const Json* p = findField(v, "middle")) {
+        read((*p), out.middle, cmd, path + ".middle");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".middle") + " is missing.", path + ".middle");
+    }
+    if (const Json* p = findField(v, "marks")) {
+        out.marks.emplace();
+        requireArray((*p), cmd, path + ".marks");
+        (*out.marks).clear();
+        (*out.marks).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.marks).emplace_back();
+            read((*p)[i0], e0, cmd, path + ".marks" + "[" + std::to_string(i0) + "]");
+        }
+    }
+}
+
+inline void read(const Json& v, LampEdge& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"path", "body", "edge"});
+    if (const Json* p = findField(v, "path")) {
+        requireArray((*p), cmd, path + ".path");
+        out.path.clear();
+        out.path.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.path.emplace_back();
+            e0 = readString((*p)[i0], cmd, path + ".path" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".path") + " is missing.", path + ".path");
+    }
+    if (const Json* p = findField(v, "body")) {
+        out.body = readString((*p), cmd, path + ".body");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".body") + " is missing.", path + ".body");
+    }
+    if (const Json* p = findField(v, "edge")) {
+        out.edge = readString((*p), cmd, path + ".edge");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".edge") + " is missing.", path + ".edge");
+    }
+}
+
+inline void read(const Json& v, LampTarget& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"path", "body", "at", "marks"});
+    if (const Json* p = findField(v, "path")) {
+        requireArray((*p), cmd, path + ".path");
+        out.path.clear();
+        out.path.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.path.emplace_back();
+            e0 = readString((*p)[i0], cmd, path + ".path" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".path") + " is missing.", path + ".path");
+    }
+    if (const Json* p = findField(v, "body")) {
+        out.body.emplace();
+        (*out.body) = readString((*p), cmd, path + ".body");
+    }
+    if (const Json* p = findField(v, "at")) {
+        read((*p), out.at, cmd, path + ".at");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".at") + " is missing.", path + ".at");
+    }
+    if (const Json* p = findField(v, "marks")) {
+        out.marks.emplace();
+        requireArray((*p), cmd, path + ".marks");
+        (*out.marks).clear();
+        (*out.marks).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.marks).emplace_back();
+            read((*p)[i0], e0, cmd, path + ".marks" + "[" + std::to_string(i0) + "]");
+        }
+    }
+}
+
+inline void read(const Json& v, SpotLamp& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "cone", "id", "name", "in", "off", "color", "strength", "seat", "lift", "target"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"spot"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "cone")) {
+        out.cone = readNumber((*p), cmd, path + ".cone");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".cone") + " is missing.", path + ".cone");
+    }
+    if (const Json* p = findField(v, "id")) {
+        out.id = readString((*p), cmd, path + ".id");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".id") + " is missing.", path + ".id");
+    }
+    if (const Json* p = findField(v, "name")) {
+        out.name = readString((*p), cmd, path + ".name");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".name") + " is missing.", path + ".name");
+    }
+    if (const Json* p = findField(v, "in")) {
+        out.in = readString((*p), cmd, path + ".in");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".in") + " is missing.", path + ".in");
+    }
+    if (const Json* p = findField(v, "off")) {
+        out.off.emplace();
+        (*out.off) = readBoolConst((*p), cmd, path + ".off", true);
+    }
+    if (const Json* p = findField(v, "color")) {
+        out.color = readString((*p), cmd, path + ".color");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".color") + " is missing.", path + ".color");
+    }
+    if (const Json* p = findField(v, "strength")) {
+        out.strength = readNumber((*p), cmd, path + ".strength");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".strength") + " is missing.", path + ".strength");
+    }
+    if (const Json* p = findField(v, "seat")) {
+        read((*p), out.seat, cmd, path + ".seat");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".seat") + " is missing.", path + ".seat");
+    }
+    if (const Json* p = findField(v, "lift")) {
+        out.lift.emplace();
+        (*out.lift) = readNumber((*p), cmd, path + ".lift");
+    }
+    if (const Json* p = findField(v, "target")) {
+        out.target.emplace();
+        read((*p), (*out.target), cmd, path + ".target");
+    }
+}
+
+inline void read(const Json& v, BulbLamp& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "size", "id", "name", "in", "off", "color", "strength", "seat", "lift"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"bulb"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "size")) {
+        out.size = readNumber((*p), cmd, path + ".size");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".size") + " is missing.", path + ".size");
+    }
+    if (const Json* p = findField(v, "id")) {
+        out.id = readString((*p), cmd, path + ".id");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".id") + " is missing.", path + ".id");
+    }
+    if (const Json* p = findField(v, "name")) {
+        out.name = readString((*p), cmd, path + ".name");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".name") + " is missing.", path + ".name");
+    }
+    if (const Json* p = findField(v, "in")) {
+        out.in = readString((*p), cmd, path + ".in");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".in") + " is missing.", path + ".in");
+    }
+    if (const Json* p = findField(v, "off")) {
+        out.off.emplace();
+        (*out.off) = readBoolConst((*p), cmd, path + ".off", true);
+    }
+    if (const Json* p = findField(v, "color")) {
+        out.color = readString((*p), cmd, path + ".color");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".color") + " is missing.", path + ".color");
+    }
+    if (const Json* p = findField(v, "strength")) {
+        out.strength = readNumber((*p), cmd, path + ".strength");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".strength") + " is missing.", path + ".strength");
+    }
+    if (const Json* p = findField(v, "seat")) {
+        read((*p), out.seat, cmd, path + ".seat");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".seat") + " is missing.", path + ".seat");
+    }
+    if (const Json* p = findField(v, "lift")) {
+        out.lift.emplace();
+        (*out.lift) = readNumber((*p), cmd, path + ".lift");
+    }
+}
+
+inline void read(const Json& v, PanelLamp& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "width", "height", "turn", "id", "name", "in", "off", "color", "strength", "seat", "lift", "target"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"panel"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "width")) {
+        out.width = readNumber((*p), cmd, path + ".width");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".width") + " is missing.", path + ".width");
+    }
+    if (const Json* p = findField(v, "height")) {
+        out.height = readNumber((*p), cmd, path + ".height");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".height") + " is missing.", path + ".height");
+    }
+    if (const Json* p = findField(v, "turn")) {
+        out.turn.emplace();
+        (*out.turn) = readNumber((*p), cmd, path + ".turn");
+    }
+    if (const Json* p = findField(v, "id")) {
+        out.id = readString((*p), cmd, path + ".id");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".id") + " is missing.", path + ".id");
+    }
+    if (const Json* p = findField(v, "name")) {
+        out.name = readString((*p), cmd, path + ".name");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".name") + " is missing.", path + ".name");
+    }
+    if (const Json* p = findField(v, "in")) {
+        out.in = readString((*p), cmd, path + ".in");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".in") + " is missing.", path + ".in");
+    }
+    if (const Json* p = findField(v, "off")) {
+        out.off.emplace();
+        (*out.off) = readBoolConst((*p), cmd, path + ".off", true);
+    }
+    if (const Json* p = findField(v, "color")) {
+        out.color = readString((*p), cmd, path + ".color");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".color") + " is missing.", path + ".color");
+    }
+    if (const Json* p = findField(v, "strength")) {
+        out.strength = readNumber((*p), cmd, path + ".strength");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".strength") + " is missing.", path + ".strength");
+    }
+    if (const Json* p = findField(v, "seat")) {
+        read((*p), out.seat, cmd, path + ".seat");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".seat") + " is missing.", path + ".seat");
+    }
+    if (const Json* p = findField(v, "lift")) {
+        out.lift.emplace();
+        (*out.lift) = readNumber((*p), cmd, path + ".lift");
+    }
+    if (const Json* p = findField(v, "target")) {
+        out.target.emplace();
+        read((*p), (*out.target), cmd, path + ".target");
+    }
+}
+
+inline void read(const Json& v, StripLamp& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "edge", "id", "name", "in", "off", "color", "strength"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"strip"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "edge")) {
+        read((*p), out.edge, cmd, path + ".edge");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".edge") + " is missing.", path + ".edge");
+    }
+    if (const Json* p = findField(v, "id")) {
+        out.id = readString((*p), cmd, path + ".id");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".id") + " is missing.", path + ".id");
+    }
+    if (const Json* p = findField(v, "name")) {
+        out.name = readString((*p), cmd, path + ".name");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".name") + " is missing.", path + ".name");
+    }
+    if (const Json* p = findField(v, "in")) {
+        out.in = readString((*p), cmd, path + ".in");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".in") + " is missing.", path + ".in");
+    }
+    if (const Json* p = findField(v, "off")) {
+        out.off.emplace();
+        (*out.off) = readBoolConst((*p), cmd, path + ".off", true);
+    }
+    if (const Json* p = findField(v, "color")) {
+        out.color = readString((*p), cmd, path + ".color");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".color") + " is missing.", path + ".color");
+    }
+    if (const Json* p = findField(v, "strength")) {
+        out.strength = readNumber((*p), cmd, path + ".strength");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".strength") + " is missing.", path + ".strength");
+    }
+}
+
+inline void read(const Json& v, Lamp& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    const Json* t = findField(v, "kind");
+    if (!t) throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    const std::string tag = readEnum(*t, cmd, path + ".kind", {"spot", "bulb", "panel", "strip"});
+    if (tag == "spot") {
+        SpotLamp x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "bulb") {
+        BulbLamp x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "panel") {
+        PanelLamp x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "strip") {
+        StripLamp x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+}
+
+inline void read(const Json& v, LightGroupLamp& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "lamp"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"lamp"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "lamp")) {
+        out.lamp = readString((*p), cmd, path + ".lamp");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".lamp") + " is missing.", path + ".lamp");
+    }
+}
+
+inline void read(const Json& v, SelectionSetBody& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "body"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"body"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "body")) {
+        out.body = readString((*p), cmd, path + ".body");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".body") + " is missing.", path + ".body");
+    }
+}
+
+inline void read(const Json& v, SelectionSetComponent& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "component"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"component"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "component")) {
+        out.component = readString((*p), cmd, path + ".component");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".component") + " is missing.", path + ".component");
+    }
+}
+
+inline void read(const Json& v, SelectionSetFace& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "body", "face"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"face"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "body")) {
+        out.body = readString((*p), cmd, path + ".body");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".body") + " is missing.", path + ".body");
+    }
+    if (const Json* p = findField(v, "face")) {
+        out.face = readString((*p), cmd, path + ".face");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".face") + " is missing.", path + ".face");
+    }
+}
+
+inline void read(const Json& v, LightGroupMember& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    const Json* t = findField(v, "kind");
+    if (!t) throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    const std::string tag = readEnum(*t, cmd, path + ".kind", {"body", "component", "face", "lamp"});
+    if (tag == "body") {
+        SelectionSetBody x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "component") {
+        SelectionSetComponent x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "face") {
+        SelectionSetFace x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "lamp") {
+        LightGroupLamp x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+}
+
+inline void read(const Json& v, LightGradient& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"colors", "reversed"});
+    if (const Json* p = findField(v, "colors")) {
+        requireArray((*p), cmd, path + ".colors");
+        out.colors.clear();
+        out.colors.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.colors.emplace_back();
+            e0 = readString((*p)[i0], cmd, path + ".colors" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".colors") + " is missing.", path + ".colors");
+    }
+    if (const Json* p = findField(v, "reversed")) {
+        out.reversed.emplace();
+        (*out.reversed) = readBoolConst((*p), cmd, path + ".reversed", true);
+    }
+}
+
+inline void read(const Json& v, LightGroup& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"id", "name", "off", "brightness", "members", "gradient"});
+    if (const Json* p = findField(v, "id")) {
+        out.id = readString((*p), cmd, path + ".id");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".id") + " is missing.", path + ".id");
+    }
+    if (const Json* p = findField(v, "name")) {
+        out.name = readString((*p), cmd, path + ".name");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".name") + " is missing.", path + ".name");
+    }
+    if (const Json* p = findField(v, "off")) {
+        out.off.emplace();
+        (*out.off) = readBoolConst((*p), cmd, path + ".off", true);
+    }
+    if (const Json* p = findField(v, "brightness")) {
+        out.brightness.emplace();
+        (*out.brightness) = readNumber((*p), cmd, path + ".brightness");
+    }
+    if (const Json* p = findField(v, "members")) {
+        requireArray((*p), cmd, path + ".members");
+        out.members.clear();
+        out.members.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.members.emplace_back();
+            read((*p)[i0], e0, cmd, path + ".members" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".members") + " is missing.", path + ".members");
+    }
+    if (const Json* p = findField(v, "gradient")) {
+        out.gradient.emplace();
+        read((*p), (*out.gradient), cmd, path + ".gradient");
+    }
+}
+
 inline void read(const Json& v, FileLink& out, std::string_view cmd, const std::string& path) {
     requireObject(v, cmd, path);
     rejectUnknownMembers(v, cmd, path, {"component", "document", "digest", "file", "folder", "counter"});
@@ -13298,9 +19501,72 @@ inline void read(const Json& v, PhysicalMaterial& out, std::string_view cmd, con
     }
 }
 
+inline void read(const Json& v, SurfaceTexture& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"color", "roughness", "height", "tileWidth", "tileHeight", "rotation", "relief", "strength", "seamless"});
+    if (const Json* p = findField(v, "color")) {
+        out.color.emplace();
+        read((*p), (*out.color), cmd, path + ".color");
+    }
+    if (const Json* p = findField(v, "roughness")) {
+        out.roughness.emplace();
+        read((*p), (*out.roughness), cmd, path + ".roughness");
+    }
+    if (const Json* p = findField(v, "height")) {
+        out.height.emplace();
+        read((*p), (*out.height), cmd, path + ".height");
+    }
+    if (const Json* p = findField(v, "tileWidth")) {
+        out.tileWidth = readNumber((*p), cmd, path + ".tileWidth");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".tileWidth") + " is missing.", path + ".tileWidth");
+    }
+    if (const Json* p = findField(v, "tileHeight")) {
+        out.tileHeight = readNumber((*p), cmd, path + ".tileHeight");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".tileHeight") + " is missing.", path + ".tileHeight");
+    }
+    if (const Json* p = findField(v, "rotation")) {
+        out.rotation = readNumber((*p), cmd, path + ".rotation");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".rotation") + " is missing.", path + ".rotation");
+    }
+    if (const Json* p = findField(v, "relief")) {
+        out.relief.emplace();
+        (*out.relief) = readNumber((*p), cmd, path + ".relief");
+    }
+    if (const Json* p = findField(v, "strength")) {
+        out.strength.emplace();
+        (*out.strength) = readNumber((*p), cmd, path + ".strength");
+    }
+    if (const Json* p = findField(v, "seamless")) {
+        out.seamless.emplace();
+        (*out.seamless) = readBool((*p), cmd, path + ".seamless");
+    }
+}
+
+inline void read(const Json& v, SurfaceGlow& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"color", "strength", "off"});
+    if (const Json* p = findField(v, "color")) {
+        out.color = readString((*p), cmd, path + ".color");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".color") + " is missing.", path + ".color");
+    }
+    if (const Json* p = findField(v, "strength")) {
+        out.strength = readNumber((*p), cmd, path + ".strength");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".strength") + " is missing.", path + ".strength");
+    }
+    if (const Json* p = findField(v, "off")) {
+        out.off.emplace();
+        (*out.off) = readBoolConst((*p), cmd, path + ".off", true);
+    }
+}
+
 inline void read(const Json& v, Appearance& out, std::string_view cmd, const std::string& path) {
     requireObject(v, cmd, path);
-    rejectUnknownMembers(v, cmd, path, {"id", "name", "baseColor", "metalness", "roughness", "source", "libraryId"});
+    rejectUnknownMembers(v, cmd, path, {"id", "name", "baseColor", "metalness", "roughness", "source", "libraryId", "texture", "clearcoat", "glow"});
     if (const Json* p = findField(v, "id")) {
         out.id = readString((*p), cmd, path + ".id");
     } else {
@@ -13334,6 +19600,18 @@ inline void read(const Json& v, Appearance& out, std::string_view cmd, const std
     if (const Json* p = findField(v, "libraryId")) {
         out.libraryId.emplace();
         (*out.libraryId) = readString((*p), cmd, path + ".libraryId");
+    }
+    if (const Json* p = findField(v, "texture")) {
+        out.texture.emplace();
+        read((*p), (*out.texture), cmd, path + ".texture");
+    }
+    if (const Json* p = findField(v, "clearcoat")) {
+        out.clearcoat.emplace();
+        (*out.clearcoat) = readNumber((*p), cmd, path + ".clearcoat");
+    }
+    if (const Json* p = findField(v, "glow")) {
+        out.glow.emplace();
+        read((*p), (*out.glow), cmd, path + ".glow");
     }
 }
 
@@ -13392,9 +19670,39 @@ inline void read(const Json& v, Occurrence& out, std::string_view cmd, const std
     }
 }
 
+inline void read(const Json& v, Surroundings& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"name", "checksum", "width", "height", "bytes"});
+    if (const Json* p = findField(v, "name")) {
+        out.name = readString((*p), cmd, path + ".name");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".name") + " is missing.", path + ".name");
+    }
+    if (const Json* p = findField(v, "checksum")) {
+        out.checksum = readString((*p), cmd, path + ".checksum");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".checksum") + " is missing.", path + ".checksum");
+    }
+    if (const Json* p = findField(v, "width")) {
+        out.width = readInteger((*p), cmd, path + ".width", 32, 4096);
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".width") + " is missing.", path + ".width");
+    }
+    if (const Json* p = findField(v, "height")) {
+        out.height = readInteger((*p), cmd, path + ".height", 16, 4096);
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".height") + " is missing.", path + ".height");
+    }
+    if (const Json* p = findField(v, "bytes")) {
+        out.bytes = readInteger((*p), cmd, path + ".bytes", 1, 35651584);
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".bytes") + " is missing.", path + ".bytes");
+    }
+}
+
 inline void read(const Json& v, RenderSetup& out, std::string_view cmd, const std::string& path) {
     requireObject(v, cmd, path);
-    rejectUnknownMembers(v, cmd, path, {"mood", "direction", "brightness", "shadow", "warmth", "mirror", "transparent", "aspect", "focalLength", "blur"});
+    rejectUnknownMembers(v, cmd, path, {"mood", "direction", "brightness", "shadow", "warmth", "mirror", "transparent", "surroundings", "aspect", "focalLength", "blur"});
     if (const Json* p = findField(v, "mood")) {
         out.mood = readEnum((*p), cmd, path + ".mood", {"studio", "window", "evening", "dark"});
     } else {
@@ -13430,6 +19738,10 @@ inline void read(const Json& v, RenderSetup& out, std::string_view cmd, const st
     } else {
         throw FieldError(fieldWhat(cmd, path + ".transparent") + " is missing.", path + ".transparent");
     }
+    if (const Json* p = findField(v, "surroundings")) {
+        out.surroundings.emplace();
+        read((*p), (*out.surroundings), cmd, path + ".surroundings");
+    }
     if (const Json* p = findField(v, "aspect")) {
         out.aspect = readEnum((*p), cmd, path + ".aspect", {"wide", "classic", "square", "portrait"});
     } else {
@@ -13443,56 +19755,6 @@ inline void read(const Json& v, RenderSetup& out, std::string_view cmd, const st
         out.blur = readInteger((*p), cmd, path + ".blur", 0, 100);
     } else {
         throw FieldError(fieldWhat(cmd, path + ".blur") + " is missing.", path + ".blur");
-    }
-}
-
-inline void read(const Json& v, SelectionSetBody& out, std::string_view cmd, const std::string& path) {
-    requireObject(v, cmd, path);
-    rejectUnknownMembers(v, cmd, path, {"kind", "body"});
-    if (const Json* p = findField(v, "kind")) {
-        out.kind = readEnum((*p), cmd, path + ".kind", {"body"});
-    } else {
-        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
-    }
-    if (const Json* p = findField(v, "body")) {
-        out.body = readString((*p), cmd, path + ".body");
-    } else {
-        throw FieldError(fieldWhat(cmd, path + ".body") + " is missing.", path + ".body");
-    }
-}
-
-inline void read(const Json& v, SelectionSetComponent& out, std::string_view cmd, const std::string& path) {
-    requireObject(v, cmd, path);
-    rejectUnknownMembers(v, cmd, path, {"kind", "component"});
-    if (const Json* p = findField(v, "kind")) {
-        out.kind = readEnum((*p), cmd, path + ".kind", {"component"});
-    } else {
-        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
-    }
-    if (const Json* p = findField(v, "component")) {
-        out.component = readString((*p), cmd, path + ".component");
-    } else {
-        throw FieldError(fieldWhat(cmd, path + ".component") + " is missing.", path + ".component");
-    }
-}
-
-inline void read(const Json& v, SelectionSetFace& out, std::string_view cmd, const std::string& path) {
-    requireObject(v, cmd, path);
-    rejectUnknownMembers(v, cmd, path, {"kind", "body", "face"});
-    if (const Json* p = findField(v, "kind")) {
-        out.kind = readEnum((*p), cmd, path + ".kind", {"face"});
-    } else {
-        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
-    }
-    if (const Json* p = findField(v, "body")) {
-        out.body = readString((*p), cmd, path + ".body");
-    } else {
-        throw FieldError(fieldWhat(cmd, path + ".body") + " is missing.", path + ".body");
-    }
-    if (const Json* p = findField(v, "face")) {
-        out.face = readString((*p), cmd, path + ".face");
-    } else {
-        throw FieldError(fieldWhat(cmd, path + ".face") + " is missing.", path + ".face");
     }
 }
 
@@ -17686,7 +23948,7 @@ inline void read(const Json& v, Parameter& out, std::string_view cmd, const std:
 
 inline void read(const Json& v, DocumentSettings& out, std::string_view cmd, const std::string& path) {
     requireObject(v, cmd, path);
-    rejectUnknownMembers(v, cmd, path, {"lengthUnit", "lengthDecimals", "angleDecimals", "massUnit"});
+    rejectUnknownMembers(v, cmd, path, {"lengthUnit", "lengthDecimals", "angleDecimals", "massUnit", "projection"});
     if (const Json* p = findField(v, "lengthUnit")) {
         out.lengthUnit = readEnum((*p), cmd, path + ".lengthUnit", {"mm", "cm", "m", "in", "ft"});
     } else {
@@ -17701,6 +23963,10 @@ inline void read(const Json& v, DocumentSettings& out, std::string_view cmd, con
     if (const Json* p = findField(v, "massUnit")) {
         out.massUnit.emplace();
         (*out.massUnit) = readEnum((*p), cmd, path + ".massUnit", {"g", "kg", "lb"});
+    }
+    if (const Json* p = findField(v, "projection")) {
+        out.projection.emplace();
+        (*out.projection) = readEnum((*p), cmd, path + ".projection", {"first", "third"});
     }
 }
 
@@ -18120,7 +24386,7 @@ inline void read(const Json& v, Analysis& out, std::string_view cmd, const std::
 
 inline void read(const Json& v, HalfCubeDocument& out, std::string_view cmd, const std::string& path) {
     requireObject(v, cmd, path);
-    rejectUnknownMembers(v, cmd, path, {"format", "documentId", "settings", "nextId", "nextParameter", "parameters", "components", "occurrences", "joints", "animations", "links", "render", "timeline", "rollbackBefore", "stepGroups", "views", "analyses", "materials", "appearances", "originHidden", "startView", "selectionSets"});
+    rejectUnknownMembers(v, cmd, path, {"format", "documentId", "settings", "nextId", "nextParameter", "parameters", "components", "occurrences", "joints", "animations", "links", "render", "timeline", "rollbackBefore", "stepGroups", "views", "analyses", "materials", "appearances", "originHidden", "startView", "selectionSets", "lamps", "lightGroups", "drawings"});
     if (const Json* p = findField(v, "format")) {
         out.format = readInteger((*p), cmd, path + ".format", 1, std::numeric_limits<std::int64_t>::max());
     } else {
@@ -18294,6 +24560,36 @@ inline void read(const Json& v, HalfCubeDocument& out, std::string_view cmd, con
             read((*p)[i0], e0, cmd, path + ".selectionSets" + "[" + std::to_string(i0) + "]");
         }
     }
+    if (const Json* p = findField(v, "lamps")) {
+        out.lamps.emplace();
+        requireArray((*p), cmd, path + ".lamps");
+        (*out.lamps).clear();
+        (*out.lamps).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.lamps).emplace_back();
+            read((*p)[i0], e0, cmd, path + ".lamps" + "[" + std::to_string(i0) + "]");
+        }
+    }
+    if (const Json* p = findField(v, "lightGroups")) {
+        out.lightGroups.emplace();
+        requireArray((*p), cmd, path + ".lightGroups");
+        (*out.lightGroups).clear();
+        (*out.lightGroups).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.lightGroups).emplace_back();
+            read((*p)[i0], e0, cmd, path + ".lightGroups" + "[" + std::to_string(i0) + "]");
+        }
+    }
+    if (const Json* p = findField(v, "drawings")) {
+        out.drawings.emplace();
+        requireArray((*p), cmd, path + ".drawings");
+        (*out.drawings).clear();
+        (*out.drawings).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.drawings).emplace_back();
+            read((*p)[i0], e0, cmd, path + ".drawings" + "[" + std::to_string(i0) + "]");
+        }
+    }
 }
 
 inline void read(const Json& v, EngineInfo& out, std::string_view cmd, const std::string& path) {
@@ -18430,7 +24726,7 @@ inline void read(const Json& v, LimitDetail& out, std::string_view cmd, const st
     requireObject(v, cmd, path);
     rejectUnknownMembers(v, cmd, path, {"what", "actual", "allowed", "pattern", "perPlace", "maxPlaces"});
     if (const Json* p = findField(v, "what")) {
-        out.what = readEnum((*p), cmd, path + ".what", {"fileBytes", "entries", "manifestBytes", "historyBytes", "thumbnailBytes", "thumbnailPixels", "pictureCount", "pictureBytes", "picturesBytes", "picturePixels", "unpackedBytes", "compressionRatio", "jsonDepth", "entryNameBytes", "modelExtent", "sketchConstraints", "sketchGeometry", "projectedGeometry", "patternInstances", "patternValues", "solverGroup", "curveCuts", "meshBytes", "meshTriangles", "interferencePairs", "exportBytes", "cadBytes", "shapeBytes", "importBodies", "importFaces", "importComponents", "assemblyDepth"});
+        out.what = readEnum((*p), cmd, path + ".what", {"fileBytes", "entries", "manifestBytes", "historyBytes", "thumbnailBytes", "thumbnailPixels", "pictureCount", "pictureBytes", "picturesBytes", "picturePixels", "surfacePictures", "surfacePictureBytes", "surfacePicturesBytes", "surfacePictureSide", "surfacePixels", "unpackedBytes", "compressionRatio", "jsonDepth", "entryNameBytes", "modelExtent", "sketchConstraints", "sketchGeometry", "projectedGeometry", "patternInstances", "patternValues", "solverGroup", "curveCuts", "meshBytes", "meshTriangles", "interferencePairs", "exportBytes", "cadBytes", "shapeBytes", "importBodies", "importFaces", "importComponents", "assemblyDepth"});
     } else {
         throw FieldError(fieldWhat(cmd, path + ".what") + " is missing.", path + ".what");
     }
@@ -19565,7 +25861,7 @@ inline void read(const Json& v, Datum& out, std::string_view cmd, const std::str
 
 inline void read(const Json& v, StepStatus& out, std::string_view cmd, const std::string& path) {
     requireObject(v, cmd, path);
-    rejectUnknownMembers(v, cmd, path, {"featureId", "state", "problem", "cached", "ms", "check", "frame", "projected", "inputPlane", "curve", "datum", "threads", "sourceRadius"});
+    rejectUnknownMembers(v, cmd, path, {"featureId", "state", "problem", "cached", "ms", "check", "frame", "projected", "inputPlane", "curve", "datum", "threads", "threadsNow", "sourceRadius"});
     if (const Json* p = findField(v, "featureId")) {
         out.featureId = readString((*p), cmd, path + ".featureId");
     } else {
@@ -19622,6 +25918,16 @@ inline void read(const Json& v, StepStatus& out, std::string_view cmd, const std
         for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
             auto&& e0 = (*out.threads).emplace_back();
             read((*p)[i0], e0, cmd, path + ".threads" + "[" + std::to_string(i0) + "]");
+        }
+    }
+    if (const Json* p = findField(v, "threadsNow")) {
+        out.threadsNow.emplace();
+        requireArray((*p), cmd, path + ".threadsNow");
+        (*out.threadsNow).clear();
+        (*out.threadsNow).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.threadsNow).emplace_back();
+            read((*p)[i0], e0, cmd, path + ".threadsNow" + "[" + std::to_string(i0) + "]");
         }
     }
     if (const Json* p = findField(v, "sourceRadius")) {
@@ -20201,7 +26507,7 @@ inline void read(const Json& v, ProjectPicture& out, std::string_view cmd, const
         throw FieldError(fieldWhat(cmd, path + ".createdAt") + " is missing.", path + ".createdAt");
     }
     if (const Json* p = findField(v, "mood")) {
-        out.mood = readEnum((*p), cmd, path + ".mood", {"studio", "window", "evening", "dark"});
+        out.mood = readEnum((*p), cmd, path + ".mood", {"studio", "window", "evening", "dark", "own"});
     } else {
         throw FieldError(fieldWhat(cmd, path + ".mood") + " is missing.", path + ".mood");
     }
@@ -21320,6 +27626,977 @@ inline void read(const Json& v, AccessibilityMesh& out, std::string_view cmd, co
     }
 }
 
+inline void read(const Json& v, DrawingViewRequest& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"towards", "up", "hidden", "smooth"});
+    if (const Json* p = findField(v, "towards")) {
+        read((*p), out.towards, cmd, path + ".towards");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".towards") + " is missing.", path + ".towards");
+    }
+    if (const Json* p = findField(v, "up")) {
+        read((*p), out.up, cmd, path + ".up");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".up") + " is missing.", path + ".up");
+    }
+    if (const Json* p = findField(v, "hidden")) {
+        out.hidden = readBool((*p), cmd, path + ".hidden");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".hidden") + " is missing.", path + ".hidden");
+    }
+    if (const Json* p = findField(v, "smooth")) {
+        out.smooth = readBool((*p), cmd, path + ".smooth");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".smooth") + " is missing.", path + ".smooth");
+    }
+}
+
+inline void read(const Json& v, DrawingSectionLeg& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"at", "to"});
+    if (const Json* p = findField(v, "at")) {
+        out.at = readNumber((*p), cmd, path + ".at");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".at") + " is missing.", path + ".at");
+    }
+    if (const Json* p = findField(v, "to")) {
+        out.to.emplace();
+        (*out.to) = readNumber((*p), cmd, path + ".to");
+    }
+}
+
+inline void read(const Json& v, DrawingPocket& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"outline", "at"});
+    if (const Json* p = findField(v, "outline")) {
+        requireArray((*p), cmd, path + ".outline");
+        out.outline.clear();
+        out.outline.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.outline.emplace_back();
+            read((*p)[i0], e0, cmd, path + ".outline" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".outline") + " is missing.", path + ".outline");
+    }
+    if (const Json* p = findField(v, "at")) {
+        out.at = readNumber((*p), cmd, path + ".at");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".at") + " is missing.", path + ".at");
+    }
+}
+
+inline void read(const Json& v, DrawingArea& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"entry", "from", "count"});
+    if (const Json* p = findField(v, "entry")) {
+        out.entry = readInteger((*p), cmd, path + ".entry", 0, std::numeric_limits<std::int64_t>::max());
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".entry") + " is missing.", path + ".entry");
+    }
+    if (const Json* p = findField(v, "from")) {
+        out.from = readInteger((*p), cmd, path + ".from", 0, std::numeric_limits<std::int64_t>::max());
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".from") + " is missing.", path + ".from");
+    }
+    if (const Json* p = findField(v, "count")) {
+        out.count = readInteger((*p), cmd, path + ".count", 1, std::numeric_limits<std::int64_t>::max());
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".count") + " is missing.", path + ".count");
+    }
+}
+
+inline void read(const Json& v, DrawingEqualBody& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"body", "meshKey", "same", "size"});
+    if (const Json* p = findField(v, "body")) {
+        out.body = readString((*p), cmd, path + ".body");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".body") + " is missing.", path + ".body");
+    }
+    if (const Json* p = findField(v, "meshKey")) {
+        out.meshKey = readString((*p), cmd, path + ".meshKey");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".meshKey") + " is missing.", path + ".meshKey");
+    }
+    if (const Json* p = findField(v, "same")) {
+        out.same = readInteger((*p), cmd, path + ".same", 0, std::numeric_limits<std::int64_t>::max());
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".same") + " is missing.", path + ".same");
+    }
+    if (const Json* p = findField(v, "size")) {
+        out.size.emplace();
+        read((*p), (*out.size), cmd, path + ".size");
+    }
+}
+
+inline void read(const Json& v, DrawingSeenSpot& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"state", "u", "v"});
+    if (const Json* p = findField(v, "state")) {
+        out.state = readEnum((*p), cmd, path + ".state", {"seen"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".state") + " is missing.", path + ".state");
+    }
+    if (const Json* p = findField(v, "u")) {
+        out.u = readNumber((*p), cmd, path + ".u");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".u") + " is missing.", path + ".u");
+    }
+    if (const Json* p = findField(v, "v")) {
+        out.v = readNumber((*p), cmd, path + ".v");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".v") + " is missing.", path + ".v");
+    }
+}
+
+inline void read(const Json& v, DrawingHiddenSpot& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"state"});
+    if (const Json* p = findField(v, "state")) {
+        out.state = readEnum((*p), cmd, path + ".state", {"hidden"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".state") + " is missing.", path + ".state");
+    }
+}
+
+inline void read(const Json& v, DrawingMissingSpot& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"state"});
+    if (const Json* p = findField(v, "state")) {
+        out.state = readEnum((*p), cmd, path + ".state", {"notBuilt"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".state") + " is missing.", path + ".state");
+    }
+}
+
+inline void read(const Json& v, DrawingSpot& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    const Json* t = findField(v, "state");
+    if (!t) throw FieldError(fieldWhat(cmd, path + ".state") + " is missing.", path + ".state");
+    const std::string tag = readEnum(*t, cmd, path + ".state", {"seen", "hidden", "notBuilt"});
+    if (tag == "seen") {
+        DrawingSeenSpot x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "hidden") {
+        DrawingHiddenSpot x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "notBuilt") {
+        DrawingMissingSpot x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+}
+
+inline void read(const Json& v, DrawingThicknessFound& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"state", "face", "distance", "flat", "parallel"});
+    if (const Json* p = findField(v, "state")) {
+        out.state = readEnum((*p), cmd, path + ".state", {"ok"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".state") + " is missing.", path + ".state");
+    }
+    if (const Json* p = findField(v, "face")) {
+        out.face = readString((*p), cmd, path + ".face");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".face") + " is missing.", path + ".face");
+    }
+    if (const Json* p = findField(v, "distance")) {
+        out.distance = readNumber((*p), cmd, path + ".distance");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".distance") + " is missing.", path + ".distance");
+    }
+    if (const Json* p = findField(v, "flat")) {
+        out.flat = readBool((*p), cmd, path + ".flat");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".flat") + " is missing.", path + ".flat");
+    }
+    if (const Json* p = findField(v, "parallel")) {
+        out.parallel = readBool((*p), cmd, path + ".parallel");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".parallel") + " is missing.", path + ".parallel");
+    }
+}
+
+inline void read(const Json& v, DrawingThicknessUnclear& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"state", "reason"});
+    if (const Json* p = findField(v, "state")) {
+        out.state = readEnum((*p), cmd, path + ".state", {"unclear"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".state") + " is missing.", path + ".state");
+    }
+    if (const Json* p = findField(v, "reason")) {
+        out.reason = readEnum((*p), cmd, path + ".reason", {"notFlat", "beside", "border", "grazes", "notUnique", "noOpposite"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".reason") + " is missing.", path + ".reason");
+    }
+}
+
+inline void read(const Json& v, DrawingAnchorSplit& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"state", "pieces"});
+    if (const Json* p = findField(v, "state")) {
+        out.state = readEnum((*p), cmd, path + ".state", {"split"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".state") + " is missing.", path + ".state");
+    }
+    if (const Json* p = findField(v, "pieces")) {
+        requireArray((*p), cmd, path + ".pieces");
+        out.pieces.clear();
+        out.pieces.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.pieces.emplace_back();
+            e0 = readString((*p)[i0], cmd, path + ".pieces" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".pieces") + " is missing.", path + ".pieces");
+    }
+}
+
+inline void read(const Json& v, DrawingAnchorGone& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"state"});
+    if (const Json* p = findField(v, "state")) {
+        out.state = readEnum((*p), cmd, path + ".state", {"lost", "notBuilt"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".state") + " is missing.", path + ".state");
+    }
+}
+
+inline void read(const Json& v, DrawingThickness& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    const Json* t = findField(v, "state");
+    if (!t) throw FieldError(fieldWhat(cmd, path + ".state") + " is missing.", path + ".state");
+    const std::string tag = readEnum(*t, cmd, path + ".state", {"ok", "unclear", "split", "lost", "notBuilt"});
+    if (tag == "ok") {
+        DrawingThicknessFound x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "unclear") {
+        DrawingThicknessUnclear x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "split") {
+        DrawingAnchorSplit x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "lost" || tag == "notBuilt") {
+        DrawingAnchorGone x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+}
+
+inline void read(const Json& v, DrawingBox& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"minU", "minV", "maxU", "maxV"});
+    if (const Json* p = findField(v, "minU")) {
+        out.minU = readNumber((*p), cmd, path + ".minU");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".minU") + " is missing.", path + ".minU");
+    }
+    if (const Json* p = findField(v, "minV")) {
+        out.minV = readNumber((*p), cmd, path + ".minV");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".minV") + " is missing.", path + ".minV");
+    }
+    if (const Json* p = findField(v, "maxU")) {
+        out.maxU = readNumber((*p), cmd, path + ".maxU");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".maxU") + " is missing.", path + ".maxU");
+    }
+    if (const Json* p = findField(v, "maxV")) {
+        out.maxV = readNumber((*p), cmd, path + ".maxV");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".maxV") + " is missing.", path + ".maxV");
+    }
+}
+
+inline void read(const Json& v, DrawingLeftOut& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"entry", "reason"});
+    if (const Json* p = findField(v, "entry")) {
+        out.entry = readInteger((*p), cmd, path + ".entry", 0, std::numeric_limits<std::int64_t>::max());
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".entry") + " is missing.", path + ".entry");
+    }
+    if (const Json* p = findField(v, "reason")) {
+        out.reason = readEnum((*p), cmd, path + ".reason", {"notBuilt", "mesh", "failed", "cutFailed"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".reason") + " is missing.", path + ".reason");
+    }
+}
+
+inline void read(const Json& v, DrawingDoubt& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"reason", "count", "entries"});
+    if (const Json* p = findField(v, "reason")) {
+        out.reason = readEnum((*p), cmd, path + ".reason", {"bodyLeftOut", "freeformOutline", "lineLost", "timeLimit", "faceLimit", "curveLimit", "failed"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".reason") + " is missing.", path + ".reason");
+    }
+    if (const Json* p = findField(v, "count")) {
+        out.count = readInteger((*p), cmd, path + ".count", 1, std::numeric_limits<std::int64_t>::max());
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".count") + " is missing.", path + ".count");
+    }
+    if (const Json* p = findField(v, "entries")) {
+        requireArray((*p), cmd, path + ".entries");
+        out.entries.clear();
+        out.entries.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.entries.emplace_back();
+            e0 = readInteger((*p)[i0], cmd, path + ".entries" + "[" + std::to_string(i0) + "]", 0, std::numeric_limits<std::int64_t>::max());
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".entries") + " is missing.", path + ".entries");
+    }
+}
+
+inline void read(const Json& v, DrawingViewResult& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"trust", "doubts", "leftOut", "box", "count", "table", "numbers", "timeMs"});
+    if (const Json* p = findField(v, "trust")) {
+        out.trust = readEnum((*p), cmd, path + ".trust", {"exact", "doubtful", "none"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".trust") + " is missing.", path + ".trust");
+    }
+    if (const Json* p = findField(v, "doubts")) {
+        requireArray((*p), cmd, path + ".doubts");
+        out.doubts.clear();
+        out.doubts.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.doubts.emplace_back();
+            read((*p)[i0], e0, cmd, path + ".doubts" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".doubts") + " is missing.", path + ".doubts");
+    }
+    if (const Json* p = findField(v, "leftOut")) {
+        requireArray((*p), cmd, path + ".leftOut");
+        out.leftOut.clear();
+        out.leftOut.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.leftOut.emplace_back();
+            read((*p)[i0], e0, cmd, path + ".leftOut" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".leftOut") + " is missing.", path + ".leftOut");
+    }
+    if (const Json* p = findField(v, "box")) {
+        out.box.emplace();
+        read((*p), (*out.box), cmd, path + ".box");
+    }
+    if (const Json* p = findField(v, "count")) {
+        out.count = readInteger((*p), cmd, path + ".count", 0, std::numeric_limits<std::int64_t>::max());
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".count") + " is missing.", path + ".count");
+    }
+    if (const Json* p = findField(v, "table")) {
+        read((*p), out.table, cmd, path + ".table");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".table") + " is missing.", path + ".table");
+    }
+    if (const Json* p = findField(v, "numbers")) {
+        read((*p), out.numbers, cmd, path + ".numbers");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".numbers") + " is missing.", path + ".numbers");
+    }
+    if (const Json* p = findField(v, "timeMs")) {
+        out.timeMs = readNumber((*p), cmd, path + ".timeMs");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".timeMs") + " is missing.", path + ".timeMs");
+    }
+}
+
+inline void read(const Json& v, DrawingEdgeRequest& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "entry", "edge"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"edge"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "entry")) {
+        out.entry = readInteger((*p), cmd, path + ".entry", 0, std::numeric_limits<std::int64_t>::max());
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".entry") + " is missing.", path + ".entry");
+    }
+    if (const Json* p = findField(v, "edge")) {
+        out.edge = readString((*p), cmd, path + ".edge");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".edge") + " is missing.", path + ".edge");
+    }
+}
+
+inline void read(const Json& v, DrawingVertexRequest& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "entry", "vertex"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"vertex"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "entry")) {
+        out.entry = readInteger((*p), cmd, path + ".entry", 0, std::numeric_limits<std::int64_t>::max());
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".entry") + " is missing.", path + ".entry");
+    }
+    if (const Json* p = findField(v, "vertex")) {
+        out.vertex = readString((*p), cmd, path + ".vertex");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".vertex") + " is missing.", path + ".vertex");
+    }
+}
+
+inline void read(const Json& v, DrawingFaceRequest& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "entry", "face"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"face"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "entry")) {
+        out.entry = readInteger((*p), cmd, path + ".entry", 0, std::numeric_limits<std::int64_t>::max());
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".entry") + " is missing.", path + ".entry");
+    }
+    if (const Json* p = findField(v, "face")) {
+        out.face = readString((*p), cmd, path + ".face");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".face") + " is missing.", path + ".face");
+    }
+}
+
+inline void read(const Json& v, DrawingExtentRequest& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "entries", "axis"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"extent"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "entries")) {
+        out.entries.emplace();
+        requireArray((*p), cmd, path + ".entries");
+        (*out.entries).clear();
+        (*out.entries).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.entries).emplace_back();
+            e0 = readInteger((*p)[i0], cmd, path + ".entries" + "[" + std::to_string(i0) + "]", 0, std::numeric_limits<std::int64_t>::max());
+        }
+    }
+    if (const Json* p = findField(v, "axis")) {
+        out.axis = readEnum((*p), cmd, path + ".axis", {"x", "y", "z"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".axis") + " is missing.", path + ".axis");
+    }
+}
+
+inline void read(const Json& v, DrawingAnchorRequest& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    const Json* t = findField(v, "kind");
+    if (!t) throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    const std::string tag = readEnum(*t, cmd, path + ".kind", {"edge", "vertex", "face", "extent"});
+    if (tag == "edge") {
+        DrawingEdgeRequest x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "vertex") {
+        DrawingVertexRequest x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "face") {
+        DrawingFaceRequest x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "extent") {
+        DrawingExtentRequest x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+}
+
+inline void read(const Json& v, DrawingPointShape& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "at"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"point"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "at")) {
+        read((*p), out.at, cmd, path + ".at");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".at") + " is missing.", path + ".at");
+    }
+}
+
+inline void read(const Json& v, DrawingLineShape& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "start", "end"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"line"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "start")) {
+        read((*p), out.start, cmd, path + ".start");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".start") + " is missing.", path + ".start");
+    }
+    if (const Json* p = findField(v, "end")) {
+        read((*p), out.end, cmd, path + ".end");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".end") + " is missing.", path + ".end");
+    }
+}
+
+inline void read(const Json& v, DrawingCircleShape& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "center", "axis", "radius", "start", "end"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"circle"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "center")) {
+        read((*p), out.center, cmd, path + ".center");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".center") + " is missing.", path + ".center");
+    }
+    if (const Json* p = findField(v, "axis")) {
+        read((*p), out.axis, cmd, path + ".axis");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".axis") + " is missing.", path + ".axis");
+    }
+    if (const Json* p = findField(v, "radius")) {
+        out.radius = readNumber((*p), cmd, path + ".radius");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".radius") + " is missing.", path + ".radius");
+    }
+    if (const Json* p = findField(v, "start")) {
+        out.start.emplace();
+        read((*p), (*out.start), cmd, path + ".start");
+    }
+    if (const Json* p = findField(v, "end")) {
+        out.end.emplace();
+        read((*p), (*out.end), cmd, path + ".end");
+    }
+}
+
+inline void read(const Json& v, DrawingPlaneShape& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "at", "normal"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"plane"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "at")) {
+        read((*p), out.at, cmd, path + ".at");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".at") + " is missing.", path + ".at");
+    }
+    if (const Json* p = findField(v, "normal")) {
+        read((*p), out.normal, cmd, path + ".normal");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".normal") + " is missing.", path + ".normal");
+    }
+}
+
+inline void read(const Json& v, DrawingCylinderShape& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "at", "axis", "radius"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"cylinder"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "at")) {
+        read((*p), out.at, cmd, path + ".at");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".at") + " is missing.", path + ".at");
+    }
+    if (const Json* p = findField(v, "axis")) {
+        read((*p), out.axis, cmd, path + ".axis");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".axis") + " is missing.", path + ".axis");
+    }
+    if (const Json* p = findField(v, "radius")) {
+        out.radius = readNumber((*p), cmd, path + ".radius");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".radius") + " is missing.", path + ".radius");
+    }
+}
+
+inline void read(const Json& v, DrawingRangeShape& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "low", "high"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"range"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "low")) {
+        out.low = readNumber((*p), cmd, path + ".low");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".low") + " is missing.", path + ".low");
+    }
+    if (const Json* p = findField(v, "high")) {
+        out.high = readNumber((*p), cmd, path + ".high");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".high") + " is missing.", path + ".high");
+    }
+}
+
+inline void read(const Json& v, DrawingOtherShape& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"other"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+}
+
+inline void read(const Json& v, DrawingShape& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    const Json* t = findField(v, "kind");
+    if (!t) throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    const std::string tag = readEnum(*t, cmd, path + ".kind", {"point", "line", "circle", "plane", "cylinder", "range", "other"});
+    if (tag == "point") {
+        DrawingPointShape x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "line") {
+        DrawingLineShape x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "circle") {
+        DrawingCircleShape x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "plane") {
+        DrawingPlaneShape x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "cylinder") {
+        DrawingCylinderShape x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "range") {
+        DrawingRangeShape x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "other") {
+        DrawingOtherShape x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+}
+
+inline void read(const Json& v, DrawingAnchorFound& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"state", "shape"});
+    if (const Json* p = findField(v, "state")) {
+        out.state = readEnum((*p), cmd, path + ".state", {"ok"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".state") + " is missing.", path + ".state");
+    }
+    if (const Json* p = findField(v, "shape")) {
+        read((*p), out.shape, cmd, path + ".shape");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".shape") + " is missing.", path + ".shape");
+    }
+}
+
+inline void read(const Json& v, DrawingAnchorResult& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    const Json* t = findField(v, "state");
+    if (!t) throw FieldError(fieldWhat(cmd, path + ".state") + " is missing.", path + ".state");
+    const std::string tag = readEnum(*t, cmd, path + ".state", {"ok", "split", "lost", "notBuilt"});
+    if (tag == "ok") {
+        DrawingAnchorFound x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "split") {
+        DrawingAnchorSplit x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "lost" || tag == "notBuilt") {
+        DrawingAnchorGone x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+}
+
+inline void read(const Json& v, DrawingFactEdge& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"edge", "shape"});
+    if (const Json* p = findField(v, "edge")) {
+        out.edge = readString((*p), cmd, path + ".edge");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".edge") + " is missing.", path + ".edge");
+    }
+    if (const Json* p = findField(v, "shape")) {
+        read((*p), out.shape, cmd, path + ".shape");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".shape") + " is missing.", path + ".shape");
+    }
+}
+
+inline void read(const Json& v, DrawingLevel& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"axis", "at", "faces", "edges"});
+    if (const Json* p = findField(v, "axis")) {
+        out.axis = readEnum((*p), cmd, path + ".axis", {"x", "y", "z"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".axis") + " is missing.", path + ".axis");
+    }
+    if (const Json* p = findField(v, "at")) {
+        out.at = readNumber((*p), cmd, path + ".at");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".at") + " is missing.", path + ".at");
+    }
+    if (const Json* p = findField(v, "faces")) {
+        requireArray((*p), cmd, path + ".faces");
+        out.faces.clear();
+        out.faces.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.faces.emplace_back();
+            e0 = readString((*p)[i0], cmd, path + ".faces" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".faces") + " is missing.", path + ".faces");
+    }
+    if (const Json* p = findField(v, "edges")) {
+        requireArray((*p), cmd, path + ".edges");
+        out.edges.clear();
+        out.edges.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.edges.emplace_back();
+            read((*p)[i0], e0, cmd, path + ".edges" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".edges") + " is missing.", path + ".edges");
+    }
+}
+
+inline void read(const Json& v, DrawingOpening& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"face", "axis", "looks", "form", "min", "max", "radius", "depth", "edges"});
+    if (const Json* p = findField(v, "face")) {
+        out.face = readString((*p), cmd, path + ".face");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".face") + " is missing.", path + ".face");
+    }
+    if (const Json* p = findField(v, "axis")) {
+        out.axis = readEnum((*p), cmd, path + ".axis", {"x", "y", "z"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".axis") + " is missing.", path + ".axis");
+    }
+    if (const Json* p = findField(v, "looks")) {
+        out.looks = readEnum((*p), cmd, path + ".looks", {"low", "high"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".looks") + " is missing.", path + ".looks");
+    }
+    if (const Json* p = findField(v, "form")) {
+        out.form = readEnum((*p), cmd, path + ".form", {"circle", "rectangle", "slot", "other"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".form") + " is missing.", path + ".form");
+    }
+    if (const Json* p = findField(v, "min")) {
+        read((*p), out.min, cmd, path + ".min");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".min") + " is missing.", path + ".min");
+    }
+    if (const Json* p = findField(v, "max")) {
+        read((*p), out.max, cmd, path + ".max");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".max") + " is missing.", path + ".max");
+    }
+    if (const Json* p = findField(v, "radius")) {
+        out.radius.emplace();
+        (*out.radius) = readNumber((*p), cmd, path + ".radius");
+    }
+    if (const Json* p = findField(v, "depth")) {
+        out.depth.emplace();
+        (*out.depth) = readNumber((*p), cmd, path + ".depth");
+    }
+    if (const Json* p = findField(v, "edges")) {
+        requireArray((*p), cmd, path + ".edges");
+        out.edges.clear();
+        out.edges.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.edges.emplace_back();
+            read((*p)[i0], e0, cmd, path + ".edges" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".edges") + " is missing.", path + ".edges");
+    }
+}
+
+inline void read(const Json& v, DrawingRound& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"axis", "center", "length", "radius", "inside", "faces", "edges"});
+    if (const Json* p = findField(v, "axis")) {
+        out.axis = readEnum((*p), cmd, path + ".axis", {"x", "y", "z"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".axis") + " is missing.", path + ".axis");
+    }
+    if (const Json* p = findField(v, "center")) {
+        read((*p), out.center, cmd, path + ".center");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".center") + " is missing.", path + ".center");
+    }
+    if (const Json* p = findField(v, "length")) {
+        out.length = readNumber((*p), cmd, path + ".length");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".length") + " is missing.", path + ".length");
+    }
+    if (const Json* p = findField(v, "radius")) {
+        out.radius = readNumber((*p), cmd, path + ".radius");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".radius") + " is missing.", path + ".radius");
+    }
+    if (const Json* p = findField(v, "inside")) {
+        out.inside = readBool((*p), cmd, path + ".inside");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".inside") + " is missing.", path + ".inside");
+    }
+    if (const Json* p = findField(v, "faces")) {
+        requireArray((*p), cmd, path + ".faces");
+        out.faces.clear();
+        out.faces.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.faces.emplace_back();
+            e0 = readString((*p)[i0], cmd, path + ".faces" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".faces") + " is missing.", path + ".faces");
+    }
+    if (const Json* p = findField(v, "edges")) {
+        requireArray((*p), cmd, path + ".edges");
+        out.edges.clear();
+        out.edges.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.edges.emplace_back();
+            read((*p)[i0], e0, cmd, path + ".edges" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".edges") + " is missing.", path + ".edges");
+    }
+}
+
+inline void read(const Json& v, DrawingCorner& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"axis", "center", "radius", "inside", "face", "edges"});
+    if (const Json* p = findField(v, "axis")) {
+        out.axis = readEnum((*p), cmd, path + ".axis", {"x", "y", "z"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".axis") + " is missing.", path + ".axis");
+    }
+    if (const Json* p = findField(v, "center")) {
+        read((*p), out.center, cmd, path + ".center");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".center") + " is missing.", path + ".center");
+    }
+    if (const Json* p = findField(v, "radius")) {
+        out.radius = readNumber((*p), cmd, path + ".radius");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".radius") + " is missing.", path + ".radius");
+    }
+    if (const Json* p = findField(v, "inside")) {
+        out.inside = readBool((*p), cmd, path + ".inside");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".inside") + " is missing.", path + ".inside");
+    }
+    if (const Json* p = findField(v, "face")) {
+        out.face = readString((*p), cmd, path + ".face");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".face") + " is missing.", path + ".face");
+    }
+    if (const Json* p = findField(v, "edges")) {
+        requireArray((*p), cmd, path + ".edges");
+        out.edges.clear();
+        out.edges.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.edges.emplace_back();
+            read((*p)[i0], e0, cmd, path + ".edges" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".edges") + " is missing.", path + ".edges");
+    }
+}
+
+inline void read(const Json& v, DrawingUnexplained& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"surface", "count", "faces"});
+    if (const Json* p = findField(v, "surface")) {
+        out.surface = readEnum((*p), cmd, path + ".surface", {"plane", "cylinder", "cone", "sphere", "torus", "freeform"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".surface") + " is missing.", path + ".surface");
+    }
+    if (const Json* p = findField(v, "count")) {
+        out.count = readInteger((*p), cmd, path + ".count", 1, std::numeric_limits<std::int64_t>::max());
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".count") + " is missing.", path + ".count");
+    }
+    if (const Json* p = findField(v, "faces")) {
+        requireArray((*p), cmd, path + ".faces");
+        out.faces.clear();
+        out.faces.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.faces.emplace_back();
+            e0 = readString((*p)[i0], cmd, path + ".faces" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".faces") + " is missing.", path + ".faces");
+    }
+}
+
 inline void read(const Json& v, MaxValueLimit& out, std::string_view cmd, const std::string& path) {
     requireObject(v, cmd, path);
     rejectUnknownMembers(v, cmd, path, {"problem", "element", "body", "kind", "name", "point"});
@@ -21863,6 +29140,284 @@ inline void parse(const Json& j, InspectSectionPropertiesCommand& out) {
     }
 }
 
+inline void parse(const Json& j, DrawingViewsCommand& out) {
+    constexpr std::string_view cmd = DrawingViewsCommand::kType;
+    rejectUnknownFields(j, cmd, {"bodies", "at", "views", "timeLimitMs"});
+    if (const Json* p = findField(j, "bodies")) {
+        requireArray((*p), cmd, std::string("bodies"));
+        out.bodies.clear();
+        out.bodies.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.bodies.emplace_back();
+            e0 = readString((*p)[i0], cmd, std::string("bodies") + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, std::string("bodies")) + " is missing.", std::string("bodies"));
+    }
+    if (const Json* p = findField(j, "at")) {
+        out.at.emplace();
+        requireArray((*p), cmd, std::string("at"));
+        (*out.at).clear();
+        (*out.at).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.at).emplace_back();
+            read((*p)[i0], e0, cmd, std::string("at") + "[" + std::to_string(i0) + "]");
+        }
+    }
+    if (const Json* p = findField(j, "views")) {
+        requireArray((*p), cmd, std::string("views"));
+        out.views.clear();
+        out.views.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.views.emplace_back();
+            read((*p)[i0], e0, cmd, std::string("views") + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, std::string("views")) + " is missing.", std::string("views"));
+    }
+    if (const Json* p = findField(j, "timeLimitMs")) {
+        out.timeLimitMs.emplace();
+        (*out.timeLimitMs) = readInteger((*p), cmd, std::string("timeLimitMs"), 1, 60000);
+    }
+}
+
+inline void parse(const Json& j, DrawingAnchorsCommand& out) {
+    constexpr std::string_view cmd = DrawingAnchorsCommand::kType;
+    rejectUnknownFields(j, cmd, {"bodies", "at", "anchors"});
+    if (const Json* p = findField(j, "bodies")) {
+        requireArray((*p), cmd, std::string("bodies"));
+        out.bodies.clear();
+        out.bodies.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.bodies.emplace_back();
+            e0 = readString((*p)[i0], cmd, std::string("bodies") + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, std::string("bodies")) + " is missing.", std::string("bodies"));
+    }
+    if (const Json* p = findField(j, "at")) {
+        out.at.emplace();
+        requireArray((*p), cmd, std::string("at"));
+        (*out.at).clear();
+        (*out.at).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.at).emplace_back();
+            read((*p)[i0], e0, cmd, std::string("at") + "[" + std::to_string(i0) + "]");
+        }
+    }
+    if (const Json* p = findField(j, "anchors")) {
+        requireArray((*p), cmd, std::string("anchors"));
+        out.anchors.clear();
+        out.anchors.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.anchors.emplace_back();
+            read((*p)[i0], e0, cmd, std::string("anchors") + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, std::string("anchors")) + " is missing.", std::string("anchors"));
+    }
+}
+
+inline void parse(const Json& j, DrawingFactsCommand& out) {
+    constexpr std::string_view cmd = DrawingFactsCommand::kType;
+    rejectUnknownFields(j, cmd, {"body"});
+    if (const Json* p = findField(j, "body")) {
+        out.body = readString((*p), cmd, std::string("body"));
+    } else {
+        throw FieldError(fieldWhat(cmd, std::string("body")) + " is missing.", std::string("body"));
+    }
+}
+
+inline void parse(const Json& j, DrawingSectionCommand& out) {
+    constexpr std::string_view cmd = DrawingSectionCommand::kType;
+    rejectUnknownFields(j, cmd, {"bodies", "at", "view", "along", "legs", "pockets", "whole", "timeLimitMs"});
+    if (const Json* p = findField(j, "bodies")) {
+        requireArray((*p), cmd, std::string("bodies"));
+        out.bodies.clear();
+        out.bodies.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.bodies.emplace_back();
+            e0 = readString((*p)[i0], cmd, std::string("bodies") + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, std::string("bodies")) + " is missing.", std::string("bodies"));
+    }
+    if (const Json* p = findField(j, "at")) {
+        out.at.emplace();
+        requireArray((*p), cmd, std::string("at"));
+        (*out.at).clear();
+        (*out.at).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.at).emplace_back();
+            read((*p)[i0], e0, cmd, std::string("at") + "[" + std::to_string(i0) + "]");
+        }
+    }
+    if (const Json* p = findField(j, "view")) {
+        read((*p), out.view, cmd, std::string("view"));
+    } else {
+        throw FieldError(fieldWhat(cmd, std::string("view")) + " is missing.", std::string("view"));
+    }
+    if (const Json* p = findField(j, "along")) {
+        read((*p), out.along, cmd, std::string("along"));
+    } else {
+        throw FieldError(fieldWhat(cmd, std::string("along")) + " is missing.", std::string("along"));
+    }
+    if (const Json* p = findField(j, "legs")) {
+        requireArray((*p), cmd, std::string("legs"));
+        out.legs.clear();
+        out.legs.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.legs.emplace_back();
+            read((*p)[i0], e0, cmd, std::string("legs") + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, std::string("legs")) + " is missing.", std::string("legs"));
+    }
+    if (const Json* p = findField(j, "pockets")) {
+        out.pockets.emplace();
+        requireArray((*p), cmd, std::string("pockets"));
+        (*out.pockets).clear();
+        (*out.pockets).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.pockets).emplace_back();
+            read((*p)[i0], e0, cmd, std::string("pockets") + "[" + std::to_string(i0) + "]");
+        }
+    }
+    if (const Json* p = findField(j, "whole")) {
+        out.whole.emplace();
+        requireArray((*p), cmd, std::string("whole"));
+        (*out.whole).clear();
+        (*out.whole).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.whole).emplace_back();
+            e0 = readInteger((*p)[i0], cmd, std::string("whole") + "[" + std::to_string(i0) + "]", 0, std::numeric_limits<std::int64_t>::max());
+        }
+    }
+    if (const Json* p = findField(j, "timeLimitMs")) {
+        out.timeLimitMs.emplace();
+        (*out.timeLimitMs) = readInteger((*p), cmd, std::string("timeLimitMs"), 1, 60000);
+    }
+}
+
+inline void parse(const Json& j, DrawingPartsCommand& out) {
+    constexpr std::string_view cmd = DrawingPartsCommand::kType;
+    rejectUnknownFields(j, cmd, {"bodies"});
+    if (const Json* p = findField(j, "bodies")) {
+        requireArray((*p), cmd, std::string("bodies"));
+        out.bodies.clear();
+        out.bodies.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.bodies.emplace_back();
+            e0 = readString((*p)[i0], cmd, std::string("bodies") + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, std::string("bodies")) + " is missing.", std::string("bodies"));
+    }
+}
+
+inline void parse(const Json& j, DrawingSpotsCommand& out) {
+    constexpr std::string_view cmd = DrawingSpotsCommand::kType;
+    rejectUnknownFields(j, cmd, {"bodies", "at", "towards", "up", "of"});
+    if (const Json* p = findField(j, "bodies")) {
+        requireArray((*p), cmd, std::string("bodies"));
+        out.bodies.clear();
+        out.bodies.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.bodies.emplace_back();
+            e0 = readString((*p)[i0], cmd, std::string("bodies") + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, std::string("bodies")) + " is missing.", std::string("bodies"));
+    }
+    if (const Json* p = findField(j, "at")) {
+        out.at.emplace();
+        requireArray((*p), cmd, std::string("at"));
+        (*out.at).clear();
+        (*out.at).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.at).emplace_back();
+            read((*p)[i0], e0, cmd, std::string("at") + "[" + std::to_string(i0) + "]");
+        }
+    }
+    if (const Json* p = findField(j, "towards")) {
+        read((*p), out.towards, cmd, std::string("towards"));
+    } else {
+        throw FieldError(fieldWhat(cmd, std::string("towards")) + " is missing.", std::string("towards"));
+    }
+    if (const Json* p = findField(j, "up")) {
+        read((*p), out.up, cmd, std::string("up"));
+    } else {
+        throw FieldError(fieldWhat(cmd, std::string("up")) + " is missing.", std::string("up"));
+    }
+    if (const Json* p = findField(j, "of")) {
+        requireArray((*p), cmd, std::string("of"));
+        out.of.clear();
+        out.of.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.of.emplace_back();
+            e0 = readInteger((*p)[i0], cmd, std::string("of") + "[" + std::to_string(i0) + "]", 0, std::numeric_limits<std::int64_t>::max());
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, std::string("of")) + " is missing.", std::string("of"));
+    }
+}
+
+inline void parse(const Json& j, DrawingThicknessCommand& out) {
+    constexpr std::string_view cmd = DrawingThicknessCommand::kType;
+    rejectUnknownFields(j, cmd, {"bodies", "at", "entry", "face", "towards", "up", "u", "v"});
+    if (const Json* p = findField(j, "bodies")) {
+        requireArray((*p), cmd, std::string("bodies"));
+        out.bodies.clear();
+        out.bodies.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.bodies.emplace_back();
+            e0 = readString((*p)[i0], cmd, std::string("bodies") + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, std::string("bodies")) + " is missing.", std::string("bodies"));
+    }
+    if (const Json* p = findField(j, "at")) {
+        out.at.emplace();
+        requireArray((*p), cmd, std::string("at"));
+        (*out.at).clear();
+        (*out.at).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.at).emplace_back();
+            read((*p)[i0], e0, cmd, std::string("at") + "[" + std::to_string(i0) + "]");
+        }
+    }
+    if (const Json* p = findField(j, "entry")) {
+        out.entry = readInteger((*p), cmd, std::string("entry"), 0, std::numeric_limits<std::int64_t>::max());
+    } else {
+        throw FieldError(fieldWhat(cmd, std::string("entry")) + " is missing.", std::string("entry"));
+    }
+    if (const Json* p = findField(j, "face")) {
+        out.face = readString((*p), cmd, std::string("face"));
+    } else {
+        throw FieldError(fieldWhat(cmd, std::string("face")) + " is missing.", std::string("face"));
+    }
+    if (const Json* p = findField(j, "towards")) {
+        read((*p), out.towards, cmd, std::string("towards"));
+    } else {
+        throw FieldError(fieldWhat(cmd, std::string("towards")) + " is missing.", std::string("towards"));
+    }
+    if (const Json* p = findField(j, "up")) {
+        read((*p), out.up, cmd, std::string("up"));
+    } else {
+        throw FieldError(fieldWhat(cmd, std::string("up")) + " is missing.", std::string("up"));
+    }
+    if (const Json* p = findField(j, "u")) {
+        out.u = readNumber((*p), cmd, std::string("u"));
+    } else {
+        throw FieldError(fieldWhat(cmd, std::string("u")) + " is missing.", std::string("u"));
+    }
+    if (const Json* p = findField(j, "v")) {
+        out.v = readNumber((*p), cmd, std::string("v"));
+    } else {
+        throw FieldError(fieldWhat(cmd, std::string("v")) + " is missing.", std::string("v"));
+    }
+}
+
 inline void parse(const Json& j, InspectMeasureCommand& out) {
     constexpr std::string_view cmd = InspectMeasureCommand::kType;
     rejectUnknownFields(j, cmd, {"a", "b", "aAt", "bAt"});
@@ -22182,6 +29737,41 @@ inline bool validateCommand(std::string_view type, const Json& j) {
     }
     if (type == InspectSectionPropertiesCommand::kType) {
         InspectSectionPropertiesCommand c;
+        parse(j, c);
+        return true;
+    }
+    if (type == DrawingViewsCommand::kType) {
+        DrawingViewsCommand c;
+        parse(j, c);
+        return true;
+    }
+    if (type == DrawingAnchorsCommand::kType) {
+        DrawingAnchorsCommand c;
+        parse(j, c);
+        return true;
+    }
+    if (type == DrawingFactsCommand::kType) {
+        DrawingFactsCommand c;
+        parse(j, c);
+        return true;
+    }
+    if (type == DrawingSectionCommand::kType) {
+        DrawingSectionCommand c;
+        parse(j, c);
+        return true;
+    }
+    if (type == DrawingPartsCommand::kType) {
+        DrawingPartsCommand c;
+        parse(j, c);
+        return true;
+    }
+    if (type == DrawingSpotsCommand::kType) {
+        DrawingSpotsCommand c;
+        parse(j, c);
+        return true;
+    }
+    if (type == DrawingThicknessCommand::kType) {
+        DrawingThicknessCommand c;
         parse(j, c);
         return true;
     }

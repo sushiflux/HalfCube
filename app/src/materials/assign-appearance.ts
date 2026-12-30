@@ -7,6 +7,7 @@ import type { DocumentStore } from "../document/store.ts";
 import { documentCopyOfAppearance } from "./assign.ts";
 import { appearanceFromLibrary, libraryAppearance } from "./library.ts";
 import { ownAppearance } from "./own-look.ts";
+import { appearancesOfTarget, withoutLeftSurfaces } from "./surface-edit.ts";
 import type { MaterialLibrary } from "./types.ts";
 import type { Language } from "../i18n/registry.ts";
 
@@ -36,6 +37,7 @@ export function applyAppearance(store: DocumentStore, target: AppearanceTarget, 
   if (choice.from === "document" && !findAppearance(doc, choice.id)) return { ok: false, reason: "unknown_appearance", id: choice.id };
   const entry = choice.from === "library" ? libraryAppearance(library, choice.key) : undefined;
   if (choice.from === "library" && !entry) return { ok: false, reason: "unknown_library_entry", id: choice.key };
+  const before = appearancesOfTarget(doc, target);
   const work = (): ApplyAppearanceResult => {
     let appearanceId: string | null = null;
     let copied = false;
@@ -57,6 +59,9 @@ export function applyAppearance(store: DocumentStore, target: AppearanceTarget, 
     }
     const done = target.kind === "bodies" ? setBodyAppearance(store, target.targets, appearanceId) : setFaceAppearances(store, target.body, target.faces, appearanceId);
     if (!done.ok) return done.reason === "unknown_target" ? { ok: false, reason: "unknown_target", kind: done.kind, id: done.id } : { ok: false, reason: "unknown_appearance", id: done.id };
+    // The surface that was replaced and that nothing shows any more goes in the same step.
+    const now = store.getSnapshot(), clean = withoutLeftSurfaces(now, before, new Set(appearanceId === null ? [] : [appearanceId]));
+    if (clean !== now) store.commit(clean);
     return { ok: true, changed: done.changed || copied, appearanceId, bodies: done.bodies };
   };
   // A command runs inside an undo group of its own (every commit of it is one step); called on its own the action makes the group itself.

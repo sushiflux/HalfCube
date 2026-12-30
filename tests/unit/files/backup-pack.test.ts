@@ -37,6 +37,15 @@ function packer(files: Map<string, Uint8Array>, over: { lost?: Set<string>; find
   return { pack, packLarge, findMeshes };
 }
 
+describe("a file that is a mesh and a picture at the same time", () => {
+  it("lies in the backup under both names, because the reader asks for both", async () => {
+    const step = meshStep("f1", "a"), bytes = new Uint8Array([1, 2, 3]);
+    const appearances: HalfCubeDocument["appearances"] = [{ id: "y1", name: "M", baseColor: "#808080", metalness: 0, roughness: 0.5, source: "custom", texture: { color: { checksum: step.checksum, type: "png", width: 1, height: 1, bytes: 3 }, tileWidth: 1, tileHeight: 1, rotation: 0 } }];
+    const zip = await packPlain({ ...meshDocument([step]), appearances }, "1", () => bytes);
+    expect([...entriesOf(zip!).keys()].slice(2)).toEqual([`meshes/${step.checksum}.bin`, `textures/${step.checksum}.png`]);
+  });
+});
+
 describe("a document that is not large", () => {
   it("is packed without the engine, with its mesh files", async () => {
     const doc = meshDocument([meshStep("f1", sum("a")), meshStep("f2", sum("a"))]);

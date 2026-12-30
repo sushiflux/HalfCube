@@ -1,7 +1,7 @@
 // How pictures of the document are made (HalfCubeDocument.render): light, ground, shape and lens. A document without the field has the setup below; a
 // setup that is back at it is not stored, so a document nobody made a picture of keeps the format version it had.
 import { withCurrentFormat } from "./create.ts";
-import type { HalfCubeDocument, RenderSetup } from "./types.ts";
+import type { HalfCubeDocument, RenderSetup, Surroundings } from "./types.ts";
 
 export type RenderMood = RenderSetup["mood"];
 export type RenderAspect = RenderSetup["aspect"];
@@ -28,7 +28,10 @@ export const renderSetupOf = (doc: Pick<HalfCubeDocument, "render">): Readonly<R
 
 const KEYS = [...Object.keys(DEFAULT_RENDER_SETUP), "focalLength"] as (keyof RenderSetup)[];
 
-export const sameRenderSetup = (a: Readonly<RenderSetup>, b: Readonly<RenderSetup>): boolean => KEYS.every((k) => a[k] === b[k]);
+const sameSurroundings = (a: Surroundings | undefined, b: Surroundings | undefined): boolean =>
+  a === b || (a !== undefined && b !== undefined && a.name === b.name && a.checksum === b.checksum && a.width === b.width && a.height === b.height && a.bytes === b.bytes);
+
+export const sameRenderSetup = (a: Readonly<RenderSetup>, b: Readonly<RenderSetup>): boolean => KEYS.every((k) => a[k] === b[k]) && sameSurroundings(a.surroundings, b.surroundings);
 
 /** The document with this setup, in the form it is stored: the same document when nothing changes, without the field when it is the default. */
 export function withRenderSetup(doc: HalfCubeDocument, setup: Readonly<RenderSetup>): HalfCubeDocument {

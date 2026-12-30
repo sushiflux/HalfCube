@@ -23,6 +23,7 @@
     "check:translations": "node scripts/i18n/check.ts",
     "check:setup-layout": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/i18n/setup-layout.ps1",
     "check:text-room": "node scripts/i18n/text-room.mjs",
+    "check:text-room-drawing": "node scripts/i18n/text-room-drawing.ts",
     "translations:work": "node scripts/i18n/work.ts work",
     "translations:apply": "node scripts/i18n/work.ts apply",
     "translations:glossary": "node scripts/i18n/glossary.ts",

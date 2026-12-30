@@ -4,6 +4,8 @@ const texts = {
     start: "Bild rendern",
     cancel: "Rendern abbrechen",
     setLight: "Licht für Bilder ändern",
+    loadLight: "Eigenes Licht laden",
+    removeLight: "Eigenes Licht entfernen",
     setGround: "Untergrund für Bilder ändern",
     setCamera: "Format und Objektiv ändern",
     image: {

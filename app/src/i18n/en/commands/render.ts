@@ -6,6 +6,8 @@ const texts: CommandTexts<"render"> = {
     start: "Render a picture",
     cancel: "Stop rendering",
     setLight: "Change the light of pictures",
+    loadLight: "Load your own light",
+    removeLight: "Remove your own light",
     setGround: "Change the ground of pictures",
     setCamera: "Change shape and lens",
     image: {

@@ -11,10 +11,10 @@
 //
 // Colours become appearances of the document (one per colour), face colours appearances of single faces. Nothing of the file is recognised as a feature:
 // the bodies are what was read. Pure functions apart from the reader that is passed in; no React.
-import { appearancesOf } from "../document/materials.ts";
+import { appearancesOf, entryNameFrom } from "../document/materials.ts";
 import { groupNameKey, groupsOf, MAX_GROUP_NAME_CHARS } from "../document/step-groups.ts";
 import type { Appearance, Body, CadImportFeature, FaceAppearance, HalfCubeDocument, MeshImportFeature, TimelineGroup } from "../document/types.ts";
-import { MAX_MATERIAL_ENTRIES, MAX_MATERIAL_NAME_CHARS, type CadReadResult, type MeshLoadResult } from "../engine/generated/protocol.ts";
+import { MAX_MATERIAL_ENTRIES, type CadReadResult, type MeshLoadResult } from "../engine/generated/protocol.ts";
 import { MAX_COMPONENT_DEPTH, ROOT_COMPONENT, componentDepth } from "../document/components.ts";
 import type { MeshFacts } from "../model/meshes.ts";
 import { fittingName, placeBodies, planComponents, withPlacesOfFile, type FileTree, type ImportLayout, type TreePlan } from "./import-tree.ts";
@@ -205,7 +205,7 @@ class Colours {
     this.room--;
     const id = this.ids.take("y");
     this.byColour.set(hex, id);
-    this.added.push({ id, name: Array.from(this.labels.colourName(hex)).slice(0, MAX_MATERIAL_NAME_CHARS).join(""), baseColor: hex, metalness: 0, roughness: 0.5, source: "custom" });
+    this.added.push({ id, name: entryNameFrom(this.labels.colourName(hex)), baseColor: hex, metalness: 0, roughness: 0.5, source: "custom" });
     return id;
   }
 }

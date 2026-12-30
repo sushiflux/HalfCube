@@ -32,6 +32,7 @@ import type { StatusMessage } from "./use-status-line.ts";
 import { HostWindowProvider, isHtmlElement } from "../../ui/host-window.tsx";
 import { linkedOfError } from "./linked-part-model.ts";
 import { markerSteps } from "./timeline-parts.ts";
+import { focusLater } from "../../ui/focus-later.ts";
 
 export interface TimelineEditOptions {
   model: HalfCubeModelImpl;
@@ -90,9 +91,8 @@ interface MenuState {
   from: HTMLElement | null;
 }
 
-const focusLater = (selector: string): void => {
-  requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector<HTMLElement>(selector)?.focus()));
-};
+/** Two frames: the timeline is drawn again before the step stands at its place. */
+const focusStep = (selector: string): void => focusLater(() => document.querySelector<HTMLElement>(selector), 2);
 
 /** The row of a step in the browser tree: a sketch, or a construction step or 3D curve. */
 const stepRowId = (doc: HalfCubeDocument, id: string): string => `${doc.timeline.find((f) => f.id === id)?.type === "sketch" ? "sketch" : "datum"}:${id}`;
@@ -188,7 +188,7 @@ export function useTimelineEdit({ model, doc, filter, steps, sketchOpen, command
       setRenaming(null);
       if (!focusBack || !was) return;
       if (was.where === "tree") focusTreeRow(was.kind === "body" ? `body:${was.id}` : stepRowId(latest.current.doc, was.id));
-      else focusLater(`[data-testid="timeline-step-${CSS.escape(was.id)}"]`);
+      else focusStep(`[data-testid="timeline-step-${CSS.escape(was.id)}"]`);
     },
     [renaming],
   );

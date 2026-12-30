@@ -36,11 +36,16 @@ struct RenderSettings {
   double preview_interval = 1.0;
   // true: nothing but the bodies and the shadow on shadow catchers, the rest is see-through. false: the background is part of the picture.
   bool transparent = true;
+  // true: also with a background a shadow catcher leaves only its shadow, laid over what is behind it.
+  bool shadow_only = false;
   // Factor on all light before it becomes a picture.
   float exposure = 1.0f;
   // Half the height of the picture on the view plane: 1 when the angle of the camera is that of the height, half the height of what is
   // seen for an orthographic camera.
   float half_height = 1.0f;
+
+  // Pixels that are calculated around the picture on every side and cut off again. The denoiser can leave wrong pixels in the corner of what it is given.
+  int margin() const { return denoise ? 8 : 0; }
 };
 
 // Linear light (Rec.709 primaries), four values per pixel, colour multiplied by alpha, first row at the top.

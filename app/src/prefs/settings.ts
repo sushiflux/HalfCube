@@ -1,6 +1,7 @@
 // User settings that only the settings dialog changes (no setting control lives in the work area). Colour theme,
 // light or dark and the language have their own stores (theme/, i18n/); this is the rest. Values are validated when read,
 // so a stored value that no longer exists falls back to the default instead of breaking the window.
+import { DEFAULT_FILM_SETTINGS, MAX_TURN_SECONDS, MIN_TURN_SECONDS, TURN_DIRECTIONS, type TurnDirection } from "../film/settings.ts";
 import { MESH_QUALITIES, type MeshQuality } from "../files/export-types.ts";
 import { defaultDisplayAccuracy, displayAccuracies, type DisplayAccuracy } from "../model/display-accuracy.ts";
 import { DEFAULT_INTERFACE_SCALE, INTERFACE_SCALES, type InterfaceScale } from "./interface-scale.ts";
@@ -123,6 +124,9 @@ export interface UiSettings extends GraphicsSettings {
   /** How good and how large the next rendered picture gets: what was chosen last beside the button "Bild rendern". */
   renderQuality: RenderQuality;
   renderSize: RenderSizeName;
+  /** How long the turn of a film takes (seconds, as text) and which way it goes: chosen beside the model, remembered like the quality. */
+  filmSeconds: string;
+  filmDirection: TurnDirection;
   /** What calculates pictures: "auto" the best that works, "cpu" always the processor. */
   renderDevice: RenderDeviceChoice;
   /** How finely "3D drucken" cuts curved faces into triangles (the settings page "Drucken"; the same three steps as the mesh export). */
@@ -157,6 +161,8 @@ export const defaultSettings: UiSettings = {
   printQuality: "normal",
   renderQuality: "standard",
   renderSize: "fullHd",
+  filmSeconds: String(DEFAULT_FILM_SETTINGS.seconds),
+  filmDirection: DEFAULT_FILM_SETTINGS.direction,
   renderDevice: "auto",
   // The graphics tab: the level, the level an own set started from, and the own set (graphics-settings.ts).
   ...defaultGraphicsSettings,
@@ -190,6 +196,8 @@ const allowed: { [K in keyof UiSettings]: readonly UiSettings[K][] } = {
   printQuality: MESH_QUALITIES,
   renderQuality: RENDER_QUALITIES,
   renderSize: RENDER_SIZES,
+  filmSeconds: Array.from({ length: MAX_TURN_SECONDS - MIN_TURN_SECONDS + 1 }, (_, i) => String(MIN_TURN_SECONDS + i)),
+  filmDirection: TURN_DIRECTIONS,
   renderDevice: RENDER_DEVICE_CHOICES,
   ...graphicsAllowed,
 } as { [K in keyof UiSettings]: readonly UiSettings[K][] };

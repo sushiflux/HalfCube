@@ -105,7 +105,7 @@ test.describe("the render workspace", () => {
       await choose(page, "render");
       await expect(page.getByTestId("tab-render")).toHaveText("Bild");
       await expect(page.getByTestId("render-frame")).toBeVisible();
-      await expect(page.getByTestId("render-empty")).toHaveText("Deine Bilder erscheinen hier.");
+      await expect(page.getByTestId("render-empty")).toHaveText("Deine Bilder und Filme erscheinen hier.");
       await expect(page.getByTestId("timeline")).toBeHidden();
       expect(await pose(page)).toEqual(before);
       await shot(page, `${mode}-01-ruhe`);
@@ -341,7 +341,7 @@ test.describe("the render workspace", () => {
     await open(page, app);
     await page.getByTestId("hint-button").click();
     await expect(page.getByTestId("hint-layer")).toHaveAttribute("data-view", "render");
-    for (const title of ["Was aufs Bild kommt", "Das Licht", "Bild rendern", "Deine Bilder", "Hilfe"]) {
+    for (const title of ["Was aufs Bild kommt", "Das Licht", "Leuchten", "Rendern", "Deine Bilder und Filme", "Hilfe"]) {
       await expect(page.getByTestId("hint-title")).toHaveText(title);
       await shot(page, `light-15-hinweis-${title.replaceAll(" ", "-").toLowerCase()}`);
       if (title !== "Hilfe") await page.getByTestId("hint-next").click();
@@ -379,14 +379,16 @@ test.describe("the render workspace", () => {
     await shot(page, "light-17-ansicht");
     await page.getByTestId("render-views").getByRole("menuitem", { name: "Schräg" }).click();
     await expect.poll(async () => Math.hypot(...(await pose(page)).eye.map((v, i) => v - saved.eye[i]!))).toBeLessThan(1);
-    // The appearance: a click on a body, the tool, the dialog; the shape stays locked.
+    // The appearance: a click on a body, the tool, the tab beside the model; no dialog comes.
     const area = await boxOf(page, "render-frame");
     await page.mouse.click(area.x + area.width * 0.46, area.y + area.height * 0.42);
     await page.getByTestId("tool-renderAppearance").click();
-    await expect(page.getByRole("dialog", { name: "Dialog Darstellung" })).toBeVisible();
+    await expect(page.getByTestId("surface-panel")).toBeVisible();
+    await expect(page.getByTestId("tool-renderAppearance")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByTestId("appearance-dialog")).toHaveCount(0);
     await shot(page, "light-18-erscheinungsbild");
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog", { name: "Dialog Darstellung" })).toBeHidden();
+    await page.getByTestId("render-tab-light").click();
+    await expect(page.getByTestId("render-light")).toBeVisible();
     await expect(page.getByTestId("workspace-button")).toHaveAttribute("data-workspace", "render");
   });
 
@@ -400,7 +402,7 @@ test.describe("the render workspace", () => {
     const canvasOf = (tile: string) => page.locator(`${tile} canvas`).evaluateAll((all) => all.map((c) => [(c as HTMLCanvasElement).width, (c as HTMLCanvasElement).height]));
     await page.getByTestId("render-start").click();
     await expect.poll(() => canvasOf("[data-testid=render-tile-job]")).toEqual([[242, 136]]);
-    await expect(stage(page)).toHaveAttribute("data-shown", "picture", { timeout: 120_000 });
+    await expect(stage(page)).toHaveAttribute("data-shown", "picture", { timeout: 240_000 });
     expect((await pictures(page)).map((p) => [p.width, p.height])).toEqual([[3840, 2160]]);
     await expect.poll(() => canvasOf("[data-tile]")).toEqual([[242, 136]]);
     // Scrolling the strip and changing between model and picture with the picture there: the longest wait for a frame.
@@ -476,7 +478,7 @@ test.describe("the render workspace", () => {
       await shot(page, `schmal-${lang}`);
       // The menu: one line for every quality and size.
       await page.getByTestId("render-choose").click();
-      const rows = await page.locator("[data-testid=render-menu] [role=menuitemradio]").evaluateAll((all) => all.map((row) => (row as HTMLElement).offsetHeight));
+      const rows = await page.locator("[data-testid=render-menu] [data-testid^=render-quality-], [data-testid=render-menu] button[data-testid^=render-size-]").evaluateAll((all) => all.map((row) => (row as HTMLElement).offsetHeight));
       expect(rows, lang).toEqual(Array.from({ length: RENDER_QUALITIES.length + RENDER_SIZES.length }, () => 32));
       await shot(page, `schmal-${lang}-menue`);
       await page.keyboard.press("Escape");

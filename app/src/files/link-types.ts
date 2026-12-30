@@ -117,7 +117,11 @@ export type TakeOverLoss =
   /** The set loses some of what it names; `left` things stay. */
   | { kind: "selectionSet"; set: string; name: string; lost: number; left: number }
   /** The analysis stays without some or all of what it looked at; `deleted`: nothing it names is left in the document, so it goes. */
-  | { kind: "analysis"; analysis: string; name: string; deleted?: true };
+  | { kind: "analysis"; analysis: string; name: string; deleted?: true }
+  /** The lamp stays in the document, but its face, edge or body is gone: it gives no light until it is placed again. */
+  | { kind: "lampSeat"; lamp: string; name: string }
+  /** The lamp stays where it is and shines, but the body it was aimed at is gone. */
+  | { kind: "lampTarget"; lamp: string; name: string };
 
 /**
  * One thing of the document whose target could be another one than before: the number is the same and so is the kind, but the name and the content are not, or it

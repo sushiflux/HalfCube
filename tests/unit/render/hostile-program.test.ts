@@ -2,7 +2,7 @@
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { FromRenderHost } from "../../../app/src/render/bridge.ts";
-import { readFromProgram } from "../../../app/src/render/generated/protocol.ts";
+import { RENDER_PROTOCOL_VERSION, readFromProgram } from "../../../app/src/render/generated/protocol.ts";
 import { RenderHost } from "../../../desktop/src/render-host.ts";
 
 const script = join(import.meta.dirname, "../../fixtures/render/hostile-program.mjs");
@@ -51,7 +51,7 @@ describe("a hostile picture program", () => {
     const longest = (n: number): string => "\u0001".repeat(n);
     const device = { id: longest(200), kind: "cpu", name: longest(200), usable: false, minDriver: longest(100) };
     for (const message of [
-      { type: "ready", program: "cycles", version: longest(200), protocolVersion: 1, devices: Array.from({ length: 32 }, () => device) },
+      { type: "ready", program: "cycles", version: longest(200), revision: longest(64), protocolVersion: RENDER_PROTOCOL_VERSION, devices: Array.from({ length: 32 }, () => device) },
       { type: "error", code: "internal", message: longest(2000), detail: longest(2000) },
     ])
       expect(JSON.stringify(readFromProgram(message, 0)).length).toBeLessThan(262_144);

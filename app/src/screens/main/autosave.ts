@@ -3,6 +3,7 @@
 // Writing a large document takes long, so changes are written together a moment later (keepSessionDocument), not inside the change.
 import { absoluteLabelsToRelative, documentProblems, numberNamesInDocument, serializeDocument } from "../../document/index.ts";
 import type { ChangeKind } from "../../document/store.ts";
+import { withWholeTexts } from "../../document/text.ts";
 import type { HalfCubeDocument } from "../../document/types.ts";
 import { branding } from "../../branding.ts";
 
@@ -38,7 +39,7 @@ function readValid(store: SessionStorageLike, key: string): HalfCubeDocument | u
   try {
     const text = store.getItem(key);
     if (text === null) return undefined;
-    const doc = JSON.parse(text) as HalfCubeDocument;
+    const doc = withWholeTexts(JSON.parse(text) as HalfCubeDocument);
     if (documentProblems(doc).length === 0) return doc;
   } catch {
     // Damaged text: dropped below.

@@ -125,6 +125,50 @@ describe.skipIf(process.platform !== "win32")("build-installer.ps1 checks the bu
   }, 60_000);
 });
 
+describe.skipIf(process.platform !== "win32")("build-installer.ps1 takes exactly the files of the engine and the picture program", () => {
+  const SHIPPED = [
+    "halfcube-engine.exe", "halfcube-engine-sandbox.exe", "TKernel.dll", "TKBO.dll",
+    "halfcube-render.exe", "embree4.dll", "tbb12.dll", "OpenImageDenoise.dll", "OpenImageDenoise_core.dll", "OpenImageDenoise_device_cpu.dll",
+  ];
+  /** A project whose bundles are current, with these files in the engine folder. */
+  function withEngine(label: string, files: string[], notShipped: string[] = []) {
+    const root = project(label);
+    devBundles(root);
+    const bin = join(root, "engine/_build/windows-release/bin");
+    for (const d of [bin, join(root, "third_party")]) mkdirSync(d, { recursive: true });
+    for (const f of files) writeFileSync(join(bin, f), "x");
+    const components = ["occt", "cycles", "embree", "oidn", "onetbb"].map((id) => ({ id, shipped: !notShipped.includes(id) }));
+    writeFileSync(join(root, "third_party/manifest.json"), JSON.stringify({ components }));
+    return build(root, ["-Channel", "dev"]);
+  }
+
+  it("leaves out test programs, the libraries only they need, and leftovers of a replaced program", () => {
+    const r = withEngine("engine-all", [...SHIPPED, "halfcube-engine-tests.exe", "halfcube-sandbox-fake-engine-tests.exe", "halfcube-engine.replaced-101010.exe", "TKDESTL.dll", "TKDEOBJ.dll", "TKRWMesh.dll", "notes.txt"]);
+    expect(r.text).toContain(`Engine und Bildprogramm: ${SHIPPED.length} Dateien`);
+  }, 60_000);
+
+  it("stops with the names and the build command when a file of the picture program or the launcher is missing", () => {
+    const render = withEngine("engine-no-render", SHIPPED.filter((f) => f !== "halfcube-render.exe" && f !== "OpenImageDenoise_device_cpu.dll"));
+    expect(render.status).not.toBe(0);
+    const flat = render.text.replace(/\s+/g, " ");
+    expect(flat).toContain("halfcube-render.exe, OpenImageDenoise_device_cpu.dll");
+    expect(flat).toContain("render\\scripts\\build-windows.ps1 -Install");
+    const launcher = withEngine("engine-no-launcher", SHIPPED.filter((f) => f !== "halfcube-engine-sandbox.exe"));
+    expect(launcher.status).not.toBe(0);
+    expect(launcher.text).toContain("fehlt: halfcube-engine-sandbox.exe");
+  }, 60_000);
+
+  it("stops at a program or library nobody listed, and at a part the manifest does not name as shipped", () => {
+    const unknown = withEngine("engine-unknown", [...SHIPPED, "OpenImageDenoise_device_cuda.dll"]);
+    expect(unknown.status).not.toBe(0);
+    expect(unknown.text.replace(/\s+/g, " ")).toContain("OpenImageDenoise_device_cuda.dll");
+    expect(unknown.text).not.toContain("Engine und Bildprogramm:");
+    const unnamed = withEngine("engine-unnamed", SHIPPED, ["embree"]);
+    expect(unnamed.status).not.toBe(0);
+    expect(unnamed.text.replace(/\s+/g, " ")).toContain("nicht als ausgeliefert: embree");
+  }, 60_000);
+});
+
 describe("build-installer.ps1 runs the packager from node_modules", () => {
   it("no npx, no version resolved at build time; the packager is pinned exactly in package.json", () => {
     const ps1 = readFileSync(join(repo, "scripts", "build-installer.ps1"), "utf8");

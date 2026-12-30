@@ -40,6 +40,31 @@ internal sealed class SetupLayout
     /// </summary>
     public string SavedStepsDir => Path.Combine(SessionDir, "saved-steps");
 
+    /// <summary>The name of the data folder beside the program folder (desktop/src/engine-path.ts localDataDir).</summary>
+    public static string DataFolderName => ProductInfo.Name + " Data";
+
+    /// <summary>
+    /// What the user made and the program keeps outside its own folder (<c>%LOCALAPPDATA%\HalfCube Data</c>): Velopack replaces the
+    /// program folder as a whole when it installs over it and empties it on uninstall. Tests redirect it.
+    /// </summary>
+    public string DataDir => Path.Combine(_localAppData, DataFolderName);
+
+    /// <summary>
+    /// The calculated films (<c>%LOCALAPPDATA%\HalfCube Data\films</c>, desktop/src/films/films-main.ts FILMS_FOLDER): user data that
+    /// took hours to calculate. No installation touches them; an uninstall removes them after naming them (<see cref="FilmCleanup"/>).
+    /// </summary>
+    public string FilmsDir => Path.Combine(DataDir, "films");
+
+    /// <summary>
+    /// Whether the films are this installation's to remove: only the product's own app id. A test installation under another id uses
+    /// the same data folder and never counts or removes anything there.
+    /// </summary>
+    public bool OwnsFilms => string.Equals(PackId, ProductInfo.Name, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Whether <paramref name="path"/> lies inside <paramref name="folder"/>.</summary>
+    public static bool IsWithin(string path, string folder) =>
+        Path.GetFullPath(path).StartsWith(Path.GetFullPath(folder).TrimEnd('\\', '/') + "\\", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Velopack's default program folder: %LOCALAPPDATA%\&lt;packId&gt;.</summary>
     public string DefaultInstallDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), PackId);
 
@@ -81,7 +106,7 @@ internal sealed class SetupLayout
     /// <summary>
     /// Whether a folder may become the program folder. Velopack empties the folder it installs into (an existing one is renamed away and
     /// replaced), so a mistyped drive, user or system folder must never get that far: only a folder of its own qualifies - one that is
-    /// missing, empty, or already a Velopack installation of this app.
+    /// missing, empty, or already a Velopack installation of this app. Never the data folder with the films or a folder inside it.
     /// </summary>
     public static bool IsSafeProgramFolder(string folder)
     {
@@ -111,7 +136,8 @@ internal sealed class SetupLayout
         }
         var downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
         var localPrograms = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs");
-        return !SamePath(localPrograms, full) && !SamePath(downloads, full);
+        var data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), DataFolderName);
+        return !SamePath(localPrograms, full) && !SamePath(downloads, full) && !SamePath(data, full) && !IsWithin(full, data);
     }
 
     /// <summary>True when the folder holds a Velopack installation (Update.exe next to a current or packages folder).</summary>

@@ -339,9 +339,10 @@ export class RestPipeline {
     const r = this.renderer;
     const target = r.getRenderTarget();
     const mrtBefore = r.getMRT();
-    const background = this.scene.background;
+    const { background, backgroundNode } = this.scene;
     const mask = camera.layers.mask;
     this.scene.background = null;
+    this.scene.backgroundNode = null;
     camera.layers.set(PREPASS_LAYER);
     r.setRenderTarget(this.preTarget);
     r.setMRT(this.prepassMrt);
@@ -350,6 +351,7 @@ export class RestPipeline {
     r.setRenderTarget(target);
     camera.layers.mask = mask;
     this.scene.background = background;
+    this.scene.backgroundNode = backgroundNode;
   }
 
   dispose(): void {

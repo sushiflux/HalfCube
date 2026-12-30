@@ -34,10 +34,11 @@ describe("the status bar with long names", () => {
     expect(html).toContain(">Bereit<");
   });
 
-  it("the selection is cut the same way, with its whole text as the tooltip", () => {
+  it("the selection is cut the same way, with its whole text as our own tooltip around it", () => {
     const html = render({ selection: name });
     expect(tag(html, "status-selection")).toContain("truncate");
-    expect(tag(html, "status-selection")).toContain(`title="Auswahl: ${name}"`);
+    expect(tag(html, "status-selection")).not.toContain("title=");
+    expect(html).toMatch(new RegExp(`data-tip="Auswahl: ${name}"[^>]*><span data-testid="status-selection"`));
   });
 
   it("the right group keeps its size and is not cut; the names are the only parts that shrink", () => {

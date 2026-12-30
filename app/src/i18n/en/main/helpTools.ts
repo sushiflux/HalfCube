@@ -84,7 +84,7 @@ const texts: MainTexts<"helpTools"> = {
       renderView: "Uses a saved view for the picture. First save a view in the browser.",
       renderFormat: "The shape of the picture: wide, classic, square or tall. The frame in the view shows it at once.",
       renderLens: "The angle of view, wide or far, and how blurred the background gets. You only see the blur in the picture.",
-      renderAppearance: "Changes the color and surface of the selected bodies. First click a body.",
+      renderAppearance: "Changes the colour and surface of the selected bodies. First click a body.",
     },
     sketch: {
       line: "Draws a chain of segments: one click to start, one click for each end. You can also type length and angle.",

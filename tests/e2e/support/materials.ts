@@ -124,7 +124,7 @@ export async function assignMaterial(page: Page, libraryKey: string): Promise<vo
   await expect(page.getByTestId("material-dialog")).toHaveCount(0);
 }
 
-/** The dialog "Darstellung" for what is selected: opened, a library entry chosen and confirmed. */
+/** The dialog "Erscheinungsbild" for what is selected: opened, a library entry chosen and confirmed. */
 export async function assignAppearance(page: Page, libraryKey: string): Promise<void> {
   await openTool(page, "appearance");
   await expect(page.getByTestId("appearance-dialog")).toBeVisible();

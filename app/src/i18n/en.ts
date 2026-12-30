@@ -77,6 +77,8 @@ export const en: CoreMessages = {
   },
   engineProblem: {
     engine_start_failed: "The engine could not be started",
+    engine_download_stalled: "The engine does not arrive: no more data is coming in. Check your internet connection",
+    engine_compile_stalled: "The browser does not get done setting up the engine",
     engine_refused: "The engine refused the connection",
     engine_crashed: "The engine crashed",
     engine_hung: "The engine stopped responding",
@@ -91,7 +93,6 @@ export const en: CoreMessages = {
     firstStart: "First start",
     stepIntro: "This is {product}",
     stepStart: "Let’s go",
-    pointFree: "Free, source-available, no account",
     earlyTitle: "Early access.",
     earlyText:
       "{product} grows with every version. If something is missing or breaks, click the “i” at the top and then “Report a bug”.",
@@ -1062,6 +1063,10 @@ export const en: CoreMessages = {
         "{action} was not run because another change is still in progress, for example an open dimension field. Finish the input with Enter or Esc and try again. The document is unchanged.",
       commandFailedTitle: "{action} was not run",
       commandFailedText: "{action} could not be run. The document is unchanged. The message below names the reason.",
+      repairedTitle: "Some characters in names were replaced",
+      repairedText: "Special characters in the backup were damaged, for example half an emoji. “\ufffd” now stands in their place. Everything else is unchanged. Change the names if you like.",
+      lostPicturesTitle: "Some pictures are missing",
+      lostPicturesText: "These pictures were already gone when the backup was written. Affected: {appearances}. Everything else is restored. Choose the picture or the surface again if you want it back.",
       restoreOriginalTitle: "The saved file could not be linked",
       restoreOriginalText: "The document is restored but no longer belongs to a file. Save it with “Save as…”.",
     },
@@ -1151,8 +1156,16 @@ export const en: CoreMessages = {
         textDepth: "The components would then lie {actual} levels deep, allowed are {allowed}. Choose a component that lies higher. Nothing was changed.",
         textMaterials: "The document would then have {actual} materials, allowed are {allowed}. Nothing was changed.",
         textAppearances: "The document would then have {actual} appearances, allowed are {allowed}. Nothing was changed.",
+        textLamps: "The document would then have {actual} lamps, allowed are {allowed}. Nothing was changed.",
+        textLightGroups: "The document would then have {actual} light groups, allowed are {allowed}. Nothing was changed.",
       },
       e015: {
+        headlinePicture: "{name} could not be saved: a picture is missing",
+        textPicture:
+          "A picture of the appearance {appearances} is no longer in the program; without it, the picture would be lost in the saved file. Nothing was written. Choose the picture in the appearance again or take it out, then save again.",
+        headlineSurroundings: "{name} could not be saved: your own light is missing",
+        textSurroundings:
+          "The 360° picture “{picture}” is no longer in the program; without it, it would be lost in the saved file. Nothing was written. Load it again in the render workspace or choose one of the moods, then save again.",
         headlineMesh: "{name} could not be saved: a mesh file is missing",
         textMesh:
           "The mesh file of {steps} is no longer in the program; without it the mesh would be lost in the saved file. Nothing was written. Open the step and choose the file again, or delete the step, and then save again.",
@@ -1181,6 +1194,93 @@ export const en: CoreMessages = {
         text: "Others who open this file at the same time are not warned.",
       },
     },
+    /** A picture for a surface that is refused (materials/picture-file.ts). */
+    netSurface: {
+      e005: {
+        headline: "No connection to Poly Haven",
+        text: "Check the internet connection and try again. Everything on your PC works as always.",
+      },
+      e006: {
+        headline: "Poly Haven does not answer as expected",
+        text: "The service is busy or cannot be reached right now. Try again later. Everything you have downloaded stays in the project.",
+      },
+      e007: {
+        headline: "Poly Haven answers in an unknown form",
+        text: "The service has changed, and this version of {product} no longer understands it. Check for an update. Everything you have downloaded stays in the project.",
+      },
+      e008: {
+        headline: "A picture arrived damaged",
+        text: "The checksum is wrong. Nothing was changed. Click the surface again.",
+      },
+      e009: {
+        headline: "The answer of Poly Haven is too large",
+        text: "{product} stopped the download. Nothing was changed. Choose another surface.",
+      },
+      e010: {
+        headline: "That did not work",
+        text: "An error occurred in {product}. Nothing was changed. Copy the message and report the error.",
+      },
+      e011: {
+        headline: "A great deal was requested just now",
+        text: "{product} is taking a short break so as not to overload Poly Haven. Nothing was changed. Try again in a minute.",
+      },
+    },
+    surfacePicture: {
+      e001: {
+        headline: "{name} is not a picture that can be used",
+        text: "Surfaces take pictures in PNG and JPEG format. Nothing was changed. Save the picture in one of these formats and choose it again.",
+      },
+      e002: {
+        headline: "{name} is too large",
+        text: "The picture is beyond a limit: {what} ({actual}, allowed are {allowed}). Nothing was changed. Make the picture smaller and choose it again, or take out pictures that are no longer needed.",
+      },
+      e003: {
+        headline: "{name} is damaged",
+        text: "The picture cannot be read. Nothing was changed. Open it in an image editor, save it again and choose it once more.",
+      },
+      projectFull: {
+        headline: "{name} no longer fits into the project",
+        text: "The files in the project would take {actual} together, allowed are {allowed}. Nothing was changed. Use a smaller picture, or remove imported parts, meshes, surfaces or rendered pictures that are no longer needed.",
+      },
+    },
+    lightPicture: {
+      e001: {
+        headline: "{name} is not a 360° picture",
+        text: "360° photos with the extension .hdr or .exr can be used as light. By its extension or its content, this file is neither. Nothing was changed.",
+      },
+      e002: {
+        headline: "{name} cannot be read like this",
+        text: "{reason} Nothing was changed. Save the picture again in an image editor, as .hdr or as a plain .exr with ZIP, and choose it once more.",
+      },
+      why: {
+        deep: "The file has values at several depths (deep EXR).",
+        parts: "The file contains several pictures.",
+        channels: "Red, green and blue are not stored in the file the way light needs them.",
+        compression: "The file is packed in a way {product} does not read (DWA).",
+        colors: "The colours of the file are not stored as red, green and blue.",
+        layout: "The structure of the file is not supported.",
+        cube: "The file contains the six sides of a cube instead of a 360° picture.",
+      },
+      e003: {
+        headline: "{name} is too large",
+        textBytes: "The file has {actual}, allowed are {allowed}. Nothing was changed. Save the picture smaller: at a width of 4096 pixels the light looks just the same.",
+        textPixels: "The picture is {actual} pixels wide, allowed are {allowed}. Nothing was changed. Save the picture smaller: at a width of 4096 pixels the light looks just the same.",
+        headlineSmall: "{name} is too small",
+        textSmall: "The picture is only {actual} pixels wide, at least {allowed} are needed. Nothing was changed. Use a larger picture.",
+      },
+      e004: {
+        headline: "{name} does not have the shape of a 360° picture",
+        text: "The picture is {width} × {height} pixels. A 360° picture shows everything around the camera and is twice as wide as it is high. Nothing was changed. Use a picture of this shape.",
+      },
+      e005: {
+        headline: "{name} is damaged",
+        text: "The picture cannot be read. Nothing was changed. Download or copy the file again and then choose it once more.",
+      },
+      e006: {
+        headline: "{name} could not be read",
+        text: "Reading took too long or broke off. Nothing was changed. Close other large programs and try again, or use a smaller picture.",
+      },
+    },
     limit: {
       fileBytes: "size of the file",
       entries: "number of entries in the container",
@@ -1192,6 +1292,11 @@ export const en: CoreMessages = {
       pictureBytes: "size of a rendered picture",
       picturesBytes: "size of all rendered pictures together",
       picturePixels: "width or height of a rendered picture",
+      surfacePictures: "number of different pictures on surfaces",
+      surfacePictureBytes: "size of the file of a picture on a surface",
+      surfacePicturesBytes: "size of all pictures on surfaces together",
+      surfacePictureSide: "width or height of a picture on a surface",
+      surfacePixels: "pixels of all pictures on surfaces together",
       unpackedBytes: "total size after unpacking",
       compressionRatio: "compression ratio of an entry",
       jsonDepth: "nesting depth of the JSON texts",
@@ -1270,6 +1375,10 @@ export const en: CoreMessages = {
       whatModel: "while computing the model",
       whatSketch: "while solving the sketch “{sketch}”",
       whatSketchUnnamed: "while solving the sketch",
+    },
+    unreadable: {
+      headline: "Model not shown: the engine could not read the document",
+      text: "It was not calculated, the 3D view still shows the state before. Unchanged: your document with all steps; nothing was saved. What to do: undo the last change (Ctrl+Z) and report the error.",
     },
     tooLarge: {
       headline: "Model not shown: it is too large",
@@ -1829,7 +1938,7 @@ export const en: CoreMessages = {
       open: "max. not known yet",
       unknown: "max. not determined",
       timeLimit: "time limit reached",
-      none: "no value builds the step",
+      none: "no value possible",
       unbounded: "No maximum up to {bound}",
       max: "max. {value}",
       min: "min. {value}",

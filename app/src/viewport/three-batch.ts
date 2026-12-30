@@ -5,26 +5,31 @@
 // BodyBatches is told which bodies may be drawn in chunks (want) and says which ones are (inMesh, inEdges, inOutlines). Leaving a chunk takes effect at once, so the
 // picture is always right; joining one waits until the caller has time for it (build), and until then the body is drawn alone.
 import * as THREE from "three/webgpu";
-import { attribute, int, ivec2, modelViewProjection, textureLoad, varying, vec4 } from "three/tsl";
+import { attribute, cross, int, ivec2, modelViewProjection, normalGeometry, textureLoad, varying, vec4 } from "three/tsl";
 import { cellOf, joined, joined32, mergeMeshes, planChunks, unionOf, type BatchItem } from "./batch.ts";
 import type { Bounds, Vec3 } from "./math.ts";
 import { placedNormals, placedXyz, writePlaced } from "./placed-content.ts";
 import type { At } from "./placed-frame.ts";
 import type { XyzArray } from "./render-origin.ts";
+import { IDENTITY_QUAT } from "./rotation.ts";
 import type { SilhouetteCandidates } from "./silhouette.ts";
 import type { LineStyle } from "./style.ts";
 import { DEPTH_SLOT_ADD, DEPTH_SLOT_SCALE } from "./three-depth-bias.ts";
 import { BodyMaterial, type ToneUniforms } from "./three-body-material.ts";
 import type { RoomUniforms } from "./three-glass.ts";
+import { SurfaceNodes, type SurfaceValues } from "./three-surface.ts";
 import { LineLayer, placeBox, type LayerGeometry } from "./three-lines.ts";
 import { PREPASS_LAYER, REFLECT_NODE, REFLECT_PROPERTY } from "./three-quality.ts";
 
 type Vec4Node = THREE.Node<"vec4">;
 type FloatNode = THREE.Node<"float">;
+type Vec3Node = THREE.Node<"vec3">;
 
 const ROW_ATTRIBUTE = "hcRow";
-/** Texels per row (one is spare) and rows per line of the texture. */
-const TEXELS = 4;
+/** The point of a vertex in the coordinates of its body: only in chunks of surfaces with pictures. */
+const BODY_POINT = "hcBodyPoint";
+/** Texels per row (the last three are for pictures: the turn of the body, how the pictures lie, their relief and strength) and rows per line of the texture. */
+const TEXELS = 6;
 const ROWS_PER_LINE = 64;
 
 /** The values of the materials, one row each. */
@@ -37,15 +42,22 @@ class MaterialTable {
   /** The texels of the row of a vertex, the same over the whole triangle. */
   readonly texels: readonly [Vec4Node, Vec4Node, Vec4Node];
   private readonly nodes: THREE.TextureNode[];
+  /** How the body is turned (a unit quaternion), how its pictures lie (SurfaceValues.hcTiling), and their relief and strength. Nodes of their own: a chunk without pictures carries nothing for them. */
+  readonly turn: Vec4Node;
+  readonly tiling: Vec4Node;
+  readonly depth: Vec4Node;
 
   constructor() {
     const row = int(attribute<"float">(ROW_ATTRIBUTE, "float"));
     const at = (k: number) => textureLoad(this.texture, ivec2(row.mod(ROWS_PER_LINE).mul(TEXELS).add(k), row.div(ROWS_PER_LINE)));
-    this.nodes = [at(0), at(1), at(2)];
+    this.nodes = [at(0), at(1), at(2), at(3), at(4), at(5)];
     // The corners of a triangle have the same row, so plain interpolation gives its values. Flat interpolation must not be used: under WebGL2 on Windows a section then
     // no longer cuts the chunk (measured; the clip distances get lost).
     const carried = (node: THREE.TextureNode): Vec4Node => varying(node as unknown as Vec4Node);
     this.texels = [carried(this.nodes[0]!), carried(this.nodes[1]!), carried(this.nodes[2]!)];
+    this.turn = carried(this.nodes[3]!);
+    this.tiling = carried(this.nodes[4]!);
+    this.depth = carried(this.nodes[5]!);
   }
 
   private makeTexture(): THREE.DataTexture {
@@ -72,10 +84,10 @@ class MaterialTable {
     this.free.push(row);
   }
 
-  /** Writes what the shader needs of a body's own material into a row. */
-  write(row: number, m: BodyMaterial): void {
-    const v = m as unknown as Record<string, number>;
-    const values = [m.color.r, m.color.g, m.color.b, m.roughness, m.metalness, v[REFLECT_PROPERTY] ?? 0, v[DEPTH_SLOT_SCALE] ?? 1, v[DEPTH_SLOT_ADD] ?? 0, m.insideVisible];
+  /** Writes what the shader needs of a body's own material, and how the body is turned, into a row. */
+  write(row: number, m: BodyMaterial, place: At): void {
+    const v = m as unknown as Record<string, number>, { hcTiling: lies, hcRelief, hcStrength } = m as unknown as SurfaceValues;
+    const values = [m.color.r, m.color.g, m.color.b, m.roughness, m.metalness, v[REFLECT_PROPERTY] ?? 0, v[DEPTH_SLOT_SCALE] ?? 1, v[DEPTH_SLOT_ADD] ?? 0, m.insideVisible, 0, 0, 0, ...(place?.turn ?? IDENTITY_QUAT), lies.x, lies.y, lies.z, lies.w, hcRelief, hcStrength];
     const at = row * TEXELS * 4;
     let changed = false;
     values.forEach((value, i) => {
@@ -95,12 +107,18 @@ class MaterialTable {
 /** The material of a chunk: the one of a body, with its values from the table. */
 class BatchMaterial extends BodyMaterial {
   private readonly inside: FloatNode;
+  private readonly colour: Vec4Node;
+  private readonly rough: FloatNode;
+  private readonly pictures: () => SurfaceNodes;
 
-  constructor(tone: ToneUniforms, room: RoomUniforms, lightsNode: THREE.LightsNode, parameters: THREE.MeshStandardNodeMaterialParameters, table: MaterialTable, vertex: Vec4Node, colour: Vec4Node) {
+  constructor(tone: ToneUniforms, room: RoomUniforms, lightsNode: THREE.LightsNode, parameters: THREE.MeshStandardNodeMaterialParameters, table: MaterialTable, vertex: Vec4Node, colour: Vec4Node, pictures: () => SurfaceNodes) {
     super(tone, room, lightsNode, parameters);
     const [surface, depth, more] = table.texels;
+    this.colour = colour;
+    this.rough = surface.w;
+    this.pictures = pictures;
     this.colorNode = colour;
-    this.roughnessNode = surface.w as unknown as FloatNode;
+    this.roughnessNode = this.rough;
     this.metalnessNode = depth.x as unknown as FloatNode;
     this.vertexNode = vertex;
     this.inside = more.x;
@@ -109,6 +127,15 @@ class BatchMaterial extends BodyMaterial {
 
   protected override insideNode(): FloatNode {
     return this.inside;
+  }
+  protected override surfaceNodes(): SurfaceNodes {
+    return this.pictures();
+  }
+  protected override plainColour(): Vec4Node {
+    return this.colour;
+  }
+  protected override plainRoughness(): FloatNode {
+    return this.rough;
   }
 }
 
@@ -207,15 +234,24 @@ interface Claim {
   cut: boolean;
 }
 
-/** Three.js keeps one studio texture per view; the materials that use it differ in how strongly they do. */
-const environmentKey = (m: BodyMaterial): string => (m.envMap ? `${m.envMap.uuid}@${m.envMapIntensity}` : "");
+/**
+ * What the materials of a chunk must have in common because the table does not hold it. Three.js keeps one studio texture per view; the materials that use it
+ * differ in how strongly they do. Pictures, a coat and a glow are the same all over a chunk.
+ */
+const environmentKey = (m: BodyMaterial): string => `${m.envMap ? `${m.envMap.uuid}@${m.envMapIntensity}` : ""}${m._surfaceKey}`;
+
+/** A direction turned by a unit quaternion. */
+const turnedBy = (q: Vec4Node, d: Vec3Node): Vec3Node => {
+  const axis = q.xyz as unknown as Vec3Node, twice = cross(axis, d).mul(2) as unknown as Vec3Node;
+  return d.add(twice.mul(q.w)).add(cross(axis, twice));
+};
 
 function claimOf<T>(wish: BatchWish<T>, part: Part): Claim | null {
   const cell = cellOf(wish.bounds);
   if (part === "mesh") {
     const m = wish.mesh;
     if (!m || m.indices.length === 0) return null;
-    // A body with a metal face on a plastic body needs two programs: it stays alone.
+    // A body with a metal face on a plastic body, or with a picture on one face, needs two programs: it stays alone.
     const environment = environmentKey(m.materials[0]!);
     if (m.materials.some((x) => environmentKey(x) !== environment)) return null;
     return { key: `${m.cut}|${environment}|${cell}`, shape: m.shape, size: m.indices.length / 3, cut: m.cut };
@@ -250,6 +286,8 @@ export class BodyBatches<T extends object> {
   private readonly table = new MaterialTable();
   private readonly vertex: Vec4Node;
   private readonly colour: Vec4Node;
+  /** Made when a chunk first has a picture. */
+  private pictures: SurfaceNodes | null = null;
   private readonly materials = new Map<string, BatchMaterial>();
   private readonly chunks = new Set<Chunk<T>>();
   private readonly where: Record<Part, Map<T, Chunk<T>>> = { mesh: new Map(), edges: new Map(), outlines: new Map() };
@@ -350,6 +388,7 @@ export class BodyBatches<T extends object> {
             if (list) list.add(member);
             else moved.set(chunk, new Set([member]));
           }
+          // After the place: the table holds how the body is turned.
           if (part === "mesh") this.writeRows(member);
         } else if (claim) waiting.set(wish.body, wish);
       }
@@ -364,6 +403,17 @@ export class BodyBatches<T extends object> {
     }
     for (const chunk of stale) this.make(chunk);
     for (const [chunk, members] of moved) if (!stale.has(chunk)) this.moveIn(chunk, members);
+    this.freeMaterials();
+  }
+
+  /** Lets go of the materials of surfaces no chunk shows any more: trying out pictures must not add one after the other. */
+  private freeMaterials(): void {
+    const used = new Set([...this.chunks].map((c) => (c.object instanceof THREE.Mesh ? c.object.material : null)));
+    for (const [key, m] of this.materials) {
+      if (m._surfaceKey === "" || used.has(m)) continue;
+      m.dispose();
+      this.materials.delete(key);
+    }
   }
 
   /** Writes members at the place they have now into the buffers of their chunk. */
@@ -431,7 +481,7 @@ export class BodyBatches<T extends object> {
   }
 
   private writeRows(member: Member<T>): void {
-    member.wish.mesh!.materials.forEach((m, i) => this.table.write(member.rows[i]!, m));
+    member.wish.mesh!.materials.forEach((m, i) => this.table.write(member.rows[i]!, m, member.at));
   }
 
   private release(member: Member<T>): void {
@@ -587,21 +637,38 @@ export class BodyBatches<T extends object> {
     geometry.setIndex(new THREE.BufferAttribute(merged.indices, 1));
     const { anchor, bounds } = merged;
     placeBox(geometry, bounds, anchor);
-    const mesh = new THREE.Mesh(geometry, this.materialLike(members[0]!.wish.mesh!.materials[0]!));
+    const like = members[0]!.wish.mesh!.materials[0]!;
+    if (like.hasPictures) geometry.setAttribute(BODY_POINT, new THREE.BufferAttribute(Float32Array.from(joined(members.map((m) => m.wish.mesh!.positions))), 3));
+    const mesh = new THREE.Mesh(geometry, this.materialLike(like));
     mesh.position.set(...anchor);
     mesh.layers.enable(PREPASS_LAYER);
     return mesh;
   }
 
-  /** The chunk material with the environment of a body's material: one per environment and strength. */
+  private pictureNodes(): SurfaceNodes {
+    const turn = this.table.turn, back = vec4(turn.xyz.negate(), turn.w) as unknown as Vec4Node;
+    return (this.pictures ??= new SurfaceNodes({
+      point: attribute<"vec3">(BODY_POINT, "vec3"),
+      normal: turnedBy(back, normalGeometry),
+      toMesh: (d) => turnedBy(turn, d),
+      tiling: this.table.tiling,
+      relief: this.table.depth.x,
+      strength: this.table.depth.y,
+      plainColor: this.colour,
+      plainRoughness: this.table.texels[0].w,
+    }));
+  }
+
+  /** The chunk material with the environment, the pictures, the coat and the glow of a body's material: one for each such set. */
   private materialLike(like: BodyMaterial): BatchMaterial {
     const key = environmentKey(like);
     let m = this.materials.get(key);
     if (!m) {
-      m = new BatchMaterial(this.host.tone, this.host.room, this.host.lights, this.host.parameters, this.table, this.vertex, this.colour);
+      m = new BatchMaterial(this.host.tone, this.host.room, this.host.lights, this.host.parameters, this.table, this.vertex, this.colour, () => this.pictureNodes());
       m.envMap = like.envMap;
       m.envMapIntensity = like.envMapIntensity;
       m.envMapRotation.copy(like.envMapRotation);
+      m.copySurface(like);
       this.materials.set(key, m);
     }
     return m;

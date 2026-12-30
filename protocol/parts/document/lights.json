@@ -1,0 +1,134 @@
+{
+  "$comment": "The lamps and the light groups of the document. The fields that hold them are HalfCubeDocument.lamps and HalfCubeDocument.lightGroups in protocol/engine-protocol.json. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "LampMark": {
+      "doc": "A corner of the body a lamp or its target stands on, and where it was when that place was stored. Three of them say how the body was moved or turned by a step since then.",
+      "fields": {
+        "vertex": { "type": "string", "doc": "Persistent vertex name (BodyVertex.name)." },
+        "at": { "ref": "Vec3", "doc": "Where the corner was, in the coordinates of the body, in mm." }
+      }
+    },
+    "LampSeat": {
+      "doc": "Where a lamp sits: on a face of a body, by its persistent name. The numbers are in the coordinates of the body. When the face, the body or the way to it is gone, the lamp stays in the document and is shown as missing.",
+      "fields": {
+        "path": { "type": "array", "items": { "type": "string" }, "doc": "The occurrences on the way from the space of the lamp (its field in) to the one the body lies in, from the outside in. Empty: the body lies in the space of the lamp." },
+        "body": { "type": "string", "doc": "Id of the body." },
+        "face": { "type": "string", "doc": "Persistent face name (BodyFace.name)." },
+        "at": { "ref": "Vec3", "doc": "The point of the face the lamp sits on, in mm." },
+        "normal": { "ref": "Vec3", "doc": "The direction out of the body at that point when it was stored; not the zero vector." },
+        "middle": { "ref": "Vec3", "doc": "The middle of the face when the point was stored, in mm: the point keeps its place beside it when the face moves and marks do not say how." },
+        "marks": { "type": "array", "items": { "ref": "LampMark" }, "optional": true, "doc": "Three corners of the body that do not lie on one line. Absent: it has none." }
+      }
+    },
+    "LampEdge": {
+      "doc": "The edge of a body a strip runs along, by its persistent name.",
+      "fields": {
+        "path": { "type": "array", "items": { "type": "string" }, "doc": "Like LampSeat.path." },
+        "body": { "type": "string", "doc": "Id of the body." },
+        "edge": { "type": "string", "doc": "Persistent edge name (BodyEdge.name)." }
+      }
+    },
+    "LampTarget": {
+      "doc": "The point a lamp shines at. With a body it is a point of that body and follows it; without one it stands still in the space the path leads to.",
+      "fields": {
+        "path": { "type": "array", "items": { "type": "string" }, "doc": "The occurrences on the way from the space of the lamp (its field in) to the one the point lies in, from the outside in." },
+        "body": { "type": "string", "optional": true, "doc": "Id of the body the point belongs to." },
+        "at": { "ref": "Vec3", "doc": "The point, in the coordinates of that space, in mm." },
+        "marks": { "type": "array", "items": { "ref": "LampMark" }, "optional": true, "doc": "With body: like LampSeat.marks." }
+      }
+    },
+    "SpotLamp": {
+      "doc": "A spotlight: a cone of light from one point, soft at its edge.",
+      "include": ["LampFields", "LampPlace", "LampAim"],
+      "fields": {
+        "kind": { "type": "string", "const": "spot" },
+        "cone": { "type": "number", "minimum": 5, "maximum": 170, "doc": "The whole angle of the cone in degrees." }
+      }
+    },
+    "BulbLamp": {
+      "doc": "A bulb: light in all directions from a small ball.",
+      "include": ["LampFields", "LampPlace"],
+      "fields": {
+        "kind": { "type": "string", "const": "bulb" },
+        "size": { "type": "number", "minimum": 0.01, "maximum": 10000, "doc": "The diameter of the ball in mm: the larger, the softer the shadows." }
+      }
+    },
+    "PanelLamp": {
+      "doc": "A flat rectangle that gives off light to one side.",
+      "include": ["LampFields", "LampPlace", "LampAim"],
+      "fields": {
+        "kind": { "type": "string", "const": "panel" },
+        "width": { "type": "number", "minimum": 0.01, "maximum": 100000, "doc": "In mm." },
+        "height": { "type": "number", "minimum": 0.01, "maximum": 100000, "doc": "In mm." },
+        "turn": { "type": "number", "minimum": -360, "maximum": 360, "optional": true, "doc": "Degrees it is turned about the direction it shines in. Absent: 0, its width lies level." }
+      }
+    },
+    "StripLamp": {
+      "doc": "A strip of light along one edge of a body. It shines away from the two faces that meet there.",
+      "include": ["LampFields"],
+      "fields": {
+        "kind": { "type": "string", "const": "strip" },
+        "edge": { "ref": "LampEdge" }
+      }
+    },
+    "Lamp": {
+      "doc": "A light that stands in the model, told apart by kind. It is a plain shape (a point with a cone, a ball, a rectangle, a line) and changes no geometry. A picture shows its light, never the lamp itself.",
+      "union": { "tag": "kind", "variants": ["SpotLamp", "BulbLamp", "PanelLamp", "StripLamp"] }
+    },
+    "LightGroupLamp": {
+      "doc": "A lamp in a light group.",
+      "fields": {
+        "kind": { "type": "string", "const": "lamp" },
+        "lamp": { "type": "string", "doc": "Id of the lamp." }
+      }
+    },
+    "LightGroupMember": {
+      "doc": "One thing in a light group: a body or a component with everything in it that gives off light, a single face, or a lamp.",
+      "union": { "tag": "kind", "variants": ["SelectionSetBody", "SelectionSetComponent", "SelectionSetFace", "LightGroupLamp"] }
+    },
+    "LightGradient": {
+      "doc": "A still colour gradient along the lights of a group. It is worked out from where the lights stand and is stored for no light: every light keeps its own colour, which shows again without it.",
+      "fields": {
+        "colors": { "type": "array", "items": { "type": "string" }, "doc": "Two to six sRGB colours as #rrggbb, from one end of the row to the other." },
+        "reversed": { "type": "boolean", "const": true, "optional": true, "doc": "The row runs the other way. Absent: it starts at its first end." }
+      }
+    },
+    "LightGroup": {
+      "doc": "Lights that are switched and dimmed together. Every member keeps its own colour and strength. A thing is in one group at most; where groups overlap, the closest one counts: that of the face before that of its body, that before the one of its component, an inner component before the outer one.",
+      "fields": {
+        "id": { "type": "string", "doc": "Kind letter z plus a number from the document counter nextId (z12); unique, never reused." },
+        "name": { "type": "string", "doc": "As the user sees it (not empty, at most 80 characters)." },
+        "off": { "type": "boolean", "const": true, "optional": true, "doc": "The group is switched off. Absent: it is on." },
+        "brightness": { "type": "number", "minimum": 0.01, "maximum": 4, "optional": true, "doc": "Factor on the strength of every member. Absent: 1." },
+        "members": { "type": "array", "items": { "ref": "LightGroupMember" }, "doc": "Each thing once, at most maxLightGroupMembers. May be empty." },
+        "gradient": { "ref": "LightGradient", "optional": true, "doc": "The colours of the gradient over the group. Absent: every light shines in its own colour." }
+      }
+    }
+  },
+  "fieldGroups": {
+    "LampFields": {
+      "doc": "What every lamp has.",
+      "fields": {
+        "id": { "type": "string", "doc": "Kind letter z plus a number from the document counter nextId (z12); unique, never reused." },
+        "name": { "type": "string", "doc": "As the user sees it (not empty, at most 80 characters)." },
+        "in": { "type": "string", "doc": "Id of the component the lamp belongs to (root: the top one). When that component is at several places, the lamp is at each of them." },
+        "off": { "type": "boolean", "const": true, "optional": true, "doc": "The lamp is switched off. Absent: it is on." },
+        "color": { "type": "string", "doc": "sRGB colour of the light as #rrggbb." },
+        "strength": { "type": "number", "minimum": 0, "maximum": "maxGlowStrength", "doc": "How bright it is, on the scale of SurfaceGlow.strength: it lights a scene like a small glowing part of the same strength, whatever the size of the model." }
+      }
+    },
+    "LampPlace": {
+      "doc": "The place of a lamp on a face.",
+      "fields": {
+        "seat": { "ref": "LampSeat" },
+        "lift": { "type": "number", "minimum": 0, "maximum": 100000, "optional": true, "doc": "How far the lamp hangs off the face, in mm. Absent: 0." }
+      }
+    },
+    "LampAim": {
+      "doc": "What a lamp with a direction shines at.",
+      "fields": {
+        "target": { "ref": "LampTarget", "optional": true, "doc": "What it shines at. Absent: straight away from the face." }
+      }
+    }
+  }
+}

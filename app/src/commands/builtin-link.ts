@@ -25,6 +25,9 @@ function refusalText(refusal: LinkRefusal): string {
     case "materials":
     case "appearances":
       return `The document would have ${refusal.actual} ${refusal.reason}; ${refusal.allowed} are allowed.`;
+    case "lamps":
+    case "lightGroups":
+      return `The document would have ${refusal.actual} ${refusal.reason === "lamps" ? "lamps" : "light groups"}; ${refusal.allowed} are allowed.`;
     case "limit":
       return `The document would go beyond a limit of project files: ${refusal.limit.what} would be ${refusal.limit.actual}, allowed are ${refusal.limit.allowed}.`;
     case "invalid":

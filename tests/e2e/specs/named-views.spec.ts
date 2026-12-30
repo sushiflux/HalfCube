@@ -62,6 +62,8 @@ async function plus(page: Page): Promise<void> {
   await page.getByTestId("view-rename").press("Escape");
   await expect(page.getByTestId("view-rename")).toHaveCount(0);
   await expect.poll(async () => (await storedViews(page)).length).toBe(before + 1);
+  // The row of the new view gets the focus back one frame later; what a test focuses before that would lose it again.
+  await expect(row(page, (await storedViews(page)).at(-1)!.id)).toBeFocused();
 }
 
 async function reload(page: Page): Promise<void> {

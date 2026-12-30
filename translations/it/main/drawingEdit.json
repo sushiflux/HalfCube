@@ -1,0 +1,244 @@
+{
+  "main": {
+    "drawingEdit": {
+      "groupMarks": "Segni",
+      "layer": "Modifica il foglio",
+      "draft": "Posiziona la quota: spostala con le frecce, confermala con Invio",
+      "name": {
+        "dimension": "Quota {value}",
+        "note": "Nota",
+        "noteText": "Nota «{text}»"
+      },
+      "field": {
+        "title": "Titolo",
+        "material": "Materiale",
+        "edges": "Bordi",
+        "tolerance": "Tolleranza",
+        "name": "Nome",
+        "date": "Data",
+        "change": "Modifica {name}"
+      },
+      "edge": {
+        "straight": "Spigolo diritto {number}, {view}",
+        "circle": "Cerchio {number}, {view}",
+        "arc": "Arco {number}, {view}",
+        "outline": "Contorno {number}, {view}",
+        "cut": "Spigolo di sezione {number}, {view}",
+        "other": "Spigolo {number}, {view}"
+      },
+      "tool": {
+        "views": {
+          "label": "Viste",
+          "tip": "Viste del foglio",
+          "note": "Senza spunta la vista non è sul foglio. Le sue quote restano."
+        },
+        "section": {
+          "label": "Sezione",
+          "tip": "Sezione: traccia una linea attraverso una vista"
+        },
+        "detail": {
+          "label": "Dettaglio",
+          "tip": "Dettaglio: mostra un punto ingrandito"
+        },
+        "dimension": {
+          "label": "Quota",
+          "tip": "Aggiungi una quota: clic su uno o due spigoli"
+        },
+        "parts": {
+          "label": "Distinta",
+          "tip": "Distinta: cosa va tagliato"
+        },
+        "sight": {
+          "label": "Bordo a vista",
+          "tip": "Segna i bordi che resteranno visibili"
+        },
+        "grain": {
+          "label": "Venatura",
+          "tip": "Mostra la direzione della venatura"
+        },
+        "note": {
+          "label": "Nota",
+          "tip": "Scrivi una riga sopra il cartiglio"
+        }
+      },
+      "hint": {
+        "first": "Fai clic sul primo spigolo",
+        "second": "Fai clic sul secondo spigolo",
+        "placeOrSecond": "Fai clic dove va la quota, o su un secondo spigolo",
+        "place": "Fai clic dove va la quota",
+        "sight": "Fai clic sui bordi che resteranno visibili",
+        "reattachOne": "Fai clic sul nuovo spigolo",
+        "reattachFirst": "Fai clic sul primo spigolo nuovo",
+        "escape": "Esc: annulla"
+      },
+      "draftChoice": {
+        "label": "Cosa indica la quota",
+        "length": "Lunghezza {value}",
+        "chamfer": "Smusso {value}",
+        "chamferOff": "Smusso"
+      },
+      "bar": {
+        "label": "Modifica la selezione",
+        "delete": "Elimina",
+        "remove": "Rimuovi",
+        "shaded": "Ombreggiato",
+        "hidden": "Spigoli nascosti",
+        "smooth": "Spigoli tangenti",
+        "turn": "Ruota",
+        "lost": "Lo spigolo non c’è più",
+        "notShown": "La vista non mostra più quel punto",
+        "comesBack": "La quota torna appena la vista lo mostra di nuovo.",
+        "notShownNote": "Quota {value}, la vista non mostra più il punto",
+        "reattach": "Ricollega",
+        "was": "prima {value}",
+        "confirm": "Va bene così",
+        "before": "Testo prima",
+        "after": "Testo dopo",
+        "bracket": "Tra parentesi",
+        "more": "Altre opzioni"
+      },
+      "section": {
+        "hint": {
+          "start": "Fai clic sull'inizio della linea di sezione, accanto a una vista o sopra",
+          "end": "Fai clic sulla fine della linea",
+          "more": "Altri punti, o doppio clic per finire la linea",
+          "corner": "Fai clic dove la linea cambia direzione",
+          "bendEnd": "Clic sulla fine dopo il cambio di direzione",
+          "placeSection": "Fai clic dove va la sezione",
+          "centre": "Fai clic sul centro del punto in una vista",
+          "radius": "Fai clic quando il cerchio è abbastanza grande",
+          "placeDetail": "Fai clic dove va il dettaglio",
+          "step": "Fai clic sulla linea dove va il gradino",
+          "stepTo": "Fai clic dove la linea continua"
+        },
+        "done": "Termina linea",
+        "bend": "Piani concorrenti",
+        "unbent": "La linea è di nuovo dritta.",
+        "unbentOne": "La linea è di nuovo dritta. È sparita anche 1 quota oltre l'angolo; Ctrl+Z recupera entrambe.",
+        "unbentMany": "La linea è di nuovo dritta. Sono sparite anche {count} quote oltre l'angolo; Ctrl+Z recupera tutto.",
+        "keys": "{hint}. Sposta con le frecce, conferma con Invio.",
+        "placed": {
+          "section": "La sezione è posizionata. Puoi spostarla in qualsiasi momento.",
+          "detail": "Il dettaglio è posizionato. Puoi spostarlo in qualsiasi momento."
+        },
+        "refused": {
+          "noView": "Inizia la linea accanto o sopra una vista che guarda il pezzo di fronte.",
+          "beside": "La linea manca il pezzo. Tracciala attraverso la vista.",
+          "noPlace": "Fai clic su una vista. Non si può fare il dettaglio di un dettaglio.",
+          "letter": "Usa una o due lettere dalla A alla Z.",
+          "letterTaken": "La lettera {letter} è già usata su questo foglio.",
+          "steps": "Una linea di sezione non può avere altri gradini."
+        },
+        "line": "Linea di sezione {name}",
+        "piece": "Linea di sezione {name}, tratto {number}",
+        "circle": "Cerchio {name}",
+        "face": "Faccia sezionata {name}, {view}",
+        "bar": {
+          "flip": "Inverti direzione",
+          "unbend": "Raddrizza la linea",
+          "bentLocked": "Con piani concorrenti non si può. Raddrizza prima la linea.",
+          "bentNote": "Semisezione, gradino, accorciamento e dettaglio non si possono usare con piani concorrenti.",
+          "behind": "Linea di sezione {name}, dopo l'angolo",
+          "corner": "Angolo di {name}",
+          "far": "Punto finale di {name}",
+          "letter": "Lettera",
+          "step": "Aggiungi gradino",
+          "release": "Stacca dal bordo",
+          "scale": "Scala del dettaglio",
+          "shorten": "Accorcia",
+          "full": "Mostra di nuovo intero",
+          "keep": "Non sezionare",
+          "same": "Tutti con il numero {number}",
+          "kept": "Non sezionati",
+          "keptNote": "Senza spunta il pezzo viene sezionato di nuovo."
+        },
+        "keptDone": "«{name}» non viene più sezionato. Per annullare, fai clic sulla sezione."
+      },
+      "views": {
+        "menu": {
+          "here": "Su questo foglio",
+          "special": "Viste speciali",
+          "half": "Semisezione",
+          "halfNote": "Una metà aperta, l'altra vista da fuori",
+          "brokenOut": "Spaccato",
+          "brokenOutNote": "Apri un punto e guarda dentro",
+          "slanted": "Faccia inclinata",
+          "slantedNote": "Di fronte a un lato inclinato",
+          "breaks": "Accorcia",
+          "breaksNote": "Accorcia pezzi lunghi in uno o più punti",
+          "explosion": "Esploso",
+          "explosionNote": "Pezzi separati, per il montaggio"
+        },
+        "hint": {
+          "outline": "Contorna il punto tenendo premuto il mouse, o fai clic angolo per angolo",
+          "outlineNext": "Fai clic sul prossimo angolo",
+          "outlineClose": "Altri angoli, o clic sul primo punto per chiudere",
+          "breakFrom": "In una vista, fai clic dove inizia il tratto da togliere",
+          "breakTo": "Fai clic dove finisce il tratto",
+          "depth": "In una vista, fai clic sullo spigolo fino a cui deve arrivare lo spaccato",
+          "axis": "Fai clic su una parte rotonda o un foro: la sezione finisce al suo centro",
+          "slanted": "Fai clic su una faccia inclinata, o sul suo spigolo di lato",
+          "placeSlanted": "Fai clic dove va la vista"
+        },
+        "done": "Fine contorno",
+        "placed": {
+          "brokenOut": "Lo spaccato arriva al centro. Ora puoi cambiare la profondità.",
+          "auxiliary": "La vista è posata. Puoi spostarla quando vuoi.",
+          "exploded": "La vista esplosa è su un foglio a sé."
+        },
+        "refused": {
+          "straight": "Uno spaccato si fa solo in una vista che guarda il pezzo di fronte.",
+          "noStraight": "Per uno spaccato il foglio deve avere una vista non accorciata che guarda il pezzo di fronte.",
+          "flat": "Fai clic su una vista. Una vista prospettica non si accorcia.",
+          "ends": "A entrambe le estremità deve restare qualcosa. Segna un tratto nel mezzo.",
+          "breaks": "In una vista non si fanno più di {limit} interruzioni.",
+          "noSlanted": "Qui non c'è una faccia inclinata. Fai clic su una, o sul suo spigolo di lato.",
+          "nothingSlanted": "Su questo foglio non si vede nessuna faccia piana inclinata.",
+          "number": "Non è una lunghezza."
+        },
+        "scaleKept": "La scala del foglio resta, perché qui ci sono altre viste. Per l'esploso lo spazio è poco: dagli una scala propria in «Altre indicazioni», o mettilo su un foglio a sé.",
+        "brokenOut": "Spaccato in {view}",
+        "bar": {
+          "brokenOut": "Spaccato",
+          "depth": "Profondità",
+          "depthLabel": "Profondità dello spaccato, dal lato anteriore",
+          "toEdge": "Fino a uno spigolo",
+          "otherEdge": "Altro spigolo",
+          "redraw": "Ridisegna",
+          "otherHalf": "Mostra l'altra metà",
+          "axis": "Termina su un asse",
+          "breakOne": "1 interruzione",
+          "breakMany": "{count} interruzioni",
+          "breakMore": "Ancora una",
+          "explode": "Esploso",
+          "amount": "Distanza tra i pezzi",
+          "guides": "Linee guida",
+          "guidesOf": "Linee guida dei pezzi",
+          "scale": "Scala",
+          "sheetScale": "Come il foglio",
+          "threads": "Mostra filettature",
+          "slanted": "Guarda la faccia inclinata"
+        }
+      },
+      "text": {
+        "count": "{count} di {most} caratteri",
+        "hidden": "Contiene caratteri che non si vedono",
+        "cut": "Sarà tagliato sul foglio",
+        "smaller": "Sarà scritto più piccolo sul foglio",
+        "automatic": "Di nuovo automatico"
+      },
+      "grain": {
+        "noView": "La venatura richiede sul foglio una vista dall’alto, frontale o laterale."
+      },
+      "refused": {
+        "noCorners": "Questo spigolo non termina in due vertici. Scegli un altro spigolo.",
+        "pictorial": "Una vista prospettica non ha quote. Metti la quota in un'altra vista."
+      },
+      "back": "Torna alla progettazione",
+      "tree": {
+        "hide": "Nascondi {name}",
+        "show": "Mostra {name}"
+      }
+    }
+  }
+}

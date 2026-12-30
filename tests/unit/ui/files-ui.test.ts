@@ -72,7 +72,7 @@ describe("the browser tree with the document settings", () => {
     renderToStaticMarkup(
       createElement(BrowserTree, { rows, selectedId: null, pickingPlane: false, editingFeatureId: null, onToggle: noop, onSelect: noop, onPickPlane: noop, onOpenSketch: noop, onOpenBody: noop, onHoverPlane: noop, documentSettings: node }),
     );
-  const node = (expanded: boolean, unit = "mm", massUnit = "g") => ({ unit, massUnit, expanded, onToggle: noop, onChangeUnit: noop, onChangeMassUnit: noop });
+  const node = (expanded: boolean, unit = "mm", massUnit = "g") => ({ unit, massUnit, expanded, onToggle: noop, onChangeUnit: noop, onChangeMassUnit: noop, projection: "first", onChangeProjection: noop });
 
   it("open: the node Dokumenteinstellungen, the row Einheiten with the select field, a line, then the component", () => {
     const html = render(node(true, "in"));

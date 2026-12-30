@@ -170,7 +170,7 @@ describe("the lists", () => {
     expect(attrOf(html, "materials-tab-appearance", "aria-selected")).toBe("true");
     expect(attrOf(html, "materials-tab-physical", "aria-selected")).toBe("false");
     expect(html).toContain('data-testid="materials-search"');
-    expect(html).toContain('placeholder="Darstellungen suchen"');
+    expect(html).toContain('placeholder="Erscheinungsbilder suchen"');
     expect(view({ tab: "physical" })).toContain('placeholder="Materialien suchen"');
   });
 });

@@ -332,6 +332,8 @@ export class FileFlow {
       });
       if (original?.lock === "unavailable") this.lockNotice(original.displayName);
       if (reply.originalError) this.deps.notices?.show(this.restoreOriginalNotice(reply.originalError.systemText));
+      if (unpacked.repaired) this.repairedNotice();
+      if (unpacked.lostSurfaces) this.lostPicturesNotice(unpacked.lostSurfaces);
       return "done";
     });
   }
@@ -591,6 +593,7 @@ export class FileFlow {
       pictures: unpacked.pictures,
     });
     if (result.lock === "unavailable") this.lockNotice(result.displayName);
+    if (unpacked.repaired) this.repairedNotice();
     return "done";
   }
 
@@ -942,6 +945,21 @@ export class FileFlow {
       headline: t("files.notice.lockUnavailableTitle"),
       details: [{ kind: "text", text: t("files.notice.lockUnavailableText", { name }) }],
     });
+  }
+
+  /** Some characters of names were beyond saving and are replaced. */
+  private repairedNotice(): void {
+    const { t } = this.deps.text();
+    this.deps.notices?.clear("repaired");
+    this.deps.notices?.show({ key: "repaired", code: "HC-FILE-021", headline: t("files.notice.repairedTitle"), details: [{ kind: "text", text: t("files.notice.repairedText") }] });
+  }
+
+  /** The backup was written when pictures of these surfaces were nowhere any more: they show their plain values now. */
+  private lostPicturesNotice(names: readonly string[]): void {
+    const { t } = this.deps.text(), most = 8;
+    const appearances = names.length > most ? `${names.slice(0, most).join(", ")}, …` : names.join(", ");
+    this.deps.notices?.clear("lost-pictures");
+    this.deps.notices?.show({ key: "lost-pictures", code: "HC-FILE-021", headline: t("files.notice.lostPicturesTitle"), details: [{ kind: "text", text: t("files.notice.lostPicturesText", { appearances }) }] });
   }
 
   private restoreOriginalNotice(systemText: string) {

@@ -1,17 +1,16 @@
 // The picture of an appearance: the ball is drawn in software (a round picture with a see-through outside, the colour in the middle, metal and
-// roughness changing the picture), kept per set of values, and drawn by the list, the preview and the dot of the tree as markup. The real canvas and the
+// roughness changing the picture), kept per set of values, and drawn by the list and the dot of the tree as markup. The real canvas and the
 // pointer are in a window; here only the markup and the pixels are checked.
 import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { i18n } from "../../../app/src/i18n/runtime.ts";
-import { ballOf, lookOf } from "../../../app/src/materials/appearance.ts";
+import { shippedLibrary } from "../../../app/src/materials/shipped.ts";
 import { clearSphereCache, renderSphere, SPHERE_CACHE_LIMIT, sphereCacheStats, sphereImage, sphereKey } from "../../../app/src/ui/appearance-preview/index.ts";
 
 const load = async <T>(path: string): Promise<T> => (await import(/* @vite-ignore */ path)) as T;
-const { AppearanceList } = await load<{ AppearanceList: ComponentType<Record<string, unknown>> }>("../../../app/src/screens/main/AppearanceList.tsx");
+const { SurfaceTiles } = await load<{ SurfaceTiles: ComponentType<Record<string, unknown>> }>("../../../app/src/screens/main/surfaces/SurfaceTiles.tsx");
 const { AppearanceDot } = await load<{ AppearanceDot: ComponentType<Record<string, unknown>> }>("../../../app/src/screens/main/AppearanceDot.tsx");
-const { AppearancePreview } = await load<{ AppearancePreview: ComponentType<Record<string, unknown>> }>("../../../app/src/ui/appearance-preview/AppearancePreview.tsx");
 
 beforeAll(() => i18n.setLanguage("de"));
 beforeEach(() => clearSphereCache());
@@ -97,90 +96,54 @@ describe("the cache of pictures", () => {
   });
 });
 
-const rows = [
-  { value: "doc:y1", name: "Messing", look: lookOf({ baseColor: "#c8a23a", metalness: 1, roughness: 0.3 }), ball: ballOf(lookOf({ baseColor: "#c8a23a", metalness: 1, roughness: 0.3 })), own: true, usage: 3 },
-  { value: "doc:y2", name: "Rot", look: lookOf({ baseColor: "#c0392b", metalness: 0, roughness: 0.6 }), ball: ballOf(lookOf({ baseColor: "#c0392b", metalness: 0, roughness: 0.6 })), own: false, usage: 1 },
-];
-const libraryRow = { value: "lib:alu", name: "Aluminium", look: lookOf({ baseColor: "#bcc2c8", metalness: 0.9, roughness: 0.4 }), ball: ballOf(lookOf({ baseColor: "#bcc2c8", metalness: 0.9, roughness: 0.4 })), own: false, usage: 0 };
+const documentOf = (looks: { id: string; name: string; baseColor: string; metalness: number; roughness: number }[]) => ({ appearances: looks.map((a) => ({ ...a, source: "custom" })), materials: [], components: [] });
+const two = documentOf([
+  { id: "y1", name: "Messing", baseColor: "#c8a23a", metalness: 1, roughness: 0.3 },
+  { id: "y2", name: "Rot", baseColor: "#c0392b", metalness: 0, roughness: 0.6 },
+]);
+const noPictures = { get: () => undefined, onReady: () => () => undefined };
 const list = (props: Record<string, unknown> = {}) =>
   renderToStaticMarkup(
-    createElement(AppearanceList, {
-      groups: { document: rows, library: [libraryRow] },
-      query: "",
-      value: "doc:y2",
-      onChange: () => undefined,
-      previewLook: rows[1]!.look,
-      previewName: "Rot",
-      previewFrom: "document",
-      note: null,
-      ...props,
-    }),
+    createElement(SurfaceTiles, { doc: two, library: shippedLibrary(), pictures: noPictures, marks: new Set(["doc:y2"]), onChoose: () => undefined, onFile: () => undefined, blocked: null, noneTip: "Die Fläche folgt wieder dem Körper.", ...props }),
   );
+const tileOf = (html: string, value: string): string => new RegExp(`<button[^>]*appearance-row-${value}".*?</button>`).exec(html)?.[0] ?? "";
+const sectionOf = (html: string, id: string): string => html.split('data-testid="appearance-group-').find((part) => part.startsWith(`${id}"`)) ?? "";
 
 describe("the list of the dialog", () => {
-  it("shows the entry none first and every row with a ball and its name, the chosen one selected", () => {
+  it("shows the tile none first and every tile with a ball and its name, the chosen one marked", () => {
     const html = list();
-    expect(html.indexOf('data-value="none"')).toBeGreaterThan(-1);
-    expect(html.indexOf('data-value="none"')).toBeLessThan(html.indexOf('data-value="doc:y1"'));
-    expect(html).toContain("Keine eigene Darstellung");
-    expect(html).toContain("Messing");
-    expect(html).toMatch(/aria-selected="true"[^>]*data-value="doc:y2"/);
-    expect(html.match(/aria-selected="false"/g)).toHaveLength(3);
-    expect(html).toContain('role="listbox"');
+    expect(html.indexOf("appearance-row-none")).toBeGreaterThan(-1);
+    expect(html.indexOf("appearance-row-none")).toBeLessThan(html.indexOf("appearance-row-doc:y1"));
+    expect(tileOf(html, "none")).toContain("Keine eigene");
+    expect(tileOf(html, "none")).toContain("data-empty");
+    expect(tileOf(html, "doc:y1")).toContain("Messing");
+    expect(tileOf(html, "doc:y1")).toContain('data-color="#c8a23a"');
+    expect(tileOf(html, "doc:y2")).toContain('aria-checked="true"');
+    expect(html.match(/aria-checked="true"/g)).toHaveLength(1);
+    expect(html).toContain('role="radiogroup"');
   });
-  it("heads the two groups with their counts and puts the document's before the library's", () => {
+  it("puts what the project has before the library, each under its own head", () => {
     const html = list();
-    expect(html).toMatch(/Im Dokument<span[^>]*>2<\/span>/);
-    expect(html).toMatch(/Bibliothek<span[^>]*>1<\/span>/);
-    expect(html.indexOf("appearance-group-document")).toBeLessThan(html.indexOf("appearance-group-library"));
-    expect(html.indexOf('data-value="doc:y2"')).toBeLessThan(html.indexOf('data-value="lib:alu"'));
+    expect(sectionOf(html, "project")).toContain("Im Projekt");
+    expect(html.indexOf("appearance-group-project")).toBeLessThan(html.indexOf("appearance-group-metal"));
+    expect(html.indexOf("appearance-row-doc:y2")).toBeLessThan(html.indexOf("appearance-row-lib:aluminium"));
   });
-  it("writes under each name its metalness and roughness, marks the user's own entries and says how many bodies use an entry", () => {
-    const html = list();
-    expect(html).toContain("Metallisch 100 % · Rauheit 30 %");
-    expect(html).toContain("Metallisch 0 % · Rauheit 60 %");
-    expect(html.match(/>Eigene</g)).toHaveLength(1);
-    expect(html).toContain("3 Körper");
-    expect(html).toContain("1 Körper");
+  it("keeps the tiles none and own picture in a project that has no look yet, and says what none means", () => {
+    const project = sectionOf(list({ doc: documentOf([]), marks: new Set(["none"]) }), "project");
+    expect(project.match(/role="radio"/g)).toHaveLength(1);
+    expect(project).toContain("appearance-own-picture");
+    expect(project).toContain("Die Fläche folgt wieder dem Körper.");
   });
-  it("says why a group is empty and what a search without a hit means, and shows the note of the entry none", () => {
-    const empty = list({ groups: { document: [], library: [] }, value: "none", previewLook: null, previewName: "Keine eigene Darstellung", previewFrom: "none", note: "Die Fläche folgt wieder dem Körper." });
-    expect(empty).toContain("Das Dokument hat noch keine Darstellung.");
-    expect(empty).toContain("Keine Treffer.");
-    expect(empty).toContain("Die Fläche folgt wieder dem Körper.");
-    expect(empty).toContain("data-empty");
-    const miss = list({ groups: { document: [], library: [] }, query: "zzz" });
-    expect(miss).toContain("Nichts gefunden für „zzz“");
-    expect(miss).not.toContain("appearance-group-document");
+  it("puts only one tile of a section in the tab order: the chosen one, else the first", () => {
+    const project = (html: string) => sectionOf(html, "project");
+    expect(project(list()).match(/role="radio"[^>]*tabindex="0"/g)).toHaveLength(1);
+    expect(tileOf(list(), "doc:y2")).toContain('tabindex="0"');
+    expect(tileOf(list({ marks: new Set() }), "none")).toContain('tabindex="0"');
   });
-  it("shows the three values of the chosen look under the preview, and the dashes with nothing chosen", () => {
-    expect(list()).toContain("#C0392B");
-    const nothing = list({ value: "", previewLook: null, previewName: null, previewFrom: "nothing" });
-    expect(nothing).toContain("Nichts gewählt");
-    expect(nothing).toContain("Wähle eine Darstellung aus der Liste");
-    expect(nothing).toContain("–");
-  });
-  it("puts only one row in the tab order", () => {
-    expect(list().match(/tabindex="0"/g)).toHaveLength(1);
-    expect(list({ value: "" }).match(/tabindex="0"/g)).toHaveLength(1);
-  });
-});
-
-describe("the preview", () => {
-  it("shows two patches, the name and the three values", () => {
-    const html = renderToStaticMarkup(createElement(AppearancePreview, { look: brass, name: "Messing" }));
-    expect(html).toContain('data-testid="appearance-patch-light"');
-    expect(html).toContain('data-testid="appearance-patch-dark"');
-    expect(html).toContain("Messing");
-    expect(html).toContain("#C8A23A");
-    expect(html).toContain("100 %");
-    expect(html).toContain("30 %");
-  });
-  it("shows dashes and the empty ring when nothing is chosen", () => {
-    const html = renderToStaticMarkup(createElement(AppearancePreview, { look: null, name: null }));
-    expect(html).toContain("Nichts gewählt");
-    expect(html).toContain("–");
-    expect(html).toContain("data-empty");
+  it("says at every tile why nothing can be chosen", () => {
+    const html = list({ blocked: "Erst einen Körper oder Flächen wählen." });
+    expect(tileOf(html, "doc:y1")).toContain('aria-disabled="true"');
+    expect(html).toContain('data-tip="Erst einen Körper oder Flächen wählen."');
   });
 });
 
@@ -196,7 +159,7 @@ describe("the dot of a tree row", () => {
     const html = renderToStaticMarkup(createElement(AppearanceDot, { row: row({ look: brass, name: "Messing", fromMaterial: false, faces: 0, material: null }) }));
     expect(html).toContain("<canvas");
     expect(html).toContain('data-color="#c8a23a"');
-    expect(html).toContain("Darstellung: Messing");
+    expect(html).toContain("Erscheinungsbild: Messing");
   });
   it("dims a ball together with a row that is covered and keeps the ring for a body with painted faces only", () => {
     const dim = renderToStaticMarkup(createElement(AppearanceDot, { row: { ...row({ look: brass, name: "Messing", fromMaterial: false, faces: 0, material: null }), eye: { shown: false, covered: true } } }));

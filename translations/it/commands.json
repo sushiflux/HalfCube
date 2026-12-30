@@ -17,6 +17,8 @@
       "setTransparency": "Modifica la trasparenza di un corpo",
       "setVisible": "Mostra o nascondi corpo",
       "setAppearance": "Imposta l'aspetto di corpi o facce",
+      "setSurface": "Imposta una superficie con motivo",
+      "setGlow": "Fare illuminare un corpo",
       "setMaterial": "Imposta il materiale di un corpo",
       "delete": "Elimina corpo"
     },
@@ -205,7 +207,8 @@
       "retargetMove": "Scegli un'altra destinazione per un movimento"
     },
     "appearance": {
-      "open": "Apri la finestra Aspetto"
+      "open": "Apri la finestra Aspetto",
+      "delete": "Rimuovi un aspetto dal progetto"
     },
     "brokenReferences": {
       "open": "Mostra riferimenti difettosi"
@@ -265,6 +268,115 @@
       "create": "Angolo di sformo",
       "edit": "Modifica sformo"
     },
+    "drawing": {
+      "create": "Crea tavola",
+      "rename": "Rinomina tavola",
+      "delete": "Elimina tavola",
+      "setWay": "Cambia tipo di quotatura",
+      "setPaper": "Cambia formato del foglio",
+      "setScale": "Cambia scala della tavola",
+      "setSight": "Imposta bordi a vista",
+      "setGrain": "Imposta direzione della venatura",
+      "setTitle": "Cambia cartiglio e note",
+      "setLogo": "Cambiare il logo del cartiglio",
+      "setProjection": "Impostare il metodo di proiezione",
+      "view": {
+        "add": "Aggiungi vista",
+        "remove": "Rimuovi vista",
+        "move": "Sposta vista",
+        "set": "Imposta vista",
+        "section": "Crea sezione",
+        "editSection": "Cambia linea di sezione",
+        "detail": "Crea dettaglio",
+        "editDetail": "Cambia dettaglio",
+        "shorten": "Accorcia vista",
+        "addAuxiliary": "Crea vista ausiliaria",
+        "setHalf": "Imposta semisezione",
+        "addBrokenOut": "Crea spaccato",
+        "editBrokenOut": "Modifica spaccato",
+        "removeBrokenOut": "Rimuovi spaccato",
+        "addExploded": "Crea vista esplosa",
+        "setExplode": "Imposta vista esplosa",
+        "setBreaks": "Imposta interruzioni della vista"
+      },
+      "whole": "Non sezionare",
+      "sheet": {
+        "add": "Aggiungi foglio",
+        "remove": "Rimuovi foglio",
+        "rename": "Rinomina foglio",
+        "move": "Sposta foglio",
+        "addExploded": "Crea foglio con vista esplosa"
+      },
+      "parts": {
+        "make": "Crea distinta",
+        "accept": "Accetta le modifiche della distinta",
+        "edit": "Cambia riga della distinta"
+      },
+      "balloon": {
+        "add": "Metti i numeri mancanti",
+        "move": "Sposta numero",
+        "delete": "Elimina numero"
+      },
+      "callout": {
+        "add": "Aggiungi nota",
+        "edit": "Cambia nota",
+        "delete": "Elimina nota"
+      },
+      "symbol": {
+        "add": "Aggiungi simbolo",
+        "set": "Modifica simbolo",
+        "confirm": "Conferma simbolo",
+        "delete": "Elimina simbolo"
+      },
+      "centre": {
+        "add": "Aggiungi linea d'asse",
+        "delete": "Elimina linea d'asse"
+      },
+      "shape": {
+        "add": "Disegna forma",
+        "set": "Modifica forma",
+        "delete": "Elimina forma"
+      },
+      "picture": {
+        "add": "Metti immagine sul foglio",
+        "set": "Modifica immagine",
+        "delete": "Elimina immagine"
+      },
+      "revision": {
+        "add": "Aggiungi revisione",
+        "set": "Modifica voce della tabella revisioni",
+        "delete": "Elimina voce della tabella revisioni"
+      },
+      "revisionMark": {
+        "add": "Aggiungi simbolo di revisione",
+        "set": "Modifica simbolo di revisione",
+        "delete": "Elimina simbolo di revisione"
+      },
+      "holeTable": {
+        "add": "Aggiungi tabella fori",
+        "move": "Sposta tabella fori",
+        "confirm": "Accetta i fori modificati",
+        "removeRow": "Togli il foro dalla tabella fori",
+        "delete": "Elimina tabella fori"
+      },
+      "dimension": {
+        "add": "Aggiungi quota",
+        "move": "Sposta quota",
+        "set": "Scrivi testo della quota",
+        "delete": "Elimina quota",
+        "reattach": "Scegli di nuovo il riferimento di una quota",
+        "confirm": "Accetta le quote modificate",
+        "renew": "Ricrea le quote automatiche",
+        "angle": "Misura angolo",
+        "thickness": "Misura spessore",
+        "setTolerance": "Modifica tolleranza di una quota",
+        "copyTolerance": "Copia tolleranza",
+        "addChain": "Aggiungi quote in serie",
+        "addBaseline": "Aggiungi quote in parallelo",
+        "addChamfer": "Quota smusso",
+        "addOrdinate": "Aggiungi quote in coordinate"
+      }
+    },
     "emboss": {
       "create": "Rilievo",
       "edit": "Modifica rilievo"
@@ -280,6 +392,11 @@
     "fillet": {
       "create": "Raccordo",
       "edit": "Modifica raccordo"
+    },
+    "film": {
+      "start": "Renderizza un filmato",
+      "pause": "Sospendi il filmato",
+      "resume": "Riprendi il filmato"
     },
     "hole": {
       "create": "Crea foro",
@@ -298,6 +415,34 @@
       "setSuppressed": "Sopprimi o riattiva un collegamento",
       "setVisible": "Mostra o nascondi il segno di un collegamento",
       "link": "Abbina collegamenti"
+    },
+    "lamp": {
+      "create": "Aggiungi una lampada",
+      "set": "Regola una lampada",
+      "rename": "Rinomina una lampada",
+      "delete": "Elimina una lampada",
+      "setTarget": "Orienta una lampada",
+      "setSeat": "Sposta una lampada"
+    },
+    "light": {
+      "set": "Regola una luce"
+    },
+    "lightGroup": {
+      "create": "Crea un gruppo di luci",
+      "rename": "Rinomina un gruppo di luci",
+      "delete": "Sciogli un gruppo di luci",
+      "add": "Aggiungi a un gruppo di luci",
+      "remove": "Togli dal gruppo di luci",
+      "set": "Regola un gruppo di luci",
+      "setColor": "Dai questo colore a tutto il gruppo di luci",
+      "setGradient": "Imposta la sfumatura di un gruppo di luci"
+    },
+    "linkedPart": {
+      "insert": "Inserisci un pezzo da un file",
+      "takeOver": "Prendi il nuovo stato",
+      "look": "Cerca nuovi stati",
+      "openFile": "Apri il file del pezzo",
+      "detach": "Stacca un pezzo dal file"
     },
     "loft": {
       "create": "Loft",
@@ -376,6 +521,19 @@
     "model": {
       "recomputeAll": "Ricalcola tutto"
     },
+    "render": {
+      "start": "Renderizza un'immagine",
+      "cancel": "Interrompi il rendering",
+      "setLight": "Modifica la luce delle immagini",
+      "loadLight": "Carica una luce propria",
+      "removeLight": "Rimuovi la luce propria",
+      "setGround": "Modifica il piano d'appoggio delle immagini",
+      "setCamera": "Modifica formato e obiettivo",
+      "image": {
+        "list": "Elenca le immagini renderizzate",
+        "delete": "Elimina un'immagine renderizzata"
+      }
+    },
     "replaceFace": {
       "create": "Sostituisci faccia",
       "edit": "Modifica sostituzione faccia"
@@ -430,24 +588,6 @@
     "web": {
       "create": "Crea anima",
       "edit": "Modifica anima"
-    },
-    "linkedPart": {
-      "insert": "Inserisci un pezzo da un file",
-      "takeOver": "Prendi il nuovo stato",
-      "look": "Cerca nuovi stati",
-      "openFile": "Apri il file del pezzo",
-      "detach": "Stacca un pezzo dal file"
-    },
-    "render": {
-      "start": "Renderizza un'immagine",
-      "cancel": "Interrompi il rendering",
-      "setLight": "Modifica la luce delle immagini",
-      "setGround": "Modifica il piano d'appoggio delle immagini",
-      "setCamera": "Modifica formato e obiettivo",
-      "image": {
-        "list": "Elenca le immagini renderizzate",
-        "delete": "Elimina un'immagine renderizzata"
-      }
     }
   }
 }

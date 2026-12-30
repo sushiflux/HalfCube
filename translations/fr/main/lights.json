@@ -1,0 +1,102 @@
+{
+  "$same": [
+    "main.lights.turn",
+    "main.lights.lift"
+  ],
+  "main": {
+    "lights": {
+      "title": "Lumières",
+      "add": "Lumière",
+      "addTip": "Pose une lumière sur votre modèle. Ses ombres n’apparaissent que sur l’image finie.",
+      "kind": {
+        "spot": "Projecteur",
+        "bulb": "Ampoule",
+        "panel": "Panneau lumineux",
+        "strip": "Bande LED"
+      },
+      "kindHint": {
+        "spot": "Un cône de lumière à orienter",
+        "bulb": "Éclaire dans toutes les directions",
+        "panel": "Lumière douce d’un rectangle",
+        "strip": "Éclaire le long d’une arête"
+      },
+      "empty": "Pas encore de lumière. Posez-en une sur votre modèle ou faites briller une pièce sous Aspect.",
+      "partGlows": "brille elle-même",
+      "faceGlows": "une face brille",
+      "sitsOn": "posée sur : {body}",
+      "missing": {
+        "body": "Sa pièce manque",
+        "face": "Sa face manque",
+        "edge": "Son arête manque"
+      },
+      "missingText": {
+        "body": "La pièce qui portait cette lumière n’existe plus. Posez-la sur une autre pièce ou retirez-la.",
+        "face": "La face qui portait cette lumière n’existe plus. Posez-la sur une autre face ou retirez-la.",
+        "edge": "L’arête qui portait cette bande LED n’existe plus. Posez-la sur une autre arête ou retirez-la."
+      },
+      "linkedInGroup": "Dans un groupe, vous pouvez quand même l’allumer avec les autres.",
+      "onOff": "Allumer {name}",
+      "more": "Plus sur {name}",
+      "showRest": "En afficher {count} de plus",
+      "onlyBrightest": "Sur le modèle, seules les plus fortes brillent. Sur l’image finie, toutes brillent.",
+      "chosen": "{count} choisies",
+      "cone": "Cône lumineux",
+      "narrow": "étroit",
+      "wide": "large",
+      "size": "Diamètre",
+      "width": "Largeur",
+      "height": "Hauteur",
+      "turn": "Rotation",
+      "lift": "Distance",
+      "range": "{name} : de {min} à {max} {unit}",
+      "moveTo": "Reposer",
+      "straight": "Éclairer à nouveau tout droit",
+      "rename": "Renommer",
+      "remove": "Retirer",
+      "removeMany": "Retirer {count} lumières",
+      "renameLabel": "Nouveau nom pour {name}",
+      "menu": "Lumière",
+      "group": "Groupe",
+      "makeGroup": "Créer un groupe",
+      "intoGroup": "Mettre dans un groupe",
+      "leaveGroup": "Sortir du groupe",
+      "dissolve": "Dissocier le groupe",
+      "groupCount": "{count} lumières",
+      "groupOne": "1 lumière",
+      "groupEmpty": "vide",
+      "groupBrightness": "Luminosité du groupe",
+      "groupColour": "Donner cette couleur à toutes",
+      "groupLook": "Couleur du groupe",
+      "noGradient": "Sans",
+      "gradient": "Dégradé",
+      "gradientColours": "Couleurs du dégradé",
+      "gradientReverse": "Inverser",
+      "gradientNote": "Le dégradé fixe les couleurs. Avec « Sans », chaque lumière retrouve la sienne.",
+      "gradientFew": "Un dégradé a besoin d’au moins 2 couleurs.",
+      "gradientSets": "La couleur vient du dégradé du groupe.",
+      "unfold": "Déplier {name}",
+      "fold": "Replier {name}",
+      "place": {
+        "spot": "Cliquez là où poser le projecteur",
+        "bulb": "Cliquez là où poser l’ampoule",
+        "panel": "Cliquez là où poser le panneau lumineux",
+        "strip": "Cliquez sur l’arête pour la bande LED"
+      },
+      "onlyHere": "Seulement à cet endroit",
+      "onlyHereTip": "Cette pièce existe plusieurs fois. Si vous cochez, la lumière va seulement à l’endroit cliqué.",
+      "aim": "Tirez l’anneau là où la lumière doit pointer",
+      "escape": "Échap",
+      "fixed": "Cette lumière existe plusieurs fois. Sa cible ne suit donc pas la pièce cliquée quand vous la déplacez.",
+      "skipped": "{count} lumières viennent d’un autre fichier et gardent leur couleur.",
+      "skippedOne": "1 lumière vient d’un autre fichier et garde sa couleur.",
+      "removed": "« {name} » est retirée.",
+      "failed": "Cela n’a pas marché avec les lumières",
+      "failedText": "Rien n’a été changé. Vous pouvez réessayer.",
+      "nodeLabel": "Lumières, {count}",
+      "turnOn": "Allumer {name}",
+      "turnOff": "Éteindre {name}",
+      "renameAction": "Renommer {name}",
+      "deleteAction": "Retirer {name}"
+    }
+  }
+}

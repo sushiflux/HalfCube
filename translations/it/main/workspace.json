@@ -9,6 +9,8 @@
       "animationHint": "Mostrare parti in movimento",
       "render": "Rendering",
       "renderHint": "Crea un’immagine come una foto",
+      "drawing": "Tavola",
+      "drawingHint": "Un foglio quotato da consegnare",
       "locked": "Disponibile in Progettazione",
       "lockedSketch": "Termina prima lo schizzo",
       "lockedCommand": "Conferma o annulla prima il comando",

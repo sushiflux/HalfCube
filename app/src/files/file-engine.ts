@@ -2,7 +2,7 @@
 // back into a document. The engine checks the container (structure, limits, digest, format version); the document inside is
 // then checked against the document schema here, because the engine does not read the history.
 import type { EngineClient } from "../engine/client.ts";
-import { EngineNotRunningError } from "../engine/errors.ts";
+import { EngineCommandError, EngineNotRunningError } from "../engine/errors.ts";
 import { PAYLOAD_ALIGNMENT, type LimitDetail } from "../engine/generated/protocol.ts";
 import { withCurrentFormat } from "../document/create.ts";
 import { lengthUnitOfDocument, modelLimitFindings } from "../document/model-limits.ts";
@@ -11,6 +11,7 @@ import type { HalfCubeDocument, LengthUnit } from "../document/types.ts";
 import type { ProjectPicture } from "../render/pictures.ts";
 import { withoutPlaceholders } from "./mesh-placeholder.ts";
 import { packDocument, type MeshFileSource } from "./pack.ts";
+import { withoutHalfCharacters } from "./repair-halves.ts";
 
 export interface UnpackedDocument {
   doc: HalfCubeDocument;
@@ -24,6 +25,10 @@ export interface UnpackedDocument {
   meshes?: readonly { checksum: string; bytes: Uint8Array }[];
   /** The rendered pictures of the project, checked by the engine against their size and checksum; absent when it has none. */
   pictures?: readonly ProjectPicture[];
+  /** The file held half of a character in a text and was made readable again: some characters of names are replaced (repair-halves.ts). */
+  repaired?: true;
+  /** The surfaces that lost pictures, by name: the file is a backup that was written when these pictures were nowhere any more (mesh-placeholder.ts). */
+  lostSurfaces?: readonly string[];
 }
 
 /** The container was fine but its history is not a valid document. */
@@ -67,6 +72,39 @@ export function createFileEngine(getClient: () => ClientLike | null, meshFile?: 
     payload.set(bytes, 0);
     return client().request({ type: "document.unpack", file: { offset: 0, byteLength: bytes.byteLength } }, { payload: payload.buffer }).reply;
   };
+  const read = async (bytes: Uint8Array): Promise<UnpackedDocument> => {
+    const { message, payload: answer } = await readContainer(bytes);
+    const { offset, byteLength } = message.history;
+    if (!answer || offset < 0 || byteLength <= 0 || offset + byteLength > answer.byteLength) {
+      throw new Error("The engine's answer to document.unpack carries no valid history.json.");
+    }
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(new Uint8Array(answer, offset, byteLength)));
+    } catch (error) {
+      throw new DocumentCheckFailure([`history.json is not readable JSON: ${error instanceof Error ? error.message : String(error)}`]);
+    }
+    const problems = documentProblems(parsed);
+    if (problems.length > 0) {
+      // A broken model limit is named as such (HC-FILE-006 with the limit), not as damage.
+      const finding = modelLimitFindings(parsed)[0];
+      const limit = finding ? { detail: { what: finding.what, actual: finding.actual, allowed: finding.allowed }, lengthUnit: lengthUnitOfDocument(parsed) } : undefined;
+      throw new DocumentCheckFailure(problems, limit);
+    }
+    // Copies: the answer also holds the history and every other part, and would be kept with the first mesh.
+    const meshes = (message.meshes ?? []).map(({ checksum, data }) => {
+      if (data.offset < 0 || data.offset + data.byteLength > answer.byteLength) throw new Error("The engine's answer to document.unpack names a mesh file outside its bytes.");
+      return { checksum, bytes: new Uint8Array(answer.slice(data.offset, data.offset + data.byteLength)) };
+    });
+    const pictures = (message.pictures ?? []).map(({ data, ...facts }) => {
+      if (data.offset < 0 || data.offset + data.byteLength > answer.byteLength) throw new Error("The engine's answer to document.unpack names a picture outside its bytes.");
+      return { ...facts, bytes: new Uint8Array(answer.slice(data.offset, data.offset + data.byteLength)) };
+    });
+    // A backup that had to be written without a mesh file names the file it stands for: the document names that one again, and the file is missing. A picture of a surface
+    // that was missing is taken out of it.
+    const kept = withoutPlaceholders(parsed as HalfCubeDocument, meshes);
+    return { doc: withCurrentFormat(kept.doc), digest: message.historyDigest, savedAt: message.savedAt, writtenBy: message.writtenBy, ...(kept.meshes.length > 0 ? { meshes: kept.meshes } : {}), ...(pictures.length > 0 ? { pictures } : {}), ...(kept.lostSurfaces.length > 0 ? { lostSurfaces: kept.lostSurfaces } : {}) };
+  };
   return {
     async pack(doc, thumbnail, pictures) {
       const { bytes, historyDigest } = await packDocument(client(), doc, thumbnail, meshFile, pictures);
@@ -77,36 +115,15 @@ export function createFileEngine(getClient: () => ClientLike | null, meshFile?: 
       return bytes;
     },
     async unpack(bytes) {
-      const { message, payload: answer } = await readContainer(bytes);
-      const { offset, byteLength } = message.history;
-      if (!answer || offset < 0 || byteLength <= 0 || offset + byteLength > answer.byteLength) {
-        throw new Error("The engine's answer to document.unpack carries no valid history.json.");
-      }
-      let parsed: unknown;
       try {
-        parsed = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(new Uint8Array(answer, offset, byteLength)));
+        return await read(bytes);
       } catch (error) {
-        throw new DocumentCheckFailure([`history.json is not readable JSON: ${error instanceof Error ? error.message : String(error)}`]);
+        if (!(error instanceof EngineCommandError) || error.code !== "damaged_project_file") throw error;
+        const whole = await withoutHalfCharacters(bytes).catch(() => null);
+        const repaired = whole && (await read(whole).catch(() => null));
+        if (!repaired) throw error;
+        return { ...repaired, repaired: true };
       }
-      const problems = documentProblems(parsed);
-      if (problems.length > 0) {
-        // A broken model limit is named as such (HC-FILE-006 with the limit), not as damage.
-        const finding = modelLimitFindings(parsed)[0];
-        const limit = finding ? { detail: { what: finding.what, actual: finding.actual, allowed: finding.allowed }, lengthUnit: lengthUnitOfDocument(parsed) } : undefined;
-        throw new DocumentCheckFailure(problems, limit);
-      }
-      // Copies: the answer also holds the history and every other part, and would be kept with the first mesh.
-      const meshes = (message.meshes ?? []).map(({ checksum, data }) => {
-        if (data.offset < 0 || data.offset + data.byteLength > answer.byteLength) throw new Error("The engine's answer to document.unpack names a mesh file outside its bytes.");
-        return { checksum, bytes: new Uint8Array(answer.slice(data.offset, data.offset + data.byteLength)) };
-      });
-      const pictures = (message.pictures ?? []).map(({ data, ...facts }) => {
-        if (data.offset < 0 || data.offset + data.byteLength > answer.byteLength) throw new Error("The engine's answer to document.unpack names a picture outside its bytes.");
-        return { ...facts, bytes: new Uint8Array(answer.slice(data.offset, data.offset + data.byteLength)) };
-      });
-      // A backup that had to be written without a mesh file names the file it stands for: the document names that one again, and the file is missing.
-      const read = withoutPlaceholders(parsed as HalfCubeDocument, meshes);
-      return { doc: withCurrentFormat(read.doc), digest: message.historyDigest, savedAt: message.savedAt, writtenBy: message.writtenBy, ...(read.meshes.length > 0 ? { meshes: read.meshes } : {}), ...(pictures.length > 0 ? { pictures } : {}) };
     },
     supportedFormat() {
       return getClient()?.hello?.documentFormat;

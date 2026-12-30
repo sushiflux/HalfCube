@@ -49,6 +49,12 @@ describe("placeTip", () => {
     for (const align of ["start", "center", "end"] as const) expect(placeTip(rect(600, 300), view, align, "bottom").maxWidth).toBe(TIP_MAX_WIDTH);
   });
 
+  it("beside the control for side left, in its middle, and below it when there is no room", () => {
+    const view = { width: 1000, height: 800 }, row = { left: 700, right: 1000, top: 300, bottom: 330 };
+    expect(placeTip(row, view, "start", "left")).toEqual({ side: "left", left: 700 - TIP_GAP, top: 315, shiftX: "-100%", shiftY: "-50%", maxWidth: 260 });
+    expect(placeTip({ ...row, left: 100 }, view, "start", "left")).toEqual(placeTip({ ...row, left: 100 }, view, "start", "bottom"));
+  });
+
   it("goes below the control, above it for side top, and flips when the wanted side has no room", () => {
     const control = rect(400, 300);
     expect(placeTip(control, view, "center", "bottom")).toMatchObject({ side: "bottom", top: control.bottom + TIP_GAP, shiftY: "0" });

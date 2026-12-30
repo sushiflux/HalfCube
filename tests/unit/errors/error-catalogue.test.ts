@@ -17,6 +17,7 @@ import { catalogues, makeState, type Translate } from "../../../app/src/i18n/cor
 import type { ContentLanguage as Language } from "../../../app/src/i18n/registry.ts";
 import { i18n } from "../../../app/src/i18n/runtime.ts";
 import { problemFromBridge, problemFromPack, problemFromRefusal, problemText } from "../../../app/src/files/problem.ts";
+import { surfacePictureText } from "../../../app/src/materials/surface-picture-problem.ts";
 import type { FileErrorCode } from "../../../app/src/files/types.ts";
 import { VideoFileError } from "../../../app/src/files/video-file.ts";
 import { VIDEO_EXPORT_CODES, videoExportFailureText } from "../../../app/src/screens/main/animation/video-failure.ts";
@@ -26,6 +27,7 @@ import { engineProblemToError } from "../../../app/src/ui/loading/engine.ts";
 import type { EngineProblem, EngineProblemCode } from "../../../app/src/engine/status.ts";
 import { describeUpdateError } from "../../../app/src/updates/errors.ts";
 import { describeGraphicsLoss, describeViewportFailure, describeViewportLoadFailure } from "../../../app/src/viewport/unavailable.ts";
+import { drawingFailure } from "../../../app/src/screens/main/drawing/drawing-words.ts";
 import { createEmptyDocument } from "../../../app/src/document/create.ts";
 import type { HalfCubeDocument } from "../../../app/src/document/types.ts";
 import type { FeatureFailure } from "../../../app/src/ui/feature-dialog/failure.ts";
@@ -56,6 +58,12 @@ type Surface = "notice";
 
 const CODES: Record<string, { surface: Surface; where: string }> = {
   // Files (app/src/files/problem.ts, notices.ts; the main process gives the system part).
+  "HC-DRAWING-INTERNAL": { surface: "notice", where: "drawing: the sheet could not be shown (the card in its place)" },
+  "HC-DRAWING-LOGO": { surface: "notice", where: "drawing: the logo of the title block could not be read or stored" },
+  "HC-DRAWING-PDF": { surface: "notice", where: "drawing: the PDF file could not be written" },
+  "HC-DRAWING-PICTURE": { surface: "notice", where: "drawing: a picture for the sheet could not be read or placed" },
+  "HC-DRAWING-PRINT": { surface: "notice", where: "drawing: the sheets could not be printed" },
+  "HC-DRAWING-SHEET": { surface: "notice", where: "drawing: parts of the sheet could not be made (the copied list of notes)" },
   "HC-FILE-001": { surface: "notice", where: "open: file not readable" },
   "HC-FILE-002": { surface: "notice", where: "open: file too large" },
   "HC-FILE-003": { surface: "notice", where: "open: not a project file" },
@@ -79,6 +87,17 @@ const CODES: Record<string, { surface: Surface; where: string }> = {
   "HC-FILE-021": { surface: "notice", where: "recovery failed" },
   "HC-FILE-022": { surface: "notice", where: "a part from a file: not connected to its file, not given its new state or not detached" },
   "HC-FILE-030": { surface: "notice", where: "lock file not created (notice)" },
+  "HC-SURFACE-001": { surface: "notice", where: "choosing a picture for a surface: no PNG or JPEG" },
+  "HC-SURFACE-002": { surface: "notice", where: "choosing a picture for a surface: beyond a limit" },
+  "HC-SURFACE-003": { surface: "notice", where: "choosing a picture for a surface: cannot be decoded" },
+  "HC-SURFACE-004": { surface: "notice", where: "choosing a surface: not put on the part for another reason" },
+  "HC-SURFACE-005": { surface: "notice", where: "surfaces from the net: no connection" },
+  "HC-SURFACE-006": { surface: "notice", where: "surfaces from the net: the service does not answer as it should" },
+  "HC-SURFACE-007": { surface: "notice", where: "surfaces from the net: an answer of another form" },
+  "HC-SURFACE-008": { surface: "notice", where: "surfaces from the net: a picture with a wrong checksum" },
+  "HC-SURFACE-009": { surface: "notice", where: "surfaces from the net: an answer is too large" },
+  "HC-SURFACE-010": { surface: "notice", where: "surfaces from the net: the program's own part failed" },
+  "HC-SURFACE-011": { surface: "notice", where: "surfaces from the net: too much asked for within a minute" },
   "HC-FILE-040": { surface: "notice", where: "file command not run (notice)" },
   // Export.
   "HC-EXPORT-001": { surface: "notice", where: "export: no space" },
@@ -116,6 +135,30 @@ const CODES: Record<string, { surface: Surface; where: string }> = {
   "HC-RENDER-010": { surface: "notice", where: "rendering: an error that must not happen" },
   "HC-RENDER-011": { surface: "notice", where: "rendering: the project holds no more pictures" },
   "HC-RENDER-012": { surface: "notice", where: "rendering: there is none in the browser demo" },
+  "HC-RENDER-013": { surface: "notice", where: "rendering: the picture that gives the light is not there" },
+  "HC-LAMP-001": { surface: "notice", where: "lights panel: a change of a light was refused" },
+  // A picture of the user as light (app/src/surroundings/problem.ts).
+  "HC-LIGHT-001": { surface: "notice", where: "own light: neither .hdr nor .exr" },
+  "HC-LIGHT-002": { surface: "notice", where: "own light: a kind of these files that is not read" },
+  "HC-LIGHT-003": { surface: "notice", where: "own light: too large or too small" },
+  "HC-LIGHT-004": { surface: "notice", where: "own light: not twice as wide as high" },
+  "HC-LIGHT-005": { surface: "notice", where: "own light: damaged" },
+  "HC-LIGHT-006": { surface: "notice", where: "own light: reading it broke off" },
+  // Films out of rendered pictures (app/src/film/failure.ts).
+  "HC-FILM-001": { surface: "notice", where: "film: no room on the drive for the pictures" },
+  "HC-FILM-002": { surface: "notice", where: "film: other system reason while storing" },
+  "HC-FILM-003": { surface: "notice", where: "film: more pictures or parts than a film can have" },
+  "HC-FILM-004": { surface: "notice", where: "film: the pictures so far come from another version of the picture program" },
+  "HC-FILM-005": { surface: "notice", where: "film: the stored scene or motion is broken" },
+  "HC-FILM-006": { surface: "notice", where: "film: another window of the program has it" },
+  "HC-FILM-007": { surface: "notice", where: "film: it is not there any more" },
+  "HC-FILM-008": { surface: "notice", where: "film: a picture failed several times in a row" },
+  "HC-FILM-009": { surface: "notice", where: "film: a stored picture is missing or broken" },
+  "HC-FILM-010": { surface: "notice", where: "film: the engine did not say how the parts of a closed chain move" },
+  "HC-FILM-011": { surface: "notice", where: "film: the animation has no movement" },
+  "HC-FILM-012": { surface: "notice", where: "film: an error that must not happen" },
+  "HC-FILM-013": { surface: "notice", where: "film: there is none in the browser demo" },
+  "HC-FILM-014": { surface: "notice", where: "film: the picture of a surface went away while the film was prepared" },
   "HC-PRINT-001": { surface: "notice", where: "3D print: no space in the cache folder" },
   "HC-PRINT-002": { surface: "notice", where: "3D print: no rights in the cache folder" },
   "HC-PRINT-003": { surface: "notice", where: "3D print: cache path invalid" },
@@ -202,6 +245,7 @@ const CODES: Record<string, { surface: Surface; where: string }> = {
   "HC-MAIN-052": { surface: "notice", where: "parts: a change of one that is put in several times failed" },
   "HC-MAIN-053": { surface: "notice", where: "connections: making, renaming or deleting one failed" },
   "HC-MAIN-054": { surface: "notice", where: "connections: \"Bewegung prüfen\" could not run" },
+  "HC-MAIN-055": { surface: "notice", where: "the engine could not read the document" },
   "HC-HELP-001": { surface: "notice", where: "the manual panel: the manual files of the language are missing" },
   "HC-HELP-002": { surface: "notice", where: "the manual panel: the system browser did not open the manual" },
   // Step dialogs: the engine did not answer, or the command refused the input (the engine's problem codes make HC-<KIND>-<PROBLEM> besides).
@@ -544,6 +588,19 @@ describe("the words of every error with a pure text builder, in German and Engli
     expect(problems).toEqual([]);
   });
 
+  it("the picture of a surface: every code, every limit", () => {
+    const problems: string[] = [];
+    for (const language of languages) {
+      const { t } = stateOf(language);
+      const limits = (["surfacePictures", "surfacePictureBytes", "surfacePicturesBytes", "surfacePictureSide", "surfacePixels"] as const).map((what) => ({ ok: false as const, code: "HC-SURFACE-002" as const, limit: { what, actual: 30_000_000, allowed: 16_777_216 } }));
+      for (const refused of [{ ok: false as const, code: "HC-SURFACE-001" as const }, ...limits, { ok: false as const, code: "HC-SURFACE-003" as const }]) {
+        const text = surfacePictureText(t, language, "Holz.png", refused);
+        problems.push(...complaints({ code: text.code, headline: text.headline, blocks: text.details }, language, refused.code));
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
   it("export: the seven codes, with and without a file", () => {
     const problems: string[] = [];
     for (const language of languages) {
@@ -655,6 +712,19 @@ describe("the words of every error with a pure text builder, in German and Engli
     expect(problems).toEqual([]);
   });
 
+  it("drawing: every problem of the calculation", () => {
+    const codes = ["not_built", "model_failed", "model_cancelled", "model_busy", "engine_down", "engine_crashed", "engine_refused", "cancelled", "too_large", "unsupported", "broken_answer", "engine_error", "font", "internal"] as const;
+    const problems: string[] = [];
+    for (const language of languages) {
+      const { t } = stateOf(language);
+      for (const code of codes) {
+        const failure = drawingFailure(t, { code, cause: "The engine process ended with exit code 1." })!;
+        problems.push(...complaints({ code: failure.code, headline: failure.headline, blocks: failure.details }, language, code));
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
   it("3D view: the four codes", () => {
     const problems: string[] = [];
     const codes: string[] = [];
@@ -678,7 +748,7 @@ describe("the words of every error with a pure text builder, in German and Engli
 
   it("engine session: every problem of the loading screen and the restart panel (codes without the HC prefix, as the handbook names them)", () => {
     const codes: EngineProblemCode[] = [
-      "engine_start_failed", "engine_refused", "engine_crashed", "engine_hung", "engine_connection_lost", "kernel_selftest_failed", "solver_selftest_failed", "engine_command_failed", "engine_restart_limit",
+      "engine_start_failed", "engine_refused", "engine_crashed", "engine_hung", "engine_connection_lost", "kernel_selftest_failed", "solver_selftest_failed", "engine_command_failed", "engine_restart_limit", "engine_download_stalled", "engine_compile_stalled",
     ];
     const problems: string[] = [];
     for (const language of languages) {
@@ -722,6 +792,7 @@ describe("the words of every error with a pure text builder, in German and Engli
     expect(problems).toEqual([]);
   });
 
+  // It loads the dialogs of every step kind first, which alone takes seconds on a busy computer.
   it("step dialogs: for each kind the failure of the engine, of the input and of every problem code reads completely in both languages", async () => {
     type StepFailureText = (t: Translate, failure: unknown, doc: HalfCubeDocument, decimalComma: boolean) => FeatureFailure;
     const files = import.meta.glob<{ failureText?: unknown }>(["../../../app/src/steps/*/messages.ts", "../../../app/src/steps/*/*-messages.ts", "../../../app/src/steps/*/*Dialog.tsx"]);
@@ -758,7 +829,7 @@ describe("the words of every error with a pure text builder, in German and Engli
     expect(problems).toEqual([]);
     // The glob must not shrink unnoticed.
     expect(exercised.length).toBeGreaterThanOrEqual(18);
-  });
+  }, 60_000);
 
   it("every problem code of the engine has a text in both languages for the step dialogs (HC-<KIND>-<PROBLEM CODE>)", () => {
     const missing: string[] = [];

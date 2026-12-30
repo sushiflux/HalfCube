@@ -36,6 +36,10 @@ describe("scanCopyrights", () => {
     const lines = scanCopyrights(["// SPDX-FileCopyrightText: 2013 - 2025 Niels Lohmann <https://nlohmann.me>\n * Copyright (c) 1991, 2000, 2001 by Lucent\n"]);
     expect(lines).toEqual(["Copyright (c) 2013-2025 Niels Lohmann <https://nlohmann.me>"]);
   });
+
+  it("leaves the end of the comment out of the holder", () => {
+    expect(scanCopyrights(["   * Copyright (c) 2019 Example Organization */\n/* Copyright (c) 2018 Example Author **/\n"])).toEqual(["Copyright (c) 2018 Example Author", "Copyright (c) 2019 Example Organization"]);
+  });
 });
 
 describe("readWoff2Names", () => {
@@ -231,6 +235,27 @@ describe("buildNotices", () => {
     writeFileSync(manifestFile, JSON.stringify(manifest));
     const problems = problemsOf(() => buildNotices(repo.root, readSources(repo.root)));
     expect(problems).toEqual(["lib: manifest usedIn engine-unit-tests does not include engine-native."]);
+  });
+
+  it("takes lines written out by hand first, and fails when the named file no longer has them", () => {
+    const sources = readSources(repo.root);
+    const lib = sources.entries.find((e) => e.id === "lib");
+    if (!lib) throw new Error("fixture");
+    const file = "engine/_deps/lib/lib.c";
+    writeFileSync(join(repo.root, file), "/* (C) 1995 First Author */\n");
+    lib.copyright = { licenseFiles: {}, lines: [{ file, text: "(C) 1995 First Author" }] };
+    expect(buildNotices(repo.root, sources).entries[0]?.copyright).toEqual(["(C) 1995 First Author", "Copyright (c) 2020 Example Author"]);
+    lib.copyright.lines = [{ file, text: "(C) 1996 First Author" }];
+    expect(problemsOf(() => buildNotices(repo.root, sources))).toEqual([`lib: ${file} no longer contains "(C) 1996 First Author"; look at the file and update third_party/notices.sources.json.`]);
+  });
+
+  it("marks the components of the picture program, which only the desktop program has", () => {
+    const manifestFile = join(repo.root, "third_party/manifest.json");
+    const manifest = JSON.parse(readFileSync(manifestFile, "utf8")) as { components: { id: string; group?: string }[] };
+    expect(buildNotices(repo.root, readSources(repo.root)).entries[0]).not.toHaveProperty("desktopOnly");
+    manifest.components[0]!.group = "render";
+    writeFileSync(manifestFile, JSON.stringify(manifest));
+    expect(buildNotices(repo.root, readSources(repo.root)).entries[0]).toMatchObject({ id: "lib", desktopOnly: true });
   });
 
   it("fails when a production dependency has no entry", () => {

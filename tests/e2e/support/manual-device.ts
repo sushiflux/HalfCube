@@ -251,3 +251,38 @@ export function nightstand(lang: Lang): HalfCubeDocument {
     occurrences: [at("k1", "n1", { x: 0, y: 0, z: 0 }, true), at("t1", "n2", NIGHTSTAND_DOOR_AWAY), at("s1", "n3", { x: 0, y: 0, z: 0 })],
   });
 }
+
+/**
+ * A visitor chair for the figures about surfaces: two steel side frames (runner, legs, rail), a seat board and a back board, and a cushion on each. The bodies are
+ * numbered in this order: b1 to b8 the frames, b9 the seat board, b10 the back board, b11 the seat cushion, b12 the back cushion. x to the right, y to the back.
+ */
+export function visitorChair(lang: Lang): HalfCubeDocument {
+  const n = (de: string, en: string): string => (lang === "de" ? de : en);
+  const doc = documentWith([], []);
+  const component = doc.components[0]!.id;
+  const steps: Record<string, unknown>[] = [];
+  const bodies: { id: string; name: string; visible: boolean; createdBy: string; appearance?: string }[] = [];
+  const board = (name: string, x: Pt, y: Pt, z: Pt, appearance?: string): void => {
+    const nr = bodies.length + 1;
+    const o = outline(`c${nr}`, [[x[0], y[0]], [x[1], y[0]], [x[1], y[1]], [x[0], y[1]]]);
+    const sketch = `f${2 * nr - 1}`, extrude = `f${2 * nr}`, body = `b${nr}`;
+    steps.push({ id: sketch, type: "sketch", name: `${name} ${n("Skizze", "sketch")}`, component, visible: false, plane: onPlane("xy"), sketch: o.sketch });
+    steps.push({ id: extrude, type: "extrude", name, component, profile: { sketch, region: o.region }, extent: "oneSide", distance: q(z[1] - z[0]), ...(z[0] !== 0 ? { startOffset: q(z[0]) } : {}), operation: "newBody", body });
+    bodies.push({ id: body, name, visible: true, createdBy: extrude, ...(appearance ? { appearance } : {}) });
+  };
+  const sides: readonly [string, Pt][] = [[n("links", "left"), [-262, -232]], [n("rechts", "right"), [232, 262]]];
+  for (const [side, x] of sides) board(`${n("Kufe", "Runner")} ${side}`, x, [-230, 230], [0, 20], "y1");
+  for (const [side, x] of sides) board(`${n("Bein vorn", "Front leg")} ${side}`, x, [-230, -200], [20, 410], "y1");
+  for (const [side, x] of sides) board(`${n("Lehnenholm", "Back post")} ${side}`, x, [200, 230], [20, 900], "y1");
+  for (const [side, x] of sides) board(`${n("Zarge", "Rail")} ${side}`, x, [-230, 200], [410, 430], "y1");
+  board(n("Sitzbrett", "Seat board"), [-232, 232], [-220, 200], [430, 450]);
+  board(n("Lehnenbrett", "Back board"), [-232, 232], [200, 218], [640, 880]);
+  board(n("Sitzpolster", "Seat cushion"), [-215, 215], [-205, 185], [450, 505]);
+  board(n("Rückenpolster", "Back cushion"), [-200, 200], [165, 200], [665, 855]);
+  return withCurrentFormat({
+    ...doc,
+    timeline: steps as unknown as HalfCubeDocument["timeline"],
+    components: [{ ...doc.components[0]!, name: n("Besucherstuhl", "Visitor chair"), bodies }] as HalfCubeDocument["components"],
+    appearances: [{ id: "y1", name: n("Stahl dunkel", "Dark steel"), baseColor: "#4a4f55", metalness: 0.9, roughness: 0.4, source: "custom" }],
+  });
+}

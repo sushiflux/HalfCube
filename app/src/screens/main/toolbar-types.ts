@@ -2,6 +2,7 @@
 // window has told it its state, and the one helper that defines a tool. No module collection and no logic besides that, so the step
 // descriptors (steps/registry.ts), the tool modules and the sketch tools can name a place without loading the register.
 import type { AnimationToolWiring } from "./animation/tool-wiring.ts";
+import type { DrawingToolWiring } from "./drawing/tool-wiring.ts";
 import type { RenderToolWiring } from "./render/tool-wiring.ts";
 import type { Translate } from "../../i18n/core.ts";
 import type { MessageKey } from "../../i18n/types.ts";
@@ -9,16 +10,18 @@ import type { StepCommands } from "../../steps/use-step-commands.ts";
 import type { GlyphName } from "../../ui/glyph-data.ts";
 import type { Workspace } from "./workspace-lock.ts";
 
-/** "body" and "sketch" are the tabs of the design workspace, "animation" and "render" the ones of the workspaces of that name. */
-export type ToolbarTab = "body" | "sketch" | "animation" | "render";
+/** "body" and "sketch" are the tabs of the design workspace, "animation", "render" and "drawing" the ones of the workspaces of that name. */
+export type ToolbarTab = "body" | "sketch" | "animation" | "render" | "drawing";
 
 /** The groups of the toolbar rows; a group belongs to one tab (see TAB_GROUPS) and is not shown while it holds no tool. */
-export type ToolbarGroupId = "assembly" | "create" | "modify" | "construct" | "inspect" | "insert" | "dimension" | "constraints" | "templates" | "add" | "camera" | "look";
+export type ToolbarGroupId = "assembly" | "create" | "modify" | "construct" | "inspect" | "insert" | "dimension" | "constraints" | "templates" | "add" | "camera" | "look" | "sheet" | "measures" | "list" | "marks";
 
 export interface ToolbarGroupDef {
   id: ToolbarGroupId;
   /** The text under the group's tools. */
   labelKey: MessageKey;
+  /** Buttons of its own when they are not MAX_GROUP_BUTTONS. */
+  most?: number;
 }
 
 /** The groups of each tab, in the order they stand in the row. */
@@ -45,6 +48,12 @@ export const TAB_GROUPS: Record<ToolbarTab, readonly ToolbarGroupDef[]> = {
   render: [
     { id: "camera", labelKey: "main.render.groupCamera" },
     { id: "look", labelKey: "main.render.groupLook" },
+  ],
+  drawing: [
+    { id: "sheet", labelKey: "main.drawingWorkspace.groupSheet", most: 5 },
+    { id: "measures", labelKey: "main.drawingWorkspace.groupMeasures" },
+    { id: "list", labelKey: "main.drawingWorkspace.groupList" },
+    { id: "marks", labelKey: "main.drawingEdit.groupMarks" },
   ],
 };
 
@@ -80,6 +89,10 @@ export interface ToolState {
   active?: boolean | undefined;
   /** A menu tool: its menu is open. */
   open?: boolean | undefined;
+  /** A word under the symbol that says the present choice (the paper, the scale) in place of the tool's name; absent: the name. */
+  label?: string | undefined;
+  /** A symbol that says the present choice (the paper upright), in place of the tool's own. */
+  glyph?: GlyphName | undefined;
   /**
    * The click (the rectangle of the button, for a tool that opens a menu under it). Absent: the click does nothing. A tool that asks for a window
    * of the program (a dialog) answers false when it was refused: it has said why in the status line itself (onToolRefused), and the repeat key
@@ -170,6 +183,8 @@ export interface ToolbarWiring {
   animationTools?: AnimationToolWiring | undefined;
   /** What the tools of the render tab do; absent outside the render workspace. */
   renderTools?: RenderToolWiring | undefined;
+  /** What the tools of the drawing tab do; absent outside the drawing workspace. */
+  drawingTools?: DrawingToolWiring | undefined;
 }
 
 export interface ToolbarContext extends ToolbarWiring {

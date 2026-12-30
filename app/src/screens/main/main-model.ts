@@ -1,9 +1,11 @@
 // The one model of the running page: the document the user works on, kept in step with the engine. It is created on first
 // use (not in a React initialiser, which strict mode runs twice and would leave a second model listening) and lives as long
 // as the page. After a reload the document comes back from the tab's session storage (autosave.ts).
+import { newDrawingDefaults } from "./drawing/output/drawing-prefs.ts";
 import type { AnimationController } from "./animation/controller.ts";
 import type { PrepareMove } from "./use-part-move.tsx";
 import { createEmptyDocument, type HalfCubeDocument } from "../../document/index.ts";
+import { loadSheetMeasure } from "../../drawing/sheet-font.ts";
 import { createHalfCubeModel, featureNames, linkSession, type EngineLink, type HalfCubeModelImpl, type SketchEditor } from "../../model/index.ts";
 import type { EngineSession } from "../../engine/index.ts";
 import { i18n } from "../../i18n/runtime.ts";
@@ -68,6 +70,8 @@ export function getMainModel(session: EngineSession | null): HalfCubeModelImpl {
   const model = createHalfCubeModel(session ? linkSession(session) : offlineLink, loadSessionDocument() ?? newDocument(), {
     names: featureNames(t),
     displayAccuracy: displayAccuracySource,
+    drawings: { texts: i18n, measure: loadSheetMeasure },
+    drawingDefaults: newDrawingDefaults,
   });
   cached = { session, model, keeper: keepSessionDocument(model.document) };
   // Dev channel only: lets the end-to-end tests call the same functions the UI calls (model, open sketch editor).

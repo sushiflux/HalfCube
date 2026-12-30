@@ -47,7 +47,12 @@ internal static class GuiSelfTest
     {
         Directory.CreateDirectory(folder);
         SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
-        using var window = new UninstallWindow(state, (remove, progress) => engine.RunAsync(progress, CancellationToken.None, remove), 1f);
+        using var window = new UninstallWindow(state, async (remove, progress) =>
+        {
+            var settings = await engine.RunAsync(progress, CancellationToken.None, remove, state.Films);
+            state.FilmsLeft = engine.Films is { Complete: false };
+            return settings;
+        }, 1f);
         window.SavePicture(Path.Combine(folder, "selftest-uninstall-1-confirm.png"));
         // The user ticks the box on the confirm page (the real control, so its handler sets the state)
         if (removeSettings)

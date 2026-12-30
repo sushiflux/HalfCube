@@ -10,7 +10,6 @@ import {
   appearanceUsage,
   appearancesOf,
   deleteAppearance,
-  deleteMaterial,
   materialUsage,
   materialsOf,
   nameLength,
@@ -20,11 +19,13 @@ import {
   type EntryResult,
   type MaterialPatch,
 } from "../../document/materials.ts";
+import { storedSurface } from "../../document/surface.ts";
 import { linkedRefusalMessage, type LinkedRefusal } from "../../document/link-lock.ts";
 import type { DocumentStore } from "../../document/store.ts";
 import type { HalfCubeDocument } from "../../document/types.ts";
 import { ballOf, glassInUse, lookOf, type BallLook } from "../../materials/appearance.ts";
 import { documentCopyOfAppearance } from "../../materials/assign.ts";
+import { deleteMaterialAndSurface } from "../../materials/surface-edit.ts";
 import type { GlassKind } from "../../materials/glass.ts";
 import { appearanceFromLibrary, libraryAppearance, libraryMaterial, materialFromLibrary, parseMaterialLibrary, sourceLine } from "../../materials/library.ts";
 import { ownAppearance } from "../../materials/own-look.ts";
@@ -281,7 +282,7 @@ export function copyName(taken: Iterable<string>, base: string, word: string): s
   }
 }
 
-/** The name of a new entry: "Neue Darstellung", "Neue Darstellung 2" ... */
+/** The name of a new entry: "Neues Erscheinungsbild", "Neues Erscheinungsbild 2" ... */
 export function numberedName(taken: Iterable<string>, base: string): string {
   const used = new Set([...taken].map((n) => n.trim().toLowerCase()));
   if (!used.has(base.toLowerCase())) return base;
@@ -337,14 +338,14 @@ export type ActionResult = { ok: true; key: string } | { ok: false; reason: stri
 const failure = (r: Extract<EntryResult, { ok: false }>): ActionResult => ({
   ok: false,
   ...(r.reason === "linked" ? { linked: r.refusal } : {}),
-  reason: r.reason === "linked" ? linkedRefusalMessage(r.refusal) : r.reason === "invalid" ? `The value of "${r.field}" is not valid.` : r.reason === "too_many" ? `The document holds ${r.max} entries of this kind already; that is the most.` : r.reason === "unknown_appearance" ? `The appearance "${r.id}" is not in the document.` : `The entry "${r.id}" is not in the document.`,
+  reason: r.reason === "linked" ? linkedRefusalMessage(r.refusal) : r.reason === "invalid" ? `The value of "${r.field}" is not valid.` : r.reason === "too_many" ? `The document holds ${r.max} entries of this kind already; that is the most.` : r.reason === "limit" ? `The pictures of the appearances break the limit ${r.limit.what} (${r.limit.actual}, allowed are ${r.limit.allowed}).` : r.reason === "unknown_appearance" ? `The appearance "${r.id}" is not in the document.` : `The entry "${r.id}" is not in the document.`,
 });
 
 const done = (r: EntryResult): ActionResult => (r.ok ? { ok: true, key: docKey(r.id) } : failure(r));
 
 /** The words an action needs from the interface language. */
 export interface ActionWords {
-  /** The name of a new appearance ("Neue Darstellung"). */
+  /** The name of a new appearance ("Neues Erscheinungsbild"). */
   newAppearance: string;
   /** The name of a new physical material ("Neues Material"). */
   newMaterial: string;
@@ -383,7 +384,7 @@ export function copyEntry(store: DocumentStore, row: EntryRow, library: Material
           const input = appearanceFromLibrary(entry, lang);
           return done(addAppearance(store, { ...input, name: freeName(taken, input.name) }));
         }
-        return done(addAppearance(store, { name: copyName(taken, row.name, words.copy), baseColor: row.baseColor, metalness: row.metalness, roughness: row.roughness, source: "custom" }));
+        return done(addAppearance(store, { name: copyName(taken, row.name, words.copy), baseColor: row.baseColor, metalness: row.metalness, roughness: row.roughness, source: "custom", ...storedSurface(appearancesOf(doc).find((a) => docKey(a.id) === row.key) ?? {}) }));
       }
       const taken = materialsOf(doc).map((m) => m.name);
       if (row.origin === "library") {
@@ -431,7 +432,7 @@ export function deleteImpact(doc: HalfCubeDocument, row: EntryRow): DeleteImpact
 /** Deletes an entry of the document and takes it off every body (and every material that named it) in the same undo step. A library row cannot be deleted. */
 export function deleteEntry(store: DocumentStore, row: EntryRow): ActionResult {
   if (row.id === null) return { ok: false, reason: "An entry of the library cannot be deleted." };
-  const r = row.kind === "appearance" ? deleteAppearance(store, row.id) : deleteMaterial(store, row.id);
+  const r = row.kind === "appearance" ? deleteAppearance(store, row.id) : deleteMaterialAndSurface(store, row.id);
   if (r.ok) return { ok: true, key: row.key };
   return r.reason === "linked" ? { ok: false, reason: linkedRefusalMessage(r.refusal), linked: r.refusal } : { ok: false, reason: `The entry "${r.id}" is not in the document.` };
 }

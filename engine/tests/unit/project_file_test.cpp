@@ -514,7 +514,7 @@ TEST_CASE("format 4 is written, files of format 1 (the first Nightly), 2 and 3 a
     }
 }
 
-TEST_CASE("the kept project files of every format version: 1, 2 and 3 open, 11 is refused as newer") {
+TEST_CASE("the kept project files of every format version: 1, 2 and 3 open, 12 is refused as newer") {
     // tests/fixtures/files (written by tests/fixtures/files/make-files.ts): format 1 as the first Nightly stored it, format 2
     // and 3 packed by engines that wrote these formats (a sketch on a body face; a pattern that makes bodies, a formula and a group of
     // steps), format 11 from a version that does not exist yet.
@@ -538,11 +538,11 @@ TEST_CASE("the kept project files of every format version: 1, 2 and 3 open, 11 i
     CHECK(contains(text(three.history), "\"format\":3,"));
     CHECK(contains(text(three.history), "\"stepGroups\""));
 
-    const EngineError newer = unpackFailure(readFile("format-11-newer.hcube"));
+    const EngineError newer = unpackFailure(readFile("format-12-newer.hcube"));
     CHECK(newer.code() == "newer_format");
     REQUIRE(newer.fileFormat());
-    CHECK(*newer.fileFormat() == 11);
-    CHECK(contains(newer.what(), "reads up to version 10"));
+    CHECK(*newer.fileFormat() == 12);
+    CHECK(contains(newer.what(), "reads up to version 11"));
     CHECK(contains(newer.what(), "v2099.1.1"));
 }
 

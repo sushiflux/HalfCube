@@ -51,7 +51,7 @@
       "distance2": "Distancia atrás",
       "taper": "Conicidad",
       "taper2": "Conicidad atrás",
-      "startOffset": "Desfase inicial",
+      "startOffset": "Desfase",
       "columnSide1": "Lado 1",
       "columnSide2": "Lado 2",
       "angleLabel": "{name} (unidad: grados)",

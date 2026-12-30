@@ -114,13 +114,21 @@ for (const mode of ["light", "dark"] as const) {
         image.src = url;
         await image.decode();
         const viewport = el.closest("section")!.parentElement!;
-        const free = document.querySelector(".hc-intro-note")!.getBoundingClientRect().top - document.querySelector(".hc-intro-note")!.previousElementSibling!.getBoundingClientRect().bottom;
-        return { url, width: image.naturalWidth, shown: el.getBoundingClientRect().width, scrolls: viewport.scrollHeight - viewport.clientHeight, free };
+        const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+        const heading = document.querySelector<HTMLElement>(".hc-intro-slogan")!;
+        const middle = (r: DOMRect) => r.left + r.width / 2;
+        const [title, shot, note] = [box(".hc-intro-slogan"), el.getBoundingClientRect(), box(".hc-intro-note")];
+        return { url, width: image.naturalWidth, shown: Math.min(shot.width, (shot.height * image.naturalWidth) / image.naturalHeight), scrolls: viewport.scrollHeight - viewport.clientHeight,
+          lines: Math.round(title.height / parseFloat(getComputedStyle(heading).lineHeight)), wide: heading.scrollWidth - heading.clientWidth,
+          order: title.bottom <= shot.top && shot.bottom <= note.top, axis: Math.max(Math.abs(middle(title) - middle(shot)), Math.abs(middle(note) - middle(shot))) };
       });
       expect(facts.url, lang).toContain(mode);
       expect(facts.width, `${lang}: sharp on a display scaled to 200 %`).toBeGreaterThanOrEqual(2 * facts.shown);
       expect(facts.scrolls, `${lang}: nothing scrolls`).toBeLessThanOrEqual(0);
-      expect(facts.free, `${lang}: the note keeps its distance`).toBeGreaterThan(12);
+      expect(facts.lines, `${lang}: the slogan is one line`).toBe(1);
+      expect(facts.wide, `${lang}: the slogan is not cut`).toBeLessThanOrEqual(0);
+      expect(facts.order, `${lang}: slogan, picture, note from top to bottom`).toBe(true);
+      expect(facts.axis, `${lang}: all three on one axis`).toBeLessThan(1);
     }
     expect(app.errors).toEqual([]);
   });

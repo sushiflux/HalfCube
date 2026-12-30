@@ -213,7 +213,7 @@ describe("a project", () => {
 
   it("names what is different here, the first parameters by name", () => {
     const renamed = Array.from({ length: 8 }, (_, i) => ({ from: `p${i}`, to: `p${i}_2` }));
-    const lines = projectRemarks(makeState("de").t, { components: 1, bodies: 1, steps: 9, renamed, rolledBack: 2, analyses: 3, animations: 2, setsLeftOut: true });
+    const lines = projectRemarks(makeState("de").t, { components: 1, bodies: 1, steps: 9, renamed, rolledBack: 2, analyses: 3, animations: 2, drawings: 0, setsLeftOut: true });
     expect(lines).toHaveLength(5);
     expect(lines[0]).toContain("p5 wird p5_2 und 2 weitere");
     expect(lines[0]).not.toContain("p6");

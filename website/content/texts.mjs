@@ -88,7 +88,7 @@ export const start = {
     [["Aufschneiden, ohne zu zerschneiden", "Cut open, nothing cut up"], ["Die Schnittansicht zeigt das Innere mit Schraffur. Das Modell bleibt, wie es ist.", "The section view shows the inside with hatching. The model stays as it is."], "analyse-schnitt"],
     [["Messen mit zwei Klicks", "Measure with two clicks"], ["Länge, Fläche, Radius oder der kürzeste Abstand zwischen zwei Stellen.", "Length, area, radius or the shortest distance between two spots."], "messen-bemassung"],
     [["Stückliste mit Gewicht", "Bill of materials with mass"], ["Jeder Körper mit Material, Volumen und Masse. Auch als CSV.", "Every body with material, volume and mass. Also as CSV."], "stueckliste"],
-    [["Rein und raus", "In and out"], ["Importieren: STEP, IGES, 3MF, STL, OBJ. Exportieren: dazu DXF. Mit „3D drucken“ geht ein Teil direkt in deinen Slicer.", "Import: STEP, IGES, 3MF, STL, OBJ. Export: DXF as well. “3D print” hands a part straight to your slicer."], "export-dialog"],
+    [["Rein und raus", "In and out"], ["Importieren: STEP, IGES, 3MF, STL, OBJ. Exportieren: dazu DXF. Mit „3D drucken“ geht ein Teil direkt in deinen Slicer. Eine Zeichnung mit Maßen speicherst du als PDF.", "Import: STEP, IGES, 3MF, STL, OBJ. Export: DXF as well. “3D print” hands a part straight to your slicer. A drawing with dimensions is saved as PDF."], "export-dialog"],
   ],
   functions: ["Das kann {product}", "What {product} can do"],
   functionsText: ["{n} Einträge in {a} Bereichen. Hier die wichtigsten, dahinter steht die ganze Liste.", "{n} entries in {a} areas. The main ones here, the full list behind them."],
@@ -333,6 +333,17 @@ export const privacy = {
   ],
   reportsCloudflare: ["Datenschutzerklärung von Cloudflare", "Privacy policy of Cloudflare"],
   reportsDiscord: ["Datenschutzerklärung von Discord", "Privacy policy of Discord"],
+  // The program's surfaces from the net (window "Erscheinungsbild").
+  net: ["Oberflächen aus dem Netz im Programm", "Surfaces from the net in the program"],
+  netText: [
+    "Das Programm kann Oberflächen von Poly Haven (polyhaven.com) laden. Es fragt dort erst an, wenn du auf den Suchknopf klickst, und danach nur bei deinen weiteren Klicks. Die Verbindung geht direkt von deinem Rechner zu Poly Haven, nicht über diese Website.",
+    "The program can load surfaces from Poly Haven (polyhaven.com). It asks there only once you click the search button, and after that only on your further clicks. The connection goes straight from your computer to Poly Haven, not through this website.",
+  ],
+  netSent: [
+    "Poly Haven sieht dabei deine IP-Adresse, den Namen und die Version des Programms und welche Oberflächen abgerufen werden. Deine Suchwörter bleiben auf deinem Rechner. Ab da gilt die Datenschutzerklärung von Poly Haven.",
+    "Poly Haven sees your IP address, the name and version of the program and which surfaces are requested. Your search words stay on your computer. From then on the privacy policy of Poly Haven applies.",
+  ],
+  netLink: ["Datenschutzerklärung von Poly Haven", "Privacy policy of Poly Haven"],
   rights: ["Deine Rechte", "Your rights"],
   rightsText: [
     "Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Schreib dafür an die Adresse im Impressum. Du kannst dich auch bei einer Datenschutz-Aufsichtsbehörde beschweren.",

@@ -97,27 +97,23 @@
 }
 
 /*
- * Page 1: the words on the left, the picture as large as the rest allows. It is transparent around the model and there is one for each mode; as a
- * background only the one that shows is loaded. It has its place from the start, so nothing moves when it arrives.
+ * Page 1: one column on one axis, the slogan on top, the picture as large as the rest allows, the note below. The picture is transparent around the
+ * model and there is one for each mode; as a background only the one that shows is loaded. It has its place from the start, so nothing moves when it arrives.
  */
 .hc-intro {
   display: grid;
-  grid-template-columns: 218px minmax(0, 1fr);
-  gap: 8px;
+  grid-template-rows: auto minmax(200px, 1fr) auto;
   min-height: 100%;
-  padding: 0 8px 0 40px;
+  padding: 24px 40px 22px;
 }
-.hc-intro-words {
-  display: flex;
-  flex-direction: column;
-  padding: 24px 0 22px;
-}
-.hc-intro-note {
-  margin-top: auto;
+.hc-intro-slogan {
+  font-size: 27px;
+  line-height: 1.2;
+  text-align: center;
 }
 .hc-intro-picture {
-  min-height: 240px;
-  margin: 8px 0;
+  /* No gap at the top: the picture itself has a transparent edge there. */
+  margin: 0 0 10px;
   background: url("./pictures/light.webp") center / contain no-repeat;
   animation: hc-intro-in 0.45s ease-out both;
 }
@@ -134,22 +130,23 @@
     animation: none;
   }
 }
-/* A phone (the browser demo): the picture above the words. */
+/* A phone (the browser demo): narrower margins, and the buttons get their own row below the checkbox, so a long label never runs into them. */
 @media (max-width: 599px) {
   .hc-intro {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(168px, 1fr) auto;
-    gap: 0;
+    padding: 20px 24px 16px;
+  }
+  .hc-intro-slogan {
+    font-size: min(27px, 6.4vw);
+  }
+  .hc-welcome-foot {
+    height: 108px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-content: center;
+    gap: 10px 12px;
     padding: 0 24px;
   }
-  .hc-intro-picture {
-    grid-row: 1;
-    min-height: 168px;
-  }
-  .hc-intro-words {
-    padding: 4px 0 16px;
-  }
-  .hc-intro-note {
-    margin-top: 14px;
+  .hc-welcome-foot > label {
+    flex-basis: 100%;
   }
 }

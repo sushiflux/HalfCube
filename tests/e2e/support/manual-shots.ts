@@ -386,7 +386,8 @@ export async function composeGrid(page: Page, cdp: CDPSession, pieces: Piece[], 
   const box = await page.locator("#manual-shot-sheet").boundingBox();
   if (!box) throw new Error("The composed sheet has no box.");
   if (box.width > VIEWPORT.width || box.height > VIEWPORT.height) throw new Error(`The composed sheet (${box.width} x ${box.height}) does not fit the ${VIEWPORT.width} x ${VIEWPORT.height} viewport.`);
-  const shot = await capture(cdp, box);
+  // Whole pixels: the last row of a sheet that ends within one would show the page behind it.
+  const shot = await capture(cdp, { ...box, width: Math.floor(box.width), height: Math.floor(box.height) });
   await page.evaluate(() => document.getElementById("manual-shot-sheet")?.remove());
   return shot;
 }

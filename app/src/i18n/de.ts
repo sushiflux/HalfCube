@@ -78,6 +78,8 @@ export const de = {
   },
   engineProblem: {
     engine_start_failed: "Engine konnte nicht gestartet werden",
+    engine_download_stalled: "Die Engine kommt nicht an: Es werden keine Daten mehr übertragen. Prüfe deine Internetverbindung",
+    engine_compile_stalled: "Der Browser wird mit dem Einrichten der Engine nicht fertig",
     engine_refused: "Engine hat die Verbindung abgelehnt",
     engine_crashed: "Engine ist abgestürzt",
     engine_hung: "Engine antwortet nicht mehr",
@@ -92,7 +94,6 @@ export const de = {
     firstStart: "Erster Start",
     stepIntro: "Das ist {product}",
     stepStart: "Los geht’s",
-    pointFree: "Kostenlos, quelloffen, ohne Konto",
     earlyTitle: "Frühphase.",
     earlyText:
       "{product} wächst mit jeder Version. Wenn etwas fehlt oder hakt, klicke oben auf das „i“ und dann auf „Fehler melden“.",
@@ -1069,6 +1070,10 @@ export const de = {
         "{action} wurde nicht ausgeführt, weil noch eine Änderung im Gang ist, zum Beispiel ein offenes Maßfeld. Schließe die Eingabe mit Enter oder Esc ab und versuche es dann erneut. Das Dokument ist unverändert.",
       commandFailedTitle: "{action} nicht ausgeführt",
       commandFailedText: "{action} konnte nicht ausgeführt werden. Das Dokument ist unverändert. Die Meldung unten nennt den Grund.",
+      repairedTitle: "Einige Zeichen in Namen wurden ersetzt",
+      repairedText: "In der Sicherung waren Sonderzeichen beschädigt, zum Beispiel ein halbes Emoji. An ihrer Stelle steht jetzt „\ufffd“. Alles andere ist unverändert. Ändere die Namen, wenn du magst.",
+      lostPicturesTitle: "Einige Bilder fehlen",
+      lostPicturesText: "Diese Bilder gab es schon nicht mehr, als die Sicherung geschrieben wurde. Betroffen: {appearances}. Alles andere ist wiederhergestellt. Wähle das Bild oder die Oberfläche neu, wenn du sie wieder haben möchtest.",
       restoreOriginalTitle: "Die gespeicherte Datei konnte nicht verknüpft werden",
       restoreOriginalText: "Das Dokument ist wiederhergestellt, gehört aber zu keiner Datei mehr. Speichere es mit „Speichern unter…“.",
     },
@@ -1157,9 +1162,17 @@ export const de = {
         textLimit: "Zusammen mit dem Inhalt der Datei würde das Dokument eine Grenze überschreiten: {what}, dann {actual}, erlaubt {allowed}. Es wurde nichts geändert.",
         textDepth: "Die Komponenten lägen dann {actual} Ebenen tief, erlaubt sind {allowed}. Wähle eine Komponente, die höher liegt. Es wurde nichts geändert.",
         textMaterials: "Das Dokument hätte dann {actual} Materialien, erlaubt sind {allowed}. Es wurde nichts geändert.",
-        textAppearances: "Das Dokument hätte dann {actual} Darstellungen, erlaubt sind {allowed}. Es wurde nichts geändert.",
+        textAppearances: "Das Dokument hätte dann {actual} Erscheinungsbilder, erlaubt sind {allowed}. Es wurde nichts geändert.",
+        textLamps: "Das Dokument hätte dann {actual} Leuchten, erlaubt sind {allowed}. Es wurde nichts geändert.",
+        textLightGroups: "Das Dokument hätte dann {actual} Lichtgruppen, erlaubt sind {allowed}. Es wurde nichts geändert.",
       },
       e015: {
+        headlinePicture: "{name} konnte nicht gespeichert werden: Ein Bild fehlt",
+        textPicture:
+          "Ein Bild des Erscheinungsbilds {appearances} ist nicht mehr im Programm; ohne es ginge das Bild in der gespeicherten Datei verloren. Es wurde nichts geschrieben. Wähle das Bild im Erscheinungsbild neu oder nimm es heraus und speichere dann noch einmal.",
+        headlineSurroundings: "{name} konnte nicht gespeichert werden: Das eigene Licht fehlt",
+        textSurroundings:
+          "Das Rundum-Foto „{picture}“ ist nicht mehr im Programm; ohne es ginge es in der gespeicherten Datei verloren. Es wurde nichts geschrieben. Lade es beim Rendern noch einmal oder wähle eine der Stimmungen, und speichere dann erneut.",
         headlineMesh: "{name} konnte nicht gespeichert werden: Eine Netzdatei fehlt",
         textMesh:
           "Die Netzdatei von {steps} ist nicht mehr im Programm; ohne sie wäre das Netz in der gespeicherten Datei verloren. Es wurde nichts geschrieben. Öffne den Schritt und wähle die Datei noch einmal, oder lösche den Schritt, und speichere dann erneut.",
@@ -1188,6 +1201,93 @@ export const de = {
         text: "Andere, die diese Datei gleichzeitig öffnen, werden nicht gewarnt.",
       },
     },
+    /** A picture for a surface that is refused (materials/picture-file.ts). */
+    netSurface: {
+      e005: {
+        headline: "Keine Verbindung zu Poly Haven",
+        text: "Prüfe die Internetverbindung und versuche es noch einmal. Alles auf deinem PC geht wie immer.",
+      },
+      e006: {
+        headline: "Poly Haven antwortet nicht wie erwartet",
+        text: "Der Dienst ist gerade überlastet oder nicht erreichbar. Versuche es später noch einmal. Alles, was du schon geladen hast, bleibt im Projekt.",
+      },
+      e007: {
+        headline: "Poly Haven antwortet in einer unbekannten Form",
+        text: "Der Dienst hat sich geändert, und diese Version von {product} versteht ihn nicht mehr. Suche nach einem Update. Alles, was du schon geladen hast, bleibt im Projekt.",
+      },
+      e008: {
+        headline: "Ein Bild kam beschädigt an",
+        text: "Die Prüfsumme stimmt nicht. Es wurde nichts geändert. Klicke die Oberfläche noch einmal an.",
+      },
+      e009: {
+        headline: "Die Antwort von Poly Haven ist zu groß",
+        text: "{product} hat das Laden beendet. Es wurde nichts geändert. Wähle eine andere Oberfläche.",
+      },
+      e010: {
+        headline: "Das hat nicht geklappt",
+        text: "In {product} ist dabei ein Fehler aufgetreten. Es wurde nichts geändert. Kopiere die Meldung und melde den Fehler.",
+      },
+      e011: {
+        headline: "Gerade wurde sehr viel abgefragt",
+        text: "{product} macht eine kurze Pause, um Poly Haven nicht zu überlasten. Es wurde nichts geändert. Versuche es in einer Minute noch einmal.",
+      },
+    },
+    surfacePicture: {
+      e001: {
+        headline: "{name} ist kein Bild, das sich verwenden lässt",
+        text: "Für Oberflächen eignen sich Bilder im Format PNG und JPEG. Es wurde nichts geändert. Speichere das Bild in einem dieser Formate und wähle es noch einmal.",
+      },
+      e002: {
+        headline: "{name} ist zu groß",
+        text: "Das Bild überschreitet eine Grenze: {what} ({actual}, erlaubt sind {allowed}). Es wurde nichts geändert. Verkleinere das Bild und wähle es noch einmal, oder nimm Bilder heraus, die nicht mehr gebraucht werden.",
+      },
+      e003: {
+        headline: "{name} ist beschädigt",
+        text: "Das Bild lässt sich nicht lesen. Es wurde nichts geändert. Öffne es in einem Bildprogramm, speichere es neu und wähle es noch einmal.",
+      },
+      projectFull: {
+        headline: "{name} passt nicht mehr in das Projekt",
+        text: "Die Dateien im Projekt wären zusammen {actual} groß, erlaubt sind {allowed}. Es wurde nichts geändert. Nimm ein kleineres Bild, oder entferne importierte Teile, Netze, Oberflächen oder gerenderte Bilder, die nicht mehr gebraucht werden.",
+      },
+    },
+    lightPicture: {
+      e001: {
+        headline: "{name} ist kein Rundum-Foto",
+        text: "Als Licht eignen sich Rundum-Fotos mit der Endung .hdr oder .exr. Diese Datei ist nach ihrer Endung oder ihrem Inhalt keins davon. Es wurde nichts geändert.",
+      },
+      e002: {
+        headline: "{name} lässt sich so nicht lesen",
+        text: "{reason} Es wurde nichts geändert. Speichere das Bild in einem Bildprogramm neu, als .hdr oder als einfaches .exr mit ZIP, und wähle es noch einmal.",
+      },
+      why: {
+        deep: "Die Datei enthält Werte in mehreren Tiefen (Deep EXR).",
+        parts: "Die Datei enthält mehrere Bilder.",
+        channels: "In der Datei sind Rot, Grün und Blau nicht so abgelegt, wie es für Licht gebraucht wird.",
+        compression: "Die Datei ist auf eine Art gepackt, die {product} nicht liest (DWA).",
+        colors: "Die Farben der Datei sind nicht als Rot, Grün und Blau abgelegt.",
+        layout: "Der Aufbau der Datei wird nicht gelesen.",
+        cube: "Die Datei enthält die sechs Seiten eines Würfels statt eines Rundum-Fotos.",
+      },
+      e003: {
+        headline: "{name} ist zu groß",
+        textBytes: "Die Datei ist {actual} groß, erlaubt sind {allowed}. Es wurde nichts geändert. Speichere das Bild kleiner: Mit 4096 Pixeln Breite sieht das Licht genauso aus.",
+        textPixels: "Das Bild ist {actual} Pixel breit, erlaubt sind {allowed}. Es wurde nichts geändert. Speichere das Bild kleiner: Mit 4096 Pixeln Breite sieht das Licht genauso aus.",
+        headlineSmall: "{name} ist zu klein",
+        textSmall: "Das Bild ist nur {actual} Pixel breit, nötig sind mindestens {allowed}. Es wurde nichts geändert. Nimm ein größeres Bild.",
+      },
+      e004: {
+        headline: "{name} hat nicht die Form eines Rundum-Fotos",
+        text: "Das Bild ist {width} × {height} Pixel groß. Ein Rundum-Foto zeigt alles um die Kamera herum und ist doppelt so breit wie hoch. Es wurde nichts geändert. Nimm ein Bild in dieser Form.",
+      },
+      e005: {
+        headline: "{name} ist beschädigt",
+        text: "Das Bild lässt sich nicht lesen. Es wurde nichts geändert. Lade oder kopiere die Datei noch einmal und wähle sie dann neu.",
+      },
+      e006: {
+        headline: "{name} konnte nicht gelesen werden",
+        text: "Das Lesen hat zu lange gedauert oder ist abgebrochen. Es wurde nichts geändert. Schließe andere große Programme und versuche es noch einmal, oder nimm ein kleineres Bild.",
+      },
+    },
     limit: {
       fileBytes: "Größe der Datei",
       entries: "Anzahl der Einträge im Container",
@@ -1199,6 +1299,11 @@ export const de = {
       pictureBytes: "Größe eines gerenderten Bilds",
       picturesBytes: "Größe aller gerenderten Bilder zusammen",
       picturePixels: "Breite oder Höhe eines gerenderten Bilds",
+      surfacePictures: "Anzahl der verschiedenen Bilder auf Oberflächen",
+      surfacePictureBytes: "Größe der Datei eines Bilds auf einer Oberfläche",
+      surfacePicturesBytes: "Größe aller Bilder auf Oberflächen zusammen",
+      surfacePictureSide: "Breite oder Höhe eines Bilds auf einer Oberfläche",
+      surfacePixels: "Bildpunkte aller Bilder auf Oberflächen zusammen",
       unpackedBytes: "Gesamtgröße nach dem Entpacken",
       compressionRatio: "Kompressionsverhältnis eines Eintrags",
       jsonDepth: "Verschachtelungstiefe der JSON-Texte",
@@ -1277,6 +1382,10 @@ export const de = {
       whatModel: "beim Berechnen des Modells",
       whatSketch: "beim Lösen der Skizze „{sketch}“",
       whatSketchUnnamed: "beim Lösen der Skizze",
+    },
+    unreadable: {
+      headline: "Modell nicht angezeigt: Die Engine konnte das Dokument nicht lesen",
+      text: "Es wurde nicht berechnet, die 3D-Ansicht zeigt noch den Stand davor. Unverändert: dein Dokument mit allen Schritten; es wurde nichts gespeichert. Abhilfe: Mache die letzte Änderung rückgängig (Strg+Z) und melde den Fehler.",
     },
     tooLarge: {
       headline: "Modell nicht angezeigt: Es ist zu groß",
@@ -1837,7 +1946,7 @@ export const de = {
       open: "max. noch offen",
       unknown: "max. nicht ermittelt",
       timeLimit: "Zeitgrenze erreicht",
-      none: "kein Wert baut den Schritt",
+      none: "kein Wert möglich",
       unbounded: "Kein Maximum bis {bound}",
       max: "max. {value}",
       min: "min. {value}",

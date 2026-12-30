@@ -124,6 +124,23 @@ export {
   selectionSetsOf,
 } from "./selection-sets.ts";
 export type { SelectionSetFailure } from "./selection-sets.ts";
+export {
+  MAX_GROUP_BRIGHTNESS,
+  MAX_LAMPS,
+  MAX_LIGHT_GROUP_MEMBERS,
+  MAX_LIGHT_GROUPS,
+  MAX_LIGHT_NAME_LENGTH,
+  MIN_GROUP_BRIGHTNESS,
+  groupLookup,
+  lampById,
+  lampsOf,
+  lightGroupById,
+  lightGroupsOf,
+  lightMemberKey,
+} from "./lights.ts";
+export type { LampKind } from "./lights.ts";
+export { MAX_DRAWING_NAME_LENGTH, anchorsOfDrawing, bodyRefsOfDrawing, drawingById, drawingPicturesOf, drawingsOf, emptySheet, isDerivedKind, isPlainView, projectionOf, takesSections, targetOfSheet, withDrawingList } from "./drawings.ts";
+export type { ProjectionMethod } from "./drawings.ts";
 export { cameraLooksAlong, sameStartView, setStartView, startViewOf, startViewOfCamera, startViewProblems } from "./start-view.ts";
 export type { SetStartViewResult } from "./start-view.ts";
 export {

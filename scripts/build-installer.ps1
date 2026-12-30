@@ -27,7 +27,8 @@
 #   1. bundles      npm run build:web and build:desktop (HALFCUBE_CHANNEL is baked into both). _build\web and _build\desktop are shared with
 #                   scripts\dev.ps1, so the build id and channel baked into the bundles are read back before and after the build: a foreign
 #                   bundle is rebuilt, a wrong one after the build stops the script. -Ci always rebuilds.
-#   2. engine      halfcube-engine.exe and its DLLs from engine\_build\windows-release\bin plus the app-local VC++ runtime
+#   2. engine      halfcube-engine.exe with the OCCT libraries and halfcube-render.exe with its libraries from engine\_build\windows-release\bin
+#                   (an explicit list; a missing or unknown file stops the script) plus the app-local VC++ runtime
 #   3. app folder   installer\app\entry.cjs (Velopack hooks first, then the built main process) + velopack from npm, packaged with
 #                   @electron/packager (pinned devDependency, run from node_modules) into an Electron application folder with the engine in
 #                   resources\engine and the offline HTML manual (German and English, scripts\docs-html\build.mjs) in resources\handbuch\de
@@ -185,6 +186,20 @@ try {
     if ($sdk -notmatch '^11\.') { throw ".NET SDK 11 wird gebraucht, gefunden: $sdk" }
     # vpk comes from the tool manifest of this repository: a local tool, nothing is installed globally
     Run 'dotnet' 'tool' 'restore' '--verbosity' 'quiet'
+    # The .NET SDK remembers per user where a tool lies and keeps that note when the package folder moves; restore then reports success and
+    # the tool still does not start. A .NET home of this build has no such old note. Checked here, before minutes of building.
+    & cmd.exe /d /c "dotnet tool run vpk -- --help >nul 2>nul"
+    if ($LASTEXITCODE -ne 0) {
+        Say 'vpk startet nicht (veralteter Merkeintrag des .NET SDK), es wird ein eigener .NET-Ordner fuer diesen Bau benutzt.'
+        $env:DOTNET_CLI_HOME = Join-Path $work 'dotnet-home'
+        $env:DOTNET_NOLOGO = '1'
+        $env:DOTNET_GENERATE_ASPNET_CERTIFICATE = 'false'
+        $env:DOTNET_ADD_GLOBAL_TOOLS_TO_PATH = 'false'
+        New-Item -ItemType Directory -Force -Path $env:DOTNET_CLI_HOME | Out-Null
+        Run 'dotnet' 'tool' 'restore' '--verbosity' 'quiet'
+        & cmd.exe /d /c "dotnet tool run vpk -- --help >nul 2>nul"
+        if ($LASTEXITCODE -ne 0) { throw 'vpk startet nicht, auch nicht mit einem frischen .NET-Ordner (dotnet tool restore).' }
+    }
     $electronVersion = (& node -p "require('./node_modules/electron/package.json').version").Trim()
     if (-not $electronVersion) { throw 'Electron ist nicht installiert (npm install).' }
     # The packager is a pinned devDependency (package.json, package-lock.json) and runs from node_modules: no npx, nothing is resolved
@@ -215,6 +230,12 @@ try {
     function Assert-BundleInfo([string]$webDir, [string]$mainFile) {
         Run 'node' $releaseCli 'verify-bundles' '--web' $webDir '--main' $mainFile '--id' $id '--channel' $Channel
     }
+    function Assert-EngineFiles([string[]]$expected, [string[]]$actual, [string]$where) {
+        $lost = @($expected | Where-Object { $_ -notin $actual })
+        $surplus = @($actual | Where-Object { $_ -notin $expected })
+        if ($lost.Count -gt 0) { throw "In resources\engine fehlt $($where): $($lost -join ', ')." }
+        if ($surplus.Count -gt 0) { throw "In resources\engine liegt $where zu viel: $($surplus -join ', ')." }
+    }
     $bundleState = if ($Neubau -or $Ci) { 'match' } else { Get-BundleState (Join-Path $root '_build\web') $mainBundle }
     $bundleForeign = $bundleState -ne 'match'
     if ($bundleForeign) { Say "Die Bundles in _build passen nicht zu diesem Bau, sie werden neu gebaut. $bundleState" }
@@ -230,69 +251,72 @@ try {
     $engineBin = Join-Path $root 'engine\_build\windows-release\bin'
     $engineExe = Join-Path $engineBin 'halfcube-engine.exe'
     $engineFiles = @()
+    # What goes flat into resources\engine (contract in desktop\src\engine-path.ts and render-path.ts): exactly the files named here and the OCCT
+    # libraries. The build folder also holds test programs and leftovers of a replaced running program (*.replaced*).
+    $engineNames = @('halfcube-engine.exe', 'halfcube-engine-sandbox.exe')
+    # The picture program with its libraries. OpenImageDenoise.dll loads the core and the device library itself at run time, so only this list can miss them.
+    $renderNames = @('halfcube-render.exe', 'embree4.dll', 'tbb12.dll', 'OpenImageDenoise.dll', 'OpenImageDenoise_core.dll', 'OpenImageDenoise_device_cpu.dll')
+    # OCCT libraries that only the C++ tests use (they read exported STL and OBJ files back).
+    $testOnlyOcct = @('TKDESTL.dll', 'TKDEOBJ.dll', 'TKRWMesh.dll')
     if (Test-Path $engineExe) {
-        # Everything the build folder holds except the unit-test program goes flat into resourcesengine (contract in desktopsrcengine-path.ts)
-        # The build folder can also hold leftovers of a replaced running engine (halfcube-engine.replaced*.exe); they never ship.
-        $engineFiles = @(Get-ChildItem $engineBin -File -Recurse | Where-Object { $_.Name -notlike '*-tests*' -and $_.Name -notlike '*.replaced*' -and ($_.Extension -in @('.exe', '.dll', '.txt', '.md', '.html')) })
-        # The picture program (render\scripts\build-windows.ps1 -Install) lies here too. It ships together with its notices and not before: as long as
-        # third_party\manifest.json does not name Cycles as shipped, its files stay out.
-        $cycles = @((Get-Content -Raw -Encoding UTF8 (Join-Path $root 'third_party\manifest.json') | ConvertFrom-Json).components | Where-Object { $_.id -eq 'cycles' })[0]
-        if (-not $cycles.shipped) {
-            $engineFiles = @($engineFiles | Where-Object { $_.Name -notmatch '^(halfcube-render\.exe|embree4\.dll|tbb12\.dll|OpenImageDenoise\w*\.dll)$' })
-        }
-        $engineRoot = (Get-Item $engineBin).FullName
+        $programFiles = @(Get-ChildItem $engineBin -File | Where-Object { $_.Extension -in @('.exe', '.dll') -and $_.Name -notlike '*-tests*' -and $_.Name -notlike '*.replaced*' -and $_.Name -notin $testOnlyOcct })
+        $engineFiles = @($programFiles | Where-Object { $_.Name -in ($engineNames + $renderNames) -or $_.Name -match '^TK\w+\.dll$' })
+        $present = @($engineFiles | ForEach-Object { $_.Name })
+        $absentEngine = @($engineNames | Where-Object { $_ -notin $present })
+        if ($absentEngine.Count -gt 0) { throw "Im Engine-Ordner $engineBin fehlt: $($absentEngine -join ', '). Engine neu bauen (engine\scripts\build-windows.ps1)." }
+        $absentRender = @($renderNames | Where-Object { $_ -notin $present })
+        if ($absentRender.Count -gt 0) { throw "Das Bildprogramm ist nicht vollstaendig, im Engine-Ordner $engineBin fehlt: $($absentRender -join ', '). Bildprogramm bauen (render\scripts\build-windows.ps1 -Install)." }
+        $unknown = @($programFiles | Where-Object { $_.Name -notin $present } | ForEach-Object { $_.Name })
+        if ($unknown.Count -gt 0) { throw "Im Engine-Ordner $engineBin liegen unbekannte Programme oder Bibliotheken: $($unknown -join ', '). Gehoeren sie ins Paket, dann in die Liste in scripts\build-installer.ps1 und in third_party\manifest.json eintragen, sonst aus dem Ordner entfernen." }
+        # Nothing goes into a package without its notice.
+        $components = @((Get-Content -Raw -Encoding UTF8 (Join-Path $root 'third_party\manifest.json') | ConvertFrom-Json).components)
+        $unnamed = @(@('occt', 'cycles', 'embree', 'oidn', 'onetbb') | Where-Object { $want = $_; -not @($components | Where-Object { $_.id -eq $want -and $_.shipped }).Count })
+        if ($unnamed.Count -gt 0) { throw "third_party\manifest.json nennt diese Bestandteile nicht als ausgeliefert: $($unnamed -join ', ')." }
+        Say ('Engine und Bildprogramm: {0} Dateien, {1:N1} MB' -f $engineFiles.Count, (($engineFiles | Measure-Object Length -Sum).Sum / 1MB))
     } elseif (-not $OhneEngine) {
         throw "Engine nicht gefunden: $engineExe. Erst engine\scripts\build-windows.ps1 ausfuehren (oder -OhneEngine fuer einen Installer-Test ohne Geometrie)."
     } else { Say 'WARNUNG: -OhneEngine, der Installer enthaelt keine Engine.' }
-    # The engine and the OCCT libraries link the VC++ runtime dynamically: the runtime DLLs go next to them (app-local), so no
+    # The engine, the picture program and their libraries link the VC++ runtime dynamically: the runtime DLLs go next to them (app-local), so no
     # separate Visual C++ redistributable (which needs administrator rights) is required on the target PC.
-    # Exactly these four are imported by the shipped programs (checked with dumpbin /dependents on halfcube-engine.exe and every OCCT
-    # DLL): vcruntime140, vcruntime140_1, msvcp140, msvcp140_2 (TKG3d.dll) and msvcp140_atomic_wait (std::atomic wait in the engine). The Universal CRT (api-ms-win-crt-*) is part of Windows 10+.
-    # They are the Distributable Code of Visual Studio 2022 and come unmodified from the stable (never a preview) Microsoft.VC143.CRT
-    # folder, never from debug_nonredist. When the imports change, the check below stops the build until this list is updated.
+    # Exactly these five are imported by the shipped programs (checked with dumpbin /dependents on every program and
+    # library): vcruntime140, vcruntime140_1, msvcp140, msvcp140_2 (TKG3d.dll) and msvcp140_atomic_wait (std::atomic wait in the engine). The Universal CRT (api-ms-win-crt-*) is part of Windows 10+.
+    # They are Distributable Code of Visual Studio and come unmodified from the Microsoft.VC143.CRT folder of a stable (never a preview)
+    # installation, never from debug_nonredist. When the imports change, the check below stops the build until this list is updated.
     $crtNames = @('vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll', 'msvcp140_2.dll', 'msvcp140_atomic_wait.dll')
     $crtFiles = @()
     if ($engineFiles.Count -gt 0) {
-        $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
-        $crtDir = $null
-        $vsRoot = $null
-        if (Test-Path $vswhere) {
-            # vswhere leaves out pre-release (preview) installations unless -prerelease is given; the property is checked on top
-            $vsRoot = @(& $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath)[0]
-            if ($vsRoot) {
-                $isPre = @(& $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property isPrerelease)[0]
-                if ("$isPre".Trim() -eq '1') { throw "Die gefundene Visual-Studio-Installation ($vsRoot) ist eine Vorschauversion; ihre Laufzeitdateien werden nicht ausgeliefert." }
-                $crtDir = Get-ChildItem (Join-Path $vsRoot 'VC\Redist\MSVC') -Directory -ErrorAction SilentlyContinue |
-                    Where-Object { $_.Name -match '^\d+(\.\d+)+$' } | Sort-Object { [version]$_.Name } -Descending |
-                    ForEach-Object { Join-Path $_.FullName 'x64\Microsoft.VC143.CRT' } | Where-Object { Test-Path $_ } | Select-Object -First 1
-            }
-        }
-        if (-not $crtDir) { throw 'Die VC++-Laufzeit (x64\Microsoft.VC143.CRT) wurde in der Visual-Studio-Installation nicht gefunden.' }
+        # The same installation and toolset release the programs are built with (engine\scripts\vsenv.ps1 decides); previews are left out there.
+        . (Join-Path $root 'engine\scripts\vsenv.ps1') -LocateOnly
+        $crtDir = $HcVs.RuntimeDir
         if ($crtDir -match 'debug_nonredist') { throw "Laufzeitordner $crtDir ist ein debug_nonredist-Ordner und darf nicht ausgeliefert werden." }
         foreach ($n in $crtNames) {
             $p = Join-Path $crtDir $n
             if (-not (Test-Path $p)) { throw "$n fehlt in $crtDir" }
             $crtFiles += Get-Item $p
         }
+        # The runtime must not be older than the toolset of any shipped program (read from the files), and the licence notice must name its version.
+        Run 'node' (Join-Path $root 'scripts\ci\vc-runtime-check.ts') '--runtime' @($crtFiles | ForEach-Object { $_.FullName }) '--programs' @($engineFiles | ForEach-Object { $_.FullName })
         # Proof against the import tables of what is shipped: every Visual C++ runtime DLL a program imports must be in the list above.
-        $dumpbin = Get-ChildItem (Join-Path $vsRoot 'VC\Tools\MSVC') -Directory -ErrorAction SilentlyContinue | Sort-Object { [version]$_.Name } -Descending |
-            ForEach-Object { Join-Path $_.FullName 'bin\Hostx64\x64\dumpbin.exe' } | Where-Object { Test-Path $_ } | Select-Object -First 1
-        if (-not $dumpbin) {
+        $dumpbin = $HcVs.Dumpbin
+        if (-not (Test-Path $dumpbin)) {
             Say 'WARNUNG: dumpbin.exe nicht gefunden, die Importe der Engine-DLLs werden nicht gegen die Laufzeitliste geprueft.'
         } else {
             $imported = @{}
-            $importedOcct = @{}
+            $importedOther = @{}
+            # Libraries of Windows itself that the shipped programs use. A new name here is looked at first: a library of a graphics card driver
+            # or of a build tool can lie on this PC and be missing on another one.
+            $windowsNames = '^(api-ms-win-crt-[\w-]+|advapi32|kernel32|ole32|user32|userenv|winmm|wintrust|wsock32|gdi32|shell32|shlwapi|psapi|version|dbghelp|ws2_32|bcrypt)\.dll$'
             foreach ($f in ($engineFiles | Where-Object { $_.Extension -in @('.exe', '.dll') })) {
                 foreach ($line in (& $dumpbin /dependents $f.FullName)) {
                     if ($line -match '^\s+((?:vcruntime|msvcp|concrt|vccorlib|vcomp|vcamp)\w*\.dll)\s*$') { $imported[$Matches[1].ToLowerInvariant()] = $true }
-                    if ($line -match '^\s+(TK\w+\.dll)\s*$') { $importedOcct[$Matches[1].ToLowerInvariant()] = $true }
+                    elseif ($line -match '^\s+(\S+\.dll)\s*$' -and $Matches[1] -notmatch $windowsNames) { $importedOther[$Matches[1].ToLowerInvariant()] = $f.Name }
                 }
             }
-            # Every OCCT toolkit a shipped program imports must be in the engine folder (a stale build folder from before a new toolkit
-            # such as TKHLR or TKHelix would otherwise ship an engine that does not start).
+            # Every other library a shipped program imports must be in the folder too (a stale build folder from before a new toolkit such as TKHLR or
+            # TKHelix would otherwise ship an engine that does not start).
             $shipped = @($engineFiles | ForEach-Object { $_.Name.ToLowerInvariant() })
-            $absent = @($importedOcct.Keys | Where-Object { $_ -notin $shipped })
-            if ($absent.Count -gt 0) { throw "Die Engine importiert OCCT-Bibliotheken, die im Engine-Ordner fehlen: $($absent -join ', '). Engine neu bauen (engine\scripts\build-windows.ps1)." }
+            $absent = @($importedOther.Keys | Where-Object { $_ -notin $shipped } | ForEach-Object { "$_ (gebraucht von $($importedOther[$_]))" })
+            if ($absent.Count -gt 0) { throw "Die ausgelieferten Programme importieren Bibliotheken, die im Engine-Ordner fehlen: $($absent -join ', '). Neu bauen (engine\scripts\build-windows.ps1, render\scripts\build-windows.ps1 -Install)." }
             $missing = @($imported.Keys | Where-Object { $_ -notin $crtNames })
             if ($missing.Count -gt 0) { throw "Die ausgelieferten Programme importieren Laufzeitdateien, die nicht in der Liste stehen: $($missing -join ', '). Liste in scripts\build-installer.ps1, NOTICE und third_party\licenses\vcrt-notice.txt anpassen." }
             $unused = @($crtNames | Where-Object { -not $imported.ContainsKey($_) })
@@ -308,7 +332,7 @@ try {
         (Get-Newest (Join-Path $root 'installer\app')), (Get-Newest (Join-Path $root 'branding\icons')),
         # What the HTML manual is made of (scripts\docs-html\build.mjs): the Markdown and images, the page code, the renderer it shares with the PDF, fonts, wordmark
         (Get-Newest (Join-Path $root 'docs\handbuch')), (Get-Newest (Join-Path $root 'scripts\docs-html')), (Get-Newest (Join-Path $root 'scripts\docs-pdf\fonts')),
-        (Get-Newest (Join-Path $root 'scripts\docs-pdf\render.mjs')), (Get-Newest (Join-Path $root 'scripts\docs-pdf\theme.json')),
+        (Get-Newest (Join-Path $root 'scripts\docs-pdf\render.mjs')), (Get-Newest (Join-Path $root 'scripts\docs-pdf\compact.mjs')), (Get-Newest (Join-Path $root 'scripts\docs-pdf\theme.json')),
         (Get-Newest (Join-Path $root 'branding\wordmark')),
         (Get-FileHash $PSCommandPath -Algorithm SHA256).Hash)
     if ($ReleaseNotes) { $stampParts += (Get-FileHash -LiteralPath $ReleaseNotes -Algorithm SHA256).Hash }
@@ -338,10 +362,7 @@ try {
             # What goes into the package is checked again at the place it is copied to (the bundles could change while the script runs)
             Assert-BundleInfo (Join-Path $stageApp '_build\web') (Join-Path $stageApp '_build\desktop\main.cjs')
             foreach ($f in $engineFiles) {
-                $rel = $f.FullName.Substring($engineRoot.Length).TrimStart('\')
-                $dest = Join-Path (Join-Path $extra 'engine') $rel
-                New-Item -ItemType Directory -Force -Path (Split-Path $dest) | Out-Null
-                Copy-Item $f.FullName $dest
+                Copy-Item $f.FullName (Join-Path $extra 'engine')
             }
             foreach ($f in $crtFiles) { Copy-Item $f.FullName (Join-Path $extra 'engine') }
             # The offline HTML manual, one folder per language, next to the engine in resources (it is opened from disk, never from the asar).
@@ -375,7 +396,9 @@ try {
         }
         $pkgDir = (Get-ChildItem $pkgOut -Directory | Select-Object -First 1).FullName
         if (-not (Test-Path (Join-Path $pkgDir $mainExeName))) { throw "$mainExeName fehlt im verpackten Ordner $pkgDir" }
-        if ($engineFiles.Count -gt 0 -and -not (Test-Path (Join-Path $pkgDir 'resources\engine\halfcube-engine.exe'))) { throw 'resources\engine\halfcube-engine.exe fehlt im verpackten Ordner.' }
+        # Folder and package hold exactly the chosen engine files, none missing and none extra.
+        $engineShipped = @(($engineFiles + $crtFiles) | ForEach-Object { $_.Name })
+        if ($engineShipped.Count -gt 0) { Assert-EngineFiles $engineShipped @(Get-ChildItem (Join-Path $pkgDir 'resources\engine') -Recurse -File | ForEach-Object { $_.Name }) 'im verpackten Ordner' }
         foreach ($lang in @('de', 'en')) {
             if (-not (Test-Path (Join-Path $pkgDir "resources\handbuch\$lang\index.html"))) { throw "resources\handbuch\$lang\index.html fehlt im verpackten Ordner." }
         }
@@ -402,7 +425,7 @@ try {
             if ($ReleaseNotes) { $packArgs += @('--releaseNotes', (Resolve-Path -LiteralPath $ReleaseNotes).Path) }
             Run 'dotnet' 'tool' 'run' 'vpk' '--' @packArgs
         }
-        Step 'Velopack-Paket pruefen (Kanal, Electron-Fuses)' {
+        Step 'Velopack-Paket pruefen (Kanal, Engine-Dateien, Electron-Fuses)' {
             # What ships is the exe inside the package, not the folder it was made from: take it and the asar out of the full package.
             $fullPkg = Join-Path $feed $vpkFullName
             $probe = Join-Path $work 'fuse-probe'
@@ -420,6 +443,7 @@ try {
                 $packChannel = [regex]::Match($nuspec, '<channel>([^<]*)</channel>').Groups[1].Value
                 if ($packChannel -ne $Channel) { throw "Das Paket $vpkFullName hat den Kanal '$packChannel', erwartet war '$Channel'." }
                 Say "Kanal im Paket: $packChannel (die installierte App sucht Updates in diesem Kanal)"
+                if ($engineShipped.Count -gt 0) { Assert-EngineFiles $engineShipped @($zipProbe.Entries | Where-Object { $_.FullName -like 'lib/app/resources/engine/*' -and $_.Name } | ForEach-Object { $_.Name }) "im Paket $vpkFullName" }
                 foreach ($pair in @(@("lib/app/$mainExeName", $mainExeName), @('lib/app/resources/app.asar', 'resources\app.asar'))) {
                     $entry = $zipProbe.GetEntry($pair[0])
                     if (-not $entry) { throw "$($pair[0]) fehlt im Paket $vpkFullName." }

@@ -46,6 +46,40 @@ void checkSize(const RenderSize& size, const std::string& path) {
         throw ProtocolError(path, "has " + std::to_string(size.width * size.height) + " pixels, allowed are " + std::to_string(kMaxRenderPixels));
 }
 
+void checkInstances(std::span<const RenderInstance> instances, std::size_t meshes, const std::string& path) {
+    for (std::size_t i = 0; i < instances.size(); ++i) {
+        const RenderInstance& in = instances[i];
+        const std::string here = path + ".instances[" + std::to_string(i) + "]";
+        if (static_cast<std::size_t>(in.mesh) >= meshes) throw ProtocolError(here + ".mesh", "names no mesh");
+        // The columns of the turn: unit vectors, square to each other, not mirrored.
+        const auto& t = in.matrix;
+        const RenderVec3 x{t[0], t[4], t[8]}, y{t[1], t[5], t[9]}, z{t[2], t[6], t[10]};
+        checkUnit(x, here + ".matrix");
+        checkUnit(y, here + ".matrix");
+        checkUnit(z, here + ".matrix");
+        checkSquare(x, y, here + ".matrix");
+        const double turned = (x.y * y.z - x.z * y.y) * z.x + (x.z * y.x - x.x * y.z) * z.y + (x.x * y.y - x.y * y.x) * z.z;
+        if (std::abs(turned - 1.0) > 1e-2) throw ProtocolError(here + ".matrix", "is no turn");
+    }
+}
+
+void checkCamera(const RenderCamera& camera, const std::string& path) {
+    checkUnit(camera.forward, path + ".camera.forward");
+    checkUnit(camera.up, path + ".camera.up");
+    checkSquare(camera.forward, camera.up, path + ".camera.up");
+    if (camera.far <= camera.near) throw ProtocolError(path + ".camera.far", "is not beyond near");
+}
+
+void checkOwnLamps(std::span<const RenderOwnLamp> lamps, const std::string& path) {
+    for (std::size_t i = 0; i < lamps.size(); ++i) {
+        const std::string here = path + ".lamps[" + std::to_string(i) + "]";
+        checkUnit(lamps[i].right, here + ".right");
+        checkUnit(lamps[i].up, here + ".up");
+        checkSquare(lamps[i].right, lamps[i].up, here + ".up");
+        if ((lamps[i].kind == "spot") != lamps[i].angle.has_value()) throw ProtocolError(here + ".angle", "belongs to a spot and to nothing else");
+    }
+}
+
 Scene readScene(const SceneMessage& m, std::span<const std::uint8_t> payload) {
     // The sums first, before anything is copied.
     std::int64_t vertices = 0, triangles = 0;
@@ -56,8 +90,30 @@ Scene readScene(const SceneMessage& m, std::span<const std::uint8_t> payload) {
     if (vertices > kMaxRenderVertices) throw ProtocolError("scene.meshes", "have " + std::to_string(vertices) + " points together, allowed are " + std::to_string(kMaxRenderVertices));
     if (triangles > kMaxRenderTriangles) throw ProtocolError("scene.meshes", "have " + std::to_string(triangles) + " triangles together, allowed are " + std::to_string(kMaxRenderTriangles));
 
+    std::int64_t pixels = 0;
+    for (const RenderTexture& t : m.textures) pixels += t.width * t.height;
+    if (pixels > kMaxRenderTexturePixels) throw ProtocolError("scene.textures", "have " + std::to_string(pixels) + " pixels together, allowed are " + std::to_string(kMaxRenderTexturePixels));
+
     Scene out;
     out.id = m.scene;
+    out.textures.reserve(m.textures.size());
+    for (std::size_t i = 0; i < m.textures.size(); ++i) {
+        const RenderTexture& in = m.textures[i];
+        Texture texture{static_cast<std::size_t>(in.width), static_cast<std::size_t>(in.height), in.kind == "color" ? std::size_t{4} : std::size_t{1}, {}};
+        texture.pixels = copyOf<std::uint8_t>(in.pixels, payload, in.width * in.height * static_cast<std::int64_t>(texture.channels), "scene.textures[" + std::to_string(i) + "].pixels");
+        out.textures.push_back(std::move(texture));
+    }
+    for (std::size_t i = 0; i < m.looks.size(); ++i) {
+        const auto& surface = m.looks[i].surface;
+        if (!surface) continue;
+        const auto check = [&](const std::optional<std::int64_t>& index, std::size_t channels, const char* name) {
+            if (index && (static_cast<std::size_t>(*index) >= out.textures.size() || out.textures[static_cast<std::size_t>(*index)].channels != channels))
+                throw ProtocolError("scene.looks[" + std::to_string(i) + "].surface." + name, "names no texture of the right kind");
+        };
+        check(surface->color, 4, "color");
+        check(surface->roughness, 1, "roughness");
+        check(surface->height, 1, "height");
+    }
     out.meshes.reserve(m.meshes.size());
     for (std::size_t i = 0; i < m.meshes.size(); ++i) {
         const RenderMesh& in = m.meshes[i];
@@ -75,22 +131,10 @@ Scene readScene(const SceneMessage& m, std::span<const std::uint8_t> payload) {
             mesh.triangleLooks = copyOf<std::uint32_t>(*in.triangleLooks, payload, in.triangleCount, path + ".triangleLooks");
             checkIndices(mesh.triangleLooks, m.looks.size(), path + ".triangleLooks");
         }
+        if (in.origin) mesh.origin = *in.origin;
         out.meshes.push_back(std::move(mesh));
     }
-    for (std::size_t i = 0; i < m.instances.size(); ++i) {
-        const RenderInstance& in = m.instances[i];
-        const std::string path = "scene.instances[" + std::to_string(i) + "]";
-        if (static_cast<std::size_t>(in.mesh) >= m.meshes.size()) throw ProtocolError(path + ".mesh", "names no mesh");
-        // The columns of the turn: unit vectors, square to each other, not mirrored.
-        const auto& t = in.matrix;
-        const RenderVec3 x{t[0], t[4], t[8]}, y{t[1], t[5], t[9]}, z{t[2], t[6], t[10]};
-        checkUnit(x, path + ".matrix");
-        checkUnit(y, path + ".matrix");
-        checkUnit(z, path + ".matrix");
-        checkSquare(x, y, path + ".matrix");
-        const double turned = (x.y * y.z - x.z * y.y) * z.x + (x.z * y.x - x.x * y.z) * z.y + (x.x * y.y - x.y * y.x) * z.z;
-        if (std::abs(turned - 1.0) > 1e-2) throw ProtocolError(path + ".matrix", "is no turn");
-    }
+    checkInstances(m.instances, m.meshes.size(), "scene");
     out.instances = m.instances;
     out.looks = m.looks;
     for (std::size_t i = 0; i < m.light.lamps.size(); ++i) {
@@ -100,12 +144,22 @@ Scene readScene(const SceneMessage& m, std::span<const std::uint8_t> payload) {
         checkSquare(m.light.lamps[i].right, m.light.lamps[i].up, path + ".up");
     }
     out.light = m.light;
+    if (m.light.surroundings) {
+        const RenderSurroundings& in = *m.light.surroundings;
+        Surroundings own{static_cast<std::size_t>(in.width), static_cast<std::size_t>(in.height), {}, in.rotation, in.strength};
+        own.pixels = copyOf<std::uint8_t>(in.pixels, payload, in.width * in.height * 4, "scene.light.surroundings.pixels");
+        for (std::size_t i = 3; i < own.pixels.size(); i += 4)
+            if (own.pixels[i] > kMaxRenderSurroundingsExponent) throw ProtocolError("scene.light.surroundings.pixels", "holds a light that is too bright");
+        out.surroundings = std::move(own);
+    }
     out.ground = m.ground;
-    checkUnit(m.camera.forward, "scene.camera.forward");
-    checkUnit(m.camera.up, "scene.camera.up");
-    checkSquare(m.camera.forward, m.camera.up, "scene.camera.up");
-    if (m.camera.far <= m.camera.near) throw ProtocolError("scene.camera.far", "is not beyond near");
+    checkCamera(m.camera, "scene");
     out.camera = m.camera;
+    if (m.lamps) {
+        checkOwnLamps(*m.lamps, "scene");
+        out.lamps = *m.lamps;
+    }
+    out.radius = m.radius;
     return out;
 }
 

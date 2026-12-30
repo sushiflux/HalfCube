@@ -5,6 +5,7 @@ import * as THREE from "three";
 import type { Appearance, Body, PhysicalMaterial } from "../../../app/src/document/types.ts";
 import { bodyLookOf, effectiveAppearance, faceLooksByIndex, hasAppearance, lookKey, lookOf, sameLook, sameViewLook, viewLookOf } from "../../../app/src/materials/appearance.ts";
 import { LookEnvironment, paintMaterial } from "../../../app/src/viewport/three-appearance.ts";
+import { SurfaceTextures } from "../../../app/src/viewport/three-surface.ts";
 
 const brass: Appearance = { id: "y1", name: "Messing", baseColor: "#C8A23A", metalness: 1, roughness: 0.3, source: "custom" };
 const red: Appearance = { id: "y2", name: "Rot", baseColor: "#c0392b", metalness: 0, roughness: 0.6, source: "custom" };
@@ -84,13 +85,14 @@ describe("comparing looks", () => {
 
 describe("the theme and an appearance", () => {
   const material = () =>
-    ({ color: new THREE.Color(), metalness: 0, roughness: 0.5, envMap: null, envMapIntensity: 1, envMapRotation: new THREE.Euler(), needsUpdate: false }) as unknown as Parameters<typeof paintMaterial>[0];
+    ({ color: new THREE.Color(), metalness: 0, roughness: 0.5, envMap: null, envMapIntensity: 1, envMapRotation: new THREE.Euler(), needsUpdate: false, setSurface: () => undefined }) as unknown as Parameters<typeof paintMaterial>[0];
   const env = new LookEnvironment();
+  const none = new SurfaceTextures(() => undefined);
   it("never changes the colour, metalness or roughness of a body that has an appearance", () => {
     const look = lookOf(red);
     const results = ["#ffffff", "#000000", "#4a90d9", "#808080"].map((themeColour) => {
       const m = material();
-      paintMaterial(m, look, { color: themeColour, roughness: 0.9, environment: 0.3 }, env, null);
+      paintMaterial(m, look, { color: themeColour, roughness: 0.9, environment: 0.3 }, env, null, none);
       return `${m.color.getHexString()}|${m.metalness}|${m.roughness}`;
     });
     expect(new Set(results).size).toBe(1);
@@ -98,7 +100,7 @@ describe("the theme and an appearance", () => {
   });
   it("takes the theme's colour and roughness for a body without one", () => {
     const m = material();
-    paintMaterial(m, null, { color: "#112233", roughness: 0.9, environment: 0.3 }, env, null);
+    paintMaterial(m, null, { color: "#112233", roughness: 0.9, environment: 0.3 }, env, null, none);
     expect(m.color.getHexString()).toBe("112233");
     expect(m.roughness).toBe(0.9);
     expect(m.metalness).toBe(0);

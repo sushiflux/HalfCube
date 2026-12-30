@@ -27,6 +27,7 @@ import type { AnalysesNodeProps, AnalysisMenuState, AnalysisOutcome, AnalysisPro
 import type { Failure } from "./report.tsx";
 import type { StatusMessage } from "./use-status-line.ts";
 import { docShownUnder, type Isolation } from "./isolation-model.ts";
+import { focusLater } from "../../ui/focus-later.ts";
 
 export interface AnalysesOptions {
   model: HalfCubeModelImpl;
@@ -468,5 +469,5 @@ function ActiveOverlay(props: AnalysisRowsProps & { viewport: Viewport }) {
 
 /** Gives the focus back to the row of an entry once the field in it is gone. */
 function focusRowOf(id: string): void {
-  requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-row-id="analysis:${CSS.escape(id)}"]`)?.focus());
+  focusLater(() => document.querySelector<HTMLElement>(`[data-row-id="analysis:${CSS.escape(id)}"]`));
 }

@@ -9,6 +9,8 @@ export interface ContrastTarget {
   selector: string;
   /** Measure the element's border colour instead of its text colour. */
   border?: boolean;
+  /** Measure the outline (the ring of the focus) against what lies behind the element, because it is drawn outside of it. */
+  outline?: boolean;
   /** The ratio the pair needs: 4.5 for text, 3 for parts of the interface; the high-contrast theme asks for more (see needed). */
   need: number;
   /** Take the pair into the report only (disabled controls are exempt from WCAG 1.4.3), it is not asserted. */
@@ -72,9 +74,10 @@ export function readContrast(page: Page, targets: ContrastTarget[]): Promise<Con
       const el = document.querySelector(t.selector);
       if (!el) throw new Error(`contrast target missing: ${t.name} (${t.selector})`);
       // Behind the element: its own background if it has one, else what lies behind it (the ancestors).
-      const bg = backgroundOf(el);
+      const bg = backgroundOf(t.outline ? (el.parentElement ?? el) : el);
       const style = getComputedStyle(el);
-      const fgCss = t.border ? style.borderTopColor : style.color;
+      if (t.outline && (style.outlineStyle === "none" || parseFloat(style.outlineWidth) < 2)) throw new Error(`no outline: ${t.name} (${t.selector})`);
+      const fgCss = t.outline ? style.outlineColor : t.border ? style.borderTopColor : style.color;
       const fg = parse(fgCss);
       // The element's own opacity (a disabled control is dimmed that way) lowers the ink, not the ground.
       fg[3] *= opacityOf(el);

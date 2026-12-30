@@ -7,7 +7,7 @@ import { fingerprint, HangGuard } from "../../../app/src/engine/hang-guard.ts";
 import { DocumentStore } from "../../../app/src/document/store.ts";
 import type { HalfCubeDocument, NamedView } from "../../../app/src/document/types.ts";
 import type { EngineLink } from "../../../app/src/model/engine-link.ts";
-import { ModelSync, type ModelEngineEvent, type ModelTooLargeEvent } from "../../../app/src/model/model-sync.ts";
+import { ModelSync, type ModelEngineEvent, type ModelTooLargeEvent, type ModelUnreadableEvent } from "../../../app/src/model/model-sync.ts";
 import type { DisplayAccuracySource } from "../../../app/src/model/display-accuracy.ts";
 import { document, rectangle } from "../../fixtures/engine/cases.ts";
 
@@ -113,6 +113,33 @@ describe("ModelSync and hanging work", () => {
     expect(f.sent).toHaveLength(3);
     expect(f.sent[2]!.command.document).toBe(before);
     expect(sync.getView().error).toBeUndefined();
+    sync.dispose();
+  });
+
+  it("tells a state the engine cannot read once, and again after another state was computed", async () => {
+    const f = watchLink();
+    const store = new DocumentStore(document(rectangle(3)));
+    const sync = new ModelSync(f.link, store);
+    const told: ModelUnreadableEvent[] = [];
+    sync.onUnreadable((e) => told.push(e));
+    f.ok(0);
+    await flush();
+    store.commit(renamed("A"));
+    const error = new EngineCommandError({ type: "error", replyTo: 2, code: "bad_message", message: "The engine received a message header that is not valid JSON.", detail: "at byte 5" }, 2);
+    f.sent[1]!.reject(error);
+    await flush();
+    expect(told).toEqual([{ error }]);
+    void sync.sync();
+    f.sent[2]!.reject(error);
+    await flush();
+    expect(told).toHaveLength(1);
+    store.commit(renamed("B"));
+    f.ok(3);
+    await flush();
+    store.commit(renamed("C"));
+    f.sent[4]!.reject(error);
+    await flush();
+    expect(told).toHaveLength(2);
     sync.dispose();
   });
 

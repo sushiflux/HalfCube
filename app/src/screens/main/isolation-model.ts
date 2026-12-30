@@ -266,8 +266,14 @@ export function rowPale(isolation: Isolation | null, row: TreeRow, doc: Pick<Hal
     case "animation":
     case "animations":
     case "axis":
+    case "drawing":
+    case "drawingView":
+    case "drawings":
     case "joint":
+    case "lamp":
+    case "lamps":
     case "massUnits":
+    case "projection":
     case "origin":
     case "plane":
     case "selectionSet":

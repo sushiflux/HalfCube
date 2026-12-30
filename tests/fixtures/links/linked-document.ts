@@ -51,6 +51,14 @@ export function partFile(): HalfCubeDocument {
   );
 }
 
+/** The same file with the lamp z14 on Innen in the light group z15. */
+export const litPartFile = (): HalfCubeDocument =>
+  withCurrentFormat({
+    ...partFile(),
+    lamps: [{ id: "z14", name: "Licht", kind: "bulb", in: "h3", color: "#ffffff", strength: 5, size: 2, seat: { path: [], body: "b2", face: "f12:top", at: { x: 0, y: 0, z: 5 }, normal: { x: 0, y: 0, z: 1 }, middle: { x: 0, y: 0, z: 5 } } }],
+    lightGroups: [{ id: "z15", name: "Lichter", members: [{ kind: "lamp", lamp: "z14" }] }],
+  });
+
 /**
  * The file with joints of its own that name nothing of the part on one side: j21 holds Innen on the plane xz of the origin instead of j6, and j22 stood on a face of a
  * body that is gone ("Bezug fehlt"). Both mean the space of the file, so they have to stay in the part when it is linked.

@@ -1,7 +1,10 @@
 // What the UI works with: views to draw and editors to change the document. The UI never talks to the engine
 // client directly; Playwright, the manual clips and later the AI call the same functions.
+import type { DrawingDefaults } from "./drawing-edit.ts";
 import type { ProjectPictures } from "../render/pictures.ts";
+import type { FilmStore } from "../film/types.ts";
 import type { RenderSession } from "../render/session.ts";
+import type { OwnLight } from "../surroundings/own-light.ts";
 import type {
   BodyEdge,
   CurveCuts,
@@ -29,9 +32,11 @@ import type { DocumentStore, UndoGroup } from "../document/store.ts";
 import type { Form, Shape } from "../document/shape-names.ts";
 import type { BodyFaceRef, GeomRef, ConstraintKind, DimensionKind, OriginPlane, PlaneRef, ProjectionSource, Quantity, SketchArc, SketchConic, SketchEllipse, SketchEllipseArc, SketchFeature, SketchPattern, SketchSpline, SketchText, Vec2 } from "../document/types.ts";
 import type { ModelMeshes } from "./meshes.ts";
+import type { SurfacePictures } from "../materials/surface-pictures.ts";
 import type { ModelSync } from "./model-sync.ts";
 import type { ModelEditorHost } from "./preview-host.ts";
 import type { AnalysisService } from "./analysis-service.ts";
+import type { DrawingService } from "../drawing/service.ts";
 import type { MaxValueService } from "./max-value.ts";
 import type { SketchPlaneState } from "./sketch-frames.ts";
 import type { ForeignSource } from "./sketch-foreign.ts";
@@ -570,6 +575,12 @@ export interface HalfCubeModel {
   editorHost?(): ModelEditorHost;
   /** The mesh files of the document (model/meshes.ts). Absent on a model without an engine side. */
   readonly meshes?: ModelMeshes;
+  /** What the settings of the user give a new drawing (model/drawing-edit.ts). Absent: a new drawing's title block is filled by the sheet alone. */
+  readonly drawingDefaults?: (() => Promise<DrawingDefaults>) | undefined;
+  /** The pictures on the surfaces of the document. Absent on a model without an engine side. */
+  readonly surfacePictures?: SurfacePictures;
+  /** The picture of the user that gives the light of a rendered picture. Absent on a model without an engine side. */
+  readonly ownLight?: OwnLight;
   /** What a whole planned document is built and shown with before it counts (a file that comes in, a newer state of one). Absent on a model without an engine side. */
   readonly sync?: Pick<ModelSync, "setPreview" | "clearPreview" | "refresh" | "getView" | "shownDocument" | "refusalFor">;
   /** The engine's read-only questions about the last model.sync (the measure tool, the analysis displays). Absent on a model without an engine side. */
@@ -580,6 +591,10 @@ export interface HalfCubeModel {
   readonly pictures?: ProjectPictures;
   /** Makes rendered pictures. Absent on a model without an engine side. */
   readonly render?: RenderSession;
+  /** Makes films out of rendered pictures, and has those that are on the PC. Absent on a model without an engine side. */
+  readonly films?: FilmStore;
+  /** The open technical drawing: what the engine is asked for it and the sheet built from it. Absent on a model without an engine side. */
+  readonly drawings?: DrawingService;
   getModelView: () => ModelView;
   subscribeModel: (listener: () => void) => () => void;
   /**

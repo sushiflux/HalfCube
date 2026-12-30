@@ -5,19 +5,28 @@
 // The page never sends a path. It names a format from a fixed table and may suggest a file name without any folder part;
 // the extension is the table's, appended when the user typed another one. Nothing is written without the user's choice in
 // the dialog, and only into a file that ends in the format's extension.
+//
+// Several files at once go into one folder the user chooses. The page names them before that dialog opens; afterwards it can only say which of
+// these files comes next, never another name, and each is written once.
 import { ipcMain, type IpcMainInvokeEvent } from "electron";
 import { isUtf8 } from "node:buffer";
 import { basename, dirname, extname, isAbsolute, join } from "node:path";
 import {
   EXPORT_FORMATS,
+  IPC_EXPORT_CHOOSE_FOLDER,
   IPC_EXPORT_SAVE,
+  IPC_EXPORT_SAVE_PART,
+  MAX_FOLDER_EXPORT_FILES,
   isBidiControl,
   isExportFormat,
   type ExportError,
   type ExportErrorCode,
+  type ExportFolderResult,
   type ExportFormatId,
+  type ExportPartResult,
   type ExportSaveResult,
 } from "../../../app/src/files/export-types.ts";
+import { checkSheetSvg } from "../../../app/src/drawing/svg/check.ts";
 import type { DialogLabels, FileErrorCode } from "../../../app/src/files/types.ts";
 import { classifyWriteError, writeFileAtomically, type FsPort, type SystemPort } from "./file-service.ts";
 import { isPlainObject, parseText, refuseUnknownKeys, type Frame } from "./files-ipc.ts";
@@ -34,6 +43,21 @@ export interface ExportRequest {
   bytes: Uint8Array;
   suggestedName?: string;
   labels?: DialogLabels;
+}
+
+/** A request that passed the checks of parseFolderRequest: the names carry the extension. */
+export interface FolderRequest {
+  format: ExportFormatId;
+  names: string[];
+  labels?: DialogLabels;
+}
+
+/** A request that passed the checks of parsePartRequest. */
+export interface PartRequest {
+  ticket: string;
+  index: number;
+  bytes: Uint8Array;
+  replace: boolean;
 }
 
 export function parseLabels(value: unknown): DialogLabels | undefined {
@@ -103,32 +127,72 @@ function checkContent(format: ExportFormatId, bytes: Uint8Array): void {
     case "png":
       if (!startsWith(bytes, "\u0089PNG\r\n\u001a\n")) throw new TypeError("bytes: a PNG file starts with its signature.");
       return;
+    case "svg":
+      // Not only the frame: an SVG file can carry scripts and links, so every element of it is checked against what the drawing writes.
+      checkSheetSvg(bytes);
+      return;
     case "3mf":
       if (!startsWith(bytes, "PK\u0003\u0004")) throw new TypeError("bytes: a 3MF file is a ZIP package.");
       return;
   }
 }
 
+function parseContent(format: ExportFormatId, bytes: unknown, maxBytes: number): Uint8Array {
+  if (!(bytes instanceof Uint8Array)) throw new TypeError("export.bytes: a Uint8Array is expected.");
+  if (bytes.byteLength === 0) throw new TypeError("export.bytes: the file is empty.");
+  // The smaller of the limit of the call and the one of the format (a table is never as large as a mesh).
+  const limit = Math.min(maxBytes, EXPORT_FORMATS[format].maxBytes);
+  if (bytes.byteLength > limit) throw new TypeError(`export.bytes: more than ${limit} bytes.`);
+  checkContent(format, bytes);
+  return bytes;
+}
+
 export function parseExportRequest(raw: unknown, maxBytes: number): ExportRequest {
   if (!isPlainObject(raw)) throw new TypeError("export: an object is expected.");
   refuseUnknownKeys("export", raw, ["format", "bytes", "suggestedName", "labels"]);
   if (!isExportFormat(raw.format)) throw new TypeError("export.format: not a known format.");
-  if (!(raw.bytes instanceof Uint8Array)) throw new TypeError("export.bytes: a Uint8Array is expected.");
-  if (raw.bytes.byteLength === 0) throw new TypeError("export.bytes: the file is empty.");
-  // The smaller of the limit of the call and the one of the format (a table is never as large as a mesh).
-  const limit = Math.min(maxBytes, EXPORT_FORMATS[raw.format].maxBytes);
-  if (raw.bytes.byteLength > limit) throw new TypeError(`export.bytes: more than ${limit} bytes.`);
-  checkContent(raw.format, raw.bytes);
-  const request: ExportRequest = { format: raw.format, bytes: raw.bytes };
+  const request: ExportRequest = { format: raw.format, bytes: parseContent(raw.format, raw.bytes, maxBytes) };
   if (raw.suggestedName !== undefined) request.suggestedName = parseSuggestedName(raw.suggestedName);
   const labels = parseLabels(raw.labels);
   if (labels) request.labels = labels;
   return request;
 }
 
-/** The native save dialog; null when the user cancels. */
+/** The names of several files for one folder. Every one is checked before the user is asked for the folder. */
+export function parseFolderRequest(raw: unknown, windows: boolean = process.platform === "win32"): FolderRequest {
+  if (!isPlainObject(raw)) throw new TypeError("export: an object is expected.");
+  refuseUnknownKeys("export", raw, ["format", "names", "labels"]);
+  if (!isExportFormat(raw.format)) throw new TypeError("export.format: not a known format.");
+  if (!Array.isArray(raw.names) || raw.names.length === 0 || raw.names.length > MAX_FOLDER_EXPORT_FILES) throw new TypeError(`export.names: from 1 to ${MAX_FOLDER_EXPORT_FILES} names are expected.`);
+  const { extension } = EXPORT_FORMATS[raw.format];
+  const seen = new Set<string>();
+  const names = raw.names.map((value: unknown) => {
+    const name = withExportExtension(parseSuggestedName(value), extension);
+    if (isUnsafeTarget(name, windows)) throw new TypeError("export.names: a device name is not a file name.");
+    // Many file systems take names that differ only in upper and lower case, or in how an accent is stored, for the same file.
+    const same = name.normalize("NFC").toLowerCase();
+    if (seen.has(same)) throw new TypeError("export.names: two files have the same name.");
+    seen.add(same);
+    return name;
+  });
+  const labels = parseLabels(raw.labels);
+  return { format: raw.format, names, ...(labels ? { labels } : {}) };
+}
+
+/** Which of the files of a chosen folder, and its content; what the content has to be is known by the choice (`format`). */
+export function parsePartRequest(raw: unknown): Omit<PartRequest, "bytes"> & { bytes: unknown } {
+  if (!isPlainObject(raw)) throw new TypeError("export: an object is expected.");
+  refuseUnknownKeys("export", raw, ["ticket", "index", "bytes", "replace"]);
+  const ticket = parseText("export.ticket", raw.ticket, MAX_TEXT);
+  if (typeof raw.index !== "number" || !Number.isInteger(raw.index) || raw.index < 0) throw new TypeError("export.index: the place of a file is expected.");
+  if (typeof raw.replace !== "boolean") throw new TypeError("export.replace: true or false is expected.");
+  return { ticket, index: raw.index, replace: raw.replace, bytes: raw.bytes };
+}
+
+/** The native save dialog and the one for a folder; null when the user cancels. */
 export interface ExportDialogPort {
   save(ownerId: number, options: { format: ExportFormatId; labels?: DialogLabels; defaultPath?: string }): Promise<string | null>;
+  folder(ownerId: number, options: { labels?: DialogLabels; defaultPath?: string }): Promise<string | null>;
 }
 
 export interface ExportServiceOptions {
@@ -214,28 +278,88 @@ async function exists(fs: Pick<FsPort, "stat">, path: string): Promise<boolean> 
   }
 }
 
+/** A folder the user chose for named files. */
+interface FolderChoice {
+  readonly ticket: string;
+  readonly format: ExportFormatId;
+  readonly folder: string;
+  readonly names: readonly string[];
+  /** The files that were there when the folder was chosen: only these may be replaced. */
+  readonly existing: ReadonlySet<number>;
+  /** The files that may still be written. */
+  readonly open: Set<number>;
+}
+
 export class ExportService {
   private readonly options: ExportServiceOptions;
   private lastDir: string | undefined;
   /** The windows whose save dialog is open: a second request from the same window is refused while it is. */
   private readonly asking = new Set<number>();
+  /** The last folder of each window, until all its files are written. */
+  private readonly folders = new Map<number, FolderChoice>();
 
   constructor(options: ExportServiceOptions) {
     this.options = options;
   }
 
-  async save(ownerId: number, request: ExportRequest): Promise<ExportSaveResult> {
+  save(ownerId: number, request: ExportRequest): Promise<ExportSaveResult> {
+    return this.alone(ownerId, () => this.write(ownerId, request));
+  }
+
+  /** Asks for the folder of several files and says which of them are there already. */
+  chooseFolder(ownerId: number, request: FolderRequest): Promise<ExportFolderResult> {
+    return this.alone(ownerId, async () => {
+      const { dialogs, fs, system, log } = this.options;
+      this.folders.delete(ownerId);
+      const folder = await dialogs.folder(ownerId, { labels: request.labels, defaultPath: this.lastDir });
+      if (folder === null) return { kind: "cancelled" };
+      if (!isAbsolute(folder) || isUnsafeTarget(folder)) {
+        log(`Export abgelehnt: das Ziel ist kein gewöhnlicher Ordner (${folder})`);
+        return { kind: "error", error: { code: "HC-EXPORT-003", systemCode: "", systemText: "The chosen target is not a plain folder with a full path.", path: folder } };
+      }
+      const there = await Promise.all(request.names.map((name) => exists(fs, join(folder, name))));
+      const existing = there.flatMap((yes, i) => (yes ? [i] : []));
+      const ticket = system.randomHex(16);
+      this.folders.set(ownerId, { ticket, format: request.format, folder, names: request.names, existing: new Set(existing), open: new Set(request.names.keys()) });
+      return { kind: "chosen", ticket, displayPath: folder, existing };
+    });
+  }
+
+  /** What the content of the next file of this choice has to be. Throws when the choice is not the one of this window. */
+  formatOf(ownerId: number, ticket: string): ExportFormatId {
+    return this.choice(ownerId, ticket).format;
+  }
+
+  private choice(ownerId: number, ticket: string): FolderChoice {
+    const choice = this.folders.get(ownerId);
+    if (!choice || choice.ticket !== ticket) throw new Error("This folder was not chosen in this window, or all its files are written.");
+    return choice;
+  }
+
+  /** Writes one of the files of the chosen folder. A file that is there is only replaced when the user was asked about it and agreed. */
+  async savePart(ownerId: number, request: PartRequest): Promise<ExportPartResult> {
+    const choice = this.choice(ownerId, request.ticket);
+    const { index } = request;
+    if (!choice.open.delete(index)) throw new Error("This file is not one of the choice, or it is written already.");
+    if (choice.open.size === 0) this.folders.delete(ownerId);
+    const path = join(choice.folder, choice.names[index]!);
+    if (!(request.replace && choice.existing.has(index)) && (await exists(this.options.fs, path))) return { kind: "exists", displayPath: path };
+    return this.put(path, request.bytes);
+  }
+
+  /** One dialog of a window at a time. */
+  private async alone<T>(ownerId: number, work: () => Promise<T>): Promise<T> {
     if (this.asking.has(ownerId)) throw new Error("An export is already waiting for the user's choice in this window.");
     this.asking.add(ownerId);
     try {
-      return await this.write(ownerId, request);
+      return await work();
     } finally {
       this.asking.delete(ownerId);
     }
   }
 
   private async write(ownerId: number, request: ExportRequest): Promise<ExportSaveResult> {
-    const { dialogs, fs, system, log } = this.options;
+    const { dialogs, fs, log } = this.options;
     const target = await pickSaveTarget({
       ask: (defaultPath) => dialogs.save(ownerId, { format: request.format, labels: request.labels, defaultPath }),
       fs,
@@ -248,8 +372,13 @@ export class ExportService {
     if (target.kind === "cancelled") return target;
     const { path } = target;
     if (target.kind === "refused") return { kind: "error", error: { code: "HC-EXPORT-003", systemCode: "", systemText: target.reason, path } };
+    return this.put(path, request.bytes);
+  }
+
+  private async put(path: string, bytes: Uint8Array): Promise<Exclude<ExportSaveResult, { kind: "cancelled" }>> {
+    const { fs, system, log } = this.options;
     try {
-      await writeFileAtomically({ fs, system }, path, request.bytes);
+      await writeFileAtomically({ fs, system }, path, bytes);
     } catch (error) {
       const failure = classifyWriteError(error);
       const code = WRITE_CODE[failure.code] ?? "HC-EXPORT-005";
@@ -272,18 +401,35 @@ export interface ExportIpcOptions {
 }
 
 export function installExportIpc(opts: ExportIpcOptions): void {
-  ipcMain.handle(IPC_EXPORT_SAVE, async (event: IpcMainInvokeEvent, raw: unknown): Promise<ExportSaveResult> => {
-    if (!opts.isTrustedFrame(event.senderFrame)) {
-      opts.log(`${IPC_EXPORT_SAVE} abgelehnt: Anfrage aus einem fremden Frame (${event.senderFrame?.url ?? "unbekannt"})`);
-      throw new Error("Only the program's own page may export files.");
-    }
-    let request: ExportRequest;
-    try {
-      request = parseExportRequest(raw, opts.maxBytes);
-    } catch (error) {
-      opts.log(`${IPC_EXPORT_SAVE} abgelehnt: ${error instanceof Error ? error.message : String(error)}`);
-      throw error;
-    }
-    return opts.service.save(event.sender.id, request);
+  /** One channel: the sender is checked, then the arguments, and what was refused is in the log. */
+  const handle = <T>(channel: string, answer: (ownerId: number, raw: unknown) => () => Promise<T>): void => {
+    ipcMain.handle(channel, async (event: IpcMainInvokeEvent, raw: unknown): Promise<T> => {
+      if (!opts.isTrustedFrame(event.senderFrame)) {
+        opts.log(`${channel} abgelehnt: Anfrage aus einem fremden Frame (${event.senderFrame?.url ?? "unbekannt"})`);
+        throw new Error("Only the program's own page may export files.");
+      }
+      let work: () => Promise<T>;
+      try {
+        work = answer(event.sender.id, raw);
+      } catch (error) {
+        opts.log(`${channel} abgelehnt: ${error instanceof Error ? error.message : String(error)}`);
+        throw error;
+      }
+      return work();
+    });
+  };
+  const { service } = opts;
+  handle(IPC_EXPORT_SAVE, (ownerId, raw) => {
+    const request = parseExportRequest(raw, opts.maxBytes);
+    return () => service.save(ownerId, request);
+  });
+  handle(IPC_EXPORT_CHOOSE_FOLDER, (ownerId, raw) => {
+    const request = parseFolderRequest(raw);
+    return () => service.chooseFolder(ownerId, request);
+  });
+  handle(IPC_EXPORT_SAVE_PART, (ownerId, raw) => {
+    const request = parsePartRequest(raw);
+    const bytes = parseContent(service.formatOf(ownerId, request.ticket), request.bytes, opts.maxBytes);
+    return () => service.savePart(ownerId, { ...request, bytes });
   });
 }

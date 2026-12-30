@@ -1,0 +1,345 @@
+{
+  "main": {
+    "drawingWorkspace": {
+      "tab": "Hoja",
+      "groupSheet": "Hoja",
+      "groupMeasures": "Cotas",
+      "groupList": "Lista",
+      "noSheet": "Aún no hay hoja",
+      "button": {
+        "label": "Plano",
+        "open": "Abrir el plano de esta pieza",
+        "make": "Convierte la pieza en una hoja con cotas"
+      },
+      "paper": {
+        "label": "Papel",
+        "tip": "Tamaño de papel de la hoja",
+        "landscape": "{paper} horizontal",
+        "portrait": "{paper} vertical",
+        "across": "Horizontal",
+        "upright": "Vertical",
+        "size": "{width} × {height} mm"
+      },
+      "scale": {
+        "label": "Escala",
+        "tip": "Escala de todas las vistas",
+        "largest": "La mayor que cabe",
+        "noFit": "No cabe en {paper}"
+      },
+      "auto": {
+        "label": "Automático",
+        "tip": "Disposición de las cotas automáticas",
+        "heading": "Disposición",
+        "base": "Desde un canto",
+        "baseNote": "Posiciones siempre desde la izquierda y desde delante",
+        "chain": "En cadena",
+        "chainNote": "Cada cota continúa la anterior",
+        "table": "Con tabla",
+        "tableNote": "Recortes con número",
+        "renew": "Volver a crear las cotas automáticas",
+        "renewNote": "Tus propias cotas se quedan",
+        "back": "Las cotas automáticas borradas vuelven con «volver a crear» o con otra disposición.",
+        "renewed": "Cotas automáticas creadas de nuevo.",
+        "same": "Las cotas automáticas ya están al día.",
+        "kept": "Las cotas se quedan como están: el modelo no está calculado ahora. «Volver a crear las cotas automáticas» lo hace después."
+      },
+      "sheet": {
+        "status": "Hoja: {format}, {scale}",
+        "reserve": "Hoja: A4 horizontal, 1000:1000",
+        "label": "Hoja {format}, escala {scale}. Muévela con las flechas, haz zoom con más y menos, muestra toda la hoja con 0.",
+        "table": "Mesa de dibujo"
+      },
+      "badge": {
+        "changed": "La pieza ha cambiado",
+        "newOne": "1 cota nueva",
+        "newMany": {
+          "$plural": "count",
+          "one": "{count} cota nueva",
+          "many": "{count} de cotas nuevas",
+          "other": "{count} cotas nuevas"
+        },
+        "lost": {
+          "$plural": "count",
+          "one": "{count} perdida",
+          "many": "{count} de perdidas",
+          "other": "{count} perdidas"
+        },
+        "hiddenOne": "1 cota señala un punto que aquí no se ve",
+        "hiddenMany": {
+          "$plural": "count",
+          "one": "{count} cota señala un punto que aquí no se ve",
+          "many": "{count} de cotas señalan puntos que aquí no se ven",
+          "other": "{count} cotas señalan puntos que aquí no se ven"
+        },
+        "confirm": "Las cotas nuevas están bien",
+        "noticeOne": "1 aviso",
+        "noticeMany": {
+          "$plural": "count",
+          "one": "{count} aviso",
+          "many": "{count} de avisos",
+          "other": "{count} avisos"
+        },
+        "noticesTitle": "Avisos sobre la hoja"
+      },
+      "note": {
+        "changed": "Cota {value}, nueva, antes {was}",
+        "lost": "Cota {value}, canto perdido"
+      },
+      "progress": {
+        "waiting": "Calculando el modelo …",
+        "calculating": "Calculando la hoja …",
+        "creating": "Creando la hoja …",
+        "label": "Progreso del cálculo",
+        "part": "{done} de {total}",
+        "cancel": "Cancelar"
+      },
+      "empty": {
+        "noneTitle": "Aún no hay hoja",
+        "noneText": "Un clic convierte la pieza en una hoja con vistas y cotas.",
+        "goneTitle": "Este plano ya no existe",
+        "goneText": "Deshacer o rehacer lo recupera. O crea una hoja nueva.",
+        "make": "Crear la hoja",
+        "noBodiesTitle": "Aún no hay nada que dibujar",
+        "noBodiesText": "Primero construye un cuerpo en Diseño.",
+        "partTitle": "La pieza de este plano ya no está",
+        "partText": "El plano se conserva. Deshacer recupera la pieza, o elimina el plano en el navegador.",
+        "failedTitle": "La hoja no se ha creado"
+      },
+      "problem": {
+        "retry": "Reintentar",
+        "model": {
+          "headline": "No se ha podido calcular un cuerpo",
+          "text": "Corrige primero el error del modelo, en la línea de tiempo de Diseño."
+        },
+        "modelCancelled": {
+          "headline": "Se ha cancelado el cálculo del modelo",
+          "text": "Cuando el modelo esté calculado, la hoja sigue."
+        },
+        "modelBusy": {
+          "headline": "El modelo no está calculado ahora",
+          "text": "Vuelve a intentarlo enseguida."
+        },
+        "engineDown": {
+          "headline": "El motor de cálculo no está en marcha",
+          "text": "Vuelve a intentarlo. Si no ayuda, reinicia el programa."
+        },
+        "engineCrashed": {
+          "headline": "El motor de cálculo se ha bloqueado",
+          "text": "La causa puede ser una pieza muy grande o retorcida. Dibuja solo un componente, u oculta cuerpos y crea un plano nuevo."
+        },
+        "engineRefused": {
+          "headline": "El motor de cálculo no ha aceptado el plano",
+          "text": "Reinicia el programa y vuelve a intentarlo."
+        },
+        "cancelled": {
+          "headline": "Cálculo cancelado",
+          "text": "La hoja muestra lo de antes. «Reintentar» sigue calculando."
+        },
+        "tooLarge": {
+          "headline": "La pieza es demasiado grande para un plano",
+          "text": "Dibuja solo un componente, u oculta cuerpos y crea un plano nuevo."
+        },
+        "unsupported": {
+          "headline": "El motor de cálculo aún no puede calcular vistas",
+          "text": "El motor es más antiguo que el programa. Instala la versión más nueva."
+        },
+        "brokenAnswer": {
+          "headline": "El motor de cálculo ha enviado una respuesta ilegible",
+          "text": "Vuelve a intentarlo. Si sigue igual, informa del error."
+        },
+        "engineError": {
+          "headline": "No se ha podido calcular la hoja",
+          "text": "Vuelve a intentarlo. Si sigue igual, informa del error."
+        },
+        "font": {
+          "headline": "No se ha podido cargar la letra de la hoja",
+          "text": "Vuelve a intentarlo."
+        },
+        "internal": {
+          "headline": "No se ha podido montar la hoja",
+          "text": "Es un fallo del programa. Informa de él, por favor."
+        }
+      },
+      "notices": {
+        "viewEmpty": "{views} sin calcular. {reason}",
+        "viewDoubtful": "{views}: {reason}",
+        "timeLimit": "El cálculo ha tardado demasiado. Dibuja solo un componente, u oculta cuerpos con muchas caras curvas y crea un plano nuevo.",
+        "faceLimit": "Demasiadas caras para una vista. Dibuja solo un componente, u oculta cuerpos y crea un plano nuevo.",
+        "curveLimit": "Demasiadas líneas para una vista. Dibuja solo un componente, u oculta cuerpos y crea un plano nuevo.",
+        "failed": "No se han podido calcular del todo las formas. Compruébalo en la pieza.",
+        "freeformOutline": "En caras de forma libre pueden faltar o estar mal trozos cortos de líneas.",
+        "lineLost": "Faltan algunos trozos de cantos.",
+        "leftOutMesh": "«{name}» falta en la hoja: las mallas de STL o 3MF no tienen cantos exactos.",
+        "leftOutNotBuilt": "«{name}» falta en la hoja: no se ha podido calcular el cuerpo.",
+        "leftOutFailed": "«{name}» falta en la hoja: no se ha podido leer su forma.",
+        "leftOutCut": "«{name}» falta en la sección: su forma no se ha podido cortar por esta línea.",
+        "unknownOne": "1 cota no se puede calcular ahora.",
+        "unknownMany": {
+          "$plural": "count",
+          "one": "{count} cota no se puede calcular ahora.",
+          "many": "{count} de cotas no se pueden calcular ahora.",
+          "other": "{count} cotas no se pueden calcular ahora."
+        },
+        "openingOne": "1 recorte aún no tiene cota. «Volver a crear las cotas automáticas» la añade.",
+        "openingMany": {
+          "$plural": "count",
+          "one": "{count} recorte aún no tiene cota. «Volver a crear las cotas automáticas» la añade.",
+          "many": "{count} de recortes aún no tienen cota. «Volver a crear las cotas automáticas» las añade.",
+          "other": "{count} recortes aún no tienen cota. «Volver a crear las cotas automáticas» las añade."
+        },
+        "openingDepthOne": "1 recorte no indica su profundidad. Escríbela como nota en la hoja.",
+        "openingDepthMany": "{count} recortes no indican su profundidad. Escríbelas como nota en la hoja.",
+        "overlap": "Hay cotas unas encima de otras. Ayuda un papel mayor o una escala menor.",
+        "doesNotFit": "No todo cabe en la hoja. Elige un papel mayor o una escala menor.",
+        "letterCrowded": "No hay sitio libre para la letra {letter}.",
+        "holdLost": "{letter}: el punto del que colgaba la línea o el círculo ya no existe. Sigue donde estaba. Compruébalo.",
+        "holdUnknown": "{letter}: no se pudo calcular el punto del que cuelga la línea o el círculo. Sigue donde estaba.",
+        "motherOffSection": "Sección {letter}–{letter}: la vista de la que sale no está en la hoja, por eso falta la línea de corte.",
+        "motherOffDetail": "Detalle {letter}: la vista de la que sale no está en la hoja, por eso falta el círculo.",
+        "notHatched": "No se pudo rayar una superficie de corte: {names}.",
+        "breakHides": "{views}: el tramo omitido contiene algo que ahora no se ve. Compruébalo.",
+        "partLostOne": "{name} ya no existe.",
+        "partLostMany": "{count} piezas de la lista ya no existen.",
+        "partChangedOne": "{name} ha cambiado.",
+        "partChangedMany": "{count} piezas de la lista han cambiado.",
+        "partNewOne": "{name} es nueva.",
+        "partNewMany": "{count} piezas son nuevas.",
+        "partUnknownOne": "No se pudo comprobar {name}.",
+        "partUnknownMany": "No se pudieron comprobar {count} piezas.",
+        "nameCutOne": "El nombre de {name} está acortado.",
+        "nameCutMany": "{count} nombres de la lista están acortados.",
+        "partsUnread": "Faltan en la lista porque no se han calculado: {names}.",
+        "partsWithoutSheetOne": "La pieza {number} no tiene hoja propia.",
+        "partsWithoutSheetMany": "Las piezas {numbers} no tienen hoja propia.",
+        "balloonHidden": "No se ve en ninguna vista: pieza {numbers}.",
+        "balloonNoRoom": "No hay sitio para el número {numbers}.",
+        "balloonLost": "Ha desaparecido el punto del número {numbers}.",
+        "balloonUnbuilt": "Sin calcular: pieza {numbers}.",
+        "balloonNone": "Aún sin número en la hoja: pieza {numbers}.",
+        "balloonsCrowded": "Hay números superpuestos o fuera de la hoja.",
+        "calloutLostOne": "La línea que señala 1 nota ya no existe.",
+        "calloutLostMany": "Las líneas que señalan {count} notas ya no existen.",
+        "motherOffAuxiliary": "Vista auxiliar {letter}: la vista de la que procede no está en la hoja. Por eso falta la flecha.",
+        "toleranceUnknown": "Este ajuste no se conoce, por eso faltan las desviaciones: {names}.",
+        "toleranceTooLarge": "No hay desviaciones para medidas tan grandes: {names}.",
+        "toleranceNotForSize": "Este ajuste no existe para este tamaño: {names}.",
+        "toleranceRounded": "Redondeada, la pieza queda fuera de tolerancia: {names}. Muestra más decimales.",
+        "holeChanged": "El agujero ya no corresponde a su paso. Revisa la indicación: {names}.",
+        "holeUnchecked": "No se pudo comprobar esta indicación de agujero en la pieza: {names}.",
+        "holeUnclear": "No es seguro de qué agujero se trata. Solo figura el diámetro: {names}.",
+        "holeDiffer": "Estos agujeros no son todos iguales. Solo figura el diámetro: {names}.",
+        "threadChanged": "Rosca sin líneas porque el agujero ha cambiado: {names}.",
+        "threadUnplaced": "Rosca sin líneas porque el principio y el final no son seguros: {names}.",
+        "threadNoRoom": "Rosca sin líneas porque no encaja con el diámetro: {names}.",
+        "threadSlanted": "Vista en oblicuo, sin líneas de rosca: {names}.",
+        "massWithoutMaterial": "Sin masa en el cajetín porque falta el material: {names}.",
+        "massWithoutVolume": "Sin masa en el cajetín porque no se conoce el volumen: {names}.",
+        "halfUneven": "Corte {letter}–{letter}: la pieza no es simétrica aquí; un semicorte puede engañar.",
+        "halfNothing": "Corte {letter}–{letter}: el eje queda al lado de la pieza, por eso no se corta nada.",
+        "halfEverything": "Corte {letter}–{letter}: el eje queda al lado de la pieza, por eso se corta todo.",
+        "brokenOutOverlap": "{view}: un corte parcial toca otro y por eso falta.",
+        "brokenOutNoDepth": "{view}: falta un corte parcial porque no hay nada a su profundidad.",
+        "brokenOutEmpty": "{view}: el corte parcial no toca ninguna pieza.",
+        "brokenOutLost": "{view}: el sitio del que dependía un corte parcial ya no existe. Sigue donde estaba. Revísalo.",
+        "brokenOutUnknown": "{view}: no se pudo calcular el sitio del que depende un corte parcial. Sigue donde estaba.",
+        "breakOverlap": "{view}: los trozos que quedan se solapan. Por eso la vista se muestra entera.",
+        "breakNothing": "{view}: a esta escala no hay nada que acortar. Por eso la vista se muestra entera.",
+        "facingLost": "Vista auxiliar {letter}: su cara ya no existe o ya no es plana. Aún muestra la última dirección. Elimínala y créala de nuevo.",
+        "facingUnknown": "Vista auxiliar {letter}: no se pudo calcular su cara. Aún muestra la última dirección.",
+        "notExploded": "{view}: aquí no hay nada que separar.",
+        "centreLostOne": "Aquello de lo que dependía 1 línea de centro ya no existe.",
+        "centreLostMany": "Aquello de lo que dependían {count} líneas de centro ya no existe.",
+        "centreUnknownOne": "1 línea de centro no se puede calcular ahora.",
+        "centreUnknownMany": "{count} líneas de centro no se pueden calcular ahora.",
+        "holeRowChanged": "Tabla de agujeros: el agujero {numbers} ha cambiado.",
+        "holeRowLost": "Tabla de agujeros: el agujero {numbers} ya no existe. Falta en el papel.",
+        "holeRowUnknown": "Tabla de agujeros: el agujero {numbers} no se puede calcular ahora. Falta en el papel.",
+        "holeOriginLost": "Tabla de agujeros: el punto desde el que se mide ya no existe, por eso faltan los agujeros en el papel. Elimina la tabla y créala de nuevo.",
+        "holeOriginUnknown": "Tabla de agujeros: el punto desde el que se mide no se puede calcular ahora, por eso faltan los agujeros en el papel.",
+        "notShadedTooMany": "{views}: demasiado grande para sombrear, por eso solo están las líneas.",
+        "notShadedTooLong": "{views}: el sombreado tardó demasiado, por eso solo están las líneas.",
+        "notShadedFailed": "{views}: el sombreado no ha funcionado, por eso solo están las líneas.",
+        "bendFlat": "Sección {letter}–{letter}: la línea ya no cambia de dirección porque la pieza ha cambiado, por eso falta el corte. Dibuja de nuevo la línea de corte."
+      },
+      "tree": {
+        "node": "Planos",
+        "nodeLabel": "Planos ({count})",
+        "add": "Nuevo plano de esta pieza",
+        "rowTip": "{name} · Clic para abrir",
+        "menu": "Plano",
+        "open": "Abrir",
+        "rename": "Cambiar nombre",
+        "renameAction": "Cambiar nombre de {name}",
+        "renameLabel": "Nuevo nombre para {name}",
+        "delete": "Eliminar",
+        "deleteAction": "Eliminar {name}",
+        "deleteTitle": "¿Eliminar «{name}»?",
+        "deleteText": "Se elimina la hoja con sus cotas. La pieza se queda, y con Deshacer recuperas la hoja.",
+        "deleteConfirm": "Eliminar",
+        "deleted": "«{name}» eliminado.",
+        "failed": "No ha funcionado."
+      },
+      "sheets": {
+        "label": "Hojas",
+        "add": "Añadir otra hoja",
+        "list": "Lista de corte",
+        "page": "Hoja {number}",
+        "blank": "Hoja vacía",
+        "blankNote": "Las vistas las pones tú",
+        "forPart": "Hoja para una pieza",
+        "pieces": "{count} uds.",
+        "menu": "Hoja «{name}»",
+        "rename": "Cambiar nombre",
+        "renameLabel": "Nombre de la hoja {number}",
+        "left": "A la izquierda",
+        "right": "A la derecha",
+        "delete": "Eliminar",
+        "deleteTitle": "¿Eliminar la hoja «{name}»?",
+        "deleteText": "Se elimina la hoja con sus cotas. Con Deshacer la recuperas.",
+        "deleted": "Hoja «{name}» eliminada.",
+        "lastSheet": "La última hoja se queda. El plano entero se elimina en el navegador, a la izquierda.",
+        "earlier": "Mostrar hojas anteriores",
+        "later": "Mostrar hojas siguientes"
+      },
+      "parts": {
+        "making": "Creando las hojas …",
+        "tooMany": "Hay demasiadas piezas distintas para hojas propias. Están la primera hoja y la lista de corte; añade hojas de piezas sueltas con el signo más.",
+        "noNumbers": "No se pudieron colocar los números en la imagen.",
+        "addNumbers": "Poner números que faltan",
+        "addSheet": "Crear hoja",
+        "addSheetFor": "Crear una hoja para la pieza {number}",
+        "sheetMade": "Hoja «{name}» creada.",
+        "number": "Número {number}",
+        "numberInfo": "{name}, {count} uds.",
+        "numberLabel": "Número {number}, {name}. Muévelo con las flechas.",
+        "row": "Fila {number}: {name}",
+        "rowNew": "Pieza nueva: {name}",
+        "rename": "Cambiar nombre",
+        "renameLabel": "Nombre de la pieza",
+        "leaveOut": "Omitir",
+        "leftOut": "No está en la lista:",
+        "takeBack": "Recuperar",
+        "accept": "Así está bien",
+        "was": "antes {was}",
+        "gone": "ya no existe",
+        "isNew": "nueva",
+        "changedOne": "1 fila cambiada",
+        "changedMany": "{count} filas cambiadas",
+        "newOne": "1 pieza nueva",
+        "newMany": "{count} piezas nuevas",
+        "lost": "Perdidas: {count}"
+      },
+      "small": {
+        "dimHint": "Haz clic en un canto. Un clic en una cara escribe su espesor.",
+        "face": "Cara {number}, {view}: espesor",
+        "callout": "Unir a una línea",
+        "calloutHint": "Haz clic en la línea que debe señalar la nota",
+        "calloutName": "Nota con línea",
+        "calloutLabel": "Nota «{text}» con línea",
+        "calloutEnd": "Extremo de la línea de la nota. Muévelo a lo largo de la línea con las flechas.",
+        "calloutEdit": "Cambiar texto"
+      },
+      "stayBehind": "Los planos pertenecen a su documento y no se traen: {count}."
+    }
+  }
+}

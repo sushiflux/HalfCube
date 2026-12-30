@@ -29,6 +29,21 @@ function copySources(feature: Feature | undefined, count: number): (string | und
 }
 
 /**
+ * The body a body is a copy or a piece of. `suffix`: what the names of its faces, edges and corners have behind those of the source, for the copy of a move or an
+ * align step (engine/src/features/transform_ops.hpp). For a copy of a pattern or a mirror step there is none, so it gets no lamps of its own: it has those of the original
+ * for as long as it is there (document/body-copies.ts).
+ */
+export function bodyOrigin(doc: Pick<HalfCubeDocument, "components" | "timeline">, body: string): { source: string; suffix?: string } | undefined {
+  const record = doc.components.flatMap((c) => c.bodies).find((b) => b.id === body);
+  const step = record && doc.timeline.find((f) => f.id === record.createdBy);
+  if (!step) return undefined;
+  const made = bodiesOfStep(doc.components, step.id);
+  const source = copySources(step, made.length)[made.findIndex((b) => b.id === body)];
+  if (source === undefined || source === body) return undefined;
+  return step.type === "move" || step.type === "align" ? { source, suffix: `@${step.id}` } : { source };
+}
+
+/**
  * The record with the material and the appearance of `source` where it has none of its own. The faces the source colours are not handed on:
  * a face name of one body says nothing about the faces of another, and a name is never guessed.
  */

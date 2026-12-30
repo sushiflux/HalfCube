@@ -1,6 +1,8 @@
 {
   "engineProblem": {
     "engine_start_failed": "Le moteur n’a pas pu être démarré",
+    "engine_download_stalled": "Le moteur n’arrive pas : plus aucune donnée n’est reçue. Vérifiez votre connexion internet",
+    "engine_compile_stalled": "Le navigateur ne termine pas la préparation du moteur",
     "engine_refused": "Le moteur a refusé la connexion",
     "engine_crashed": "Le moteur a planté",
     "engine_hung": "Le moteur ne répond plus",

@@ -243,7 +243,7 @@ test.describe("further choices while the preview stands", () => {
     await settledPreview(page);
     await confirm(page, "splitSilhouette");
     expect((await lastStep(page)).faces).toHaveLength(2);
-    await expect.poll(async () => (await bodies(page))[0]!.faces).toBe(before.faces + 4);
+    await expect.poll(async () => (await bodies(page))[0]?.faces).toBe(before.faces + 4);
     expect(app.errors).toEqual([]);
   });
 });

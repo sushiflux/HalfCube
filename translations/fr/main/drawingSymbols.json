@@ -1,0 +1,92 @@
+{
+  "$same": [
+    "main.drawingSymbols.card.face"
+  ],
+  "main": {
+    "drawingSymbols": {
+      "menu": {
+        "frame": "Tolérance géométrique",
+        "frameNote": "Cadre de tolérance avec flèche",
+        "datum": "Référence",
+        "datumNote": "Lettre de référence avec triangle",
+        "surface": "État de surface",
+        "surfaceNote": "Symbole d’état de surface avec rugosité"
+      },
+      "pick": {
+        "frame": "Cliquez la ligne que vise le cadre",
+        "datum": "Cliquez la ligne qui est la référence",
+        "surface": "Cliquez la ligne de la surface",
+        "reattach": "Cliquez la ligne où accrocher de nouveau le symbole"
+      },
+      "sign": {
+        "straightness": "Rectitude",
+        "flatness": "Planéité",
+        "roundness": "Circularité",
+        "cylindricity": "Cylindricité",
+        "lineProfile": "Profil de ligne",
+        "surfaceProfile": "Profil de surface",
+        "parallelism": "Parallélisme",
+        "perpendicularity": "Perpendicularité",
+        "angularity": "Inclinaison",
+        "position": "Localisation",
+        "concentricity": "Coaxialité",
+        "symmetry": "Symétrie",
+        "runout": "Battement",
+        "totalRunout": "Battement total"
+      },
+      "card": {
+        "chooseSign": "Choisir un symbole",
+        "sign": "Symbole",
+        "value": "Valeur",
+        "round": "Zone ronde (⌀)",
+        "datums": "Références",
+        "datumNumber": "Référence {number}",
+        "letter": "Lettre",
+        "target": "La flèche vise",
+        "face": "Surface",
+        "axis": "Axe ou milieu",
+        "process": "Procédé",
+        "any": "au choix",
+        "removed": "avec enlèvement",
+        "kept": "sans enlèvement",
+        "says": "Indication",
+        "text": "texte libre",
+        "roughness": "Rugosité en µm",
+        "form": "Forme du symbole",
+        "newForm": "selon ISO 21920-1",
+        "oldForm": "ancienne forme",
+        "delete": "Supprimer",
+        "lost": "La ligne que visait le symbole n’existe plus. Il n’est pas imprimé.",
+        "reattach": "Raccrocher",
+        "changed": "La ligne a une autre longueur. Le symbole convient-il encore ?",
+        "confirm": "Confirmer",
+        "noSize": "Cette ligne n’a pas de cote. Ajoutez-en une ou choisissez « Surface ». En attendant, le symbole n’est pas imprimé.",
+        "unknown": "Le corps de cette ligne n’a pas été calculé. Le symbole n’est pas imprimé.",
+        "badNumber": "Saisissez un nombre au-dessus de 0.",
+        "badLetter": "Une ou deux majuscules de A à Z."
+      },
+      "hint": {
+        "datumMissing": "{sign} exige une référence.",
+        "datumNotNeeded": "{sign} se passe de référence.",
+        "datumUnknown": "Le plan n’a pas la référence {letters}.",
+        "letterTwice": "Une deuxième référence s’appelle aussi {letter}."
+      },
+      "mark": {
+        "frame": "Cadre de tolérance {sign} {value}",
+        "datum": "Référence {letter}",
+        "surface": "Symbole de surface {value}",
+        "end": "Bout sur la ligne"
+      },
+      "notice": {
+        "lostOne": "La ligne que vise 1 symbole n’existe plus.",
+        "lostMany": "Les lignes que visent {count} symboles n’existent plus.",
+        "changedOne": "1 symbole vise une ligne modifiée.",
+        "changedMany": "{count} symboles visent des lignes modifiées.",
+        "unknownOne": "1 symbole n’est pas imprimé : son corps n’a pas été calculé.",
+        "unknownMany": "{count} symboles ne sont pas imprimés : leur corps n’a pas été calculé.",
+        "noSizeOne": "1 symbole d’axe n’est pas imprimé : pas de cote à cet endroit.",
+        "noSizeMany": "{count} symboles d’axe ne sont pas imprimés : pas de cotes à ces endroits."
+      }
+    }
+  }
+}

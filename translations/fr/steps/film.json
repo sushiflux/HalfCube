@@ -1,0 +1,72 @@
+{
+  "$same": [
+    "steps.film.error.causeLabel",
+    "steps.film.error.systemLabel"
+  ],
+  "steps": {
+    "film": {
+      "error": {
+        "pictureLabel": "Image",
+        "causeLabel": "Cause",
+        "systemLabel": "Message",
+        "e001": {
+          "headline": "Espace disque insuffisant pour la vidéo",
+          "text": "La vidéo est en pause. Toutes les images terminées sont conservées. Libérez de l’espace sur le disque, puis reprenez-la.",
+          "textBefore": "La vidéo demande environ {needed}, {free} sont libres. Rien n’a été commencé. Libérez de l’espace, ou choisissez une taille plus petite ou une durée plus courte."
+        },
+        "e002": {
+          "headline": "La vidéo n’a pas pu être enregistrée sur le PC",
+          "text": "Le système a refusé la lecture ou l’écriture. Les images terminées sont conservées. Réessayez ; un autre programme bloque peut-être les fichiers, par exemple un antivirus."
+        },
+        "e003": {
+          "headline": "Le modèle est trop grand pour une vidéo",
+          "text": "Il a trop de faces ou de pièces, ou la vidéo a trop d’images. Masquez les pièces qu’il n’est pas nécessaire de voir, ou choisissez une durée plus courte."
+        },
+        "e004": {
+          "headline": "Cette vidéo ne peut pas être continuée",
+          "text": "Ses images viennent d’une autre version de {product}. Les nouvelles seraient un peu différentes de celles déjà terminées, c’est pourquoi {product} ne les mélange pas. Vous pouvez enregistrer la partie terminée en vidéo ou recommencer."
+        },
+        "e005": {
+          "headline": "Le film est endommagé",
+          "text": "Des données enregistrées du film ne sont plus lisibles, le calcul ne peut donc pas continuer. S’il montre encore des images, vous pouvez les enregistrer en vidéo. Relancez ensuite le film."
+        },
+        "e006": {
+          "headline": "Une autre fenêtre de {product} travaille sur cette vidéo",
+          "text": "Une vidéo appartient toujours à une seule fenêtre. Continuez là-bas, ou fermez l’autre fenêtre."
+        },
+        "e007": {
+          "headline": "Cette vidéo n’existe plus",
+          "text": "Elle a été supprimée entre-temps, peut-être dans une autre fenêtre de {product}."
+        },
+        "e008": {
+          "headline": "La vidéo est en pause : l’image {picture} n’a pas pu être calculée",
+          "text": "{product} a essayé plusieurs fois. Toutes les images terminées sont conservées. Reprenez la vidéo pour réessayer. Si cela ne suffit pas, recommencez avec une taille plus petite."
+        },
+        "e009": {
+          "headline": "L’image {picture} de la vidéo n’est plus lisible",
+          "text": "Le fichier a été modifié ou est endommagé. Reprenez la vidéo et {product} recalculera l’image."
+        },
+        "e010": {
+          "headline": "Le mouvement n’a pas pu être calculé",
+          "text": "Aucune réponse pour les pièces liées. Rien n’a été commencé. Lisez l’animation une fois, puis relancez la vidéo."
+        },
+        "e011": {
+          "headline": "Rien ne bouge dans cette animation",
+          "text": "Choisissez une animation avec au moins un mouvement."
+        },
+        "e012": {
+          "headline": "Une erreur est survenue avec la vidéo",
+          "text": "Cela ne devrait pas arriver. Votre projet est inchangé et les images terminées sont conservées. Réessayez ; si cela ne suffit pas, signalez l’erreur."
+        },
+        "e013": {
+          "headline": "Vidéos rendues : seulement dans le programme",
+          "text": "La démo dans le navigateur ne propose pas de rendu. Téléchargez {product} pour faire des vidéos."
+        },
+        "e014": {
+          "headline": "Le motif d’une surface manque",
+          "text": "L’image du motif n’était plus là. Rien n’a été commencé. Remettez la surface sur la pièce ou choisissez-en une autre, puis relancez le film."
+        }
+      }
+    }
+  }
+}

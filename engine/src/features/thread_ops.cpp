@@ -10,6 +10,7 @@
 #include <gp_Cylinder.hxx>
 #include <gp_Vec.hxx>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <map>
@@ -83,6 +84,20 @@ std::optional<CylinderFace> cylinderFace(const TopoDS_Face& face, bool against) 
     return out;
 }
 
+CylinderFace spanOf(const std::vector<CylinderFace>& pieces) {
+    CylinderFace out = pieces.front();
+    const gp_Vec axis(out.direction);
+    double from = 0.0, to = out.length;
+    for (const CylinderFace& p : pieces) {
+        const double at = gp_Vec(out.start, p.start).Dot(axis);
+        from = std::min(from, at);
+        to = std::max(to, at + p.length);
+    }
+    out.start.Translate(axis * from);
+    out.length = to - from;
+    return out;
+}
+
 ThreadOutcome placeThread(const TopoDS_Face& face, const ThreadInput& in) {
     ThreadOutcome out;
     const std::string where = "the face " + in.face + " of body " + in.body;
@@ -100,37 +115,43 @@ ThreadOutcome placeThread(const TopoDS_Face& face, const ThreadInput& in) {
                                           "); a thread needs a cylindrical face. Choose the face again.");
         return out;
     }
-    if (cylinder->internal != in.internal) {
+    return placeOn(*cylinder, in);
+}
+
+ThreadOutcome placeOn(const CylinderFace& cylinder, const ThreadInput& in) {
+    ThreadOutcome out;
+    const std::string where = "the face " + in.face + " of body " + in.body;
+    if (cylinder.internal != in.internal) {
         out.problem = faceProblem(in, in.what + " is stored as " + (in.internal ? "an inner" : "an outer") + " thread, but " + where + " is " +
-                                          (cylinder->internal ? "the wall of a hole (its normal points to its axis)" : "the outside of a shaft (its normal points away from its axis)") +
+                                          (cylinder.internal ? "the wall of a hole (its normal points to its axis)" : "the outside of a shaft (its normal points away from its axis)") +
                                           " now. Choose the face again.");
-        out.problem->values = std::map<std::string, double>{{"internal", cylinder->internal ? 1.0 : 0.0}};
+        out.problem->values = std::map<std::string, double>{{"internal", cylinder.internal ? 1.0 : 0.0}};
         return out;
     }
 
     // The start: the end of the face where its axis begins, or the other one; then the offset along the axis into the face.
-    gp_Pnt start = cylinder->start;
-    gp_Dir direction = cylinder->direction;
+    gp_Pnt start = cylinder.start;
+    gp_Dir direction = cylinder.direction;
     if (!in.full && in.reversed) {
-        start = cylinder->start.Translated(gp_Vec(cylinder->direction) * cylinder->length);
+        start = cylinder.start.Translated(gp_Vec(cylinder.direction) * cylinder.length);
         direction.Reverse();
     }
     const double offset = in.full ? 0.0 : in.offset;
-    const double room = cylinder->length - offset;
+    const double room = cylinder.length - offset;
     if (!(room > Precision::Confusion())) {
-        out.problem = faceProblem(in, in.what + " starts " + mmText(offset) + " along " + where + ", which is only " + mmText(cylinder->length) +
+        out.problem = faceProblem(in, in.what + " starts " + mmText(offset) + " along " + where + ", which is only " + mmText(cylinder.length) +
                                           " long; nothing of the thread lies on the face. Make the offset smaller.");
-        out.problem->values = std::map<std::string, double>{{"faceLength", cylinder->length}, {"offset", offset}};
+        out.problem->values = std::map<std::string, double>{{"faceLength", cylinder.length}, {"offset", offset}};
         return out;
     }
     const gp_Pnt origin = start.Translated(gp_Vec(direction) * offset);
     const bool clipped = !in.full && in.length > room + Precision::Confusion();
-    const double length = in.full ? cylinder->length : (clipped ? room : in.length);
+    const double length = in.full ? cylinder.length : (clipped ? room : in.length);
 
-    const double faceDiameter = 2.0 * cylinder->radius;
+    const double faceDiameter = 2.0 * cylinder.radius;
     const double depth = profileDepth(in.pitch);
     // Without a stored size the face is the crest of an outer thread and the minor diameter of an inner one.
-    const double major = in.diameter ? *in.diameter : (cylinder->internal ? faceDiameter + 2.0 * depth : faceDiameter);
+    const double major = in.diameter ? *in.diameter : (cylinder.internal ? faceDiameter + 2.0 * depth : faceDiameter);
     if (auto tooLarge = pitchProblem(in.what, in.step, major, in.pitch)) {
         out.problem = std::move(*tooLarge);
         return out;
@@ -146,12 +167,12 @@ ThreadOutcome placeThread(const TopoDS_Face& face, const ThreadInput& in) {
     g.majorDiameter = major;
     g.minorDiameter = major - 2.0 * depth;
     g.pitch = in.pitch;
-    g.internal = cylinder->internal;
+    g.internal = cylinder.internal;
     if (clipped) g.clipped = true;
     out.geometry = std::move(g);
-    out.cylinder = *cylinder;
+    out.cylinder = cylinder;
     out.startsAtFaceEnd = offset <= Precision::Confusion();
-    out.endsAtFaceEnd = in.full || clipped || std::abs(offset + length - cylinder->length) <= Precision::Confusion();
+    out.endsAtFaceEnd = in.full || clipped || std::abs(offset + length - cylinder.length) <= Precision::Confusion();
     return out;
 }
 

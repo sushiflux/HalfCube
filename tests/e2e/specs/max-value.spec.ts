@@ -124,9 +124,9 @@ test.describe("the largest value in the dialogs", () => {
     await page.locator("[data-testid^='fillet-mode-points-']").first().click();
     await page.locator("[data-testid^='fillet-radius-']").first().fill("2");
     // The radius of the point starts at the radius the set had when the mode was switched (10 mm: too large for this edge). While it is, no value of
-    // the radius at the ends builds the step ("kein Wert baut den Schritt"): each maximum holds for the other numbers as they stand.
+    // the radius at the ends builds the step ("kein Wert möglich"): each maximum holds for the other numbers as they stand.
     const pointRadius = page.locator("[data-testid^='fillet-point-radius-']").first();
-    await expect(page.locator("[data-testid^='fillet-limit-'][data-testid$='-line']").first()).toContainText("kein Wert baut den Schritt", { timeout: 45_000 });
+    await expect(page.locator("[data-testid^='fillet-limit-'][data-testid$='-line']").first()).toContainText("kein Wert möglich", { timeout: 45_000 });
     await pointRadius.fill("2");
     const ends = page.locator("[data-testid^='fillet-limit-'][data-testid$='-line']").first();
     await expect(ends.locator("[data-limit='max']")).toBeVisible({ timeout: 45_000 });

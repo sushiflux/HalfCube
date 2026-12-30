@@ -67,7 +67,7 @@ for (const lang of LANGS) {
         title: dialog.locator("h2"),
         target: page.getByTestId("appearance-target"),
         search: page.getByTestId("appearance-search"),
-        list: page.getByTestId("appearance-list-block"),
+        list: page.getByTestId("appearance-list"),
         ok: page.getByTestId("appearance-ok"),
         cancel: page.getByTestId("appearance-cancel"),
         close: page.getByTestId("appearance-close"),
@@ -92,9 +92,9 @@ for (const lang of LANGS) {
       // The search is cleared and an entry chosen.
       await page.getByTestId("appearance-search").fill("");
       await page.getByTestId("appearance-row-lib:plasticblue").click();
-      await expect(page.getByTestId("appearance-row-lib:plasticblue")).toHaveAttribute("aria-selected", "true");
+      await expect(page.getByTestId("appearance-row-lib:plasticblue")).toHaveAttribute("aria-checked", "true");
       same(await layoutOf(page, targets), "an entry is chosen");
-      await expectNotTruncated(page.getByTestId("appearance-detail"), "the detail line under the list");
+      await expectNotTruncated(page.getByTestId("pattern-message"), "the line in the head of the pattern");
       await expectInside(page, dialog, "the dialog at the end");
       await expectNoHorizontalOverflow(page, "the appearance dialog");
       expect(app.errors).toEqual([]);
@@ -111,7 +111,7 @@ for (const lang of LANGS) {
       await openTool(page, "appearance");
       const dialog = page.getByTestId("appearance-dialog");
       await expect(dialog).toBeVisible();
-      const targets: Targets = { dialog, title: dialog.locator("h2"), target: page.getByTestId("appearance-target"), search: page.getByTestId("appearance-search"), list: page.getByTestId("appearance-list-block"), ok: page.getByTestId("appearance-ok"), cancel: page.getByTestId("appearance-cancel") };
+      const targets: Targets = { dialog, title: dialog.locator("h2"), target: page.getByTestId("appearance-target"), search: page.getByTestId("appearance-search"), list: page.getByTestId("appearance-list"), ok: page.getByTestId("appearance-ok"), cancel: page.getByTestId("appearance-cancel") };
       await expect(page.getByTestId("appearance-hint")).not.toHaveText("");
       const first = await layoutOf(page, targets);
       await expectNotTruncated(page.getByTestId("appearance-hint"), "the hint for faces");
@@ -224,7 +224,7 @@ for (const theme of THEMES) {
         { name: "appearance: the frame of the search", selector: "[data-testid='appearance-search']", border: true, need: ui },
         { name: "appearance: the chosen entry", selector: "[data-testid='appearance-row-lib:plasticblue']", need: text },
         { name: "appearance: another entry", selector: "[data-testid='appearance-row-lib:plasticgrey']", need: text },
-        { name: "appearance: the detail line", selector: "[data-testid='appearance-detail']", need: text },
+        { name: "appearance: the line of the pattern", selector: "[data-testid='pattern-message']", need: text },
         { name: "appearance: the button OK", selector: "[data-testid='appearance-ok']", need: text },
         { name: "appearance: the button Cancel", selector: "[data-testid='appearance-cancel']", need: text },
       ]);

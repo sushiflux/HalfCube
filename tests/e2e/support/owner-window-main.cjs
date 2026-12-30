@@ -8,13 +8,31 @@
 // - From the moment the mouse touches the frame, the page is held at its size by the test process (device emulation); a window of another size
 //   then only shows it scaled. The window keeps answering with the place and size the test knows ("logical"), and what the test sets
 //   changes only these, once the owner has moved or resized the window.
+// - Before a mouse button goes down in a window that is not active, Windows asks it with WM_MOUSEACTIVATE. A window that is never to have the focus answers
+//   "no, and drop the press" (Chromium does, MA_NOACTIVATEANDEAT), so neither WM_LBUTTONDOWN nor a click on the buttons of the title bar ever comes. The question
+//   itself says where and which button: everything starts from there.
+// - The buttons are carried out here. A window that is really minimized draws nothing and Windows activates another one, so "minimize" moves it to the upper left
+//   corner of its monitor and cuts everything away but a piece of its title bar (the window's region); a click there brings it back. "Close" does the same: a
+//   closed window would only make the test fail.
+// - A minimized window keeps its size and its page is not scaled, so pictures and pixels of a test are those of any window, and the next window opens minimized
+//   too. A scaled page does not give the same pixels to the last dash (the graphics card): that is accepted where the owner resizes or enlarges a window by hand,
+//   and "maximize" is not carried over to the next window.
 "use strict";
 
-const WM = { NCMOUSEMOVE: 0x00a0, SYSCOMMAND: 0x0112, MOUSEMOVE: 0x0200, LBUTTONDOWN: 0x0201, LBUTTONUP: 0x0202 };
+const WM = { MOUSEACTIVATE: 0x0021, NCMOUSEMOVE: 0x00a0, NCLBUTTONDOWN: 0x00a1, NCLBUTTONDBLCLK: 0x00a3, SYSCOMMAND: 0x0112, MOUSEMOVE: 0x0200, LBUTTONDOWN: 0x0201, LBUTTONUP: 0x0202, LBUTTONDBLCLK: 0x0203 };
+/** What WM_NCHITTEST calls the buttons of the title bar, and the parts of the frame that move and size the window. */
+const HIT = { MINIMIZE: 8, MAXIMIZE: 9, CLOSE: 20 };
+const FRAME = [2, 10, 11, 12, 13, 14, 15, 16, 17];
 const SC = { MAXIMIZE: 0xf030, RESTORE: 0xf120 };
 const MK_LBUTTON = 1;
 const STEPS = 256;
 const SMALLEST = 0.2;
+/** The width of the piece of the title bar that stays of a minimized window. */
+const CHIP = 240;
+/** How far the mouse goes before a press is a drag, and how long after the first one a second press is a double click. */
+const DRAG_FROM = 4;
+const DOUBLE_MS = 500;
+const BUTTON_SIZE = 24;
 
 /**
  * The largest scale up to `wanted` at which mouse positions survive the way into the page: the position is multiplied by the scale here and by its
@@ -82,25 +100,85 @@ function install() {
 
   const same = (a, b) => a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 
-  const place = (state, rect) => {
-    const now = state.native.getBounds();
-    if (same(now, rect)) return;
-    if (now.width !== rect.width || now.height !== rect.height) {
-      if (!state.resized) state.native.setMinimumSize(1, 1);
-      state.resized = true;
-    }
-    state.moved = true;
-    // At the scale of a monitor (150 %) a window comes out a pixel or two larger than asked, and Windows may convert the first try with the scale of
-    // another monitor: what is off is taken into the next try.
+  /**
+   * Gives the real window a place and size. At the scale of a monitor (150 %) a window comes out a pixel or two larger than asked, and Windows may convert
+   * the first try with the scale of another monitor: what is off is taken into the next try.
+   * A call of the test can arrive in the middle of this: Node's inspector runs it while the window is still being set. The newer size then wins, and
+   * it is set once more, so the older one cannot undo it.
+   */
+  const settle = (state, rect) => {
+    const turn = (state.turn = (state.turn ?? 0) + 1);
+    state.asked = state.settling = rect;
     let ask = rect;
     for (let attempt = 0; attempt < 4; attempt++) {
       state.native.setBounds(ask);
+      if (state.turn !== turn) return settle(state, state.asked);
       const got = state.native.getBounds();
       if (same(got, rect)) break;
       ask = { x: ask.x + rect.x - got.x, y: ask.y + rect.y - got.y, width: ask.width + rect.width - got.width, height: ask.height + rect.height - got.height };
     }
-    if (state.resized) tell(state);
+    state.settling = null;
   };
+
+  const place = (state, rect) => {
+    const now = state.native.getBounds();
+    if (same(now, rect)) return;
+    const sized = now.width !== rect.width || now.height !== rect.height;
+    if (sized) {
+      if (!state.resized) state.native.setMinimumSize(1, 1);
+      state.resized = true;
+    }
+    state.moved = true;
+    settle(state, rect);
+    // Back at the size the test knows it is only a moved window again.
+    if (state.resized && rect.width === state.logical.width && rect.height === state.logical.height) {
+      state.resized = false;
+      state.native.setMinimumSize(...state.minimum);
+    }
+    if (sized || state.resized) tell(state);
+  };
+
+  /** What stays visible of a minimized window, counted from its own upper left corner. */
+  const chipOf = (state) => ({ x: 0, y: 0, width: Math.min(CHIP, state.native.getBounds().width), height: state.inset.y });
+
+  /** Cuts a minimized window down to that piece, and gives any other its whole area back. The page behind is drawn and read as before. */
+  const cut = (state) => {
+    if (state.cut === state.small) return;
+    state.cut = state.small;
+    state.win.setShape(state.small ? [chipOf(state)] : []);
+  };
+
+  /** Where a window lies that the owner made large (as large as fits on its monitor) or small (the upper left corner); several lie beside or below each other. */
+  const placeOf = (state) => {
+    const { usual } = state;
+    const { workArea: a } = screen.getDisplayMatching(usual);
+    if (state.small) return { x: a.x, y: a.y + (shift / 32) * (state.inset.y + 8), width: state.logical.width, height: state.logical.height };
+    if (state.large) {
+      const room = { width: a.width - shift, height: a.height - shift };
+      const size = outerAt(state, exactScale(Math.min((room.width - state.inset.width) / state.content.width, (room.height - state.inset.height) / state.content.height)));
+      return { ...size, x: a.x + shift + Math.floor((room.width - size.width) / 2), y: a.y + shift };
+    }
+    return usual.resized ? { x: usual.x, y: usual.y, width: usual.width, height: usual.height } : { x: usual.x, y: usual.y, width: state.logical.width, height: state.logical.height };
+  };
+
+  /** Keeps the place and size a window has while it is neither large nor small. */
+  const keepUsual = (state) => {
+    if (!state.large && !state.small) state.usual = { ...state.native.getBounds(), resized: state.resized };
+  };
+
+  const show = async (state, wanted) => {
+    await hold(state);
+    if (state.win.isDestroyed() || state.win.isMaximized()) return;
+    keepUsual(state);
+    Object.assign(state, wanted);
+    place(state, placeOf(state));
+    cut(state);
+    cover(state);
+    save(state);
+  };
+
+  /** A button of the title bar was clicked. */
+  const click = (state, hit) => void show(state, hit === HIT.MAXIMIZE ? { large: !state.large } : { small: true });
 
   /** The edges under a point of the window: how its width and its height follow the mouse there; [0, 0] is the title bar. */
   const edgesAt = (at, { width, height }) => {
@@ -129,6 +207,7 @@ function install() {
     const side = Math.max(inside.x - outside.x, 4);
     const bottom = Math.max(outside.y + height - inside.y - inside.height, 4);
     grip.setBounds(outside);
+    if (state.small) return grip.setShape([chipOf(state)]);
     grip.setShape([
       { x: 0, y: 0, width: Math.max(width - Math.round(title * 4.6), side), height: title },
       { x: 0, y: title, width: side, height: height - title },
@@ -143,7 +222,15 @@ function install() {
     const dx = cursor.x - drag.cursor.x;
     const dy = cursor.y - drag.cursor.y;
     const [h, v] = drag.edges;
-    if (dx === 0 && dy === 0 && !drag.rect) return;
+    if (state.small || drag.button || !drag.held || (!drag.rect && Math.max(Math.abs(dx), Math.abs(dy)) < DRAG_FROM)) return cover(state);
+    if (state.large) {
+      state.large = false;
+      // A large window that is pulled away gets its own size back, with the mouse at the same part of its title bar.
+      if (h === 0 && v === 0) {
+        const { width, height } = placeOf(state);
+        drag.start = { x: Math.round(drag.cursor.x - ((drag.cursor.x - drag.start.x) * width) / drag.start.width), y: drag.start.y, width, height };
+      }
+    }
     if (h === 0 && v === 0) drag.rect = { ...drag.start, x: drag.start.x + dx, y: drag.start.y + dy };
     else if (state.ready) {
       const wide = (drag.start.width - state.inset.width + h * dx) / state.content.width;
@@ -155,35 +242,63 @@ function install() {
     cover(state);
   };
 
-  const press = (state) => {
+  /** A mouse button went down, on the frame or on one of the buttons of the title bar. */
+  const press = (state, button = null) => {
     if (state.drag || state.win.isMaximized()) return;
     void hold(state);
     const start = state.native.getBounds();
     const cursor = screen.getCursorScreenPoint();
-    state.drag = { start, cursor, edges: edgesAt({ x: cursor.x - start.x, y: cursor.y - start.y }, start), rect: null, timer: setInterval(() => follow(state), 16) };
+    const edges = edgesAt({ x: cursor.x - start.x, y: cursor.y - start.y }, start);
+    const { last } = state;
+    const now = performance.now();
+    state.last = { cursor, now };
+    if (!state.small && !button && edges[0] === 0 && edges[1] === 0 && last && now - last.now < DOUBLE_MS && Math.max(Math.abs(cursor.x - last.cursor.x), Math.abs(cursor.y - last.cursor.y)) < DRAG_FROM) {
+      state.last = null;
+      return click(state, HIT.MAXIMIZE);
+    }
+    state.drag = { start, cursor, edges, button, rect: null, held: false, timer: setInterval(() => follow(state), 16) };
+    // At once, so the window hears when the button is let go, however fast the mouse is.
+    cover(state);
   };
 
-  const release = (state) => {
+  /** `here`: the button was let go where the mouse is now. Otherwise the window stays where it was last seen held. */
+  const release = (state, here) => {
     const { drag } = state;
     if (!drag) return;
     clearInterval(drag.timer);
-    follow(state);
+    if (here) {
+      drag.held = true;
+      follow(state);
+    }
     state.drag = null;
     cover(state);
-    if (drag.rect) save(state);
+    if (drag.button) {
+      // Like the system's buttons: letting go somewhere else calls it off.
+      const { x, y } = screen.getCursorScreenPoint();
+      if (Math.max(Math.abs(x - drag.cursor.x), Math.abs(y - drag.cursor.y)) < BUTTON_SIZE) click(state, drag.button);
+    } else if (state.small) {
+      state.last = null;
+      void show(state, { small: false });
+    } else if (drag.rect) save(state);
   };
+
+  /** WM_MOUSEACTIVATE: the part of the window is in the low word, the message of the button in the high one. */
+  const isPress = (lParam) => [WM.LBUTTONDOWN, WM.LBUTTONDBLCLK, WM.NCLBUTTONDOWN, WM.NCLBUTTONDBLCLK].includes(lParam.readUInt16LE(2));
 
   const addGrip = (state) => {
     const { win } = state;
     const grip = new BaseWindow({ parent: win, type: "toolbar", ...state.native.getBounds(), show: false, frame: false, thickFrame: false, focusable: false, skipTaskbar: true, resizable: false, hasShadow: false, roundedCorners: false, backgroundColor: "#808080", opacity: 0.01 });
     state.grip = grip;
     win.once("closed", () => !grip.isDestroyed() && grip.destroy());
+    grip.hookWindowMessage(WM.MOUSEACTIVATE, (_wParam, lParam) => isPress(lParam) && press(state));
+    // Comes only if the press was not dropped; the drag has begun then.
     grip.hookWindowMessage(WM.LBUTTONDOWN, () => press(state));
-    grip.hookWindowMessage(WM.LBUTTONUP, () => release(state));
+    grip.hookWindowMessage(WM.LBUTTONUP, () => release(state, true));
     grip.hookWindowMessage(WM.MOUSEMOVE, (wParam) => {
       if (!state.drag) void hold(state);
-      // The button was let go where the grip did not see it.
-      else if ((wParam.readUInt32LE(0) & MK_LBUTTON) === 0) release(state);
+      // Only a movement with the button down moves the window; one without says it was let go where the grip did not hear it.
+      else if (wParam.readUInt32LE(0) & MK_LBUTTON) state.drag.held = true;
+      else release(state, false);
     });
     for (const event of ["move", "resize", "maximize", "unmaximize"]) win.on(event, () => state.drag ?? cover(state));
     cover(state);
@@ -209,12 +324,13 @@ function install() {
   /** Kept as soon as the owner lets go: a test may end the program at any time. In real pixels, and as the program counts, for a run in the same scale. */
   const save = (state) => {
     if (!placeFile || state.win.getParentWindow() !== null) return;
-    const own = state.native.getBounds();
+    keepUsual(state);
+    const { resized, ...own } = state.usual;
     const real = screen.dipToScreenRect(state.win, own);
     const beside = (r) => ({ x: r.x - shift, y: r.y - shift, width: r.width, height: r.height });
     try {
       mkdirSync(folder, { recursive: true });
-      writeFileSync(`${placeFile}.${process.pid}`, JSON.stringify({ ...beside(real), resized: state.resized, own: beside(own), factor: factorAt(own) }));
+      writeFileSync(`${placeFile}.${process.pid}`, JSON.stringify({ ...beside(real), resized, small: state.small, own: beside(own), factor: factorAt(own) }));
       renameSync(`${placeFile}.${process.pid}`, placeFile);
     } catch {
       // Only the place of the next window is lost.
@@ -223,7 +339,7 @@ function install() {
 
   const isRect = (r) => [r?.x, r?.y, r?.width, r?.height].every(Number.isInteger) && r.width >= 100 && r.height >= 80;
 
-  /** Where the owner left the last window, or null: he never moved one, or its title bar is not on a monitor any more. */
+  /** Where the owner left the last window (and whether minimized), or null: he never moved one, or its title bar is not on a monitor any more. */
   const kept = (state) => {
     if (!placeFile || state.win.getParentWindow() !== null) return null;
     let last;
@@ -242,14 +358,14 @@ function install() {
     }
     const grab = { x: rect.x + rect.width / 2, y: rect.y + 10 };
     const reachable = screen.getAllDisplays().some(({ workArea: a }) => grab.x >= a.x && grab.x < a.x + a.width && grab.y >= a.y && grab.y < a.y + a.height);
-    return reachable ? rect : null;
+    return reachable ? { rect, resized: last.resized === true, small: last.small === true } : null;
   };
 
   app.on("browser-window-created", (_event, win) => {
     if (process.platform !== "win32") return;
     const native = {};
     for (const name of ["getBounds", "getContentBounds", "getNormalBounds", "getSize", "getContentSize", "getPosition", "getMinimumSize", "setMinimumSize", "setBounds", "setSize", "setContentSize", "setContentBounds", "setPosition", "center", "showInactive"]) native[name] = win[name].bind(win);
-    const state = { win, id: win.webContents.id, native, held: null, ready: false, moved: false, resized: false, drag: null, grip: null };
+    const state = { win, id: win.webContents.id, native, held: null, ready: false, moved: false, resized: false, large: false, small: false, cut: false, usual: null, drag: null, last: null, grip: null };
     windows.set(state.id, state);
     win.once("closed", () => {
       clearInterval(state.drag?.timer);
@@ -281,7 +397,7 @@ function install() {
         const now = state.logical;
         state.content = { width: now.width - state.inset.width, height: now.height - state.inset.height };
         const sized = now.width !== before.width || now.height !== before.height;
-        if (state.moved && !state.resized && sized) native.setBounds({ ...native.getBounds(), width: now.width, height: now.height });
+        if (state.moved && !state.resized && sized) settle(state, { ...(state.settling ?? native.getBounds()), width: now.width, height: now.height });
         if (sized) tell(state);
         if (state.moved || state.resized) {
           if (now.x !== before.x || now.y !== before.y) win.emit("move");
@@ -304,7 +420,14 @@ function install() {
       state.shownAt = native.getBounds();
       addGrip(state);
     });
-    // The buttons of the title bar stay the system's: a window that is maximized shows its page as large as fits.
+    win.hookWindowMessage(WM.MOUSEACTIVATE, (_wParam, lParam) => {
+      const hit = lParam.readUInt16LE(0);
+      if (!isPress(lParam)) return;
+      if (Object.values(HIT).includes(hit)) press(state, hit);
+      // The grip leaves more than the buttons free; in a narrow window that is a good part of the title bar.
+      else if (FRAME.includes(hit)) press(state);
+    });
+    // Maximized by the system (its menu, the program itself), a window shows its page as large as fits.
     const fit = () => {
       if (win.isDestroyed() || win.isMinimized()) return;
       const [width, height] = native.getContentSize();
@@ -321,12 +444,17 @@ function install() {
     // The next window opens where the owner left the last one. A window of another size waits for the test process, so the page never sees it.
     win.showInactive = () => {
       win.showInactive = native.showInactive;
-      const at = kept(state);
-      if (!at) return native.showInactive();
       const usual = native.getBounds();
+      const last = kept(state);
+      const rect = last?.rect ?? { ...usual, x: usual.x + shift, y: usual.y + shift };
+      if (state.win.getParentWindow() !== null || (!last && shift === 0)) return native.showInactive();
+      remember(state);
+      state.usual = { ...rect, resized: last?.resized ?? false };
+      state.small = last?.small ?? false;
+      const at = placeOf(state);
       if (at.width === usual.width && at.height === usual.height) {
-        remember(state);
         place(state, at);
+        cut(state);
         return native.showInactive();
       }
       state.show = async () => {
@@ -334,6 +462,7 @@ function install() {
         await hold(state);
         if (win.isDestroyed()) return;
         place(state, at);
+        cut(state);
         native.showInactive();
       };
       if (connected) void state.show();

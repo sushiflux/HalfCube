@@ -165,6 +165,10 @@ internal static class UninstallTexts
     public static readonly Msg ConfirmTitle = new("uninstall.confirmTitle");
     public static readonly Msg ConfirmSubtitle = new("uninstall.confirmSubtitle");
     public static readonly Msg RemovedTitle = new("uninstall.removedTitle");
+    /// <summary>What the "Removed" card adds when there are calculated films (count and size).</summary>
+    public static Msg Films(int count, string size) => count == 1
+        ? new("uninstall.filmsOne", ("size", size))
+        : new("uninstall.films", ("count", count), ("size", size));
     public static Msg RemovedText(string size, bool withSettings = false) => withSettings
         ? new("uninstall.removedTextWithSettings", ("size", size))
         : new("uninstall.removedText", ("size", size));
@@ -211,6 +215,8 @@ internal static class UninstallTexts
             ? new("uninstall.settingsNotRemovedTextMore", ("list", list), ("count", names.Count - 2))
             : new("uninstall.settingsNotRemovedText", ("list", list));
     }
+    public static readonly Msg FilmsNotRemovedTitle = new("uninstall.filmsNotRemovedTitle");
+    public static readonly Msg FilmsNotRemovedText = new("uninstall.filmsNotRemovedText");
     public static readonly Msg FailedTitle = new("uninstall.failedTitle");
     public static readonly Msg FailedSubtitle = new("uninstall.failedSubtitle");
 

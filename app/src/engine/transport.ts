@@ -50,8 +50,11 @@ export interface ExitInfo {
   crashedStep?: CrashedStep;
 }
 
+/** Where the engine runs: its own process of the desktop program, or a worker of the page (the browser demo). */
+export type TransportKind = "native" | "browser";
+
 export interface EngineTransport {
-  readonly kind: "native";
+  readonly kind: TransportKind;
   /** Starts the engine (spawns the process). Rejects with the complete cause when that fails. */
   start(): Promise<void>;
   /** Throws when the connection is closed. */

@@ -123,7 +123,9 @@ PlaneCurve segment(gp_Pnt2d a, gp_Pnt2d b, const std::string& na, const std::str
 PlaneCurve conic(gp_Pnt2d c, gp_Vec2d p, gp_Vec2d q, double f, double l, const std::string& nf, const std::string& nl) {
     const double a = p.X() * p.X() + q.X() * q.X(), b = p.X() * p.Y() + q.X() * q.Y(), d = p.Y() * p.Y() + q.Y() * q.Y();
     const double mean = 0.5 * (a + d), dev = std::hypot(0.5 * (a - d), b);
-    const double major = std::sqrt(mean + dev), minor = std::sqrt(std::max(0.0, mean - dev));
+    // The small one from the area (major x minor = |P x Q|): the difference mean - dev has lost its digits where the ellipse is thin, and its root
+    // of a circle seen edge-on is up to 1e-8 of the radius instead of nothing.
+    const double major = std::sqrt(mean + dev), area = std::abs(p.Crossed(q)), minor = major > 0.0 ? area / major : 0.0;
     const double theta = 0.5 * std::atan2(2.0 * b, a - d);
     const gp_Dir2d axis(std::cos(theta), std::sin(theta));
     const auto at = [&](double t) { return gp_Pnt2d(c.XY() + p.XY() * std::cos(t) + q.XY() * std::sin(t)); };

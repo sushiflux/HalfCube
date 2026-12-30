@@ -5,7 +5,10 @@ import { describe, expect, test } from "vitest";
 // @ts-expect-error: plain JavaScript without type declarations
 import * as compactModule from "../../../scripts/docs-pdf/compact.mjs";
 
-const { compactPdf } = compactModule as unknown as { compactPdf: (input: Uint8Array) => Buffer };
+const { compactPdf, paletteOf } = compactModule as unknown as {
+  compactPdf: (input: Uint8Array) => Buffer;
+  paletteOf: (raw: Uint8Array, limit: number) => { table: Buffer; indexes: Buffer };
+};
 
 const flate = (data: Buffer | string, entries = ""): { dict: string; data: Buffer } => {
   const packed = deflateSync(data, { level: 1 });
@@ -133,5 +136,18 @@ describe("compactPdf", () => {
     expect(() => compactPdf(result)).toThrow(/Querverweistabelle/);
     expect(() => compactPdf(pdf({ 1: "<<>>" }, "/Root 1 0 R /Encrypt 1 0 R"))).toThrow(/unverschlüsselt/);
     expect(() => compactPdf(Buffer.from("no pdf"))).toThrow(/Querverweistabelle/);
+  });
+});
+
+describe("paletteOf", () => {
+  test("keeps the frequent colours exactly and stays within the limit", () => {
+    // Mostly white and one dark "letter" colour, then many single shades.
+    const pixels = [...Array<number[]>(5000).fill([255, 255, 255]), ...Array<number[]>(1000).fill([15, 29, 42])];
+    for (let i = 0; i < 600; i += 1) pixels.push([i % 256, (i >> 2) % 256, 128]);
+    const { table, indexes } = paletteOf(Uint8Array.from(pixels.flat()), 16);
+    expect(table.length / 3).toBeLessThanOrEqual(16);
+    const colourAt = (pixel: number) => [...table.subarray(indexes[pixel]! * 3, indexes[pixel]! * 3 + 3)];
+    expect(colourAt(0)).toEqual([255, 255, 255]);
+    expect(colourAt(5000)).toEqual([15, 29, 42]);
   });
 });

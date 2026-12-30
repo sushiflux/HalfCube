@@ -46,14 +46,14 @@ describe("the tip of the dot", () => {
   const doc = make([]);
   it("names material, density, appearance and the see-through value, in the language", () => {
     const appearance = rowAppearanceOf(doc, body("b1", { appearance: "y2", material: "m2" }))!;
-    expect(dotTipParts(de, { label: "Deckel", transparency: 25 }, appearance, true)).toEqual(["Deckel", "Material: Ohne", "Dichte 1,5 g/cm³", "Darstellung: Rot", "Durchsichtigkeit 25 %"]);
+    expect(dotTipParts(de, { label: "Deckel", transparency: 25 }, appearance, true)).toEqual(["Deckel", "Material: Ohne", "Dichte 1,5 g/cm³", "Erscheinungsbild: Rot", "Durchsichtigkeit 25 %"]);
     expect(dotTipParts(en, { label: "Lid" }, appearance, false)).toEqual(["Lid", "Material: Ohne", "Density 1.5 g/cm³", "Appearance: Rot"]);
   });
   it("says where the appearance comes from and how many faces have their own", () => {
     const fromMaterial = rowAppearanceOf(doc, body("b1", { material: "m1" }))!;
-    expect(dotTipParts(de, { label: "A" }, fromMaterial, true).at(-1)).toBe("Darstellung: Messing, von der Darstellung des Materials");
+    expect(dotTipParts(de, { label: "A" }, fromMaterial, true).at(-1)).toBe("Erscheinungsbild: Messing, vom Erscheinungsbild des Materials");
     const faces = rowAppearanceOf(doc, body("b1", { faceAppearances: [{ face: "a", appearance: "y1" }] }))!;
-    expect(dotTipParts(de, { label: "A" }, faces, true)).toEqual(["A", "1 Fläche mit eigener Darstellung"]);
+    expect(dotTipParts(de, { label: "A" }, faces, true)).toEqual(["A", "1 Fläche mit eigenem Erscheinungsbild"]);
   });
   it("says the theme colour for a material without an appearance", () => {
     expect(dotTipParts(de, { label: "A" }, rowAppearanceOf(doc, body("b1", { material: "m2" }))!, true).at(-1)).toBe("Farbe des Themas");

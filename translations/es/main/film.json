@@ -1,0 +1,110 @@
+{
+  "$same": [
+    "main.film.hours",
+    "main.film.secondsUnit"
+  ],
+  "main": {
+    "film": {
+      "what": "Qué se renderiza",
+      "picture": "Imagen",
+      "kind": {
+        "turntable": "Giro",
+        "animation": "Vídeo"
+      },
+      "start": {
+        "turntable": "Renderizar giro",
+        "animation": "Renderizar vídeo"
+      },
+      "startTip": "Empieza el vídeo: {choice}",
+      "busy": "Ya se está renderizando un vídeo",
+      "animation": "Animación",
+      "noAnimation": "Este proyecto todavía no tiene ninguna animación con movimiento. Créala en el área «Animación» y podrás renderizar un vídeo.",
+      "animationHint": "Las animaciones se hacen en el área «Animación».",
+      "duration": "Duración",
+      "direction": "Sentido",
+      "left": "Izq.",
+      "right": "Der.",
+      "leftTip": "Gira hacia la izquierda",
+      "rightTip": "Gira hacia la derecha",
+      "fromView": "El vídeo empieza con la vista que ves ahora.",
+      "preview": "Vista previa",
+      "previewStop": "Parar",
+      "time": "Tiempo de cálculo",
+      "unknownShort": "Tiempo desconocido",
+      "aboutShort": "unos {time}",
+      "hours": "{h} h",
+      "days": "{d} días {h} h",
+      "estimate": {
+        "head": "unos {time} de cálculo",
+        "text": "{count} imágenes, unos {each} cada una. Si empiezas ahora, el vídeo estará listo {when}.",
+        "unknown": "Tiempo aún desconocido",
+        "unknownText": "Tu PC todavía no ha calculado nada con esta calidad y este tamaño. Un vídeo puede tardar muchas horas.",
+        "try": "Calcular una imagen de prueba",
+        "trying": "Calculando una imagen de prueba",
+        "space": "En el PC ocupa hasta {size}.",
+        "noSpace": "No hay sitio suficiente: solo quedan {free} libres."
+      },
+      "when": {
+        "today": "hoy hacia las {time}",
+        "tomorrow": "mañana hacia las {time}",
+        "weekday": "el {day} hacia las {time}",
+        "date": "el {day} hacia las {time}"
+      },
+      "bar": {
+        "label": "Vídeo",
+        "play": "Reproducir la parte terminada",
+        "stopPlaying": "Parar la reproducción",
+        "place": "Posición en el vídeo",
+        "delete": "Eliminar vídeo",
+        "done": "Terminado",
+        "facts": "{seconds} · {size}",
+        "pictures": "{done} de {count} imágenes",
+        "rest": "faltan unos {time}",
+        "pause": "Pausar",
+        "resume": "Seguir",
+        "saveSoFar": "Guardar hasta aquí",
+        "saveSoFarTip": "Guarda los primeros {time} como vídeo",
+        "closed": "{product} estaba cerrado. Las imágenes terminadas siguen ahí.",
+        "elsewhere": "Otra ventana de {product} está calculando este vídeo.",
+        "first": "Se está calculando la primera imagen",
+        "none": "Todavía no hay ninguna imagen",
+        "preparing": "Se está preparando el vídeo",
+        "cancelPreparing": "Cancelar",
+        "saving": "Escribiendo el vídeo",
+        "cancelSaving": "Cancelar"
+      },
+      "tile": {
+        "preparing": "Preparando",
+        "broken": "Dañado",
+        "paused": "en pausa"
+      },
+      "broken": {
+        "size": "Ocupa en el PC: {size}"
+      },
+      "remove": {
+        "title": "¿Eliminar el vídeo?",
+        "text": "Se perderán {done} imágenes terminadas. No se puede deshacer. Tu modelo se queda como está.",
+        "textFinished": "El vídeo se elimina. Los vídeos guardados se quedan. No se puede deshacer. Tu modelo se queda como está.",
+        "textBroken": "El vídeo ilegible se elimina del PC. Tu modelo se queda como está.",
+        "confirm": "Eliminar",
+        "keep": "Conservar"
+      },
+      "ready": "El vídeo está terminado.",
+      "readyElsewhere": "El vídeo está terminado. Lo encuentras en el área Renderizado.",
+      "paused": "El vídeo está en pausa. El motivo está junto al vídeo.",
+      "pausedElsewhere": "El vídeo está en pausa. El motivo está en el área Renderizado.",
+      "saved": "Guardado como {name}.",
+      "saveTitle": "Guardar vídeo",
+      "filterName": "Vídeo MP4",
+      "toFilm": "Ir al vídeo",
+      "durationRule": "Un número entero de {min} a {max} segundos.",
+      "seconds": "Segundos",
+      "secondsUnit": "s",
+      "busyOther": "Ya se está calculando una imagen o una película. Espera a que termine o deténla.",
+      "busySaving": "Ya se está guardando otra película como vídeo. Espera a que termine o cancélalo.",
+      "badgeNote": "Lo que está dentro del marco sale en la película",
+      "formatOff": "Una película siempre es 16 : 9. El formato solo vale para imágenes.",
+      "videoWhole": "Aislar y la vista explosionada no se aplican al vídeo."
+    }
+  }
+}

@@ -81,6 +81,14 @@ describe("the check of a translation", () => {
     expect(errors(checkTexts([parseDataFile("expression.json", '{"expression":{"decimalSign":"."}}')], context, new Set(["expression.json"])))).toEqual(["kept expression.decimalSign"]);
   });
 
+  it("asks for no-break spaces in French punctuation, and only there", () => {
+    const spaces = (locale: string, title: string): string[] =>
+      errors(checkTexts([parseDataFile("steps/box.json", JSON.stringify({ steps: { box: { title } } }))], { source: SOURCE, locale, glyphs, productName: branding.name }, new Set(["steps/box.json"]))).filter((e) => e.startsWith("spaces"));
+    for (const title of ["Pavé : droit", "Pavé droit ?", "« Pavé\u00a0»"]) expect(spaces("fr-FR", title)).toEqual(["spaces steps.box.title"]);
+    expect(spaces("fr-FR", "«\u00a0Pavé\u00a0»\u00a0: droit\u00a0?")).toEqual([]);
+    expect(spaces("es-ES", "Caja : recta")).toEqual([]);
+  });
+
   it("points at a text that is much longer than the German one", () => {
     expect(check({ title: "Прямоугольный параллелепипед" }).filter((f) => f.kind === "length")).toHaveLength(1);
   });

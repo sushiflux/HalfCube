@@ -14,10 +14,14 @@ import { checkSize } from "./check.ts";
 import type { RenderConnect, RenderConnection } from "./connection.ts";
 import type { RenderFailure, RenderFailureReason } from "./failure.ts";
 import { MAX_RENDER_ID, RenderProtocolError, type ErrorMessage, type FromProgram, type RenderDevice, type RenderSize } from "./generated/protocol.ts";
+import type { PictureTimes } from "./times.ts";
 import { pixelsOf, QUALITY, smallerSize, type RenderDeviceChoice, type RenderQuality, type RenderSizeName } from "./output.ts";
 import { encodePng } from "./png.ts";
-import type { ProjectPictures } from "./pictures.ts";
-import { buildScene, fetchFineMeshes, takeSnapshot, type FineMeshes, type SceneSnapshot } from "./scene.ts";
+import type { PictureLimit, ProjectPictures } from "./pictures.ts";
+import { inPortions } from "../materials/portions.ts";
+import type { SurfacePictures } from "../materials/surface-pictures.ts";
+import type { SurroundingsPictures } from "../surroundings/pictures.ts";
+import { fetchFineMeshes, picturesIn, sceneWork, takeSnapshot, type FineMeshes, type SceneSnapshot } from "./scene.ts";
 
 /** off: no program runs. idle: it waits for a picture. preparing: meshes and scene. rendering: the picture gets clearer. finishing: it becomes a file. stopping: cancelled. */
 export type RenderPhase = "off" | "starting" | "idle" | "preparing" | "rendering" | "finishing" | "stopping";
@@ -42,6 +46,8 @@ export interface RenderJob {
   samples: number;
   /** performance.now() of the start. */
   startedAt: number;
+  /** Only to learn how long it takes: it does not get into the project. */
+  trial: boolean;
   /** The whole picture as exact as it is by now; null until there is one. */
   picture: LivePicture | null;
 }
@@ -72,10 +78,15 @@ export interface RenderRequest {
   device?: RenderDeviceChoice;
   /** What the view shows when that is not every visible body at its place (an isolation, the exploded view). */
   places?: readonly PlacedBody[];
+  /** A picture of this size only to learn how long it takes, with a background and in no project (a film is made of such pictures). */
+  trial?: RenderSize;
 }
 
-/** cancelled: checksum of what was there by then, null when nothing was. done: null when another document was opened meanwhile. */
-export type RenderOutcome = { kind: "done"; checksum: string | null } | { kind: "cancelled"; checksum: string | null } | { kind: "failed"; failure: RenderFailure };
+/**
+ * cancelled: checksum of what was there by then, null when nothing was. done: null when another document was opened meanwhile, and for a trial. busy: a film had begun in
+ * the program just before, as for RenderStart.
+ */
+export type RenderOutcome = { kind: "busy" } | { kind: "done"; checksum: string | null } | { kind: "cancelled"; checksum: string | null } | { kind: "failed"; failure: RenderFailure };
 
 export type RenderStart = { ok: true; job: number; done: Promise<RenderOutcome> } | { ok: false; reason: "busy" } | { ok: false; reason: "failed"; failure: RenderFailure };
 
@@ -85,6 +96,16 @@ export interface RenderSessionDeps {
   view: () => ModelView;
   analysis: Pick<AnalysisService, "request">;
   pictures: ProjectPictures;
+  /** What else would keep a picture of that many bytes out of the project file: the model files lie in it too. */
+  fileLimit?: (bytes: number) => PictureLimit | null;
+  /** The pictures on the surfaces. */
+  surfaces?: Pick<SurfacePictures, "all">;
+  /** The pictures that give the light. */
+  surroundings?: Pick<SurroundingsPictures, "pixels">;
+  /** Gets the time of every finished picture. */
+  times?: PictureTimes;
+  /** Something else is calculated: no picture begins then. */
+  occupied?: () => boolean;
   /** null: this page has no picture program. */
   connect: RenderConnect | null;
   now?: () => Date;
@@ -98,6 +119,9 @@ class Failed extends Error {
     this.failure = { reason, detail, ...more };
   }
 }
+
+/** The program calculates a film. */
+class Occupied extends Error {}
 
 interface Answer {
   message: FromProgram;
@@ -125,7 +149,7 @@ export class RenderSession {
   /** The meshes of the last picture. */
   private meshes: FineMeshes = new Map();
   /** Who waits for the next answer of the program. */
-  private waiting: { take(answer: Answer): void; fail(error: Failed): void } | null = null;
+  private waiting: { take(answer: Answer): void; fail(error: Failed | Occupied): void } | null = null;
 
   constructor(deps: RenderSessionDeps) {
     this.deps = deps;
@@ -162,6 +186,12 @@ export class RenderSession {
     if (this.wanted) this.open();
   }
 
+  /** Gives the memory of a waiting program back, for something large that is calculated elsewhere; the next picture starts it anew. */
+  rest(): void {
+    if (this.state.job || !this.connection) return;
+    this.disconnect();
+  }
+
   dismissFailure(): void {
     if (this.state.failure) this.set({ failure: null });
   }
@@ -171,30 +201,32 @@ export class RenderSession {
    * rejects; the state says the same as it does.
    */
   start(request: RenderRequest): RenderStart {
-    if (this.state.job) return { ok: false, reason: "busy" };
-    const { store, view, pictures, connect } = this.deps;
+    if (this.state.job || this.deps.occupied?.()) return { ok: false, reason: "busy" };
+    const { store, view, connect } = this.deps;
     const doc = store.getSnapshot();
-    const size = pixelsOf(request.size, renderSetupOf(doc).aspect);
+    const { trial } = request;
+    const size = trial ?? pixelsOf(request.size, renderSetupOf(doc).aspect);
     const refuse = (failure: RenderFailure): RenderStart => {
       this.fail(failure, request.size);
       return { ok: false, reason: "failed", failure };
     };
     if (!connect) return refuse({ reason: "not_here", detail: "" });
     // There has to be room for the largest file it can become: a picture that took an hour is not lost at the end.
-    const limit = pictures.limitFor(largestFile(size));
+    const limit = trial ? null : this.limitFor(largestFile(size));
     if (limit) return refuse({ reason: "project_full", detail: "", limit });
     try {
       checkSize(size);
     } catch (error) {
       return refuse({ reason: "picture_too_large", detail: textOf(error), size });
     }
-    const snapshot = takeSnapshot(doc, view(), request.pose, request.places, request.viewFovY);
+    const taken = takeSnapshot(doc, view(), request.pose, request.places, request.viewFovY);
+    const snapshot = taken && trial ? { ...taken, setup: { ...taken.setup, transparent: false } } : taken;
     if (!snapshot) return refuse({ reason: "nothing_visible", detail: "", size });
     const id = this.jobs >= MAX_RENDER_ID ? 1 : this.jobs + 1;
     this.jobs = id;
     const abort = new AbortController();
     this.abort = abort;
-    const job: RenderJob = { id, quality: request.quality, sizeName: request.size, size, setup: snapshot.setup, part: 0, samples: 0, startedAt: performance.now(), picture: null };
+    const job: RenderJob = { id, quality: request.quality, sizeName: request.size, size, setup: snapshot.setup, part: 0, samples: 0, startedAt: performance.now(), trial: trial !== undefined, picture: null };
     this.set({ phase: "preparing", failure: null, job });
     return { ok: true, job: id, done: this.make(job, request, snapshot, abort.signal) };
   }
@@ -217,10 +249,11 @@ export class RenderSession {
       outcome = await this.calculate(job, request, snapshot, signal);
     } catch (error) {
       if (signal.aborted) outcome = { kind: "cancelled", checksum: null };
+      else if (error instanceof Occupied) outcome = { kind: "busy" };
       else if (this.state.phase === "stopping") {
         // It did not stop by itself and was ended: what the user wanted all the same, and what was seen last is there.
         this.log(`Bild beim Abbrechen beendet: ${textOf(error)}`);
-        outcome = { kind: "cancelled", checksum: await this.keepLast(request.quality, snapshot) };
+        outcome = { kind: "cancelled", checksum: request.trial ? null : await this.keepLast(request.quality, snapshot) };
       } else {
         const failure: RenderFailure = error instanceof Failed ? error.failure : { reason: "internal", detail: textOf(error) };
         outcome = { kind: "failed", failure: { size: job.size, ...failure } };
@@ -228,7 +261,7 @@ export class RenderSession {
     }
     this.abort = null;
     this.waiting = null;
-    this.set({ job: null, phase: this.connection ? "idle" : "off", last: { job: job.id, kind: outcome.kind, checksum: outcome.kind === "failed" ? null : outcome.checksum } });
+    this.set({ job: null, phase: this.connection ? "idle" : "off", last: { job: job.id, kind: outcome.kind, checksum: "checksum" in outcome ? outcome.checksum : null } });
     if (outcome.kind === "failed") this.fail(outcome.failure, request.size);
     this.endIfUnused();
     return outcome;
@@ -247,7 +280,12 @@ export class RenderSession {
     const connection = await Promise.race([program, aborted(signal)]);
     let scene;
     try {
-      scene = buildScene(snapshot, this.meshes, id);
+      // Large pictures take a while to decode, and nothing stops the decoder: stopping the picture does not wait for it.
+      const textures = await Promise.race([Promise.resolve(this.deps.surfaces?.all(picturesIn(snapshot))), aborted(signal)]);
+      const own = snapshot.setup.surroundings;
+      const around = own && (await Promise.race([Promise.resolve(this.deps.surroundings?.pixels(own.checksum)), aborted(signal)]));
+      if (own && !around) throw new Failed("light_lost", "");
+      scene = await inPortions(sceneWork(snapshot, this.meshes, id, textures, undefined, around ?? undefined), signal);
     } catch (error) {
       // RangeError: a buffer the page cannot hold.
       if (error instanceof RenderProtocolError || error instanceof RangeError) throw new Failed("scene_too_large", textOf(error));
@@ -260,14 +298,20 @@ export class RenderSession {
     connection.send({ type: "render", job: id, scene: id, size, ...QUALITY[request.quality], seconds: 0, ...this.deviceFor(request.device) });
     this.set({ phase: "rendering" });
     this.setJob({ part: 0 });
+    const begun = performance.now();
     const { message, payload } = await Promise.race([end, aborted(signal)]);
     if (message.type !== "result" && message.type !== "cancelled") throw new Failed("internal", `Unexpected answer "${message.type}".`);
     const kind = message.type === "cancelled" ? "cancelled" : "done";
-    if (!message.size || !message.pixels) return { kind, checksum: null };
+    if (kind === "done") this.deps.times?.add(request.quality, size, (performance.now() - begun) / 1000);
+    if (!message.size || !message.pixels || request.trial) return { kind, checksum: null };
     const picture = pixelsIn(payload, message.size, message.pixels, message.samples);
     this.set({ phase: "finishing" });
     this.setJob({ picture });
     return { kind, checksum: await this.keep(picture, request.quality, snapshot, kind === "cancelled") };
+  }
+
+  private limitFor(bytes: number): PictureLimit | null {
+    return this.deps.pictures.limitFor(bytes) ?? this.deps.fileLimit?.(bytes) ?? null;
   }
 
   /** Puts the picture into the project. Null when that is another one by now. */
@@ -277,10 +321,10 @@ export class RenderSession {
     const checksum = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), (b) => b.toString(16).padStart(2, "0")).join("");
     if (store.getSnapshot().documentId !== doc.documentId) return null;
     if (pictures.byChecksum(checksum)) return checksum;
-    const limit = pictures.limitFor(bytes.byteLength);
+    const limit = this.limitFor(bytes.byteLength);
     if (limit) throw new Failed("project_full", "", { limit });
     const { width, height, samples } = picture;
-    pictures.add({ checksum, width, height, createdAt: now().toISOString(), mood: setup.mood, quality, samples, transparent: setup.transparent, stopped, bytes });
+    pictures.add({ checksum, width, height, createdAt: now().toISOString(), mood: setup.surroundings ? "own" : setup.mood, quality, samples, transparent: setup.transparent, stopped, bytes });
     store.markUnsaved();
     return checksum;
   }
@@ -371,6 +415,7 @@ export class RenderSession {
     if (message.type !== "error") return this.waiting?.take({ message, payload });
     // About an earlier picture.
     if ((message.job ?? message.scene ?? job?.id) !== job?.id) return;
+    if (message.code === "busy") return this.waiting?.fail(new Occupied(message.message));
     this.waiting?.fail(new Failed(OF_PROGRAM[message.code] ?? "internal", message.detail ? `${message.message} ${message.detail}` : message.message));
   }
 

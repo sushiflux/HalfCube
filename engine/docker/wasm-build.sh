@@ -15,7 +15,7 @@ exec > >(tee /work/out/wasm-build.log) 2>&1
 
 emcc --version | head -1
 cmake --version | head -1
-GEN="Unix Makefiles"; BUILD_TOOL=(make -j "$JOBS")
+GEN="Unix Makefiles"; BUILD_TOOL=(make -k -j "$JOBS") # -k: one run names every error
 if command -v ninja >/dev/null; then GEN=Ninja; BUILD_TOOL=(ninja -j "$JOBS"); fi
 echo "generator: $GEN"
 

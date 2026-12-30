@@ -381,6 +381,11 @@ export function linkedChange(before: HalfCubeDocument, after: HalfCubeDocument, 
   const materials = settle(before.materials ?? [], after.materials ?? [], FREE.none, (m) => look(m.id, m.appearance));
   const appearances = settle(before.appearances ?? [], after.appearances ?? [], FREE.none);
   const selectionSets = settle(before.selectionSets ?? [], after.selectionSets ?? [], FREE.none);
+  // A lamp of the document may stand on a part and shine at it; it only never belongs to it.
+  const lamps = settle(before.lamps ?? [], after.lamps ?? [], FREE.none, (l, was) => {
+    if (l.in !== was?.in) into(l.in, l.id);
+  });
+  const lightGroups = settle(before.lightGroups ?? [], after.lightGroups ?? [], FREE.none);
   const stepGroups = settle(before.stepGroups ?? [], after.stepGroups ?? [], FREE.none, (g) => {
     // A group of the document holds a part as a whole or not at all.
     const held = new Map<string, number>();
@@ -400,7 +405,7 @@ export function linkedChange(before: HalfCubeDocument, after: HalfCubeDocument, 
 
   const next: HalfCubeDocument = { ...after };
   let changed = false;
-  const put = <K extends "timeline" | "components" | "occurrences" | "joints" | "parameters" | "materials" | "appearances" | "selectionSets" | "stepGroups">(key: K, value: readonly unknown[]): void => {
+  const put = <K extends "timeline" | "components" | "occurrences" | "joints" | "parameters" | "materials" | "appearances" | "selectionSets" | "stepGroups" | "lamps" | "lightGroups">(key: K, value: readonly unknown[]): void => {
     if (after[key] === undefined || value === after[key]) return;
     (next as unknown as Record<string, unknown>)[key] = [...value];
     changed = true;
@@ -414,5 +419,7 @@ export function linkedChange(before: HalfCubeDocument, after: HalfCubeDocument, 
   put("appearances", appearances);
   put("selectionSets", selectionSets);
   put("stepGroups", stepGroups);
+  put("lamps", lamps);
+  put("lightGroups", lightGroups);
   return changed ? next : after;
 }

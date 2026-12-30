@@ -9,6 +9,7 @@
 #include "features/imported_bodies.hpp"
 #include "features/sketch.hpp"
 #include "features/sketch_project.hpp"
+#include "features/thread_copies.hpp"
 #include "mesh/mesh_body.hpp"
 #include "model/mesh_bodies.hpp"
 #include "model/payload.hpp"
@@ -21,6 +22,7 @@
 #include <Geom_BSplineCurve.hxx>
 #include <Geom_BSplineSurface.hxx>
 #include <Poly_Triangulation.hxx>
+#include <Standard_Failure.hxx>
 #include <TopExp.hxx>
 #include <TopLoc_Location.hxx>
 #include <NCollection_IndexedMap.hxx>
@@ -644,6 +646,18 @@ Answer<protocol::ModelResult> Model::sync(const protocol::ModelSyncCommand& comm
     // Steps that left the document (a cancelled preview, an undone step) are dropped with all their results.
     const bool left = std::erase_if(steps_, [&](const auto& e) { return e.second.empty() || !present.count(e.first); }) > 0;
     evict(left);
+
+    // Only in the answer, never in the cache: it depends on what comes after the step.
+    std::vector<std::string> alive;
+    for (const std::string& bodyId : rebuild.order())
+        if (rebuild.live(bodyId)) alive.push_back(bodyId);
+    try {
+        if (auto moved = features::thread::threadsMoved(alive, rebuild); !moved.empty())
+            for (protocol::StepStatus& s : m.steps)
+                if (const auto it = moved.find(s.featureId); it != moved.end()) s.threadsNow = std::move(it->second);
+    } catch (const Standard_Failure&) {
+        // The kernel could not read a face: the steps have said where they made their threads.
+    }
 
     // Each body once, in the order the rebuild created it, as its last good state. Only that state is meshed; the mesh is
     // kept with the step, so an unchanged body comes back without meshing again.

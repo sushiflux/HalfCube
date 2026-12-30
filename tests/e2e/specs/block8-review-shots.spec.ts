@@ -40,7 +40,7 @@ test.describe("pictures of material, appearance, bill of materials and export", 
       await look(page, [-70, 0, 12], FRONT, 330);
       const shot = saver(page, cdp, mode);
 
-      // "Darstellung" with brass chosen (before OK: the view already shows it).
+      // "Erscheinungsbild" with brass chosen (before OK: the view already shows it).
       await selectBody(page, "b1");
       await openTool(page, "appearance");
       await page.getByTestId("appearance-row-lib:brass").click();

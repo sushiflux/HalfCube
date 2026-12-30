@@ -191,6 +191,8 @@ function useJoint(ctx: StepUiContext): StepCommandUi {
     if (!running) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      // With a dialog on top and the focus on nothing in it, Enter would connect the parts behind the dialog.
+      if (document.getElementById("root")?.hasAttribute("inert")) return;
       const at = document.activeElement as HTMLElement | null;
       const toggle = e.key === "Enter" && !!at?.closest("[data-enter-connects]");
       if (!toggle && at?.closest("input, textarea, select, [contenteditable='true'], [data-testid='joint-window'] button, [role='menu']")) return;

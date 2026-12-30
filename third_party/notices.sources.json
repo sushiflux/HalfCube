@@ -112,6 +112,292 @@
       "copyright": { "licenseFiles": {} }
     },
     {
+      "id": "cycles",
+      "group": "engine",
+      "from": { "kind": "manifest", "id": "cycles" },
+      "purpose": {
+        "de": "Rechnet die fotorealistischen Bilder",
+        "en": "Calculates the photorealistic pictures"
+      },
+      "note": {
+        "de": "Der Bildrechner von Blender, übersetzt ohne dessen GPL-Teile. Einige Dateien stammen von anderen Urhebern; deren Hinweise stehen am Ende des Lizenztextes.",
+        "en": "The picture renderer of Blender, compiled without its GPL parts. Some files are by other authors; their notices are at the end of the licence text."
+      },
+      "copyright": {
+        "licenseFiles": false,
+        "scan": { "source": "dirs", "dirs": ["engine/_deps/render/cycles/src/bvh", "engine/_deps/render/cycles/src/device", "engine/_deps/render/cycles/src/graph", "engine/_deps/render/cycles/src/integrator", "engine/_deps/render/cycles/src/kernel", "engine/_deps/render/cycles/src/scene", "engine/_deps/render/cycles/src/session", "engine/_deps/render/cycles/src/subd", "engine/_deps/render/cycles/src/util", "engine/_deps/render/cycles/third_party/sky", "engine/_deps/render/cycles/third_party/mikktspace"] },
+        "lines": [
+          { "file": "engine/_deps/render/cycles/src/util/md5.h", "text": "1999, 2002 Aladdin Enterprises. All rights reserved." },
+          { "file": "engine/_deps/render/cycles/src/kernel/svm/voronoi.h", "text": "copyright (c) 2013 Inigo Quilez." }
+        ],
+        "blocks": [
+          { "file": "engine/_deps/render/cycles/src/util/projection_inverse.h", "start": "SPDX-License-Identifier: BSD-3-Clause", "end": "Digital Ltd\\. LLC\\. All rights reserved\\." },
+          { "file": "engine/_deps/render/cycles/src/util/math_fast.h", "start": "SPDX-FileCopyrightText: 2004 NVIDIA", "end": "^ \\*/$" },
+          { "file": "engine/_deps/render/cycles/src/kernel/svm/voronoi.h", "start": "^ \\* SPDX-License-Identifier: MIT", "end": "Original code is copyright" }
+        ]
+      }
+    },
+    {
+      "id": "embree",
+      "group": "engine",
+      "from": { "kind": "manifest", "id": "embree" },
+      "purpose": {
+        "de": "Findet beim Bildrechnen die getroffenen Flächen",
+        "en": "Finds the surfaces hit by light rays"
+      },
+      "copyright": {
+        "licenseFiles": false,
+        "scan": { "source": "dirs", "dirs": ["engine/_deps/render/embree/include"] }
+      }
+    },
+    {
+      "id": "oidn",
+      "group": "engine",
+      "from": { "kind": "manifest", "id": "oidn" },
+      "purpose": {
+        "de": "Entfernt das Rauschen aus gerechneten Bildern",
+        "en": "Removes the noise from calculated pictures"
+      },
+      "copyright": {
+        "licenseFiles": false,
+        "scan": { "source": "dirs", "dirs": ["engine/_deps/render/oidn/include"] }
+      }
+    },
+    {
+      "id": "onetbb",
+      "group": "engine",
+      "from": { "kind": "manifest", "id": "onetbb" },
+      "purpose": {
+        "de": "Verteilt die Bildrechnung auf die Prozessorkerne",
+        "en": "Spreads the picture calculation over the processor cores"
+      },
+      "copyright": {
+        "licenseFiles": false,
+        "scan": { "source": "dirs", "dirs": ["engine/_deps/render/onetbb/include"] }
+      }
+    },
+    {
+      "id": "openimageio",
+      "group": "engine",
+      "from": { "kind": "manifest", "id": "openimageio" },
+      "purpose": {
+        "de": "Liest Bilder für Oberflächen und Umgebungen und schreibt Bilddateien",
+        "en": "Reads pictures for surfaces and surroundings and writes picture files"
+      },
+      "copyright": {
+        "lines": [
+          { "file": "engine/_deps/render/openimageio/src/libutil/strutil.cpp", "text": "Copyright Contributors to the OpenImageIO project." },
+          { "file": "engine/_deps/render/openimageio/THIRD-PARTY.md", "text": "Copyright (c) 2004 by NVIDIA Corp." },
+          { "file": "engine/_deps/render/openimageio/src/include/OpenImageIO/simd.h", "text": "Copyright (C) 2007  Julien Pommier" }
+        ],
+        "licenseFiles": { "exclude": ["[yyyy]"] },
+        "blocks": [
+          { "file": "engine/_deps/render/openimageio/src/libutil/stb_sprintf.h", "start": "^ALTERNATIVE A - MIT License$", "end": "^SOFTWARE\\.$" }
+        ]
+      }
+    },
+    {
+      "id": "opencolorio",
+      "group": "engine",
+      "from": { "kind": "manifest", "id": "opencolorio" },
+      "licenseLabel": {
+        "de": "BSD-3-Clause (Teile BSD-2-Clause und ICC-Lizenz)",
+        "en": "BSD-3-Clause (parts BSD-2-Clause and ICC licence)"
+      },
+      "purpose": {
+        "de": "Farbräume beim Bildrechnen",
+        "en": "Colour spaces for picture calculation"
+      },
+      "note": {
+        "de": "Enthält SampleICC vom International Color Consortium und xxHash. Beide Lizenztexte stehen in THIRD-PARTY.md.",
+        "en": "Contains SampleICC by the International Color Consortium and xxHash. Both licence texts are in THIRD-PARTY.md."
+      },
+      "copyright": {
+        "licenseFiles": {},
+        "blocks": [
+          { "file": "engine/_deps/render/opencolorio/ext/sampleicc/src/include/icProfileHeader.h", "start": "^Copyright \\(c\\) 2002  Heidelberger", "end": "^\\*+/$" },
+          { "file": "engine/_deps/render/opencolorio/ext/sampleicc/src/include/icProfileHeader.h", "start": "^Copyright \\(c\\) 1994 SunSoft", "end": "^\\*+/$" }
+        ]
+      }
+    },
+    {
+      "id": "openexr",
+      "group": "engine",
+      "from": { "kind": "manifest", "id": "openexr" },
+      "purpose": {
+        "de": "Bilder mit großem Helligkeitsumfang (OpenEXR)",
+        "en": "Pictures with a high brightness range (OpenEXR)"
+      },
+      "copyright": { "licenseFiles": {} }
+    },
+    {
+      "id": "imath",
+      "group": "engine",
+      "from": { "kind": "manifest", "id": "imath" },
+      "purpose": {
+        "de": "Rechenhilfen für OpenEXR",
+        "en": "Maths helpers for OpenEXR"
+      },
+      "copyright": { "licenseFiles": {} }
+    },
+    {
+      "id": "pugixml",
+      "group": "engine",
+      "from": { "kind": "manifest", "id": "pugixml" },
+      "purpose": {
+        "de": "Liest XML in der Bildrechnung",
+        "en": "Reads XML in the picture calculation"
+      },
+      "copyright": { "licenseFiles": {} }
+    },
+    {
+      "id": "fmt",
+      "group": "engine",
+      "from": { "kind": "manifest", "id": "fmt" },
+      "purpose": {
+        "de": "Setzt Texte in OpenImageIO zusammen",
+        "en": "Formats text in OpenImageIO"
+      },
+      "copyright": { "licenseFiles": {} }
+    },
+    {
+      "id": "robin-map",
+      "group": "engine",
+      "from": { "kind": "manifest", "id": "robin-map" },
+      "purpose": {
+        "de": "Schnelle Nachschlagetabellen in OpenImageIO",
+        "en": "Fast lookup tables in OpenImageIO"
+      },
+      "copyright": { "licenseFiles": {} }
+    },
+    {
+      "id": "zlib",
+      "group": "engine",
+      "from": { "kind": "manifest", "id": "zlib" },
+      "purpose": {
+        "de": "Packt und entpackt Bilddaten",
+        "en": "Compresses and expands picture data"
+      },
+      "copyright": {
+        "licenseFiles": false,
+        "lines": [
+          { "file": "engine/_deps/render/zlib/LICENSE", "text": "(C) 1995-2026 Jean-loup Gailly and Mark Adler" }
+        ]
+      }
+    },
+    {
+      "id": "minizip-ng",
+      "group": "engine",
+      "from": { "kind": "manifest", "id": "minizip-ng" },
+      "purpose": {
+        "de": "Liest gepackte Farbprofile in OpenColorIO",
+        "en": "Reads packed colour settings in OpenColorIO"
+      },
+      "copyright": {
+        "licenseFiles": false,
+        "lines": [
+          { "file": "engine/_deps/render/minizip-ng/mz_zip.c", "text": "Copyright (C) Nathan Moinvaziri" },
+          { "file": "engine/_deps/render/minizip-ng/mz_zip.c", "text": "Copyright (C) 2009-2010 Mathias Svensson" },
+          { "file": "engine/_deps/render/minizip-ng/mz_zip.c", "text": "Copyright (C) 2007-2008 Even Rouault" },
+          { "file": "engine/_deps/render/minizip-ng/mz_zip.c", "text": "Copyright (C) 1998-2010 Gilles Vollant" },
+          { "file": "engine/_deps/render/minizip-ng/mz_strm_mem.c", "text": "Copyright (C) 2003 Justin Fletcher" }
+        ]
+      }
+    },
+    {
+      "id": "libpng",
+      "group": "engine",
+      "from": { "kind": "manifest", "id": "libpng" },
+      "purpose": {
+        "de": "Liest und schreibt PNG-Bilder",
+        "en": "Reads and writes PNG pictures"
+      },
+      "copyright": {
+        "licenseFiles": false,
+        "lines": [
+          { "file": "engine/_deps/render/libpng/LICENSE", "text": "Copyright (c) 1995-2026 The PNG Reference Library Authors." },
+          { "file": "engine/_deps/render/libpng/LICENSE", "text": "Copyright (c) 2018-2026 Cosmin Truta." },
+          { "file": "engine/_deps/render/libpng/LICENSE", "text": "Copyright (c) 2000-2002, 2004, 2006-2018 Glenn Randers-Pehrson." },
+          { "file": "engine/_deps/render/libpng/LICENSE", "text": "Copyright (c) 1996-1997 Andreas Dilger." },
+          { "file": "engine/_deps/render/libpng/LICENSE", "text": "Copyright (c) 1995-1996 Guy Eric Schalnat, Group 42, Inc." }
+        ]
+      }
+    },
+    {
+      "id": "libjpeg-turbo",
+      "group": "engine",
+      "from": { "kind": "manifest", "id": "libjpeg-turbo" },
+      "purpose": {
+        "de": "Liest und schreibt JPEG-Bilder",
+        "en": "Reads and writes JPEG pictures"
+      },
+      "note": {
+        "de": "Dieses Programm beruht zum Teil auf der Arbeit der Independent JPEG Group.",
+        "en": "This software is based in part on the work of the Independent JPEG Group."
+      },
+      "copyright": {
+        "licenseFiles": false,
+        "lines": [
+          { "file": "engine/_deps/render/libjpeg-turbo/LICENSE.md", "text": "Copyright (C) 2009-2026 D. R. Commander" },
+          { "file": "engine/_deps/render/libjpeg-turbo/README.ijg", "text": "copyright (C) 1991-2020, Thomas G. Lane, Guido Vollbeding." }
+        ]
+      }
+    },
+    {
+      "id": "libdeflate",
+      "group": "engine",
+      "from": { "kind": "manifest", "id": "libdeflate" },
+      "purpose": {
+        "de": "Packt und entpackt Daten in OpenEXR",
+        "en": "Compresses and expands data in OpenEXR"
+      },
+      "copyright": { "licenseFiles": {} }
+    },
+    {
+      "id": "zstd",
+      "group": "engine",
+      "from": { "kind": "manifest", "id": "zstd" },
+      "purpose": {
+        "de": "Packt und entpackt Daten in Cycles",
+        "en": "Compresses and expands data in Cycles"
+      },
+      "note": {
+        "de": "Wahlweise unter BSD-3-Clause oder GPL-2.0 angeboten; genutzt unter BSD-3-Clause.",
+        "en": "Offered under BSD-3-Clause or GPL-2.0 at choice; used under BSD-3-Clause."
+      },
+      "copyright": { "licenseFiles": {} }
+    },
+    {
+      "id": "expat",
+      "group": "engine",
+      "from": { "kind": "manifest", "id": "expat" },
+      "purpose": {
+        "de": "Liest XML-Farbprofile in OpenColorIO",
+        "en": "Reads XML colour settings in OpenColorIO"
+      },
+      "copyright": { "licenseFiles": {} }
+    },
+    {
+      "id": "yaml-cpp",
+      "group": "engine",
+      "from": { "kind": "manifest", "id": "yaml-cpp" },
+      "purpose": {
+        "de": "Liest Einstellungen in OpenColorIO",
+        "en": "Reads settings in OpenColorIO"
+      },
+      "copyright": { "licenseFiles": {} }
+    },
+    {
+      "id": "pystring",
+      "group": "engine",
+      "from": { "kind": "manifest", "id": "pystring" },
+      "purpose": {
+        "de": "Textfunktionen in OpenColorIO",
+        "en": "Text functions in OpenColorIO"
+      },
+      "copyright": { "licenseFiles": {} }
+    },
+    {
       "id": "react",
       "group": "ui",
       "from": { "kind": "npm", "packages": ["react", "react-dom", "scheduler"], "main": "react" },
@@ -245,6 +531,40 @@
       "note": {
         "de": "Werte aus der Materialdatenbank Physically Based (api.physicallybased.info), Stand vom 2026-12-10. Die Daten stehen unter CC0 1.0 (Public Domain Dedication); der Hinweis ist freiwillig. Die Quelle jedes Eintrags steht in der Bibliotheksdatei.",
         "en": "Values from the Physically Based material database (api.physicallybased.info), as of 2026-12-10. The data is under CC0 1.0 (public domain dedication); the notice is voluntary. The source of every entry is in the library file."
+      }
+    },
+    {
+      "id": "exr-reader",
+      "group": "ui",
+      "from": {
+        "kind": "static",
+        "name": "TinyEXR, OpenEXR",
+        "version": "three.js 0.187.0",
+        "license": "BSD-3-Clause",
+        "source": "https://github.com/syoyo/tinyexr",
+        "files": [{ "path": "third_party/licenses/exr-reader-LICENSE", "sha256": "52b9e092acd0d1fc98ba14b5f803e10339b15e005fcac12f3766cd955b066fcb" }],
+        "requires": [
+          { "kind": "npm-installed", "package": "three", "version": "0.187.0", "because": "the texts are copied from the head of examples/jsm/loaders/EXRLoader.js of this version" },
+          { "kind": "contains", "file": "node_modules/three/examples/jsm/loaders/EXRLoader.js", "text": "Copyright (c) 2014 - 2017, Syoyo Fujita" }
+        ]
+      },
+      "purpose": { "de": "Liest OpenEXR-Bilder als Licht (Teil von three.js)", "en": "Reads OpenEXR pictures as light (part of three.js)" }
+    },
+    {
+      "id": "poly-haven",
+      "group": "ui",
+      "from": {
+        "kind": "static",
+        "name": "Poly Haven",
+        "version": "2026-12-24",
+        "license": "CC0-1.0",
+        "source": "https://polyhaven.com",
+        "requires": [{ "kind": "contains", "file": "app/src/materials/surfaces/surfaces.json", "text": "\"origin\": \"Poly Haven\"" }]
+      },
+      "purpose": { "de": "Bilder für einen Teil der Oberflächen mit Muster (Holz, Leder, Stoff, Beton, Putz)", "en": "Pictures for some of the surfaces with a pattern (wood, leather, fabric, concrete, plaster)" },
+      "note": {
+        "de": "Bilder von polyhaven.com, abgerufen am 2026-12-24, in Farbe und Größe verändert. Sie stehen unter CC0 1.0 (Public Domain Dedication); der Hinweis ist freiwillig. Titel, Urheber und Adresse jedes Bildes stehen in der Datei surfaces.json der Oberflächen.",
+        "en": "Pictures from polyhaven.com, retrieved on 2026-12-24, changed in colour and size. They are under CC0 1.0 (public domain dedication); the notice is voluntary. Title, author and address of every picture are in the file surfaces.json of the surfaces."
       }
     },
     {

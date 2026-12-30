@@ -8,6 +8,7 @@
 //
 // Undo inside an open sketch reaches back only as far as the steps made in the sketch (model/sketch-history.ts, the one
 // implementation of that counting); outside a sketch undo and redo are the document's.
+import type { FilmView } from "../film/types.ts";
 import type { DocumentStore } from "../document/store.ts";
 import type { ViewPose } from "../document/types.ts";
 import type { SourceFile } from "../files/link-types.ts";
@@ -182,8 +183,19 @@ export class CommandWorkspace implements DialogOwner {
     this.renderPlaces = places;
   }
 
-  provideRenderShare(share: number | null): void {
+  /** The same for the frame of a film, which is always 16 : 9, whatever the format of the pictures. */
+  filmShare: number | null = null;
+
+  provideRenderShare(share: number | null, filmShare: number | null = share): void {
     this.renderShare = share;
+    this.filmShare = filmShare;
+  }
+
+  /** What a film is made with besides what the view shows: where its animations come from and the name of the project. */
+  filmContext: (() => { motion: FilmView["motion"]; project: string }) | null = null;
+
+  provideFilmContext(context: (() => { motion: FilmView["motion"]; project: string }) | null): void {
+    this.filmContext = context;
   }
 
   get viewState(): ViewStateService | null {

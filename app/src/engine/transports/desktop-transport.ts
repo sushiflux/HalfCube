@@ -1,8 +1,9 @@
 // Desktop transport for the page: the native engine runs as a child process of the Electron main process; its frames
 // reach the page on a MessagePort that the main process creates and the preload script hands over (bridge.ts).
 import type { EngineBridge, EnginePortEnvelope, FromMain, ToMain } from "../bridge.ts";
+import { EngineStalledError } from "../errors.ts";
 import { sandboxLevelStore, type SandboxLevelStore } from "../sandbox-level.ts";
-import type { EngineTransport, ExitInfo } from "../transport.ts";
+import type { EngineTransport, ExitInfo, TransportKind } from "../transport.ts";
 
 /** Ports that arrived before anyone asked for them, and askers that arrived before their port, by generation. */
 const ports = new Map<number, MessagePort>();
@@ -50,7 +51,7 @@ function portFor(generation: number, timeoutMs: number): Promise<MessagePort> {
 export type PortSource = (generation: number) => Promise<MessagePort>;
 
 export class DesktopTransport implements EngineTransport {
-  readonly kind = "native" as const;
+  readonly kind: TransportKind;
   onMessage: ((header: string, payload: ArrayBuffer | null) => void) | null = null;
   onExit: ((info: ExitInfo) => void) | null = null;
   private port: MessagePort | null = null;
@@ -61,9 +62,10 @@ export class DesktopTransport implements EngineTransport {
 
   /**
    * portSource: tests supply the port directly; the program uses the default hand-over by the preload script. sandboxStore:
-   * where the reported sandbox level goes (default: the window's store, sandbox-level.ts).
+   * where the reported sandbox level goes (default: the window's store, sandbox-level.ts). kind: "browser" when the bridge is the demo's, whose engine is a worker.
    */
-  constructor(bridge: EngineBridge, portSource?: PortSource, sandboxStore: Pick<SandboxLevelStore, "report"> = sandboxLevelStore) {
+  constructor(bridge: EngineBridge, portSource?: PortSource, sandboxStore: Pick<SandboxLevelStore, "report"> = sandboxLevelStore, kind: TransportKind = "native") {
+    this.kind = kind;
     this.bridge = bridge;
     this.sandboxStore = sandboxStore;
     this.portSource = portSource ?? ((generation) => portFor(generation, 10_000));
@@ -72,7 +74,10 @@ export class DesktopTransport implements EngineTransport {
 
   async start(): Promise<void> {
     const result = await this.bridge.startEngine();
-    if (!result.ok) throw new Error(result.details ? `${result.message}\n${result.details}` : result.message);
+    if (!result.ok) {
+      const text = result.details ? `${result.message}\n${result.details}` : result.message;
+      throw result.stalled ? new EngineStalledError(text, result.stalled) : new Error(text);
+    }
     const port = await this.portSource(result.generation);
     this.port = port;
     port.onmessage = (event: MessageEvent) => {

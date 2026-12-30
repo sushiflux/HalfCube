@@ -42,14 +42,6 @@ export const IconAlert = outline(
     <path d="M12 8v5M12 16h.01" />
   </>,
 );
-export const IconFree = outline(
-  <>
-    <circle cx="6" cy="6" r="2" />
-    <circle cx="6" cy="18" r="2" />
-    <circle cx="18" cy="8" r="2" />
-    <path d="M6 8v8M18 10a6 6 0 0 1-6 6H8" />
-  </>,
-);
 export const IconOpen = outline(
   <>
     <path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v1" />

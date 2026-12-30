@@ -3,14 +3,19 @@
 // The order is fixed: a face with an appearance of its own, else the body's own appearance, else the appearance of the body's physical material,
 // else none (the body then follows the colour of the theme, which the view decides). A theme never enters here: a body that has an appearance
 // looks the same in all seven themes, light and dark, because the themes only change the colours of the interface. The result is one fixed set of
-// values (colour, metalness, roughness) read by the view; nothing here depends on how the picture is made.
+// values (colour, metalness, roughness, and when there are any pictures, clear coat and glow) read by the view and by a rendered picture; nothing here depends on how the picture is made.
 import { allBodies, transparencyOf } from "../document/body-transparency.ts";
 import { findAppearance, findMaterial } from "../document/materials.ts";
+import { isRichSurface, litSurface, sameSurface, storedSurface, type Surface } from "../document/surface.ts";
+import { groupFactor, groupLookup } from "../document/lights.ts";
 import type { Appearance, Body, HalfCubeDocument } from "../document/types.ts";
 import { glassTraits, type GlassKind, type GlassTraits } from "./glass.ts";
 
-/** The values a surface is drawn with. Glass and clear plastic carry what they are beside them (glass.ts); it follows from the values and the library entry. */
-export interface AppearanceLook extends GlassTraits {
+/**
+ * The values a surface is drawn with. Glass and clear plastic carry what they are beside them (glass.ts); it follows from the values and the library entry.
+ * A surface with pictures, a clear coat or a glow is never glass.
+ */
+export interface AppearanceLook extends GlassTraits, Surface {
   /** sRGB, lowercase #rrggbb. */
   color: string;
   /** 0 (not metallic) to 1 (metal). */
@@ -18,6 +23,9 @@ export interface AppearanceLook extends GlassTraits {
   /** 0 (mirror smooth) to 1 (fully rough). */
   roughness: number;
 }
+
+/** What a rendered picture draws for a part without any appearance: a neutral light grey, as matt as a plain plastic. */
+export const PLAIN_LOOK: Readonly<Pick<AppearanceLook, "color" | "metalness" | "roughness">> = { color: "#b8bec6", metalness: 0, roughness: 0.5 };
 
 /** Where the look of a whole body comes from. */
 export type AppearanceSource = "body" | "material";
@@ -36,16 +44,19 @@ export interface EffectiveAppearance {
 
 /**
  * The same look for any two appearances with the same values (a name or an id does not make a different look). An entry of the library itself brings its
- * `key`, a copy in a document its `libraryId`. `density`: of the material of the body it is on, when it has one: it tells clear plastic from glass.
+ * `key`, a copy in a document its `libraryId`. `factor`: what a light group makes of its light. `density`: of the material of the body it is on, when it has one: it tells clear plastic from glass.
  */
-export function lookOf(a: Pick<Appearance, "baseColor" | "metalness" | "roughness" | "libraryId"> & { key?: string }, density?: number): AppearanceLook {
+export function lookOf(a: Pick<Appearance, "baseColor" | "metalness" | "roughness" | "libraryId"> & Surface & { key?: string }, density?: number, factor = 1): AppearanceLook {
+  const plain = { color: a.baseColor.toLowerCase(), metalness: a.metalness, roughness: a.roughness };
+  const surface = litSurface(a, factor);
+  if (isRichSurface(surface)) return { ...plain, ...surface };
   const libraryId = a.libraryId ?? a.key;
-  return { color: a.baseColor.toLowerCase(), metalness: a.metalness, roughness: a.roughness, ...glassTraits({ metalness: a.metalness, roughness: a.roughness, ...(libraryId === undefined ? {} : { libraryId }) }, density) };
+  return { ...plain, ...glassTraits({ metalness: a.metalness, roughness: a.roughness, ...(libraryId === undefined ? {} : { libraryId }) }, density) };
 }
 
 /** A string that is equal for two looks exactly when their values are equal: the key of caches. */
 export function lookKey(look: AppearanceLook): string {
-  return `${look.color}|${look.metalness.toFixed(3)}|${look.roughness.toFixed(3)}${look.glass ? `|${look.glass}|${look.clear ?? ""}` : ""}`;
+  return `${look.color}|${look.metalness.toFixed(3)}|${look.roughness.toFixed(3)}${look.glass ? `|${look.glass}|${look.clear ?? ""}` : ""}${isRichSurface(look) ? `|${JSON.stringify(storedSurface(look))}` : ""}`;
 }
 
 /** What the ball of an appearance is drawn with: its values and, when it is drawn as glass or clear plastic, which of the two. */
@@ -80,7 +91,7 @@ export function glassInUse(doc: Pick<HalfCubeDocument, "materials" | "appearance
 /** True when both looks have the same values (null is "no look"). */
 export function sameLook(a: AppearanceLook | null, b: AppearanceLook | null): boolean {
   if (a === null || b === null) return a === b;
-  return a.color === b.color && a.metalness === b.metalness && a.roughness === b.roughness && a.glass === b.glass && a.clear === b.clear;
+  return a.color === b.color && a.metalness === b.metalness && a.roughness === b.roughness && a.glass === b.glass && a.clear === b.clear && sameSurface(a, b);
 }
 
 /**
@@ -137,8 +148,56 @@ export interface BodyViewLook {
   faces: ReadonlyMap<number, AppearanceLook>;
 }
 
-/** The look the view draws for a body: the effective one with its face names resolved against the body's current faces. */
-export function viewLookOf(doc: Pick<HalfCubeDocument, "materials" | "appearances">, body: Pick<Body, "material" | "appearance" | "faceAppearances">, faceNames: readonly string[]): BodyViewLook {
+/** What the looks of bodies are read from: with its components and light groups, each light is as its group has it. */
+export type LookDocument = Pick<HalfCubeDocument, "materials" | "appearances"> & Partial<Pick<HalfCubeDocument, "components" | "occurrences" | "lightGroups">>;
+
+/**
+ * The look the view draws for a body: the effective one with its face names resolved against the body's current faces, and every light as it shines now. A part
+ * that only got a look to carry a light has none while that is switched off, so it looks like before. `tints`: the colours that the gradients of light groups give
+ * glowing bodies ("body:<id>") and faces ("face:<body>:<face>"), in place of their own (lights/world-lights.ts, gradientColours).
+ */
+export function viewLookOf(doc: LookDocument, body: Pick<Body, "material" | "appearance" | "faceAppearances"> & Partial<Pick<Body, "id">>, faceNames: readonly string[], tints?: ReadonlyMap<string, string>): BodyViewLook {
+  return doc.lightGroups !== undefined || switchesOff(doc) ? litLookOf(doc, body, faceNames, tints) : storedLookOf(doc, body, faceNames);
+}
+
+const OFF = new WeakMap<readonly Appearance[], boolean>();
+/** Whether a light of the document is switched off by itself. */
+function switchesOff({ appearances }: LookDocument): boolean {
+  if (appearances === undefined) return false;
+  let known = OFF.get(appearances);
+  if (known === undefined) OFF.set(appearances, (known = appearances.some((a) => a.glow?.off)));
+  return known;
+}
+
+function litLookOf(doc: LookDocument, body: Parameters<typeof viewLookOf>[1], faceNames: readonly string[], tints?: ReadonlyMap<string, string>): BodyViewLook {
+  const { appearanceId, faces: own } = effectiveAppearance(doc, body);
+  const groups = groupLookup({ components: doc.components ?? [], occurrences: doc.occurrences, lightGroups: doc.lightGroups });
+  const density = body.material === undefined ? undefined : findMaterial(doc, body.material)?.density;
+  const { id = "" } = body;
+  const lit = (appearance: string | null | undefined, factor: number, tint: string | undefined): AppearanceLook | null => {
+    const stored = appearance === null || appearance === undefined ? undefined : findAppearance(doc, appearance);
+    if (!stored) return null;
+    const a = tint !== undefined && stored.glow ? { ...stored, glow: { ...stored.glow, color: tint } } : stored;
+    const look = lookOf(a, density, factor);
+    return a.glow && !isRichSurface(look) && a.source === "custom" && look.color === PLAIN_LOOK.color && look.metalness === PLAIN_LOOK.metalness && look.roughness === PLAIN_LOOK.roughness ? null : look;
+  };
+  const bodyTint = tints?.get(`body:${id}`);
+  const main = lit(appearanceId, groupFactor(groups.body(id)), bodyTint);
+  const glows = appearanceId !== null && findAppearance(doc, appearanceId)?.glow !== undefined;
+  const byFace = new Map(own.map((f) => [f.face, f.appearanceId]));
+  const faces = new Map<number, AppearanceLook>();
+  faceNames.forEach((face, i) => {
+    const appearance = byFace.get(face), faceTint = tints?.get(`face:${id}:${face}`);
+    // A face that is in a group by itself can shine otherwise than the body it takes its look from.
+    if (appearance === undefined && faceTint === undefined && !(glows && groups.face(id, face) !== groups.body(id))) return;
+    // Without a group of its own it has the colour of the body.
+    const look = lit(appearance ?? appearanceId, groupFactor(groups.face(id, face)), faceTint ?? (appearance === undefined && groups.face(id, face) === groups.body(id) ? bodyTint : undefined));
+    if (!sameLook(look, main)) faces.set(i, look ?? PLAIN_LOOK);
+  });
+  return { body: main, faces };
+}
+
+function storedLookOf(doc: LookDocument, body: Pick<Body, "material" | "appearance" | "faceAppearances">, faceNames: readonly string[]): BodyViewLook {
   const effective = effectiveAppearance(doc, body);
   const { byIndex } = faceLooksByIndex(effective, faceNames);
   const faces = new Map<number, AppearanceLook>();
@@ -156,3 +215,6 @@ export function sameViewLook(a: BodyViewLook | null, b: BodyViewLook | null): bo
 
 /** True when a body has a look of its own anywhere (a whole body or a face); a body without one follows the theme. */
 export const hasAppearance = (look: BodyViewLook): boolean => look.body !== null || look.faces.size > 0;
+
+/** True when a picture lies on the body or on one of its faces. */
+export const hasPicture = (look: BodyViewLook | null): boolean => look !== null && (look.body?.texture !== undefined || [...look.faces.values()].some((l) => l.texture !== undefined));

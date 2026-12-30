@@ -1,5 +1,6 @@
 // Public types of the 3D view: the scene content the document side hands in, what picking returns, and the Viewport
 // interface the rest of the app talks to. The implementation (three.js) stays behind it.
+import type { ViewLight } from "./view-lights.ts";
 import type { SectionHandle, SectionSide } from "./section-handle.ts";
 import type { Bounds, Vec3 } from "./math.ts";
 import type { Placement, Quat } from "../assembly/placement.ts";
@@ -20,6 +21,7 @@ import type { CosmeticThread } from "./thread-cosmetic.ts";
 import type { MoveHandleEvent, MoveHandlesData } from "./move-handles.ts";
 import type { PasteTargetData } from "./paste-target.ts";
 import type { BodyViewLook } from "../materials/appearance.ts";
+import type { SurfacePixelSource } from "../materials/surface-pixels.ts";
 
 export type { AxisIndex, MoveHandleChange, MoveHandleEvent, MoveHandleGrip, MoveHandlePart, MoveHandlesData } from "./move-handles.ts";
 export type { PasteTargetData } from "./paste-target.ts";
@@ -720,6 +722,8 @@ export interface Viewport<Id = string> {
   setGridVisible(visible: boolean): void;
   /** Light, background and lens of a picture instead of the theme's (null: the theme's). The camera keeps what it looks at in its size. */
   setPictureLook(look: PictureLook | null): void;
+  /** The lamps of the user that light the bodies (view-lights.ts, litView), in the coordinates of the view; at most MAX_VIEW_LIGHTS. Cheap enough to be called for every frame. */
+  setLights(lights: readonly ViewLight[]): void;
   /**
    * The eye of the node "Ursprung": its point, its planes and its axes are drawn or not (the grid stays). Planes and axes show only while
    * their own eye (setOriginParts) is on as well. No sketch plane is shown while a sketch is open: the origin is not drawn there.
@@ -754,6 +758,8 @@ export interface Viewport<Id = string> {
    * selecting, translucency) keeps lying over it.
    */
   setBodyLooks(looks: ReadonlyMap<Id, BodyViewLook>): void;
+  /** Where the pictures the looks name come from. Without it, and until a picture is there, a surface shows its plain values. */
+  setSurfacePictures(source: SurfacePixelSource | null): void;
   /** The look a body is drawn with now (null: the theme's colour, or an unknown id). */
   getBodyLook(bodyId: Id): BodyViewLook | null;
   /**
@@ -816,6 +822,11 @@ export interface Viewport<Id = string> {
    */
   setSelectThrough(on: boolean): void;
   getSelectThrough(): boolean;
+  /**
+   * Whether bodies and faces that are hovered or selected are filled with a tint as well as outlined. Without it only the lines are drawn, so what is chosen
+   * keeps its colour and its pattern; what has no line to draw keeps the fill. Previews of steps are always filled. Default: true.
+   */
+  setMarkFill(on: boolean): void;
   /** Shows the next (delta 1) or the previous (-1) hit of the stack under the pointer; wraps round. Does nothing without a stack. */
   cycleHit(delta: number): void;
   /** The hits under a client point, nearest first, filtered like a click; hidden ones are marked. Independent of setSelectThrough. */
@@ -971,6 +982,21 @@ export interface PictureLook {
   readonly frame: { readonly width: number; readonly height: number };
   /** The vertical angle of the view in radians; null: the one it always has. */
   readonly fovY: number | null;
+  /** A picture of the surroundings, which then gives all the light instead of sky, lamp and surroundings. */
+  readonly photo?: PicturePhoto | undefined;
+}
+
+/** A picture all around: twice as wide as high, its middle towards +Y and its right half towards +X of the document. */
+export interface PicturePhoto {
+  readonly width: number;
+  readonly height: number;
+  /** Red, green, blue and 1 as half numbers, the lowest row first. The same object is the same picture. */
+  readonly data: Uint16Array<ArrayBuffer>;
+  /** Turned about the vertical, counter-clockwise seen from above (radians). */
+  readonly rotation: number;
+  readonly strength: number;
+  /** Whether it is seen behind the bodies; otherwise it only gives light and `background` says what is seen. */
+  readonly shown: boolean;
 }
 export type Rgb = readonly [number, number, number];
 

@@ -59,6 +59,12 @@ export function parseSandboxReport(stderr: string, previous: SandboxReport | nul
   return weakest;
 }
 
+/** The launcher's own exit code when it could not start the program (engine/src/sandbox/sandbox_policy.hpp, kExitStartFailed). */
+const LAUNCHER_START_FAILED = 70;
+
+/** The launcher's lines; the last one before exit code 70 says which call failed with which error. */
+const LAUNCHER_LINE = /^halfcube-engine-sandbox: (?!level )(.+?)\r?$/gm;
+
 /** Windows exit codes the engine can end with, and what they mean. */
 const knownExitCodes: Record<number, string> = {
   0xc0000005: "access violation",
@@ -78,19 +84,19 @@ const knownExitCodes: Record<number, string> = {
   // engine/src/render/shell.hpp
   20: "it had no memory left",
   64: "unknown command-line argument",
-  70: "the sandbox launcher could not start the engine at any level",
+  [LAUNCHER_START_FAILED]: "the sandbox launcher could not start it",
 };
 
 /** The last line a program writes when it ends from the inside (engine/src/core/exit_code.hpp, kLinePrefix; engine/src/render/shell.hpp). */
 const LAST_LINE = { engine: /^halfcube-engine: exits with code \d+: (.+?)\r?$/m, render: /^halfcube-render: exits with code \d+: (.+?)\r?$/m };
 
 /**
- * What ended the engine, from its exit code and what it wrote to stderr. An exit code 0 without the engine's last line comes from outside:
+ * What ended the engine, from its exit code and what it (or the sandbox launcher that could not start it) wrote to stderr. An exit code 0 without the engine's last line comes from outside:
  * another process ended it, or the job it ran in was closed. Without that remark it would look like an orderly end.
  */
 export function describeEnd(code: number | null, signal: string | null, stderr: string, what: "engine" | "render" = "engine"): string {
   const text = describeExit(code, signal, what);
-  const reason = LAST_LINE[what].exec(stderr)?.[1];
+  const reason = code === LAUNCHER_START_FAILED ? [...stderr.matchAll(LAUNCHER_LINE)].at(-1)?.[1] : LAST_LINE[what].exec(stderr)?.[1];
   if (reason) return `${text.slice(0, -1)}: ${reason}.`;
   return code === 0 && !signal ? `${text.slice(0, -1)} without saying why, so it was ended from outside.` : text;
 }

@@ -33,7 +33,7 @@ const decoder = new FrameDecoder();
 process.stdin.on("data", (chunk) => {
   for (const { header } of decoder.push(chunk)) {
     const message = JSON.parse(header);
-    if (message.type === "hello") say({ type: "ready", program: "stand-in", version: "test", protocolVersion: message.protocolVersion, devices: [{ id: "cpu", kind: "cpu", name: "Test", usable: true }] });
+    if (message.type === "hello") say({ type: "ready", program: "stand-in", version: "test", revision: "test", protocolVersion: message.protocolVersion, devices: [{ id: "cpu", kind: "cpu", name: "Test", usable: true }] });
     if (message.type === "ping") say({ type: "pong", id: message.id });
     if (message.type === "render") answers[mode](message);
   }

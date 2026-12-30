@@ -35,7 +35,7 @@
 // computed for it; and when enough was computed since and nothing is going on, the supervisor is asked to keep it for the next opening. Both only
 // save time: nothing waits for them and nothing depends on them.
 import type { CommandInput, Reply } from "../engine/client.ts";
-import { isCommandError, isCrashed, isRefused, isUserCancelled, tooLargeForMessage, type EngineRefusedError } from "../engine/errors.ts";
+import { isCommandError, isCrashed, isRefused, isUserCancelled, tooLargeForMessage, type EngineCommandError, type EngineRefusedError } from "../engine/errors.ts";
 import type { HeldMesh, ModelResult, StepStatus } from "../engine/generated/protocol.ts";
 import { realClock, type WatchdogClock } from "../engine/watchdog.ts";
 import { sameModelComponents } from "../document/body-transparency.ts";
@@ -95,6 +95,11 @@ export interface ModelTooLargeEvent {
   error: Error;
 }
 
+/** A committed state the engine could not read: it answered with `error` and computed nothing. */
+export interface ModelUnreadableEvent {
+  error: EngineCommandError;
+}
+
 export interface ModelSyncOptions {
   clock?: WatchdogClock;
   /**
@@ -112,12 +117,12 @@ export const SAVE_STEPS_AFTER_MS = 1_500;
 export const SAVE_STEPS_IDLE_MS = 3_000;
 
 /** Top-level document fields the engine's model never reads: a commit that changes only these needs no model.sync. */
-const MODEL_FREE_FIELDS: ReadonlySet<string> = new Set(["views", "selectionSets", "analyses", "originHidden", "startView", "nextId", "materials", "appearances", "occurrences", "joints", "animations", "links", "render"]);
+const MODEL_FREE_FIELDS: ReadonlySet<string> = new Set(["views", "selectionSets", "analyses", "originHidden", "startView", "nextId", "materials", "appearances", "occurrences", "joints", "animations", "links", "render", "lamps", "lightGroups", "drawings"]);
 
-/** The document settings without the display-only mass unit (the engine reads no setting, but a change of the other ones still goes to it). */
+/** The document settings without the display-only mass unit and the projection method of the drawings (the engine reads no setting, but a change of the other ones still goes to it). */
 function modelSettings(settings: HalfCubeDocument["settings"]): HalfCubeDocument["settings"] {
-  if (settings.massUnit === undefined) return settings;
-  const { massUnit: _massUnit, ...rest } = settings;
+  if (settings.massUnit === undefined && settings.projection === undefined) return settings;
+  const { massUnit: _massUnit, projection: _projection, ...rest } = settings;
   return rest;
 }
 
@@ -145,9 +150,9 @@ function sameModelTimeline(a: HalfCubeDocument["timeline"], b: HalfCubeDocument[
 /**
  * True when both documents give the engine the same input (snapshots share every unchanged subtree). The components do not count, only the bodies and their
  * order (document/components.ts, withoutComponents); neither do the display-only fields of the bodies
- * (`transparency`, `visible`, `material`, `appearance`, `faceAppearances`), the lists of materials and appearances and the mass unit do not count.
+ * (`transparency`, `visible`, `material`, `appearance`, `faceAppearances`), the lists of materials and appearances, the drawings and the mass unit do not count.
  */
-function sameModelInput(a: HalfCubeDocument, b: HalfCubeDocument): boolean {
+export function sameModelInput(a: HalfCubeDocument, b: HalfCubeDocument): boolean {
   if (a === b) return true;
   const x = withoutComponents(a) as unknown as Record<string, unknown>;
   const y = withoutComponents(b) as unknown as Record<string, unknown>;
@@ -260,6 +265,8 @@ export class ModelSync {
   private readonly tooLargeListeners = new Set<(event: ModelTooLargeEvent) => void>();
   /** The state last told as too large, so a resend of the same one (another display accuracy, an engine restart) stays quiet. */
   private tooLargeTold: HalfCubeDocument | null = null;
+  private readonly unreadableListeners = new Set<(event: ModelUnreadableEvent) => void>();
+  private unreadableTold: HalfCubeDocument | null = null;
   /** Fingerprints of refused states already reported, so a refusal is told once and not at every resend; emptied when a committed state is computed. */
   private readonly refusalsTold = new Set<string>();
   /** Steps that ended the engine in this program run: listed in model.sync crashedSteps as long as they are unchanged. */
@@ -383,6 +390,14 @@ export class ModelSync {
     this.tooLargeListeners.add(listener);
     return () => {
       this.tooLargeListeners.delete(listener);
+    };
+  }
+
+  /** A committed state the engine could not read, told once per state. The view keeps showing the state before. Returns the remover. */
+  onUnreadable(listener: (event: ModelUnreadableEvent) => void): () => void {
+    this.unreadableListeners.add(listener);
+    return () => {
+      this.unreadableListeners.delete(listener);
     };
   }
 
@@ -555,7 +570,10 @@ export class ModelSync {
       // A failed request is not waited for again: the next waitPlaneSteps asks anew instead of getting the old failure.
       if (r.kind === "failed" && this.inflight === inflight) this.inflight = null;
       if (r.kind === "failed" && request.purpose === "commit" && this.engineTrouble(r.error, request)) return;
-      if (r.kind === "failed" && request.purpose === "commit") this.tellTooLarge(r.error, request.document);
+      if (r.kind === "failed" && request.purpose === "commit") {
+        this.tellTooLarge(r.error, request.document);
+        this.tellUnreadable(r.error, request.document);
+      }
       this.apply(r, request.document);
     });
     return result;
@@ -700,12 +718,25 @@ export class ModelSync {
     }
   }
 
+  private tellUnreadable(error: Error, document: HalfCubeDocument): void {
+    if (!isCommandError(error) || (error.code !== "bad_message" && error.code !== "bad_document") || this.unreadableTold === document) return;
+    this.unreadableTold = document;
+    for (const l of [...this.unreadableListeners]) {
+      try {
+        l({ error });
+      } catch {
+        // A listener's fault must not stop the model from being shown.
+      }
+    }
+  }
+
   dispose(): void {
     for (const u of this.unsubscribe.splice(0)) u();
     this.lane.reset();
     this.stopSaveTimer();
     this.engineListeners.clear();
     this.tooLargeListeners.clear();
+    this.unreadableListeners.clear();
   }
 
   private apply(r: LatestResult<Reply<"model.sync">>, document: HalfCubeDocument): void {
@@ -722,6 +753,7 @@ export class ModelSync {
     if (m.purpose === "commit") {
       this.refusalsTold.clear();
       this.tooLargeTold = null;
+      this.unreadableTold = null;
     }
     let bodies: ModelView["bodies"];
     try {

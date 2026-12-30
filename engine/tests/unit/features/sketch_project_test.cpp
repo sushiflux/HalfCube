@@ -9,6 +9,7 @@
 #include "model/model.hpp"
 #include "model/profiles.hpp"
 
+#include <BRepAdaptor_Curve.hxx>
 #include <BRepAlgoAPI_Cut.hxx>
 #include <BRepBuilderAPI_MakeEdge.hxx>
 #include <BRepFilletAPI_MakeFillet.hxx>
@@ -24,6 +25,7 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <map>
@@ -132,6 +134,58 @@ TEST_CASE("sketch projection: an edge is projected exactly (lines, circles, elli
     // Clockwise from (2, 0) through (0, -2) to (-2, 0) seen from +Z: counter-clockwise it runs from (-2, 0) to (2, 0).
     CHECK(c->start.Distance(gp_Pnt2d(-2, 0)) <= 1e-12);
     CHECK(c->end.Distance(gp_Pnt2d(2, 0)) <= 1e-12);
+}
+
+TEST_CASE("sketch projection: circles, ellipses and arcs seen exactly edge-on are straight from every direction") {
+    std::mt19937 random(20261228);
+    std::uniform_real_distribution<double> one(-1.0, 1.0), turn(0.0, 2.0 * kPi);
+    const auto direction = [&] { return gp_Dir(one(random), one(random), one(random) + 2.0); };
+    int round = 0, wrongEnds = 0, asked = 0;
+    for (int i = 0; i < 2000; ++i) {
+        const gp_Dir axis = direction();
+        const gp_Ax2 at(gp_Pnt(100 * one(random), 100 * one(random), 100 * one(random)), axis);
+        const double radius = std::array{0.5, 10.0, 80.0, 900.0}[static_cast<std::size_t>(i % 4)];
+        // The eye looks across the axis, the plane is turned about the line of sight by any angle.
+        const gp_Dir normal = gp_Dir(at.XDirection()).Rotated(gp_Ax1(gp_Pnt(0, 0, 0), axis), turn(random));
+        const gp_Dir u = gp_Ax2(gp_Pnt(0, 0, 0), normal).XDirection().Rotated(gp_Ax1(gp_Pnt(0, 0, 0), normal), turn(random));
+        const model::Frame frame = frameOf(gp_Pnt(3, -8, 20), normal, u);
+        const double first = turn(random), last = first + 0.05 + 0.9 * turn(random);
+        const TopoDS_Edge edge = i % 3 == 0 ? BRepBuilderAPI_MakeEdge(gp_Circ(at, radius)).Edge()
+                                 : i % 3 == 1 ? BRepBuilderAPI_MakeEdge(gp_Circ(at, radius), first, last).Edge()
+                                              : BRepBuilderAPI_MakeEdge(gp_Elips(at, radius, 0.4 * radius), first, last).Edge();
+        const auto c = features::projectEdge(edge, frame);
+        REQUIRE(c);
+        ++asked;
+        if (c->kind != Kind::Line) {
+            ++round;
+            continue;
+        }
+        // The line is as long as what the points of the edge cover, also where the edge turns back.
+        const BRepAdaptor_Curve curve(edge);
+        const gp_Vec2d along(gp_Dir2d(gp_Vec2d(c->start, c->end)));
+        double low = 0.0, high = 0.0, aside = 0.0;
+        for (int k = 0; k <= 4000; ++k) {
+            const gp_Vec d(gp_Pnt(3, -8, 20), curve.Value(curve.FirstParameter() + (curve.LastParameter() - curve.FirstParameter()) * k / 4000));
+            const gp_Vec2d to(c->start, gp_Pnt2d(d.Dot(gp_Vec(u)), d.Dot(gp_Vec(normal.Crossed(u)))));
+            const double s = to.Dot(along);
+            if (k == 0) low = high = s;
+            low = std::min(low, s);
+            high = std::max(high, s);
+            aside = std::max(aside, std::abs(to.Crossed(along)));
+        }
+        const double length = c->start.Distance(c->end);
+        if (std::abs(low) > 1e-5 * radius || std::abs(high - length) > 1e-5 * radius || aside > 1e-7) ++wrongEnds;
+    }
+    CHECK(asked == 2000);
+    CHECK(round == 0);
+    CHECK(wrongEnds == 0);
+    // A little beside it is still a thin ellipse with the ends of the arc.
+    const gp_Dir nearly(0, -std::cos(1e-6), std::sin(1e-6));
+    const auto thin = features::projectEdge(BRepBuilderAPI_MakeEdge(gp_Circ(gp_Ax2(gp_Pnt(0, 0, 0), nearly, gp_Dir(1, 0, 0)), 10), 0.3, 2.0).Edge(), kTop);
+    REQUIRE(thin);
+    CHECK(thin->kind == Kind::EllipseArc);
+    CHECK(thin->minor == doctest::Approx(10.0 * std::sin(1e-6)).epsilon(1e-9));
+    CHECK(std::abs(std::abs(thin->start.X() - thin->end.X()) - 10.0 * (std::cos(0.3) - std::cos(2.0))) < 1e-9);
 }
 
 TEST_CASE("sketch projection: outline of a cylinder side-on, a sphere and a torus") {
@@ -331,6 +385,27 @@ TEST_CASE("sketch projection through model.sync: a projected edge is fixed geome
     CHECK(stateOf(rf, "f3") == "ok");
     CHECK(idsOf(stepResult(rf, "f3")["projected"]["lines"]) ==
           std::vector<std::string>{"@edge:b1/f2:end:l1", "@edge:b1/f2:end:l2", "@edge:b1/f2:end:l3", "@edge:b1/f2:end:l4"});
+}
+
+TEST_CASE("sketch projection through model.sync: the rims of a turned post seen from the side are lines") {
+    Client c;
+    // A post of radius 12 beside the box, leaning in the plane xz, which the sketch lies on.
+    int lines = 0, others = 0;
+    for (const double angle : {7.0, 17.0, 33.0, 41.0, 58.0, 73.0}) {
+        const Json post = profileExtrude("f4", "f3", "cb", 30, "newBody", "b2");
+        const Json lean{{"id", "f5"}, {"type", "move"}, {"name", "f5"}, {"component", "root"}, {"objects", {"b2"}}, {"copy", false},
+                        {"transform", {{"kind", "rotate"}, {"axis", {{"kind", "originAxis"}, {"axis", "y"}}}, {"angle", {{"value", angle}, {"unit", "deg"}}}}}};
+        const Json seen = projecting("f6", noGeometry(), Json::array({projection("project", Json::array({faceSource("b2", "f4:end"), faceSource("b2", "f4:start")}))}), "xz");
+        const Reply r = c.sync(boxDocument(Json::array({sketchStep("f3", disc("b", 100, 0, 12)), post, lean, seen}), Json::array({body("b2", "f4")})));
+        INFO(stepResult(r, "f6").dump());
+        REQUIRE(stateOf(r, "f6") == "ok");
+        const Json& p = stepResult(r, "f6")["projected"];
+        lines += static_cast<int>(p["lines"].size());
+        for (const char* list : {"ellipses", "ellipseArcs", "splines", "arcs", "circles"})
+            if (p.contains(list)) others += static_cast<int>(p[list].size());
+    }
+    CHECK(lines == 12);
+    CHECK(others == 0);
 }
 
 TEST_CASE("sketch projection through model.sync: the section of a body with the plane, and an edge crossing it") {

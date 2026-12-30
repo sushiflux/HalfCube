@@ -55,7 +55,7 @@
       "open": "max. encore ouvert",
       "unknown": "max. non déterminé",
       "timeLimit": "Limite de temps atteinte",
-      "none": "aucune valeur ne construit l’étape",
+      "none": "aucune valeur possible",
       "unbounded": "Pas de maximum jusqu’à {bound}",
       "max": "max. {value}",
       "min": "min. {value}",

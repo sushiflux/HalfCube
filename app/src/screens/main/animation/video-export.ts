@@ -8,6 +8,7 @@ import { openPictureView, PICTURE_VIEW_HEIGHT, pictureSourceOf, type PictureSour
 import { encodeVideo, type VideoFailure, type VideoProgress } from "../../../video/run.ts";
 import type { VideoFormat } from "../../../video/format.ts";
 import type { VideoSink } from "../../../video/sink.ts";
+import { canvasFrameOf } from "../../../video/video-picture.ts";
 import { webCodecsEncoders } from "../../../video/webcodecs.ts";
 import type { AnimationController } from "./controller.ts";
 import { loadTextFont, TextPainter } from "./text-painter.ts";
@@ -109,10 +110,9 @@ export async function exportVideo(options: VideoExportOptions): Promise<VideoExp
     view = await openPictureView(source.view, width, height, createPictureViewport, options.onView !== undefined);
     options.onView?.(view);
     if (signal.aborted) throw new Cancelled();
-    const paper = new OffscreenCanvas(width, height);
-    const context = paper.getContext("2d", { alpha: false });
-    if (!context) throw new Error("No 2D canvas for the pictures.");
-    context.imageSmoothingQuality = "high";
+    const paper = new OffscreenCanvas(width, height).getContext("2d", { alpha: false });
+    if (!paper) throw new Error("No 2D canvas for the pictures.");
+    paper.imageSmoothingQuality = "high";
     const texts = new TextPainter(width, height, PICTURE_VIEW_HEIGHT);
     const pictures = view;
     let lost: GraphicsLostError | null = null;
@@ -126,14 +126,14 @@ export async function exportVideo(options: VideoExportOptions): Promise<VideoExp
         const picture: Picture = parts[part]!.pictureAt(time);
         try {
           await (drawing = pictures.draw(picture, (canvas) => {
-            context.drawImage(canvas, 0, 0, width, height);
-            texts.draw(context, picture.text);
+            paper.drawImage(canvas, 0, 0, width, height);
+            texts.draw(paper, picture.text);
           }));
         } catch (error) {
           if (error instanceof GraphicsLostError) lost = error;
           throw error;
         }
-        return new VideoFrame(paper, { timestamp, duration, alpha: "discard" });
+        return canvasFrameOf(paper, timestamp, duration);
       },
       sink,
       encoders: webCodecsEncoders(),

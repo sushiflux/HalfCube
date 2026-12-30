@@ -1,0 +1,2041 @@
+{
+  "version": 1,
+  "groups": [
+    {
+      "key": "wood",
+      "name": {
+        "de": "Holz",
+        "en": "Wood",
+        "es": "Madera",
+        "fr": "Bois",
+        "it": "Legno",
+        "ru": "Дерево"
+      }
+    },
+    {
+      "key": "soft",
+      "name": {
+        "de": "Leder und Stoff",
+        "en": "Leather and fabric",
+        "es": "Cuero y tela",
+        "fr": "Cuir et tissu",
+        "it": "Pelle e tessuto",
+        "ru": "Кожа и ткань"
+      }
+    },
+    {
+      "key": "metal",
+      "name": {
+        "de": "Metall",
+        "en": "Metal",
+        "es": "Metal",
+        "fr": "Métal",
+        "it": "Metallo",
+        "ru": "Металл"
+      }
+    },
+    {
+      "key": "stone",
+      "name": {
+        "de": "Stein und Beton",
+        "en": "Stone and concrete",
+        "es": "Piedra y hormigón",
+        "fr": "Pierre et béton",
+        "it": "Pietra e cemento",
+        "ru": "Камень и бетон"
+      }
+    },
+    {
+      "key": "other",
+      "name": {
+        "de": "Weitere",
+        "en": "Others",
+        "es": "Otros",
+        "fr": "Autres",
+        "it": "Altri",
+        "ru": "Другое"
+      }
+    }
+  ],
+  "surfaces": [
+    {
+      "key": "oaknatural",
+      "group": "wood",
+      "name": {
+        "de": "Eiche natur",
+        "en": "Oak, natural",
+        "es": "Roble natural",
+        "fr": "Chêne naturel",
+        "it": "Rovere naturale",
+        "ru": "Дуб натуральный"
+      },
+      "search": {
+        "de": "holz furnier maserung",
+        "en": "wood veneer grain",
+        "es": "madera chapa veta",
+        "fr": "bois placage veinage",
+        "it": "legno impiallacciatura venatura",
+        "ru": "дерево шпон текстура"
+      },
+      "baseColor": "#b18656",
+      "metalness": 0,
+      "roughness": 0.46,
+      "texture": {
+        "color": "oak-natural.jpg",
+        "roughness": "oak-roughness.jpg",
+        "height": "oak-height.jpg",
+        "tileWidth": 1000,
+        "tileHeight": 1000.0,
+        "rotation": 0,
+        "relief": 0.12
+      },
+      "ball": "balls/oaknatural.webp",
+      "ballSize": 330
+    },
+    {
+      "key": "oaklight",
+      "group": "wood",
+      "name": {
+        "de": "Eiche hell",
+        "en": "Oak, light",
+        "es": "Roble claro",
+        "fr": "Chêne clair",
+        "it": "Rovere chiaro",
+        "ru": "Дуб светлый"
+      },
+      "search": {
+        "de": "holz furnier maserung",
+        "en": "wood veneer grain",
+        "es": "madera chapa veta",
+        "fr": "bois placage veinage",
+        "it": "legno impiallacciatura venatura",
+        "ru": "дерево шпон текстура"
+      },
+      "baseColor": "#d0b99c",
+      "metalness": 0,
+      "roughness": 0.46,
+      "texture": {
+        "color": "oak-light.jpg",
+        "roughness": "oak-roughness.jpg",
+        "height": "oak-height.jpg",
+        "tileWidth": 1000,
+        "tileHeight": 1000.0,
+        "rotation": 0,
+        "relief": 0.12
+      },
+      "ball": "balls/oaklight.webp",
+      "ballSize": 330
+    },
+    {
+      "key": "oaksmoked",
+      "group": "wood",
+      "name": {
+        "de": "Eiche geräuchert",
+        "en": "Oak, smoked",
+        "es": "Roble ahumado",
+        "fr": "Chêne fumé",
+        "it": "Rovere affumicato",
+        "ru": "Дуб копчёный"
+      },
+      "search": {
+        "de": "holz furnier maserung",
+        "en": "wood veneer grain",
+        "es": "madera chapa veta",
+        "fr": "bois placage veinage",
+        "it": "legno impiallacciatura venatura",
+        "ru": "дерево шпон текстура"
+      },
+      "baseColor": "#5f442c",
+      "metalness": 0,
+      "roughness": 0.46,
+      "texture": {
+        "color": "oak-smoked.jpg",
+        "roughness": "oak-roughness.jpg",
+        "height": "oak-height.jpg",
+        "tileWidth": 1000,
+        "tileHeight": 1000.0,
+        "rotation": 0,
+        "relief": 0.12
+      },
+      "ball": "balls/oaksmoked.webp",
+      "ballSize": 330
+    },
+    {
+      "key": "oakblack",
+      "group": "wood",
+      "name": {
+        "de": "Eiche schwarz",
+        "en": "Oak, black",
+        "es": "Roble negro",
+        "fr": "Chêne noir",
+        "it": "Rovere nero",
+        "ru": "Дуб чёрный"
+      },
+      "search": {
+        "de": "holz furnier maserung",
+        "en": "wood veneer grain",
+        "es": "madera chapa veta",
+        "fr": "bois placage veinage",
+        "it": "legno impiallacciatura venatura",
+        "ru": "дерево шпон текстура"
+      },
+      "baseColor": "#24221f",
+      "metalness": 0,
+      "roughness": 0.46,
+      "texture": {
+        "color": "oak-black.jpg",
+        "roughness": "oak-roughness.jpg",
+        "height": "oak-height.jpg",
+        "tileWidth": 1000,
+        "tileHeight": 1000.0,
+        "rotation": 0,
+        "relief": 0.14
+      },
+      "ball": "balls/oakblack.webp",
+      "ballSize": 330
+    },
+    {
+      "key": "walnut",
+      "group": "wood",
+      "name": {
+        "de": "Nussbaum",
+        "en": "Walnut",
+        "es": "Nogal",
+        "fr": "Noyer",
+        "it": "Noce",
+        "ru": "Орех"
+      },
+      "search": {
+        "de": "holz furnier maserung",
+        "en": "wood veneer grain",
+        "es": "madera chapa veta",
+        "fr": "bois placage veinage",
+        "it": "legno impiallacciatura venatura",
+        "ru": "дерево шпон текстура"
+      },
+      "baseColor": "#66452e",
+      "metalness": 0,
+      "roughness": 0.44,
+      "texture": {
+        "color": "oak-walnut.jpg",
+        "roughness": "oak-roughness.jpg",
+        "height": "oak-height.jpg",
+        "tileWidth": 1000,
+        "tileHeight": 1000.0,
+        "rotation": 0,
+        "relief": 0.1
+      },
+      "ball": "balls/walnut.webp",
+      "ballSize": 330
+    },
+    {
+      "key": "rosewood",
+      "group": "wood",
+      "name": {
+        "de": "Palisander",
+        "en": "Rosewood",
+        "es": "Palisandro",
+        "fr": "Palissandre",
+        "it": "Palissandro",
+        "ru": "Палисандр"
+      },
+      "search": {
+        "de": "holz furnier maserung",
+        "en": "wood veneer grain",
+        "es": "madera chapa veta",
+        "fr": "bois placage veinage",
+        "it": "legno impiallacciatura venatura",
+        "ru": "дерево шпон текстура"
+      },
+      "baseColor": "#643e2b",
+      "metalness": 0,
+      "roughness": 0.38,
+      "texture": {
+        "color": "rosewood-color.jpg",
+        "height": "rosewood-height.jpg",
+        "tileWidth": 1100,
+        "tileHeight": 1100.0,
+        "rotation": 0,
+        "relief": 0.08
+      },
+      "ball": "balls/rosewood.webp",
+      "ballSize": 420
+    },
+    {
+      "key": "plywoodface",
+      "group": "wood",
+      "name": {
+        "de": "Sperrholz",
+        "en": "Plywood",
+        "es": "Contrachapado",
+        "fr": "Contreplaqué",
+        "it": "Compensato",
+        "ru": "Фанера"
+      },
+      "search": {
+        "de": "holz furnier maserung",
+        "en": "wood veneer grain",
+        "es": "madera chapa veta",
+        "fr": "bois placage veinage",
+        "it": "legno impiallacciatura venatura",
+        "ru": "дерево шпон текстура"
+      },
+      "baseColor": "#c5a173",
+      "metalness": 0,
+      "roughness": 0.62,
+      "texture": {
+        "color": "plywood-color.jpg",
+        "roughness": "plywood-roughness.jpg",
+        "height": "plywood-height.jpg",
+        "tileWidth": 500,
+        "tileHeight": 500.0,
+        "rotation": 0,
+        "relief": 0.18
+      },
+      "ball": "balls/plywoodface.webp",
+      "ballSize": 190
+    },
+    {
+      "key": "leathercognac",
+      "group": "soft",
+      "name": {
+        "de": "Leder cognac",
+        "en": "Leather, cognac",
+        "es": "Cuero coñac",
+        "fr": "Cuir cognac",
+        "it": "Pelle cognac",
+        "ru": "Кожа коньячная"
+      },
+      "search": {
+        "de": "leder polster sitz",
+        "en": "leather upholstery seat",
+        "es": "cuero piel tapizado asiento",
+        "fr": "cuir garniture siège",
+        "it": "pelle cuoio imbottitura sedile",
+        "ru": "кожа обивка сиденье"
+      },
+      "baseColor": "#9c6441",
+      "metalness": 0,
+      "roughness": 0.47,
+      "texture": {
+        "color": "leather-cognac.jpg",
+        "roughness": "leather-roughness.jpg",
+        "height": "leather-height.jpg",
+        "tileWidth": 400,
+        "tileHeight": 400.0,
+        "rotation": 0,
+        "relief": 0.35
+      },
+      "ball": "balls/leathercognac.webp",
+      "ballSize": 120
+    },
+    {
+      "key": "leatherbrown",
+      "group": "soft",
+      "name": {
+        "de": "Leder dunkelbraun",
+        "en": "Leather, dark brown",
+        "es": "Cuero marrón oscuro",
+        "fr": "Cuir brun foncé",
+        "it": "Pelle marrone scuro",
+        "ru": "Кожа тёмно-коричневая"
+      },
+      "search": {
+        "de": "leder polster sitz",
+        "en": "leather upholstery seat",
+        "es": "cuero piel tapizado asiento",
+        "fr": "cuir garniture siège",
+        "it": "pelle cuoio imbottitura sedile",
+        "ru": "кожа обивка сиденье"
+      },
+      "baseColor": "#4e3628",
+      "metalness": 0,
+      "roughness": 0.47,
+      "texture": {
+        "color": "leather-brown.jpg",
+        "roughness": "leather-roughness.jpg",
+        "height": "leather-height.jpg",
+        "tileWidth": 400,
+        "tileHeight": 400.0,
+        "rotation": 0,
+        "relief": 0.35
+      },
+      "ball": "balls/leatherbrown.webp",
+      "ballSize": 120
+    },
+    {
+      "key": "leatherblack",
+      "group": "soft",
+      "name": {
+        "de": "Leder schwarz",
+        "en": "Leather, black",
+        "es": "Cuero negro",
+        "fr": "Cuir noir",
+        "it": "Pelle nera",
+        "ru": "Кожа чёрная"
+      },
+      "search": {
+        "de": "leder polster sitz",
+        "en": "leather upholstery seat",
+        "es": "cuero piel tapizado asiento",
+        "fr": "cuir garniture siège",
+        "it": "pelle cuoio imbottitura sedile",
+        "ru": "кожа обивка сиденье"
+      },
+      "baseColor": "#1e1d1d",
+      "metalness": 0,
+      "roughness": 0.47,
+      "texture": {
+        "color": "leather-black.jpg",
+        "roughness": "leather-roughness.jpg",
+        "height": "leather-height.jpg",
+        "tileWidth": 400,
+        "tileHeight": 400.0,
+        "rotation": 0,
+        "relief": 0.35
+      },
+      "ball": "balls/leatherblack.webp",
+      "ballSize": 120
+    },
+    {
+      "key": "leatherwhite",
+      "group": "soft",
+      "name": {
+        "de": "Leder weiß",
+        "en": "Leather, white",
+        "es": "Cuero blanco",
+        "fr": "Cuir blanc",
+        "it": "Pelle bianca",
+        "ru": "Кожа белая"
+      },
+      "search": {
+        "de": "leder polster sitz",
+        "en": "leather upholstery seat",
+        "es": "cuero piel tapizado asiento",
+        "fr": "cuir garniture siège",
+        "it": "pelle cuoio imbottitura sedile",
+        "ru": "кожа обивка сиденье"
+      },
+      "baseColor": "#e4dfd5",
+      "metalness": 0,
+      "roughness": 0.47,
+      "texture": {
+        "color": "leather-white.jpg",
+        "roughness": "leather-roughness.jpg",
+        "height": "leather-height.jpg",
+        "tileWidth": 400,
+        "tileHeight": 400.0,
+        "rotation": 0,
+        "relief": 0.35
+      },
+      "ball": "balls/leatherwhite.webp",
+      "ballSize": 120
+    },
+    {
+      "key": "woolgrey",
+      "group": "soft",
+      "name": {
+        "de": "Wollstoff grau",
+        "en": "Wool fabric, grey",
+        "es": "Tela de lana gris",
+        "fr": "Tissu de laine gris",
+        "it": "Tessuto di lana grigio",
+        "ru": "Шерстяная ткань серая"
+      },
+      "search": {
+        "de": "stoff textil gewebe polster",
+        "en": "fabric textile cloth upholstery",
+        "es": "tela textil tejido tapizado",
+        "fr": "tissu textile garniture",
+        "it": "tessuto stoffa imbottitura",
+        "ru": "ткань текстиль обивка"
+      },
+      "baseColor": "#858480",
+      "metalness": 0,
+      "roughness": 0.95,
+      "texture": {
+        "color": "wool-grey.jpg",
+        "height": "wool-height.jpg",
+        "tileWidth": 270,
+        "tileHeight": 276.0,
+        "rotation": 0,
+        "relief": 0.5
+      },
+      "ball": "balls/woolgrey.webp",
+      "ballSize": 75
+    },
+    {
+      "key": "woolblue",
+      "group": "soft",
+      "name": {
+        "de": "Wollstoff blau",
+        "en": "Wool fabric, blue",
+        "es": "Tela de lana azul",
+        "fr": "Tissu de laine bleu",
+        "it": "Tessuto di lana blu",
+        "ru": "Шерстяная ткань синяя"
+      },
+      "search": {
+        "de": "stoff textil gewebe polster",
+        "en": "fabric textile cloth upholstery",
+        "es": "tela textil tejido tapizado",
+        "fr": "tissu textile garniture",
+        "it": "tessuto stoffa imbottitura",
+        "ru": "ткань текстиль обивка"
+      },
+      "baseColor": "#4b5b6d",
+      "metalness": 0,
+      "roughness": 0.95,
+      "texture": {
+        "color": "wool-blue.jpg",
+        "height": "wool-height.jpg",
+        "tileWidth": 270,
+        "tileHeight": 276.0,
+        "rotation": 0,
+        "relief": 0.5
+      },
+      "ball": "balls/woolblue.webp",
+      "ballSize": 75
+    },
+    {
+      "key": "woolanthracite",
+      "group": "soft",
+      "name": {
+        "de": "Wollstoff anthrazit",
+        "en": "Wool fabric, anthracite",
+        "es": "Tela de lana antracita",
+        "fr": "Tissu de laine anthracite",
+        "it": "Tessuto di lana antracite",
+        "ru": "Шерстяная ткань антрацит"
+      },
+      "search": {
+        "de": "stoff textil gewebe polster",
+        "en": "fabric textile cloth upholstery",
+        "es": "tela textil tejido tapizado",
+        "fr": "tissu textile garniture",
+        "it": "tessuto stoffa imbottitura",
+        "ru": "ткань текстиль обивка"
+      },
+      "baseColor": "#3b3d40",
+      "metalness": 0,
+      "roughness": 0.95,
+      "texture": {
+        "color": "wool-anthracite.jpg",
+        "height": "wool-height.jpg",
+        "tileWidth": 270,
+        "tileHeight": 276.0,
+        "rotation": 0,
+        "relief": 0.5
+      },
+      "ball": "balls/woolanthracite.webp",
+      "ballSize": 75
+    },
+    {
+      "key": "linennatural",
+      "group": "soft",
+      "name": {
+        "de": "Leinen natur",
+        "en": "Linen, natural",
+        "es": "Lino natural",
+        "fr": "Lin naturel",
+        "it": "Lino naturale",
+        "ru": "Лён натуральный"
+      },
+      "search": {
+        "de": "stoff textil gewebe polster",
+        "en": "fabric textile cloth upholstery",
+        "es": "tela textil tejido tapizado",
+        "fr": "tissu textile garniture",
+        "it": "tessuto stoffa imbottitura",
+        "ru": "ткань текстиль обивка"
+      },
+      "baseColor": "#cec0a9",
+      "metalness": 0,
+      "roughness": 0.93,
+      "texture": {
+        "color": "linen-natural.jpg",
+        "height": "linen-height.jpg",
+        "tileWidth": 271,
+        "tileHeight": 271.0,
+        "rotation": 0,
+        "relief": 0.35
+      },
+      "ball": "balls/linennatural.webp",
+      "ballSize": 70
+    },
+    {
+      "key": "linengreen",
+      "group": "soft",
+      "name": {
+        "de": "Leinen salbeigrün",
+        "en": "Linen, sage green",
+        "es": "Lino verde salvia",
+        "fr": "Lin vert sauge",
+        "it": "Lino verde salvia",
+        "ru": "Лён шалфейный"
+      },
+      "search": {
+        "de": "stoff textil gewebe polster",
+        "en": "fabric textile cloth upholstery",
+        "es": "tela textil tejido tapizado",
+        "fr": "tissu textile garniture",
+        "it": "tessuto stoffa imbottitura",
+        "ru": "ткань текстиль обивка"
+      },
+      "baseColor": "#939d8c",
+      "metalness": 0,
+      "roughness": 0.93,
+      "texture": {
+        "color": "linen-green.jpg",
+        "height": "linen-height.jpg",
+        "tileWidth": 271,
+        "tileHeight": 271.0,
+        "rotation": 0,
+        "relief": 0.35
+      },
+      "ball": "balls/linengreen.webp",
+      "ballSize": 70
+    },
+    {
+      "key": "corduroysand",
+      "group": "soft",
+      "name": {
+        "de": "Cord sand",
+        "en": "Corduroy, sand",
+        "es": "Pana arena",
+        "fr": "Velours côtelé sable",
+        "it": "Velluto a coste sabbia",
+        "ru": "Вельвет песочный"
+      },
+      "search": {
+        "de": "stoff textil gewebe polster",
+        "en": "fabric textile cloth upholstery",
+        "es": "tela textil tejido tapizado",
+        "fr": "tissu textile garniture",
+        "it": "tessuto stoffa imbottitura",
+        "ru": "ткань текстиль обивка"
+      },
+      "baseColor": "#b6a081",
+      "metalness": 0,
+      "roughness": 0.95,
+      "texture": {
+        "color": "corduroy-sand.jpg",
+        "height": "corduroy-height.jpg",
+        "tileWidth": 266,
+        "tileHeight": 267.0,
+        "rotation": 0,
+        "relief": 1.2
+      },
+      "ball": "balls/corduroysand.webp",
+      "ballSize": 70
+    },
+    {
+      "key": "corduroyrust",
+      "group": "soft",
+      "name": {
+        "de": "Cord rostrot",
+        "en": "Corduroy, rust",
+        "es": "Pana teja",
+        "fr": "Velours côtelé rouille",
+        "it": "Velluto a coste ruggine",
+        "ru": "Вельвет ржаво-красный"
+      },
+      "search": {
+        "de": "stoff textil gewebe polster",
+        "en": "fabric textile cloth upholstery",
+        "es": "tela textil tejido tapizado",
+        "fr": "tissu textile garniture",
+        "it": "tessuto stoffa imbottitura",
+        "ru": "ткань текстиль обивка"
+      },
+      "baseColor": "#905743",
+      "metalness": 0,
+      "roughness": 0.95,
+      "texture": {
+        "color": "corduroy-rust.jpg",
+        "height": "corduroy-height.jpg",
+        "tileWidth": 266,
+        "tileHeight": 267.0,
+        "rotation": 0,
+        "relief": 1.2
+      },
+      "ball": "balls/corduroyrust.webp",
+      "ballSize": 70
+    },
+    {
+      "key": "steelbrushed",
+      "group": "metal",
+      "name": {
+        "de": "Edelstahl gebürstet",
+        "en": "Stainless steel, brushed",
+        "es": "Acero inoxidable cepillado",
+        "fr": "Acier inoxydable brossé",
+        "it": "Acciaio inox spazzolato",
+        "ru": "Нержавеющая сталь шлифованная"
+      },
+      "search": {
+        "de": "metall schliff geschliffen gebürstet",
+        "en": "metal brushed satin",
+        "es": "metal cepillado satinado",
+        "fr": "métal brossé satiné",
+        "it": "metallo spazzolato satinato",
+        "ru": "металл шлифованный матовый"
+      },
+      "baseColor": "#b3aea7",
+      "metalness": 1,
+      "roughness": 0.3,
+      "texture": {
+        "roughness": "brushed-roughness.jpg",
+        "height": "brushed-height.jpg",
+        "tileWidth": 160,
+        "tileHeight": 160,
+        "rotation": 0,
+        "relief": 0.02
+      },
+      "ball": "balls/steelbrushed.webp",
+      "ballSize": 90
+    },
+    {
+      "key": "aluminiumbrushed",
+      "group": "metal",
+      "name": {
+        "de": "Aluminium gebürstet",
+        "en": "Aluminium, brushed",
+        "es": "Aluminio cepillado",
+        "fr": "Aluminium brossé",
+        "it": "Alluminio spazzolato",
+        "ru": "Алюминий шлифованный"
+      },
+      "search": {
+        "de": "metall schliff geschliffen gebürstet",
+        "en": "metal brushed satin",
+        "es": "metal cepillado satinado",
+        "fr": "métal brossé satiné",
+        "it": "metallo spazzolato satinato",
+        "ru": "металл шлифованный матовый"
+      },
+      "baseColor": "#e3e4e5",
+      "metalness": 1,
+      "roughness": 0.3,
+      "texture": {
+        "roughness": "brushed-roughness.jpg",
+        "height": "brushed-height.jpg",
+        "tileWidth": 160,
+        "tileHeight": 160,
+        "rotation": 0,
+        "relief": 0.02
+      },
+      "ball": "balls/aluminiumbrushed.webp",
+      "ballSize": 90
+    },
+    {
+      "key": "blackbrushed",
+      "group": "metal",
+      "name": {
+        "de": "Metall schwarz gebürstet",
+        "en": "Black metal, brushed",
+        "es": "Metal negro cepillado",
+        "fr": "Métal noir brossé",
+        "it": "Metallo nero spazzolato",
+        "ru": "Чёрный металл шлифованный"
+      },
+      "search": {
+        "de": "metall schliff geschliffen gebürstet",
+        "en": "metal brushed satin",
+        "es": "metal cepillado satinado",
+        "fr": "métal brossé satiné",
+        "it": "metallo spazzolato satinato",
+        "ru": "металл шлифованный матовый"
+      },
+      "baseColor": "#55565a",
+      "metalness": 1,
+      "roughness": 0.3,
+      "texture": {
+        "roughness": "brushed-roughness.jpg",
+        "height": "brushed-height.jpg",
+        "tileWidth": 160,
+        "tileHeight": 160,
+        "rotation": 0,
+        "relief": 0.02
+      },
+      "ball": "balls/blackbrushed.webp",
+      "ballSize": 90
+    },
+    {
+      "key": "brassbrushed",
+      "group": "metal",
+      "name": {
+        "de": "Messing gebürstet",
+        "en": "Brass, brushed",
+        "es": "Latón cepillado",
+        "fr": "Laiton brossé",
+        "it": "Ottone spazzolato",
+        "ru": "Латунь шлифованная"
+      },
+      "search": {
+        "de": "metall schliff geschliffen gebürstet",
+        "en": "metal brushed satin",
+        "es": "metal cepillado satinado",
+        "fr": "métal brossé satiné",
+        "it": "metallo spazzolato satinato",
+        "ru": "металл шлифованный матовый"
+      },
+      "baseColor": "#d9b36c",
+      "metalness": 1,
+      "roughness": 0.3,
+      "texture": {
+        "roughness": "brushed-roughness.jpg",
+        "height": "brushed-height.jpg",
+        "tileWidth": 160,
+        "tileHeight": 160,
+        "rotation": 0,
+        "relief": 0.02
+      },
+      "ball": "balls/brassbrushed.webp",
+      "ballSize": 90
+    },
+    {
+      "key": "aluminiumblasted",
+      "group": "metal",
+      "name": {
+        "de": "Aluminium gestrahlt",
+        "en": "Aluminium, bead-blasted",
+        "es": "Aluminio granallado",
+        "fr": "Aluminium microbillé",
+        "it": "Alluminio sabbiato",
+        "ru": "Алюминий пескоструйный"
+      },
+      "search": {
+        "de": "metall rau griff",
+        "en": "metal rough grip",
+        "es": "metal rugoso agarre",
+        "fr": "métal rugueux prise",
+        "it": "metallo ruvido presa",
+        "ru": "металл шероховатый рукоятка"
+      },
+      "baseColor": "#dcdde0",
+      "metalness": 1,
+      "roughness": 0.42,
+      "texture": {
+        "height": "blasted-height.jpg",
+        "tileWidth": 60,
+        "tileHeight": 60,
+        "rotation": 0,
+        "relief": 0.035
+      },
+      "ball": "balls/aluminiumblasted.webp",
+      "ballSize": 26
+    },
+    {
+      "key": "steelknurled",
+      "group": "metal",
+      "name": {
+        "de": "Stahl gerändelt",
+        "en": "Steel, knurled",
+        "es": "Acero moleteado",
+        "fr": "Acier moleté",
+        "it": "Acciaio zigrinato",
+        "ru": "Сталь с накаткой"
+      },
+      "search": {
+        "de": "metall rau griff",
+        "en": "metal rough grip",
+        "es": "metal rugoso agarre",
+        "fr": "métal rugueux prise",
+        "it": "metallo ruvido presa",
+        "ru": "металл шероховатый рукоятка"
+      },
+      "baseColor": "#aaa9a7",
+      "metalness": 1,
+      "roughness": 0.32,
+      "texture": {
+        "roughness": "knurled-roughness.jpg",
+        "height": "knurled-height.jpg",
+        "tileWidth": 24,
+        "tileHeight": 24,
+        "rotation": 0,
+        "relief": 0.45
+      },
+      "ball": "balls/steelknurled.webp",
+      "ballSize": 22
+    },
+    {
+      "key": "concretelight",
+      "group": "stone",
+      "name": {
+        "de": "Beton hell",
+        "en": "Concrete, light",
+        "es": "Hormigón claro",
+        "fr": "Béton clair",
+        "it": "Cemento chiaro",
+        "ru": "Бетон светлый"
+      },
+      "search": {
+        "de": "beton zement grau",
+        "en": "concrete cement grey",
+        "es": "hormigón cemento gris",
+        "fr": "béton ciment gris",
+        "it": "cemento calcestruzzo grigio",
+        "ru": "бетон цемент серый"
+      },
+      "baseColor": "#b0ada7",
+      "metalness": 0,
+      "roughness": 0.78,
+      "texture": {
+        "color": "concrete-light.jpg",
+        "roughness": "concrete-roughness.jpg",
+        "height": "concrete-height.jpg",
+        "tileWidth": 1000,
+        "tileHeight": 1000.0,
+        "rotation": 0,
+        "relief": 0.5
+      },
+      "ball": "balls/concretelight.webp",
+      "ballSize": 420
+    },
+    {
+      "key": "concretedark",
+      "group": "stone",
+      "name": {
+        "de": "Beton dunkel",
+        "en": "Concrete, dark",
+        "es": "Hormigón oscuro",
+        "fr": "Béton foncé",
+        "it": "Cemento scuro",
+        "ru": "Бетон тёмный"
+      },
+      "search": {
+        "de": "beton zement grau",
+        "en": "concrete cement grey",
+        "es": "hormigón cemento gris",
+        "fr": "béton ciment gris",
+        "it": "cemento calcestruzzo grigio",
+        "ru": "бетон цемент серый"
+      },
+      "baseColor": "#5b5b5a",
+      "metalness": 0,
+      "roughness": 0.78,
+      "texture": {
+        "color": "concrete-dark.jpg",
+        "roughness": "concrete-roughness.jpg",
+        "height": "concrete-height.jpg",
+        "tileWidth": 1000,
+        "tileHeight": 1000.0,
+        "rotation": 0,
+        "relief": 0.5
+      },
+      "ball": "balls/concretedark.webp",
+      "ballSize": 420
+    },
+    {
+      "key": "stucco",
+      "group": "stone",
+      "name": {
+        "de": "Putz weiß",
+        "en": "Plaster, white",
+        "es": "Revoque blanco",
+        "fr": "Crépi blanc",
+        "it": "Intonaco bianco",
+        "ru": "Штукатурка белая"
+      },
+      "search": {
+        "de": "putz wand gips",
+        "en": "plaster stucco wall",
+        "es": "revoque yeso pared",
+        "fr": "crépi enduit plâtre mur",
+        "it": "intonaco stucco parete",
+        "ru": "штукатурка гипс стена"
+      },
+      "baseColor": "#e9e6e0",
+      "metalness": 0,
+      "roughness": 0.9,
+      "texture": {
+        "height": "stucco-height.jpg",
+        "tileWidth": 700,
+        "tileHeight": 700.0,
+        "rotation": 0,
+        "relief": 1.2
+      },
+      "ball": "balls/stucco.webp",
+      "ballSize": 260
+    },
+    {
+      "key": "terrazzo",
+      "group": "stone",
+      "name": {
+        "de": "Terrazzo hell",
+        "en": "Terrazzo, light",
+        "es": "Terrazo claro",
+        "fr": "Terrazzo clair",
+        "it": "Terrazzo chiaro",
+        "ru": "Терраццо светлый"
+      },
+      "search": {
+        "de": "stein platte",
+        "en": "stone slab",
+        "es": "piedra losa",
+        "fr": "pierre dalle",
+        "it": "pietra lastra",
+        "ru": "камень плита"
+      },
+      "baseColor": "#d0c9bf",
+      "metalness": 0,
+      "roughness": 0.28,
+      "texture": {
+        "color": "terrazzo-color.jpg",
+        "tileWidth": 400,
+        "tileHeight": 400,
+        "rotation": 0
+      },
+      "ball": "balls/terrazzo.webp",
+      "ballSize": 200
+    },
+    {
+      "key": "marblewhite",
+      "group": "stone",
+      "name": {
+        "de": "Marmor weiß",
+        "en": "Marble, white",
+        "es": "Mármol blanco",
+        "fr": "Marbre blanc",
+        "it": "Marmo bianco",
+        "ru": "Мрамор белый"
+      },
+      "search": {
+        "de": "stein platte",
+        "en": "stone slab",
+        "es": "piedra losa",
+        "fr": "pierre dalle",
+        "it": "pietra lastra",
+        "ru": "камень плита"
+      },
+      "baseColor": "#e3e2e2",
+      "metalness": 0,
+      "roughness": 0.16,
+      "texture": {
+        "color": "marble-white.jpg",
+        "tileWidth": 900,
+        "tileHeight": 900,
+        "rotation": 0
+      },
+      "ball": "balls/marblewhite.webp",
+      "ballSize": 560
+    },
+    {
+      "key": "marbleblack",
+      "group": "stone",
+      "name": {
+        "de": "Marmor schwarz",
+        "en": "Marble, black",
+        "es": "Mármol negro",
+        "fr": "Marbre noir",
+        "it": "Marmo nero",
+        "ru": "Мрамор чёрный"
+      },
+      "search": {
+        "de": "stein platte",
+        "en": "stone slab",
+        "es": "piedra losa",
+        "fr": "pierre dalle",
+        "it": "pietra lastra",
+        "ru": "камень плита"
+      },
+      "baseColor": "#2a2a2c",
+      "metalness": 0,
+      "roughness": 0.14,
+      "texture": {
+        "color": "marble-black.jpg",
+        "tileWidth": 900,
+        "tileHeight": 900,
+        "rotation": 0
+      },
+      "ball": "balls/marbleblack.webp",
+      "ballSize": 560
+    },
+    {
+      "key": "carbon",
+      "group": "other",
+      "name": {
+        "de": "Carbon glänzend",
+        "en": "Carbon fibre, glossy",
+        "es": "Fibra de carbono brillante",
+        "fr": "Fibre de carbone brillante",
+        "it": "Fibra di carbonio lucida",
+        "ru": "Карбон глянцевый"
+      },
+      "search": {
+        "de": "carbon kohlefaser gewebe",
+        "en": "carbon fibre fiber twill weave",
+        "es": "carbono fibra tejido",
+        "fr": "carbone fibre tissage",
+        "it": "carbonio fibra trama",
+        "ru": "карбон углеволокно плетение"
+      },
+      "baseColor": "#2e2f30",
+      "metalness": 0,
+      "roughness": 0.42,
+      "clearcoat": 1,
+      "texture": {
+        "color": "carbon-color.jpg",
+        "height": "carbon-height.jpg",
+        "tileWidth": 60,
+        "tileHeight": 60,
+        "rotation": 0,
+        "relief": 0.12
+      },
+      "ball": "balls/carbon.webp",
+      "ballSize": 40
+    },
+    {
+      "key": "carbonmatt",
+      "group": "other",
+      "name": {
+        "de": "Carbon matt",
+        "en": "Carbon fibre, matt",
+        "es": "Fibra de carbono mate",
+        "fr": "Fibre de carbone mate",
+        "it": "Fibra di carbonio opaca",
+        "ru": "Карбон матовый"
+      },
+      "search": {
+        "de": "carbon kohlefaser gewebe",
+        "en": "carbon fibre fiber twill weave",
+        "es": "carbono fibra tejido",
+        "fr": "carbone fibre tissage",
+        "it": "carbonio fibra trama",
+        "ru": "карбон углеволокно плетение"
+      },
+      "baseColor": "#2e2f30",
+      "metalness": 0,
+      "roughness": 0.5,
+      "texture": {
+        "color": "carbon-color.jpg",
+        "height": "carbon-height.jpg",
+        "tileWidth": 60,
+        "tileHeight": 60,
+        "rotation": 0,
+        "relief": 0.12
+      },
+      "ball": "balls/carbonmatt.webp",
+      "ballSize": 40
+    },
+    {
+      "key": "plasticgrainblack",
+      "group": "other",
+      "name": {
+        "de": "Kunststoff genarbt schwarz",
+        "en": "Textured plastic, black",
+        "es": "Plástico texturizado negro",
+        "fr": "Plastique grainé noir",
+        "it": "Plastica goffrata nera",
+        "ru": "Пластик фактурный чёрный"
+      },
+      "search": {
+        "de": "kunststoff gehäuse genarbt körnung",
+        "en": "plastic housing textured grain",
+        "es": "plástico carcasa texturizado grano",
+        "fr": "plastique boîtier grainé",
+        "it": "plastica involucro goffrata grana",
+        "ru": "пластик корпус фактура зерно"
+      },
+      "baseColor": "#1d1e20",
+      "metalness": 0,
+      "roughness": 0.55,
+      "texture": {
+        "height": "moulded-height.jpg",
+        "tileWidth": 60,
+        "tileHeight": 60,
+        "rotation": 0,
+        "relief": 0.05
+      },
+      "ball": "balls/plasticgrainblack.webp",
+      "ballSize": 28
+    },
+    {
+      "key": "plasticgraingrey",
+      "group": "other",
+      "name": {
+        "de": "Kunststoff genarbt hellgrau",
+        "en": "Textured plastic, light grey",
+        "es": "Plástico texturizado gris claro",
+        "fr": "Plastique grainé gris clair",
+        "it": "Plastica goffrata grigio chiaro",
+        "ru": "Пластик фактурный светло-серый"
+      },
+      "search": {
+        "de": "kunststoff gehäuse genarbt körnung",
+        "en": "plastic housing textured grain",
+        "es": "plástico carcasa texturizado grano",
+        "fr": "plastique boîtier grainé",
+        "it": "plastica involucro goffrata grana",
+        "ru": "пластик корпус фактура зерно"
+      },
+      "baseColor": "#c9cbcc",
+      "metalness": 0,
+      "roughness": 0.55,
+      "texture": {
+        "height": "moulded-height.jpg",
+        "tileWidth": 60,
+        "tileHeight": 60,
+        "rotation": 0,
+        "relief": 0.05
+      },
+      "ball": "balls/plasticgraingrey.webp",
+      "ballSize": 28
+    },
+    {
+      "key": "cork",
+      "group": "other",
+      "name": {
+        "de": "Kork",
+        "en": "Cork",
+        "es": "Corcho",
+        "fr": "Liège",
+        "it": "Sughero",
+        "ru": "Пробка"
+      },
+      "search": {
+        "de": "kork granulat unterlage",
+        "en": "cork granules mat",
+        "es": "corcho granulado base",
+        "fr": "liège granulé support",
+        "it": "sughero granulato base",
+        "ru": "пробка гранулят подложка"
+      },
+      "baseColor": "#b6895a",
+      "metalness": 0,
+      "roughness": 0.88,
+      "texture": {
+        "color": "cork-color.jpg",
+        "height": "cork-height.jpg",
+        "tileWidth": 160,
+        "tileHeight": 160,
+        "rotation": 0,
+        "relief": 0.3
+      },
+      "ball": "balls/cork.webp",
+      "ballSize": 80
+    },
+    {
+      "key": "rubberperforated",
+      "group": "other",
+      "name": {
+        "de": "Gummi gelocht",
+        "en": "Rubber, perforated",
+        "es": "Goma perforada",
+        "fr": "Caoutchouc perforé",
+        "it": "Gomma forata",
+        "ru": "Резина перфорированная"
+      },
+      "search": {
+        "de": "gummi matte löcher griff",
+        "en": "rubber mat holes grip",
+        "es": "goma estera agujeros agarre",
+        "fr": "caoutchouc tapis trous prise",
+        "it": "gomma tappeto fori presa",
+        "ru": "резина коврик отверстия"
+      },
+      "baseColor": "#212324",
+      "metalness": 0,
+      "roughness": 0.72,
+      "texture": {
+        "color": "rubber-color.jpg",
+        "height": "rubber-height.jpg",
+        "tileWidth": 48,
+        "tileHeight": 41.57,
+        "rotation": 0,
+        "relief": 1.2
+      },
+      "ball": "balls/rubberperforated.webp",
+      "ballSize": 36
+    }
+  ],
+  "pictures": [
+    {
+      "file": "oak-natural.jpg",
+      "checksum": "ea6477b2fb780c84106f084c302b1023a27cb118c03584727718e39e69d7c92c",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 268480,
+      "source": {
+        "origin": "Poly Haven",
+        "title": "Oak Veneer 01",
+        "author": "Jenelle van Heerden",
+        "url": "https://polyhaven.com/a/oak_veneer_01",
+        "licence": "CC0-1.0",
+        "accessed": "2026-12-24",
+        "changes": "Colours changed, large light and dark patches evened out."
+      }
+    },
+    {
+      "file": "oak-height.jpg",
+      "checksum": "8148bdf75b8a383fa1fb786e68b2c12af5da4067782d3775e0954554b2dfe9b6",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 532501,
+      "source": {
+        "origin": "Poly Haven",
+        "title": "Oak Veneer 01",
+        "author": "Jenelle van Heerden",
+        "url": "https://polyhaven.com/a/oak_veneer_01",
+        "licence": "CC0-1.0",
+        "accessed": "2026-12-24",
+        "changes": "Height worked out from the drawing of the grain, roughness evened out."
+      }
+    },
+    {
+      "file": "oak-roughness.jpg",
+      "checksum": "30a747e7af8491f9f360b6289fcaf4d1daf6ac29f850f36fe2a7f9cdf04af269",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 222626,
+      "source": {
+        "origin": "Poly Haven",
+        "title": "Oak Veneer 01",
+        "author": "Jenelle van Heerden",
+        "url": "https://polyhaven.com/a/oak_veneer_01",
+        "licence": "CC0-1.0",
+        "accessed": "2026-12-24",
+        "changes": "Height worked out from the drawing of the grain, roughness evened out."
+      }
+    },
+    {
+      "file": "oak-light.jpg",
+      "checksum": "02730e54b3781fcd0aacff71ca743cd6849cfc071996b2fa2403869f98c809aa",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 260606,
+      "source": {
+        "origin": "Poly Haven",
+        "title": "Oak Veneer 01",
+        "author": "Jenelle van Heerden",
+        "url": "https://polyhaven.com/a/oak_veneer_01",
+        "licence": "CC0-1.0",
+        "accessed": "2026-12-24",
+        "changes": "Colours changed, large light and dark patches evened out."
+      }
+    },
+    {
+      "file": "oak-smoked.jpg",
+      "checksum": "3f6f082128cb043b2eb78b6ffd0bc29e58800a19ad49391dd6a6edc1011cd7d9",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 274789,
+      "source": {
+        "origin": "Poly Haven",
+        "title": "Oak Veneer 01",
+        "author": "Jenelle van Heerden",
+        "url": "https://polyhaven.com/a/oak_veneer_01",
+        "licence": "CC0-1.0",
+        "accessed": "2026-12-24",
+        "changes": "Colours changed, large light and dark patches evened out."
+      }
+    },
+    {
+      "file": "oak-black.jpg",
+      "checksum": "3bb2235a22568c4eaf39a3eec951fecde966fcab526641dad306093113199934",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 166492,
+      "source": {
+        "origin": "Poly Haven",
+        "title": "Oak Veneer 01",
+        "author": "Jenelle van Heerden",
+        "url": "https://polyhaven.com/a/oak_veneer_01",
+        "licence": "CC0-1.0",
+        "accessed": "2026-12-24",
+        "changes": "Colours changed, large light and dark patches evened out."
+      }
+    },
+    {
+      "file": "oak-walnut.jpg",
+      "checksum": "509059029f030bb3b237d22e4d5787a8afc1e218c2bac3e5f04b96ec97f1706a",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 328986,
+      "source": {
+        "origin": "Poly Haven",
+        "title": "Oak Veneer 01",
+        "author": "Jenelle van Heerden",
+        "url": "https://polyhaven.com/a/oak_veneer_01",
+        "licence": "CC0-1.0",
+        "accessed": "2026-12-24",
+        "changes": "Colours changed, large light and dark patches evened out."
+      }
+    },
+    {
+      "file": "rosewood-color.jpg",
+      "checksum": "f8e5367833e26fbc8652ecc8efbccc8d9f3c12d64dad206dfe5733de680c1a75",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 358785,
+      "source": {
+        "origin": "Poly Haven",
+        "title": "Rosewood Veneer1",
+        "author": "Jenelle van Heerden",
+        "url": "https://polyhaven.com/a/rosewood_veneer1",
+        "licence": "CC0-1.0",
+        "accessed": "2026-12-24",
+        "changes": "Colours made calmer, large light and dark patches evened out."
+      }
+    },
+    {
+      "file": "rosewood-height.jpg",
+      "checksum": "8383fc48146aee626f1ecf31eab1ceb2d14d11e5fc2f1b2048d96809993597c5",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 514687,
+      "source": {
+        "origin": "Poly Haven",
+        "title": "Rosewood Veneer1",
+        "author": "Jenelle van Heerden",
+        "url": "https://polyhaven.com/a/rosewood_veneer1",
+        "licence": "CC0-1.0",
+        "accessed": "2026-12-24",
+        "changes": "Height worked out from the drawing of the grain."
+      }
+    },
+    {
+      "file": "plywood-color.jpg",
+      "checksum": "50977a16cf244c42e31aea70d549afee16b033c3d7203ad25f5263943274fe74",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 338737,
+      "source": {
+        "origin": "Poly Haven",
+        "title": "Plywood",
+        "author": "Rob Tuytel",
+        "url": "https://polyhaven.com/a/plywood",
+        "licence": "CC0-1.0",
+        "accessed": "2026-12-24",
+        "changes": "Colours made lighter, large light and dark patches evened out."
+      }
+    },
+    {
+      "file": "plywood-height.jpg",
+      "checksum": "76574204c0beb13438e2d97fec3f80f739fbef84d33a36960a545761c95fc36c",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 378926,
+      "source": {
+        "origin": "Poly Haven",
+        "title": "Plywood",
+        "author": "Rob Tuytel",
+        "url": "https://polyhaven.com/a/plywood",
+        "licence": "CC0-1.0",
+        "accessed": "2026-12-24",
+        "changes": "Large light and dark patches evened out."
+      }
+    },
+    {
+      "file": "plywood-roughness.jpg",
+      "checksum": "d21fe10f061e57ca68b7d2cb2740f6c465f9f1079381926e9e8bdf22ae177522",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 285736,
+      "source": {
+        "origin": "Poly Haven",
+        "title": "Plywood",
+        "author": "Rob Tuytel",
+        "url": "https://polyhaven.com/a/plywood",
+        "licence": "CC0-1.0",
+        "accessed": "2026-12-24",
+        "changes": "Large light and dark patches evened out."
+      }
+    },
+    {
+      "file": "leather-cognac.jpg",
+      "checksum": "2315873d9de47a75ca3ee44731a134e0a26d926a8f5b3334d9f8e0f18eb8dcca",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 452346,
+      "source": {
+        "origin": "Poly Haven",
+        "title": "Brown Leather",
+        "author": "Rob Tuytel",
+        "url": "https://polyhaven.com/a/brown_leather",
+        "licence": "CC0-1.0",
+        "accessed": "2026-12-24",
+        "changes": "Colour changed, large light and dark patches evened out."
+      }
+    },
+    {
+      "file": "leather-height.jpg",
+      "checksum": "0061b48401f4dae0c11a3e713353bdbd601d1386fa78b98e04d5ee60c91fb630",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 345700,
+      "source": {
+        "origin": "Poly Haven",
+        "title": "Brown Leather",
+        "author": "Rob Tuytel",
+        "url": "https://polyhaven.com/a/brown_leather",
+        "licence": "CC0-1.0",
+        "accessed": "2026-12-24",
+        "changes": "Large light and dark patches evened out."
+      }
+    },
+    {
+      "file": "leather-roughness.jpg",
+      "checksum": "e086bf9456ce1b591e836ecda496c7696d211d0fbb9edaf4894047642f62cd6c",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 323841,
+      "source": {
+        "origin": "Poly Haven",
+        "title": "Brown Leather",
+        "author": "Rob Tuytel",
+        "url": "https://polyhaven.com/a/brown_leather",
+        "licence": "CC0-1.0",
+        "accessed": "2026-12-24",
+        "changes": "Large light and dark patches evened out."
+      }
+    },
+    {
+      "file": "leather-brown.jpg",
+      "checksum": "9eab9dc6925e2a6d56e7680528149aa4df2f84762b16472a6b55740654e01349",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 273796,
+      "source": {
+        "origin": "Poly Haven",
+        "title": "Brown Leather",
+        "author": "Rob Tuytel",
+        "url": "https://polyhaven.com/a/brown_leather",
+        "licence": "CC0-1.0",
+        "accessed": "2026-12-24",
+        "changes": "Colour changed, large light and dark patches evened out."
+      }
+    },
+    {
+      "file": "leather-black.jpg",
+      "checksum": "3b878e8893e632a88e67383a306ec34ae623b3faca74a1cc793835dabe040c9f",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 145446,
+      "source": {
+        "origin": "Poly Haven",
+        "title": "Brown Leather",
+        "author": "Rob Tuytel",
+        "url": "https://polyhaven.com/a/brown_leather",
+        "licence": "CC0-1.0",
+        "accessed": "2026-12-24",
+        "changes": "Colour changed, large light and dark patches evened out."
+      }
+    },
+    {
+      "file": "leather-white.jpg",
+      "checksum": "bd9f21eaa4517bbc6e39a2b528182e689c687e8c87f0d63107f8d659cf52e780",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 281864,
+      "source": {
+        "origin": "Poly Haven",
+        "title": "Brown Leather",
+        "author": "Rob Tuytel",
+        "url": "https://polyhaven.com/a/brown_leather",
+        "licence": "CC0-1.0",
+        "accessed": "2026-12-24",
+        "changes": "Colour changed, large light and dark patches evened out."
+      }
+    },
+    {
+      "file": "wool-grey.jpg",
+      "checksum": "2ed17fb7280e976408cc7b744f9ef5e9db8038e2809ef400881bb379a8b24169",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 344329,
+      "source": {
+        "origin": "Poly Haven",
+        "title": "Poly Wool Herringbone",
+        "author": "colormass, Rico Cilliers",
+        "url": "https://polyhaven.com/a/poly_wool_herringbone",
+        "licence": "CC0-1.0",
+        "accessed": "2026-12-24",
+        "changes": "Colour changed, large light and dark patches evened out."
+      }
+    },
+    {
+      "file": "wool-height.jpg",
+      "checksum": "1347bc8bcc159b457c3a3a8b83cfd12a325ec77c731e29653491c85c5649e74f",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 456905,
+      "source": {
+        "origin": "Poly Haven",
+        "title": "Poly Wool Herringbone",
+        "author": "colormass, Rico Cilliers",
+        "url": "https://polyhaven.com/a/poly_wool_herringbone",
+        "licence": "CC0-1.0",
+        "accessed": "2026-12-24",
+        "changes": "Large light and dark patches evened out."
+      }
+    },
+    {
+      "file": "wool-blue.jpg",
+      "checksum": "941f9f62475d0511bd8dc59fdaf882b357f7ca8d7f02a8e4d1bf3c5923ae8fca",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 288360,
+      "source": {
+        "origin": "Poly Haven",
+        "title": "Poly Wool Herringbone",
+        "author": "colormass, Rico Cilliers",
+        "url": "https://polyhaven.com/a/poly_wool_herringbone",
+        "licence": "CC0-1.0",
+        "accessed": "2026-12-24",
+        "changes": "Colour changed, large light and dark patches evened out."
+      }
+    },
+    {
+      "file": "wool-anthracite.jpg",
+      "checksum": "4bc0ed1f9f400f6214e00bceca6ee1ec439ea941e55b76de3d9d78a8b5cf3ea8",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 222594,
+      "source": {
+        "origin": "Poly Haven",
+        "title": "Poly Wool Herringbone",
+        "author": "colormass, Rico Cilliers",
+        "url": "https://polyhaven.com/a/poly_wool_herringbone",
+        "licence": "CC0-1.0",
+        "accessed": "2026-12-24",
+        "changes": "Colour changed, large light and dark patches evened out."
+      }
+    },
+    {
+      "file": "linen-natural.jpg",
+      "checksum": "8e57e85dc5e6420dda7a1a1a96959f5d933f0987875837593e9c6beb89fd4631",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 278458,
+      "source": {
+        "origin": "Poly Haven",
+        "title": "Rough Linen",
+        "author": "colormass, Rico Cilliers",
+        "url": "https://polyhaven.com/a/rough_linen",
+        "licence": "CC0-1.0",
+        "accessed": "2026-12-24",
+        "changes": "Colour changed, large light and dark patches evened out."
+      }
+    },
+    {
+      "file": "linen-height.jpg",
+      "checksum": "f5406a4ecb5769e9f84fc6a8abc32406e459cc462fb73fe746f184b6b395749c",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 463835,
+      "source": {
+        "origin": "Poly Haven",
+        "title": "Rough Linen",
+        "author": "colormass, Rico Cilliers",
+        "url": "https://polyhaven.com/a/rough_linen",
+        "licence": "CC0-1.0",
+        "accessed": "2026-12-24",
+        "changes": "Large light and dark patches evened out."
+      }
+    },
+    {
+      "file": "linen-green.jpg",
+      "checksum": "e60f390ac8e7802bb05c943d3a580387be61e3409bb42ccc816840dd83628c69",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 240385,
+      "source": {
+        "origin": "Poly Haven",
+        "title": "Rough Linen",
+        "author": "colormass, Rico Cilliers",
+        "url": "https://polyhaven.com/a/rough_linen",
+        "licence": "CC0-1.0",
+        "accessed": "2026-12-24",
+        "changes": "Colour changed, large light and dark patches evened out."
+      }
+    },
+    {
+      "file": "corduroy-sand.jpg",
+      "checksum": "efb5f9a4246bfb537c9b2f81640bd5d13816bd98a3495ee1d8bd38a761d8ba40",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 282560,
+      "source": {
+        "origin": "Poly Haven",
+        "title": "Ribbed Corduroy",
+        "author": "colormass, Rico Cilliers",
+        "url": "https://polyhaven.com/a/ribbed_corduroy",
+        "licence": "CC0-1.0",
+        "accessed": "2026-12-24",
+        "changes": "Colour changed, large light and dark patches evened out."
+      }
+    },
+    {
+      "file": "corduroy-height.jpg",
+      "checksum": "c935544b2527841e52baa0f22f052236d35c8349bcbbe288816bc162cf6468a2",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 357678,
+      "source": {
+        "origin": "Poly Haven",
+        "title": "Ribbed Corduroy",
+        "author": "colormass, Rico Cilliers",
+        "url": "https://polyhaven.com/a/ribbed_corduroy",
+        "licence": "CC0-1.0",
+        "accessed": "2026-12-24",
+        "changes": "Large light and dark patches evened out."
+      }
+    },
+    {
+      "file": "corduroy-rust.jpg",
+      "checksum": "5662feb81ce3671a13df38206e83ec61e7414e1fdf11da0c7d10de25554ee701",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 235394,
+      "source": {
+        "origin": "Poly Haven",
+        "title": "Ribbed Corduroy",
+        "author": "colormass, Rico Cilliers",
+        "url": "https://polyhaven.com/a/ribbed_corduroy",
+        "licence": "CC0-1.0",
+        "accessed": "2026-12-24",
+        "changes": "Colour changed, large light and dark patches evened out."
+      }
+    },
+    {
+      "file": "brushed-height.jpg",
+      "checksum": "d61f51507cfc3fbe1d6dbcc90478348a093288d58b1e51aae8c5656d3b1251c0",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 165664,
+      "source": {
+        "origin": "HalfCube",
+        "title": "brushed",
+        "author": "SushiFlux",
+        "licence": "PolyForm-Shield-1.0.0",
+        "changes": "Drawn by scripts/materials/build_surfaces.py."
+      }
+    },
+    {
+      "file": "brushed-roughness.jpg",
+      "checksum": "3f2804dd32e8f2dac86b01a9986813307cf76c0dfaff94fa54388ee5db0ca561",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 96852,
+      "source": {
+        "origin": "HalfCube",
+        "title": "brushed",
+        "author": "SushiFlux",
+        "licence": "PolyForm-Shield-1.0.0",
+        "changes": "Drawn by scripts/materials/build_surfaces.py."
+      }
+    },
+    {
+      "file": "blasted-height.jpg",
+      "checksum": "fb57c2acdc43ad2279e79d52b37b413be2a7b49750253a133b0c15ced5856555",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 311219,
+      "source": {
+        "origin": "HalfCube",
+        "title": "blasted",
+        "author": "SushiFlux",
+        "licence": "PolyForm-Shield-1.0.0",
+        "changes": "Drawn by scripts/materials/build_surfaces.py."
+      }
+    },
+    {
+      "file": "knurled-height.jpg",
+      "checksum": "fc13cf864fbd4d8224eca40d04eec96c76c2c3cb1c52f80b365af20956706c05",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 152867,
+      "source": {
+        "origin": "HalfCube",
+        "title": "knurled",
+        "author": "SushiFlux",
+        "licence": "PolyForm-Shield-1.0.0",
+        "changes": "Drawn by scripts/materials/build_surfaces.py."
+      }
+    },
+    {
+      "file": "knurled-roughness.jpg",
+      "checksum": "445427bc5765fcc6a2cba5cbe9082b5fc253ab383aba126fb40c12008a8b3650",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 161868,
+      "source": {
+        "origin": "HalfCube",
+        "title": "knurled",
+        "author": "SushiFlux",
+        "licence": "PolyForm-Shield-1.0.0",
+        "changes": "Drawn by scripts/materials/build_surfaces.py."
+      }
+    },
+    {
+      "file": "concrete-light.jpg",
+      "checksum": "b20b34e0ea2b7bdf8c498f0ce28e3c2ccad5268c13479bf563fdb8e6e542dcf6",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 260416,
+      "source": {
+        "origin": "Poly Haven",
+        "title": "Brushed Concrete",
+        "author": "Dario Barresi, Dimitrios Savva",
+        "url": "https://polyhaven.com/a/brushed_concrete",
+        "licence": "CC0-1.0",
+        "accessed": "2026-12-24",
+        "changes": "Colours changed, large light and dark patches evened out."
+      }
+    },
+    {
+      "file": "concrete-height.jpg",
+      "checksum": "b7d077c123c62dedc1932cb795006cdaee487a3b83fe3f184c5280e20b1d2939",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 252223,
+      "source": {
+        "origin": "Poly Haven",
+        "title": "Brushed Concrete",
+        "author": "Dario Barresi, Dimitrios Savva",
+        "url": "https://polyhaven.com/a/brushed_concrete",
+        "licence": "CC0-1.0",
+        "accessed": "2026-12-24",
+        "changes": "Large light and dark patches evened out."
+      }
+    },
+    {
+      "file": "concrete-roughness.jpg",
+      "checksum": "470ced591046de3b422735a458dce198fc56d88c7061b8989ec001b0f15f9db7",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 315481,
+      "source": {
+        "origin": "Poly Haven",
+        "title": "Brushed Concrete",
+        "author": "Dario Barresi, Dimitrios Savva",
+        "url": "https://polyhaven.com/a/brushed_concrete",
+        "licence": "CC0-1.0",
+        "accessed": "2026-12-24",
+        "changes": "Large light and dark patches evened out."
+      }
+    },
+    {
+      "file": "concrete-dark.jpg",
+      "checksum": "41e66c358f63251d294fa0bc1f5d649b090b7e686797d8bcf870ae89bbeb494f",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 248835,
+      "source": {
+        "origin": "Poly Haven",
+        "title": "Brushed Concrete",
+        "author": "Dario Barresi, Dimitrios Savva",
+        "url": "https://polyhaven.com/a/brushed_concrete",
+        "licence": "CC0-1.0",
+        "accessed": "2026-12-24",
+        "changes": "Colours changed, large light and dark patches evened out."
+      }
+    },
+    {
+      "file": "stucco-height.jpg",
+      "checksum": "70e28a4243aa6726df409b84d3e380c45157ce0c30913da0ecd0dd0a38c17ceb",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 434132,
+      "source": {
+        "origin": "Poly Haven",
+        "title": "White Stucco",
+        "author": "Amal Kumar",
+        "url": "https://polyhaven.com/a/white_stucco",
+        "licence": "CC0-1.0",
+        "accessed": "2026-12-24",
+        "changes": "Large light and dark patches evened out."
+      }
+    },
+    {
+      "file": "terrazzo-color.jpg",
+      "checksum": "3ed9ff6e4199a47eddb4ede486942ba2817afc24886e992a9d3c08d88977b9bf",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 246646,
+      "source": {
+        "origin": "HalfCube",
+        "title": "terrazzo",
+        "author": "SushiFlux",
+        "licence": "PolyForm-Shield-1.0.0",
+        "changes": "Drawn by scripts/materials/build_surfaces.py."
+      }
+    },
+    {
+      "file": "marble-white.jpg",
+      "checksum": "8c4c90a59d46a81397e7d035100f9d596b64c9d6cc6509c4343529e984d2a8b2",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 43930,
+      "source": {
+        "origin": "HalfCube",
+        "title": "marble",
+        "author": "SushiFlux",
+        "licence": "PolyForm-Shield-1.0.0",
+        "changes": "Drawn by scripts/materials/build_surfaces.py."
+      }
+    },
+    {
+      "file": "marble-black.jpg",
+      "checksum": "cb3a352f41a6b80bff3d6ef16e73ea10e874c3d7227b3fb664f184df42124e0a",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 55603,
+      "source": {
+        "origin": "HalfCube",
+        "title": "marble",
+        "author": "SushiFlux",
+        "licence": "PolyForm-Shield-1.0.0",
+        "changes": "Drawn by scripts/materials/build_surfaces.py."
+      }
+    },
+    {
+      "file": "carbon-color.jpg",
+      "checksum": "0dd4d00469b6febef2676b8600fc0cdc45185d97bdc345611dd0838999a0968f",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 112329,
+      "source": {
+        "origin": "HalfCube",
+        "title": "carbon",
+        "author": "SushiFlux",
+        "licence": "PolyForm-Shield-1.0.0",
+        "changes": "Drawn by scripts/materials/build_surfaces.py."
+      }
+    },
+    {
+      "file": "carbon-height.jpg",
+      "checksum": "d1a481d414ff5189d69c1c743429eb0d476c8792c0ba06542075ec94c7e2499c",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 147630,
+      "source": {
+        "origin": "HalfCube",
+        "title": "carbon",
+        "author": "SushiFlux",
+        "licence": "PolyForm-Shield-1.0.0",
+        "changes": "Drawn by scripts/materials/build_surfaces.py."
+      }
+    },
+    {
+      "file": "moulded-height.jpg",
+      "checksum": "ac41d41d718cffd0ebba5982e2876e537f7103ddee1ecc4eb67d2c3f4d3e04a4",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 271252,
+      "source": {
+        "origin": "HalfCube",
+        "title": "moulded",
+        "author": "SushiFlux",
+        "licence": "PolyForm-Shield-1.0.0",
+        "changes": "Drawn by scripts/materials/build_surfaces.py."
+      }
+    },
+    {
+      "file": "cork-color.jpg",
+      "checksum": "77315d6741e16a1a01250cc1b1a0dabc2babe2cb644af56368ca6d5fe7a166fb",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 273184,
+      "source": {
+        "origin": "HalfCube",
+        "title": "cork",
+        "author": "SushiFlux",
+        "licence": "PolyForm-Shield-1.0.0",
+        "changes": "Drawn by scripts/materials/build_surfaces.py."
+      }
+    },
+    {
+      "file": "cork-height.jpg",
+      "checksum": "d088ae17d17a851209b66cd2c62280e8d33717d987a85bf9234281451a9140de",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 270772,
+      "source": {
+        "origin": "HalfCube",
+        "title": "cork",
+        "author": "SushiFlux",
+        "licence": "PolyForm-Shield-1.0.0",
+        "changes": "Drawn by scripts/materials/build_surfaces.py."
+      }
+    },
+    {
+      "file": "rubber-color.jpg",
+      "checksum": "4257a4c8e5bd9afb04a2d0be28d23e9b93762cd7b744d33a52e9e8ceef9b5783",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 887,
+      "bytes": 63483,
+      "source": {
+        "origin": "HalfCube",
+        "title": "perforated",
+        "author": "SushiFlux",
+        "licence": "PolyForm-Shield-1.0.0",
+        "changes": "Drawn by scripts/materials/build_surfaces.py."
+      }
+    },
+    {
+      "file": "rubber-height.jpg",
+      "checksum": "5487b730a8ce413a946cc0018ff861fa57f7077b7adae201de1e4800102c974b",
+      "type": "jpeg",
+      "width": 1024,
+      "height": 887,
+      "bytes": 73171,
+      "source": {
+        "origin": "HalfCube",
+        "title": "perforated",
+        "author": "SushiFlux",
+        "licence": "PolyForm-Shield-1.0.0",
+        "changes": "Drawn by scripts/materials/build_surfaces.py."
+      }
+    }
+  ]
+}

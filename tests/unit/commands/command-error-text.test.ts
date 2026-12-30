@@ -1,9 +1,11 @@
 // A command that fails with a refusal the interface words itself (an Invalid with a code) hands the code and its numbers on in the error's
 // details, and commandErrorText says it in the language of the interface; the error's own message stays English for scripts and logs.
 import { describe, expect, it } from "vitest";
-import { commandErrorText } from "../../../app/src/commands/common.ts";
+import { commandErrorText, commandErrorWords } from "../../../app/src/commands/common.ts";
 import type { CommandError } from "../../../app/src/commands/registry.ts";
-import { makeState } from "../../../app/src/i18n/core.ts";
+import { withCurrentFormat } from "../../../app/src/document/create.ts";
+import { MAX_ANIMATIONS } from "../../../app/src/document/animations.ts";
+import { loadCatalogue, makeState } from "../../../app/src/i18n/core.ts";
 import { linkedText } from "../../../app/src/model/linked-text.ts";
 import { setup } from "./helpers.ts";
 
@@ -41,6 +43,39 @@ describe("the words of a failed command", () => {
     const words = (["content", "into", "order", "marker", "formula", "look", "link"] as const).map((what) => linkedText(makeState(language).t, { what, component: "h40", name: "Bein", id: "q5", used: "Hoehe" }));
     expect(new Set(words).size).toBe(7);
     expect(words.filter((text) => /[{}]|main\.linked/.test(text) || !text.includes("Bein"))).toEqual([]);
+  });
+
+  // Reading the texts of the other languages for the first time takes a while.
+  it("what the registry says no to by itself, and too many animations, are said in every language", { timeout: 60_000 }, async () => {
+    const s = setup();
+    const said = async (id: string, params: object): Promise<CommandError> => errorOf(await s.commands.run(id, params));
+    const errors: CommandError[] = [];
+    const release = s.commands.workspace.claimDialog("extrude")!;
+    errors.push(await said("lamp.delete", { lamps: ["z1"] }), await said("animation.create", { name: "A" }));
+    release();
+    const group = s.store.beginGroup();
+    errors.push(await said("lamp.delete", { lamps: ["z1"] }));
+    group.close();
+    s.commands.workspace.setMode("animation");
+    errors.push(await said("lamp.delete", { lamps: ["z1"] }));
+    s.commands.workspace.setMode("design");
+    s.store.commit((d) => withCurrentFormat({ ...d, animations: Array.from({ length: MAX_ANIMATIONS }, (_, i) => ({ id: `z${i + 1000}`, name: `A${i}`, moves: [] })) }));
+    errors.push(await said("animation.create", { name: "Neu" }));
+    expect(errors.map((e) => commandErrorWords(makeState("de").t, e))).toEqual([
+      "Ein Dialog ist offen. Bestätige oder schließe ihn zuerst.",
+      "Ein Dialog ist offen. Bestätige oder schließe ihn zuerst.",
+      "Eine Änderung läuft gerade. Versuche es gleich noch einmal.",
+      "Geht in der Konstruktion",
+      `Mehr als ${MAX_ANIMATIONS} Animationen gehen nicht. Lösch zuerst eine.`,
+    ]);
+    const words = new Set(errors.map((e) => commandErrorWords(makeState("de").t, e)));
+    for (const language of ["en", "es", "fr", "it", "ru"] as const) {
+      await loadCatalogue(language);
+      for (const e of errors) words.add(commandErrorWords(makeState(language).t, e));
+    }
+    // Four sentences, the first of them twice, in six languages; none is the message of the error.
+    expect([words.size, errors.some((e) => words.has(e.message)), words.has(null)]).toEqual([24, false, false]);
+    expect(commandErrorWords(makeState("de").t, await said("lamp.delete", { lamps: ["z1"] }))).toBeNull();
   });
 
   it("a failure without a code, and any other kind of failure, keeps its own message", () => {

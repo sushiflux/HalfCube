@@ -252,4 +252,6 @@ void checkLinks(const protocol::HalfCubeDocument& doc) {
         for (std::size_t i = 0; i < doc.joints->size(); ++i) expect(at("document.joints", i), (*doc.joints)[i].id, (*doc.joints)[i].in);
 }
 
+bool hasHiddenCharacter(const std::string& text) { return hasHiddenCharacter(codePoints(text)); }
+
 } // namespace hc::model

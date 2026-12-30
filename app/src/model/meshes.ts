@@ -1,7 +1,8 @@
 // The mesh files of the open document, and the shape files of its base steps. A meshImport step only names its file by a checksum, a cadImport step its
 // shape file the same way; the bytes themselves live here, because the engine forgets them when it ends and the document is saved together with them.
 // A shape file goes to the engine with shape.load instead of mesh.load and is missing there with shape_missing instead of mesh_missing; apart from that
-// both kinds of file are kept, sent and sent again the same way (format "brep" stands for a shape file below).
+// both kinds of file are kept, sent and sent again the same way (format "brep" stands for a shape file below). The pictures of the appearances and of the surroundings are kept
+// here too, by the same rules; the engine never gets them, only the project file does.
 //
 // - The engine is given a file once (mesh.load), right before the first model.sync that names it. It drops meshes no step shows when they grow too
 //   many (engine/src/mesh/mesh_data.hpp) and everything when it ends; the step then fails with mesh_missing and the file is sent again.
@@ -9,14 +10,19 @@
 //   KEEP_FOR_UNDO_BYTES, the most recent ones first; an older one is dropped, and going back to its step shows the step without its mesh (the file can
 //   be chosen again in its dialog). So replacing large files for hours does not fill the memory.
 import { isCommandError } from "../engine/errors.ts";
-import { MAX_PROJECT_FILE_BYTES, type CadReadResult, type MeshLoadResult, type StepStatus } from "../engine/generated/protocol.ts";
+import { MAX_PROJECT_FILE_BYTES, type CadReadResult, type LimitDetail, type MeshLoadResult, type StepStatus } from "../engine/generated/protocol.ts";
 import type { DocumentStore } from "../document/store.ts";
-import type { HalfCubeDocument, MeshImportFeature } from "../document/types.ts";
+import { surfacePicturesOf } from "../document/surface.ts";
+import { surroundingsOf } from "../document/surroundings.ts";
+import { drawingsOf, drawingPicturesOf } from "../document/drawings.ts";
+import type { HalfCubeDocument, MeshImportFeature, SurfacePicture } from "../document/types.ts";
 import type { EngineLink } from "./engine-link.ts";
 
 export type MeshFormat = MeshImportFeature["format"];
-/** A file the document names: a mesh file in its format, or the shape file of a base step ("brep"). */
-export type KeptFormat = MeshFormat | "brep";
+/** A file the document names: a mesh file in its format, the shape file of a base step ("brep"), a picture of a surface, or the picture of the surroundings ("hdr"). */
+export type KeptFormat = MeshFormat | "brep" | PictureFormat;
+export type PictureFormat = SurfacePicture["type"] | "hdr";
+export const isPictureFormat = (format: KeptFormat): format is PictureFormat => format === "png" || format === "jpeg" || format === "hdr";
 
 /** Time limit of one cad.read: a large STEP file takes the kernel a while to translate. */
 export const CAD_READ_TIMEOUT_MS = 600_000;
@@ -32,6 +38,17 @@ export const MESH_LOAD_TIMEOUT_MS = 120_000;
  * the history and the picture. Kept when a file is inserted, so a document can always be saved, also when its meshes cannot be packed any smaller.
  */
 export const MAX_DOCUMENT_MESH_BYTES = MAX_PROJECT_FILE_BYTES - 16 * 1024 * 1024;
+
+/**
+ * The limit a project with these files would break, or null. Asked when files are added, so that a project does not turn out too large only when it is saved. `rendered`: the
+ * sizes of the pictures that were rendered, which lie in the same file.
+ */
+export function projectSizeLimit(files: ReadonlyMap<string, number>, rendered: readonly number[] = []): (LimitDetail & { what: "fileBytes" }) | null {
+  let bytes = 0;
+  for (const n of files.values()) bytes += n;
+  for (const n of rendered) bytes += n;
+  return bytes > MAX_DOCUMENT_MESH_BYTES ? { what: "fileBytes", actual: bytes, allowed: MAX_DOCUMENT_MESH_BYTES } : null;
+}
 
 /** What files that only the undo history names may take together. */
 export const KEEP_FOR_UNDO_BYTES = 512 * 1024 * 1024;
@@ -53,8 +70,11 @@ export interface CadFileRead {
 
 const keyOf = (checksum: string, format: string): string => `${checksum} ${format}`;
 
-/** The files a document names: each mesh step's file and each base step's shape file, every file and format once, in the order of the timeline. */
-export function meshesNamedBy(doc: Pick<HalfCubeDocument, "timeline">): { checksum: string; format: KeptFormat }[] {
+/** What of a document names files. */
+export type NamingFiles = Pick<HalfCubeDocument, "timeline" | "appearances" | "render" | "drawings">;
+
+/** The files a document names: each mesh step's file and each base step's shape file, every file and format once, in the order of the timeline; then the pictures of its appearances, that of the surroundings and those of its drawings. */
+export function meshesNamedBy(doc: NamingFiles): { checksum: string; format: KeptFormat }[] {
   const seen = new Set<string>();
   const out: { checksum: string; format: KeptFormat }[] = [];
   for (const f of doc.timeline) {
@@ -64,8 +84,23 @@ export function meshesNamedBy(doc: Pick<HalfCubeDocument, "timeline">): { checks
     seen.add(keyOf(f.checksum, format));
     out.push({ checksum: f.checksum, format });
   }
+  for (const { checksum, type } of surfacePicturesOf(doc)) out.push({ checksum, format: type });
+  const surroundings = surroundingsOf(doc);
+  if (surroundings) out.push({ checksum: surroundings.checksum, format: "hdr" });
+  const pictures = new Set(surfacePicturesOf(doc).map((p) => p.checksum));
+  for (const { checksum, type } of drawingPicturesOf(doc)) if (!pictures.has(checksum)) out.push({ checksum, format: type });
   return out;
 }
+
+/** The names of the steps, and of the appearances and drawings, that name one of these files, and that of the picture of the surroundings when it is one of them. */
+export const namersOf = (doc: NamingFiles, checksums: ReadonlySet<string>): { steps: string[]; appearances: string[]; surroundings: string | null } => ({
+  steps: doc.timeline.flatMap((f) => (keepsFile(f) && checksums.has(f.checksum) ? [f.name] : [])),
+  appearances: [
+    ...(doc.appearances ?? []).flatMap((a) => (surfacePicturesOf({ appearances: [a] }).some((p) => checksums.has(p.checksum)) ? [a.name] : [])),
+    ...drawingsOf(doc).flatMap((d) => (drawingPicturesOf({ drawings: [d] }).some((p) => checksums.has(p.checksum)) ? [d.name] : [])),
+  ],
+  surroundings: checksums.has(surroundingsOf(doc)?.checksum ?? "") ? surroundingsOf(doc)!.name : null,
+});
 
 /** Whether the step brings a file of its own that the project file holds: a mesh (meshImport) or the shapes of a STEP or IGES file (cadImport). */
 export const keepsFile = (f: HalfCubeDocument["timeline"][number]): f is Extract<HalfCubeDocument["timeline"][number], { type: "meshImport" | "cadImport" }> => f.type === "meshImport" || f.type === "cadImport";
@@ -82,6 +117,7 @@ export class ModelMeshes {
   private sent = new Set<string>();
   /** Files that were sent again because the engine had dropped them, until an answer shows that it has them: no endless sending. */
   private readonly sentAgain = new Set<string>();
+  private readonly arrivals = new Set<(checksum: string) => void>();
   private readonly offs: (() => void)[];
 
   constructor(link: EngineLink, store: DocumentStore, options: ModelMeshesOptions = {}) {
@@ -151,6 +187,13 @@ export class ModelMeshes {
   /** Takes over a file of an opened project; the engine gets it with the first model.sync that needs it. Call it before the document is loaded. */
   add(checksum: string, bytes: Uint8Array): void {
     this.files.set(checksum, bytes);
+    for (const listener of [...this.arrivals]) listener(checksum);
+  }
+
+  /** Called with the checksum of every file that is taken over with `add`: a picture that was missing can be shown then. */
+  onAdded(listener: (checksum: string) => void): () => void {
+    this.arrivals.add(listener);
+    return () => void this.arrivals.delete(listener);
   }
 
   bytesOf(checksum: string): Uint8Array | undefined {
@@ -177,15 +220,19 @@ export class ModelMeshes {
   }
 
   /** The files the document names and nobody has: after a reload of the page, or after a very long way back in the undo history. */
-  missingOf(doc: Pick<HalfCubeDocument, "timeline">): string[] {
+  missingOf(doc: NamingFiles): string[] {
     return [...new Set(meshesNamedBy(doc).map((m) => m.checksum))].filter((c) => !this.files.has(c));
   }
 
   /** The size of all files the document names, without those of the step `except`. */
-  bytesIn(doc: Pick<HalfCubeDocument, "timeline">, except?: string): Map<string, number> {
+  bytesIn(doc: NamingFiles, except?: string): Map<string, number> {
     const out = new Map<string, number>();
     for (const f of doc.timeline)
       if ((f.type === "meshImport" || f.type === "cadImport") && f.id !== except) out.set(f.checksum, this.files.get(f.checksum)?.byteLength ?? 0);
+    for (const p of surfacePicturesOf(doc)) out.set(p.checksum, p.bytes);
+    const surroundings = surroundingsOf(doc);
+    if (surroundings) out.set(surroundings.checksum, surroundings.bytes);
+    for (const p of drawingPicturesOf(doc)) out.set(p.checksum, p.bytes);
     return out;
   }
 
@@ -220,8 +267,9 @@ export class ModelMeshes {
    * Sends the engine every mesh the document names and it was not given yet. Called right before the document itself is sent: the engine works in order,
    * so nothing has to be waited for.
    */
-  sendFor(doc: Pick<HalfCubeDocument, "timeline">): void {
+  sendFor(doc: NamingFiles): void {
     for (const { checksum, format } of meshesNamedBy(doc)) {
+      if (isPictureFormat(format)) continue;
       const key = keyOf(checksum, format);
       const bytes = this.files.get(checksum);
       if (!bytes || this.sent.has(key)) continue;

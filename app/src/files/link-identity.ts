@@ -54,6 +54,8 @@ function givenIn(doc: HalfCubeDocument, own: (id: string) => string | null): Map
     counter.set(place.number, (counter.get(place.number) ?? new Set()).add(`${inFile.slice(0, 1)} ${what}`));
   };
   for (const list of [doc.components, occurrencesOf(doc), jointsOf(doc), groupsOf(doc), doc.parameters, materialsOf(doc), appearancesOf(doc)]) for (const { id } of list) give(id);
+  for (const l of doc.lamps ?? []) give(l.id, "lamp");
+  for (const g of doc.lightGroups ?? []) give(g.id, "light group");
   for (const c of doc.components) for (const b of c.bodies) give(b.id, own(b.createdBy) ?? b.createdBy);
   for (const f of doc.timeline) {
     give(f.id, f.type);

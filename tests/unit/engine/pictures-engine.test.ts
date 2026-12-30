@@ -63,7 +63,7 @@ describeUnless(skipUnlessNativeRelease, "pictures in a project file", () => {
 });
 
 describe("the format", () => {
-  it("of pictures is the highest one", () => {
+  it("of rendered pictures is 10", () => {
     expect(DOCUMENT_FORMAT_RENDER).toBe(10);
   });
 });

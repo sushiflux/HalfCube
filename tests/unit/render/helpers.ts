@@ -3,7 +3,7 @@ import { createEmptyDocument } from "../../../app/src/document/create.ts";
 import type { Body, HalfCubeDocument } from "../../../app/src/document/types.ts";
 import type { BodyView, ModelView } from "../../../app/src/model/editors.ts";
 import type { RenderConnect, RenderConnectResult, RenderEvents } from "../../../app/src/render/connection.ts";
-import type { FromProgram, ToProgram } from "../../../app/src/render/generated/protocol.ts";
+import { RENDER_PROTOCOL_VERSION, type FromProgram, type ToProgram } from "../../../app/src/render/generated/protocol.ts";
 
 type P = [number, number, number];
 
@@ -32,7 +32,7 @@ export function boxView(id: string, at: P, size: P, over: Partial<BodyView> = {}
     id,
     meshKey: `${id}-key`,
     bbox: { min: { x: at[0], y: at[1], z: at[2] }, max: { x: at[0] + size[0], y: at[1] + size[1], z: at[2] + size[2] } },
-    faces: SIDES.map((_, i) => ({ name: `f1:side${i}` })),
+    faces: SIDES.map((_, i) => ({ name: `f1:side${i}`, triangleStart: 2 * i, triangleCount: 2 })),
     mesh: { positions: new Float32Array(positions), normals: new Float32Array(normals), indices: new Uint32Array(indices), triangleFace: new Uint32Array(triangleFace) },
     ...over,
   } as unknown as BodyView;
@@ -88,4 +88,4 @@ export function scripted(): ScriptedProgram {
   return p;
 }
 
-export const READY: FromProgram = { type: "ready", program: "stand-in", version: "test", protocolVersion: 1, devices: [{ id: "cpu", kind: "cpu", name: "CPU", usable: true }] };
+export const READY: FromProgram = { type: "ready", program: "stand-in", version: "test", revision: "test", protocolVersion: RENDER_PROTOCOL_VERSION, devices: [{ id: "cpu", kind: "cpu", name: "CPU", usable: true }] };

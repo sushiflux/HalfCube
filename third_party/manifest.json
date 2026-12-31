@@ -26,7 +26,7 @@
       "name": "planegcs (FreeCAD sketch solver)",
       "version": "FreeCAD 1.1.4",
       "license": "LGPL-2.0-or-later AND LGPL-2.1-or-later",
-      "licenseNote": "planegcs sources (src/Mod/Sketcher/App/planegcs/*) and src/Mod/Sketcher/SketcherGlobal.h carry LGPL-2.0-or-later headers; the helper headers src/FCGlobal.h and src/boost_graph_adjacency_list.hpp carry SPDX LGPL-2.1-or-later; the LICENSE file is the LGPL-2.1 text. Base/Console.h, FCConfig.h and QtCore.h are replaced by own small headers in engine/third_party_shims/planegcs/.",
+      "licenseNote": "planegcs sources (src/Mod/Sketcher/App/planegcs/*) and src/Mod/Sketcher/SketcherGlobal.h carry LGPL-2.0-or-later headers; the helper headers src/FCGlobal.h and src/boost_graph_adjacency_list.hpp carry SPDX LGPL-2.1-or-later; the LICENSE file is the LGPL-2.1 text. The sources are compiled unchanged. Base/Console.h, FCConfig.h and QtCore.h are replaced by own small headers in engine/third_party_shims/planegcs/; SolverWork.h and SolverWork.cpp there are own additions that count the work of a solve, and GCS.cpp is compiled with the name qp_eq defined as hcMeasuredQpEq, a function in SolverWork.cpp that counts and then calls the original qp_eq (engine/cmake/HalfCubeDeps.cmake).",
       "source": "https://github.com/FreeCAD/FreeCAD",
       "homepage": "https://www.freecad.org/",
       "shipped": true,

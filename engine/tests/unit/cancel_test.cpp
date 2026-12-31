@@ -1,6 +1,7 @@
 // Cancelling a sketch solve: the solver checks the cancel request between the phases of planegcs (build, diagnosis, solve,
-// second diagnosis, every drag step), sketch.solve and model.sync hand the engine's cancel check down to it, and a cancel that
-// reaches the engine while sketch.solve runs on the compute thread ends it with "cancelled" before the solve is finished.
+// second diagnosis, every drag step) and between two large iterations of a solve (solver_work_test.cpp), sketch.solve and
+// model.sync hand the engine's cancel check down to it, and a cancel that reaches the engine while sketch.solve runs on the
+// compute thread ends it with "cancelled" before the solve is finished.
 #include "core/engine.hpp"
 #include "core/errors.hpp"
 #include "generated/protocol.hpp"

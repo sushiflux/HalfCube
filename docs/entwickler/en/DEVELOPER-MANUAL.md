@@ -2345,7 +2345,7 @@ The solver checks the solved result (`checkSolved` in `engine/src/sketch/sketch_
 | `turnedOffset` | The rows of the dimension `offset` have no sign (distance from a line, radius difference with a direction fixed once, normals). A value larger than the room of the copy would therefore turn the copy over. Input and solution are compared per pair: a circle or arc with radius ≤ 1e-9 mm, a copy on the other side of its source (line: the side of its start point; circle and arc: outside or inside), a line that runs against the direction of its source. A copy that lay exactly on its source before, or had no length, has no side and no direction to keep; for it only the positive radius counts. | Problem `sketch_conflicting`; `refs` and `conflicting` name **the dimension** (its id). |
 | `nonPositiveRadius` | An own (not fixed) circle or arc with a radius ≤ 0 in the solution. planegcs keeps radii as plain unknowns and can take them through 0. | Problem `sketch_unsolvable`; `refs`: the id of the circle or arc. |
 
-Behind them the solver also checks the model extent (`extent_exceeded`) and degenerate ellipses (`sketch_unsolvable`). Which guard becomes which problem is in `solveProblem` (`engine/src/features/sketch.cpp`).
+Behind them the solver also checks the model extent (`extent_exceeded`) and degenerate ellipses (`sketch_unsolvable`). A solve that needs too much work also ends with `sketch_unsolvable` (`values.stopped`, 45.5). Which guard becomes which problem is in `solveProblem` (`engine/src/features/sketch.cpp`).
 
 ## 22.7 Regions with ellipse arcs
 
@@ -2780,7 +2780,7 @@ Without `explain` (a rebuild with `model.sync`, an edit that names nothing) only
 |---|---|
 | `explained` | The ids of the smallest set, in sketch order, without the explained constraint itself. It only names what takes part and proposes nothing. Absent when the search ran out of time or found nothing. Also present with status `solved` when the redundancy shows only at the solution (26.2). |
 | `dropped` | Only with `proposals`: the proposals the engine left out (empty when all stay), in the order of the request. Geometry, states and degrees of freedom of the answer are those of the sketch without them. |
-| `proposalsCut` | Only with `proposals` and only true: the check took more than 2 s; the proposals not checked by then are in `dropped`. |
+| `proposalsCut` | Only with `proposals` and only true: the check took more than 2 s or more than its work (45.5); the proposals not checked by then are in `dropped`. |
 
 The times are fixed values of the engine (chapter 27.3). A proposal stays only if the sketch with it is neither redundant nor conflicting nor partly redundant nor unsolvable. If something is wrong already without proposals (sketch redundant or conflicting), all proposals are dropped and the answer is that of the sketch without them.
 
@@ -2840,7 +2840,7 @@ Both are in `sketch_explain.hpp/.cpp` and are called only by `solve()`. They cha
 - Procedure: a deletion search with halving (like QuickXplain): leave a block of candidates out and diagnose whether the explained one with the rest still depends on them; if so, the block stays out, otherwise it is split. This needs O(k log n) diagnoses for k of n candidates.
 - “Depends” means for `Conflicting` a list `conflicting`, for `Redundant` any list (redundant, conflicting, or partly redundant beyond what the group without the explained one had already).
 - `bySolving` applies to a conflict that `solve()` found only by measuring the solution (`unsatisfied`) or to a failed solve without a named constraint: each subset is then solved as `solve()` solves it instead of diagnosed, and the group without the explained one must solve cleanly.
-- Time budget `kExplainBudgetMs = 1000` (1 s). Past it there is no `explained`, and the app names the constraints as before. `options.cancelled` is polled between two diagnoses (`EngineError "cancelled"`).
+- Time budget `kExplainBudgetMs = 1000` (1 s), and the work limit of 45.5. Past it there is no `explained`, and the app names the constraints as before. `options.cancelled` is polled between two diagnoses (`EngineError "cancelled"`).
 - Nothing is returned when the group without the explained one is redundant or conflicting already, or no constraint of the user takes part (only internal equations).
 - A solved sketch whose second diagnosis (at the solved geometry) names a redundancy is searched on the solved geometry with status `Redundant`; the status of the answer stays `Solved`.
 
@@ -2853,7 +2853,7 @@ Both are in `sketch_explain.hpp/.cpp` and are called only by `solve()`. They cha
 3. Otherwise drop the ones planegcs names as redundant or partly redundant and solve again (at most 3 rounds). If planegcs names a conflict, its list holds the whole group that cannot hold together, also proposals that fit without the others. The proposals are then halved in the order of priority: a half that keeps the sketch clean stays, another is split again, and a single proposal that does not keep it clean is dropped.
 4. “New” ignores what the solved sketch without the proposals already names.
 
-The trials list the user's constraints in sketch order and then the proposals in the order of priority; of equally popular rows planegcs names the last, so proposals of a lower priority come first. Time budget `kProposalsBudgetMs = 2000`; the proposals not checked by then count as left out (`proposalsCut`). `options.cancelled` is polled here as well.
+The trials list the user's constraints in sketch order and then the proposals in the order of priority; of equally popular rows planegcs names the last, so proposals of a lower priority come first. Time budget `kProposalsBudgetMs = 2000`, and the work limit of 45.5; the proposals not checked by then count as left out (`proposalsCut`). `options.cancelled` is polled here as well.
 
 ## 27.4 Angle row for parallel and perpendicular
 
@@ -4236,7 +4236,7 @@ The thresholds are `kP01` to `kP05Drag` in `solver_performance_test.cpp`. P05 is
 
 **One system per group.** From `kGroupsApartFrom` = 200 unknowns on (points, radii and arc angles; `PlanegcsModel` in `sketch_solver.cpp`), each connected group of the sketch gets a planegcs system of its own. `connectedElements` (`engine/src/sketch/sketch_groups.*`) forms the groups with a union-find over elements, points, driving constraints and patterns; fixed references and fixed geometry (ids with `@`) are constants of the solver and join nothing. The reason, according to the comment in the code: the diagnosis of planegcs decomposes one matrix over all unknowns of a system, so its time grows with the third power of the whole sketch although the groups do not depend on each other; with a system per group it grows with the number of groups. planegcs solves group by group in any case (`System::initSolution`), the unknowns and equations keep their order within a group, so the solution is the same to the last bit. Smaller sketches stay one system; the gain would be milliseconds. Constraints between fixed geometry alone belong to no unknown; then the sketch is built as one system, so that they are named as planegcs names them. If a group has a conflict or a redundancy, a sketch with fewer than `kNamesFromWholeBelow` = 1000 unknowns is diagnosed once more as one system, because the choice of the named constraint depends on the decomposition of the whole matrix; above that the names come from the group. Only tests change `groupsApartFrom()`, to compare both ways (`sketch_groups_test.cpp`, `solver_catalogue_test.cpp`). Whether the measurements below were taken before or after this split is not checked; the limit `maxSolverGroupSize` still counts the size of one group.
 
-planegcs solves a connected group as one system with dense decompositions of the whole group; its time therefore grows steeply with the group size, and a single solve cannot be interrupted (cancelling only acts between the phases). The measurement (`solver_large_group_test.cpp`) measures `sketch.solve` with and without the diagnosis and one drag step of 10 mm. Measured on 2026-12-13 on a fast desktop PC (Release); every sketch is fully determined and is solved. "Grid": rectangles coupled at a corner, horizontal and vertical, with width and height as dimensions. "Copies": one source rectangle and copies whose points are tied to the source by distance dimensions (`distanceX`, `distanceY`; the same matrix structure as a pattern whose copies a constraint holds). "After merging": the values left after planegcs' substitutions (below); "size": what the limit counts.
+planegcs solves a connected group as one system with dense decompositions of the whole group; its time therefore grows steeply with the group size, and how many iterations it needs cannot be told from the size; the work limit below covers that. The measurement (`solver_large_group_test.cpp`) measures `sketch.solve` with and without the diagnosis and one drag step of 10 mm. Measured on 2026-12-13 on a fast desktop PC (Release); every sketch is fully determined and is solved. "Grid": rectangles coupled at a corner, horizontal and vertical, with width and height as dimensions. "Copies": one source rectangle and copies whose points are tied to the source by distance dimensions (`distanceX`, `distanceY`; the same matrix structure as a pattern whose copies a constraint holds). "After merging": the values left after planegcs' substitutions (below); "size": what the limit counts.
 
 | Kind | Rectangles | Unknowns | After merging | Size | With diagnosis | Solve only | Drag step |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -4257,7 +4257,23 @@ An engine pattern of the same rectangles whose copies nothing holds places its c
 
 In the app the limit is called `files.limit.solverGroup` when a file is opened, with the advice `files.limit.solverGroupHint` (`files/problem.ts`). When the engine refuses an edit in the sketch because the group would become too large, sketch mode shows its own message `HC-SKETCH-SOLVER-GROUP` (`screens/sketch/reject-model.ts`, keys `sketch.reject.solverGroup*`, with the advice of the file message); the sketch stays unchanged.
 
-A cancellable solve in a separate process is not built; the limit keeps the time bounded.
+**The work limit.** planegcs makes up to 100 iterations per run, each with a dense LU factorisation of the whole group, in the solve, in the test for redundant constraints and in every retry. `solver_work.*` counts this work and gives up beyond `kMostSolverWork` = 2 × 10¹⁰ multiplications, on the development PC after at most about 12 s. Arithmetic is counted, not time: the same sketch gets the same answer on every machine; one four times slower takes about 50 s to get there, still below the 60 s limit of a command. Measured on 2026-12-31 for sketches close to `maxSolverGroupSize`:
+
+| Sketch | Work | Time |
+|---|---:|---:|
+| Chain of 580 lines | 8.1 × 10⁹ | 4.8 s |
+| Copies, 150 rectangles | 6.6 × 10⁹ | 3.6 s |
+| Grid 10×25 | 4.5 × 10⁹ | 1.3 s |
+| Drag step, 170 tangent arcs | 1.3 × 10¹⁰ | 7.0 s |
+
+- planegcs stays unchanged. `third_party_shims/planegcs/SolverWork.*` reads the line DogLeg writes to its log for every iteration (`debugMode` = `IterationLevel`) and, while dragging, stands in front of `qp_eq` (the name is replaced when `GCS.cpp` is compiled). The diagnosis runs in one piece; its work is estimated beforehand from equations and unknowns (`diagnosisWork`).
+- When the work is used up, the answer is `failed` with `sketch_unsolvable` and `values.stopped` = 1, the geometry stays as sent. In `model.sync` only that sketch step turns red. The app shows `model.problem.sketch_unsolvable_stopped`. Whether the sketch has a solution, or which constraints contradict each other, stays open then.
+- A drag keeps the last good step (`drag.complete` = false). Far drags in one go on very large groups therefore end earlier.
+- What has been found stays: when the work does not last for a further pass after the direct solve (turned start, steps, second diagnosis), the solution or the named conflict is the answer. Degrees of freedom and states are then those of the geometry as sent.
+- When only dimensions changed, the direct solve gets at most 80 % (`kDirectShare`), so that leading them in steps can still start. This is needed: on chains of lines with tangent roundings a far jump takes all 100 iterations without a solution (1.7 × 10¹⁰ at size 1006), and the steps then solve it with 4 × 10⁸.
+- `explain` may take at most half of it (`kMostSearchWork`). The check of the proposals (`proposals`) runs before the solve and has work of its own, 3 × 10⁹ (`kMostProposalWork`); the solve therefore answers the same with and without proposals.
+- A cancel also acts between two large iterations; only the decompositions of the diagnosis run to their end.
+- Tests: `engine/tests/unit/solver_work_test.cpp`.
 
 ## 45.6 Notes
 

@@ -11,6 +11,7 @@
     },
     "problem": {
       "sketch_unsolvable": "L’esquisse n’est pas résoluble avec ces cotes et ces contraintes.",
+      "sketch_unsolvable_stopped": "Résoudre l’esquisse prendrait trop de temps, le calcul a donc été interrompu. Trop de cotes et de contraintes dépendent les unes des autres. Supprimez-en quelques-unes ou divisez l’esquisse.",
       "sketch_conflicting": "Les contraintes et les cotes de l’esquisse se contredisent. Sont notamment concernés : {refs}.",
       "sketch_redundant": "Une contrainte ou une cote définit ce qui est déjà défini. Sont notamment concernés : {refs}.",
       "sketch_unsupported": "L’esquisse ne peut pas être résolue ainsi : une contrainte ou une répétition exige quelque chose qui ne peut pas être calculé sous cette forme, par exemple une « tangente » entre deux lignes ou le reflet de deux éléments différents. Sont concernés : {refs}.",

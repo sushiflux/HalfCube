@@ -165,6 +165,7 @@ add_library(halfcube_engine_core STATIC
     src/sketch/sketch_explain.cpp
     src/sketch/sketch_steps.cpp
     src/sketch/sketch_groups.cpp
+    src/sketch/solver_work.cpp
     src/sketch/solver_selftest.cpp
     src/diagnostics/test_commands.cpp)
 
@@ -349,6 +350,7 @@ if(HALFCUBE_BUILD_TESTS AND NOT EMSCRIPTEN)
         tests/unit/sketch_curvature_test.cpp
         tests/unit/sketch_explain_test.cpp
         tests/unit/sketch_groups_test.cpp
+        tests/unit/solver_work_test.cpp
         tests/unit/sketch_steps_test.cpp
         tests/unit/sketch_satisfied_test.cpp
         tests/unit/sketch_projected_curves_test.cpp

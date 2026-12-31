@@ -6,6 +6,7 @@
 #include "sketch/sketch_explain.hpp"
 #include "sketch/sketch_steps.hpp"
 #include "sketch/sketch_system.hpp"
+#include "sketch/solver_work.hpp"
 
 #include <Eigen/Core>
 #include <boost/version.hpp>
@@ -1163,17 +1164,27 @@ void PlanegcsModel::select(const std::string& id) {
 GCS::System& PlanegcsModel::sys() {
     Group& g = groups_[current_];
     if (!g.sys) {
-        g.sys = std::make_unique<GCS::System>();
-        g.sys->debugMode = GCS::NoDebug;
+        g.sys = std::make_unique<CountedSystem>();
+        // One log line per iteration, from which the work is counted (SolverWork.h).
+        g.sys->debugMode = countsIterations() ? GCS::IterationLevel : GCS::NoDebug;
     }
     return *g.sys;
 }
 
 void PlanegcsModel::initSolution() {
-    for (Group& g : groups_)
-        if (g.sys) g.sys->initSolution(GCS::DogLeg);
-    if (!apart_ || diagnosed_) return;
+    // The first one diagnoses; that runs in one piece, so its work is counted before it starts.
+    const auto diagnose = [](Group& g) {
+        SolverWorkScope::spendDiagnosis(g.sys->equations(), g.unknowns.size());
+        g.sys->initSolution(GCS::DogLeg);
+    };
+    for (Group& g : groups_) {
+        if (!g.sys) continue;
+        if (diagnosed_) g.sys->initSolution(GCS::DogLeg);
+        else diagnose(g);
+    }
+    if (diagnosed_) return;
     diagnosed_ = true;
+    if (!apart_) return;
     if (unknowns_.size() >= kNamesFromWholeBelow) return;
     const bool named = std::any_of(groups_.begin(), groups_.end(), [](const Group& g) {
         return g.sys && (g.sys->hasConflicting() || g.sys->hasRedundant() || g.sys->hasPartiallyRedundant());
@@ -1183,7 +1194,7 @@ void PlanegcsModel::initSolution() {
     const std::vector<double> values = params_.values();
     build(false);
     params_.assign(values);
-    groups_.front().sys->initSolution(GCS::DogLeg);
+    diagnose(groups_.front());
 }
 
 int PlanegcsModel::solve() {
@@ -1647,6 +1658,14 @@ void markUnsupported(const Sketch& sketch, const SketchUnsupported& e, SolveResu
     r.unsupported = Unsupported{e.what(), e.refs()};
 }
 
+// The answer for a solve that used up its work (solver_work.hpp): not solved, geometry as sent, nothing diagnosed.
+void markTooMuchWork(const Sketch& sketch, SolveResult& r) {
+    r = SolveResult{};
+    r.geometry = sketch;
+    r.status = SolveStatus::Failed;
+    r.tooMuchWork = true;
+}
+
 // Rejects a solution that puts a point on a spline or conic beyond an end of the curve (planegcs leaves the curve parameter
 // unbounded and extends the last polynomial piece there): the constraint is named as conflicting and the input stays.
 bool rejectBeyondEnd(const Sketch& input, const PlanegcsModel& m, SolveResult& r) {
@@ -1674,7 +1693,7 @@ bool rejectBeyondEnd(const Sketch& input, const PlanegcsModel& m, SolveResult& r
 // the diagnosis at the drawn geometry did not see (rows that only depend at the solution: a perpendicular next to a horizontal and a
 // vertical on lines drawn a little off) is explained there, as a redundant sketch: the status and the solution stay.
 void explainIfAsked(const Sketch& sketch, const SolveOptions& options, SolveResult& r, bool failures) {
-    if (options.explain.empty() || r.unsupported || r.beyondEnd || r.offsetTurned) return;
+    if (options.explain.empty() || r.unsupported || r.beyondEnd || r.offsetTurned || r.tooMuchWork) return;
     if (r.status == SolveStatus::Solved) {
         const bool named = !r.redundant.empty() ||
                            std::find(r.partiallyRedundant.begin(), r.partiallyRedundant.end(), options.explain) != r.partiallyRedundant.end();
@@ -1820,6 +1839,7 @@ void dragSteps(const Sketch& sketch, const SolveOptions& options, SolveResult& r
                 m.setDragTarget(i, p->x + (active[i].x - p->x) * t, p->y + (active[i].y - p->y) * t);
             }
         };
+        bool outOfWork = false;
         // One solve towards the targets at t from the state of the last initSolution: keeps the solution when there is one and
         // every point on a spline or conic stays within its curve (true), otherwise leaves the parameters at that state (false:
         // beyond an end; nothing: no solution). The state is put back from a copy, not with undoSolution: a solve that solveSystem
@@ -1829,7 +1849,15 @@ void dragSteps(const Sketch& sketch, const SolveOptions& options, SolveResult& r
             if (init) m.initSolution();
             checkCancelled(options);
             const std::vector<double> before = m.parameterValues();
-            if (solveSystem(m) != GCS::Success) return std::nullopt;
+            try {
+                if (solveSystem(m) != GCS::Success) return std::nullopt;
+            } catch (const OutOfSolverWork&) {
+                // The drag stops at the last good step; without one the whole drag took too much work.
+                if (outcome.steps == 0) throw;
+                m.setParameterValues(before);
+                outOfWork = true;
+                return std::nullopt;
+            }
             m.applySolution();
             if (!m.beyondEnd()) return true;
             m.setParameterValues(before);
@@ -1853,7 +1881,7 @@ void dragSteps(const Sketch& sketch, const SolveOptions& options, SolveResult& r
             // The step took a point on a spline or conic beyond an end of its curve: the drag stops where the point reaches the
             // end. Bisection between the last good target and this one, each try starting from the last good state.
             double lo = reached, hi = t;
-            for (int b = 0; b < kEndBisections; ++b) {
+            for (int b = 0; b < kEndBisections && !outOfWork; ++b) {
                 const double mid = 0.5 * (lo + hi);
                 const std::optional<bool> part = tryStep(mid, true);
                 if (part && *part) {
@@ -1903,6 +1931,7 @@ SolveResult solveDrag(const Sketch& sketch, const SolveOptions& options) {
     validate(sketch);
     validateDrag(sketch, options.drag);
     limitGroups(sketch);
+    const SolverWorkScope work(options.cancelled);
     SolveResult r;
     r.geometry = sketch;
     DragOutcome outcome;
@@ -1910,6 +1939,11 @@ SolveResult solveDrag(const Sketch& sketch, const SolveOptions& options) {
         dragSteps(sketch, options, r, outcome);
     } catch (const SketchUnsupported& e) {
         markUnsupported(sketch, e, r);
+        outcome = DragOutcome{};
+        outcome.complete = false;
+    } catch (const OutOfSolverWork&) {
+        if (!work.outermost()) throw;
+        markTooMuchWork(sketch, r);
         outcome = DragOutcome{};
         outcome.complete = false;
     }
@@ -2219,7 +2253,8 @@ constexpr double kTellingStepLength = 1.0;
 // direct solve may only have run into a wrong solution. It is a conflict when the last, short step was refused as one too, right
 // beside dimensions that hold, and that step names it; otherwise the answer is that no solution was found.
 // diagnosed: r as the diagnosis left it.
-void solveInSteps(const Sketch& sketch, const SolveOptions& options, const SolveResult& diagnosed, SolveResult& r) {
+// way: how the dimensions change (dimensionWay), if that is all that does.
+void solveInSteps(const Sketch& sketch, const SolveOptions& options, const SolveResult& diagnosed, const std::optional<detail::DimensionWay>& way, SolveResult& r) {
     if (!options.inSteps) return;
     const bool conflict = conflictOfSolution(r);
     const bool stuck = conflict || (r.status == SolveStatus::Failed && !r.extent);
@@ -2227,13 +2262,18 @@ void solveInSteps(const Sketch& sketch, const SolveOptions& options, const Solve
     if (!stuck && !turned) return;
     if (const Vec2 middle = figureMiddle(sketch); stuck && (middle.x != 0.0 || middle.y != 0.0)) {
         checkCancelled(options);
-        SolveResult near = solvedNearFigure(sketch, sketch, diagnosed, options);
-        if (near.status == SolveStatus::Solved && !detail::turnedOver(sketch, near.geometry)) {
-            r = std::move(near);
-            return;
+        try {
+            std::optional<SolverWorkScope> share;  // leaves the steps theirs
+            if (way) share.emplace(kNearShare * mostSolverWork(), options.cancelled);
+            SolveResult near = solvedNearFigure(sketch, sketch, diagnosed, options);
+            if (near.status == SolveStatus::Solved && !detail::turnedOver(sketch, near.geometry)) {
+                r = std::move(near);
+                return;
+            }
+        } catch (const OutOfSolverWork&) {
+            if (!way) throw;
         }
     }
-    const std::optional<detail::DimensionWay> way = detail::dimensionWay(sketch);
     if (!way) return;
 
     const int most = std::clamp(kStepSolvesTimesUnknowns / std::max(1, static_cast<int>(r.unknownCount)), kMinStepSolves, kMaxStepSolves);
@@ -2299,8 +2339,22 @@ void solveInSteps(const Sketch& sketch, const SolveOptions& options, const Solve
     }
 }
 
+// Whether r says something that stands without a further pass: a solution, a refusal, or a failure whose cause is known.
+bool hasAnswer(const SolveResult& r) {
+    return r.status != SolveStatus::Failed || r.unsatisfied || r.collapsed || r.degenerate || r.nonPositiveRadius || r.extent;
+}
+
 // The solve without drag (see solve()). Throws SketchUnsupported before anything is solved.
-void solveOnce(const Sketch& sketch, const SolveOptions& options, SolveResult& r) {
+// When the work runs out (OutOfSolverWork) in a pass after the direct solve, the answer found by then stays. A trial of a search
+// (trial) gives none then: it is judged by its last diagnosis, and the search ends.
+void solveOnce(const Sketch& sketch, const SolveOptions& options, SolveResult& r, bool trial) {
+    const auto furtherPass = [&](const auto& pass) {
+        try {
+            pass();
+        } catch (const OutOfSolverWork&) {
+            if (trial || !hasAnswer(r)) throw;
+        }
+    };
     const RelationPlan plan = planRelations(sketch);
     checkCancelled(options);
     bool unknowns = false;
@@ -2326,11 +2380,26 @@ void solveOnce(const Sketch& sketch, const SolveOptions& options, SolveResult& r
                 r.status = SolveStatus::Redundant;
             } else {
                 const SolveResult diagnosed = r;
-                solveModel(sketch, m, r, options);
+                // With changed dimensions to lead in steps, the direct solve leaves them their share of the work: where it finds nothing it
+                // takes all its iterations, which for a large group is everything there is.
+                const std::optional<detail::DimensionWay> way = options.inSteps ? detail::dimensionWay(sketch) : std::nullopt;
+                bool cut = false;
+                try {
+                    std::optional<SolverWorkScope> share;
+                    if (way) share.emplace(kDirectShare * mostSolverWork(), options.cancelled);
+                    solveModel(sketch, m, r, options);
+                } catch (const OutOfSolverWork&) {
+                    if (!way) throw;
+                    cut = true;
+                    r = diagnosed;
+                    r.status = SolveStatus::Failed;
+                }
                 // A horizontal, vertical, parallel or perpendicular that does not hold at the input: the solve from a start with its line
                 // turned into place (turnedStart) is kept when it is solved and changes the lengths of the lines less (a line that only has
                 // to turn keeps its length exactly); otherwise the solve from the input stands as it is.
-                if (const std::optional<Sketch> start = turnedStart(sketch)) {
+                furtherPass([&] {
+                    const std::optional<Sketch> start = turnedStart(sketch);
+                    if (!start) return;
                     checkCancelled(options);
                     const RelationPlan turnedPlan = planRelations(*start);  // the model refers to it as long as it lives
                     PlanegcsModel t(*start, turnedPlan);
@@ -2341,21 +2410,25 @@ void solveOnce(const Sketch& sketch, const SolveOptions& options, SolveResult& r
                     if (turned.status == SolveStatus::Solved &&
                         (r.status != SolveStatus::Solved || lengthChange(sketch, turned.geometry) < lengthChange(sketch, r.geometry) - 1e-9))
                         r = std::move(turned);
-                }
-                solveInSteps(sketch, options, diagnosed, r);
+                });
+                furtherPass([&] { solveInSteps(sketch, options, diagnosed, way, r); });
+                if (cut && !hasAnswer(r)) throw OutOfSolverWork{};
             }
-            // Not solved: the states belong to the given geometry, diagnosed above.
-            if (r.status != SolveStatus::Solved && options.diagnose && options.freedom) m.freedom(r);
+            // The states at the given geometry, diagnosed above: the answer when the sketch is not solved, or when the work does not last for
+            // the diagnosis of the solved geometry (the lists of the diagnosis stay as they are when a solve was given up).
+            if (options.diagnose && options.freedom) m.freedom(r);
         }
     }
     if (r.status == SolveStatus::Solved && unknowns && options.diagnose) {
         // planegcs diagnoses at the parameter values present in initSolution; the degrees of freedom and the free
         // parameters of the solved sketch are therefore diagnosed on a second system built from the solved geometry.
-        PlanegcsModel m(r.geometry, plan);
-        checkCancelled(options);
-        m.initSolution();
-        m.diagnosis(r);
-        if (options.freedom) m.freedom(r);
+        furtherPass([&] {
+            PlanegcsModel m(r.geometry, plan);
+            checkCancelled(options);
+            m.initSolution();
+            m.diagnosis(r);
+            if (options.freedom) m.freedom(r);
+        });
     }
 }
 
@@ -2367,16 +2440,20 @@ SolveResult solveWhole(const Sketch& sketch, const SolveOptions& options) {
     validate(sketch);
     limitGroups(sketch);
     // Proposals that would add a conflict, a redundancy or a partial redundancy are left out first; the
-    // sketch without them is the one solved and answered.
+    // sketch without them is the one solved and answered. The check has its own work, so the solve has all of its own.
     std::optional<ProposalOutcome> proposals;
     if (!options.proposals.empty()) proposals = checkProposals(sketch, options.proposals, options);
+    const SolverWorkScope work(options.cancelled);
     const Sketch& target = proposals ? proposals->kept : sketch;
     SolveResult r;
     r.geometry = target;
     try {
-        solveOnce(target, options, r);
+        solveOnce(target, options, r, !work.outermost());
     } catch (const SketchUnsupported& e) {
         markUnsupported(target, e, r);
+    } catch (const OutOfSolverWork&) {
+        if (!work.outermost()) throw;  // a trial: the search it belongs to ends
+        markTooMuchWork(target, r);
     }
     checkCancelled(options);
     explainIfAsked(target, options, r, true);

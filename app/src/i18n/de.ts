@@ -1984,6 +1984,8 @@ export const de = {
     },
     problem: {
       sketch_unsolvable: "Die Skizze ist mit diesen Maßen und Abhängigkeiten nicht lösbar.",
+      sketch_unsolvable_stopped:
+        "Die Skizze zu lösen würde zu lange dauern, deshalb wurde es abgebrochen. Zu viele Maße und Abhängigkeiten hängen voneinander ab. Entferne einige davon, oder teile die Skizze auf.",
       sketch_conflicting: "Abhängigkeiten und Maße der Skizze widersprechen sich. Beteiligt sind unter anderem: {refs}.",
       sketch_redundant: "Eine Abhängigkeit oder ein Maß legt fest, was schon festgelegt ist. Beteiligt sind unter anderem: {refs}.",
       sketch_unsupported:

@@ -5,6 +5,7 @@
 
 #include "sketch/sketch_groups.hpp"
 #include "sketch/sketch_system.hpp"
+#include "sketch/solver_work.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -119,7 +120,7 @@ std::optional<Sketch> turnedLine(const Sketch& s, const std::string& id) {
 
 // ------------------------------------------------------------------------------------------------ connected group
 
-// Thrown inside the searches when their time is up.
+// Thrown inside the searches when their time is up. OutOfSolverWork (solver_work.hpp), from within a trial, ends a search the same way.
 struct OutOfTime {};
 
 // Whether `s` is refused when solved as solve() solves it (a search by solving, within kExplainBudgetMs from t0): its status is
@@ -208,6 +209,7 @@ std::optional<std::vector<std::string>> explainDependency(const Sketch& sketch, 
     // A subset whose solution shrank a line only because of its start does not depend (refusedBySolving).
     const bool failedCounts = status == SolveStatus::Failed;
 
+    const SolverWorkScope work(kMostSearchWork, options.cancelled);
     try {
         if (bySolving) {
             if (msSince(t0) > kExplainBudgetMs) throw OutOfTime{};
@@ -241,6 +243,8 @@ std::optional<std::vector<std::string>> explainDependency(const Sketch& sketch, 
         return ids;
     } catch (const OutOfTime&) {
         return std::nullopt;
+    } catch (const OutOfSolverWork&) {
+        return std::nullopt;
     }
 }
 
@@ -259,6 +263,7 @@ std::optional<std::vector<std::string>> explainCollapse(const Sketch& sketch, co
     // A set collapses when its sketch is refused (Failed counts: a collapse is a failure); a line shrunk only because of its start does not
     // (refusedBySolving).
     const auto dependent = [&](const std::vector<std::size_t>& keep) { return refusedBySolving(withConstraints(sketch, keep), options, t0, true); };
+    const SolverWorkScope work(kMostSearchWork, options.cancelled);
     try {
         if (!dependent(candidates)) return std::nullopt;
         std::vector<std::size_t> keep = candidates;
@@ -269,6 +274,8 @@ std::optional<std::vector<std::string>> explainCollapse(const Sketch& sketch, co
         for (std::size_t i : keep) ids.push_back(sketch.constraints[i].id);
         return ids;
     } catch (const OutOfTime&) {
+        return std::nullopt;
+    } catch (const OutOfSolverWork&) {
         return std::nullopt;
     }
 }
@@ -316,8 +323,23 @@ ProposalOutcome checkProposals(const Sketch& sketch, const std::vector<std::stri
         return o;
     };
 
+    const SolverWorkScope work(kMostProposalWork, options.cancelled);
+    const auto solved = [&](const std::vector<std::size_t>& given) {
+        try {
+            return solveTrial(trial(given), options, true);
+        } catch (const OutOfSolverWork&) {
+            throw OutOfTime{};
+        }
+    };
+
     // 1. Without any proposal: a sketch that solve() refuses or cannot solve keeps none (its status stays as it is).
-    const std::optional<Trial> base = solveTrial(trial({}), options, true);
+    std::optional<Trial> base;
+    try {
+        base = solved({});
+    } catch (const OutOfTime&) {
+        dropped.insert(ordered.begin(), ordered.end());
+        return finish(true);
+    }
     if (!base || base->status != SolveStatus::Solved) {
         dropped.insert(ordered.begin(), ordered.end());
         return finish(false);
@@ -334,7 +356,7 @@ ProposalOutcome checkProposals(const Sketch& sketch, const std::vector<std::stri
     };
     const auto timed = [&](const std::vector<std::size_t>& given) {
         if (msSince(t0) > kProposalsBudgetMs) throw OutOfTime{};
-        return solveTrial(trial(given), options, true);
+        return solved(given);
     };
 
     std::vector<std::size_t> kept = ordered;

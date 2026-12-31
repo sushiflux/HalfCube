@@ -8,6 +8,7 @@
     },
     "problem": {
       "sketch_unsolvable": "Lo schizzo non si può risolvere con queste quote e questi vincoli.",
+      "sketch_unsolvable_stopped": "Risolvere lo schizzo richiederebbe troppo tempo, perciò il calcolo è stato interrotto. Troppe quote e troppi vincoli dipendono l’uno dall’altro. Rimuovine alcuni o dividi lo schizzo.",
       "sketch_conflicting": "I vincoli e le quote dello schizzo si contraddicono. Sono coinvolti tra l'altro: {refs}.",
       "sketch_redundant": "Un vincolo o una quota definisce ciò che è già definito. Sono coinvolti tra l'altro: {refs}.",
       "sketch_unsupported": "Lo schizzo non si può risolvere così: un vincolo o una matrice richiede qualcosa che in questa forma non si può calcolare, ad esempio «tangente» tra due linee o una simmetria di due elementi diversi. Sono coinvolti: {refs}.",

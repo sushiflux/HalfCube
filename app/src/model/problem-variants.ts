@@ -86,6 +86,8 @@ export const PROBLEM_VARIANTS: Readonly<Partial<Record<Problem["code"], ProblemV
   // The cause of a set of edges that cannot be rounded (see FILLET_REASONS). No reason, or one this version does not know: the general sentence.
   fillet_failed: ({ reason }) =>
     reason !== undefined && (FILLET_REASONS as readonly string[]).includes(reason) ? `model.problem.fillet_failed_${reason as FilletReason}` : null,
+  // The engine gave up a solve that would have taken too long (`stopped`); without it the solver found no solution.
+  sketch_unsolvable: ({ values }) => (values?.["stopped"] === undefined ? null : "model.problem.sketch_unsolvable_stopped"),
   sketch_unsupported: sheetSketchWords,
   extent_exceeded: sheetSketchWords,
   // A mesh step fails with it, and the numbers, when all meshes together have too many triangles.

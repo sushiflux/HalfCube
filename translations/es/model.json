@@ -8,6 +8,7 @@
     },
     "problem": {
       "sketch_unsolvable": "El boceto no se puede resolver con estas cotas y restricciones.",
+      "sketch_unsolvable_stopped": "Resolver el boceto tardaría demasiado, por eso se ha interrumpido. Demasiadas cotas y restricciones dependen unas de otras. Elimina algunas o divide el boceto.",
       "sketch_conflicting": "Las restricciones y las cotas del boceto se contradicen. Intervienen, entre otras: {refs}.",
       "sketch_redundant": "Una restricción o una cota fija algo que ya está fijado. Intervienen, entre otras: {refs}.",
       "sketch_unsupported": "El boceto no se puede resolver así: una restricción o un patrón pide algo que no se puede calcular de esta forma, por ejemplo «tangente» entre dos líneas o una simetría de dos elementos distintos. Intervienen: {refs}.",

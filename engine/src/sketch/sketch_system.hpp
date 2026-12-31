@@ -132,6 +132,12 @@ std::size_t countParameters(const Sketch& s, const RelationPlan& plan, std::size
 // The constants a pattern adds (block entry 10).
 std::size_t relationParameters(const Sketch& s, const RelationPlan& plan);
 
+// A planegcs system that tells how many equations it holds.
+class CountedSystem : public GCS::System {
+public:
+    std::size_t equations() { return _getNumberOfConstraints(); }
+};
+
 // The planegcs side of a sketch: one system, or one per connected group (kGroupsApartFrom). Lives only for one solve or diagnosis (or one
 // drag step). dragged: the points to pull (never fixed ones: they are no unknowns), each with a temporary constraint to a constant target.
 // zero: the place of the sketch that is (0, 0) for planegcs (solvedNearFigure, sketch_solver.cpp). Every coordinate in the block is
@@ -177,7 +183,7 @@ public:
 private:
     // A group of the sketch with its unknowns in block order. No system: no equation names its unknowns, they are free.
     struct Group {
-        std::unique_ptr<GCS::System> sys;
+        std::unique_ptr<CountedSystem> sys;
         GCS::VEC_pD unknowns;
     };
 

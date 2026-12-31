@@ -17,10 +17,11 @@
 
 namespace hc::sketch {
 
-// Time of the search for SolveOptions::explain (1 s). Past it the answer has no SolveResult::explained and
-// the application names the constraints as before.
+// Time of the search for SolveOptions::explain (1 s). Past it, or past its work (kMostSearchWork, solver_work.hpp), the answer has no
+// SolveResult::explained and the application names the constraints as before.
 inline constexpr double kExplainBudgetMs = 1000.0;
-// Time of the check of SolveOptions::proposals. Past it the proposals not checked yet are dropped (SolveResult::proposalsCut).
+// Time of the check of SolveOptions::proposals. Past it, or past its work (kMostProposalWork, solver_work.hpp),
+// the proposals not checked yet are dropped (SolveResult::proposalsCut).
 inline constexpr double kProposalsBudgetMs = 2000.0;
 
 // The smallest set of the other constraints and driving dimensions of `sketch` that, together with the constraint or dimension
@@ -60,7 +61,7 @@ std::optional<std::vector<std::string>> explainCollapse(const Sketch& sketch, co
 struct ProposalOutcome {
     Sketch kept;                       // `sketch` without the dropped proposals; solve() solves this one
     std::vector<std::string> dropped;  // the proposals left out, in the order of the proposals
-    bool cut = false;                  // kProposalsBudgetMs ran out; the proposals not checked by then are in dropped
+    bool cut = false;                  // the time or the work of the check ran out; the proposals not checked by then are in dropped
 };
 
 // Keeps each proposal (ids of geometric constraints of `sketch`, in the order of priority) only when it makes the sketch neither

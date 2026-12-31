@@ -43,6 +43,14 @@ std::optional<protocol::Problem> solveProblem(const sketch::SolveResult& r) {
     // Something the solver cannot map as the sketch stands (a tangency without an equation, a mirror or pattern that pairs one
     // copy twice): a problem of this sketch, never a broken document.
     if (r.unsupported) return makeProblem(protocol::problem::kSketchUnsupported, r.unsupported->message + " The sketch was not solved.", r.unsupported->refs);
+    // The solve was given up because it would have taken too long. The value tells it from a sketch without a solution.
+    if (r.tooMuchWork) {
+        protocol::Problem p = makeProblem(protocol::problem::kSketchUnsolvable,
+                                          "Solving the sketch would take too long, so it was stopped: too many of its constraints and dimensions depend on "
+                                          "each other. The sketch was not solved.");
+        p.values = std::map<std::string, double>{{"stopped", 1.0}};
+        return p;
+    }
     // A point on a spline or conic that the other constraints would move beyond an end of its curve: that constraint cannot hold
     // together with them, as in any other conflict.
     if (r.beyondEnd)

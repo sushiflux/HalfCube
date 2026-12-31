@@ -12808,7 +12808,7 @@
           "minimum": 0
         },
         "complete": {
-          "description": "False when a step found no solution, or when a point on a spline or conic reached an end of its curve (the drag stops there instead of running the point off the curve); the geometry then is the last good step and the error of the points says how far short it stopped. A drag that cannot move at all because of such an end is refused: status conflicting naming that pointOnCurve constraint, geometry as sent.",
+          "description": "False when a step found no solution or the drag took the solver too much work, or when a point on a spline or conic reached an end of its curve (the drag stops there instead of running the point off the curve); the geometry then is the last good step and the error of the points says how far short it stopped. A drag that cannot move at all because of such an end is refused: status conflicting naming that pointOnCurve constraint, geometry as sent.",
           "type": "boolean"
         }
       }
@@ -18313,7 +18313,7 @@
           }
         },
         "explained": {
-          "description": "Present when the request had explain and the sketch is redundant or conflicting (also when the search turned a failed solve into conflicting, see explain), or solved with a redundancy that only the diagnosis at the solved geometry names (status solved, see explain): the smallest set of other constraints and dimensions found that, together with the explained one, repeat or contradict each other, without the explained one itself, in the order of the sketch. It only names what takes part; it proposes nothing to change. Absent when the search ran out of its time (1 s) or found nothing.",
+          "description": "Present when the request had explain and the sketch is redundant or conflicting (also when the search turned a failed solve into conflicting, see explain), or solved with a redundancy that only the diagnosis at the solved geometry names (status solved, see explain): the smallest set of other constraints and dimensions found that, together with the explained one, repeat or contradict each other, without the explained one itself, in the order of the sketch. It only names what takes part; it proposes nothing to change. Absent when the search ran out of its time (1 s) or of its work (counted, the same on every machine) or found nothing.",
           "type": "array",
           "items": {
             "type": "string"
@@ -18327,7 +18327,7 @@
           }
         },
         "proposalsCut": {
-          "description": "Present and true when the request had proposals and the check ran out of its time (2 s) before every proposal was checked; the ones not checked are in dropped.",
+          "description": "Present and true when the request had proposals and the check ran out of its time (2 s) or of its work (counted, the same on every machine) before every proposal was checked; the ones not checked are in dropped.",
           "type": "boolean"
         },
         "reference": {

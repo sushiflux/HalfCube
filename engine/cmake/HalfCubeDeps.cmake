@@ -88,7 +88,8 @@ endif()
 
 # planegcs: FreeCAD's sketch solver, compiled unchanged from the fetched sources. The shim folder must come first
 # for planegcs' own files: it replaces FreeCAD's FCConfig.h (which stops with #error on Emscripten), Base/Console.h
-# and the generated QtCore.h. Consumers see every planegcs include folder as SYSTEM.
+# and the generated QtCore.h, and it holds SolverWork.h, through which the engine follows a running solve. Consumers see
+# every planegcs include folder as SYSTEM.
 set(_hc_planegcs_src "${HC_PLANEGCS_DIR}/src/Mod/Sketcher/App/planegcs")
 set(_hc_planegcs_shim "${CMAKE_CURRENT_SOURCE_DIR}/third_party_shims/planegcs")
 add_library(hc_planegcs STATIC
@@ -96,7 +97,10 @@ add_library(hc_planegcs STATIC
     "${_hc_planegcs_src}/Constraints.cpp"
     "${_hc_planegcs_src}/Geo.cpp"
     "${_hc_planegcs_src}/SubSystem.cpp"
-    "${_hc_planegcs_src}/qp_eq.cpp")
+    "${_hc_planegcs_src}/qp_eq.cpp"
+    "${_hc_planegcs_shim}/SolverWork.cpp")
+# GCS.cpp calls the engine's qp_eq first, which counts the work of an iteration and then calls planegcs' own (SolverWork.h).
+set_source_files_properties("${_hc_planegcs_src}/GCS.cpp" PROPERTIES COMPILE_DEFINITIONS "qp_eq=hcMeasuredQpEq")
 target_include_directories(hc_planegcs BEFORE PRIVATE "${_hc_planegcs_shim}" "${_hc_planegcs_src}" "${HC_PLANEGCS_DIR}/src")
 target_include_directories(hc_planegcs SYSTEM INTERFACE "${_hc_planegcs_shim}" "${_hc_planegcs_src}" "${HC_PLANEGCS_DIR}/src")
 target_link_libraries(hc_planegcs PUBLIC hc::eigen hc::boost)

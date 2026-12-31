@@ -29,11 +29,10 @@
 //   always hold; a point that cannot reach its target ends as near as they allow. The target parameters are the last
 //   ones of the parameter block, so the order of all others does not depend on the drag.
 // - Cancelling (SolveOptions::cancelled) is checked between the phases of planegcs: building the system, the diagnosis in
-//   initSolution, the solve, the second diagnosis, every drag step. planegcs has no hook inside a phase, so one phase always
-//   runs to its end. Each phase is one dense or sparse decomposition of the whole connected group of the sketch and its time
-//   grows steeply with the group's size (measured 2026-11-30 on a staircase chain, Release build: 1,001 constraints
-//   about 0.3 s per phase, 2,001 constraints up to 5.5 s, 3,001 constraints up to 22 s). A cancel that arrives during a long
-//   phase is therefore only honoured after it; the desktop supervisor restarts an engine that does not stop in time.
+//   initSolution, the solve, the second diagnosis, every drag step, and between two large iterations of a solve. The
+//   decompositions of the diagnosis run to their end; the desktop supervisor restarts an engine that does not stop in time.
+// - The work of one solve is limited (solver_work.hpp): beyond it the answer is Failed with tooMuchWork, or the last good step
+//   of a drag.
 #pragma once
 
 #include "core/errors.hpp"
@@ -103,7 +102,7 @@ struct SolveOptions {
     std::string explain;
     // Ids of geometric constraints of the sketch that are only proposals (sketch_explain.hpp), in the order
     // of priority, each once. solve() keeps a proposal only when it adds no conflict, redundancy or partial redundancy, solves with
-    // the rest and lists the others in SolveResult::dropped (SolveResult::proposalsCut when kProposalsBudgetMs ran out). Never
+    // the rest and lists the others in SolveResult::dropped (SolveResult::proposalsCut when its time or work ran out). Never
     // together with drag; the caller checks both.
     std::vector<std::string> proposals;
     // A solve without drag whose solution collapsed an own curve (SolveResult::collapsed) and that the search of `explain` did not turn
@@ -260,9 +259,13 @@ struct SolveResult {
     // Set when the sketch as it stands holds something the solver cannot map (SketchUnsupported): status is then Failed,
     // geometry the input, nothing diagnosed.
     std::optional<Unsupported> unsupported;
+    // Set when the solve used up its work before it had an answer (solver_work.hpp): status is then Failed, geometry the input, nothing
+    // diagnosed. An answer found before that stays: a solution (states and degrees of freedom are then those of the given geometry), a
+    // named refusal, or the last step of a drag (status Solved, drag.complete false).
+    bool tooMuchWork = false;
     // With SolveOptions::explain and status Redundant or Conflicting: the smallest set found of the other constraints and
     // dimensions that repeat or contradict each other together with the explained one, without it, in sketch order. Unset when the
-    // search ran out of its time or found nothing (and always without explain). A solve without drag that failed although planegcs named
+    // search ran out of its time or work or found nothing (and always without explain). A solve without drag that failed although planegcs named
     // nothing (status Failed, no check failed) is searched by solving too; a set found turns the answer into status Conflicting with the
     // set and the explained constraint in conflicting (sketch_solver.cpp, explainIfAsked). A solved sketch whose second diagnosis (at the
     // solved geometry) names a redundancy is searched there as well, as a redundant one: the status stays Solved, explained holds the
@@ -271,7 +274,7 @@ struct SolveResult {
     // With SolveOptions::proposals: the proposals left out, in the order of the options. The geometry and the diagnosis are
     // those of the sketch without them.
     std::vector<std::string> dropped;
-    // The proposal check ran out of its time; the proposals not checked are in dropped.
+    // The proposal check ran out of its time or work; the proposals not checked are in dropped.
     bool proposalsCut = false;
     double timeMs = 0.0;
 };

@@ -79,7 +79,7 @@ export type EditOutcome =
    * The engine solved the proposed sketch and refused it (conflicting, redundant or not solvable). Nothing was
    * committed. For a contradicting dimension the UI offers "add as reference dimension" (addDimension / setDriving
    * with driving false) or cancel. explained: when the sketch is redundant or conflicting after a constraint or dimension was added, the other constraints
-   * and dimensions the engine found that repeat or contradict the new one (sketch.solve explain); absent when the search ran out of time or found nothing.
+   * and dimensions the engine found that repeat or contradict the new one (sketch.solve explain); absent when the search ran out of time or work or found nothing.
    * It only names what takes part: nothing is proposed to change.
    */
   | { ok: false; reason: "rejected"; problem: Problem; conflicting: string[]; redundant: string[]; explained?: string[] }
@@ -103,7 +103,7 @@ export interface ConstraintProposal {
 /**
  * The answer of SketchEditor.propose. ok: the proposals the engine kept are in the sketch as ONE undo step (none when every one was left out);
  * added: the ids of the constraints made, dropped: the proposals that were left out because they would repeat or contradict what is there, in
- * the order given; proposalsCut: the engine ran out of time (2 s) before it had checked them all (the unchecked ones are in dropped).
+ * the order given; proposalsCut: the check ran out of time (2 s) or of its share of the solver work before it had checked them all (the unchecked ones are in dropped).
  * Not ok: the sketch is unchanged, as for every other edit.
  */
 export type ProposeOutcome =

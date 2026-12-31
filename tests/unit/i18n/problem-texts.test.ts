@@ -104,3 +104,13 @@ describe("thread_size_mismatch, its two cases", () => {
     }
   });
 });
+
+describe("sketch_unsolvable, its two cases", () => {
+  it("says that the solver was stopped only when the problem names it, in both languages", () => {
+    const problem = (values?: Record<string, number>): Problem => ({ code: "sketch_unsolvable", message: "(test)", ...(values ? { values } : {}) });
+    expect(problemKey(problem())).toBe("model.problem.sketch_unsolvable");
+    expect(problemKey(problem({ stopped: 1 }))).toBe("model.problem.sketch_unsolvable_stopped");
+    expect(lookup(catalogues.de, "model.problem.sketch_unsolvable_stopped")).toContain("zu lange dauern");
+    expect(lookup(catalogues.en, "model.problem.sketch_unsolvable_stopped")).toContain("take too long");
+  });
+});

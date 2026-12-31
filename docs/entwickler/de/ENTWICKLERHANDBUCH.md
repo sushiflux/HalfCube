@@ -2348,7 +2348,7 @@ Der Löser prüft das gelöste Ergebnis (`checkSolved` in `engine/src/sketch/ske
 | `turnedOffset` | Die Zeilen des Maßes `offset` sind ohne Vorzeichen (Abstand von einer Linie, Radiusdifferenz mit einmal festgelegter Richtung, Normalen). Ein Wert, der größer ist als der Platz der Kopie, würde die Kopie darum umdrehen. Verglichen werden Eingabe und Lösung je Paar: ein Kreis oder Bogen mit Radius ≤ 1e-9 mm, eine Kopie auf der anderen Seite der Quelle (Linie: Seite ihres Anfangspunkts; Kreis und Bogen: außen oder innen), eine Linie, die gegen die Richtung ihrer Quelle läuft. Eine Kopie, die vorher genau auf der Quelle lag oder keine Länge hatte, hat keine Seite und keine Richtung zu halten; für sie gilt nur der positive Radius. | Problem `sketch_conflicting`; `refs` und `conflicting` nennen **das Maß** (seine Id). |
 | `nonPositiveRadius` | Ein eigener (nicht fester) Kreis oder Bogen mit Radius ≤ 0 in der Lösung. planegcs führt Radien als gewöhnliche Unbekannte und kann sie durch 0 führen. | Problem `sketch_unsolvable`; `refs`: die Id des Kreises oder Bogens. |
 
-Dahinter prüft der Löser noch die Ausdehnung des Modells (`extent_exceeded`) und entartete Ellipsen (`sketch_unsolvable`). Die Zuordnung der Wächter zu Problemen steht in `solveProblem` (`engine/src/features/sketch.cpp`).
+Dahinter prüft der Löser noch die Ausdehnung des Modells (`extent_exceeded`) und entartete Ellipsen (`sketch_unsolvable`). Ein Lösen, das zu viel Arbeit braucht, endet ebenfalls mit `sketch_unsolvable` (`values.stopped`, 45.5). Die Zuordnung der Wächter zu Problemen steht in `solveProblem` (`engine/src/features/sketch.cpp`).
 
 ## 22.7 Bereiche mit Ellipsenbögen
 
@@ -2783,7 +2783,7 @@ Ohne `explain` (ein Neuaufbau mit `model.sync`, eine Änderung, die nichts nennt
 |---|---|
 | `explained` | Die Ids der kleinsten Menge, in Skizzenreihenfolge, ohne die erklärte Abhängigkeit selbst. Sie nennt nur, was beteiligt ist, und schlägt nichts vor. Fehlt, wenn die Suche die Zeit überschritt oder nichts fand. Auch mit Zustand `solved` vorhanden, wenn sich die Redundanz erst an der Lösung zeigt (26.2). |
 | `dropped` | Nur mit `proposals`: die Vorschläge, die die Engine ausgelassen hat (leer, wenn alle bleiben), in der Reihenfolge der Anfrage. Geometrie, Zustände und Freiheitsgrade der Antwort sind die der Skizze ohne sie. |
-| `proposalsCut` | Nur mit `proposals` und nur wahr: Die Prüfung brauchte mehr als 2 s; die nicht mehr geprüften Vorschläge stehen in `dropped`. |
+| `proposalsCut` | Nur mit `proposals` und nur wahr: Die Prüfung brauchte mehr als 2 s oder mehr als ihre Arbeit (45.5); die nicht mehr geprüften Vorschläge stehen in `dropped`. |
 
 Die Zeiten sind Festwerte der Engine (Kapitel 27.3). Ein Vorschlag bleibt nur, wenn die Skizze mit ihm weder redundant noch widersprüchlich noch teilweise redundant noch unlösbar wird. Fehlt schon ohne Vorschläge etwas (Skizze redundant oder widersprüchlich), fallen alle Vorschläge weg, und die Antwort ist die der Skizze ohne sie.
 
@@ -2843,7 +2843,7 @@ Beides steht in `sketch_explain.hpp/.cpp` und wird nur von `solve()` aufgerufen.
 - Verfahren: ein Löschen mit Halbieren (wie QuickXplain): Einen Block der Kandidaten weglassen und diagnostizieren, ob die erklärte mit dem Rest noch von ihnen abhängt; ist das so, bleibt der Block draußen, sonst wird er geteilt. Das braucht O(k log n) Diagnosen für k von n Kandidaten.
 - „Hängt ab“ heißt bei `Conflicting` eine Liste `conflicting`, bei `Redundant` irgendeine Liste (redundant, widersprüchlich oder teilweise redundant über das hinaus, was die Gruppe ohne die erklärte schon hatte).
 - `bySolving` gilt für einen Widerspruch, den `solve()` nur durch Messen der Lösung fand (`unsatisfied`) oder eine gescheiterte Lösung ohne genannte Abhängigkeit: Jede Teilmenge wird dann so gelöst wie von `solve()` statt diagnostiziert, und die Gruppe ohne die erklärte muss sauber lösen.
-- Zeitbudget `kExplainBudgetMs = 1000` (1 s). Danach gibt es kein `explained`, und die App nennt die Abhängigkeiten wie vorher. Zwischen zwei Diagnosen wird `options.cancelled` abgefragt (`EngineError "cancelled"`).
+- Zeitbudget `kExplainBudgetMs = 1000` (1 s), dazu die Arbeitsgrenze aus 45.5. Danach gibt es kein `explained`, und die App nennt die Abhängigkeiten wie vorher. Zwischen zwei Diagnosen wird `options.cancelled` abgefragt (`EngineError "cancelled"`).
 - Nichts kommt zurück, wenn die Gruppe ohne die erklärte schon redundant oder widersprüchlich ist oder keine Abhängigkeit des Nutzers beteiligt ist (nur innere Gleichungen).
 - Eine gelöste Skizze, deren zweite Diagnose (an der gelösten Geometrie) eine Redundanz nennt, wird an der gelösten Geometrie mit Zustand `Redundant` untersucht; der Zustand der Antwort bleibt `Solved`.
 
@@ -2856,7 +2856,7 @@ Beides steht in `sketch_explain.hpp/.cpp` und wird nur von `solve()` aufgerufen.
 3. Sonst die auslassen, die planegcs als redundant oder teilweise redundant nennt, und neu lösen (höchstens 3 Runden). Nennt planegcs einen Widerspruch, nennt seine Liste die ganze Gruppe, die nicht zusammenhält, auch Vorschläge, die ohne die anderen passen. Dann werden die Vorschläge in der Reihenfolge ihrer Wichtigkeit halbiert: Eine Hälfte, die die Skizze sauber lässt, bleibt, eine andere wird weiter geteilt, ein einzelner Vorschlag, der es nicht tut, entfällt.
 4. „Neu“ ignoriert, was die gelöste Skizze ohne die Vorschläge schon nennt.
 
-Die Proben führen die Abhängigkeiten des Nutzers in Skizzenreihenfolge und danach die Vorschläge in der Reihenfolge der Wichtigkeit; planegcs nennt von gleich beliebten Zeilen die letzte, also zuerst die Vorschläge mit der niedrigeren Wichtigkeit. Zeitbudget `kProposalsBudgetMs = 2000`; die danach noch nicht geprüften Vorschläge gelten als ausgelassen (`proposalsCut`). Auch hier wird `options.cancelled` abgefragt.
+Die Proben führen die Abhängigkeiten des Nutzers in Skizzenreihenfolge und danach die Vorschläge in der Reihenfolge der Wichtigkeit; planegcs nennt von gleich beliebten Zeilen die letzte, also zuerst die Vorschläge mit der niedrigeren Wichtigkeit. Zeitbudget `kProposalsBudgetMs = 2000`, dazu die Arbeitsgrenze aus 45.5; die danach noch nicht geprüften Vorschläge gelten als ausgelassen (`proposalsCut`). Auch hier wird `options.cancelled` abgefragt.
 
 ## 27.4 Winkelzeile für Parallel und Senkrecht
 
@@ -4239,7 +4239,7 @@ Die Schwellen stehen als `kP01` bis `kP05Drag` in `solver_performance_test.cpp`.
 
 **Ein System je Gruppe.** Ab `kGroupsApartFrom` = 200 Unbekannten (Punkte, Radien und Bogenwinkel; `PlanegcsModel` in `sketch_solver.cpp`) bekommt jede zusammenhängende Gruppe der Skizze ein eigenes planegcs-System. `connectedElements` (`engine/src/sketch/sketch_groups.*`) bildet die Gruppen mit einem Union-Find über Elemente, Punkte, treibende Abhängigkeiten und Anordnungen; feste Bezüge und feste Geometrie (Ids mit `@`) sind Konstanten des Lösers und verbinden nichts. Der Grund laut Kommentar im Code: Die Diagnose von planegcs zerlegt eine Matrix über alle Unbekannten eines Systems, ihre Zeit wächst darum mit der dritten Potenz der ganzen Skizze, obwohl die Gruppen nichts voneinander abhängen; mit einem System je Gruppe wächst sie mit der Zahl der Gruppen. planegcs löst ohnehin gruppenweise (`System::initSolution`), Unbekannte und Gleichungen behalten je Gruppe ihre Reihenfolge, die Lösung ist darum dieselbe bis aufs letzte Bit. Kleinere Skizzen bleiben ein System, der Gewinn wären Millisekunden. Gibt es Abhängigkeiten zwischen fester Geometrie allein, gehören sie zu keiner Unbekannten; dann wird die Skizze als ein System gebaut, damit sie so benannt werden wie bei planegcs. Hat eine Gruppe einen Konflikt oder eine Redundanz, wird eine Skizze mit weniger als `kNamesFromWholeBelow` = 1000 Unbekannten noch einmal als ein System diagnostiziert, weil die Wahl der genannten Abhängigkeit von der Zerlegung der ganzen Matrix abhängt; darüber gelten die Namen aus der Gruppe. `groupsApartFrom()` ändern nur Tests, die beide Wege vergleichen (`sketch_groups_test.cpp`, `solver_catalogue_test.cpp`). Ob die Messwerte unten vor oder nach dieser Aufteilung gemessen wurden, ist nicht geprüft; die Grenze `maxSolverGroupSize` zählt weiter die Größe einer Gruppe.
 
-planegcs löst eine zusammenhängende Gruppe als ein System mit dichten Zerlegungen der ganzen Gruppe; die Zeit wächst darum steil mit der Gruppengröße, und ein einzelnes Lösen lässt sich nicht unterbrechen (der Abbruch wirkt nur zwischen den Phasen). Die Messung (`solver_large_group_test.cpp`) misst `sketch.solve` mit und ohne Diagnose sowie einen Zugschritt von 10 mm. Gemessen am 2026-12-13 auf einem schnellen Desktop-Rechner (Release); alle Skizzen sind voll bestimmt und werden gelöst. „Gitter“: Rechtecke, an einer Ecke aneinander gekoppelt, waagerecht und senkrecht, mit Breite und Höhe als Maß. „Kopien“: ein Quellrechteck und Kopien, deren Punkte durch Abstandsmaße (`distanceX`, `distanceY`) an die Quelle gebunden sind (dieselbe Matrixstruktur wie eine Anordnung, deren Kopien eine Abhängigkeit hält). „nach Zusammenlegen“: die Werte, die nach den Gleichsetzungen von planegcs übrig bleiben (unten); „Größe“: was die Grenze zählt.
+planegcs löst eine zusammenhängende Gruppe als ein System mit dichten Zerlegungen der ganzen Gruppe; die Zeit wächst darum steil mit der Gruppengröße, und wie viele Durchgänge es braucht, sagt die Größe nicht; dagegen steht die Arbeitsgrenze (unten). Die Messung (`solver_large_group_test.cpp`) misst `sketch.solve` mit und ohne Diagnose sowie einen Zugschritt von 10 mm. Gemessen am 2026-12-13 auf einem schnellen Desktop-Rechner (Release); alle Skizzen sind voll bestimmt und werden gelöst. „Gitter“: Rechtecke, an einer Ecke aneinander gekoppelt, waagerecht und senkrecht, mit Breite und Höhe als Maß. „Kopien“: ein Quellrechteck und Kopien, deren Punkte durch Abstandsmaße (`distanceX`, `distanceY`) an die Quelle gebunden sind (dieselbe Matrixstruktur wie eine Anordnung, deren Kopien eine Abhängigkeit hält). „nach Zusammenlegen“: die Werte, die nach den Gleichsetzungen von planegcs übrig bleiben (unten); „Größe“: was die Grenze zählt.
 
 | Art | Rechtecke | Unbekannte | nach Zusammenlegen | Größe | mit Diagnose | nur Lösen | Zugschritt |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -4260,7 +4260,23 @@ Eine Anordnung der Engine mit denselben Rechtecken, deren Kopien nichts hält, s
 
 In der App heißt die Grenze beim Öffnen einer Datei `files.limit.solverGroup`, mit dem Rat `files.limit.solverGroupHint` (`files/problem.ts`). Lehnt die Engine eine Änderung in der Skizze ab, weil die Gruppe zu groß würde, zeigt der Skizzenmodus die eigene Meldung `HC-SKETCH-SOLVER-GROUP` (`screens/sketch/reject-model.ts`, Schlüssel `sketch.reject.solverGroup*`, mit dem Rat der Dateimeldung); die Skizze bleibt unverändert.
 
-Ein abbrechbares Lösen in einem eigenen Prozess ist nicht gebaut; die Grenze hält die Zeit begrenzt.
+**Die Arbeitsgrenze.** planegcs macht je Durchlauf bis zu 100 Durchgänge, jeden mit einer dichten LU-Zerlegung der ganzen Gruppe, im Lösen, in der Prüfung auf überflüssige Abhängigkeiten und in jeder Wiederholung. `solver_work.*` zählt diese Arbeit und gibt über `kMostSolverWork` = 2 × 10¹⁰ Multiplikationen auf, auf dem Entwicklungs-PC nach höchstens etwa 12 s. Gezählt wird Rechenarbeit, nicht Zeit: Dieselbe Skizze bekommt auf jedem Rechner dieselbe Antwort, auf einem viermal langsameren dauert es bis dahin etwa 50 s, noch unter der Frist eines Befehls von 60 s. Gemessen am 2026-12-31 für Skizzen nahe `maxSolverGroupSize`:
+
+| Skizze | Arbeit | Zeit |
+|---|---:|---:|
+| Linienkette, 580 Linien | 8,1 × 10⁹ | 4,8 s |
+| Kopien, 150 Rechtecke | 6,6 × 10⁹ | 3,6 s |
+| Gitter 10×25 | 4,5 × 10⁹ | 1,3 s |
+| Zugschritt, 170 tangentiale Bögen | 1,3 × 10¹⁰ | 7,0 s |
+
+- planegcs bleibt unverändert. `third_party_shims/planegcs/SolverWork.*` liest die Zeile, die DogLeg je Durchgang ins Protokoll schreibt (`debugMode` = `IterationLevel`), und steht beim Ziehen vor `qp_eq` (der Name wird beim Übersetzen von `GCS.cpp` ersetzt). Die Diagnose läuft an einem Stück; ihre Arbeit wird vorher aus Gleichungen und Unbekannten geschätzt (`diagnosisWork`).
+- Ist die Arbeit verbraucht, lautet die Antwort `failed` mit `sketch_unsolvable` und `values.stopped` = 1, die Geometrie bleibt wie gesendet. In `model.sync` ist nur dieser Skizzenschritt rot. Die App zeigt `model.problem.sketch_unsolvable_stopped`. Ob die Skizze lösbar wäre oder welche Abhängigkeiten sich widersprechen, bleibt dann offen.
+- Ein Ziehen behält den letzten guten Schritt (`drag.complete` = false). Weite Züge in einem Stück an sehr großen Gruppen enden darum früher.
+- Was schon gefunden ist, bleibt: Reicht die Arbeit nach dem direkten Lösen nicht mehr für einen weiteren Durchlauf (gedrehter Start, Schritte, zweite Diagnose), gilt die Lösung oder der benannte Konflikt. Freiheitsgrade und Zustände sind dann die der gesendeten Geometrie.
+- Haben sich nur Maße geändert, bekommt das direkte Lösen höchstens 80 % (`kDirectShare`), damit das Führen in Schritten noch anfangen kann. Nötig ist das: Bei Linienketten mit tangentialen Rundungen verbraucht ein weiter Sprung alle 100 Durchgänge ohne Lösung (1,7 × 10¹⁰ bei Größe 1006), die Schritte lösen ihn danach mit 4 × 10⁸.
+- `explain` darf davon höchstens die Hälfte verbrauchen (`kMostSearchWork`). Die Prüfung der Vorschläge (`proposals`) läuft vor dem Lösen und hat eigene Arbeit, 3 × 10⁹ (`kMostProposalWork`); das Lösen antwortet darum mit und ohne Vorschläge gleich.
+- Ein Abbruch wirkt auch zwischen zwei großen Durchgängen; nur die Zerlegungen der Diagnose laufen zu Ende.
+- Tests: `engine/tests/unit/solver_work_test.cpp`.
 
 ## 45.6 Hinweise
 

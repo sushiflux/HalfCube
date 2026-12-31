@@ -1976,6 +1976,8 @@ export const en: CoreMessages = {
     },
     problem: {
       sketch_unsolvable: "The sketch cannot be solved with these dimensions and constraints.",
+      sketch_unsolvable_stopped:
+        "Solving the sketch would take too long, so it was stopped. Too many dimensions and constraints depend on each other. Remove some of them, or split the sketch.",
       sketch_conflicting: "Constraints and dimensions of the sketch contradict each other. Involved, among others: {refs}.",
       sketch_redundant: "A constraint or dimension fixes what is already fixed. Involved, among others: {refs}.",
       sketch_unsupported:

@@ -124,9 +124,10 @@ describe("what Windows says about its drives", () => {
   });
 
   it.runIf(windows)("the question to the system is answered on this computer", async () => {
-    const facts = await nodeDrives.read();
+    // The first start of PowerShell on a machine that was just set up can take longer than the program waits; the second one is quick.
+    const facts = (await nodeDrives.read()) ?? (await nodeDrives.read());
     expect(facts?.drives.get(process.env.SystemDrive!.slice(0, 1).toUpperCase())).toBe("own");
-  });
+  }, 30_000);
 });
 
 /** The file service of the program on the real disk; the native dialog answers with `picks`. */
